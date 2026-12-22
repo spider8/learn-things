@@ -4,7 +4,7 @@ O emissor TCP vive respondendo duas perguntas. Quanto posso mandar sem ter respo
 
 ## A janela do receptor
 
-Todo segmento que volta traz, além do ack, quantos bytes ainda cabem do lado de lá. Esse número é o espaço livre do `ByteStream` de entrada do receptor, limitado a 65.535 porque o campo tem 16 bits. O emissor pode ter no ar tantos números de sequência quantos a janela diz, contados a partir do último ack, e nem um a mais. O que já saiu e ainda não foi reconhecido está **em voo**.
+Todo segmento que volta traz, além do ack, quantos bytes ainda cabem do lado de lá. Esse número é o espaço livre do `ByteStream` de entrada do receptor, limitado a 65.535 porque o campo tem 16 bits. O emissor pode ter no ar tantos números de sequência quantos a janela diz, contados a partir do último ack, e nem um a mais. A cada ack esse limite avança junto: é a **janela deslizante**. O que já saiu e ainda não foi reconhecido está **em voo**.
 
 No cenário Janela cheia, a fila de entrada de web guarda no máximo 2.000 bytes, e a aplicação lê 500 a cada 250 ms. ana quer mandar 6.000.
 

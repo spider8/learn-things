@@ -4,7 +4,7 @@ A TCP sender constantly answers two questions. How much can I send without heari
 
 ## The receiver's window
 
-Every returning segment carries, alongside its ack, how many more bytes fit on the receiving side. That number is the free capacity of the receiver's inbound `ByteStream`, capped at 65,535 because the header field is 16 bits wide. The sender may have as many sequence numbers in flight as the window says, counting from the latest ack, and not one more. Everything sent and not yet acknowledged is **in flight**.
+Every returning segment carries, alongside its ack, how many more bytes fit on the receiving side. That number is the free capacity of the receiver's inbound `ByteStream`, capped at 65,535 because the header field is 16 bits wide. The sender may have as many sequence numbers in flight as the window says, counting from the latest ack, and not one more. With each ack that limit moves forward too: this is the **sliding window**. Everything sent and not yet acknowledged is **in flight**.
 
 In the Full window scenario, web's inbound queue holds at most 2,000 bytes, and its application reads 500 every 250 ms. ana wants to send 6,000.
 
