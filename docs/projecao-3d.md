@@ -107,8 +107,8 @@ isso `paraObservador` é o próprio `sphere(λ₀, φ₀)`.
 - A = (30° L, 0°) e B = (150° L, 0°) caem no mesmo pixel, (cx + 50, cy) com R = 100; o cosc de
   um é +√3/2 e o do outro, −√3/2.
 - Transição (`transition`): t = 0 é o mapa, t = 1 é o globo, com a câmera parada. Na frente,
-  `lerp(mapa, globo, t)`. Atrás, duas regras lado a lado: a da versão estudada some com o ponto
-  quando t ≥ 0,01; a variante local dá a cada ponto o prazo `1 + cosc`, leva-o até a borda (a
+  `lerp(mapa, globo, t)`. Atrás, duas regras lado a lado: "Um prazo só" some com o ponto
+  quando t ≥ 0,01; "Um prazo por ponto" dá a cada ponto o prazo `1 + cosc`, leva-o até a borda (a
   distância R do centro, na direção da posição plana) na fração `t / prazo` e some com ele
   quando `t ≥ prazo`. O antípoda tem prazo zero e nunca entra na divisão; um ponto plano bem no
   centro usa a direção +u.

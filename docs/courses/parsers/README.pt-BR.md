@@ -26,8 +26,8 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 - **15 capítulos** em quatro grupos da barra lateral: Fundamentos (o que um parser faz, gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 12 termos e 22 fontes).
 - **19 diagramas para mexer** dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.
 - **25 exercícios em 6 módulos**, com 712 testes e 3 dicas cada. Você escreve o parser em TypeScript no editor do app; ele roda no JavaScriptCore, sem Node e sem servidor.
-- **Gramática:** o `calc.gram`, a gramática de uma calculadora em EBNF, com cinco regras, que você pode editar; o app a analisa enquanto você digita e a desenha em diagramas de sintaxe.
-- **Bancada de parsing:** uma expressão analisada por descida recursiva, Pratt ou LR(1), que dá para voltar passo a passo.
+- **Gramática:** o `calc.gram`, a gramática de uma calculadora em EBNF, com seis regras, que você pode editar; o app a analisa enquanto você digita e a desenha em diagramas de sintaxe.
+- **Bancada de parsing:** uma expressão analisada por descida recursiva, Pratt ou shift-reduce, que dá para voltar passo a passo.
 - **Biblioteca do Scanner:** a referência dos objetos `Scanner`, `TokenStream` e `ParseError` que todo exercício usa, com um laboratório que aplica os métodos a um texto.
 - **Português do Brasil e inglês:** capítulos, diagramas, exercícios, dados dos testes, dicas e mensagens do corretor existem nos dois.
 
@@ -84,17 +84,17 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 
 ## Gramática
 
-O `calc.gram` é a gramática da calculadora que a bancada analisa: `expr`, `termo`, `potencia`, `fator` e `numero`. A **Análise** embaixo do editor aponta recursão à esquerda, nomes usados sem regra, regras que nenhum caminho alcança e regras que podem não ler nada. Do jeito que vem, a gramática tem recursão à esquerda em `expr` e em `termo`, de propósito. **Diagramas de sintaxe** desenha um diagrama de trilhos por regra, as mudanças são salvas sozinhas, e **Restaurar o original** traz de volta a gramática que veio com o curso.
+O `calc.gram` é a gramática da calculadora que a bancada analisa: `expr`, `termo`, `unario`, `potencia`, `fator` e `numero`. A **Análise** embaixo do editor aponta recursão à esquerda, nomes usados sem regra, regras que nenhum caminho alcança e regras que podem não ler nada. Do jeito que vem, a gramática tem recursão à esquerda em `expr` e em `termo`, de propósito. **Diagramas de sintaxe** desenha um diagrama de trilhos por regra, as mudanças são salvas sozinhas, e **Restaurar o original** traz de volta a gramática que veio com o curso.
 
-![A tela Gramática: o calc.gram no editor, a análise apontando recursão à esquerda em expr e termo, e os diagramas de sintaxe das cinco regras](../../screenshots/pt-BR/courses/parsers/grammar.png)
+![A tela Gramática: o calc.gram no editor, a análise apontando recursão à esquerda em expr e termo, e os diagramas de sintaxe das seis regras](../../screenshots/pt-BR/courses/parsers/grammar.png)
 
 ## Bancada de parsing
 
-Você digita uma expressão, e a bancada a corta em tokens e monta a árvore numa prancheta, com a contagem de tokens, nós, profundidade, tempo e valor. A **Receita** escolhe a técnica (**Descida**, **Pratt** ou **LR(1)**), se o `^` agrupa à esquerda ou à direita e quantos tokens de lookahead ficam destacados. O controle **Passo a passo** volta a montagem **Por token** ou **Por redução**, e a árvore é redesenhada só até aquele passo.
+Você digita uma expressão, e a bancada a corta em tokens e monta a árvore numa prancheta, com a contagem de tokens, nós, profundidade, tempo e valor. A **Receita** escolhe a técnica (**Descida**, **Pratt** ou **Shift-reduce**) e se o `^` agrupa à esquerda ou à direita. O controle **Passo a passo** volta a montagem **Por token** ou **Por redução**, e a árvore é redesenhada só até aquele passo.
 
 ![A bancada de parsing com 2 * (3 + 4) - 10 / 5 analisado pelo Pratt: os tokens, a árvore completa na prancheta, o controle de passos e a receita, e o painel avaliando a árvore das folhas para a raiz](../../screenshots/pt-BR/courses/parsers/bench.png)
 
-Trocar a técnica muda a ordem em que os nós aparecem, de cima para baixo na descida e no Pratt e as folhas primeiro no LR(1), e a árvore final continua a mesma. Como o `calc.gram` tem recursão à esquerda, a **Descida** para com a pilha estourada depois que `expr()` chama a si mesma sem consumir nenhum token; Pratt e LR(1) aceitam a gramática como está. O painel lê a árvore pronta, das folhas até o resultado.
+Trocar a técnica muda a ordem em que os nós aparecem, de cima para baixo na descida e no Pratt e as folhas primeiro no shift-reduce, e a árvore final continua a mesma. Como o `calc.gram` tem recursão à esquerda, a **Descida** para com a pilha estourada depois que `expr()` chama a si mesma sem consumir nenhum token; Pratt e shift-reduce aceitam a gramática como está. O painel lê a árvore pronta, das folhas até o resultado.
 
 ## Biblioteca do Scanner
 

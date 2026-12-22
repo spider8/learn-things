@@ -91,7 +91,8 @@ do Parsers. Cada palavra digitada casa com o começo de uma palavra, sem ligar p
 acentos, e o título conta mais que o texto. As suas anotações também entram. ↑ e ↓ andam pelos resultados, Return abre um deles na
 seção, Esc fecha. A tela aberta grifa as palavras buscadas, no texto e no código, até você sair
 dela. Começar com o nome de um curso e dois-pontos (`sql: skip locked`,
-`rust: borrow`) busca só naquele curso. Com o campo vazio, o painel mostra as cinco últimas buscas.
+`rust: borrow`) busca só naquele curso. O nome que aparece no app também vale, nos dois idiomas
+(`banco de dados: wal`), e símbolos como `2>&1` casam como foram digitados. Com o campo vazio, o painel mostra as cinco últimas buscas.
 Dicas e soluções ficam fora da busca.
 
 ## Explique meu erro

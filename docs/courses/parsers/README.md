@@ -26,8 +26,8 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 - **15 chapters** in four sidebar groups: Fundamentals (what a parser does, grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 12 terms, and 22 sources).
 - **19 interactive diagrams** inside the chapters. Most run the technique on the guide's own engine: you pick or type an input and see what the parser does with it, step by step where there are steps.
 - **25 exercises in 6 modules**, with 712 tests and 3 hints each. You write the parser in TypeScript in the app's editor; it runs on JavaScriptCore, with no Node and no server.
-- **Grammar:** `calc.gram`, a five-rule calculator grammar in EBNF that you can edit, analyzed as you type and drawn as syntax diagrams.
-- **Parsing bench:** one expression parsed by recursive descent, Pratt or LR(1), rewound step by step.
+- **Grammar:** `calc.gram`, a six-rule calculator grammar in EBNF that you can edit, analyzed as you type and drawn as syntax diagrams.
+- **Parsing bench:** one expression parsed by recursive descent, Pratt or shift-reduce, rewound step by step.
 - **Scanner library:** the reference for the `Scanner`, `TokenStream` and `ParseError` objects every exercise uses, with a lab that runs the methods on a text.
 - **English and Brazilian Portuguese:** chapters, diagrams, exercises, test data, hints and grader messages exist in both.
 
@@ -84,17 +84,17 @@ The step-by-step diagrams have a player (start, previous, play, next) and a sent
 
 ## Grammar
 
-`calc.gram` is the calculator grammar the bench parses: `expr`, `term`, `power`, `factor` and `number`. The **Analysis** below the editor reports left recursion, names used without a rule, rules no path reaches, and rules that can match nothing. As it ships, the grammar is left-recursive in `expr` and `term`, on purpose. **Syntax diagrams** draws one railroad diagram per rule, the edits are saved automatically, and **Restore original** brings the shipped grammar back.
+`calc.gram` is the calculator grammar the bench parses: `expr`, `term`, `unary`, `power`, `factor` and `number`. The **Analysis** below the editor reports left recursion, names used without a rule, rules no path reaches, and rules that can match nothing. As it ships, the grammar is left-recursive in `expr` and `term`, on purpose. **Syntax diagrams** draws one railroad diagram per rule, the edits are saved automatically, and **Restore original** brings the shipped grammar back.
 
-![The Grammar screen: calc.gram in the editor, the analysis pointing out left recursion in expr and term, and the syntax diagrams of the five rules](../../screenshots/courses/parsers/grammar.png)
+![The Grammar screen: calc.gram in the editor, the analysis pointing out left recursion in expr and term, and the syntax diagrams of the six rules](../../screenshots/courses/parsers/grammar.png)
 
 ## Parsing bench
 
-You type an expression, and the bench tokenizes it and builds the tree on a blueprint card, with the token count, nodes, depth, time and value. The **Recipe** picks the technique (**Descent**, **Pratt** or **LR(1)**), whether `^` groups to the left or to the right, and how many tokens of lookahead are highlighted. The **Step by step** slider rewinds the build **By token** or **By reduction**, and the tree is redrawn only up to that step.
+You type an expression, and the bench tokenizes it and builds the tree on a blueprint card, with the token count, nodes, depth, time and value. The **Recipe** picks the technique (**Descent**, **Pratt** or **Shift-reduce**) and whether `^` groups to the left or to the right. The **Step by step** slider rewinds the build **By token** or **By reduction**, and the tree is redrawn only up to that step.
 
 ![The parsing bench with 2 * (3 + 4) - 10 / 5 parsed by Pratt: the tokens, the finished tree on the blueprint card, the step slider and the recipe, and the inspector evaluating the tree from the leaves up](../../screenshots/courses/parsers/bench.png)
 
-Switching the technique changes the order in which nodes appear, top-down for descent and Pratt and leaves first for LR(1), while the final tree stays the same. Because `calc.gram` is left-recursive, **Descent** stops with a stack overflow after `expr()` calls itself without consuming a token; Pratt and LR(1) take the grammar as it is. The inspector reads the finished tree from the leaves up to the result.
+Switching the technique changes the order in which nodes appear, top-down for descent and Pratt and leaves first for shift-reduce, while the final tree stays the same. Because `calc.gram` is left-recursive, **Descent** stops with a stack overflow after `expr()` calls itself without consuming a token; Pratt and shift-reduce take the grammar as it is. The inspector reads the finished tree from the leaves up to the result.
 
 ## Scanner library
 
