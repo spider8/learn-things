@@ -21,12 +21,10 @@ Isso não é um defeito. É o que se quer numa planta, num desenho técnico ou n
 
 Feche um olho e estique o braço com o polegar para cima. Ele cobre um prédio inteiro do outro lado da rua. O polegar não é do tamanho do prédio: ele está mais perto, e o que conta é o ângulo que cada coisa ocupa.
 
-Para transformar isso em conta, ponha um vidro em pé a uma distância `f` diante do olho e desenhe cada ponto onde a linha do olho até ele fura o vidro. Olhe a cena de lado. O olho, o eixo da câmera e o furo formam um triângulo pequeno. O olho, o eixo e o ponto formam um triângulo grande. Os dois têm os mesmos ângulos, e triângulos assim, **semelhantes**, têm lados proporcionais:
+Para transformar isso em conta, ponha um vidro em pé a uma distância `f` diante do olho e desenhe cada ponto onde a linha do olho até ele fura o vidro. Olhe a cena de cima. O olho, o eixo da câmera e o furo formam um triângulo pequeno. O olho, o eixo e o ponto formam um triângulo grande. Os dois têm os mesmos ângulos, e triângulos assim, **semelhantes**, têm lados proporcionais:
 
-```text
-afastamento no vidro        x
-────────────────────  =  ─────────────
-         f               profundidade
+```figure similar-triangles
+O olho, o vidro e o ponto vistos de cima: nos dois triângulos, o lado que sai do eixo dividido pelo lado ao longo dele dá o mesmo número, então afastamento no vidro / f = x / profundidade.
 ```
 
 Logo o afastamento no vidro é `f × x / profundidade`. Com `f = 200`, um ponto 10 à direita, na profundidade 100, cai a 20 do centro. Na profundidade 200, cai a 10. O dobro da profundidade dá metade do afastamento, e o mesmo vale para a altura. Essa é a projeção em **perspectiva**, e a única novidade dela em relação à ortográfica é uma divisão.

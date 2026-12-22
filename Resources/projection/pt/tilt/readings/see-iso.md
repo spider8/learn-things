@@ -29,10 +29,8 @@ O nome dessa projeção é **isométrica**, "de mesma medida": uma unidade ao lo
 
 Olhe a fórmula como uma tabela. Cada coordenada da tela é uma soma de x, y e z, cada um com um peso:
 
-```text
-        x        y      z
-u:    √3/2    −√3/2     0
-v:     1/2      1/2    −1
+```figure iso-weights
+A matriz, cada coluna embaixo da seta do seu eixo: x pesa √3/2 em u e 1/2 em v, y pesa −√3/2 e 1/2, e z pesa 0 e −1.
 ```
 
 Essa tabela é uma **matriz** de duas linhas e três colunas. Cada coluna é a seta de um eixo, e cada linha é a receita de uma coordenada da tela. Aplicar a matriz a um ponto é multiplicar cada linha por `(x, y, z)` e somar. Não há nada novo nela: é a soma das três setas, arrumada. Vale a pena conhecer a forma porque a câmera da etapa 10 é outra tabela dessas, com pesos que mudam quando você gira.
