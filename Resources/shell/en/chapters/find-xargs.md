@@ -211,25 +211,25 @@ Never write `for f in $(find ...)`: the result of `$( )` gets split on spaces, a
 
 ## Cheat sheet
 
-```text
-find folder                         everything, recursively
--name '*.jpg'  -iname '*.jpg'       by name (glob in quotes)
--type f  -type d                    files, folders
--size +10k  -size -1024k            over 10 KiB, under 1 MiB
--mtime +30  -mtime -1               31 days ago or more, last 24 hours
--newer file                         modified after file
--maxdepth n  -mindepth n            depth (right after the folder)
-a b                                 both (and)
-a -o b                              one or the other (or)
-! a                                 negation
-\( a -o b \)                        grouping
--path '*/x/*'                       by the whole path
--path p -prune -o ... -print        skip folder p
--exec cmd {} \;                     one call per file
--exec cmd {} +                      one call for many
--delete                             delete (always at the end)
--print0 | xargs -0 cmd              names with spaces, no surprises
-xargs -n 2  -I {}  -J %  -P 4       per call, per line, in the middle, parallel
-while IFS= read -r -d '' f          safe loop over find -print0
-done < <(find ... -print0)          the loop in the current shell
+```cola
+find folder                     everything, recursively
+-name '*.jpg'  -iname '*.jpg'   by name (glob in quotes)
+-type f  -type d                files, folders
+-size +10k  -size -1024k        over 10 KiB, under 1 MiB
+-mtime +30  -mtime -1           31 days ago or more, last 24 hours
+-newer file                     modified after file
+-maxdepth n  -mindepth n        depth (right after the folder)
+a b                             both (and)
+a -o b                          one or the other (or)
+! a                             negation
+\( a -o b \)                    grouping
+-path '*/x/*'                   by the whole path
+-path p -prune -o ... -print    skip folder p
+-exec cmd {} \;                 one call per file
+-exec cmd {} +                  one call for many
+-delete                         delete (always at the end)
+-print0 | xargs -0 cmd          names with spaces, no surprises
+xargs -n 2  -I {}  -J %  -P 4   per call, per line, in the middle, parallel
+while IFS= read -r -d '' f      safe loop over find -print0
+done < <(find ... -print0)      the loop in the current shell
 ```

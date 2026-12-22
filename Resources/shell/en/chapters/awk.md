@@ -167,23 +167,23 @@ echo 'café' | awk '{ print length($0) }'
 
 ## Cheat sheet
 
-```text
-awk '{ print $1 }' file           first field of each line
-awk '/re/' file                   lines that match (like grep)
-pattern { action }                the action runs on matching lines
-$1 .. $NF, $0                     fields, last field, the whole line
-NF  NR                            number of fields, line number
--F,  -F:                          input separator (FS)
--v OFS=';'  and  $1 = $1          output separator and rebuilding the line
-print a, b                        values separated by OFS
-printf "%-6s %5.1f\n", a, b       formatted output, no automatic \n
-$3 > 10  $2 == "South"  $1 ~ /re/ conditions as patterns
-NR > 1                            skip the header
-BEGIN { }  END { }                before the first and after the last line
-sum += $4                         variables start out empty (0)
-n[$2]++  t[$2] += $4              count and sum by group
-for (k in t) ... | sort           the for order isn't guaranteed
--v name="$var"                    pass in a shell variable
-length substr index tolower       text functions
-split sub gsub match              split, replace, search
+```cola
+awk '{ print $1 }' file             first field of each line
+awk '/re/' file                     lines that match (like grep)
+pattern { action }                  the action runs on matching lines
+$1 .. $NF  $0                       fields, last field, the whole line
+NF  NR                              number of fields, line number
+-F,  -F:                            input separator (FS)
+-v OFS=';'  $1 = $1                 output separator and rebuilding the line
+print a, b                          values separated by OFS
+printf "%-6s %5.1f\n", a, b         formatted output, no automatic \n
+$3 > 10  $2 == "South"  $1 ~ /re/   conditions as patterns
+NR > 1                              skip the header
+BEGIN { }  END { }                  before the first and after the last line
+sum += $4                           variables start out empty (0)
+n[$2]++  t[$2] += $4                count and sum by group
+for (k in t) ... | sort             the for order isn't guaranteed
+-v name="$var"                      pass in a shell variable
+length  substr  index  tolower      text functions
+split  sub  gsub  match             split, replace, search
 ```

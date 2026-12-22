@@ -83,6 +83,10 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   segunda acertava 11 de 20. `answerPositionsVary` exige toda posição usada e nenhuma em mais de
   um terço. O progresso guarda o `id` da opção, então reordenar não perde respostas; mude a
   ordem igual nos dois idiomas (a paridade confere).
+- **Árvore de pastas é um bloco `pastas`, e struct na memória, `alinhamento`** (`FolderTree` e
+  `StructLayout`, no `LearnCore`). Na árvore, dois espaços por nível e `/` no fim de toda pasta. Na
+  struct, só o campo, o tipo e os bytes dele: o preenchimento e o total saem da conta, então não os
+  escreva. Os nomes e tipos são os do exemplo ao lado, que ninguém confere.
 
 ## Corretor
 

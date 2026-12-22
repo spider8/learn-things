@@ -170,6 +170,15 @@ import LearnCore
         #expect(k["done"] == .keyword)
     }
 
+    /// O editor pinta a cada tecla: o texto para em qualquer lugar, até depois de um `\\`.
+    @Test func halfTypedTextStaysInsideTheText() {
+        let script = #"cat a\ b <<FIM | sed "s/\$x/$(( n + 1 ))/" $'a\n' ${v%\}} `ls`; x=(a\)"# + "\nFIM\n"
+        for count in 0...script.utf16.count {
+            let typed = String(decoding: script.utf16.prefix(count), as: UTF16.self)
+            #expect(Highlighter.shell(typed).allSatisfy { $0.range.upperBound <= count }, "\(typed)")
+        }
+    }
+
     @Test func heredocBodyIsText() {
         let k = kinds("cat <<FIM\nif then $x\nFIM\necho ok")
         #expect(k["if then $x\n"] == .string)

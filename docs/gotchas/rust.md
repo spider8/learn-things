@@ -146,7 +146,7 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **O curso existe duas vezes, com os mesmos ids** (`Resources/rust/en` e `Resources/rust/pt`).
   Um capítulo, exemplo, teste, dica ou resposta de previsão a mais num só dos lados quebra o
   `Tests/RustCoreTests/LanguageTests.swift`. Mudou um, mude o outro no mesmo commit; as marcas
-  dos blocos (`rust,compile_fail,E0382`, `memoria`) são as mesmas nos dois.
+  dos blocos (`rust,compile_fail,E0382`, `memoria`, `pastas`) são as mesmas nos dois.
 - **O arquivo do aluno pode ter outro nome em inglês.** `exercise.json` aceita `"file"`
   (`oven_time` para o id `forno`), e o módulo de testes é `tests` em inglês e `testes` em
   português (`RustLanguage.testModule`). Os nomes dos testes mudam com o idioma; o corretor lê o

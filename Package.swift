@@ -63,6 +63,6 @@ let package = Package(
         // As figuras dos cursos de peças: cada uma citada uma vez por idioma, e nenhum diagrama digitado.
         .testTarget(name: "FigureTests", dependencies: ["LearnCore", "LearnUI", "PieceUI", "TCPUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
         // As telas que cada curso declara abrem pela rota.
-        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "ShellCore", "SQLCore"]),
+        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "GoCore", "ShellCore", "SQLCore"]),
     ]
 )

@@ -145,24 +145,24 @@ comm -23 post.txt got404.txt
 
 ## Cheat sheet
 
-```text
-sort                  text order, by locale
-LC_ALL=C sort         byte order, the same on every machine
--r                    reverse
--n                    number at the start of the line
--h                    sizes with K, M, G
--t, -k2,2             key: field 2 only, comma-separated fields
--k4,4nr               field 4, numeric, largest first
--k2,2 -k4,4nr         two keys: the second breaks ties in the first
--u                    one of each line (with -k, one per key)
--f                    ignore case
--s                    stable: ties keep their arrival order
--c                    only check whether it's in order
-uniq                  merge equal neighbouring lines
-uniq -c               with the count in front
-uniq -d / -u          only repeated / only unique lines
-uniq -i               ignore case
-sort | uniq -c | sort -rn | head    the N most frequent
-comm a b              only in a, only in b, in both (a and b sorted)
-comm -12 / -23        in both / only in a
+```cola
+sort                               text order, by locale
+LC_ALL=C sort                      byte order, the same on every machine
+-r                                 reverse
+-n                                 number at the start of the line
+-h                                 sizes with K, M, G
+-t, -k2,2                          key: field 2 only, comma-separated fields
+-k4,4nr                            field 4, numeric, largest first
+-k2,2 -k4,4nr                      two keys: the second breaks ties in the first
+-u                                 one of each line (with -k, one per key)
+-f                                 ignore case
+-s                                 stable: ties keep their arrival order
+-c                                 only check whether it's in order
+uniq                               merge equal neighbouring lines
+uniq -c                            with the count in front
+uniq -d  uniq -u                   only repeated / only unique lines
+uniq -i                            ignore case
+sort | uniq -c | sort -rn | head   the N most frequent
+comm a b                           only in a, only in b, in both (a and b sorted)
+comm -12  comm -23                 in both / only in a
 ```

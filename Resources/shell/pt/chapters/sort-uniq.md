@@ -145,24 +145,24 @@ comm -23 post.txt erro404.txt
 
 ## Cola
 
-```text
-sort                  ordem de texto, conforme o idioma
-LC_ALL=C sort         ordem dos bytes, igual em toda máquina
--r                    inverte
--n                    número no começo da linha
--h                    tamanhos com K, M, G
--t, -k2,2             chave: só o campo 2, campos separados por vírgula
--k4,4nr               campo 4, numérico, do maior para o menor
--k2,2 -k4,4nr         duas chaves: a segunda desempata a primeira
--u                    uma linha de cada (com -k, uma por chave)
--f                    ignora maiúsculas
--s                    estável: empates na ordem de chegada
--c                    só confere se está em ordem
-uniq                  junta linhas iguais vizinhas
-uniq -c               com a contagem na frente
-uniq -d / -u          só as repetidas / só as únicas
-uniq -i               ignora maiúsculas
-sort | uniq -c | sort -rn | head    os N mais frequentes
-comm a b              só em a, só em b, nas duas (a e b ordenados)
-comm -12 / -23        nas duas / só em a
+```cola
+sort                               ordem de texto, conforme o idioma
+LC_ALL=C sort                      ordem dos bytes, igual em toda máquina
+-r                                 inverte
+-n                                 número no começo da linha
+-h                                 tamanhos com K, M, G
+-t, -k2,2                          chave: só o campo 2, campos separados por vírgula
+-k4,4nr                            campo 4, numérico, do maior para o menor
+-k2,2 -k4,4nr                      duas chaves: a segunda desempata a primeira
+-u                                 uma linha de cada (com -k, uma por chave)
+-f                                 ignora maiúsculas
+-s                                 estável: empates na ordem de chegada
+-c                                 só confere se está em ordem
+uniq                               junta linhas iguais vizinhas
+uniq -c                            com a contagem na frente
+uniq -d  uniq -u                   só as repetidas / só as únicas
+uniq -i                            ignora maiúsculas
+sort | uniq -c | sort -rn | head   os N mais frequentes
+comm a b                           só em a, só em b, nas duas (a e b ordenados)
+comm -12  comm -23                 nas duas / só em a
 ```

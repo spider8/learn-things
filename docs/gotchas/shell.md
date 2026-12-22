@@ -74,6 +74,14 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   fora da janela e a foto saía sem elas. O título leva a leitura à seção na hora; quando as
   etapas chegam, `stagesJump` rola até o bloco, que na página tem o próprio exemplo como id.
   Um `-view` que abre algo no meio da página rola até essa coisa, e a foto confere que ela aparece.
+- **A cola do fim do capítulo é um bloco `cola`, não `text`** (`CheatSheet`, no `LearnCore`). Dois ou
+  mais espaços separam as partes, e a última é a explicação: com um espaço só, a explicação gruda no
+  comando. Dois comandos da mesma linha também se separam com dois espaços, sem "e", vírgula ou
+  barra, porque cada um é copiado sozinho. O teste cobra uma explicação em toda linha e o mesmo
+  número de comandos nos dois idiomas.
+- **O `Highlighter` roda a cada tecla, com o texto pela metade.** Um `\` no fim de uma palavra passava
+  do fim do texto e derrubava o app. Todo avanço de dois caracteres usa `min(u.count, …)`;
+  `halfTypedTextStaysInsideTheText` pinta cada começo de um script.
 
 ## Dois idiomas
 

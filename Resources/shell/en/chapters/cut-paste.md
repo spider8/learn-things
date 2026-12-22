@@ -139,7 +139,7 @@ cut -d: -f5 users.txt | rev | cut -d/ -f1 | rev
 
 ## Cheat sheet
 
-```text
+```cola
 cut -d, -f2           field 2, comma-separated
 -f1,3  -f2-4  -f3-    list, range, 3 to the end
 -s                    drop lines without the separator

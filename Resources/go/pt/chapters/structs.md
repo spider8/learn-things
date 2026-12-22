@@ -264,12 +264,16 @@ fmt.Println(unsafe.Sizeof(Espalhada{}), unsafe.Sizeof(Compacta{}))
 
 Os mesmos três campos ocupam 24 bytes numa ordem e 16 na outra. Cada `bool` ocupa um byte, e o `int64` precisa começar num múltiplo de 8:
 
-```text
-Espalhada, 24 bytes
-[A · · · · · · ·][S S S S S S S S][P · · · · · · ·]
+```alinhamento
+--- Espalhada
+Ativo: bool 1
+Saldo: int64 8
+Pausado: bool 1
 
-Compacta, 16 bytes
-[S S S S S S S S][A P · · · · · ·]
+--- Compacta
+Saldo: int64 8
+Ativo: bool 1
+Pausado: bool 1
 ```
 
 Na primeira, o `Ativo` sozinho deixa 7 bytes vazios antes do `Saldo`, e o `Pausado` deixa mais 7 no fim, porque o tamanho da struct inteira também é arredondado para um múltiplo de 8: assim, numa lista de structs, a próxima também começa alinhada. Na segunda, os dois `bool` dividem a mesma sobra.

@@ -129,20 +129,20 @@ tr -cs '[:alpha:]' '\n' < poema.txt | tr '[:upper:]' '[:lower:]' | sort | uniq -
 
 ## Cola
 
-```text
-tr 'abc' 'xyz' < arq    troca a por x, b por y, c por z
-tr ':' '\n'             um item por linha
+```cola
+tr 'abc' 'xyz' < arq         troca a por x, b por y, c por z
+tr ':' '\n'                  um item por linha
 tr '[:lower:]' '[:upper:]'   minúsculas para maiúsculas
-tr -d '\r'              apaga caracteres (aqui, o fim de linha do Windows)
-tr -s ' '               espreme repetições
-tr -cs '[:alpha:]' '\n' uma palavra por linha
-wc arq                  linhas, palavras e bytes
-wc -l / -w / -c / -m    só linhas / palavras / bytes / caracteres
-$(( $(wc -l < arq) ))   o número sem os espaços do macOS
-head -n 5               as 5 primeiras linhas
-head -c 20              os 20 primeiros bytes
-tail -n 5               as 5 últimas linhas
-tail -n +2              da linha 2 até o fim (pula o cabeçalho)
-tail -f                 segue o arquivo crescendo (Control-C para sair)
-head -n B | tail -n K   K linhas terminando na linha B
+tr -d '\r'                   apaga caracteres (aqui, o fim de linha do Windows)
+tr -s ' '                    espreme repetições
+tr -cs '[:alpha:]' '\n'      uma palavra por linha
+wc arq                       linhas, palavras e bytes
+wc -l  wc -w  wc -c  wc -m   só linhas / palavras / bytes / caracteres
+$(( $(wc -l < arq) ))        o número sem os espaços do macOS
+head -n 5                    as 5 primeiras linhas
+head -c 20                   os 20 primeiros bytes
+tail -n 5                    as 5 últimas linhas
+tail -n +2                   da linha 2 até o fim (pula o cabeçalho)
+tail -f                      segue o arquivo crescendo (Control-C para sair)
+head -n B | tail -n K        K linhas terminando na linha B
 ```

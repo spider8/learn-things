@@ -142,26 +142,26 @@ If what comes from the user should be searched as text, not as a regex, the answ
 
 ## Cheat sheet
 
-```text
-.                 any single character
-*                 the previous item, zero or more times
-^  $              start and end of the line
-[abc]  [a-z]      one character from the list or range
-[^abc]            one character not in the list
-[[:alpha:]]       a letter, accented ones included
-[[:digit:]]       a digit (same as [0-9])
-[[:alnum:]]       a letter or digit
-[[:space:]]       space, tab and the like
-[[:upper:]]  [[:lower:]]  [[:punct:]]
-grep -E, sed -E   extended regex
-+  ?              (extended) one or more / zero or one time
-{n}  {n,}  {n,m}  (extended) n times / n or more / n to m
-\{n,m\}           the same, in basic
-a|b               (extended) a or b
-( )               (extended) group; \( \) in basic
-\1                the text group 1 matched
-\<  \>            start and end of a word in grep
-[[:<:]]  [[:>:]]  start and end of a word in macOS sed
-[^x]*             up to the next x, without being greedy
-\.  [.]           a real dot
+```cola
+.                                       any single character
+*                                       the previous item, zero or more times
+^  $                                    start and end of the line
+[abc]  [a-z]                            one character from the list or range
+[^abc]                                  one character not in the list
+[[:alpha:]]                             a letter, accented ones included
+[[:digit:]]                             a digit (same as [0-9])
+[[:alnum:]]                             a letter or digit
+[[:space:]]                             space, tab and the like
+[[:upper:]]  [[:lower:]]  [[:punct:]]   uppercase, lowercase, punctuation
+grep -E  sed -E                         extended regex
++  ?                                    (extended) one or more / zero or one time
+{n}  {n,}  {n,m}                        (extended) n times / n or more / n to m
+\{n,m\}                                 the same, in basic
+a|b                                     (extended) a or b
+( )                                     (extended) group; \( \) in basic
+\1                                      the text group 1 matched
+\<  \>                                  start and end of a word in grep
+[[:<:]]  [[:>:]]                        start and end of a word in macOS sed
+[^x]*                                   up to the next x, without being greedy
+\.  [.]                                 a real dot
 ```

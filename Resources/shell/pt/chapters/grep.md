@@ -164,24 +164,24 @@ grep -m1 -n ERROR app.log
 
 ## Cola
 
-```text
-grep 'padrão' arq     linhas que contêm o padrão
--i                    ignora maiúsculas e minúsculas
--v                    linhas que não contêm o padrão
--c                    só a quantidade de linhas
--n                    número da linha na frente
--o                    só o pedaço que casou, um por linha
--w                    o padrão como palavra inteira
--x                    o padrão como linha inteira
--e p1 -e p2           vários padrões (qualquer um serve)
--f lista.txt          padrões de um arquivo, um por linha
--F                    texto fixo, sem caracteres especiais
--A n / -B n / -C n    n linhas depois / antes / dos dois lados
--h                    sem o nome do arquivo na frente
--l / -L               só os arquivos que têm / não têm o padrão
--r pasta              busca nas pastas, recursivamente
---include='*.sh'      com -r, só arquivos que casam com o glob
--q                    nada na saída, só o código
--m n                  para depois de n linhas encontradas
-código de saída       0 achou, 1 não achou, 2 erro
+```cola
+grep 'padrão' arq   linhas que contêm o padrão
+-i                  ignora maiúsculas e minúsculas
+-v                  linhas que não contêm o padrão
+-c                  só a quantidade de linhas
+-n                  número da linha na frente
+-o                  só o pedaço que casou, um por linha
+-w                  o padrão como palavra inteira
+-x                  o padrão como linha inteira
+-e p1 -e p2         vários padrões (qualquer um serve)
+-f lista.txt        padrões de um arquivo, um por linha
+-F                  texto fixo, sem caracteres especiais
+-A n  -B n  -C n    n linhas depois / antes / dos dois lados
+-h                  sem o nome do arquivo na frente
+-l  -L              só os arquivos que têm / não têm o padrão
+-r pasta            busca nas pastas, recursivamente
+--include='*.sh'    com -r, só arquivos que casam com o glob
+-q                  nada na saída, só o código
+-m n                para depois de n linhas encontradas
+$?                  0 achou, 1 não achou, 2 erro
 ```

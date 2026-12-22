@@ -142,26 +142,26 @@ Se o que vem do usuário deve ser procurado como texto, não como regex, a respo
 
 ## Cola
 
-```text
-.                 um caractere qualquer
-*                 o anterior, zero ou mais vezes
-^  $              começo e fim da linha
-[abc]  [a-z]      um caractere da lista ou da faixa
-[^abc]            um caractere fora da lista
-[[:alpha:]]       letra, inclusive com acento
-[[:digit:]]       dígito (o mesmo que [0-9])
-[[:alnum:]]       letra ou dígito
-[[:space:]]       espaço, tab e afins
-[[:upper:]]  [[:lower:]]  [[:punct:]]
-grep -E, sed -E   regex estendida
-+  ?              (estendida) uma ou mais / zero ou uma vez
-{n}  {n,}  {n,m}  (estendida) n vezes / n ou mais / de n a m
-\{n,m\}           o mesmo, na básica
-a|b               (estendida) a ou b
-( )               (estendida) grupo; \( \) na básica
-\1                o texto que o grupo 1 casou
-\<  \>            começo e fim de palavra no grep
-[[:<:]]  [[:>:]]  começo e fim de palavra no sed do macOS
-[^x]*             até o próximo x, sem ser guloso
-\.  [.]           um ponto de verdade
+```cola
+.                                       um caractere qualquer
+*                                       o anterior, zero ou mais vezes
+^  $                                    começo e fim da linha
+[abc]  [a-z]                            um caractere da lista ou da faixa
+[^abc]                                  um caractere fora da lista
+[[:alpha:]]                             letra, inclusive com acento
+[[:digit:]]                             dígito (o mesmo que [0-9])
+[[:alnum:]]                             letra ou dígito
+[[:space:]]                             espaço, tab e afins
+[[:upper:]]  [[:lower:]]  [[:punct:]]   maiúscula, minúscula, pontuação
+grep -E  sed -E                         regex estendida
++  ?                                    (estendida) uma ou mais / zero ou uma vez
+{n}  {n,}  {n,m}                        (estendida) n vezes / n ou mais / de n a m
+\{n,m\}                                 o mesmo, na básica
+a|b                                     (estendida) a ou b
+( )                                     (estendida) grupo; \( \) na básica
+\1                                      o texto que o grupo 1 casou
+\<  \>                                  começo e fim de palavra no grep
+[[:<:]]  [[:>:]]                        começo e fim de palavra no sed do macOS
+[^x]*                                   até o próximo x, sem ser guloso
+\.  [.]                                 um ponto de verdade
 ```

@@ -369,7 +369,7 @@ struct OverflowHorizontalScroll<Content: View>: View {
 }
 
 /// O Markdown dos cursos de programação: cada bloco de código vira um exemplo da linguagem do
-/// curso, e um bloco `memoria` vira o desenho da memória.
+/// curso, e os blocos `memoria`, `cola`, `pastas` e `alinhamento` viram desenhos.
 extension MarkdownText {
     package init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
         self.init(text: text, size: size, color: color, design: design, leading: leading) { info, body, size in
@@ -392,21 +392,39 @@ struct MarkdownExample: View {
     var body: some View {
         let example = codeLanguage?.example(info: info, body: source)
             ?? .displayOnly(info: info, language: CodeExample.tags(info).first ?? "", body: source)
-        if example.language == "memoria" {
-            // Um desenho que não lê cai como código, com o erro em cima: o teste dos
-            // capítulos não deixa isso chegar ao app, mas um autor vê na hora o que errou.
-            switch Result(catching: { try MemoryDiagram(example.display, language: lang) }) {
-            case .success(let diagram): MemoryDiagramView(diagram: diagram, size: size, minimumWidth: minimumWidth)
-            case .failure(let error):
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(lang.t("Invalid memory diagram: ", "Desenho de memória inválido: ") + String(describing: error)).foregroundStyle(Theme.fail)
-                    CodeBlock(example: example, size: size)
-                }
+        switch example.language {
+        case "memoria":
+            drawing(example) { try MemoryDiagram($0, language: lang) } view: {
+                MemoryDiagramView(diagram: $0, size: size, minimumWidth: minimumWidth)
             }
-        } else if let minimumWidth {
-            CodeBlock(example: example, size: size).wideBlock(minimum: minimumWidth)
-        } else {
-            CodeBlock(example: example, size: size)
+        case "cola":
+            drawing(example) { try CheatSheet($0, language: lang) } view: { wide(CheatSheetView(sheet: $0, size: size)) }
+        case "pastas":
+            drawing(example) { try FolderTree($0, language: lang) } view: { wide(FolderTreeView(tree: $0, size: size)) }
+        case "alinhamento":
+            drawing(example) { try StructLayout.parse($0, language: lang) } view: { wide(StructLayoutView(structs: $0, size: size)) }
+        default:
+            wide(CodeBlock(example: example, size: size))
+        }
+    }
+
+    @ViewBuilder private func wide(_ content: some View) -> some View {
+        if let minimumWidth { content.wideBlock(minimum: minimumWidth) } else { content }
+    }
+
+    /// Um desenho que não lê cai como código, com o erro em cima: o teste dos capítulos não deixa
+    /// isso chegar ao app, mas um autor vê na hora o que errou.
+    @ViewBuilder private func drawing<Drawing>(
+        _ example: CodeExample, read: (String) throws -> Drawing, @ViewBuilder view: (Drawing) -> some View
+    ) -> some View {
+        switch Result(catching: { try read(example.display) }) {
+        case .success(let drawing): view(drawing)
+        case .failure(let error):
+            VStack(alignment: .leading, spacing: 6) {
+                Text(lang.t("Invalid \(example.language) block: ", "Bloco \(example.language) inválido: ") + String(describing: error))
+                    .foregroundStyle(Theme.fail)
+                CodeBlock(example: example, size: size)
+            }
         }
     }
 }

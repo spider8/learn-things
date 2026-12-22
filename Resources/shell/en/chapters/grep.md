@@ -164,7 +164,7 @@ grep -m1 -n ERROR app.log
 
 ## Cheat sheet
 
-```text
+```cola
 grep 'pattern' file   lines that contain the pattern
 -i                    ignore upper and lower case
 -v                    lines that don't contain the pattern
@@ -176,12 +176,12 @@ grep 'pattern' file   lines that contain the pattern
 -e p1 -e p2           several patterns (any one will do)
 -f list.txt           patterns from a file, one per line
 -F                    fixed text, no special characters
--A n / -B n / -C n    n lines after / before / on both sides
+-A n  -B n  -C n      n lines after / before / on both sides
 -h                    no file name in front
--l / -L               only the files that have / lack the pattern
+-l  -L                only the files that have / lack the pattern
 -r folder             search folders, recursively
 --include='*.sh'      with -r, only files matching the glob
 -q                    nothing on the output, just the status
 -m n                  stop after n matching lines
-exit status           0 found, 1 not found, 2 error
+$?                    0 found, 1 not found, 2 error
 ```

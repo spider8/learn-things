@@ -129,20 +129,20 @@ tr -cs '[:alpha:]' '\n' < poem.txt | tr '[:upper:]' '[:lower:]' | sort | uniq -c
 
 ## Cheat sheet
 
-```text
-tr 'abc' 'xyz' < file   swap a for x, b for y, c for z
-tr ':' '\n'             one item per line
+```cola
+tr 'abc' 'xyz' < file        swap a for x, b for y, c for z
+tr ':' '\n'                  one item per line
 tr '[:lower:]' '[:upper:]'   lowercase to uppercase
-tr -d '\r'              delete characters (here, the Windows line ending)
-tr -s ' '               squeeze repeats
-tr -cs '[:alpha:]' '\n' one word per line
-wc file                 lines, words and bytes
-wc -l / -w / -c / -m    only lines / words / bytes / characters
-$(( $(wc -l < file) ))  the number without the macOS spaces
-head -n 5               the first 5 lines
-head -c 20              the first 20 bytes
-tail -n 5               the last 5 lines
-tail -n +2              from line 2 to the end (skips the header)
-tail -f                 follow a growing file (Control-C to stop)
-head -n B | tail -n K   K lines ending at line B
+tr -d '\r'                   delete characters (here, the Windows line ending)
+tr -s ' '                    squeeze repeats
+tr -cs '[:alpha:]' '\n'      one word per line
+wc file                      lines, words and bytes
+wc -l  wc -w  wc -c  wc -m   only lines / words / bytes / characters
+$(( $(wc -l < file) ))       the number without the macOS spaces
+head -n 5                    the first 5 lines
+head -c 20                   the first 20 bytes
+tail -n 5                    the last 5 lines
+tail -n +2                   from line 2 to the end (skips the header)
+tail -f                      follow a growing file (Control-C to stop)
+head -n B | tail -n K        K lines ending at line B
 ```

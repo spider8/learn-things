@@ -270,8 +270,7 @@ public enum Highlighter {
         mutating func word() {
             let start = i
             while i < u.count, isWordChar(u[i]) {
-                if u[i] == 0x5C { i += 1 }
-                i += 1
+                i = min(u.count, i + (u[i] == 0x5C ? 2 : 1))
             }
             if i == start { i += 1; return }
             let word = text(start, i)
