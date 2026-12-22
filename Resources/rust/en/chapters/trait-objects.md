@@ -38,10 +38,12 @@ fn main() {
 
 A thin pointer like `Box<i32>` takes 1 machine word (8 bytes on 64-bit). `Box<dyn Shape>` takes **2 words** (16 bytes): a pointer to the data on the heap and a pointer to that concrete type's *vtable*. There is one vtable per pair of type and trait, in the executable, not one per value: it holds the address of each method, the size and alignment of the type and the function that drops it, which is how the `Box` knows how much to free.
 
+In the example above, the two `Box`es are the items of the `Vec`. The diagram shows only them, without the `Vec`'s buffer, which is also on the heap:
+
 ```memoria
 main
-  s1: -> sq  + vtable(Square)
-  s2: -> ci  + vtable(Circle)
+  shapes[0]: -> sq  + vtable(Square)
+  shapes[1]: -> ci  + vtable(Circle)
 heap
   sq: [3.0]
   ci: [2.0]

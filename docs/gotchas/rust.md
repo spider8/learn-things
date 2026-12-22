@@ -186,3 +186,6 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **A VM tem as Command Line Tools**, que o rustc usa para ligar o executável. Instalar o Rust
   nela é só o `rustup` com `-y`. Antes de instalar, dá para fotografar o estado "rustc não
   encontrado" de verdade, sem `-toolchain missing`.
+- **Desenho de memória usa os nomes do exemplo ao lado.** Dois deles mostravam variáveis que nenhum
+  código do capítulo tinha. O teste confere a forma do bloco `memoria`, não os nomes: releia o
+  exemplo ao mexer no desenho.

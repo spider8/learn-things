@@ -19,13 +19,35 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
+With `BufReader`, the loop reads one line at a time and reuses the same `String`:
+
+```rust,playground
+use std::fs::{self, File};
+use std::io::{BufRead, BufReader};
+
+fn main() -> std::io::Result<()> {
+    let path = std::env::temp_dir().join(format!("learnrust-bufreader-{}.txt", std::process::id()));
+    fs::write(&path, "theme=dark\nlang=en\n")?;
+
+    let mut reader = BufReader::new(File::open(&path)?);
+    let mut line = String::new();
+    while reader.read_line(&mut line)? > 0 {
+        print!("{line}");
+        line.clear();
+    }
+
+    fs::remove_file(&path)?;
+    Ok(())
+}
+```
+
 ```memoria
---- BufReader::new(file)
+--- BufReader::new(...)
 main
   reader: -> buf  pos 0, cap 8192
 heap
   buf: empty
---- read_line()
+--- first read_line
 main
   reader: -> buf  pos 11, cap 8192
   line: -> s  len 11

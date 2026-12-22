@@ -19,13 +19,35 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
+Com o `BufReader`, o laço lê uma linha por vez e reaproveita a mesma `String`:
+
+```rust,playground
+use std::fs::{self, File};
+use std::io::{BufRead, BufReader};
+
+fn main() -> std::io::Result<()> {
+    let caminho = std::env::temp_dir().join(format!("learnrust-bufreader-{}.txt", std::process::id()));
+    fs::write(&caminho, "tema=escuro\nidioma=pt\n")?;
+
+    let mut reader = BufReader::new(File::open(&caminho)?);
+    let mut linha = String::new();
+    while reader.read_line(&mut linha)? > 0 {
+        print!("{linha}");
+        linha.clear();
+    }
+
+    fs::remove_file(&caminho)?;
+    Ok(())
+}
+```
+
 ```memoria
---- BufReader::new(file)
+--- BufReader::new(...)
 main
   reader: -> buf  pos 0, cap 8192
 heap
   buf: vazio
---- read_line()
+--- primeiro read_line
 main
   reader: -> buf  pos 12, cap 8192
   linha: -> s  len 12
