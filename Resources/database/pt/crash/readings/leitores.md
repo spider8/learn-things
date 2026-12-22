@@ -8,10 +8,8 @@ A regra que o SQLite segue no modo WAL é curta: quantos leitores houver, um esc
 
 Como o log nunca grava por cima, toda versão de toda página confirmada desde o último recomeço continua lá, em ordem. Um snapshot só precisa lembrar onde o log terminava quando ele começou: a **marca** dele. Para ler uma página, ele procura o quadro mais novo daquela página até a marca; se não há nenhum, a página vem do arquivo do banco.
 
-```
-quadros  1: página 2   2: página 5   3: página 2   4: página 7
-A (marca 2) lê a página 2 → quadro 1     a página 7 → arquivo do banco
-B (marca 4) lê a página 2 → quadro 3     a página 7 → quadro 4
+```figure snapshot-reads
+O leitor A, com a marca 2, acha a página 2 no quadro 1 e a página 7 no arquivo do banco. O leitor B, com a marca 4, acha a página 2 no quadro 3 e a página 7 no quadro 4.
 ```
 
 Os dois leitores dividem o mesmo arquivo e o mesmo índice de quadros. O que separa as visões deles é um único número cada, e é por isso que tirar um snapshot é tão barato. No laboratório, `BEGIN` na conexão A e um `INSERT` na conexão B mostram isso: o `SELECT` de A continua com a contagem velha até o `COMMIT` dela. O laboratório tira o snapshot no `BEGIN`; o SQLite espera a primeira leitura depois dele, então um `INSERT` entre o `BEGIN` de A e o primeiro `SELECT` de A aparece lá e não aqui.
