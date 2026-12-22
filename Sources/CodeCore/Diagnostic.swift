@@ -78,35 +78,46 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
 
     /// O mesmo diagnóstico sem as linhas que `code` não tem. Um bloco sem fechar só é percebido no
     /// fim do arquivo: na linha de testes que o app acrescenta ao Rust, ou na linha vazia depois da
-    /// última. O erro passa a apontar o fim da última linha escrita.
+    /// última. O erro passa a apontar o fim da última linha escrita, e o desenho para nela.
     public func within(_ code: String, file: String) -> Diagnostic {
         let lines = code.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-        guard let line = line(in: file), let last = lines.lastIndex(where: { !$0.allSatisfy(\.isWhitespace) }),
-              line > last + 1 else { return self }
-        let text = String(lines[last]).replacingOccurrences(of: "\t", with: "    ")
+        guard let line = line(in: file), let last = lines.lastIndex(where: { !$0.allSatisfy(\.isWhitespace) }) else { return self }
+        let end = (line: last + 1, column: lines[last].count + 1)
+        let place = try! Regex("(\(NSRegularExpression.escapedPattern(for: file))):(\\d+)(?::\\d+)?\\b", as: (Substring, Substring, Substring).self)
+        let drawing = Self.drawing(rendered, upTo: end.line, text: String(lines[last]).replacingOccurrences(of: "\t", with: "    "))
+            .replacing(place) { (Int($0.output.2) ?? 0) > end.line ? "\(file):\(end.line):\(end.column)" : String($0.output.0) }
+        return line > end.line ? moved(line: end.line, column: end.column, rendered: drawing)
+            : moved(line: line, column: column, rendered: drawing)
+    }
+
+    /// O trecho desenhado, sem as linhas numeradas depois de `last`, cujo texto é `text`. Uma marca
+    /// que ficava nelas passa para o fim da última.
+    private static func drawing(_ rendered: String, upTo last: Int, text: String) -> String {
         var drawn: [String] = []
         var drewLast = false
         var skipping = false
         for row in rendered.components(separatedBy: "\n") {
             if let m = row.firstMatch(of: /^( *)(\d+) ([|│])/), let number = Int(m.output.2) {
-                skipping = number > last + 1
-                drewLast = drewLast || number == last + 1
+                skipping = number > last
+                drewLast = drewLast || number == last
                 if skipping, !drewLast {
                     let width = m.output.1.count + m.output.2.count
-                    let shown = String(last + 1)
+                    let shown = String(last)
                     drawn.append(String(repeating: " ", count: max(0, width - shown.count)) + "\(shown) \(m.output.3) \(text)")
                     drawn.append(String(repeating: " ", count: width) + " \(m.output.3) " + String(repeating: " ", count: text.count) + "^")
                     drewLast = true
                 }
+            } else if skipping, let m = row.firstMatch(of: /^( *\| \|)_+\^(.*)$/), drawn.last?.hasSuffix("^") != true {
+                // O fecho de uma marca de várias linhas (um comentário que não termina).
+                drawn.append(m.output.1 + String(repeating: "_", count: text.count + 1) + "^" + m.output.2)
+            } else if skipping, let m = row.firstMatch(of: /^( *) ([|│]) .*\^/), drawn.last?.hasPrefix("\(last) \(m.output.2) ") == true {
+                drawn.append("\(m.output.1) \(m.output.2) " + String(repeating: " ", count: text.count) + "^")
             } else if skipping, row.firstMatch(of: /^ *[|│]/) == nil {
                 skipping = false
             }
             if !skipping { drawn.append(row) }
         }
-        let column = lines[last].count + 1
-        let place = drawn.joined(separator: "\n").replacing(try! Regex("\(NSRegularExpression.escapedPattern(for: file)):\(line)(:\\d+)?\\b"),
-                                                            with: "\(file):\(last + 1):\(column)")
-        return moved(line: last + 1, column: column, rendered: place)
+        return drawn.joined(separator: "\n")
     }
 
     /// Uma falha do app, e não do código do aluno: sem arquivo nem linha.

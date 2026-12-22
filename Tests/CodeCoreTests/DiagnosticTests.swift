@@ -31,6 +31,29 @@ struct LinesTheStudentHas {
             """)
     }
 
+    /// O erro está numa linha do aluno, mas o desenho segue até a que o app acrescentou.
+    @Test func aCommentThatNeverEnds() {
+        let rendered = """
+            error[E0758]: unterminated block comment
+             --> a.rs:2:1
+              |
+            2 | / /* fim
+            3 | | #[cfg(test)] mod testes;
+              | |_________________________^
+            """
+        let error = Diagnostic(id: 0, level: .error, message: "x", file: "a.rs", line: 2, column: 1, rendered: rendered)
+            .within("fn main() {}\n/* fim\n", file: "a.rs")
+        #expect(error.line == 2)
+        #expect(error.column == 1)
+        #expect(error.rendered == """
+            error[E0758]: unterminated block comment
+             --> a.rs:2:1
+              |
+            2 | / /* fim
+              | |_______^
+            """)
+    }
+
     @Test func blankLinesAtTheEndDoNotCount() {
         let error = Diagnostic(id: 0, level: .error, message: "unexpected end of file", file: "a.sh", line: 5, rendered: "unexpected end of file")
         #expect(error.within("if true; then\n  echo a\n\n\n", file: "a.sh").line == 2)

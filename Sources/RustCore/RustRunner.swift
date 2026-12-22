@@ -34,11 +34,12 @@ public actor RustRunner: CodeRunner {
         do { dir = try makeWorkDirectory() } catch { return .failed(t("Could not create the temporary folder: ", "Não deu para criar a pasta temporária: ") + error.localizedDescription) }
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        // O módulo de testes entra por `#[path]` numa linha no fim: as linhas do aluno ficam com
-        // os mesmos números, e um erro nos testes aponta para `testes.rs` (`tests.rs` no inglês).
+        // O módulo de testes entra numa linha no fim: as linhas do aluno ficam com os mesmos números,
+        // e um erro nos testes aponta para `testes.rs` (`tests.rs` no inglês). A linha não tem aspas,
+        // que fechariam um texto que o aluno deixou aberto e criariam erros que não são dele.
         let module = RustLanguage.testModule(exercise)
         let source = code + (code.hasSuffix("\n") ? "" : "\n")
-            + "#[cfg(test)] #[path = \"\(module).rs\"] mod \(module);\n"
+            + "#[cfg(test)] mod \(module);\n"
         let binary = dir.appendingPathComponent("testes-bin")
         do {
             try source.write(to: dir.appendingPathComponent(exercise.fileName), atomically: true, encoding: .utf8)
@@ -53,7 +54,8 @@ public actor RustRunner: CodeRunner {
         } catch {
             return .failed(t("Could not open rustc at \(toolchain.rustc.path): ", "Não deu para abrir o rustc em \(toolchain.rustc.path): ") + error.localizedDescription)
         }
-        let diagnostics = Diagnostic.parseRustc(compile.stderr)
+        // A linha do módulo de testes não é do aluno: um erro nela volta para o fim do código dele.
+        let diagnostics = Diagnostic.parseRustc(compile.stderr).map { $0.within(code, file: exercise.fileName) }
         if compile.timedOut {
             let limit = Self.compileTimeLimit.seconds
             return .failed(t("rustc took longer than \(limit) s and was stopped.", "O rustc passou de \(limit) s e foi interrompido."))

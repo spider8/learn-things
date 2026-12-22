@@ -214,6 +214,7 @@ public actor ShellRunner: CodeRunner {
         }
         guard result.status != 0 else { return [] }
         let found = Diagnostic.parseBash(result.stderr, file: fileName, source: code, origin: .syntax)
+            .map { $0.within(code, file: fileName) }
         return found.isEmpty ? [appError(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))] : found
     }
 

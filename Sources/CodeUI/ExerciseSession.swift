@@ -267,7 +267,7 @@ final class ExerciseSession {
             self.warnings = warnings
         case .compileFailed(let diagnostics):
             results = []
-            compileErrors = diagnostics.map { $0.within(testedCode ?? code, file: exercise.fileName) }
+            compileErrors = diagnostics
         case .rejected(let found):
             results = []
             violations = found
