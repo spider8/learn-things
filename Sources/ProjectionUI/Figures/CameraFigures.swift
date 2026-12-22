@@ -47,7 +47,7 @@ private struct SimilarTrianglesFigure: View {
                 HStack(spacing: 24) { scene; ratios.fixedSize() }
                 VStack(spacing: 18) { scene; ratios }
             }
-            FigureNote(lang.t("Twice the depth gives half the offset on the glass.", "O dobro da profundidade dá metade do afastamento no vidro."))
+            FigureNote(lang.t("Twice the depth gives half the offset on the glass.", "O dobro da profundidade dá metade do afastamento no vidro."), lines: .center)
         }
     }
 
