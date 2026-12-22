@@ -64,21 +64,24 @@ struct PredictPanel: View {
     }
 
     private var verdict: some View {
-        HStack(spacing: 12) {
-            Image(systemName: session.answeredRight ? "checkmark.seal.fill" : "xmark.circle.fill")
-                .font(.system(size: max(20 * min(scale, 1.35), 18)))
-                .foregroundStyle(session.answeredRight ? Theme.pass : Theme.fail)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(session.answeredRight ? app.t("Right.", "Acertou.") : app.t("Not this time.", "Não foi dessa vez."))
-                    .font(Theme.scaled(14, scale: scale, maxFactor: 1.45, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                if !session.answeredRight, let right = prediction.correctOption {
-                    Text(MarkdownText.attributed(app.t("The answer is: ", "A resposta é: ") + right.label, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
-                        .foregroundStyle(Theme.secondary)
+        ResultRow(textWidth: 260) {
+            HStack(spacing: 12) {
+                Image(systemName: session.answeredRight ? "checkmark.seal.fill" : "xmark.circle.fill")
+                    .font(.system(size: max(20 * min(scale, 1.35), 18)))
+                    .foregroundStyle(session.answeredRight ? Theme.pass : Theme.fail)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(session.answeredRight ? app.t("Right.", "Acertou.") : app.t("Not this time.", "Não foi dessa vez."))
+                        .font(Theme.scaled(14, scale: scale, maxFactor: 1.45, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                    if !session.answeredRight, let right = prediction.correctOption {
+                        Text(MarkdownText.attributed(app.t("The answer is: ", "A resposta é: ") + right.label, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-            Spacer()
+        } actions: {
             Button(app.t("Answer Again", "Responder de novo")) { session.answerAgain() }
             if let next = session.nextExercise {
                 Button { session.showNext() } label: { Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }

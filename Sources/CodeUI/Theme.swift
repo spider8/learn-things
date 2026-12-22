@@ -121,6 +121,48 @@ package struct Pill: View {
     }
 }
 
+/// O nome de um arquivo entre rótulos em caixa alta: na fonte deles, mas com as letras como são no
+/// disco, porque `JPG` e `jpg` são nomes diferentes.
+struct FileName: View {
+    @Environment(\.textScale) private var scale
+    let name: String
+    let color: Color
+
+    init(_ name: String, color: Color = Theme.secondary) {
+        self.name = name
+        self.color = color
+    }
+
+    var body: some View {
+        Text(name)
+            .font(Theme.label(10.5, scale: scale))
+            .foregroundStyle(color)
+    }
+}
+
+/// Um resultado e os botões do que fazer com ele: ao lado enquanto o texto tem uma largura boa de ler,
+/// embaixo quando não. Os botões nunca encurtam.
+struct ResultRow<Content: View, Actions: View>: View {
+    @Environment(\.textScale) private var scale
+    /// A largura, na escala 1, de que o texto precisa ao lado dos botões.
+    let textWidth: CGFloat
+    @ViewBuilder let content: Content
+    @ViewBuilder let actions: Actions
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                content.frame(idealWidth: textWidth * min(scale, 1.45), maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) { actions }.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                content.frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) { actions }.fixedSize()
+            }
+        }
+    }
+}
+
 /// Tela ou painel sem conteúdo ainda: símbolo, uma linha de título e até três de explicação.
 package struct EmptyState: View {
     @Environment(\.textScale) private var scale
