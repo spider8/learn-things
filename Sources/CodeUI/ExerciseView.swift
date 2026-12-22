@@ -171,12 +171,17 @@ private struct PromptBanner: View {
     let summary: String
     let onShowInspector: () -> Void
 
-    private var previewText: String {
-        summary
-            .components(separatedBy: "\n\n")
-            .first?
-            .replacingOccurrences(of: "\n", with: " ")
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? summary
+    /// O primeiro parágrafo. Um que termina em dois-pontos anuncia o que vem depois: se é um bloco
+    /// curto, ele aparece junto; senão, as reticências dizem que há mais.
+    private var preview: (text: String, block: String?) {
+        let paragraph = (summary.components(separatedBy: "\n\n").first ?? summary)
+        let text = paragraph.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.hasSuffix(":") else { return (text, nil) }
+        let rest = summary.dropFirst(paragraph.count).trimmingCharacters(in: .newlines).components(separatedBy: "\n")
+        if rest.first?.hasPrefix("```") == true, let end = rest.dropFirst().firstIndex(where: { $0.hasPrefix("```") }), end <= 7 {
+            return (text, rest[...end].joined(separator: "\n"))
+        }
+        return (text + " …", nil)
     }
 
     var body: some View {
@@ -209,10 +214,12 @@ private struct PromptBanner: View {
                 // Só um teto: a altura mínima da janela não depende dele.
                 .frame(maxHeight: min(textHeight, pane.height(0.35, atLeast: 160)))
             } else {
-                Text(MarkdownText.attributed(previewText, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
+                let preview = preview
+                Text(MarkdownText.attributed(preview.text, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
                     .foregroundStyle(Theme.prose)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
+                if let block = preview.block { MarkdownText(text: block, size: 13) }
             }
         }
         .padding(.horizontal, 20)
@@ -232,7 +239,7 @@ private struct ExerciseHeader: View {
         let exercise = session.exercise
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                LabelText(eyebrow, color: app.spec.id.accessibleColor)
+                eyebrow
                 // Sem largura para o conceito inteiro, ele some em vez de virar uma letra e reticências:
                 // os títulos em inglês são mais longos e chegavam a isso na janela mínima.
                 ViewThatFits(in: .horizontal) {
@@ -257,10 +264,17 @@ private struct ExerciseHeader: View {
         Text(session.exercise.title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
     }
 
-    private var eyebrow: String {
+    /// O tipo e a posição aparecem sempre inteiros; quem encurta é o nome do arquivo.
+    private var eyebrow: some View {
         let all = app.course.exercises
         let n = (all.firstIndex(of: session.exercise) ?? 0) + 1
-        return "\(app.engine.kindLabel(session.exercise.kind, in: app.language)) · \(session.exercise.fileName) · " + app.t("\(n) of \(all.count)", "\(n) de \(all.count)")
+        let color = app.spec.id.accessibleColor
+        return HStack(spacing: 0) {
+            LabelText(app.engine.kindLabel(session.exercise.kind, in: app.language) + " · ", color: color).fixedSize()
+            FileName(session.exercise.fileName, color: color).lineLimit(1).truncationMode(.middle)
+            LabelText(" · " + app.t("\(n) of \(all.count)", "\(n) de \(all.count)"), color: color).fixedSize()
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var status: some View {
@@ -279,14 +293,16 @@ private struct ExerciseHeader: View {
         } else if session.finishedOnce, let violations = session.violations {
             Pill(text: (violations[0].line == nil ? app.t("Missing ", "Falta ") : app.t("Uses ", "Usa ")) + violations[0].word,
                  color: Theme.fail, symbol: "nosign")
-        } else if session.finishedOnce, !session.compiles {
-            Pill(text: app.spec.rejectedPill(app.language), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+        } else if session.emptyFile {
+            Pill(text: app.t("Empty file", "Arquivo vazio"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+        } else if session.finishedOnce, let errors = session.compileErrors {
+            Pill(text: app.spec.pill(forRejected: errors.filter { $0.level == .error })(app.language), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
         } else if session.allPassed || (!session.finishedOnce && saved.solved) {
             Pill(text: app.t("Solved", "Resolvido"), color: Theme.pass, symbol: "checkmark")
         } else if session.finishedOnce, session.failure == nil {
-            Pill(text: app.t("\(session.passedCount) of \(session.total) tests", "\(session.passedCount) de \(session.total) testes"), color: Theme.warn)
+            Pill(text: app.language.tests(session.passedCount, of: session.total), color: Theme.warn)
         } else if saved.total > 0 {
-            Pill(text: app.t("\(saved.passed) of \(saved.total) tests", "\(saved.passed) de \(saved.total) testes"), color: Theme.warn)
+            Pill(text: app.language.tests(saved.passed, of: saved.total), color: Theme.warn)
         } else {
             Pill(text: session.total == 1 ? app.t("1 test", "1 teste") : app.t("\(session.total) tests", "\(session.total) testes"), color: Theme.secondary)
         }

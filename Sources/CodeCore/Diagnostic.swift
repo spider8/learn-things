@@ -76,6 +76,39 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
                    code: code, lint: lint, explanation: explanation, rendered: rendered ?? self.rendered)
     }
 
+    /// O mesmo diagnóstico sem as linhas que `code` não tem. Um bloco sem fechar só é percebido no
+    /// fim do arquivo: na linha de testes que o app acrescenta ao Rust, ou na linha vazia depois da
+    /// última. O erro passa a apontar o fim da última linha escrita.
+    public func within(_ code: String, file: String) -> Diagnostic {
+        let lines = code.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        guard let line = line(in: file), let last = lines.lastIndex(where: { !$0.allSatisfy(\.isWhitespace) }),
+              line > last + 1 else { return self }
+        let text = String(lines[last]).replacingOccurrences(of: "\t", with: "    ")
+        var drawn: [String] = []
+        var drewLast = false
+        var skipping = false
+        for row in rendered.components(separatedBy: "\n") {
+            if let m = row.firstMatch(of: /^( *)(\d+) ([|│])/), let number = Int(m.output.2) {
+                skipping = number > last + 1
+                drewLast = drewLast || number == last + 1
+                if skipping, !drewLast {
+                    let width = m.output.1.count + m.output.2.count
+                    let shown = String(last + 1)
+                    drawn.append(String(repeating: " ", count: max(0, width - shown.count)) + "\(shown) \(m.output.3) \(text)")
+                    drawn.append(String(repeating: " ", count: width) + " \(m.output.3) " + String(repeating: " ", count: text.count) + "^")
+                    drewLast = true
+                }
+            } else if skipping, row.firstMatch(of: /^ *[|│]/) == nil {
+                skipping = false
+            }
+            if !skipping { drawn.append(row) }
+        }
+        let column = lines[last].count + 1
+        let place = drawn.joined(separator: "\n").replacing(try! Regex("\(NSRegularExpression.escapedPattern(for: file)):\(line)(:\\d+)?\\b"),
+                                                            with: "\(file):\(last + 1):\(column)")
+        return moved(line: last + 1, column: column, rendered: place)
+    }
+
     /// Uma falha do app, e não do código do aluno: sem arquivo nem linha.
     public static func appError(_ message: String) -> Diagnostic {
         Diagnostic(id: 0, level: .error, message: message)
