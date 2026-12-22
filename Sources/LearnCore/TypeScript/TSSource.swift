@@ -291,7 +291,8 @@ struct TSSource: Sendable {
                 let isAccessor = words.contains("get") || words.contains("set")
                 member.type = isAccessor ? function.result : .function(function)
                 member.isMethod = !isAccessor
-                member.signature = tokens.slice(i..<end)
+                // Um getter se usa como propriedade: `length: number`, sem os parênteses.
+                member.signature = isAccessor ? name.text + tokens.slice(tokens.pair[parser.i] + 1..<end) : tokens.slice(i..<end)
                 if name.text == "constructor" { found += properties(ofConstructorAt: parser.i) }
                 i = tokens.isMark(end, "{") ? tokens.pair[end] + 1 : max(end, i + 1)
             } else {

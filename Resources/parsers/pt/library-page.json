@@ -80,7 +80,7 @@
   },
   {
    "title": "Atalhos",
-   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> roda os testes. <kbd>⌃</kbd> + <kbd>Espaço</kbd> abre as sugestões. <kbd>⌘</kbd> + <kbd>[</kbd> e <kbd>]</kbd> voltam e avançam entre telas."
+   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> roda os testes. <kbd>⌃</kbd> + <kbd>Espaço</kbd> ou <kbd>⌥</kbd> + <kbd>Esc</kbd> abre as sugestões. <kbd>⌘</kbd> + <kbd>[</kbd> e <kbd>]</kbd> voltam e avançam entre telas."
   }
  ]
 }

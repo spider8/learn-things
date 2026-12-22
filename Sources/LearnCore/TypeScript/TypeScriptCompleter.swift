@@ -90,12 +90,18 @@ public final class TypeScriptCompleter: Sendable {
         return CompletionItem(name: name, kind: kind, signature: signature, doc: doc, insertion: name + "()", caret: length + (takesNothing ? 2 : 1))
     }
 
-    /// Primeiro quem começa com o que foi digitado, sem ligar para maiúsculas; depois quem o contém.
+    /// Primeiro quem começa como foi digitado; depois, sem ligar para maiúsculas, quem começa assim e
+    /// quem o contém. Em `Math.s`, o `sin` vem antes do `SQRT2`.
     private static func filter(_ items: [CompletionItem], _ prefix: String) -> [CompletionItem] {
         guard !prefix.isEmpty else { return items }
         let typed = prefix.lowercased()
-        let starting = items.filter { $0.name.lowercased().hasPrefix(typed) }
-        return starting + items.filter { !$0.name.lowercased().hasPrefix(typed) && $0.name.lowercased().contains(typed) }
+        func rank(_ name: String) -> Int? {
+            if name.hasPrefix(prefix) { return 0 }
+            let name = name.lowercased()
+            return name.hasPrefix(typed) ? 1 : name.contains(typed) ? 2 : nil
+        }
+        let ranked = items.map { ($0, rank($0.name)) }
+        return (0...2).flatMap { wanted in ranked.filter { $0.1 == wanted }.map(\.0) }
     }
 
     private func isFollowedByCall(_ text: NSString, _ i: Int) -> Bool {

@@ -89,6 +89,16 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   largura fixa.
 - **Um editor com altura calculada soma `CodeEditor.vimBarHeight`** quando o modo vim está ligado,
   senão a faixa come uma linha do código.
+- **O autocomplete se mede pelo gabarito.** `CompletionCoverageTests` apaga o que vem depois de cada
+  ponto das soluções e cobra o nome na lista. Um curso novo em TypeScript entra ali. Com
+  `COMPLETION_REPORT=<pasta>`, o teste grava os pontos que falharam, com a linha de cada um. Sem
+  saber o tipo, a lista não abre: um palpite errado ensina errado.
+- **O que se perde numa migração tem de ficar escrito.** O playground web dos Parsers sugeria os
+  métodos; a extração para o app tirou a frase do texto e ninguém anotou a falta, que só apareceu
+  quando ele digitou `s.` meses depois. Ao portar algo, liste no spec o que ficou de fora.
+- **`updateNSView` reaplica o modo vim a cada atualização.** Um teste que liga `editor.vim` à mão o
+  perde na volta seguinte: use `.defaultAppStorage` com uma suíte própria, como em
+  `CompletionTests`.
 
 ## Rodar e fotografar
 

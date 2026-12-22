@@ -80,7 +80,7 @@
   },
   {
    "title": "Shortcuts",
-   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> runs the tests. <kbd>⌃</kbd> + <kbd>Space</kbd> opens the suggestions. <kbd>⌘</kbd> + <kbd>[</kbd> and <kbd>]</kbd> navigate back and forward between screens."
+   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> runs the tests. <kbd>⌃</kbd> + <kbd>Space</kbd> or <kbd>⌥</kbd> + <kbd>Esc</kbd> opens the suggestions. <kbd>⌘</kbd> + <kbd>[</kbd> and <kbd>]</kbd> navigate back and forward between screens."
   }
  ]
 }

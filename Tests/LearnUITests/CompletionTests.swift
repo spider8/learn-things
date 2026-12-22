@@ -25,7 +25,7 @@ import Testing
     }
 
     private nonisolated static let items = [
-        CompletionItem(name: "match", kind: .method, signature: "match(p: Pattern): string | null", doc: "Consome o padrão.", insertion: "match()", caret: 6),
+        CompletionItem(name: "match", kind: .method, signature: "match(p: Pattern): string | null", doc: "Consome `p` se ele casa.", insertion: "match()", caret: 6),
         CompletionItem(name: "mark", kind: .method, signature: "mark(): number", insertion: "mark()"),
         CompletionItem(name: "eof", kind: .method, signature: "eof(): boolean", insertion: "eof()"),
         CompletionItem(name: "pos", kind: .property, signature: "pos: number"),
@@ -383,7 +383,7 @@ import Testing
         let b = try bench()
         try b.type("s.")
         let frame = b.completion.panel.frame
-        #expect((320...560).contains(frame.width) && b.completion.panel.content.doc.stringValue == "Consome o padrão.")
+        #expect((320...560).contains(frame.width) && b.completion.panel.content.doc.stringValue == "Consome p se ele casa.", "sem as crases")
         try b.type("↓")
         #expect(b.completion.panel.frame.width == frame.width && b.completion.panel.frame.minX == frame.minX)
         #expect(b.completion.panel.content.doc.isHidden && b.completion.panel.frame.height < frame.height)

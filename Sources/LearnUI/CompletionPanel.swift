@@ -127,7 +127,6 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         scroll.scrollerStyle = .overlay
         scroll.automaticallyAdjustsContentInsets = false
         doc.isSelectable = false
-        doc.textColor = NSColor(Theme.prose)
         doc.lineBreakMode = .byWordWrapping
         doc.cell?.truncatesLastVisibleLine = true
         for view in [background, scroll, doc, edges] { addSubview(view) }
@@ -156,7 +155,6 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         table.setAccessibilityLabel(language.t("Suggestions", "Sugestões"))
         let font = EditorPalette.font(pointSize)
         table.rowHeight = ceil(font.ascender - font.descender) + 6
-        doc.font = .systemFont(ofSize: max(11, pointSize * 12 / 13))
         let longest = items.map { ($0.signature as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
         let wanted = min(max(ceil(nameOffset + longest) + Self.margin + 12, Self.widths.lowerBound), Self.widths.upperBound)
         // Filtrando, a largura não encolhe: a janela dançaria a cada letra.
@@ -167,7 +165,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
     func select(_ index: Int) {
         table.selectRowIndexes([index], byExtendingSelection: false)
-        doc.stringValue = items[index].doc
+        doc.attributedStringValue = prose(items[index].doc)
     }
 
     func revealSelection() { table.scrollRowToVisible(table.selectedRow) }
@@ -179,24 +177,36 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
     /// A altura com a documentação mais comprida, para escolher o lado que serve a todas.
     var tallestHeight: CGFloat {
-        listHeight + (items.map { height(of: $0.doc, maxHeight: .greatestFiniteMagnitude) }.max() ?? 0)
+        listHeight + (items.map { height(of: prose($0.doc), maxHeight: .greatestFiniteMagnitude) }.max() ?? 0)
     }
 
     func fittingSize(maxHeight: CGFloat) -> NSSize {
-        docHeight = height(of: doc.stringValue, maxHeight: maxHeight - listHeight)
+        docHeight = height(of: doc.attributedStringValue, maxHeight: maxHeight - listHeight)
         needsLayout = true
         return NSSize(width: width, height: listHeight + docHeight)
     }
 
-    private func height(of text: String, maxHeight: CGFloat) -> CGFloat {
-        guard !text.isEmpty, let font = doc.font else { return 0 }
+    private var proseFont: NSFont { .systemFont(ofSize: max(11, pointSize * 12 / 13)) }
+
+    /// O que está entre crases sai na fonte do código, sem as crases.
+    private func prose(_ text: String) -> NSAttributedString {
+        let result = NSMutableAttributedString()
+        for (i, part) in text.components(separatedBy: "`").enumerated() {
+            let font = i.isMultiple(of: 2) ? proseFont : EditorPalette.font(proseFont.pointSize)
+            result.append(NSAttributedString(string: part, attributes: [.font: font, .foregroundColor: NSColor(Theme.prose)]))
+        }
+        return result
+    }
+
+    private func height(of text: NSAttributedString, maxHeight: CGFloat) -> CGFloat {
+        guard text.length > 0 else { return 0 }
         let box = NSSize(width: width - 2 * Self.docPadding.width, height: .greatestFiniteMagnitude)
-        let measure = NSTextField(wrappingLabelWithString: text)
-        measure.font = font
+        let measure = NSTextField(wrappingLabelWithString: "")
+        measure.attributedStringValue = text
         let whole = ceil(measure.sizeThatFits(box).height), padding = 2 * Self.docPadding.height
         guard whole + padding > maxHeight else { return whole + padding }
         // Só as linhas inteiras que cabem na tela.
-        let line = ceil(NSLayoutManager().defaultLineHeight(for: font))
+        let line = ceil(NSLayoutManager().defaultLineHeight(for: proseFont))
         return max(1, floor((maxHeight - padding) / line)) * line + padding
     }
 

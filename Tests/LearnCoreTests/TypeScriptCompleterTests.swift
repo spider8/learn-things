@@ -60,6 +60,17 @@ struct TypeScriptCompleterTests {
         #expect(try #require(list("let s: Scanner;\ns.ma|")).range == NSRange(location: 18, length: 2))
     }
 
+    @Test func theTypedCaseComesFirst() {
+        #expect(Set(names("Math.s|").prefix(3)) == ["sign", "sin", "sqrt"])
+        #expect(names("Math.S|").first == "SQRT2")
+    }
+
+    @Test func aGetterReadsAsAProperty() throws {
+        let item = try #require(list("class P { get size(): number { return 1 } set size(v: number) {} } new P().|")?.items.first)
+        #expect(item.signature == "size: number" && item.kind == .property && item.insertion == "size")
+        #expect(names("class P { get size(): number { return 1 } set size(v: number) {} } new P().|") == ["size"])
+    }
+
     /// Trocar o nome de uma chamada que já existe não duplica os parênteses.
     @Test func keepsTheParenthesesAlreadyThere() throws {
         #expect(try #require(list("let s: Scanner; s.pe|(1)")).items[0].insertion == "peek")
