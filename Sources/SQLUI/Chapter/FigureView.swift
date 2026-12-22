@@ -21,14 +21,7 @@ struct FigureView: View {
         let image = FigureImage.image(svg, scheme: scheme)
         TitledCard {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                LabelText(number.map { lang.t("Figure \($0)", "Figura \($0)") } ?? lang.t("Figure", "Figura"))
-                if let title {
-                    Text(title)
-                        .font(Theme.cardTitle(scale))
-                        .foregroundStyle(Theme.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.vertical, 10)
-                }
+                FigureHeading(number: number, title: title)
                 Spacer(minLength: 8)
                 if image != nil {
                     Button {
@@ -51,10 +44,7 @@ struct FigureView: View {
                         .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)
                 }
-                if let caption, !caption.isEmpty {
-                    GuideText(blocks: BlockCache.rich(caption), size: 12, color: Theme.secondary, design: .default)
-                        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-                }
+                if let caption, !caption.isEmpty { FigureCaption(html: caption) }
             }
         }
         .frame(idealWidth: image.map(idealWidth), maxWidth: .infinity)
@@ -80,6 +70,35 @@ struct FigureView: View {
         let limit = Self.zoomLimit * scale
         let zoom = DiagramFit.zoom(natural: image.size, in: CGSize(width: .infinity, height: maxHeight), upTo: limit)
         return image.size.width * zoom + 32
+    }
+}
+
+/// "Figura 2" e o título, no alto do cartão de uma figura.
+struct FigureHeading: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let number: Int?
+    let title: String?
+
+    var body: some View {
+        LabelText(number.map { lang.t("Figure \($0)", "Figura \($0)") } ?? lang.t("Figure", "Figura"))
+        if let title {
+            Text(title)
+                .font(Theme.cardTitle(scale))
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 10)
+        }
+    }
+}
+
+struct FigureCaption: View {
+    @Environment(\.textScale) private var scale
+    let html: String
+
+    var body: some View {
+        GuideText(blocks: BlockCache.rich(html), size: 12, color: Theme.secondary, design: .default)
+            .frame(maxWidth: Theme.measure * scale, alignment: .leading)
     }
 }
 
@@ -155,10 +174,7 @@ private struct FigureZoomSheet: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { drawingHeight = $0 }
-            if let caption, !caption.isEmpty {
-                GuideText(blocks: BlockCache.rich(caption), size: 12, color: Theme.secondary, design: .default)
-                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-            }
+            if let caption, !caption.isEmpty { FigureCaption(html: caption) }
         }
         .padding(20)
         .frame(width: size.width, height: size.height)

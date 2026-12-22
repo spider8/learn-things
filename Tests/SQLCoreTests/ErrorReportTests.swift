@@ -77,4 +77,18 @@ import LearnCore
         #expect(failed.facts.contains(.init("Linhas esperadas", "grau\n7")))
         #expect(!ExplainPrompt.prompt(for: wrong, in: .pt).contains(exercise.solution))
     }
+
+    /// Um join tem dois filhos: numa linha só, o segundo pareceria filho do primeiro.
+    @Test func guidePlanVerdictCarriesTheTree() throws {
+        let exercise = try #require(guide.chapters.flatMap(\.exercises).first { $0.check == .plan })
+        let plan = try #require(Plan(json: """
+        [{"Plan": {"Node Type": "Hash Join", "Plans": [
+          {"Node Type": "Index Scan", "Relation Name": "itens", "Index Name": "itens_pkey"},
+          {"Node Type": "Hash", "Plans": [{"Node Type": "Seq Scan", "Relation Name": "pedidos"}]}
+        ]}}]
+        """))
+        let report = ErrorReport.sql(GuideVerdict(ok: false, reason: "Ainda não.", user: ScriptRun(), plan: plan), exercise: exercise, code: "", line: nil, language: .pt)
+        guard case .test(let failed) = report.failure else { Issue.record("esperava test"); return }
+        #expect(failed.facts.contains(.init("Plano obtido", "Hash Join\n  Index Scan [itens_pkey] on itens\n  Hash\n    Seq Scan on pedidos")))
+    }
 }

@@ -375,17 +375,13 @@
   "src": "0b456465b347",
   "en": "<p>The extended protocol separates the stages and allows parameters:</p>"
  },
- "c21-2/5:lang": {
-  "src": "e2a3b12d2d21",
-  "en": "protocol"
+ "c21-2/5:title": {
+  "src": "e05fee999e83",
+  "en": "One query in the extended protocol"
  },
  "c21-2/5:caption": {
-  "src": "e2a3b12d2d21",
-  "en": "protocol"
- },
- "c21-2/5:text": {
-  "src": "d225536b3a79",
-  "en": "Client → Parse     name=\"\" query=\"SELECT nome FROM produtos WHERE id = $1\" paramtypes=[int4]\nClient → Bind      portal=\"\" statement=\"\" params=[ 3 ]  (text or binary format)\nClient → Describe  portal=\"\"\nClient → Execute   portal=\"\" max_rows=0      (0 = all; >0 = fetch in batches, like a cursor)\nClient → Sync\nServer ← ParseComplete, BindComplete, RowDescription, DataRow, CommandComplete, ReadyForQuery('I')"
+  "src": "1ec2a87ab90b",
+  "en": "The client sends five messages, and the answers come in the same order, each in the color of the message it answers: <code>ParseComplete</code>, <code>BindComplete</code>, <code>RowDescription</code>, <code>DataRow</code>, <code>CommandComplete</code> and <code>ReadyForQuery</code>. <code>Parse</code> declares <code>$1</code> as <code>int4</code>; the statement and the portal are unnamed, with the name <code>\"\"</code>. A <code>max_rows</code> above 0 fetches in batches, like a cursor."
  },
  "c21-2/6:html": {
   "src": "1cd649544722",

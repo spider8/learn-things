@@ -160,6 +160,8 @@ import LearnCore
             switch (x, y) {
             case (.prose, .prose), (.quote, .quote), (.definitions, .definitions), (.table, .table), (.figure, .figure), (.lab, .lab):
                 break
+            case let (.drawing(id1, _, _), .drawing(id2, _, _)):
+                if id1 != id2 { out.append("\(here): desenho") }
             case let (.heading(l1, _, anchor1), .heading(l2, _, anchor2)):
                 if l1 != l2 || anchor1 != anchor2 { out.append("\(here): título") }
             case let (.code(_, _, t1), .code(_, _, t2)):

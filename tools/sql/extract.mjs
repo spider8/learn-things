@@ -248,6 +248,8 @@ function blocks(container, chapter) {
       const code = find(el, (n) => n.tag === 'code');
       const cap = find(el, (n) => n.tag === 'figcaption');
       push({ type: 'code', lang: code?.attrs['data-lang'] ?? '', caption: cap ? clean(textOf(cap)) : null, text: codeText(pre) });
+    } else if (el.tag === 'figure' && cls.includes('x-drawing')) {
+      push({ type: 'drawing', id: el.attrs['data-drawing'], title: el.attrs['data-title'], caption: prose(inner(find(el, (n) => n.tag === 'figcaption'))) });
     } else if (el.tag === 'figure') {
       const svg = find(el, (n) => n.tag === 'svg');
       const cap = find(el, (n) => n.tag === 'figcaption');
