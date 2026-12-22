@@ -5,7 +5,7 @@ summary: From ed to vi on a 300-baud line, what Normal mode buys, the case again
 
 Before screens, editors were commands. `ed`, written by Ken Thompson for the first Unix around 1970, shows nothing unless asked: `3p` prints line 3, `s/old/new/` changes it, and `a` starts appending lines until a line with a single dot. The keyboard either gives commands or types text, never both at once. That is already two modes.
 
-In 1976 Bill Joy, a graduate student at Berkeley, extended `ed` into `ex`, and gave `ex` a visual mode that showed a screenful of the file and let you move through it. That visual mode is `vi`, and to this day `:` in Vim gives you an `ex` command line.
+In 1976 George Coulouris, a lecturer in London, turned `ed` into `em`, an editor for video terminals. At Berkeley, the graduate students Bill Joy and Chuck Haley started from `em` to make `en`, which became `ex`. Joy later gave `ex` a visual mode that showed a screenful of the file and let you move through it. That visual mode is `vi`, and to this day `:` in Vim gives you an `ex` command line.
 
 ## 300 baud
 

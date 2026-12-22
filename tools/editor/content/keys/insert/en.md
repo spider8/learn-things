@@ -19,7 +19,7 @@ What comes ready for this piece:
 
 ## Hints
 - `a` on an empty line starts at column 0, not 1: there is no character to go past.
-- `o` inserts `'\n'` at `doc.lineEnd(row)`, and `O` inserts it at `doc.lineStart(row)`. The rows you return are the new line's.
+- `o` inserts `'\n'` at `doc.lineEnd(row)`, and `O` inserts it at `doc.lineStart(row)`. The row you return is the new line's.
 - For `<BS>`, compute the position before the cursor with `doc.offset(cursor) - 1`, delete one character there, and return `doc.pos` of it: that works for column 0 too.
 - Every named key is written with more than one character, and a typed one with exactly one: that tells them apart after `<CR>`, `<BS>` and `<Tab>`.
 - `leaveInsert` is one line: `Math.max(0, cursor.col - 1)`.
