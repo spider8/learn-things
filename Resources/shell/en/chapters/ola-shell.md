@@ -11,7 +11,7 @@ echo "Hello, shell!"
 date +%Y
 ```
 
-Click **Run**. `echo` writes its arguments to the output and ends the line. `date` is a separate program, in `/usr/bin/date`, and `+%Y` is the argument that asks for just the year.
+Click **Run**. `echo` writes its arguments to the output and ends the line. `date` is a separate program, in `/bin/date`, and `+%Y` is the argument that asks for just the year.
 
 ## Commands and arguments
 

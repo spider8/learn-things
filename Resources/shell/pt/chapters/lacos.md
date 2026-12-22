@@ -75,7 +75,7 @@ done < notas.txt
 echo "$n linhas"
 ```
 
-O `read` também falha quando a última linha não termina com uma quebra de linha, e o laço a perde calado, embora ela já esteja na variável. Se o arquivo pode vir assim, aceite também a sobra: `while IFS= read -r linha || [ -n "$linha" ]; do`.
+O `read` também falha quando a última linha não termina com uma quebra de linha, e o laço a perde calado, embora ela já esteja na variável. Os arquivos gerados por programas quase sempre terminam com a quebra, mas os escritos à mão às vezes não. Se o arquivo pode vir assim, aceite também a sobra: `while IFS= read -r linha || [ -n "$linha" ]; do`.
 
 Com mais de um nome, o `read` divide cada linha em campos, como no capítulo de variáveis:
 
@@ -94,8 +94,6 @@ while IFS=, read -r data regiao produto quantidade preco; do
   fi
 done < vendas.csv
 ```
-
-Se a última linha do arquivo não terminar com uma quebra de linha, o `read` a lê mas devolve falha, e o laço pula essa linha. Os arquivos gerados por programas quase sempre terminam com a quebra, mas os escritos à mão às vezes não.
 
 ## O cano que perde a variável
 

@@ -75,7 +75,7 @@ done < grades.txt
 echo "$n lines"
 ```
 
-`read` also fails when the last line does not end with a line break, and the loop silently drops it, even though it is already in the variable. If the file may come like that, accept the leftover too: `while IFS= read -r line || [ -n "$line" ]; do`.
+`read` also fails when the last line does not end with a line break, and the loop silently drops it, even though it is already in the variable. Files written by programs almost always end with the line break, but files written by hand sometimes do not. If the file may come like that, accept the leftover too: `while IFS= read -r line || [ -n "$line" ]; do`.
 
 With more than one name, `read` splits each line into fields, as in the chapter on variables:
 
@@ -94,8 +94,6 @@ while IFS=, read -r date region product quantity price; do
   fi
 done < sales.csv
 ```
-
-If the file's last line does not end with a newline, `read` reads it but reports failure, and the loop skips that line. Files written by programs almost always end with the newline, but files written by hand sometimes do not.
 
 ## The pipe that loses the variable
 
