@@ -8,6 +8,21 @@
   ],
   "accepts": ["SELECT id, nome, CASE WHEN preco > 1000 THEN 'acima de 1000' WHEN preco > 100 THEN 'até 1000' ELSE 'até 100' END AS faixa FROM produtos ORDER BY preco;"]
  },
+ "c03-e10": {
+  "cases": [
+   {
+    "pt": "olhando o que ficou gravado em movimento_estoque",
+    "en": "looking at what was written to movimento_estoque",
+    "verify": "SELECT produto_id, delta, motivo, count(*) AS vezes FROM movimento_estoque GROUP BY produto_id, delta, motivo;"
+   }
+  ],
+  "rejects": [
+   "SELECT 5 AS produto_id, -2 AS delta, 'venda' AS motivo;"
+  ],
+  "accepts": [
+   "INSERT INTO movimento_estoque (motivo, delta, produto_id) SELECT 'venda', -2, 5 RETURNING produto_id, delta, motivo;"
+  ]
+ },
  "c03-e11": {
   "cases": [{"pt": "com um produto inativo na categoria 13", "en": "with an inactive product in category 13", "setup": "UPDATE produtos SET ativo = false WHERE id = 28;"}],
   "rejects": ["UPDATE produtos SET preco = round(preco * 1.08, 2) WHERE categoria_id = 13 RETURNING id, old.preco AS preco_antigo, new.preco AS preco_novo;"],
@@ -24,6 +39,36 @@
   "accepts": [
    "UPDATE catalogo SET preco = (SELECT min(novo_preco) FROM preco_reajuste WHERE produto_id = sku) WHERE sku IN (SELECT produto_id FROM preco_reajuste);",
    "WITH r AS (SELECT DISTINCT ON (produto_id) produto_id, novo_preco FROM preco_reajuste ORDER BY produto_id, novo_preco) UPDATE catalogo SET preco = r.novo_preco FROM r WHERE r.produto_id = catalogo.sku;"
+  ]
+ },
+ "c03-e16": {
+  "cases": [
+   {
+    "pt": "olhando o que ficou gravado no catálogo",
+    "en": "looking at what was written to the catalog",
+    "verify": "SELECT sku, nome, preco FROM catalogo;"
+   }
+  ],
+  "rejects": [
+   "SELECT * FROM (VALUES (2, 4999.00, false), (50, 59.00, true)) AS r(sku, preco, inserida);"
+  ],
+  "accepts": [
+   "INSERT INTO catalogo AS c (sku, nome, preco) VALUES (1, 'Notebook Pro 14', 8999.00), (2, 'Notebook Air 13', 4999.00), (50, 'Pen drive 64GB', 59.00) ON CONFLICT (sku) DO UPDATE SET nome = EXCLUDED.nome, preco = EXCLUDED.preco WHERE c.nome IS DISTINCT FROM EXCLUDED.nome OR c.preco IS DISTINCT FROM EXCLUDED.preco RETURNING c.sku, c.preco, (c.xmax = 0) AS inserida;"
+  ]
+ },
+ "c03-e19": {
+  "cases": [
+   {
+    "pt": "olhando o que ficou gravado no catálogo",
+    "en": "looking at what was written to the catalog",
+    "verify": "SELECT sku, nome, preco, ativo FROM catalogo;"
+   }
+  ],
+  "rejects": [
+   "SELECT acao, linhas FROM (SELECT 'UPDATE' AS acao, (SELECT count(*) FROM catalogo c LEFT JOIN feed_fornecedor f USING (sku) WHERE f.sku IS NULL OR c.preco <> f.preco) AS linhas UNION ALL SELECT 'INSERT', (SELECT count(*) FROM feed_fornecedor f LEFT JOIN catalogo c USING (sku) WHERE c.sku IS NULL)) r;"
+  ],
+  "accepts": [
+   "WITH m AS (\n  MERGE INTO catalogo c\n  USING feed_fornecedor f ON f.sku = c.sku\n  WHEN MATCHED AND c.preco IS DISTINCT FROM f.preco THEN UPDATE SET preco = f.preco\n  WHEN NOT MATCHED THEN INSERT (sku, nome, preco) VALUES (f.sku, f.nome, f.preco)\n  WHEN NOT MATCHED BY SOURCE THEN UPDATE SET ativo = false\n  RETURNING merge_action() AS a\n)\nSELECT a AS acao, count(*) AS linhas FROM m GROUP BY a;"
   ]
  },
  "c03-e20": {
