@@ -269,7 +269,8 @@ public struct GuideVerdict: Hashable, Sendable {
     public var reason: String
     public var user: ScriptRun?
     public var expected: PGResult?
-    public var planNodes: [String]?
+    /// O plano obtido, nos exercícios que o conferem.
+    public var plan: Plan?
 }
 
 public enum GuideGrader {
@@ -438,19 +439,18 @@ public enum GuideGrader {
                 }
                 let reason = language.t("Not yet: ", "Ainda não: ")
                     + parts.joined(separator: language.t(" and ", " e "))
-                    + language.t(". Actual plan: ", ". Plano obtido: ")
-                    + plan.nodeNames.joined(separator: " → ")
-                return GuideVerdict(ok: false, reason: reason, user: u, planNodes: plan.nodeNames)
+                    + "."
+                return GuideVerdict(ok: false, reason: reason, user: u, plan: plan)
             }
             if ex.alsoResult {
                 let ur = try run(code + "\n;\n" + target)
                 let sr = try run(ex.solution + "\n;\n" + target)
                 if let expected = sr.last {
                     let cmp = ResultCompare.compare(user: ur.last, expected: expected, ordered: ex.ordered, names: false, language: language)
-                    if !cmp.ok { return GuideVerdict(ok: false, reason: cmp.reason, user: u, planNodes: plan.nodeNames) }
+                    if !cmp.ok { return GuideVerdict(ok: false, reason: cmp.reason, user: u, plan: plan) }
                 }
             }
-            return GuideVerdict(ok: true, reason: "", user: u, planNodes: plan.nodeNames)
+            return GuideVerdict(ok: true, reason: "", user: u, plan: plan)
         }
     }
 
@@ -478,5 +478,10 @@ extension Plan {
             if let r = p.relation { s += " on \(r)" }
             return s
         }
+    }
+
+    /// A árvore em texto, um nó por linha, cada filho recuado sob o pai.
+    var outline: String {
+        zip(root.flattened, guideLines).map { String(repeating: "  ", count: $0.depth) + $1 }.joined(separator: "\n")
     }
 }

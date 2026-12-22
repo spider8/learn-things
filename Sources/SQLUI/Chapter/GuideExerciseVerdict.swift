@@ -29,15 +29,12 @@ struct GuideVerdictBanner: View {
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
-                    if exercise.check == .plan, let nodes = verdict.planNodes, !nodes.isEmpty {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            LabelText(verdict.ok ? lang.t("Plan", "Plano") : lang.t("Actual plan", "Plano obtido"))
-                            Text(nodes.joined(separator: " → "))
-                                .font(.system(size: 12 * scale, design: .monospaced))
-                                .foregroundStyle(Theme.text)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .textSelection(.enabled)
-                        }
+                    if let plan = verdict.plan {
+                        LabelText(verdict.ok ? lang.t("Plan", "Plano") : lang.t("Actual plan", "Plano obtido"))
+                            .padding(.top, 4)
+                        OutlineTree(plan.root.flattened.map { node, depth in
+                            OutlineNode(node.id, depth: depth, node.displayName, note: source(of: node), tint: PlanFormat.color(of: node))
+                        })
                     }
                     if canShowExpected || canExplain {
                         HStack(spacing: 14) {
@@ -95,11 +92,13 @@ struct GuideVerdictBanner: View {
             case .none: return verdict.reason
             }
         }
-        guard !verdict.reason.isEmpty else { return lang.t("Not quite yet.", "Ainda não.") }
-        if exercise.check == .plan,
-           let cut = verdict.reason.range(of: " Actual plan: ") ?? verdict.reason.range(of: " Plano obtido: ") {
-            return String(verdict.reason[..<cut.lowerBound])
-        }
-        return verdict.reason
+        return verdict.reason.isEmpty ? lang.t("Not quite yet.", "Ainda não.") : verdict.reason
+    }
+
+    /// De onde o nó lê: a tabela e o índice. Entre crases, para um `_` do nome não virar itálico, e
+    /// com um espaço de largura zero depois dele, para um nome longo quebrar ali.
+    private func source(of node: PlanNode) -> String? {
+        guard node.relation != nil || node.indexName != nil else { return nil }
+        return "`\(node.subtitle.replacingOccurrences(of: "_", with: "_\u{200B}"))`"
     }
 }

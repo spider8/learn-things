@@ -62,6 +62,8 @@ struct BlockView: View {
             GuideTableView(table: table)
         case .figure(let svg, let label, let caption):
             FigureView(svg: svg, number: figureNumber, title: label, caption: caption)
+        case .drawing(let id, let title, let caption):
+            GuideDrawingView(id: id, number: figureNumber, title: title, caption: caption)
         case .callout(let kind, let label, let title, let blocks):
             CalloutView(kind: kind, label: label, title: title, blocks: blocks, chapter: chapter)
         case .example(let example):
@@ -91,7 +93,7 @@ extension GuideBlock {
     /// Blocos que saem da coluna de leitura e ocupam a largura da página.
     var isWide: Bool {
         switch self {
-        case .code, .table, .figure, .example, .exercise, .quiz, .lab: true
+        case .code, .table, .figure, .drawing, .example, .exercise, .quiz, .lab: true
         case .prose, .heading, .quote, .definitions, .callout: false
         }
     }

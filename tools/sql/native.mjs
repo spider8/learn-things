@@ -2072,8 +2072,23 @@ ALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;
   },
 ];
 
+// Diagramas que o original escreve em texto e o app desenha (`GuideDrawing`, no SQLUI): a figura
+// leva o id do desenho, e a legenda diz em palavras o que se vê, para a busca e o VoiceOver.
+export const drawings = [
+  // c21-2: a troca de mensagens de uma consulta com parâmetro
+  {
+    find: `<figure class="x-static"><figcaption>protocolo</figcaption><pre><code data-lang="protocolo">Cliente → Parse     name="" query="SELECT nome FROM produtos WHERE id = $1" paramtypes=[int4]
+Cliente → Bind      portal="" statement="" params=[ 3 ]  (formato texto ou binário)
+Cliente → Describe  portal=""
+Cliente → Execute   portal="" max_rows=0      (0 = todas; &gt;0 = busca em lotes, como um cursor)
+Cliente → Sync
+Servidor ← ParseComplete, BindComplete, RowDescription, DataRow, CommandComplete, ReadyForQuery('I')</code></pre></figure>`,
+    replace: `<figure class="x-drawing" data-drawing="extended-protocol" data-title="Uma consulta no protocolo estendido"><figcaption>O cliente manda cinco mensagens, e as respostas vêm na mesma ordem, cada uma na cor da mensagem a que responde: <code>ParseComplete</code>, <code>BindComplete</code>, <code>RowDescription</code>, <code>DataRow</code>, <code>CommandComplete</code> e <code>ReadyForQuery</code>. O <code>Parse</code> declara o <code>$1</code> como <code>int4</code>; o statement e o portal são anônimos, com o nome <code>""</code>. Um <code>max_rows</code> acima de 0 busca em lotes, como um cursor.</figcaption></figure>`,
+  },
+];
+
 export function adapt(html) {
-  for (const { find, replace, times = 1 } of [...adaptations, ...corrections]) {
+  for (const { find, replace, times = 1 } of [...adaptations, ...corrections, ...drawings]) {
     const found = html.split(find).length - 1;
     if (found !== times) throw new Error(`adaptação: esperava ${times} ocorrência(s), achei ${found}: ${find.slice(0, 90)}`);
     html = html.replaceAll(find, () => replace);

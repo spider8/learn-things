@@ -48,6 +48,7 @@ public enum SQLSearch {
         case .code(_, let caption, let text): [caption, text].compactMap { $0 }.joined(separator: "\n")
         case .table(let table): ([table.head] + table.rows).map { $0.map(RichText.plain).joined(separator: " ") }.joined(separator: "\n")
         case .figure(_, let label, let caption): [label, caption].compactMap { $0.map(RichText.plain) }.joined(separator: " ")
+        case .drawing(_, let title, let caption): title + "\n" + RichText.plain(caption)
         case .callout(_, _, let title, let blocks): ([title] + blocks.map(text)).filter { !$0.isEmpty }.joined(separator: "\n")
         case .example(let example): example.title + "\n" + example.sql
         case .lab(_, let title): title

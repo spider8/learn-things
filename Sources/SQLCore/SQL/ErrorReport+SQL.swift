@@ -43,6 +43,7 @@ public extension ErrorReport {
         if exercise.check == .error, let expected = exercise.expectError {
             facts.append(Fact(t("Expected PostgreSQL error", "Erro esperado do PostgreSQL"), expected))
         }
+        if let plan = verdict.plan { facts.append(Fact(t("Actual plan", "Plano obtido"), plan.outline)) }
         if let expected = verdict.expected { facts.append(Fact(t("Expected rows", "Linhas esperadas"), table(expected, total: expected.rows.count, lang))) }
         if let got = verdict.user?.last { facts.append(Fact(t("Actual rows", "Linhas obtidas"), table(got, total: got.rows.count, lang))) }
         let failed = FailedTest(name: t("Check", "Verificar"), facts: facts)

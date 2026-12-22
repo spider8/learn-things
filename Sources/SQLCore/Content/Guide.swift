@@ -173,6 +173,8 @@ public indirect enum GuideBlock: Decodable, Sendable, Hashable {
     case code(lang: String, caption: String?, text: String)
     case table(GuideTable)
     case figure(svg: String, label: String?, caption: String?)
+    /// Uma figura que o app desenha; o `id` é o de um `GuideDrawing`, no SQLUI.
+    case drawing(id: String, title: String, caption: String)
     case callout(kind: String, label: String, title: String, blocks: [GuideBlock])
     case example(GuideExample)
     case exercise(GuideExercise)
@@ -200,6 +202,9 @@ public indirect enum GuideBlock: Decodable, Sendable, Hashable {
         case "figure":
             self = .figure(svg: try c.decode(String.self, forKey: .svg), label: try c.decodeIfPresent(String.self, forKey: .label),
                            caption: try c.decodeIfPresent(String.self, forKey: .caption))
+        case "drawing":
+            self = .drawing(id: try c.decode(String.self, forKey: .id), title: try c.decode(String.self, forKey: .title),
+                            caption: try c.decode(String.self, forKey: .caption))
         case "callout":
             self = .callout(kind: try c.decode(String.self, forKey: .kind), label: try c.decode(String.self, forKey: .label),
                             title: try c.decode(String.self, forKey: .title), blocks: try c.decode([GuideBlock].self, forKey: .blocks))

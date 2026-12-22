@@ -13,7 +13,7 @@ struct GuideMarkupTests {
     /// outros vão crus para um `Text`: campo novo com HTML entra aqui e na tela.
     private static let rich: Set<String> = [
         "chapters.lede", "prose.html", "quote.html", "definitions.items.term", "definitions.items.html",
-        "table.head", "table.rows", "figure.caption", "exercise.task", "exercise.hints",
+        "table.head", "table.rows", "figure.caption", "drawing.caption", "exercise.task", "exercise.hints",
         "quiz.question", "quiz.options.html", "quiz.why",
         "exercises.summary", "exercises.hints", "exercises.traps.message",
         "free.help", "scenarios.explanation",

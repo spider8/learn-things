@@ -175,6 +175,7 @@ function blockUnits(b, key, out) {
       }));
       break;
     }
+    case 'drawing': field(b, 'title', 'text'); field(b, 'caption', 'html'); break;
     case 'callout':
       field(b, 'label', 'text'); field(b, 'title', 'text');
       b.blocks.forEach((c, i) => blockUnits(c, `${key}/${i}`, out));

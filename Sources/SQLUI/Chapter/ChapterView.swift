@@ -155,9 +155,11 @@ struct ReaderRow: Identifiable {
             rows.append(ReaderRow(id: section.id, section: section.id, content: .section(section, number: "\(chapter.num).\(n + 1)")))
             for (i, block) in section.blocks.enumerated() {
                 var figure: Int?
-                if case .figure = block {
+                switch block {
+                case .figure, .drawing:
                     figures += 1
                     figure = figures
+                default: break
                 }
                 let id = anchor(of: block) ?? "\(section.id)#\(i)"
                 rows.append(ReaderRow(id: id, section: section.id, content: .block(block, figure: figure)))
