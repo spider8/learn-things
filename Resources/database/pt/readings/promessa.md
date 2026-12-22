@@ -17,12 +17,8 @@ O formato também responde perguntas que você teria de decidir no escuro: o tam
 
 ## As peças
 
-```
-parte 1  o arquivo      varint → registro → página → pager
-parte 2  a árvore       cursor → inserir → remover → índice
-parte 3  a consulta     catálogo → operadores → junção → planner
-parte 4  a queda        WAL → recuperação → checkpoint → snapshot
-parte 5  mais perto     afinidade → ALTER TABLE → índice compartilhado
+```figure course-parts
+As cinco partes e as peças de cada uma, na ordem em que você as escreve, juntas pelas promessas que cumprem.
 ```
 
 Uma **varint** escreve um inteiro pequeno em poucos bytes. Um **registro** transforma uma linha em bytes e de volta. Uma **página** guarda registros num bloco de 4.096 bytes, e o **pager** decide quais páginas ficam na memória e quando vão para o disco. Com essas quatro, o arquivo existe. A árvore vem depois: um **cursor** percorre uma tabela em ordem, **inserir** e **remover** mantêm a árvore equilibrada enquanto ela cresce e encolhe, e um **índice** é uma segunda árvore que acha linhas por outra coisa que não o rowid.

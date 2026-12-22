@@ -8,16 +8,8 @@ In the pocket database every page has 4,096 bytes, and page `n` starts at byte `
 
 The first 100 bytes of the file are not a page of data but the file header. It begins with the text `SQLite format 3` and a zero byte, and the rest are numbers at fixed offsets, all big-endian, the byte worth the most first:
 
-```
-offset  size  what
-     0    16  "SQLite format 3\0"
-    16     2  page size: 4096
-    24     4  change counter: grows on every write
-    28     4  how many pages the file has
-    32     4  first page of the free list (part 1, pager)
-    36     4  how many pages are free
-    40     4  schema cookie: grows on every change to the schema
-    56     4  text encoding: 1, UTF-8
+```figure file-header
+The 100 bytes of the header of a real 9-page file, in hexadecimal. Click a field to see its bytes: the page size is `10 00`, 16 × 256 = 4096.
 ```
 
 After the header, page 1 is an ordinary page: the root of `sqlite_schema`, the table that lists every other table and index, with the page where each one starts.
@@ -26,11 +18,8 @@ After the header, page 1 is an ordinary page: the root of `sqlite_schema`, the t
 
 A page of the tree has four areas, and two of them grow toward each other:
 
-```
-┌────────┬──────────────────┬─────────────────┬──────────────────────┐
-│ header │ cell pointers →  │   free space    │  ← cells             │
-└────────┴──────────────────┴─────────────────┴──────────────────────┘
-0        8                                                        4096
+```figure page-inside
+A leaf page from byte 0 to byte 4096, not to scale: the header, the cell pointers growing from the start, the free space, and the cells growing from the end. Each pointer holds the offset of its cell.
 ```
 
 The **header** has 8 bytes on a leaf and 12 on an interior page. Its first byte is the kind of page: 13 for a table leaf, 5 for a table interior page, 10 and 2 for the leaf and interior pages of an index. Then come the number of cells and the offset where the cells start, and, on interior pages, the page number of the rightmost child.
@@ -43,13 +32,8 @@ Whatever lies between the last pointer and the first cell is **free space**. Whe
 
 A row in a table leaf is a cell with three parts: the size of the record, the rowid, and the record. The record begins with its own header: a varint with the size of the header, then one varint per column, the column's **serial type**:
 
-```
-serial type   value
-          0   NULL
-        1–6   an integer in 1, 2, 3, 4, 6 or 8 bytes
-          7   a floating-point number, 8 bytes
-       8, 9   the integers 0 and 1, in no bytes at all
-   13, 15 …   text of (n − 13) / 2 bytes of UTF-8
+```figure serial-types
+Each serial type and an example of it in one row, `(NULL, 300, 2.5, 1, 'Caio')`. Click a type to see its byte in the header and the bytes of its value.
 ```
 
 The values come after the header, one after the other, with nothing between them. Nothing in the record says which column is which: the order does. That is why a mistake in a single varint makes every later column read wrong.
