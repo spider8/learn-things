@@ -24,12 +24,17 @@ The **MSS** is the largest chunk of data allowed in a single segment. Each endpo
 
 Real TCP does not hardcode RTO: it times how long each segment takes until its ack returns, a sample *R*, and RFC 6298 turns those samples into an RTO. It maintains two running estimates: **SRTT** (smoothed round-trip time) and **RTTVAR** (round-trip time variation).
 
-```
-first sample        SRTT   = R
-                    RTTVAR = R / 2
-each new sample     RTTVAR = 3/4 · RTTVAR + 1/4 · |SRTT − R|
-                    SRTT   = 7/8 · SRTT   + 1/8 · R
-after each update   RTO    = SRTT + 4 · RTTVAR
+```ts
+// first sample R
+SRTT = R;
+RTTVAR = R / 2;
+
+// each new sample R
+RTTVAR = 3/4 * RTTVAR + 1/4 * Math.abs(SRTT - R);
+SRTT = 7/8 * SRTT + 1/8 * R;
+
+// after each update
+RTO = SRTT + 4 * RTTVAR;
 ```
 
 With the 42 ms round trip between ana and web, the first sample yields an RTO of 126 ms. The RFC recommends rounding values below 1 s up to 1 s, though operating systems pick their own floor: Linux uses 200 ms. Samples from retransmitted segments are excluded because you cannot tell whether the ack answered the original or the retry; that is Karn's algorithm.

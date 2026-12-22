@@ -24,12 +24,17 @@ O algoritmo de **Nagle** cuida do caso oposto: o programa que escreve aos poucos
 
 Um TCP de verdade não usa um RTO fixo: ele mede quanto tempo cada segmento leva até o ack voltar, a amostra *R*, e a RFC 6298 diz como transformar essas amostras num RTO. Ela guarda duas médias: o **SRTT**, a ida e volta suavizada, e o **RTTVAR**, o quanto ela costuma variar.
 
-```
-primeira amostra    SRTT   = R
-                    RTTVAR = R / 2
-cada amostra nova   RTTVAR = 3/4 · RTTVAR + 1/4 · |SRTT − R|
-                    SRTT   = 7/8 · SRTT   + 1/8 · R
-depois de cada uma  RTO    = SRTT + 4 · RTTVAR
+```ts
+// primeira amostra R
+SRTT = R;
+RTTVAR = R / 2;
+
+// cada amostra nova R
+RTTVAR = 3/4 * RTTVAR + 1/4 * Math.abs(SRTT - R);
+SRTT = 7/8 * SRTT + 1/8 * R;
+
+// depois de cada uma
+RTO = SRTT + 4 * RTTVAR;
 ```
 
 Com os 42 ms de ida e volta entre ana e web, a primeira amostra dá um RTO de 126 ms. A RFC recomenda arredondar para 1 s qualquer valor abaixo disso, mas cada sistema escolhe o seu mínimo: o Linux usa 200 ms. A amostra de um segmento retransmitido fica fora da conta, porque não dá para saber se o ack respondeu à primeira cópia ou à segunda; é o algoritmo de Karn.

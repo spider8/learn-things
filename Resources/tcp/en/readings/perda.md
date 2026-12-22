@@ -8,11 +8,8 @@ Every returning segment carries, alongside its ack, how many more bytes fit on t
 
 In the Full window scenario, web's inbound queue holds at most 2,000 bytes, and its application reads 500 every 250 ms. ana wants to send 6,000.
 
-```
-63 ms    web → ana   SYN+ACK, window 2000
-84 ms    ana → web   bytes 1 to 1000 and 1001 to 2000
-105 ms   web → ana   ack 1001, window 1000
-105 ms   web → ana   ack 2001, window 0
+```figure window-fills
+Each row shows when the message leaves. web announces window 2000, ana sends bytes 1 to 2000, and the acks return with window 1000 and then 0; the other 4,000 bytes wait.
 ```
 
 In two segments, ana filled the entire window and stopped. It has no idea whether web will read soon or never; it only knows it cannot send more than web said fits.
@@ -23,13 +20,8 @@ Every sent segment stays in a queue until an ack covers it completely. There is 
 
 In Mid-stream loss, ana sends three 1,000-byte segments and the middle one is dropped on the wan.
 
-```
-84 ms     ana → web   1, 1001, and 2001 (with FIN)
-95 ms     1001 is dropped on wan
-126 ms    ana receives ack 1001: pops 1 from queue, resets timer
-126 ms    ana receives ack 1001 again: updates window only
-1126 ms   timer expires: ana retransmits 1001
-1168 ms   ana receives ack 3002: queue empty, timer stopped
+```figure loss-recovery
+Each row shows when ana sends or receives. Segment 1001 is lost, ack 1001 arrives twice, and the retransmission only leaves at 1,126 ms, 1,000 ms after the new ack.
 ```
 
 The duplicate ack acknowledges nothing new and leaves the timer alone. Real TCP treats duplicate acks as a hint of loss and retransmits after the third one without waiting for RTO. Our stack's sender does not do that, and here only one duplicate arrives anyway, so fast retransmit would not trigger either.
@@ -42,11 +34,8 @@ When a segment goes unanswered, it might be bad luck or it might be a congested 
 
 In the Routing scenario, ana tries to connect to 8.8.8.8 and nobody answers:
 
-```
-50 ms     SYN
-1050 ms   SYN again (RTO 1 s)
-3050 ms   SYN again (RTO 2 s)
-7050 ms   next would fire here (RTO 4 s), past the end of the scenario
+```figure rto-backoff
+ana sends the SYN at 50 ms and repeats it at 1,050 and 3,050 ms, because RTO doubles from 1 s to 2 s and 4 s. The next one would be at 7,050 ms, after the scenario ends.
 ```
 
 If consecutive retransmissions exceed 8, the connection gives up. A single ack covering an entire segment resets that count to zero.
@@ -57,15 +46,8 @@ Back to Full window: ana received window 0. Our stack's receiver does not send u
 
 The escape hatch is **probing**. To the sender, a zero window counts as 1: ana sends a single byte. If it fits, it enters the stream and the ack brings back the new window. If it does not fit, web drops the byte and replies with window 0 again. That byte sits in the queue like any other segment and repeats every RTO, without doubling RTO and without counting as a retransmission: a closed window is not network congestion, just a busy receiver. That rule comes from CS 144. RFC 9293 recommends waiting one RTO before the first probe and increasing the interval between later ones exponentially.
 
-```
-126 ms    ana → web   1-byte probe, seq 2001
-147 ms    web → ana   fit: ack 2002, window 499
-168 ms    ana → web   499 bytes
-189 ms    web → ana   ack 2501, window 0
-210 ms    ana → web   1-byte probe, seq 2501
-231 ms    web → ana   did not fit: ack 2501, window 0
-1210 ms   ana → web   same probe again
-1231 ms   web → ana   fit: ack 2502, window 1999
+```figure window-probe
+Each row shows when the message leaves. The probe with byte 2001 fits and opens a window of 499; the one with byte 2501 does not fit at 210 ms, repeats at 1,210 ms, and returns with window 1999.
 ```
 
 web read 500 bytes at 355 ms and already had space, yet the next probe did not leave until 1,210 ms. That nearly full second of silence is the cost of a receiver that sends no window updates. A real TCP announces it when the application frees up space, and the probe is only there in case that update is lost.
