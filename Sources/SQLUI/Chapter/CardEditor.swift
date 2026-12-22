@@ -44,7 +44,7 @@ struct CardEditor: View {
     private func height(font: NSFont, advance: CGFloat) -> CGFloat {
         let perLine = width > 0 ? max(Int((width - Self.chrome) / advance), 20) : Int.max
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-            .reduce(spareLines) { $0 + max(1, ($1.count - 1) / perLine + 1) }
+            .reduce(spareLines) { $0 + CodeWrap.rows(of: $1, width: perLine) }
         let line = Self.lineHeight(font)
         let limit = pane.height(0.6, atLeast: 18 * line)
         let vimBar = vimMode ? CodeEditor.vimBarHeight(fontSize: fontSize * scale) : 0
