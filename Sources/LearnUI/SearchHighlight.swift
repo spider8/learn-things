@@ -3,7 +3,7 @@ import LearnCore
 import SwiftUI
 
 public extension EnvironmentValues {
-    /// As palavras da busca que abriu a tela (`SearchQuery.terms`), grifadas no texto dela. O app
+    /// As palavras da busca que abriu a tela (`SearchHit.terms`), grifadas no texto dela. O app
     /// as põe em volta do curso enquanto a tela aberta é a do resultado; vazio, nada é grifado.
     @Entry var searchHighlight: [String] = []
 }

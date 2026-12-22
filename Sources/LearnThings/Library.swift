@@ -195,7 +195,7 @@ final class Library {
         host(for: hit.course).open(route: target.route, anchor: target.anchor)
         // O que uma anotação achou está nela, e não na página.
         if hit.document.kind != .note {
-            highlight = SearchHighlight(course: hit.course, route: target.route, terms: SearchQuery(search.query).terms)
+            highlight = SearchHighlight(course: hit.course, route: target.route, terms: hit.terms)
         }
     }
 

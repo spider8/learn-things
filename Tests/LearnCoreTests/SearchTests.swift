@@ -24,6 +24,60 @@ struct SearchTests {
         #expect(SearchQuery("   ").isEmpty)
     }
 
+    @Test(arguments: [
+        ("banco de dados: wal", CourseID.database), ("Database: wal", .database), ("database:wal", .database),
+        ("editor de texto: desfazer", .editor), ("editor: undo", .editor),
+        ("Navegador: css", .browser), ("browser: css", .browser),
+        ("PROJEÇÃO 3D: câmera", .projection), ("projecao 3d : camera", .projection),
+        ("3D Projection: camera", .projection), ("projection: camera", .projection),
+    ])
+    func theCourseFilterTakesTheNameInBothLanguages(_ raw: String, _ course: CourseID) {
+        let query = SearchQuery(raw)
+        #expect(query.course == course)
+        #expect(query.terms.count == 1)
+    }
+
+    @Test func symbolsBecomeLiterals() {
+        #expect(SearchQuery("2>&1").literals == ["2>&1"])
+        #expect(SearchQuery(":=").literals == [":="])
+        #expect(!SearchQuery(":=").isEmpty)
+        #expect(SearchQuery("&mut self").literals == ["&mut"])
+        #expect(SearchQuery("$(date)").literals == ["$(date)"])
+        #expect(SearchQuery("shell: grep -v").literals == ["-v"])
+        #expect(SearchQuery("a || b").literals == ["||"])
+        // Pontuação de frase e o que liga palavras não pedem o trecho literal.
+        for plain in ["skip locked;", "b-tree", "TCP/IP", "fmt.Println", "(índice)", "o que é?", "a - b", "d'água", "()"] {
+            #expect(SearchQuery(plain).literals.isEmpty, "\(plain)")
+        }
+    }
+
+    @Test func symbolsMatchTheLiteralText() throws {
+        let index = SearchIndex([
+            (.sql, [doc("Quiz", text: "2 rows and 1 column")]),
+            (.shell, [doc("Redirections", text: "cmd > out.txt 2>&1 sends both")]),
+            (.go, [doc("Mutexes", text: "a mutex guards"), doc("Variables", text: "x:=1 declares"), doc("The := operator")]),
+            (.rust, [doc("Borrowing", text: "take &mut v")]),
+        ])
+        #expect(titles(index.search(SearchQuery("2>&1"))) == ["Redirections"])
+        #expect(titles(index.search(SearchQuery(":="))) == ["The := operator", "Variables"])
+        #expect(titles(index.search(SearchQuery("&mut"))) == ["Borrowing"])
+        #expect(titles(index.search(SearchQuery("go: :="))) == ["The := operator", "Variables"])
+        #expect(index.search(SearchQuery("sql: :=")).isEmpty)
+        #expect(index.search(SearchQuery("<=>")).isEmpty)
+        let hit = try #require(index.search(SearchQuery("2>&1")).first)
+        #expect(hit.marks.map { String(hit.snippet[$0]) } == ["2>&1"])
+        let short = try #require(index.search(SearchQuery(":=")).last)
+        #expect(short.marks.map { String(short.snippet[$0]) } == [":="])
+    }
+
+    /// Nenhum documento tem o trecho: melhor as palavras dele do que "Nada encontrado".
+    @Test func anUnknownLiteralFallsBackToItsWords() throws {
+        let index = SearchIndex([(.rust, [doc("Vectors", text: "a vec of numbers")])])
+        let hit = try #require(index.search(SearchQuery("vec<>")).first)
+        #expect(hit.document.title == "Vectors")
+        #expect(hit.terms == ["vec"])
+    }
+
     @Test func ignoresCaseAndAccents() {
         let index = SearchIndex([(.rust, [doc("Funções e closures"), doc("Coleções")])])
         #expect(titles(index.search(SearchQuery("funcoes"))) == ["Funções e closures"])

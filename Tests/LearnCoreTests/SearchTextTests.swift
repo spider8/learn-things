@@ -43,4 +43,29 @@ struct SearchTextTests {
         let plain = SearchText.plain(markdown)
         #expect(plain == "A note with a link and emphasis.\nA B\nx y\n2 * 3 * 4")
     }
+
+    /// A busca por operador lê o código como foi escrito.
+    @Test func plainKeepsTheSymbolsOfCode() {
+        let markdown = """
+        Use `a || b` and **`2 ** 40`** or `__init__`.
+
+        ```bash
+        ps aux | grep x || exit 1
+          n=$((2 ** 3)) # *not* emphasis
+        ```
+        | op | use |
+        |---|---|
+        | `:=` | declare |
+        An open ` stays out.
+        """
+        #expect(SearchText.plain(markdown) == """
+        Use a || b and 2 ** 40 or __init__.
+
+        ps aux | grep x || exit 1
+        n=$((2 ** 3)) # *not* emphasis
+        op use
+        := declare
+        An open stays out.
+        """)
+    }
 }

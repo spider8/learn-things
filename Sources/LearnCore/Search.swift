@@ -37,24 +37,53 @@ public struct SearchDocument: Sendable, Equatable {
     }
 }
 
-/// O que o aluno digitou: as palavras, já dobradas, e o curso, quando começa com `sql:`.
+/// O que o aluno digitou: as palavras, já dobradas, os trechos de código como foram escritos, e o
+/// curso, quando começa com o id ou o nome dele (`sql:`, `banco de dados:`).
 public struct SearchQuery: Sendable, Equatable {
     public let course: CourseID?
     public let terms: [String]
+    /// Os pedaços com símbolos (`2>&1`, `:=`, `&mut`): separados em palavras, viram "2" e "1".
+    public let literals: [String]
+    /// O que grifar: cada trecho literal inteiro, e as palavras do resto da busca.
+    let marked: [String]
 
     public init(_ raw: String) {
         var rest = Substring(raw.trimmingCharacters(in: .whitespacesAndNewlines))
         var course: CourseID?
-        if let colon = rest.firstIndex(of: ":"),
-           let id = CourseID(rawValue: rest[..<colon].lowercased()) {
+        if let colon = rest.firstIndex(of: ":"), let id = Self.course(named: String(rest[..<colon])) {
             course = id
             rest = rest[rest.index(after: colon)...]
         }
         self.course = course
-        terms = SearchIndex.fold(String(rest)).split(whereSeparator: { !SearchIndex.isWordCharacter($0) }).map(String.init)
+        let chunks = SearchIndex.fold(String(rest)).split(whereSeparator: \.isWhitespace)
+        terms = chunks.flatMap { SearchIndex.words(String($0)) }
+        literals = chunks.compactMap(Self.literal)
+        marked = chunks.flatMap { chunk in Self.literal(chunk).map { [$0] } ?? SearchIndex.words(String(chunk)) }
     }
 
-    public var isEmpty: Bool { terms.isEmpty }
+    public var isEmpty: Bool { terms.isEmpty && literals.isEmpty }
+
+    /// O curso pelo id ou pelo nome da tela, em qualquer dos dois idiomas.
+    private static func course(named raw: String) -> CourseID? {
+        let name = SearchIndex.fold(raw.trimmingCharacters(in: .whitespaces))
+        return CourseID.allCases.first { id in
+            name == id.rawValue || AppLanguage.allCases.contains { SearchIndex.fold(id.title($0)) == name }
+        }
+    }
+
+    /// O pedaço, se ele tem símbolo de código. A pontuação de uma frase nas pontas ("locked;",
+    /// "(índice)") e o que liga duas palavras ("b-tree", "tcp/ip", "fmt.println") não contam.
+    private static func literal(_ chunk: Substring) -> String? {
+        guard chunk.contains(where: SearchIndex.isWordCharacter) else {
+            let isPunctuation = chunk.count == 1 && ",.;:?!-/".contains(chunk) || chunk.allSatisfy { "'\"()".contains($0) }
+            return isPunctuation ? nil : String(chunk)
+        }
+        let trimmed = chunk.trimmingCharacters(in: CharacterSet(charactersIn: ",.;:?!'\"()“”‘’"))
+        let joiners: Set<Character> = ["-", "/", ".", ",", ":", "'", "’"]
+        let isCode = trimmed.hasPrefix("-") || trimmed.contains { !SearchIndex.isWordCharacter($0) && !joiners.contains($0) }
+        // `$(date)` e `f(x)` perderam o parêntese no corte: o trecho é o que foi digitado.
+        return isCode ? (trimmed.contains("(") ? String(chunk) : trimmed) : nil
+    }
 }
 
 /// Um resultado: o documento e o trecho do texto em volta do primeiro acerto.
@@ -65,7 +94,9 @@ public struct SearchHit: Sendable, Identifiable {
     /// Uma linha do texto, com reticências onde foi cortada; vazia quando o acerto foi só no
     /// título ou no lugar.
     public let snippet: String
-    /// As palavras da busca dentro de `snippet`, para o negrito.
+    /// O que casou, para o negrito do trecho e o grifo na tela: as palavras ou o trecho literal.
+    public let terms: [String]
+    /// Onde `terms` está em `snippet`.
     public let marks: [Range<String.Index>]
 
     public var id: String { "\(course.rawValue)/\(document.target.route)#\(document.target.anchor ?? "")#\(document.title)" }
@@ -78,8 +109,9 @@ public struct SearchHit: Sendable, Identifiable {
 ///
 /// Cada palavra da busca precisa casar com o começo de uma palavra do documento, no título, no
 /// lugar ou no texto. Casar no título vale mais que no lugar, e este mais que no texto; a palavra
-/// inteira vale o dobro do prefixo, e a frase inteira, como foi digitada, ganha um bônus. Com
-/// pontos iguais vem antes o título mais curto, e depois a ordem dos cursos e de cada curso.
+/// inteira vale o dobro do prefixo, e a frase inteira, como foi digitada, ganha um bônus. Um pedaço
+/// com símbolos (`2>&1`) precisa aparecer como foi digitado; se nenhum documento o tem, valem só as
+/// palavras dele. Com pontos iguais vem antes o título mais curto, e depois a ordem dos cursos e de cada curso.
 public struct SearchIndex: Sendable {
     public static let limit = 50
 
@@ -147,11 +179,19 @@ public struct SearchIndex: Sendable {
     public func search(_ query: SearchQuery, limit: Int = Self.limit) -> [SearchHit] {
         guard !query.isEmpty else { return [] }
         // Os documentos que têm todas as palavras, com a soma dos pontos de cada uma.
-        var scores = matches(query.terms[0], course: query.course)
+        var scores = query.terms.first.map { matches($0, course: query.course) } ?? everyDocument(in: query.course)
         for term in query.terms.dropFirst() where !scores.isEmpty {
             let found = matches(term, course: query.course)
             scores = scores.reduce(into: [:]) { next, pair in
                 if let more = found[pair.key] { next[pair.key] = pair.value + more }
+            }
+        }
+        var marked = query.terms
+        if !query.literals.isEmpty {
+            let exact = withLiterals(query.literals, in: scores)
+            if !exact.isEmpty || query.terms.isEmpty {
+                scores = exact
+                marked = query.marked
             }
         }
         let phrase = query.terms.joined(separator: " ")
@@ -173,8 +213,8 @@ public struct SearchIndex: Sendable {
         }
         return scored.prefix(limit).map { index, score in
             let entry = entries[index]
-            let (snippet, marks) = Self.snippet(entry.document.text, terms: query.terms)
-            return SearchHit(course: entry.course, document: entry.document, score: score, snippet: snippet, marks: marks)
+            let (snippet, marks) = Self.snippet(entry.document.text, terms: marked)
+            return SearchHit(course: entry.course, document: entry.document, score: score, snippet: snippet, terms: marked, marks: marks)
         }
     }
 
@@ -200,7 +240,39 @@ public struct SearchIndex: Sendable {
         return best
     }
 
-    private static func words(_ folded: String) -> [String] {
+    private func everyDocument(in course: CourseID?) -> [Int32: Int] {
+        entries.indices.reduce(into: [:]) { all, i in
+            if course == nil || entries[i].course == course { all[Int32(i)] = 0 }
+        }
+    }
+
+    /// Os documentos de `scores` que têm todos os trechos, cada um valendo o que vale uma palavra
+    /// inteira no título ou no texto.
+    private func withLiterals(_ literals: [String], in scores: [Int32: Int]) -> [Int32: Int] {
+        scores.reduce(into: [:]) { found, pair in
+            let entry = entries[Int(pair.key)]
+            var score = pair.value
+            for literal in literals {
+                if Self.contains(literal, in: entry.title) { score += 20 }
+                else if Self.contains(literal, in: entry.text) { score += 2 }
+                else { return }
+            }
+            found[pair.key] = score
+        }
+    }
+
+    /// Byte a byte: com só símbolos na busca, isto varre o texto de todos os cursos a cada tecla.
+    private static func contains(_ needle: String, in text: String) -> Bool {
+        var text = text, needle = needle
+        return text.withUTF8 { text in
+            needle.withUTF8 { needle in
+                guard let start = text.baseAddress, let sought = needle.baseAddress else { return false }
+                return memmem(start, text.count, sought, needle.count) != nil
+            }
+        }
+    }
+
+    static func words(_ folded: String) -> [String] {
         folded.split(whereSeparator: { !isWordCharacter($0) }).map(String.init)
     }
 
@@ -222,8 +294,9 @@ public struct SearchIndex: Sendable {
         return (snippet, marks(terms, in: snippet))
     }
 
-    /// Onde as palavras da busca (`SearchQuery.terms`) aparecem num texto, pela regra da busca:
-    /// sem maiúsculas nem acentos, cada uma no começo de uma palavra. Em ordem e sem sobreposição:
+    /// Onde as palavras da busca (`SearchHit.terms`) aparecem num texto, pela regra da busca:
+    /// sem maiúsculas nem acentos, cada uma no começo de uma palavra; o que começa com símbolo vale
+    /// em qualquer lugar ("x:=1"). Em ordem e sem sobreposição:
     /// "sel" e "select" no mesmo trecho dão um grifo só. É o negrito do trecho no painel e o grifo
     /// na tela que o resultado abre.
     public static func marks(_ terms: [String], in text: String) -> [Range<String.Index>] {
@@ -250,8 +323,9 @@ public struct SearchIndex: Sendable {
 
     private static func wordStart(_ term: String, in text: String, from: String.Index? = nil, options: String.CompareOptions) -> Range<String.Index>? {
         var from = from ?? text.startIndex
+        let anywhere = term.first.map { !isWordCharacter($0) } ?? false
         while from < text.endIndex, let range = text.range(of: term, options: options, range: from..<text.endIndex) {
-            if range.lowerBound == text.startIndex || !isWordCharacter(text[text.index(before: range.lowerBound)]) {
+            if anywhere || range.lowerBound == text.startIndex || !isWordCharacter(text[text.index(before: range.lowerBound)]) {
                 return range
             }
             from = range.upperBound

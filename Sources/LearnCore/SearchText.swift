@@ -20,10 +20,16 @@ public enum SearchText {
     }
 
     /// Markdown em texto corrido: sem cercas de código, marcas de título, lista e nota, crases,
-    /// ênfase nem o endereço dos links. O código dos blocos fica: é o que se procura nele.
+    /// ênfase nem o endereço dos links. O código fica como foi escrito, nos blocos e entre crases:
+    /// é o que se procura nele, e `a | b` ou `2 ** 3` perderiam os símbolos.
     public static func plain(_ markdown: String) -> String {
-        var lines: [String] = []
+        var pieces: [String] = []
+        var prose: [String] = []
         var inCode = false
+        func flush() {
+            if !prose.isEmpty { pieces.append(inline(prose.joined(separator: "\n"))) }
+            prose = []
+        }
         for line in markdown.components(separatedBy: "\n") {
             var trimmed = line.trimmingCharacters(in: .whitespaces)
             if trimmed.hasPrefix("```") {
@@ -31,7 +37,8 @@ public enum SearchText {
                 continue
             }
             if inCode {
-                lines.append(line)
+                flush()
+                pieces.append(line)
                 continue
             }
             for marker in ["### ", "## ", "# ", "> ", "- ", "* "] where trimmed.hasPrefix(marker) {
@@ -40,17 +47,38 @@ public enum SearchText {
             }
             // A nota vazia (`>`) e a linha que separa o cabeçalho de uma tabela (`|---|---|`).
             if trimmed == ">" || (trimmed.contains("-") && trimmed.allSatisfy { "|-: ".contains($0) }) { continue }
-            lines.append(trimmed)
+            // As colunas de uma tabela viram palavras separadas.
+            if trimmed.hasPrefix("|") {
+                trimmed = trimmed.replacingOccurrences(of: #"[ \t]*\|[ \t]*"#, with: " ", options: .regularExpression)
+            }
+            prose.append(trimmed)
         }
-        var text = lines.joined(separator: "\n")
-        text = text.replacingOccurrences(of: #"\[([^\]]*)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
-        text = text.replacingOccurrences(of: #"\*\*|__|`"#, with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: #"(?<![\w*])\*(?=\S)([^*\n]+?)\*(?![\w*])"#, with: "$1", options: .regularExpression)
-        // As colunas de uma tabela viram palavras separadas, e a indentação do código some: a busca
-        // e o trecho de um resultado não olham espaços.
-        text = text.replacingOccurrences(of: #"[ \t]*\|[ \t]*|[ \t]{2,}"#, with: " ", options: .regularExpression)
+        flush()
+        // A indentação do código some: a busca e o trecho de um resultado não olham espaços.
+        var text = pieces.joined(separator: "\n")
+        text = text.replacingOccurrences(of: #"[ \t]{2,}"#, with: " ", options: .regularExpression)
         text = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: "\n")
         text = text.replacingOccurrences(of: #"\n{3,}"#, with: "\n\n", options: .regularExpression)
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// As marcas do meio do texto. O que está entre crases sai de cena enquanto elas são tiradas.
+    private static func inline(_ prose: String) -> String {
+        var spans: [String] = []
+        var text = ""
+        var rest = Substring(prose)
+        while let open = rest.firstIndex(of: "`") {
+            let ticks = rest[open...].prefix { $0 == "`" }
+            guard let close = rest.range(of: ticks, range: ticks.endIndex..<rest.endIndex) else { break }
+            text += rest[..<open] + "\u{FFFC}"
+            spans.append(String(rest[ticks.endIndex..<close.lowerBound]))
+            rest = rest[close.upperBound...]
+        }
+        text += rest
+        text = text.replacingOccurrences(of: #"\[([^\]]*)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
+        text = text.replacingOccurrences(of: #"\*\*|__|`"#, with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: #"(?<![\w*])\*(?=\S)([^*\n]+?)\*(?![\w*])"#, with: "$1", options: .regularExpression)
+        let parts = text.components(separatedBy: "\u{FFFC}")
+        return zip(parts, spans + [""]).map(+).joined()
     }
 }
