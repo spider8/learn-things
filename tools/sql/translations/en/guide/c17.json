@@ -886,16 +886,16 @@
   "en": "Partition or not?"
  },
  "c17-6/18:task": {
-  "src": "1d5ea6fbe3c5",
-  "en": "<p>A <code>notificacoes</code> table has 300 million rows and grows by 20 million a month. Notifications older than 90 days are deleted every night with a <code>DELETE … WHERE criado_em &lt; now() - interval '90 days'</code> that takes 40 minutes and makes the replicas lag. The queries are almost always <code>WHERE usuario_id = $1 ORDER BY criado_em DESC LIMIT 20</code>. Is it worth partitioning? By which key, at what granularity, and what changes in the indexes?</p>"
+  "src": "d38fe46ab02a",
+  "en": "<p>A <code>notificacoes</code> table has 300 million rows and receives 100 million a month. Notifications older than 90 days are deleted every night with a <code>DELETE … WHERE criado_em &lt; now() - interval '90 days'</code> that takes 40 minutes and makes the replicas lag. The queries are almost always <code>WHERE usuario_id = $1 ORDER BY criado_em DESC LIMIT 20</code>. Is it worth partitioning? By which key, at what granularity, and what changes in the indexes?</p>"
  },
  "c17-6/18:solution": {
   "src": "3e846ac1817d",
   "en": "-- Sketch of the proposed solution\nCREATE TABLE notificacoes (\n  id bigint GENERATED ALWAYS AS IDENTITY,\n  usuario_id bigint NOT NULL,\n  criado_em timestamptz NOT NULL,\n  corpo jsonb NOT NULL,\n  PRIMARY KEY (id, criado_em)\n) PARTITION BY RANGE (criado_em);\nCREATE INDEX ON notificacoes (usuario_id, criado_em DESC);\n-- weekly or monthly partitions created ahead of time; retention = DETACH CONCURRENTLY + DROP"
  },
  "c17-6/18/x0:html": {
-  "src": "5e3021668e3c",
-  "en": "<p>Yes, by <code>RANGE (criado_em)</code>: the reason is retention, which becomes <code>DETACH CONCURRENTLY</code> + <code>DROP</code> of a partition (seconds, almost no WAL) instead of a <code>DELETE</code> of tens of millions of rows. Granularity: monthly gives about 4 live partitions (90 days), with slightly delayed discarding; weekly gives about 13, with more precise retention. Both are small numbers of partitions. The main query doesn’t filter by date, so it reads all the live partitions; with the <code>(usuario_id, criado_em DESC)</code> index on each one, that is a few B-tree descents and a <code>Merge Append</code> that preserves the order. If the query only looks at the last 7 days, adding that filter prunes the rest. The PK becomes <code>(id, criado_em)</code>, and no FK can point to the table by <code>id</code> alone.</p>"
+  "src": "edb0b034f3c0",
+  "en": "<p>Yes, by <code>RANGE (criado_em)</code>: the reason is retention, which becomes <code>DETACH CONCURRENTLY</code> + <code>DROP</code> of a partition (seconds, almost no WAL) instead of a <code>DELETE</code> of more than 3 million rows a night. Granularity: monthly gives about 4 live partitions (90 days), with slightly delayed discarding; weekly gives about 13, with more precise retention. Both are small numbers of partitions. The main query doesn’t filter by date, so it reads all the live partitions; with the <code>(usuario_id, criado_em DESC)</code> index on each one, that is a few B-tree descents and a <code>Merge Append</code> that preserves the order. If the query only looks at the last 7 days, adding that filter prunes the rest. The PK becomes <code>(id, criado_em)</code>, and no FK can point to the table by <code>id</code> alone.</p>"
  },
  "c17-7:title": {
   "src": "271ec5ea038b",

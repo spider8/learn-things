@@ -605,8 +605,8 @@
   "en": "Which views use this table (and which columns)"
  },
  "c26-6/11:html": {
-  "src": "d26362764076",
-  "en": "<p>Notice that <code>v_contatos_sp</code> depends on <code>v_contatos</code> <em>and</em> on <code>clientes</code> (through the subquery). A recursive query over this same join walks the whole tree of dependents, which is what you want before a <code>DROP … CASCADE</code>.</p>"
+  "src": "8952caa610c2",
+  "en": "<p>Views from other chapters you have already opened may show up too. Notice that <code>v_contatos_sp</code> depends on <code>v_contatos</code> <em>and</em> on <code>clientes</code> (through the subquery). A recursive query over this same join walks the whole tree of dependents, which is what you want before a <code>DROP … CASCADE</code>.</p>"
  },
  "c26-6/12:num": {
   "src": "8d6060ede114",

@@ -781,16 +781,16 @@
   "en": "Diagnosing bloat"
  },
  "c23-5/22:task": {
-  "src": "bc71d3070a40",
-  "en": "<p>A 40 GB index on <code>pedidos(criado_em)</code> dropped to 12% average leaf density after a purge that deleted orders from 2019 to 2023. Explain why VACUUM did not give the space back, what effect this has on queries for recent periods, and what your plan to fix it would be.</p>"
+  "src": "80da2f68c1a6",
+  "en": "<p>A 40 GB index on <code>pedidos(criado_em)</code> dropped to 12% average leaf density after a purge that deleted almost all the orders from 2019 to 2023 and kept only those of corporate customers, scattered across the whole period. Explain why VACUUM did not give the space back, what effect this has on queries for recent periods, and what your plan to fix it would be.</p>"
  },
  "c23-5/22:solution": {
   "src": "ea90136957a0",
   "en": "-- 1. measure\nSELECT avg_leaf_density FROM pgstatindex('pedidos_criado_em_idx');\n-- 2. rebuild without blocking writes\nREINDEX INDEX CONCURRENTLY pedidos_criado_em_idx;"
  },
  "c23-5/22/x0:html": {
-  "src": "a2b0fcc84ce2",
-  "en": "<p>A purge by date <em>range</em> usually empties whole leaves, and VACUUM recycles those (but does not return them to the operating system: the file stays at 40 GB). A density of 12% indicates the purge was scattered (by status or customer, for example), leaving nearly empty leaves that PostgreSQL never merges. Queries for recent periods read leaves at the right edge, which are full, so they suffer little; what suffers is the cache (nearly empty pages taking up memory), long range scans and VACUUM time, since it scans the whole index. The fix is <code>REINDEX INDEX CONCURRENTLY</code> (it needs disk space for the new index and makes two passes over the table). Going forward: partitioning by date and deleting with <code>DROP</code>/<code>DETACH PARTITION</code> removes the problem at the root.</p>"
+  "src": "992febef0ce1",
+  "en": "<p>A purge by date <em>range</em> usually empties whole leaves, and VACUUM recycles those (but does not return them to the operating system: the file stays at 40 GB). Here a few orders were left on almost every leaf, so the leaves ended up nearly empty, and PostgreSQL never merges leaves like that: this is what the 12% shows. Queries for recent periods read leaves at the right edge, which are full, so they suffer little; what suffers is the cache (nearly empty pages taking up memory), long range scans and VACUUM time, since it scans the whole index. The fix is <code>REINDEX INDEX CONCURRENTLY</code> (it needs disk space for the new index and makes two passes over the table). Going forward: partitioning by date and deleting with <code>DROP</code>/<code>DETACH PARTITION</code> removes the problem at the root.</p>"
  },
  "c23-5/23:label": {
   "src": "50c498779dda",

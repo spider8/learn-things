@@ -1389,8 +1389,8 @@
   "en": "INSERT INTO reservas VALUES (8, 1, 'Henrique', '[2025-03-10 11:30-03, 2025-03-10 12:30-03)');  -- starts when Bruno's ends\nINSERT INTO reservas VALUES (9, 2, 'Isabela',  '[2025-03-10 14:00-03, 2025-03-10 15:00-03)');  -- same time as Carla's, another room\nSELECT id, sala_id, periodo FROM reservas WHERE id >= 8 ORDER BY id;"
  },
  "c10-9/15:html": {
-  "src": "44555202ac87",
-  "en": "<p>The <code>DETAIL</code> of the <code>23P01</code> error (<em>exclusion_violation</em>) shows the new key and the existing booking it conflicts with. The first insert in the second box goes through because <code>[10:00, 11:30)</code> and <code>[11:30, 12:30)</code> are adjacent, not overlapping: the exclusive upper bound is what allows back-to-back bookings.</p>"
+  "src": "742b9c7f3f56",
+  "en": "<p>The <code>DETAIL</code> of the <code>23P01</code> error (<em>exclusion_violation</em>) shows the new key and the existing booking it conflicts with. In the “Touching is allowed” box, the first insert goes through because <code>[10:00, 11:30)</code> and <code>[11:30, 12:30)</code> are adjacent, not overlapping: the exclusive upper bound is what allows back-to-back bookings.</p>"
  },
  "c10-9/16:text": {
   "src": "a258ba5ee93a",

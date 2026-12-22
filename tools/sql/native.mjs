@@ -1944,6 +1944,132 @@ const pool = new Pool();
     find: '<p>Não é preciso materializar a matriz inteira:',
     replace: '<p>Nos dados da loja todos os clientes voltaram, por isso todas as coortes dão 100,0; a correção também testa clientes que não voltaram. Não é preciso materializar a matriz inteira:',
   },
+  // c07-6: a seta da tabela intermediária leva as linhas novas ao resultado; "vazia: fim" é o outro ramo do laço
+  {
+    find: 'middle">não vazia: vira a nova working table</text>',
+    replace: 'middle">vira a nova working table; se vier vazia, fim</text>',
+  },
+  {
+    find: 'y="150" text-anchor="end">vazia: fim</text>',
+    replace: 'y="150" text-anchor="end">acrescenta as linhas novas</text>',
+  },
+  // c10-9: o INSERT que encosta está na terceira caixa
+  {
+    find: 'A primeira inserção da segunda caixa passa porque',
+    replace: 'Na caixa “Encostar é permitido”, a primeira inserção passa porque',
+  },
+  // c13-4: a tabela de hash é a de `clientes c`, o lado preservado
+  {
+    find: 'o lado “de dentro” virou a tabela de hash);',
+    replace: 'a tabela de hash guarda <code>clientes c</code>, as linhas que podem sair, e a subconsulta a percorre marcando quem indicou alguém; saem as que ficaram sem marca);',
+  },
+  // c13: resumo
+  {
+    find: '<code>EXISTS</code> para por na primeira linha,',
+    replace: '<code>EXISTS</code> para na primeira linha,',
+  },
+  // c17-e14: 90 dias de 20 milhões por mês não dão 300 milhões
+  {
+    find: 'tem 300 milhões de linhas e cresce 20 milhões por mês.',
+    replace: 'tem 300 milhões de linhas e recebe 100 milhões por mês.',
+  },
+  {
+    find: 'em vez de um <code>DELETE</code> de dezenas de milhões de linhas.',
+    replace: 'em vez de um <code>DELETE</code> de mais de 3 milhões de linhas por noite.',
+  },
+  // c18-e20: a função inteira num <code> só virava um parágrafo corrido
+  {
+    find: "<p><code>async function pagar(pedidoId) { const { rows } = await pool.query('SELECT total FROM pedidos WHERE id = $1', [pedidoId]); for (let i = 0; i &lt; 3; i++) { try { await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE'); await gateway.cobrar(rows[0].total); await client.query('INSERT INTO pagamentos …'); await client.query('COMMIT'); return; } catch (e) { if (e.code !== '40001') throw e; } } }</code></p>",
+    replace: `<pre>async function pagar(pedidoId) {
+  const { rows } = await pool.query(
+    'SELECT total FROM pedidos WHERE id = $1', [pedidoId]);
+  for (let i = 0; i &lt; 3; i++) {
+    try {
+      await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');
+      await gateway.cobrar(rows[0].total);
+      await client.query('INSERT INTO pagamentos …');
+      await client.query('COMMIT');
+      return;
+    } catch (e) {
+      if (e.code !== '40001') throw e;
+    }
+  }
+}</pre>`,
+  },
+  // c23-e9: 12% de densidade é de expurgo espalhado, não de uma faixa de datas inteira
+  {
+    find: 'depois de um expurgo que apagou pedidos de 2019 a 2023.',
+    replace: 'depois de um expurgo que apagou quase todos os pedidos de 2019 a 2023 e manteve só os de clientes corporativos, espalhados pelo período inteiro.',
+  },
+  {
+    find: 'Densidade de 12% indica que o expurgo foi espalhado (por exemplo, por status ou cliente), deixando folhas quase vazias que o PostgreSQL nunca funde.',
+    replace: 'Aqui sobraram alguns pedidos em quase toda folha, então elas ficaram quase vazias, e o PostgreSQL nunca funde folhas assim: é o que os 12% mostram.',
+  },
+  // c25-x38: o CALL grava também a procedure
+  {
+    find: 'então o reajuste vai persistir na tabela <code>contas</code> do capítulo).',
+    replace: 'então o reajuste e a procedure ficam gravados: para rodar de novo, troque <code>CREATE</code> por <code>CREATE OR REPLACE</code>, senão o erro é <code>42723</code>).',
+  },
+  // c26-x23: o banco guarda as views dos capítulos já abertos
+  {
+    find: '<p>Repare que <code>v_contatos_sp</code> depende de',
+    replace: '<p>Views de outros capítulos que você já abriu também podem aparecer. Repare que <code>v_contatos_sp</code> depende de',
+  },
+  // c28-e19: o CHECK NOT VALID antes do backfill recusa qualquer UPDATE de uma fatura paga antiga
+  {
+    find: "<p><code>BEGIN; ALTER TABLE faturas ADD COLUMN pago_em timestamptz; UPDATE faturas SET pago_em = vence_em WHERE status = 'paga'; ALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status &lt;&gt; 'paga' OR pago_em IS NOT NULL); CREATE INDEX ON faturas (pago_em); COMMIT;</code></p>",
+    replace: `<pre>BEGIN;
+ALTER TABLE faturas ADD COLUMN pago_em timestamptz;
+UPDATE faturas SET pago_em = vence_em WHERE status = 'paga';
+ALTER TABLE faturas ADD CONSTRAINT pago_ck
+  CHECK (status &lt;&gt; 'paga' OR pago_em IS NOT NULL);
+CREATE INDEX ON faturas (pago_em);
+COMMIT;</pre>`,
+  },
+  {
+    find: `ALTER TABLE faturas ADD COLUMN pago_em timestamptz;
+ALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status &lt;&gt; 'paga' OR pago_em IS NOT NULL) NOT VALID;
+
+-- passo 2 (script, fora de transação longa): backfill em lotes`,
+    replace: `ALTER TABLE faturas ADD COLUMN pago_em timestamptz;
+
+-- passo 2: deploy do código que preenche pago_em em todo pagamento novo
+
+-- passo 3 (script, fora de transação longa): backfill em lotes`,
+  },
+  {
+    find: `-- migration 3 (transação curta, lock fraco)
+ALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;
+
+-- migration 4 (sem transação)`,
+    replace: `-- migration 4 (transação curta)
+SET lock_timeout = '3s';
+ALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status &lt;&gt; 'paga' OR pago_em IS NOT NULL) NOT VALID;
+
+-- migration 5 (outra transação, lock fraco)
+ALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;
+
+-- migration 6 (sem transação)`,
+  },
+  {
+    find: '<p>Repare num detalhe da migration 1: o CHECK <code>NOT VALID</code> entra <em>antes</em> do backfill. Como ele vale para linhas novas e alteradas, ele obriga o código (ou um trigger) a preencher <code>pago_em</code> em toda fatura que for paga a partir de agora, e o backfill só precisa tratar o passado. Se o código atual ainda não preenche <code>pago_em</code>, inverter a ordem (deploy do código primeiro) é necessário, senão os pagamentos começam a falhar com <code>23514</code>.',
+    replace: '<p>A ordem é o ponto do exercício. O CHECK <code>NOT VALID</code> não olha as linhas antigas ao ser criado, mas vale para toda linha nova <em>ou alterada</em>. Se ele entrasse antes do backfill, qualquer <code>UPDATE</code> numa fatura paga antiga, mesmo numa coluna que não tem a ver com isso, falharia com <code>23514</code>, porque <code>pago_em</code> ainda é <code>NULL</code>. Se entrasse antes do deploy, os pagamentos novos falhariam do mesmo jeito. Com o código novo no ar, o backfill só precisa tratar o passado.',
+  },
+  // c29-1: a saída soma 170 bytes
+  {
+    find: '<p>Dezenas de bytes. Sem checkpoint no meio,',
+    replace: '<p>Menos de 200 bytes no total, e o <code>HOT_UPDATE</code> sozinho tem menos de 100. Sem checkpoint no meio,',
+  },
+  // c33-1: trocar o LIMIT por count(*) dá erro de sintaxe
+  {
+    find: 'Troque <code>LIMIT 10</code> por <code>count(*)</code> para ver quantas tabelas de catálogo esta versão tem.',
+    replace: 'Para ver quantas tabelas de catálogo esta versão tem, troque a lista do <code>SELECT</code> por <code>count(*)</code> e apague o <code>ORDER BY</code> e o <code>LIMIT</code>.',
+  },
+  // c33-e28: a correção cobra o índice parcial, o enunciado não dizia
+  {
+    find: '<p>Liste as FKs do schema <code>c33</code> sem índice que comece pelas colunas da FK.',
+    replace: '<p>Liste as FKs do schema <code>c33</code> sem índice que comece pelas colunas da FK. Um índice parcial não conta, porque não cobre todas as linhas.',
+  },
 ];
 
 export function adapt(html) {

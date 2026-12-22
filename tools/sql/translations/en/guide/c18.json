@@ -1764,8 +1764,8 @@
   "en": "Code review"
  },
  "c18-10/6:task": {
-  "src": "9ff0e11d7f20",
-  "en": "<p>Find the three problems in this retry helper:</p>\n    <p><code>async function pagar(pedidoId) { const { rows } = await pool.query('SELECT total FROM pedidos WHERE id = $1', [pedidoId]); for (let i = 0; i &lt; 3; i++) { try { await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE'); await gateway.cobrar(rows[0].total); await client.query('INSERT INTO pagamentos …'); await client.query('COMMIT'); return; } catch (e) { if (e.code !== '40001') throw e; } } }</code></p>"
+  "src": "1e7fc2e6b4fa",
+  "en": "<p>Find the three problems in this retry helper:</p>\n    <pre>async function pagar(pedidoId) {\n  const { rows } = await pool.query(\n    'SELECT total FROM pedidos WHERE id = $1', [pedidoId]);\n  for (let i = 0; i &lt; 3; i++) {\n    try {\n      await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');\n      await gateway.cobrar(rows[0].total);\n      await client.query('INSERT INTO pagamentos …');\n      await client.query('COMMIT');\n      return;\n    } catch (e) {\n      if (e.code !== '40001') throw e;\n    }\n  }\n}</pre>"
  },
  "c18-10/6:solution": {
   "src": "96348feab312",

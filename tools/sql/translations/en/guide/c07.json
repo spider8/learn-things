@@ -1005,8 +1005,8 @@
   "en": "new rows"
  },
  "c07-6/3:svg/8": {
-  "src": "fc2e2f3413d8",
-  "en": "not empty: becomes the new working table"
+  "src": "b0b3f7131e78",
+  "en": "becomes the new working table; if it comes back empty, done"
  },
  "c07-6/3:svg/9": {
   "src": "07a1e1aefd06",
@@ -1017,8 +1017,8 @@
   "en": "anchor + new rows of each iteration (UNION drops those already seen)"
  },
  "c07-6/3:svg/11": {
-  "src": "12a1c64eb3ce",
-  "en": "empty: done"
+  "src": "f1d349a05069",
+  "en": "adds the new rows"
  },
  "c07-6/4:html": {
   "src": "9dfcba057364",

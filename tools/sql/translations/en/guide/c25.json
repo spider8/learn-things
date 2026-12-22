@@ -992,8 +992,8 @@
   "en": "A procedure with INOUT"
  },
  "c25-8/11:html": {
-  "src": "545fb2a2b713",
-  "en": "<p><code>prokind</code> is <code>p</code> for procedures, <code>f</code> for functions, <code>a</code> for aggregates and <code>w</code> for window functions. This example only creates and inspects; try adding <code>CALL reajustar_limites(10);</code> and run it (the <code>CALL</code> takes the example out of the wrapper, so the adjustment will persist in the chapter's <code>contas</code> table).</p>"
+  "src": "b4aec53d98de",
+  "en": "<p><code>prokind</code> is <code>p</code> for procedures, <code>f</code> for functions, <code>a</code> for aggregates and <code>w</code> for window functions. This example only creates and inspects; try adding <code>CALL reajustar_limites(10);</code> and run it (the <code>CALL</code> takes the example out of the wrapper, so both the adjustment and the procedure are saved: to run it again, change <code>CREATE</code> to <code>CREATE OR REPLACE</code>, otherwise the error is <code>42723</code>).</p>"
  },
  "c25-8/12:label": {
   "src": "f270bd9cc0b8",
