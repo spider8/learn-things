@@ -266,7 +266,7 @@ private struct StackMap: View {
             RouteTableMini()
             Spacer(minLength: 8)
             LabelText(app.t("Links", "Fios"), color: Stage.muted)
-            LinksMap()
+            LinksMap().frame(maxWidth: .infinity)
         }
     }
 

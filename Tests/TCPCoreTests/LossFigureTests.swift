@@ -66,11 +66,8 @@ func lossFiguresHappenInTheNetwork(scenario: String, steps: [WireStep]) async th
     #expect(drop.frame.flatMap { sim.frames[$0].tcp?.relSeq } == 1001)
 }
 
-@Test func probeSilenceIsRealAndTheReaderWorksThroughIt() async throws {
+@Test func probeSilenceIsReal() async throws {
     let sim = try await simulate("janela")
-    for t in WireStep.laterReads {
-        #expect(try #require(sim.popped(at: t)) - (sim.popped(at: t - 1) ?? 0) == 500, "\(t) ms")
-    }
     let atAna = sim.events.filter { $0.node == "ana" && $0.frame != nil && $0.ignored != true }.map(\.t)
     let silence = WireStep.probeSilence
     #expect(atAna.contains(silence.lowerBound) && atAna.contains(silence.upperBound) && atAna.contains(1252))

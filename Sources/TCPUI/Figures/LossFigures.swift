@@ -63,11 +63,12 @@ struct WireStep {
         WireStep(time: 210, message: .bytes(2501...2501)),
         WireStep(time: 231, message: .ack(2501, window: 0)),
         WireStep(time: 355, message: .read(500)),
+        WireStep(time: 605, message: .read(500)),
+        WireStep(time: 855, message: .read(500)),
+        WireStep(time: 1105, message: .read(500)),
         WireStep(time: 1210, message: .bytes(2501...2501), retransmit: true),
         WireStep(time: 1231, message: .ack(2502, window: 1999)),
     ]
-    /// As outras leituras de 500 bytes antes da sonda de 1.210 ms.
-    static let laterReads = [605, 855, 1105]
     /// O silêncio da sondagem vai do último ack que chega a ana até a sonda repetida.
     static let probeSilence = 252...1210
 }
@@ -151,7 +152,7 @@ private struct LossRecoveryFigure: View {
         VStack(spacing: 18) {
             WireLanes(steps: WireStep.lossRecovery, details: [
                 1: lang.t("dropped on the wan at 95 ms", "perde-se na wan em 95 ms"),
-                3: lang.t("segment 1 leaves the queue, timer restarts", "o segmento 1 sai da lista, temporizador do zero"),
+                3: lang.t("the 1st leaves the queue, timer restarts", "o 1º sai da lista, temporizador do zero"),
                 4: lang.t("repeated: only the window is read", "repetido: só a janela é lida"),
                 5: lang.t("the timer expired: retransmission", "o temporizador venceu: retransmissão"),
                 6: lang.t("queue empty, timer stopped", "lista vazia, temporizador parado"),
@@ -166,7 +167,6 @@ private struct WindowProbeFigure: View {
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
-        let later = WireStep.laterReads.map { Numbers.integer($0, language: lang) }
         VStack(spacing: 18) {
             WireLanes(steps: WireStep.windowProbe, details: [
                 1: lang.t("probe", "sonda"),
@@ -174,13 +174,12 @@ private struct WindowProbeFigure: View {
                 3: lang.t("the 499 that fit", "os 499 que cabem"),
                 5: lang.t("probe", "sonda"),
                 6: lang.t("it did not fit: web drops it", "não coube: web descarta"),
-                7: lang.t("space opens, but web says nothing; 500 more at \(later[0]), \(later[1]), and \(later[2]) ms",
-                          "abre espaço, mas web não avisa; mais 500 em \(later[0]), \(later[1]) e \(later[2]) ms"),
-                8: lang.t("the same probe, one RTO later", "a mesma sonda, um RTO depois"),
-                9: lang.t("now it fit", "agora coube"),
+                7: lang.t("space opens, web says nothing", "abre espaço, web não avisa"),
+                11: lang.t("the same probe, one RTO later", "a mesma sonda, um RTO depois"),
+                12: lang.t("now it fit", "agora coube"),
             ])
             SilenceBar(start: 126, silence: WireStep.probeSilence, end: 1252,
-                       label: lang.t("ana hears nothing", "ana não ouve nada"))
+                       label: lang.t("nobody sends anything", "ninguém manda nada"))
         }
     }
 }
@@ -237,16 +236,18 @@ private struct BackoffFigure: View {
 
     var body: some View {
         let s = scale.figureScale
-        VStack(alignment: .leading, spacing: 0) {
-            FigureTitle("ana → 8.8.8.8", mono: true).padding(.bottom, 10)
-            ForEach(steps.indices, id: \.self) { i in
-                let last = i == steps.count - 1
-                send(steps[i], again: i > 0, pending: last)
-                    .frame(height: 24 * s)
-                if !last { wait(steps[i].rto) }
+        VStack(spacing: 10) {
+            FigureTitle("ana → 8.8.8.8", mono: true)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(steps.indices, id: \.self) { i in
+                    let last = i == steps.count - 1
+                    send(steps[i], again: i > 0, pending: last)
+                        .frame(height: 24 * s)
+                    if !last { wait(steps[i].rto) }
+                }
             }
+            .fixedSize(horizontal: true, vertical: false)
         }
-        .fixedSize(horizontal: true, vertical: false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }

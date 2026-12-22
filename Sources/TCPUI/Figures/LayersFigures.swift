@@ -75,7 +75,7 @@ private struct EnvelopesFigure: View {
     var body: some View {
         let at = LayersFigures.hops[hop]
         let changed = hop > 0 ? TokenPalette.number : Theme.text
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(spacing: 12) {
             FigurePicker(label: lang.t("Link", "Enlace"), selection: $hop, options: [
                 (0, lang.t("On the lan, ana → r1", "Na lan, ana → r1")), (1, lang.t("On the wan, r1 → web", "Na wan, r1 → web")),
             ])

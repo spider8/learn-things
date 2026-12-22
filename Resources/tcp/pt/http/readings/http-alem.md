@@ -18,7 +18,7 @@ A assinatura no começo de todo PNG mostra o que acontecia quando alguém tratav
 Os oito bytes que abrem todo PNG, e como eles chegam depois de cada conversão: o byte que mudou denuncia o estrago.
 ```
 
-O `89` detecta um canal que zerava o oitavo bit. O CR LF detecta uma conversão de fim de linha do Windows para o Unix, e o LF sozinho, a conversão no sentido contrário. Um arquivo que passou por uma dessas conversões chega com a assinatura estragada e é recusado logo. No cenário **GET /globe.png**, os 150 bytes de uma imagem atravessam a rede de bolso, e a tela Cliente HTTP desenha a imagem que chegou.
+O `89` detecta um canal que zerava o oitavo bit. O CR LF detecta uma conversão de fim de linha do Windows para o Unix, e o LF sozinho, a conversão no sentido contrário. O `1A`, o Ctrl-Z, fazia a linha de comando dos PCs antigos parar ali ao mostrar o arquivo na tela. Um arquivo que passou por uma dessas conversões chega com a assinatura estragada e é recusado logo. No cenário **GET /globe.png**, os 150 bytes de uma imagem atravessam a rede de bolso, e a tela Cliente HTTP desenha a imagem que chegou.
 
 Um vídeo sai do mesmo jeito, com o mesmo código. O tamanho muda; a ideia, não.
 

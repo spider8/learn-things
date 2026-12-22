@@ -271,12 +271,16 @@ private struct RoutesFigure: View {
     private enum Verdict: CaseIterable { case wins, matches, fails }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             FigurePicker(label: lang.t("Destination", "Destino"), selection: $destination,
                          options: AddressesFigures.destinations.map { ($0, $0) })
             ViewThatFits(in: .horizontal) { wide; narrow }
-            FigureNote(note(destination), reserving: AddressesFigures.destinations.map(note))
-                .frame(maxWidth: 600 * scale.figureScale, alignment: .leading)
+            // Como o `reserving` da nota, mas com a frase mais curta também no centro.
+            ZStack(alignment: .top) {
+                ForEach(AddressesFigures.destinations, id: \.self) { FigureNote(note($0), lines: .center).hidden() }
+                FigureNote(note(destination), lines: .center)
+            }
+            .frame(maxWidth: 600 * scale.figureScale)
         }
     }
 
