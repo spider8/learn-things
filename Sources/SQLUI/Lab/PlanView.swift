@@ -306,6 +306,8 @@ struct PlanInspector: View {
         if lab.indexes.isEmpty {
             Text(lab.run == nil
                  ? lang.t("Run the query to see indexes on the tables it reads.", "Execute a consulta para ver os índices das tabelas que ela lê.")
+                 : lab.run?.plan == nil
+                 ? lang.t("There is no plan for this query, so there are no tables to list indexes for.", "Não há plano para esta consulta, então não há tabelas de que listar os índices.")
                  : lang.t("The tables in this plan have no indexes.", "As tabelas deste plano não têm índices."))
                 .font(.system(size: 12 * scale))
                 .foregroundStyle(Theme.secondary)

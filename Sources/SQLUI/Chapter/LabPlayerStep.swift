@@ -4,7 +4,8 @@ import LearnUI
 import SwiftUI
 
 /// Uma linha da gravação: o passo tN, o SQL na coluna da sessão que o rodou, o que aconteceu
-/// (resultado, erro ou espera por lock) e a nota. Passos que ainda não rodaram ficam apagados.
+/// (resultado, erro ou espera por lock) e a nota. Depois do primeiro passo, os que ainda não
+/// rodaram ficam apagados; antes dele, o roteiro inteiro se lê.
 struct LabStepRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -44,7 +45,7 @@ struct LabStepRow: View {
             }
             if isCurrent { observed.padding(.leading, LabTimeline.badgeWidth + LabTimeline.gap) }
         }
-        .opacity(revealed ? 1 : 0.6)
+        .opacity(revealed || current < 0 ? 1 : 0.6)
     }
 
     private var badge: some View {
