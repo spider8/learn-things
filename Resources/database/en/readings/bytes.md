@@ -4,9 +4,8 @@ A file is a row of **bytes**, and a byte is a number from 0 to 255. There is not
 
 A byte has 8 **bits**, each one on (1) or off (0). Each bit is worth twice its neighbor on the right:
 
-```
-bit      7    6    5    4    3    2    1    0
-worth  128   64   32   16    8    4    2    1
+```figure byte-bits
+The eight bits of a byte, from 7 to 0, with what each one is worth: 128, 64, 32, 16, 8, 4, 2 and 1. In `1010 1100`, the ones that are on add up to 172.
 ```
 
 The byte `1010 1100` has bits 7, 5, 3 and 2 on: 128 + 32 + 8 + 4 = 172. Bit 7, the leftmost one, is the **high bit**. With all eight on the sum is 255, which is why a byte goes no further.
@@ -23,35 +22,30 @@ Three operators cover nearly everything the course asks for.
 
 `a | b` turns on the bits that are on in either one. It is how you **set** a bit: `x | 128` is `x` with the high bit on.
 
-```
-172 & 127  →   44    1010 1100 & 0111 1111 = 0010 1100
- 44 | 128  →  172    0010 1100 | 1000 0000 = 1010 1100
-172 & 128  →  128    the high bit is on
- 44 & 128  →    0    the high bit is off
+```figure bit-masks
+Four operations, bit under bit: 172 & 127 = 44, 44 | 128 = 172, 172 & 128 = 128 (the high bit is on) and 44 & 128 = 0 (it is off).
 ```
 
 `a << n` shifts the bits `n` places to the left, and `a >>> n` to the right. Each place to the left doubles the number, and each place to the right halves it and drops the remainder: `5 << 7` is 5 × 128 = 640, and `300 >>> 7` is 2, the same as `Math.floor(300 / 128)`.
 
 There is a trap, and it holds for all of them: **in JavaScript these operators work on 32 bits**. The number is cut down to 32 bits before the operation, and the result of `&`, `|` and `<<` is read as signed, from -2,147,483,648 to 2,147,483,647.
 
-```
-2 ** 31 | 0          →  -2147483648   bit 31 became the sign
-1 << 32              →  1             the shift wrapped around
-(2 ** 40 + 5) | 0    →  5             wrong: the bits above 31 are gone
-2 ** 40 >>> 8        →  0             wrong: it should be 2 ** 32
+```ts
+2 ** 31 | 0        // -2147483648: bit 31 is the sign
+1 << 32            // 1: the shift wrapped around
+(2 ** 40 + 5) | 0  // 5: the bits above 31 are gone
+2 ** 40 >>> 8      // 0: it should be 2 ** 32
 ```
 
 The database has numbers up to 2^53 - 1, the largest integer a `number` holds exactly (`Number.MAX_SAFE_INTEGER`). For those, swap the operators for arithmetic, which works at any size:
 
-```
-x % 128                the low 7 bits             instead of x & 127
-Math.floor(x / 128)    the rest, 7 places down    instead of x >>> 7
-x * 128 + group        open 7 places and fit it   instead of (x << 7) | group
+```figure bit-arithmetic
+Each piece of arithmetic and the operator it replaces: `x % 128` instead of `x & 127`, `Math.floor(x / 128)` instead of `x >>> 7` and `x * 128 + group` instead of `(x << 7) | group`. With x = 300 the two agree; with 2 ** 40 + 5, only the first operator is right.
 ```
 
-On the first line the operator would be right too, because `127` only looks at the low 7 bits, and the cut leaves those alone. On the other two it goes wrong.
+In the first one the operator is right with a large number too, because `127` only looks at the low 7 bits, and the cut leaves those alone. In the other two it goes wrong.
 
-With 256 instead of 128, the same three lines take out and put in a whole byte.
+With 256 instead of 128, the same arithmetic takes out and puts in a whole byte.
 
 ## A number in several bytes
 
@@ -59,9 +53,8 @@ One byte goes up to 255. A larger number takes several, and each byte is worth 2
 
 What is left to decide is the order the bytes go into the file. With the byte worth the most first, the way a number is written on paper, the order is called **big-endian**. With the one worth the least first, **little-endian**. The SQLite format is big-endian throughout. The memory of a Mac is little-endian, which is why a number cannot be copied from memory into the file as it stands.
 
-```
- 4096 in 2 bytes    big-endian  10 00          little-endian  00 10
-70000 in 4 bytes    big-endian  00 01 11 70    little-endian  70 11 01 00
+```figure byte-order
+4,096 and 70,000 in both orders, with the weight of each byte under it: in big-endian, `10 00` and `00 01 11 70`; in little-endian, `00 10` and `70 11 01 00`. The strongest color is the byte worth the most.
 ```
 
 Reading two bytes in big-endian is `data[at] * 256 + data[at + 1]`. Writing is the way back: `Math.floor(value / 256)` in the first byte and `value % 256` in the second. The course brings this arithmetic ready for 2 and 4 bytes (`getU16`, `putU16`, `getU32`, `putU32`); the varint and the integers of a record are yours to write.
@@ -70,11 +63,8 @@ Reading two bytes in big-endian is `data[at] * 256 + data[at + 1]`. Writing is t
 
 Bytes have no minus sign. The format stores negative integers in **two's complement**: in a field of `n` bytes, a negative number `x` is stored as `x + 256 ** n`. In 1 byte, -1 becomes 255 and -128 becomes 128. In 2 bytes, -300 becomes 65,536 - 300 = 65,236.
 
-```
- 127  →  7f       the largest in 1 byte
-  -1  →  ff       -1 + 256
--128  →  80       the smallest in 1 byte
--300  →  fe d4    -300 + 65536, in 2 bytes
+```figure twos-complement
+In 1 byte, `00` to `7f` are the numbers from 0 to 127, and `80` to `ff` the ones from -128 to -1. Below, 127 becomes `7f`, -1 becomes `ff`, -128 becomes `80` and -300, in 2 bytes, becomes `fe d4`.
 ```
 
 When reading, the first byte gives the sign: if it is 128 or more (the high bit on), the number is negative, and the value is what the bytes say minus `256 ** n`. `fe d4` is 65,236, the first byte is past 128, and 65,236 - 65,536 = -300. That is why 1 signed byte goes from -128 to 127 rather than from 0 to 255: half of the 256 values go to the negatives.

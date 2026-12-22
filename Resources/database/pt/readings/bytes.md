@@ -4,9 +4,8 @@ Um arquivo é uma fila de **bytes**, e um byte é um número de 0 a 255. Não h�
 
 Um byte tem 8 **bits**, cada um ligado (1) ou desligado (0). Cada bit vale o dobro do vizinho da direita:
 
-```
-bit      7    6    5    4    3    2    1    0
-vale   128   64   32   16    8    4    2    1
+```figure byte-bits
+Os oito bits de um byte, do 7 ao 0, com o que cada um vale: 128, 64, 32, 16, 8, 4, 2 e 1. Em `1010 1100`, os ligados somam 172.
 ```
 
 O byte `1010 1100` tem ligados os bits 7, 5, 3 e 2: 128 + 32 + 8 + 4 = 172. O bit 7, o da esquerda, é o **bit alto**. Com os oito ligados a soma dá 255, e é por isso que um byte não passa disso.
@@ -23,35 +22,30 @@ Três operadores resolvem quase tudo o que o curso pede.
 
 `a | b` liga os bits que estão ligados em qualquer um dos dois. Serve para **ligar** um bit: `x | 128` é `x` com o bit alto ligado.
 
-```
-172 & 127  →   44    1010 1100 & 0111 1111 = 0010 1100
- 44 | 128  →  172    0010 1100 | 1000 0000 = 1010 1100
-172 & 128  →  128    o bit alto está ligado
- 44 & 128  →    0    o bit alto está desligado
+```figure bit-masks
+Quatro contas, bit embaixo de bit: 172 & 127 = 44, 44 | 128 = 172, 172 & 128 = 128 (o bit alto está ligado) e 44 & 128 = 0 (está desligado).
 ```
 
 `a << n` desloca os bits `n` casas para a esquerda, e `a >>> n` para a direita. Cada casa para a esquerda dobra o número, e cada casa para a direita o divide por 2 e joga fora o resto: `5 << 7` é 5 × 128 = 640, e `300 >>> 7` é 2, o mesmo que `Math.floor(300 / 128)`.
 
 Há uma armadilha, e ela vale para todos eles: **em JavaScript esses operadores trabalham com 32 bits**. O número é cortado para 32 bits antes da conta, e o resultado de `&`, `|` e `<<` é lido com sinal, de -2.147.483.648 a 2.147.483.647.
 
-```
-2 ** 31 | 0          →  -2147483648   o bit 31 virou o sinal
-1 << 32              →  1             o deslocamento deu a volta
-(2 ** 40 + 5) | 0    →  5             errado: os bits acima do 31 sumiram
-2 ** 40 >>> 8        →  0             errado: o certo seria 2 ** 32
+```ts
+2 ** 31 | 0        // -2147483648: o bit 31 é o sinal
+1 << 32            // 1: o deslocamento deu a volta
+(2 ** 40 + 5) | 0  // 5: sumiram os bits acima do 31
+2 ** 40 >>> 8      // 0: o certo seria 2 ** 32
 ```
 
 O banco tem números de até 2^53 - 1, o maior inteiro que um `number` guarda sem erro (`Number.MAX_SAFE_INTEGER`). Para eles, troque os operadores por contas, que funcionam com qualquer tamanho:
 
-```
-x % 128                os 7 bits de baixo         no lugar de x & 127
-Math.floor(x / 128)    o resto, 7 casas abaixo    no lugar de x >>> 7
-x * 128 + grupo        abre 7 casas e encaixa     no lugar de (x << 7) | grupo
+```figure bit-arithmetic
+Cada conta e o operador que ela substitui: `x % 128` no lugar de `x & 127`, `Math.floor(x / 128)` no de `x >>> 7` e `x * 128 + grupo` no de `(x << 7) | grupo`. Com x = 300 os dois concordam; com 2 ** 40 + 5, só o primeiro operador acerta.
 ```
 
-Na primeira linha o operador também acertaria, porque `127` só olha os 7 bits de baixo, e o corte não mexe neles. Nas outras duas ele erra.
+Na primeira conta o operador também acerta com um número grande, porque `127` só olha os 7 bits de baixo, e o corte não mexe neles. Nas outras duas ele erra.
 
-Com 256 no lugar de 128, as mesmas três linhas tiram e põem um byte inteiro.
+Com 256 no lugar de 128, as mesmas três contas tiram e põem um byte inteiro.
 
 ## Um número em vários bytes
 
@@ -59,9 +53,8 @@ Um byte vai até 255. Um número maior ocupa vários, e cada byte vale 256 vezes
 
 Falta decidir a ordem em que os bytes vão para o arquivo. Com o byte que vale mais primeiro, como se escreve um número no papel, a ordem se chama **big-endian**. Com o que vale menos primeiro, **little-endian**. O formato do SQLite é todo big-endian. A memória de um Mac é little-endian, e por isso um número não pode ser copiado da memória para o arquivo do jeito que está.
 
-```
- 4096 em 2 bytes    big-endian  10 00          little-endian  00 10
-70000 em 4 bytes    big-endian  00 01 11 70    little-endian  70 11 01 00
+```figure byte-order
+4.096 e 70.000 nas duas ordens, com o peso de cada byte embaixo dele: em big-endian, `10 00` e `00 01 11 70`; em little-endian, `00 10` e `70 11 01 00`. A cor mais forte é a do byte que vale mais.
 ```
 
 Ler dois bytes em big-endian é `data[at] * 256 + data[at + 1]`. Escrever é o caminho de volta: `Math.floor(valor / 256)` no primeiro byte e `valor % 256` no segundo. O curso traz essas contas prontas para 2 e 4 bytes (`getU16`, `putU16`, `getU32`, `putU32`); as da varint e dos inteiros do registro são suas.
@@ -70,11 +63,8 @@ Ler dois bytes em big-endian é `data[at] * 256 + data[at + 1]`. Escrever é o c
 
 Bytes não têm sinal de menos. O formato guarda inteiros negativos em **complemento de dois**: num campo de `n` bytes, um número negativo `x` é guardado como `x + 256 ** n`. Em 1 byte, -1 vira 255 e -128 vira 128. Em 2 bytes, -300 vira 65.536 - 300 = 65.236.
 
-```
- 127  →  7f       o maior de 1 byte
-  -1  →  ff       -1 + 256
--128  →  80       o menor de 1 byte
--300  →  fe d4    -300 + 65536, em 2 bytes
+```figure twos-complement
+Em 1 byte, de `00` a `7f` são os números de 0 a 127, e de `80` a `ff` os de -128 a -1. Embaixo, 127 vira `7f`, -1 vira `ff`, -128 vira `80` e -300, em 2 bytes, vira `fe d4`.
 ```
 
 Na leitura, o primeiro byte diz o sinal: se ele for 128 ou mais (o bit alto ligado), o número é negativo, e o valor é o que os bytes dizem menos `256 ** n`. `fe d4` é 65.236, o primeiro byte passa de 128, e 65.236 - 65.536 = -300. É por isso que 1 byte com sinal vai de -128 a 127, e não de 0 a 255: metade dos 256 valores fica com os negativos.
