@@ -115,7 +115,7 @@ The editor you are building, on a page of WebKit inside the app. Click it and ty
 `swift test` in learn-things checks, in English and in Portuguese, that:
 
 - each checkpoint's solution passes every test, and its starter code loads and fails on an expected value, not on an exception or a timeout;
-- 109 plausible wrong answers, at least 3 per checkpoint, each fail some test;
+- 114 plausible wrong answers, at least 3 per checkpoint, each fail some test;
 - the reference editor matches the 2,080 recorded Vim cases with each of the three buffers;
 - an infinite loop in a piece times out only the tests that call it, and a student file that throws or never finishes while loading leaves the page on the reference;
 - every picture a test takes has a shape the screen can draw;

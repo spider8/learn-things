@@ -45,6 +45,15 @@ test(T('j and k keep the wanted column', 'j e k guardam a coluna desejada'), (t,
   motion(t, P, ['abc', ''], at(0, 2), 'j', null, { to: at(1, 0), kind: 'linewise' });
 });
 
+test(T('A count does not move a cursor that is stuck', 'Uma contagem não faz andar um cursor preso'), (t, P) => {
+  motion(t, P, ['um', 'dois'], at(1, 1), 'j', 3, null);
+  motion(t, P, ['um', 'dois'], at(0, 1), 'k', 3, null);
+  motion(t, P, ['um', 'dois'], at(1, 1), 'j', 3, null, { op: 'd' });
+  motion(t, P, ['um', 'dois'], at(0, 1), 'k', 3, null, { op: 'd' });
+  motion(t, P, ['abc'], at(0, 2), 'l', 3, null);
+  motion(t, P, ['abc'], at(0, 0), 'h', 3, null);
+});
+
 test(T('The wanted column each motion leaves', 'A coluna desejada que cada movimento deixa'), (t, P) => {
   const lines = ['abcdef', 'ab', 'abcdef'];
   const want = (at: Pos, key: string, before: number): number | undefined =>

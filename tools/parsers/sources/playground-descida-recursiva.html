@@ -4084,7 +4084,7 @@ declare const ENV: {
   theory: R`<p>Até aqui o parser lia caracteres. Com espaços, números e nomes, fica mais limpo dividir: o <b>lexer</b> é um laço simples que produz uma lista de tokens <code>{ type, value, start, end }</code>; o parser consome essa lista sem pensar em espaços nem em dígitos.</p><p>O playground oferece um <code>TokenStream</code> com a mesma cara do Scanner (<code>peek</code>, <code>check</code>, <code>match</code>, <code>expect</code>), só que comparando por tipo e valor de token: <code>ts.match('op', '+')</code>.</p><p>Guardar <code>start</code> em cada token é o que permite erros precisos: <code>ts.error(msg)</code> aponta o início do token atual no texto original, e <code>ts.error(msg, t)</code> aponta o token <code>t</code>.</p>`,
   hints: [
     R`Lexer: pule espaços; tente número, depois <code>/[a-zA-Z][a-zA-Z0-9_]*/</code> para nomes, depois <code>/[-+*\/^(),]/</code> para símbolos. Se nada casar, <code>s.error('caractere inesperado')</code>.`,
-    R`<code>primario()</code> com nome: guarde o token; se vier <code>(</code>, leia os argumentos e chame <code>ENV.fns[t.value](...args)</code>; senão, procure em <code>ENV.vars</code> com <code>Object.hasOwn</code>.`,
+    R`<code>primario()</code> com nome: guarde o token; se vier <code>(</code>, confira o nome em <code>ENV.fns</code> com <code>Object.hasOwn</code>, leia os argumentos e chame <code>ENV.fns[t.value](...args)</code>; senão, procure em <code>ENV.vars</code> do mesmo jeito.`,
     R`Para o erro de nome desconhecido no lugar certo: <code>ts.error('variável desconhecida: ' + t.value, t)</code>.`,
   ],
   sample: 'sqrt(x*x + y*y) * max(1, 2, pi)',
@@ -4216,13 +4216,13 @@ function primario(): number {
   if (t.type === 'ident') {
     ts.next();
     if (ts.match('op', '(')) {
+      if (!Object.hasOwn(ENV.fns, t.value)) ts.error('função desconhecida: ' + t.value, t);
       const args: number[] = [];
       if (!ts.check('op', ')')) {
         args.push(expr());
         while (ts.match('op', ',')) args.push(expr());
       }
       ts.expect('op', ')');
-      if (!Object.hasOwn(ENV.fns, t.value)) ts.error('função desconhecida: ' + t.value, t);
       return ENV.fns[t.value](...args);
     }
     if (!Object.hasOwn(ENV.vars, t.value)) ts.error('variável desconhecida: ' + t.value, t);
@@ -4240,7 +4240,7 @@ function primario(): number {
     A('1 + 2', 3), A('sqrt(x*x + y*y)', 5), A('max(1, 2, x)', 3), A('2 * pi', 2 * Math.PI), A('hypot(x, y) - 5', 0),
     A('abs(-x) ^ 2', 9), A('-x^2', -9), A('min(max(1, 2), 10 / 4)', 2), A('e ^ 0', 1), A('10 - 4 - 3', 3), A('2 ^ 3 ^ 2', 512), A('  3.5*  2 ', 7), A('max(sqrt(16), abs(-2) * 3)', 6),
     A('hypot() + 1', 1), A('2 ^ -1', 0.5), A('(x + y) * (x - y)', -7),
-    N('1 + @', 4), N('2 3', 2), N('max(1 2)', 6), N('sqrt(1,)', 7), N('foo(', 4), N('3.x', 1), N('z + 1', 0), N('1 + nope(2)', 4), N('()', 1), N('', 0),
+    N('1 + @', 4), N('2 3', 2), N('max(1 2)', 6), N('sqrt(1,)', 7), N('max(1, 2', 8), N('(1 + 2', 6), N('3.x', 1), N('z + 1', 0), N('1 + nope(2)', 4), N('()', 1), N('', 0),
     N('x_1 + 1', 0), N('_x + 1', 0), N('x2', 0), N('toString', 0), N('constructor(1)', 0), N('sqrt + 1', 0), N('pi(2)', 0), N('max(1,,2)', 6), N('2 * ', 4), N('.5', 0),
   ],
 },

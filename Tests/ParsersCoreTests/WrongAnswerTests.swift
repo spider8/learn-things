@@ -27,7 +27,7 @@ private let ptTrailingComma = "{ if (s.check(']')) break; itens.push(elemento())
 private let enTrailingComma = "{ if (s.check(']')) break; items.push(element()); }"
 
 private let wrongAnswers: [WrongAnswer] = [
-    // English (74 mutations across all 25 exercises)
+    // English (77 mutations across all 25 exercises)
     wrong(.en, "hora", "accepts trailing garbage", "s.expectEnd();", ""),
     wrong(.en, "hora", "digit with repetition", "s.expect(/[0-9]/, 'a digit');", "s.expect(/[0-9]+/, 'a digit');"),
     wrong(.en, "literais", "false returns true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -94,6 +94,9 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.en, "pratt-led", "member binds weaker than ^", "LED['.'] = { lbp: 40,", "LED['.'] = { lbp: 28,"),
     wrong(.en, "pratt-led", "first argument is not a whole expression", "parts.push(parseExpr(0));          //", "parts.push(parseExpr(11));          //"),
     wrong(.en, "calculadora", "accepts .5", #"[0-9]+(\.[0-9]+)?"#, #"[0-9]*\.?[0-9]+"#),
+    wrong(.en, "calculadora", "accepts an unclosed parenthesis", "    ts.expect('op', ')');\n    return v;", "    ts.match('op', ')');\n    return v;"),
+    wrong(.en, "calculadora", "accepts an unclosed call", "      ts.expect('op', ')');\n      return ENV.fns", "      ts.match('op', ')');\n      return ENV.fns"),
+    wrong(.en, "calculadora", "unknown function reported after the name", "ts.error('unknown function: ' + t.value, t);", "ts.error('unknown function: ' + t.value);"),
     wrong(.en, "json", "only refuses line breaks and tabs", "if (c < ' ')", #"if (/[\n\r\t]/.test(c))"#),
     wrong(.en, "json", "refuses DEL and U+2028", "if (c < ' ')", #"if (c < ' ' || /[\u007f\u2028]/.test(c))"#),
     wrong(.en, "sql", "LIMIT 0 becomes null", "orderBy, limit };", "orderBy, limit: limit || null };"),
@@ -103,7 +106,7 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.en, "mini", "&& always evaluates both sides", "if (n.op === '&&') return evalExpr(n.a, env) && evalExpr(n.b, env);", "if (n.op === '&&') { const a = evalExpr(n.a, env), b = evalExpr(n.b, env); return a && b; }"),
     wrong(.en, "mini", "|| always evaluates both sides", "if (n.op === '||') return evalExpr(n.a, env) || evalExpr(n.b, env);", "if (n.op === '||') { const a = evalExpr(n.a, env), b = evalExpr(n.b, env); return a || b; }"),
 
-    // Portuguese (74 mutations across all 25 exercises)
+    // Portuguese (77 mutations across all 25 exercises)
     wrong(.pt, "hora", "aceita lixo depois da hora", "s.expectEnd();", ""),
     wrong(.pt, "hora", "dígito com repetição", "s.expect(/[0-9]/, 'um dígito');", "s.expect(/[0-9]+/, 'um dígito');"),
     wrong(.pt, "literais", "false devolve true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -170,6 +173,9 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.pt, "pratt-led", "membro mais fraco que ^", "LED['.'] = { lbp: 40,", "LED['.'] = { lbp: 28,"),
     wrong(.pt, "pratt-led", "primeiro argumento não é uma expressão inteira", "parts.push(parseExpr(0));          //", "parts.push(parseExpr(11));          //"),
     wrong(.pt, "calculadora", "aceita .5", #"[0-9]+(\.[0-9]+)?"#, #"[0-9]*\.?[0-9]+"#),
+    wrong(.pt, "calculadora", "aceita parêntese sem fechar", "    ts.expect('op', ')');\n    return v;", "    ts.match('op', ')');\n    return v;"),
+    wrong(.pt, "calculadora", "aceita chamada sem fechar", "      ts.expect('op', ')');\n      return ENV.fns", "      ts.match('op', ')');\n      return ENV.fns"),
+    wrong(.pt, "calculadora", "função desconhecida apontada depois do nome", "ts.error('função desconhecida: ' + t.value, t);", "ts.error('função desconhecida: ' + t.value);"),
     wrong(.pt, "json", "só recusa quebra de linha e tab", "if (c < ' ')", #"if (/[\n\r\t]/.test(c))"#),
     wrong(.pt, "json", "recusa DEL e U+2028", "if (c < ' ')", #"if (c < ' ' || /[\u007f\u2028]/.test(c))"#),
     wrong(.pt, "sql", "LIMIT 0 vira null", "orderBy, limit };", "orderBy, limit: limit || null };"),
@@ -206,4 +212,23 @@ func wrongAnswerIsRefused(_ answer: WrongAnswer) async {
     }
     #expect(compileError == nil)
     #expect(failed > 0, "\(answer): tests accepted this wrong answer")
+}
+
+/// O enunciado diz onde fica o erro de um nome desconhecido, e não se o nome é conferido antes ou
+/// depois dos argumentos: as duas ordens têm de passar.
+@Test(arguments: AppLanguage.allCases)
+func calculatorAcceptsTheNameCheckedAfterTheArguments(_ language: AppLanguage) async {
+    let ex = (language == .en ? enBook : ptBook).exercise(id: "calculadora")!
+    let message = language == .en ? "unknown function" : "função desconhecida"
+    let check = "      if (!Object.hasOwn(ENV.fns, t.value)) ts.error('\(message): ' + t.value, t);\n"
+    let call = "      return ENV.fns[t.value](...args);"
+    #expect(ex.solution.components(separatedBy: check).count == 2)
+    #expect(ex.solution.components(separatedBy: call).count == 2)
+    let code = ex.solution.replacingOccurrences(of: check, with: "").replacingOccurrences(of: call, with: check + call)
+
+    var passed = 0
+    for await event in (language == .en ? enRunner : ptRunner).suite(code: code, exercise: ex) {
+        if case .test(let t) = event, t.passed { passed += 1 }
+    }
+    #expect(passed == ex.tests.count)
 }

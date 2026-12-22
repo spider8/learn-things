@@ -273,3 +273,6 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **No diagrama de sintaxe, `x { "," x }` é um laço só.** O `Railroad` desenha o `x` uma vez, com o
   separador na volta. Desenhado duas vezes, uma lista opcional dentro de uma alternativa passava da
   largura do painel mesmo quebrada em linhas.
+- **Entrada com dois erros não serve para conferir posição.** `foo(` tem nome desconhecido e chamada
+  sem fechar; o teste esperava o segundo, e quem confere o nome antes dos argumentos, como o
+  enunciado deixa, era recusado. Um caso com `pos` tem um erro só, ou o enunciado diz qual vem antes.

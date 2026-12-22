@@ -44,6 +44,15 @@ test('j and k keep the wanted column', (t, P) => {
   motion(t, P, ['abc', ''], at(0, 2), 'j', null, { to: at(1, 0), kind: 'linewise' });
 });
 
+test('A count does not move a cursor that is stuck', (t, P) => {
+  motion(t, P, ['um', 'dois'], at(1, 1), 'j', 3, null);
+  motion(t, P, ['um', 'dois'], at(0, 1), 'k', 3, null);
+  motion(t, P, ['um', 'dois'], at(1, 1), 'j', 3, null, { op: 'd' });
+  motion(t, P, ['um', 'dois'], at(0, 1), 'k', 3, null, { op: 'd' });
+  motion(t, P, ['abc'], at(0, 2), 'l', 3, null);
+  motion(t, P, ['abc'], at(0, 0), 'h', 3, null);
+});
+
 test('The wanted column each motion leaves', (t, P) => {
   const lines = ['abcdef', 'ab', 'abcdef'];
   const want = (at: Pos, key: string, before: number): number | undefined =>

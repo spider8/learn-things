@@ -7,7 +7,7 @@
 <p align="center">
 Um curso sobre como um parser funciona, num app nativo para macOS. Quinze capítulos vão das gramáticas<br>
 à descida recursiva, ao Pratt, ao LR, ao PEG e ao Earley, com 19 diagramas para mexer, a maioria rodando um parser de verdade sobre a sua entrada.<br>
-Depois você escreve 25 parsers em TypeScript, de um horário a um interpretador de mini-linguagem, e 711 testes os corrigem enquanto você digita.
+Depois você escreve 25 parsers em TypeScript, de um horário a um interpretador de mini-linguagem, e 712 testes os corrigem enquanto você digita.
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 - **15 capítulos** em quatro grupos da barra lateral: Fundamentos (o que um parser faz, gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 12 termos e 22 fontes).
 - **19 diagramas para mexer** dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.
-- **25 exercícios em 6 módulos**, com 711 testes e 3 dicas cada. Você escreve o parser em TypeScript no editor do app; ele roda no JavaScriptCore, sem Node e sem servidor.
+- **25 exercícios em 6 módulos**, com 712 testes e 3 dicas cada. Você escreve o parser em TypeScript no editor do app; ele roda no JavaScriptCore, sem Node e sem servidor.
 - **Gramática:** o `calc.gram`, a gramática de uma calculadora em EBNF, com cinco regras, que você pode editar; o app a analisa enquanto você digita e a desenha em diagramas de sintaxe.
 - **Bancada de parsing:** uma expressão analisada por descida recursiva, Pratt ou LR(1), que dá para voltar passo a passo.
 - **Biblioteca do Scanner:** a referência dos objetos `Scanner`, `TokenStream` e `ParseError` que todo exercício usa, com um laboratório que aplica os métodos a um texto.

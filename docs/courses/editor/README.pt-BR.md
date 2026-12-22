@@ -115,7 +115,7 @@ O editor que você está construindo, numa página do WebKit dentro do app. Cliq
 O `swift test` do learn-things confere, em inglês e em português, que:
 
 - a solução de cada checkpoint passa em todos os testes, e o código inicial carrega e falha num valor esperado, não numa exceção nem por tempo;
-- 109 respostas erradas plausíveis, pelo menos 3 por checkpoint, falham em algum teste;
+- 114 respostas erradas plausíveis, pelo menos 3 por checkpoint, falham em algum teste;
 - o editor de referência bate com os 2.080 casos gravados do Vim em cada uma das três estruturas;
 - um laço infinito numa peça estoura o prazo só nos testes que a chamam, e um arquivo do aluno que lança exceção ou não termina ao carregar deixa a página na referência;
 - toda figura que um teste tira tem uma forma que a tela sabe desenhar;

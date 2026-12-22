@@ -15,7 +15,7 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   pegou três `/* en: ... pt: ... */`.
 - **Rode `node tools/editor/check.mjs`, `wrong.mjs` e `challenge.mjs` antes do `swift test`.**
   Levam menos de um segundo e cinco segundos; o `check` confere solução, código inicial e a forma
-  de cada falha, e o `wrong` as 109 respostas erradas, nos dois idiomas.
+  de cada falha, e o `wrong` as 114 respostas erradas, nos dois idiomas.
 - **Teste de desempenho por tempo não pega uma busca linear.** No V8, o `rowOf` linear em 20 mil
   linhas cabia em 100 ms. O teste conta as leituras de `starts` com um `Proxy`: no máximo 40 por
   chamada.
@@ -25,6 +25,9 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   baixo, `dotKeys` mudando a mudança guardada. Cada regra do enunciado tem um teste direto e uma
   entrada no `WrongAnswers.json`; para achar as que faltam, escreva a resposta errada e veja se
   passa.
+- **Regra que vale para um operador só se testa com os outros dois.** A regra do Vi é só do `d`, e o
+  teste a negava no `y`: quem a aplicava ao `c` passava. Do mesmo jeito, um "devolve `null`" se testa
+  com contagem e sem: `3j` na última linha andava, e só o `j` sozinho era conferido.
 - **Texto de exemplo sem o caso vazio esconde um erro do editor.** O `ci(` em `f()` digitava no
   lugar do cursor, e não entre os parênteses: nenhum dos 16 textos do `conform.mjs` tinha um par
   vazio. O 17º (`f() "" {}`) tem. Ao acrescentar um comando, junte um texto em que ele não cobre

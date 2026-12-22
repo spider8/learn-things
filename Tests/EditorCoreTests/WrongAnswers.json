@@ -234,6 +234,24 @@
     "replace": ""
   },
   {
+    "checkpoint": "cursor",
+    "mistake": "j na última linha e k na primeira só falham sem contagem",
+    "find": "if (m.key === 'j' ? pos.row >= last : pos.row <= 0) return null;",
+    "replace": "if (m.count === null && (m.key === 'j' ? pos.row >= last : pos.row <= 0)) return null;"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "l no último caractere só falha sem contagem",
+    "find": "if (col === pos.col && !m.op) return null;\n      return at(pos.row, col, kind);",
+    "replace": "if (m.count === null && col === pos.col && !m.op) return null;\n      return at(pos.row, col, kind);"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "h na coluna 0 só falha sem contagem",
+    "find": "if (col === pos.col && !m.op) return null;\n      return at(pos.row, col, 'exclusive');",
+    "replace": "if (m.count === null && col === pos.col && !m.op) return null;\n      return at(pos.row, col, 'exclusive');"
+  },
+  {
     "checkpoint": "insert",
     "mistake": "a numa linha vazia passa do fim",
     "find": "return { row: cursor.row, col: length === 0 ? 0 : cursor.col + 1 };",
@@ -490,6 +508,18 @@
     "mistake": "a regra do Vi vale para y também",
     "find": "if (op === 'd' && end.row > start.row",
     "replace": "if (end.row > start.row"
+  },
+  {
+    "checkpoint": "ranges",
+    "mistake": "a regra do Vi vale para c também",
+    "find": "if (op === 'd' && end.row > start.row",
+    "replace": "if (op !== 'y' && end.row > start.row"
+  },
+  {
+    "checkpoint": "ranges",
+    "mistake": "y até a coluna 0 não vira por linha",
+    "find": "if (startsInIndent) return",
+    "replace": "if (op !== 'y' && startsInIndent) return"
   },
   {
     "checkpoint": "ranges",
