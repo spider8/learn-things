@@ -145,7 +145,7 @@ struct ContentView: View {
         case .overview: OverviewView()
         case .playground: app.playground.screen
         case .chapter:
-            if let chapter = app.currentChapter { ChapterView(chapter: chapter).id(chapter.id + app.language.rawValue) }
+            if let chapter = app.currentChapter { ChapterView(chapter: chapter, language: app.language).id(chapter.id + app.language.rawValue) }
         case .exercise:
             if let exercise = app.currentExercise {
                 ExerciseView(session: app.session(exercise), showInspector: $showInspector).id(exercise.id + app.language.rawValue)

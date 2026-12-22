@@ -10,7 +10,15 @@ struct ChapterView: View {
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
+    @State private var language: AppLanguage
+    @State private var place = ReadingPlace()
     let chapter: Chapter
+
+    init(chapter: Chapter, language: AppLanguage) {
+        self.chapter = chapter
+        _language = State(initialValue: language)
+    }
 
     private var margin: CGFloat { scale >= 1.5 ? 24 : 36 }
 
@@ -101,6 +109,11 @@ struct ChapterView: View {
                 guard let heading = app.readingJump else { return }
                 proxy.scrollTo(heading, anchor: .top)
                 app.readingJump = nil
+            }
+            .environment(\.readingPlace, place)
+            .onDisappear {
+                guard app.language != language, app.readingJump == nil, let translated = app.course.chapter(id: chapter.id) else { return }
+                app.readingJump = place.heading(of: chapter.headings, in: translated.headings)
             }
         }
     }
@@ -343,9 +356,7 @@ struct ChapterInspector: View {
     let chapter: Chapter
 
     var body: some View {
-        let headings = MarkdownText.blocks(chapter.text).compactMap { block -> String? in
-            if case .heading(let text) = block { text } else { nil }
-        }
+        let headings = chapter.headings
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if !headings.isEmpty {
@@ -428,5 +439,13 @@ private struct InspectorLinkRow: View {
         .padding(.horizontal, -8)
         .onHover { hovering = $0 }
         .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
+    }
+}
+
+private extension Chapter {
+    var headings: [String] {
+        MarkdownText.blocks(text).compactMap { block in
+            if case .heading(let text) = block { text } else { nil }
+        }
     }
 }
