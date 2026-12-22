@@ -25,8 +25,6 @@ public struct ScreenTexts: Hashable, Sendable, Decodable {
         public let noCheckpoint4: String
         /// The application layer, on top of the stack map.
         public let application: String
-        /// The links under the router, one per line.
-        public let links: String
         public let shortcuts: Shortcuts
     }
 

@@ -2,11 +2,8 @@
 
 In the Handshake scenario, the program on ana writes 24 bytes to web. Those bytes do not travel alone. Each layer of the stack wraps what it received from above in its own envelope, writes down what it needs to know on the outside, and hands it to the layer below. On the other side, each layer opens its envelope and passes the contents upward.
 
-```
-application  "Anyone who wants to lear"                        24 bytes
-TCP          [50000 → 80, seq, ack, window, flags | 24 bytes]  segment
-IP           [10.0.0.2 → 192.168.7.10, TTL 64 | segment]       datagram
-Ethernet     [02:..:02 → 02:..:01, ipv4 | datagram]            frame
+```figure layer-envelopes
+The application's 24 bytes inside a TCP segment, inside an IP datagram, inside an Ethernet frame. Switch links to see what changes when r1 forwards the datagram.
 ```
 
 Each envelope has its own name. TCP builds **segments**, IP builds **datagrams**, Ethernet builds **frames**. When someone says a packet was lost, it helps to ask at which layer: in the pocket network, what disappears on the wire is always a frame, taking everything inside with it.
@@ -34,14 +31,8 @@ The stack you will build has six pieces. Each lives at one layer and talks only 
 
 The diagram below shows where each piece runs when ana talks to web. Both endpoints have a sender and a receiver because a connection carries bytes in both directions.
 
-```
-ana                         r1                       web
-application                                          application
-2 x ByteStream                                       2 x ByteStream
-TCPSender, TCPReceiver,                              TCPSender, TCPReceiver,
-Reassembler                                          Reassembler
-                            Router
-NetworkInterface ── lan ── 3 x NetworkInterface ── wan ── NetworkInterface
+```figure layers-by-machine
+ana and web hold the application, the TCP pieces and one NetworkInterface. r1 has only the Router and three NetworkInterfaces, one of them on the lan and another on the wan.
 ```
 
 The glue connecting the pieces belongs to the course and stays fixed: the connection pairing sender and receiver (CS 144's `TCPPeer`), hosts, links, and the virtual clock. Hosts have no router: they only check whether a destination is on their own subnet or goes to the gateway, and that glue is part of the course too.

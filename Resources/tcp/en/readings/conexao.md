@@ -8,13 +8,8 @@ Every segment carries two halves: the sender's half (my bytes starting at this n
 
 Before sending data, each side tells the other where it starts counting: the **SYN** segment carries the initial sequence number, the **ISN**. In the Handshake scenario, using relative numbers (counted from each sender's ISN), the entire exchange looks like this:
 
-```
-ana → web   SYN              seq 0
-web → ana   SYN+ACK          seq 0    ack 1    window 32000
-ana → web   ACK+FIN          seq 1    ack 1    24 bytes
-web → ana   ACK              seq 1    ack 26   window 31976
-web → ana   ACK+FIN          seq 1    ack 26
-ana → web   ACK              seq 26   ack 2
+```figure handshake-segments
+The six segments of the Handshake scenario, top to bottom: SYN, SYN+ACK, the data already carrying ana's FIN, web's ack, web's FIN, and the last ack.
 ```
 
 SYN occupies one sequence number, 0, even though it carries no data. That way it is acknowledged just like any byte: web's `ack 1` means "I received your 0, expecting 1 next." If SYN were lost, ana would never see that ack and would send it again.
@@ -35,14 +30,8 @@ In the TCP header, the sequence number is 32 bits wide. It starts at the ISN, ad
 
 The pocket network needs every run to be deterministic, so its ISNs are fixed: on the first connection of each scenario, ana starts at 4294966796, bia at 3000000000, and web at 1204555300. ana's ISN sits just 500 below 2³² on purpose, so wraparound happens right away:
 
-```
-absolute   wire seqno
-0          4294966796     SYN
-1          4294966797     first data byte
-499        4294967295     last before wrap
-500        0
-1001       501
-2001       1501
+```figure seqno-wrap
+ana's sequence numbers on the wire, around a ring: 500 numbers after the ISN they go from 2³² − 1 to 0. The segments are those of Mid-stream loss, and the ring is not to scale.
 ```
 
 In Mid-stream loss, the dropped segment is absolute 1001, which travels on the wire as `seqno 501`. It leaves right after a segment with `seqno 4294966797`, four billion higher.

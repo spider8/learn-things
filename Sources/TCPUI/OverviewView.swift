@@ -225,7 +225,7 @@ private struct StackMap: View {
             if width >= 640 {
                 HStack(alignment: .top, spacing: 16) {
                     ends.frame(maxWidth: .infinity)
-                    middle.frame(width: 270)
+                    middle.frame(width: 270 * min(scale, LinksMap.maxScale))
                 }
             } else {
                 VStack(alignment: .leading, spacing: 16) {
@@ -266,10 +266,7 @@ private struct StackMap: View {
             RouteTableMini()
             Spacer(minLength: 8)
             LabelText(app.t("Links", "Fios"), color: Stage.muted)
-            Text(app.texts.overview.links)
-                .font(.subheadline.monospaced())
-                .foregroundStyle(Stage.address)
-                .lineSpacing(3)
+            LinksMap()
         }
     }
 
@@ -368,6 +365,76 @@ private struct RouteTableMini: View {
         .padding(10)
         .background(Stage.node.opacity(0.7), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
     }
+}
+
+/// The links of the pocket network: the LAN around its hub, and r1's two lines out.
+private struct LinksMap: View {
+    static let maxScale: CGFloat = 1.15
+    @Environment(NetworkLab.self) private var lab
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        let s = min(scale, Self.maxScale)
+        let ana = CGPoint(x: 24, y: 16), bia = CGPoint(x: 24, y: 70), hub = CGPoint(x: 72, y: 43)
+        let r1 = CGPoint(x: 134, y: 43), web = CGPoint(x: 226, y: 16), isp = CGPoint(x: 226, y: 70)
+        ZStack {
+            wire([ana, hub, r1], s).stroke(Stage.wire, lineWidth: 2)
+            wire([bia, hub], s).stroke(Stage.wire, lineWidth: 2)
+            wire([r1, web], s).stroke(Stage.wire, lineWidth: 2)
+            wire([r1, isp], s).stroke(Stage.wire, style: StrokeStyle(lineWidth: 2, dash: [5, 5]))
+            Circle().fill(Stage.nodeBorder).frame(width: 9 * s, height: 9 * s).position(hub * s)
+            Group {
+                node("ana", 44).position(ana * s)
+                node("bia", 44).position(bia * s)
+                node("r1", 36).position(r1 * s)
+                node("web", 68).position(web * s)
+                node(lang.t("isp", "provedor"), 68).position(isp * s)
+            }
+            Group {
+                Text("hub").fixedSize().position(CGPoint(x: 72, y: 60) * s)
+                Text(latency("lan")).fixedSize().position(CGPoint(x: 96, y: 30) * s)
+                Text(latency("wan")).fixedSize().position(CGPoint(x: 164, y: 16) * s)
+                Text(latency("isp")).fixedSize().position(CGPoint(x: 164, y: 71) * s)
+                Text("LAN \(subnet)").fixedSize().position(CGPoint(x: 51, y: 96) * s)
+            }
+            .font(Theme.scaled(10.5, scale: s, design: .monospaced))
+            .foregroundStyle(Stage.address)
+        }
+        .frame(width: 262 * s, height: 106 * s)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lang.t(
+            "ana, bia, and r1 on the LAN \(subnet), through a hub, \(latency("lan")). r1 to web, \(latency("wan")). r1 to the ISP, \(latency("isp")).",
+            "ana, bia e r1 na LAN \(subnet), por um hub, \(latency("lan")). r1 até web, \(latency("wan")). r1 até o provedor, \(latency("isp"))."
+        ))
+    }
+
+    private var subnet: String {
+        lab.simulation?.topology.routes.first { $0.iface == 0 }.map { "\($0.prefix)/\($0.length)" } ?? ""
+    }
+
+    private func latency(_ link: String) -> String {
+        lab.simulation?.topology.links.first { $0.name == link }.map { Numbers.ms($0.latency, language: lang) } ?? ""
+    }
+
+    private func wire(_ points: [CGPoint], _ s: CGFloat) -> Path {
+        Path { $0.addLines(points.map { $0 * s }) }
+    }
+
+    private func node(_ name: String, _ width: CGFloat) -> some View {
+        let s = min(scale, Self.maxScale)
+        let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
+        return Text(name)
+            .font(Theme.scaled(11.5, scale: s, weight: .semibold))
+            .foregroundStyle(Stage.text)
+            .frame(width: width * s, height: 24 * s)
+            .background(Stage.node, in: shape)
+            .overlay(shape.strokeBorder(Stage.nodeBorder))
+    }
+}
+
+private func * (point: CGPoint, scale: CGFloat) -> CGPoint {
+    CGPoint(x: point.x * scale, y: point.y * scale)
 }
 
 private struct StatusLegend: View {

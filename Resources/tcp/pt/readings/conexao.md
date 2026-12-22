@@ -8,13 +8,8 @@ Cada segmento leva duas metades: a do emissor (meus bytes, a partir deste númer
 
 Antes dos dados, cada lado diz ao outro de onde começa a contar: o segmento com **SYN** carrega o número inicial, o **ISN**. No cenário Handshake, com números relativos (contados a partir do ISN de quem manda), a conversa inteira fica assim:
 
-```
-ana → web   SYN              seq 0
-web → ana   SYN+ACK          seq 0    ack 1    janela 32000
-ana → web   ACK+FIN          seq 1    ack 1    24 bytes
-web → ana   ACK              seq 1    ack 26   janela 31976
-web → ana   ACK+FIN          seq 1    ack 26
-ana → web   ACK              seq 26   ack 2
+```figure handshake-segments
+Os seis segmentos do cenário Handshake, de cima para baixo: SYN, SYN+ACK, os dados já com o FIN de ana, o ack de web, o FIN de web e o último ack.
 ```
 
 O SYN ocupa um número de sequência, o 0, mesmo sem dados. Assim ele é reconhecido como qualquer byte: o `ack 1` de web quer dizer “recebi o seu 0, espero o 1”. Se o SYN se perdesse, ana não veria esse ack e mandaria de novo.
@@ -35,14 +30,8 @@ No cabeçalho, o número de sequência tem 32 bits. Ele começa no ISN, soma 1 p
 
 A rede de bolso precisa dar o mesmo resultado em toda execução, então os ISNs são fixos: na primeira conexão de cada cenário, ana começa em 4294966796, bia em 3000000000 e web em 1204555300. O de ana está a 500 de 2³² de propósito, para a volta aparecer logo:
 
-```
-absoluto   seqno no fio
-0          4294966796     SYN
-1          4294966797     primeiro byte de dados
-499        4294967295     último antes da volta
-500        0
-1001       501
-2001       1501
+```figure seqno-wrap
+Os números de sequência de ana no fio, num anel: 500 números depois do ISN eles passam de 2³² − 1 para 0. Os segmentos são os do cenário Perda no meio, e o anel está fora de escala.
 ```
 
 No cenário Perda no meio, o segmento que se perde é o do absoluto 1001, e no fio ele sai com `seqno 501`. Ele sai logo depois de um segmento com `seqno 4294966797`, quatro bilhões acima.

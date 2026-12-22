@@ -197,7 +197,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     let screens = try ScreenTexts.load(from: resources, language: .pt)
     let overview = screens.overview, shortcuts = overview.shortcuts
     texts.append(("screens.json", [
-        overview.noCheckpoint4, overview.application, overview.links,
+        overview.noCheckpoint4, overview.application,
         shortcuts.fundamentals, shortcuts.network, shortcuts.sender, shortcuts.challenges, shortcuts.http, shortcuts.httpClient,
         screens.challenges.guide, screens.challenges.tip, screens.httpClient.guide, screens.httpClient.requestHint,
     ].joined(separator: "\n")))
