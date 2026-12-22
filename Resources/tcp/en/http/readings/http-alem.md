@@ -2,11 +2,8 @@
 
 Throughout this course, one character of a string counts as one byte. For the TCP stack that is enough; for HTTP, which carries text in any language, the difference matters. `Content-Length` counts **bytes**, and the UTF-8 encoding uses one to four bytes per character:
 
-```
-"a"   →  61              1 byte
-"ñ"   →  C3 B1           2 bytes
-"€"   →  E2 82 AC        3 bytes
-"🙂"  →  F0 9F 99 82     4 bytes
+```figure utf8-bytes
+`a` takes 1 byte in UTF-8, `ñ` takes 2, `€` takes 3, and `🙂` takes 4: four characters, ten bytes.
 ```
 
 web's `GET /` page is plain ASCII in English, but its Portuguese version has accents. Either way, the server encodes the text to UTF-8 before measuring it, and only then writes `Content-Length`. For text with accents, measuring before encoding would give a number smaller than the bytes on the wire, and the client would cut off the end of the page. The `charset=utf-8` in `Content-Type` tells the client how to decode the bytes back into text.
@@ -17,9 +14,8 @@ To HTTP, a PNG is the same as a page: bytes with a `Content-Type` and a length. 
 
 The signature at the start of every PNG shows what used to happen when something treated binary data as text:
 
-```
-89 50 4E 47 0D 0A 1A 0A
- ·  P  N  G CR LF  ·  LF
+```figure png-signature
+The eight bytes that open every PNG, and how they arrive after each conversion: the byte that changed gives the damage away.
 ```
 
 The `89` detects a channel that cleared the eighth bit. The CR LF detects a line-ending conversion from Windows to Unix, and the lone LF detects the conversion in the other direction. A file that went through one of those conversions arrives with a broken signature and is rejected at once. In the **GET /globe.png** scenario, the 150 bytes of an image cross the pocket network, and the HTTP Client screen draws the image that arrived.
