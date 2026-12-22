@@ -8,14 +8,19 @@ That is what it means for TCP to be a **byte stream**. It guarantees that all th
 
 Comparing TCP with UDP, the other transport, helps show what TCP does. UDP sends **datagrams**: each `send` becomes one packet, and on the other side each `recv` returns one whole packet, with the same boundary. But a datagram can be lost, arrive twice, or overtake the one before it, and nobody tells you.
 
+```figure tcp-udp-boundaries
+The same three sends over TCP and over UDP: one keeps every byte and loses the edges, the other keeps the edges and may lose or reorder whole datagrams.
 ```
-                       TCP                          UDP
-unit                   byte stream                  datagram
-message boundaries     not preserved                preserved
-loss                   retransmits                  goes unnoticed
-order                  guaranteed                   not guaranteed
-connection             handshake first, FIN at end  none
-```
+
+Side by side:
+
+| | TCP | UDP |
+|---|---|---|
+| **Unit** | byte stream | datagram |
+| **Message boundaries** | not preserved | preserved |
+| **Loss** | retransmits | goes unnoticed |
+| **Order** | guaranteed | not guaranteed |
+| **Connection** | handshake first, FIN at end | none |
 
 HTTP up to version 2 uses TCP because it needs everything to arrive; it draws the boundaries itself. HTTP/3 replaced TCP with QUIC, which runs on top of UDP and rebuilds reliability on its own, for reasons covered in the last chapter.
 
@@ -25,9 +30,8 @@ One way to feel this is to read a text file a few bytes at a time and assemble t
 
 Every piece in this part follows that pattern. Each one receives what has arrived so far and answers how much it could use:
 
-```
-parseRequestLine("GET / HT")             → nothing yet, 0 bytes used
-parseRequestLine("GET / HTTP/1.1\r\nHo") → GET / 1.1, 16 bytes used
+```figure request-line-bytes
+`parseRequestLine` called with `GET / HT` returns nothing and uses 0 bytes; with `GET / HTTP/1.1\r\nHo` it returns the line, uses 16 bytes, and leaves `Ho`.
 ```
 
 The caller keeps the bytes that were not used and tries again when more arrive. No piece blocks waiting for the rest, and none throws away what it does not understand yet. It is the idea of the `Reassembler` one floor up: there the wait was for a hole in the middle to fill; here it is for a CRLF at the end.

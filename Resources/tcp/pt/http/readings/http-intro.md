@@ -4,7 +4,7 @@ O HTTP é uma conversa de duas falas. O cliente manda um **pedido**: o que quer 
 
 No HTTP/1.1, as duas falas são texto que qualquer um lê. É isto que o `curl -v` mostra quando pede a página inicial ao servidor que você vai construir (`>` é o que saiu, `<` o que voltou):
 
-```
+```console
 > GET / HTTP/1.1
 > Host: 192.168.7.10
 > User-Agent: curl/8.7.1
@@ -38,7 +38,7 @@ Em 2014 a RFC 2616 foi dividida em seis (7230 a 7235), e em 2022 tudo foi reorga
 
 As RFCs descrevem o formato em ABNF, uma notação de regras. Esta é a mensagem HTTP/1.1 inteira, da RFC 9112, seção 2.1:
 
-```
+```text
 HTTP-message   = start-line CRLF
                  *( field-line CRLF )
                  CRLF
@@ -46,6 +46,10 @@ HTTP-message   = start-line CRLF
 ```
 
 `CRLF` é o par `\r\n`; `SP` é um espaço. `*( ... )` quer dizer zero ou mais repetições, e `[ ... ]` quer dizer opcional. Lida em voz alta: uma linha inicial, qualquer número de linhas de campo, uma linha vazia e, talvez, um corpo. A linha inicial é a de pedido ou a de status, cada uma com a sua regra, e os checkpoints citam a seção de cada uma.
+
+```figure http-message-grammar
+A regra ao lado da resposta que o `curl` mostrou: a linha inicial, três linhas de campo, a linha vazia e o corpo.
+```
 
 A ABNF diz o que é válido, não o que fazer com o inválido. Isso fica no texto em volta, com as palavras MUST, SHOULD e MAY: "um servidor MUST responder 400" é uma ordem; "SHOULD" é uma recomendação forte com exceções. É nessas frases que estão as decisões dos testes.
 

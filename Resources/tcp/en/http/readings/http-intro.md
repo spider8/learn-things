@@ -4,7 +4,7 @@ HTTP is a conversation in two turns. The client sends a **request**: what it wan
 
 In HTTP/1.1, both turns are text anyone can read. This is what `curl -v` shows when it asks the server you are going to build for the home page (`>` is what went out, `<` what came back):
 
-```
+```console
 > GET / HTTP/1.1
 > Host: 192.168.7.10
 > User-Agent: curl/8.7.1
@@ -38,7 +38,7 @@ In 2014 RFC 2616 was split into six (7230 to 7235), and in 2022 everything was r
 
 RFCs describe the format in ABNF, a notation for rules. This is the whole HTTP/1.1 message, from RFC 9112, section 2.1:
 
-```
+```text
 HTTP-message   = start-line CRLF
                  *( field-line CRLF )
                  CRLF
@@ -46,6 +46,10 @@ HTTP-message   = start-line CRLF
 ```
 
 `CRLF` is the pair `\r\n`; `SP` is a space. `*( ... )` means zero or more repetitions, and `[ ... ]` means optional. Read out loud: a start line, any number of field lines, an empty line, and maybe a body. The start line is either the request line or the status line, each with its own rule, and the checkpoints cite the section for each one.
+
+```figure http-message-grammar
+The rule next to the response that `curl` showed: the start line, three field lines, the empty line, and the body.
+```
 
 ABNF says what is valid, not what to do with what is invalid. That is in the surrounding text, with the words MUST, SHOULD, and MAY: "a server MUST respond with 400" is an order; "SHOULD" is a strong recommendation with exceptions. Those sentences are where the decisions behind the tests come from.
 
