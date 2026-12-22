@@ -14,9 +14,8 @@ De frente para o eixo Y, com o olho na altura do chão, a base é fácil de ler:
 
 Onde está um ponto, do jeito que a câmera vê? Primeiro tire o olho do ponto: o resultado é o passo do olho até ele. Depois pergunte quanto desse passo corre ao longo de cada direção da base. O produto escalar com uma seta de comprimento 1 responde exatamente isso.
 
-```ts
-const basis = cameraBasis(0, 0);
-toCamera([3, 4, 5], [0, 10, 0], basis); // [3, 5, 6]
+```figure camera-axes
+O passo do olho até o ponto, medido ao longo da direita, do alto e da frente. Mova o olho: o ponto fica parado no mundo e desliza na imagem.
 ```
 
 O passo é `(3, −6, 5)`. Ao longo da direita ele vale 3. Ao longo do alto, 5. Ao longo da frente, (−6) × (−1) = 6. O ponto está 3 à direita, 5 acima e 6 adiante. Esses três números são as coordenadas no **espaço da câmera**, e o terceiro tem nome próprio, **profundidade**: positiva à frente, zero no olho, negativa atrás.

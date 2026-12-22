@@ -6,12 +6,7 @@ Falta uma coisa se mexer. Um sinal vai sair da CPU, correr por uma trilha até a
 
 ## Uma rota no mundo
 
-A trilha é uma lista de pontos em coordenadas do mundo, ligados em ordem por trechos retos: uma **rota**. É a mesma estrutura do contorno do losango, só que aberta. O comprimento dela é a soma dos comprimentos dos trechos, cada um medido com `subtract` e `lengthOf`:
-
-```ts
-const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
-pathLength(route); // 30 + 40 = 70
-```
+A trilha é uma lista de pontos em coordenadas do mundo, ligados em ordem por trechos retos: uma **rota**. É a mesma estrutura do contorno do losango, só que aberta. O comprimento dela é a soma dos comprimentos dos trechos, cada um medido com `subtract` e `lengthOf`. De `(0, 0, 0)` a `(30, 0, 0)` e dali a `(30, 40, 0)`, a rota mede 30 + 40 = 70.
 
 O ponto importante é onde a medida é feita. No mundo, o trecho de 40 mede sempre 40. Na tela ele pode medir 40, 25 ou quase nada, conforme a câmera: visto de ponta, um trecho comprido encolhe até virar um ponto. Um sinal que andasse em velocidade constante **na tela** chegaria mais cedo ou mais tarde dependendo de onde você olha. A placa não funciona assim, e o motor também não deve.
 
@@ -19,10 +14,8 @@ O ponto importante é onde a medida é feita. No mundo, o trecho de 40 mede semp
 
 Dada uma distância andada desde o começo, onde o sinal está? Gaste a distância trecho a trecho. Enquanto ela for maior que o trecho, desconte o trecho inteiro e passe ao seguinte. Quando couber, o que sobrou dividido pelo comprimento do trecho é a fração do caminho dentro dele, e a `lerpPoint` da etapa 3 faz o resto.
 
-```ts
-pointAt(route, 15); // [15, 0, 0]: no primeiro trecho
-pointAt(route, 30); // [30, 0, 0]: exatamente na esquina
-pointAt(route, 50); // [30, 20, 0]: 30 gastos, sobram 20 dos 40
+```figure route-distance
+A rota vista de cima: a distância andada é gasta trecho a trecho, e o que sobra diz até onde o sinal entrou no último.
 ```
 
 Três bordas pedem decisão. Uma distância negativa fica no começo. Uma distância maior que o total fica no fim. E um trecho de comprimento zero, dois pontos iguais em seguida, é pulado: dividir o que sobrou por zero daria `NaN`, e esse valor não pode chegar ao desenho.

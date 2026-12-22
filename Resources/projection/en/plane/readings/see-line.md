@@ -8,9 +8,8 @@ The leg across only touches the first number. The leg down only touches the seco
 
 How long is each leg? The destination minus the start, coordinate by coordinate:
 
-```ts
-const across = 300 - 60; // 240
-const down = 160 - 90;   // 70
+```figure step-vector
+From A to B in two legs: the sideways one is the first number of the vector, the vertical one is the second.
 ```
 
 The pair `(240, 70)` is the **vector** from A to B. It has the same shape as a point, two numbers, but it answers another question. A point says where something is. A vector says how far to go and which way, and it works anywhere on the sheet: added to A it gives B, and added to another point it draws an equal arrow somewhere else.
@@ -29,9 +28,8 @@ Subtracting a point from itself gives `(0, 0)`: the step of someone who never le
 
 The two legs add up to 240 + 70 = 310 units. The segment that joins A to B directly is shorter, and you can tell by how much without measuring on screen. The legs meet at a right angle, so the two of them and the segment form a right triangle, and for it the **Pythagorean theorem** holds: the square of the longest side is the sum of the squares of the other two.
 
-```ts
-const squares = 240 * 240 + 70 * 70; // 57600 + 4900 = 62500
-const length = Math.sqrt(squares);   // 250
+```figure squares-on-sides
+One square on each side of the triangle: the two smaller areas add up to the largest, and its side is the length.
 ```
 
 The straight path measures 250, and the legs measured 310. A smaller example to do in your head: the vector `(4, 3)` measures the square root of 16 + 9 = 25, which is 5.

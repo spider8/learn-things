@@ -22,9 +22,8 @@ This calculation is **linear interpolation**. "Linear" because twice the `t` cov
 
 A point has two coordinates, and step 2 showed that they are independent. So interpolating a point means interpolating each coordinate with the **same** `t`. From A at `(60, 90)` to B at `(300, 160)`:
 
-```ts
-lerpPoint([60, 90], [300, 160], 0.5);  // [180, 125]
-lerpPoint([60, 90], [300, 160], 0.25); // [120, 107.5]
+```figure lerp-point
+P between A and B: the same t gives the fraction already covered in x and in y.
 ```
 
 If each coordinate used a different `t`, the point would leave the segment. With the same `t`, it moves in a straight line and at a steady pace. The calculation works the same with three coordinates, and that is how it will be used from part 2 on.

@@ -14,9 +14,8 @@ Facing the Y axis, with the eye at floor level, the basis is easy to read: right
 
 Where is a point, the way the camera sees it? First subtract the eye from the point: the result is the step from the eye to it. Then ask how much of that step runs along each direction of the basis. The dot product with an arrow of length 1 answers exactly that.
 
-```ts
-const basis = cameraBasis(0, 0);
-toCamera([3, 4, 5], [0, 10, 0], basis); // [3, 5, 6]
+```figure camera-axes
+The step from the eye to the point, measured along the right, the up and the forward. Move the eye: the point stays in the world and slides in the image.
 ```
 
 The step is `(3, −6, 5)`. Along right it is worth 3. Along up, 5. Along forward, (−6) × (−1) = 6. The point is 3 to the right, 5 up and 6 ahead. Those three numbers are the coordinates in **camera space**, and the third has a name of its own, **depth**: positive in front, zero at the eye, negative behind.

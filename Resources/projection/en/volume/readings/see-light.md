@@ -12,10 +12,8 @@ Hold a sheet of paper near a lamp. Facing the lamp it looks bright. Tilt the she
 
 What rules is the angle between two arrows: the normal of the face, from step 8, and the direction that goes from the face to the light. When the two coincide, full light. At a right angle, none. The calculation that is 1 in the first case and 0 in the second already exists: it is the dot product, as long as both arrows have length 1. Under that condition it is the **cosine** of the angle between them, the same cosine as in step 4.
 
-```ts
-dot([0, 0, 1], [0, 0, 1]);         // 1: facing
-dot([0, 0, 1], [0, 0.866025, 0.5]); // 0.5: at 60°
-dot([0, 0, 1], [1, 0, 0]);         // 0: grazing
+```figure light-angle
+The same beam on a face: straight on it is concentrated, tilted it spreads out, and the cosine says how much light arrives.
 ```
 
 ## Length 1
@@ -24,9 +22,8 @@ The normal that `faceNormal` returns does not have length 1: its size is the are
 
 **Normalizing** means dividing each component by the length of the arrow. The direction stays the same and the length becomes 1:
 
-```ts
-normalize([3, 0, 4]); // length 5: [0.6, 0, 0.8]
-normalize([0, 0, 0]); // no direction: [0, 0, 0]
+```figure unit-length
+An arrow and its version of length 1, with the tip on the circle of radius 1.
 ```
 
 The second case deserves attention. An arrow of length zero points nowhere, and dividing by zero would give `NaN`, which contaminates every calculation it enters. The piece returns the arrow as it came, and the face gets only the ambient light. A box of height zero has walls like that.

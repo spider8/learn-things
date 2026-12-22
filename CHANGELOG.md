@@ -7,6 +7,14 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Changed
+
+- 3D Projection: 19 new interactive drawings replace the lists of calls and results in the chapters.
+  Turn a direction around the circle, drag two points and read the vector, raise a box, tilt a light,
+  move the camera, clip a triangle, and turn the globe until two places share a pixel.
+- TCP, Database, Browser, Text editor and 3D Projection: code in chapters and statements is now colored
+  and centered in its box.
+
 ## [0.5.0] - 2026-12-22
 
 ### Changed

@@ -22,10 +22,8 @@ Cada componente do resultado ignora a própria posição e cruza as outras duas.
 
 Agora compare a normal com a direção em que o olho está. Na isométrica o olho fica na direção `(1, 1, 1)`: para o lado dos X positivos, dos Y positivos e para o alto. A conta que compara duas setas é o **produto escalar**: multiplique componente a componente e some.
 
-```ts
-dot([0, 0, 6], [1, 1, 1]);  // 6: o tampo está de frente
-dot([0, 0, -6], [1, 1, 1]); // -6: a base está de costas
-dot([1, -1, 0], [1, 1, 1]); // 0: de perfil
+```figure facing-sign
+A normal de uma face e a direção do olho, no ângulo de verdade entre elas, com o produto escalar feito componente a componente.
 ```
 
 O sinal é a resposta. Positivo quer dizer que as duas setas apontam para o mesmo lado, e a face encara o olho. Negativo quer dizer lados opostos. Zero quer dizer ângulo reto: a face está de perfil e viraria um risco. A peça `isFacing` só devolve `true` no caso positivo, com uma folga minúscula, porque depois de senos e raízes um zero raramente chega como zero exato.

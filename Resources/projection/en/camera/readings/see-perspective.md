@@ -8,9 +8,8 @@ The scene of this step shows what that costs. Two equal boxes, one near and one 
 
 The drawing you had is called the **orthographic** projection. It multiplies camera x and y by a scale and adds the center of the screen:
 
-```ts
-projectOrtho([10, 5, 100], 2, [320, 200]); // [340, 190]
-projectOrtho([10, 5, 900], 2, [320, 200]); // [340, 190]
+```figure ortho-depth
+The orthographic projection seen from above: the point moves away and reaches the same place on the screen.
 ```
 
 Nine times as far, the same place. The 190 comes from 200 − 2 × 5: camera y grows upward and screen v grows downward, and the minus sign makes the swap.
@@ -37,10 +36,8 @@ What is left is choosing `f`, the **focal length**. Nobody thinks about that num
 
 The screen is 400 units tall, so its top edge is 200 above the center. The line from the eye to that edge makes half the field of view with the axis. In the triangle formed, the tangent of that half angle is the opposite side, 200, divided by the adjacent side, `f`:
 
-```ts
-focalLength(400, Math.PI / 2); // 200: a 90° field, tan 45° = 1
-focalLength(400, Math.PI / 3); // 346.41: a 60° field
-focalLength(400, Math.PI / 6); // 746.41: a 30° field
+```figure field-of-view
+The field of view from the side: half of it, 200 above the axis and the focal length f make a right triangle.
 ```
 
 A narrower field, a longer focal length, everything larger on screen. That is what a telephoto lens does. The field arrives in radians, and the control in the lab, which shows degrees, converts with your `radians`.

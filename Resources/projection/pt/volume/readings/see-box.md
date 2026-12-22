@@ -8,10 +8,8 @@ O laboratório começa com a altura em zero de propósito. A caixa está lá, in
 
 O nome de um canto desses, em 3D, é **vértice**, e a lista deles é o campo `vertices`. Uma caixa de largura 2, profundidade 3 e altura 5 começa pela base. Pegue o quadrado de lado 1, estique por 2 ao longo de X e por 3 ao longo de Y, e ponha zero na altura. Depois copie os quatro cantos com 5 na altura:
 
-```ts
-box(2, 3, 5).vertices;
-// base:  [0, 0, 0], [2, 0, 0], [2, 3, 0], [0, 3, 0]
-// tampo: [0, 0, 5], [2, 0, 5], [2, 3, 5], [0, 3, 5]
+```figure box-corners
+Os oito cantos da caixa de largura 2 e profundidade 3: de 0 a 3 é a base e de 4 a 7 é o tampo, cada um bem em cima do seu par.
 ```
 
 A ordem da lista é uma combinação que vale para o curso inteiro: os índices 0 a 3 são a base e os índices 4 a 7 são o tampo, na mesma ordem. Com isso o canto `i + 4` fica sempre em cima do canto `i`, e a diferença entre os dois é `(0, 0, 5)`: só a altura. Na tela, pela etapa 5, mexer só em z não muda a primeira coordenada. É por isso que, ao subir a altura, os cantos de cima sobem em linha reta.

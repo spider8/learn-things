@@ -104,3 +104,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   do app mostrou: o `render.mjs` não desenhava a órbita inicial com os vértices ligados.
 - **Antes de desenhar uma vista, confira que coordenada ela mostra.** O texto dizia "de lado", mas a
   proporção é sobre x, que só se vê de cima.
+- **As figuras das leituras não rodam as peças do aluno.** As contas delas estão em `FigureMath.swift`, e o
+  `FigureMathTests` compara cada uma com a peça de referência. Uma figura nova entra nos dois.
+- **O roxo do curso é quase o `TokenPalette.keyword`.** Numa figura que usa o `figureAccent`, a segunda cor é
+  `TokenPalette.op`: com o roxo das palavras-chave, P e a perna vertical pareciam a mesma coisa.
+- **Uma figura com dois quadros tem até 424 pt.** Acima disso ela rola de lado na janela mínima.

@@ -12,10 +12,8 @@ Segure uma folha de papel perto de uma lâmpada. De frente para a lâmpada ela f
 
 O que manda é o ângulo entre duas setas: a normal da face, da etapa 8, e a direção que vai da face até a luz. Quando as duas coincidem, luz total. Em ângulo reto, nenhuma. A conta que vale 1 no primeiro caso e 0 no segundo já existe: é o produto escalar, desde que as duas setas tenham comprimento 1. Nessa condição ele é o **cosseno** do ângulo entre elas, o mesmo cosseno da etapa 4.
 
-```ts
-dot([0, 0, 1], [0, 0, 1]);         // 1: de frente
-dot([0, 0, 1], [0, 0.866025, 0.5]); // 0.5: a 60°
-dot([0, 0, 1], [1, 0, 0]);         // 0: de raspão
+```figure light-angle
+O mesmo feixe sobre uma face: de frente ele se concentra, inclinado ele se espalha, e o cosseno diz quanta luz chega.
 ```
 
 ## Comprimento 1
@@ -24,9 +22,8 @@ A normal que `faceNormal` devolve não tem comprimento 1: o tamanho dela é a á
 
 **Normalizar** é dividir cada componente pelo comprimento da seta. A direção fica igual e o comprimento vira 1:
 
-```ts
-normalize([3, 0, 4]); // comprimento 5: [0.6, 0, 0.8]
-normalize([0, 0, 0]); // sem direção: [0, 0, 0]
+```figure unit-length
+Uma seta e a versão dela com comprimento 1, que termina no círculo de raio 1.
 ```
 
 O segundo caso merece atenção. Uma seta de comprimento zero não aponta para lugar nenhum, e dividir por zero daria `NaN`, que contamina toda conta em que entra. A peça devolve a seta como veio, e a face fica só com a luz ambiente. Uma caixa de altura zero tem paredes assim.

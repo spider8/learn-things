@@ -28,10 +28,8 @@ Encaixar o desenho no painel pede uma escala e duas margens. A escala é quantas
 
 Um painel de 1000 × 400 dá as razões 1000 / 640 = 1,5625 e 400 / 400 = 1. Vale 1. O desenho ocupa 640 unidades de largura e sobram 360, que são repartidas: 180 de cada lado. Na altura não sobra nada.
 
-```ts
-const scale = Math.min(1000 / 640, 400 / 400); // 1
-const left = (1000 - 640 * scale) / 2;         // 180
-const top = (400 - 400 * scale) / 2;           // 0
+```figure fit-viewbox
+O desenho de 640 × 400 dentro de um painel: a menor das duas razões é a escala, e a sobra vira duas margens iguais. Mude o tamanho do painel.
 ```
 
 Um ponto do desenho vai para a margem mais a coordenada vezes a escala. O centro `(320, 200)` cai em `(180 + 320, 0 + 200)`, que é `(500, 200)`: o centro do painel. Num painel alto, de 320 × 600, a escala é 0,5, a sobra fica em cima e embaixo, e `(100, 100)` cai em `(50, 250)`. Usar uma escala única nas duas direções é o que impede um círculo de virar uma elipse.

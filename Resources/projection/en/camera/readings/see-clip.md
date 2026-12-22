@@ -17,11 +17,15 @@ Throwing away the points behind it is not enough. If an edge loses one end, it v
 Take the edge from `a = (0, 0, −1)` to `b = (6, 3, 2)`, with `near = 1`. The third number is the depth. Walking from `a` to `b` it goes from −1 to 2, three units, and passes through 1 after walking two. The fraction of the way is 2/3.
 
 ```ts
-const t = (near - a[2]) / (b[2] - a[2]); // (1 − (−1)) / (2 − (−1)) = 2/3
-const point = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), near]; // [4, 2, 1]
+const t = (near - a[2]) / (b[2] - a[2]);
+const point = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), near];
 ```
 
 It is the interpolation of step 3, now with a `t` that is computed instead of chosen. The visible part goes from `(4, 2, 1)` to `b`. The piece `clipSegment` returns the two ends in the order they came, replacing only the one that was behind.
+
+```figure clip-edge
+The edge from A to B from the side: t is the fraction of the way at which the depth reaches near, and only the solid stretch is drawn.
+```
 
 Three easy cases are left. With both ends in front, the edge comes back as it came. With both behind, there is nothing to draw and the answer is `null`. And a point exactly on the plane counts as in front: an edge lying on it, with both depths equal to `near`, is returned whole, without going through the calculation of `t`, which would divide by zero.
 
@@ -29,9 +33,8 @@ Three easy cases are left. With both ends in front, the edge comes back as it ca
 
 A face is a closed outline, and cutting it can change the number of corners. Walk the ring of edges, with `ringEdges` from step 6, and apply two rules to each one. If the starting corner is in front, it stays. If the edge crosses the plane, in either direction, the intersection joins the list.
 
-```ts
-clipPolygon([[0, 0, 3], [4, 0, 3], [2, 0, -1]], 1);
-// [[0, 0, 3], [4, 0, 3], [3, 0, 1], [1, 0, 1]]
+```figure clip-face
+A triangle against the near plane, seen from above: the corners behind it leave, and each edge that crosses it leaves a new corner on the plane.
 ```
 
 The triangle had one corner behind. That corner left, and the two edges that reached it each left a new corner: three corners became four. With two corners behind, the result is a smaller triangle. With all of them behind, an empty list. In the lab, drag corner A across the line and watch the count change at the moment of crossing. Walking the border like this, against one plane, is the Sutherland–Hodgman algorithm.

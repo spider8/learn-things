@@ -8,9 +8,8 @@ A perna para o lado só mexe no primeiro número. A perna para baixo só mexe no
 
 Quanto mede cada perna? O destino menos a partida, coordenada por coordenada:
 
-```ts
-const across = 300 - 60; // 240
-const down = 160 - 90;   // 70
+```figure step-vector
+De A até B em duas pernas: a do lado é o primeiro número do vetor, a vertical é o segundo.
 ```
 
 O par `(240, 70)` é o **vetor** de A até B. Ele tem a mesma forma de um ponto, dois números, mas responde a outra pergunta. Um ponto diz onde algo está. Um vetor diz quanto andar e para que lado, e serve em qualquer lugar da folha: somado a A ele dá B, e somado a outro ponto ele desenha uma seta igual em outra posição.
@@ -29,9 +28,8 @@ Subtrair um ponto dele mesmo dá `(0, 0)`: o passo de quem não saiu do lugar.
 
 As duas pernas somam 240 + 70 = 310 unidades. O segmento que liga A a B direto é mais curto, e dá para saber quanto sem medir na tela. As pernas se encontram num ângulo reto, então as duas e o segmento formam um triângulo retângulo, e para ele vale o teorema de **Pitágoras**: o quadrado do lado maior é a soma dos quadrados dos outros dois.
 
-```ts
-const squares = 240 * 240 + 70 * 70; // 57600 + 4900 = 62500
-const length = Math.sqrt(squares);   // 250
+```figure squares-on-sides
+Um quadrado em cada lado do triângulo: as duas áreas menores somam a maior, e o lado dela é o comprimento.
 ```
 
 O caminho direto mede 250, e as pernas mediam 310. Um exemplo menor para fazer de cabeça: o vetor `(4, 3)` mede a raiz de 16 + 9 = 25, que é 5.

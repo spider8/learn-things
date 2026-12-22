@@ -24,10 +24,8 @@ Deite essa metade com o ângulo de 30° na origem: o lado inclinado é o passo, 
 
 Esses dois números têm nome. Para um ângulo qualquer, o **cosseno** é quanto um passo de comprimento 1 anda ao longo da direção de referência, e o **seno** é quanto ele anda na perpendicular. Em 30°, o cosseno é √3/2 e o seno é 1/2. A peça `direction` devolve os dois juntos:
 
-```ts
-direction(30);  // [0.866025, 0.5]   X: direita e para baixo
-direction(150); // [-0.866025, 0.5]  Y: esquerda e para baixo
-direction(-90); // [0, -1]           Z: para cima
+```figure unit-direction
+Um passo de comprimento 1 em qualquer ângulo: o cosseno é quanto ele anda para o lado e o seno é quanto ele desce. Arraste a seta ou escolha um eixo.
 ```
 
 Repare na simetria entre X e Y: os dois descem a mesma coisa e andam para lados opostos. A etapa seguinte depende disso. E todo resultado tem comprimento 1, em qualquer ângulo, porque o seno e o cosseno são os dois lados menores de um triângulo cujo lado maior mede 1.

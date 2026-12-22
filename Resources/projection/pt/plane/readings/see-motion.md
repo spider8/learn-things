@@ -22,9 +22,8 @@ Esse cálculo é a **interpolação linear**. "Linear" porque andar o dobro de `
 
 Um ponto tem duas coordenadas, e a etapa 2 mostrou que elas são independentes. Então interpolar um ponto é interpolar cada coordenada com o **mesmo** `t`. De A em `(60, 90)` até B em `(300, 160)`:
 
-```ts
-lerpPoint([60, 90], [300, 160], 0.5);  // [180, 125]
-lerpPoint([60, 90], [300, 160], 0.25); // [120, 107.5]
+```figure lerp-point
+P entre A e B: o mesmo t dá a fração já andada em x e em y.
 ```
 
 Se cada coordenada usasse um `t` diferente, o ponto sairia do segmento. Com o mesmo `t`, ele anda em linha reta e em passo constante. A conta funciona igual com três coordenadas, e é assim que ela vai ser usada da parte 2 em diante.

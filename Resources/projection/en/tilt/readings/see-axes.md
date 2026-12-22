@@ -24,10 +24,8 @@ Lay that half down with its 30° angle at the origin: the slanted side is the st
 
 Those two numbers have names. For any angle, the **cosine** is how far a step of length 1 goes along the reference direction, and the **sine** is how far it goes perpendicular to it. At 30°, the cosine is √3/2 and the sine is 1/2. The piece `direction` returns the two together:
 
-```ts
-direction(30);  // [0.866025, 0.5]   X: right and down
-direction(150); // [-0.866025, 0.5]  Y: left and down
-direction(-90); // [0, -1]           Z: up
+```figure unit-direction
+A step of length 1 at any angle: the cosine is how far it goes sideways and the sine is how far it goes down. Drag the arrow, or choose an axis.
 ```
 
 Notice the symmetry between X and Y: both go down by the same amount and move to opposite sides. The next step depends on it. And every result has length 1, at any angle, because the sine and the cosine are the two shorter sides of a triangle whose longest side measures 1.

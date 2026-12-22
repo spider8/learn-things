@@ -8,9 +8,8 @@ A cena desta etapa mostra o que isso custa. Duas caixas iguais, uma perto e outr
 
 O desenho que você tinha chama-se projeção **ortográfica**. Ela multiplica o x e o y da câmera por uma escala e soma o centro da tela:
 
-```ts
-projectOrtho([10, 5, 100], 2, [320, 200]); // [340, 190]
-projectOrtho([10, 5, 900], 2, [320, 200]); // [340, 190]
+```figure ortho-depth
+A projeção ortográfica vista de cima: o ponto se afasta e chega ao mesmo lugar da tela.
 ```
 
 Nove vezes mais longe, o mesmo lugar. O 190 vem de 200 − 2 × 5: o y da câmera cresce para cima e o v da tela cresce para baixo, e o sinal de menos faz a troca.
@@ -37,10 +36,8 @@ Falta escolher `f`, a **distância focal**. Ninguém pensa nesse número diretam
 
 A tela tem 400 unidades de altura, então a borda de cima fica 200 acima do centro. A linha do olho até essa borda faz com o eixo metade do campo de visão. No triângulo formado, a tangente desse meio ângulo é o lado oposto, 200, dividido pelo lado junto, `f`:
 
-```ts
-focalLength(400, Math.PI / 2); // 200: campo de 90°, tan 45° = 1
-focalLength(400, Math.PI / 3); // 346.41: campo de 60°
-focalLength(400, Math.PI / 6); // 746.41: campo de 30°
+```figure field-of-view
+O campo de visão, de lado: metade dele, os 200 acima do eixo e a distância focal f formam um triângulo retângulo.
 ```
 
 Campo mais estreito, distância focal maior, tudo maior na tela. É o que faz uma teleobjetiva. O campo chega em radianos, e o controle do laboratório, que mostra graus, converte com a sua `radians`.

@@ -22,10 +22,8 @@ Each component of the result ignores its own position and crosses the other two.
 
 Now compare the normal with the direction the eye is in. In the isometric view the eye sits in the direction `(1, 1, 1)`: toward positive X, positive Y and up. The calculation that compares two arrows is the **dot product**: multiply component by component and add.
 
-```ts
-dot([0, 0, 6], [1, 1, 1]);  // 6: the top is facing
-dot([0, 0, -6], [1, 1, 1]); // -6: the base is turned away
-dot([1, -1, 0], [1, 1, 1]); // 0: edge-on
+```figure facing-sign
+The normal of a face and the direction of the eye, at their real angle, with the dot product worked out component by component.
 ```
 
 The sign is the answer. Positive means the two arrows point the same way, and the face looks at the eye. Negative means opposite ways. Zero means a right angle: the face is edge-on and would become a stroke. The piece `isFacing` returns `true` only in the positive case, with a tiny slack, because after sines and square roots a zero rarely arrives as an exact zero.

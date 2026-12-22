@@ -6,12 +6,7 @@ One thing still has to move. A signal will leave the CPU, run along a trace to t
 
 ## A route in the world
 
-The trace is a list of points in world coordinates, joined in order by straight stretches: a **route**. It is the same structure as the outline of the diamond, only open. Its length is the sum of the lengths of the stretches, each one measured with `subtract` and `lengthOf`:
-
-```ts
-const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
-pathLength(route); // 30 + 40 = 70
-```
+The trace is a list of points in world coordinates, joined in order by straight stretches: a **route**. It is the same structure as the outline of the diamond, only open. Its length is the sum of the lengths of the stretches, each one measured with `subtract` and `lengthOf`. From `(0, 0, 0)` to `(30, 0, 0)` and on to `(30, 40, 0)`, the route measures 30 + 40 = 70.
 
 The important point is where the measuring is done. In the world, the stretch of 40 always measures 40. On screen it can measure 40, 25 or almost nothing, depending on the camera: seen end-on, a long stretch shrinks down to a point. A signal moving at constant speed **on screen** would arrive earlier or later depending on where you look from. The board does not work like that, and neither should the engine.
 
@@ -19,10 +14,8 @@ The important point is where the measuring is done. In the world, the stretch of
 
 Given a distance covered since the start, where is the signal? Spend the distance stretch by stretch. While it is larger than the stretch, take the whole stretch off and move to the next. When it fits, what is left divided by the length of the stretch is the fraction of the way inside it, and `lerpPoint` from step 3 does the rest.
 
-```ts
-pointAt(route, 15); // [15, 0, 0]: on the first stretch
-pointAt(route, 30); // [30, 0, 0]: exactly at the corner
-pointAt(route, 50); // [30, 20, 0]: 30 spent, 20 left of the 40
+```figure route-distance
+The route seen from above: the distance covered is spent stretch by stretch, and what is left says how far into the last one the signal is.
 ```
 
 Three edge cases need a decision. A negative distance stays at the start. A distance larger than the total stays at the end. And a stretch of length zero, two equal points in a row, is skipped: dividing what is left by zero would give `NaN`, and that value cannot reach the drawing.

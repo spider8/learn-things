@@ -533,6 +533,13 @@ está em `docs/explique-meu-erro.md`.
   `FigureGroup` em `<Curso>UI/Figures`, listado em `<Curso>Figures.swift`. As peças de desenho são as de
   `LearnUI/Figures`. Rust, Go e Shell têm as cercas `memoria`, `cola`, `pastas` e `alinhamento`. O
   `FigureTests` recusa cerca sem linguagem, traço de desenho, id repetido e figura citada em um idioma só.
+- **Chamada seguida do resultado em comentário também é diagrama digitado.** `direction(30); // [0.866, 0.5]`
+  tem linguagem e nenhum traço de desenho: passava no `FigureTests` e no `diagramas-de-texto.py`, e saía
+  como uma lista de números. Se o bloco mostra valores, é figura com controle, e a chamada colorida vai
+  dentro dela (`LiveCode`). Fica como bloco o código que se lê como código: uma função, uma declaração.
+- **Todo bloco de código tem cor e fica no centro da caixa.** O `CodeBox` dos cursos de peças escolhe o realce
+  pela linguagem das crases (`ts`, `sql`, `html`, `svg`, `css`); `text` e `console` saem sem cor. O teste
+  `everyCodeFenceHasColor` recusa uma linguagem sem realce.
 - **O que é mais estreito que o cartão fica no centro.** O cartão centraliza a figura; dentro dela, o
   seletor, o desenho e a nota ficam cada um no centro, para uma nota comprida não empurrar o desenho.
   `alignment: .leading` na raiz de uma figura é quase sempre erro.

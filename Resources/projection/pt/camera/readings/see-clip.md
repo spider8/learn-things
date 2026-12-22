@@ -17,11 +17,15 @@ Jogar fora os pontos de trás não basta. Se uma aresta perde uma ponta, ela som
 Tome a aresta de `a = (0, 0, −1)` até `b = (6, 3, 2)`, com `near = 1`. O terceiro número é a profundidade. Andando de `a` para `b` ela vai de −1 a 2, três unidades, e passa por 1 depois de andar duas. A fração do caminho é 2/3.
 
 ```ts
-const t = (near - a[2]) / (b[2] - a[2]); // (1 − (−1)) / (2 − (−1)) = 2/3
-const point = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), near]; // [4, 2, 1]
+const t = (near - a[2]) / (b[2] - a[2]);
+const point = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), near];
 ```
 
 É a interpolação da etapa 3, agora com um `t` calculado em vez de escolhido. A parte visível vai de `(4, 2, 1)` até `b`. A peça `clipSegment` devolve as duas pontas na ordem em que vieram, trocando só a que estava atrás.
+
+```figure clip-edge
+A aresta de A até B vista de lado: t é a fração do caminho em que a profundidade chega a near, e só o trecho cheio é desenhado.
+```
 
 Sobram três casos fáceis. Com as duas pontas à frente, a aresta volta como veio. Com as duas atrás, não há nada a desenhar e a resposta é `null`. E um ponto exatamente sobre o plano conta como à frente: uma aresta deitada sobre ele, com as duas profundidades iguais a `near`, é devolvida inteira, sem passar pela conta do `t`, que dividiria por zero.
 
@@ -29,9 +33,8 @@ Sobram três casos fáceis. Com as duas pontas à frente, a aresta volta como ve
 
 Uma face é um contorno fechado, e cortá-la pode mudar o número de cantos. Percorra as arestas em anel, com a `ringEdges` da etapa 6, e aplique duas regras a cada uma. Se o canto de partida está à frente, ele fica. Se a aresta atravessa o plano, em qualquer sentido, a interseção entra na lista.
 
-```ts
-clipPolygon([[0, 0, 3], [4, 0, 3], [2, 0, -1]], 1);
-// [[0, 0, 3], [4, 0, 3], [3, 0, 1], [1, 0, 1]]
+```figure clip-face
+Um triângulo contra o plano próximo, visto de cima: os cantos de trás saem, e cada aresta que atravessa deixa um canto novo sobre o plano.
 ```
 
 O triângulo tinha um canto atrás. Esse canto saiu, e as duas arestas que chegavam nele deixaram um canto novo cada uma: três cantos viraram quatro. Com dois cantos atrás, o resultado é um triângulo menor. Com todos atrás, uma lista vazia. No laboratório, arraste o canto A através da linha e veja a contagem mudar no instante da travessia. Percorrer a borda assim, contra um plano, é o algoritmo de Sutherland–Hodgman.

@@ -8,10 +8,8 @@ The lab starts with the height at zero on purpose. The box is there, whole, flat
 
 In 3D, a corner like these is called a **vertex**, and the list of them is the field `vertices`. A box of width 2, depth 3 and height 5 starts with its base. Take the square of side 1, stretch it by 2 along X and by 3 along Y, and put zero for the height. Then copy the four corners with 5 for the height:
 
-```ts
-box(2, 3, 5).vertices;
-// base: [0, 0, 0], [2, 0, 0], [2, 3, 0], [0, 3, 0]
-// top:  [0, 0, 5], [2, 0, 5], [2, 3, 5], [0, 3, 5]
+```figure box-corners
+The eight corners of the box of width 2 and depth 3: 0 to 3 are the base and 4 to 7 are the top, each one right above its pair.
 ```
 
 The order of the list is a convention that holds for the whole course: indices 0 to 3 are the base and indices 4 to 7 are the top, in the same order. With that, corner `i + 4` always sits above corner `i`, and the difference between the two is `(0, 0, 5)`: height only. On screen, from step 5, changing only z leaves the first coordinate alone. That is why, as the height goes up, the upper corners rise in a straight line.

@@ -8,19 +8,16 @@ Esta leitura acompanha as quatro partes de **Do mapa ao globo**. Nenhuma delas p
 
 O mapa mais simples põe a longitude λ para o lado e a latitude φ para cima, as duas em radianos, vezes uma escala:
 
-```text
-u = cx + escala × λ
-v = cy − escala × φ
+```figure map-place
+O mapa retangular: a longitude leva o lugar para o lado e a latitude para cima, as duas em radianos vezes a escala 50.
 ```
 
 Com a escala 50 do laboratório, A fica 26,2 à direita do centro, porque 30° são 0,524 radiano, e B fica 130,9. Nesse mapa os meridianos são retas em pé, afastadas a mesma distância do equador até o polo. Na Terra eles se encontram nos polos, e esse é o erro que o globo vai corrigir.
 
 Para isso cada lugar vira uma direção a partir do centro da esfera. Vista de lado, a latitude dá duas medidas: a altura, sen φ, e o raio do paralelo, cos φ. A 60° de latitude o paralelo tem metade do raio do equador. Vista de cima, a longitude gira em volta desse círculo menor:
 
-```ts
-sphere(radians(30), 0);   // A: [0.866025, 0.5, 0]
-sphere(radians(150), 0);  // B: [-0.866025, 0.5, 0]
-sphere(1.2, radians(90)); // o polo: [0, 0, 1]
+```figure sphere-place
+A esfera de lado e de cima: a latitude dá a altura e o raio do paralelo, e a longitude gira nesse raio.
 ```
 
 O primeiro número aponta para onde Greenwich cruza o equador, o segundo para 90° leste e o terceiro para o polo norte. No polo o raio do paralelo é zero, e toda longitude dá o mesmo ponto.
@@ -39,8 +36,8 @@ Com R = 100, o produto de A com a direita é 0,5, e A cai em (cx + 50; cy). O de
 
 Para olhar de outro ponto, com o centro da vista em `λ₀` e `φ₀`, os três vetores saem da mesma `cameraBasis` da placa, com um cuidado. O trio geográfico, Greenwich, leste e norte, é de mão direita, e o mundo desenhado da placa é de mão esquerda. O app troca as duas primeiras componentes, pondo o leste em X e Greenwich em Y, e com isso `cameraBasis(λ₀, φ₀)` devolve a direita, o alto e a frente de quem olha o globo. A frente vai do observador para a esfera, e `toEye` é ela com os três sinais trocados. Escrito por extenso, o terceiro produto é a fórmula que os livros de cartografia trazem pronta:
 
-```text
-cosc = sen φ₀ sen φ + cos φ₀ cos φ cos(λ − λ₀)
+```figure two-places
+A e B no equador: vistos de Greenwich eles caem no mesmo pixel, e o sinal de cosc diz qual está na frente. Gire a vista.
 ```
 
 O inspetor mostra as duas contas, a dos vetores e a expandida, e elas dão o mesmo número em qualquer rotação.

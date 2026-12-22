@@ -2,9 +2,8 @@
 
 The projection of step 5 takes one point of the world to the screen. A shape has several points, and the simplest one that fits on the floor is a square. With side 100 and one corner at the origin of the world, the corners are:
 
-```ts
-square(100);
-// [[0, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]]
+```figure square-corners
+The same four corners seen from above and in the isometric, each with its index.
 ```
 
 The third number of all of them is zero: the square lies on the floor. The list starts at the origin, goes 100 along X, then 100 along Y, then back 100 along X. The last stretch, back to the origin, is left implied. Repeating the first corner at the end of the list would mean storing the same point twice.

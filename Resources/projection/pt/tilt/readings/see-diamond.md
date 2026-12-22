@@ -2,9 +2,8 @@
 
 A projeção da etapa 5 leva um ponto do mundo para a tela. Uma forma tem vários pontos, e a mais simples que cabe no chão é um quadrado. Com lado 100 e um canto na origem do mundo, os cantos são:
 
-```ts
-square(100);
-// [[0, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]]
+```figure square-corners
+Os mesmos quatro cantos vistos de cima e na isométrica, cada um com o seu índice.
 ```
 
 O terceiro número de todos é zero: o quadrado está deitado no chão. A lista começa na origem, anda 100 ao longo de X, depois 100 ao longo de Y, depois volta 100 em X. O último trecho, de volta à origem, fica subentendido. Repetir o primeiro canto no fim da lista seria guardar o mesmo ponto duas vezes.

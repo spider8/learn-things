@@ -8,19 +8,16 @@ This reading follows the four parts of **From map to globe**. None of them asks 
 
 The simplest map puts the longitude λ across and the latitude φ upward, both in radians, times a scale:
 
-```text
-u = cx + scale × λ
-v = cy − scale × φ
+```figure map-place
+The rectangle map: the longitude moves the place sideways and the latitude moves it up, both in radians times the scale 50.
 ```
 
 At the scale of 50 the lab uses, A sits 26.2 to the right of the center, because 30° is 0.524 radians, and B sits 130.9 away. On this map the meridians are upright lines, the same distance apart from the equator to the pole. On Earth they meet at the poles, and that is the error the globe will fix.
 
 For that, each place becomes a direction from the center of the sphere. Seen from the side, the latitude gives two measures: the height, sin φ, and the radius of the parallel, cos φ. At 60° of latitude the parallel has half the radius of the equator. Seen from above, the longitude turns around that smaller circle:
 
-```ts
-sphere(radians(30), 0);   // A: [0.866025, 0.5, 0]
-sphere(radians(150), 0);  // B: [-0.866025, 0.5, 0]
-sphere(1.2, radians(90)); // the pole: [0, 0, 1]
+```figure sphere-place
+The sphere from the side and from above: the latitude gives the height and the radius of the parallel, and the longitude turns on that radius.
 ```
 
 The first number points to where Greenwich crosses the equator, the second to 90° east and the third to the north pole. At the pole the radius of the parallel is zero, and every longitude gives the same point.
@@ -39,8 +36,8 @@ With R = 100, the product of A with right is 0.5, and A lands on (cx + 50, cy). 
 
 To look from another point, with the center of the view at `λ₀` and `φ₀`, the three vectors come from the same `cameraBasis` as the board, with one caveat. The geographic trio, Greenwich, east and north, is right-handed, and the drawn world of the board is left-handed. The app swaps the first two components, putting east on X and Greenwich on Y, and with that `cameraBasis(λ₀, φ₀)` returns the right, the up and the forward of whoever is looking at the globe. Forward goes from the viewer to the sphere, and `toEye` is forward with its three signs flipped. Written out in full, the third product is the formula cartography books give ready-made:
 
-```text
-cosc = sin φ₀ sin φ + cos φ₀ cos φ cos(λ − λ₀)
+```figure two-places
+A and B on the equator: seen from Greenwich they land on the same pixel, and the sign of cosc says which one is in front. Turn the view.
 ```
 
 The inspector shows both calculations, the one with vectors and the expanded one, and they give the same number at any rotation.

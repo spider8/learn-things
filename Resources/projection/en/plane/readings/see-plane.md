@@ -28,10 +28,8 @@ Fitting the drawing into the panel takes one scale and two margins. The scale is
 
 A panel of 1000 × 400 gives the ratios 1000 / 640 = 1.5625 and 400 / 400 = 1. The winner is 1. The drawing takes 640 units of width and 360 are left over, which get split: 180 on each side. In height nothing is left.
 
-```ts
-const scale = Math.min(1000 / 640, 400 / 400); // 1
-const left = (1000 - 640 * scale) / 2;         // 180
-const top = (400 - 400 * scale) / 2;           // 0
+```figure fit-viewbox
+The 640 × 400 drawing inside a panel: the smaller of the two ratios is the scale, and what is left over becomes two equal margins. Change the size of the panel.
 ```
 
 A point of the drawing goes to the margin plus the coordinate times the scale. The center `(320, 200)` lands on `(180 + 320, 0 + 200)`, which is `(500, 200)`: the center of the panel. On a tall panel, 320 × 600, the scale is 0.5, the leftover goes above and below, and `(100, 100)` lands on `(50, 250)`. Using a single scale in both directions is what keeps a circle from turning into an ellipse.
