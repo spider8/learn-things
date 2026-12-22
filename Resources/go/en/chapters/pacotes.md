@@ -2,15 +2,15 @@
 
 Every Go file starts by saying which package it belongs to, and all the files in the same folder belong to the same package. A package is the unit that organizes code: inside it, everything sees everything; from outside, only what it **exports**.
 
-```text
+```pastas
 shop/
-├── go.mod
-├── main.go            package main
-├── stock/
-│   ├── stock.go       package stock
-│   └── reserve.go     package stock
-└── price/
-    └── price.go       package price
+  go.mod
+  main.go        package main
+  stock/
+    stock.go     package stock
+    reserve.go   package stock
+  price/
+    price.go     package price
 ```
 
 The `main` package is special: it is the only one that becomes an executable, and it needs a `func main`. The others are libraries, imported by whoever needs them. The two files in `stock/` are a single package: a function declared in `reserve.go` can be called from `stock.go` without any import.
@@ -96,11 +96,11 @@ Versions follow semantic versioning (`v1.6.0`: major, minor, patch), and a new m
 
 A package inside a folder called `internal` can only be imported by code in the parent folder of `internal` or below it. It is the way to split a module into several packages without the inner ones becoming part of its public interface:
 
-```text
+```pastas
 shop/
-├── internal/
-│   └── database/      only shop/... can import it
-└── price/             anyone can import it
+  internal/
+    database/   only shop/... can import it
+  price/        anyone can import it
 ```
 
 ## Initialization order

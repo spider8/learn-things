@@ -115,6 +115,41 @@ import ShellCore
         }
         #expect((parsed > 0) == course.hasMemoryDiagrams)
     }
+
+    /// As colas, as árvores de pastas e as structs dos capítulos se leem sem erro, e têm a mesma
+    /// forma nos dois idiomas.
+    @Test(arguments: CodeCourse.all)
+    func drawingsParseAndMatch(_ course: CodeCourse) throws {
+        func shapes(_ chapter: Chapter) throws -> [String] {
+            try course.engine.examples(in: chapter.text).compactMap { example in
+                switch example.language {
+                case "cola":
+                    let rows = try CheatSheet(example.display).rows
+                    #expect(rows.allSatisfy { $0.explanation != nil }, "\(chapter.id): comando colado na explicação")
+                    return "cola \(rows.map(\.commands.count))"
+                case "pastas":
+                    return "pastas \(try FolderTree(example.display).entries.map { "\($0.depth) \($0.isFolder) \($0.note != nil)" })"
+                case "alinhamento":
+                    return "alinhamento \(try StructLayout.parse(example.display).map { $0.fields.map { "\($0.type) \($0.offset)" } })"
+                default: return nil
+                }
+            }
+        }
+        for (pt, en) in zip(course.pt.chapters, course.en.chapters) {
+            #expect(try shapes(pt) == shapes(en), "\(pt.id)")
+        }
+    }
+
+    /// Um bloco `text` é saída de terminal: a cola e a árvore têm bloco próprio.
+    @Test(arguments: CodeCourse.all, AppLanguage.allCases)
+    func noFenceIsATypedDiagram(_ course: CodeCourse, _ language: AppLanguage) {
+        for chapter in course[language].chapters {
+            #expect(chapter.text.firstMatch(of: /## (Cola|Cheat sheet)\n+```(?!cola\n)/) == nil, "\(chapter.id): cola em texto")
+            for example in course.engine.examples(in: chapter.text) where example.mode == .display {
+                #expect(example.display.firstMatch(of: /[\u{2500}-\u{257F}]/) == nil, "\(chapter.id): traços de desenho")
+            }
+        }
+    }
 }
 
 /// Uma palavra obrigatória só é cobrada depois que os testes passam, e não vale num comentário.

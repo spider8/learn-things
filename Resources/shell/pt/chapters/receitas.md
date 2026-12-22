@@ -110,17 +110,17 @@ awk '{ print $3 }' app.log | sort | uniq -c | awk '{ print $2 "=" $1 }' | paste 
 
 ## Cola
 
-```text
-cut | sort | uniq -c | sort -rn | head    os N mais frequentes
-awk '{ print substr($4, 14, 2) }'         um pedaço de um campo
-awk '$9 == 404 { print $7 }'              filtrar e escolher a coluna
-awk '{ t[$1] += $2 } END { ... }' | sort  somar por grupo
-awk '{ print chave, $0 }' | sort | head   ordenar por um valor calculado
-grep 'fim$' | cut -d: -f1                 filtrar pelo fim e pegar o campo
-sed 's/ *=.*//' | sort | uniq -d          chaves repetidas
-tr -cs '[:alpha:]' '\n'                   uma palavra por linha
-sort | join -t, - outro.csv               juntar pela chave
-awk 'BEGIN { print "cab" } { ... }'       gerar CSV com cabeçalho
-sort | uniq -d | grep -q .                há linhas repetidas?
-... | paste -sd' ' -                      tudo numa linha
+```cola
+cut | sort | uniq -c | sort -rn | head     os N mais frequentes
+awk '{ print substr($4, 14, 2) }'          um pedaço de um campo
+awk '$9 == 404 { print $7 }'               filtrar e escolher a coluna
+awk '{ t[$1] += $2 } END { ... }' | sort   somar por grupo
+awk '{ print chave, $0 }' | sort | head    ordenar por um valor calculado
+grep 'fim$' | cut -d: -f1                  filtrar pelo fim e pegar o campo
+sed 's/ *=.*//' | sort | uniq -d           chaves repetidas
+tr -cs '[:alpha:]' '\n'                    uma palavra por linha
+sort | join -t, - outro.csv                juntar pela chave
+awk 'BEGIN { print "cab" } { ... }'        gerar CSV com cabeçalho
+sort | uniq -d | grep -q .                 há linhas repetidas?
+... | paste -sd' ' -                       tudo numa linha
 ```

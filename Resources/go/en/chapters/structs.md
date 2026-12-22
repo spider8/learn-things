@@ -264,12 +264,16 @@ fmt.Println(unsafe.Sizeof(Scattered{}), unsafe.Sizeof(Compact{}))
 
 The same three fields take 24 bytes in one order and 16 in the other. Each `bool` takes one byte, and the `int64` has to start at a multiple of 8:
 
-```text
-Scattered, 24 bytes
-[A · · · · · · ·][B B B B B B B B][P · · · · · · ·]
+```alinhamento
+--- Scattered
+Active: bool 1
+Balance: int64 8
+Paused: bool 1
 
-Compact, 16 bytes
-[B B B B B B B B][A P · · · · · ·]
+--- Compact
+Balance: int64 8
+Active: bool 1
+Paused: bool 1
 ```
 
 In the first one, `Active` alone leaves 7 empty bytes before `Balance`, and `Paused` leaves another 7 at the end, because the size of the whole struct is also rounded up to a multiple of 8: that way, in a list of structs, the next one also starts aligned. In the second one, the two `bool` fields share the same leftover space.

@@ -2,15 +2,15 @@
 
 Todo arquivo Go começa dizendo a que pacote pertence, e todos os arquivos de uma mesma pasta pertencem ao mesmo pacote. Um pacote é a unidade de organização do código: dentro dele, tudo enxerga tudo; de fora, só o que ele **exporta**.
 
-```text
+```pastas
 loja/
-├── go.mod
-├── main.go            package main
-├── estoque/
-│   ├── estoque.go     package estoque
-│   └── reserva.go     package estoque
-└── preco/
-    └── preco.go       package preco
+  go.mod
+  main.go        package main
+  estoque/
+    estoque.go   package estoque
+    reserva.go   package estoque
+  preco/
+    preco.go     package preco
 ```
 
 O pacote `main` é especial: é o único que vira executável, e precisa ter uma `func main`. Os outros são bibliotecas, importadas por quem precisa delas. Os dois arquivos de `estoque/` são um pacote só: uma função declarada em `reserva.go` pode ser chamada de `estoque.go` sem import nenhum.
@@ -96,11 +96,11 @@ As versões seguem o versionamento semântico (`v1.6.0`: grande, média, pequena
 
 Um pacote dentro de uma pasta chamada `internal` só pode ser importado pelo código que está na pasta mãe de `internal` ou abaixo dela. É o jeito de dividir um módulo em vários pacotes sem que os de dentro virem parte da sua interface pública:
 
-```text
+```pastas
 loja/
-├── internal/
-│   └── banco/         só loja/... pode importar
-└── preco/             qualquer um pode importar
+  internal/
+    banco/    só loja/... pode importar
+  preco/      qualquer um pode importar
 ```
 
 ## Ordem de inicialização

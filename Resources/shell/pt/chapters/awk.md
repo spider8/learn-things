@@ -167,14 +167,14 @@ echo 'ação' | awk '{ print length($0) }'
 
 ## Cola
 
-```text
+```cola
 awk '{ print $1 }' arq            primeiro campo de cada linha
 awk '/re/' arq                    linhas que casam (como o grep)
 padrão { ação }                   a ação roda nas linhas que casam
-$1 .. $NF, $0                     campos, último campo, a linha toda
+$1 .. $NF  $0                     campos, último campo, a linha toda
 NF  NR                            nº de campos, nº da linha
 -F,  -F:                          separador de entrada (FS)
--v OFS=';'  e  $1 = $1            separador de saída e remontar a linha
+-v OFS=';'  $1 = $1               separador de saída e remontar a linha
 print a, b                        valores separados pelo OFS
 printf "%-6s %5.1f\n", a, b       saída formatada, sem \n automático
 $3 > 10  $2 == "Sul"  $1 ~ /re/   condições como padrão
@@ -184,6 +184,6 @@ soma += $4                        variáveis começam vazias (0)
 n[$2]++  t[$2] += $4              contar e somar por grupo
 for (k in t) ... | sort           a ordem do for não é garantida
 -v nome="$var"                    passa uma variável do shell
-length substr index tolower       funções de texto
-split sub gsub match              quebrar, trocar, procurar
+length  substr  index  tolower    funções de texto
+split  sub  gsub  match           quebrar, trocar, procurar
 ```

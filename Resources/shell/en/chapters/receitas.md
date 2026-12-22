@@ -110,17 +110,17 @@ awk '{ print $3 }' app.log | sort | uniq -c | awk '{ print $2 "=" $1 }' | paste 
 
 ## Cheat sheet
 
-```text
-cut | sort | uniq -c | sort -rn | head    the N most frequent
-awk '{ print substr($4, 14, 2) }'         part of a field
-awk '$9 == 404 { print $7 }'              filter and pick the column
-awk '{ t[$1] += $2 } END { ... }' | sort  sum by group
-awk '{ print key, $0 }' | sort | head     sort by a computed value
-grep 'end$' | cut -d: -f1                 filter on the ending, take the field
-sed 's/ *=.*//' | sort | uniq -d          duplicate keys
-tr -cs '[:alpha:]' '\n'                   one word per line
-sort | join -t, - other.csv               join on the key
-awk 'BEGIN { print "hdr" } { ... }'       CSV with a header
-sort | uniq -d | grep -q .                any repeated lines?
-... | paste -sd' ' -                      all on one line
+```cola
+cut | sort | uniq -c | sort -rn | head     the N most frequent
+awk '{ print substr($4, 14, 2) }'          part of a field
+awk '$9 == 404 { print $7 }'               filter and pick the column
+awk '{ t[$1] += $2 } END { ... }' | sort   sum by group
+awk '{ print key, $0 }' | sort | head      sort by a computed value
+grep 'end$' | cut -d: -f1                  filter on the ending, take the field
+sed 's/ *=.*//' | sort | uniq -d           duplicate keys
+tr -cs '[:alpha:]' '\n'                    one word per line
+sort | join -t, - other.csv                join on the key
+awk 'BEGIN { print "hdr" } { ... }'        CSV with a header
+sort | uniq -d | grep -q .                 any repeated lines?
+... | paste -sd' ' -                       all on one line
 ```

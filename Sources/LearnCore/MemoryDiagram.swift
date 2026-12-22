@@ -54,21 +54,10 @@ public struct MemoryDiagram: Sendable, Hashable {
         public let freed: Bool
     }
 
-    public struct ParseError: Error, Sendable, CustomStringConvertible {
-        /// A linha do bloco, contando de 1; 0 quando o erro é do desenho inteiro.
-        public let line: Int
-        public let message: String
-        let language: AppLanguage
-
-        public var description: String {
-            line == 0 ? message : language.t("line \(line): ", "linha \(line): ") + message
-        }
-    }
-
     /// `language` é o das mensagens de erro: quem lê é o autor do capítulo, no app.
     public init(_ text: String, language: AppLanguage = .en) throws {
-        func failure(_ line: Int, _ en: String, _ pt: String) -> ParseError {
-            ParseError(line: line, message: language.t(en, pt), language: language)
+        func failure(_ line: Int, _ en: String, _ pt: String) -> DrawingParseError {
+            DrawingParseError(line: line, message: language.t(en, pt), language: language)
         }
 
         var steps: [Step] = []

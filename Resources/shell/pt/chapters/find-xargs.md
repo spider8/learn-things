@@ -211,25 +211,25 @@ Nunca escreva `for f in $(find ...)`: o resultado do `$( )` é quebrado nos espa
 
 ## Cola
 
-```text
-find pasta                          tudo, recursivamente
--name '*.jpg'  -iname '*.jpg'       pelo nome (glob entre aspas)
--type f  -type d                    arquivos, pastas
--size +10k  -size -1024k            maior que 10 KiB, menor que 1 MiB
--mtime +30  -mtime -1               há 31 dias ou mais, últimas 24 horas
--newer arq                          modificado depois de arq
--maxdepth n  -mindepth n            profundidade (logo após a pasta)
-a b                                 os dois (e)
-a -o b                              um ou outro (ou)
-! a                                 negação
-\( a -o b \)                        agrupar
--path '*/x/*'                       pelo caminho inteiro
--path p -prune -o ... -print        pula a pasta p
--exec cmd {} \;                     uma chamada por arquivo
--exec cmd {} +                      uma chamada para vários
--delete                             apaga (sempre no fim)
--print0 | xargs -0 cmd              nomes com espaço, sem susto
-xargs -n 2  -I {}  -J %  -P 4       por vez, por linha, no meio, paralelo
-while IFS= read -r -d '' f          laço seguro sobre find -print0
-done < <(find ... -print0)          o laço no shell atual
+```cola
+find pasta                      tudo, recursivamente
+-name '*.jpg'  -iname '*.jpg'   pelo nome (glob entre aspas)
+-type f  -type d                arquivos, pastas
+-size +10k  -size -1024k        maior que 10 KiB, menor que 1 MiB
+-mtime +30  -mtime -1           há 31 dias ou mais, últimas 24 horas
+-newer arq                      modificado depois de arq
+-maxdepth n  -mindepth n        profundidade (logo após a pasta)
+a b                             os dois (e)
+a -o b                          um ou outro (ou)
+! a                             negação
+\( a -o b \)                    agrupar
+-path '*/x/*'                   pelo caminho inteiro
+-path p -prune -o ... -print    pula a pasta p
+-exec cmd {} \;                 uma chamada por arquivo
+-exec cmd {} +                  uma chamada para vários
+-delete                         apaga (sempre no fim)
+-print0 | xargs -0 cmd          nomes com espaço, sem susto
+xargs -n 2  -I {}  -J %  -P 4   por vez, por linha, no meio, paralelo
+while IFS= read -r -d '' f      laço seguro sobre find -print0
+done < <(find ... -print0)      o laço no shell atual
 ```

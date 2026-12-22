@@ -168,16 +168,16 @@ If the job involves arithmetic, totals or comparing numbers, it's `awk`. If `sed
 
 ## Cheat sheet
 
-```text
+```cola
 sed 's/a/b/' file         replace the first match on each line
 s/a/b/g                   replace all of them
 s/a/b/2                   replace only the second
 s/a/b/I                   ignore case
 s|/a|/b|                  another delimiter
 &                         in the replacement, the text that matched
-\(...\) and \1            group and backreference (basic)
--E, (...) and \1          group and backreference (extended)
--n and p                  print only the lines asked for
+\(...\)  \1               group and backreference (basic)
+-E  (...)  \1             group and backreference (extended)
+-n  p                     print only the lines asked for
 3p  $p  /re/p             line 3, the last line, lines that match
 3,5p  /start/,/end/p      ranges of lines
 d                         delete the line

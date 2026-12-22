@@ -168,16 +168,16 @@ Se o trabalho envolve contas, somas ou comparar números, é `awk`. Se o `sed` c
 
 ## Cola
 
-```text
+```cola
 sed 's/a/b/' arq          troca a primeira ocorrência de cada linha
 s/a/b/g                   troca todas
 s/a/b/2                   troca só a segunda
 s/a/b/I                   ignora maiúsculas e minúsculas
 s|/a|/b|                  outro delimitador
 &                         na troca, o trecho que casou
-\(...\) e \1              grupo e retrovisor (básica)
--E, (...) e \1            grupo e retrovisor (estendida)
--n e p                    imprime só as linhas pedidas
+\(...\)  \1               grupo e retrovisor (básica)
+-E  (...)  \1             grupo e retrovisor (estendida)
+-n  p                     imprime só as linhas pedidas
 3p  $p  /re/p             linha 3, última linha, linhas que casam
 3,5p  /ini/,/fim/p        faixas de linhas
 d                         apaga a linha

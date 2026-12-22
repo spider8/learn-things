@@ -139,7 +139,7 @@ cut -d: -f5 usuarios.txt | rev | cut -d/ -f1 | rev
 
 ## Cola
 
-```text
+```cola
 cut -d, -f2           o campo 2, com vírgula separando
 -f1,3  -f2-4  -f3-    lista, faixa, do 3 até o fim
 -s                    descarta linhas sem o separador
