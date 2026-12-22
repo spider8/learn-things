@@ -28,16 +28,17 @@ struct ExerciseView: View {
             }
             if !showInspector {
                 Divider().overlay(Theme.hairline)
-                collapsedPromptBanner
+                // Antes do divisor na conta da altura: o enunciado fica com o que sobra dos mínimos dele.
+                collapsedPromptBanner.layoutPriority(1)
             }
             Divider().overlay(Theme.hairline)
             VSplitView {
                 CodeEditor(text: $session.code, language: .typeScript(session.completer), palette: CodePalette.editor, marks: session.marks,
                            focusLine: focusLine, revealLine: revealLine)
-                    .frame(minHeight: 200, idealHeight: 420)
+                    .frame(minHeight: 150, idealHeight: 420)
                     .background(Theme.panel)
                 bottomPanel
-                    .frame(minHeight: 180, idealHeight: 220)
+                    .frame(minHeight: 150, idealHeight: 220)
             }
         }
         .toolbar { actions }
@@ -91,13 +92,22 @@ struct ExerciseView: View {
                 .help(app.t("Show grammar, return format, and hints (⌥⌘0)", "Mostrar gramática, formato de retorno e dicas (⌥⌘0)"))
             }
             if promptExpanded {
-                GuideText(html: session.exercise.summary, size: 13.5, color: Theme.prose, design: .default)
-                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                // Inteiro quando cabe; senão rola, em vez de empurrar o editor e a barra para fora.
+                ViewThatFits(in: .vertical) {
+                    prompt
+                    ScrollView { prompt }
+                }
             }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .background(Theme.fill)
+    }
+
+    private var prompt: some View {
+        GuideText(html: session.exercise.summary, size: 13.5, color: Theme.prose, design: .default)
+            .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var focusLine: Int? { tab == .tryIt ? traceFocusLine : nil }
