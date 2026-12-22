@@ -108,7 +108,7 @@ public enum Railroad {
         case .range(let a, let b): box(.terminal, a + "–" + b)
         case .nonterminal(let n): box(.nonterminal, n)
         case .special(let t): box(.special, t)
-        case .sequence(let items): sequence(items.map { node($0) })
+        case .sequence(let items): sequence(pieces(items).map { node($0) })
         case .choice(let items): choice(items.map { node($0) })
         case .optional(let item): optional(node(item))
         case .repetition(let item): optional(more(node(item)))
@@ -124,11 +124,38 @@ public enum Railroad {
         }
     }
 
+    /// Um item de sequência, ou a lista `x { "," x }`: um laço só, com o separador na volta. Desenhar o
+    /// `x` duas vezes dobraria a largura.
+    enum Piece {
+        case one(GrammarExpr)
+        case list(GrammarExpr, separator: GrammarExpr)
+    }
+
+    static func pieces(_ items: [GrammarExpr]) -> [Piece] {
+        var out: [Piece] = []
+        for item in items {
+            if case .one(let before)? = out.last, case .repetition(.sequence(let again)) = item,
+               again.count == 2, again[1] == before {
+                out[out.count - 1] = .list(before, separator: again[0])
+            } else {
+                out.append(.one(item))
+            }
+        }
+        return out
+    }
+
+    static func node(_ piece: Piece, limit: CGFloat = .infinity) -> Node {
+        switch piece {
+        case .one(let expr): node(expr, limit: limit)
+        case .list(let expr, let separator): more(node(expr, limit: limit - 2 * radius), back: node(separator))
+        }
+    }
+
     /// Uma sequência em linhas de até `limit`, uma embaixo da outra.
     static func wrap(_ items: [GrammarExpr], limit: CGFloat) -> Node {
         var rows: [[Node]] = [[]]
         var width: CGFloat = 0
-        for part in items.map({ node($0, limit: limit) }) {
+        for part in pieces(items).map({ node($0, limit: limit) }) {
             if let row = rows.last, !row.isEmpty, width + gap + part.width <= limit {
                 rows[rows.count - 1].append(part)
                 width += gap + part.width
@@ -236,17 +263,29 @@ public enum Railroad {
         }
     }
 
-    static func more(_ item: Node) -> Node {
+    /// `back` é o que se lê na volta, à direita da seta.
+    static func more(_ item: Node, back: Node? = nil) -> Node {
         let r = radius
-        let w = item.width + 2 * r
-        let d = max(2 * r, item.down + verticalSpace)
-        return Node(width: w, up: item.up, down: d) { c, x, y in
-            let yl = y + d, xe = x + r + item.width, ax = x + r + item.width / 2
+        let arrowSpace: CGFloat = 20
+        let inner = max(item.width, (back?.width ?? 0) + (back == nil ? 0 : arrowSpace))
+        let w = inner + 2 * r
+        let d = max(2 * r, item.down + verticalSpace + (back?.up ?? 0))
+        return Node(width: w, up: item.up, down: d + (back?.down ?? 0)) { c, x, y in
+            let yl = y + d, xe = x + r + inner
+            let xb = x + r + (inner + arrowSpace - (back?.width ?? 0)) / 2
+            let ax = back == nil ? x + r + inner / 2 : (x + r + xb) / 2
             c.stroke([.move(CGPoint(x: x, y: y)), .line(CGPoint(x: x + r, y: y))])
             item.draw(&c, x + r, y)
-            c.stroke([.move(CGPoint(x: xe, y: y)), .line(CGPoint(x: x + w, y: y))])
+            c.stroke([.move(CGPoint(x: x + r + item.width, y: y)), .line(CGPoint(x: x + w, y: y))])
             var p = Pen(CGPoint(x: xe, y: y))
-            p.arc(r, r); p.v(yl - r); p.arc(-r, r); p.h(x + r); p.arc(-r, -r); p.v(y + r); p.arc(r, -r)
+            p.arc(r, r); p.v(yl - r); p.arc(-r, r)
+            if let back {
+                p.h(xb + back.width)
+                c.stroke(p.steps)
+                back.draw(&c, xb, yl)
+                p = Pen(CGPoint(x: xb, y: yl))
+            }
+            p.h(x + r); p.arc(-r, -r); p.v(y + r); p.arc(r, -r)
             c.stroke(p.steps)
             c.arrows.append([CGPoint(x: ax + 3, y: yl - 4), CGPoint(x: ax - 2, y: yl), CGPoint(x: ax + 3, y: yl + 4)])
         }

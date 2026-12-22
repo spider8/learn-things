@@ -45,16 +45,14 @@ func everyExerciseGrammarParses(_ language: AppLanguage) throws {
     #expect(d.boxes.count == 30)
 }
 
-/// O painel do exercício tem uns 280 pt, e o desenho ainda se lê reduzido a 5/6. Só as listas
-/// opcionais dentro de uma alternativa ("(" [ x { "," x } ] ")") não chegam lá quebrando.
+/// O painel do exercício tem uns 280 pt, e o desenho ainda se lê reduzido a 5/6.
 @Test(arguments: AppLanguage.allCases)
 func exerciseDiagramsFitTheInspector(_ language: AppLanguage) throws {
     let book = try ExerciseBook.load(from: ResourceLocator.directory(for: language))
-    let deep: Set = ["comandos.1", "pratt-led.3", "calculadora.8", "setas.3"]
     for ex in book.exercises {
-        for (i, rule) in try EBNF.parse(ex.grammar, language: language).enumerated() {
+        for rule in try EBNF.parse(ex.grammar, language: language) {
             let d = Railroad.diagram(for: rule.expr, maxWidth: 300)
-            #expect(d.size.width <= (deep.contains("\(ex.id).\(i + 1)") ? 475 : 330), "\(language):\(ex.id).\(rule.name)")
+            #expect(d.size.width <= 336, "\(language):\(ex.id).\(rule.name)")
             #expect(d.boxes.count == Railroad.diagram(for: rule.expr, maxWidth: 5000).boxes.count)
             #expect(d.boxes.allSatisfy { $0.rect.minX >= 0 && $0.rect.maxX <= d.size.width && $0.rect.minY >= 0 && $0.rect.maxY <= d.size.height }, "\(language):\(ex.id).\(rule.name)")
             for (k, a) in d.boxes.enumerated() {

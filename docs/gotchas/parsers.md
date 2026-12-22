@@ -270,3 +270,6 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **Respostas que só mudam a precedência costumam dar o mesmo número.** `-7 * 2` vale igual nas
   duas leituras. Ao testar um exercício que devolve valor, escolha entradas em que a leitura
   errada dá outro resultado, como `-1 + 2` ou `1 == 2 < 3`.
+- **No diagrama de sintaxe, `x { "," x }` é um laço só.** O `Railroad` desenha o `x` uma vez, com o
+  separador na volta. Desenhado duas vezes, uma lista opcional dentro de uma alternativa passava da
+  largura do painel mesmo quebrada em linhas.
