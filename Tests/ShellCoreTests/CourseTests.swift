@@ -191,7 +191,9 @@ func answerPositionsVary(_ language: AppLanguage) {
                 }
                 if let trace = example.pipeline {
                     let stages = await runner.stages(trace, files: files)
-                    #expect(stages.last?.process?.stdout == process.stdout, "\(name): a última etapa não bate com o exemplo")
+                    // O que o começo do bloco imprime não entra nas etapas, e por isso é o fim da saída.
+                    let last = stages.last?.process?.stdout ?? ""
+                    #expect(process.stdout.hasSuffix(last) && last.isEmpty == process.stdout.isEmpty, "\(name): a última etapa não bate com o exemplo")
                 }
                 ran += 1
             }

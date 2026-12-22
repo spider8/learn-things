@@ -40,6 +40,15 @@ import LearnCore
         #expect(stages.map { $0.process?.stdout ?? "" } == ["b\na\nb\n", "a\nb\nb\n", "   1 a\n   2 b\n", "   1 a\n   2 b\n"])
     }
 
+    @Test func stagesLeaveOutWhatCameBefore() async throws {
+        let trace = try #require(PipelineTrace.find(in: "x=2\nprintf 'z\\n' | sort\nprintf 'b\\na\\nc\\n' | sort | head -$x\n"))
+        let stages = await runner.stages(trace)
+        #expect(stages.map { $0.process?.stdout } == ["b\na\nc\n", "a\nb\nc\n", "a\nb\n"])
+
+        let chained = try #require(PipelineTrace.find(in: "false &&\nprintf 'a\\n' | sort\n"))
+        #expect(await runner.stages(chained).first?.process?.stdout == "")
+    }
+
     /// Uma etapa de várias linhas (o texto do `a\` do sed na linha de baixo, um awk em blocos)
     /// roda como foi escrita; só o que aparece fica numa linha. E o `\` que leva ao `|` some.
     @Test func multilineStagesRunAsWritten() async throws {

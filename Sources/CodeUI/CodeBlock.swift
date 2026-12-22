@@ -201,8 +201,9 @@ struct StagesView: View {
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                     if lines.count > Self.preview {
-                        Text(lang.t("… and \(lines.count - Self.preview) more lines (\(lines.count) in all)",
-                                    "… e mais \(lines.count - Self.preview) linhas (\(lines.count) ao todo)"))
+                        let rest = lines.count - Self.preview
+                        Text(lang.t("… and \(rest) more \(rest == 1 ? "line" : "lines") (\(lines.count) in all)",
+                                    "… e mais \(rest) \(rest == 1 ? "linha" : "linhas") (\(lines.count) ao todo)"))
                             .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                             .foregroundStyle(Theme.secondary)
                     }

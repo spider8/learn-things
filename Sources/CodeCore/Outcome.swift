@@ -145,10 +145,16 @@ public struct PipelineTrace: Sendable, Hashable {
         self.sources = sources
     }
 
-    /// O script que roda só até a etapa `index`.
+    /// O script que roda só até a etapa `index`. O que o começo do bloco imprime fica de fora: com
+    /// dois pipelines seguidos, a saída do primeiro aparecia no alto de cada etapa do segundo.
     public func script(through index: Int) -> String {
         let pipeline = sources[...index].joined(separator: " | ")
-        return preamble.isEmpty ? pipeline + "\n" : preamble + "\n" + pipeline + "\n"
+        if preamble.isEmpty { return pipeline + "\n" }
+        // Depois de `&&` ou `||`, o pipeline depende do comando anterior, e nada entra entre os dois.
+        if preamble.hasSuffix("&&") || preamble.hasSuffix("||") { return preamble + "\n" + pipeline + "\n" }
+        // `exec`, e não `{ }` nem `( )`: as variáveis, as funções e o `cd` continuam valendo, e as
+        // linhas do código ficam nos mesmos números.
+        return "exec 3>&1 >/dev/null; " + preamble + "\nexec >&3 3>&-; " + pipeline + "\n"
     }
 }
 

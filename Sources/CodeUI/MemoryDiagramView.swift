@@ -118,8 +118,11 @@ private struct StepView: View {
                 }
                 .fixedSize()
             }
-            Spacer(minLength: 0)
         }
+        // A volta da seta que sai e chega na pilha. Um `Spacer` aqui somaria os 64 pt de
+        // espaçamento a todo desenho, que encolhia ou rolava com espaço de sobra.
+        .padding(.trailing, showsHeap ? 0 : 28 * zoom)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .overlayPreferenceValue(Anchors.self) { anchors in
             GeometryReader { proxy in arrows(anchors, proxy) }
         }
@@ -160,6 +163,8 @@ private struct StepView: View {
                 HStack(spacing: 6) {
                     if let note = slot.note {
                         Text(note).font(.system(size: max(mono * 0.8, Theme.minimumSize), design: .monospaced)).foregroundStyle(Theme.secondary)
+                            // Sem isto, um arredondamento da largura do quadro partia "String" em "Strin" e "g".
+                            .fixedSize()
                     }
                     Circle()
                         .fill(Theme.link)

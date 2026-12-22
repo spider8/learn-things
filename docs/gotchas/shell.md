@@ -93,3 +93,7 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   identidade); `PlaygroundSampleFiles` (em `PlaygroundSamplesTests.swift`) confere.
 - **O glossário de erros do bash** tem o texto em `glossary.json` e os padrões, na ordem, em
   `Sources/ShellCore/ErrorGlossary.swift`. Entrada nova: padrão no Swift e id nos dois JSON.
+- **As etapas são só do último pipeline.** O que vem antes dele no bloco roda (variáveis, funções,
+  `cd`), mas com a saída descartada por `exec`; sem isso, num bloco com dois pipelines, a saída do
+  primeiro aparecia no alto de cada etapa do segundo. Um `{ }` em volta serviria, mas o `exec` na
+  mesma linha mantém os números de linha dos erros.
