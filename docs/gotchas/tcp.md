@@ -32,8 +32,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   mínima passava da janela, e a janela inteira era centralizada: a barra lateral e o inspetor
   subiam para baixo da barra de ferramentas junto com a tela. Para achar a causa, troque a tela
   do meio por um `Color` e veja se as outras colunas voltam ao lugar. Texto em tela fixa leva
-  `lineLimit`, nunca `fixedSize` vertical: o `ScreenHeader` limita o subtítulo (2 linhas ao lado
-  dos controles, 3 empilhado) e mostra o texto inteiro na dica.
+  `lineLimit`, nunca `fixedSize` vertical: o `ScreenHeader` limita o subtítulo a 3 linhas, empilha
+  os controles quando ele não cabe nelas, e mostra o texto inteiro na dica.
 - **`scrollTo` não enxerga `.offset`.** O `ScrollViewReader.scrollTo` rola até a posição de
   layout da view com o id. `.offset` só desenha a view em outro lugar, sem mudar o layout: um
   marcador "agora" posicionado com `offset` deixava o diagrama de sequência sempre no topo. Para
@@ -195,9 +195,9 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **O mesmo texto em inglês é mais comprido e empurra a barra de ferramentas.** Na janela
   mínima, "Run Tests ⌘↩" ia para o menu de excesso (`»`); em português era o caminho
   "Construa sua pilha › …". Confira a janela mínima nos dois idiomas, e quando a coluna do
-  meio tem menos de 640 pt o caminho mostra só o título. A barra de ferramentas guarda a
-  largura que o item tinha: quando a janela cresce de novo, o caminho voltava cortado
-  ("Cons… › 3 ·…"). O item leva `.fixedSize()` e `.id(narrowDetail)`, para ser medido de
+  meio é estreita o caminho mostra só o título, até um teto de largura (`CourseBreadcrumb`). A
+  barra de ferramentas guarda a largura que o item tinha: quando a janela cresce de novo, o
+  caminho voltava cortado ("Cons… › 3 ·…"). O `.id` muda com o teto, para o item ser medido de
   novo. Para ver, abra na janela mínima e depois sem `-window 100x100`, ou clique no botão
   verde.
 - **`\b` do Regex do Swift usa limites de palavra do Unicode, e `app.t(` não tem limite entre o
@@ -249,3 +249,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **O número relativo precisa da conexão inteira na chave.** O `net.ts` guardava o ISN por `ip:porta`,
   e na "Hora do rush" o servidor atende vários clientes na mesma porta: cada conexão nova trocava o
   ISN das outras e o desenho mostrava seq e ack em bilhões. A chave tem as duas pontas, com direção.
+- **Teste que espera um erro não pode aceitar qualquer exceção.** O `attempt` dos testes do HTTP
+  tinha um `catch` vazio: uma variável com o nome errado contava como recusa do pedido malformado, o
+  teste passava e a mensagem nunca aparecia. O `catch` relança o que `__tests.isMistake(e)` aponta
+  (o que o motor lança por um engano no código), e o harness reprova o passo que chamou uma peça que
+  o arquivo não define, mesmo que o teste engula o erro.
