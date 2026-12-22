@@ -224,3 +224,9 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   tabela. Os testes de sobras de português olham só `en/`. Regra: texto que aparece na tela, mesmo
   dentro de um SVG, sai por idioma (`er` em `database.json` tem `en` e `pt`, gerados pelo
   `extract.mjs`), e um teste cobra a palavra do outro idioma.
+- **Texto cortado ou riscado numa figura não aparece em teste nenhum.** `tools/figures/check.swift`
+  mede as letras de cada SVG de um JSON e aponta texto fora da figura, sobre outro texto ou cruzado
+  por um traço. Rode-o nos dois idiomas depois de mexer numa figura do `guide.html`: a tradução pode
+  ser mais larga que o original.
+- **`d-line-muted` é cor de borda, não de seta.** No escuro ela quase some no fundo, e as chaves
+  estrangeiras do diagrama da loja não se viam. Traço que carrega informação usa `d-line`.
