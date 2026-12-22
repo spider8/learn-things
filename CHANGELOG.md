@@ -46,6 +46,7 @@ features and the last one for fixes.
 - Rust: the bank project in the Playground overflowed on very large deposits.
 - SQL: labels cut off or crossed by arrows in 16 figures of the guide. In the store diagram, the
   arrows were almost invisible in dark mode and the one from `clientes.indicado_por` was missing.
+  The checkpoint figure said full-page images start at the checkpoint record; they start at redo.
 - Shell: *Stages* on a block with two pipelines also showed the output of the first one in every
   stage.
 - TCP: in *Sender & Retransmission*, the line that marks the current moment crossed the labels, and

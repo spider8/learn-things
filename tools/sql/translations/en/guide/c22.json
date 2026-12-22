@@ -1347,8 +1347,8 @@
   "en": "redo"
  },
  "c22-9/1:svg/3": {
-  "src": "48f598fd8257",
-  "en": "checkpoint start"
+  "src": "7e01e4b013fe",
+  "en": "checkpoint start; FPIs from here on"
  },
  "c22-9/1:svg/4": {
   "src": "e21b48b894b2",
@@ -1363,8 +1363,8 @@
   "en": "record + pg_control"
  },
  "c22-9/1:svg/7": {
-  "src": "8dc92c9cae95",
-  "en": "1st change to each page = FPI"
+  "src": "9281ae783cfd",
+  "en": "changes after the record"
  },
  "c22-9/1:svg/8": {
   "src": "2fc7f1452374",

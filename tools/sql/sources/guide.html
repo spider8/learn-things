@@ -14564,14 +14564,14 @@ ORDER BY segundos DESC;</pre><template class="x-explain"><p>C primeiro: é quem 
   <text class="d-text-muted" x="430" y="58" text-anchor="middle">PARTITION BY RANGE (criado_em), sem dados</text>
   <rect class="d-box" x="20" y="140" width="180" height="62" rx="8"/>
   <text class="d-text-mono" x="110" y="164" text-anchor="middle">eventos_2025_01</text>
-  <text class="d-text-muted" x="110" y="186" text-anchor="middle">[01/01, 01/02)</text>
+  <text class="d-text-muted" x="110" y="186" text-anchor="middle">[01-01, 02-01)</text>
   <rect class="d-box" x="230" y="140" width="180" height="62" rx="8"/>
   <text class="d-text-mono" x="320" y="164" text-anchor="middle">eventos_2025_02</text>
-  <text class="d-text-muted" x="320" y="186" text-anchor="middle">[01/02, 01/03)</text>
+  <text class="d-text-muted" x="320" y="186" text-anchor="middle">[02-01, 03-01)</text>
   <text class="d-text" x="460" y="176" text-anchor="middle">…</text>
   <rect class="d-box-good" x="510" y="140" width="180" height="62" rx="8"/>
   <text class="d-text-mono" x="600" y="164" text-anchor="middle">eventos_2025_12</text>
-  <text class="d-text-muted" x="600" y="186" text-anchor="middle">[01/12, 01/01/2026)</text>
+  <text class="d-text-muted" x="600" y="186" text-anchor="middle">[12-01, 2026-01-01)</text>
   <rect class="d-box-bad" x="720" y="140" width="125" height="62" rx="8"/>
   <text class="d-text-mono" x="782" y="164" text-anchor="middle">2026-01-05?</text>
   <text class="d-text-muted" x="782" y="186" text-anchor="middle">erro 23514</text>
@@ -18805,14 +18805,14 @@ GROUP BY 1;</pre><template class="x-explain"><p>O heap de <code>wal_demo</code> 
   <text class="d-text-muted" x="100" y="75" text-anchor="middle">segmentos recicláveis</text>
   <path class="d-line" d="M200 30v80"/>
   <text class="d-text-mono" x="200" y="22" text-anchor="middle">redo</text>
-  <text class="d-text-muted" x="200" y="128" text-anchor="middle">início do checkpoint</text>
+  <text class="d-text-muted" x="200" y="128" text-anchor="middle">início do checkpoint; FPI a partir daqui</text>
   <rect class="d-box-warm" x="200" y="50" width="260" height="40"/>
   <text class="d-text" x="330" y="75" text-anchor="middle">checkpointer grava páginas sujas</text>
   <path class="d-line" d="M460 30v80"/>
   <text class="d-text-mono" x="460" y="22" text-anchor="middle">CHECKPOINT</text>
   <text class="d-text-muted" x="460" y="128" text-anchor="middle">registro + pg_control</text>
   <rect class="d-box-accent" x="460" y="50" width="270" height="40"/>
-  <text class="d-text" x="595" y="75" text-anchor="middle">1ª mudança em cada página = FPI</text>
+  <text class="d-text" x="595" y="75" text-anchor="middle">mudanças depois do registro</text>
   <path class="d-line" d="M730 30v80"/>
   <text class="d-text-mono" x="730" y="22" text-anchor="middle">crash</text>
   <path class="d-line" d="M200 150h528" marker-end="url(#arrow)"/>
