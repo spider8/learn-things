@@ -4,12 +4,8 @@ Na maioria dos bancos, o tipo de uma coluna é uma regra. No SQLite, quem tem ti
 
 Então para que serve o tipo em `CREATE TABLE person(age INTEGER)`? Ele dá à coluna uma **afinidade**: a classe que a coluna prefere. O SQLite lê o tipo com cinco regras, em ordem, e a primeira que bate decide:
 
-```
-contém INT                   INTEGER   INT, BIGINT, TINYINT, "FLOATING POINT"
-contém CHAR, CLOB ou TEXT    TEXT      VARCHAR(80), NCHAR(10), TEXT
-contém BLOB, ou sem tipo     BLOB      BLOB, uma coluna declarada só com o nome
-contém REAL, FLOA ou DOUB    REAL      REAL, FLOAT, DOUBLE PRECISION
-qualquer outra coisa         NUMERIC   NUMERIC, DECIMAL(10, 2), BOOLEAN, DATE, STRING
+```figure affinity-rules
+As cinco regras em ordem, com os tipos que cada uma pega: a primeira que bate decide a afinidade, e as seguintes nem são tentadas.
 ```
 
 As regras olham pedaços do nome porque o SQLite quis aceitar o `CREATE TABLE` de outros bancos como foi escrito. O preço são umas surpresas: `FLOATING POINT` contém `INT` e é uma coluna de inteiros, `CHARINT` também, e `STRING` não bate em nada e é NUMERIC. O tipo fica guardado exatamente como foi declarado, no SQL da `sqlite_schema`, e a afinidade é calculada de novo toda vez que o esquema é lido.
@@ -43,7 +39,7 @@ O banco de bolso converte só os valores escritos na consulta, antes de planejar
 
 Em 2021 o SQLite ganhou as tabelas `STRICT`, para programas que querem a regra em vez da preferência. Uma tabela STRICT aceita só seis tipos, `INT`, `INTEGER`, `REAL`, `TEXT`, `BLOB` e `ANY`, e recusa qualquer outro nome quando a tabela é criada. Todo valor ainda passa pela afinidade antes, então `'42'` numa coluna INTEGER é guardado como 42. O que ainda não cabe depois disso é recusado:
 
-```
+```text
 cannot store TEXT value in INTEGER column person.age
 ```
 

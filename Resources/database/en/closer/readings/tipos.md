@@ -4,12 +4,8 @@ In most databases a column's type is a rule. In SQLite it is the value that has 
 
 So what is the type in `CREATE TABLE person(age INTEGER)` for? It gives the column an **affinity**: the class the column prefers. SQLite reads the type with five rules, in order, and the first that matches wins:
 
-```
-contains INT                 INTEGER   INT, BIGINT, TINYINT, "FLOATING POINT"
-contains CHAR, CLOB or TEXT  TEXT      VARCHAR(80), NCHAR(10), TEXT
-contains BLOB, or no type    BLOB      BLOB, a column declared as just its name
-contains REAL, FLOA or DOUB  REAL      REAL, FLOAT, DOUBLE PRECISION
-anything else                NUMERIC   NUMERIC, DECIMAL(10, 2), BOOLEAN, DATE, STRING
+```figure affinity-rules
+The five rules in order, with the types each one catches: the first that matches decides the affinity, and the ones after it are not tried.
 ```
 
 The rules look at substrings because SQLite wanted to take the `CREATE TABLE` of other databases as it was written. The price is a few surprises: `FLOATING POINT` contains `INT` and is an integer column, `CHARINT` is too, and `STRING` matches nothing and is NUMERIC. The type is kept exactly as declared, in the SQL of `sqlite_schema`, and the affinity is worked out again every time the schema is read.
@@ -43,7 +39,7 @@ The pocket database converts only the values written in the query, before it pla
 
 In 2021 SQLite added `STRICT` tables, for programs that want the rule instead of the preference. A STRICT table accepts only six types, `INT`, `INTEGER`, `REAL`, `TEXT`, `BLOB` and `ANY`, and refuses any other name when the table is created. Every value still goes through the affinity first, so `'42'` in an INTEGER column is stored as 42. What still does not fit after that is refused:
 
-```
+```text
 cannot store TEXT value in INTEGER column person.age
 ```
 
