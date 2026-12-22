@@ -16,6 +16,19 @@ public enum DiagramFit {
     }
 }
 
+/// O corpo do código numa caixa mais estreita que a linha mais longa: encolhe até caber, e só abaixo
+/// do piso o código rola. Um diagrama de caracteres cortado no meio não se lê.
+public enum CodeFit {
+    /// - textWidth: a largura do código no corpo `full`. - available: a da caixa, sem as margens;
+    /// zero enquanto não foi medida.
+    public static func fontSize(full: CGFloat, textWidth: CGFloat, available: CGFloat) -> CGFloat {
+        guard textWidth > available, available > 0 else { return full }
+        // Em quartos de ponto, para baixo: a largura do texto não é exatamente proporcional ao corpo.
+        let fitted = (full * available / textWidth * 4).rounded(.down) / 4
+        return min(max(fitted, Theme.minimumSize, full * 0.77), full)
+    }
+}
+
 /// Um desenho que se redesenha na escala pedida, com rolagem lateral só abaixo do piso de leitura.
 /// `content` recebe a escala e multiplica por ela medidas e fontes, para o texto sair nítido; um
 /// `scaleEffect` borraria.

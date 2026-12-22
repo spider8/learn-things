@@ -67,9 +67,24 @@ package struct CheckpointView: View {
     // Keyboard shortcuts live in CheckpointCommands, which invokes the same actions.
     // Previous/next navigation sits in ContentView's leading navigation group, keeping the right
     // toolbar within the 3-group Liquid Glass limit.
+    //
+    // Where not everything fits, the bar moves to the overflow menu (») whatever has the lowest
+    // priority: these actions, which the Checkpoint menu also has, and never Test.
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
+        if #available(macOS 26.1, *) {
+            codeActions.visibilityPriority(.low)
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            testAction.visibilityPriority(.high)
+        } else {
+            codeActions
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            testAction
+        }
+    }
+
+    private var codeActions: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button { session.requestReset() } label: {
                 Label(lang.t("Reset starter code", "Restaurar o código inicial"), systemImage: "arrow.counterclockwise")
@@ -90,7 +105,9 @@ package struct CheckpointView: View {
                 .help(action.help ?? action.title)
             }
         }
-        ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+
+    private var testAction: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button { session.runTests() } label: {
                 HStack(spacing: 6) {
@@ -148,30 +165,59 @@ private struct InlineSpecBanner: View {
 
 private struct CheckpointHeader: View {
     @Environment(\.textScale) private var scale
+    @State private var width: CGFloat = 0
+    /// What the title, the concept in one line, and the status need side by side.
+    @State private var needed: CGFloat = .infinity
     let session: CheckpointSession
+
+    private static let spacing: CGFloat = 12
 
     var body: some View {
         let checkpoint = session.checkpoint
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                LabelText(eyebrow, color: Theme.link)
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(checkpoint.title)
-                        .font(Theme.screenTitle(scale))
-                        .foregroundStyle(Theme.text)
-                    Text(checkpoint.concept)
-                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.35))
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .help(checkpoint.concept)
-                }
+        let inline = needed <= width
+        VStack(alignment: .leading, spacing: 4) {
+            LabelText(eyebrow, color: Theme.link)
+            HStack(alignment: .firstTextBaseline, spacing: Self.spacing) {
+                // A word never breaks in the middle: the title stays in one line and shrinks.
+                title(checkpoint).lineLimit(1).minimumScaleFactor(0.6)
+                if inline { concept(checkpoint).lineLimit(1) }
+                Spacer(minLength: 0)
+                status.fixedSize()
             }
-            Spacer(minLength: 12)
-            status
+            if !inline {
+                concept(checkpoint)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(checkpoint.concept)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .background(alignment: .leading) {
+            HStack(spacing: Self.spacing) {
+                title(checkpoint)
+                concept(checkpoint)
+                Spacer(minLength: 0)
+                status
+            }
+            .fixedSize()
+            .hidden()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { needed = $0 }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
+    }
+
+    private func title(_ checkpoint: Checkpoint) -> some View {
+        Text(checkpoint.title)
+            .font(Theme.screenTitle(scale))
+            .foregroundStyle(Theme.text)
+    }
+
+    private func concept(_ checkpoint: Checkpoint) -> some View {
+        Text(checkpoint.concept)
+            .font(Theme.scaled(13, scale: scale, maxFactor: 1.35))
+            .foregroundStyle(Theme.secondary)
     }
 
     private var app: any PieceCourse { session.app }

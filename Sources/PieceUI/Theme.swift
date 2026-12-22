@@ -90,12 +90,13 @@ extension MarkdownText {
     }
 }
 
-/// Código sem realce, numa caixa que só rola de lado, e só dá a pista disso, quando a linha mais
-/// longa não cabe. A largura ideal é a do código, que o `wideBlock` usa. A palavra da busca que
+/// Código sem realce. A linha mais longa que não cabe encolhe a letra, e a caixa só rola de lado, e
+/// só dá a pista disso, quando nem assim ela cabe. A largura ideal é a do código, que o `wideBlock` usa. A palavra da busca que
 /// abriu a leitura sai grifada nele também.
 package struct CodeBox: View {
     @Environment(\.searchHighlight) private var highlight
     @State private var overflows = false
+    @State private var width: CGFloat = 0
     let code: String
     /// O corpo do texto em volta, já na escala.
     let size: CGFloat
@@ -109,9 +110,12 @@ package struct CodeBox: View {
 
     package var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
+        let full = max(size * 0.76, Theme.minimumSize + 1)
+        let font = NSFont.monospacedSystemFont(ofSize: full, weight: .regular)
+        let textWidth = (code as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
         ScrollView(.horizontal, showsIndicators: true) {
             Text(AttributedString(code).highlighting(highlight))
-                .font(.system(size: max(size * 0.76, Theme.minimumSize + 1), design: .monospaced))
+                .font(.system(size: CodeFit.fontSize(full: full, textWidth: textWidth, available: width - 2 * padding), design: .monospaced))
                 .foregroundStyle(Theme.text)
                 .lineSpacing(3)
                 .textSelection(.enabled)
@@ -121,7 +125,8 @@ package struct CodeBox: View {
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width + 1 } action: { overflows = $1 }
         .horizontalScrollCue(width: overflows ? 18 : 0)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, idealWidth: textWidth + 2 * padding + 1, maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(Theme.fill, in: shape)
         .clipShape(shape)
         .overlay(shape.strokeBorder(Theme.hairline))

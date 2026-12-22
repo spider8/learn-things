@@ -84,6 +84,8 @@ package struct ScreenHeader<Trailing: View>: View {
 
     @State private var width = CGFloat.infinity
     @State private var titleWidth: CGFloat = 0
+    /// O subtítulo numa linha só.
+    @State private var subtitleWidth: CGFloat = 0
     /// Medida com os controles ao lado do título; empilhados eles ficam menores.
     @State private var trailingWidth: CGFloat = 0
 
@@ -91,18 +93,21 @@ package struct ScreenHeader<Trailing: View>: View {
     // altura mínima com uma variante e desenha a outra, e a tela passa do tamanho da janela.
     // Além de `stacksBelow`, empilha quando o título inteiro e os controles não cabem lado a
     // lado: o título em inglês é mais longo, e com a barra lateral mais larga ele era cortado.
+    // E quando o subtítulo não cabe em três linhas ao lado deles; a quebra entre palavras deixa
+    // sobras no fim de cada linha, daí os 85%.
     package var body: some View {
-        let stacked = width < max(stacksBelow, titleWidth + 16 + trailingWidth)
+        let beside = width - 16 - trailingWidth
+        let stacked = width < stacksBelow || beside < titleWidth || beside * 3 * 0.85 < subtitleWidth
         Group {
             if stacked {
                 VStack(alignment: .leading, spacing: 8) {
-                    titles(lines: 2).frame(maxWidth: .infinity, alignment: .leading)
+                    titles.frame(maxWidth: .infinity, alignment: .leading)
                     trailing.environment(\.headerIsStacked, true)
                 }
             } else {
                 // Um espaço só entre título e controles: é o 16 da conta de `stacked`.
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    titles(lines: 3).frame(maxWidth: .infinity, alignment: .leading)
+                    titles.frame(maxWidth: .infinity, alignment: .leading)
                     trailing
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { trailingWidth = $0 }
                 }
@@ -113,16 +118,20 @@ package struct ScreenHeader<Trailing: View>: View {
         .background(alignment: .leading) {
             Text(title).font(Theme.screenTitle(scale)).fixedSize().hidden()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = $0 }
+            Text(subtitle).font(subtitleFont).fixedSize().hidden()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { subtitleWidth = $0 }
         }
     }
 
-    private func titles(lines: Int) -> some View {
+    private var subtitleFont: Font { Theme.scaled(13, scale: scale, maxFactor: 1.4) }
+
+    private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
             Text(subtitle)
-                .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
+                .font(subtitleFont)
                 .foregroundStyle(Theme.secondary)
-                .lineLimit(lines)
+                .lineLimit(3)
                 .help(subtitle)
         }
     }

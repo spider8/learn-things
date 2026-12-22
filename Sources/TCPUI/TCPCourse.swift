@@ -137,9 +137,7 @@ private struct TCPRoot: View {
 struct ContentView: View {
     @Environment(CourseModel.self) private var app
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
-    /// Below this, the breadcrumb drops its section so the checkpoint's Test button stays in the
-    /// toolbar instead of moving to the overflow menu.
-    @State private var narrowDetail = false
+    @State private var detailWidth: CGFloat = 900
 
     var body: some View {
         NavigationSplitView {
@@ -148,7 +146,7 @@ struct ContentView: View {
             detail
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
                 .measuresPane()
-                .onGeometryChange(for: Bool.self) { $0.size.width < 640 } action: { narrowDetail = $0 }
+                .measuresBreadcrumb($detailWidth)
         }
         .inspector(isPresented: $showInspector) {
             inspector
@@ -295,46 +293,33 @@ struct ContentView: View {
     }
 
     private var breadcrumb: some View {
-        let isCheckpoint: Bool = if case .checkpoint = app.route { true } else { false }
-        let hideSection = narrowDetail && isCheckpoint
-        let (section, title, counter): (String, String, String?) = switch app.route {
-        case .overview: ("TCP", app.t("Overview", "Visão geral"), nil)
-        case .network: (app.t("Lab", "Laboratório"), app.t("Pocket Network", "Rede de bolso"), nil)
-        case .sender: (app.t("Lab", "Laboratório"), app.t("Sender & Retransmission", "Emissor e retransmissão"), nil)
-        case .challenges: (app.t("Lab", "Laboratório"), app.t("Challenges", "Desafios"), nil)
-        case .httpClient: (app.t("Build HTTP", "Construa o HTTP"), app.t("HTTP Client", "Cliente HTTP"), nil)
+        let http = app.inHTTPPart
+        let (section, title): (String, String) = switch app.route {
+        case .overview: ("TCP", app.t("Overview", "Visão geral"))
+        case .network: (app.t("Lab", "Laboratório"), app.t("Pocket Network", "Rede de bolso"))
+        case .sender: (app.t("Lab", "Laboratório"), app.t("Sender & Retransmission", "Emissor e retransmissão"))
+        case .challenges: (app.t("Lab", "Laboratório"), app.t("Challenges", "Desafios"))
+        case .httpClient: (app.t("Build HTTP", "Construa o HTTP"), app.t("HTTP Client", "Cliente HTTP"))
         case .checkpoint:
-            (app.inHTTPPart ? app.t("Build HTTP", "Construa o HTTP") : app.t("Build Your Stack", "Construa sua pilha"),
-             app.currentCheckpoint.map { cp in
-                 let prefix = hideSection ? (app.inHTTPPart ? "HTTP · " : app.t("Stack · ", "Pilha · ")) : ""
-                 return "\(prefix)\(cp.number) · \(cp.title)"
-             } ?? "",
-             nil)
+            (http ? app.t("Build HTTP", "Construa o HTTP") : app.t("Build Your Stack", "Construa sua pilha"),
+             app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "")
         case .reading:
-            (app.inHTTPPart ? app.t("HTTP from Scratch", "HTTP do zero") : app.t("Fundamentals", "Fundamentos"),
-             app.currentReading?.title ?? "",
-             readingCounter)
+            (http ? app.t("HTTP from Scratch", "HTTP do zero") : app.t("Fundamentals", "Fundamentos"),
+             app.currentReading?.title ?? "")
         }
-        return HStack(spacing: 6) {
-            if !hideSection {
-                Text(section).foregroundStyle(Theme.secondary)
-                Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
-            }
-            Text(title).fontWeight(.semibold)
-            if let counter {
-                Text(counter)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(Theme.secondary)
-                    .padding(.leading, 4)
-            }
+        let screen: CourseBreadcrumb.Screen = switch app.route {
+        case .checkpoint: .checkpoint
+        case .reading: .reading
+        default: .other
         }
-        .font(.body)
-        .lineLimit(1)
-        .fixedSize()
-        .padding(.horizontal, 6)
-        // A new identity makes the toolbar measure the item again when the window grows back;
-        // otherwise it keeps the narrow width and truncates the section.
-        .id("\(hideSection)-\(app.route.key)")
+        return CourseBreadcrumb(
+            section: section,
+            // Os números recomeçam no HTTP: sem a seção, "3" sozinho não diz de qual parte é.
+            shortSection: screen == .checkpoint ? (http ? "HTTP" : app.t("Stack", "Pilha")) : nil,
+            title: title,
+            counter: screen == .reading ? readingCounter : nil,
+            screen: screen, width: detailWidth, key: app.route.key
+        )
     }
 }
 
