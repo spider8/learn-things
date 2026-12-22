@@ -38,9 +38,9 @@ final class BenchModel {
     var isAtEnd: Bool { step >= steps.count - 1 }
 
     /// The calc.gram analysis decides whether recursive descent loops.
-    func grammarChanged(leftRecursive: Bool) {
-        guard options.grammarIsLeftRecursive != leftRecursive else { return }
-        options.grammarIsLeftRecursive = leftRecursive
+    func grammarChanged(descentLoop: [String]) {
+        guard options.descentLoop != descentLoop else { return }
+        options.descentLoop = descentLoop
     }
 
     /// Re-runs (measuring elapsed time again) and jumps to the end.

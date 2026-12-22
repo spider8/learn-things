@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A Bancada de parsing do protótipo: uma expressão, a receita (técnica, associatividade de ^,
-/// lookahead) e a árvore montada passo a passo sobre um fundo quadriculado de prancheta. Ocupa a
+/// A Bancada de parsing do protótipo: uma expressão, a receita (técnica e associatividade de ^)
+/// e a árvore montada passo a passo sobre um fundo quadriculado de prancheta. Ocupa a
 /// janela: a prancheta fica com a altura que sobra dos controles. Como nos diagramas do guia, o
 /// texto cresce com o espaço (`DemoFit`).
 struct BenchView: View {
@@ -29,7 +29,7 @@ struct BenchView: View {
 
     var body: some View {
         @Bindable var bench = app.bench
-        let leftRecursive = (try? app.grammarAnalysis.get())?.leftRecursive ?? []
+        let descentLoop = (try? app.grammarAnalysis.get())?.descentLoop ?? []
         GeometryReader { geo in
             // Os controles ao lado da prancheta pedem 640 pt de altura, e ela também limita o texto.
             let scale = DemoFit.scale(width: min(geo.size.width, geo.size.height * 1150 / 640), design: 1150, textScale: textScale)
@@ -39,7 +39,7 @@ struct BenchView: View {
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    header(leftRecursive: leftRecursive, scale: scale)
+                    header(loopingRule: descentLoop.last, scale: scale)
                     stage {
                         Blueprint(bench: bench)
                         Columns(spacing: 16, stacked: arrangement != .below) {
@@ -74,13 +74,13 @@ struct BenchView: View {
                 .help(app.t("Parse the expression (⌘↩)", "Analisar a expressão (⌘↩)"))
             }
         }
-        .onChange(of: leftRecursive, initial: true) { _, names in
-            bench.grammarChanged(leftRecursive: names.contains("expr"))
+        .onChange(of: descentLoop, initial: true) { _, loop in
+            bench.grammarChanged(descentLoop: loop)
         }
     }
 
     @ViewBuilder
-    private func header(leftRecursive: [String], scale: CGFloat) -> some View {
+    private func header(loopingRule: String?, scale: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Eyebrow(app.t("Build your parser", "Construa seu parser"), color: Catalog.item(for: .bench, language: app.language)?.section.color ?? Theme.link)
             HStack(alignment: .center, spacing: 12) {
@@ -96,7 +96,7 @@ struct BenchView: View {
             }
         }
 
-        if let rule = leftRecursive.first {
+        if let rule = loopingRule {
             HStack(spacing: 12) {
                 Image(systemName: "arrow.triangle.capsulepath")
                     .font(.system(size: 11 * scale, weight: .semibold))
@@ -107,8 +107,8 @@ struct BenchView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.t("Left recursion in \(rule)", "Recursão à esquerda em \(rule)")).font(Theme.cardTitle(scale)).foregroundStyle(Theme.text)
                     Text(app.t(
-                        "Recursive descent would enter an infinite loop. Pratt and LR(1) accept the grammar as is.",
-                        "Descida recursiva entraria em laço infinito. Pratt e LR(1) aceitam a gramática como está."
+                        "Recursive descent would enter an infinite loop. Pratt and shift-reduce accept the grammar as is.",
+                        "Descida recursiva entraria em laço infinito. Pratt e shift-reduce aceitam a gramática como está."
                     ))
                         .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
@@ -229,7 +229,7 @@ private struct Blueprint: View {
     private func state(_ i: Int, event: Workbench.Event?) -> TokenChip.State {
         guard let event, event != bench.run.events.last else { return .normal }
         if i < event.consumed { return .done }
-        return i < event.consumed + bench.run.options.lookahead ? .current : .normal
+        return i == event.consumed ? .current : .normal
     }
 
     private func color(_ token: Workbench.Token) -> Color {
@@ -496,16 +496,6 @@ private struct RecipePanel: View {
                 .pickerStyle(.segmented)
                 .segmentedSize(scale)
             }
-            Divider()
-            row("Lookahead", app.t("Tokens peeked before deciding", "Tokens espiados antes de decidir")) {
-                HStack(spacing: 8) {
-                    Text("\(options.lookahead)")
-                        .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
-                        .monospacedDigit()
-                    Stepper("Lookahead", value: $options.lookahead, in: 1...3)
-                        .accessibilityValue("\(options.lookahead) tokens")
-                }
-            }
         }
         .controlSize(.demo(scale))
         .padding(16)
@@ -514,15 +504,24 @@ private struct RecipePanel: View {
     }
 
     private func row(_ title: String, _ detail: String, @ViewBuilder control: () -> some View) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13 * scale, weight: .semibold))
-                Text(detail).font(.system(size: 11 * scale)).foregroundStyle(Theme.secondary)
+        let label = VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.system(size: 13 * scale, weight: .semibold))
+            Text(detail).font(.system(size: 11 * scale)).foregroundStyle(Theme.secondary)
+        }
+        // O nome não quebra para dar lugar ao controle: sem espaço ao lado, o controle vai para baixo.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                label.fixedSize()
+                Spacer(minLength: 8)
+                control().labelsHidden().fixedSize()
             }
-            Spacer(minLength: 8)
-            control().labelsHidden().fixedSize()
+            VStack(alignment: .leading, spacing: 8) {
+                label
+                control().labelsHidden().fixedSize()
+            }
         }
         .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -545,12 +544,12 @@ struct BenchInspector: View {
                     """
                     <p>The bench is where the grammar from earlier chapters becomes a real parser. Type an expression, pick a technique, and follow every decision: the lexer slices text into tokens and the parser hangs them on the tree.</p>
                     <p>Notice that the parentheses disappear. They exist in the token stream, but in the tree the hierarchy already says what they meant: whatever sits lower is evaluated first.</p>
-                    <p>The recipe changes the journey without changing the destination. Switch techniques and the final tree is identical; what changes is the order in which nodes are born. <a href="parsers://chapter/pratt">Pratt</a> and recursive descent build top-down; LR(1) builds the leaves first.</p>
+                    <p>The recipe changes the journey without changing the destination. Switch techniques and the final tree is identical; what changes is the order in which nodes are born. <a href="parsers://chapter/pratt">Pratt</a> and recursive descent build top-down; shift-reduce builds the leaves first, like the parser of the <a href="parsers://chapter/lr">LR chapter</a>, but here it is the precedence of the operators that decides when to reduce, not a table of states.</p>
                     """,
                     """
                     <p>A bancada é onde a gramática dos capítulos anteriores vira um parser de verdade. Escreva uma expressão, escolha a técnica e acompanhe cada decisão: o lexer corta o texto em tokens e o parser os pendura na árvore.</p>
                     <p>Repare que os parênteses somem. Eles existem na fila de tokens, mas na árvore a hierarquia já diz o que eles diziam: o que fica mais embaixo é calculado antes.</p>
-                    <p>A receita muda o caminho sem mudar o destino. Troque a técnica e a árvore final é a mesma; o que muda é a ordem em que os nós nascem. <a href="parsers://chapter/pratt">Pratt</a> e a descida recursiva constroem de cima para baixo; LR(1) monta as folhas primeiro.</p>
+                    <p>A receita muda o caminho sem mudar o destino. Troque a técnica e a árvore final é a mesma; o que muda é a ordem em que os nós nascem. <a href="parsers://chapter/pratt">Pratt</a> e a descida recursiva constroem de cima para baixo; shift-reduce monta as folhas primeiro, como o parser do <a href="parsers://chapter/lr">capítulo de LR</a>, mas aqui quem decide a hora de reduzir é a precedência dos operadores, e não uma tabela de estados.</p>
                     """
                 ), size: 13.5, color: Theme.prose, design: .default)
                 LabelText(app.t("Reading the tree", "Lendo a árvore"))

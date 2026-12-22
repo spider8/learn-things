@@ -6,6 +6,9 @@ public struct GrammarAnalysis: Sendable {
     public let rules: [GrammarRule]
     /// Regras que podem começar por si mesmas, direta ou indiretamente.
     public let leftRecursive: [String]
+    /// As chamadas que a descida faz sem ler nada, da primeira regra até uma se repetir:
+    /// `[expr, expr]`, ou `[expr, termo, termo]`. Vazio quando ela não entra em laço logo no início.
+    public let descentLoop: [String]
     /// Não terminais usados e nunca definidos.
     public let undefined: [String]
     /// Regras definidas e nunca alcançadas a partir da primeira.
@@ -41,7 +44,28 @@ public struct GrammarAnalysis: Sendable {
             }
             return false
         }
-        leftRecursive = names.filter { reaches($0, $0) }
+        let leftRecursive = names.filter { reaches($0, $0) }
+        self.leftRecursive = leftRecursive
+
+        /// O caminho mais curto de `from` até uma de `targets`, com pelo menos uma chamada.
+        func calls(from: String, to targets: [String]) -> [String]? {
+            var paths = [[from]], seen = Set<String>()
+            while !paths.isEmpty {
+                let path = paths.removeFirst()
+                for next in names where edges[path[path.count - 1]]?.contains(next) == true && seen.insert(next).inserted {
+                    if targets.contains(next) { return path + [next] }
+                    paths.append(path + [next])
+                }
+            }
+            return nil
+        }
+        if let start = names.first,
+           let entry = leftRecursive.contains(start) ? [start] : calls(from: start, to: leftRecursive),
+           let rule = entry.last, let cycle = calls(from: rule, to: [rule]) {
+            descentLoop = entry + cycle.dropFirst()
+        } else {
+            descentLoop = []
+        }
 
         var used: [String] = []
         for rule in rules { for r in rule.expr.references where !used.contains(r) { used.append(r) } }
@@ -97,18 +121,20 @@ public enum CalcGrammar {
             """
             (* calc.gram: the workbench grammar *)
             expr   = expr ( "+" | "-" ) term | term ;
-            term   = term ( "*" | "/" ) power | power ;
-            power  = factor "^" power | factor ;
-            factor = number | "(" expr ")" | "-" factor ;
+            term   = term ( "*" | "/" ) unary | unary ;
+            unary  = "-" unary | power ;
+            power  = factor "^" unary | factor ;
+            factor = number | "(" expr ")" ;
             number = "0".."9" { "0".."9" } ;
             """
         case .pt:
             """
             (* calc.gram: a gramática da bancada *)
             expr     = expr ( "+" | "-" ) termo | termo ;
-            termo    = termo ( "*" | "/" ) potencia | potencia ;
-            potencia = fator "^" potencia | fator ;
-            fator    = numero | "(" expr ")" | "-" fator ;
+            termo    = termo ( "*" | "/" ) unario | unario ;
+            unario   = "-" unario | potencia ;
+            potencia = fator "^" unario | fator ;
+            fator    = numero | "(" expr ")" ;
             numero   = "0".."9" { "0".."9" } ;
             """
         }

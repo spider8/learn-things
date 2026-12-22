@@ -65,8 +65,9 @@ func exerciseDiagramsFitTheInspector(_ language: AppLanguage) throws {
 @Test(arguments: AppLanguage.allCases)
 func calcGrammarIsLeftRecursiveInExprAndTerm(_ language: AppLanguage) throws {
     let analysis = try GrammarAnalysis(source: CalcGrammar.source(for: language), language: language)
-    #expect(analysis.rules.count == 5)
+    #expect(analysis.rules.count == 6)
     #expect(analysis.leftRecursive == ["expr", language.t("term", "termo")])
+    #expect(analysis.descentLoop == ["expr", "expr"])
     #expect(analysis.undefined.isEmpty)
     #expect(analysis.unreachable.isEmpty)
 }
