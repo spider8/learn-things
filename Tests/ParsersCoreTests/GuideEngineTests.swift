@@ -27,6 +27,13 @@ import LearnCore
     #expect(OperatorTable.standard.bindingPower("^")! == (31, 30))
 }
 
+/// Um número entre parênteses é lido uma vez só: a chamada de fora não o lê de novo.
+@MainActor
+@Test func prattTraceReadsEachOperandOnce() throws {
+    let log = try GuideEngine(language: .en).pratt("((1)) + 2").log
+    #expect(log.filter { $0.text.hasPrefix("nud: operand") }.map(\.text) == ["nud: operand 1", "nud: operand 2"])
+}
+
 @MainActor
 @Test(arguments: AppLanguage.allCases)
 func prattReportsWhereTheErrorIs(_ language: AppLanguage) throws {

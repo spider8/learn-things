@@ -114,7 +114,7 @@ private struct PrattCallTree: View {
         // Parênteses aninhados passam da largura do cartão: aí a árvore rola de lado.
         let indent = CGFloat(run.log.map(\.depth).max() ?? 0) * 24 * scale.figureScale
         let tree = OutlineTree(nodes, selected: Set(lines.indices.filter { !lines[$0].isPeek }))
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(spacing: 8) {
             if indent + 150 * scale > room * scale - 20 {
                 ScrollView(.horizontal) { tree.frame(width: indent + 300 * scale, alignment: .leading) }
                     .horizontalScrollCue()
@@ -129,7 +129,7 @@ private struct PrattCallTree: View {
         }
         .textSelection(.enabled)
         .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .inset()
     }
 }

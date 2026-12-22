@@ -80,7 +80,7 @@ const Engine = (() => {
       } else {
         throw new ParseError(isPt() ? `esperava um número, um nome ou "(" e encontrei ${show(t)}` : `expected a number, identifier, or "(" and got ${show(t)}`, t);
       }
-      if (lhs.type === 'num' || lhs.type === 'id') say(depth + 1, (isPt() ? 'nud: operando ' : 'nud: operand ') + (lhs.text || lhs.name));
+      if (t.type === 'num' || t.type === 'id') say(depth + 1, (isPt() ? 'nud: operando ' : 'nud: operand ') + (lhs.text || lhs.name));
 
       for (;;) {
         const op = peek();

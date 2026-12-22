@@ -40,6 +40,22 @@ type Snapshot = { text: string; cursor: Pos; mode: string } | null;
 const TAPE = 40;
 const SNAPSHOT_LIMIT = 200_000;
 
+/* As primeiras ou as últimas `n` unidades UTF-16, ou uma a menos quando o corte partiria um emoji. */
+function firstUnits(text: string, n: number): string {
+  return text.codePointAt(n - 1)! > 0xffff ? text.slice(0, n - 1) : text.slice(0, n);
+}
+
+function lastUnits(text: string, n: number): string {
+  const from = Math.max(0, text.length - n);
+  return from > 0 && text.codePointAt(from - 1)! > 0xffff ? text.slice(from + 1) : text.slice(from);
+}
+
+/* Um `x` num emoji deixa meio par no texto, e o app recusa o estado inteiro por causa dele: meio par
+   viaja como o caractere �. */
+function wellFormed<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value), (_, v) => (typeof v === 'string' ? (v as any).toWellFormed() : v));
+}
+
 var __page = (() => {
   const P: TestPieces = __pieces;
   const editorBox = document.getElementById('editor')!;
@@ -215,7 +231,7 @@ var __page = (() => {
       whereBox.textContent = ed ? `${ed.pending.join('')}   ${ed.cursor.row + 1},${ed.cursor.col + 1}` : '';
     }
     hint.textContent = document.activeElement === editorBox ? '' : t('Click the editor to type.', 'Clique no editor para digitar.');
-    post({ state: state() });
+    post({ state: wellFormed(state()) });
   }
 
   function bufferPicture(): BufferPicture {
@@ -225,8 +241,8 @@ var __page = (() => {
       const chars: string[] = b.chars;
       return {
         kind: 'gap', size: chars.length, gapStart: b.gapStart, gapEnd: b.gapEnd,
-        before: chars.slice(Math.max(0, b.gapStart - 24), b.gapStart).join(''),
-        after: chars.slice(b.gapEnd, b.gapEnd + 24).join(''),
+        before: lastUnits(chars.slice(Math.max(0, b.gapStart - 25), b.gapStart).join(''), 24),
+        after: firstUnits(chars.slice(b.gapEnd, b.gapEnd + 25).join(''), 24),
       };
     }
     if (kind === 'pieces' && Array.isArray(b.pieces)) {
@@ -236,7 +252,7 @@ var __page = (() => {
         added: String(b.added ?? '').length,
         pieces: b.pieces.slice(0, 200).map((p: any) => {
           const source = p.source === 'added' ? String(b.added) : String(b.original);
-          return { source: String(p.source), start: p.start, length: p.length, text: source.slice(p.start, p.start + Math.min(p.length, 40)) };
+          return { source: String(p.source), start: p.start, length: p.length, text: firstUnits(source.slice(p.start, p.start + p.length), 40) };
         }),
       };
     }

@@ -31,7 +31,8 @@ struct CheatSheetView: View {
     private func commands(_ commands: [String]) -> FlexCell {
         let font = NSFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
         return FlexCell(minWidth: commands.map { FlexColumns.longestWord($0, font: font) }.max() ?? 0) {
-            FlowLayout(spacing: codeSize) {
+            // Inteiro: com fração, a soma das larguras arredonda e a última peça pula de linha.
+            FlowLayout(spacing: codeSize.rounded()) {
                 ForEach(Array(commands.enumerated()), id: \.offset) { _, command in
                     Text(AttributedString(command).highlighting(highlight))
                         .font(.system(size: codeSize, design: .monospaced))
