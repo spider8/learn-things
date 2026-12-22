@@ -15,7 +15,8 @@ enum CrashReadingsFigures: String, FigureGroup {
     }
 }
 
-/// As mesmas gravações, na mesma ordem, e o que o disco tem delas em cada desfecho do corte.
+/// As mesmas gravações, na mesma ordem, e o que o disco tem delas em cada desfecho do corte, com os
+/// nomes que a tela Queda de energia dá a eles.
 private struct PowerCutOutcomesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -33,15 +34,15 @@ private struct PowerCutOutcomesFigure: View {
             }
             Divider()
             outcome(
-                lang.t("keep", "manter"),
+                lang.t("Reaches the disk", "Chega ao disco"),
                 lang.t("every write before the cut reached the disk", "toda gravação antes do corte chegou ao disco"),
                 [.new, .new, .new])
             outcome(
-                lang.t("lose", "perder"),
-                lang.t("writes after the last sync of their file are gone", "gravações depois do último sync do arquivo delas somem"),
+                lang.t("Is lost", "Se perde"),
+                lang.t("what was written after the file's last sync is gone", "o que foi gravado depois do último sync do arquivo some"),
                 [.new, .old, .old])
             outcome(
-                lang.t("torn", "rasgar"),
+                lang.t("Last write torn", "Última pela metade"),
                 lang.t("the last write reached the disk only halfway", "a última gravação chegou ao disco só até a metade"),
                 [.new, .new, .torn])
         }
