@@ -1,0 +1,34 @@
+{
+ "c05-e9": {
+  "cases": [{"pt": "com um cliente e um indicador sem UF", "en": "with a customer and a referrer without a state", "setup": "UPDATE clientes SET uf = NULL WHERE id IN (1, 6);"}],
+  "rejects": [
+   "SELECT c.nome AS cliente, c.uf AS uf_cliente, i.nome AS indicador, i.uf AS uf_indicador FROM clientes c JOIN clientes i ON i.id = c.indicado_por WHERE c.uf IS DISTINCT FROM i.uf;",
+   "SELECT c.nome AS cliente, c.uf AS uf_cliente, i.nome AS indicador, i.uf AS uf_indicador FROM clientes c JOIN clientes i ON i.id = c.indicado_por WHERE c.uf IS DISTINCT FROM i.uf AND c.uf IS NOT NULL;",
+   "SELECT c.nome AS cliente, c.uf AS uf_cliente, i.nome AS indicador, i.uf AS uf_indicador FROM clientes c JOIN clientes i ON i.id = c.indicado_por WHERE coalesce(c.uf, '') <> coalesce(i.uf, '');"
+  ],
+  "accepts": ["SELECT c.nome AS cliente, c.uf AS uf_cliente, i.nome AS indicador, i.uf AS uf_indicador FROM clientes i, clientes c WHERE c.indicado_por = i.id AND c.uf IS NOT NULL AND i.uf IS NOT NULL AND c.uf IS DISTINCT FROM i.uf;"]
+ },
+ "c05-e15": {
+  "cases": [
+   {"pt": "com um indicado cujo pagamento de dezembro não tem pago_em", "en": "with a referred customer whose December payment has no pago_em", "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (2001, 2, '2025-12-10 10:00-03', 'cancelado');\nINSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em) VALUES (2001, 2001, 'pix', 500.00, NULL);"},
+   {"pt": "com um pedido feito em dezembro de outro ano", "en": "with an order placed in December of another year", "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (2001, 2, '2024-12-10 10:00-03', 'entregue');\nINSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em) VALUES (2001, 2001, 'pix', 500.00, '2024-12-10 11:00-03');"}
+  ],
+  "rejects": [
+   "SELECT i.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor)  AS v FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id WHERE p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01' GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;",
+   "SELECT i.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor) FILTER (WHERE pg.pago_em IS NOT NULL) AS v FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id WHERE extract(month FROM p.criado_em) = 12 GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;",
+   "SELECT i.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor)  AS v FROM pedidos p  JOIN pagamentos pg ON pg.pedido_id = p.id WHERE pg.pago_em IS NOT NULL AND p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01' GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;"
+  ],
+  "accepts": [
+   "SELECT i.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor) FILTER (WHERE pg.pago_em IS NOT NULL) AS v FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id WHERE p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01' GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;",
+   "SELECT i.nome AS indicador, count(*) AS indicados, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM pedidos x WHERE x.cliente_id = c.id AND to_char(x.criado_em, 'YYYY-MM') = '2025-12')) AS indicados_compradores, coalesce(sum(r.v), 0) AS receita_indicados FROM clientes i JOIN clientes c ON c.indicado_por = i.id LEFT JOIN (SELECT p.cliente_id, sum(pg.valor) FILTER (WHERE pg.pago_em IS NOT NULL) AS v FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id WHERE date_trunc('month', p.criado_em) = '2025-12-01' GROUP BY 1) r ON r.cliente_id = c.id GROUP BY i.id;"
+  ]
+ },
+ "c05-e26": {
+  "cases": [{"pt": "com clientes que têm dois pedidos na mesma data e hora", "en": "with customers who have two orders at the same date and time", "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status)\nSELECT CASE WHEN (c <= 5) = (k = 1) THEN 1000 ELSE 2000 END + c, c, '2025-12-31 12:00-03',\n       CASE WHEN (c <= 5) = (k = 1) THEN 'pago' ELSE 'pago' END\nFROM generate_series(1, 2) AS k, generate_series(1, 10) AS c\nORDER BY k, c;\nINSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario)\nSELECT id, 27, CASE WHEN id > 2000 THEN 2 ELSE 1 END, 89.90 FROM pedidos WHERE id > 1000;"}],
+  "rejects": [
+   "SELECT c.id, c.nome, u.id AS ultimo_pedido, v.valor FROM clientes c LEFT JOIN LATERAL (SELECT id FROM pedidos p WHERE p.cliente_id = c.id ORDER BY criado_em DESC, id LIMIT 1) u ON true LEFT JOIN LATERAL (SELECT sum(quantidade * preco_unitario) AS valor FROM itens_pedido WHERE pedido_id = u.id) v ON true;",
+   "SELECT c.id, c.nome, u.id AS ultimo_pedido, v.valor FROM clientes c LEFT JOIN LATERAL (SELECT id FROM pedidos p WHERE p.cliente_id = c.id ORDER BY criado_em DESC LIMIT 1) u ON true LEFT JOIN LATERAL (SELECT sum(quantidade * preco_unitario) AS valor FROM itens_pedido WHERE pedido_id = u.id) v ON true;"
+  ],
+  "accepts": ["WITH u AS (SELECT DISTINCT ON (cliente_id) cliente_id, id FROM pedidos ORDER BY cliente_id, criado_em DESC, id DESC) SELECT c.id, c.nome, u.id AS ultimo_pedido, sum(i.quantidade * i.preco_unitario) AS valor FROM clientes c LEFT JOIN u ON u.cliente_id = c.id LEFT JOIN itens_pedido i ON i.pedido_id = u.id GROUP BY c.id, c.nome, u.id;"]
+ }
+}

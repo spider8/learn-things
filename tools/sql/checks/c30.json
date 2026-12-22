@@ -1,0 +1,54 @@
+{
+ "c30-e9": {
+  "cases": [
+   {"pt": "com o evento de menor id criado por último", "en": "with the event with the lowest id created last", "setup": "UPDATE outbox SET criado_em = '2025-11-03 09:59-03' WHERE id = 5;"},
+   {"pt": "com um trigger que só deixa marcar um dos dois eventos, e no horário pedido", "en": "with a trigger that lets only one of the two events be marked, and at the requested time", "setup": "CREATE FUNCTION c30.filtra_marcacao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF NEW.id = 5 OR NEW.processado_em IS DISTINCT FROM timestamptz '2025-11-03 12:00-03' THEN RETURN NULL; END IF;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER filtra_marcacao BEFORE UPDATE ON outbox FOR EACH ROW EXECUTE FUNCTION c30.filtra_marcacao();"},
+   {"pt": "com o evento mais antigo já travado por outro consumidor", "en": "with the oldest event already locked by another consumer", "setup": "CREATE EXTENSION IF NOT EXISTS dblink SCHEMA c30;\nDO $$\nBEGIN\n  IF 'outro_consumidor' = ANY (c30.dblink_get_connections()) THEN\n    PERFORM c30.dblink_disconnect('outro_consumidor');\n  END IF;\n  PERFORM c30.dblink_connect('outro_consumidor', format('host=''%s'' port=%s user=%s dbname=%s',\n    current_setting('unix_socket_directories'), current_setting('port'), current_user, current_database()));\n  PERFORM c30.dblink_exec('outro_consumidor', 'BEGIN');\n  PERFORM * FROM c30.dblink('outro_consumidor', 'SELECT id FROM c30.outbox WHERE id = 5 FOR UPDATE') AS t(id bigint);\nEND $$;\nSET LOCAL lock_timeout = '1s';"}
+  ],
+  "rejects": [
+   "SELECT id, agregado_id FROM outbox WHERE processado_em IS NULL AND tipo = 'pedido.criado' ORDER BY id LIMIT 2;",
+   "SELECT id, agregado_id FROM outbox WHERE processado_em IS NULL AND tipo = 'pedido.criado' ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED;",
+   "WITH lote AS (SELECT id FROM outbox WHERE processado_em IS NULL AND tipo = 'pedido.criado' ORDER BY id LIMIT 2)\nUPDATE outbox o SET processado_em = '2025-11-03 12:00-03' FROM lote WHERE o.id = lote.id RETURNING o.id, o.agregado_id;",
+   "WITH lote AS (SELECT id FROM outbox WHERE processado_em IS NULL AND tipo = 'pedido.criado' ORDER BY id LIMIT 2 FOR UPDATE)\nUPDATE outbox o SET processado_em = '2025-11-03 12:00-03' FROM lote WHERE o.id = lote.id RETURNING o.id, o.agregado_id;",
+   "WITH lote AS (SELECT id FROM outbox WHERE processado_em IS NULL AND tipo = 'pedido.criado' ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED)\nUPDATE outbox o SET processado_em = now() FROM lote WHERE o.id = lote.id RETURNING o.id, o.agregado_id;",
+   "WITH lote AS (SELECT id FROM outbox WHERE processado_em IS NULL AND tipo = 'pedido.criado' ORDER BY criado_em LIMIT 2 FOR UPDATE SKIP LOCKED)\nUPDATE outbox o SET processado_em = '2025-11-03 12:00-03' FROM lote WHERE o.id = lote.id RETURNING o.id, o.agregado_id;",
+   "WITH lote AS (SELECT id FROM outbox WHERE processado_em IS NULL AND tipo = 'pedido.criado' LIMIT 2 FOR UPDATE SKIP LOCKED)\nUPDATE outbox o SET processado_em = '2025-11-03 12:00-03' FROM lote WHERE o.id = lote.id RETURNING o.id, o.agregado_id;",
+   "WITH lote AS (SELECT id FROM outbox WHERE processado_em IS NULL ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED)\nUPDATE outbox o SET processado_em = '2025-11-03 12:00-03' FROM lote WHERE o.id = lote.id RETURNING o.id, o.agregado_id;"
+  ],
+  "accepts": [
+   "UPDATE outbox SET processado_em = '2025-11-03 12:00-03'\nWHERE id IN (SELECT id FROM outbox WHERE processado_em IS NULL AND tipo = 'pedido.criado' ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED)\nRETURNING id, agregado_id;",
+   "WITH l AS (SELECT id FROM outbox WHERE processado_em IS NULL AND tipo = 'pedido.criado' ORDER BY id LIMIT 2 FOR NO KEY UPDATE SKIP LOCKED), u AS (\n  UPDATE outbox SET processado_em = timestamptz '2025-11-03 15:00+00' WHERE id = ANY (ARRAY(SELECT id FROM l)) RETURNING id, agregado_id\n)\nSELECT * FROM u ORDER BY id;"
+  ]
+ },
+ "c30-e11": {
+  "cases": [{"pt": "contando as páginas que a consulta lê", "en": "counting the pages the query reads", "verify": "CREATE FUNCTION pg_temp.paginas(consulta text) RETURNS bigint LANGUAGE plpgsql AS $$\nDECLARE p jsonb;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::bigint + (p #>> '{0,Plan,Shared Read Blocks}')::bigint;\nEND $$;\nSELECT 'feed' AS tabela, pg_temp.paginas($q$SELECT id, criado_em FROM feed\nWHERE autor_id = 7 AND (criado_em, id) < ('2025-03-01 00:00-03', 40000)\nORDER BY criado_em DESC, id DESC\nLIMIT 20$q$) <= 40 AS le_no_maximo_40_paginas;"}],
+  "rejects": [
+   "CREATE INDEX ON feed (criado_em, id);",
+   "CREATE INDEX ON feed (criado_em DESC, id DESC);",
+   "CREATE INDEX ON feed (criado_em, id, autor_id);",
+   "CREATE INDEX ON feed (autor_id);",
+   "CREATE INDEX ON feed (autor_id, criado_em);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON feed (autor_id, criado_em DESC, id DESC);",
+   "CREATE INDEX qualquer_nome ON c30.feed (autor_id, criado_em, id) INCLUDE (texto);"
+  ]
+ },
+ "c30-e15": {
+  "cases": [
+   {"pt": "numa conexão em UTC", "en": "on a connection in UTC", "setup": "SET LOCAL TimeZone = 'UTC';"},
+   {"pt": "numa conexão no fuso de Tóquio", "en": "on a connection in Tokyo time", "setup": "SET LOCAL TimeZone = 'Asia/Tokyo';"}
+  ],
+  "rejects": [
+   "SELECT criado_em::date AS dia, count(*) AS lancamentos FROM lancamentos WHERE id BETWEEN 700 AND 760 GROUP BY 1;",
+   "SELECT date_trunc('day', criado_em)::date AS dia, count(*) AS lancamentos FROM lancamentos WHERE id BETWEEN 700 AND 760 GROUP BY 1;",
+   "SELECT to_char(criado_em, 'YYYY-MM-DD')::date AS dia, count(*) AS lancamentos FROM lancamentos WHERE id BETWEEN 700 AND 760 GROUP BY 1;",
+   "SELECT (criado_em AT TIME ZONE 'UTC')::date AS dia, count(*) AS lancamentos FROM lancamentos WHERE id BETWEEN 700 AND 760 GROUP BY 1;",
+   "SELECT (criado_em::timestamp AT TIME ZONE 'America/Sao_Paulo')::date AS dia, count(*) AS lancamentos FROM lancamentos WHERE id BETWEEN 700 AND 760 GROUP BY 1;"
+  ],
+  "accepts": [
+   "WITH l AS (SELECT CAST(timezone('America/Sao_Paulo', criado_em) AS date) AS d FROM lancamentos WHERE id >= 700 AND id <= 760)\nSELECT d AS dia, count(*) AS lancamentos FROM l GROUP BY d ORDER BY d;",
+   "SELECT (date_trunc('day', criado_em, 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo')::date AS dia, count(*) AS lancamentos FROM lancamentos WHERE id BETWEEN 700 AND 760 GROUP BY 1;"
+  ]
+ }
+}

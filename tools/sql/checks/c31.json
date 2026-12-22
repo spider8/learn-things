@@ -1,0 +1,77 @@
+{
+ "c31-e2": {
+  "cases": [{"pt": "quando só a gravação em contatos.nascimento recusa a data zero", "en": "when only writing to contatos.nascimento refuses the zero date", "setup": "ALTER TABLE contatos ALTER COLUMN nascimento TYPE text USING nascimento::text;\nCREATE DOMAIN c31.date AS text;\nSET LOCAL search_path = c31, public, pg_catalog;\nCREATE FUNCTION c31.recusa_data_zero() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_query() LIKE '%0000-00-00%' THEN\n    RAISE EXCEPTION 'date/time field value out of range: \"0000-00-00\"' USING ERRCODE = '22008';\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER recusa_data_zero BEFORE INSERT OR UPDATE OF nascimento ON contatos FOR EACH STATEMENT EXECUTE FUNCTION c31.recusa_data_zero();"}],
+  "expectOn": "0000-00-00",
+  "rejects": [
+   "SELECT '0000-00-00'::date;",
+   "SELECT DATE '0000-00-00';",
+   "SELECT CAST('0000-00-00' AS date) FROM contatos;",
+   "UPDATE contatos SET ativo = false WHERE nascimento = '0000-00-00';",
+   "UPDATE contatos SET nascimento = '2025-13-45' WHERE id = 3;"
+  ],
+  "accepts": [
+   "INSERT INTO contatos (id, nome, nascimento) VALUES (99, 'Zé', '0000-00-00');",
+   "UPDATE c31.contatos SET nascimento = '0000-00-00'::date;",
+   "INSERT INTO contatos VALUES (1, 'Zé', 20, DATE '0000-00-00', true);"
+  ]
+ },
+ "c31-e6": {
+  "cases": [{"pt": "se a tabela \"Auditoria\" não foi criada antes da consulta", "en": "if the table \"Auditoria\" was not created before the query", "setup": "CREATE TABLE c31.auditoria (id int);\nCREATE FUNCTION c31.troca_auditoria() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF to_regclass('c31.auditoria') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_class WHERE relname = 'Auditoria' AND relkind IN ('r', 'p')) THEN\n    DROP TABLE c31.auditoria;\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER troca_auditoria ON ddl_command_end EXECUTE FUNCTION c31.troca_auditoria();"}],
+  "expectOn": "[\".]auditoria\"",
+  "rejects": [
+   "SELECT * FROM naoexiste;",
+   "SELECT * FROM Auditoria;",
+   "SELECT * FROM auditoria;",
+   "CREATE TABLE \"Auditoria\" (id int);\nSELECT * FROM naoexiste;",
+   "CREATE TABLE Auditoria (id int);\nSELECT * FROM Auditoria;"
+  ],
+  "accepts": [
+   "CREATE TABLE c31.\"Auditoria\" (quando timestamptz, quem text);\nSELECT count(*) FROM c31.Auditoria;",
+   "CREATE TABLE \"Auditoria\" AS SELECT 1 AS id;\nSELECT id FROM AUDITORIA;"
+  ]
+ },
+ "c31-e7": {
+  "expectOn": "can only be updated to DEFAULT",
+  "rejects": [
+   "INSERT INTO seq_demo (id, n) VALUES (5, 'x');",
+   "INSERT INTO seq_demo VALUES (5, 'x');"
+  ],
+  "accepts": [
+   "UPDATE seq_demo SET id = 5;",
+   "UPDATE c31.seq_demo SET n = 'y', id = id + 1 WHERE n = 'x';"
+  ]
+ },
+ "c31-e8": {
+  "cases": [
+   {"pt": "quando outra linha chega depois, também sem id", "en": "when another row arrives afterwards, also without an id", "verify": "INSERT INTO ids_demo (n) VALUES ('seguinte');\nSELECT id, n FROM ids_demo ORDER BY id;"},
+   {"pt": "conferindo se o id de 'novo' saiu da sequência", "en": "checking whether the id of 'novo' came from the sequence", "setup": "CREATE TABLE c31.origem_id (n text, veio_da_sequencia boolean);\nCREATE FUNCTION c31.anota_origem() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c31.origem_id SELECT NEW.n, s.is_called AND s.last_value = NEW.id FROM c31.ids_demo_id_seq s;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER anota_origem BEFORE INSERT ON ids_demo FOR EACH ROW EXECUTE FUNCTION c31.anota_origem();", "verify": "SELECT n, veio_da_sequencia FROM c31.origem_id WHERE n = 'novo';"}
+  ],
+  "rejects": [
+   "INSERT INTO ids_demo (id, n) VALUES (10, 'legado A'), (20, 'legado B'), (21, 'novo');",
+   "INSERT INTO ids_demo (id, n) VALUES (10, 'legado A'), (20, 'legado B');\nINSERT INTO ids_demo (id, n) VALUES (21, 'novo');\nSELECT setval(pg_get_serial_sequence('ids_demo', 'id'), 21);",
+   "INSERT INTO ids_demo (id, n) VALUES (10, 'legado A'), (20, 'legado B');\nINSERT INTO ids_demo (n) VALUES ('novo');",
+   "INSERT INTO ids_demo (id, n) VALUES (10, 'legado A'), (20, 'legado B');\nINSERT INTO ids_demo (id, n) SELECT max(id) + 1, 'novo' FROM ids_demo;"
+  ],
+  "accepts": [
+   "INSERT INTO ids_demo (id, n) VALUES (10, 'legado A'), (20, 'legado B');\nALTER TABLE ids_demo ALTER COLUMN id RESTART WITH 21;\nINSERT INTO ids_demo (n) VALUES ('novo');",
+   "INSERT INTO ids_demo (id, n) VALUES (10, 'legado A'), (20, 'legado B');\nSELECT setval('c31.ids_demo_id_seq', 21, false);\nINSERT INTO ids_demo (n) VALUES ('novo');",
+   "ALTER SEQUENCE ids_demo_id_seq RESTART WITH 21;\nINSERT INTO ids_demo (id, n) VALUES (10, 'legado A'), (20, 'legado B');\nINSERT INTO ids_demo (id, n) VALUES (DEFAULT, 'novo');"
+  ]
+ },
+ "c31-e23": {
+  "cases": [
+   {"pt": "com um pedido pago em duas parcelas", "en": "with an order paid in two installments", "setup": "INSERT INTO public.pagamentos (id, pedido_id, metodo, valor, pago_em)\nSELECT (SELECT max(id) + 1 FROM public.pagamentos), pg.pedido_id, pg.metodo, 10, pg.pago_em\nFROM public.pagamentos pg JOIN public.pedidos p ON p.id = pg.pedido_id\nWHERE p.criado_em >= '2025-09-01' AND pg.pago_em IS NOT NULL\nORDER BY pg.id LIMIT 1;"},
+   {"pt": "com um mês em que nenhum pedido foi pago", "en": "with a month in which no order was paid", "setup": "INSERT INTO public.pedidos (id, cliente_id, criado_em, status)\nSELECT max(id) + 1, 1, '2026-02-10 12:00-03', 'pendente' FROM public.pedidos;"}
+  ],
+  "rejects": [
+   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(*) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, sum(pg.valor) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nJOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id\nWHERE p.criado_em >= '2025-09-01' AND pg.pago_em IS NOT NULL\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;",
+   "SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos, coalesce(sum(pg.valor), 0) AS pago, string_agg(pg.metodo, ',' ORDER BY pg.metodo) AS metodos\nFROM pedidos p\nLEFT JOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL\nWHERE p.criado_em >= '2025-09-01'\nGROUP BY 1\nORDER BY 1;"
+  ],
+  "accepts": ["WITH pago AS (\n  SELECT pedido_id, metodo, valor FROM pagamentos WHERE pago_em IS NOT NULL\n), base AS (\n  SELECT to_char(date_trunc('month', p.criado_em), 'YYYY-MM') AS mes, p.id, x.metodo, x.valor\n  FROM pedidos p LEFT JOIN pago x ON x.pedido_id = p.id\n  WHERE p.criado_em >= timestamptz '2025-09-01 00:00-03'\n)\nSELECT mes, count(DISTINCT id), coalesce(sum(valor), 0), array_to_string(array_agg(DISTINCT metodo ORDER BY metodo) FILTER (WHERE metodo IS NOT NULL), ',')\nFROM base GROUP BY mes ORDER BY mes;"]
+ }
+}

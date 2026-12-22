@@ -1,0 +1,43 @@
+{
+ "c12-e5": {
+  "cases": [
+   {
+    "pt": "com subcategorias dentro de Escritório",
+    "en": "with subcategories inside Escritório",
+    "setup": "INSERT INTO cat_path (id, nome, caminho) VALUES (16, 'Cadeiras', '7.9.10.16'), (17, 'Cadeiras gamer', '7.9.10.16.17');"
+   },
+   {
+    "pt": "com uma categoria irmã de id 100",
+    "en": "with a sibling category whose id is 100",
+    "setup": "INSERT INTO cat_path (id, nome, caminho) VALUES (100, 'Quarto', '7.9.100');"
+   }
+  ],
+  "rejects": [
+   "UPDATE cat_path SET caminho = '1' || subpath(caminho, 2) WHERE caminho = '7.9.10';",
+   "UPDATE cat_path SET caminho = '1.10' WHERE caminho <@ '7.9.10';",
+   "UPDATE cat_path SET caminho = '1.10' WHERE id = 10;",
+   "UPDATE cat_path SET caminho = replace(caminho::text, '7.9.10', '1.10')::ltree WHERE caminho::text LIKE '7.9.10%';"
+  ],
+  "accepts": [
+   "UPDATE cat_path SET caminho = replace(caminho::text, '7.9.10', '1.10')::ltree WHERE caminho ~ '7.9.10.*';",
+   "WITH no AS (SELECT caminho AS velho FROM cat_path WHERE id = 10) UPDATE cat_path c SET caminho = text2ltree('1') || subpath(c.caminho, nlevel(no.velho) - 1) FROM no WHERE c.caminho <@ no.velho;"
+  ]
+ },
+ "c12-e8": {
+  "cases": [
+   {
+    "pt": "conferindo a linha 16 de categorias",
+    "en": "checking row 16 of categorias",
+    "verify": "SELECT count(*) AS linhas, min(nome) AS nome, min(pai_id) AS pai_id FROM categorias WHERE id = 16;"
+   }
+  ],
+  "rejects": [
+   "INSERT INTO cat_closure (ancestral_id, descendente_id, profundidade) SELECT ancestral_id, 16, profundidade + 1 FROM cat_closure WHERE descendente_id = 4 UNION ALL SELECT 16, 16, 0;",
+   "INSERT INTO categorias (id, nome) VALUES (16, 'Monitores'); INSERT INTO cat_closure (ancestral_id, descendente_id, profundidade) SELECT ancestral_id, 16, profundidade + 1 FROM cat_closure WHERE descendente_id = 4 UNION ALL SELECT 16, 16, 0;",
+   "INSERT INTO categorias (id, nome, pai_id) VALUES (16, 'Monitores', 2); INSERT INTO cat_closure (ancestral_id, descendente_id, profundidade) SELECT ancestral_id, 16, profundidade + 1 FROM cat_closure WHERE descendente_id = 4 UNION ALL SELECT 16, 16, 0;"
+  ],
+  "accepts": [
+   "WITH nova AS (INSERT INTO categorias (id, nome, pai_id) VALUES (16, 'Monitores', 4) RETURNING id, pai_id) INSERT INTO cat_closure SELECT c.ancestral_id, n.id, c.profundidade + 1 FROM nova n JOIN cat_closure c ON c.descendente_id = n.pai_id UNION ALL SELECT id, id, 0 FROM nova;"
+  ]
+ }
+}

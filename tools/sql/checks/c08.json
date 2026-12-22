@@ -1,0 +1,52 @@
+{
+ "c08-e8": {
+  "cases": [
+   {
+    "pt": "com dois notebooks empatados no maior preço",
+    "en": "with two notebooks tied at the highest price",
+    "setup": "UPDATE produtos SET preco = 10999 WHERE id = 1;"
+   }
+  ],
+  "rejects": [
+   "SELECT nome, categoria_id, first_value(nome) OVER (PARTITION BY categoria_id ORDER BY preco DESC, id DESC) AS mais_caro FROM produtos;",
+   "SELECT nome, categoria_id, first_value(nome) OVER (PARTITION BY categoria_id ORDER BY preco DESC, nome) AS mais_caro FROM produtos;",
+   "SELECT nome, categoria_id, last_value(nome) OVER (PARTITION BY categoria_id ORDER BY preco, id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS mais_caro FROM produtos;"
+  ],
+  "accepts": [
+   "SELECT nome, categoria_id, last_value(nome) OVER (PARTITION BY categoria_id ORDER BY preco, id DESC ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS mais_caro FROM produtos;"
+  ]
+ },
+ "c08-e19": {
+  "cases": [
+   {
+    "pt": "com um mês em que o acumulado para exatamente em 50.000 antes de seguir",
+    "en": "with a month whose running total lands exactly on 50,000 before going on",
+    "setup": "DELETE FROM vendas_diarias WHERE dia BETWEEN '2025-01-01' AND '2025-01-31';\nINSERT INTO vendas_diarias (dia, pedidos, receita) VALUES ('2025-01-10', 1, 20000), ('2025-01-20', 1, 30000), ('2025-01-25', 1, 500);"
+   }
+  ],
+  "rejects": [
+   "SELECT DISTINCT ON (mes) mes, dia, acumulado FROM (SELECT date_trunc('month', dia)::date AS mes, dia, sum(receita) OVER (PARTITION BY date_trunc('month', dia) ORDER BY dia) AS acumulado FROM vendas_diarias) t WHERE acumulado > 50000 ORDER BY mes, dia;",
+   "WITH a AS (SELECT date_trunc('month', dia)::date AS mes, dia, sum(receita) OVER (PARTITION BY date_trunc('month', dia) ORDER BY dia) AS acumulado FROM vendas_diarias) SELECT mes, min(dia) AS dia, min(acumulado) AS acumulado FROM a WHERE acumulado > 50000 GROUP BY mes;"
+  ],
+  "accepts": [
+   "WITH a AS (SELECT date_trunc('month', dia)::date AS mes, dia, sum(receita) OVER (PARTITION BY date_trunc('month', dia) ORDER BY dia) AS acumulado FROM vendas_diarias), n AS (SELECT *, row_number() OVER (PARTITION BY mes ORDER BY dia) AS rn FROM a WHERE acumulado >= 50000) SELECT mes, dia, acumulado FROM n WHERE rn = 1;"
+  ]
+ },
+ "c08-e22": {
+  "cases": [
+   {
+    "pt": "com um cliente que volta exatamente 30 dias depois",
+    "en": "with a customer who comes back exactly 30 days later",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (9001, 23, '2025-01-01 10:00-03', 'entregue'), (9002, 23, '2025-01-31 10:00-03', 'entregue'), (9003, 23, '2025-04-10 10:00-03', 'entregue');"
+   }
+  ],
+  "rejects": [
+   "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN criado_em - lag(criado_em) OVER w < interval '30 days' THEN 0 ELSE 1 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;",
+   "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN criado_em - lag(criado_em) OVER w >= interval '30 days' OR lag(criado_em) OVER w IS NULL THEN 1 ELSE 0 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;"
+  ],
+  "accepts": [
+   "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN lag(criado_em) OVER w >= criado_em - interval '30 days' THEN 0 ELSE 1 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;",
+   "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN criado_em::date - (lag(criado_em) OVER w)::date <= 30 THEN 0 ELSE 1 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;"
+  ]
+ }
+}

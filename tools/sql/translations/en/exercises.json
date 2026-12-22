@@ -338,6 +338,14 @@
   "src": "9091e2598179",
   "en": "One order moves to December 2024 and another to January 2026: both months stay out of the dashboard."
  },
+ "ex/painel-mensal:tests/4/name": {
+  "src": "50aec205ab55",
+  "en": "The last half second of the year"
+ },
+ "ex/painel-mensal:tests/4/detail": {
+  "src": "49c379d9773c",
+  "en": "Order 29 moves to December 31, 2025 at 23:59:59.5: still December 2025."
+ },
  "ex/pedidos-por-cliente:title": {
   "src": "568eb2ad7f39",
   "en": "Orders per customer, including zero"
@@ -560,19 +568,27 @@
   "en": "Customer 30 reviews the Cafeteira (15) with a rating of 1, on the same date as its most recent review. The new one has a higher id and is the one that counts."
  },
  "ex/ultima-avaliacao:tests/2/name": {
+  "src": "d9a8516c80a7",
+  "en": "All on the same date"
+ },
+ "ex/ultima-avaliacao:tests/2/detail": {
+  "src": "c6963e6c288e",
+  "en": "Every review moves to November 30, 2025: within each product, only the id decides which one counts."
+ },
+ "ex/ultima-avaliacao:tests/3/name": {
   "src": "b3e1dd373a26",
   "en": "A product's first review"
  },
- "ex/ultima-avaliacao:tests/2/detail": {
+ "ex/ultima-avaliacao:tests/3/detail": {
   "src": "57eb98ef11e4",
   "en": "The Sofá (22), which had never been reviewed, gets a review.",
   "allow": "portuguese"
  },
- "ex/ultima-avaliacao:tests/3/name": {
+ "ex/ultima-avaliacao:tests/4/name": {
   "src": "c90569a5829a",
   "en": "The most recent one is deleted"
  },
- "ex/ultima-avaliacao:tests/3/detail": {
+ "ex/ultima-avaliacao:tests/4/detail": {
   "src": "dbec8bdb1f54",
   "en": "The most recent review of the Webcam (7) is deleted: the previous one now counts."
  },
@@ -779,10 +795,18 @@
   "en": "One order moves to December 2024 and another to January 2026: neither one goes in."
  },
  "ex/receita-mensal:tests/3/name": {
+  "src": "50aec205ab55",
+  "en": "The last half second of the year"
+ },
+ "ex/receita-mensal:tests/3/detail": {
+  "src": "49c379d9773c",
+  "en": "Order 29 moves to December 31, 2025 at 23:59:59.5: still December 2025."
+ },
+ "ex/receita-mensal:tests/4/name": {
   "src": "a0de8710457b",
   "en": "January with no sales"
  },
- "ex/receita-mensal:tests/3/detail": {
+ "ex/receita-mensal:tests/4/detail": {
   "src": "e5a6c4ad2c66",
   "en": "The first month ends up at zero."
  },
@@ -992,26 +1016,34 @@
   "en": "Xavier ← Sofia ← Diego ← Bruno ← Ana."
  },
  "ex/cadeia-indicacoes:tests/1/name": {
+  "src": "cbcf10ecaccf",
+  "en": "A chain with every customer"
+ },
+ "ex/cadeia-indicacoes:tests/1/detail": {
+  "src": "c35254bc6978",
+  "en": "Ana (1) is now referred by Carla (3), Carla by Elisa (5), and so on up to Davi (30): the other 29 customers are all above Xavier."
+ },
+ "ex/cadeia-indicacoes:tests/2/name": {
   "src": "fd80654e7693",
   "en": "A cycle in the chain"
  },
- "ex/cadeia-indicacoes:tests/1/detail": {
+ "ex/cadeia-indicacoes:tests/2/detail": {
   "src": "153f6563a8fc",
   "en": "Ana (1), at the top of the chain, is now referred by Sofia (19): 19 → 4 → 2 → 1 → 19 → …"
  },
- "ex/cadeia-indicacoes:tests/2/name": {
+ "ex/cadeia-indicacoes:tests/3/name": {
   "src": "d5fceac94bbe",
   "en": "A cycle of two"
  },
- "ex/cadeia-indicacoes:tests/2/detail": {
+ "ex/cadeia-indicacoes:tests/3/detail": {
   "src": "89e000451b41",
   "en": "Bruno (2) and Diego (4) refer each other."
  },
- "ex/cadeia-indicacoes:tests/3/name": {
+ "ex/cadeia-indicacoes:tests/4/name": {
   "src": "75bac6b5def3",
   "en": "Xavier with no referrer"
  },
- "ex/cadeia-indicacoes:tests/3/detail": {
+ "ex/cadeia-indicacoes:tests/4/detail": {
   "src": "d42a4dbdc37c",
   "en": "No one above him: an empty result."
  },
@@ -1116,10 +1148,19 @@
   "en": "“A Metamorfose” (The Metamorphosis) is added, with 90 pages."
  },
  "ex/livros-longos:tests/3/name": {
+  "src": "c9494b098f59",
+  "en": "A 350-page book"
+ },
+ "ex/livros-longos:tests/3/detail": {
+  "src": "5f130e36f7ce",
+  "en": "“Ensaio sobre a Cegueira” (Blindness) is added, in a 350-page edition: that is not greater than 350.",
+  "allow": "portuguese"
+ },
+ "ex/livros-longos:tests/4/name": {
   "src": "f06324cc6f6e",
   "en": "Duna is no longer a classic"
  },
- "ex/livros-longos:tests/3/detail": {
+ "ex/livros-longos:tests/4/detail": {
   "src": "c783ca4ff1ac",
   "en": "The classico tag is removed from Duna (Dune, 680 pages)."
  },
@@ -1400,6 +1441,14 @@
   "src": "671cc804b29a",
   "en": "The December orders containing Duna (27) are canceled."
  },
+ "ex/upsert-vendas:tests/3/name": {
+  "src": "50aec205ab55",
+  "en": "The last half second of the year"
+ },
+ "ex/upsert-vendas:tests/3/detail": {
+  "src": "49c379d9773c",
+  "en": "Order 29 moves to December 31, 2025 at 23:59:59.5: still December 2025."
+ },
  "ex/sincronizar-catalogo:title": {
   "src": "7c57eb0306d9",
   "en": "Syncing the book catalog"
@@ -1634,6 +1683,14 @@
   "en": "No period"
  },
  "ex/reservas-sala:tests/10/name": {
+  "src": "b7e6080afa05",
+  "en": "No room"
+ },
+ "ex/reservas-sala:tests/11/name": {
+  "src": "68c34ce7794c",
+  "en": "No employee"
+ },
+ "ex/reservas-sala:tests/12/name": {
   "src": "86b09715996e",
   "en": "Nonexistent employee"
  },
@@ -1706,6 +1763,18 @@
   "en": "A nonexistent tag is refused"
  },
  "ex/tags-normalizadas:tests/8/name": {
+  "src": "4ebb1db68070",
+  "en": "A tag with no name is rejected"
+ },
+ "ex/tags-normalizadas:tests/9/name": {
+  "src": "a7ef6f577063",
+  "en": "A pair with no product is rejected"
+ },
+ "ex/tags-normalizadas:tests/10/name": {
+  "src": "de3a1aecc426",
+  "en": "A pair with no tag is rejected"
+ },
+ "ex/tags-normalizadas:tests/11/name": {
   "src": "5ff1c89912d0",
   "en": "id generated by the database"
  },
@@ -2087,8 +2156,8 @@
   "en": "Cursor in the middle of a tie"
  },
  "ex/keyset:tests/1/detail": {
-  "src": "8b9306fc74ef",
-  "en": "The previous page stopped at the 2nd of the three sales of October 31 at 05:42:18."
+  "src": "e932e85ceac7",
+  "en": "The previous page stopped at the 1st of the three sales of October 31 at 05:42:18."
  },
  "ex/keyset:tests/2/name": {
   "src": "e8a0414d4c6a",
@@ -2111,18 +2180,26 @@
   "en": "Sale 5 is reprocessed and moves to October 31 at 06:00. It has a small id and a date after the cursor: it has to appear on the page."
  },
  "ex/keyset:tests/5/name": {
+  "src": "e3f52af509c9",
+  "en": "The order without help from the index"
+ },
+ "ex/keyset:tests/5/detail": {
+  "src": "8b661daa67c8",
+  "en": "In this scenario the planner cannot use an index, and the three sales of each instant arrive out of order. Only the ORDER BY guarantees the order within the tie."
+ },
+ "ex/keyset:tests/6/name": {
   "src": "77732a9508ff",
   "en": "Plan: Index Scan straight to the cursor"
  },
- "ex/keyset:tests/5/detail": {
+ "ex/keyset:tests/6/detail": {
   "src": "a23f47adfec5",
   "en": "The cursor has to become an Index Cond: the index starts reading exactly where the previous page stopped, with no Filter discarding the rows before it."
  },
- "ex/keyset:tests/5/hasText": {
+ "ex/keyset:tests/6/hasText": {
   "src": "940efc8b6a0b",
   "en": "an Index Scan with an Index Cond"
  },
- "ex/keyset:tests/5/notText": {
+ "ex/keyset:tests/6/notText": {
   "src": "b52e67a3189e",
   "en": "Sort, Seq Scan or Filter"
  }

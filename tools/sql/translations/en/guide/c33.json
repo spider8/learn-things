@@ -380,13 +380,13 @@
   "src": "1b9f36c718cb",
   "en": "Because the server writes a special DDL log and replays it in reverse on rollback."
  },
- "c33-1/44:options/B": {
-  "src": "8ffb781efd4e",
-  "en": "Because creating the table means inserting rows into catalog tables under MVCC; the rollback makes those rows invisible just as it would for any INSERT, and the new file is removed on abort."
- },
  "c33-1/44:options/C": {
   "src": "12069d26cff4",
   "en": "Because DDL is only applied at COMMIT; until then it waits in an in-memory queue."
+ },
+ "c33-1/44:options/B": {
+  "src": "8ffb781efd4e",
+  "en": "Because creating the table means inserting rows into catalog tables under MVCC; the rollback makes those rows invisible just as it would for any INSERT, and the new file is removed on abort."
  },
  "c33-1/44:options/D": {
   "src": "a4c3f13eec98",
@@ -1120,10 +1120,6 @@
   "src": "de65e189f8c3",
   "en": "It fails: the view depends on the whole table in <code>pg_depend</code>."
  },
- "c33-2/42:options/B": {
-  "src": "34285c8df73e",
-  "en": "It works: <code>pg_depend</code> records the view rule's dependencies per column (<code>refobjsubid</code>), and <code>cidade</code> is not among them."
- },
  "c33-2/42:options/C": {
   "src": "a415895615ac",
   "en": "It works, but the view becomes invalid until it is recreated, as in Oracle."
@@ -1131,6 +1127,10 @@
  "c33-2/42:options/D": {
   "src": "1cb3fe4489a5",
   "en": "It works because views do not record dependencies; the error only shows up when you query the view."
+ },
+ "c33-2/42:options/B": {
+  "src": "34285c8df73e",
+  "en": "It works: <code>pg_depend</code> records the view rule's dependencies per column (<code>refobjsubid</code>), and <code>cidade</code> is not among them."
  },
  "c33-2/43:num": {
   "src": "84b7cbb05181",
@@ -1308,6 +1308,10 @@
   "src": "92d049ceadca",
   "en": "<p>Only the table gets a row type, and every row type gets an array type (so that <code>t[]</code> works in functions and columns). Indexes, sequences and TOAST tables have no row type. Views and materialized views do, like tables.</p>"
  },
+ "c33-3/16:options/C": {
+  "src": "ad70be2d3b0f",
+  "en": "Two: the row type <code>t</code> and the array type <code>_t</code>."
+ },
  "c33-3/16:options/A": {
   "src": "509a9b485e83",
   "en": "None: tables are not types."
@@ -1315,10 +1319,6 @@
  "c33-3/16:options/B": {
   "src": "1040d61ad199",
   "en": "One: the row type <code>t</code>."
- },
- "c33-3/16:options/C": {
-  "src": "ad70be2d3b0f",
-  "en": "Two: the row type <code>t</code> and the array type <code>_t</code>."
  },
  "c33-3/16:options/D": {
   "src": "5919731c580e",
@@ -1596,13 +1596,13 @@
   "src": "1d478be654e4",
   "en": "Both keep working: PostgreSQL updates the text of both."
  },
- "c33-4/41:options/B": {
-  "src": "bc20d63b8484",
-  "en": "Both break: PostgreSQL stores the text of both."
- },
  "c33-4/41:options/C": {
   "src": "f1016f2b5896",
   "en": "The view keeps working (the tree references the column by number); the PL/pgSQL function breaks on its next run (the body is text with the old name)."
+ },
+ "c33-4/41:options/B": {
+  "src": "bc20d63b8484",
+  "en": "Both break: PostgreSQL stores the text of both."
  },
  "c33-4/41:options/D": {
   "src": "ae8012f19582",
@@ -2929,10 +2929,6 @@
   "src": "5c0d38dd61e5",
   "en": "Both store the text of the <code>CREATE TABLE</code>; PostgreSQL in <code>pg_class.relsql</code>."
  },
- "c33-9/21:options/B": {
-  "src": "e2a813295ba9",
-  "en": "SQLite stores the text of the <code>CREATE</code> and reparses it on open; PostgreSQL stores the parsed structure (rows in <code>pg_class</code>, <code>pg_attribute</code>, <code>pg_constraint</code>…) and generates text on demand."
- },
  "c33-9/21:options/C": {
   "src": "7d4567cdeac0",
   "en": "SQLite stores a binary tree of the statement; PostgreSQL, the text."
@@ -2940,6 +2936,10 @@
  "c33-9/21:options/D": {
   "src": "1689dc2cad8d",
   "en": "Neither stores definitions: the columns are inferred from the data."
+ },
+ "c33-9/21:options/B": {
+  "src": "e2a813295ba9",
+  "en": "SQLite stores the text of the <code>CREATE</code> and reparses it on open; PostgreSQL stores the parsed structure (rows in <code>pg_class</code>, <code>pg_attribute</code>, <code>pg_constraint</code>…) and generates text on demand."
  },
  "c33-9/22:label": {
   "src": "50c498779dda",
@@ -2953,6 +2953,10 @@
   "src": "9e33f1d80d5f",
   "en": "<p>MySQL 8's atomicity is per statement: an <code>ALTER</code> that crashes midway does not leave the dictionary half done. But DDL still ends the current transaction. In PostgreSQL, the same sequence undoes both, because the <code>ALTER</code> is just one more set of MVCC writes in the transaction.</p>"
  },
+ "c33-9/22:options/C": {
+  "src": "5689e21cbf9a",
+  "en": "Nothing is undone: the <code>ALTER</code> commits implicitly before executing, taking the <code>INSERT</code> with it, and the <code>ROLLBACK</code> has nothing to undo."
+ },
  "c33-9/22:options/A": {
   "src": "eba15ebd44d0",
   "en": "Everything is undone: atomic means transactional."
@@ -2960,10 +2964,6 @@
  "c33-9/22:options/B": {
   "src": "6e3b829fe0c3",
   "en": "Only the <code>ALTER</code> is undone; the <code>INSERT</code> stays."
- },
- "c33-9/22:options/C": {
-  "src": "5689e21cbf9a",
-  "en": "Nothing is undone: the <code>ALTER</code> commits implicitly before executing, taking the <code>INSERT</code> with it, and the <code>ROLLBACK</code> has nothing to undo."
  },
  "c33-9/22:options/D": {
   "src": "02b09c502b4b",

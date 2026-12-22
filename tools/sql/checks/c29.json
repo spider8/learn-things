@@ -1,0 +1,56 @@
+{
+ "c29-e3": {
+  "cases": [
+   {"pt": "com um slot ativo que retém 5 GB", "en": "with an active slot retaining 5 GB", "setup": "INSERT INTO slots_foto VALUES ('standby_mg', 'physical', true, '58/E0000000', 'extended');"},
+   {"pt": "com um slot inativo que retém exatamente 1 GB", "en": "with an inactive slot retaining exactly 1 GB", "setup": "INSERT INTO slots_foto VALUES ('standby_ba', 'physical', false, '59/E0000000', 'reserved');"}
+  ],
+  "set": {"ordered": true},
+  "rejects": [
+   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retido FROM slots_foto WHERE pg_wal_lsn_diff('5A/20000000', restart_lsn) > 1024 ^ 3 ORDER BY retido DESC;",
+   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retido FROM slots_foto WHERE NOT active AND pg_wal_lsn_diff('5A/20000000', restart_lsn) >= 1024 ^ 3 ORDER BY retido DESC;",
+   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retido FROM slots_foto WHERE NOT active AND pg_wal_lsn_diff('5A/20000000', restart_lsn) > 1024 ^ 3 ORDER BY retido;",
+   "SELECT slot_name, slot_type, pg_wal_lsn_diff('5A/20000000', restart_lsn) AS retido FROM slots_foto WHERE NOT active AND pg_wal_lsn_diff('5A/20000000', restart_lsn) > 1024 ^ 3;"
+  ],
+  "accepts": ["WITH r AS (SELECT slot_name, slot_type, active, pg_lsn '5A/20000000' - restart_lsn AS bytes FROM slots_foto)\nSELECT slot_name, slot_type, bytes FROM r WHERE active = false AND bytes > 1073741824 ORDER BY bytes DESC;"]
+ },
+ "c29-e5": {
+  "cases": [{"pt": "depois do COMMIT, na transação seguinte da mesma conexão", "en": "after the COMMIT, in the next transaction on the same connection", "setup": "BEGIN;", "verify": "COMMIT;\nSELECT current_setting('synchronous_commit') AS modo;\nRESET synchronous_commit;"}],
+  "set": {"verify": "SELECT current_setting('synchronous_commit') AS modo,\n       (SELECT count(*) FROM eventos_sem_pk WHERE tipo = 'heartbeat' AND quando = '2025-11-03 12:00-03') AS heartbeats,\n       (SELECT count(*) FROM eventos_sem_pk) AS eventos;"},
+  "rejects": [
+   "SET synchronous_commit = off;\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
+   "SET SESSION synchronous_commit TO off;\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
+   "SELECT set_config('synchronous_commit', 'off', false);\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
+   "INSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');",
+   "SET LOCAL synchronous_commit = off;\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00+00', 'heartbeat');"
+  ],
+  "accepts": [
+   "BEGIN;\nSET LOCAL synchronous_commit TO 'off';\nINSERT INTO eventos_sem_pk (quando, tipo) VALUES ('2025-11-03 12:00-03', 'heartbeat');\nCOMMIT;",
+   "SELECT set_config('synchronous_commit', 'off', true);\nINSERT INTO c29.eventos_sem_pk SELECT timestamptz '2025-11-03 15:00+00', 'heartbeat';"
+  ]
+ },
+ "c29-e14": {
+  "cases": [{"pt": "com mais uma sequência que nunca foi usada", "en": "with one more sequence that was never used", "setup": "CREATE SEQUENCE c29.remessas;"}],
+  "rejects": [
+   "SELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS comando FROM pg_sequences WHERE schemaname = 'c29' ORDER BY sequencename;",
+   "CREATE SEQUENCE c29.protocolos;\nSELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS comando FROM pg_sequences WHERE schemaname = 'c29' ORDER BY sequencename;",
+   "CREATE SEQUENCE c29.protocolos;\nSELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS comando FROM pg_sequences WHERE schemaname = 'c29' AND sequencename <> 'protocolos' ORDER BY sequencename;"
+  ],
+  "accepts": ["CREATE SEQUENCE c29.protocolos;\nSELECT 'SELECT setval(''' || s.schemaname || '.' || s.sequencename || ''', ' || s.last_value || ', true);'\nFROM pg_sequences s\nWHERE s.schemaname = 'c29' AND s.last_value IS NOT NULL\nORDER BY s.sequencename;"]
+ },
+ "c29-e15": {
+  "cases": [
+   {"pt": "com default_transaction_read_only ligado", "en": "with default_transaction_read_only turned on", "setup": "SET LOCAL default_transaction_read_only = on;"},
+   {"pt": "num servidor em recuperação", "en": "on a server in recovery", "setup": "ALTER FUNCTION pg_catalog.pg_is_in_recovery() RENAME TO pg_is_in_recovery_original;\nCREATE FUNCTION pg_catalog.pg_is_in_recovery() RETURNS boolean LANGUAGE sql VOLATILE AS 'SELECT true';"}
+  ],
+  "rejects": [
+   "SELECT true AS aceita_escrita;",
+   "SELECT NOT pg_is_in_recovery() AS aceita_escrita;",
+   "SELECT current_setting('default_transaction_read_only') = 'off' AS aceita_escrita;",
+   "SELECT NOT pg_is_in_recovery() OR current_setting('default_transaction_read_only') = 'off' AS aceita_escrita;"
+  ],
+  "accepts": [
+   "SELECT NOT (pg_catalog.pg_is_in_recovery() OR current_setting('default_transaction_read_only')::boolean) AS aceita_escrita;",
+   "SELECT CASE WHEN pg_is_in_recovery() THEN false ELSE (SELECT setting = 'off' FROM pg_settings WHERE name = 'default_transaction_read_only') END AS aceita_escrita;"
+  ]
+ }
+}

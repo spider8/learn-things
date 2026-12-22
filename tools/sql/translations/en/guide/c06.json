@@ -1059,8 +1059,8 @@
   "en": "Position of a hypothetical salary"
  },
  "c06-9/14:task": {
-  "src": "694e4b96d1e5",
-  "en": "<p>For each department, report what position (from highest to lowest salary) a person hired at <strong>R$ 15,000</strong> would have, and how many people the department has today. Columns: <code>departamento</code>, <code>posicao</code>, <code>pessoas</code>.</p>"
+  "src": "8dc5e385450e",
+  "en": "<p>For each department, report what position (from highest to lowest salary) a person hired at <strong>R$ 15,000</strong> would have (1 plus the number of people who earn more), and how many people the department has today. Columns: <code>departamento</code>, <code>posicao</code>, <code>pessoas</code>.</p>"
  },
  "c06-9/14:hints/0": {
   "src": "4b248c982c6a",

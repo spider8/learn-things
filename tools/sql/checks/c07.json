@@ -1,0 +1,104 @@
+{
+ "c07-e1": {
+  "cases": [
+   {
+    "pt": "com produtos caros que estão inativos",
+    "en": "with expensive products that are inactive",
+    "setup": "UPDATE produtos SET ativo = false WHERE id IN (3, 22);"
+   }
+  ],
+  "rejects": [
+   "SELECT nome, preco FROM produtos WHERE preco > (SELECT avg(preco) FROM produtos);",
+   "SELECT nome, preco FROM produtos WHERE ativo AND preco > (SELECT avg(preco) FROM produtos WHERE ativo);"
+  ],
+  "accepts": [
+   "WITH m AS (SELECT avg(preco) AS media FROM produtos) SELECT nome, preco FROM produtos WHERE preco > (SELECT media FROM m) AND ativo = true ORDER BY preco DESC;"
+  ]
+ },
+ "c07-e5": {
+  "cases": [
+   {
+    "pt": "com clientes que têm dois pedidos na mesma data e hora",
+    "en": "with customers who have two orders at the same date and time",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status)\nSELECT CASE WHEN (c <= 5) = (k = 1) THEN 1000 ELSE 2000 END + c, c, '2025-12-31 12:00-03',\n       CASE WHEN (c <= 5) = (k = 1) THEN 'pago' ELSE 'cancelado' END\nFROM generate_series(1, 2) AS k, generate_series(1, 10) AS c\nORDER BY k, c;"
+   }
+  ],
+  "rejects": [
+   "SELECT c.nome, (SELECT status FROM pedidos p WHERE p.cliente_id = c.id ORDER BY criado_em DESC LIMIT 1) AS ultimo_status FROM clientes c WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id);",
+   "SELECT c.nome, (SELECT status FROM pedidos p WHERE p.cliente_id = c.id ORDER BY criado_em DESC, id LIMIT 1) AS ultimo_status FROM clientes c WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id);",
+   "SELECT c.nome, (SELECT status FROM pedidos p WHERE p.cliente_id = c.id ORDER BY id DESC LIMIT 1) AS ultimo_status FROM clientes c WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id);"
+  ],
+  "accepts": [
+   "SELECT nome, (SELECT (array_agg(p.status ORDER BY p.criado_em DESC, p.id DESC))[1] FROM pedidos p WHERE p.cliente_id = c.id) AS ultimo_status FROM clientes c WHERE c.id IN (SELECT cliente_id FROM pedidos);"
+  ]
+ },
+ "c07-e13": {
+  "cases": [
+   {
+    "pt": "com empate de preço no segundo lugar de uma categoria",
+    "en": "with a price tie for second place in a category",
+    "setup": "UPDATE produtos SET preco = 8999.00 WHERE id = 2;\nUPDATE produtos SET preco = 64.90 WHERE id = 28;"
+   }
+  ],
+  "rejects": [
+   "SELECT c.nome AS categoria, t.nome AS produto, t.preco FROM categorias c CROSS JOIN LATERAL (SELECT nome, preco FROM produtos p WHERE p.categoria_id = c.id ORDER BY preco DESC, id DESC LIMIT 2) t;",
+   "SELECT c.nome AS categoria, t.nome AS produto, t.preco FROM categorias c CROSS JOIN LATERAL (SELECT nome, preco FROM produtos p WHERE p.categoria_id = c.id ORDER BY preco DESC LIMIT 2) t;",
+   "SELECT c.nome AS categoria, t.nome AS produto, t.preco FROM categorias c CROSS JOIN LATERAL (SELECT nome, preco FROM produtos p WHERE p.categoria_id = c.id ORDER BY preco DESC, nome DESC LIMIT 2) t;"
+  ],
+  "accepts": [
+   "SELECT c.nome AS categoria, t.nome AS produto, t.preco FROM categorias c, LATERAL (SELECT * FROM produtos p WHERE p.categoria_id = c.id ORDER BY p.preco DESC, p.id ASC FETCH FIRST 2 ROWS ONLY) t ORDER BY 1, 3 DESC;",
+   "SELECT c.nome AS categoria, t.nome AS produto, t.preco FROM categorias c JOIN LATERAL (SELECT nome, preco, row_number() OVER (ORDER BY preco DESC, id) AS n FROM produtos WHERE categoria_id = c.id) t ON t.n <= 2;"
+  ]
+ },
+ "c07-e15": {
+  "cases": [
+   {
+    "pt": "consultando a view sem filtrar o usuário 42",
+    "en": "querying the view without filtering on user 42",
+    "verify": "SELECT count(*) AS eventos, count(DISTINCT usuario_id) AS usuarios, sum(valor) AS valor FROM v_eventos;"
+   }
+  ],
+  "rejects": [
+   "CREATE OR REPLACE VIEW v_eventos AS SELECT * FROM eventos WHERE usuario_id = 42;",
+   "CREATE OR REPLACE VIEW v_eventos AS SELECT * FROM eventos WHERE usuario_id <= 42;",
+   "CREATE OR REPLACE VIEW v_eventos AS WITH e AS MATERIALIZED (SELECT * FROM eventos WHERE usuario_id = 42) SELECT * FROM e;"
+  ],
+  "accepts": [
+   "CREATE OR REPLACE VIEW v_eventos AS SELECT id, usuario_id, tipo, valor, criado_em FROM eventos;",
+   "CREATE OR REPLACE VIEW v_eventos AS WITH e AS NOT MATERIALIZED (TABLE eventos) SELECT * FROM e;"
+  ]
+ },
+ "c07-e29": {
+  "cases": [
+   {
+    "pt": "quando o caminho com menos trechos não é o de menor distância",
+    "en": "when the route with the fewest legs is not the shortest one",
+    "setup": "UPDATE rotas SET km = 900 WHERE (origem, destino) IN (('Curitiba', 'Porto Alegre'), ('Porto Alegre', 'Curitiba'));"
+   }
+  ],
+  "rejects": [
+   "WITH RECURSIVE c AS (SELECT destino, km, ARRAY[origem, destino] AS rota FROM rotas WHERE origem = 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || r.destino FROM c JOIN rotas r ON r.origem = c.destino WHERE r.destino <> ALL (c.rota)) SELECT km, array_to_string(rota, ' → ') AS rota FROM c WHERE destino = 'Recife' ORDER BY array_length(rota, 1), km LIMIT 1;",
+   "WITH RECURSIVE c AS (SELECT destino, km, ARRAY[origem, destino] AS rota FROM rotas WHERE origem = 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || r.destino FROM c JOIN rotas r ON r.origem = c.destino WHERE r.destino <> ALL (c.rota)) SELECT km, array_to_string(rota, ' → ') AS rota FROM c WHERE destino = 'Recife' ORDER BY array_length(rota, 1), rota LIMIT 1;",
+   "WITH RECURSIVE c AS (SELECT destino, km, ARRAY[origem, destino] AS rota FROM rotas WHERE origem = 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || r.destino FROM c JOIN rotas r ON r.origem = c.destino WHERE r.destino <> ALL (c.rota)) SELECT km, array_to_string(rota, ' → ') AS rota FROM c WHERE destino = 'Recife' ORDER BY km DESC LIMIT 1;"
+  ],
+  "accepts": [
+   "WITH RECURSIVE c(cidade, km, rota) AS (SELECT 'Porto Alegre', 0, 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || ' → ' || r.destino FROM c JOIN rotas r ON r.origem = c.cidade WHERE c.cidade <> 'Recife' AND position(r.destino IN c.rota) = 0) SELECT km, rota FROM c WHERE cidade = 'Recife' AND km = (SELECT min(km) FROM c WHERE cidade = 'Recife');"
+  ]
+ },
+ "c07-e11": {
+  "cases": [
+   {
+    "pt": "com um cliente que só completa os quatro trimestres com pedidos de 2024",
+    "en": "with a customer who only completes the four quarters with orders from 2024",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status)\nSELECT 2000 + q, 30, timestamptz '2024-02-10 10:00-03' + (q - 1) * interval '3 months', 'entregue'\nFROM generate_series(1, 4) AS q;"
+   }
+  ],
+  "rejects": [
+   "SELECT c.id, c.nome\nFROM clientes c\nWHERE NOT EXISTS (\n  SELECT 1 FROM generate_series(1, 4) AS q\n  WHERE NOT EXISTS (\n    SELECT 1 FROM pedidos p\n    WHERE p.cliente_id = c.id\n      AND extract(quarter FROM p.criado_em) = q\n  )\n);",
+   "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id HAVING count(DISTINCT extract(quarter FROM p.criado_em)) = 4;"
+  ],
+  "accepts": [
+   "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE extract(year FROM p.criado_em) = 2025 GROUP BY c.id HAVING count(DISTINCT extract(quarter FROM p.criado_em)) = 4;"
+  ]
+ }
+}

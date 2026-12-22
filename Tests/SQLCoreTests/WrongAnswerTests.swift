@@ -91,6 +91,22 @@ enum WrongAnswers {
             FROM pedidos
             GROUP BY 1 ORDER BY 1;
             """,
+            """
+            SELECT date_trunc('month', criado_em)::date AS mes, count(*) AS pedidos,
+                   count(*) FILTER (WHERE status = 'entregue') AS entregues,
+                   count(*) FILTER (WHERE status = 'cancelado') AS cancelados,
+                   round(100.0 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS taxa_cancelamento
+            FROM pedidos WHERE criado_em BETWEEN '2025-01-01' AND '2025-12-31'
+            GROUP BY 1 ORDER BY 1;
+            """,
+            """
+            SELECT date_trunc('month', criado_em)::date AS mes, count(*) AS pedidos,
+                   count(*) FILTER (WHERE status = 'entregue') AS entregues,
+                   count(*) FILTER (WHERE status = 'cancelado') AS cancelados,
+                   round(100.0 * count(*) FILTER (WHERE status = 'cancelado') / count(*), 1) AS taxa_cancelamento
+            FROM pedidos WHERE criado_em BETWEEN '2025-01-01' AND '2025-12-31 23:59:59'
+            GROUP BY 1 ORDER BY 1;
+            """,
         ],
         "pedidos-por-cliente": [
             """
@@ -147,6 +163,15 @@ enum WrongAnswers {
             """
             SELECT DISTINCT ON (produto_id) produto_id, nota, criado_em, cliente_id
             FROM avaliacoes ORDER BY produto_id, criado_em DESC, id;
+            """,
+            """
+            SELECT DISTINCT ON (produto_id) produto_id, nota, criado_em, cliente_id
+            FROM avaliacoes ORDER BY produto_id, criado_em DESC;
+            """,
+            """
+            SELECT produto_id, nota, criado_em, cliente_id FROM (
+              SELECT *, row_number() OVER (PARTITION BY produto_id ORDER BY criado_em DESC) AS n FROM avaliacoes) x
+            WHERE n = 1 ORDER BY produto_id;
             """,
         ],
         "acima-da-media": [
@@ -238,6 +263,34 @@ enum WrongAnswers {
                    r.receita - lag(r.receita) OVER (ORDER BY m.mes) AS variacao
             FROM meses m LEFT JOIN receita r USING (mes) ORDER BY m.mes;
             """,
+            """
+            WITH meses AS (
+              SELECT m::date AS mes FROM generate_series(date '2025-01-01', date '2025-12-01', interval '1 month') AS m
+            ), receita AS (
+              SELECT date_trunc('month', p.criado_em)::date AS mes, sum(i.quantidade * i.preco_unitario) AS receita
+              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
+              WHERE p.status <> 'cancelado' AND p.criado_em BETWEEN '2025-01-01' AND '2025-12-31'
+              GROUP BY 1
+            ), base AS (
+              SELECT m.mes, coalesce(r.receita, 0) AS receita FROM meses m LEFT JOIN receita r USING (mes))
+            SELECT mes, receita, sum(receita) OVER (ORDER BY mes) AS acumulada,
+                   receita - lag(receita) OVER (ORDER BY mes) AS variacao
+            FROM base ORDER BY mes;
+            """,
+            """
+            WITH meses AS (
+              SELECT m::date AS mes FROM generate_series(date '2025-01-01', date '2025-12-01', interval '1 month') AS m
+            ), receita AS (
+              SELECT date_trunc('month', p.criado_em)::date AS mes, sum(i.quantidade * i.preco_unitario) AS receita
+              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
+              WHERE p.status <> 'cancelado' AND p.criado_em BETWEEN '2025-01-01' AND '2025-12-31 23:59:59'
+              GROUP BY 1
+            ), base AS (
+              SELECT m.mes, coalesce(r.receita, 0) AS receita FROM meses m LEFT JOIN receita r USING (mes))
+            SELECT mes, receita, sum(receita) OVER (ORDER BY mes) AS acumulada,
+                   receita - lag(receita) OVER (ORDER BY mes) AS variacao
+            FROM base ORDER BY mes;
+            """,
         ],
         "janela-7-dias": [
             """
@@ -305,6 +358,16 @@ enum WrongAnswers {
             ) CYCLE cliente_id SET em_ciclo USING caminho
             SELECT cliente_id, nome, distancia FROM acima WHERE NOT em_ciclo ORDER BY distancia;
             """,
+            """
+            WITH RECURSIVE acima AS (
+              SELECT c.id AS cliente_id, c.nome, c.indicado_por, 1 AS distancia
+              FROM clientes c WHERE c.id = (SELECT indicado_por FROM clientes WHERE id = 24)
+              UNION ALL
+              SELECT c.id, c.nome, c.indicado_por, a.distancia + 1
+              FROM clientes c JOIN acima a ON c.id = a.indicado_por WHERE a.distancia < 4)
+            SELECT cliente_id, nome, min(distancia) AS distancia
+            FROM acima GROUP BY cliente_id, nome ORDER BY distancia;
+            """,
         ],
         "ultimos-pedidos": [
             """
@@ -340,6 +403,11 @@ enum WrongAnswers {
             """
             SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas
             FROM produtos WHERE (atributos ->> 'paginas')::int > 350
+            ORDER BY paginas DESC;
+            """,
+            """
+            SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas
+            FROM produtos WHERE (atributos ->> 'paginas')::int >= 350 AND NOT tags @> ARRAY['classico']
             ORDER BY paginas DESC;
             """,
         ],
@@ -459,6 +527,24 @@ enum WrongAnswers {
             GROUP BY i.produto_id
             ON CONFLICT (produto_id) DO NOTHING;
             """,
+            """
+            INSERT INTO vendas_produto (produto_id, unidades, atualizado_em)
+            SELECT i.produto_id, sum(i.quantidade), date '2025-12-31'
+            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
+            WHERE p.criado_em BETWEEN '2025-12-01' AND '2025-12-31' AND p.status <> 'cancelado'
+            GROUP BY i.produto_id
+            ON CONFLICT (produto_id) DO UPDATE
+            SET unidades = vendas_produto.unidades + EXCLUDED.unidades, atualizado_em = EXCLUDED.atualizado_em;
+            """,
+            """
+            INSERT INTO vendas_produto (produto_id, unidades, atualizado_em)
+            SELECT i.produto_id, sum(i.quantidade), date '2025-12-31'
+            FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
+            WHERE p.criado_em BETWEEN '2025-12-01' AND '2025-12-31 23:59:59' AND p.status <> 'cancelado'
+            GROUP BY i.produto_id
+            ON CONFLICT (produto_id) DO UPDATE
+            SET unidades = vendas_produto.unidades + EXCLUDED.unidades, atualizado_em = EXCLUDED.atualizado_em;
+            """,
         ],
         "sincronizar-catalogo": [
             """
@@ -531,6 +617,20 @@ enum WrongAnswers {
               CHECK (NOT isempty(periodo) AND NOT lower_inf(periodo) AND NOT upper_inf(periodo)),
               UNIQUE (sala, periodo));
             """,
+            """
+            CREATE TABLE reservas (
+              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sala int,
+              funcionario_id int NOT NULL REFERENCES funcionarios (id), periodo tstzrange NOT NULL,
+              CHECK (NOT isempty(periodo) AND NOT lower_inf(periodo) AND NOT upper_inf(periodo)),
+              EXCLUDE USING gist (sala WITH =, periodo WITH &&));
+            """,
+            """
+            CREATE TABLE reservas (
+              id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, sala int NOT NULL,
+              funcionario_id int REFERENCES funcionarios (id), periodo tstzrange NOT NULL,
+              CHECK (NOT isempty(periodo) AND NOT lower_inf(periodo) AND NOT upper_inf(periodo)),
+              EXCLUDE USING gist (sala WITH =, periodo WITH &&));
+            """,
         ],
         "tags-normalizadas": [
             """
@@ -556,6 +656,33 @@ enum WrongAnswers {
               produto_id int NOT NULL REFERENCES produtos (id), tag_id int NOT NULL REFERENCES tags (id),
               PRIMARY KEY (produto_id, tag_id));
             INSERT INTO tags (id, nome) SELECT row_number() OVER (), nome FROM (SELECT DISTINCT unnest(tags) AS nome FROM produtos) x;
+            INSERT INTO produto_tags (produto_id, tag_id)
+            SELECT DISTINCT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
+            """,
+            """
+            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, nome text UNIQUE);
+            CREATE TABLE produto_tags (
+              produto_id int NOT NULL REFERENCES produtos (id), tag_id int NOT NULL REFERENCES tags (id),
+              UNIQUE (produto_id, tag_id));
+            INSERT INTO tags (nome) SELECT DISTINCT unnest(tags) FROM produtos;
+            INSERT INTO produto_tags (produto_id, tag_id)
+            SELECT DISTINCT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
+            """,
+            """
+            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, nome text NOT NULL UNIQUE);
+            CREATE TABLE produto_tags (
+              produto_id int REFERENCES produtos (id), tag_id int NOT NULL REFERENCES tags (id),
+              UNIQUE (produto_id, tag_id));
+            INSERT INTO tags (nome) SELECT DISTINCT unnest(tags) FROM produtos;
+            INSERT INTO produto_tags (produto_id, tag_id)
+            SELECT DISTINCT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
+            """,
+            """
+            CREATE TABLE tags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, nome text NOT NULL UNIQUE);
+            CREATE TABLE produto_tags (
+              produto_id int NOT NULL REFERENCES produtos (id), tag_id int REFERENCES tags (id),
+              UNIQUE (produto_id, tag_id));
+            INSERT INTO tags (nome) SELECT DISTINCT unnest(tags) FROM produtos;
             INSERT INTO produto_tags (produto_id, tag_id)
             SELECT DISTINCT p.id, t.id FROM produtos p CROSS JOIN LATERAL unnest(p.tags) AS u(nome) JOIN tags t ON t.nome = u.nome;
             """,
@@ -598,6 +725,12 @@ enum WrongAnswers {
             """
             PREPARE proxima_pagina(timestamptz, int) AS
             SELECT id, criado_em, total FROM vendas WHERE (criado_em, id) > ($1, $2) ORDER BY criado_em, id LIMIT 20;
+            """,
+            """
+            CREATE INDEX vendas_criado_em_id_idx ON vendas (criado_em, id);
+            DROP INDEX vendas_criado_em_idx;
+            PREPARE proxima_pagina(timestamptz, int) AS
+            SELECT id, criado_em, total FROM vendas WHERE (criado_em, id) > ($1, $2) ORDER BY criado_em LIMIT 20;
             """,
         ],
     ]
@@ -1292,6 +1425,36 @@ extension DatabaseTests {
         }
         #expect(seen == Set(WrongAnswers.guide.keys), "exercícios do guia que não existem: \(Set(WrongAnswers.guide.keys).subtracting(seen))")
         #expect(accepted.isEmpty, "respostas erradas aceitas: \(accepted)")
+    }
+
+    /// O que cada exercício declara em tools/sql/checks: respostas erradas que os casos extras têm de
+    /// recusar e respostas certas, diferentes da solução, que eles têm de aceitar. Em inglês, que
+    /// tem o mesmo SQL, só a primeira de cada lista.
+    @Test(arguments: AppLanguage.allCases) func guideChecksHoldTheirOwnExamples(_ lang: AppLanguage) async throws {
+        struct Examples: Decodable { let rejects: [String]?; let accepts: [String]? }
+        let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../tools/sql/checks").standardized
+        var examples: [String: Examples] = [:]
+        for file in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) where file.pathExtension == "json" {
+            examples.merge(try JSONDecoder().decode([String: Examples].self, from: Data(contentsOf: file))) { $1 }
+        }
+        let guide = try Guide.load(from: ResourceLocator.content(lang))
+        var problems: [String] = []
+        for ch in guide.chapters {
+            for ex in ch.exercises {
+                guard let example = examples[ex.id] else { continue }
+                for (list, wanted) in [(example.rejects ?? [], false), (example.accepts ?? [], true)] {
+                    for (n, code) in (lang == .pt ? list : Array(list.prefix(1))).enumerated() {
+                        let c = try Self.grader(fresh: ex.check == .plan)
+                        let v = try await c.perform { c in
+                            try GuideGrader.check(c, ex, code: code, searchPath: Self.searchPath(forChapter: ch.id), language: lang)
+                        }
+                        if v.ok != wanted { problems.append("\(ex.id) \(wanted ? "accepts" : "rejects") #\(n + 1): \(v.reason)") }
+                    }
+                }
+            }
+        }
+        #expect(!examples.isEmpty)
+        #expect(problems.isEmpty, "correções que não cumprem os próprios exemplos:\n\(problems.joined(separator: "\n"))")
     }
 
     /// Nos exercícios do guia a correção compara com a solução num cenário só. O mínimo que ela

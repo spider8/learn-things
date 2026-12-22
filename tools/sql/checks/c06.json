@@ -1,0 +1,73 @@
+{
+ "c06-e17": {
+  "cases": [
+   {
+    "pt": "com um produto inativo que ainda tem estoque",
+    "en": "with an inactive product that still has stock",
+    "setup": "UPDATE produtos SET ativo = false WHERE id = 30;"
+   }
+  ],
+  "rejects": [
+   "SELECT categoria_id FROM produtos GROUP BY 1 HAVING bool_and(estoque > 0);",
+   "SELECT categoria_id FROM produtos GROUP BY 1 HAVING min(estoque) > 0;",
+   "SELECT categoria_id FROM produtos WHERE ativo GROUP BY 1 HAVING bool_and(estoque > 0);",
+   "SELECT categoria_id FROM produtos GROUP BY 1 HAVING bool_and(ativo);"
+  ],
+  "accepts": [
+   "SELECT DISTINCT categoria_id FROM produtos p WHERE NOT EXISTS (SELECT 1 FROM produtos x WHERE x.categoria_id = p.categoria_id AND (NOT x.ativo OR x.estoque = 0));",
+   "SELECT categoria_id FROM produtos EXCEPT SELECT categoria_id FROM produtos WHERE NOT ativo OR estoque <= 0;"
+  ]
+ },
+ "c06-e23": {
+  "cases": [
+   {
+    "pt": "com duas pessoas de mesmo salário acima de R$ 15.000",
+    "en": "with two people earning the same salary above R$ 15,000",
+    "setup": "UPDATE funcionarios SET salario = 35000 WHERE id = 4;"
+   }
+  ],
+  "rejects": [
+   "SELECT departamento, dense_rank(15000) WITHIN GROUP (ORDER BY salario DESC) AS posicao, count(*) AS pessoas FROM funcionarios GROUP BY 1;",
+   "SELECT departamento, rank(15000) WITHIN GROUP (ORDER BY salario) AS posicao, count(*) AS pessoas FROM funcionarios GROUP BY 1;",
+   "SELECT departamento, 1 + count(DISTINCT salario) FILTER (WHERE salario > 15000) AS posicao, count(*) AS pessoas FROM funcionarios GROUP BY 1;"
+  ],
+  "accepts": [
+   "SELECT departamento, 1 + count(*) FILTER (WHERE salario > 15000) AS posicao, count(*) AS pessoas FROM funcionarios GROUP BY departamento;"
+  ]
+ },
+ "c06-e24": {
+  "cases": [
+   {
+    "pt": "com trimestres em que um dos métodos não aparece",
+    "en": "with quarters in which one of the methods does not appear",
+    "setup": "UPDATE pagamentos SET metodo = 'pix' WHERE metodo = 'boleto' AND pago_em >= '2025-01-01' AND pago_em < '2025-04-01';\nUPDATE pagamentos SET metodo = 'cartao' WHERE metodo = 'pix' AND pago_em >= '2025-04-01' AND pago_em < '2025-07-01';\nUPDATE pagamentos SET metodo = 'boleto' WHERE metodo = 'cartao' AND pago_em >= '2025-07-01' AND pago_em < '2025-10-01';"
+   }
+  ],
+  "rejects": [
+   "SELECT extract(quarter FROM pago_em)::int AS trimestre, sum(valor) FILTER (WHERE metodo = 'pix') AS pix, sum(valor) FILTER (WHERE metodo = 'cartao') AS cartao, sum(valor) FILTER (WHERE metodo = 'boleto') AS boleto FROM pagamentos WHERE pago_em IS NOT NULL GROUP BY 1;",
+   "SELECT extract(quarter FROM pago_em)::int AS trimestre, sum(valor) FILTER (WHERE metodo = 'pix') AS pix, coalesce(sum(valor) FILTER (WHERE metodo = 'cartao'), 0) AS cartao, coalesce(sum(valor) FILTER (WHERE metodo = 'boleto'), 0) AS boleto FROM pagamentos WHERE pago_em IS NOT NULL GROUP BY 1;",
+   "SELECT extract(quarter FROM pago_em)::int AS trimestre, coalesce(sum(valor) FILTER (WHERE metodo = 'pix'), 0) AS pix, sum(valor) FILTER (WHERE metodo = 'cartao') AS cartao, coalesce(sum(valor) FILTER (WHERE metodo = 'boleto'), 0) AS boleto FROM pagamentos WHERE pago_em IS NOT NULL GROUP BY 1;",
+   "SELECT extract(quarter FROM pago_em)::int AS trimestre, coalesce(sum(valor) FILTER (WHERE metodo = 'pix'), 0) AS pix, coalesce(sum(valor) FILTER (WHERE metodo = 'cartao'), 0) AS cartao, sum(valor) FILTER (WHERE metodo = 'boleto') AS boleto FROM pagamentos WHERE pago_em IS NOT NULL GROUP BY 1;",
+   "SELECT extract(quarter FROM pago_em)::int AS trimestre, coalesce(sum(valor) FILTER (WHERE metodo = 'pix'), 0) AS pix, coalesce(sum(valor) FILTER (WHERE metodo = 'cartao'), 0) AS cartao, coalesce(sum(valor) FILTER (WHERE metodo = 'boleto'), 0) AS boleto FROM pagamentos  GROUP BY 1;"
+  ],
+  "accepts": [
+   "SELECT extract(quarter FROM pago_em)::int AS trimestre, sum(CASE WHEN metodo = 'pix' THEN valor ELSE 0 END) AS pix, sum(CASE WHEN metodo = 'cartao' THEN valor ELSE 0 END) AS cartao, sum(CASE WHEN metodo = 'boleto' THEN valor ELSE 0 END) AS boleto FROM pagamentos WHERE pago_em IS NOT NULL GROUP BY 1 ORDER BY 1;"
+  ]
+ },
+ "c06-e4": {
+  "cases": [
+   {
+    "pt": "com pedidos de 2024 e de 2026",
+    "en": "with orders from 2024 and 2026",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2024-12-15 10:00-03', 'entregue'), (2002, 1, '2026-01-15 10:00-03', 'pendente');"
+   }
+  ],
+  "rejects": [
+   "SELECT date_trunc('month', criado_em)::date AS mes,\n       count(*) FILTER (WHERE cupom IS NOT NULL) AS com_cupom,\n       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nGROUP BY 1;",
+   "SELECT date_trunc('month', criado_em)::date AS mes,\n       count(*) FILTER (WHERE cupom IS NOT NULL) AS com_cupom,\n       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nWHERE criado_em >= '2025-01-01'\nGROUP BY 1;"
+  ],
+  "accepts": [
+   "SELECT date_trunc('month', criado_em)::date AS mes,\n       count(*) FILTER (WHERE cupom IS NOT NULL) AS com_cupom,\n       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nWHERE extract(year FROM criado_em) = 2025\nGROUP BY 1;"
+  ]
+ }
+}

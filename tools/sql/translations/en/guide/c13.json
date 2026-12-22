@@ -1088,12 +1088,12 @@
   "en": "Quick check"
  },
  "c13-6/7:question": {
-  "src": "ccf367d9fef1",
-  "en": "You want to estimate the proportion of accesses with errors in a 2-billion-row table, where errors happen in bursts (several in a row, stored in neighboring pages). Which sampling gives the least biased estimate?"
+  "src": "6c8906296233",
+  "en": "You want to estimate the proportion of accesses with errors in a 2-billion-row table, where errors happen in bursts (several in a row, stored in neighboring pages). Which sampling gives a reliable estimate without having to sort the table?"
  },
  "c13-6/7:why": {
-  "src": "fc7b4b8f72ba",
-  "en": "<p><code>SYSTEM</code> picks pages: if a burst of errors occupies a few pages, the sample gets the whole burst or nothing, and the variance of the estimate explodes. <code>BERNOULLI</code> reads everything but picks row by row. <code>ORDER BY random()</code> would give a good sample at the cost of sorting 2 billion rows. <code>id % 1000</code> is systematic and may coincide with some periodic pattern in the data (as happens in the <code>acessos</code> table itself, whose status is a function of <code>id</code>).</p>"
+  "src": "fc515ea11e8c",
+  "en": "<p><code>SYSTEM</code> picks pages: if a burst of errors occupies a few pages, the sample gets the whole burst or nothing, and the variance of the estimate explodes. <code>BERNOULLI</code> reads everything but picks row by row. <code>ORDER BY random()</code> would give an equally good sample, but it would have to assign a number to each of the 2 billion rows and sort them. <code>id % 1000</code> is systematic and may coincide with some periodic pattern in the data (as happens in the <code>acessos</code> table itself, whose status is a function of <code>id</code>).</p>"
  },
  "c13-6/7:options/A": {
   "src": "7ea7bd9a339a",

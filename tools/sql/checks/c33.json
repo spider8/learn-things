@@ -1,0 +1,83 @@
+{
+ "c33-e12": {
+  "cases": [
+   {
+    "pt": "com uma view só de loja_cliente e outra só de loja_pedido",
+    "en": "with one view over loja_cliente only and another over loja_pedido only",
+    "setup": "CREATE VIEW c33.v_contatos AS SELECT nome, email FROM c33.loja_cliente;\nCREATE VIEW c33.v_valores AS SELECT id, valor FROM c33.loja_pedido;"
+   }
+  ],
+  "rejects": [
+   "SELECT DISTINCT r.ev_class::regclass::text AS view\nFROM pg_depend d JOIN pg_rewrite r ON r.oid = d.objid\nWHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_class'::regclass\n  AND d.refobjid = 'c33.loja_pedido'::regclass AND r.ev_class <> d.refobjid;",
+   "SELECT 'v_pedido_cliente' AS view;",
+   "SELECT r.ev_class::regclass::text AS view\nFROM pg_depend d JOIN pg_rewrite r ON r.oid = d.objid\nWHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_class'::regclass\n  AND d.refobjid = 'c33.loja_cliente'::regclass AND r.ev_class <> d.refobjid;"
+  ],
+  "accepts": [
+   "SELECT v.relname::text AS view\nFROM pg_class v\nWHERE v.relkind = 'v' AND EXISTS (\n  SELECT 1 FROM pg_rewrite r JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = r.oid\n  WHERE r.ev_class = v.oid AND d.refclassid = 'pg_class'::regclass AND d.refobjid = 'c33.loja_cliente'::regclass);"
+  ]
+ },
+ "c33-e23": {
+  "cases": [
+   {
+    "pt": "com outra linha na tupla (0,2), já apagada mas ainda na página",
+    "en": "with another row in tuple (0,2), already deleted but still on the page",
+    "setup": "TRUNCATE c33.amostra;\nINSERT INTO c33.amostra VALUES (1, 'Ana', true, 1500), (16909060, 'Otto Reis', NULL, -7), (3, 'Eva', false, 9);\nDELETE FROM c33.amostra WHERE id = 16909060;"
+   }
+  ],
+  "rejects": [
+   "SELECT id, nome FROM c33.amostra WHERE id = 2;",
+   "SELECT id, nome FROM c33.amostra WHERE ctid = '(0,2)';",
+   "SELECT 2 AS id, 'Bruno Lima' AS nome;",
+   "SELECT get_byte(t_data, 0) AS id, convert_from(substring(t_data FROM 6 FOR (get_byte(t_data, 4) >> 1) - 1), 'UTF8') AS nome FROM heap_page_items(get_raw_page('c33.amostra', 0)) WHERE lp = 2;"
+  ],
+  "accepts": [
+   "SELECT ('x' || encode(reverse(substring(t_data FROM 1 FOR 4)), 'hex'))::bit(32)::int AS id, convert_from(substring(t_data FROM 6 FOR (get_byte(t_data, 4) >> 1) - 1), 'UTF8') AS nome FROM heap_page_items(get_raw_page('c33.amostra', 0)) WHERE t_ctid = '(0,2)';",
+   "WITH t AS (SELECT t_data AS d FROM heap_page_items(get_raw_page('c33.amostra', 0)) WHERE lp = 2)\nSELECT get_byte(d, 0) | (get_byte(d, 1) << 8) | (get_byte(d, 2) << 16) | (get_byte(d, 3) << 24) AS id,\n       encode(substr(d, 6, (get_byte(d, 4) - 1) / 2 - 1), 'escape') AS nome\nFROM t;"
+  ]
+ },
+ "c33-e28": {
+  "cases": [
+   {
+    "pt": "com um índice que começa pela FK de loja_item e outro que só termina na FK de loja_pedido",
+    "en": "with an index that starts with loja_item's FK and another that only ends with loja_pedido's FK",
+    "setup": "CREATE INDEX ON c33.loja_item (pedido_id, sku);\nCREATE INDEX ON c33.loja_pedido (criado, cliente_id);"
+   },
+   {
+    "pt": "com uma FK de duas colunas e um índice só na primeira",
+    "en": "with a two-column FK and an index on the first column only",
+    "setup": "CREATE TABLE c33.loja_grade (sku text, cor text, PRIMARY KEY (sku, cor));\nCREATE TABLE c33.loja_foto (sku text, cor text, FOREIGN KEY (sku, cor) REFERENCES c33.loja_grade);\nCREATE INDEX ON c33.loja_foto (sku);"
+   },
+   {
+    "pt": "com um índice parcial na FK de loja_item",
+    "en": "with a partial index on loja_item's FK",
+    "setup": "CREATE INDEX ON c33.loja_item (pedido_id) WHERE qtd > 1;"
+   }
+  ],
+  "rejects": [
+   "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace;",
+   "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND c.conkey[1] = ANY (i.indkey::int2[]));",
+   "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1]);",
+   "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey::text = array_to_string(c.conkey, ' '));"
+  ],
+  "accepts": [
+   "SELECT t.relname::text AS tabela, c.conname::text AS fk\nFROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid\nWHERE c.contype = 'f' AND t.relnamespace = 'c33'::regnamespace\n  AND NOT EXISTS (\n    SELECT 1 FROM pg_index i\n    WHERE i.indrelid = t.oid AND i.indpred IS NULL\n      AND (SELECT array_agg(k ORDER BY k) FROM unnest(i.indkey::int2[]) WITH ORDINALITY u(k, n) WHERE n <= cardinality(c.conkey))\n        = (SELECT array_agg(k ORDER BY k) FROM unnest(c.conkey) k));"
+  ]
+ },
+ "c33-e29": {
+  "cases": [
+   {
+    "pt": "com um índice único em log_evento, que continua sem chave primária",
+    "en": "with a unique index on log_evento, which still has no primary key",
+    "setup": "CREATE UNIQUE INDEX ON c33.log_evento (quando);"
+   }
+  ],
+  "rejects": [
+   "SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'c33'::regnamespace AND c.relkind IN ('r', 'p') AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid);",
+   "SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'c33'::regnamespace AND c.relkind IN ('r', 'p') AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisunique);",
+   "SELECT relname FROM pg_class WHERE relnamespace = 'c33'::regnamespace AND relkind = 'r' AND NOT relhasindex;"
+  ],
+  "accepts": [
+   "SELECT t.tablename AS relname\nFROM pg_tables t\nWHERE t.schemaname = 'c33'\n  AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = format('%I.%I', t.schemaname, t.tablename)::regclass AND i.indisprimary);"
+  ]
+ }
+}

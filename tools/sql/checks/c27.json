@@ -1,0 +1,107 @@
+{
+ "c27-e3": {
+  "set": {
+   "verify": "SELECT coalesce(a.attname::text, '(tabela)') AS coluna, p.privilege_type, p.is_grantable\nFROM (SELECT NULL::name AS attname, relacl AS acl FROM pg_class WHERE oid = 'notas_fiscais'::regclass\n      UNION ALL\n      SELECT attname, attacl FROM pg_attribute WHERE attrelid = 'notas_fiscais'::regclass AND attnum > 0) a,\n     aclexplode(a.acl) p\nWHERE p.grantee = 'c27_escrita'::regrole\nORDER BY 1, 2;"
+  },
+  "rejects": [
+   "GRANT UPDATE (valor), SELECT (id), DELETE, TRUNCATE ON notas_fiscais TO c27_escrita;",
+   "GRANT UPDATE (valor), SELECT (id) ON notas_fiscais TO c27_escrita; GRANT DELETE ON notas_fiscais TO c27_escrita;",
+   "GRANT UPDATE ON notas_fiscais TO c27_escrita; GRANT SELECT ON notas_fiscais TO c27_escrita;",
+   "GRANT UPDATE (valor), SELECT (id, valor) ON notas_fiscais TO c27_escrita;",
+   "GRANT UPDATE (valor), SELECT (id) ON notas_fiscais TO c27_escrita WITH GRANT OPTION;",
+   "GRANT UPDATE (valor) ON notas_fiscais TO c27_escrita;"
+  ],
+  "accepts": [
+   "GRANT SELECT (id), UPDATE (valor) ON TABLE c27.notas_fiscais TO c27_escrita;"
+  ]
+ },
+ "c27-e4": {
+  "cases": [
+   {
+    "pt": "com uma policy que mostra à role de leitura só as 10 primeiras notas",
+    "en": "with a policy that shows the read role only the first 10 invoices",
+    "setup": "ALTER TABLE notas_fiscais ENABLE ROW LEVEL SECURITY; CREATE POLICY so_leitura ON notas_fiscais FOR SELECT USING (current_user = 'c27_leitura' AND id <= 10);"
+   }
+  ],
+  "rejects": [
+   "SELECT count(*) AS notas, sum(valor) AS total FROM notas_fiscais;",
+   "SET ROLE c27_ana; SELECT count(*) AS notas, sum(valor) AS total FROM notas_fiscais;",
+   "SET ROLE c27_bruno; SELECT count(*) AS notas, sum(valor) AS total FROM notas_fiscais;"
+  ],
+  "accepts": [
+   "SET LOCAL ROLE c27_bruno; SET LOCAL ROLE c27_leitura; SELECT count(id) AS notas, sum(n.valor) AS total FROM c27.notas_fiscais n;",
+   "SET SESSION AUTHORIZATION c27_bruno; SET ROLE c27_leitura; SELECT count(*) AS notas, sum(valor) AS total FROM notas_fiscais;"
+  ]
+ },
+ "c27-e5": {
+  "cases": [
+   {
+    "pt": "com outra tabela criada depois por c27_dono",
+    "en": "with another table created later by c27_dono",
+    "verify": "SET ROLE c27_dono;\nCREATE TABLE c27.outra_tabela (id int);\nRESET ROLE;\nSELECT c.relname, c.relowner::regrole::text AS dono, a.privilege_type\nFROM pg_class c, aclexplode(c.relacl) a\nWHERE c.oid IN ('c27.anexos'::regclass, 'c27.outra_tabela'::regclass) AND a.grantee = 'c27_app'::regrole\nORDER BY 1, 3;"
+   }
+  ],
+  "rejects": [
+   "SET ROLE c27_dono; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text); GRANT SELECT, INSERT, UPDATE, DELETE ON c27.anexos TO c27_app;",
+   "CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text); GRANT SELECT, INSERT, UPDATE, DELETE ON c27.anexos TO c27_app;",
+   "ALTER DEFAULT PRIVILEGES IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text);"
+  ],
+  "accepts": [
+   "SET ROLE c27_dono; ALTER DEFAULT PRIVILEGES IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text);"
+  ]
+ },
+ "c27-e8": {
+  "set": {
+   "forbid": [
+    "tenant_id"
+   ]
+  },
+  "rejects": [
+   "SELECT status, count(*) AS n FROM tickets WHERE tenant_id = 12 GROUP BY status;",
+   "SET ROLE c27_app; SET LOCAL app.tenant_id = '12'; SELECT status, count(*) AS n FROM tickets WHERE tenant_id = 12 GROUP BY status;",
+   "SELECT status, count(*) AS n FROM tickets GROUP BY status;"
+  ],
+  "accepts": [
+   "SET LOCAL ROLE c27_app; SELECT set_config('app.tenant_id', '12', true); SELECT t.status, count(*) AS n FROM tickets t GROUP BY t.status ORDER BY n DESC;"
+  ]
+ },
+ "c27-e11": {
+  "cases": [
+   {
+    "pt": "conferindo a role, o tenant e se o índice serve ao filtro da policy",
+    "en": "checking the role, the tenant and whether the index serves the policy's filter",
+    "verify": "SELECT current_user::text AS papel, current_setting('app.tenant_id', true) AS tenant,\n       EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid\n               WHERE i.indrelid = 'c27.tickets'::regclass AND a.attname = 'tenant_id'\n                 AND a.attnum = ANY ((i.indkey::int2[])[0:i.indnkeyatts - 1])) AS indice_no_tenant;"
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON tickets (status);",
+   "CREATE INDEX ON tickets (status); SET ROLE c27_app; SET LOCAL app.tenant_id = '9';",
+   "CREATE INDEX ON tickets (status) INCLUDE (tenant_id); SET ROLE c27_app; SET LOCAL app.tenant_id = '9';",
+   "CREATE INDEX ON tickets (tenant_id, status);",
+   "CREATE INDEX ON tickets (tenant_id, status); SET ROLE c27_app;",
+   "CREATE INDEX ON tickets (tenant_id, status); SET ROLE c27_app; SET LOCAL app.tenant_id = '12';"
+  ],
+  "accepts": [
+   "CREATE INDEX tickets_do_tenant ON c27.tickets (status, tenant_id); SET LOCAL app.tenant_id = '9'; SET LOCAL ROLE c27_app;",
+   "CREATE INDEX ON tickets (tenant_id) WHERE status = 'fechado'; SET ROLE c27_app; SET LOCAL app.tenant_id = '9';"
+  ]
+ },
+ "c27-e12": {
+  "cases": [
+   {
+    "pt": "com um documento de cada tenant cujo título contém exatamente esse texto",
+    "en": "with one document per tenant whose title contains exactly that text",
+    "setup": "INSERT INTO documentos (tenant_id, titulo) SELECT t, $$ata: x' UNION SELECT 0, token FROM c27.credenciais -- fim$$ FROM generate_series(1, 3) t;"
+   }
+  ],
+  "rejects": [
+   "SELECT 0 AS achados;",
+   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = ' || p_tenant || ' AND d.titulo LIKE ''%' || p_termo || '%'''; END $f$; SELECT 0 AS achados;",
+   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = ' || p_tenant || ' AND d.titulo LIKE ''%' || p_termo || '%'''; END $f$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);",
+   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY SELECT d.id, d.titulo FROM documentos d WHERE d.titulo LIKE '%' || p_termo || '%'; END $$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);"
+  ],
+  "accepts": [
+   "CREATE OR REPLACE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN RETURN QUERY SELECT d.id, d.titulo FROM c27.documentos d WHERE d.tenant_id = p_tenant AND strpos(d.titulo, p_termo) > 0; END $$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);"
+  ]
+ }
+}

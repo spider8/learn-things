@@ -92,9 +92,18 @@ public struct GuideExample: Decodable, Sendable, Hashable, Identifiable {
 /// Um exercício do guia. `forbid` são os nós que o plano não pode ter ou, no result, o que o SQL da
 /// resposta não pode usar. `check` diz como corrigir: result (compara com a solução), script
 /// (estado depois de `verify`), plan (nós do EXPLAIN de `target`), error (SQLSTATE esperado) ou
-/// none (aberto, sem correção).
+/// none (aberto, sem correção). `expectOn` é uma expressão regular que a mensagem ou o detalhe do
+/// erro esperado precisa conter: o SQLSTATE sozinho não diz qual tabela ou constraint reclamou.
 public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
     public enum Check: String, Decodable, Sendable { case result, script, plan, error, none }
+
+    /// Outro cenário em que a resposta também tem de bater com a solução: os dados da loja não
+    /// exercitam toda regra do enunciado. `verify` troca o do exercício (o `target`, no plan).
+    public struct Case: Decodable, Sendable, Hashable {
+        public let title: String
+        public let setup: String
+        public let verify: String?
+    }
 
     public let id: String
     public let num: String
@@ -106,7 +115,9 @@ public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
     public let expect: [String]
     public let forbid: [String]
     public let expectError: String?
+    public let expectOn: String?
     public let alsoResult: Bool
+    public let cases: [Case]
     public let task: String
     public let starter: String
     public let hints: [String]

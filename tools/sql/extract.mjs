@@ -21,6 +21,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adapt } from './native.mjs';
+import { loadChecks } from './checks.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 // O guia foi escrito para o PGlite; `adapt` troca o que é falso no PostgreSQL que o app sobe.
@@ -150,6 +151,8 @@ function exercise(el, chapter) {
   const tpl = (c) => find(el, (n) => n.tag === 'template' && hasClass(n, c));
   const hintsTpl = tpl('x-hints');
   const explainTpl = tpl('x-explain');
+  const extra = checks.get(el.attrs.id) ?? {};
+  usedChecks.add(el.attrs.id);
   return {
     type: 'exercise',
     id: el.attrs.id,
@@ -162,6 +165,7 @@ function exercise(el, chapter) {
     expect: el.attrs['data-expect'] ? el.attrs['data-expect'].split('|') : [],
     forbid: el.attrs['data-forbid'] ? el.attrs['data-forbid'].split('|') : [],
     expectError: el.attrs['data-expect-error'] || null,
+    expectOn: extra.expectOn ?? null,
     alsoResult: el.attrs['data-also-result'] === '1',
     task: prose(inner(byClass(el, 'x-task'))),
     starter: get('x-starter'),
@@ -170,6 +174,8 @@ function exercise(el, chapter) {
     verify: get('x-verify'),
     target: get('x-target'),
     explain: explainTpl ? blocks(explainTpl, chapter) : [],
+    cases: (extra.cases ?? []).map((c) => ({ title: c.pt, setup: c.setup ?? '', verify: c.verify ?? null })),
+    ...extra.set,
   };
 }
 
@@ -399,6 +405,7 @@ const GUIDE = dataJSON(guideHTML, 'guide-data');
 const doc = parseHTML(guideHTML);
 const sectionsById = new Map(findAll(doc, (n) => n.tag === 'section' && hasClass(n, 'sec')).map((s) => [s.attrs.id, s]));
 
+const checks = loadChecks(), usedChecks = new Set();
 const partOf = {};
 GUIDE.parts.forEach((p, i) => p.chapters.forEach((c) => { partOf[c] = i; }));
 
@@ -414,6 +421,9 @@ const chapters = GUIDE.chapters.map((c) => ({
     return { id: s.id, title: s.title, blocks: blocks(node, c.id) };
   }),
 }));
+
+const strayChecks = [...checks.keys()].filter((id) => !usedChecks.has(id));
+if (strayChecks.length) throw new Error(`tools/sql/checks cita exercícios que não existem: ${strayChecks.join(', ')}`);
 
 const parts = GUIDE.parts.map((p) => ({ roman: p.roman, title: p.title, chapters: p.chapters }));
 writeFileSync(join(root, 'Resources/sql/pt/guide.json'), JSON.stringify({ parts, chapters }));

@@ -155,6 +155,10 @@
   "src": "2e223dbc8b0d",
   "en": "The two <code>pago_em</code> filters are independent: one in the outer <code>WHERE</code>, the other inside the subquery."
  },
+ "c07-1/20:starter": {
+  "src": "d014fb0d448e",
+  "en": "UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor > 13000;\n\n-- your query:\n"
+ },
  "c07-1/20/x0:html": {
   "src": "5f68cd598831",
   "en": "<p>If there were no paid Pix at all, <code>max</code> would return <code>NULL</code>, <code>valor &gt; NULL</code> would be <code>NULL</code> and the query would come back empty, with no error. That is the behavior of <code>&gt; (SELECT max …)</code>; the form <code>&gt; ALL (SELECT valor …)</code>, which we will see later, does the opposite with the empty set: it returns everything.</p>"
@@ -451,6 +455,10 @@
   "src": "ef2c4b7c0cfa",
   "en": "<p><code>3 NOT IN (1, 2, NULL)</code> is <code>3 &lt;&gt; 1 AND 3 &lt;&gt; 2 AND 3 &lt;&gt; NULL</code> = <code>true AND true AND NULL</code> = <code>NULL</code>. The <code>WHERE</code> keeps only <code>TRUE</code>. With <code>NOT EXISTS (SELECT 1 FROM t WHERE t.x = g)</code>, the result would be 3, 4 and 5.</p>"
  },
+ "c07-3/21:options/C": {
+  "src": "b5e425ff966b",
+  "en": "0: for 3, 4 and 5 the condition gives <code>NULL</code>, and for 1 and 2 it gives <code>false</code>."
+ },
  "c07-3/21:options/A": {
   "src": "2d9d18308e34",
   "en": "3: the values 3, 4 and 5."
@@ -458,10 +466,6 @@
  "c07-3/21:options/B": {
   "src": "ccbf4eb5400b",
   "en": "5: the <code>NULL</code> is ignored and nothing is excluded."
- },
- "c07-3/21:options/C": {
-  "src": "b5e425ff966b",
-  "en": "0: for 3, 4 and 5 the condition gives <code>NULL</code>, and for 1 and 2 it gives <code>false</code>."
  },
  "c07-3/21:options/D": {
   "src": "bb43e842e645",
@@ -562,12 +566,12 @@
   "en": "Generate the quarters with <code>generate_series(1, 4) AS q</code> and compare with <code>extract(quarter FROM p.criado_em)</code>."
  },
  "c07-3/26:hints/1": {
-  "src": "8090dc4d2352",
-  "en": "Double <code>NOT EXISTS</code>: <code>NOT EXISTS (SELECT 1 FROM generate_series(1,4) q WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND extract(quarter FROM p.criado_em) = q))</code>."
+  "src": "668e140920ba",
+  "en": "Double <code>NOT EXISTS</code>: <code>NOT EXISTS (SELECT 1 FROM generate_series(1,4) q WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND extract(year FROM p.criado_em) = 2025 AND extract(quarter FROM p.criado_em) = q))</code>."
  },
  "c07-3/26/x0:html": {
-  "src": "ff05f5eeab02",
-  "en": "<p>Relational division (“customers who bought <em>all</em> the X”) has no operator of its own in SQL. The double <code>NOT EXISTS</code> is the literal translation of the logic “for every quarter, there is an order”. The counting alternative is shorter: <code>GROUP BY cliente_id HAVING count(DISTINCT extract(quarter FROM criado_em)) = 4</code>. It works here because all orders are from 2025; the <code>NOT EXISTS</code> version stays correct even if there are orders from other years, as long as you filter the year in the innermost subquery.</p>"
+  "src": "25e58331a40d",
+  "en": "<p>Relational division (“customers who bought <em>all</em> the X”) has no operator of its own in SQL. The double <code>NOT EXISTS</code> is the literal translation of the logic “for every quarter, there is an order”. The counting alternative is shorter: <code>GROUP BY cliente_id HAVING count(DISTINCT extract(quarter FROM criado_em)) = 4</code>. Both forms need to filter the year: in the <code>WHERE</code> of the counting version, or in the innermost subquery of the <code>NOT EXISTS</code> one. Today all orders are from 2025, but without the filter an order from 2024 would fill in a missing quarter.</p>"
  },
  "c07-4:title": {
   "src": "9d2ea927ace0",
@@ -843,13 +847,13 @@
   "src": "963f510360b0",
   "en": "A CTE referenced twice in the main query."
  },
- "c07-5/23:options/B": {
-  "src": "ae25fb210818",
-  "en": "A CTE that calls <code>random()</code>, referenced once."
- },
  "c07-5/23:options/C": {
   "src": "5c0b1ea7831f",
   "en": "A CTE with <code>GROUP BY</code>, referenced once."
+ },
+ "c07-5/23:options/B": {
+  "src": "ae25fb210818",
+  "en": "A CTE that calls <code>random()</code>, referenced once."
  },
  "c07-5/23:options/D": {
   "src": "941b94711d36",
@@ -1371,13 +1375,13 @@
   "src": "f4c1c49fb39f",
   "en": "It terminates: <code>UNION</code> discards the cycle's repeated rows."
  },
- "c07-7/23:options/B": {
-  "src": "989b9bcd3c84",
-  "en": "It does not terminate: the cycle's rows differ in <code>profundidade</code>, so they are never duplicates."
- },
  "c07-7/23:options/C": {
   "src": "fe971b6db3aa",
   "en": "It ends with error <code>42P19</code>, because <code>UNION</code> is not allowed in a recursive CTE."
+ },
+ "c07-7/23:options/B": {
+  "src": "989b9bcd3c84",
+  "en": "It does not terminate: the cycle's rows differ in <code>profundidade</code>, so they are never duplicates."
  },
  "c07-7/23:options/D": {
   "src": "36f71f64ef71",
@@ -1780,9 +1784,5 @@
  "c07-10/2:html": {
   "src": "b34ef20a4746",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-with.html\">PostgreSQL documentation: WITH Queries</a>, with the rules for materialization, <code>SEARCH</code>, <code>CYCLE</code> and data-modifying CTEs.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/functions-subquery.html\">Subquery Expressions</a>: the exact semantics of <code>EXISTS</code>, <code>IN</code>, <code>ANY</code>, <code>ALL</code> and row comparisons, including the cases with <code>NULL</code>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/using-explain.html\">Using EXPLAIN</a>: InitPlan, SubPlan and how to read <code>loops</code>.</li>\n  <li>Joe Celko, <em>Trees and Hierarchies in SQL for Smarties</em>: the adjacency list, nested sets, materialized path and their trade-offs.</li>\n</ul>"
- },
- "c07-1/20:starter": {
-  "src": "d014fb0d448e",
-  "en": "UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor > 13000;\n\n-- your query:\n"
  }
 }

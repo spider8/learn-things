@@ -1,0 +1,18 @@
+{
+ "c23-e17": {
+  "cases": [
+   {
+    "pt": "com restos antigos ainda na memtable na hora de recuperar",
+    "en": "with old leftovers still in the memtable at recovery time",
+    "verify": "DELETE FROM memtable;\nINSERT INTO memtable VALUES ('user:003', 'velho', 1, false), ('user:999', 'resto', 2, false);\nSELECT lsm_recuperar();\nSELECT k, v, seq, tombstone FROM memtable ORDER BY k;"
+   }
+  ],
+  "rejects": [
+   "CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE sql AS $$ INSERT INTO memtable (k, v, seq, tombstone) SELECT DISTINCT ON (k) k, v, seq, op = 'del' FROM lsm_wal ORDER BY k, seq DESC ON CONFLICT (k) DO NOTHING; $$;",
+   "CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE sql AS $$ INSERT INTO memtable (k, v, seq, tombstone) SELECT DISTINCT ON (k) k, v, seq, op = 'del' FROM lsm_wal ORDER BY k, seq DESC ON CONFLICT (k) DO UPDATE SET v = excluded.v, seq = excluded.seq, tombstone = excluded.tombstone; $$;"
+  ],
+  "accepts": [
+   "CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE plpgsql AS $$ BEGIN TRUNCATE memtable; INSERT INTO memtable (k, v, seq, tombstone) SELECT w.k, w.v, w.seq, w.op = 'del' FROM lsm_wal w WHERE w.seq = (SELECT max(x.seq) FROM lsm_wal x WHERE x.k = w.k); END $$;"
+  ]
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "c11-e6": {
+  "cases": [
+   {
+    "pt": "com separadores seguidos e um separador no fim da lista",
+    "en": "with separators in a row and one at the end of the list",
+    "setup": "UPDATE contatos_csv SET telefones = '(21) 97777-0002;; (21) 3333-0002,' WHERE cliente_id = 2;"
+   },
+   {
+    "pt": "conferindo a chave primária e a chave estrangeira de telefones",
+    "en": "checking the primary key and the foreign key of telefones",
+    "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'telefones'::regclass AND i.indisprimary) AS chave_primaria,\n       pg_temp.tenta('INSERT INTO telefones (cliente_id, telefone) VALUES (999, ''(11) 90000-0000'')') AS cliente_inexistente;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE telefones (cliente_id int REFERENCES contatos_csv (cliente_id), telefone text, CHECK (true)); INSERT INTO telefones (cliente_id, telefone) SELECT DISTINCT cliente_id, t FROM contatos_csv, regexp_split_to_table(telefones, '\\s*[,;]\\s*') AS t WHERE t <> '';",
+   "CREATE TABLE telefones (cliente_id int, telefone text, PRIMARY KEY (cliente_id, telefone)); INSERT INTO telefones (cliente_id, telefone) SELECT DISTINCT cliente_id, t FROM contatos_csv, regexp_split_to_table(telefones, '\\s*[,;]\\s*') AS t WHERE t <> '';",
+   "CREATE TABLE telefones (cliente_id int NOT NULL REFERENCES contatos_csv (cliente_id), telefone text PRIMARY KEY); INSERT INTO telefones (cliente_id, telefone) SELECT DISTINCT cliente_id, t FROM contatos_csv, regexp_split_to_table(telefones, '\\s*[,;]\\s*') AS t WHERE t <> '';",
+   "CREATE TABLE telefones (cliente_id int REFERENCES contatos_csv (cliente_id), telefone text, PRIMARY KEY (cliente_id, telefone)); INSERT INTO telefones (cliente_id, telefone) SELECT DISTINCT cliente_id, t FROM contatos_csv, regexp_split_to_table(telefones, '\\s*[,;]\\s*') AS t;"
+  ],
+  "accepts": [
+   "CREATE TABLE telefones (telefone text, cliente_id int, CONSTRAINT fk_contato FOREIGN KEY (cliente_id) REFERENCES contatos_csv ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED, CONSTRAINT pk_tel PRIMARY KEY (telefone, cliente_id)); INSERT INTO telefones (cliente_id, telefone) SELECT cliente_id, trim(t) FROM contatos_csv CROSS JOIN LATERAL unnest(string_to_array(replace(telefones, ';', ','), ',')) AS t WHERE trim(t) <> '' GROUP BY 1, 2;"
+  ]
+ },
+ "c11-e15": {
+  "cases": [
+   {
+    "pt": "conferindo a chave primária das duas tabelas",
+    "en": "checking the primary key of both tables",
+    "verify": "SELECT (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'ofertas_cor'::regclass AND i.indisprimary) AS chave_de_ofertas_cor,\n       (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'ofertas_voltagem'::regclass AND i.indisprimary) AS chave_de_ofertas_voltagem;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE ofertas_cor (produto text NOT NULL, cor text NOT NULL); CREATE TABLE ofertas_voltagem (produto text NOT NULL, voltagem text NOT NULL, PRIMARY KEY (produto, voltagem)); INSERT INTO ofertas_cor SELECT DISTINCT produto, cor FROM ofertas; INSERT INTO ofertas_voltagem SELECT DISTINCT produto, voltagem FROM ofertas; INSERT INTO ofertas_cor VALUES ('Air fryer 5L', 'inox');",
+   "CREATE TABLE ofertas_cor (produto text NOT NULL, cor text NOT NULL, PRIMARY KEY (produto, cor)); CREATE TABLE ofertas_voltagem (produto text NOT NULL, voltagem text NOT NULL); INSERT INTO ofertas_cor SELECT DISTINCT produto, cor FROM ofertas; INSERT INTO ofertas_voltagem SELECT DISTINCT produto, voltagem FROM ofertas; INSERT INTO ofertas_cor VALUES ('Air fryer 5L', 'inox');",
+   "CREATE TABLE ofertas_cor (produto text NOT NULL, cor text NOT NULL, UNIQUE (produto, cor)); CREATE TABLE ofertas_voltagem (produto text NOT NULL, voltagem text NOT NULL, UNIQUE (produto, voltagem)); INSERT INTO ofertas_cor SELECT DISTINCT produto, cor FROM ofertas; INSERT INTO ofertas_voltagem SELECT DISTINCT produto, voltagem FROM ofertas; INSERT INTO ofertas_cor VALUES ('Air fryer 5L', 'inox');"
+  ],
+  "accepts": [
+   "CREATE TABLE ofertas_cor AS SELECT produto, cor FROM ofertas GROUP BY 1, 2; ALTER TABLE ofertas_cor ADD CONSTRAINT cor_pk PRIMARY KEY (cor, produto); CREATE TABLE ofertas_voltagem AS SELECT DISTINCT produto, voltagem FROM ofertas; ALTER TABLE ofertas_voltagem ADD PRIMARY KEY (produto, voltagem); INSERT INTO ofertas_cor (cor, produto) VALUES ('inox', 'Air fryer 5L');"
+  ]
+ }
+}

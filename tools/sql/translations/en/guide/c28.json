@@ -207,13 +207,13 @@
   "src": "2fe3bb965ebf",
   "en": "It runs normally: <code>SELECT</code> only conflicts with writes."
  },
- "c28-1/14:options/B": {
-  "src": "6b278b840f2c",
-  "en": "It runs normally: the <code>ADD COLUMN</code> hasn't received the lock yet, so it doesn't block anyone."
- },
  "c28-1/14:options/C": {
   "src": "cad18edab8b8",
   "en": "It waits: it joins the queue behind the <code>ALTER</code>'s <code>ACCESS EXCLUSIVE</code> request, which in turn is waiting for the report."
+ },
+ "c28-1/14:options/B": {
+  "src": "6b278b840f2c",
+  "en": "It runs normally: the <code>ADD COLUMN</code> hasn't received the lock yet, so it doesn't block anyone."
  },
  "c28-1/14:options/D": {
   "src": "5229231e0f61",
@@ -757,8 +757,8 @@
   "en": "A new column with a default at no cost"
  },
  "c28-3/23:task": {
-  "src": "3dc79149d673",
-  "en": "<p>Add the column <code>moderado boolean NOT NULL</code> to <code>perfis</code> with the default value <code>false</code>, without rewriting the table. The check verifies <code>atthasmissing</code>, <code>attmissingval</code> and the filenode.</p>"
+  "src": "591bf8b38ea2",
+  "en": "<p>Add the column <code>moderado boolean NOT NULL</code> to <code>perfis</code> with the default value <code>false</code>, without rewriting the table. The check verifies the type, the <code>NOT NULL</code>, the default value, <code>atthasmissing</code>, <code>attmissingval</code> and the filenode.</p>"
  },
  "c28-3/23/x0:html": {
   "src": "23b447db8b06",
@@ -881,8 +881,8 @@
   "en": "A CHECK in two phases"
  },
  "c28-4/21:task": {
-  "src": "20618a599c1d",
-  "en": "<p>Add to <code>perfis</code> the constraint <code>perfis_pontos_ck</code> ensuring <code>pontos &gt;= 0</code>, the safe way: first without validating, then validating. The check verifies the name, the definition and <code>convalidated</code>.</p>"
+  "src": "d36a3294abb7",
+  "en": "<p>Add to <code>perfis</code> the constraint <code>perfis_pontos_ck</code> ensuring <code>pontos &gt;= 0</code>, the safe way: first without validating, then validating. The check verifies the name, the accepted values, <code>convalidated</code> and whether the constraint was created without validating.</p>"
  },
  "c28-4/21:hints/0": {
   "src": "c0caa7ccb328",
@@ -1025,8 +1025,8 @@
   "en": "NOT NULL on perfis.pontos, PG 12+ version"
  },
  "c28-5/14:task": {
-  "src": "e38f7b624f5e",
-  "en": "<p>Make <code>perfis.pontos</code> mandatory using the CHECK recipe: fill the nulls with <code>0</code>, create <code>perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID</code>, validate it, apply <code>SET NOT NULL</code> and drop the auxiliary CHECK. The check verifies <code>attnotnull</code>, the absence of the CHECK and the count of nulls.</p>"
+  "src": "c4f42fd29c7c",
+  "en": "<p>Make <code>perfis.pontos</code> mandatory using the CHECK recipe: fill the nulls with <code>0</code>, create <code>perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID</code>, validate it, apply <code>SET NOT NULL</code> and drop the auxiliary CHECK. The check verifies each step of the recipe, <code>attnotnull</code>, the absence of the CHECK and how many rows ended up with <code>0</code>.</p>"
  },
  "c28-5/14:hints/0": {
   "src": "42ad85f44c69",
@@ -1228,13 +1228,13 @@
   "src": "855841408076",
   "en": "The table is locked by a mass <code>UPDATE</code>."
  },
- "c28-6/21:options/B": {
-  "src": "a32ee2f30485",
-  "en": "There is an old open transaction (possibly <em>idle in transaction</em>, on any table) that the CIC has to wait for."
- },
  "c28-6/21:options/C": {
   "src": "ac9a1887e85a",
   "en": "The index is too big for <code>maintenance_work_mem</code>."
+ },
+ "c28-6/21:options/B": {
+  "src": "a32ee2f30485",
+  "en": "There is an old open transaction (possibly <em>idle in transaction</em>, on any table) that the CIC has to wait for."
  },
  "c28-6/21:options/D": {
   "src": "08e5f59c4241",

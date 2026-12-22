@@ -1,0 +1,114 @@
+{
+ "c25-e5": {
+  "cases": [
+   {
+    "pt": "com o produto mais caro da categoria inativo",
+    "en": "with the most expensive product in the category inactive",
+    "setup": "UPDATE produtos SET ativo = false WHERE id = (SELECT id FROM produtos WHERE categoria_id = 4 ORDER BY preco DESC, id LIMIT 1);"
+   },
+   {
+    "pt": "com todos os produtos da categoria no mesmo preço",
+    "en": "with every product in the category at the same price",
+    "setup": "DO $$ DECLARE p int; BEGIN FOR p IN SELECT id FROM produtos WHERE categoria_id = 4 ORDER BY id DESC LOOP UPDATE produtos SET preco = 100 WHERE id = p; END LOOP; END $$;"
+   }
+  ],
+  "set": {
+   "forbid": [
+    "FROM produtos"
+   ]
+  },
+  "rejects": [
+   "CREATE FUNCTION top_produtos(cat int, n int DEFAULT 3) RETURNS TABLE (id int, nome text, preco numeric) LANGUAGE sql STABLE AS $$ SELECT p.id, p.nome, p.preco FROM produtos p WHERE p.categoria_id = cat ORDER BY p.preco DESC, p.id LIMIT n $$; SELECT * FROM top_produtos(4, n => 2);",
+   "CREATE FUNCTION top_produtos(cat int, n int DEFAULT 3) RETURNS TABLE (id int, nome text, preco numeric) LANGUAGE sql STABLE AS $$ SELECT p.id, p.nome, p.preco FROM produtos p WHERE p.categoria_id = cat AND p.ativo ORDER BY p.preco DESC LIMIT n $$; SELECT * FROM top_produtos(4, n => 2);",
+   "CREATE FUNCTION top_produtos(cat int, n int DEFAULT 3) RETURNS TABLE (id int, nome text, preco numeric) LANGUAGE sql STABLE AS $$ SELECT p.id, p.nome, p.preco FROM produtos p WHERE p.categoria_id = cat AND p.ativo ORDER BY p.preco DESC, p.id DESC LIMIT n $$; SELECT * FROM top_produtos(4, n => 2);",
+   "SELECT id, nome, preco FROM produtos WHERE categoria_id = 4 AND ativo ORDER BY preco DESC, id LIMIT 2;"
+  ],
+  "accepts": [
+   "CREATE FUNCTION top_produtos(cat int, n int DEFAULT 3) RETURNS TABLE (id int, nome text, preco numeric) LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY SELECT x.id, x.nome, x.preco FROM (SELECT p.*, row_number() OVER (ORDER BY p.preco DESC, p.id) AS pos FROM produtos p WHERE p.categoria_id = cat AND p.ativo) x WHERE x.pos <= n; END $$; SELECT t.id, t.nome, t.preco FROM top_produtos(cat => 4, n => 2) t;"
+  ]
+ },
+ "c25-e8": {
+  "cases": [
+   {
+    "pt": "ao transferir zero ou um valor negativo",
+    "en": "when transferring zero or a negative amount",
+    "verify": "CREATE TEMP TABLE respostas (caso int, codigo text);\nDO $$\nDECLARE t record;\nBEGIN\n  FOR t IN SELECT * FROM (VALUES (1, 1, 3, 0::numeric), (2, 1, 3, -10)) v(caso, origem, destino, valor) ORDER BY caso LOOP\n    BEGIN\n      PERFORM transferir(t.origem, t.destino, t.valor);\n      INSERT INTO respostas VALUES (t.caso, 'ok');\n    EXCEPTION WHEN OTHERS THEN\n      INSERT INTO respostas VALUES (t.caso, SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT r.caso, r.codigo, (SELECT sum(saldo) FILTER (WHERE id = 1) FROM contas) AS saldo_1 FROM respostas r ORDER BY r.caso;"
+   },
+   {
+    "pt": "ao transferir até o limite da conta, e depois além dele",
+    "en": "when transferring up to the account's limit, and then past it",
+    "verify": "CREATE TEMP TABLE respostas (caso int, codigo text);\nDO $$\nDECLARE t record;\nBEGIN\n  FOR t IN SELECT * FROM (VALUES (1, 2, 3, 5000::numeric), (2, 1, 3, 1300), (3, 1, 3, 0.01)) v(caso, origem, destino, valor) ORDER BY caso LOOP\n    BEGIN\n      PERFORM transferir(t.origem, t.destino, t.valor);\n      INSERT INTO respostas VALUES (t.caso, 'ok');\n    EXCEPTION WHEN OTHERS THEN\n      INSERT INTO respostas VALUES (t.caso, SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT r.caso, r.codigo, (SELECT sum(saldo) FILTER (WHERE id = 1) FROM contas) AS saldo_1 FROM respostas r ORDER BY r.caso;"
+   }
+  ],
+  "rejects": [
+   "CREATE FUNCTION transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void LANGUAGE plpgsql AS $$ DECLARE s numeric; l numeric; BEGIN UPDATE contas SET saldo = saldo - p_valor WHERE id = p_origem RETURNING saldo, limite INTO s, l; UPDATE contas SET saldo = saldo + p_valor WHERE id = p_destino; INSERT INTO movimentos (conta_id, valor, descricao) VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência'); IF s < -l THEN RAISE EXCEPTION 'sem saldo' USING ERRCODE = 'LJ001'; END IF; END $$; SELECT transferir(1, 3, 700);",
+   "CREATE FUNCTION transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void LANGUAGE plpgsql AS $$ DECLARE s numeric; l numeric; BEGIN IF p_valor < 0 THEN RAISE EXCEPTION 'valor' USING ERRCODE = 'LJ002'; END IF; UPDATE contas SET saldo = saldo - p_valor WHERE id = p_origem RETURNING saldo, limite INTO s, l; UPDATE contas SET saldo = saldo + p_valor WHERE id = p_destino; INSERT INTO movimentos (conta_id, valor, descricao) VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência'); IF s < -l THEN RAISE EXCEPTION 'sem saldo' USING ERRCODE = 'LJ001'; END IF; END $$; SELECT transferir(1, 3, 700);",
+   "CREATE FUNCTION transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void LANGUAGE plpgsql AS $$ DECLARE s numeric; l numeric; BEGIN IF p_valor <= 0 THEN RAISE EXCEPTION 'valor' USING ERRCODE = 'LJ002'; END IF; UPDATE contas SET saldo = saldo - p_valor WHERE id = p_origem RETURNING saldo, limite INTO s, l; UPDATE contas SET saldo = saldo + p_valor WHERE id = p_destino; INSERT INTO movimentos (conta_id, valor, descricao) VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência'); END $$; SELECT transferir(1, 3, 700);",
+   "CREATE FUNCTION transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void LANGUAGE plpgsql AS $$ DECLARE s numeric; l numeric; BEGIN IF p_valor <= 0 THEN RAISE EXCEPTION 'valor' USING ERRCODE = 'LJ002'; END IF; UPDATE contas SET saldo = saldo - p_valor WHERE id = p_origem RETURNING saldo, limite INTO s, l; UPDATE contas SET saldo = saldo + p_valor WHERE id = p_destino; INSERT INTO movimentos (conta_id, valor, descricao) VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência'); IF s < 0 THEN RAISE EXCEPTION 'sem saldo' USING ERRCODE = 'LJ001'; END IF; END $$; SELECT transferir(1, 3, 700);",
+   "CREATE FUNCTION transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void LANGUAGE plpgsql AS $$ DECLARE s numeric; l numeric; BEGIN IF p_valor <= 0 THEN RAISE EXCEPTION 'valor' USING ERRCODE = 'LJ002'; END IF; UPDATE contas SET saldo = saldo - p_valor WHERE id = p_origem RETURNING saldo, limite INTO s, l; UPDATE contas SET saldo = saldo + p_valor WHERE id = p_destino; INSERT INTO movimentos (conta_id, valor, descricao) VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência'); IF s <= -l THEN RAISE EXCEPTION 'sem saldo' USING ERRCODE = 'LJ001'; END IF; END $$; SELECT transferir(1, 3, 700);"
+  ],
+  "accepts": [
+   "CREATE FUNCTION transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void LANGUAGE plpgsql AS $$ DECLARE s numeric; l numeric; BEGIN IF p_valor <= 0 THEN RAISE EXCEPTION 'valor' USING ERRCODE = 'LJ002'; END IF; UPDATE contas SET saldo = saldo - p_valor WHERE id = p_origem RETURNING saldo, limite INTO s, l; UPDATE contas SET saldo = saldo + p_valor WHERE id = p_destino; INSERT INTO movimentos (conta_id, valor, descricao) VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência'); IF s < -l THEN RAISE EXCEPTION 'sem saldo' USING ERRCODE = 'LJ001'; END IF; END $$; SELECT transferir(1, 3, 700);",
+   "CREATE FUNCTION transferir(p_origem int, p_destino int, p_valor numeric) RETURNS void LANGUAGE plpgsql AS $$ DECLARE s numeric; l numeric; BEGIN IF p_valor <= 0 THEN RAISE EXCEPTION 'valor' USING ERRCODE = 'LJ002'; END IF; UPDATE contas SET saldo = saldo - p_valor WHERE id = p_origem RETURNING saldo, limite INTO s, l; UPDATE contas SET saldo = saldo + p_valor WHERE id = p_destino; INSERT INTO movimentos (conta_id, valor, descricao) VALUES (p_origem, -p_valor, 'transferência'), (p_destino, p_valor, 'transferência'); IF s + l < 0 THEN RAISE EXCEPTION 'sem saldo' USING ERRCODE = 'LJ001'; END IF; END $$; SELECT transferir(1, 3, 700);"
+  ]
+ },
+ "c25-e10": {
+  "cases": [
+   {
+    "pt": "sem contar as linhas gravadas dentro de um bloco EXCEPTION",
+    "en": "without counting rows written inside an EXCEPTION block",
+    "setup": "CREATE FUNCTION sem_subtransacao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  DELETE FROM vistos WHERE id = NEW.id AND xmin <> pg_current_xact_id()::xid;\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION vigia_vistos() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF to_regclass('vistos') IS NOT NULL\n     AND NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = to_regclass('vistos') AND tgname = 'sem_subtransacao') THEN\n    CREATE TRIGGER sem_subtransacao AFTER INSERT ON vistos FOR EACH ROW EXECUTE FUNCTION sem_subtransacao();\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER vigia_vistos ON ddl_command_end WHEN TAG IN ('CREATE TABLE') EXECUTE FUNCTION vigia_vistos();"
+   }
+  ],
+  "rejects": [
+   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); DO $$ BEGIN FOR i IN 1..40 LOOP BEGIN INSERT INTO vistos VALUES (i); EXCEPTION WHEN unique_violation THEN NULL; END; END LOOP; END $$; SELECT count(*) FROM vistos;",
+   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); DO $$ BEGIN FOR i IN 1..40 LOOP BEGIN INSERT INTO vistos VALUES (i); EXCEPTION WHEN OTHERS THEN NULL; END; END LOOP; END $$; SELECT count(*) FROM vistos;"
+  ],
+  "accepts": [
+   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); INSERT INTO vistos SELECT g FROM generate_series(1, 40) g WHERE NOT EXISTS (SELECT 1 FROM vistos v WHERE v.id = g); SELECT count(*) FROM vistos;",
+   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); DO $$ BEGIN FOR i IN 1..40 LOOP INSERT INTO vistos VALUES (i) ON CONFLICT DO NOTHING; END LOOP; END $$; SELECT count(*) FROM vistos;"
+  ]
+ },
+ "c25-e12": {
+  "cases": [
+   {
+    "pt": "arquivando a conta 1, depois a 4 e depois a 3, que não tem movimentos",
+    "en": "archiving account 1, then 4 and then 3, which has no movements",
+    "verify": "CREATE TEMP TABLE retornos (conta int, movidos int);\nDO $$\nDECLARE c int; n int;\nBEGIN\n  FOREACH c IN ARRAY ARRAY[1, 4, 3] LOOP\n    n := 0;\n    CALL arquivar_movimentos(c, n);\n    INSERT INTO retornos VALUES (c, n);\n  END LOOP;\nEND $$;\nSELECT 'movidos' AS onde, conta, movidos::numeric AS valor, NULL AS descricao FROM retornos\nUNION ALL SELECT 'movimentos', conta_id, valor, descricao FROM movimentos\nUNION ALL SELECT 'arquivo', conta_id, valor, descricao FROM movimentos_arquivo\nORDER BY 1, 2, 3;"
+   },
+   {
+    "pt": "com um movimento novo chegando logo depois da cópia",
+    "en": "with a new movement arriving right after the copy",
+    "verify": "CREATE FUNCTION chega_mais_um() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO movimentos (conta_id, valor, descricao) VALUES (1, 77, 'chegou no meio');\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER chega_mais_um AFTER INSERT ON movimentos_arquivo FOR EACH STATEMENT EXECUTE FUNCTION chega_mais_um();\nDO $$ DECLARE n int := 0; BEGIN CALL arquivar_movimentos(1, n); END $$;\nSELECT 'movimentos' AS onde, conta_id, valor, descricao FROM movimentos\nUNION ALL SELECT 'arquivo', conta_id, valor, descricao FROM movimentos_arquivo\nORDER BY 1, 2, 3;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN NULL; END $$;",
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN INSERT INTO movimentos_arquivo SELECT * FROM movimentos WHERE conta_id = p_conta; GET DIAGNOSTICS movidos = ROW_COUNT; END $$;",
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN DELETE FROM movimentos WHERE conta_id = p_conta; GET DIAGNOSTICS movidos = ROW_COUNT; END $$;",
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN INSERT INTO movimentos_arquivo SELECT * FROM movimentos WHERE conta_id = p_conta; GET DIAGNOSTICS movidos = ROW_COUNT; DELETE FROM movimentos WHERE conta_id = p_conta; END $$;",
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN WITH a AS (DELETE FROM movimentos WHERE conta_id = p_conta RETURNING *) INSERT INTO movimentos_arquivo SELECT * FROM a; END $$;",
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN WITH a AS (DELETE FROM movimentos RETURNING *) INSERT INTO movimentos_arquivo SELECT * FROM a; GET DIAGNOSTICS movidos = ROW_COUNT; END $$;",
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN WITH a AS (DELETE FROM movimentos WHERE conta_id = p_conta RETURNING *) INSERT INTO movimentos_arquivo SELECT * FROM a; SELECT count(*) INTO movidos FROM movimentos_arquivo; END $$;"
+  ],
+  "accepts": [
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN WITH saiu AS (DELETE FROM movimentos m WHERE m.conta_id = p_conta RETURNING m.id, m.conta_id, m.valor, m.descricao), entrou AS (INSERT INTO movimentos_arquivo (id, conta_id, valor, descricao) SELECT * FROM saiu RETURNING 1) SELECT count(*) INTO movidos FROM entrou; END $$;"
+  ]
+ },
+ "c25-e17": {
+  "cases": [
+   {
+    "pt": "com mais uma conta aberta assim que a coluna gerada existe",
+    "en": "with one more account opened as soon as the generated column exists",
+    "setup": "CREATE FUNCTION abre_conta() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'c25.contas'::regclass AND attname = 'disponivel' AND attgenerated = 's') THEN\n    INSERT INTO c25.contas (id, titular, saldo, limite) VALUES (6, 'Fábio Nunes', 40, 60) ON CONFLICT DO NOTHING;\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER abre_conta ON ddl_command_end WHEN TAG IN ('ALTER TABLE') EXECUTE FUNCTION abre_conta();"
+   }
+  ],
+  "rejects": [
+   "UPDATE contas SET saldo = saldo + 100 WHERE id = 2; SELECT id, saldo, limite, saldo + limite AS disponivel FROM contas;",
+   "ALTER TABLE contas ADD COLUMN disponivel numeric; UPDATE contas SET saldo = saldo + 100 WHERE id = 2; UPDATE contas SET disponivel = saldo + limite; SELECT id, saldo, limite, disponivel FROM contas;"
+  ],
+  "accepts": [
+   "ALTER TABLE c25.contas ADD disponivel numeric GENERATED ALWAYS AS (limite + saldo) STORED; UPDATE contas SET saldo = saldo + 100 WHERE id = 2; SELECT c.id, c.saldo, c.limite, c.disponivel FROM contas c ORDER BY c.id DESC;"
+  ]
+ }
+}

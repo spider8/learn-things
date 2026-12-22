@@ -1855,6 +1855,95 @@ const pool = new Pool();
     find: 'o <code>VACUUM</code> comum só congela tuplas mais velhas que <code>vacuum_freeze_min_age</code> (50 milhões de transações).',
     replace: 'o <code>VACUUM</code> comum congela tuplas mais velhas que <code>vacuum_freeze_min_age</code> (50 milhões de transações). Desde o PostgreSQL 16 ele também congela a página inteira quando limpar tuplas mortas já gravou uma imagem completa dela no WAL, o que não aconteceu aqui.',
   },
+  // c13-q2: ORDER BY random() também é uma amostra sem viés; o que a descarta é o custo
+  {
+    find: 'Qual amostragem dá a estimativa menos enviesada?',
+    replace: 'Qual amostragem dá uma estimativa confiável sem precisar ordenar a tabela?',
+  },
+  {
+    find: '<code>ORDER BY random()</code> daria uma amostra boa ao custo de ordenar 2 bilhões de linhas.',
+    replace: '<code>ORDER BY random()</code> daria uma amostra tão boa quanto, mas teria de dar um número a cada uma das 2 bilhões de linhas e ordená-las.',
+  },
+  // c14-e7: o índice por data também passava, lendo os outros tipos
+  {
+    find: 'ler direto do índice, sem <code>Sort</code> e sem <code>Seq Scan</code>:',
+    replace: 'ler direto do índice, sem <code>Sort</code>, sem <code>Seq Scan</code> e sem passar pelos eventos de outros tipos:',
+  },
+  // c14-e8: idem, com os outros usuários
+  {
+    find: '(ou <code>Index Scan Backward</code>) sem nenhum <code>Sort</code>:',
+    replace: '(ou <code>Index Scan Backward</code>) sem nenhum <code>Sort</code> e sem passar pelos eventos de outros usuários:',
+  },
+  // c16-e21: idem, com os outros status
+  {
+    find: 'sem ordenar e sem ler a tabela inteira.',
+    replace: 'sem ordenar e sem passar pelas vendas de outros status.',
+  },
+  // c16-e23: desligar os outros joins não é a resposta
+  {
+    find: 'Sem criar índices nem mudar a consulta, faça',
+    replace: 'Sem criar índices, sem desligar tipos de join e sem mudar a consulta, faça',
+  },
+  // c06-e4: o enunciado pede 2025 e a solução não filtrava o ano
+  {
+    find: '       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nGROUP BY 1;',
+    replace: '       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nWHERE criado_em &gt;= \'2025-01-01\' AND criado_em &lt; \'2026-01-01\'\nGROUP BY 1;',
+  },
+  // c07-e11: idem, na solução
+  {
+    find: '    WHERE p.cliente_id = c.id\n      AND extract(quarter FROM p.criado_em) = q',
+    replace: '    WHERE p.cliente_id = c.id\n      AND p.criado_em &gt;= \'2025-01-01\' AND p.criado_em &lt; \'2026-01-01\'\n      AND extract(quarter FROM p.criado_em) = q',
+  },
+  // c07-e11: na dica
+  {
+    find: 'WHERE p.cliente_id = c.id AND extract(quarter FROM p.criado_em) = q))',
+    replace: 'WHERE p.cliente_id = c.id AND extract(year FROM p.criado_em) = 2025 AND extract(quarter FROM p.criado_em) = q))',
+  },
+  // c07-e11: e na explicação
+  {
+    find: 'Ela funciona aqui porque todos os pedidos são de 2025; a versão com <code>NOT EXISTS</code> continua correta mesmo se existirem pedidos de outros anos, desde que você filtre o ano na subconsulta mais interna.',
+    replace: 'Nas duas formas, o ano precisa ser filtrado: no <code>WHERE</code> da contagem ou na subconsulta mais interna do <code>NOT EXISTS</code>. Hoje todos os pedidos são de 2025, mas sem o filtro um pedido de 2024 completaria um trimestre que faltou.',
+  },
+  // c02-e17: a verificação agora insere linhas
+  {
+    find: 'A verificação confere os nomes e tipos, então tanto',
+    replace: 'A verificação insere faixas válidas e inválidas, então tanto',
+  },
+  // c02-e23: idem
+  {
+    find: 'é aceito e <code>\'ana.ex.com\'</code> é recusado.',
+    replace: 'é aceito e <code>\'ana.ex.com\'</code> é recusado, e tenta outros textos válidos e inválidos.',
+  },
+  // c06-e23: diz o que é a posição quando há empate
+  {
+    find: 'uma pessoa contratada com <strong>R$ 15.000</strong>, e quantas',
+    replace: 'uma pessoa contratada com <strong>R$ 15.000</strong> (1 mais o número de pessoas que ganham mais que isso), e quantas',
+  },
+  // c33-e28: a solução não excluía índice parcial, ao contrário do que a explicação diz
+  {
+    find: '        WHERE i.indrelid = c.conrelid\n          AND (i.indkey::int2[])[0:cardinality(c.conkey) - 1] @&gt; c.conkey\n          AND (i.indkey::int2[])[0:cardinality(c.conkey) - 1] &lt;@ c.conkey);</pre><template class="x-explain"><p>Para conferir',
+    replace: '        WHERE i.indrelid = c.conrelid AND i.indpred IS NULL\n          AND (i.indkey::int2[])[0:cardinality(c.conkey) - 1] @&gt; c.conkey\n          AND (i.indkey::int2[])[0:cardinality(c.conkey) - 1] &lt;@ c.conkey);</pre><template class="x-explain"><p>Para conferir',
+  },
+  // c28-e6: a verificação mudou
+  {
+    find: 'A verificação confere <code>atthasmissing</code>, <code>attmissingval</code> e o filenode.',
+    replace: 'A verificação confere o tipo, o <code>NOT NULL</code>, o valor padrão, <code>atthasmissing</code>, <code>attmissingval</code> e o filenode.',
+  },
+  // c28-e7: idem
+  {
+    find: 'A verificação confere nome, definição e <code>convalidated</code>.',
+    replace: 'A verificação confere o nome, os valores aceitos, <code>convalidated</code> e se a constraint foi criada sem validar.',
+  },
+  // c28-e10: idem
+  {
+    find: 'A verificação confere <code>attnotnull</code>, a ausência do CHECK e a contagem de nulos.',
+    replace: 'A verificação confere cada passo da receita, <code>attnotnull</code>, a ausência do CHECK e quantas linhas ficaram com <code>0</code>.',
+  },
+  // c32-e14: 100% em todas as coortes parece erro
+  {
+    find: '<p>Não é preciso materializar a matriz inteira:',
+    replace: '<p>Nos dados da loja todos os clientes voltaram, por isso todas as coortes dão 100,0; a correção também testa clientes que não voltaram. Não é preciso materializar a matriz inteira:',
+  },
 ];
 
 export function adapt(html) {

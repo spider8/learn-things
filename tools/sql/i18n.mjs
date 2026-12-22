@@ -25,6 +25,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { loadChecks } from './checks.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const ptDir = join(root, 'Resources/sql/pt');
 const enDir = join(root, 'Resources/sql/en');
@@ -432,6 +434,7 @@ function build(pt) {
     // Trocar um texto do SVG de uma figura desloca os seguintes: vai de trás para a frente.
     for (const u of [...list].reverse()) u.set(tr[u.key].en);
   }
+  translateCases(pt.guide);
   const ptGuide = readFileSync(join(ptDir, 'guide.json'));
   mkdirSync(enDir, { recursive: true });
   // `source` amarra o inglês ao arquivo exato em português de onde ele saiu; um teste confere.
@@ -441,6 +444,18 @@ function build(pt) {
   writeFileSync(join(enDir, 'concurrency.json'), readableJSON(pt.concurrency));
   const total = Object.values(pt.units).reduce((n, l) => n + l.length, 0);
   console.log(`Resources/en: ${total} strings from ${Object.keys(pt.units).length} units`);
+}
+
+// O título de cada caso extra de correção fica nos dois idiomas no próprio tools/sql/checks.
+function translateCases(guide) {
+  const checks = loadChecks();
+  const visit = (list) => {
+    for (const b of list) {
+      if (b.type === 'callout') visit(b.blocks);
+      if (b.type === 'exercise') b.cases.forEach((c, i) => { c.title = checks.get(b.id).cases[i].en; });
+    }
+  };
+  for (const ch of guide.chapters) for (const s of ch.sections) visit(s.blocks);
 }
 
 function source(pt, unit, out) {

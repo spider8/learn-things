@@ -1,0 +1,49 @@
+{
+ "c18-e6": {
+  "cases": [
+   {
+    "pt": "conferindo se a FK ainda é a mesma de antes",
+    "en": "checking that the FK is still the one from before",
+    "setup": "CREATE TEMP TABLE fk_antes AS SELECT oid FROM pg_constraint WHERE conrelid = 'transferencias'::regclass AND contype = 'f';",
+    "verify": "SELECT c.conname, c.condeferrable, c.condeferred, c.oid IN (SELECT oid FROM fk_antes) AS mesma_fk\nFROM pg_constraint c\nWHERE c.conrelid = 'transferencias'::regclass AND c.contype = 'f'\nORDER BY c.conname;"
+   }
+  ],
+  "rejects": [
+   "ALTER TABLE transferencias DROP CONSTRAINT transferencias_de_fkey; ALTER TABLE transferencias ADD CONSTRAINT transferencias_de_fkey FOREIGN KEY (de) REFERENCES contas DEFERRABLE INITIALLY DEFERRED;",
+   "ALTER TABLE transferencias DROP CONSTRAINT transferencias_de_fkey, ADD CONSTRAINT transferencias_de_fkey FOREIGN KEY (de) REFERENCES contas (id) DEFERRABLE INITIALLY DEFERRED;",
+   "ALTER TABLE transferencias ALTER CONSTRAINT transferencias_de_fkey DEFERRABLE;"
+  ],
+  "accepts": [
+   "ALTER TABLE c18.transferencias ALTER CONSTRAINT transferencias_de_fkey INITIALLY DEFERRED;"
+  ]
+ },
+ "c18-e13": {
+  "cases": [
+   {
+    "pt": "com a Carla podendo pagar e o Bruno não",
+    "en": "with Carla able to pay and Bruno not",
+    "setup": "UPDATE contas SET saldo = 100 WHERE id = 2; UPDATE contas SET saldo = 900 WHERE id = 3;"
+   },
+   {
+    "pt": "com os dois podendo pagar, um deles com exatamente 300",
+    "en": "with both able to pay, one of them with exactly 300",
+    "setup": "UPDATE contas SET saldo = 300 WHERE id = 2; UPDATE contas SET saldo = 900 WHERE id = 3;"
+   },
+   {
+    "pt": "contando quantas instruções gravaram as mudanças",
+    "en": "counting how many statements wrote the changes",
+    "verify": "SELECT count(DISTINCT x.comando) AS instrucoes FROM (\n  SELECT cmin::text AS comando FROM contas WHERE xmin = pg_current_xact_id()::xid\n  UNION ALL\n  SELECT cmin::text FROM transferencias WHERE xmin = pg_current_xact_id()::xid\n) x;"
+   }
+  ],
+  "rejects": [
+   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2; UPDATE contas SET saldo = saldo + 300 WHERE id = 1; INSERT INTO transferencias (de, para, valor) VALUES (2, 1, 300);",
+   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id = 2 RETURNING id), c AS (UPDATE contas SET saldo = saldo + 300 WHERE id = 1) INSERT INTO transferencias (de, para, valor) SELECT id, 1, 300 FROM d;",
+   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id IN (2, 3) AND saldo > 300 RETURNING id), c AS (UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM d) WHERE id = 1) INSERT INTO transferencias (de, para, valor) SELECT id, 1, 300 FROM d;",
+   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id IN (2, 3) AND saldo >= 300 RETURNING id), c AS (UPDATE contas SET saldo = saldo + 300 WHERE id = 1 AND EXISTS (SELECT 1 FROM d)) INSERT INTO transferencias (de, para, valor) SELECT id, 1, 300 FROM d;",
+   "INSERT INTO transferencias (de, para, valor) SELECT id, 1, 300 FROM contas WHERE id IN (2, 3) AND saldo >= 300; UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM transferencias) WHERE id = 1; UPDATE contas SET saldo = saldo - 300 WHERE id IN (SELECT de FROM transferencias);"
+  ],
+  "accepts": [
+   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id = ANY (ARRAY[2, 3]) AND saldo >= 300 RETURNING id, 300 AS valor), t AS (INSERT INTO transferencias (de, para, valor) SELECT id, 1, valor FROM d) UPDATE contas SET saldo = saldo + coalesce((SELECT sum(valor) FROM d), 0) WHERE id = 1;"
+  ]
+ }
+}

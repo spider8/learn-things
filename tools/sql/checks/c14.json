@@ -1,0 +1,35 @@
+{
+ "c14-e7": {
+  "cases": [
+   {
+    "pt": "contando as páginas lidas para achar todos os erros desde maio",
+    "en": "counting the pages read to find every error since May",
+    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT pg_temp.blocos($q$SELECT * FROM eventos WHERE tipo = 'erro' AND criado_em >= '2025-05-01' ORDER BY criado_em$q$) < 300 AS le_so_o_necessario;"
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON eventos (criado_em, tipo);",
+   "CREATE INDEX ON eventos (criado_em);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON eventos (criado_em) WHERE tipo = 'erro';",
+   "CREATE INDEX ON eventos (tipo, criado_em DESC);"
+  ]
+ },
+ "c14-e8": {
+  "cases": [
+   {
+    "pt": "contando as páginas lidas pela consulta",
+    "en": "counting the pages the query reads",
+    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT pg_temp.blocos($q$SELECT id, tipo, criado_em FROM eventos WHERE usuario_id = 777 ORDER BY criado_em DESC LIMIT 5$q$) < 50 AS le_so_o_necessario;"
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON eventos (criado_em, usuario_id);",
+   "CREATE INDEX ON eventos (criado_em);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON eventos (usuario_id, criado_em DESC);"
+  ]
+ }
+}

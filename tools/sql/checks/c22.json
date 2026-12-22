@@ -1,0 +1,34 @@
+{
+ "c22-e10": {
+  "cases": [
+   {
+    "pt": "com um documento que foi comprimido antes de sair da tupla",
+    "en": "with a document that was compressed before leaving the tuple",
+    "setup": "INSERT INTO docs VALUES (7, 'comprimido e fora', repeat('ação ', 4000) || (SELECT string_agg(md5(g::text), '') FROM generate_series(1, 200) g));"
+   }
+  ],
+  "rejects": [
+   "SELECT id, pg_column_size(corpo) AS bytes FROM docs WHERE pg_column_toast_chunk_id(corpo) IS NOT NULL;",
+   "SELECT id, length(corpo) AS bytes FROM docs WHERE pg_column_toast_chunk_id(corpo) IS NOT NULL;",
+   "SELECT id, octet_length(corpo) AS bytes FROM docs WHERE id IN (5, 6);"
+  ],
+  "accepts": [
+   "SELECT d.id, octet_length(d.corpo) AS bytes FROM docs d WHERE NOT pg_column_toast_chunk_id(d.corpo) IS NULL ORDER BY d.id DESC;"
+  ]
+ },
+ "c22-e18": {
+  "cases": [
+   {
+    "pt": "com registros que carregam a imagem inteira de uma página",
+    "en": "with records that carry a full page image",
+    "setup": "CREATE FUNCTION pg_get_wal_records_info(ini pg_lsn, fim pg_lsn)\nRETURNS TABLE (start_lsn pg_lsn, end_lsn pg_lsn, prev_lsn pg_lsn, xid xid, resource_manager text, record_type text,\n               record_length int, main_data_length int, fpi_length int, description text, block_ref text)\nLANGUAGE sql AS $$\n  SELECT r.start_lsn, r.end_lsn, r.prev_lsn, r.xid, r.resource_manager, r.record_type,\n         r.record_length, r.main_data_length, r.record_length / 2, r.description, r.block_ref\n  FROM public.pg_get_wal_records_info(ini, fim) r\n$$;"
+   }
+  ],
+  "rejects": [
+   "SELECT pg_wal_lsn_diff((SELECT lsn FROM marcos WHERE nome = 'fim'), (SELECT lsn FROM marcos WHERE nome = 'ini')) AS bytes_lsn, sum(record_length - fpi_length) AS bytes_registros FROM pg_get_wal_records_info((SELECT lsn FROM marcos WHERE nome = 'ini'), (SELECT lsn FROM marcos WHERE nome = 'fim'));"
+  ],
+  "accepts": [
+   "WITH f AS (SELECT max(lsn) FILTER (WHERE nome = 'ini') AS ini, max(lsn) FILTER (WHERE nome = 'fim') AS fim FROM marcos) SELECT f.fim - f.ini AS bytes_lsn, sum(r.record_length) AS bytes_registros FROM f, pg_get_wal_records_info(f.ini, f.fim) r GROUP BY f.ini, f.fim;"
+  ]
+ }
+}

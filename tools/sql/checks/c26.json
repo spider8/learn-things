@@ -1,0 +1,44 @@
+{
+ "c26-e2": {
+  "cases": [
+   {
+    "pt": "conferindo a data e o valor que a view mostra para outros clientes",
+    "en": "checking the date and the value the view shows for other customers",
+    "verify": "SELECT cliente_id, vendido_em, valor FROM v_ultima_venda WHERE cliente_id BETWEEN 1230 AND 1240;"
+   },
+   {
+    "pt": "com duas vendas do mesmo cliente no mesmo instante",
+    "en": "with two sales to the same customer at the same instant",
+    "setup": "INSERT INTO vendas VALUES (90002, 1234, 1, 1, 50, '2026-03-01 12:00-03'), (90001, 1234, 1, 1, 80, '2026-03-01 12:00-03'), (90003, 1235, 1, 1, 60, '2026-03-01 12:00-03'), (90004, 1235, 1, 1, 30, '2026-03-01 12:00-03');",
+    "verify": "SELECT cliente_id, vendido_em, valor FROM v_ultima_venda WHERE cliente_id BETWEEN 1230 AND 1240;"
+   }
+  ],
+  "rejects": [
+   "CREATE VIEW v_ultima_venda AS SELECT cliente_id, max(vendido_em) AS vendido_em, max(valor) AS valor FROM vendas GROUP BY cliente_id;",
+   "CREATE VIEW v_ultima_venda AS SELECT DISTINCT ON (cliente_id) cliente_id, vendido_em, valor FROM vendas ORDER BY cliente_id, vendido_em DESC;",
+   "CREATE VIEW v_ultima_venda AS SELECT DISTINCT ON (cliente_id) cliente_id, vendido_em, valor FROM vendas ORDER BY cliente_id, vendido_em DESC, id;",
+   "CREATE VIEW v_ultima_venda AS SELECT DISTINCT ON (cliente_id) cliente_id, vendido_em, valor FROM vendas ORDER BY cliente_id, vendido_em, id;",
+   "CREATE VIEW v_ultima_venda AS SELECT DISTINCT ON (cliente_id) cliente_id, vendido_em, valor FROM vendas ORDER BY cliente_id, id DESC;",
+   "CREATE VIEW v_ultima_venda AS SELECT cliente_id, vendido_em, valor FROM vendas;"
+  ],
+  "accepts": [
+   "CREATE VIEW v_ultima_venda AS SELECT * FROM (SELECT cliente_id, vendido_em, valor, row_number() OVER (PARTITION BY cliente_id ORDER BY vendido_em DESC, id DESC) AS rn FROM vendas) s WHERE rn = 1;"
+  ]
+ },
+ "c26-e12": {
+  "set": {
+   "verify": "INSERT INTO vendas VALUES (90001, 1234, 1, 1, 50, '2026-03-01 12:00-03'), (90002, 1234, 1, 1, 70, '2026-03-02 12:00-03'), (90003, 9999, 1, 1, 80, '2026-03-01 12:00-03');\nREFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;\nSELECT cliente_id, compras, gasto FROM mv_cliente_resumo WHERE cliente_id BETWEEN 1230 AND 1240 OR cliente_id = 9999\nUNION ALL\nSELECT NULL, sum(compras), sum(gasto) FROM mv_cliente_resumo\nORDER BY 1;"
+  },
+  "rejects": [
+   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE INDEX ON mv_cliente_resumo (cliente_id);",
+   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE INDEX ON mv_cliente_resumo (cliente_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;",
+   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; ",
+   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX ON mv_cliente_resumo (cliente_id) WHERE cliente_id > 0;",
+   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(DISTINCT produto_id) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX ON mv_cliente_resumo (cliente_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;"
+  ],
+  "accepts": [
+   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX ON mv_cliente_resumo (cliente_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;",
+   "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX resumo_por_cliente ON mv_cliente_resumo USING btree (cliente_id DESC); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;"
+  ]
+ }
+}

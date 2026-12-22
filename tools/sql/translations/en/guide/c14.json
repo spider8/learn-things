@@ -524,8 +524,8 @@
   "en": "The latest errors, without a Sort"
  },
  "c14-3/8:task": {
-  "src": "29a748fcd037",
-  "en": "<p>The support dashboard shows the first 10 errors from May onward. Create an index that makes this query read straight from the index, with no <code>Sort</code> and no <code>Seq Scan</code>:</p>\n    <p><code>SELECT * FROM eventos WHERE tipo = 'erro' AND criado_em &gt;= '2025-05-01' ORDER BY criado_em LIMIT 10</code></p>"
+  "src": "272051b86842",
+  "en": "<p>The support dashboard shows the first 10 errors from May onward. Create an index that makes this query read straight from the index, with no <code>Sort</code>, no <code>Seq Scan</code> and without going through events of other types:</p>\n    <p><code>SELECT * FROM eventos WHERE tipo = 'erro' AND criado_em &gt;= '2025-05-01' ORDER BY criado_em LIMIT 10</code></p>"
  },
  "c14-3/8:hints/0": {
   "src": "dd187fe797f3",
@@ -585,8 +585,8 @@
   "en": "A user's latest events"
  },
  "c14-3/17:task": {
-  "src": "e8653c7e2225",
-  "en": "<p>Create an index that makes this query use an <code>Index Scan</code> (or <code>Index Scan Backward</code>) with no <code>Sort</code> at all:</p>\n    <p><code>SELECT id, tipo, criado_em FROM eventos WHERE usuario_id = 777 ORDER BY criado_em DESC LIMIT 5</code></p>"
+  "src": "9480087c4e0c",
+  "en": "<p>Create an index that makes this query use an <code>Index Scan</code> (or <code>Index Scan Backward</code>) with no <code>Sort</code> at all and without going through other users' events:</p>\n    <p><code>SELECT id, tipo, criado_em FROM eventos WHERE usuario_id = 777 ORDER BY criado_em DESC LIMIT 5</code></p>"
  },
  "c14-3/17:hints/0": {
   "src": "48b6502ce935",

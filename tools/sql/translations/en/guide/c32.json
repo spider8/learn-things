@@ -877,8 +877,8 @@
   "en": "Then group by cohort with <code>count(*) FILTER (WHERE voltou)</code>."
  },
  "c32-7/13/x0:html": {
-  "src": "5d5ee1ad2927",
-  "en": "<p>There is no need to materialize the whole matrix: per customer, it is enough to know the first and the last month. Notice that the December cohort, if there were one, would have zero retention by construction (there are no later months in the data), a “right censoring” bias that every cohort analysis has to flag: recent cohorts have had less time to come back.</p>"
+  "src": "99d47069f08d",
+  "en": "<p>In the store's data every customer came back, so every cohort shows 100.0; the check also tests customers who did not. There is no need to materialize the whole matrix: per customer, it is enough to know the first and the last month. Notice that the December cohort, if there were one, would have zero retention by construction (there are no later months in the data), a “right censoring” bias that every cohort analysis has to flag: recent cohorts have had less time to come back.</p>"
  },
  "c32-7/14:num": {
   "src": "4f752f8ee69c",
@@ -1368,13 +1368,13 @@
   "src": "81ee46f01f9a",
   "en": "Create a B-tree index on <code>(tipo, ts)</code> to speed up the <code>GROUP BY</code>."
  },
- "c32-11/7:options/B": {
-  "src": "91d015d86695",
-  "en": "Maintain an aggregate table by day and type, refreshed incrementally, and point the report at it."
- },
  "c32-11/7:options/C": {
   "src": "6fe1dfc7501f",
   "en": "Replace <code>count(*)</code> with <code>count(1)</code>."
+ },
+ "c32-11/7:options/B": {
+  "src": "91d015d86695",
+  "en": "Maintain an aggregate table by day and type, refreshed incrementally, and point the report at it."
  },
  "c32-11/7:options/D": {
   "src": "74615f7c5f2d",
@@ -1400,13 +1400,13 @@
   "src": "c59c4b2a1d91",
   "en": "Because the sample always starts at the first page."
  },
- "c32-11/8:options/C": {
-  "src": "a9e87731a067",
-  "en": "Because it samples whole pages, and each page holds events from a short, contiguous time interval: the sample is a handful of bursts, not independent rows."
- },
  "c32-11/8:options/D": {
   "src": "124d86c2cfc7",
   "en": "Because <code>SYSTEM</code> only works on tables with a BRIN index."
+ },
+ "c32-11/8:options/C": {
+  "src": "a9e87731a067",
+  "en": "Because it samples whole pages, and each page holds events from a short, contiguous time interval: the sample is a handful of bursts, not independent rows."
  },
  "c32-12:title": {
   "src": "3c7fd301b5d3",

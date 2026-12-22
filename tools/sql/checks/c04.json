@@ -1,0 +1,54 @@
+{
+ "c04-e5": {
+  "cases": [{"pt": "com mais produtos inativos nas categorias", "en": "with more inactive products in the categories", "setup": "UPDATE produtos SET ativo = false WHERE id IN (8, 26);"}],
+  "rejects": [
+   "SELECT categoria_id, count(*) AS ativos FROM produtos GROUP BY categoria_id HAVING count(*) >= 4;",
+   "SELECT categoria_id, count(*) FILTER (WHERE ativo) AS ativos FROM produtos GROUP BY categoria_id HAVING count(*) >= 4;"
+  ],
+  "accepts": [
+   "SELECT categoria_id, count(*) FILTER (WHERE ativo) AS ativos FROM produtos GROUP BY categoria_id HAVING count(*) FILTER (WHERE ativo) > 3;",
+   "SELECT * FROM (SELECT categoria_id, sum(ativo::int) AS ativos FROM produtos GROUP BY 1) t WHERE ativos >= 4;"
+  ]
+ },
+ "c04-e8": {
+  "cases": [{"pt": "com clientes que têm dois pedidos na mesma data e hora", "en": "with customers who have two orders at the same date and time", "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status)\nSELECT CASE WHEN (c <= 5) = (k = 1) THEN 1000 ELSE 2000 END + c, c, '2025-12-31 12:00-03',\n       CASE WHEN (c <= 5) = (k = 1) THEN 'pago' ELSE 'pago' END\nFROM generate_series(1, 2) AS k, generate_series(1, 10) AS c\nORDER BY k, c;"}],
+  "rejects": [
+   "SELECT DISTINCT ON (cliente_id) cliente_id, id AS pedido_id, criado_em FROM pedidos ORDER BY cliente_id, criado_em DESC;",
+   "SELECT DISTINCT ON (cliente_id) cliente_id, id AS pedido_id, criado_em FROM pedidos ORDER BY cliente_id, criado_em DESC, id;",
+   "SELECT cliente_id, id AS pedido_id, criado_em FROM (SELECT *, row_number() OVER (PARTITION BY cliente_id ORDER BY criado_em DESC) AS rn FROM pedidos) t WHERE rn = 1;",
+   "SELECT cliente_id, id AS pedido_id, criado_em FROM pedidos p WHERE criado_em = (SELECT max(criado_em) FROM pedidos WHERE cliente_id = p.cliente_id);"
+  ],
+  "accepts": [
+   "SELECT cliente_id, id AS pedido_id, criado_em FROM (SELECT *, row_number() OVER (PARTITION BY cliente_id ORDER BY criado_em DESC, id DESC) AS rn FROM pedidos) t WHERE rn = 1;",
+   "SELECT cliente_id, max(id) AS pedido_id, criado_em FROM pedidos p WHERE criado_em = (SELECT max(criado_em) FROM pedidos WHERE cliente_id = p.cliente_id) GROUP BY cliente_id, criado_em;"
+  ]
+ },
+ "c04-e10": {
+  "cases": [{"pt": "com empates de preço entre os mais caros", "en": "with price ties among the most expensive", "setup": "UPDATE produtos SET preco = 8999.00 WHERE id = 3;\nUPDATE produtos SET preco = 3299.00 WHERE id = 20;"}],
+  "rejects": [
+   "SELECT nome, preco FROM produtos ORDER BY preco DESC, id DESC LIMIT 5;",
+   "SELECT nome, preco FROM produtos ORDER BY preco DESC LIMIT 5;",
+   "SELECT nome, preco FROM produtos ORDER BY preco DESC, nome LIMIT 5;",
+   "SELECT nome, preco FROM produtos ORDER BY preco DESC, id FETCH FIRST 6 ROWS ONLY;"
+  ],
+  "accepts": [
+   "SELECT nome, preco FROM (SELECT nome, preco, row_number() OVER (ORDER BY preco DESC, id) AS n FROM produtos) t WHERE n <= 5 ORDER BY n;",
+   "SELECT nome, preco FROM produtos ORDER BY preco DESC, id ASC FETCH FIRST 5 ROWS ONLY;"
+  ]
+ },
+ "c04-e12": {
+  "cases": [
+   {"pt": "com duas cidades empatadas na frente", "en": "with two cities tied for the lead", "setup": "UPDATE clientes SET cidade = 'Rio de Janeiro' WHERE id IN (5, 6, 7, 8);"},
+   {"pt": "com muitos clientes sem cidade", "en": "with many customers without a city", "setup": "UPDATE clientes SET cidade = NULL WHERE id BETWEEN 11 AND 18;"}
+  ],
+  "rejects": [
+   "SELECT cidade, count(*) AS clientes FROM clientes WHERE cidade IS NOT NULL GROUP BY cidade ORDER BY clientes DESC LIMIT 1;",
+   "SELECT cidade, count(*) AS clientes FROM clientes WHERE cidade IS NOT NULL GROUP BY cidade ORDER BY clientes DESC, cidade LIMIT 2;",
+   "SELECT cidade, count(*) AS clientes FROM clientes GROUP BY cidade ORDER BY clientes DESC FETCH FIRST 1 ROW WITH TIES;"
+  ],
+  "accepts": [
+   "SELECT cidade, clientes FROM (SELECT cidade, count(*) AS clientes, rank() OVER (ORDER BY count(*) DESC) AS r FROM clientes WHERE cidade IS NOT NULL GROUP BY cidade) t WHERE r = 1;",
+   "WITH t AS (SELECT cidade, count(cidade) AS clientes FROM clientes GROUP BY cidade) SELECT * FROM t WHERE clientes = (SELECT max(clientes) FROM t);"
+  ]
+ }
+}

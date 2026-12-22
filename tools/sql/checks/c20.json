@@ -1,0 +1,91 @@
+{
+ "c20-e5": {
+  "cases": [
+   {
+    "pt": "com o job 1 feito, o 2 rodando e o 3 gravado depois dos outros",
+    "en": "with job 1 done, job 2 running and job 3 written after the others",
+    "setup": "UPDATE jobs SET status = 'feito' WHERE id = 1; UPDATE jobs SET status = 'rodando', worker = 'w1' WHERE id = 2; UPDATE jobs SET worker = NULL WHERE id = 3;\nSET LOCAL enable_indexscan = off; SET LOCAL enable_indexonlyscan = off; SET LOCAL enable_bitmapscan = off;"
+   },
+   {
+    "pt": "numa fila que só entrega o job a quem o travou ao escolher, sem esperar pelos travados",
+    "en": "in a queue that only hands over the job to whoever locked it when choosing it, without waiting for locked ones",
+    "setup": "CREATE FUNCTION so_com_trava() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_query() ~* 'skip\\s+locked'\n     AND (SELECT j.xmax::text = pg_current_xact_id()::xid::text FROM jobs j WHERE j.id = OLD.id) THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER so_com_trava BEFORE UPDATE ON jobs FOR EACH ROW EXECUTE FUNCTION so_com_trava();"
+   }
+  ],
+  "rejects": [
+   "UPDATE jobs SET status = 'rodando', worker = 'w7' WHERE id = (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 1) RETURNING id, worker;",
+   "UPDATE jobs SET status = 'rodando', worker = 'w7' WHERE id = (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 1 FOR UPDATE) RETURNING id, worker;",
+   "UPDATE jobs SET status = 'rodando', worker = 'w7' WHERE id = (SELECT min(id) FROM jobs WHERE status = 'pendente') RETURNING id, worker;",
+   "UPDATE jobs SET status = 'rodando', worker = 'w7' WHERE id = (SELECT id FROM jobs WHERE status = 'pendente' LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id, worker;",
+   "UPDATE jobs SET status = 'rodando', worker = 'w7' WHERE id = (SELECT id FROM jobs ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id, worker;",
+   "UPDATE jobs SET status = 'rodando', worker = 'w7' WHERE id = 1 RETURNING id, worker;"
+  ],
+  "accepts": [
+   "WITH proximo AS (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id FOR NO KEY UPDATE SKIP LOCKED LIMIT 1) UPDATE jobs j SET status = 'rodando', worker = 'w7' FROM proximo p WHERE j.id = p.id RETURNING j.id, j.worker;"
+  ]
+ },
+ "c20-e6": {
+  "cases": [
+   {
+    "pt": "numa fila que só libera o segundo lote com os jobs do primeiro travados",
+    "en": "in a queue that only releases the second batch once the jobs of the first are locked",
+    "setup": "CREATE FUNCTION so_depois_do_primeiro() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT array_agg(j.id ORDER BY j.id) FROM jobs j\n      WHERE j.id NOT IN (4, 5) AND j.xmax::text = pg_current_xact_id()::xid::text) = ARRAY[1, 2, 3] THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER so_depois_do_primeiro BEFORE UPDATE ON jobs FOR EACH ROW EXECUTE FUNCTION so_depois_do_primeiro();"
+   }
+  ],
+  "rejects": [
+   "UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (4, 5) RETURNING id;",
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' AND id > 3 ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) RETURNING id;",
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (4, 5) RETURNING id;",
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) RETURNING id;"
+  ],
+  "accepts": [
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' AND id > 3 ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) RETURNING id;",
+   "WITH w1 AS (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED), w2 AS (SELECT id FROM jobs WHERE status = 'pendente' AND id NOT IN (SELECT id FROM w1) ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM w2) RETURNING id;"
+  ]
+ },
+ "c20-e15": {
+  "cases": [
+   {
+    "pt": "com uma role que lê as duas contas, mas só pode travar a conta 1",
+    "en": "with a role that reads both accounts but can only lock account 1",
+    "setup": "CREATE ROLE c20_so_trava_a_1;\nGRANT USAGE ON SCHEMA c20 TO c20_so_trava_a_1;\nGRANT SELECT, UPDATE ON contas TO c20_so_trava_a_1;\nALTER TABLE contas ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON contas FOR SELECT USING (true);\nCREATE POLICY trava ON contas FOR UPDATE USING (id = 1);\nSET LOCAL ROLE c20_so_trava_a_1;"
+   }
+  ],
+  "set": {
+   "forbid": [
+    "FOR UPDATE",
+    "FOR SHARE",
+    "FOR KEY SHARE"
+   ]
+  },
+  "rejects": [
+   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id;",
+   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id FOR UPDATE;",
+   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id FOR SHARE;",
+   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id DESC FOR NO KEY UPDATE;"
+  ],
+  "accepts": [
+   "SELECT c.id, c.saldo FROM contas AS c WHERE c.id = 1 OR c.id = 3 ORDER BY c.id ASC FOR NO KEY UPDATE OF c;"
+  ]
+ },
+ "c20-e9": {
+  "cases": [
+   {
+    "pt": "acompanhando o estado da FK depois de cada ALTER TABLE",
+    "en": "watching the state of the FK after each ALTER TABLE",
+    "setup": "CREATE TEMP TABLE estados (validada boolean);\nCREATE FUNCTION anota_estado() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO estados SELECT convalidated FROM pg_constraint\n  WHERE conrelid = 'c20.filhos'::regclass AND conname = 'filhos_pai_fk';\nEND $$;\nCREATE EVENT TRIGGER anota_estado ON ddl_command_end WHEN TAG IN ('ALTER TABLE') EXECUTE FUNCTION anota_estado();",
+    "verify": "SELECT conname, pg_get_constraintdef(oid) AS definicao, convalidated,\n       EXISTS (SELECT 1 FROM estados WHERE NOT validada) AS existiu_sem_validar\nFROM pg_constraint\nWHERE conrelid = 'filhos'::regclass AND contype = 'f'\nORDER BY conname;"
+   }
+  ],
+  "rejects": [
+   "ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey; ALTER TABLE filhos ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais;",
+   "ALTER TABLE filhos RENAME CONSTRAINT filhos_pai_id_fkey TO filhos_pai_fk;",
+   "ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey; ALTER TABLE filhos ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais NOT VALID;",
+   "ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey; ALTER TABLE filhos ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais ON DELETE CASCADE NOT VALID; ALTER TABLE filhos VALIDATE CONSTRAINT filhos_pai_fk;"
+  ],
+  "accepts": [
+   "ALTER TABLE filhos ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais (id) NOT VALID; ALTER TABLE filhos VALIDATE CONSTRAINT filhos_pai_fk; ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey;",
+   "ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey, ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais NOT VALID; ALTER TABLE filhos VALIDATE CONSTRAINT filhos_pai_fk;"
+  ]
+ }
+}

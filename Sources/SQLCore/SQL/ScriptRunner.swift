@@ -60,8 +60,8 @@ public enum ScriptRunner {
 
     /// Roda um script dentro de BEGIN … ROLLBACK (ou COMMIT), comando a comando. Se o script
     /// controla a própria transação ou tem comandos que não rodam numa (VACUUM, CREATE INDEX
-    /// CONCURRENTLY), roda como veio.
-    public static func run(_ c: PGConnection, _ sql: String, searchPath: String = "public", mode: RunMode = .rollback,
+    /// CONCURRENTLY), roda como veio. `setup` prepara o cenário antes, sem entrar no resultado.
+    public static func run(_ c: PGConnection, _ sql: String, searchPath: String = "public", setup: String = "", mode: RunMode = .rollback,
                            limit: Int = displayLimit, continueOnError: Bool = false, timeoutMs: Int? = nil) throws -> ScriptRun {
         let stmts = SQLText.split(sql)
         var res = ScriptRun()
@@ -79,6 +79,12 @@ public enum ScriptRunner {
         try c.execNow("SET search_path TO \(searchPath)")
         if let timeoutMs { try c.execNow("SET statement_timeout = \(timeoutMs)") }
         if mode != .raw { try c.execNow("BEGIN") }
+        if !setup.isEmpty {
+            do { try execScript(c, setup) } catch let e as PGError {
+                res.internalError = e.message
+                return res
+            }
+        }
         for (k, s) in stmts.enumerated() {
             var entry = StatementRun(index: k, sql: s.text, start: s.start, words: SQLText.leadingWords(s.text))
             let e0 = nowMs()

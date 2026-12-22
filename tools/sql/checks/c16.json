@@ -1,0 +1,100 @@
+{
+ "c16-e2": {
+  "cases": [
+   {
+    "pt": "com vendas à meia-noite do dia 16 e no último segundo do dia 15",
+    "en": "with sales at midnight on the 16th and in the last second of the 15th",
+    "setup": "INSERT INTO vendas (id, usuario_id, criado_em, status, total) VALUES (900001, 1, '2025-08-16 00:00:00-03', 'entregue', 10), (900002, 1, '2025-08-15 23:59:59.5-03', 'entregue', 20);"
+   }
+  ],
+  "set": {
+   "forbid": [
+    "criado_em::date",
+    "criado_em)::date",
+    "criado_em AS date",
+    "date(criado_em)",
+    "date_trunc",
+    "to_char",
+    "criado_em AT TIME ZONE"
+   ]
+  },
+  "rejects": [
+   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em::date = '2025-08-15';",
+   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE date(criado_em) = '2025-08-15';",
+   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE CAST(criado_em AS date) = date '2025-08-15';",
+   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE date_trunc('day', criado_em) = '2025-08-15';",
+   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em BETWEEN '2025-08-15' AND '2025-08-16';",
+   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em BETWEEN '2025-08-15' AND '2025-08-15 23:59:59';"
+  ],
+  "accepts": [
+   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em >= '2025-08-15'::date AND criado_em < '2025-08-15'::date + 1;",
+   "SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em >= timestamptz '2025-08-15 00:00-03' AND criado_em < timestamptz '2025-08-15 00:00-03' + interval '1 day';"
+  ]
+ },
+ "c16-e5": {
+  "cases": [
+   {
+    "pt": "com uma venda do usuário 4407 que usou o cupom PROMO7",
+    "en": "with a sale to user 4407 that used the PROMO7 coupon",
+    "setup": "UPDATE vendas SET cupom = 'PROMO7' WHERE id = (SELECT min(id) FROM vendas WHERE usuario_id = 4407);"
+   }
+  ],
+  "set": {
+   "forbid": [
+    "OR v.cupom =",
+    "OR cupom =",
+    "OR u.email =",
+    "OR email =",
+    "UNION SELECT",
+    "UNION (SELECT",
+    "UNION DISTINCT"
+   ]
+  },
+  "rejects": [
+   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' UNION ALL SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7';",
+   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' OR v.cupom = 'PROMO7';",
+   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7' OR u.email = 'User4407@Exemplo.com';",
+   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' UNION SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7';"
+  ],
+  "accepts": [
+   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7' UNION ALL SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' AND (v.cupom <> 'PROMO7' OR v.cupom IS NULL);",
+   "SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE u.email = 'User4407@Exemplo.com' UNION ALL SELECT v.id, v.total FROM vendas v JOIN usuarios u ON u.id = v.usuario_id WHERE v.cupom = 'PROMO7' AND u.email <> 'User4407@Exemplo.com';",
+   "WITH alvo AS (SELECT id FROM usuarios WHERE email = 'User4407@Exemplo.com') SELECT id, total FROM vendas WHERE usuario_id IN (SELECT id FROM alvo) UNION ALL SELECT id, total FROM vendas WHERE cupom = 'PROMO7' AND usuario_id NOT IN (SELECT id FROM alvo);"
+  ]
+ },
+ "c16-e23": {
+  "cases": [
+   {
+    "pt": "conferindo os índices e os tipos de join depois do seu script",
+    "en": "checking the indexes and the join types after your script",
+    "setup": "RESET enable_nestloop;\nRESET enable_hashjoin;\nRESET enable_mergejoin;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = ANY ('{importacao,vendas}'::regclass[]) AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{vendas_usuario_id_idx,vendas_criado_em_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "SELECT 'off' IN (current_setting('enable_nestloop'), current_setting('enable_hashjoin'), current_setting('enable_mergejoin')) AS desligou_join,\n       (SELECT count(*) > 4 FROM pg_index WHERE indrelid IN ('importacao'::regclass, 'vendas'::regclass)) AS criou_indice;"
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON importacao (lote); ANALYZE importacao;",
+   "CREATE INDEX ON vendas (usuario_id, total); SET enable_nestloop = off; SET enable_mergejoin = off;",
+   "SET enable_nestloop = off; SET enable_mergejoin = off;"
+  ],
+  "accepts": [
+   "ANALYZE importacao (lote);",
+   "VACUUM ANALYZE importacao;"
+  ]
+ },
+ "c16-e21": {
+  "cases": [
+   {
+    "pt": "contando as páginas lidas pela consulta",
+    "en": "counting the pages the query reads",
+    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT pg_temp.blocos($q$SELECT id, total FROM vendas WHERE status = 'pendente' ORDER BY total DESC LIMIT 5$q$) < 50 AS le_so_o_necessario;"
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON vendas (total);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON vendas (total) WHERE status = 'pendente';",
+   "CREATE INDEX ON vendas (status, total DESC) INCLUDE (id);"
+  ]
+ }
+}

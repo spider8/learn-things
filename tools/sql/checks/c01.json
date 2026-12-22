@@ -1,0 +1,65 @@
+{
+ "c01-e4": {
+  "cases": [{"pt": "com dois clientes sem UF", "en": "with two customers without a state", "setup": "UPDATE clientes SET uf = NULL WHERE id IN (1, 2);"}],
+  "rejects": ["SELECT uf, count(*) AS n FROM clientes GROUP BY uf HAVING count(*) > 1;"],
+  "accepts": ["SELECT DISTINCT uf, count(*) OVER (PARTITION BY uf) AS n FROM clientes WHERE uf IS NOT NULL AND uf IN (SELECT uf FROM clientes GROUP BY uf HAVING count(*) > 1);"]
+ },
+ "c01-e7": {
+  "cases": [
+   {"pt": "com dois livros de mesmo nome e mesmo preço", "en": "with two books that share name and price", "setup": "INSERT INTO produtos (id, nome, categoria_id, preco) VALUES (101, 'SQL Performance Explained', 12, 199.00);"},
+   {"pt": "com um livro de exatamente 250,00", "en": "with a book that costs exactly 250.00", "setup": "INSERT INTO produtos (id, nome, categoria_id, preco) VALUES (101, 'Learning SQL', 12, 250.00);"}
+  ],
+  "rejects": [
+   "SELECT nome, preco FROM produtos WHERE categoria_id = 12 AND preco < 250;",
+   "SELECT DISTINCT nome, preco FROM produtos WHERE categoria_id = 12 AND preco <= 250;",
+   "SELECT DISTINCT id, nome, preco FROM produtos WHERE categoria_id = 12 AND preco < 250;"
+  ],
+  "accepts": [
+   "SELECT nome, preco FROM produtos WHERE categoria_id = 12 AND preco < 250 GROUP BY nome, preco;",
+   "SELECT nome, preco FROM produtos WHERE categoria_id = 12 INTERSECT SELECT nome, preco FROM produtos WHERE preco < 250 AND categoria_id = 12;"
+  ]
+ },
+ "c01-e20": {
+  "expectOn": "table \"clientes\" violates[\\s\\S]*Key \\(id\\)=\\(1\\) is still referenced",
+  "cases": [{"pt": "quando o cliente 1 não é a primeira linha da tabela", "en": "when customer 1 is not the first row of the table", "setup": "UPDATE clientes SET nome = nome WHERE id = 1;"}],
+  "rejects": [
+   "DELETE FROM produtos WHERE id = 1;",
+   "DELETE FROM clientes WHERE id = 2;",
+   "DELETE FROM categorias WHERE id = 1;",
+   "DELETE FROM clientes;",
+   "DELETE FROM clientes WHERE id = 999;"
+  ],
+  "accepts": [
+   "DELETE FROM public.clientes AS c WHERE c.email = 'ana.souza@email.com';",
+   "DELETE FROM clientes WHERE nome = 'Ana Souza' RETURNING id;"
+  ]
+ },
+ "c01-e21": {
+  "expectOn": "clientes_email_key",
+  "rejects": [
+   "INSERT INTO clientes (id, nome, email) VALUES (1, 'x', 'x@x.com');",
+   "INSERT INTO clientes (id, nome, email, criado_em) VALUES (1, 'Ana Clone', 'ana.clone@email.com', '2025-10-01');",
+   "INSERT INTO categorias (id, nome) VALUES (100, 'Livros');"
+  ],
+  "accepts": ["INSERT INTO clientes SELECT 100, nome, email, cidade, uf, criado_em, NULL FROM clientes WHERE id = 2;"]
+ },
+ "c01-e22": {
+  "expectOn": "column \"cliente_id\" of relation \"pedidos\"[\\s\\S]*\\(5000, null, ",
+  "rejects": [
+   "INSERT INTO pedidos (id, cliente_id) VALUES (1, 1);",
+   "INSERT INTO pedidos (id, cliente_id, status) VALUES (5000, 1, 'pendente');",
+   "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (NULL, 1, '2025-06-01', 'pendente');",
+   "UPDATE pedidos SET cliente_id = NULL WHERE id = 1;",
+   "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (5000, 999, '2025-06-01', 'pendente');"
+  ],
+  "accepts": [
+   "INSERT INTO pedidos (id, criado_em, status) VALUES (5000, '2025-06-01', 'pago');",
+   "INSERT INTO pedidos VALUES (5000, NULL, now(), 'pendente', NULL);"
+  ]
+ },
+ "c01-e23": {
+  "cases": [{"pt": "com uma coluna sem valores repetidos, mas com um NULL", "en": "with a column that has no repeated values but has a NULL", "setup": "UPDATE clientes SET cidade = CASE WHEN id <> 21 THEN 'Cidade ' || id END;"}],
+  "rejects": ["SELECT key AS coluna, count(DISTINCT value) AS distintos, count(*) FILTER (WHERE value IS NULL) AS nulos, count(DISTINCT value) = count(value) AS unica FROM clientes c, jsonb_each_text(to_jsonb(c)) GROUP BY key;"],
+  "accepts": ["SELECT key AS coluna, count(DISTINCT value) AS distintos, count(*) - count(value) AS nulos, count(DISTINCT value) = count(value) AND bool_and(value IS NOT NULL) AS unica FROM clientes c, json_each_text(row_to_json(c)) GROUP BY key ORDER BY key;"]
+ }
+}

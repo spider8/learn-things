@@ -1,0 +1,71 @@
+{
+ "c10-e2": {
+  "cases": [
+   {
+    "pt": "com livros de 96, 350 e 1200 páginas",
+    "en": "with books of 96, 350 and 1200 pages",
+    "setup": "UPDATE produtos SET atributos = atributos || '{\"paginas\": 1200}' WHERE id = 25;\nUPDATE produtos SET atributos = atributos || '{\"paginas\": 96}' WHERE id = 28;\nUPDATE produtos SET atributos = atributos || '{\"paginas\": 350}' WHERE id = 29;"
+   },
+   {
+    "pt": "com um produto de 400 páginas que não tem autor",
+    "en": "with a 400-page product that has no author",
+    "setup": "UPDATE produtos SET atributos = atributos || '{\"paginas\": 400}' WHERE id = 32;"
+   }
+  ],
+  "rejects": [
+   "SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas FROM produtos WHERE atributos ? 'autor' AND atributos ->> 'paginas' > '350';",
+   "SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas FROM produtos WHERE atributos ? 'autor' AND (atributos ->> 'paginas')::int >= 350;",
+   "SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas FROM produtos WHERE (atributos ->> 'paginas')::int > 350;"
+  ],
+  "accepts": [
+   "SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::int AS paginas FROM produtos WHERE atributos ->> 'autor' IS NOT NULL AND (atributos -> 'paginas')::int > 350;",
+   "WITH livros AS (SELECT nome, atributos ->> 'autor' AS autor, (atributos ->> 'paginas')::numeric::int AS paginas FROM produtos WHERE jsonb_exists(atributos, 'autor')) SELECT * FROM livros WHERE paginas > 350;"
+  ]
+ },
+ "c10-e7": {
+  "cases": [
+   {
+    "pt": "com três itens no pedido 12",
+    "en": "with three items in order 12",
+    "setup": "DELETE FROM itens_pedido WHERE pedido_id = 12;\nINSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) VALUES (12, 9, 1, 3999), (12, 30, 1, 2499), (12, 2, 3, 5499);"
+   }
+  ],
+  "rejects": [
+   "SELECT jsonb_build_object('id', p.id, 'status', p.status, 'itens', (SELECT jsonb_agg(jsonb_build_object('produto_id', produto_id, 'quantidade', quantidade) ORDER BY produto_id DESC) FROM itens_pedido i WHERE i.pedido_id = p.id)) AS doc FROM pedidos p WHERE p.id = 12;",
+   "SELECT jsonb_build_object('id', p.id, 'status', p.status, 'itens', (SELECT jsonb_agg(jsonb_build_object('produto_id', produto_id, 'quantidade', quantidade)) FROM itens_pedido i WHERE i.pedido_id = p.id)) AS doc FROM pedidos p WHERE p.id = 12;",
+   "SELECT jsonb_build_object('id', p.id, 'status', p.status, 'itens', (SELECT jsonb_agg(jsonb_build_object('produto_id', produto_id, 'quantidade', quantidade) ORDER BY quantidade) FROM itens_pedido i WHERE i.pedido_id = p.id)) AS doc FROM pedidos p WHERE p.id = 12;"
+  ],
+  "accepts": [
+   "SELECT to_jsonb(t) AS doc FROM (SELECT p.id, p.status, jsonb_agg(jsonb_build_object('quantidade', i.quantidade, 'produto_id', i.produto_id) ORDER BY i.produto_id) AS itens FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id WHERE p.id = 12 GROUP BY p.id) t;"
+  ]
+ },
+ "c10-e15": {
+  "cases": [
+   {
+    "pt": "com uma pergunta que só fala de Pix e outra que só fala de boleto",
+    "en": "with one question that only mentions Pix and another that only mentions boleto",
+    "setup": "INSERT INTO faq (id, pergunta, resposta) VALUES (12, 'Posso pagar com Pix?', 'Sim, a qualquer hora.'), (13, 'Perdi o prazo de pagamento, e agora?', 'Emita um novo boleto na área do cliente.');"
+   }
+  ],
+  "set": {
+   "forbid": [
+    "to_tsquery",
+    "plainto_tsquery",
+    "phraseto_tsquery",
+    "LIKE",
+    "ILIKE"
+   ]
+  },
+  "rejects": [
+   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', pergunta || ' ' || resposta) @@ websearch_to_tsquery('portuguese', 'boleto pix');",
+   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', pergunta || ' ' || resposta) @@ websearch_to_tsquery('portuguese', 'boleto');",
+   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', resposta) @@ websearch_to_tsquery('portuguese', 'boleto or pix');",
+   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', pergunta) @@ websearch_to_tsquery('portuguese', 'boleto or pix');",
+   "SELECT id, pergunta FROM faq WHERE pergunta || ' ' || resposta ILIKE '%boleto%' OR pergunta || ' ' || resposta ILIKE '%pix%';"
+  ],
+  "accepts": [
+   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', concat_ws(' ', resposta, pergunta)) @@ websearch_to_tsquery('portuguese', 'Pix OR Boleto');",
+   "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', pergunta) || to_tsvector('portuguese', resposta) @@ (websearch_to_tsquery('portuguese', 'boleto') || websearch_to_tsquery('portuguese', 'pix'));"
+  ]
+ }
+}

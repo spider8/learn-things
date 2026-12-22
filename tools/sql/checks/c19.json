@@ -1,0 +1,17 @@
+{
+ "c19-e7": {
+  "cases": [
+   {
+    "pt": "com a tabela esvaziada e recarregada, sem um novo ANALYZE",
+    "en": "with the table emptied and reloaded, without a new ANALYZE",
+    "setup": "TRUNCATE leituras; INSERT INTO leituras SELECT g, g % 50, g % 1000 FROM generate_series(1, 2000) g;"
+   }
+  ],
+  "rejects": [
+   "SELECT relpages, reltuples, relpages AS paginas_arquivo FROM pg_class WHERE oid = 'leituras'::regclass;"
+  ],
+  "accepts": [
+   "SELECT relpages, reltuples, pg_relation_size('leituras') / current_setting('block_size')::int AS paginas_arquivo FROM pg_class WHERE oid = 'leituras'::regclass;"
+  ]
+ }
+}

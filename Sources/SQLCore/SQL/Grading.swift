@@ -273,8 +273,79 @@ public struct GuideVerdict: Hashable, Sendable {
 }
 
 public enum GuideGrader {
-    /// Corrige um exercício do guia, como o verificador do artefato.
-    public static func check(_ c: PGConnection, _ ex: GuideExercise, code raw: String, searchPath: String, language: AppLanguage = .en) throws -> GuideVerdict {
+    /// Corrige um exercício do guia: primeiro com os dados da loja, depois em cada caso extra.
+    public static func check(_ c: PGConnection, _ ex: GuideExercise, code: String, searchPath: String, language: AppLanguage = .en) throws -> GuideVerdict {
+        let verdict = try checkInStore(c, ex, code: code, searchPath: searchPath, language: language)
+        guard verdict.ok else { return verdict }
+        for extra in ex.cases {
+            if let refused = try refusal(c, ex, in: extra, code: code, searchPath: searchPath, language: language) { return refused }
+        }
+        return verdict
+    }
+
+    /// O veredito que recusa a resposta num caso extra, ou nil se ela passa nele.
+    private static func refusal(_ c: PGConnection, _ ex: GuideExercise, in extra: GuideExercise.Case, code raw: String,
+                                searchPath: String, language: AppLanguage) throws -> GuideVerdict? {
+        let code = ex.check == .error ? raw : SQLText.stripTxControl(raw)
+        let tail = switch ex.check {
+        case .script: extra.verify ?? ex.verify
+        case .plan: extra.verify ?? ex.target
+        case .result, .error, .none: ""
+        }
+        func run(_ sql: String) throws -> ScriptRun {
+            try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, timeoutMs: 20_000)
+        }
+        let prefix = language.t("Right with the store's data, but not in this case: \(extra.title). ",
+                                "Certo com os dados da loja, mas não neste caso: \(extra.title). ")
+        let u = try run(code)
+        if let message = u.internalError { return brokenCase(message, language) }
+        if ex.check == .error {
+            guard let problem = errorProblem(u, ex, language: language) else { return nil }
+            return GuideVerdict(ok: false, reason: prefix + problem, user: u)
+        }
+        // Fora de uma transação a rodada na loja não foi desfeita: o que ela criou com nome ainda existe.
+        if u.mode == .raw, let code = u.error?.code, ["42P07", "42710"].contains(code) { return nil }
+        if let e = u.error {
+            return GuideVerdict(ok: false, reason: prefix + language.t("PostgreSQL raised an error: \(e.message)", "O PostgreSQL deu um erro: \(e.message)"), user: u)
+        }
+        let s = try run(ex.solution)
+        if let message = s.internalError ?? s.error?.message { return brokenCase(message, language) }
+        let verdict = compare(u, s, ex, prefix: prefix, names: ex.check == .result && ex.names, language: language)
+        return verdict.ok ? nil : verdict
+    }
+
+    private static func brokenCase(_ message: String, _ language: AppLanguage) -> GuideVerdict {
+        GuideVerdict(ok: false, reason: language.t(
+            "Scenario setup failed (exercise bug): \(message)",
+            "A preparação do cenário falhou (erro do exercício): \(message)"
+        ))
+    }
+
+    /// Por que a execução não provocou o erro pedido, ou nil se provocou.
+    private static func errorProblem(_ u: ScriptRun, _ ex: GuideExercise, language: AppLanguage) -> String? {
+        guard let e = u.error else {
+            return language.t(
+                "Your statement ran without error. The goal was to trigger error \(ex.expectError ?? "").",
+                "Sua instrução executou sem erro. O objetivo era provocar o erro \(ex.expectError ?? "")."
+            )
+        }
+        if let want = ex.expectError, e.code != want {
+            return language.t(
+                "It raised an error, but with code \(e.code ?? "?") (\(e.message)); expected \(want).",
+                "Deu erro, mas com o código \(e.code ?? "?") (\(e.message)); o esperado era \(want)."
+            )
+        }
+        let text = [e.message, e.detail ?? ""].joined(separator: "\n")
+        if let place = ex.expectOn, text.range(of: place, options: .regularExpression) == nil {
+            return language.t(
+                "The code is the expected one (\(e.code ?? "?")), but the error came from somewhere else: \(e.message).",
+                "O código é o esperado (\(e.code ?? "?")), mas o erro veio de outro lugar: \(e.message)."
+            )
+        }
+        return nil
+    }
+
+    private static func checkInStore(_ c: PGConnection, _ ex: GuideExercise, code raw: String, searchPath: String, language: AppLanguage) throws -> GuideVerdict {
         guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return GuideVerdict(ok: false, reason: language.t(
                 "Write your answer in the editor before checking.",
@@ -292,18 +363,7 @@ public enum GuideGrader {
             ))
         case .error:
             let u = try run(code)
-            guard let e = u.error else {
-                return GuideVerdict(ok: false, reason: language.t(
-                    "Your statement ran without error. The goal was to trigger error \(ex.expectError ?? "").",
-                    "Sua instrução executou sem erro. O objetivo era provocar o erro \(ex.expectError ?? "")."
-                ), user: u)
-            }
-            if let want = ex.expectError, e.code != want {
-                return GuideVerdict(ok: false, reason: language.t(
-                    "It raised an error, but with code \(e.code ?? "?") (\(e.message)); expected \(want).",
-                    "Deu erro, mas com o código \(e.code ?? "?") (\(e.message)); o esperado era \(want)."
-                ), user: u)
-            }
+            if let problem = errorProblem(u, ex, language: language) { return GuideVerdict(ok: false, reason: problem, user: u) }
             return GuideVerdict(ok: true, reason: "", user: u)
         case .result:
             let u = try run(code)

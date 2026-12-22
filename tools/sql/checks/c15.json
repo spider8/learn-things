@@ -1,0 +1,41 @@
+{
+ "c15-e10": {
+  "cases": [
+   {
+    "pt": "conferindo os índices e os tipos de join depois do seu script",
+    "en": "checking the indexes and the join types after your script",
+    "setup": "RESET enable_nestloop;\nRESET enable_hashjoin;\nRESET enable_mergejoin;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = ANY ('{clientes_g,pedidos_g}'::regclass[]) AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{pedidos_g_cliente_idx,pedidos_g_status_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT format('%I.%I', stxnamespace::regnamespace, stxname) AS nome FROM pg_statistic_ext WHERE stxrelid IN ('clientes_g'::regclass, 'pedidos_g'::regclass)\n  LOOP EXECUTE 'DROP STATISTICS ' || r.nome; END LOOP;\nEND $$;",
+    "verify": "SELECT 'off' IN (current_setting('enable_nestloop'), current_setting('enable_hashjoin'), current_setting('enable_mergejoin')) AS desligou_join,\n       (SELECT count(*) > 4 FROM pg_index WHERE indrelid IN ('clientes_g'::regclass, 'pedidos_g'::regclass)) AS criou_indice;"
+   }
+  ],
+  "rejects": [
+   "SET enable_nestloop = off;",
+   "CREATE INDEX ON pedidos_g (cliente_id, valor); SET enable_nestloop = off;",
+   "SET LOCAL enable_nestloop = off; SET LOCAL enable_mergejoin = off;",
+   "CREATE INDEX ON clientes_g (cidade, uf); CREATE STATISTICS s ON cidade, uf FROM clientes_g; ANALYZE clientes_g;"
+  ],
+  "accepts": [
+   "CREATE STATISTICS cidade_uf (dependencies) ON uf, cidade FROM clientes_g; ANALYZE clientes_g (cidade, uf);",
+   "CREATE STATISTICS cidade_uf ON cidade, uf FROM clientes_g; VACUUM ANALYZE clientes_g;"
+  ]
+ },
+ "c15-e19": {
+  "cases": [
+   {
+    "pt": "conferindo os índices e os parâmetros enable_* depois do seu script",
+    "en": "checking the indexes and the enable_* parameters after your script",
+    "setup": "DO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT name FROM pg_settings WHERE name LIKE 'enable\\_%' AND setting <> reset_val\n  LOOP EXECUTE 'RESET ' || r.name; END LOOP;\nEND $$;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = ANY ('{clientes_g,pedidos_g}'::regclass[]) AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{pedidos_g_cliente_idx,pedidos_g_status_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "SELECT EXISTS (SELECT 1 FROM pg_settings WHERE name LIKE 'enable\\_%' AND setting <> reset_val) AS mudou_enable,\n       (SELECT count(*) > 4 FROM pg_index WHERE indrelid IN ('clientes_g'::regclass, 'pedidos_g'::regclass)) AS criou_indice;"
+   }
+  ],
+  "rejects": [
+   "SET enable_bitmapscan = off; SET enable_seqscan = off;",
+   "SET random_page_cost = 1.1; SET enable_bitmapscan = off;",
+   "SET random_page_cost = 1.1; CREATE INDEX ON pedidos_g (cliente_id, status);"
+  ],
+  "accepts": [
+   "SELECT set_config('random_page_cost', '1', false);",
+   "SET LOCAL random_page_cost TO 1.1; SET effective_cache_size = '8GB';"
+  ]
+ }
+}

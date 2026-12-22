@@ -1504,8 +1504,8 @@
   "en": "The 5 largest pending sales"
  },
  "c16-9/18:task": {
-  "src": "53cf567c6abe",
-  "en": "<p>The approval queue shows the 5 pending sales with the highest value. Create an index that delivers the result without sorting and without reading the whole table.</p>\n    <p><code>SELECT id, total FROM vendas WHERE status = 'pendente' ORDER BY total DESC LIMIT 5;</code></p>"
+  "src": "a209583cbb3d",
+  "en": "<p>The approval queue shows the 5 pending sales with the highest value. Create an index that delivers the result without sorting and without going through sales with other statuses.</p>\n    <p><code>SELECT id, total FROM vendas WHERE status = 'pendente' ORDER BY total DESC LIMIT 5;</code></p>"
  },
  "c16-9/18:hints/0": {
   "src": "8e822ab2f248",
@@ -1656,8 +1656,8 @@
   "en": "Fix the plan without creating an index"
  },
  "c16-10/20:task": {
-  "src": "f99c0bb5cf46",
-  "en": "<p>The query below runs in a job right after <code>importacao</code> is loaded and picks a <code>Nested Loop</code> with 40 thousand index lookups. Without creating indexes or changing the query, make the planner choose a <code>Hash Join</code>.</p>\n    <p><code>SELECT count(*), sum(v.total) FROM importacao c JOIN vendas v ON v.usuario_id = c.usuario_id WHERE c.lote = 'novo';</code></p>"
+  "src": "98ff60c646e7",
+  "en": "<p>The query below runs in a job right after <code>importacao</code> is loaded and picks a <code>Nested Loop</code> with 40 thousand index lookups. Without creating indexes, turning off join types or changing the query, make the planner choose a <code>Hash Join</code>.</p>\n    <p><code>SELECT count(*), sum(v.total) FROM importacao c JOIN vendas v ON v.usuario_id = c.usuario_id WHERE c.lote = 'novo';</code></p>"
  },
  "c16-10/20:hints/0": {
   "src": "3d7261c9c698",

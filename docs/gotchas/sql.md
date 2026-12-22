@@ -47,6 +47,16 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `PassthroughScrollView`, que repassa a rolagem vertical quando não tem o que rolar.
 - **Controle repetido no inspector e na tela é ruído.** O inspector explica; os controles ficam
   num lugar só.
+- **Campo com HTML desenhado com `Text(campo)` mostra a tag, e tag que o `RichText` não conhece some
+  calada.** Os termos das definições mostravam `<code>`, e `10<sup>18</sup>` virava `1018`. Regra:
+  campo do guia com HTML passa por `GuideText` ou `GuideText.line`; `everyTagIsDrawn`
+  (`GuideMarkupTests`, sem PostgreSQL) acusa o campo novo e a tag nova.
+- **A serifa do sistema desenha `¹⁸` e `⁺` tortos e com um vão depois.** Regra: o `RichTextView` os
+  põe na fonte do sistema. O que o Unicode não tem (`e^(−kn/m)`) sobe pela linha de base, com o
+  `^(` e o `)` invisíveis no texto, para a cópia e o VoiceOver não lerem outro número.
+- **O veredito vem antes do resultado, colado aos botões.** Embaixo de 34 linhas ele saía da tela, e
+  quem errava não via aviso. O que nasce fora da vista chega com `pageScroll.scrollTo` sem âncora,
+  que só anda o que falta.
 
 ## PostgreSQL
 
@@ -101,6 +111,17 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   sem o `DESC` porque nenhum cliente mudava entre pedidos, e um `UPDATE` sem o `WHERE` do produto
   passava porque o `verify` só olhava aquele produto. Regra: rode a solução sem cada cláusula do
   enunciado; se ainda passar, mostre a linha que decidiu ou faça o `verify` olhar a tabela toda.
+- **Regra que os dados da loja não exercitam vai para `tools/sql/checks/cNN.json`.** O corretor do
+  guia compara com a solução só nesses dados, e mais de cem exercícios aceitavam resposta sem a cláusula
+  do enunciado, constraint ao contrário ou o SQLSTATE certo vindo de outra tabela. Cada exercício
+  declara ali os `cases` (dados ou verificação extras), o `expectOn` do erro e exemplos do que recusar
+  e aceitar; o formato está em `tools/sql/checks.mjs`, e `guideChecksHoldTheirOwnExamples` cobra os
+  exemplos. Regra: constraint, índice e permissão se conferem pelo efeito, nunca pelo nome.
+- **`CALL`, `BEGIN`, `VACUUM` e `CREATE INDEX CONCURRENTLY` põem o `ScriptRunner` em modo raw, e nada é
+  desfeito.** Cada caso extra roda de novo na mesma cópia e acharia o que a rodada anterior criou. Regra:
+  no `verify`, procedure vai dentro de um `DO`; quando não dá para evitar, o `setup` limpa antes.
+- **O detalhe de um teste dos exercícios práticos aparece como texto puro** (`TestResultsView`): sem
+  `<code>` nem `<b>`, embora o `i18n.mjs` o confira como HTML.
 - **O laboratório de concorrência muda `loja` de verdade (COMMIT).** Ele devolve os valores no fim
   do roteiro e ao recomeçar; ao sair, o `applicationShouldTerminate` do Learn Things chama o
   `prepareToQuit` do curso, que espera esse restauro (`concurrencyLab.finish()`) antes de parar o

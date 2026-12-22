@@ -499,10 +499,6 @@
   "src": "21aae24261c3",
   "en": "Nothing: timestamptz stores the time zone alongside, and both environments show 10:00."
  },
- "c02-4/21:options/B": {
-  "src": "d23495786366",
-  "en": "The two environments store different instants (3 hours apart), because the literal without an offset is interpreted in the session's TimeZone."
- },
  "c02-4/21:options/C": {
   "src": "771220bd5586",
   "en": "Production stores 10:00 and staging stores 13:00, but both show 10:00 when read."
@@ -510,6 +506,10 @@
  "c02-4/21:options/D": {
   "src": "8f59ceef6d74",
   "en": "PostgreSQL rejects the literal without an offset in a timestamptz column."
+ },
+ "c02-4/21:options/B": {
+  "src": "d23495786366",
+  "en": "The two environments store different instants (3 hours apart), because the literal without an offset is interpreted in the session's TimeZone."
  },
  "c02-4/22:num": {
   "src": "f2a01a932e34",
@@ -1060,8 +1060,8 @@
   "en": "Since CHECK accepts UNKNOWN, <code>CHECK (maximo &gt; minimo)</code> already lets a null <code>maximo</code> through. But making it explicit helps the reader."
  },
  "c02-7/17/x0:html": {
-  "src": "2f96f878b1f1",
-  "en": "<p>The check verifies the names and types, so both <code>CHECK (maximo &gt; minimo)</code> and <code>CHECK (maximo IS NULL OR maximo &gt; minimo)</code> pass: the two are equivalent precisely because of three-valued logic. The second form documents the intent; the first relies on the reader remembering the rule. Note that <code>faixa_preco_ordem</code> doesn't prevent overlapping ranges across different rows: that is a job for <code>EXCLUDE</code>.</p>"
+  "src": "100bf0cdb77b",
+  "en": "<p>The check inserts valid and invalid ranges, so both <code>CHECK (maximo &gt; minimo)</code> and <code>CHECK (maximo IS NULL OR maximo &gt; minimo)</code> pass: the two are equivalent precisely because of three-valued logic. The second form documents the intent; the first relies on the reader remembering the rule. Note that <code>faixa_preco_ordem</code> doesn't prevent overlapping ranges across different rows: that is a job for <code>EXCLUDE</code>.</p>"
  },
  "c02-7/18:num": {
   "src": "2418af01c72c",
@@ -1364,13 +1364,13 @@
   "src": "a3e74c619001",
   "en": "<p>The documented difference between <code>RESTRICT</code> and <code>NO ACTION</code> is exactly this: <code>NO ACTION</code> can be deferred; <code>RESTRICT</code> can't. <code>DEFERRABLE</code> is accepted in the declaration (it still applies to the check on the child side, on the child's INSERTs and UPDATEs), but the action on the parent is immediate.</p>"
  },
- "c02-9/18:options/A": {
-  "src": "87c548747c9a",
-  "en": "It works: the FK check was deferred to COMMIT, and at COMMIT the parent exists."
- },
  "c02-9/18:options/B": {
   "src": "7885ac0ef451",
   "en": "The DELETE fails right away: RESTRICT is checked immediately, even on a deferrable FK."
+ },
+ "c02-9/18:options/A": {
+  "src": "87c548747c9a",
+  "en": "It works: the FK check was deferred to COMMIT, and at COMMIT the parent exists."
  },
  "c02-9/18:options/C": {
   "src": "84d014e8ed6f",
@@ -1474,8 +1474,8 @@
   "en": "An email domain"
  },
  "c02-10/6:task": {
-  "src": "84615ddf39f7",
-  "en": "<p>Create the <code>email_simples</code> domain based on <code>text</code> with a constraint requiring exactly one <code>@</code> with at least one character before it and a dot after it (use the regex <code>'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'</code>). The check tests that <code>'ana@ex.com'</code> is accepted and <code>'ana.ex.com'</code> is rejected.</p>"
+  "src": "4bb15fabda41",
+  "en": "<p>Create the <code>email_simples</code> domain based on <code>text</code> with a constraint requiring exactly one <code>@</code> with at least one character before it and a dot after it (use the regex <code>'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'</code>). The check tests that <code>'ana@ex.com'</code> is accepted and <code>'ana.ex.com'</code> is rejected, and tries other valid and invalid strings.</p>"
  },
  "c02-10/6/x0:html": {
   "src": "7f0314574886",

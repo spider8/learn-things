@@ -1,0 +1,136 @@
+{
+ "c13-e1": {
+  "cases": [
+   {
+    "pt": "com um produto de tag premium-plus",
+    "en": "with a product tagged premium-plus",
+    "setup": "UPDATE produtos_csv SET tags = 'casa,premium-plus' WHERE id = 17;\nUPDATE produtos_csv SET tags = 'nao-premium,casa' WHERE id = 18;"
+   },
+   {
+    "pt": "com espaços antes e depois de premium no meio da lista",
+    "en": "with spaces before and after premium in the middle of the list",
+    "setup": "UPDATE produtos_csv SET tags = 'casa,  premium  , cozinha' WHERE id = 17;"
+   },
+   {
+    "pt": "com premium repetido na lista de um produto",
+    "en": "with premium repeated in one product's list",
+    "setup": "UPDATE produtos_csv SET tags = 'premium, premium' WHERE id = 17;"
+   }
+  ],
+  "rejects": [
+   "SELECT id, nome FROM produtos_csv WHERE tags LIKE '%premium%';",
+   "SELECT id, nome FROM produtos_csv WHERE tags ~ '\\mpremium\\M';",
+   "SELECT id, nome FROM produtos_csv WHERE 'premium' = ANY (string_to_array(tags, ',')) OR tags LIKE '%, premium';",
+   "SELECT p.id, p.nome FROM produtos_csv p, unnest(string_to_array(p.tags, ',')) AS t WHERE trim(t) = 'premium';"
+  ],
+  "accepts": [
+   "SELECT id, nome FROM produtos_csv WHERE tags ~ '(^|,)\\s*premium\\s*(,|$)';",
+   "SELECT id, nome FROM produtos_csv WHERE 'premium' = ANY (regexp_split_to_array(trim(tags), '\\s*,\\s*'));",
+   "SELECT DISTINCT p.id, p.nome FROM produtos_csv p CROSS JOIN LATERAL string_to_table(p.tags, ',') AS t WHERE btrim(t) = 'premium';"
+  ]
+ },
+ "c13-e2": {
+  "cases": [
+   {
+    "pt": "com vírgulas seguidas e uma vírgula no fim da lista",
+    "en": "with commas in a row and one at the end of the list",
+    "setup": "UPDATE produtos_csv SET tags = 'casa,, leve ,' WHERE id = 17;"
+   },
+   {
+    "pt": "conferindo a chave primária e a chave estrangeira de produto_tag",
+    "en": "checking the primary key and the foreign key of produto_tag",
+    "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'produto_tag'::regclass AND i.indisprimary) AS chave_primaria,\n       pg_temp.tenta('INSERT INTO produto_tag (produto_id, tag) VALUES (999, ''x'')') AS produto_inexistente;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE produto_tag (produto_id int NOT NULL, tag text NOT NULL, PRIMARY KEY (produto_id, tag)); INSERT INTO produto_tag (produto_id, tag) SELECT DISTINCT id, trim(t) FROM produtos_csv, unnest(string_to_array(tags, ',')) AS t WHERE trim(t) <> '';",
+   "CREATE TABLE produto_tag (produto_id int NOT NULL REFERENCES produtos_csv (id), tag text NOT NULL); INSERT INTO produto_tag (produto_id, tag) SELECT DISTINCT id, trim(t) FROM produtos_csv, unnest(string_to_array(tags, ',')) AS t WHERE trim(t) <> '';",
+   "CREATE TABLE produto_tag (produto_id int NOT NULL REFERENCES produtos_csv (id), tag text NOT NULL, UNIQUE (produto_id, tag)); INSERT INTO produto_tag (produto_id, tag) SELECT DISTINCT id, trim(t) FROM produtos_csv, unnest(string_to_array(tags, ',')) AS t WHERE trim(t) <> '';",
+   "CREATE TABLE produto_tag (produto_id int NOT NULL REFERENCES produtos_csv (id), tag text NOT NULL, PRIMARY KEY (produto_id, tag)); INSERT INTO produto_tag (produto_id, tag) SELECT DISTINCT id, trim(t) FROM produtos_csv, unnest(string_to_array(tags, ',')) AS t;",
+   "CREATE TABLE produto_tag (produto_id int NOT NULL REFERENCES produtos_csv (id), tag text NOT NULL, PRIMARY KEY (produto_id, tag)); INSERT INTO produto_tag (produto_id, tag) SELECT DISTINCT id, t FROM produtos_csv, unnest(string_to_array(tags, ',')) AS t WHERE trim(t) <> '';"
+  ],
+  "accepts": [
+   "CREATE TABLE produto_tag (tag text NOT NULL, produto_id int NOT NULL, PRIMARY KEY (tag, produto_id)); ALTER TABLE produto_tag ADD CONSTRAINT do_produto FOREIGN KEY (produto_id) REFERENCES produtos_csv ON DELETE CASCADE; INSERT INTO produto_tag (produto_id, tag) SELECT p.id, btrim(t) FROM produtos_csv p CROSS JOIN LATERAL regexp_split_to_table(p.tags, ',') AS t WHERE btrim(t) <> '' GROUP BY 1, 2;"
+  ]
+ },
+ "c13-e4": {
+  "cases": [
+   {
+    "pt": "com uma venda de janeiro de 2024 guardada em vendas_2023",
+    "en": "with a January 2024 sale stored in vendas_2023",
+    "setup": "INSERT INTO vendas_2023 (id, cliente_id, valor, vendido_em) VALUES (500, 1, 10, '2024-01-02');"
+   },
+   {
+    "pt": "conferindo a chave primária e as colunas obrigatórias de vendas_todas",
+    "en": "checking the primary key and the required columns of vendas_todas",
+    "verify": "SELECT attname AS coluna, format_type(atttypid, atttypmod) AS tipo, attnotnull AS obrigatoria,\n       (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = 'vendas_todas'::regclass AND i.indisprimary) AS chave_primaria\nFROM pg_attribute WHERE attrelid = 'vendas_todas'::regclass AND attnum > 0 AND NOT attisdropped ORDER BY attname;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE vendas_todas (ano int NOT NULL, id int NOT NULL, cliente_id int NOT NULL, valor numeric(10,2) NOT NULL, vendido_em date NOT NULL, UNIQUE (ano, id)) PARTITION BY LIST (ano); CREATE TABLE vendas_todas_2023 PARTITION OF vendas_todas FOR VALUES IN (2023); CREATE TABLE vendas_todas_2024 PARTITION OF vendas_todas FOR VALUES IN (2024); CREATE TABLE vendas_todas_2025 PARTITION OF vendas_todas FOR VALUES IN (2025); INSERT INTO vendas_todas (ano, id, cliente_id, valor, vendido_em) SELECT 2023, * FROM vendas_2023 UNION ALL SELECT 2024, * FROM vendas_2024 UNION ALL SELECT 2025, * FROM vendas_2025;",
+   "CREATE TABLE vendas_todas (ano int NOT NULL, id int NOT NULL, cliente_id int, valor numeric, vendido_em date NOT NULL, PRIMARY KEY (ano, id)) PARTITION BY LIST (ano); CREATE TABLE vendas_todas_2023 PARTITION OF vendas_todas FOR VALUES IN (2023); CREATE TABLE vendas_todas_2024 PARTITION OF vendas_todas FOR VALUES IN (2024); CREATE TABLE vendas_todas_2025 PARTITION OF vendas_todas FOR VALUES IN (2025); INSERT INTO vendas_todas (ano, id, cliente_id, valor, vendido_em) SELECT 2023, * FROM vendas_2023 UNION ALL SELECT 2024, * FROM vendas_2024 UNION ALL SELECT 2025, * FROM vendas_2025;",
+   "CREATE TABLE vendas_todas (ano int, id int, cliente_id int, valor numeric(10,2), vendido_em date, PRIMARY KEY (ano, id)) PARTITION BY LIST (ano); CREATE TABLE vendas_todas_2023 PARTITION OF vendas_todas FOR VALUES IN (2023); CREATE TABLE vendas_todas_2024 PARTITION OF vendas_todas FOR VALUES IN (2024); CREATE TABLE vendas_todas_2025 PARTITION OF vendas_todas FOR VALUES IN (2025); INSERT INTO vendas_todas (ano, id, cliente_id, valor, vendido_em) SELECT 2023, * FROM vendas_2023 UNION ALL SELECT 2024, * FROM vendas_2024 UNION ALL SELECT 2025, * FROM vendas_2025;",
+   "CREATE TABLE vendas_todas (ano int NOT NULL, id int NOT NULL, cliente_id int NOT NULL, valor numeric(10,2) NOT NULL, vendido_em date NOT NULL, PRIMARY KEY (ano, id)) PARTITION BY LIST (ano); CREATE TABLE vendas_todas_2023 PARTITION OF vendas_todas FOR VALUES IN (2023); CREATE TABLE vendas_todas_2024 PARTITION OF vendas_todas FOR VALUES IN (2024); CREATE TABLE vendas_todas_2025 PARTITION OF vendas_todas FOR VALUES IN (2025); INSERT INTO vendas_todas SELECT extract(year FROM vendido_em)::int, * FROM (SELECT * FROM vendas_2023 UNION ALL SELECT * FROM vendas_2024 UNION ALL SELECT * FROM vendas_2025) t;"
+  ],
+  "accepts": [
+   "CREATE TABLE vendas_todas (id integer NOT NULL, ano integer NOT NULL, vendido_em date NOT NULL, valor decimal(10,2) NOT NULL, cliente_id integer NOT NULL) PARTITION BY LIST (ano); CREATE TABLE vendas_todas_2023 PARTITION OF vendas_todas FOR VALUES IN (2023); CREATE TABLE vendas_todas_2024 PARTITION OF vendas_todas FOR VALUES IN (2024); CREATE TABLE vendas_todas_2025 PARTITION OF vendas_todas FOR VALUES IN (2025); INSERT INTO vendas_todas (ano, id, cliente_id, valor, vendido_em) SELECT 2023, * FROM vendas_2023 UNION ALL SELECT 2024, * FROM vendas_2024 UNION ALL SELECT 2025, * FROM vendas_2025; ALTER TABLE vendas_todas ADD CONSTRAINT vt_pk PRIMARY KEY (id, ano);"
+  ]
+ },
+ "c13-e20": {
+  "cases": [
+   {
+    "pt": "com um cliente que cancelou dois pedidos",
+    "en": "with a customer who cancelled two orders",
+    "setup": "UPDATE pedidos SET status = 'cancelado' WHERE cliente_id = (SELECT cliente_id FROM pedidos WHERE status = 'cancelado' ORDER BY id LIMIT 1);"
+   }
+  ],
+  "set": {
+   "forbid": [
+    "DISTINCT",
+    "GROUP BY"
+   ]
+  },
+  "rejects": [
+   "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id AND p.status = 'cancelado';",
+   "SELECT DISTINCT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.status = 'cancelado';",
+   "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.status = 'cancelado' GROUP BY c.id, c.nome;"
+  ],
+  "accepts": [
+   "SELECT id, nome FROM clientes WHERE id IN (SELECT cliente_id FROM pedidos WHERE status = 'cancelado');",
+   "SELECT c.id, c.nome FROM clientes c CROSS JOIN LATERAL (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND p.status = 'cancelado' LIMIT 1) x;"
+  ]
+ },
+ "c13-e25": {
+  "cases": [
+   {
+    "pt": "com acessos à meia-noite do dia 11 e no último segundo do dia 10",
+    "en": "with visits at midnight on the 11th and in the last second of the 10th",
+    "setup": "INSERT INTO acessos (id, email, path, status, criado_em) VALUES (900001, 'a@x.com', '/', 200, '2025-03-11 00:00:00-03'), (900002, 'b@x.com', '/', 200, '2025-03-10 23:59:59.5-03');"
+   }
+  ],
+  "set": {
+   "forbid": [
+    "criado_em::date",
+    "criado_em)::date",
+    "criado_em AS date",
+    "date(criado_em)",
+    "date_trunc",
+    "to_char",
+    "criado_em AT TIME ZONE"
+   ]
+  },
+  "rejects": [
+   "SELECT count(*) AS acessos FROM acessos WHERE criado_em::date = '2025-03-10';",
+   "SELECT count(*) AS acessos FROM acessos WHERE CAST(criado_em AS date) = '2025-03-10';",
+   "SELECT count(*) AS acessos FROM acessos WHERE date_trunc('day', criado_em) = '2025-03-10';",
+   "SELECT count(*) AS acessos FROM acessos WHERE criado_em BETWEEN '2025-03-10' AND '2025-03-11';",
+   "SELECT count(*) AS acessos FROM acessos WHERE criado_em BETWEEN '2025-03-10 00:00:00' AND '2025-03-10 23:59:59';",
+   "SELECT count(*) AS acessos FROM acessos WHERE criado_em >= '2025-03-10 00:00+00' AND criado_em < '2025-03-11 00:00+00';"
+  ],
+  "accepts": [
+   "SELECT count(*) AS acessos FROM acessos WHERE criado_em >= '2025-03-10 00:00-03' AND criado_em < '2025-03-11 00:00-03';",
+   "SELECT count(*) AS acessos FROM acessos WHERE criado_em >= '2025-03-10'::date AND criado_em < '2025-03-10'::date + 1;",
+   "SELECT count(*) AS acessos FROM acessos WHERE criado_em >= timestamp '2025-03-10' AT TIME ZONE 'America/Sao_Paulo' AND criado_em < timestamptz '2025-03-10 00:00-03' + interval '1 day';"
+  ]
+ }
+}

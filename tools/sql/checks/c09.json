@@ -1,0 +1,44 @@
+{
+ "c09-e9": {
+  "cases": [
+   {
+    "pt": "com um livro mais caro que os notebooks",
+    "en": "with a book that costs more than the notebooks",
+    "setup": "UPDATE produtos SET preco = 12000 WHERE id = 25;"
+   },
+   {
+    "pt": "com dois notebooks empatados no segundo lugar e dois livros também",
+    "en": "with two notebooks tied for second place, and two books as well",
+    "setup": "UPDATE produtos SET preco = 8999 WHERE id = 2;\nUPDATE produtos SET preco = 259 WHERE id = 25;"
+   }
+  ],
+  "rejects": [
+   "(SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 3 ORDER BY preco DESC, id LIMIT 2) UNION ALL (SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 12 ORDER BY preco DESC, id LIMIT 2) ORDER BY preco DESC;",
+   "(SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 3 ORDER BY preco DESC, id DESC LIMIT 2) UNION ALL (SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 12 ORDER BY preco DESC, id DESC LIMIT 2) ORDER BY categoria_id, preco DESC;",
+   "(SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 3 ORDER BY preco DESC, id LIMIT 2) UNION ALL (SELECT categoria_id, nome, preco FROM produtos WHERE categoria_id = 12 ORDER BY preco DESC, id DESC LIMIT 2) ORDER BY categoria_id, preco DESC;"
+  ],
+  "accepts": [
+   "SELECT categoria_id, nome, preco FROM (SELECT categoria_id, nome, preco, row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id) AS rn FROM produtos WHERE categoria_id IN (3, 12)) t WHERE rn <= 2 ORDER BY categoria_id, preco DESC;"
+  ]
+ },
+ "c09-e10": {
+  "set": {
+   "forbid": [
+    "NOT IN",
+    "NOT EXISTS",
+    "LEFT JOIN pedidos",
+    "LEFT OUTER JOIN pedidos",
+    "<> ALL"
+   ]
+  },
+  "rejects": [
+   "SELECT id, nome FROM clientes WHERE id NOT IN (SELECT cliente_id FROM pedidos);",
+   "SELECT c.id, c.nome FROM clientes c WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id);",
+   "SELECT c.id, c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.id IS NULL;"
+  ],
+  "accepts": [
+   "WITH sem AS (SELECT id FROM clientes EXCEPT SELECT cliente_id FROM pedidos) SELECT id, nome FROM sem JOIN clientes USING (id);",
+   "SELECT id, nome FROM clientes EXCEPT SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id;"
+  ]
+ }
+}
