@@ -11,13 +11,8 @@ SQLite builds everything a WAL database needs between processes out of these two
 
 The `-shm` grows in blocks of 32,768 bytes. Each one covers 4,096 frames of the log, except block 0, which covers 4,062 because it also holds the header. Block 0 begins with what every process reads first:
 
-```
-bytes 0-47     header, copy 1      frames, pages, checksums, salts, change counter
-bytes 48-95    header, copy 2      the same bytes
-byte 96        backfill            how many frames the checkpoint copied
-bytes 100-119  read marks 0 to 4   one frame number each
-bytes 120-127  lock bytes          never read or written, only locked
-byte 128       one more lock       held by whoever has the database open
+```figure shm-first-bytes
+The first 136 bytes of the -shm: the header twice, with the change counter, frames, pages, checksums and salts; then backfill, the five read marks and nine lock bytes. The gray ones hold the format version, two flags and the page size; the course's pieces do not use the dashed ones.
 ```
 
 After that, every block is an index of its frames: the page number of each frame, in order, and a hash table of 8,192 two-byte slots that goes from a page to its positions in the list. A reader looking for page 7 hashes it, `(7 × 383) & 8191`, walks the slots from there to the first empty one, and keeps the newest frame whose list entry says 7. Two array lookups, where part 4's `walFind` walked a map built in memory.
