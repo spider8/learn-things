@@ -285,3 +285,6 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **O enunciado no topo do exercício (painel fechado) fica num `ViewThatFits` vertical.** Com `fixedSize`
   fora de uma rolagem, a altura mínima dele passava de 4000 pt, e a 800×700 com o texto a 1,5 a coluna
   subia para baixo da barra.
+- **As posições do motor contam em UTF-16, e as do Swift em `Character`.** O `^` saía do lugar com emoji ou
+  `\r\n`. A conversão mora num lugar só (`InputPlace`).
+- **Erro sem posição não ganha marca.** Apontar o fim da entrada inventa um lugar.

@@ -254,3 +254,5 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   teste passava e a mensagem nunca aparecia. O `catch` relança o que `__tests.isMistake(e)` aponta
   (o que o motor lança por um engano no código), e o harness reprova o passo que chamou uma peça que
   o arquivo não define, mesmo que o teste engula o erro.
+- **Destino que não responde não é quadro perdido.** No cenário do roteamento o r1 recebe o SYN e nenhum
+  descarte aparece. Antes de desenhar o × de perda, procure o evento `drop`; sem ele, escreva "sem resposta".

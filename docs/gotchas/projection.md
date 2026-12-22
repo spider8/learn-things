@@ -102,3 +102,5 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   inglês pode bater numa aresta em português.
 - **A linha do nome de uma peça também ocupa lugar.** Na etapa 13 ela riscava o número 4, e só a foto
   do app mostrou: o `render.mjs` não desenhava a órbita inicial com os vértices ligados.
+- **Antes de desenhar uma vista, confira que coordenada ela mostra.** O texto dizia "de lado", mas a
+  proporção é sobre x, que só se vê de cima.

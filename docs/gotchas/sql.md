@@ -273,3 +273,5 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   "SQLCore.PGError erro 1".
 - **A Visão geral não tem caminho na barra, de propósito.** Ali o texto rola por baixo da barra sem
   fundo, e o caminho ficaria por cima dele. Vale para o SQL e o Parsers: se mudar, mude os dois.
+- **Um desenho nativo no guia é um bloco `drawing`.** O protocolo estendido (c21-2) é o primeiro: a lista
+  `drawings` do `tools/sql/native.mjs` troca o trecho do `guide.html` pela marca, e o `SQLUI` desenha.

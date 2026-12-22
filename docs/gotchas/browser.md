@@ -254,3 +254,6 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
   Um `note` novo no `testkit.ts` precisa do seu começo em `kinds`, senão aparece cru em português.
 - **Os dois cabeçalhos do laboratório têm a mesma altura em toda largura.** Um deles quebrando
   linha sozinho desce a página daquele lado, e a comparação parece errada.
+- **Candidata da cascata é só a declaração cujo seletor casa.** O texto contava quatro e excluía uma.
+- **As árvores das abas DOM e Caixas saem estruturadas de `page.ts`.** O que vem de uma peça do aluno vai como
+  texto (`String(...)`): um `NaN` vira `null` no JSON, e o painel inteiro deixa de atualizar.

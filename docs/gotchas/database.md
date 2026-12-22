@@ -199,3 +199,9 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   resto só aparece rolando de lado. Blocos antigos de outras leituras ainda passam disso.
 - **Um teste só de recusas passa com o arquivo vazio**, porque chamar uma peça que falta também
   lança erro. Comece-o por um caso que vale (`emptyFilePassesNoTest`).
+- **Figura conferida no motor: carregue só `kernel.ts` e `pieces.ts`.** O `reference.ts` cita as peças de
+  todas as partes, e sem elas lança uma exceção que aparece como JSON inválido.
+- **Ao desenhar a execução de uma consulta, percorra `built.root` num teste.** O `buildSelect` sempre põe um
+  `Filter` com o `WHERE` inteiro, mesmo quando o índice já estreitou o intervalo; o diagrama antigo o pulava.
+- **Uma busca cuja linha é a última da folha lê também a folha seguinte.** Compare o começo dos eventos, não
+  o conjunto de páginas tocadas.

@@ -525,3 +525,30 @@ está em `docs/explique-meu-erro.md`.
 - **Texto que encurta precisa de um mínimo legível, ou de sumir.** Com letra grande na janela mínima, o
   nome do arquivo no topo do exercício encolhia até virar um risco entre dois pontos. Abaixo da largura
   em que dá para reconhecer o texto, tire o item (`ViewThatFits`).
+
+## Figuras dos cursos
+
+- **Um diagrama é um desenho nativo, não caracteres alinhados.** Nos cursos de peças é um bloco
+  ```` ```figure <id> ```` com a legenda numa linha dentro (a busca a lê). O id é um caso de um enum
+  `FigureGroup` em `<Curso>UI/Figures`, listado em `<Curso>Figures.swift`. As peças de desenho são as de
+  `LearnUI/Figures`. Rust, Go e Shell têm as cercas `memoria`, `cola`, `pastas` e `alinhamento`. O
+  `FigureTests` recusa cerca sem linguagem, traço de desenho, id repetido e figura citada em um idioma só.
+- **O que é mais estreito que o cartão fica no centro.** O cartão centraliza a figura; dentro dela, o
+  seletor, o desenho e a nota ficam cada um no centro, para uma nota comprida não empurrar o desenho.
+  `alignment: .leading` na raiz de uma figura é quase sempre erro.
+- **Id repetido em dois grupos some com uma figura sem ninguém acusar:** a primeira sai nos dois lugares.
+- **`photographFigures` só mostra o estado inicial.** Numa figura com seletor, troque o valor inicial por
+  um momento, fotografe cada estado e desfaça. `FIGURES=<pasta>` e `ONLY=<ids>` escolhem.
+- **Não pinte um retângulo atrás de um texto para tapar uma linha.** A cor do cartão muda com o fundo e a
+  aparência, e `.blendMode(.destinationOut)` sai claro na foto. Pare a linha antes do texto (`LaneDiagram`).
+- **O enum de um `FigureGroup` é uma `View`, preso ao `MainActor`.** O dado que um teste lê vai numa
+  `nonisolated extension`.
+- **Uma `Grid` com `maxWidth: .infinity` e textos em `fixedSize` passa uns pontos da largura do cartão**, e a
+  foto não mostra corte: compare a margem com a das outras figuras, a 150%.
+- **`ViewThatFits` em cada linha mistura dois arranjos na mesma lista.** Ponha-o em volta da lista inteira.
+- **Coluna estreita parte a palavra a 150%**, porque o título cresce até 1,6 e as medidas só até 1,4. Dê
+  folga, ou limite a fonte.
+- **`Text("\(n)")` formata o número pela região** (14.336). Posição e tamanho usam `Text(verbatim:)`.
+- **A tabela do Markdown separa a célula em todo `|`, mesmo dentro de código.** Texto com `|` vai para
+  uma `FigureTable`.
+- **`swift test --skip-build` depois de uma compilação que falhou roda o binário antigo e passa.**

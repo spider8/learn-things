@@ -65,10 +65,7 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 
 ## Figuras
 
-- **Um diagrama num capítulo ou enunciado é uma figura nativa, não caracteres alinhados.** No Markdown
-  é um bloco ```` ```figure <id> ```` com a legenda numa linha dentro (a busca a lê); o id é um caso de
-  `EditorFigure`, no `EditorCore`, e o desenho mora em `EditorUI/Figures`. O teste "every figure is
-  used once" recusa um bloco cercado que não seja figura nem `ts`.
+- As regras de toda figura estão no [gotchas.md](../../gotchas.md) da raiz, em "Figuras dos cursos".
 - **O que uma figura mostra de um comando é um `EditExample`, conferido no motor.** O texto, o cursor,
   o trecho e o registrador não se escrevem à mão na view: `figureExamplesMatchTheEngine` roda cada um.
 - **`FIGURES=<pasta> swift test --filter photographFigures` fotografa todas** em 15 s, estreitas,

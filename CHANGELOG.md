@@ -12,6 +12,16 @@ features and the last one for fixes.
 - Editor: the chapters and the command reader's statement now explain with drawings instead of text
   diagrams. You can type into a gap buffer, watch a piece table being cut, follow a command through
   the pieces, and see the text before and after each of Vim's exceptions.
+- TCP, Database, Browser and 3D Projection: every text diagram in the chapters and checkpoints is now
+  a drawing. Turn the bits of a byte on and off, insert rows into a page, follow a search down a
+  B-tree, step through a query plan, see where each envelope of a packet ends, and pick a destination
+  to watch the longest prefix win.
+- Browser: the *DOM* and *Boxes* tabs of the Pocket Browser draw the tree.
+- Parsers: an error is marked on the character where the parser stopped, and the Pratt lab draws the
+  tree of calls.
+- SQL: the extended protocol is a sequence diagram, and a plan exercise shows the plan as a tree.
+- Shell and Go: cheat sheets are tables, and folder trees and struct layouts are drawings.
+- Editor: the Pocket Editor's panel draws the gap and the pieces of the buffer.
 
 ## [0.4.0] - 2026-12-22
 
