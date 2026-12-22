@@ -19,6 +19,10 @@ public struct RowComparison: Hashable, Sendable {
 }
 
 public enum ResultCompare {
+    /// De quem é o resultado comparado: da consulta do aluno, ou da consulta de verificação que o
+    /// corretor roda depois do script dele. O aluno não a escreveu, e a mensagem diz de onde vem a coluna.
+    public enum Source: Sendable { case answer, verification }
+
     /// Forma canônica de um valor: números por valor (10 dígitos), booleanos t/f, NULL à parte.
     public static func canon(_ v: String?) -> String {
         guard let v else { return "\u{0}NULL" }
@@ -39,7 +43,7 @@ public enum ResultCompare {
 
     private static func plural(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
 
-    public static func compare(user: PGResult?, expected: PGResult, ordered: Bool = false, names: Bool = true, language: AppLanguage = .en) -> RowComparison {
+    public static func compare(user: PGResult?, expected: PGResult, ordered: Bool = false, names: Bool = true, source: Source = .answer, language: AppLanguage = .en) -> RowComparison {
         var out = RowComparison()
         guard let user else {
             out.kind = .none
@@ -81,10 +85,12 @@ public enum ResultCompare {
             out.expectedCells = pairs.expected
             var parts: [String] = []
             if uk.count != ek.count {
-                parts.append(language.t(
-                    "Your result has \(plural(uk.count, "row", "rows")); expected \(ek.count).",
-                    "Seu resultado tem \(plural(uk.count, "linha", "linhas")); o esperado são \(ek.count)."
-                ))
+                let rows = language.t(plural(uk.count, "row", "rows"), plural(uk.count, "linha", "linhas"))
+                parts.append(source == .verification
+                    ? language.t("The verification query returned \(rows); expected \(ek.count).",
+                                 "A consulta de verificação devolveu \(rows); o esperado são \(ek.count).")
+                    : language.t("Your result has \(rows); expected \(ek.count).",
+                                 "Seu resultado tem \(rows); o esperado são \(ek.count)."))
             }
             if !out.missing.isEmpty {
                 parts.append(language.t(
@@ -100,6 +106,7 @@ public enum ResultCompare {
             }
             if pairs.count > 0, !pairs.columns.isEmpty, pairs.columns.count <= 2 {
                 let cn = pairs.columns.map { "\"\(en[$0])\"" }.joined(separator: language.t(" and ", " e "))
+                    + (source == .verification ? language.t(" of the verification query", " da consulta de verificação") : "")
                 if language == .en {
                     parts.append((pairs.count == 1 ? "One row almost matches: it only differs in " : "\(pairs.count) rows almost match: they only differ in ")
                         + (pairs.columns.count == 1 ? "column " : "columns ") + cn + ".")
@@ -115,9 +122,12 @@ public enum ResultCompare {
             out.kind = .order
             out.firstBadRow = i
             out.reason = language.t(
-                "The rows are right, but the order is wrong: row \(i + 1) should be different. Check ORDER BY and tie-breaking.",
-                "As linhas estão certas, mas a ordem não: a linha \(i + 1) deveria ser outra. Confira o ORDER BY e o desempate."
+                "The rows are right, but the order is wrong: row \(i + 1) should be different.",
+                "As linhas estão certas, mas a ordem não: a linha \(i + 1) deveria ser outra."
             )
+            if source == .answer {
+                out.reason += language.t(" Check ORDER BY and tie-breaking.", " Confira o ORDER BY e o desempate.")
+            }
             return out
         }
         return out

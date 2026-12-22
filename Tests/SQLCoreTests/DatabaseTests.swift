@@ -32,6 +32,17 @@ import LearnCore
         return try shared.connect("teste", database: StoreDatabase.gradingName)
     }
 
+    @Test func aTimeoutIsExplainedInTheVerdict() async throws {
+        let guide = try Guide.load(from: ResourceLocator.content(.pt))
+        let exercise = try #require(guide.chapters.flatMap(\.exercises).first { $0.check == .result })
+        let c = try Self.grader(fresh: false)
+        let verdict = try await c.perform { c in
+            try GuideGrader.check(c, exercise, code: "SET LOCAL statement_timeout = '50ms'; SELECT pg_sleep(2)", searchPath: "public", language: .pt)
+        }
+        #expect(!verdict.ok)
+        #expect(verdict.reason.contains("tempo limite") && !verdict.reason.contains("timeout"))
+    }
+
     @Test func runsAScriptAndAPlan() async throws {
         let c = try Self.shared.connect("teste")
         let run = try await c.perform { c in

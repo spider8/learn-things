@@ -199,6 +199,8 @@ struct RunOutputView: View {
     let run: ScriptRun
     /// Código do erro que o exemplo quer provocar: aparece como esperado, não como falha.
     var expectError: String?
+    /// O último resultado é o da consulta de verificação que o corretor roda depois do script do aluno.
+    var endsWithVerification = false
     var maxHeight: CGFloat?
 
     var body: some View {
@@ -243,7 +245,9 @@ struct RunOutputView: View {
     }
 
     private func label(for st: StatementRun) -> String {
-        let n = shown.count > 1 ? lang.t("Result \(st.index + 1)", "Resultado \(st.index + 1)") : lang.t("Result", "Resultado")
+        let verifies = endsWithVerification && run.error == nil && st.id == shown.last?.id
+        let n = verifies ? lang.t("Verification query", "Consulta de verificação")
+            : shown.count > 1 ? lang.t("Result \(st.index + 1)", "Resultado \(st.index + 1)") : lang.t("Result", "Resultado")
         let count = Numbers.integer(st.total, language: lang)
         return st.total == 1 ? lang.t("\(n) · 1 row", "\(n) · 1 linha") : lang.t("\(n) · \(count) rows", "\(n) · \(count) linhas")
     }
@@ -295,6 +299,7 @@ struct ErrorBox: View {
     var detail: String?
     var hint: String?
     var expected = false
+    var timedOut = false
     var statement: String?
 
     init(title: String, message: String) {
@@ -308,6 +313,7 @@ struct ErrorBox: View {
         detail = error.detail
         hint = error.hint
         self.expected = expected
+        timedOut = error.timedOut && !expected
         self.statement = statement.map { $0.words }
     }
 
@@ -321,6 +327,11 @@ struct ErrorBox: View {
                 if let statement { Text(lang.t("in \(statement)", "em \(statement)")).font(Theme.scaled(11, scale: scale)).foregroundStyle(Theme.secondary).lineLimit(1) }
             }
             Text(message).font(Theme.scaled(12, scale: scale, design: .monospaced)).foregroundStyle(Theme.text)
+            if timedOut {
+                Text(lang.t("It ran past the time limit and was stopped. Look for a loop or a recursive query that never ends.",
+                            "Passou do tempo limite e foi interrompido. Procure um laço ou uma consulta recursiva que não termina."))
+                    .font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary)
+            }
             if let detail { Text(detail).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary) }
             if let hint { Text(lang.t("Hint: ", "Dica: ") + hint).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary) }
             if expected {

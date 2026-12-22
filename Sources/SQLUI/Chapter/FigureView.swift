@@ -44,7 +44,8 @@ struct FigureView: View {
         } content: {
             VStack(alignment: .leading, spacing: 14) {
                 if let image {
-                    FigureDrawing(image: image, title: title, maxHeight: maxHeight, upTo: Self.zoomLimit * scale)
+                    FigureDrawing(image: image, title: title, maxHeight: maxHeight, upTo: Self.zoomLimit * scale,
+                                  sidewaysNote: lang.t("The figure continues to the right: scroll sideways or click Zoom.", "A figura continua à direita: role para o lado ou clique em Ampliar."))
                 } else {
                     Text(lang.t("Could not render this figure.", "Não foi possível desenhar esta figura."))
                         .font(Theme.scaled(12, scale: scale))
@@ -98,13 +99,22 @@ private struct FigureDrawing: View {
     let title: String?
     let maxHeight: CGFloat
     let upTo: CGFloat
+    /// O aviso de quando o desenho rola de lado.
+    var sidewaysNote: String?
+    @State private var overflows = false
 
     var body: some View {
-        FitDiagram(natural: image.size, maxHeight: maxHeight, readable: 0.84 * min(scale, 1.25), upTo: upTo) { _ in
-            Image(nsImage: image)
-                .resizable()
-                .interpolation(.high)
-                .accessibilityLabel(title ?? lang.t("Figure", "Figura"))
+        let readable = 0.84 * min(scale, 1.25)
+        let smallest = image.size.width * readable
+        VStack(alignment: .leading, spacing: 8) {
+            FitDiagram(natural: image.size, maxHeight: maxHeight, readable: readable, upTo: upTo) { _ in
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .accessibilityLabel(title ?? lang.t("Figure", "Figura"))
+            }
+            .onGeometryChange(for: Bool.self) { $0.size.width > 0 && smallest > $0.size.width + 1 } action: { overflows = $0 }
+            if overflows, let sidewaysNote { ScrollSidewaysNote(text: sidewaysNote).asksNoWidth() }
         }
     }
 }

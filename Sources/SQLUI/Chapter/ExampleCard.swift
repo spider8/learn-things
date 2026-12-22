@@ -85,43 +85,65 @@ struct ExampleCard: View {
     }
 
     private func actions(edited: Bool, explainable: Bool) -> some View {
-        let lang = app.language
-        return HStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Button { execute(explain: false) } label: {
-                    HStack(spacing: 6) {
-                        Label(lang.t("Run", "Executar"), systemImage: "play.fill")
-                        KeyHint(keys: "⌘↩")
-                    }
-                    .fixedSize()
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
-                if explainable {
-                    Button { execute(explain: true) } label: {
-                        Label(lang.t("Explain plan", "Explicar plano"), systemImage: "point.3.connected.trianglepath.dotted")
-                    }
-                    .buttonStyle(.bordered)
-                    .help(lang.t("Runs the example rolled back at the end and shows EXPLAIN ANALYZE for the last query.", "Roda o exemplo desfeito ao final e mostra o EXPLAIN ANALYZE da última consulta."))
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                runButtons(explainable: explainable)
+                cancelButton
+                Spacer(minLength: 0)
+                if edited { resetButton }
             }
-            .disabled(!app.db.isReady || running)
-            if running {
-                ProgressView().controlSize(.small)
-                Button(lang.t("Cancel", "Interromper")) { app.db.cancelRunning() }
-                    .buttonStyle(.borderless)
-            }
-            Spacer(minLength: 0)
-            if edited {
-                Button { app.progress.setExampleCode(example.id, example.sql, original: example.sql) } label: {
-                    Label(lang.t("Reset", "Restaurar"), systemImage: "arrow.counterclockwise")
+            VStack(alignment: .leading, spacing: 8) {
+                runButtons(explainable: explainable)
+                HStack(spacing: 10) {
+                    if edited { resetButton }
+                    cancelButton
                 }
-                .buttonStyle(.bordered)
-                .help(lang.t("Restores the original example code.", "Volta ao código original do exemplo."))
-                .disabled(running)
             }
         }
         .controlSize(.small)
+    }
+
+    private func runButtons(explainable: Bool) -> some View {
+        let lang = app.language
+        return HStack(spacing: 8) {
+            Button { execute(explain: false) } label: {
+                HStack(spacing: 6) {
+                    Label(lang.t("Run", "Executar"), systemImage: "play.fill")
+                    KeyHint(keys: "⌘↩")
+                }
+                .fixedSize()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+            if explainable {
+                Button { execute(explain: true) } label: {
+                    Label(lang.t("Explain plan", "Explicar plano"), systemImage: "point.3.connected.trianglepath.dotted")
+                }
+                .buttonStyle(.bordered)
+                .help(lang.t("Runs the example rolled back at the end and shows EXPLAIN ANALYZE for the last query.", "Roda o exemplo desfeito ao final e mostra o EXPLAIN ANALYZE da última consulta."))
+            }
+        }
+        .disabled(!app.db.isReady || running)
+    }
+
+    @ViewBuilder private var cancelButton: some View {
+        if running {
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Button(app.language.t("Cancel", "Interromper")) { app.db.cancelRunning() }
+                    .buttonStyle(.borderless)
+            }
+        }
+    }
+
+    private var resetButton: some View {
+        let lang = app.language
+        return Button { app.progress.setExampleCode(example.id, example.sql, original: example.sql) } label: {
+            Label(lang.t("Reset", "Restaurar"), systemImage: "arrow.counterclockwise")
+        }
+        .buttonStyle(.bordered)
+        .help(lang.t("Restores the original example code.", "Volta ao código original do exemplo."))
+        .disabled(running)
     }
 
     @ViewBuilder private func outputView(_ output: Output) -> some View {

@@ -144,32 +144,77 @@ private struct DefinitionList: View {
 /// maior palavra de cada coluna cabe.
 struct GuideTableView: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.appLanguage) private var lang
     let table: GuideTable
+    @State private var fit = Fit.roomy
+
+    private enum Fit { case roomy, tight, scrolls }
 
     /// Cabeçalho vazio na primeira coluna: ela traz o nome de cada linha.
     private var rowHeaders: Bool { table.head.first?.isEmpty == true }
 
     var body: some View {
+        let words = columnWords.reduce(0, +)
+        let columns = CGFloat(table.head.count)
+        // Uma tabela de muitas colunas aperta o respiro antes de esconder a última.
+        let inset: CGFloat = fit == .roomy ? 10 : 5
         Card(padding: 6) {
-            FlexTable(
-                header: table.head.map(header),
-                rows: table.rows.map { row in
-                    row.enumerated().map { column, html in
-                        column == 0 && rowHeaders ? rowHeader(html) : cell(html)
-                    }
-                },
-                maxColumn: 440 * scale,
-                insets: EdgeInsets(top: 9, leading: 10, bottom: 9, trailing: 10)
-            )
+            VStack(alignment: .leading, spacing: 0) {
+                FlexTable(
+                    header: table.head.map(header),
+                    rows: table.rows.map { row in
+                        row.enumerated().map { column, html in
+                            column == 0 && rowHeaders ? rowHeader(html) : cell(html)
+                        }
+                    },
+                    maxColumn: 440 * scale,
+                    insets: EdgeInsets(top: 9, leading: inset, bottom: 9, trailing: inset)
+                )
+                .onGeometryChange(for: Fit.self) { geometry in
+                    let width = geometry.size.width
+                    if width == 0 || words + columns * 20 <= width { return .roomy }
+                    return words + columns * 10 <= width + 1 ? .tight : .scrolls
+                } action: { fit = $0 }
+                if fit == .scrolls {
+                    ScrollSidewaysNote(text: lang.t("There are more columns to the right: scroll the table sideways.",
+                                                    "Há mais colunas à direita: role a tabela para o lado."))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .asksNoWidth()
+                }
+            }
         }
     }
 
-    private func header(_ html: String) -> FlexCell {
+    /// A maior palavra de cada coluna, abaixo da qual a `FlexTable` rola.
+    private var columnWords: [CGFloat] {
+        table.head.indices.map { column in
+            table.rows.reduce(headerWord(table.head[column])) { widest, row in
+                guard column < row.count else { return widest }
+                return max(widest, column == 0 && rowHeaders ? rowHeaderWord(row[column]) : cellWord(row[column]))
+            }
+        }
+    }
+
+    private func headerWord(_ html: String) -> CGFloat {
         let text = RichText.plain(html).uppercased()
         let font = NSFont.monospacedSystemFont(ofSize: max(10 * min(scale, 1.4), Theme.minimumSize), weight: .semibold)
         let longest = text.split(separator: " ").map(\.count).max() ?? 0
-        return FlexCell(minWidth: FlexColumns.longestWord(text, font: font) + CGFloat(longest) * Theme.columnTracking) {
-            Text(text)
+        return FlexColumns.longestWord(text, font: font) + CGFloat(longest) * Theme.columnTracking
+    }
+
+    private func rowHeaderWord(_ html: String) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: max(13 * min(scale, 1.6), Theme.minimumSize), weight: .semibold)
+        return FlexColumns.longestWord(RichText.plain(html), font: font)
+    }
+
+    private func cellWord(_ html: String) -> CGFloat {
+        RichText.longestWord(BlockCache.rich(html), size: max(13 * scale, Theme.minimumSize))
+    }
+
+    private func header(_ html: String) -> FlexCell {
+        FlexCell(minWidth: headerWord(html)) {
+            Text(RichText.plain(html).uppercased())
                 .font(Theme.label(10, scale: scale))
                 .tracking(Theme.columnTracking)
                 .foregroundStyle(Theme.secondary)
@@ -178,10 +223,8 @@ struct GuideTableView: View {
     }
 
     private func rowHeader(_ html: String) -> FlexCell {
-        let text = RichText.plain(html)
-        let font = NSFont.systemFont(ofSize: max(13 * min(scale, 1.6), Theme.minimumSize), weight: .semibold)
-        return FlexCell(minWidth: FlexColumns.longestWord(text, font: font)) {
-            Text(text)
+        FlexCell(minWidth: rowHeaderWord(html)) {
+            Text(RichText.plain(html))
                 .font(Theme.scaled(13, scale: scale, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -189,9 +232,8 @@ struct GuideTableView: View {
     }
 
     private func cell(_ html: String) -> FlexCell {
-        let blocks = BlockCache.rich(html)
-        return FlexCell(minWidth: RichText.longestWord(blocks, size: max(13 * scale, Theme.minimumSize))) {
-            GuideText(blocks: blocks, size: 13)
+        FlexCell(minWidth: cellWord(html)) {
+            GuideText(blocks: BlockCache.rich(html), size: 13)
         }
     }
 }

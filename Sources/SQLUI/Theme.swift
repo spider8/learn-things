@@ -69,6 +69,20 @@ struct Card<Content: View>: View {
     }
 }
 
+/// Embaixo de uma tabela ou figura mais larga que a coluna: só o degradê da borda não avisa que há
+/// conteúdo escondido à direita.
+struct ScrollSidewaysNote: View {
+    @Environment(\.textScale) private var scale
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "arrow.right")
+            .font(Theme.scaled(11, scale: scale))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// Cartão com uma faixa de título separada do corpo por um fio: exemplo, exercício, pergunta,
 /// laboratório e figura.
 struct TitledCard<Header: View, Content: View>: View {
@@ -87,6 +101,9 @@ struct TitledCard<Header: View, Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Enquanto o cartão cresce com animação, o conteúdo novo já tem o tamanho final: sem o
+        // recorte, o resultado aparece um instante fora do fundo.
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .card()
     }
 }
@@ -259,24 +276,19 @@ struct FlowLayout: Layout {
     }
 }
 
-/// Mede o conteúdo pela largura natural até `limit`, para o caminho na barra nunca empurrar
+/// Mede o conteúdo pelo que ele ocupa em até `limit`, para o caminho na barra nunca empurrar
 /// os botões de ação para o menu de sobra (»).
 struct CappedWidthLayout: Layout {
     let limit: CGFloat
 
-    private func width(_ subviews: Subviews) -> CGFloat {
-        min(subviews.first?.sizeThatFits(.unspecified).width ?? 0, limit)
-    }
-
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let w = width(subviews)
-        let h = subviews.first?.sizeThatFits(ProposedViewSize(width: w, height: proposal.height)).height ?? 0
-        return CGSize(width: w, height: h)
+        let size = subviews.first?.sizeThatFits(ProposedViewSize(width: limit, height: proposal.height)) ?? .zero
+        return CGSize(width: min(size.width, limit), height: size.height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
-                              proposal: ProposedViewSize(width: width(subviews), height: bounds.height))
+                              proposal: ProposedViewSize(width: limit, height: bounds.height))
     }
 }
 

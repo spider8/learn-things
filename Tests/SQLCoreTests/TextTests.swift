@@ -56,6 +56,20 @@ import LearnCore
         #expect(cmp.reason.contains("\"nome\""))
     }
 
+    @Test func verificationColumnsAreNamedAsSuch() {
+        let exp = PGResult(fields: fields, rows: [["1", "a"], ["2", "b"]])
+        let off = PGResult(fields: fields, rows: [["1", "a"], ["2", "x"]])
+        let short = PGResult(fields: fields, rows: [["1", "a"]])
+        func reason(_ user: PGResult, _ language: AppLanguage) -> String {
+            ResultCompare.compare(user: user, expected: exp, names: false, source: .verification, language: language).reason
+        }
+        #expect(reason(off, .pt).contains("na coluna \"nome\" da consulta de verificação"))
+        #expect(reason(off, .en).contains("in column \"nome\" of the verification query"))
+        #expect(!reason(short, .pt).contains("Seu resultado") && !reason(short, .en).contains("Your result"))
+        let swapped = PGResult(fields: fields, rows: [["2", "b"], ["1", "a"]])
+        #expect(!ResultCompare.compare(user: swapped, expected: exp, ordered: true, source: .verification).reason.contains("ORDER BY"))
+    }
+
     @Test func columnNames() {
         let exp = PGResult(fields: fields, rows: [])
         let other = PGResult(fields: [PGField(name: "id", type: 23), PGField(name: "name", type: 25)], rows: [])
@@ -120,4 +134,46 @@ import LearnCore
     #expect(SQLText.used(["(SELECT"], in: "SELECT max(a) FROM t") == [])
     #expect(SQLText.used(["@>", "ANY"], in: "SELECT 1 WHERE tags @> x") == ["@>"])
     #expect(SQLText.used(["ANY"], in: "SELECT company FROM t") == [])
+}
+
+@Suite struct CodeTextTests {
+    private func pieces(_ sql: String, _ kind: HighlightKind) -> [String] {
+        Highlighter.sql(sql).filter { $0.kind == kind }.map { (sql as NSString).substring(with: $0.range) }
+    }
+
+    @Test func functionBodiesAreHighlightedAsCode() {
+        let block = "DO $$\nBEGIN\n  -- ação\n  RAISE NOTICE 'oi %', 1;\nEND $$;"
+        #expect(pieces(block, .keyword) == ["DO", "BEGIN", "RAISE", "NOTICE", "END"])
+        #expect(pieces(block, .comment) == ["-- ação"])
+        #expect(pieces(block, .string) == ["'oi %'"])
+        let function = "CREATE FUNCTION f() RETURNS int LANGUAGE sql AS $f$ SELECT 1 $f$"
+        #expect(pieces(function, .string).isEmpty)
+        #expect(pieces(function, .keyword).last == "SELECT")
+    }
+
+    @Test func dollarQuotedTextStaysAString() {
+        #expect(pieces("SELECT $$from here$$", .string) == ["$$from here$$"])
+        #expect(pieces("DO $$ BEGIN EXECUTE $q$select 1$q$; END $$", .string) == ["$q$select 1$q$"])
+    }
+
+    @Test func anUnfinishedBodyRunsToTheEnd() {
+        let typing = "DO $$ BEGIN"
+        #expect(pieces(typing, .keyword) == ["DO", "BEGIN"])
+        #expect(Highlighter.sql(typing).allSatisfy { NSMaxRange($0.range) <= typing.utf16.count })
+        #expect(pieces("DO $$", .keyword) == ["DO"])
+    }
+
+    @Test func wrappedRowsFollowTheHangingIndent() {
+        #expect(CodeWrap.rows(of: "FROM t;", width: 48) == 1)
+        #expect(CodeWrap.rows(of: "       pg_column_size(jsonb_build_object('chave_bem_comprida', 1, 'outra', 2)) AS tamanho_em_disco,", width: 48) == 3)
+        #expect(CodeWrap.rows(of: "       count(*)   AS clientes_x_pedidos_com_nome_grande -- um comentário longo que não cabe", width: 48) == 3)
+        #expect(CodeWrap.rows(of: Substring(String(repeating: "x", count: 100)), width: 40) == 3)
+    }
+
+    @Test func databaseErrorsSayWhatHappened() {
+        let error: any Error = PGError(code: "08001", message: "connection refused")
+        #expect(error.localizedDescription == "08001: connection refused")
+        #expect(PGError(code: "57014", message: "canceling statement due to statement timeout").timedOut)
+        #expect(!PGError(code: "57014", message: "canceling statement due to user request").timedOut)
+    }
 }

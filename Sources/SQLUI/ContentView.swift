@@ -19,7 +19,8 @@ struct ContentView: View {
             DetailView(route: nav.route)
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
                 .measuresPane()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
+                // Com a barra lateral fechada, os botões da janela e o dela ocupam o começo da barra.
+                .onGeometryChange(for: CGFloat.self) { $0.size.width - max(0, 130 - $0.frame(in: .global).minX) } action: { detailWidth = $0 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { DatabaseBanner() }
         }
         // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total
@@ -53,12 +54,9 @@ struct ContentView: View {
                         .help(lang.t("Forward (⌘])", "Avançar (⌘])"))
                 }
                 let limit = breadcrumbLimit
-                let compact = isCompactBreadcrumb
                 ToolbarItem(placement: .navigation) {
-                    CappedWidthLayout(limit: limit) {
-                        Breadcrumb(route: nav.route, compact: compact)
-                    }
-                    .id(Int(limit) * 2 + (compact ? 1 : 0))
+                    CappedWidthLayout(limit: limit) { Breadcrumb(route: nav.route) }
+                        .id(limit)
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -87,21 +85,17 @@ struct ContentView: View {
         }
     }
 
-    /// Teto de largura do caminho em degraus de 20 pt, reservando espaço para os botões de
-    /// ação dos exercícios para que "Testar" nunca vá para o menu de sobra (»).
+    /// Teto de largura do caminho em degraus de 20 pt. O que não cabe na barra vai inteiro para o
+    /// menu de sobra (»), então o caminho deixa lugar para os botões à volta dele: voltar, avançar
+    /// e o marcador (140 pt), os do painel fechado e os do exercício.
     private var breadcrumbLimit: CGFloat {
         let width = detailWidth > 0 ? detailWidth : 560
         let raw: CGFloat = if case .exercise = nav.route {
-            min(360, max(120, width - 360))
+            max(120, width - (showInspector ? 360 : 400))
         } else {
-            min(520, max(200, width - 200))
+            max(160, width - (showInspector ? 160 : 240))
         }
-        return (raw / 20).rounded(.down) * 20
-    }
-
-    private var isCompactBreadcrumb: Bool {
-        if case .exercise = nav.route { return detailWidth < 760 }
-        return detailWidth < 540
+        return (min(raw, 600) / 20).rounded(.down) * 20
     }
 }
 
@@ -123,20 +117,30 @@ private struct ReadToggle: View {
     }
 }
 
-/// Na largura mínima o caminho cede espaço com reticências para nunca empurrar "Testar" ao menu ».
+/// O caminho até a tela. Sem espaço para ele todo, caem primeiro as partes de fora, inteiras, e só
+/// então o título ganha reticências.
 private struct Breadcrumb: View {
     @Environment(CourseModel.self) private var app
     let route: Route
-    let compact: Bool
 
     var body: some View {
+        let parts = app.sectionParts(of: route)
+        ViewThatFits(in: .horizontal) {
+            path(parts)
+            if parts.count > 1 { path(parts.suffix(1)) }
+            path([])
+        }
+        .font(.body)
+        .lineLimit(1)
+        .padding(.horizontal, 6)
+    }
+
+    private func path(_ parts: [String]) -> some View {
         let lang = app.language
-        let parts = compact ? [] : app.sectionParts(of: route)
-        HStack(spacing: 6) {
+        return HStack(spacing: 6) {
             ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
                 Text(part)
                     .foregroundStyle(Theme.secondary)
-                    .truncationMode(.tail)
                 Image(systemName: "chevron.compact.right")
                     .foregroundStyle(Theme.tertiary)
                     .accessibilityHidden(true)
@@ -144,7 +148,6 @@ private struct Breadcrumb: View {
             Text(app.title(of: route))
                 .fontWeight(.semibold)
                 .truncationMode(.tail)
-                .layoutPriority(1)
             if let position = app.catalog.position(of: route) {
                 Text(lang.t("\(position.index) of \(position.count)", "\(position.index) de \(position.count)"))
                     .foregroundStyle(Theme.secondary)
@@ -153,9 +156,6 @@ private struct Breadcrumb: View {
                     .padding(.leading, 4)
             }
         }
-        .font(.body)
-        .lineLimit(1)
-        .padding(.horizontal, 6)
     }
 }
 
