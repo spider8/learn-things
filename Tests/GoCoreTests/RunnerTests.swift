@@ -509,6 +509,12 @@ func TestZero(t *testing.T) {
         #expect(ErrorGlossary.match("cannot use c (variable of type Conta) as Saldo value in argument to f: Conta does not implement Saldo (method Valor has pointer receiver)", in: .pt)?.id == "nao-implementa")
         #expect(ErrorGlossary.match("cannot use 300 (untyped int constant) as byte value in variable declaration (overflows)", in: .pt)?.id == "transborda")
         #expect(ErrorGlossary.match("cannot use n (variable of type int) as string value in return statement", in: .pt)?.id == "tipos-incompativeis")
+        #expect(ErrorGlossary.match("string does not satisfy int | float64 (string missing in int | float64)", in: .pt)?.id == "fora-da-restricao")
+        #expect(ErrorGlossary.match("[]int does not satisfy comparable", in: .pt)?.id == "fora-da-restricao")
+        #expect(ErrorGlossary.match("string does not satisfy Forma (missing method Area)", in: .pt)?.id == "nao-implementa")
+        #expect(ErrorGlossary.match("Reais does not satisfy float64 (possibly missing ~ for float64 in float64)", in: .pt)?.id == "falta-til")
+        #expect(ErrorGlossary.match("fmt.Sprintf format %v with arg d causes recursive (exercicio.Dia).String method call", in: .pt)?.id == "vet-recursao")
+        #expect(ErrorGlossary.match("fmt.Sprint arg d causes recursive call to (exercicio.Dia).String method", in: .pt)?.id == "vet-recursao")
     }
 }
 

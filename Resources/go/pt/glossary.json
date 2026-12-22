@@ -65,6 +65,11 @@
     "text": "Na restrição, `float64` aceita só o próprio `float64`. Um tipo criado a partir dele, como `type Reais float64`, fica de fora. Com `~float64`, a restrição aceita todos os tipos cuja base é `float64`."
   },
   {
+    "id": "fora-da-restricao",
+    "title": "O tipo não está na restrição",
+    "text": "A função genérica só aceita os tipos da restrição, e o desta chamada não é um deles. Em `int | float64`, por exemplo, uma `string` fica de fora. Chame com um tipo aceito, ou amplie a restrição: `cmp.Ordered` cobre números e textos. Com `comparable`, o tipo precisa aceitar `==`, e slices, mapas e funções não aceitam."
+  },
+  {
     "id": "nao-implementa",
     "title": "O tipo não satisfaz a interface",
     "text": "Falta um método da interface, ou ele tem outra assinatura. Um caso comum: o método foi escrito com receptor de ponteiro (`func (c *Conta) …`), e aí só `*Conta` satisfaz a interface, não `Conta`. Passe `&valor`, ou mude o receptor."
@@ -110,9 +115,29 @@
     "text": "O índice é uma constante e o compilador já sabe que ele passa do tamanho do array. Os índices vão de `0` a `len(a)-1`."
   },
   {
+    "id": "sem-package",
+    "title": "O arquivo não começa com package",
+    "text": "Todo arquivo Go começa com a linha `package`, antes dos imports e do código. Nos exercícios, ela é `package main`. Se o arquivo ficou vazio, escreva essa linha de volta, ou restaure o código inicial."
+  },
+  {
+    "id": "texto-aberto",
+    "title": "Texto sem as aspas do fim",
+    "text": "Um texto entre aspas duplas precisa fechar na mesma linha em que abriu: falta o `\"` do fim. Para um texto de várias linhas, use crases, que também precisam fechar. Outros erros na mesma linha costumam sumir junto com este."
+  },
+  {
+    "id": "runa-longa",
+    "title": "Aspas simples com mais de um caractere",
+    "text": "No Go, aspas simples guardam uma runa só, como `'a'`. Um texto, mesmo curto, vai entre aspas duplas: `\"oi\"`."
+  },
+  {
     "id": "sintaxe",
     "title": "Erro de sintaxe",
     "text": "O compilador nem conseguiu ler o código. Os casos mais comuns: a `{` de um `func`, `if` ou `for` na linha de baixo (o Go insere um `;` no fim da linha e a separa do comando), falta de vírgula no fim de uma linha de uma lista que continua, e parênteses ou chaves que não fecham."
+  },
+  {
+    "id": "vet-recursao",
+    "title": "O método chama a si mesmo",
+    "text": "Para escrever um valor, o `fmt` chama o método `String()` dele (ou `Error()`). Se esse método passa o próprio valor ao `fmt`, ele se chama de novo, sem fim. Converta para o tipo de base antes: num `type Dia int`, use `int(d)`; numa struct, passe os campos."
   },
   {
     "id": "vet-formato",

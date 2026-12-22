@@ -13,6 +13,10 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   vence: uma genérica (`cannot use`) precisa vir depois das específicas (`does not implement`,
   `overflows`), senão engole as outras. O teste `glossaryPrefersSpecificMessages` confere as
   três que já brigaram.
+- **Um trecho curto demais no glossário explica o erro errado.** `does not satisfy` pegava também
+  o tipo fora de uma restrição (`string missing in int | float64`), e `format %`, o `String()` que
+  chama a si mesmo (`causes recursive`). Rode o erro no `go`, leia a mensagem inteira e ponha o
+  caso particular antes do geral, com a mensagem real no `glossaryPrefersSpecificMessages`.
 - **Os exemplos do Rascunho ficam em `Resources/go/<idioma>/playground`**, com os mesmos nomes
   de arquivo nos dois idiomas. A ordem do `index.json` é a do painel, e o primeiro é o código
   com que o Rascunho abre. Os títulos não podem se repetir (o painel os usa como identidade);
