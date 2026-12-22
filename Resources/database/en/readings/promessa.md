@@ -17,12 +17,8 @@ The format also answers questions you would otherwise have to decide in the dark
 
 ## The pieces
 
-```
-part 1  the file    varint → record → page → pager
-part 2  the tree    cursor → insert → delete → index
-part 3  the query   catalog → operators → join → planner
-part 4  the crash   WAL → recovery → checkpoint → snapshot
-part 5  closer      affinity → ALTER TABLE → shared index
+```figure course-parts
+The five parts and the pieces of each one, in the order you write them, grouped by the promises they keep.
 ```
 
 A **varint** writes a small integer in few bytes. A **record** turns a row into bytes and back. A **page** keeps records in a 4,096-byte block, and the **pager** decides which pages stay in memory and when they go to disk. With those four, the file exists. The tree comes next: a **cursor** walks a table in order, **insert** and **delete** keep the tree balanced as it grows and shrinks, and an **index** is a second tree that finds rows by something other than their rowid.
