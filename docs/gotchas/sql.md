@@ -261,3 +261,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **A figura e os exemplos do capítulo usam os mesmos dados.** A árvore do capítulo 12 omitia Áudio,
   e o intervalo de Eletrônicos não batia com o do exemplo. Ao cortar um nó de uma figura, refaça os
   números ou diga que falta algo.
+- **O teto do caminho na barra sai dos botões que a tela mostra.** O item que não cabe vai inteiro para
+  o », sem reticências. Botão novo na barra pede somar a largura dele em `breadcrumbLimit`.
+- **A consulta de verificação não é do aluno.** Mensagem sobre o resultado dela usa
+  `source: .verification` no `ResultCompare`, senão cita uma coluna que ele nunca escreveu.
+- **Erro mostrado com `localizedDescription` precisa ser `LocalizedError`.** Sem isso a tela diz só
+  "SQLCore.PGError erro 1".
+- **A Visão geral não tem caminho na barra, de propósito.** Ali o texto rola por baixo da barra sem
+  fundo, e o caminho ficaria por cima dele. Vale para o SQL e o Parsers: se mudar, mude os dois.

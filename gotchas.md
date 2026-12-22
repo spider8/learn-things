@@ -522,3 +522,6 @@ está em `docs/explique-meu-erro.md`.
   o laboratório usa de uma peça é o que o enunciado dela promete.
 - **A pasta de rascunho da sessão é dividida entre os subagentes.** Dois que gravam `m1.json` na
   raiz dela se atropelam: cada um trabalha numa subpasta própria.
+- **Texto que encurta precisa de um mínimo legível, ou de sumir.** Com letra grande na janela mínima, o
+  nome do arquivo no topo do exercício encolhia até virar um risco entre dois pontos. Abaixo da largura
+  em que dá para reconhecer o texto, tire o item (`ViewThatFits`).
