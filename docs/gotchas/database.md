@@ -195,5 +195,7 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **Um seletor segmentado não encolhe abaixo dos rótulos e invade o vizinho.** Meça o rótulo em
   português antes de fixar a largura de um painel (`Theme.crashResultMin`). Dentro de um
   `ViewThatFits` ele pede mais do que precisa e perde a vez cedo demais.
-- **Um bloco de código das leituras tem até 53 colunas.** É o que cabe na janela de 800 pontos;
-  desenho mais largo é cortado e só aparece rolando de lado.
+- **Um desenho novo das leituras cabe em 53 colunas.** É o que a janela de 800 pontos mostra; o
+  resto só aparece rolando de lado. Blocos antigos de outras leituras ainda passam disso.
+- **Um teste só de recusas passa com o arquivo vazio**, porque chamar uma peça que falta também
+  lança erro. Comece-o por um caso que vale (`emptyFilePassesNoTest`).

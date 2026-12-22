@@ -38,6 +38,16 @@ func solutionPassesEveryTestInBothLanguages(id: String) async throws {
     }
 }
 
+/// Chamar uma peça que falta também lança erro: um teste só de recusas passaria com o arquivo vazio.
+@Test(arguments: allIDs)
+func emptyFilePassesNoTest(id: String) async throws {
+    for language in AppLanguage.allCases {
+        let checkpoint = try #require(checkpoint(id, language))
+        let runs = try #require(await results(checkpoint, "", language: language), "\(id) [\(language.rawValue)] não rodou")
+        #expect(runs.filter(\.passed).map(\.name) == [], "\(id) [\(language.rawValue)]")
+    }
+}
+
 /// O código inicial carrega e falha numa conferência, com esperado e obtido, e não numa exceção
 /// nem por tempo.
 @Test(arguments: allIDs)
