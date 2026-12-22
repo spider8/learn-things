@@ -2,11 +2,8 @@
 
 No cenário Handshake, o programa em ana escreve 24 bytes para web. Esses bytes não viajam sozinhos. Cada camada da pilha põe um envelope em volta do que recebeu da camada de cima, escreve nele o que ela precisa saber, e passa para a camada de baixo. Do outro lado, cada camada abre o seu envelope e entrega o conteúdo para cima.
 
-```
-aplicação   "Quem quer aprender TCP m"                         24 bytes
-TCP         [50000 → 80, seq, ack, janela, flags | 24 bytes]   segmento
-IP          [10.0.0.2 → 192.168.7.10, TTL 64 | segmento]       datagrama
-Ethernet    [02:..:02 → 02:..:01, ipv4 | datagrama]            quadro
+```figure layer-envelopes
+Os 24 bytes da aplicação dentro de um segmento TCP, dentro de um datagrama IP, dentro de um quadro Ethernet. Troque o enlace para ver o que muda quando r1 passa o datagrama adiante.
 ```
 
 Cada envelope tem nome próprio. O TCP monta **segmentos**, o IP monta **datagramas**, o Ethernet monta **quadros**. Quando alguém diz que um pacote se perdeu, vale perguntar em qual camada: na rede de bolso, o que se perde no fio é sempre um quadro, e com ele vai tudo o que estava dentro.
@@ -34,14 +31,8 @@ A pilha que você vai escrever tem seis peças. Cada uma mora numa camada e só 
 
 O desenho abaixo mostra onde cada peça roda quando ana fala com web. Cada ponta tem emissor e receptor, porque a conexão leva bytes nos dois sentidos.
 
-```
-ana                         r1                       web
-aplicação                                            aplicação
-2 x ByteStream                                       2 x ByteStream
-TCPSender, TCPReceiver,                              TCPSender, TCPReceiver,
-Reassembler                                          Reassembler
-                            Router
-NetworkInterface ── lan ── 3 x NetworkInterface ── wan ── NetworkInterface
+```figure layers-by-machine
+ana e web têm a aplicação, as peças do TCP e uma NetworkInterface. r1 tem só o Router e três NetworkInterface, uma delas na lan e outra na wan.
 ```
 
 O que liga as peças é do curso e não muda: a conexão que junta emissor e receptor (o `TCPPeer` do CS 144), os hosts, os enlaces e o relógio. Os hosts não têm roteador: eles só decidem se o destino está na própria rede ou se vai para o gateway, e isso também é cola do curso.

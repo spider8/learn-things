@@ -2,7 +2,6 @@
   "overview": {
     "noCheckpoint4": "Não tem checkpoint 4. No CS 144 ele mede a internet de verdade, e aqui a rede é simulada; a numeração segue a do curso.",
     "application": "lê e escreve bytes; em web, o HTTP",
-    "links": "LAN 10.0.0.0/24 · hub · 1 ms\nr1 ↔ web · 20 ms\nr1 ↔ provedor · 20 ms",
     "shortcuts": {
       "fundamentals": "Camadas, endereços, uma conexão do começo ao fim e o que fazer com a perda. Leia antes ou no meio dos checkpoints.",
       "network": "Rode um cenário passo a passo e abra qualquer quadro em trânsito.",

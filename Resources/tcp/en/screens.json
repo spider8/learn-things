@@ -2,7 +2,6 @@
   "overview": {
     "noCheckpoint4": "There is no Checkpoint 4. In CS 144 it measures the real Internet, while our network is simulated; numbering follows the course.",
     "application": "reads and writes bytes; on web, HTTP",
-    "links": "LAN 10.0.0.0/24 · hub · 1 ms\nr1 ↔ web · 20 ms\nr1 ↔ isp · 20 ms",
     "shortcuts": {
       "fundamentals": "Layers, addresses, a full connection from start to finish, and handling loss. Read before or between checkpoints.",
       "network": "Step through a scenario and inspect any frame in flight.",
