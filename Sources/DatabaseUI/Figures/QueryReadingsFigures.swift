@@ -85,7 +85,7 @@ private struct OperatorTreeFigure: View {
         VStack(spacing: 12) {
             FigurePicker(label: lang.t("Call", "Chamada"), selection: $step,
                          options: JoinSketch.calls.indices.map { ($0, $0 == 0 ? "open()" : lang.t("next() #\($0)", "\($0)º next()")) })
-            FigureNote(notes[step], reserving: notes)
+            FigureNote(notes[step], reserving: notes, lines: .center)
             VStack(spacing: 0) {
                 results
                 OperatorNode("Project(name, total)")

@@ -99,7 +99,7 @@ private struct EnvelopesFigure: View {
                     }
                 }
             }
-            FigureNote(notes[hop], reserving: notes)
+            FigureNote(notes[hop], reserving: notes, lines: .center)
         }
     }
 

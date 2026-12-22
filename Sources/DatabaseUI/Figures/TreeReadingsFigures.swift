@@ -110,7 +110,7 @@ private struct TableTreeFigure: View {
                 FigurePicker(label: lang.t("Rowid to find", "Rowid procurado"), selection: $rowid, options: Self.rowids.map { ($0, String($0)) })
             }
             TreeLevels(levels: levels, highlighted: Set(path(rowid)))
-            FigureNote(steps(rowid), color: Theme.text, reserving: Self.rowids.map(steps))
+            FigureNote(steps(rowid), color: Theme.text, reserving: Self.rowids.map(steps), lines: .center)
             PageLegend(items: [
                 (.tableInterior, lang.t("interior page: its number and its keys", "página interna: o número dela e as chaves")),
                 (.tableLeaf, lang.t("leaf: its number and how far its rowids go", "folha: o número dela e até que rowid ela vai")),

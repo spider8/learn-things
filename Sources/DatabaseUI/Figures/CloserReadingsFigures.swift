@@ -179,7 +179,7 @@ private struct SchemaRenameFigure: View {
                 entry("table", name: rename.owner, root: "2", sql: rename.tableText, reserving: \.tableText)
                 entry("index", name: Self.indexName, root: "3", sql: rename.indexText, reserving: \.indexText)
             }
-            FigureNote(note(rename), reserving: CloserReadingsFigures.Rename.allCases.map(note))
+            FigureNote(note(rename), reserving: CloserReadingsFigures.Rename.allCases.map(note), lines: .center)
         }
     }
 

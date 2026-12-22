@@ -275,12 +275,8 @@ private struct RoutesFigure: View {
             FigurePicker(label: lang.t("Destination", "Destino"), selection: $destination,
                          options: AddressesFigures.destinations.map { ($0, $0) })
             ViewThatFits(in: .horizontal) { wide; narrow }
-            // Como o `reserving` da nota, mas com a frase mais curta também no centro.
-            ZStack(alignment: .top) {
-                ForEach(AddressesFigures.destinations, id: \.self) { FigureNote(note($0), lines: .center).hidden() }
-                FigureNote(note(destination), lines: .center)
-            }
-            .frame(maxWidth: 600 * scale.figureScale)
+            FigureNote(note(destination), reserving: AddressesFigures.destinations.map(note), lines: .center)
+                .frame(maxWidth: 600 * scale.figureScale)
         }
     }
 

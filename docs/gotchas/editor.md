@@ -94,3 +94,5 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **A tela mora numa rolagem com a altura do espaço (`GeometryReader` e `minHeight`).** Solta na coluna, a
   altura mínima dela era medida numa largura quase nula: com o desafio aberto, os textos com `fixedSize`
   pediam 1222 pt, mais que a janela. Vale para toda tela fixa com texto que quebra em linhas.
+- **A página não pode mandar meio par substituto ao painel.** Um recorte por unidades UTF-16 parte um emoji, o
+  `JSONSerialization` recusa a mensagem inteira e o painel para de atualizar.

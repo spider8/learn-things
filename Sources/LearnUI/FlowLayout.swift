@@ -35,7 +35,9 @@ public struct FlowLayout: Layout {
         for (index, view) in subviews.enumerated() {
             var size = view.sizeThatFits(.unspecified)
             if size.width > width { size = view.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
-            if !items.isEmpty, x + size.width > width {
+            // A folga cobre o arredondamento: a largura que a própria fileira pediu volta como largura dada, e
+            // sem ela a última peça às vezes desce para uma linha sem altura reservada.
+            if !items.isEmpty, x + size.width > width + 0.5 {
                 rows.append((items, x - spacing, height))
                 items = []
                 x = 0

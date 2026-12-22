@@ -295,7 +295,7 @@ private struct PageInsideFigure: View {
                 .frame(maxWidth: width)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spoken(page))
-            FigureNote(notes[inserted - 1], reserving: notes)
+            FigureNote(notes[inserted - 1], reserving: notes, lines: .center)
                 .frame(maxWidth: width, alignment: .leading)
         }
     }
@@ -460,7 +460,7 @@ private struct SerialTypesFigure: View {
                       SerialSample.columns.indices.filter { !SerialSample.columns[$0].bytes.isEmpty }
                           .map { field($0, SerialSample.columns[$0].bytes, PagePalette.cells) })
             }
-            CenteredNote(notes[selected], reserving: notes)
+            FigureNote(notes[selected], reserving: notes, lines: .center)
         }
     }
 

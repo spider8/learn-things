@@ -552,3 +552,5 @@ está em `docs/explique-meu-erro.md`.
 - **A tabela do Markdown separa a célula em todo `|`, mesmo dentro de código.** Texto com `|` vai para
   uma `FigureTable`.
 - **`swift test --skip-build` depois de uma compilação que falhou roda o binário antigo e passa.**
+- **`FlowLayout` recebe de volta a largura que pediu, com outro arredondamento.** Sem a folga de meio ponto, a
+  última peça descia para uma linha sem altura reservada e cobria o que vinha embaixo.

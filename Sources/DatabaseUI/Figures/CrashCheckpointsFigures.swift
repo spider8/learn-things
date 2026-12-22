@@ -343,7 +343,7 @@ private struct CheckpointCopiesFigure: View {
                 frame.map { lang.t("page \(page) from frame \($0)", "página \(page) do quadro \($0)") } ?? lang.t("page \(page) waits", "página \(page) espera")
             }.joined(separator: ", "))
             FigureTitle(lang.t("Database file, in page order", "Arquivo do banco, na ordem das páginas"))
-            FigureNote(note(limit), reserving: (1...4).map(note))
+            FigureNote(note(limit), reserving: (1...4).map(note), lines: .center)
         }
     }
 

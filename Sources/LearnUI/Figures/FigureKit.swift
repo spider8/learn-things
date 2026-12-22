@@ -148,7 +148,7 @@ package struct FigureNote: View {
     }
 
     package var body: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: lines == .center ? .top : .topLeading) {
             ForEach(reserving, id: \.self) { line($0).hidden() }
             line(text)
         }

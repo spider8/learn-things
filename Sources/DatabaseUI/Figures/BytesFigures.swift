@@ -36,26 +36,6 @@ enum ByteMath {
     static func shiftLeft7(_ x: Int, or group: Int32) -> Int { Int(Int32(truncatingIfNeeded: x) << 7 | group) }
 }
 
-/// Uma nota no centro que troca de texto sem mudar a altura da figura: guarda o lugar do maior.
-struct CenteredNote: View {
-    let text: String
-    let color: Color
-    let reserving: [String]
-
-    init(_ text: String, color: Color = Theme.secondary, reserving: [String]) {
-        self.text = text
-        self.color = color
-        self.reserving = reserving
-    }
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            ForEach(reserving, id: \.self) { FigureNote($0).hidden() }
-            FigureNote(text, color: color, lines: .center)
-        }
-    }
-}
-
 /// Um bit: cheio quando está ligado, só o contorno quando está desligado.
 private struct BitCell: View {
     @Environment(\.textScale) private var scale
@@ -93,7 +73,7 @@ private struct ByteBitsFigure: View {
                 bits(side: 32)
                 bits(side: 22)
             }
-            CenteredNote(sum(byte), color: Theme.text, reserving: [sum(255)]).monospacedDigit()
+            FigureNote(sum(byte), color: Theme.text, reserving: [sum(255)], lines: .center).monospacedDigit()
             FigureNote(lang.t("Click a bit to turn it on or off.", "Clique num bit para ligar ou desligar."))
         }
     }
