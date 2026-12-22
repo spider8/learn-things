@@ -179,22 +179,10 @@ private struct BufferSection: View {
     }
 
     @ViewBuilder private func gap(_ buffer: PageState.Buffer) -> some View {
-        let start = buffer.gapStart ?? 0
-        let end = buffer.gapEnd ?? 0
-        text(lang.t("\(buffer.size ?? 0) cells; the gap goes from \(start) to \(end), \(end - start) free. Typing fills it; moving the cursor and typing elsewhere moves it.",
-                    "\(buffer.size ?? 0) células; o buraco vai de \(start) a \(end), \(end - start) livres. Digitar o preenche; digitar noutro lugar o move."))
-        HStack(spacing: 0) {
-            Text(visible(buffer.before ?? ""))
-            Text(String(repeating: "·", count: min(max(end - start, 0), 12)))
-                .foregroundStyle(CourseID.editor.accessibleColor)
-                .background(CourseID.editor.color.opacity(0.15))
-            Text(visible(buffer.after ?? ""))
-        }
-        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, design: .monospaced))
-        .lineLimit(1)
-        .truncationMode(.head)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("Gap from \(start) to \(end)", "Buraco de \(start) a \(end)"))
+        let free = (buffer.gapEnd ?? 0) - (buffer.gapStart ?? 0)
+        text(lang.t("\(buffer.size ?? 0) cells, \(free) free in the gap. Typing fills it; typing elsewhere moves it.",
+                    "\(buffer.size ?? 0) células, \(free) livres no buraco. Digitar o preenche; digitar noutro lugar o move."))
+        GapDrawing(buffer: buffer)
     }
 
     @ViewBuilder private func pieces(_ buffer: PageState.Buffer) -> some View {
@@ -202,28 +190,180 @@ private struct BufferSection: View {
         let count = list.count == 1 ? lang.t("1 piece", "1 pedaço") : lang.t("\(list.count) pieces", "\(list.count) pedaços")
         text(lang.t("\(count) over two texts: the original file (\(buffer.original ?? 0) characters) and everything typed since (\(buffer.added ?? 0)), which only grows.",
                     "\(count) sobre dois textos: o arquivo original (\(buffer.original ?? 0) caracteres) e tudo o que foi digitado depois (\(buffer.added ?? 0)), que só cresce."))
-        VStack(alignment: .leading, spacing: 3) {
-            ForEach(Array(list.prefix(40).enumerated()), id: \.offset) { _, piece in
-                HStack(spacing: 8) {
-                    Text(piece.source == "added" ? lang.t("added", "acresc.") : "original")
-                        .font(Theme.label(9.5, scale: scale))
-                        .foregroundStyle(piece.source == "added" ? TokenPalette.string : TokenPalette.identifier)
-                        .frame(width: 58 * min(scale, 1.3), alignment: .leading)
-                    Text("\(piece.start)+\(piece.length)")
-                        .foregroundStyle(Theme.secondary)
-                        .frame(width: 64 * min(scale, 1.3), alignment: .leading)
-                    Text(visible(piece.text))
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
+        PieceBlocks(pieces: list)
+    }
+}
+
+/// O que cabe do array do gap buffer numa fileira: o texto encostado no buraco, de cada lado. O lado
+/// que tem pouco texto cede as casas ao outro.
+struct GapWindow {
+    let before: [Character]
+    let after: [Character]
+    /// Quantas casas o buraco ocupa no desenho; maior que isso, ele é uma caixa com o número dentro.
+    let gapColumns: Int
+    /// Quantas células do array ficaram fora do desenho, de cada lado.
+    let hiddenBefore: Int
+    let hiddenAfter: Int
+
+    static let widestGap = 3
+
+    init(_ buffer: PageState.Buffer, columns: Int) {
+        let start = buffer.gapStart ?? 0, end = buffer.gapEnd ?? 0
+        let left = Array(buffer.before ?? ""), right = Array(buffer.after ?? "")
+        gapColumns = min(max(end - start, 0), Self.widestGap)
+        // Sem texto depois do buraco, o `gapEnd` aponta para uma casa vazia no fim.
+        let room = max(columns - gapColumns - (right.isEmpty ? 1 : 0), 0)
+        before = left.suffix(max(room / 2, room - right.count))
+        after = Array(right.prefix(room - before.count))
+        // O array guarda unidades UTF-16: um emoji é um desenho só, mas ocupa duas células.
+        hiddenBefore = max(start - String(before).utf16.count, 0)
+        hiddenAfter = max((buffer.size ?? 0) - end - String(after).utf16.count, 0)
+    }
+}
+
+/// As células em volta do buraco, com o `gapStart` em cima e o `gapEnd` embaixo, como na figura do
+/// capítulo. A altura não depende do texto, e a largura é lida numa passada só.
+private struct GapDrawing: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let buffer: PageState.Buffer
+
+    private static let spacing: CGFloat = 2
+    /// As células crescem menos que o texto: em 150% ainda sobram letras dos dois lados do buraco.
+    private var side: CGFloat { 22 * min(scale, 1.15) }
+
+    var body: some View {
+        let start = buffer.gapStart ?? 0, end = buffer.gapEnd ?? 0
+        GeometryReader { geo in
+            let step = side + Self.spacing
+            let columns = Int((geo.size.width + Self.spacing) / step)
+            let window = GapWindow(buffer, columns: columns)
+            let first = window.before.count, last = first + window.gapColumns
+            let used = last + max(window.after.count, 1)
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    pointer("gapStart \(start)", column: first, of: used, step: step, above: true)
+                    HStack(spacing: Self.spacing) {
+                        cells(window.before)
+                        hole(end - start, columns: window.gapColumns, step: step)
+                        cells(window.after)
+                    }
+                    pointer("gapEnd \(end)", column: last, of: used, step: step, above: false)
                 }
-                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, design: .monospaced).monospacedDigit())
+                .frame(width: CGFloat(used) * step - Self.spacing, alignment: .leading)
+                HStack {
+                    Text(window.hiddenBefore > 0 ? lang.t("← \(window.hiddenBefore) more", "← mais \(window.hiddenBefore)") : lang.t("start of text", "início do texto"))
+                    Spacer(minLength: 0)
+                    Text(window.hiddenAfter > 0 ? lang.t("\(window.hiddenAfter) more →", "mais \(window.hiddenAfter) →") : lang.t("end of text", "fim do texto"))
+                }
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4).monospacedDigit())
+                .foregroundStyle(Theme.secondary)
+                .lineLimit(1)
+                .padding(.top, 4)
             }
-            if list.count > 40 {
-                Text(lang.t("and \(list.count - 40) more", "e mais \(list.count - 40)"))
-                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
-                    .foregroundStyle(Theme.tertiary)
-            }
+            .frame(maxWidth: .infinity)
         }
+        .frame(height: 72 * scale.figureScale + side * 1.1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lang.t("Gap from \(start) to \(end), \(end - start) free, between “\(visible(String((buffer.before ?? "").suffix(8))))” and “\(visible(String((buffer.after ?? "").prefix(8))))”",
+                                   "Buraco de \(start) a \(end), \(end - start) livres, entre “\(visible(String((buffer.before ?? "").suffix(8))))” e “\(visible(String((buffer.after ?? "").prefix(8))))”"))
+    }
+
+    private func cells(_ chars: [Character]) -> some View {
+        ForEach(chars.indices, id: \.self) { cell(chars[$0] == "\t" ? "→" : chars[$0]) }
+    }
+
+    private func cell(_ char: Character?) -> some View {
+        GlyphCell(char: char, tint: char == nil ? FigureInk.verb : nil, side: side / scale.figureScale)
+    }
+
+    @ViewBuilder private func hole(_ free: Int, columns: Int, step: CGFloat) -> some View {
+        if free > columns {
+            let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
+            // Quando a palavra não cabe, fica só o número: a frase em cima diz que são livres.
+            ViewThatFits(in: .horizontal) {
+                Text(lang.t("\(free) free", "\(free) livres"))
+                Text(verbatim: "\(free)")
+            }
+            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
+            .foregroundStyle(FigureInk.verb)
+            .lineLimit(1)
+            .padding(.horizontal, 4)
+            .frame(width: CGFloat(columns) * step - Self.spacing, height: side * 1.1)
+            .background(FigureInk.verb.opacity(0.13), in: shape)
+            .overlay(shape.strokeBorder(FigureInk.verb.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+        } else {
+            ForEach(0..<columns, id: \.self) { _ in cell(nil) }
+        }
+    }
+
+    /// O nome e a posição, com a seta no meio da casa. Na metade direita o texto cresce para a esquerda.
+    private func pointer(_ name: String, column: Int, of used: Int, step: CGFloat, above: Bool) -> some View {
+        let left = column * 2 < used
+        let text = Text(name)
+            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
+            .fixedSize()
+        let arrow = Image(systemName: above ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill")
+            .font(.system(size: 7))
+            .frame(width: step - Self.spacing)
+        return VStack(alignment: left ? .leading : .trailing, spacing: 1) {
+            if above { text; arrow } else { arrow; text }
+        }
+        .foregroundStyle(FigureInk.verb)
+        .frame(width: step - Self.spacing, height: 24 * scale.figureScale,
+               alignment: Alignment(horizontal: left ? .leading : .trailing, vertical: above ? .bottom : .top))
+        .offset(x: CGFloat(column) * step)
+    }
+}
+
+/// Os pedaços em ordem, como na figura do capítulo: o começo do texto de cada um, quantos caracteres
+/// ficaram de fora, e de que trecho de qual dos dois textos ele vem.
+private struct PieceBlocks: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let pieces: [PageState.Piece]
+
+    private static let shown = 40
+    private static let letters = 12
+
+    var body: some View {
+        FlowLayout(spacing: 6) {
+            ForEach(Array(pieces.prefix(Self.shown).enumerated()), id: \.offset) { _, piece in block(piece) }
+        }
+        if pieces.count > Self.shown {
+            Text(lang.t("and \(pieces.count - Self.shown) more", "e mais \(pieces.count - Self.shown)"))
+                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private func block(_ piece: PageState.Piece) -> some View {
+        let tint = piece.source == "added" ? FigureInk.added : FigureInk.original
+        let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
+        let head = piece.text.prefix(Self.letters)
+        let hidden = piece.length - head.utf16.count
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(visibleText(String(head)).replacingOccurrences(of: "\t", with: "→"))
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Theme.text)
+                if hidden > 0 {
+                    Text(verbatim: "+\(hidden)")
+                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.4).monospacedDigit())
+                        .foregroundStyle(Theme.secondary)
+                        .accessibilityLabel(lang.t("and \(hidden) more characters", "e mais \(hidden) caracteres"))
+                }
+            }
+            Text(verbatim: "\(piece.source) \(piece.start)..\(piece.start + piece.length)")
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, design: .monospaced))
+                .foregroundStyle(tint)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(tint.opacity(0.14), in: shape)
+        .overlay(shape.strokeBorder(tint.opacity(0.5)))
+        .accessibilityElement(children: .combine)
     }
 }
 
