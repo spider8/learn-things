@@ -17,6 +17,7 @@ bytes 48-95    header, copy 2      the same bytes
 byte 96        backfill            how many frames the checkpoint copied
 bytes 100-119  read marks 0 to 4   one frame number each
 bytes 120-127  lock bytes          never read or written, only locked
+byte 128       one more lock       held by whoever has the database open
 ```
 
 After that, every block is an index of its frames: the page number of each frame, in order, and a hash table of 8,192 two-byte slots that goes from a page to its positions in the list. A reader looking for page 7 hashes it, `(7 × 383) & 8191`, walks the slots from there to the first empty one, and keeps the newest frame whose list entry says 7. Two array lookups, where part 4's `walFind` walked a map built in memory.

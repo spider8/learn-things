@@ -42,7 +42,7 @@ The commit is one sync, at the end of the log. That is SQLite with `PRAGMA synch
 
 ## What the Power Failure screen shows
 
-The same three scripts run in both modes: three transfers between accounts on different pages, fifty inserts into a table with an index, and a checkpoint between two transfers. After each cut, the database is opened again with the pieces in use and judged in three ways: the B-trees must be well formed, the index must have exactly as many entries as the table has rows, and the rows must be either the state after the last confirmed transaction or the state after the one in flight, never a mixture.
+The same three scripts run in both modes: three transfers between accounts on different pages, fifty inserts into a table with an index, and a transfer and an insert followed by a checkpoint and one more transfer. After each cut, the database is opened again with the pieces in use and judged in three ways: the B-trees must be well formed, the index must have exactly as many entries as the table has rows, and the rows must be either the state after the last confirmed transaction or the state after the one in flight, never a mixture.
 
 With the log off, some cut points fail. A transfer that wrote the debit's page but not the credit's leaves money missing; a split that wrote the new child but not the parent loses rows; a table and its index disagree. With WAL, every cut point of every script passes, in all three outcomes, and that is the last challenge of the course: to pass it with your own log, recovery and checkpoint.
 

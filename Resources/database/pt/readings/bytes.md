@@ -37,7 +37,7 @@ Há uma armadilha, e ela vale para todos eles: **em JavaScript esses operadores 
 ```
 2 ** 31 | 0          →  -2147483648   o bit 31 virou o sinal
 1 << 32              →  1             o deslocamento deu a volta
-(2 ** 40 + 5) & 255  →  5             os bits acima do 31 sumiram antes da conta
+(2 ** 40 + 5) | 0    →  5             errado: os bits acima do 31 sumiram
 2 ** 40 >>> 8        →  0             errado: o certo seria 2 ** 32
 ```
 
@@ -48,6 +48,8 @@ x % 128                os 7 bits de baixo         no lugar de x & 127
 Math.floor(x / 128)    o resto, 7 casas abaixo    no lugar de x >>> 7
 x * 128 + grupo        abre 7 casas e encaixa     no lugar de (x << 7) | grupo
 ```
+
+Na primeira linha o operador também acertaria, porque `127` só olha os 7 bits de baixo, e o corte não mexe neles. Nas outras duas ele erra.
 
 Com 256 no lugar de 128, as mesmas três linhas tiram e põem um byte inteiro.
 

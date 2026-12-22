@@ -37,7 +37,7 @@ There is a trap, and it holds for all of them: **in JavaScript these operators w
 ```
 2 ** 31 | 0          →  -2147483648   bit 31 became the sign
 1 << 32              →  1             the shift wrapped around
-(2 ** 40 + 5) & 255  →  5             the bits above 31 were gone before the operation
+(2 ** 40 + 5) | 0    →  5             wrong: the bits above 31 are gone
 2 ** 40 >>> 8        →  0             wrong: it should be 2 ** 32
 ```
 
@@ -48,6 +48,8 @@ x % 128                the low 7 bits             instead of x & 127
 Math.floor(x / 128)    the rest, 7 places down    instead of x >>> 7
 x * 128 + group        open 7 places and fit it   instead of (x << 7) | group
 ```
+
+On the first line the operator would be right too, because `127` only looks at the low 7 bits, and the cut leaves those alone. On the other two it goes wrong.
 
 With 256 instead of 128, the same three lines take out and put in a whole byte.
 

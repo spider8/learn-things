@@ -42,7 +42,7 @@ O commit é um sync, no fim do log. Esse é o SQLite com `PRAGMA synchronous = F
 
 ## O que a tela Queda de energia mostra
 
-Os mesmos três roteiros rodam nos dois modos: três transferências entre contas em páginas diferentes, cinquenta inserções numa tabela com índice, e um checkpoint entre duas transferências. Depois de cada corte, o banco é aberto de novo com as peças em uso e julgado de três jeitos: as B-trees precisam estar bem formadas, o índice precisa ter exatamente tantas entradas quanto a tabela tem linhas, e as linhas precisam ser o estado depois da última transação confirmada ou o estado depois da que estava a caminho, nunca uma mistura.
+Os mesmos três roteiros rodam nos dois modos: três transferências entre contas em páginas diferentes, cinquenta inserções numa tabela com índice, e uma transferência e uma inserção seguidas de um checkpoint e de mais uma transferência. Depois de cada corte, o banco é aberto de novo com as peças em uso e julgado de três jeitos: as B-trees precisam estar bem formadas, o índice precisa ter exatamente tantas entradas quanto a tabela tem linhas, e as linhas precisam ser o estado depois da última transação confirmada ou o estado depois da que estava a caminho, nunca uma mistura.
 
 Com o log desligado, alguns pontos de corte falham. Uma transferência que gravou a página do débito mas não a do crédito deixa dinheiro sumido; uma divisão que gravou o filho novo mas não o pai perde linhas; uma tabela e o seu índice discordam. Com o WAL, todo ponto de corte de todo roteiro passa, nos três desfechos, e esse é o último desafio do curso: passar com o seu próprio log, a sua recuperação e o seu checkpoint.
 
