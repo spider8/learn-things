@@ -87,7 +87,9 @@ func everySiteLinkLeadsToAPage(language: AppLanguage) async throws {
 @Test func pageStateDecodesWhatThePageSends() throws {
     let json = """
         {"url":"http://pocket.test/index.html","title":"A Web de bolso","canBack":true,"canForward":false,"crash":null,
-         "tokens":["<p>"],"dom":["<html>"],"boxes":["html  0, 0  400 × 300"],
+         "tokens":["<p>"],"dom":[{"depth":0,"kind":"element","text":"html","attrs":[{"name":"lang","value":"\\"pt\\""}]}],
+         "boxes":[{"depth":0,"kind":"block","label":"html","frame":{"x":"0","y":"0","width":"400","height":"300"}},
+                  {"depth":1,"kind":"inline","label":"a","frame":null}],
          "lines":[{"block":"p","lines":["8, 8  100 × 18  \\"Oi\\""]}],"diffs":null,"focus":null,"overlay":true,
          "selected":{"label":"p.lead","rules":[{"origin":"agent","selector":"p","specificity":"0,0,1","declarations":["margin-top: 1em"]}],
                      "declared":["margin-top: 1em"],"computed":[["display","block"]]}}
@@ -95,8 +97,76 @@ func everySiteLinkLeadsToAPage(language: AppLanguage) async throws {
     let state = try JSONDecoder().decode(PageState.self, from: Data(json.utf8))
     #expect(state.canBack && !state.canForward)
     #expect(state.diffs == nil)
+    #expect(state.dom.first?.attrs.first?.value == "\"pt\"")
+    #expect(state.boxes.map(\.frame?.width) == ["400", nil])
     #expect(state.selected?.rules.first?.specificity == "0,0,1")
     #expect(state.selected?.computed.first == ["display", "block"])
+}
+
+/// As árvores que o painel desenha, lidas como ele as lê: a página de verdade percorre o que o motor
+/// montou, e o resultado passa pelo mesmo decodificador.
+private func trees(_ html: String, spoil: String = "") async throws -> (dom: [PageState.DOMRow], boxes: [PageState.BoxRow]) {
+    struct Trees: Decodable { let dom: [PageState.DOMRow]; let boxes: [PageState.BoxRow] }
+    let page = String(decoding: try JSONEncoder().encode(html), as: UTF8.self)
+    let output = await engine.pieces.perform { () -> String? in
+        guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
+        // A página procura os elementos dela ao carregar; aqui nenhum é usado.
+        ctx.evaluateScript("var nothing = new Proxy(function () {}, { get: () => nothing, apply: () => nothing, set: () => true }), document = nothing, window = nothing;")
+        for (name, source) in [("fonts", sources.fonts), ("kernel", sources.kernel), ("pieces", sources.pieces), ("reference", sources.reference)] {
+            guard let js = try? engine.pieces.compiled(PieceScript(name: name, source: source)) else { return nil }
+            ctx.evaluateScript(js)
+        }
+        ctx.evaluateScript("var __pieces = __reference;")
+        guard let js = try? engine.pieces.compiled(PieceScript(name: "page", source: sources.page)) else { return nil }
+        ctx.evaluateScript(js)
+        let value = ctx.evaluateScript("""
+            (() => {
+              const { document, root } = render(\(page), 400, __reference);
+              \(spoil)
+              return JSON.stringify({ dom: domRows(document), boxes: boxRows(root) });
+            })()
+            """)
+        return ctx.exception == nil ? value?.toString() : "exception: \(ctx.exception!)"
+    }
+    let json = try #require(output)
+    let trees = try JSONDecoder().decode(Trees.self, from: Data(json.utf8))
+    return (trees.dom, trees.boxes)
+}
+
+@Test func theTreesReachThePanel() async throws {
+    let (dom, boxes) = try await trees("<!DOCTYPE html><body style=\"margin: 10px\"><!--c--><p id=a class=\"b c\">Oi <b>lá</b><br>\n</p>solto<p>x</p>")
+    #expect(dom.map { "\($0.depth) \($0.kind) \($0.text)" } == [
+        "0 element html", "1 element head", "1 element body", "2 comment c", "2 element p", "3 text \"Oi \"", "3 element b",
+        "4 text \"lá\"", "3 element br", "3 text \"\\n\"", "2 text \"solto\"", "2 element p", "3 text \"x\"",
+    ])
+    #expect(dom[4].attrs.map { "\($0.name)=\($0.value)" } == ["id=\"a\"", "class=\"b c\""])
+
+    #expect(boxes.map { "\($0.depth) \($0.kind) \($0.label)" }.prefix(8) == [
+        "0 block html", "1 block body", "2 block p#a.b.c", "3 text \"Oi \"", "3 inline b", "4 text \"lá\"", "3 break <br>", "2 anonymous (anonymous)",
+    ])
+    #expect(boxes[1].frame?.x == "10" && boxes[1].frame?.width == "380")
+    #expect(boxes.allSatisfy { ($0.frame != nil) == ["block", "anonymous"].contains($0.kind) })
+}
+
+/// Uma peça do aluno pode deixar um NaN ou um campo sem valor: a árvore ainda chega, com o defeito à vista.
+@Test func aBrokenPieceStillShowsItsTrees() async throws {
+    let (dom, boxes) = try await trees("<p id=a>x</p>", spoil: """
+        root.x = NaN; root.height = undefined;
+        document.children[0].children[1].children[0].attrs.id = undefined;
+        document.children[0].children[1].children[0].children[0].data = undefined;
+        """)
+    #expect(boxes[0].frame?.x == "NaN" && boxes[0].frame?.height == "NaN")
+    #expect(dom[3].attrs.first?.value == "\"undefined\"")
+    #expect(dom[4].text == "\"undefined\"")
+}
+
+/// As hastes: em cada nível, se a linha segue para baixo até um irmão que ainda vem.
+@Test func railsJoinSiblings() {
+    // html > (head, body > (p > texto, p))
+    #expect(TreeRail.rails([0, 1, 1, 2, 3, 2]).map(\.goesOn) == [[], [true], [false], [false, true], [false, true, false], [false, false]])
+    #expect(TreeRail.rails([]).isEmpty)
+    // O teto não perde linhas: os níveis além dele ficam no último recuo.
+    #expect(TreeRail.rails(Array(0..<500)).map(\.goesOn.count).max() == TreeRail.deepest)
 }
 
 @Test func pageStateDecodesTheDifferences() throws {

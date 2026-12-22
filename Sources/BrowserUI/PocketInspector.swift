@@ -13,13 +13,13 @@ struct PocketInspector: View {
     var body: some View {
         @Bindable var lab = lab
         VStack(alignment: .leading, spacing: 0) {
-            Picker(lang.t("Stage", "Etapa"), selection: $lab.tab) {
-                ForEach(PocketLab.Tab.allCases, id: \.self) { tab in
-                    Text(tab.title(lang)).tag(tab)
-                }
+            // As cinco abas não cabem no painel estreito no tamanho normal, e alargavam o painel todo.
+            ViewThatFits(in: .horizontal) {
+                stages($lab.tab).pickerStyle(.segmented)
+                stages($lab.tab).pickerStyle(.segmented).controlSize(.small)
+                stages($lab.tab).pickerStyle(.menu)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 10)
@@ -40,12 +40,20 @@ struct PocketInspector: View {
         }
     }
 
+    private func stages(_ tab: Binding<PocketLab.Tab>) -> some View {
+        Picker(lang.t("Stage", "Etapa"), selection: tab) {
+            ForEach(PocketLab.Tab.allCases, id: \.self) { Text($0.title(lang)).tag($0) }
+        }
+        .labelsHidden()
+        .fixedSize()
+    }
+
     @ViewBuilder private func content(_ state: PageState) -> some View {
         switch lab.tab {
         case .tokens:
             section(lang.t("\(state.tokens.count) tokens", "\(state.tokens.count) tokens"), state.tokens)
         case .dom:
-            section(lang.t("The tree", "A árvore"), state.dom)
+            tree(lang.t("The tree", "A árvore")) { DOMTree(rows: state.dom) }
         case .style:
             if let selected = state.selected {
                 StyleSection(selected: selected)
@@ -54,7 +62,7 @@ struct PocketInspector: View {
                             "Clique num elemento de qualquer lado para ver as regras que casam com ele, o que a cascata guardou e o estilo computado."))
             }
         case .boxes:
-            section(lang.t("Boxes, with x, y, width × height", "Caixas, com x, y, largura × altura"), state.boxes)
+            tree(lang.t("The box tree", "A árvore de caixas")) { BoxTree(rows: state.boxes) }
         case .lines:
             if state.lines.isEmpty {
                 hint(lang.t("No block holds text.", "Nenhum bloco tem texto."))
@@ -78,6 +86,13 @@ struct PocketInspector: View {
             CodeLines(lines: lines)
         }
     }
+
+    private func tree(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LabelText(title)
+            content()
+        }
+    }
 }
 
 extension PocketLab.Tab {
@@ -92,7 +107,7 @@ extension PocketLab.Tab {
     }
 }
 
-/// Linhas de código, uma por linha, sem quebrar: a árvore e as caixas dependem do recuo.
+/// Linhas de código, uma por linha, sem quebrar.
 private struct CodeLines: View {
     @Environment(\.textScale) private var scale
     let lines: [String]
