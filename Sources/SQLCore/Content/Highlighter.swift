@@ -16,7 +16,7 @@ public enum Highlighter {
         conflict nothing merge matched lock share mode nowait skip locked of temp temporary unlogged generated always
         identity stored deferrable initially deferred immediate concurrently include tablespace collate escape true false
         unknown extension enable disable replace show reset analyse cluster reindex comment no action call atomic
-        exclude gist gin btree hash brin brin spgist tablesample system bernoulli ties array
+        exclude elsif foreach gist gin btree hash brin spgist tablesample system bernoulli ties array
         """.split(whereSeparator: { $0.isWhitespace }).map(String.init))
 
     static let types: Set<String> = Set("""
@@ -35,6 +35,11 @@ public enum Highlighter {
         func at(_ k: Int) -> UInt16 { k < n ? u[k] : 0 }
         func isAlpha(_ c: UInt16) -> Bool { (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c >= 0xC0 }
         func isDigit(_ c: UInt16) -> Bool { c >= 48 && c <= 57 }
+        /// `DO $$`, `AS $$` e `LANGUAGE plpgsql $$` abrem um corpo de código; o resto é texto.
+        func opensBody() -> Bool {
+            guard let last = spans.last(where: { $0.kind != .comment }) else { return false }
+            return ["do", "as", "plpgsql"].contains((text as NSString).substring(with: last.range).lowercased())
+        }
 
         while i < n {
             let c = u[i], s = i
@@ -65,8 +70,20 @@ public enum Highlighter {
                     let tag = Array(u[i...j])
                     var k = j + 1
                     while k + tag.count <= n, Array(u[k..<(k + tag.count)]) != tag { k += 1 }
-                    i = min(n, k + tag.count)
-                    add(s, i, .string); continue
+                    let end = min(n, k + tag.count)
+                    if opensBody() {
+                        add(s, j + 1, .punctuation)
+                        i = j + 1
+                        // O corpo sem fechamento (ainda sendo digitado) vai até o fim do texto.
+                        let bodyEnd = k + tag.count <= n ? k : n
+                        let body = String(utf16CodeUnits: Array(u[i..<bodyEnd]), count: bodyEnd - i)
+                        for span in sql(body) { add(i + span.range.location, i + NSMaxRange(span.range), span.kind) }
+                        if bodyEnd < n { add(bodyEnd, end, .punctuation) }
+                    } else {
+                        add(s, end, .string)
+                    }
+                    i = end
+                    continue
                 }
             }
             if c == 34 { // "identificador"
