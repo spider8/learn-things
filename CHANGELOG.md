@@ -28,6 +28,9 @@ features and the last one for fixes.
   parent.
 - Go: the channels chapter ends with a section on `context`.
 - Go: the race detector no longer needs the Command Line Tools.
+- SQL: guide exercises are also checked with data the store does not have, such as a tie, an empty
+  table or a price right on the limit. An answer that only works with the store's data is refused,
+  and the message says in which case it fails.
 - Rust, Go, Shell and SQL: when a statement asks for a certain tool, an answer that gets the result
   without it is refused, and the exercise lists what it must have.
 
@@ -60,6 +63,14 @@ features and the last one for fixes.
 - TCP: in *Rush hour*, sequence and acknowledgment numbers showed up in the billions.
 - Rust: the `BufReader` and trait object memory diagrams used variables that no example had.
 - SQL: the hierarchy figure left out one category, so its intervals disagreed with the examples.
+- SQL: after *Check*, the verdict could stay below the results, out of sight. It now comes right under
+  the buttons and the page scrolls to it.
+- SQL: superscripts and subscripts were printed as plain text (`10<sup>18</sup>` read as 1018), and
+  definition lists showed `<code>` tags.
+- Shell, Rust and Go: a program that prints without end froze the window. It is now stopped with a
+  message that says so, and the panel shows how the output starts.
+- Rust, Text Editor and Parsers: correct answers that the tests of *variables*, *shadowing*, `ranges`,
+  `cursor` and the calculator refused are now accepted.
 
 ## [0.3.1] - 2026-12-21
 
