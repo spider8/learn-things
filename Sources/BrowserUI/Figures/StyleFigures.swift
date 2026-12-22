@@ -122,7 +122,7 @@ private struct CascadeWinnerFigure: View {
         VStack(spacing: 16) {
             FigurePicker(label: lang.t("Property", "Propriedade"), selection: $question, options: [
                 (.color, "color"),
-                (.colorInDiv, lang.t("color, inside a div", "color, dentro de um div")),
+                (.colorInDiv, lang.t("color, inside a div", "color, num div")),
                 (.marginTop, "margin-top"),
             ])
             ViewThatFits(in: .horizontal) {
@@ -174,7 +174,7 @@ private struct CascadeWinnerFigure: View {
             ForEach(CascadeSketch.rules.indices.filter { CascadeSketch.rules[$0].origin == origin }, id: \.self) { i in
                 let rule = CascadeSketch.rules[i]
                 line(rule)
-                if rule.needsDiv, question == .color {
+                if rule.needsDiv, !question.inDiv {
                     Text(lang.t("does not match: no div around the p", "não casa: não há div em volta do p"))
                         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
@@ -301,7 +301,8 @@ private struct CascadeWinnerFigure: View {
                     .font(Theme.scaled(16, scale: scale, maxFactor: 1.4, design: .serif))
                     .foregroundStyle(Color(hex: CascadeSketch.colors[ink]!))
             }
-            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(.white, in: shape)
@@ -431,7 +432,7 @@ private struct InheritedLineHeightFigure: View {
 
     var body: some View {
         TileGrid(minimum: 290) {
-            tile("line-height: 150%", div: "15px", heading: "15px", line: InheritedLineHeight.fromPercent, tint: Theme.fail,
+            tile("line-height: 150%", div: "150% × 10 = 15px", heading: "15px", line: InheritedLineHeight.fromPercent, tint: Theme.fail,
                  note: lang.t("The `h1` inherits the 15px: its lines overlap.", "O `h1` herda os 15px: as linhas dele se sobrepõem."))
             tile("line-height: 1.5", div: "1.5", heading: "1.5 × 32 = 48px", line: InheritedLineHeight.fromNumber, tint: Theme.pass,
                  note: lang.t("The `h1` inherits the 1.5 and multiplies its own font.", "O `h1` herda o 1.5 e multiplica a própria fonte."))

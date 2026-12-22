@@ -76,13 +76,13 @@ private struct PipelineFigure: View {
             (lang.t("you type", "você digita"), "URL", .lines(["http://example.com/"]), EngineInk.fetch),
             (lang.t("fetch", "busca"), "bytes", .lines([bytes + " …"]), EngineInk.fetch),
             (lang.t("decode", "decodifica"), lang.t("characters", "caracteres"), .lines(["<!doctype html> …"]), EngineInk.html),
-            (lang.t("tokenize", "tokeniza"), "tokens", .lines(HelloPage.tokens), EngineInk.html),
-            (lang.t("build", "monta"), lang.t("DOM tree", "árvore DOM"), .lines(HelloPage.tree), EngineInk.html),
+            (lang.t("tokenize", "tokeniza"), "tokens", .lines(HelloPage.tokens + ["…"]), EngineInk.html),
+            (lang.t("build", "monta"), lang.t("DOM tree", "árvore DOM"), .lines(HelloPage.tree + ["  …"]), EngineInk.html),
             ("<style>", lang.t("CSS text", "texto CSS"), .lines([HelloPage.css]), EngineInk.css),
             (lang.t("parse", "analisa"), lang.t("rules", "regras"), .lines(["p", "  color: navy"]), EngineInk.css),
-            (lang.t("match and cascade", "casa e cascateia"), lang.t("a style per element", "um estilo por elemento"),
+            (lang.t("match and cascade", "seletores e cascata"), lang.t("a style per element", "um estilo por elemento"),
              .lines(["b", "  color: navy", "  font-weight: 700"]), EngineInk.css),
-            (lang.t("boxes", "caixas"), lang.t("box tree", "árvore de caixas"), .lines(HelloPage.boxes), EngineInk.layout),
+            (lang.t("boxes", "caixas"), lang.t("box tree", "árvore de caixas"), .lines(HelloPage.boxes + ["  …"]), EngineInk.layout),
             ("layout", lang.t("positions and lines", "posições e linhas"),
              .lines(["\"Hello, \" x \(Int(HelloPage.helloX))", "\"world\"   x \(world)"]), EngineInk.layout),
             (lang.t("paint", "pinta"), lang.t("display list", "lista de pintura"),
@@ -205,7 +205,7 @@ private struct PagePixels: View {
                         Image(systemName: "cursorarrow")
                             .font(.system(size: size * 0.9))
                             .foregroundStyle(.black, .white)
-                            .offset(x: -size * 0.3, y: size * 0.65)
+                            .offset(x: -size * 0.8, y: size * 0.65)
                     }
                 Text("!").font(.custom("Times", fixedSize: size))
             }
@@ -266,7 +266,7 @@ private struct ForgivingTreeFigure: View {
         switch index {
         case 0...2: lang.t("implied", "implícito")
         case 5: lang.t("closed the `<p>`: they are siblings", "fechou o `<p>`: são irmãos")
-        case 7: lang.t("empty, made by the last `</p>`", "vazio, criado pelo último `</p>`")
+        case 7: lang.t("empty, made by the `</p>` at the end", "vazio, criado pelo `</p>` do fim")
         default: nil
         }
     }
