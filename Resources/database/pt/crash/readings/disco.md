@@ -6,10 +6,8 @@ O único jeito de saber que os bytes estão mesmo no disco é pedir e esperar: `
 
 Cada peça da parte 4 conta os seus syncs, e a tela Queda de energia do laboratório é feita em cima dessa regra. Ela registra toda gravação e todo sync de uma rodada, corta a energia depois de qualquer um deles, e oferece três desfechos:
 
-```
-manter    toda gravação antes do corte chegou ao disco
-perder    gravações depois do último sync do arquivo delas somem
-rasgar    a última gravação chegou ao disco só até a metade
+```figure power-cut-outcomes
+As páginas 2, 7 e 3 gravadas, com um sync depois da 2, e o que o disco tem delas quando a energia acaba: todas novas, 7 e 3 velhas, ou a 3 metade nova e metade velha.
 ```
 
 ## Uma página cortada ao meio
@@ -33,9 +31,8 @@ Uma queda antes do passo 4 deixa um journal para trás, e o próximo programa qu
 
 O modo WAL guarda a versão **nova** em vez disso. Um commit acrescenta um quadro por página mudada no arquivo `-wal` e faz um sync só; o arquivo do banco não é tocado. Quem lê procura cada página no log primeiro. Mais tarde, um checkpoint copia as versões mais novas de volta para o arquivo do banco, faz o sync dele, e deixa o log recomeçar.
 
-```
-rollback   copiar velha → sync do journal → gravar banco → sync do banco → apagar journal
-WAL        acrescentar nova → sync do log                 … depois: copiar de volta → sync do banco
+```figure commit-order
+O rollback põe a cópia velha no journal, grava e sincroniza o banco, e confirma ao apagar o journal; o WAL confirma no sync do log, e o banco só muda mais tarde.
 ```
 
 O commit é um sync, no fim do log. Esse é o SQLite com `PRAGMA synchronous = FULL`; com `NORMAL`, que o `sqlite3` que vem com o macOS usa no modo WAL, um commit não faz sync nenhum, e uma queda de energia pode levar os últimos commits, ainda assim cada um inteiro ou nada dele. O banco de bolso sempre faz o sync. Nos dois casos, uma queda só pode deixar um log que termina no meio de uma transação. A recuperação lê quadros até o último commit cujas somas batem todas e ignora o resto. Nada é gravado no lugar antes de estar seguro em outro lugar.

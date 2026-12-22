@@ -6,10 +6,8 @@ The only way to know that bytes are really on the disk is to ask and wait: `fsyn
 
 Each piece of part 4 counts its syncs, and the Power Failure screen of the lab is built on this rule. It records every write and every sync of a run, cuts the power after any of them, and offers three outcomes:
 
-```
-keep    every write before the cut reached the disk
-lose    writes after the last sync of their file are gone
-torn    the last write reached the disk only halfway
+```figure power-cut-outcomes
+Pages 2, 7 and 3 written, with a sync after page 2, and what the disk has of them when the power goes out: all new, 7 and 3 old, or page 3 half new and half old.
 ```
 
 ## A page cut in half
@@ -33,9 +31,8 @@ A crash before step 4 leaves a journal behind, and the next program to open the 
 
 WAL mode keeps the **new** version instead. A commit appends a frame per changed page to the `-wal` file and syncs once; the database file is not touched. Readers look for each page in the log first. Later, a checkpoint copies the newest versions back into the database file, syncs it, and lets the log start over.
 
-```
-rollback   copy old → sync journal → write database → sync database → delete journal
-WAL        append new → sync log                       … later: copy back → sync database
+```figure commit-order
+Rollback puts the old copy in the journal, writes and syncs the database, and commits by deleting the journal; WAL commits at the sync of the log, and the database only changes later.
 ```
 
 The commit is one sync, at the end of the log. That is SQLite with `PRAGMA synchronous = FULL`; with `NORMAL`, which the `sqlite3` that comes with macOS uses in WAL mode, a commit does not sync at all, and a power cut can take the last commits with it, still each one whole or gone. The pocket database always syncs. Either way, a crash can only leave a log that ends in the middle of a transaction. Recovery reads frames up to the last commit whose checksums all match and ignores the rest. Nothing is ever written in place before it is safe somewhere else.
