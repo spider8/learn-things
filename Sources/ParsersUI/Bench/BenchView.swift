@@ -170,7 +170,8 @@ private struct Blueprint: View {
             }
 
             if let error = run.error, event == run.events.last {
-                ErrorCaret(source: run.source, error: GuideParseError(message: error.message, at: error.at)).styled()
+                // A bancada conta em caracteres; a marca, em UTF-16, como o motor em JavaScript.
+                SyntaxFailure(source: run.source, error: GuideParseError(message: error.message, at: run.source.prefix(error.at).utf16.count))
             }
 
             if let event {

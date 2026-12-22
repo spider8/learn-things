@@ -68,20 +68,14 @@ struct PrattLab: View {
                 if let tree = run.tree {
                     TreeView(roots: [tree])
                 } else if let error = run.error {
-                    ErrorCaret(source: source, error: error).styled()
+                    SyntaxFailure(source: source, error: error)
                 }
             case .failure(let error):
                 DemoFailure(message: error.message)
             }
 
             DisclosureGroup(isExpanded: $showTrace) {
-                Text(run.map(traceText) ?? "")
-                    .font(.system(size: 12 * scale, design: .monospaced))
-                    .foregroundStyle(Theme.prose)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-                    .inset()
+                if let run { PrattCallTree(run: run) }
             } label: {
                 Text(app.t("Show parseExpr() call trace", "Ver o rastro das chamadas de parseExpr()"))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -104,11 +98,69 @@ struct PrattLab: View {
         guard let bp = table.bindingPower(token.text) else { return nil }
         return "\(bp.left) · \(bp.right)"
     }
+}
 
-    private func traceText(_ run: PrattRun) -> String {
-        var lines = run.log.map { String(repeating: "  ", count: $0.depth) + $0.text }
-        if let error = run.error { lines.append(app.t("error: ", "erro: ") + RichText.plain(error.message)) }
-        return lines.joined(separator: "\n")
+/// O rastro como árvore: cada chamada de parseExpr com o que ela leu, e as chamadas que fez.
+private struct PrattCallTree: View {
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
+    let run: PrattRun
+
+    var body: some View {
+        let lines = run.log.map(PrattCallLine.init)
+        let nodes = lines.enumerated().map { index, line in
+            OutlineNode(index, depth: run.log[index].depth, line.title, note: line.note, tint: line.tint)
+        }
+        // Parênteses aninhados passam da largura do cartão: aí a árvore rola de lado.
+        let indent = CGFloat(run.log.map(\.depth).max() ?? 0) * 24 * scale.figureScale
+        let tree = OutlineTree(nodes, selected: Set(lines.indices.filter { !lines[$0].isPeek }))
+        VStack(alignment: .leading, spacing: 8) {
+            if indent + 150 * scale > room * scale - 20 {
+                ScrollView(.horizontal) { tree.frame(width: indent + 300 * scale, alignment: .leading) }
+                    .horizontalScrollCue()
+            } else {
+                tree
+            }
+            if let error = run.error {
+                Label(RichText.plain(error.message), systemImage: "xmark.octagon.fill")
+                    .font(.system(size: 12 * scale))
+                    .foregroundStyle(Theme.fail)
+            }
+        }
+        .textSelection(.enabled)
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .inset()
+    }
+}
+
+/// Uma linha do rastro do motor, com o token (ou a chamada) separado do que aconteceu com ele.
+struct PrattCallLine: Equatable {
+    var title: String
+    var note: String?
+    var tint: Color = Theme.tertiary
+    /// O operador só foi visto, e fica para quem chamou.
+    var isPeek = false
+
+    init(_ line: PrattRun.LogLine) {
+        let text = line.text
+        if let match = text.wholeMatch(of: /(nud: operan[a-z]+) (.+)/) {
+            title = String(match.2)
+            note = String(match.1)
+            tint = Double(title) == nil ? TokenPalette.identifier : TokenPalette.number
+        } else if let match = text.wholeMatch(of: /nud (?:of|de) (prefix )?"(.)"( prefixo)?: (.+)/) {
+            title = String(match.2)
+            note = (match.1.map { $0 + "nud" } ?? "nud") + (match.3 ?? "") + ": " + match.4
+            tint = title == "(" ? TokenPalette.punctuation : TokenPalette.op
+        } else if let match = text.wholeMatch(of: /(?:sees|vê) "(.)" \((.+)\): (.+)/) {
+            title = String(match.1)
+            note = match.2 + ": " + match.3
+            tint = TokenPalette.op
+            isPeek = !match.2.contains("≥")
+        } else {
+            title = text
+            if text.hasPrefix("parseExpr(") { tint = TokenPalette.nonterminal }
+        }
     }
 }
 

@@ -116,16 +116,12 @@ private struct ResultLine: View {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass)
                 Text(app.t("parse returned", "parse devolveu")).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
                 ValueText(text: trace.got ?? "undefined").lineLimit(3)
+            } else if let e = trace.error, e.kind == "parse" {
+                let pos = e.pos.map(String.init) ?? "?"
+                MarkedInput(input: input, stopped: e.pos, message: app.t("ParseError at position \(pos): \(e.message)", "ParseError na posição \(pos): \(e.message)"))
             } else if let e = trace.error {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail)
-                VStack(alignment: .leading, spacing: 2) {
-                    let pos = e.pos.map(String.init) ?? "?"
-                    Text(e.kind == "parse"
-                        ? app.t("ParseError at position \(pos): \(e.message)", "ParseError na posição \(pos): \(e.message)")
-                        : e.message)
-                        .font(.system(size: 12 * scale))
-                    if e.kind == "parse", let p = e.pos { CaretInput(input: input, errorPos: p, expectedPos: nil) }
-                }
+                Text(e.message).font(.system(size: 12 * scale))
             }
             Spacer()
             if trace.truncated {

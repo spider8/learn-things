@@ -332,8 +332,9 @@ private struct TestRow: View {
     @ViewBuilder private var detail: some View {
         VStack(alignment: .leading, spacing: 10) {
             DetailField(title: app.t("Input", "Entrada")) {
-                CaretInput(input: test.input, errorPos: outcome?.error?.kind == "parse" ? outcome?.error?.pos : nil,
-                           expectedPos: outcome?.why == "pos" ? test.pos : nil)
+                let parseError = outcome?.error?.kind == "parse"
+                MarkedInput(input: test.input, stopped: parseError ? outcome?.error?.pos : nil,
+                            expected: ["pos", "accepted"].contains(outcome?.why) ? test.pos : nil, passed: outcome?.passed == true)
             }
             if let outcome, let columns, columns.input + columns.expected + columns.got > 700 * scale {
                 HStack(alignment: .top, spacing: 24) {
@@ -414,37 +415,6 @@ private struct DetailField<Content: View>: View {
             content.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
-}
-
-/// A entrada com marcadores na posição do erro (vermelho) e na esperada (verde).
-struct CaretInput: View {
-    @Environment(CourseModel.self) private var app
-    @Environment(\.textScale) private var scale
-    let input: String
-    let errorPos: Int?
-    let expectedPos: Int?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(visibleInput(input, language: app.language)).font(Theme.mono(scale))
-            if errorPos != nil || expectedPos != nil {
-                ZStack(alignment: .leading) {
-                    if let p = expectedPos { caret(at: p, color: Theme.pass) }
-                    if let p = errorPos { caret(at: p, color: Theme.fail) }
-                }
-            }
-        }
-    }
-
-    private func caret(at pos: Int, color: Color) -> some View {
-        Text(String(repeating: " ", count: max(0, pos)) + "^").font(Theme.mono(scale)).foregroundStyle(color)
-    }
-}
-
-/// Shows spaces and line breaks in inputs so tests like " 12:30" remain visible.
-func visibleInput(_ s: String, language: AppLanguage) -> String {
-    if s.isEmpty { return language.t("(empty)", "(vazio)") }
-    return s.replacingOccurrences(of: "\n", with: "↵").replacingOccurrences(of: "\t", with: "⇥")
 }
 
 struct ValueText: View {
