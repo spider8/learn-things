@@ -117,7 +117,23 @@ struct GuideExerciseCard: View {
         }
     }
 
+    /// Na coluna estreita os botões vão em duas linhas, com o rótulo inteiro.
     private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                runButtons
+                Spacer(minLength: 8)
+                helpButtons
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                runButtons
+                helpButtons
+            }
+        }
+        .controlSize(.small)
+    }
+
+    private var runButtons: some View {
         let lang = app.language
         return HStack(spacing: 10) {
             HStack(spacing: 8) {
@@ -148,33 +164,37 @@ struct GuideExerciseCard: View {
                     .disabled(busy != nil || !app.db.isReady)
                 }
             }
-            if busy != nil { ProgressView().controlSize(.small) }
-            Spacer(minLength: 8)
-            HStack(spacing: 8) {
-                Button(action: showNextHint) {
-                    Label(exercise.hints.isEmpty ? lang.t("No hints", "Sem dicas") : lang.t("Hint \(hintsShown)/\(exercise.hints.count)", "Dica \(hintsShown)/\(exercise.hints.count)"), systemImage: "lightbulb")
-                        .monospacedDigit()
-                }
-                .disabled(hintsShown >= exercise.hints.count)
-                Button {
-                    if showSolution {
-                        showSolution = false
-                    } else if progress.solved || progress.sawSolution {
-                        openSolution()
-                    } else {
-                        confirmSolution = true
-                    }
-                } label: {
-                    Label(solutionTitle, systemImage: showSolution ? "eye.slash" : "eye")
-                }
-                .disabled(exercise.solution.isEmpty && exercise.explain.isEmpty)
-                Button(action: reset) { Label(lang.t("Reset", "Limpar"), systemImage: "arrow.counterclockwise") }
-                    .help(lang.t("Reset to starter code", "Voltar ao código inicial"))
-                    .disabled(code == exercise.starter && output == nil && verdict == nil)
-            }
-            .buttonStyle(.bordered)
+            // O lugar do indicador fica guardado, para os botões não mudarem de linha ao rodar.
+            Color.clear.frame(width: 16, height: 16)
+                .overlay { if busy != nil { ProgressView().controlSize(.small) } }
         }
-        .controlSize(.small)
+    }
+
+    private var helpButtons: some View {
+        let lang = app.language
+        return HStack(spacing: 8) {
+            Button(action: showNextHint) {
+                Label(exercise.hints.isEmpty ? lang.t("No hints", "Sem dicas") : lang.t("Hint \(hintsShown)/\(exercise.hints.count)", "Dica \(hintsShown)/\(exercise.hints.count)"), systemImage: "lightbulb")
+                    .monospacedDigit()
+            }
+            .disabled(hintsShown >= exercise.hints.count)
+            Button {
+                if showSolution {
+                    showSolution = false
+                } else if progress.solved || progress.sawSolution {
+                    openSolution()
+                } else {
+                    confirmSolution = true
+                }
+            } label: {
+                Label(solutionTitle, systemImage: showSolution ? "eye.slash" : "eye")
+            }
+            .disabled(exercise.solution.isEmpty && exercise.explain.isEmpty)
+            Button(action: reset) { Label(lang.t("Reset", "Limpar"), systemImage: "arrow.counterclockwise") }
+                .help(lang.t("Reset to starter code", "Voltar ao código inicial"))
+                .disabled(code == exercise.starter && output == nil && verdict == nil)
+        }
+        .buttonStyle(.bordered)
     }
 
     private var solutionTitle: String {

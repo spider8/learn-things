@@ -402,21 +402,44 @@ private struct SolvedBar: View {
     let onSolution: () -> Void
     let onGo: (Exercise) -> Void
 
+    /// Ao lado dos botões quando cabe inteiro; na coluna estreita, em cima deles.
     var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.pass)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(lang.t("All \(session.total) tests passed.", "Todos os \(session.total) testes passaram."))
-                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold))
-                        .monospacedDigit()
-                    Text(session.nextExercise.map { lang.t("Up next: \($0.title).", "Próxima parada: \($0.title).") } ?? lang.t("That was the last exercise on the track.", "Era o último exercício da trilha."))
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                message
+                Spacer(minLength: 8)
+                buttons
             }
-            Spacer(minLength: 8)
+            VStack(alignment: .leading, spacing: 10) {
+                message
+                buttons
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .tinted(Theme.pass)
+        .background(.background, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+    }
+
+    private var message: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.pass)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(lang.t("All \(session.total) tests passed.", "Todos os \(session.total) testes passaram."))
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold))
+                    .monospacedDigit()
+                Text(session.nextExercise.map { lang.t("Up next: \($0.title).", "Próxima parada: \($0.title).") } ?? lang.t("That was the last exercise on the track.", "Era o último exercício da trilha."))
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 10) {
             Button { onSolution() } label: { Label(lang.t("Compare with solution", "Comparar com a solução"), systemImage: "eye") }
                 .buttonStyle(.bordered)
             if let next = session.nextExercise {
@@ -425,11 +448,6 @@ private struct SolvedBar: View {
                     .tint(Theme.accent)
             }
         }
-        .controlSize(.small)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .tinted(Theme.pass)
-        .background(.background, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
     }
 }
 
