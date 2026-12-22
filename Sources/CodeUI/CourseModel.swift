@@ -75,6 +75,16 @@ package final class CourseModel {
     @ObservationIgnored private let resources: URL?
 
     package private(set) var toolchainState = ToolchainState.searching
+
+    /// O que falta para rodar código, numa frase; nil com a ferramenta pronta ou ainda na procura.
+    var missingTool: String? {
+        switch toolchainState {
+        case .searching, .found: nil
+        case .missing(nil): spec.missing(language)
+        case .missing: t("The installed \(spec.name) is too old", "O \(spec.name) instalado é velho demais")
+        case .blocked(_, let prerequisite): prerequisite.title(language)
+        }
+    }
     /// Existe enquanto há uma ferramenta que serve; sem ela, nada roda.
     package private(set) var runner: (any CodeRunner)?
 

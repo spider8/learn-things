@@ -280,7 +280,7 @@ struct Sidebar: View {
         let solved = app.solvedCount
         return SidebarProgress(
             value: Double(solved), total: Double(max(total, 1)),
-            summary: app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios")
+            summary: app.language.exercises(solved, of: total)
         )
     }
 

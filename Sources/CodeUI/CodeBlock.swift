@@ -75,7 +75,7 @@ struct CodeBlock: View {
                 Label(example.mode == .compileFail ? lang.t("Compile", "Compilar") : lang.t("Run", "Executar"), systemImage: "play.fill")
             }
             .disabled(app.runner == nil || running)
-            .help(app.runner == nil ? app.spec.installToRun(lang) : app.spec.runExample(lang))
+            .help(app.missingTool ?? app.spec.runExample(lang))
             if example.pipeline != nil {
                 Button { showStages(app) } label: {
                     Label(lang.t("Stages", "Etapas"), systemImage: "line.3.horizontal.decrease")
@@ -84,7 +84,16 @@ struct CodeBlock: View {
                 .help(lang.t("Run the pipeline one command at a time and see what comes out of each",
                              "Rodar o pipeline um comando de cada vez e ver o que sai de cada um"))
             }
-            if running {
+            if let missing = app.missingTool {
+                Text(missing)
+                    .font(.callout)
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+                Button(lang.t("How to install", "Como instalar")) { app.route = .overview }
+                    .buttonStyle(.link)
+                    .font(.callout)
+                    .fixedSize()
+            } else if running {
                 ProgressView().controlSize(.small)
             } else if outcome == nil, stages == nil, let note {
                 Text(note)
@@ -384,7 +393,7 @@ struct ErrorOutput: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Block(label: "stderr", text: process.stderr, color: Theme.fail, size: process.truncated ? .endless : .full)
+            Block(label: lang.t("standard error", "saída de erro"), text: process.stderr, color: Theme.fail, size: process.truncated ? .endless : .full)
             ForEach(diagnostics.filter { $0.line != nil }) { d in
                 if let line = d.line, let onReveal {
                     Button(lang.t("Go to Line \(line): ", "Ir para a linha \(line): ") + d.message) { onReveal(line) }
@@ -402,15 +411,28 @@ struct ErrorOutput: View {
 
 /// Um texto monoespaçado com um microrrótulo em cima: a entrada, um arquivo, uma saída.
 struct Block: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let label: String
+    /// O arquivo de que o rótulo fala.
+    var name: String?
     let text: String
     var color: Color = Theme.text
     var size = OutputHead.Size.full
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            LabelText(label)
-            OutputText(text: text, color: color, size: size)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                LabelText(label).fixedSize()
+                if let name { FileName(name).textSelection(.enabled) }
+            }
+            if text.isEmpty {
+                Text(lang.t("(empty)", "(vazio)"))
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                    .foregroundStyle(Theme.secondary)
+            } else {
+                OutputText(text: text, color: color, size: size)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

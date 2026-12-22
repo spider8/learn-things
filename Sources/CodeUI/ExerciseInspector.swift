@@ -153,7 +153,7 @@ struct DataFileRow: View {
                         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45, design: .monospaced))
                         .foregroundStyle(Theme.prose)
                     Spacer()
-                    Text(lang.t("\(file.lineCount) lines", "\(file.lineCount) linhas"))
+                    Text(lang.lines(file.lineCount))
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
                         .monospacedDigit()
                         .foregroundStyle(Theme.secondary)
