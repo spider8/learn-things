@@ -57,6 +57,9 @@ package final class PieceProgressStore {
         checkpoints.compactMap { $0.minePiece(progress($0.id)) }
     }
 
+    /// Já há algo feito no curso: uma peça mexida ou uma leitura terminada.
+    package var hasStarted: Bool { !state.checkpoints.isEmpty || !state.readings.isEmpty }
+
     package var lastRoute: String? {
         get { state.lastRoute }
         set {

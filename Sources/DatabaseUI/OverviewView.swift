@@ -84,7 +84,9 @@ struct OverviewView: View {
             ShortcutCard(
                 course: .database,
                 symbol: "arrow.right.circle.fill",
-                title: app.t("Continue: \(next.title)", "Continuar: \(next.title)"),
+                title: app.progress.hasStarted
+                    ? app.t("Continue: \(next.title)", "Continuar: \(next.title)")
+                    : app.t("Start: \(next.title)", "Começar: \(next.title)"),
                 text: saved.total > 0 && !saved.solved
                     ? app.t("\(saved.passed) of \(saved.total) tests passing. \(concept).", "\(saved.passed) de \(saved.total) testes passando. \(concept).")
                     : "Checkpoint \(next.number): \(next.concept).",
