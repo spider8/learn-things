@@ -26,5 +26,19 @@
       "Antarctica"
     ],
     "stdout": ""
+  },
+  {
+    "name": "Only the start of the name",
+    "args": [
+      "Nor"
+    ],
+    "stdout": ""
+  },
+  {
+    "name": "Only the end of the name",
+    "args": [
+      "east"
+    ],
+    "stdout": ""
   }
 ]

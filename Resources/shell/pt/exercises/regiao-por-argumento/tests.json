@@ -26,5 +26,19 @@
       "Antártida"
     ],
     "stdout": ""
+  },
+  {
+    "name": "Só o começo do nome",
+    "args": [
+      "Nor"
+    ],
+    "stdout": ""
+  },
+  {
+    "name": "Só o fim do nome",
+    "args": [
+      "este"
+    ],
+    "stdout": ""
   }
 ]
