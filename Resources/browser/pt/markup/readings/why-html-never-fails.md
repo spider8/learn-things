@@ -2,16 +2,11 @@
 
 Escreva `<p>um<div>dois</div></p>` numa página e abra. Não aparece erro, nem aviso num canto, nem tela em branco: o navegador mostra "um" e "dois" em duas linhas e segue em frente. Por trás desse silêncio há uma regra escrita até o último caso. A árvore que ele monta tem um parágrafo vazio no fim, e é a especificação que manda, e por isso os navegadores concordam:
 
+```figure forgiving-tree
+A árvore dessa linha. O `html`, o `head` e o `body` ninguém escreveu; o `div` é irmão do primeiro `p`, e não filho dele; e o último `</p>` deixou um `p` vazio depois do `div`.
 ```
-<html>
-  <head>
-  <body>
-    <p>
-      "um"
-    <div>
-      "dois"
-    <p>
-```
+
+Os testes do construtor da árvore escrevem essa mesma árvore como texto: um nó por linha, dois espaços a cada nível, `<p>` para um elemento e `"um"` para um texto.
 
 O `div` fechou o parágrafo, porque um parágrafo não pode conter um bloco. O `</p>` do fim não achou parágrafo aberto, e a regra para um `</p>` sem nada para fechar é criar um vazio e fechá-lo na hora. Ninguém escreveria isso de propósito. Está na especificação porque as páginas faziam isso, e os navegadores precisavam concordar sobre o que mostrar.
 

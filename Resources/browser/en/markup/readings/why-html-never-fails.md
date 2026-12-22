@@ -2,16 +2,11 @@
 
 Write `<p>one<div>two</div></p>` in a page and open it. There is no error, no warning in a corner, no blank screen: the browser shows "one" and "two" on two lines and moves on. Behind that silence there is a rule written down to the last case. The tree it builds has an empty paragraph at the end, and the specification says so, which is why browsers agree on it:
 
+```figure forgiving-tree
+The tree of that line. The `html`, the `head` and the `body` were never written; the `div` is a sibling of the first `p`, not its child; and the last `</p>` left an empty `p` after the `div`.
 ```
-<html>
-  <head>
-  <body>
-    <p>
-      "one"
-    <div>
-      "two"
-    <p>
-```
+
+The tests of the tree builder write the same tree as text: one node per line, two spaces for each level, `<p>` for an element and `"one"` for a text.
 
 The `div` closed the paragraph, because a paragraph cannot hold a block. The `</p>` at the end found no open paragraph, and the rule for a `</p>` with nothing to close is to make an empty one and close it at once. Nobody would write that on purpose. It is in the specification because pages did it, and browsers had to agree on what to show.
 
