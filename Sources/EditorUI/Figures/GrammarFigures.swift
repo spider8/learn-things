@@ -239,52 +239,6 @@ struct CommandPipelineFigure: View {
     }
 }
 
-struct StageNumber: View {
-    @Environment(\.textScale) private var scale
-    let number: Int
-
-    var body: some View {
-        Text("\(number)")
-            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .bold).monospacedDigit())
-            .foregroundStyle(FigureInk.verb)
-            .frame(width: 24 * scale.figureScale, height: 24 * scale.figureScale)
-            .background(FigureInk.verb.opacity(0.16), in: .circle)
-    }
-}
-
-/// A linha que liga o número de um passo ao do seguinte.
-struct StageLine: View {
-    @Environment(\.textScale) private var scale
-
-    var body: some View {
-        let side = 24 * scale.figureScale
-        Rectangle().fill(FigureInk.verb.opacity(0.35)).frame(width: 2)
-            .padding(.top, side + 3)
-            .padding(.bottom, 3)
-            .padding(.leading, side / 2 - 1)
-    }
-}
-
-/// Um campo e o valor dele.
-struct ValueChip: View {
-    @Environment(\.textScale) private var scale
-    let name: String
-    let value: String
-    var tint = FigureInk.motion
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text(name).foregroundStyle(Theme.secondary)
-            Text(value).foregroundStyle(tint).fontWeight(.semibold)
-        }
-        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// Os três tipos de trecho, no mesmo texto e com o mesmo cursor.
 struct RangeKindsFigure: View {
     @Environment(\.appLanguage) private var lang

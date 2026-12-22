@@ -2,16 +2,32 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os desenhos de um curso, pelo id que o Markdown cita num bloco ```` ```figure <id> ````. Dois são
-/// iguais se são do mesmo curso: assim o ambiente não refaz as telas a cada atualização da raiz.
+/// Um grupo de figuras: um enum em que cada caso é o id que o Markdown cita num bloco
+/// ```` ```figure <id> ```` e que se desenha a si mesmo.
+package protocol FigureGroup: View, RawRepresentable, CaseIterable, Sendable where RawValue == String {}
+
+/// Os desenhos de um curso. Dois são iguais se são do mesmo curso: assim o ambiente não refaz as
+/// telas a cada atualização da raiz.
 package struct PieceFigures: Equatable, Sendable {
     let course: CourseID
-    let draw: @MainActor @Sendable (String) -> AnyView?
+    let groups: [any FigureGroup.Type]
 
-    package init(course: CourseID, draw: @escaping @MainActor @Sendable (String) -> AnyView?) {
+    package init(course: CourseID, groups: [any FigureGroup.Type]) {
         self.course = course
-        self.draw = draw
+        self.groups = groups
     }
+
+    package var ids: [String] { groups.flatMap { Self.ids($0) } }
+
+    @MainActor package func draw(_ id: String) -> AnyView? {
+        for group in groups {
+            if let view = Self.view(group, id) { return view }
+        }
+        return nil
+    }
+
+    private static func ids<G: FigureGroup>(_ group: G.Type) -> [String] { group.allCases.map(\.rawValue) }
+    @MainActor private static func view<G: FigureGroup>(_ group: G.Type, _ id: String) -> AnyView? { G(rawValue: id).map { AnyView($0) } }
 
     package static func == (a: PieceFigures, b: PieceFigures) -> Bool { a.course == b.course }
 }
@@ -40,6 +56,7 @@ struct FencedBlock: View {
         if let id = Self.figureID(info), let drawing = figures?.draw(id) {
             VStack(alignment: .leading, spacing: 10) {
                 drawing
+                    .environment(\.figureAccent, figures?.course.accessibleColor ?? TokenPalette.identifier)
                     .padding(margin)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .card()

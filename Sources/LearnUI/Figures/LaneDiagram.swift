@@ -1,0 +1,154 @@
+import SwiftUI
+
+/// Um acontecimento numa troca de mensagens: uma mensagem de uma raia a outra, ou uma nota numa raia.
+package struct LaneEvent: Identifiable {
+    package let id: Int
+    let time: String?
+    let from: Int
+    let to: Int
+    let title: String
+    let detail: String?
+    let tint: Color?
+    let lost: Bool
+
+    /// - lost: a mensagem para no meio do caminho, com um ×.
+    package static func message(_ id: Int, time: String? = nil, from: Int, to: Int, _ title: String, detail: String? = nil, tint: Color? = nil, lost: Bool = false) -> Self {
+        Self(id: id, time: time, from: from, to: to, title: title, detail: detail, tint: tint, lost: lost)
+    }
+
+    package static func note(_ id: Int, time: String? = nil, at lane: Int, _ title: String, detail: String? = nil, tint: Color? = nil) -> Self {
+        Self(id: id, time: time, from: lane, to: lane, title: title, detail: detail, tint: tint, lost: false)
+    }
+}
+
+/// Uma troca de mensagens: uma raia por participante, o tempo para baixo.
+package struct LaneDiagram: View {
+    @Environment(\.textScale) private var scale
+    @Environment(\.figureAccent) private var accent
+    let lanes: [String]
+    let events: [LaneEvent]
+    let selected: Int?
+
+    /// - selected: o acontecimento aceso; os de depois ficam apagados. Nulo acende todos.
+    package init(lanes: [String], events: [LaneEvent], selected: Int? = nil) {
+        self.lanes = lanes
+        self.events = events
+        self.selected = selected
+    }
+
+    package var body: some View {
+        let clock = events.contains { $0.time != nil }
+        let clockWidth = 58 * scale.figureScale
+        let reached = selected.flatMap { id in events.firstIndex { $0.id == id } } ?? events.count
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                if clock { Color.clear.frame(width: clockWidth, height: 1) }
+                HStack(spacing: 0) {
+                    ForEach(lanes.indices, id: \.self) { i in
+                        FigureTitle(lanes[i], mono: true)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous).strokeBorder(Theme.hairline))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
+                HStack(alignment: .top, spacing: 6) {
+                    if clock {
+                        Text(event.time ?? "")
+                            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, design: .monospaced))
+                            .foregroundStyle(Theme.secondary)
+                            .frame(width: clockWidth, alignment: .trailing)
+                            .padding(.top, 9)
+                    }
+                    row(event)
+                }
+                .opacity(index <= reached ? 1 : 0.42)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken(event))
+            }
+        }
+    }
+
+    private func spoken(_ event: LaneEvent) -> String {
+        let route = event.from == event.to ? lanes[event.from] : "\(lanes[event.from]) → \(lanes[event.to])"
+        return [event.time, route, event.title, event.detail].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private func row(_ event: LaneEvent) -> some View {
+        let tint = event.tint ?? accent
+        return LaneRow(lanes: lanes.count, from: event.from, to: event.to) {
+            VStack(spacing: 1) {
+                FigureTitle(event.title, color: tint)
+                if let detail = event.detail { FigureNote(detail) }
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 5)
+            .padding(.vertical, event.from == event.to ? 3 : 0)
+            // Tampa a raia que passa por trás do texto.
+            .background(Theme.panel)
+            LaneArrow(leftwards: event.to < event.from, lost: event.lost)
+                .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                .opacity(event.from == event.to ? 0 : 1)
+        }
+        .padding(.top, 9)
+        .padding(.bottom, 3)
+        .background {
+            HStack(spacing: 0) {
+                ForEach(lanes.indices, id: \.self) { _ in
+                    Theme.hairline.frame(width: 1.5).frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+}
+
+/// O texto centrado sobre o trecho entre as duas raias, sem sair da figura, e a seta embaixo dele.
+private struct LaneRow: Layout {
+    let lanes: Int
+    let from: Int
+    let to: Int
+    private static let arrow: CGFloat = 12
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? CGFloat(lanes) * 200
+        let text = subviews[0].sizeThatFits(.init(width: width, height: nil))
+        return CGSize(width: width, height: text.height + (from == to ? 0 : Self.arrow))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let lane = bounds.width / CGFloat(lanes)
+        let a = lane * (CGFloat(min(from, to)) + 0.5), b = lane * (CGFloat(max(from, to)) + 0.5)
+        let text = subviews[0].sizeThatFits(.init(width: bounds.width, height: nil))
+        let x = min(max((a + b) / 2 - text.width / 2, 0), bounds.width - text.width)
+        subviews[0].place(at: CGPoint(x: bounds.minX + x, y: bounds.minY), proposal: .init(text))
+        subviews[1].place(at: CGPoint(x: bounds.minX + a + 4, y: bounds.minY + text.height),
+                          proposal: .init(width: max(b - a - 8, 0), height: Self.arrow))
+    }
+}
+
+private struct LaneArrow: Shape {
+    let leftwards: Bool
+    let lost: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let start = CGPoint(x: leftwards ? rect.maxX : rect.minX, y: rect.midY)
+        let far = leftwards ? rect.minX : rect.maxX
+        let end = CGPoint(x: lost ? rect.midX : far, y: rect.midY)
+        let back: CGFloat = leftwards ? 6 : -6
+        return Path { path in
+            path.move(to: start)
+            path.addLine(to: end)
+            if lost {
+                path.move(to: CGPoint(x: end.x - 4, y: end.y - 4)); path.addLine(to: CGPoint(x: end.x + 4, y: end.y + 4))
+                path.move(to: CGPoint(x: end.x + 4, y: end.y - 4)); path.addLine(to: CGPoint(x: end.x - 4, y: end.y + 4))
+            } else {
+                path.move(to: CGPoint(x: end.x + back, y: end.y - 4))
+                path.addLine(to: end)
+                path.addLine(to: CGPoint(x: end.x + back, y: end.y + 4))
+            }
+        }
+    }
+}

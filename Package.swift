@@ -46,12 +46,12 @@ let package = Package(
         .testTarget(name: "LearnUITests", dependencies: ["LearnUI"]),
         .testTarget(name: "CodeCoreTests", dependencies: ["CodeCore"]),
         .testTarget(name: "PieceCoreTests", dependencies: ["PieceCore", "LearnCore"]),
-        .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "PieceCore", "LearnCore"]),
+        .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "TCPUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"]),
         // As respostas erradas ficam num JSON que o tools/database/wrong.mjs também lê.
-        .testTarget(name: "DatabaseCoreTests", dependencies: ["DatabaseCore", "PieceCore", "LearnCore"], exclude: ["WrongAnswers.json"]),
+        .testTarget(name: "DatabaseCoreTests", dependencies: ["DatabaseCore", "DatabaseUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"], exclude: ["WrongAnswers.json"]),
         // As respostas erradas ficam num JSON que o tools/editor/wrong.mjs também lê.
         .testTarget(name: "EditorCoreTests", dependencies: ["EditorCore", "EditorUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"], exclude: ["WrongAnswers.json"]),
-        .testTarget(name: "BrowserCoreTests", dependencies: ["BrowserCore", "BrowserUI", "PieceCore", "LearnCore"], exclude: ["WrongAnswers.json"]),
+        .testTarget(name: "BrowserCoreTests", dependencies: ["BrowserCore", "BrowserUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"], exclude: ["WrongAnswers.json"]),
         .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "LearnCore"]),
         .testTarget(name: "ParsersCoreTests", dependencies: ["ParsersCore", "LearnCore"]),
         // As respostas erradas são lidas do disco pelos testes, não compiladas.
@@ -60,6 +60,8 @@ let package = Package(
         .testTarget(name: "ShellCoreTests", dependencies: ["ShellCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
         // Paridade entre os idiomas, sobras e conteúdo: uma vez só, nos três cursos de programação.
         .testTarget(name: "CodeCoursesTests", dependencies: ["RustCore", "GoCore", "ShellCore", "CodeCore", "LearnCore"]),
+        // As figuras dos cursos de peças: cada uma citada uma vez por idioma, e nenhum diagrama digitado.
+        .testTarget(name: "FigureTests", dependencies: ["LearnCore", "LearnUI", "PieceUI", "TCPUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
         // As telas que cada curso declara abrem pela rota.
         .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "ShellCore", "SQLCore"]),
     ]

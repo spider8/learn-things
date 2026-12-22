@@ -2,15 +2,13 @@ import EditorCore
 import PieceUI
 import SwiftUI
 
-struct EditorFigureView: View {
-    static let all = PieceFigures(course: .editor) { id in
-        EditorFigure(rawValue: id).map { AnyView(EditorFigureView(figure: $0)) }
-    }
+enum EditorFigures {
+    static let all = PieceFigures(course: .editor, groups: [EditorFigure.self])
+}
 
-    let figure: EditorFigure
-
-    var body: some View {
-        switch figure {
+extension EditorFigure: FigureGroup {
+    public var body: some View {
+        switch self {
         case .bytes: BytesFigure()
         case .openText: OpenTextFigure()
         case .bufferContract: BufferContractFigure()

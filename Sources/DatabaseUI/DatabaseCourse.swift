@@ -116,6 +116,7 @@ private struct DatabaseRoot: View {
     var body: some View {
         ContentView()
             .environment(app)
+            .environment(\.pieceFigures, DatabaseFigures.all)
             .environment(app.lab)
             .environment(app.crash)
             .environment(app.processes)

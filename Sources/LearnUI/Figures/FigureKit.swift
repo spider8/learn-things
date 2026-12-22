@@ -1,0 +1,307 @@
+import LearnCore
+import SwiftUI
+
+// As peças de desenho das figuras, as mesmas em todos os cursos. Procure aqui antes de
+// desenhar: célula, tecla, nota, cartão, seletor, passo numerado e etiqueta de valor.
+
+extension EnvironmentValues {
+    /// A cor do curso, para o destaque principal de uma figura.
+    @Entry package var figureAccent: Color = TokenPalette.identifier
+}
+
+extension CGFloat {
+    /// Até onde as células e as fontes de uma figura acompanham o tamanho do texto.
+    package var figureScale: CGFloat { Swift.min(self, 1.4) }
+}
+
+/// Um caractere como ele aparece numa figura: a quebra e o espaço ficam visíveis.
+package func visibleGlyph(_ char: Character) -> String {
+    switch char {
+    case "\n": "↵"
+    case " ": "·"
+    default: String(char)
+    }
+}
+
+package func visibleText(_ text: String) -> String { String(text.map { visibleGlyph($0) }.joined()) }
+
+/// Uma célula de memória com um caractere, ou vazia e tracejada.
+package struct GlyphCell: View {
+    @Environment(\.textScale) private var scale
+    let char: Character?
+    var tint: Color?
+    var strong = false
+    var side: CGFloat = 32
+
+    package init(char: Character?, tint: Color? = nil, strong: Bool = false, side: CGFloat = 32) {
+        self.char = char
+        self.tint = tint
+        self.strong = strong
+        self.side = side
+    }
+
+    package var body: some View {
+        let s = scale.figureScale
+        let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
+        let faint = char == "\n" || char == " "
+        Text(char.map(visibleGlyph) ?? " ")
+            .font(Theme.scaled(side * 0.47, scale: scale, maxFactor: 1.4, weight: .medium, design: .monospaced))
+            .foregroundStyle(strong ? tint ?? Theme.text : faint ? Theme.secondary : Theme.text)
+            .frame(width: side * s, height: side * 1.1 * s)
+            .background((tint ?? .clear).opacity(strong ? 0.24 : 0.13), in: shape)
+            .background(Theme.fill, in: shape)
+            .overlay {
+                if char == nil {
+                    shape.strokeBorder((tint ?? Theme.tertiary).opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                } else {
+                    shape.strokeBorder(strong ? (tint ?? Theme.tertiary).opacity(0.8) : Theme.hairline)
+                }
+            }
+    }
+}
+
+/// Um texto em células pequenas, lado a lado.
+package struct GlyphStrip: View {
+    let text: String
+    var tint: (Int) -> Color? = { _ in nil }
+    var side: CGFloat = 22
+
+    package init(text: String, tint: @escaping (Int) -> Color? = { _ in nil }, side: CGFloat = 22) {
+        self.text = text
+        self.tint = tint
+        self.side = side
+    }
+
+    package var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(text.enumerated()), id: \.offset) { i, char in
+                let color = tint(i)
+                GlyphCell(char: char, tint: color, strong: color != nil, side: side)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(visibleText(text))
+    }
+}
+
+/// Uma tecla do teclado.
+package struct Keycap: View {
+    @Environment(\.textScale) private var scale
+    let key: String
+    var tint: Color?
+    var size: CGFloat = 13
+
+    package init(key: String, tint: Color? = nil, size: CGFloat = 13) {
+        self.key = key
+        self.tint = tint
+        self.size = size
+    }
+
+    package var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
+        Text(key)
+            .font(Theme.scaled(size, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
+            .foregroundStyle(tint ?? Theme.text)
+            .fixedSize()
+            .padding(.horizontal, size * 0.5)
+            .padding(.vertical, size * 0.26)
+            .frame(minWidth: size * 1.95 * scale.figureScale)
+            .background((tint ?? .clear).opacity(0.14), in: shape)
+            .background(Theme.panel, in: shape)
+            .overlay(shape.strokeBorder((tint ?? Theme.tertiary).opacity(0.45)))
+            .padding(.bottom, 2)
+            .background((tint ?? Theme.tertiary).opacity(0.45), in: shape)
+    }
+}
+
+package struct FigureArrow: View {
+    @Environment(\.textScale) private var scale
+    var symbol = "arrow.right"
+
+    package init(symbol: String = "arrow.right") {
+        self.symbol = symbol
+    }
+
+    package var body: some View {
+        Image(systemName: symbol)
+            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold))
+            .foregroundStyle(Theme.tertiary)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Texto de apoio dentro de uma figura.
+package struct FigureNote: View {
+    @Environment(\.textScale) private var scale
+    let text: String
+    var color = Theme.secondary
+    /// Os outros textos que podem aparecer no mesmo lugar: a nota já nasce com a altura do maior, e um
+    /// botão embaixo dela não foge do ponteiro entre um clique e outro.
+    var reserving: [String] = []
+
+    package init(_ text: String, color: Color = Theme.secondary, reserving: [String] = []) {
+        self.text = text
+        self.color = color
+        self.reserving = reserving
+    }
+
+    package var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(reserving, id: \.self) { line($0).hidden() }
+            line(text)
+        }
+    }
+
+    private func line(_ text: String) -> some View {
+        Text(MarkdownText.attributed(text, size: max(12.5 * min(scale, 1.6), Theme.minimumSize)))
+            .foregroundStyle(color)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+package struct FigureTitle: View {
+    @Environment(\.textScale) private var scale
+    let text: String
+    var color = Theme.text
+    var mono = false
+
+    package init(_ text: String, color: Color = Theme.text, mono: Bool = false) {
+        self.text = text
+        self.color = color
+        self.mono = mono
+    }
+
+    package var body: some View {
+        Text(text)
+            .font(Theme.scaled(13, scale: scale, maxFactor: 1.6, weight: .semibold, design: mono ? .monospaced : .default))
+            .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Uma caixa dentro do cartão da figura.
+package struct FigureTile<Content: View>: View {
+    var tint: Color?
+    private let content: Content
+
+    package init(tint: Color? = nil, @ViewBuilder content: () -> Content) {
+        self.tint = tint
+        self.content = content()
+    }
+
+    package var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
+        content
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background((tint ?? .clear).opacity(0.1), in: shape)
+            .background(Theme.fill, in: shape)
+            .overlay(shape.strokeBorder(tint?.opacity(0.5) ?? Theme.hairline))
+    }
+}
+
+/// Caixas de mesma altura em colunas que cabem na largura.
+package struct TileGrid<Content: View>: View {
+    @Environment(\.textScale) private var scale
+    var minimum: CGFloat = 210
+    private let content: Content
+
+    package init(minimum: CGFloat = 210, @ViewBuilder content: () -> Content) {
+        self.minimum = minimum
+        self.content = content()
+    }
+
+    package var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum * scale.figureScale), spacing: 10)], spacing: 10) { content }
+    }
+}
+
+/// A escolha de um momento ou exemplo da figura: segmentada, ou num menu quando não cabe.
+package struct FigurePicker<Value: Hashable>: View {
+    let label: String
+    @Binding var selection: Value
+    let options: [(Value, String)]
+
+    package init(label: String, selection: Binding<Value>, options: [(Value, String)]) {
+        self.label = label
+        self._selection = selection
+        self.options = options
+    }
+
+    package var body: some View {
+        ViewThatFits(in: .horizontal) {
+            picker.pickerStyle(.segmented).fixedSize()
+            picker.pickerStyle(.menu).fixedSize()
+        }
+        .controlSize(.small)
+    }
+
+    private var picker: some View {
+        Picker(label, selection: $selection) {
+            ForEach(options, id: \.0) { Text($0.1).tag($0.0) }
+        }
+        .labelsHidden()
+    }
+}
+
+/// O número de um passo, na cor do curso.
+package struct StageNumber: View {
+    @Environment(\.textScale) private var scale
+    @Environment(\.figureAccent) private var accent
+    let number: Int
+
+    package init(number: Int) {
+        self.number = number
+    }
+
+    package var body: some View {
+        Text("\(number)")
+            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .bold).monospacedDigit())
+            .foregroundStyle(accent)
+            .frame(width: 24 * scale.figureScale, height: 24 * scale.figureScale)
+            .background(accent.opacity(0.16), in: .circle)
+    }
+}
+
+/// A linha que liga o número de um passo ao do seguinte.
+package struct StageLine: View {
+    @Environment(\.textScale) private var scale
+    @Environment(\.figureAccent) private var accent
+
+    package init() {}
+
+    package var body: some View {
+        let side = 24 * scale.figureScale
+        Rectangle().fill(accent.opacity(0.35)).frame(width: 2)
+            .padding(.top, side + 3)
+            .padding(.bottom, 3)
+            .padding(.leading, side / 2 - 1)
+    }
+}
+
+/// Um campo e o valor dele.
+package struct ValueChip: View {
+    @Environment(\.textScale) private var scale
+    let name: String
+    let value: String
+    var tint = TokenPalette.identifier
+
+    package init(name: String, value: String, tint: Color = TokenPalette.identifier) {
+        self.name = name
+        self.value = value
+        self.tint = tint
+    }
+
+    package var body: some View {
+        HStack(spacing: 6) {
+            Text(name).foregroundStyle(Theme.secondary)
+            Text(value).foregroundStyle(tint).fontWeight(.semibold)
+        }
+        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}

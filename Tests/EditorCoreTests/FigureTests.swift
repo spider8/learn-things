@@ -1,17 +1,13 @@
-import AppKit
 import Foundation
 import JavaScriptCore
 import LearnCore
-import LearnUI
 import PieceCore
-import PieceUI
-import SwiftUI
 import Testing
 @testable import EditorCore
 @testable import EditorUI
 
-/// As figuras dos capítulos: o que elas mostram é o que o editor de referência faz, e todo bloco
-/// `figure` do texto tem desenho.
+/// As figuras dos capítulos: o que elas mostram é o que o editor de referência faz, e as
+/// citações no texto quem cobra é o FigureTests.
 
 /// Roda um JavaScript num contexto com o motor de referência e decodifica o JSON que ele devolve.
 private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
@@ -130,69 +126,4 @@ func figureExamplesMatchTheEngine(index: Int) async throws {
     let sketch = LineIndexSketch("um\ndois\ntres")
     #expect(sketch.starts == [0, 3, 8])
     #expect((0..<12).map(sketch.row(of:)) == [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2])
-}
-
-private func texts(_ language: AppLanguage) throws -> [(String, String)] {
-    try EditorPart.allCases.flatMap { try Reading.loadAll(from: resources, part: $0, language: language) }.map { ($0.id, $0.text) }
-        + allCheckpoints(language).flatMap { [($0.id, $0.summary), ($0.id, $0.reading?.text ?? "")] }
-}
-
-private func codeBlocks(_ text: String) -> [(info: String, body: String)] {
-    MarkdownText.blocks(text).compactMap { if case .code(let info, let body) = $0 { (info, body) } else { nil } }
-}
-
-/// Cada figura aparece uma vez, com legenda, na mesma ordem nos dois idiomas, e todo bloco cercado
-/// é uma figura ou TypeScript: um diagrama de caracteres não volta sem alguém perceber.
-@Test func everyFigureIsUsedOnce() throws {
-    var orders: [[String]] = []
-    for language in AppLanguage.allCases {
-        var used: [String] = []
-        for (id, text) in try texts(language) {
-            for (info, body) in codeBlocks(text) {
-                guard info != "ts" else { continue }
-                let name = info.hasPrefix("figure ") ? String(info.dropFirst("figure ".count)) : info
-                #expect(EditorFigure(rawValue: name) != nil, "\(id) [\(language.rawValue)]: bloco \"\(info)\" sem figura")
-                #expect(!body.isEmpty && !body.contains("\n"), "\(id) [\(language.rawValue)]: legenda de \(name)")
-                used.append(name)
-            }
-        }
-        #expect(used.sorted() == EditorFigure.allCases.map(\.rawValue).sorted())
-        orders.append(used)
-    }
-    #expect(orders[0] == orders[1])
-}
-
-/// Com `FIGURES=<pasta>`, grava uma foto de cada figura, nas larguras de um capítulo e do painel.
-@MainActor
-@Test(.enabled(if: ProcessInfo.processInfo.environment["FIGURES"] != nil))
-func photographFigures() async throws {
-    let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["FIGURES"]!)
-    for language in AppLanguage.allCases {
-        for (info, body) in try texts(language).flatMap({ codeBlocks($0.1) }) where info.hasPrefix("figure ") {
-            let name = String(info.dropFirst("figure ".count))
-            let panel = name.hasPrefix("command-grammar") || name.hasPrefix("command-words")
-            for (width, dark, scale) in [(panel ? 290 : 780, true, 1.0), (panel ? 240 : 388, language == .pt, 1.0), (panel ? 290 : 780, false, 1.5)] as [(CGFloat, Bool, CGFloat)] {
-                let view = MarkdownText(text: "```\(info)\n\(body)\n```", size: panel ? 13.5 : 17)
-                    .environment(\.pieceFigures, EditorFigureView.all)
-                    .environment(\.appLanguage, language)
-                    .environment(\.textScale, scale)
-                    .frame(width: width)
-                    .padding(12)
-                    .background(dark ? Color(hex: 0x1E1E1E) : .white)
-                let host = NSHostingView(rootView: view)
-                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width + 24, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
-                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-                window.contentView = host
-                for _ in 0..<3 {
-                    host.layoutSubtreeIfNeeded()
-                    try await Task.sleep(for: .milliseconds(20))
-                    window.setContentSize(host.fittingSize)
-                }
-                let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-                host.cacheDisplay(in: host.bounds, to: bitmap)
-                let file = "\(name)-\(language.rawValue)-\(Int(width))\(scale > 1 ? "-big" : "")\(dark ? "" : "-light").png"
-                try #require(bitmap.representation(using: .png, properties: [:])).write(to: folder.appending(path: file))
-            }
-        }
-    }
 }

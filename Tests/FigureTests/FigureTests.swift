@@ -1,0 +1,131 @@
+import AppKit
+import Foundation
+import LearnCore
+import LearnUI
+import PieceUI
+import SwiftUI
+import Testing
+@testable import BrowserUI
+@testable import DatabaseUI
+@testable import EditorUI
+@testable import ProjectionUI
+@testable import TCPUI
+
+/// As figuras dos cursos de peças: todo bloco `figure` do texto tem desenho, e nenhum bloco de texto
+/// é um diagrama digitado. Se o que a figura mostra é o que a peça faz, quem cobra é o teste do curso.
+
+private struct Fence: Sendable {
+    let file: String
+    let info: String
+    let body: String
+    /// Num checkpoint o bloco sai no painel da direita; numa leitura, na largura do capítulo.
+    let panel: Bool
+
+    var figure: String? { info.hasPrefix("figure ") ? String(info.dropFirst("figure ".count)) : nil }
+}
+
+private let courses: [(id: String, figures: PieceFigures)] = [
+    ("tcp", TCPFigures.all), ("database", DatabaseFigures.all), ("editor", EditorFigures.all),
+    ("browser", BrowserFigures.all), ("projection", ProjectionFigures.all),
+]
+
+/// Todos os blocos cercados dos arquivos de um curso num idioma, na ordem dos arquivos: os do
+/// Markdown e os de qualquer texto dentro de um JSON.
+private func fences(_ course: String, _ language: AppLanguage) throws -> [Fence] {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appending(path: "Resources/\(course)/\(language.rawValue)")
+    let files = try #require(FileManager.default.subpaths(atPath: root.path)).sorted()
+    return try files.flatMap { file -> [Fence] in
+        guard file.hasSuffix(".md") || file.hasSuffix(".json") else { return [] }
+        let data = try Data(contentsOf: root.appending(path: file))
+        let texts = file.hasSuffix(".md") ? [String(decoding: data, as: UTF8.self)] : strings(try JSONSerialization.jsonObject(with: data))
+        return texts.filter { $0.contains("```") }.flatMap(MarkdownText.blocks).compactMap {
+            guard case .code(let info, let body) = $0 else { return nil }
+            return Fence(file: file, info: info, body: body, panel: file.hasSuffix(".json"))
+        }
+    }
+}
+
+private func strings(_ json: Any) -> [String] {
+    switch json {
+    case let text as String: [text]
+    case let list as [Any]: list.flatMap(strings)
+    case let object as [String: Any]: object.keys.sorted().flatMap { strings(object[$0]!) }
+    default: []
+    }
+}
+
+@Test(arguments: courses.map(\.id))
+func everyFigureIsUsedOnceInTheSameOrder(course: String) throws {
+    let figures = try #require(courses.first { $0.id == course }?.figures)
+    var orders: [[String]] = []
+    for language in AppLanguage.allCases {
+        let blocks = try fences(course, language)
+        for block in blocks {
+            guard let name = block.figure else { continue }
+            #expect(!block.body.isEmpty && !block.body.contains("\n"), "\(language.rawValue)/\(block.file): a legenda de \(name) tem uma linha")
+        }
+        let used = blocks.compactMap(\.figure)
+        #expect(used.sorted() == figures.ids.sorted(), "\(language.rawValue): as figuras citadas são as desenhadas, uma vez cada")
+        orders.append(used)
+    }
+    #expect(orders[0] == orders[1])
+}
+
+/// Um bloco sem linguagem é, quase sempre, um diagrama digitado: vira figura. O que é texto de
+/// propósito diz o que é: `ts`, `sql`, `console`, `text`.
+@Test(arguments: courses.map(\.id))
+func noFenceIsATypedDiagram(course: String) throws {
+    for language in AppLanguage.allCases {
+        for block in try fences(course, language) where block.figure == nil {
+            let first = block.body.prefix(60)
+            #expect(!block.info.isEmpty, "\(language.rawValue)/\(block.file): bloco sem linguagem: \(first)")
+            #expect(block.body.firstMatch(of: /[\u{2500}-\u{257F}]/) == nil, "\(language.rawValue)/\(block.file): traços de desenho: \(first)")
+        }
+    }
+}
+
+/// Com `FIGURES=<pasta>`, grava uma foto de cada figura, nas larguras de um capítulo ou do painel.
+/// `ONLY=<ids separados por vírgula>` fotografa só essas.
+@MainActor
+@Test(.enabled(if: ProcessInfo.processInfo.environment["FIGURES"] != nil))
+func photographFigures() async throws {
+    let environment = ProcessInfo.processInfo.environment
+    let folder = URL(fileURLWithPath: environment["FIGURES"]!)
+    let only = environment["ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    for (course, figures) in courses {
+        for language in AppLanguage.allCases {
+            for block in try fences(course, language) {
+                guard let name = block.figure, only?.contains(name) ?? true else { continue }
+                let shots: [(width: CGFloat, dark: Bool, scale: CGFloat)] = block.panel
+                    ? [(290, true, 1), (240, false, 1), (290, false, 1.5)]
+                    : [(780, true, 1), (388, language == .pt, 1), (780, false, 1.5)]
+                for shot in shots {
+                    let view = MarkdownText(text: "```\(block.info)\n\(block.body)\n```", size: block.panel ? 13.5 : 17)
+                        .environment(\.pieceFigures, figures)
+                        .environment(\.appLanguage, language)
+                        .environment(\.textScale, shot.scale)
+                    let file = "\(name)-\(language.rawValue)-\(Int(shot.width))\(shot.scale > 1 ? "-big" : "")\(shot.dark ? "" : "-light").png"
+                    try await photograph(view, width: shot.width, dark: shot.dark).write(to: folder.appending(path: file))
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func photograph(_ view: some View, width: CGFloat, dark: Bool) async throws -> Data {
+    let host = NSHostingView(rootView: view.frame(width: width).padding(12).background(dark ? Color(hex: 0x1E1E1E) : .white))
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width + 24, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
+    window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+    window.contentView = host
+    for _ in 0..<3 {
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(20))
+        window.setContentSize(host.fittingSize)
+    }
+    let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+    host.cacheDisplay(in: host.bounds, to: bitmap)
+    return try #require(bitmap.representation(using: .png, properties: [:]))
+}
