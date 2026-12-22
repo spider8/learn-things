@@ -111,8 +111,7 @@ private struct EditorRoot: View {
 struct ContentView: View {
     @Environment(CourseModel.self) private var app
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
-    /// Abaixo disso o caminho perde a seção, e o botão Testar do checkpoint fica na barra.
-    @State private var narrowDetail = false
+    @State private var detailWidth: CGFloat = 900
 
     var body: some View {
         NavigationSplitView {
@@ -121,7 +120,7 @@ struct ContentView: View {
             detail
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
                 .measuresPane()
-                .onGeometryChange(for: Bool.self) { $0.size.width < 640 } action: { narrowDetail = $0 }
+                .measuresBreadcrumb($detailWidth)
         }
         .inspector(isPresented: $showInspector) {
             inspector
@@ -266,8 +265,6 @@ struct ContentView: View {
     }
 
     private var breadcrumb: some View {
-        let isCheckpoint: Bool = if case .checkpoint = app.route { true } else { false }
-        let hideSection = narrowDetail && isCheckpoint
         let (section, title, counter): (String, String, String?) = switch app.route {
         case .overview: (CourseID.editor.title(app.language), app.t("Overview", "Visão geral"), nil)
         case .pocket: (app.t("Lab", "Laboratório"), app.t("Pocket Editor", "Editor de bolso"), nil)
@@ -276,24 +273,12 @@ struct ContentView: View {
         case .reading:
             (partName, app.currentReading?.title ?? "", readingCounter)
         }
-        return HStack(spacing: 6) {
-            if !hideSection {
-                Text(section).foregroundStyle(Theme.secondary)
-                Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
-            }
-            Text(title).fontWeight(.semibold)
-            if let counter {
-                Text(counter)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(Theme.secondary)
-                    .padding(.leading, 4)
-            }
+        let screen: CourseBreadcrumb.Screen = switch app.route {
+        case .checkpoint: .checkpoint
+        case .reading: .reading
+        default: .other
         }
-        .font(.body)
-        .lineLimit(1)
-        .fixedSize()
-        .padding(.horizontal, 6)
-        .id("\(hideSection)-\(app.route.key)")
+        return CourseBreadcrumb(section: section, title: title, counter: counter, screen: screen, width: detailWidth, key: app.route.key)
     }
 }
 
