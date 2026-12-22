@@ -167,7 +167,7 @@ func whyText(_ test: ExerciseTest, _ r: TestOutcome, language: AppLanguage) -> S
         case "skipped": return language.t("skipped", "não rodou")
         case "noparse": return language.t("missing parse()", "falta parse()")
         case "depth": return language.t("infinite recursion", "recursão sem fim")
-        case "calls": return language.t("too many calls", "chamadas demais")
+        case "calls": return language.t("too many calls: infinite loop?", "chamadas demais: laço infinito?")
         default: return e?.message ?? ""
         }
     default: return ""

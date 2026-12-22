@@ -146,6 +146,11 @@ class Sketch {
     return (rounded < 0 ? '−' : '') + (this.pt ? text.replace('.', ',') : text);
   }
 
+  /* Parcelas com o sinal no lugar do +: 34,64 − 34,64 + 0. */
+  sum(values: number[], digits = 3): string {
+    return values.map(value => this.n(value, digits)).join(' + ').replaceAll('+ −', '− ');
+  }
+
   /* Um par ou uma tripla: (3; 4) em português, porque a vírgula já é a decimal. */
   v(values: number[], digits = 3): string {
     return '(' + values.map(value => this.n(value, digits)).join(this.pt ? '; ' : ', ') + ')';

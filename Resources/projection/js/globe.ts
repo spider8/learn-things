@@ -84,9 +84,9 @@ function horizon(cosc: number): number {
 }
 
 /* Onde um ponto está no instante t da passagem do mapa (t = 0) ao globo (t = 1), ou null quando
-   ele já não aparece. Na frente, uma interpolação direta. Atrás há duas regras: a da versão
-   estudada, que some com o hemisfério oculto logo no começo, e a variante local, em que cada
-   ponto anda até a borda do globo e some no seu prazo, 1 + cosc: os de perto do horizonte por
+   ele já não aparece. Na frente, uma interpolação direta. Atrás há duas regras: a de um
+   prazo só, que some com o hemisfério oculto logo no começo, e a de um prazo por ponto, em que
+   cada um anda até a borda do globo e some no seu, 1 + cosc: os de perto do horizonte por
    último, o antípoda antes de todos. */
 function transition(flat: Vec2, globe: Vec2, cosc: number, center: Vec2, radius: number, t: number, rim: boolean): Vec2 | null {
   if (t <= 0) return flat;
@@ -341,8 +341,8 @@ function drawGlobeMorph(sketch: Sketch, state: GlobeState, sites: Site[], chosen
   const t = Math.max(0, Math.min(1, state.t));
   const radius = Math.min(130, 100 * state.zoom);
   const panels: [string, Vec2, boolean][] = [
-    [sketch.t('Studied version', 'Versão estudada'), [165, 212], false],
-    [sketch.t('Local variant', 'Variante local'), [475, 212], true],
+    [sketch.t('Single deadline', 'Um prazo só'), [165, 212], false],
+    [sketch.t('A deadline per point', 'Um prazo por ponto'), [475, 212], true],
   ];
   const fixed = samples();
   // Os dois painéis compartilham a base. A régua do mapa precisa caber em meia tela mesmo com zoom.
@@ -389,11 +389,11 @@ function drawGlobeMorph(sketch: Sketch, state: GlobeState, sites: Site[], chosen
     front.push({ label: sketch.t('lerp(map, globe, t)', 'lerp(mapa, globo, t)'), value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
     return;
   }
-  const studied = sketch.section(panels[0][0]);
-  studied.push({ label: sketch.t('gone once t ≥ 0.01', 'some quando t ≥ 0,01'), value: t < 0.01 ? sketch.t('still on the map', 'ainda no mapa') : hidden, focus: true });
-  const local = sketch.section(panels[1][0]);
+  const single = sketch.section(panels[0][0]);
+  single.push({ label: sketch.t('gone once t ≥ 0.01', 'some quando t ≥ 0,01'), value: t < 0.01 ? sketch.t('still on the map', 'ainda no mapa') : hidden, focus: true });
+  const each = sketch.section(panels[1][0]);
   const deadline = 1 + cosc;
-  local.push({ label: sketch.t('deadline = 1 + cosc', 'prazo = 1 + cosc'), value: sketch.n(deadline) });
-  if (deadline > 0) local.push({ label: sketch.t('fraction = t / deadline', 'fração = t / prazo'), value: sketch.n(Math.min(1, t / deadline)) });
-  local.push({ label: sketch.t('position', 'posição'), value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
+  each.push({ label: sketch.t('deadline = 1 + cosc', 'prazo = 1 + cosc'), value: sketch.n(deadline) });
+  if (deadline > 0) each.push({ label: sketch.t('fraction = t / deadline', 'fração = t / prazo'), value: sketch.n(Math.min(1, t / deadline)) });
+  each.push({ label: sketch.t('position', 'posição'), value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
 }

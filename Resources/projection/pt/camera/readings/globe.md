@@ -37,7 +37,7 @@ const cosc = dot(p, toEye);
 
 Com R = 100, o produto de A com a direita é 0,5, e A cai em (cx + 50; cy). O de B também é 0,5, e B cai no mesmo lugar. Dois lugares a 120° um do outro ocupam o mesmo pixel. O que os separa é o terceiro produto: +0,866 para A e −0,866 para B. Esse número é o cosseno do ângulo entre o lugar e o centro da vista.
 
-Para olhar de outro ponto, com o centro da vista em λ₀ e φ₀, os três vetores saem da mesma `cameraBasis` da placa, com um cuidado. O trio geográfico, Greenwich, leste e norte, é de mão direita, e o mundo desenhado da placa é de mão esquerda. O app troca as duas primeiras componentes, pondo o leste em X e Greenwich em Y, e com isso `cameraBasis(λ₀, φ₀)` devolve a direita, o alto e a frente de quem olha o globo. A frente vai do observador para a esfera, e `toEye` é ela com os três sinais trocados. Escrito por extenso, o terceiro produto é a fórmula que os livros de cartografia trazem pronta:
+Para olhar de outro ponto, com o centro da vista em `λ₀` e `φ₀`, os três vetores saem da mesma `cameraBasis` da placa, com um cuidado. O trio geográfico, Greenwich, leste e norte, é de mão direita, e o mundo desenhado da placa é de mão esquerda. O app troca as duas primeiras componentes, pondo o leste em X e Greenwich em Y, e com isso `cameraBasis(λ₀, φ₀)` devolve a direita, o alto e a frente de quem olha o globo. A frente vai do observador para a esfera, e `toEye` é ela com os três sinais trocados. Escrito por extenso, o terceiro produto é a fórmula que os livros de cartografia trazem pronta:
 
 ```text
 cosc = sen φ₀ sen φ + cos φ₀ cos φ cos(λ − λ₀)
@@ -59,7 +59,7 @@ Com isso entram os paralelos, os meridianos e a nuvem de pontos. Os senos e coss
 
 A barra leva `t` de 0, o mapa, a 1, o globo, com a câmera parada. Para um lugar do lado da frente, a posição é `lerpPoint(plano, globo, t)`. Cada trajetória é uma reta, e o conjunto delas parece uma folha se enrolando. É uma mistura de posições, como na etapa 5, e não um giro.
 
-O lado de trás precisa de uma decisão. O componente dotted-map, estudado para esta lição, descarta na versão principal o hemisfério oculto a partir de `t = 0,01`. Os pontos de trás somem juntos porque todos têm o mesmo prazo. A variante local dá a cada lugar um prazo e um destino. O prazo é `1 + cosc`, que vale 1 na borda e 0 no antípoda. O destino é a borda do disco, a uma distância R do centro, na direção da posição plana.
+O lado de trás precisa de uma decisão. O laboratório mostra duas, lado a lado. A mais simples, à esquerda, dá um prazo só a todo o hemisfério oculto: em `t = 0,01` os pontos de trás somem juntos. A outra, à direita, dá a cada lugar um prazo e um destino. O prazo é `1 + cosc`, que vale 1 na borda e 0 no antípoda. O destino é a borda do disco, a uma distância R do centro, na direção da posição plana.
 
 ```ts
 const deadline = 1 + cosc;

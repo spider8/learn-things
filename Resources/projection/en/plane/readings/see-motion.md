@@ -31,7 +31,7 @@ If each coordinate used a different `t`, the point would leave the segment. With
 
 ## Past the ends
 
-The formula does not stop at 0 or at 1. `lerp(10, 30, 1.5)` is 40 and `lerp(10, 30, -0.5)` is 0: the point stays on the same line, beyond B or before A. Your piece should not clamp `t`. Whoever calls it decides whether a value outside the range makes sense. In step 12 this behavior will be useful for finding where an edge crosses a plane.
+The formula does not stop at 0 or at 1. `lerp(10, 30, 1.5)` is 40 and `lerp(10, 30, -0.5)` is 0: the point stays on the same line, beyond B or before A. Your piece should not clamp `t`. Whoever calls it decides whether a value outside the range makes sense.
 
 ## The clock
 

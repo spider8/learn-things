@@ -13,10 +13,9 @@ public enum Workbench {
             switch self {
             case .descent: language.t("Descent", "Descida")
             case .pratt: "Pratt"
-            case .shiftReduce: "LR(1)"
+            case .shiftReduce: "Shift-reduce"
             }
         }
-
 
         /// Monta a árvore da raiz para as folhas, ou o contrário.
         public var isTopDown: Bool { self != .shiftReduce }
@@ -25,23 +24,19 @@ public enum Workbench {
     public struct Options: Sendable, Hashable {
         public var technique: Technique = .pratt
         public var powerAssociatesRight = true
-        public var lookahead = 1
-        /// A gramática do projeto tem recursão à esquerda: a descida, traduzida ao pé da
-        /// letra, entra em laço.
-        public var grammarIsLeftRecursive = false
+        /// O laço em que a descida cai com a gramática do projeto (`GrammarAnalysis.descentLoop`).
+        public var descentLoop: [String] = []
         public var language: AppLanguage
 
         public init(
             technique: Technique = .pratt,
             powerAssociatesRight: Bool = true,
-            lookahead: Int = 1,
-            grammarIsLeftRecursive: Bool = false,
+            descentLoop: [String] = [],
             language: AppLanguage
         ) {
             self.technique = technique
             self.powerAssociatesRight = powerAssociatesRight
-            self.lookahead = lookahead
-            self.grammarIsLeftRecursive = grammarIsLeftRecursive
+            self.descentLoop = descentLoop
             self.language = language
         }
 
@@ -219,7 +214,7 @@ public enum Workbench {
         do {
             switch options.technique {
             case .descent:
-                if options.grammarIsLeftRecursive { try rec.loopForever() }
+                if !options.descentLoop.isEmpty { try rec.loopForever(options.descentLoop) }
                 let root = try Descent(rec: rec, options: options).parse()
                 rec.finish(root)
             case .pratt:
@@ -329,20 +324,25 @@ private final class Recorder {
         log(error.message, error: true)
     }
 
-    /// A descida traduzida de `expr = expr ...`: chama a si mesma sem consumir nada.
-    func loopForever() throws {
-        for depth in 1...6 {
-            stack.append("expr()")
+    /// A descida traduzida de `expr = expr ...`: chama a si mesma sem consumir nada. `loop` são as
+    /// chamadas até a primeira que se repete.
+    func loopForever(_ loop: [String]) throws {
+        guard let rule = loop.last, let start = loop.firstIndex(of: rule), start < loop.count - 1 else { return }
+        let cycle = loop[start...].dropLast()
+        let calls = loop[..<start] + (0..<max(6, 2 * cycle.count)).map { cycle[start + $0 % cycle.count] }
+        for (depth, name) in calls.enumerated() {
+            stack.append("\(name)()")
+            let next = depth < loop.count - 1 ? loop[depth + 1] : cycle[start + (depth + 1 - start) % cycle.count]
             // Cada chamada olha o mesmo token: conta como passo por token, sem avançar.
             log(
-                depth == 1
-                    ? language.t("expr() starts by calling expr(), as the rule requires", "expr() começa chamando expr(), como manda a regra")
-                    : language.t("expr() calls expr() again without consuming any token", "expr() chama expr() de novo sem consumir nenhum token"),
+                depth < loop.count - 1
+                    ? language.t("\(name)() starts by calling \(next)(), as the rule requires", "\(name)() começa chamando \(next)(), como manda a regra")
+                    : language.t("\(name)() calls \(next)() again without consuming any token", "\(name)() chama \(next)() de novo sem consumir nenhum token"),
                 token: true
             )
         }
         throw Workbench.Failure(
-            message: language.t("stack overflow: left recursion in expr", "a pilha estoura: recursão à esquerda em expr"),
+            message: language.t("stack overflow: left recursion in \(rule)", "a pilha estoura: recursão à esquerda em \(rule)"),
             at: peek.start
         )
     }
@@ -362,9 +362,9 @@ private struct Descent {
         return try body()
     }
 
-    private func binary(_ name: String, ops: String, operand: () throws -> Int) throws -> Int {
+    private func binary(_ name: String, ops: String, first: () throws -> Int, operand: () throws -> Int) throws -> Int {
         try frame(name) {
-            var left = try operand()
+            var left = try first()
             while rec.isOp(ops) {
                 let op = rec.next()
                 let node = rec.node(op.text, children: [left], arity: 2)
@@ -390,12 +390,37 @@ private struct Descent {
         }
     }
 
-    private func expr() throws -> Int { try binary("expr", ops: "+-", operand: term) }
-    private func term() throws -> Int { try binary("term", ops: "*/", operand: power) }
+    private func expr() throws -> Int { try binary("expr", ops: "+-", first: term, operand: term) }
+    private func term() throws -> Int { try binary(options.language.t("term", "termo"), ops: "*/", first: unary, operand: unary) }
+
+    private func unary() throws -> Int {
+        let fn = options.language.t("unary", "unario")
+        return try frame(fn) {
+            guard rec.peek.kind == .op, rec.peek.text == "-" else { return try power() }
+            _ = rec.next()
+            let node = rec.node("-", children: [], arity: 1)
+            rec.log(
+                options.language.t(
+                    "\(fn)() sees prefix <code>-</code> and creates the unary minus node",
+                    "\(fn)() vê <code>-</code> prefixo e cria o nó do menos unário"
+                ),
+                token: true
+            )
+            rec.attach(try unary(), to: node)
+            rec.log(
+                options.language.t("\(fn)() completes the unary minus", "\(fn)() completa o menos unário"),
+                completes: true
+            )
+            return node
+        }
+    }
 
     private func power() throws -> Int {
         let fn = options.language.t("power", "potencia")
-        if !options.powerAssociatesRight { return try binary(fn, ops: "^", operand: factor) }
+        if !options.powerAssociatesRight {
+            // À esquerda o expoente não leva o ^ seguinte, a não ser depois de um menos.
+            return try binary(fn, ops: "^", first: factor) { rec.isOp("-") ? try unary() : try factor() }
+        }
         return try frame(fn) {
             let base = try factor()
             guard rec.isOp("^") else { return base }
@@ -403,12 +428,12 @@ private struct Descent {
             let node = rec.node(op.text, children: [base], arity: 2)
             rec.log(
                 options.language.t(
-                    "\(fn)() sees <code>^</code> and calls \(fn)() again for the exponent: right-associative",
-                    "\(fn)() vê <code>^</code> e chama \(fn)() de novo para o expoente: associa à direita"
+                    "\(fn)() sees <code>^</code> and calls unary() for the exponent: right-associative",
+                    "\(fn)() vê <code>^</code> e chama unario() para o expoente: associa à direita"
                 ),
                 token: true
             )
-            rec.attach(try power(), to: node)
+            rec.attach(try unary(), to: node)
             rec.log(
                 options.language.t("\(fn)() completes node <code>^</code>", "\(fn)() completa o nó <code>^</code>"),
                 completes: true
@@ -452,22 +477,6 @@ private struct Descent {
                     token: true
                 )
                 return inner
-            case .op where t.text == "-":
-                _ = rec.next()
-                let node = rec.node("-", children: [], arity: 1)
-                rec.log(
-                    options.language.t(
-                        "\(fn)() sees prefix <code>-</code> and creates the unary minus node",
-                        "\(fn)() vê <code>-</code> prefixo e cria o nó do menos unário"
-                    ),
-                    token: true
-                )
-                rec.attach(try power(), to: node)
-                rec.log(
-                    options.language.t("\(fn)() completes the unary minus", "\(fn)() completa o menos unário"),
-                    completes: true
-                )
-                return node
             default:
                 throw rec.expected("a number, “(”, or “-”", "um número, “(” ou “-”")
             }

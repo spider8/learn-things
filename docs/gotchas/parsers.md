@@ -276,3 +276,12 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **Entrada com dois erros não serve para conferir posição.** `foo(` tem nome desconhecido e chamada
   sem fechar; o teste esperava o segundo, e quem confere o nome antes dos argumentos, como o
   enunciado deixa, era recusado. Um caso com `pos` tem um erro só, ou o enunciado diz qual vem antes.
+- **A gramática mostrada e o código que a segue são um par.** O `calc.gram` punha o menos unário abaixo da
+  potência, `-2^2 = 4`, e as três técnicas da bancada davam −4. A `Descent` do `Workbench` chama as
+  funções do `calc.gram`, com os nomes dele no idioma (`theDescentFollowsCalcGram`), e as três técnicas
+  têm de montar a mesma árvore com o menos em qualquer lugar (`everyTechniqueAgreesOnTheUnaryMinus`).
+- **O aviso de recursão e o laço da descida saem do mesmo lugar**, `GrammarAnalysis.descentLoop`. Com um
+  critério em cada, o aviso falava de `termo` e a descida rodava até o fim.
+- **O enunciado no topo do exercício (painel fechado) fica num `ViewThatFits` vertical.** Com `fixedSize`
+  fora de uma rolagem, a altura mínima dele passava de 4000 pt, e a 800×700 com o texto a 1,5 a coluna
+  subia para baixo da barra.

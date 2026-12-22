@@ -14,36 +14,43 @@ struct PocketView: View {
     @Environment(\.textScale) private var scale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ScreenHeader(
-                title: lang.t("Pocket Editor", "Editor de bolso"),
-                subtitle: lang.t(
-                    "A Vim-like editor built from the course's pieces. Click it and type: Esc, i, dw, ci\", u, the dot.",
-                    "Um editor como o Vim, montado com as peças do curso. Clique nele e digite: Esc, i, dw, ci\", u, o ponto."
-                ),
-                stacksBelow: 760
-            ) { PocketControls() }
-            Notices()
-            ChallengeCard()
-            Group {
-                if let page = lab.page {
-                    EditorWebView(lab: lab, html: page.html, generation: lab.generation, fontSize: 15 * min(scale, 1.6))
-                } else if lab.failure == nil {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    Color.clear
+        // A rolagem só aparece quando o desafio e o editor não cabem. Fora dela, a altura mínima dos
+        // textos do desafio passava da janela.
+        GeometryReader { space in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ScreenHeader(
+                        title: lang.t("Pocket Editor", "Editor de bolso"),
+                        subtitle: lang.t(
+                            "A Vim-like editor built from the course's pieces. Click it and type: Esc, i, dw, ci\", u, the dot.",
+                            "Um editor como o Vim, montado com as peças do curso. Clique nele e digite: Esc, i, dw, ci\", u, o ponto."
+                        ),
+                        stacksBelow: 760
+                    ) { PocketControls() }
+                    Notices()
+                    ChallengeCard()
+                    Group {
+                        if let page = lab.page {
+                            EditorWebView(lab: lab, html: page.html, generation: lab.generation, fontSize: 15 * min(scale, 1.6))
+                        } else if lab.failure == nil {
+                            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                        } else {
+                            Color.clear
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.hairline))
+                    .frame(minHeight: 260)
                 }
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 16)
+                .frame(maxWidth: Theme.labMaxWidth)
+                .frame(maxWidth: .infinity, minHeight: space.size.height, alignment: .top)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.hairline))
-            .frame(minHeight: 260)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 12)
-        .padding(.bottom, 16)
-        .frame(maxWidth: Theme.labMaxWidth, maxHeight: .infinity, alignment: .top)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .task { await lab.loadIfNeeded() }
     }
 }

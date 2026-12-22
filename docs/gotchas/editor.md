@@ -80,3 +80,6 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   `@MainActor`, e os testes o chamam sem a interface.
 - **Um arquivo do aluno que não carrega não derruba a página:** o `EditorEngine` roda cada arquivo
   num `JSContext` com prazo antes, e um que lança exceção ou não termina fica de fora, com aviso.
+- **A tela mora numa rolagem com a altura do espaço (`GeometryReader` e `minHeight`).** Solta na coluna, a
+  altura mínima dela era medida numa largura quase nula: com o desafio aberto, os textos com `fixedSize`
+  pediam 1222 pt, mais que a janela. Vale para toda tela fixa com texto que quebra em linhas.

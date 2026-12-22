@@ -28,7 +28,7 @@ dot([0, 0, -6], [1, 1, 1]); // -6: the base is turned away
 dot([1, -1, 0], [1, 1, 1]); // 0: edge-on
 ```
 
-The sign is the answer. Positive means the two arrows point the same way, and the face looks at the eye. Negative means opposite ways. Zero means a right angle: the face is edge-on and would become a stroke. The piece `isFacing` draws only the positive case, with a tiny slack, because after sines and square roots a zero rarely arrives as an exact zero.
+The sign is the answer. Positive means the two arrows point the same way, and the face looks at the eye. Negative means opposite ways. Zero means a right angle: the face is edge-on and would become a stroke. The piece `isFacing` returns `true` only in the positive case, with a tiny slack, because after sines and square roots a zero rarely arrives as an exact zero.
 
 Hiding the faces that fail this test is **back-face culling**. For a box on its own it settles everything: of the six faces, the top and two walls remain, and the three never cover each other.
 

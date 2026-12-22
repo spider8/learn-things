@@ -280,16 +280,16 @@
   },
   {
     "id": "globe-4",
-    "question": "In the local variant, a back-side place at cosc = −0.5 disappears at what instant of the transition?",
+    "question": "With a deadline for each point, a back-side place at cosc = −0.5 disappears at what instant of the transition?",
     "options": [
       "At t = 0.01",
       "At t = 0.5",
       "At t = 1"
     ],
     "answer": 1,
-    "why": "deadline = 1 + cosc = 0.5. Until then it travels from the map to the rim of the globe at the fraction t / deadline: at t = 0.25 it sits halfway. In the studied version it would have vanished right at t = 0.01.",
+    "why": "deadline = 1 + cosc = 0.5. Until then it travels from the map to the rim of the globe at the fraction t / deadline: at t = 0.25 it sits halfway. With a single deadline it would have vanished right at t = 0.01.",
     "try": [
-      "Drag t slowly near 0: in the studied version, half the points vanish at once.",
+      "Drag t slowly near 0: with a single deadline, half the points vanish at once.",
       "Stop at t = 0.25 and compare the two sides.",
       "Go back from 1 to 0: the transition undoes the same path.",
       "Choose B and put P at 120° E on the equator. In the initial view, which one disappears first? Check the deadlines.",

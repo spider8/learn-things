@@ -2,7 +2,7 @@
 
 Antes das telas, os editores eram comandos. O `ed`, escrito por Ken Thompson para o primeiro Unix por volta de 1970, não mostra nada se não pedirem: `3p` imprime a linha 3, `s/velho/novo/` a muda, e `a` começa a acrescentar linhas até uma linha só com um ponto. O teclado ou dá comandos ou digita texto, nunca as duas coisas ao mesmo tempo. Isso já são dois modos.
 
-Em 1976 Bill Joy, aluno de pós-graduação em Berkeley, estendeu o `ed` no `ex`, e deu ao `ex` um modo visual que mostrava uma tela cheia do arquivo e deixava andar por ela. Esse modo visual é o `vi`, e até hoje `:` no Vim abre uma linha de comando do `ex`.
+Em 1976 George Coulouris, professor em Londres, fez do `ed` o `em`, um editor para terminais de vídeo. Em Berkeley, os alunos de pós-graduação Bill Joy e Chuck Haley partiram do `em` para fazer o `en`, que virou o `ex`. Joy deu depois ao `ex` um modo visual que mostrava uma tela cheia do arquivo e deixava andar por ela. Esse modo visual é o `vi`, e até hoje `:` no Vim abre uma linha de comando do `ex`.
 
 ## 300 baud
 

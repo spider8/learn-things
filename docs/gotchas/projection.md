@@ -91,6 +91,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Para olhar as cenas sem abrir o app:** `node tools/projection/render.mjs <pasta>` grava um
   SVG e um `.txt` com as contas de cada cena. O `sips` converte para PNG, mas não desenha
   `paint-order`: por isso o texto sai em dois elementos, o contorno e a letra.
+- **Um texto só cita o que o aluno já viu.** "Versão estudada", "variante local" e "dotted-map" eram
+  nomes do estudo que originou a comparação do globo, e apareciam no desenho e na aposta. O nome diz o
+  que a coisa faz: "um prazo só" e "um prazo por ponto". A origem fica no spec.
+- **Vermelho no desenho é um erro à vista, não uma opção desligada.** A etapa 12 pintava o triângulo
+  de vermelho com o recorte desligado mesmo com todos os cantos à frente do plano.
 - **Rótulo não mora em cima da aresta que ele nomeia, e texto usa tom mais escuro que o traço.** A
   cor que serve para uma linha não dá 4,5:1 como letra no papel claro. Depois de mexer numa cena,
   desenhe todas com o `render.mjs`, nos dois idiomas e nas duas aparências: o rótulo que cabe em
