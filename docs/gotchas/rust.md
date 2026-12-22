@@ -16,9 +16,12 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `---- testes::nome stdout ----`, `panicked at arquivo:linha:coluna` e as linhas `left:` e
   `right:`. Os testes são escritos como `assert_eq!(obtido, esperado)` para `left` ser sempre
   o valor do aluno.
-- **Os testes entram por `#[path]`, no fim do arquivo do aluno.** A linha
-  `#[cfg(test)] #[path = "testes.rs"] mod testes;` vai depois do código dele, então as linhas
-  dos erros e dos pânicos batem com as do editor.
+- **Os testes entram por `#[cfg(test)] mod testes;`, numa linha no fim do arquivo do aluno**, sem
+  aspas: um `#[path = "…"]` fechava o texto que o aluno deixou aberto e criava erros. As linhas
+  batem com as do editor, e `Diagnostic.within` traz para o fim do código dele o erro que cai na
+  linha acrescentada.
+- **O libtest guarda o que o `println!` escreve.** Um laço que imprime sem fim parece um que só não
+  termina. Quem passa do prazo roda de novo com `--nocapture` por 1 s.
 - **Notas que apontam para a biblioteca padrão trazem `/rustc/<hash do commit>/library/…`.**
   O `Diagnostic.parseRustc` (RustCore) tira o prefixo; sobra `library/alloc/src/macros.rs`.
 - **Uma solução certa aparecia de vez em quando como "terminou de forma anormal (código 0)".**
