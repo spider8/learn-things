@@ -47,7 +47,7 @@ Voltando à Janela cheia: ana recebeu janela 0. O receptor desta pilha não avis
 A saída é a **sondagem**. Para o emissor, uma janela zero vale 1: ana manda um único byte. Se ele cabe, entra no fluxo e o ack traz a janela nova. Se não cabe, web descarta o byte e responde de novo com janela 0. O byte fica na lista como qualquer segmento e é repetido a cada RTO, mas sem dobrar o RTO e sem contar retransmissão: janela fechada não é sinal de rede congestionada, é só um receptor ocupado. Essa regra é do CS 144. A RFC 9293 recomenda esperar um RTO antes da primeira sonda e aumentar o intervalo entre as seguintes exponencialmente.
 
 ```figure window-probe
-Cada linha traz a hora em que a mensagem sai. A sonda do byte 2001 cabe e abre janela 499; a do byte 2501 não cabe em 210 ms, é repetida em 1.210 ms e volta com janela 1999.
+Cada linha traz a hora em que a mensagem sai ou a aplicação lê. A sonda do byte 2001 cabe e abre janela 499; a do byte 2501 não cabe em 210 ms, é repetida em 1.210 ms e volta com janela 1999.
 ```
 
 web leu 500 bytes em 355 ms e já tinha espaço, mas a sonda seguinte só saiu em 1.210 ms. Esse quase um segundo parado é o preço de um receptor que não manda atualização de janela. Um TCP de verdade avisa quando a aplicação abre espaço, e a sonda só serve para o caso de esse aviso se perder.

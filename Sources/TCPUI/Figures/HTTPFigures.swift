@@ -116,7 +116,7 @@ private struct BoundariesFigure: View {
                     Packet("BCCCC", label: "recv 2")
                 }
                 tile(lang.t("What web reads over UDP", "O que web lê pelo UDP"),
-                     lang.t("Each datagram whole, with its edge. One was lost, another overtook it, and nobody says so.",
+                     lang.t("Each datagram whole, with its edge. One was lost, another jumped ahead, and nobody says so.",
                             "Cada datagrama inteiro, com a borda. Um se perdeu, outro passou à frente, e ninguém avisa.")) {
                     Packet("CCCC", label: "recv 1")
                     Packet("AAA", label: "recv 2")
@@ -335,7 +335,7 @@ private struct PNGFigure: View {
             ByteField([bytes[0]], name: lang.t("eighth bit on", "8º bit ligado"), tint: TokenPalette.keyword),
             ByteField(Array(bytes[1...3]), name: "P N G", tint: TokenPalette.identifier),
             ByteField(Array(bytes[4...5]), name: "CR LF", tint: lineEnd),
-            ByteField([bytes[6]], name: lang.t("not text", "não é texto")),
+            ByteField([bytes[6]], name: "Ctrl-Z"),
             ByteField([bytes[7]], name: "LF", tint: lineEnd),
         ]
     }
