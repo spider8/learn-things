@@ -100,5 +100,5 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
         }
     }
     let schema = try #require(await pocket.overview()).schema
-    #expect(schema.map { SchemaSketch(type: $0.type, name: $0.name, table: $0.table, root: $0.root, sql: $0.sql) } == SchemaSketch.rows)
+    #expect(schema.map { SchemaRow(type: $0.type, name: $0.name, table: $0.table, root: $0.root, sql: $0.sql) } == QuerySketch.schema)
 }

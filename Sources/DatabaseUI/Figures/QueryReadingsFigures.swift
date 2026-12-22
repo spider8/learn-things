@@ -82,7 +82,7 @@ private struct OperatorTreeFigure: View {
 
     var body: some View {
         let call = JoinSketch.calls[step]
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(spacing: 12) {
             FigurePicker(label: lang.t("Call", "Chamada"), selection: $step,
                          options: JoinSketch.calls.indices.map { ($0, $0 == 0 ? "open()" : lang.t("next() #\($0)", "\($0)º next()")) })
             FigureNote(notes[step], reserving: notes)
@@ -100,7 +100,6 @@ private struct OperatorTreeFigure: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: 560 * scale.figureScale)
-            .frame(maxWidth: .infinity)
         }
     }
 
@@ -273,19 +272,19 @@ enum TruthTable {
     }
 }
 
-/// AND e OR com os três valores; as casas em que um lado é NULL ficam em destaque.
+/// AND e OR com os três valores; as células em que um lado é NULL ficam em destaque.
 private struct NullLogicFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(spacing: 12) {
             TileGrid(minimum: 260) {
                 tile("AND", lang.t("One false side settles it: `false`.", "Um lado falso já decide: `false`."), TruthTable.and)
                 tile("OR", lang.t("One true side settles it: `true`.", "Um lado verdadeiro já decide: `true`."), TruthTable.or)
             }
-            FigureNote(lang.t("Strong cells have NULL on at least one side. `WHERE` keeps a row only on `true`.",
-                              "As casas fortes têm NULL em pelo menos um lado. O `WHERE` só fica com a linha no `true`."))
+            FigureNote(lang.t("The highlighted cells have NULL on at least one side. `WHERE` keeps a row only on `true`.",
+                              "As células em destaque têm NULL em pelo menos um lado. O `WHERE` só fica com a linha no `true`."), lines: .center)
         }
     }
 
@@ -344,6 +343,10 @@ enum QuerySketch {
     static let sql = "SELECT name FROM customer WHERE age > 30"
     static let columns = ["id", "name", "city", "age"]
     static let plan = "SEARCH customer USING INDEX customer_age (age>?)"
+    static let schema = [
+        SchemaRow(type: "table", name: "customer", table: "customer", root: 2, sql: table),
+        SchemaRow(type: "index", name: "customer_age", table: "customer", root: 3, sql: index),
+    ]
     static let operators = ["Project(name)", "Filter(age > 30)", "IndexRange(customer_age, low 30)"]
 }
 
@@ -469,20 +472,6 @@ private struct QueryStagesFigure: View {
     }
 }
 
-/// Uma linha da sqlite_schema.
-struct SchemaSketch: Equatable {
-    let type: String
-    let name: String
-    let table: String
-    let root: Int
-    let sql: String
-
-    static let rows = [
-        SchemaSketch(type: "table", name: "customer", table: "customer", root: 2, sql: QuerySketch.table),
-        SchemaSketch(type: "index", name: "customer_age", table: "customer", root: 3, sql: QuerySketch.index),
-    ]
-}
-
 /// As linhas da sqlite_schema, cada uma apontando para a página onde a árvore dela começa.
 private struct SchemaRowsFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -496,26 +485,24 @@ private struct SchemaRowsFigure: View {
                         FigureTitle(lang.t("Page 1", "Página 1"))
                         FigureNote(lang.t("the `sqlite_schema` table, one row per table or index", "a tabela `sqlite_schema`, uma linha por tabela ou índice"))
                     }
-                    TileGrid(minimum: 270) { ForEach(SchemaSketch.rows, id: \.name, content: record) }
+                    TileGrid(minimum: 270) { ForEach(QuerySketch.schema, id: \.name, content: record) }
                 }
             }
             HStack(spacing: 6) {
                 FigureArrow(symbol: "arrow.down")
                 FigureNote("`rootpage`")
             }
-            TileGrid(minimum: 270) { ForEach(SchemaSketch.rows, id: \.name, content: page) }
+            TileGrid(minimum: 270) { ForEach(QuerySketch.schema, id: \.name, content: page) }
         }
     }
 
-    private func tint(_ name: String) -> Color { PagePalette.color(name == "customer" ? .tableLeaf : .indexLeaf) }
-
-    private func record(_ row: SchemaSketch) -> some View {
+    private func record(_ row: SchemaRow) -> some View {
         FigureTile {
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 7) {
                 field("type", "'\(row.type)'")
-                field("name", "'\(row.name)'", tint(row.name))
-                field("tbl_name", "'\(row.table)'", tint(row.table))
-                field("rootpage", "\(row.root)", tint(row.name))
+                field("name", "'\(row.name)'", PagePalette.color(row.page))
+                field("tbl_name", "'\(row.table)'", PagePalette.color(.tableLeaf))
+                field("rootpage", "\(row.root)", PagePalette.color(row.page))
                 field("sql", "'\(row.sql)'")
             }
         }
@@ -534,8 +521,8 @@ private struct SchemaRowsFigure: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func page(_ row: SchemaSketch) -> some View {
-        FigureTile(tint: tint(row.name)) {
+    private func page(_ row: SchemaRow) -> some View {
+        FigureTile(tint: PagePalette.color(row.page)) {
             FlowLayout(spacing: 8) {
                 FigureTitle(lang.t("Page \(row.root)", "Página \(row.root)"))
                 FigureNote(lang.t("the tree of `\(row.name)` starts here", "a árvore de `\(row.name)` começa aqui"))

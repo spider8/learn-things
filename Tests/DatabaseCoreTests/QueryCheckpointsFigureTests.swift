@@ -17,10 +17,10 @@ import Testing
             return
         }
         #expect(result.ok)
-        #expect(row.sql.contains(row.columns))
     }
     let overview = try #require(await engine.overview())
     #expect(overview.schema.map(\.name) == SchemaRow.example.map(\.name))
+    #expect(SchemaRow.example.map(\.columns) == ["id INTEGER PRIMARY KEY, name TEXT", "name"])
     for (stored, row) in zip(overview.schema, SchemaRow.example) {
         #expect(stored.type == row.type)
         #expect(stored.table == row.table)
