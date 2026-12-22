@@ -259,24 +259,19 @@ struct FlowLayout: Layout {
     }
 }
 
-/// Mede o conteúdo pela largura natural até `limit`, para o caminho na barra nunca empurrar
+/// Mede o conteúdo pelo que ele ocupa em até `limit`, para o caminho na barra nunca empurrar
 /// os botões de ação para o menu de sobra (»).
 struct CappedWidthLayout: Layout {
     let limit: CGFloat
 
-    private func width(_ subviews: Subviews) -> CGFloat {
-        min(subviews.first?.sizeThatFits(.unspecified).width ?? 0, limit)
-    }
-
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let w = width(subviews)
-        let h = subviews.first?.sizeThatFits(ProposedViewSize(width: w, height: proposal.height)).height ?? 0
-        return CGSize(width: w, height: h)
+        let size = subviews.first?.sizeThatFits(ProposedViewSize(width: limit, height: proposal.height)) ?? .zero
+        return CGSize(width: min(size.width, limit), height: size.height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
-                              proposal: ProposedViewSize(width: width(subviews), height: bounds.height))
+                              proposal: ProposedViewSize(width: limit, height: bounds.height))
     }
 }
 
