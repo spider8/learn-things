@@ -523,22 +523,14 @@ struct ChipStyle: ButtonStyle {
     }
 }
 
-/// A entrada com um ^ embaixo de onde o parser parou, e a mensagem.
-struct ErrorCaret: View {
+/// A entrada com a marca de onde o parser parou, e a mensagem.
+struct SyntaxFailure: View {
     let source: String
     let error: GuideParseError
 
     var body: some View {
-        let at = error.at ?? source.count
-        let caret = Text("\n" + String(repeating: " ", count: at) + "^ " + RichText.plain(error.message))
-            .foregroundStyle(Theme.fail)
-        Text("\(Text(source.isEmpty ? " " : source).foregroundStyle(Theme.text))\(caret)")
-    }
-}
-
-extension ErrorCaret {
-    func styled() -> some View {
-        modifier(FailureBox())
+        MarkedInput(input: source, stopped: error.at, message: RichText.plain(error.message), size: 13)
+            .modifier(FailureBox())
     }
 }
 
