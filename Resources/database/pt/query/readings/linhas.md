@@ -2,11 +2,8 @@
 
 O executor roda um plano como uma árvore de operadores, e todo operador responde às mesmas três chamadas: `open()`, `next()` e `close()`. A raiz recebe pedidos de linhas uma de cada vez; para responder, ela pede aos filhos, e assim por diante até as folhas, que leem páginas.
 
-```
-Project(name, total)
-  └ HashJoin(c.id = o.customer)
-      ├ SCAN customer            lado de fora
-      └ SCAN orders              lado de dentro, lido uma vez para uma tabela de hash
+```figure operator-tree
+Um plano como árvore: o `Project` pede ao `HashJoin`, que varre `customer` do lado de fora e lê `orders`, o lado de dentro, uma vez para uma tabela de hash. Cada `next()` pede uma linha, e só o que essa linha precisa é lido.
 ```
 
 Nada nesse formato sabe quantas linhas existem. Um `Limit(10)` no topo de um plano sobre um milhão de linhas pede dez e para, e a varredura lá embaixo nunca fica sabendo que havia mais. É por isso que `SELECT * FROM big LIMIT 10` é rápido em qualquer banco: o custo é pago por linha puxada, e não por linha guardada.
@@ -17,11 +14,8 @@ Alguns operadores não conseguem responder antes de ver tudo. Um `Sort` precisa 
 
 O SQL tem três valores de verdade: verdadeiro, falso e desconhecido, e NULL quer dizer desconhecido. Uma comparação com NULL é desconhecida, até `NULL = NULL`, porque dois valores desconhecidos podem ou não ser iguais. Aritmética com NULL dá NULL. O `AND` é falso assim que um dos lados é falso, seja qual for o outro; o `OR` é verdadeiro assim que um dos lados é verdadeiro. Só quando o lado conhecido não decide é que o desconhecido se espalha.
 
-```
-a      b       a AND b   a OR b
-true   NULL    NULL      true
-false  NULL    false     NULL
-NULL   NULL    NULL      NULL
+```figure null-truth-table
+AND e OR com verdadeiro, falso e NULL: false AND NULL é false, true OR NULL é true, e nos outros casos com NULL a resposta é NULL.
 ```
 
 O `WHERE` fica com uma linha só quando a condição dela é verdadeira, então ali o desconhecido se comporta como falso, e é daí que vêm as surpresas. `WHERE city <> 'Recife'` não devolve as linhas sem cidade, e `WHERE NOT (city = 'Recife')` também não. Para perguntar por NULL existe o `IS NULL`, que nunca é desconhecido. A mesma regra decide as junções: uma chave NULL não bate com nada, nem com outro NULL.

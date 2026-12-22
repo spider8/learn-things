@@ -4,18 +4,8 @@ Until now the console understood a handful of statement shapes, each one tied to
 
 So a query goes through three steps before any row is read. The **parser** turns the text into a tree, the **binder** looks up each name in the catalog and replaces it with a position, and the **planner** decides how to read each table. Only then does the **executor** run the plan, pulling rows through operators.
 
-```
-text      SELECT name FROM customer WHERE age > 30
-parse     select(
-            items: [column name],
-            from: customer,
-            where: binary(>, column age, literal 30))
-bind      column name → position 1
-          column age → position 3
-plan      SEARCH customer
-            USING INDEX customer_age (age>?)
-execute   IndexRange(customer_age, low 30)
-          → table lookup → Project(name)
+```figure query-stages
+A query from text to rows: the parser builds the tree, the binder turns `name` into position 1 and `age` into position 3, the planner picks the index on `age`, and the executor runs `IndexRange`, `Filter` and `Project`.
 ```
 
 The parser and the binder come ready in this course. They are long but not deep: the parser is a precedence climb over tokens, and the binder is a loop over the tables in the FROM. The two pieces of this part that change what the database can do are the catalog, which tells the binder what exists, and the planner, which decides how much the query costs.
@@ -24,19 +14,8 @@ The parser and the binder come ready in this course. They are long but not deep:
 
 A file has to say which tables it holds, which columns they have and where their trees start, and it has to say that in the same format as everything else, or a reader would need a second format just for that. SQLite's answer is a table: `sqlite_schema`, whose tree always starts on page 1. Each row is a table or an index, with five columns.
 
-```
-type     'table'
-name     'customer'
-tbl_name 'customer'
-rootpage 2
-sql      'CREATE TABLE customer(
-            id INTEGER PRIMARY KEY, …) STRICT'
-
-type     'index'
-name     'customer_age'
-tbl_name 'customer'
-rootpage 3
-sql      'CREATE INDEX customer_age ON customer(age)'
+```figure schema-rows
+Two rows of `sqlite_schema`: the table `customer`, whose tree starts on page 2, and the index `customer_age`, on the same table, whose tree starts on page 3. The `sql` column keeps the statement that created each one.
 ```
 
 There is no separate list of columns. The only place they are written is the `sql` column, the statement that created the table, and SQLite parses it again every time it opens the file. That keeps the schema in one place and makes it readable by anything that can read a table, at the cost of a parse on every open. It also explains the rows with `sql` NULL: indexes SQLite creates by itself for a `UNIQUE` or a primary key that is not the rowid have no statement to keep.

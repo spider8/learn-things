@@ -2,11 +2,8 @@
 
 The executor runs a plan as a tree of operators, and every operator answers the same three calls: `open()`, `next()` and `close()`. The root is asked for rows one at a time; to answer, it asks its children, and so on down to the leaves, which read pages.
 
-```
-Project(name, total)
-  └ HashJoin(c.id = o.customer)
-      ├ SCAN customer            outside
-      └ SCAN orders              inside, read once into a hash table
+```figure operator-tree
+A plan as a tree: `Project` asks `HashJoin`, which scans `customer` outside and reads `orders`, the inside, once into a hash table. Each `next()` asks for one row, and only what that row needs is read.
 ```
 
 Nothing in this shape knows how many rows there are. A `Limit(10)` at the top of a plan over a million rows asks for ten and stops, and the scan below never learns there were more. That is why `SELECT * FROM big LIMIT 10` is fast in every database: the cost is paid per row pulled, not per row stored.
@@ -17,11 +14,8 @@ Some operators cannot answer before they have seen everything. A `Sort` has to r
 
 SQL has three truth values: true, false and unknown, and NULL means unknown. A comparison with NULL is unknown, even `NULL = NULL`, because two unknown values may or may not be the same. Arithmetic with NULL is NULL. `AND` is false as soon as either side is false, whatever the other side is; `OR` is true as soon as either side is true. Only when the known side does not decide does the unknown spread.
 
-```
-a      b       a AND b   a OR b
-true   NULL    NULL      true
-false  NULL    false     NULL
-NULL   NULL    NULL      NULL
+```figure null-truth-table
+AND and OR with true, false and NULL: false AND NULL is false, true OR NULL is true, and in the other cases with NULL the answer is NULL.
 ```
 
 `WHERE` keeps a row only when its condition is true, so unknown behaves like false there, and that is where the surprises come from. `WHERE city <> 'Recife'` does not return the rows with no city, and `WHERE NOT (city = 'Recife')` does not either. To ask about NULL there is `IS NULL`, which is never unknown. The same rule decides joins: a NULL key matches nothing, not even another NULL.
