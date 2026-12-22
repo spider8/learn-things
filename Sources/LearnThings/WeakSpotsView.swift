@@ -41,8 +41,8 @@ struct WeakSpotsPage: View {
                         .font(Theme.pageTitle(scale))
                         .foregroundStyle(Theme.text)
                     Text(library.t(
-                        "What you solved after opening the solution or hints, and the answers you got wrong. An item leaves the list once you get it right twice in a row in review.",
-                        "O que você resolveu depois de abrir a solução ou as dicas, e as respostas que errou. Um item sai da lista quando você acerta duas vezes seguidas na revisão."))
+                        "What you solved after opening the solution or hints, and the answers you got wrong. An item leaves the list once you get it right twice in a row in review. The pieces of the TCP, Database, Editor, Browser, and 3D Projection courses do not come back in review, so they are not listed here.",
+                        "O que você resolveu depois de abrir a solução ou as dicas, e as respostas que errou. Um item sai da lista quando você acerta duas vezes seguidas na revisão. As peças dos cursos de TCP, Banco de dados, Editor de texto, Navegador e Projeção 3D não voltam na revisão, e por isso não aparecem aqui."))
                         .font(Theme.scaled(15, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)

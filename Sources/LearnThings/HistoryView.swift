@@ -72,6 +72,7 @@ private struct StreakStats: View {
     var body: some View {
         let lang = library.language
         let current = history.currentStreak
+        let studied = history.studiedDays.count
         let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
         HStack(spacing: 0) {
             stat(current, lang.t(current == 1 ? "day in a row" : "days in a row", current == 1 ? "dia seguido" : "dias seguidos"),
@@ -79,7 +80,7 @@ private struct StreakStats: View {
             Divider().padding(.vertical, 12)
             stat(history.longestStreak, lang.t("longest streak", "maior sequência"), symbol: "trophy", tint: Theme.secondary)
             Divider().padding(.vertical, 12)
-            stat(history.studiedDays.count, lang.t("days studied", "dias estudados"), symbol: "calendar", tint: Theme.secondary)
+            stat(studied, lang.t(studied == 1 ? "day studied" : "days studied", studied == 1 ? "dia estudado" : "dias estudados"), symbol: "calendar", tint: Theme.secondary)
         }
         .background(Theme.fill, in: shape)
         .overlay(shape.strokeBorder(Theme.hairline))
