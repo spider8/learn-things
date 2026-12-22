@@ -62,21 +62,25 @@ enum Entry { Deposit(i64), Withdraw(i64), Transfer { from: String, to: String, a
 
 fn main() {
     let mut balances = BTreeMap::from([("Ana".to_string(), 10_000_i64), ("Bea".to_string(), 2_500)]);
-    let amount = 3_000;
-    if balances["Ana"] >= amount {
-        *balances.get_mut("Ana").unwrap() -= amount;
-        *balances.get_mut("Bea").unwrap() += amount;
+    let (from, to, amount) = ("Ana", "Bea", 3_000);
+    let allowed = amount > 0
+        && from != to
+        && balances.contains_key(to)
+        && balances.get(from).is_some_and(|&balance| balance >= amount);
+    if allowed {
+        *balances.get_mut(from).unwrap() -= amount;
+        *balances.get_mut(to).unwrap() += amount;
     }
     let ledger = [
         Entry::Deposit(10_000),
         Entry::Withdraw(500),
-        Entry::Transfer { from: "Ana".into(), to: "Bea".into(), amount },
+        Entry::Transfer { from: from.into(), to: to.into(), amount },
     ];
     println!("{balances:?} | {ledger:?}");
 }
 ```
 
-During a transfer, check both accounts before debiting the source. If the destination account is missing, the source balance must stay untouched.
+The example checks both accounts before debiting the source: if the destination is missing, no balance changes. The `unwrap` calls cannot fail, because `allowed` already made sure both exist. The exercise adds one more check, for a credit that would go past the largest `i64`.
 
 ## 3. Text analyzer
 
@@ -132,18 +136,23 @@ When inspecting several independent files, splitting the workload into batches a
 use std::thread;
 
 fn main() {
-    let files = vec![("a.txt", "one two\nthree"), ("b.txt", "four five six")];
+    let files = [("a.txt", "one two\nthree"), ("b.txt", "four five six"), ("c.txt", "seven")];
+    let per_batch = files.len().div_ceil(2); // two batches at most
     let mut handles = Vec::new();
-    for (name, content) in files {
+    for batch in files.chunks(per_batch) {
+        let batch = batch.to_vec();
         handles.push(thread::spawn(move || {
-            let words = content.split_whitespace().count();
-            (name, words)
+            let mut partial = Vec::new();
+            for (name, content) in batch {
+                partial.push((name, content.split_whitespace().count()));
+            }
+            partial
         }));
     }
-    let mut totals: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
+    let mut totals: Vec<_> = handles.into_iter().flat_map(|h| h.join().unwrap()).collect();
     totals.sort_by_key(|(name, _)| *name);
     println!("{totals:?}");
 }
 ```
 
-Notice the pattern: each worker owns its slice of work independently, and only at the end do we collect and sort the final report.
+Notice the pattern: each thread gets a batch of its own, and only at the end do we collect and sort the final report.

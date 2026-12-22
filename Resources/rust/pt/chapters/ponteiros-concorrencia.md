@@ -133,7 +133,7 @@ heap
 
 ## Weak e os ciclos
 
-Pense numa pasta que guarda os filhos. Se cada filho guardar um `Rc` para a pasta, pai e filho mantêm um ao outro vivos mesmo depois de você fechar a janela. O Rust permite esse ciclo. O contador de cada um fica acima de zero e a memória fica retida.
+Pense numa pasta que guarda os filhos. Se cada filho guardar um `Rc` para a pasta, pai e filho mantêm um ao outro vivos mesmo depois que o resto do programa já não usa nenhum dos dois. O Rust permite esse ciclo. O contador de cada um fica acima de zero e a memória fica retida.
 
 A pasta deve manter os filhos vivos. O caminho de volta pode usar `Weak<T>`. `Rc::downgrade` cria esse vínculo sem somar um dono forte. `upgrade()` tenta obter um `Rc` temporário e devolve `None` se o valor já foi descartado. Antes de executar, preveja as duas linhas.
 

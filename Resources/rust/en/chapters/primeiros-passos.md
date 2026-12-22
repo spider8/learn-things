@@ -134,6 +134,6 @@ fn main() {
 
 ## How the exercises work
 
-Each exercise is an `.rs` file. The **Make it compile** ones start with a deliberate error: read the message, fix it, and the tests run. The **Implement** ones compile, but the functions do not do what they should yet; write their bodies until the tests pass.
+Each exercise is an `.rs` file. The **Make it compile** ones start with a deliberate error: read the message, fix it, and the tests run. The **Implement** ones compile, but the functions do not do what they should yet; write their bodies until the tests pass. The **Refactor** ones already work: rewrite the code the way the task asks, without changing the result. In the **Predict** ones, you read a program and say what it does before compiling it.
 
 Tests are functions marked with `#[test]` that call your code and check the result with `assert_eq!(actual, expected)`. When a test fails, the test panel shows both values side by side. Whatever your code prints with `println!` during a test also shows up there, which helps when you are investigating.

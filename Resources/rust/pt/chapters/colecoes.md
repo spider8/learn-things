@@ -16,7 +16,7 @@ notas.push(10);
 println!("{} tarefas, {} notas: {notas:?}", tarefas.len(), notas.len());
 ```
 
-O `Vec` vazio precisa da anotação de tipo, porque nada nele diz o que vai guardar. Com `vec![7, 9, 4]`, o compilador deduz `Vec<i32>`.
+A anotação em `tarefas` diz o tipo, mas aqui o compilador o deduziria pelos `push`. Ela só é obrigatória quando nada no resto do código diz o que o `Vec` vazio vai guardar. Com `vec![7, 9, 4]`, o compilador deduz `Vec<i32>`.
 
 Por dentro, um `Vec` é como um `String`: na pilha, ponteiro, `len` e `cap`; no heap, os itens lado a lado. O `cap` é o espaço já reservado. Enquanto `len` não passa dele, um `push` só escreve no próximo espaço livre. Quando passa, o `Vec` reserva um pedaço maior, copia os itens e devolve o antigo, como o capítulo de empréstimos mostrou. Quem já sabe quantos itens vêm pode reservar o espaço de uma vez, com `Vec::with_capacity(4)`. No desenho, `_` é um espaço reservado e ainda vazio:
 
