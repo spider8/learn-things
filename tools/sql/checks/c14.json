@@ -55,5 +55,36 @@
   "rejects": [
    "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
   ]
+ },
+ "c14-e17": {
+  "set": {
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    RETURN 'recusado';\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO usuarios (id, email, nome, uf, criado_em, ativo) VALUES ' || linhas) AS resultado\nFROM (VALUES\n  (1, 'dois ativos com o mesmo e-mail', '(90001, ''novo@mail.net'', ''A'', ''SP'', ''2025-01-01'', true), (90002, ''novo@mail.net'', ''B'', ''SP'', ''2025-01-01'', true)'),\n  (2, 'dois ativos, um com maiúsculas', '(90001, ''novo@mail.net'', ''A'', ''SP'', ''2025-01-01'', true), (90002, ''NOVO@Mail.net'', ''B'', ''SP'', ''2025-01-01'', true)'),\n  (3, 'um ativo e um inativo', '(90001, ''novo@mail.net'', ''A'', ''SP'', ''2025-01-01'', true), (90002, ''novo@mail.net'', ''B'', ''SP'', ''2025-01-01'', false)'),\n  (4, 'dois inativos', '(90001, ''novo@mail.net'', ''A'', ''SP'', ''2025-01-01'', false), (90002, ''Novo@mail.net'', ''B'', ''SP'', ''2025-01-01'', false)'),\n  (5, 'dois ativos com e-mails diferentes', '(90001, ''novo@mail.net'', ''A'', ''SP'', ''2025-01-01'', true), (90002, ''outro@mail.net'', ''A'', ''SP'', ''2025-01-01'', true)')\n) AS t(ordem, caso, linhas)\nORDER BY ordem;"
+  },
+  "rejects": [
+   "CREATE UNIQUE INDEX ON usuarios (lower(email));",
+   "CREATE UNIQUE INDEX ON usuarios (email) WHERE ativo;",
+   "CREATE INDEX ON usuarios (lower(email)) WHERE ativo;",
+   "CREATE UNIQUE INDEX ON usuarios (lower(email), ativo);",
+   "CREATE UNIQUE INDEX ON usuarios (lower(email), nome) WHERE ativo;"
+  ],
+  "accepts": [
+   "CREATE UNIQUE INDEX ON usuarios (lower(email)) WHERE ativo = true;",
+   "CREATE UNIQUE INDEX email_uma_vez ON c14.usuarios (upper(email)) WHERE ativo IS TRUE;"
+  ]
+ },
+ "c14-e24": {
+  "set": {
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE regra text;\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS regra = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || regra;\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO salas_reservas (id, sala, periodo) VALUES ' || linhas) AS resultado\nFROM (VALUES\n  (1, 'mesma sala, períodos sobrepostos', '(90001, 1, ''[2030-01-01 10:00-03,2030-01-01 11:00-03)''), (90002, 1, ''[2030-01-01 10:30-03,2030-01-01 12:00-03)'')'),\n  (2, 'mesma sala, um período dentro do outro', '(90001, 1, ''[2030-01-01 10:00-03,2030-01-01 13:00-03)''), (90002, 1, ''[2030-01-01 11:00-03,2030-01-01 12:00-03)'')'),\n  (3, 'mesma sala, um período logo depois do outro', '(90001, 1, ''[2030-01-01 10:00-03,2030-01-01 11:00-03)''), (90002, 1, ''[2030-01-01 11:00-03,2030-01-01 12:00-03)'')'),\n  (4, 'salas diferentes no mesmo período', '(90001, 1, ''[2030-01-01 10:00-03,2030-01-01 11:00-03)''), (90002, 2, ''[2030-01-01 10:00-03,2030-01-01 11:00-03)'')')\n) AS t(ordem, caso, linhas)\nORDER BY ordem;"
+  },
+  "rejects": [
+   "ALTER TABLE salas_reservas ADD CONSTRAINT reserva_sem_sobreposicao EXCLUDE USING gist (sala WITH =, periodo WITH =);",
+   "ALTER TABLE salas_reservas ADD CONSTRAINT reserva_sem_sobreposicao UNIQUE (sala, periodo);",
+   "ALTER TABLE salas_reservas ADD CONSTRAINT outra EXCLUDE USING gist (sala WITH =, periodo WITH &&);",
+   "ALTER TABLE salas_reservas ADD CONSTRAINT reserva_sem_sobreposicao EXCLUDE USING gist (sala WITH =, periodo WITH -|-);"
+  ],
+  "accepts": [
+   "ALTER TABLE salas_reservas ADD CONSTRAINT reserva_sem_sobreposicao EXCLUDE USING gist (periodo WITH &&, sala WITH =);",
+   "ALTER TABLE c14.salas_reservas ADD CONSTRAINT reserva_sem_sobreposicao EXCLUDE USING gist (sala WITH =, periodo WITH &&) DEFERRABLE INITIALLY DEFERRED;"
+  ]
  }
 }

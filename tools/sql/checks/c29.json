@@ -58,5 +58,26 @@
   "rejects": [
    "SELECT DISTINCT nome FROM public.clientes ORDER BY id;"
   ]
+ },
+ "c29-e9": {
+  "cases": [
+   {
+    "pt": "com uma publicação só de INSERT que tem a tabela sem chave",
+    "en": "with an INSERT-only publication that includes the table without a key",
+    "setup": "CREATE PUBLICATION c29_so_insert FOR TABLE eventos_sem_pk WITH (publish = 'insert');"
+   },
+   {
+    "pt": "com uma tabela de chave primária e REPLICA IDENTITY NOTHING",
+    "en": "with a table that has a primary key and REPLICA IDENTITY NOTHING",
+    "setup": "ALTER TABLE contas REPLICA IDENTITY NOTHING;"
+   }
+  ],
+  "rejects": [
+   "SELECT pt.pubname, pt.tablename::text AS tabela FROM pg_publication_tables pt JOIN pg_publication p ON p.pubname = pt.pubname JOIN pg_class c ON c.oid = format('%I.%I', pt.schemaname, pt.tablename)::regclass WHERE c.relreplident = 'n' OR (c.relreplident = 'd' AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary));",
+   "SELECT pt.pubname, pt.tablename::text AS tabela FROM pg_publication_tables pt JOIN pg_publication p ON p.pubname = pt.pubname JOIN pg_class c ON c.oid = format('%I.%I', pt.schemaname, pt.tablename)::regclass WHERE (p.pubupdate OR p.pubdelete) AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary);"
+  ],
+  "accepts": [
+   "SELECT p.pubname, c.relname::text AS tabela FROM pg_publication p JOIN pg_publication_rel pr ON pr.prpubid = p.oid JOIN pg_class c ON c.oid = pr.prrelid WHERE (p.pubdelete OR p.pubupdate) AND (c.relreplident = 'n' OR c.relreplident = 'd' AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary));"
+  ]
  }
 }

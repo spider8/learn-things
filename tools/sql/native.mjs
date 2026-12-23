@@ -2070,6 +2070,47 @@ ALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;
     find: '<p>Liste as FKs do schema <code>c33</code> sem índice que comece pelas colunas da FK.',
     replace: '<p>Liste as FKs do schema <code>c33</code> sem índice que comece pelas colunas da FK. Um índice parcial não conta, porque não cobre todas as linhas.',
   },
+  // c22-3: relfilenode só é único dentro de um banco, e a cópia de correção repete os da loja
+  {
+    find: "WHERE relfilenode = pg_relation_filenode('contas') AND relforknumber = 0\nORDER BY relblocknumber",
+    replace: "WHERE relfilenode = pg_relation_filenode('contas') AND relforknumber = 0\n  AND reldatabase = (SELECT oid FROM pg_database WHERE datname = current_database())\nORDER BY relblocknumber",
+  },
+  {
+    find: "FROM pg_buffercache WHERE relfilenode = pg_relation_filenode('grande');",
+    replace: "FROM pg_buffercache\nWHERE relfilenode = pg_relation_filenode('grande')\n  AND reldatabase = (SELECT oid FROM pg_database WHERE datname = current_database());",
+  },
+  {
+    find: "WHERE relfilenode = pg_relation_filenode('contas') AND relforknumber = 0;</pre>",
+    replace: "WHERE relfilenode = pg_relation_filenode('contas') AND relforknumber = 0\n  AND reldatabase = (SELECT oid FROM pg_database WHERE datname = current_database());</pre>",
+  },
+  {
+    find: "WHERE c.relname IN ('contas', 'grande') AND c.relnamespace = 'c22'::regnamespace\nGROUP BY c.relname",
+    replace: "WHERE c.relname IN ('contas', 'grande') AND c.relnamespace = 'c22'::regnamespace\n  AND b.reldatabase = (SELECT oid FROM pg_database WHERE datname = current_database())\nGROUP BY c.relname",
+    times: 2,
+  },
+  // c14-e17: a correção passou a tentar cadastros repetidos
+  {
+    find: '<p>A verificação lê <code>pg_index</code>: <code>indexprs</code> guarda',
+    replace: '<p>A verificação tenta cadastrar e-mails repetidos. No catálogo, o índice está em <code>pg_index</code>: <code>indexprs</code> guarda',
+  },
+  // c26-e10: a view v_precos do capítulo 21 também depende de produtos.preco
+  {
+    find: '(coluna <code>view</code>, como texto) que dependem da coluna <code>produtos.preco</code>.</p>',
+    replace: '(coluna <code>view</code>, como texto, sem o schema) que dependem da coluna <code>produtos.preco</code>. Conte só as views do schema deste capítulo, <code>c26</code>: outros capítulos têm as suas.</p>',
+  },
+  {
+    find: "<code>pg_attribute WHERE attrelid = 'produtos'::regclass AND attname = 'preco'</code>.</div>",
+    replace: "<code>pg_attribute WHERE attrelid = 'produtos'::regclass AND attname = 'preco'</code>. O schema da view está em <code>pg_class.relnamespace</code>.</div>",
+  },
+  {
+    find: "SELECT DISTINCT r.ev_class::regclass::text AS view\nFROM pg_depend d\nJOIN pg_rewrite r ON r.oid = d.objid\nJOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid\nWHERE d.classid = 'pg_rewrite'::regclass\n  AND d.refobjid = 'produtos'::regclass\n  AND a.attname = 'preco'\n",
+    replace: "SELECT DISTINCT v.relname::text AS view\nFROM pg_depend d\nJOIN pg_rewrite r ON r.oid = d.objid\nJOIN pg_class v ON v.oid = r.ev_class\nJOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid\nWHERE d.classid = 'pg_rewrite'::regclass\n  AND d.refobjid = 'produtos'::regclass\n  AND a.attname = 'preco'\n  AND v.relnamespace = 'c26'::regnamespace\n",
+  },
+  // c32-e17: o enunciado falava da "consulta abaixo" e não a mostrava
+  {
+    find: 'usar um <code>Bitmap Index Scan</code> nele, em vez de um Seq Scan.</p>',
+    replace: 'usar um <code>Bitmap Index Scan</code> nele, em vez de um Seq Scan.</p>\n<p><code>SELECT count(*) FROM eventos WHERE sessao_id BETWEEN 1000 AND 1200</code></p>',
+  },
 ];
 
 // Diagramas que o original escreve em texto e o app desenha (`GuideDrawing`, no SQLUI): a figura

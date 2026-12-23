@@ -64,11 +64,12 @@ final class QueryEditorModel {
         language = newLanguage
     }
 
-    /// Roda o script inteiro, desfeito ao final ou gravado com COMMIT, conforme `mode`.
+    /// Roda o script inteiro, desfeito ao final ou gravado com COMMIT, conforme `mode`. No desfazer,
+    /// um COMMIT no texto não grava.
     func execute(_ sql: String, db: DatabaseService) async {
         let mode = mode
         await perform(sql, db: db, explained: false) { c in
-            try ScriptRunner.run(c, sql, mode: mode)
+            try ScriptRunner.run(c, sql, mode: mode, alwaysUndo: mode == .rollback)
         }
     }
 

@@ -1,6 +1,6 @@
 # Varredura do app em 23/12/2026
 
-474 pontos encontrados usando o app como aluno, em cópias da build de 22/12 às 21:08 rodando numa VM. A varredura foi só catálogo. Depois dela foram corrigidos os itens 1, 2, 3, 4, 7, 8 e 81, marcados abaixo; a tabela conta o que foi encontrado, não o que resta.
+474 pontos encontrados usando o app como aluno, em cópias da build de 22/12 às 21:08 rodando numa VM. A varredura foi só catálogo. Depois dela foram corrigidos os itens 1, 2, 3, 4, 7, 8, 11 a 27 e 81, marcados abaixo; a tabela conta o que foi encontrado, não o que resta.
 
 | Parte do app | Críticos | Altos | Médios | Baixos | Total |
 |---|---|---|---|---|---|
@@ -177,6 +177,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 11. “Desfazer ao final” não vale para script com COMMIT: grava de verdade, sem confirmar
 
+- **Corrigido:** no modo Desfazer, o `BEGIN` e o `COMMIT` do texto são ignorados, e a faixa de baixo diz quantos. Um comando que não pode ser desfeito (`VACUUM`, `ALTER SYSTEM`) não roda, e a tela manda escolher "Gravar (COMMIT)". Vale também para os exemplos marcados como "desfeito ao final", mesmo depois de editados.
 - **Onde:** editor e exemplos de SQL
 - **Como repetir:** Deixar "Desfazer ao final"; executar "DELETE FROM pagamentos;\nCOMMIT;"; depois "SELECT count(*) FROM pagamentos;"
 - **Acontece:** "DELETE 224 · COMMIT", "TRANSAÇÃO controlada pelo script", aviso "there is no transaction in progress"; a contagem seguinte é 0. O texto da tela vazia promete: "Tudo roda numa transação desfeita ao final, salvo em "Gravar (COMMIT)"". Sem pedir confirmação (também com BEGIN; DELETE; COMMIT)
@@ -186,6 +187,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 12. “Explicar” e a tela de planos nunca mostram o plano de INSERT, UPDATE ou DELETE, embora a mensagem diga que sim
 
+- **Corrigido:** a escrita é desfeita antes da medição, então o plano conta as linhas que ela achou. Vale no editor, na tela de planos, nos exemplos e no Experimentar dos exercícios; o nó aparece como `Insert`, `Update` ou `Delete`, e o painel lista os índices da tabela escrita.
 - **Onde:** SQL
 - **Como repetir:** Trocar a consulta por 'DELETE FROM itens_pedido WHERE pedido_id = 1;' e Executar. Repetido com DELETE sem WHERE, DELETE ... RETURNING *, UPDATE produtos SET estoque = estoque + 1 (com e sem RETURNING), também com os controles do planner no padrão
 - **Acontece:** "O plano aparece quando o script termina numa consulta: SELECT, ou INSERT, UPDATE e DELETE (com ou sem RETURNING)." Nenhum nó aparece (o RESULTADO mostra 600/34 linhas) e a lista de índices do painel continua a da consulta anterior
@@ -194,6 +196,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 13. Dois exercícios aceitam count(*) > 0, o antipadrão que o próprio enunciado proíbe (c13 ex. 20 e c16 ex. 16)
 
+- **Corrigido:** `count` não vale mais na resposta dos dois; no c16, `sum` e `bool_or` também não.
 - **Onde:** guia de SQL
 - **Como repetir:** Verificar: SELECT count(*) > 0 AS tem FROM vendas WHERE usuario_id = 42 AND total > 480;
 - **Acontece:** 'Correto. O resultado é igual ao da solução.' (o exercício pede 'que ela pare na primeira venda encontrada'). Repetido duas vezes.
@@ -202,6 +205,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 14. Exercício 10 de c01 aceita resposta que ignora o ano pedido (janeiro/dezembro de qualquer ano)
 
+- **Corrigido:** a correção roda também com pedidos de janeiro e dezembro de 2024.
 - **Onde:** sql/chapter:c01, exercício 10
 - **Como repetir:** Verificar: SELECT cliente_id FROM pedidos WHERE extract(month FROM criado_em)=1 INTERSECT SELECT cliente_id FROM pedidos WHERE extract(month FROM criado_em)=12 (repetido com to_char(criado_em,'MM'))
 - **Acontece:** 'Correto. O resultado é igual ao da solução.' (todos os pedidos são de 2025, e não há caso oculto)
@@ -210,6 +214,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 15. Exercício 10 (views) recusa resposta certa: o esperado inclui uma view do capítulo 21 (c21.v_precos) e exige o nome com schema
 
+- **Corrigido:** o enunciado e a solução contam só as views do schema `c26`, e o nome sai sem schema.
 - **Onde:** sql/chapter:c26, exercício 10 'Views que dependem de uma coluna'
 - **Como repetir:** Criar v_a e v_b como pede o enunciado e consultar: SELECT view_name::text AS view FROM information_schema.view_column_usage WHERE table_name='produtos' AND column_name='preco'; Verificar.
 - **Acontece:** Recusa: "1 linha esperada não aparece. 1 linha sobra". Meu resultado: v_precos, v_a. Esperado: c21.v_precos, v_a. Só passa quem usa ::regclass::text (que prefixa o schema). O 'Por quê' ainda diz "Só v_a aparece", mas o esperado tem duas linhas.
@@ -218,6 +223,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 16. Exercício 'Corrija a busca' pede 'sem SQL dinâmico' e aceita SQL dinâmico
 
+- **Corrigido:** a correção olha o corpo da função e recusa `EXECUTE`, mesmo com `USING`.
 - **Onde:** sql/chapter:c27, exercício 12
 - **Como repetir:** Recriar buscar_documentos usando RETURN QUERY EXECUTE com format(... %L) ou concatenação com quote_literal, terminar com o SELECT count(*) pedido; Verificar.
 - **Acontece:** "Correto. O resultado é igual ao da solução." (nas duas variantes). Só a saída é conferida.
@@ -226,6 +232,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 17. Exercício 'Tabelas que vão quebrar' aceita consulta que ignora o filtro 'publica UPDATE ou DELETE'
 
+- **Corrigido:** a correção roda também com uma publicação só de `INSERT` e com `REPLICA IDENTITY NOTHING`.
 - **Onde:** sql/chapter:c29, exercício 9
 - **Como repetir:** Consultar pg_publication_tables + pg_class filtrando só a replica identity, sem olhar pubupdate/pubdelete; Verificar.
 - **Acontece:** "Correto. O resultado é igual ao da solução." O banco só tem uma publicação (c29_pub_app), então a condição central do enunciado nunca é testada.
@@ -234,6 +241,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 18. Exercício 'Um BRIN para sessões' manda usar 'a consulta abaixo', mas nenhuma consulta é mostrada
 
+- **Corrigido:** o enunciado mostra a consulta.
 - **Onde:** sql/chapter:c32, exercício 17
 - **Como repetir:** Abrir o capítulo 33 (OLAP), ir ao exercício 17 e ler o cartão; errar (CREATE INDEX eventos_sessao_brin ON eventos (sessao_id)), abrir a dica e a solução.
 - **Acontece:** Enunciado: "Crie um índice BRIN chamado eventos_sessao_brin que faça a consulta abaixo usar um Bitmap Index Scan nele". Abaixo há só o editor vazio; nem a dica, nem o erro, nem a solução mostram qual é a consulta.
@@ -242,6 +250,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 19. Exercício 5.20 aceita BETWEEN, justamente o erro que o enunciado e o capítulo mandam evitar
 
+- **Corrigido:** a correção roda também com pagamentos de exatamente 500, 2.000 e 8.000.
 - **Onde:** sql/chapter:c05 ex. 20 (Pedidos por faixa de total)
 - **Como repetir:** SELECT f.faixa, count(*) AS pagamentos FROM pagamentos pg JOIN faixas f ON pg.valor BETWEEN f.de AND f.ate WHERE pg.pago_em IS NOT NULL GROUP BY f.faixa; Verificar (feito duas vezes).
 - **Acontece:** 'Correto. O resultado é igual ao da solução.' O enunciado pede 'Use a convenção semiaberta (de &lt;= valor &lt; ate)' e o capítulo 5.7 ensina que BETWEEN conta a fronteira duas vezes. Nos dados da loja há 0 pagamentos com valor = ate, e este exercício não tem caso de teste escondido (o 5.22, parecido, recusa).
@@ -250,6 +259,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 20. Exercício 'Desconto rateado pelos maiores restos' aceita arredondamento simples (ignora a regra pedida)
 
+- **Corrigido:** a correção roda também com três itens em que arredondar cada cota soma 50,01.
 - **Onde:** sql/chapter:c12 ex.30
 - **Como repetir:** Verificar: SELECT produto_id, round(50 * quantidade*preco_unitario / sum(quantidade*preco_unitario) OVER (), 2) AS desconto FROM itens_pedido WHERE pedido_id = 3;
 - **Acontece:** 'Correto. O resultado é igual ao da solução.' (39.94, 2.59, 6.13, 1.34): nos dados do pedido 3 o round() simples coincide com o método pedido
@@ -258,6 +268,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 21. Exercício 10 (Cupons em text) recusa CHECK correto: o verificador compara o texto da constraint
 
+- **Corrigido:** a correção tenta gravar cupons válidos e inválidos, em vez de comparar o texto da constraint.
 - **Onde:** sql/chapter:c13, exercício 10
 - **Como repetir:** ALTER TABLE cupons_char ALTER COLUMN codigo TYPE text; ALTER TABLE cupons_char ADD CONSTRAINT cupons_codigo_formato CHECK (codigo ~ '^[0-9A-Z]{3,10}$'); Verificar. Também recusado: CHECK (length(codigo) BETWEEN 3 AND 10 AND codigo ~ '^[A-Z0-9]+$').
 - **Acontece:** '3 linhas quase batem: só diferem na coluna "ck" da consulta de verificação.' O resultado esperado mostra CHECK ((codigo ~ '^[A-Z0-9]{3,10}$'::text)); só essa grafia passa (só trocar 0-9A-Z de ordem já reprova).
@@ -266,6 +277,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 22. Exercícios 17 e 24 do cap. 14 recusam respostas corretas: a verificação compara o texto de pg_get_*
 
+- **Corrigido:** a correção tenta cadastrar e-mails repetidos (ex. 17) e reservas sobrepostas (ex. 24).
 - **Onde:** sql/chapter:c14, exercícios 17 e 24
 - **Como repetir:** Ex 24: ALTER TABLE salas_reservas ADD CONSTRAINT reserva_sem_sobreposicao EXCLUDE USING gist (periodo WITH &&, sala WITH =); (recusado 2x). Ex 17: CREATE UNIQUE INDEX ON usuarios (lower(email)) WHERE ativo = true; ou CREATE UNIQUE INDEX ... (upper(email)) WHERE ativo;
 - **Acontece:** Ex 24: 'Uma linha quase bate: só difere na coluna "definicao"' (só a ordem das colunas mudou; o próprio 'Por quê' diz que a ordem 'importa para o índice GiST criado por ela, mas não para a regra'). Ex 17: 'só difere na coluna "predicado"' / '"expressao"'. As três impõem exatamente a regra pedida.
@@ -274,6 +286,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 23. Exercício 17 (Upsert com contagem) aceita resposta que substitui a quantidade em vez de somar
 
+- **Corrigido:** a correção roda também com 4 unidades já em estoque.
 - **Onde:** sql/chapter:c18, exercício 17
 - **Como repetir:** Responder com ON CONFLICT (sku) DO UPDATE SET quantidade = EXCLUDED.quantidade, versao = estoque.versao + 1 e Verificar (repetido após Limpar)
 - **Acontece:** 'Correto. O resultado é igual ao da solução.'
@@ -282,6 +295,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 24. Exercício 10 de Locks (Travar na ordem certa) aceita resposta sem ORDER BY, que é o ponto do exercício
 
+- **Corrigido:** a correção roda também com a conta 1 gravada depois da 3 e a tabela lida sem índice, que é quando a ordem se perde.
 - **Onde:** sql/chapter:c20, exercício 10
 - **Como repetir:** Responder SELECT id, saldo FROM contas WHERE id IN (3, 1) FOR NO KEY UPDATE; e Verificar (repetido após Limpar)
 - **Acontece:** 'Correto. O resultado é igual ao da solução.'
@@ -290,6 +304,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 25. Ex. 22.20: o experimento (e a solução oficial) falha com XX000, porque o cartão descarta BEGIN/COMMIT
 
+- **Corrigido:** um exercício aberto cuja solução tem `BEGIN` e `COMMIT` roda como o aluno escreveu.
 - **Onde:** sql/chapter:c22 exercício 20 "Meça a amplificação de um checkpoint"
 - **Como repetir:** 1) Ver solução comentada 2) Copiar para o editor 3) Executar
 - **Acontece:** "Erro XX000 em SELECT COUNT(*) FILTER: could not find a valid record after 0/7B1D9F30"; em COMANDOS aparecem só "CHECKPOINT · UPDATE 200" e "desfeita ao final" (BEGIN e COMMIT ignorados, então o WAL não é descarregado e a medição não funciona). Acontece igual com o script escrito à mão seguindo o enunciado.
@@ -299,6 +314,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 26. Exemplo "Frio e quente" mostra blocos duplicados de contas (dois bancos) e contradiz o texto "usagecount = 2"
 
+- **Corrigido:** a consulta filtra pelo banco atual. Os outros três exemplos do capítulo que leem `pg_buffercache` por tabela tinham o mesmo problema e foram corrigidos juntos.
 - **Onde:** sql/chapter:c22, seção 22.7, exemplo "Frio e quente"
 - **Como repetir:** Executar o exemplo (2 vezes, mesmo resultado)
 - **Acontece:** Resultado lista relblocknumber 0,0,1,1,2 com usagecount 1 e 2. Consultando reldatabase aparecem dois bancos (21013 e 21746) com o mesmo relfilenode. O texto diz "cada página lida agora tem usagecount = 2".
@@ -307,6 +323,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 27. Texto 'O que o plano diz' atribui ao Sort um erro de estimativa que é só efeito do LIMIT
 
+- **Corrigido:** um nó interrompido por um `Limit` não conta como erro de estimativa, nem no texto nem no aviso laranja da árvore.
 - **Onde:** sql/plan (consulta original)
 - **Como repetir:** Abrir a tela e rolar até o fim
 - **Acontece:** "O maior desvio está no Sort: o planner estimou 30 e vieram 10, um erro de 3,0×". O Sort entregou 10 linhas porque o Limit 10 parou de pedir; a estimativa que errou é a do HashAggregate (30 → 17)

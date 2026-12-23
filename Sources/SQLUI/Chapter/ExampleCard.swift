@@ -184,12 +184,9 @@ struct ExampleCard: View {
         }
     }
 
-    /// O modo que o ScriptRunner vai usar: BEGIN/COMMIT no código ou um comando que não roda em
-    /// transação fazem o script rodar como está.
+    /// O modo que o ScriptRunner vai usar para o código atual.
     private func effectiveMode(_ statements: [Statement]) -> RunMode {
-        guard example.mode != .raw else { return .raw }
-        let raw = statements.contains { SQLText.isTxControl($0.text) || SQLText.needsNoTx($0.text) }
-        return raw ? .raw : example.mode
+        !example.alwaysUndo && SQLText.runsAsWritten(statements) ? .raw : example.mode
     }
 
     private func execute(explain: Bool) {
@@ -197,6 +194,7 @@ struct ExampleCard: View {
         let sql = app.progress.exampleCode(example.id) ?? example.sql
         let searchPath = app.searchPath(forChapter: chapter.id)
         let mode = example.mode
+        let alwaysUndo = example.alwaysUndo
         let continueOnError = example.continueOnError
         running = true
         Task {
@@ -209,7 +207,7 @@ struct ExampleCard: View {
                     output = .plan(run, source: sql)
                 } else {
                     let run = try await app.db.run { c in
-                        try ScriptRunner.run(c, sql, searchPath: searchPath, mode: mode, continueOnError: continueOnError)
+                        try ScriptRunner.run(c, sql, searchPath: searchPath, mode: mode, alwaysUndo: alwaysUndo, continueOnError: continueOnError)
                     }
                     output = .run(run, source: sql)
                 }

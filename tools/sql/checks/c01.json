@@ -76,5 +76,21 @@
   "accepts": [
    "SELECT count(*) AS grau, (SELECT count(*) FROM public.pedidos) AS cardinalidade FROM information_schema.columns WHERE (table_schema, table_name) = ('public', 'pedidos');"
   ]
+ },
+ "c01-e10": {
+  "cases": [
+   {
+    "pt": "com pedidos de todos os clientes em janeiro e em dezembro de 2024",
+    "en": "with orders from every customer in January and December 2024",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) SELECT 90000 + row_number() OVER (), c.id, d.dia, 'entregue' FROM clientes c CROSS JOIN (VALUES (timestamptz '2024-01-15 12:00-03'), (timestamptz '2024-12-15 12:00-03')) AS d(dia);"
+   }
+  ],
+  "rejects": [
+   "SELECT cliente_id FROM pedidos WHERE extract(month FROM criado_em) = 1 INTERSECT SELECT cliente_id FROM pedidos WHERE extract(month FROM criado_em) = 12;",
+   "SELECT cliente_id FROM pedidos WHERE criado_em < '2025-02-01' INTERSECT SELECT cliente_id FROM pedidos WHERE criado_em >= '2025-12-01';"
+  ],
+  "accepts": [
+   "SELECT cliente_id FROM pedidos WHERE date_trunc('month', criado_em) = '2025-01-01' INTERSECT SELECT cliente_id FROM pedidos WHERE to_char(criado_em, 'YYYY-MM') = '2025-12';"
+  ]
  }
 }

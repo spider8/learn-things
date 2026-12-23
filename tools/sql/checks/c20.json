@@ -57,6 +57,11 @@
     "pt": "com uma role que lê as duas contas, mas só pode travar a conta 1",
     "en": "with a role that reads both accounts but can only lock account 1",
     "setup": "CREATE ROLE c20_so_trava_a_1;\nGRANT USAGE ON SCHEMA c20 TO c20_so_trava_a_1;\nGRANT SELECT, UPDATE ON contas TO c20_so_trava_a_1;\nALTER TABLE contas ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON contas FOR SELECT USING (true);\nCREATE POLICY trava ON contas FOR UPDATE USING (id = 1);\nSET LOCAL ROLE c20_so_trava_a_1;"
+   },
+   {
+    "pt": "com a conta 1 gravada depois da 3 e a tabela lida sem índice",
+    "en": "with account 1 stored after account 3 and the table read without an index",
+    "setup": "UPDATE contas SET saldo = saldo WHERE id = 1; SET LOCAL enable_indexscan = off; SET LOCAL enable_bitmapscan = off;"
    }
   ],
   "set": {
@@ -70,7 +75,8 @@
    "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id;",
    "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id FOR UPDATE;",
    "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id FOR SHARE;",
-   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id DESC FOR NO KEY UPDATE;"
+   "SELECT id, saldo FROM contas WHERE id IN (3, 1) ORDER BY id DESC FOR NO KEY UPDATE;",
+   "SELECT id, saldo FROM contas WHERE id IN (3, 1) FOR NO KEY UPDATE;"
   ],
   "accepts": [
    "SELECT c.id, c.saldo FROM contas AS c WHERE c.id = 1 OR c.id = 3 ORDER BY c.id ASC FOR NO KEY UPDATE OF c;"

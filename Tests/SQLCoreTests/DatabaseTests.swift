@@ -57,6 +57,65 @@ import LearnCore
         #expect(plan?.executionTime != nil)
     }
 
+    /// O editor em "Desfazer ao final": um COMMIT no texto não grava, e o que não pode ser desfeito
+    /// não roda.
+    @Test func undoHoldsEvenWithCommitInTheScript() async throws {
+        let c = try Self.grader(fresh: false)
+        func pagamentos() async throws -> String? {
+            try await c.perform { c in try c.execNow("SELECT count(*) FROM pagamentos").result.rows[0][0] }
+        }
+        let before = try await pagamentos()
+        for script in ["DELETE FROM pagamentos;\nCOMMIT;", "BEGIN; DELETE FROM pagamentos; COMMIT;", "DELETE FROM pagamentos; COMMIT; VACUUM pagamentos;"] {
+            let run = try await c.perform { c in try ScriptRunner.run(c, script, mode: .rollback, alwaysUndo: true) }
+            #expect(run.mode == .rollback && run.droppedTx > 0)
+            #expect(run.statements.first?.command.hasPrefix("DELETE") == true)
+            #expect(run.error?.code == (script.contains("VACUUM") ? "25001" : nil))
+            #expect(try await pagamentos() == before, "gravou: \(script)")
+        }
+    }
+
+    /// O plano de uma escrita é medido sobre as linhas que ela achou, não sobre as que sobraram.
+    @Test(arguments: [
+        ("DELETE FROM itens_pedido WHERE pedido_id = 1", "Delete"),
+        ("DELETE FROM itens_pedido RETURNING *", "Delete"),
+        ("UPDATE produtos SET estoque = estoque + 1", "Update"),
+        ("INSERT INTO categorias (id, nome) VALUES (9001, 'Nova')", "Insert"),
+        ("WITH d AS (DELETE FROM itens_pedido RETURNING *) SELECT count(*) FROM d", "Aggregate"),
+        ("SELECT 1; UPDATE produtos SET estoque = 0; SHOW work_mem", "Update"),
+    ]) func writesHaveAPlan(_ sql: String, _ root: String) async throws {
+        let c = try Self.grader(fresh: false)
+        let run = try await c.perform { c in try ScriptRunner.tryRun(c, sql) }
+        #expect(run.error == nil && run.planError == nil)
+        let plan = try #require(run.plan)
+        #expect(plan.root.displayName == root)
+        let read = plan.root.flattened.map(\.node).last?.actualRows ?? 0
+        #expect(read > 0, "mediu depois de o comando já ter rodado")
+        let left = try await c.perform { c in try c.execNow("SELECT count(*) FROM itens_pedido WHERE pedido_id = 1").result.rows[0][0] }
+        #expect(left != "0")
+    }
+
+    /// Um comando sem linhas depois da consulta continua sem plano.
+    @Test func aScriptThatEndsInDDLHasNoPlan() async throws {
+        let c = try Self.grader(fresh: false)
+        let run = try await c.perform { c in try ScriptRunner.tryRun(c, "SELECT 1; CREATE TABLE sem_plano (id int)") }
+        #expect(run.error == nil && run.plan == nil && run.planError == nil)
+    }
+
+    /// Os experimentos abertos que medem o efeito de um COMMIT rodam com a transação do script.
+    @Test func openExperimentsRunAsWritten() async throws {
+        let guide = try Guide.load(from: ResourceLocator.content(.pt))
+        let chapter = try #require(guide.chapters.first { $0.id == "c22" })
+        let exercise = try #require(chapter.exercises.first { $0.id == "c22-e20" })
+        #expect(exercise.controlsTransaction)
+        let c = try Self.grader(fresh: true)
+        let run = try await c.perform { c in
+            try ScriptRunner.run(c, exercise.solution, searchPath: Self.searchPath(forChapter: chapter.id), timeoutMs: 20_000)
+        }
+        #expect(run.error == nil, "\(run.error?.message ?? "")")
+        let bytes = run.statements.compactMap { st in st.result.flatMap { $0.rows.first?.count == 3 ? Int($0.rows[0][1] ?? "") : nil } }
+        #expect(bytes.count == 2 && bytes[0] > bytes[1], "o checkpoint tem de custar WAL: \(bytes)")
+    }
+
     @Test func errorsCarrySQLStateAndPosition() async throws {
         let c = try Self.shared.connect("teste")
         let run = try await c.perform { c in try ScriptRunner.run(c, "SELECT 1;\nSELECT nada FROM produtos;") }

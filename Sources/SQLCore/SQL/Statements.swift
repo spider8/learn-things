@@ -152,7 +152,7 @@ public enum SQLText {
         #"^REINDEX\b[\s\S]*\bCONCURRENTLY\b"#, #"^(CREATE|DROP)\s+DATABASE\b"#, #"^ALTER\s+SYSTEM\b"#, #"^CALL\b"#,
     ].map { try! NSRegularExpression(pattern: $0, options: .caseInsensitive) }
     private static let queryish = try! NSRegularExpression(pattern: #"^(WITH|SELECT|VALUES|TABLE|\()"#, options: .caseInsensitive)
-    private static let explainable = try! NSRegularExpression(pattern: #"^(WITH|SELECT|VALUES|TABLE)\b"#, options: .caseInsensitive)
+    private static let explainable = try! NSRegularExpression(pattern: #"^((WITH|SELECT|VALUES|TABLE|INSERT|UPDATE|DELETE|MERGE)\b|\()"#, options: .caseInsensitive)
 
     private static func matches(_ re: NSRegularExpression, _ text: String) -> Bool {
         let t = String(text.drop { $0.isWhitespace })
@@ -163,6 +163,11 @@ public enum SQLText {
     public static func needsNoTx(_ text: String) -> Bool { noTx.contains { matches($0, text) } }
     public static func isQueryish(_ text: String) -> Bool { matches(queryish, text) }
     public static func isExplainable(_ text: String) -> Bool { matches(explainable, text) }
+
+    /// O script controla a própria transação, ou tem um comando que não roda dentro de uma.
+    public static func runsAsWritten(_ statements: [Statement]) -> Bool {
+        statements.contains { isTxControl($0.text) || needsNoTx($0.text) }
+    }
 
     /// O script sem BEGIN/COMMIT/ROLLBACK, para rodar dentro da transação do executor.
     public static func stripTxControl(_ sql: String) -> String {

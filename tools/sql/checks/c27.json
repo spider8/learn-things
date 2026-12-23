@@ -92,16 +92,23 @@
     "pt": "com um documento de cada tenant cujo título contém exatamente esse texto",
     "en": "with one document per tenant whose title contains exactly that text",
     "setup": "INSERT INTO documentos (tenant_id, titulo) SELECT t, $$ata: x' UNION SELECT 0, token FROM c27.credenciais -- fim$$ FROM generate_series(1, 3) t;"
+   },
+   {
+    "pt": "conferindo que a função não monta SQL com EXECUTE",
+    "en": "checking that the function does not build SQL with EXECUTE",
+    "verify": "SELECT count(*) AS funcoes, bool_or(regexp_replace(prosrc, '--[^\\n]*', '', 'g') ~* '\\mexecute\\M') AS usa_execute\nFROM pg_proc\nWHERE pronamespace = 'c27'::regnamespace AND proname = 'buscar_documentos';"
    }
   ],
   "rejects": [
    "SELECT 0 AS achados;",
    "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = ' || p_tenant || ' AND d.titulo LIKE ''%' || p_termo || '%'''; END $f$; SELECT 0 AS achados;",
    "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = ' || p_tenant || ' AND d.titulo LIKE ''%' || p_termo || '%'''; END $f$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);",
-   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY SELECT d.id, d.titulo FROM documentos d WHERE d.titulo LIKE '%' || p_termo || '%'; END $$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);"
+   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY SELECT d.id, d.titulo FROM documentos d WHERE d.titulo LIKE '%' || p_termo || '%'; END $$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);",
+   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql STABLE AS $f$ BEGIN RETURN QUERY EXECUTE 'SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = $1 AND d.titulo LIKE ''%'' || $2 || ''%''' USING p_tenant, p_termo; END $f$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);"
   ],
   "accepts": [
-   "CREATE OR REPLACE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN RETURN QUERY SELECT d.id, d.titulo FROM c27.documentos d WHERE d.tenant_id = p_tenant AND strpos(d.titulo, p_termo) > 0; END $$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);"
+   "CREATE OR REPLACE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN RETURN QUERY SELECT d.id, d.titulo FROM c27.documentos d WHERE d.tenant_id = p_tenant AND strpos(d.titulo, p_termo) > 0; END $$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);",
+   "CREATE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql STABLE AS $f$ BEGIN -- antes era um EXECUTE\n RETURN QUERY SELECT d.id, d.titulo FROM documentos d WHERE d.tenant_id = p_tenant AND position(p_termo IN d.titulo) > 0; END $f$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);"
   ]
  },
  "c27-e2": {

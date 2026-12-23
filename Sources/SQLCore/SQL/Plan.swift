@@ -22,6 +22,8 @@ public struct PlanNode: Hashable, Sendable, Identifiable {
     public let details: [(label: String, value: String)]
     public let sharedHit: Int?
     public let sharedRead: Int?
+    /// Um Limit acima parou de pedir linhas: ter vindo menos que o estimado não é erro do planner.
+    public let stoppedByLimit: Bool
     public let raw: [String: JSONValue]
     public let children: [PlanNode]
 
@@ -33,6 +35,7 @@ public struct PlanNode: Hashable, Sendable, Identifiable {
         if let jt = joinType, jt != "Inner", nodeType.hasSuffix("Join") || nodeType == "Nested Loop" {
             return nodeType.replacingOccurrences(of: " Join", with: "") + " \(jt) Join"
         }
+        if nodeType == "ModifyTable", let operation = raw["Operation"]?.string { return operation }
         if nodeType == "Aggregate", let s = strategy {
             return ["Hashed": "HashAggregate", "Sorted": "GroupAggregate", "Mixed": "MixedAggregate"][s] ?? "Aggregate"
         }
@@ -57,6 +60,24 @@ public struct PlanNode: Hashable, Sendable, Identifiable {
         if detail.label.hasSuffix(" (kB)") { return "\(detail.value) kB" }
         return "\(detail.value) \(detail.label)"
     }
+
+    /// Linhas estimadas somando todos os loops, na mesma base de `actualRows`.
+    public var estimatedTotalRows: Double? {
+        estimatedRows.map { $0 * max(1, loops ?? 1) }
+    }
+
+    /// Loops 0 é o "never executed" do EXPLAIN ANALYZE.
+    public var neverExecuted: Bool { loops == 0 }
+
+    /// Quanto a estimativa errou, como fator (≥ 1).
+    public var estimateError: Double? {
+        guard !neverExecuted, let est = estimatedTotalRows, let real = actualRows else { return nil }
+        if stoppedByLimit, real < est { return nil }
+        let a = max(est, 1), b = max(real, 1)
+        return max(a, b) / min(a, b)
+    }
+
+    public var estimateIsOff: Bool { (estimateError ?? 1) >= 10 }
 
     /// Tempo gasto só neste nó, tirando os filhos diretos.
     public var exclusiveTime: Double? {
@@ -132,7 +153,7 @@ public struct Plan: Hashable, Sendable {
         return out
     }
 
-    private static func node(_ o: [String: JSONValue], _ counter: inout Int) -> PlanNode {
+    private static func node(_ o: [String: JSONValue], _ counter: inout Int, underLimit: Bool = false) -> PlanNode {
         let id = counter
         counter += 1
         func str(_ k: String) -> String? { o[k]?.string }
@@ -147,19 +168,29 @@ public struct Plan: Hashable, Sendable {
             default: break
             }
         }
+        let type = str("Node Type") ?? "?"
+        // O Hash e os bitmaps leem tudo antes da primeira linha; o Sort e o HashAggregate também,
+        // mas podem parar no meio da entrega.
+        let readsAll = type == "Hash" || type.hasPrefix("Bitmap Index") || type == "BitmapAnd" || type == "BitmapOr"
+        let stopped = underLimit && !readsAll
+        let drains = type == "Sort" || (type == "Aggregate" && str("Strategy") != "Sorted")
+        // Um Limit que entregou menos que o estimado não cortou nada: os filhos é que acabaram.
+        let reached = type == "Limit" && (num("Actual Rows") ?? 0) >= (num("Plan Rows") ?? 0)
+        let cutsChildren = reached || (stopped && !drains)
         let kids = (o["Plans"]?.array ?? []).compactMap { v -> PlanNode? in
-            if case .object(let child) = v { return node(child, &counter) }
-            return nil
+            guard case .object(let child) = v else { return nil }
+            let separate = ["InitPlan", "SubPlan"].contains(child["Parent Relationship"]?.string)
+            return node(child, &counter, underLimit: cutsChildren && !separate)
         }
         let loops = num("Actual Loops")
         let total = num("Actual Total Time").map { $0 * (loops ?? 1) }
         return PlanNode(
-            id: id, nodeType: str("Node Type") ?? "?", relation: str("Relation Name"), alias: str("Alias"),
+            id: id, nodeType: type, relation: str("Relation Name"), alias: str("Alias"),
             indexName: str("Index Name"), joinType: str("Join Type"), strategy: str("Strategy"),
             scanDirection: str("Scan Direction"), parentRelationship: str("Parent Relationship"),
             estimatedRows: num("Plan Rows"), actualRows: num("Actual Rows").map { $0 * (loops ?? 1) }, loops: loops,
             totalCost: num("Total Cost"), startupCost: num("Startup Cost"), actualTime: total, details: details,
-            sharedHit: o["Shared Hit Blocks"]?.int, sharedRead: o["Shared Read Blocks"]?.int, raw: o, children: kids
+            sharedHit: o["Shared Hit Blocks"]?.int, sharedRead: o["Shared Read Blocks"]?.int, stoppedByLimit: stopped, raw: o, children: kids
         )
     }
 

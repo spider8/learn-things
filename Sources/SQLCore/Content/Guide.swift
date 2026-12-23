@@ -87,6 +87,10 @@ public struct GuideExample: Decodable, Sendable, Hashable, Identifiable {
     public let autorun: Bool
     public let expectError: String?
     public let continueOnError: Bool
+
+    /// Um exemplo que nasceu desfeito ao final continua assim depois de editado: um COMMIT digitado
+    /// nele não grava. O que já vem com BEGIN e COMMIT controla a própria transação.
+    public var alwaysUndo: Bool { mode == .rollback && !SQLText.runsAsWritten(SQLText.split(sql)) }
 }
 
 /// Um exercício do guia. `forbid` são os nós que o plano não pode ter ou, no result, o que o SQL da
@@ -128,6 +132,11 @@ public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
     public let verify: String
     public let target: String
     public let explain: [GuideBlock]
+
+    /// O experimento depende de o COMMIT acontecer (medir o WAL, por exemplo): o script roda como veio.
+    public var controlsTransaction: Bool {
+        check == .none && SQLText.split(solution).contains { SQLText.isTxControl($0.text) }
+    }
 }
 
 public struct GuideQuiz: Decodable, Sendable, Hashable, Identifiable {

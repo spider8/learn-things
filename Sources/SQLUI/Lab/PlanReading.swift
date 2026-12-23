@@ -14,13 +14,18 @@ enum PlanReading {
         let rows = plan.root.actualRows.map { Int($0.rounded()) } ?? 0
         let count = Numbers.integer(rows, language: lang)
         let delivered = rows == 1 ? lang.t("1 row", "1 linha") : lang.t("\(count) rows", "\(count) linhas")
+        let root = code(plan.root.displayName)
+        let writesOnly = plan.root.nodeType == "ModifyTable" && rows == 0
+        let ending = writesOnly
+            ? lang.t("until \(root) changes the table", "até o \(root) alterar a tabela")
+            : lang.t("until \(root) returns \(delivered)", "até o \(root) devolver \(delivered)")
         parts.append(p(lang.t(
             "Every plan is a tree, read from the leaves up. Scans fetch rows from tables, "
                 + (hasJoin ? "joins combine them, " : "")
-                + "and each node passes its output to the node above, until \(code(plan.root.displayName)) returns \(delivered).",
+                + "and each node passes its output to the node above, \(ending).",
             "Todo plano é uma árvore, e a leitura começa pelas folhas. Os scans buscam linhas nas tabelas, "
                 + (hasJoin ? "os joins as combinam, " : "")
-                + "e cada nó entrega o resultado ao nó acima, até o \(code(plan.root.displayName)) devolver \(delivered)."
+                + "e cada nó entrega o resultado ao nó acima, \(ending)."
         )))
 
         if let estimate = estimateParagraph(nodes, language: lang) { parts.append(estimate) }
@@ -42,7 +47,8 @@ enum PlanReading {
     }
 
     private static func estimateParagraph(_ nodes: [PlanNode], language lang: AppLanguage) -> String? {
-        let measured = nodes.filter { $0.estimateError != nil }
+        // O INSERT, o UPDATE e o DELETE não devolvem linhas: 0 → 0 não é uma boa estimativa.
+        let measured = nodes.filter { $0.estimateError != nil && $0.nodeType != "ModifyTable" }
         guard let worst = measured.max(by: { ($0.estimateError ?? 1) < ($1.estimateError ?? 1) }),
               let est = worst.estimatedTotalRows, let real = worst.actualRows, let factor = worst.estimateError
         else { return nil }

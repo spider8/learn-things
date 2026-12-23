@@ -87,13 +87,15 @@
   "set": {
    "forbid": [
     "DISTINCT",
-    "GROUP BY"
+    "GROUP BY",
+    "count"
    ]
   },
   "rejects": [
    "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id AND p.status = 'cancelado';",
    "SELECT DISTINCT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.status = 'cancelado';",
-   "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.status = 'cancelado' GROUP BY c.id, c.nome;"
+   "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.status = 'cancelado' GROUP BY c.id, c.nome;",
+   "SELECT c.id, c.nome FROM clientes c WHERE (SELECT count(*) FROM pedidos p WHERE p.cliente_id = c.id AND p.status = 'cancelado') > 0;"
   ],
   "accepts": [
    "SELECT id, nome FROM clientes WHERE id IN (SELECT cliente_id FROM pedidos WHERE status = 'cancelado');",
@@ -188,6 +190,22 @@
   "expectOn": "view (\\w+\\.)?v_cupons depends on column desconto of table (\\w+\\.)?cupons_char",
   "rejects": [
    "CREATE VIEW v_outra AS SELECT * FROM cupons_char;\nALTER TABLE cupons_char DROP COLUMN desconto;"
+  ]
+ },
+ "c13-e10": {
+  "set": {
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE regra text;\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS regra = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || regra;\nEND $f$;\nSELECT 'cupom ' || codigo AS caso, octet_length(codigo) || ' bytes, ' || pg_typeof(codigo) AS resultado\nFROM cupons_char\nUNION ALL\nSELECT 'inserir ' || v, pg_temp.tenta(format('INSERT INTO cupons_char (codigo, desconto) VALUES (%L, 5)', v))\nFROM unnest(ARRAY['AB', 'ABC', '123', 'A1B2C3D4E5', 'A1B2C3D4E5F', 'abc', 'AB C', 'AB-C']) AS v\nUNION ALL\nSELECT 'chave primária', count(*)::text FROM pg_index WHERE indrelid = 'cupons_char'::regclass AND indisprimary\nUNION ALL\nSELECT 'vale para as linhas que já existiam', convalidated::text FROM pg_constraint\nWHERE conrelid = 'cupons_char'::regclass AND conname = 'cupons_codigo_formato'\nORDER BY 1;"
+  },
+  "rejects": [
+   "ALTER TABLE cupons_char ALTER COLUMN codigo TYPE text USING rtrim(codigo); ALTER TABLE cupons_char ADD CONSTRAINT cupons_codigo_formato CHECK (codigo ~ '[A-Z0-9]{3,10}');",
+   "ALTER TABLE cupons_char ALTER COLUMN codigo TYPE text USING rtrim(codigo); ALTER TABLE cupons_char ADD CONSTRAINT cupons_codigo_formato CHECK (length(codigo) BETWEEN 3 AND 10);",
+   "ALTER TABLE cupons_char ALTER COLUMN codigo TYPE text USING rtrim(codigo); ALTER TABLE cupons_char ADD CONSTRAINT formato CHECK (codigo ~ '^[A-Z0-9]{3,10}$');",
+   "ALTER TABLE cupons_char ALTER COLUMN codigo TYPE text USING rtrim(codigo); ALTER TABLE cupons_char ADD CONSTRAINT cupons_codigo_formato CHECK (codigo ~ '^[A-Z]{3,10}$');",
+   "ALTER TABLE cupons_char ADD CONSTRAINT cupons_codigo_formato CHECK (codigo ~ '^[A-Z0-9]{3,10}$');"
+  ],
+  "accepts": [
+   "ALTER TABLE cupons_char ALTER COLUMN codigo TYPE text USING rtrim(codigo); ALTER TABLE cupons_char ADD CONSTRAINT cupons_codigo_formato CHECK (codigo ~ '^[0-9A-Z]{3,10}$');",
+   "ALTER TABLE cupons_char ALTER codigo TYPE text USING trim(codigo), ADD CONSTRAINT cupons_codigo_formato CHECK (length(codigo) BETWEEN 3 AND 10 AND codigo !~ '[^A-Z0-9]');"
   ]
  }
 }

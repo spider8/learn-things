@@ -96,5 +96,27 @@
    "CREATE INDEX ON vendas (total) WHERE status = 'pendente';",
    "CREATE INDEX ON vendas (status, total DESC) INCLUDE (id);"
   ]
+ },
+ "c16-e16": {
+  "cases": [
+   {
+    "pt": "quando a maior venda do usuário 42 é de exatamente 480",
+    "en": "when user 42's largest sale is exactly 480",
+    "setup": "UPDATE vendas SET total = least(total, 480) WHERE usuario_id = 42; UPDATE vendas SET total = 480 WHERE id = (SELECT min(id) FROM vendas WHERE usuario_id = 42);"
+   },
+   {"pt": "quando o usuário 42 não tem venda", "en": "when user 42 has no sales", "setup": "DELETE FROM vendas WHERE usuario_id = 42;"}
+  ],
+  "set": {"forbid": ["count", "sum", "bool_or"]},
+  "rejects": [
+   "SELECT count(*) > 0 AS tem FROM vendas WHERE usuario_id = 42 AND total > 480;",
+   "SELECT bool_or(total > 480) AS tem FROM vendas WHERE usuario_id = 42;",
+   "SELECT EXISTS (SELECT 1 FROM vendas WHERE usuario_id = 42 AND total >= 480) AS tem;",
+   "SELECT true AS tem;",
+   "SELECT EXISTS (SELECT 1 FROM vendas WHERE total > 480) AS tem;"
+  ],
+  "accepts": [
+   "SELECT (SELECT 1 FROM vendas WHERE usuario_id = 42 AND total > 480 LIMIT 1) IS NOT NULL AS tem;",
+   "SELECT 42 IN (SELECT usuario_id FROM c16.vendas WHERE total > 480) AS tem;"
+  ]
  }
 }

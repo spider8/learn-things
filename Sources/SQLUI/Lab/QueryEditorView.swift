@@ -142,7 +142,7 @@ struct QueryEditorView: View {
     private func transactionHelp(_ mode: RunMode, lang: AppLanguage) -> String {
         mode == .commit
             ? lang.t("Changes are committed to the loja database (you can reset it from the Database menu)", "O que o script mudar fica gravado no banco loja (dá para restaurar o banco pelo menu do PostgreSQL)")
-            : lang.t("The script runs inside BEGIN … ROLLBACK: nothing is persisted", "O script roda dentro de BEGIN … ROLLBACK: nada fica gravado")
+            : lang.t("The script runs inside BEGIN … ROLLBACK: nothing is persisted, even if it has a COMMIT", "O script roda dentro de BEGIN … ROLLBACK: nada fica gravado, mesmo que tenha COMMIT")
     }
 
     @ViewBuilder private var output: some View {
@@ -156,6 +156,14 @@ struct QueryEditorView: View {
                         planOutput(run)
                     } else {
                         RunOutputView(run: run, maxHeight: gridHeight(run))
+                        if run.mode == .rollback, ["25001", "2D000"].contains(run.error?.code) {
+                            Text(lang.t(
+                                "This command can't be undone, so it doesn't run with \"Roll back\" selected. To run it, select \"Commit (COMMIT)\".",
+                                "Este comando não pode ser desfeito, então não roda em \"Desfazer ao final\". Para rodar, escolha \"Gravar (COMMIT)\"."
+                            ))
+                                .font(Theme.scaled(12, scale: scale))
+                                .foregroundStyle(Theme.secondary)
+                        }
                         if run.plan == nil, run.planError == nil, model.history.first?.explained == true, run.error == nil {
                             Text(lang.t(
                                 "A plan is only shown when the script ends with a query: SELECT, or INSERT, UPDATE, and DELETE.",

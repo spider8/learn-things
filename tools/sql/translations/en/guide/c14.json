@@ -1059,8 +1059,8 @@
   "en": "Three ingredients: <code>UNIQUE</code>, the expression <code>lower(email)</code> and the predicate <code>WHERE ativo</code>."
  },
  "c14-6/15/x0:html": {
-  "src": "46f59ce7c20e",
-  "en": "<p>The check reads <code>pg_index</code>: <code>indexprs</code> holds the expressions and <code>indpred</code> the predicate, in internal form; <code>pg_get_expr</code> converts them to text. This kind of rule can't be a <code>UNIQUE</code> constraint (constraints accept neither expressions nor predicates) and so it can't be the target of a foreign key. With the index created, <code>INSERT … ON CONFLICT (lower(email)) WHERE ativo DO UPDATE …</code> works as an upsert.</p>"
+  "src": "e42344a9b98b",
+  "en": "<p>The check tries to register repeated emails. In the catalog, the index is in <code>pg_index</code>: <code>indexprs</code> holds the expressions and <code>indpred</code> the predicate, in internal form; <code>pg_get_expr</code> converts them to text. This kind of rule can't be a <code>UNIQUE</code> constraint (constraints accept neither expressions nor predicates) and so it can't be the target of a foreign key. With the index created, <code>INSERT … ON CONFLICT (lower(email)) WHERE ativo DO UPDATE …</code> works as an upsert.</p>"
  },
  "c14-6/16:num": {
   "src": "2418af01c72c",

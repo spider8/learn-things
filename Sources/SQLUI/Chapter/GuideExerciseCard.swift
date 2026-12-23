@@ -254,7 +254,7 @@ struct GuideExerciseCard: View {
     private func execute() {
         guard busy == nil, app.db.isReady else { return }
         let source = code
-        let sql = exercise.check == .error ? source : SQLText.stripTxControl(source)
+        let sql = exercise.check == .error || exercise.controlsTransaction ? source : SQLText.stripTxControl(source)
         let path = app.searchPath(forChapter: chapter.id)
         busy = .running
         verdict = nil

@@ -1029,8 +1029,8 @@
   "en": "A BRIN for sessions"
  },
  "c32-8/22:task": {
-  "src": "9bdaa928548a",
-  "en": "<p>Session ids in <code>eventos</code> grow along with the physical order. Create a BRIN index named <code>eventos_sessao_brin</code> that makes the query below use a <code>Bitmap Index Scan</code> on it instead of a Seq Scan.</p>"
+  "src": "3a42de565a84",
+  "en": "<p>Session ids in <code>eventos</code> grow along with the physical order. Create a BRIN index named <code>eventos_sessao_brin</code> that makes the query below use a <code>Bitmap Index Scan</code> on it instead of a Seq Scan.</p>\n<p><code>SELECT count(*) FROM eventos WHERE sessao_id BETWEEN 1000 AND 1200</code></p>"
  },
  "c32-8/22:hints/0": {
   "src": "40570f1f5969",

@@ -428,22 +428,3 @@ enum PlanFormat {
         return TokenPalette.identifier
     }
 }
-
-extension PlanNode {
-    /// Linhas estimadas somando todos os loops, na mesma base de `actualRows`.
-    var estimatedTotalRows: Double? {
-        estimatedRows.map { $0 * max(1, loops ?? 1) }
-    }
-
-    /// Loops 0 é o "never executed" do EXPLAIN ANALYZE.
-    var neverExecuted: Bool { loops == 0 }
-
-    /// Quanto a estimativa errou, como fator (≥ 1).
-    var estimateError: Double? {
-        guard !neverExecuted, let est = estimatedTotalRows, let real = actualRows else { return nil }
-        let a = max(est, 1), b = max(real, 1)
-        return max(a, b) / min(a, b)
-    }
-
-    var estimateIsOff: Bool { (estimateError ?? 1) >= 10 }
-}

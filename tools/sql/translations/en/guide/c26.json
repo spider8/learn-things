@@ -633,16 +633,16 @@
   "en": "Views that depend on a column"
  },
  "c26-6/13:task": {
-  "src": "fd13ca4ba83c",
-  "en": "<p>Create two views: <code>v_a</code> with <code>id, nome, preco</code> from <code>produtos</code>, and <code>v_b</code> with <code>id, estoque</code> from <code>produtos</code>. Then, querying the catalog, return the names of the views (column <code>view</code>, as text) that depend on the column <code>produtos.preco</code>.</p>"
+  "src": "8a4e84fb06de",
+  "en": "<p>Create two views: <code>v_a</code> with <code>id, nome, preco</code> from <code>produtos</code>, and <code>v_b</code> with <code>id, estoque</code> from <code>produtos</code>. Then, querying the catalog, return the names of the views (column <code>view</code>, as text, without the schema) that depend on the column <code>produtos.preco</code>. Count only the views in this chapter's schema, <code>c26</code>: other chapters have their own.</p>"
  },
  "c26-6/13:hints/0": {
   "src": "d044413ff349",
   "en": "Join <code>pg_depend</code> (with <code>classid = 'pg_rewrite'::regclass</code>) to <code>pg_rewrite</code> and filter on <code>refobjid = 'produtos'::regclass</code> and <code>refobjsubid</code> equal to the <code>attnum</code> of <code>preco</code>."
  },
  "c26-6/13:hints/1": {
-  "src": "c8a500b49e3f",
-  "en": "The <code>attnum</code> comes from <code>pg_attribute WHERE attrelid = 'produtos'::regclass AND attname = 'preco'</code>."
+  "src": "dbe78ca26bab",
+  "en": "The <code>attnum</code> comes from <code>pg_attribute WHERE attrelid = 'produtos'::regclass AND attname = 'preco'</code>. The view's schema is in <code>pg_class.relnamespace</code>."
  },
  "c26-6/13/x0:html": {
   "src": "ad71f6903c2f",

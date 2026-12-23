@@ -40,7 +40,7 @@ public struct ScriptRun: Hashable, Sendable {
     public var ms: Double = 0
     /// Quantos BEGIN/COMMIT/ROLLBACK foram ignorados.
     public var droppedTx = 0
-    /// Plano (EXPLAIN ANALYZE, FORMAT JSON) da última consulta, quando pedido.
+    /// Plano (EXPLAIN ANALYZE, FORMAT JSON) da última consulta ou escrita, quando pedido.
     public var plan: Plan?
     public var planSQL: String?
     public var planError: String?
@@ -61,15 +61,18 @@ public enum ScriptRunner {
     /// Roda um script dentro de BEGIN … ROLLBACK (ou COMMIT), comando a comando. Se o script
     /// controla a própria transação ou tem comandos que não rodam numa (VACUUM, CREATE INDEX
     /// CONCURRENTLY), roda como veio. `setup` prepara o cenário antes, sem entrar no resultado.
-    public static func run(_ c: PGConnection, _ sql: String, searchPath: String = "public", setup: String = "", mode: RunMode = .rollback,
+    /// Com `alwaysUndo` nada fica gravado: o BEGIN e o COMMIT do script são ignorados, e um VACUUM
+    /// falha com o erro do próprio PostgreSQL.
+    public static func run(_ c: PGConnection, _ sql: String, searchPath: String = "public", setup: String = "", mode: RunMode = .rollback, alwaysUndo: Bool = false,
                            limit: Int = displayLimit, continueOnError: Bool = false, timeoutMs: Int? = nil) throws -> ScriptRun {
-        let stmts = SQLText.split(sql)
+        let all = SQLText.split(sql)
+        let stmts = alwaysUndo ? all.filter { !SQLText.isTxControl($0.text) } : all
         var res = ScriptRun()
+        res.droppedTx = all.count - stmts.count
         guard !stmts.isEmpty else { return res }
         let t0 = nowMs()
-        var mode = mode
         let controls = stmts.contains { SQLText.isTxControl($0.text) }
-        if mode != .raw, controls || stmts.contains(where: { SQLText.needsNoTx($0.text) }) { mode = .raw }
+        let mode = alwaysUndo ? .rollback : SQLText.runsAsWritten(stmts) ? .raw : mode
         res.mode = mode
         defer {
             if mode == .commit, res.error == nil { _ = try? c.execNow("COMMIT") }
@@ -107,8 +110,9 @@ public enum ScriptRunner {
         return res
     }
 
-    /// Roda um script sem gravar nada e, se ele terminar numa consulta, mede o plano dela com
-    /// EXPLAIN ANALYZE. É o "Experimentar" dos exercícios e o editor de consultas.
+    /// Roda um script sem gravar nada e, se ele terminar numa consulta ou numa escrita, mede o plano
+    /// dela com EXPLAIN ANALYZE. O comando é desfeito antes da medição: um DELETE medido depois de
+    /// rodar já não acharia as linhas. É o "Experimentar" dos exercícios e o editor de consultas.
     public static func tryRun(_ c: PGConnection, _ sql: String, searchPath: String = "public", prep: String = "", setup: String = "",
                               explain: Bool = true, analyzeOptions: String = "ANALYZE, BUFFERS", limit: Int = displayLimit,
                               timeoutMs: Int? = nil, language: AppLanguage = .en) throws -> ScriptRun {
@@ -132,9 +136,11 @@ public enum ScriptRunner {
             res.internalError = language.t("Scenario setup failed: \(e.message)", "A preparação do cenário falhou: \(e.message)")
             return res
         }
-        var lastQuery: String?
+        let candidate = explain ? stmts.lastIndex { SQLText.isExplainable($0.text) } : nil
+        var measured: String?
         for (k, s) in stmts.enumerated() {
             var entry = StatementRun(index: k, sql: s.text, start: s.start, words: SQLText.leadingWords(s.text))
+            if k == candidate { try c.execNow("SAVEPOINT plano") }
             let e0 = nowMs()
             do {
                 let (r, notices) = try c.execNow(s.text)
@@ -143,22 +149,21 @@ public enum ScriptRunner {
                 var shown = r
                 if r.rows.count > limit { shown.rows = Array(r.rows.prefix(limit)) }
                 entry.result = shown
-                if r.hasRows, SQLText.isQueryish(s.text) { lastQuery = s.text } else if !r.hasRows { lastQuery = nil }
+                if k == candidate { measured = s.text } else if !r.hasRows { measured = nil }
             } catch let e as PGError {
                 entry.error = e
                 if res.error == nil { res.error = e; res.errorStatement = entry }
             }
             entry.ms = nowMs() - e0
             res.statements.append(entry)
-            if entry.error != nil { lastQuery = nil; break }
+            if entry.error != nil { measured = nil; break }
         }
-        if explain, let q = lastQuery, SQLText.isExplainable(q) {
+        if let q = measured {
             do {
-                try c.execNow("SAVEPOINT plano")
+                try c.execNow("ROLLBACK TO SAVEPOINT plano")
                 let r = try c.execNow("EXPLAIN (\(analyzeOptions), FORMAT JSON) " + trimSemicolon(q)).result
                 res.plan = r.rows.first?.first.flatMap { $0 }.flatMap(Plan.init(json:))
                 res.planSQL = q
-                try c.execNow("ROLLBACK TO SAVEPOINT plano")
             } catch let e as PGError {
                 res.planError = e.message
             }

@@ -147,5 +147,21 @@
   "rejects": [
    "CREATE TEMP TABLE outra (id int GENERATED ALWAYS AS IDENTITY, n int);\nINSERT INTO outra (id, n) VALUES (1, 1);"
   ]
+ },
+ "c12-e30": {
+  "cases": [
+   {
+    "pt": "com três itens em que arredondar cada cota passa de 50,00",
+    "en": "with three items where rounding each share goes over 50.00",
+    "setup": "DELETE FROM itens_pedido WHERE pedido_id = 3; INSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) VALUES (3, 1, 1, 20), (3, 2, 1, 20), (3, 3, 1, 30);"
+   }
+  ],
+  "rejects": [
+   "SELECT produto_id, round(50 * quantidade * preco_unitario / sum(quantidade * preco_unitario) OVER (), 2) AS desconto FROM itens_pedido WHERE pedido_id = 3;",
+   "WITH r AS (SELECT produto_id, round(50 * quantidade * preco_unitario / sum(quantidade * preco_unitario) OVER (), 2) AS d, row_number() OVER (ORDER BY produto_id DESC) AS n FROM itens_pedido WHERE pedido_id = 3) SELECT produto_id, CASE WHEN n = 1 THEN d + 50 - sum(d) OVER () ELSE d END AS desconto FROM r;"
+  ],
+  "accepts": [
+   "WITH c AS (SELECT produto_id, 5000 * quantidade * preco_unitario / (SELECT sum(quantidade * preco_unitario) FROM itens_pedido WHERE pedido_id = 3) AS q FROM itens_pedido WHERE pedido_id = 3) SELECT produto_id, round((trunc(q) + (row_number() OVER (ORDER BY q - trunc(q) DESC, produto_id) <= 5000 - sum(trunc(q)) OVER ())::int) / 100, 2) AS desconto FROM c;"
+  ]
  }
 }

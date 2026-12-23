@@ -1530,7 +1530,7 @@ extension DatabaseTests {
             for block in ch.sections.flatMap(\.blocks) {
                 guard case .example(let ex) = block else { continue }
                 let run = try await c.perform { c in
-                    try ScriptRunner.run(c, ex.sql, searchPath: searchPath, mode: ex.mode, continueOnError: ex.continueOnError, timeoutMs: 20_000)
+                    try ScriptRunner.run(c, ex.sql, searchPath: searchPath, mode: ex.mode, alwaysUndo: ex.alwaysUndo, continueOnError: ex.continueOnError, timeoutMs: 20_000)
                 }
                 let code = run.error?.code
                 if ex.continueOnError {

@@ -275,3 +275,17 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   fundo, e o caminho ficaria por cima dele. Vale para o SQL e o Parsers: se mudar, mude os dois.
 - **Um desenho nativo no guia é um bloco `drawing`.** O protocolo estendido (c21-2) é o primeiro: a lista
   `drawings` do `tools/sql/native.mjs` troca o trecho do `guide.html` pela marca, e o `SQLUI` desenha.
+- **"Desfazer ao final" é uma promessa, não um padrão.** O executor passava sozinho para o modo sem
+  transação quando via um `COMMIT`, e o editor gravava um `DELETE` com o Desfazer ligado. Regra: quem
+  mostra "desfeito" chama o `ScriptRunner.run` com `alwaysUndo`. O modo como veio é só para o que já
+  nasce controlando a transação: setups, exemplos com `BEGIN` no original e experimentos abertos.
+- **Plano de escrita se mede com a escrita desfeita.** Rodar o `DELETE` e depois o `EXPLAIN ANALYZE`
+  mede uma tabela sem as linhas. O `tryRun` abre o savepoint antes do comando e volta a ele antes de medir.
+- **Linha a menos abaixo de um `Limit` não é erro de estimativa.** O nó parou de ser lido. Só vale
+  comparar o que foi lido até o fim, como o que alimenta um `Sort`.
+- **A loja como está raramente separa a resposta certa da quase certa.** Nove exercícios aceitavam o
+  erro que o próprio enunciado avisa (o limite do `BETWEEN`, o ano esquecido, a soma que por acaso
+  fecha). Ao escrever um exercício, escreva a resposta errada que ele quer evitar em `rejects` e crie o
+  caso em que ela falha.
+- **`relfilenode` se repete entre bancos.** A cópia de correção nasce da loja, com os mesmos números, e
+  o `pg_buffercache` é do servidor inteiro: toda consulta nele filtra por `reldatabase`.
