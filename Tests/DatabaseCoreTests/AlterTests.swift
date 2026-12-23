@@ -85,6 +85,40 @@ private let script = [
     #expect(await engine.bytes() == before)
 }
 
+/// Um UNIQUE no texto do esquema promete ao SQLite um índice que o banco de bolso não cria, e o
+/// arquivo abria como "malformed". As outras restrições ficariam escritas sem valer.
+@Test(arguments: ["CREATE TABLE t (a TEXT %)", "ALTER TABLE t ADD COLUMN b TEXT %"])
+func constraintsAreRefused(form: String) async throws {
+    let engine = await opened(language: .pt)
+    if form.hasPrefix("ALTER") {
+        #expect(try await run(engine, "CREATE TABLE t (a TEXT)", language: .pt).ok)
+        #expect(try await run(engine, "INSERT INTO t VALUES ('um')", language: .pt).ok)
+    }
+    let before = await engine.bytes()
+    for constraint in ["UNIQUE", "unique", "NOT NULL", "COLLATE NOCASE", "REFERENCES u"] {
+        let sql = form.replacingOccurrences(of: "%", with: constraint)
+        let result = try await run(engine, sql, language: .pt)
+        #expect(!result.ok && result.sqlError == true, "\(sql)")
+        #expect(result.error?.contains(constraint.uppercased().replacingOccurrences(of: " NOCASE", with: "").replacingOccurrences(of: " U", with: "")) == true,
+                "\(sql): \(result.error ?? "")")
+    }
+    #expect(await engine.bytes() == before)
+}
+
+/// Um arquivo que o sqlite3 criou com restrições continua abrindo.
+@Test func aFileWithConstraintsStillOpens() async throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("restricoes-\(UUID().uuidString).db")
+    defer { try? FileManager.default.removeItem(at: file) }
+    let sqlite = Process()
+    sqlite.executableURL = URL(filePath: "/usr/bin/sqlite3")
+    sqlite.arguments = [file.path, "CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT NOT NULL); INSERT INTO t VALUES (1, 'um')"]
+    try sqlite.run()
+    sqlite.waitUntilExit()
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: try Data(contentsOf: file), mine: [], language: .en)
+    #expect(try await run(engine, "SELECT a FROM t").rows == [[.string("um")]])
+}
+
 /// Com as soluções como peças do aluno, o arquivo sai igual ao da referência, byte a byte.
 @Test func studentAlterMakesTheSameFile() async throws {
     let reference = await opened()

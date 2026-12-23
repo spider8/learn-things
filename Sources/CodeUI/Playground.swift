@@ -6,6 +6,8 @@ import SwiftUI
 @MainActor
 package protocol CoursePlayground: AnyObject {
     var app: CourseModel? { get set }
+    /// Um exemplo como veio, ou nada: trocar o código não perde trabalho do aluno.
+    var holdsOnlyAnExample: Bool { get }
     /// Troca o código do Rascunho (por um exemplo de capítulo) e abre a tela.
     func open(_ source: String)
     /// Depois da troca de idioma: o que estava salvo no arquivo do outro idioma, ou o inicial dele.

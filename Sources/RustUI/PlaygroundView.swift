@@ -183,6 +183,12 @@ final class Playground: CoursePlayground {
         }
     }
 
+    var holdsOnlyAnExample: Bool {
+        if experiments.contains(where: { $0.workspace == workspace }) { return true }
+        let code = workspace.mainCode
+        return workspace == .single(code) && (code.isEmpty || app?.isChapterExample(code) == true)
+    }
+
     /// Troca o código do Rascunho por um exemplo de arquivo único e abre a tela.
     func open(_ source: String) {
         open(.single(source))
@@ -848,10 +854,7 @@ struct PlaygroundInspector: View {
     }
 
     private func load(_ next: PlaygroundWorkspace) {
-        let current = playground.workspace
-        let isUnmodifiedTemplate = playground.experiments.contains { $0.workspace == current }
-            || chapterSamples.contains { $0.workspace == current }
-        if isUnmodifiedTemplate {
+        if playground.holdsOnlyAnExample {
             playground.open(next)
         } else {
             pending = next

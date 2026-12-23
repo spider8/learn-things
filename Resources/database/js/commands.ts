@@ -230,6 +230,7 @@ class Database {
         if (s.columns.some(col => col.default !== undefined)) {
           throw new SQLError(tr('DEFAULT is taken here only by ALTER TABLE … ADD COLUMN', 'aqui o DEFAULT só entra por ALTER TABLE … ADD COLUMN'));
         }
+        refuseConstraints(s.columns);
         this.writeLock(c);
         const table = catalog.createTable(s.name, s.columns, s.strict);
         return { columns: [], rows: [], message: tr(`Created table ${table.name} on page ${table.root}.`, `Tabela ${table.name} criada na página ${table.root}.`) };
@@ -271,6 +272,8 @@ class Database {
         return { columns: [], rows: [], message: tr(`Column ${s.column} renamed to ${s.to}: no row was rewritten.`, `Coluna ${s.column} renomeada para ${s.to}: nenhuma linha foi regravada.`) };
       }
       case 'add-column': {
+        const alone = parse(`CREATE TABLE x(${s.definition})`);
+        if (alone.kind === 'create-table') refuseConstraints(alone.columns);
         this.writeLock(c);
         addColumn(c.pager, s.table, s.definition);
         return { columns: [], rows: [], message: tr('Column added: no row was rewritten, and the old ones read the default.', 'Coluna acrescentada: nenhuma linha foi regravada, e as antigas leem o valor padrão.') };
@@ -516,6 +519,19 @@ class Database {
     this.connections.clear();
     this.connection('A');
     return { columns: ['journal_mode'], rows: [['off']] };
+  }
+}
+
+/* O parser guarda uma restrição como mais palavras do tipo, e assim um arquivo do SQLite que as tem
+   continua abrindo. Escrever uma é outra coisa: o banco de bolso não a faria valer, e um UNIQUE sem
+   o índice que o SQLite espera deixa o arquivo corrompido para ele. */
+function refuseConstraints(columns: Column[]): void {
+  for (const c of columns) {
+    const found = /\b(UNIQUE|NOT NULL|COLLATE|REFERENCES|CONSTRAINT)\b/i.exec(c.type);
+    if (!found) continue;
+    const word = found[1].toUpperCase();
+    throw new SQLError(tr(`${word} is not supported here: the pocket database would not enforce it on ${c.name}`,
+      `aqui não há ${word}: o banco de bolso não faria a restrição valer em ${c.name}`));
   }
 }
 

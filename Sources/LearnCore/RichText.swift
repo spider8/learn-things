@@ -154,18 +154,26 @@ public enum RichText {
 
         mutating func run() -> [RichBlock] {
             while i < s.count {
-                if s[i] == "<", let end = s[i...].firstIndex(of: ">") {
+                if opensTag(i), let end = s[i...].firstIndex(of: ">") {
                     tag(String(s[(i + 1)..<end]))
                     i = end + 1
                 } else {
-                    var j = i
-                    while j < s.count, s[j] != "<" { j += 1 }
+                    var j = i + 1
+                    while j < s.count, !opensTag(j) { j += 1 }
                     text(RichText.decodeEntities(String(s[i..<j])))
                     i = j
                 }
             }
             flushParagraph()
             return blocks
+        }
+
+        /// Como no navegador, um `<` só abre uma tag antes de uma letra, `/` ou `!`: o “<” que o aluno
+        /// digitou, repetido numa mensagem, é texto.
+        private func opensTag(_ i: Int) -> Bool {
+            guard s[i] == "<", i + 1 < s.count else { return false }
+            let next = s[i + 1]
+            return next == "/" || next == "!" || next.isASCII && next.isLetter
         }
 
         mutating func text(_ t: String) {

@@ -76,6 +76,17 @@ import LearnCore
         return handled
     }
 
+    /// ⌘/ e o recuo de linhas mexem no texto sem que ninguém o tenha digitado: o `.` não os repete.
+    func editWithoutTyping(_ edit: () -> Void) {
+        guard isInserting, !isApplying else { return edit() }
+        apply { engine.resumeInsertion(self, after: edit) }
+    }
+
+    /// O texto inteiro vai ser trocado: o que se digitava acaba aqui.
+    func leaveInsert() {
+        if isInserting { _ = deliver(.esc) }
+    }
+
     /// Chamado a cada mudança do texto, também as de ⌘V, ⌘Z e "Recomeçar".
     func textChanged() {
         let u = textView.undoManager
@@ -83,7 +94,7 @@ import LearnCore
     }
 
     func selectionChanged() {
-        guard !isApplying, textView.textStorage?.editedMask.isEmpty != false else { return }
+        guard !isApplying, !(isInserting && (textView.isTyping || textView.hasMarkedText())), textView.textStorage?.editedMask.isEmpty != false else { return }
         let u = textView.undoManager
         apply {
             // O ⌘Z seleciona o que trouxe de volta, e isso não é um pedido do modo visual.

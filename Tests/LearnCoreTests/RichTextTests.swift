@@ -31,6 +31,17 @@ struct RichTextTests {
         #expect(RichText.plain("a</sup> b<sup></sup>") == "a b")
     }
 
+    /// Um `<` sem `>` depois prendia o parser num laço sem fim, com o app inteiro parado.
+    @Test func aLessThanThatOpensNoTagIsText() {
+        #expect(RichText.plain("caractere inesperado “<”") == "caractere inesperado “<”")
+        #expect(RichText.plain("“<” e “>” não encadeiam") == "“<” e “>” não encadeiam")
+        #expect(RichText.plain("o próximo é <code><</code>.") == "o próximo é <.")
+        #expect(RichText.plain("a <= b << c <") == "a <= b << c <")
+        #expect(RichText.plain("a <b") == "a <b")
+        #expect(RichText.parse("a < <b>c</b>") == [.paragraph([.text("a < ", bold: false, italic: false),
+                                                                .text("c", bold: true, italic: false)])])
+    }
+
     @Test func tagsNothingDrawsAreReported() {
         #expect(RichText.unknownTags("<p>a<sup>2</sup> <code>b</code></p>").isEmpty)
         #expect(RichText.unknownTags("<p>a <mark>b</mark></p>") == ["mark"])

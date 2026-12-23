@@ -93,8 +93,7 @@ final class PocketLab {
 
     /// A página montada; muda quando as peças, o idioma ou o texto inicial mudam.
     private(set) var page: EditorPage?
-    /// Muda a cada página nova, para a vista recarregar mesmo com o mesmo HTML.
-    private(set) var generation = 0
+    @ObservationIgnored private(set) lazy var web = EditorWebPage(lab: self)
     private(set) var failure: String?
     private(set) var state: PageState?
     private(set) var savedNote: String?
@@ -118,8 +117,11 @@ final class PocketLab {
     @ObservationIgnored private var onLoad: [String] = []
     @ObservationIgnored private var pageReady = false
 
-    /// Os comandos que a vista manda à página: a vista os roda e esvazia a fila.
-    @ObservationIgnored var send: ((String) -> Void)?
+    /// O texto com que a página foi montada: vale enquanto ela não carrega.
+    @ObservationIgnored private var builtText: String?
+    /// O último texto que veio do progresso ou foi para ele. Um texto diferente ainda não foi gravado.
+    @ObservationIgnored private var lastSaved: String?
+    @ObservationIgnored private var textBeforeChallenge: String?
 
     init(engine: EditorEngine, progress: PieceProgressStore, language: AppLanguage, launch: LaunchOptions) {
         self.engine = engine
@@ -142,7 +144,7 @@ final class PocketLab {
         set {
             guard newValue != myPieces else { return }
             progress.setExtra("myPieces", .bool(newValue))
-            Task { await rebuild(keepingText: true) }
+            Task { await rebuild(text: currentText()) }
         }
     }
 
@@ -151,7 +153,7 @@ final class PocketLab {
         set {
             guard newValue != buffer else { return }
             progress.setExtra("buffer", .string(newValue.rawValue))
-            send?("__page.setBuffer('\(newValue.rawValue)')")
+            sendOrQueue("__page.setBuffer('\(newValue.rawValue)')")
         }
     }
 
@@ -192,22 +194,38 @@ final class PocketLab {
     func loadIfNeeded() async {
         guard page == nil else { return await refreshPieces() }
         guard !building else { return }
-        await rebuild(keepingText: false)
+        await rebuild(text: nil)
     }
 
     /// Remonta a página, com o texto de agora, se as peças do aluno mudaram desde a última montagem.
     func refreshPieces() async {
         guard page != nil, !building, minePieces != builtWith else { return }
-        await rebuild(keepingText: true)
+        await rebuild(text: currentText())
     }
 
+    /// Outro idioma tem outro progresso, e abre com o texto dele. O que ainda não foi gravado fica.
     func reload(language next: AppLanguage) {
         language = next
-        if challengeRun != nil {
-            challengeRun = nil
-            onLoad = ["__page.reset(\(Self.jsString(savedText)))"]
+        let inChallenge = challengeRun != nil
+        leaveChallenge()
+        guard page != nil || building else { return }
+        Task {
+            let text = inChallenge ? textBeforeChallenge : await currentText()
+            await rebuild(text: text == lastSaved ? nil : text)
         }
-        Task { await rebuild(keepingText: true) }
+    }
+
+    func progressWasReset() {
+        leaveChallenge()
+        savedNote = nil
+        guard page != nil || building else { return }
+        Task { await rebuild(text: nil) }
+    }
+
+    private func leaveChallenge() {
+        guard challengeRun != nil else { return }
+        challengeRun = nil
+        onLoad = []
     }
 
     /// A página terminou de carregar: o que esperava por ela vai agora.
@@ -215,39 +233,40 @@ final class PocketLab {
         pageReady = true
         let pending = onLoad
         onLoad = []
-        for js in pending { send?(js) }
+        for js in pending { web.run(js) }
     }
 
     private func sendOrQueue(_ js: String) {
-        if let send, pageReady { send(js) } else { onLoad.append(js) }
+        if pageReady { web.run(js) } else { onLoad.append(js) }
     }
 
-    /// Monta a página outra vez. Com `keepingText`, o texto de agora passa para a nova página, mesmo
-    /// sem `:w`.
-    private func rebuild(keepingText: Bool) async {
+    /// Monta a página outra vez, com `text` ou, sem ele, com o que está gravado.
+    private func rebuild(text unsaved: String?) async {
         building = true
         defer { building = false }
         let mine = minePieces
         builtWith = mine
-        var text = savedText
-        if keepingText, let current = await currentText() { text = current }
+        if unsaved == nil { lastSaved = savedText }
+        let text = unsaved ?? savedText
         let title = t("Pocket Editor", "Editor de bolso")
         switch await engine.page(mine: mine, text: text, buffer: buffer.rawValue, title: title, language: language) {
         case .success(let built):
             failure = nil
             pageReady = false
             page = built
-            generation += 1
+            builtText = text
+            web.load(built.html)
         case .failure(let error):
             failure = t("The editor failed to load: \(error)", "O editor não carregou: \(error)")
         }
     }
 
-    /// O texto da página de agora, como o `:w` gravaria. A vista responde por `textProvider`.
-    @ObservationIgnored var textProvider: (() async -> String?)?
-
+    /// O texto da página de agora, como o `:w` gravaria.
     private func currentText() async -> String? {
-        await textProvider?()
+        guard pageReady else { return builtText }
+        return await withCheckedContinuation { continuation in
+            web.text { continuation.resume(returning: $0) }
+        }
     }
 
     // MARK: O que a página conta
@@ -256,6 +275,7 @@ final class PocketLab {
         if let content = message["write"] as? String {
             progress.setExtra("text", .string(content))
             progress.flush()
+            lastSaved = content
             savedNote = t("Saved. The Pocket Editor opens with this text next time.",
                           "Gravado. O Editor de bolso abre com este texto da próxima vez.")
         }
@@ -271,8 +291,9 @@ final class PocketLab {
     func resetText() {
         challengeRun = nil
         progress.setExtra("text", .null)
+        lastSaved = savedText
         savedNote = nil
-        send?("__page.reset(\(Self.jsString(Self.sample(language))))")
+        sendOrQueue("__page.reset(\(Self.jsString(Self.sample(language))))")
     }
 
     /// Abre uma cópia de um arquivo de texto. O `:w` grava a cópia no curso, nunca o original.
@@ -289,10 +310,11 @@ final class PocketLab {
             challengeRun = nil
             progress.setExtra("text", .string(text))
             progress.flush()
+            lastSaved = text
             failure = nil
             savedNote = t("Opened a copy of \(url.lastPathComponent). :w saves the copy; the file stays as it was.",
                           "Aberta uma cópia de \(url.lastPathComponent). O :w grava a cópia; o arquivo fica como estava.")
-            send?("__page.reset(\(Self.jsString(text)))")
+            sendOrQueue("__page.reset(\(Self.jsString(text)))")
         case .failure(let reason):
             savedNote = nil
             failure = reason.message(language)
@@ -327,6 +349,10 @@ final class PocketLab {
             failure = t("The final challenge did not load.", "O desafio final não carregou.")
             return
         }
+        if challengeRun == nil {
+            textBeforeChallenge = builtText
+            if pageReady { web.text { [weak self] in self?.textBeforeChallenge = $0 } }
+        }
         challenge = loaded
         let start = min(step, loaded.steps.count - 1)
         challengeRun = ChallengeRun(step: start)
@@ -354,7 +380,7 @@ final class PocketLab {
     /// Sai do desafio e volta ao texto de antes dele.
     func endChallenge() {
         challengeRun = nil
-        sendOrQueue("__page.reset(\(Self.jsString(savedText)))")
+        sendOrQueue("__page.reset(\(Self.jsString(textBeforeChallenge ?? savedText)))")
     }
 
     /// O texto do desafio do começo, com as teclas dos passos até `last`: o que o aluno digitou
@@ -367,7 +393,7 @@ final class PocketLab {
 
     /// Mostra na página a tela logo depois da tecla `index` da fita; nil volta para a de agora.
     func peek(_ index: Int?) {
-        send?("__page.peek(\(index.map(String.init) ?? "null"))")
+        if pageReady { web.run("__page.peek(\(index.map(String.init) ?? "null"))") }
     }
 
     static func jsString(_ text: String) -> String {

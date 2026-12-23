@@ -29,6 +29,16 @@ do HTTP ficam de fora.
 
 O motor não importa o AppKit, e os testes dele usam um texto de mentira.
 
+## O que o editor faz por fora do motor
+
+No modo Inserir quem digita é a `NSTextView`, e o motor descobre o que foi digitado comparando o texto.
+Isso só vale enquanto o cursor não sai do lugar, então:
+
+- cursor que anda sem o texto mudar (setas, clique) chama `resumeInsertion`: começa outra inserção;
+- o que move o cursor e ainda é digitação (o Enter entre `{}`, o autocomplete) vai dentro de `typing { }`;
+- o que muda o texto sem ser digitado (⌘/, recuo de linhas) passa por `editWithoutTyping`;
+- a troca do texto inteiro (Restaurar, exemplos) chama antes `leaveInsert`.
+
 ## Como é conferido
 
 `VimEngineTests` compara o motor com o Vim deste Mac em 1.429 casos (`VimCases.json`) e com os 2.080

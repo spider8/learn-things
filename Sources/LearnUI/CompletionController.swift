@@ -102,7 +102,7 @@ import LearnCore
         textView.replaceCharacters(in: range, with: rest)
         textView.didChangeText()
         textView.breakUndoCoalescing()
-        textView.setSelectedRange(NSRange(location: list.range.location + item.caret, length: 0))
+        textView.typing { textView.setSelectedRange(NSRange(location: list.range.location + item.caret, length: 0)) }
         textView.scrollRangeToVisible(textView.selectedRange())
     }
 

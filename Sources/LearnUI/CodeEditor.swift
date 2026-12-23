@@ -265,6 +265,7 @@ public struct CodeEditor: NSViewRepresentable {
         /// "Carregar no editor" entram no desfazer e ⌘Z devolve o código de antes.
         func replace(with text: String) {
             guard let tv = textView else { return }
+            tv.vim?.leaveInsert()
             let caret = tv.selectedRange().location
             let all = NSRange(location: 0, length: (tv.string as NSString).length)
             if tv.shouldChangeText(in: all, replacementString: text) {

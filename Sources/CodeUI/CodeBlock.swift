@@ -24,6 +24,7 @@ struct CodeBlock: View {
     @State private var running = false
     @State private var outcome: RunOutcome?
     @State private var stages: [StageResult]?
+    @State private var confirmingOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -110,11 +111,19 @@ struct CodeBlock: View {
                 .buttonStyle(.link)
                 .font(.callout)
             }
-            Button { app.playground.open(example.editable) } label: {
+            Button {
+                if app.playground.holdsOnlyAnExample { app.playground.open(example.editable) } else { confirmingOpen = true }
+            } label: {
                 Label(lang.t("Open in Playground", "Abrir no Rascunho"), systemImage: "square.and.pencil")
             }
             .labelStyle(.iconOnly)
             .help(lang.t("Copy this example to the Playground and change it freely", "Copiar este exemplo para o Rascunho e mexer à vontade"))
+            .confirmationDialog(lang.t("Replace the Playground code?", "Trocar o código do Rascunho?"), isPresented: $confirmingOpen) {
+                Button(lang.t("Replace", "Trocar"), role: .destructive) { app.playground.open(example.editable) }
+            } message: {
+                Text(lang.t("Everything you have in the Playground gives way to this example, and Undo doesn't bring it back.",
+                            "Tudo o que está no Rascunho dá lugar a este exemplo, e o Desfazer não traz de volta."))
+            }
         }
         .controlSize(.small)
         .padding(.horizontal, 12)

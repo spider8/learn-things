@@ -47,7 +47,7 @@ final class EditorTextView: NSTextView {
                 if after == Self.pairs[String(open)] {
                     let closing = String(leading.dropLast(indent.count))
                     insertText("\n" + leading + "\n" + closing, replacementRange: selectedRange())
-                    setSelectedRange(NSRange(location: caret + 1 + (leading as NSString).length, length: 0))
+                    typing { setSelectedRange(NSRange(location: caret + 1 + (leading as NSString).length, length: 0)) }
                     return
                 }
             }
@@ -83,7 +83,7 @@ final class EditorTextView: NSTextView {
         completion.typed(dot: false)
     }
 
-    private func typing(_ edit: () -> Void) {
+    func typing(_ edit: () -> Void) {
         isTyping = true
         edit()
         isTyping = false
@@ -135,13 +135,19 @@ final class EditorTextView: NSTextView {
             return lead + comment + " " + line.dropFirst(lead.count)
         }
         let result = changed.joined(separator: "\n") + (hasTrailingNewline ? "\n" : "")
-        if shouldChangeText(in: lines, replacementString: result) {
+        // Fora do modo Inserir, uma seleção ligaria o modo visual.
+        let commanding = vim.map { !$0.isInserting } ?? false
+        replaceLines(lines, with: result, selecting: commanding ? 0 : (result as NSString).length - (hasTrailingNewline ? 1 : 0))
+    }
+
+    private func replaceLines(_ lines: NSRange, with result: String, selecting length: Int) {
+        guard shouldChangeText(in: lines, replacementString: result) else { return }
+        let edit = { [self] in
             replaceCharacters(in: lines, with: result)
             didChangeText()
-            // Fora do modo Inserir, uma seleção ligaria o modo visual.
-            let commanding = vim.map { !$0.isInserting } ?? false
-            setSelectedRange(NSRange(location: lines.location, length: commanding ? 0 : (result as NSString).length - (hasTrailingNewline ? 1 : 0)))
+            setSelectedRange(NSRange(location: lines.location, length: length))
         }
+        if let vim { vim.editWithoutTyping(edit) } else { edit() }
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -210,11 +216,7 @@ final class EditorTextView: NSTextView {
             return String(line.dropFirst(min(spacesPerLevel, line.prefix { $0 == " " }.count)))
         }
         let result = changed.joined(separator: "\n") + (hasTrailingNewline ? "\n" : "")
-        if shouldChangeText(in: lines, replacementString: result) {
-            replaceCharacters(in: lines, with: result)
-            didChangeText()
-            setSelectedRange(NSRange(location: lines.location, length: (result as NSString).length))
-        }
+        replaceLines(lines, with: result, selecting: (result as NSString).length)
     }
 }
 

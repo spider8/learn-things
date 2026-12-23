@@ -96,3 +96,5 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   pediam 1222 pt, mais que a janela. Vale para toda tela fixa com texto que quebra em linhas.
 - **A página não pode mandar meio par substituto ao painel.** Um recorte por unidades UTF-16 parte um emoji, o
   `JSONSerialization` recusa a mensagem inteira e o painel para de atualizar.
+- **Estado que o aluno espera reencontrar não mora na vista.** O SwiftUI destrói a `NSViewRepresentable` ao
+  trocar de tela; o `WKWebView` do Editor de bolso é do `PocketLab`, e a vista só o hospeda.

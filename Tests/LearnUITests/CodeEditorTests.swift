@@ -140,6 +140,52 @@ import Testing
         #expect(b.editors[0].selectedRange().length == 0)
     }
 
+    /// O `.` repetia tudo o que havia entre as duas pontas do que foi digitado.
+    @Test func movingTheCaretWhileTypingStartsAnotherInsertion() throws {
+        let b = try bench(["um\ndois\ntres"])
+        try b.type("Ax")
+        b.editors[0].moveDown(nil)
+        try b.type("y⎋")
+        #expect(b.editors[0].string == "umx\ndoiys\ntres")
+        try b.type("j0.")
+        #expect(b.editors[0].string == "umx\ndoiys\nytres")
+        try b.type("uu")
+        #expect(b.editors[0].string == "umx\ndois\ntres")
+    }
+
+    @Test func enterBetweenBracesIsStillTyping() throws {
+        let b = try bench([""])
+        try b.type("i{}")
+        b.editors[0].moveLeft(nil)
+        try b.type("⏎x⎋")
+        #expect(b.editors[0].string == "{\n  x\n}")
+        try b.type("u")
+        #expect(b.editors[0].string == "{}")
+    }
+
+    @Test func commentingWhileTypingIsNotRepeated() throws {
+        let b = try bench(["um\ndois"])
+        try b.type("Ax")
+        b.editors[0].toggleComment(nil)
+        b.editors[0].moveRight(nil)
+        try b.type("⎋")
+        let before = b.editors[0].string
+        try b.type("G$.")
+        #expect(b.editors[0].string == before + "x")
+    }
+
+    /// "Restaurar" no meio da digitação: a faixa ficava em Inserir e o `u` perdia o que foi digitado.
+    @Test func newTextFromOutsideEndsTheInsertion() throws {
+        let b = try bench(["um"])
+        try b.type("A dois")
+        (b.editors[0].delegate as? CodeEditor.Coordinator)?.replace(with: "original")
+        #expect(b.editors[0].vim?.isInserting == false)
+        try b.type("u")
+        #expect(b.editors[0].string == "um dois")
+        try b.type("u")
+        #expect(b.editors[0].string == "um")
+    }
+
     @Test func onlyTheFocusedCardShowsTheBar() throws {
         let b = try bench(["um", "dois"], sharesPage: true)
         try b.type("d", in: 1)

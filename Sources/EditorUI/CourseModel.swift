@@ -138,7 +138,7 @@ final class CourseModel {
         route = .overview
         progress.resetAll()
         progress.flush()
-        lab.reload(language: language)
+        lab.progressWasReset()
         study.progressWasReset()
     }
 

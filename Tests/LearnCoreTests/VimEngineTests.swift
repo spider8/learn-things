@@ -110,6 +110,34 @@ import Testing
         #expect(paper.text == "um dois tres")
     }
 
+    /// O que o Vim do macOS faz quando as setas andam no modo Inserir: outra inserção começa ali.
+    @Test(arguments: [
+        ("A1<Left>2<Esc>j0.", "ab21\n2cd\nef", 5), ("A12<Left><Esc>j0.", "ab12\ncd12\nef", 8),
+        ("3A1<Left>2<Esc>", "ab21\ncd\nef", 2), ("3A12<Left><Esc>", "ab12\ncd\nef", 2),
+        ("A12<Left>3<Esc>u", "ab12\ncd\nef", 3), ("A12<Left>3<Esc>uu", "ab\ncd\nef", 1),
+        ("A12<Down>3<Esc>j2.", "ab12\ncd3\ne33f", 11), ("cwxy<Left>z<Esc>j0.", "xzy\nzcd\nef", 4),
+        ("cw<Down>z<Esc>j0.", "\nzcd\nzef", 5),
+    ])
+    func theArrowsStartAnotherInsertion(keys: String, result: String, position: Int) {
+        let (engine, paper) = open("ab\ncd\nef")
+        paper.type(keys, engine)
+        #expect(paper.text as String == result && engine.cursor == position, "\(keys): \(paper.text) @\(engine.cursor)")
+    }
+
+    @Test(arguments: [
+        ("gg0jkffjx", "abcdefgh\nabcdeghij\nabcdefgh"), ("$ggjx", "abcdefgh\nbcdefghij\nabcdefgh"),
+        ("$Fbjx", "abcdefgh\nacdefghij\nabcdefgh"), ("$:1<CR>jx", "abcdefgh\nbcdefghij\nabcdefgh"),
+        ("$2ggjx", "abcdefgh\nabcdefghij\nbcdefgh"), ("jkftjx", "abcdefgh\nbcdefghij\nabcdefgh"),
+        ("$/zz<CR>jx", "abcdefgh\nabcdefgij\nabcdefgh"), ("$rzjx", "abcdefgz\nabcdefgij\nabcdefgh"),
+        ("$%jx", "abcdefgh\nabcdefghi\nabcdefgh"), ("$jx", "abcdefgh\nabcdefghi\nabcdefgh"),
+        ("v$~jx", "ABCDEFGH\nbcdefghij\nabcdefgh"),
+    ])
+    func onlyJKAndDollarKeepTheColumn(keys: String, result: String) {
+        let (engine, paper) = open("abcdefgh\nabcdefghij\nabcdefgh")
+        paper.type(keys, engine)
+        #expect(paper.text as String == result, "\(keys)")
+    }
+
     @Test func yankReachesThePasteboardAndDeleteDoesNot() {
         let (engine, paper) = open("um\ndois", clipboard: "de fora")
         paper.type("dw", engine)
@@ -184,12 +212,18 @@ import Testing
 
     /// Teclas na escrita do Vim: `<Esc>`, `<CR>`, `<BS>`, `<C-r>` e `<lt>`.
     func type(_ keys: String, _ engine: VimEngine) {
-        for m in keys.matches(of: /<C-(.)>|<Esc>|<CR>|<BS>|<lt>|[\s\S]/) {
+        for m in keys.matches(of: /<C-(.)>|<Esc>|<CR>|<BS>|<lt>|<Left>|<Down>|[\s\S]/) {
             let key: VimKey = if let c = m.1 { .ctrl(c.first!) } else {
-                switch m.0 { case "<Esc>": .esc; case "<CR>": .enter; case "<BS>": .delete; case "<lt>": .character("<"); default: .character(m.0.first!) }
+                switch m.0 { case "<Esc>": .esc; case "<CR>": .enter; case "<BS>": .delete; case "<lt>": .character("<"); case "<Left>": .left; case "<Down>": .down; default: .character(m.0.first!) }
             }
             guard !engine.handle(key, self) else { continue }
+            defer { engine.textChangedOutside(self, undoing: false) }
             switch key {
+            case .left, .down:
+                let i = selection.location, f = VimBuffer(text)
+                let line = f.nextLine(i) ?? i
+                selection.location = key == .left ? f.before(i) : min(f.lineEnd(line), line + i - f.lineStart(i))
+                engine.selectionChangedOutside(self)
             case .character(let c): replace(selection, with: String(c))
             case .enter: insertLineBreak()
             case .delete:

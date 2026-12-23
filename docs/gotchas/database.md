@@ -205,3 +205,6 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   `Filter` com o `WHERE` inteiro, mesmo quando o índice já estreitou o intervalo; o diagrama antigo o pulava.
 - **Uma busca cuja linha é a última da folha lê também a folha seguinte.** Compare o começo dos eventos, não
   o conjunto de páginas tocadas.
+- **O parser aceita uma restrição como parte do tipo.** `TEXT UNIQUE` vira um tipo de duas palavras, e é
+  assim que um arquivo do SQLite com restrições abre. Quem escreve no esquema precisa recusá-la
+  (`refuseConstraints`): um `UNIQUE` sem o índice automático deixa o arquivo "malformed" para o sqlite3.

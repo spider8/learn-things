@@ -141,11 +141,11 @@ package final class SingleFilePlayground: CoursePlayground {
         return marks
     }
 
-    /// Um exemplo, ou o código inicial, de qualquer um dos idiomas: trocar não perde nada.
-    var holdsOnlyASample: Bool {
-        AppLanguage.allCases.contains { language in
-            code == spec.samples.starter(language) || spec.samples.all(in: language).contains { $0.code == code }
-        }
+    package var holdsOnlyAnExample: Bool {
+        let samples = AppLanguage.allCases.flatMap(spec.samples.all)
+        if samples.contains(where: { $0.code == code && $0.input == input && $0.arguments == arguments }) { return true }
+        guard input.isEmpty, arguments.isEmpty else { return false }
+        return code.isEmpty || samples.contains { $0.code == code } || app?.isChapterExample(code) == true
     }
 
     var menu: MenuContent {
@@ -335,7 +335,7 @@ private struct PlaygroundInspector: View {
     }
 
     private func load(_ sample: PlaygroundSample) {
-        if playground.holdsOnlyASample {
+        if playground.holdsOnlyAnExample {
             playground.open(sample.code, input: sample.input, arguments: sample.arguments)
         } else {
             pending = sample

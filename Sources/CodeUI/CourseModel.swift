@@ -88,6 +88,11 @@ package final class CourseModel {
     /// Existe enquanto há uma ferramenta que serve; sem ela, nada roda.
     package private(set) var runner: (any CodeRunner)?
 
+    /// O código de um bloco de algum capítulo, como veio no curso.
+    package func isChapterExample(_ code: String) -> Bool {
+        course.chapters.contains { spec.language.examples(in: $0.text).contains { $0.editable == code } }
+    }
+
     package var route: Route {
         didSet {
             progress.lastRoute = route.key

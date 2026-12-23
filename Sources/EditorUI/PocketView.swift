@@ -4,7 +4,6 @@ import LearnUI
 import PieceCore
 import PieceUI
 import SwiftUI
-import WebKit
 
 /// Editor de bolso: o editor que o curso monta, numa página do WebKit, com as peças de referência
 /// ou as do aluno. O painel da direita mostra o que acontece por dentro a cada tecla.
@@ -30,8 +29,8 @@ struct PocketView: View {
                     Notices()
                     ChallengeCard()
                     Group {
-                        if let page = lab.page {
-                            EditorWebView(lab: lab, html: page.html, generation: lab.generation, fontSize: 15 * min(scale, 1.6))
+                        if lab.page != nil {
+                            EditorWebView(page: lab.web, label: lang.t("Editor", "Editor"), fontSize: 15 * min(scale, 1.6))
                         } else if lab.failure == nil {
                             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                         } else {
@@ -166,120 +165,35 @@ private struct Notices: View {
     }
 }
 
-/// A página do editor num `WKWebView`. As teclas vão direto para a página; as com Command ela
-/// deixa passar, e os menus do app seguem funcionando. A página fala com o app por
-/// `webkit.messageHandlers.editor`, e o app com ela por `evaluateJavaScript`.
+/// O lugar da página do laboratório na tela.
 private struct EditorWebView: NSViewRepresentable {
-    let lab: PocketLab
-    let html: String
-    let generation: Int
+    let page: EditorWebPage
+    let label: String
     let fontSize: CGFloat
 
-    func makeCoordinator() -> Coordinator { Coordinator(lab: lab) }
+    func makeNSView(context: Context) -> Host { Host() }
 
-    func makeNSView(context: Context) -> WKWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.userContentController.add(MessageProxy(context.coordinator), name: "editor")
-        configuration.websiteDataStore = .nonPersistent()
-        let view = WKWebView(frame: .zero, configuration: configuration)
-        view.navigationDelegate = context.coordinator
-        view.allowsMagnification = false
-        view.setAccessibilityLabel(lab.t("Editor", "Editor"))
-        context.coordinator.attach(view)
-        context.coordinator.load(html, generation: generation, fontSize: fontSize)
-        return view
+    func updateNSView(_ host: Host, context: Context) {
+        page.view.setAccessibilityLabel(label)
+        page.setFontSize(fontSize)
+        host.show(page)
     }
 
-    func updateNSView(_ view: WKWebView, context: Context) {
-        context.coordinator.lab = lab
-        context.coordinator.load(html, generation: generation, fontSize: fontSize)
-        context.coordinator.setFontSize(fontSize)
-    }
+    final class Host: NSView {
+        private weak var page: EditorWebPage?
 
-    static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) {
-        view.configuration.userContentController.removeScriptMessageHandler(forName: "editor")
-        coordinator.detach()
-    }
-
-    @MainActor
-    final class Coordinator: NSObject, WKNavigationDelegate {
-        var lab: PocketLab
-        private weak var view: WKWebView?
-        private var loaded = -1
-        private var fontSize: CGFloat = 0
-        private var ready = false
-
-        init(lab: PocketLab) {
-            self.lab = lab
+        func show(_ page: EditorWebPage) {
+            guard page.view.superview !== self else { return }
+            self.page = page
+            page.view.frame = bounds
+            page.view.autoresizingMask = [.width, .height]
+            addSubview(page.view)
+            page.focus()
         }
 
-        func attach(_ view: WKWebView) {
-            self.view = view
-            lab.send = { [weak self] js in self?.run(js) }
-            lab.textProvider = { [weak self] in await self?.text() }
-        }
-
-        func detach() {
-            lab.send = nil
-            lab.textProvider = nil
-        }
-
-        func load(_ html: String, generation: Int, fontSize: CGFloat) {
-            guard generation != loaded, let view else { return }
-            loaded = generation
-            ready = false
-            self.fontSize = fontSize
-            view.loadHTMLString(html, baseURL: nil)
-        }
-
-        func setFontSize(_ size: CGFloat) {
-            guard size != fontSize else { return }
-            fontSize = size
-            if ready { run("__page.setSize(\(Int(size.rounded())))") }
-        }
-
-        private func run(_ js: String) {
-            view?.evaluateJavaScript(js, completionHandler: nil)
-        }
-
-        private func text() async -> String? {
-            guard let view, ready else { return nil }
-            return await withCheckedContinuation { continuation in
-                view.evaluateJavaScript("__page.content()") { value, _ in
-                    continuation.resume(returning: value as? String)
-                }
-            }
-        }
-
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            ready = true
-            run("__page.setSize(\(Int(fontSize.rounded())))")
-            lab.pageLoaded()
-            webView.window?.makeFirstResponder(webView)
-            run("__page.focus()")
-        }
-
-        /// A página não sai de si mesma: um link que o aluno escreva não leva o laboratório embora.
-        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
-            action.navigationType == .other ? .allow : .cancel
-        }
-
-        func received(_ body: Any) {
-            if let message = body as? [String: Any] { lab.received(message) }
-        }
-    }
-
-    /// O `WKUserContentController` segura o handler com força; o proxy evita o ciclo com a vista.
-    private final class MessageProxy: NSObject, WKScriptMessageHandler {
-        weak var target: Coordinator?
-
-        init(_ target: Coordinator) {
-            self.target = target
-        }
-
-        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            let body = message.body
-            MainActor.assumeIsolated { target?.received(body) }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            page?.focus()
         }
     }
 }
