@@ -8,5 +8,17 @@
     "A borrow lasts until the last use of the reference. Where is `first_half` used for the last time?",
     "The two references overlap because both are created before either is used. If the first one ends before the second one is created, there is no conflict.",
     "Change the order: create `first_half`, record the first half, and only then create `second_half`."
+  ],
+  "required": [
+    {
+      "word": "first_half",
+      "reason": "Each half records through its own reference, kept in this variable.",
+      "pattern": "\\blet\\s+(?:mut\\s+)?first_half\\b[\\s\\S]*\\bfirst_half\\b"
+    },
+    {
+      "word": "second_half",
+      "reason": "Each half records through its own reference, kept in this variable.",
+      "pattern": "\\blet\\s+(?:mut\\s+)?second_half\\b[\\s\\S]*\\bsecond_half\\b"
+    }
   ]
 }

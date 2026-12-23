@@ -74,6 +74,13 @@ public struct HTTPMessage: Hashable, Sendable {
         String(data: bodyData, encoding: .utf8) ?? body
     }
 
+    /// What goes on the wire for a message typed on screen: every line break becomes CRLF, and the
+    /// text its UTF-8, one character per byte. An "á" is two bytes, and counts as two in Content-Length.
+    public static func wire(typed: String) -> String {
+        let text = typed.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\n", with: "\r\n")
+        return String(String.UnicodeScalarView(text.utf8.map { Unicode.Scalar($0) }))
+    }
+
     static func bytes(_ raw: String) -> Data {
         Data(raw.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) })
     }

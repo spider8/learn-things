@@ -77,6 +77,15 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **Teste novo também ganha uma resposta errada.** Os 686 casos passavam com a solução, mas
   nenhum reprovava um resultado infinito ou uma chave `__proto__` perdida. Para cada lacuna, um
   `wrong(...)` em `WrongAnswerTests.swift` nos dois idiomas, que precisa falhar antes da correção.
+- **Lista com separador tem dois erros, e cada lista precisa dos dois.** Aceitar a vírgula sobrando
+  (`(a, b,) => a`, `print 1,;`, `ORDER BY a,`) e tratar a vírgula como opcional (`f(1x)`, `print 1 2;`,
+  `SELECT a b FROM t`) passavam em exercícios que só testavam um deles. Lista nova ganha um caso de
+  recusa e um `wrong(...)` para cada.
+- **Numa busca pelo maior, o maior não pode ser o último.** Em "Recursão", guardar o último grupo dava o
+  mesmo número que guardar o mais fundo em todos os testes; `(())()` separa os dois.
+- **A EBNF não diz que o `-` é guloso.** Pela gramática da classe de regex, `[a-]` podia ser as faixas `a`
+  e `-`, e o teste recusava. Quando o parser decide uma ambiguidade, o enunciado e um comentário na
+  gramática dizem como; dica não conta.
 - **`obj[k] = v` não cria a chave `"__proto__"`: troca o protótipo.** O gabarito de JSON usa
   `Object.defineProperty`, como o `JSON.parse`. No HTML, um teste com essa chave sai de
   `J('...')` (que passa por `JSON.parse`); num literal `{ "__proto__": 1 }` ela também sumiria.

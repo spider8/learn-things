@@ -39,6 +39,20 @@ package struct Mark: Decodable, Equatable, Sendable {
             && (pick.map { (0...40).contains($0.part) && (0...2000).contains($0.index) } ?? true)
     }
 
+    /// O mesmo traço, a menos do que se perde no arredondamento: `g * (π / 180)` e `(g * π) / 180`
+    /// diferem na última casa, e o desenho é o mesmo. Um centésimo de ponto não se vê.
+    func looksLike(_ other: Mark) -> Bool {
+        func close(_ a: Double?, _ b: Double?) -> Bool { a == b || abs((a ?? .infinity) - (b ?? .infinity)) < 0.01 }
+        func close(_ a: UInt32?, _ b: UInt32?) -> Bool {
+            guard let a, let b else { return a == b }
+            return [0, 8, 16].allSatisfy { abs(Int(a >> $0 & 0xff) - Int(b >> $0 & 0xff)) <= 1 }
+        }
+        return kind == other.kind && text == other.text && anchor == other.anchor && dashed == other.dashed && pick == other.pick
+            && close(stroke, other.stroke) && close(fill, other.fill) && close(width, other.width) && close(radius, other.radius)
+            && points.count == other.points.count
+            && zip(points, other.points).allSatisfy { close($0[0], $1[0]) && close($0[1], $1[1]) }
+    }
+
     static func isPlain(_ text: String, limit: Int) -> Bool {
         text.count <= limit && text.unicodeScalars.allSatisfy { $0.value >= 32 && $0.value < 0xfffe }
     }
@@ -106,7 +120,12 @@ package struct Drawing: Decodable, Equatable, Sendable {
     /// As formas deste quadro que o outro não tem. Com este sendo o de referência, é o que falta
     /// no desenho do aluno: a sobreposição mostra só isso, e some quando os dois batem.
     package func shapes(missingFrom other: Drawing) -> [Mark] {
-        shapes.filter { $0.kind != .text && !other.shapes.contains($0) }
+        shapes.filter { mark in mark.kind != .text && !other.shapes.contains { $0.looksLike(mark) } }
+    }
+
+    /// As mesmas formas, na mesma ordem de pintura.
+    package func looksLike(_ other: Drawing) -> Bool {
+        shapes.count == other.shapes.count && zip(shapes, other.shapes).allSatisfy { $0.looksLike($1) }
     }
 
     /// Em que transformação este quadro, feito com as peças do aluno, se afasta do de referência.

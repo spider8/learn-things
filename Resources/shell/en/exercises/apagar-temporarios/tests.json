@@ -94,5 +94,21 @@
     "absent": [
       "cache/f.tmp"
     ]
+  },
+  {
+    "name": "An empty .tmp folder stays too",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/old.tmp/": "(empty folder)",
+      "cache/g.tmp": "x\n"
+    },
+    "filesAfter": {
+      "cache/old.tmp/": "(empty folder)"
+    },
+    "absent": [
+      "cache/g.tmp"
+    ]
   }
 ]

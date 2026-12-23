@@ -130,6 +130,18 @@ test('Duas chaves, e min e max sobre texto', (t, P) => {
   t.expect('min(product), max(city) sobre todas as linhas', () => drain(whole), [['cake', 'Recife']]);
 });
 
+// 10 vem antes de 9 como texto; pelo compareKeys, NULL, depois números pelo valor, depois texto.
+test('GroupBy ordena números pelo valor, e texto depois deles', (t, P) => {
+  const columns = layout('t', ['g', 'n']);
+  const rows = () => new Rows(columns, [['a', 10], ['a', '10'], ['b', 9], ['a', 9], ['a', null], ['b', 100], ['a', 10]]);
+  const one = new P.GroupBy(rows(), [expr('n', columns)], [{ fn: 'count', arg: null }]);
+  t.expect('[n, count(*)]', () => drain(one), [[null, 1], [9, 2], [10, 2], [100, 1], ['10', 1]]);
+  const two = new P.GroupBy(rows(), [expr('g', columns), expr('n', columns)], [{ fn: 'count', arg: null }]);
+  t.expect('[g, n, count(*)]', () => drain(two), [
+    ['a', null, 1], ['a', 9, 1], ['a', 10, 2], ['a', '10', 1], ['b', 9, 1], ['b', 100, 1],
+  ]);
+});
+
 test('Sem chave há sempre uma linha, mesmo sem entrada', (t, P) => {
   const empty = new Rows(saleColumns, []);
   const amount = expr('amount', saleColumns);

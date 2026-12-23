@@ -120,6 +120,16 @@ struct BenchView: View {
             .padding(.vertical, 10)
             .card()
         }
+
+        if app.progress.grammar != CalcGrammar.source(for: app.language) {
+            Label(app.t(
+                "You edited \(CalcGrammar.fileName). The bench still parses the calculator (numbers, + - * / ^ and parentheses): from your grammar it only takes the left recursion.",
+                "Você editou o \(CalcGrammar.fileName). A bancada continua analisando a calculadora (números, + - * / ^ e parênteses): da sua gramática, ela só usa a recursão à esquerda."
+            ), systemImage: "info.circle")
+                .font(.system(size: 12 * scale))
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -135,7 +145,7 @@ private struct Blueprint: View {
         let event = bench.current
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
-                LabelText(CalcGrammar.fileName, color: Theme.stageMuted)
+                LabelText(app.t("Calculator", "Calculadora"), color: Theme.stageMuted)
                 Spacer()
                 Text(app.t("Edit the expression and the tree rebuilds live.", "Edite a expressão e a árvore se refaz."))
                     .font(.system(size: 12 * scale))

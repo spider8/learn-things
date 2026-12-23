@@ -7,5 +7,12 @@
     "The compiler says `method Toggle has pointer receiver`: the one that has the method is `*Lamp`, not `Lamp`.",
     "Pass the address: `TurnOn(&l)`."
   ],
-  "file": "pointer_in_interface"
+  "file": "pointer_in_interface",
+  "required": [
+    {
+      "word": "TurnOn(…)",
+      "reason": "`TurnOn` is what lights the lamp, not `NewLitLamp` itself.",
+      "pattern": "(?<!\\bfunc )\\bTurnOn\\s*\\("
+    }
+  ]
 }

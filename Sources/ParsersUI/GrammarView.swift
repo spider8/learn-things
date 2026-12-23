@@ -118,7 +118,7 @@ private struct AnalysisPanel: View {
                     ? app.t("No left recursion", "Sem recursão à esquerda")
                     : app.t("Left recursion in ", "Recursão à esquerda em ") + names(analysis.leftRecursive),
                 detail: analysis.leftRecursive.isEmpty
-                    ? app.t("Recursive descent can follow this grammar in the bench.", "A descida recursiva consegue seguir esta gramática na bancada.")
+                    ? app.t("With this grammar, recursive descent on the bench finishes instead of looping.", "Com esta gramática, a descida recursiva da bancada termina, em vez de entrar em laço.")
                     : app.t(
                         "A function that calls itself before consuming any token never terminates: recursive descent loops forever. Pratt and LR(1) don't mind. For descent, replace <code>expr = expr \"+\" term | term</code> with <code>expr = term { \"+\" term }</code>.",
                         "Uma função que chama a si mesma antes de consumir qualquer token nunca termina: a descida recursiva entra em laço. Pratt e LR(1) não se importam. Para a descida, troque <code>expr = expr \"+\" termo | termo</code> por <code>expr = termo { \"+\" termo }</code>."
@@ -189,11 +189,13 @@ struct GrammarInspector: View {
                 }
                 GuideText(html: app.t(
                     """
-                    <p>This is the workbench grammar, in EBNF. Each rule defines a name in terms of other names and quoted terminals.</p>
+                    <p>This is the bench's calculator grammar, in EBNF. Each rule defines a name in terms of other names and quoted terminals.</p>
+                    <p>The bench doesn't build a parser from what you write here. It always parses the calculator, with numbers, <code>+ - * / ^</code>, unary minus and parentheses, and takes one thing from this file: whether it is left-recursive. The analysis and the diagrams do follow your rules.</p>
                     <p>The original version is intentionally left-recursive: it's the most direct way to say that <code>8 - 3 - 2</code> groups to the left, and it's precisely what breaks recursive descent. Rewrite it with repetition and return to the bench to see descent work.</p>
                     """,
                     """
-                    <p>Esta é a gramática da bancada, em EBNF. Cada regra diz como um nome se escreve em termos de outros nomes e de terminais entre aspas.</p>
+                    <p>Esta é a gramática da calculadora da bancada, em EBNF. Cada regra diz como um nome se escreve em termos de outros nomes e de terminais entre aspas.</p>
+                    <p>A bancada não monta um parser com o que você escreve aqui. Ela analisa sempre a calculadora, com números, <code>+ - * / ^</code>, menos unário e parênteses, e só tira uma coisa deste arquivo: se há recursão à esquerda. A análise e os diagramas, sim, seguem as suas regras.</p>
                     <p>A versão original é recursiva à esquerda de propósito: é o jeito mais direto de dizer que <code>8 - 3 - 2</code> agrupa pela esquerda, e é exatamente o que derruba a descida recursiva. Reescreva com repetição e volte à bancada para ver a descida funcionar.</p>
                     """
                 ), size: 13.5, color: Theme.prose, design: .default)

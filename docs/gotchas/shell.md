@@ -23,8 +23,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **O texto do capítulo roda em inglês, e o Terminal do aluno pode estar em português.** Lá,
   `printf '%.2f' 3.14` dá `invalid number`, `awk` lê `18.90` como 18 e `sort -n` erra a ordem dos
   decimais. O texto recomenda `LC_NUMERIC=C` ou `LC_ALL=C`; prove com `LC_ALL=pt_BR.UTF-8`.
-- **Comportamento do BSD que a memória erra.** `find -size -1M` só acha arquivos vazios (arredonda
-  para cima na unidade), `-mtime +30` quer 31 dias completos, `seq 1 0` conta para trás, `head -n 0`
+- **Comportamento do BSD que a memória erra.** `find -size -1M` é menos de 1 MiB (quem
+  arredonda para cima na unidade e só acha os vazios é o `find` do GNU), `-mtime +30` quer 31 dias completos, `seq 1 0` conta para trás, `head -n 0`
   é erro, `grep -r` sem pasta procura na atual, o glob `[a-z]` do bash pega maiúsculas, e o
   `xargs` para num apóstrofo. Rode antes de escrever.
 
@@ -66,6 +66,14 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   paridade compara a ordem.
 - **Um `refactor` "sem laço" proíbe `while` e `until`.** Só com `while` na lista, `until ! read`
   passava. O enunciado cita tudo o que é proibido.
+- **"Sem rodar programa nenhum" se confere com o PATH.** Uma lista de nomes proibidos esquece `perl`
+  e `rev`. Com `"builtinsOnly": true` no `exercise.json`, os testes rodam com o PATH numa pasta
+  vazia (`/var/empty`). Um PATH vazio de verdade procuraria na pasta atual.
+- **`set -euo pipefail` tem muitas grafias.** A regra é um `pattern` que pede as três opções, juntas
+  ou em vários `set`; `strictModeCountsInAnySpelling` tem as aceitas e as recusadas.
+- **Um arquivo de teste cujo nome termina em `/` é uma pasta vazia**, em `files` e em `filesAfter`; o
+  conteúdo é só o que a tela mostra. `find -name '*.tmp' -delete` só apaga pasta vazia, e o teste
+  com um arquivo dentro dela não via o defeito.
 - **Etapas do pipeline** saem do último comando de nível de topo do bloco (`PipelineTrace`, em
   `Pipeline.swift`). O teste confere que a última etapa dá a mesma saída que o bloco inteiro; o
   botão só aparece quando as etapas do código que roda batem com as do que aparece.

@@ -133,6 +133,12 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `forno` está lá, declarada, mesmo com 40 escrito nas funções. Dê à regra um `pattern` (expressão
   regular sobre o código sem comentários nem textos) que só case com o uso, e ponha em
   `RightAnswers` as respostas certas de outro jeito, para a regra não recusá-las.
+- **"Sem alocar" se mede, não se proíbe por nome.** Com `to_string`, `to_owned` e `String` na
+  lista, `format!` passava em `sem-alocacao`, e `vec![]` em `sem-coletar`. O arquivo de testes
+  declara um `#[global_allocator]` que conta as alocações da thread, e um teste espera zero.
+- **Quando o enunciado não diz se algo entra na conta, os testes aceitam os dois.** O histórico do
+  `proj-banco` recusava quem registrava a abertura da conta. O teste agora mede quanto o histórico
+  cresceu depois de abrir as contas, e o enunciado diz que esse registro é opcional.
 - **O `reason` de uma regra é uma frase inteira, com maiúscula e ponto.** Ele aparece solto no
   cartão da recusa. O `ruleReasonsAreSentences` confere, no Rust e no Go.
 - **A solução passa sem nenhum aviso.** O arquivo de testes de uma macro tinha um `use super::*`

@@ -518,6 +518,12 @@
      "outPretty": "3"
     },
     {
+     "in": "(())()",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
      "in": "(((((((((((((((((((((((((((((())))))))))))))))))))))))))))))",
      "out": 30,
      "outShort": "30",
@@ -2008,6 +2014,11 @@
      "in": "f(1,)",
      "reject": true,
      "pos": 4
+    },
+    {
+     "in": "f(1x)",
+     "reject": true,
+     "pos": 3
     },
     {
      "in": "f(1",
@@ -4335,6 +4346,11 @@
      "pos": 10
     },
     {
+     "in": "SELECT a b FROM t",
+     "reject": true,
+     "pos": 9
+    },
+    {
      "in": "SELECT * FROM t WHERE",
      "reject": true,
      "pos": 21
@@ -4419,6 +4435,16 @@
      "pos": 24
     },
     {
+     "in": "SELECT * FROM t ORDER BY a,",
+     "reject": true,
+     "pos": 27
+    },
+    {
+     "in": "SELECT * FROM t ORDER BY a b",
+     "reject": true,
+     "pos": 27
+    },
+    {
      "in": "SELECT * FROM t LIMIT",
      "reject": true,
      "pos": 21
@@ -4457,8 +4483,8 @@
     "três níveis"
    ],
    "summary": "Expressões regulares também têm gramática, e um parser por trás. O detalhe curioso: em <code>ab|c*</code> a concatenação <b>não tem operador</b>; ela é só uma coisa depois da outra. Transforme o padrão em árvore.",
-   "grammar": "(* especiais: ( ) [ ] | * + ? . \\ ^ $   Todo o resto é literal, inclusive o espaço *)\nregex    = alt ;\nalt      = concat { \"|\" concat } ;\nconcat   = { repet } ;\nrepet    = atomo [ \"*\" | \"+\" | \"?\" ] ;\natomo    = \"(\" alt \")\" | classe | \".\" | \"\\\" qualquer | literal ;\nclasse   = \"[\" [ \"^\" ] faixa { faixa } \"]\" ;\nfaixa    = cchar [ \"-\" cchar ] ;\ncchar    = \"\\\" qualquer | ? qualquer caractere exceto ] e \\ ? ;\nliteral  = ? qualquer caractere que não seja especial ? ;\nqualquer = ? qualquer caractere ? ;",
-   "returns": "Uma árvore com estes nós:<pre class=\"src\">a        → { lit: \"a\" }\n.        → { ponto: true }\n[a-z_]   → { classe: [[\"a\", \"z\"], [\"_\", \"_\"]], neg: false }\n[^0-9]   → { classe: [[\"0\", \"9\"]], neg: true }\nx*       → { rep: X, quant: \"*\" }      // também \"+\" e \"?\"\nab       → { seq: [A, B] }\na|b      → { alt: [A, B] }</pre>Parênteses só agrupam: <code>(a)</code> é <code>{ lit: \"a\" }</code>. Uma sequência de <b>um</b> item é o próprio item, e a sequência vazia é <code>{ seq: [] }</code>; o mesmo vale para <code>alt</code> com uma opção só. O escape <code>\\d</code> vale <code>[0-9]</code>; qualquer outro <code>\\x</code> é o literal <code>x</code>. Dentro da classe não há exceção: <code>[\\d]</code> é só a letra <code>d</code>. Em <code>[z-a]</code> a faixa está invertida: rejeite.",
+   "grammar": "(* especiais: ( ) [ ] | * + ? . \\ ^ $   Todo o resto é literal, inclusive o espaço *)\n(* na classe, \"-\" logo depois de um cchar sempre abre uma faixa *)\nregex    = alt ;\nalt      = concat { \"|\" concat } ;\nconcat   = { repet } ;\nrepet    = atomo [ \"*\" | \"+\" | \"?\" ] ;\natomo    = \"(\" alt \")\" | classe | \".\" | \"\\\" qualquer | literal ;\nclasse   = \"[\" [ \"^\" ] faixa { faixa } \"]\" ;\nfaixa    = cchar [ \"-\" cchar ] ;\ncchar    = \"\\\" qualquer | ? qualquer caractere exceto ] e \\ ? ;\nliteral  = ? qualquer caractere que não seja especial ? ;\nqualquer = ? qualquer caractere ? ;",
+   "returns": "Uma árvore com estes nós:<pre class=\"src\">a        → { lit: \"a\" }\n.        → { ponto: true }\n[a-z_]   → { classe: [[\"a\", \"z\"], [\"_\", \"_\"]], neg: false }\n[^0-9]   → { classe: [[\"0\", \"9\"]], neg: true }\nx*       → { rep: X, quant: \"*\" }      // também \"+\" e \"?\"\nab       → { seq: [A, B] }\na|b      → { alt: [A, B] }</pre>Parênteses só agrupam: <code>(a)</code> é <code>{ lit: \"a\" }</code>. Uma sequência de <b>um</b> item é o próprio item, e a sequência vazia é <code>{ seq: [] }</code>; o mesmo vale para <code>alt</code> com uma opção só. O escape <code>\\d</code> vale <code>[0-9]</code>; qualquer outro <code>\\x</code> é o literal <code>x</code>. Dentro da classe não há exceção: <code>[\\d]</code> é só a letra <code>d</code>. Um <code>-</code> logo depois de um caractere da classe sempre abre uma faixa: em <code>[a-]</code> falta o outro lado, e o erro fica no <code>]</code>. No começo, como em <code>[-a]</code>, ele é um caractere comum. Em <code>[z-a]</code> a faixa está invertida: rejeite.",
    "theory": "<p>A escada de precedência é a de sempre, com três degraus: <code>alt</code> (o <code>|</code>, o mais fraco), <code>concat</code> e <code>repet</code> (o quantificador, o mais forte). Por isso <code>ab*</code> repete só o <code>b</code>, e <code>a|bc</code> é <code>a</code> <i>ou</i> <code>bc</code>. É <code>expr → termo → fator</code> com outros nomes.</p><p>A novidade está em <code>concat = { repet }</code>: não existe um símbolo entre os itens para o laço consumir. A pergunta do laço deixa de ser “veio o operador?” e passa a ser <b>“o próximo caractere pode começar um átomo?”</b>. Costuma ser mais fácil responder pelo avesso, com o que vem <i>depois</i> de uma concatenação, o conjunto <b>FOLLOW</b>: aqui, <code>|</code>, <code>)</code> ou o fim da entrada.</p><pre class=\"src\">while (!s.eof() &amp;&amp; !s.check(/[|)]/)) itens.push(repet());</pre><p>O quantificador é um operador <b>pós-fixo</b>, como no exercício das cadeias, mas no máximo um por átomo: em <code>a**</code>, o segundo <code>*</code> não tem o que repetir, e o erro aparece quando <code>atomo</code> dá de cara com ele.</p><p>Por fim, a classe <code>[...]</code> é uma pequena linguagem dentro da outra, com regras próprias: lá dentro <code>.</code>, <code>*</code> e <code>(</code> são caracteres comuns. É por isso que parsers de regex leem caractere a caractere, sem lexer separado: o significado de um caractere depende de onde o parser está.</p>",
    "hints": [
     "<code>concat()</code>: junte <code>repet()</code> num array enquanto o próximo caractere não for <code>|</code>, <code>)</code> ou o fim. <code>repet()</code>: leia um <code>atomo()</code> e depois <code>s.match(/[*+?]/)</code>.",
@@ -5493,6 +5519,10 @@
      "reject": true
     },
     {
+     "in": "(a, b,) => a",
+     "reject": true
+    },
+    {
      "in": "(a, 1) => a",
      "reject": true
     },
@@ -5852,6 +5882,16 @@
      "in": "print ;",
      "reject": true,
      "pos": 6
+    },
+    {
+     "in": "print 1,;",
+     "reject": true,
+     "pos": 8
+    },
+    {
+     "in": "print 1 2;",
+     "reject": true,
+     "pos": 8
     },
     {
      "in": "let x = 1; { let y = 2; } print y;",

@@ -8,5 +8,12 @@
     "A struct guarda `mu sync.Mutex` e `vezes map[string]int`. `NovaPresenca` cria o mapa: escrever num mapa `nil` é pânico.",
     "`Marcar` trava, soma um em `p.vezes[nome]` e destrava. `Vezes` trava para ler.",
     "Use `defer p.mu.Unlock()` logo depois de cada `Lock`."
+  ],
+  "required": [
+    {
+      "word": "sync.Mutex",
+      "reason": "O mapa fica protegido por um mutex.",
+      "pattern": "\\bsync\\.(?:RW)?Mutex\\b"
+    }
   ]
 }

@@ -9,5 +9,12 @@
     "In each method: `c.mu.Lock()` and, right below it, `defer c.mu.Unlock()`.",
     "The read in `Value` locks too: reading while another goroutine writes is a race."
   ],
-  "file": "safe_counter"
+  "file": "safe_counter",
+  "required": [
+    {
+      "word": "sync.Mutex",
+      "reason": "The `total` field is protected by a mutex.",
+      "pattern": "\\bsync\\.(?:RW)?Mutex\\b"
+    }
+  ]
 }

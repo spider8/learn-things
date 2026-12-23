@@ -291,6 +291,7 @@ struct PlaygroundView: View {
     @State private var revealLine: LineReveal?
     @State private var bottomTab: BottomTab = .output
     @State private var addingFile = false
+    @State private var removing: PlaygroundFile?
     @State private var newFileName = ""
     @State private var newFileError: String?
     /// O aviso curto ao lado das abas: "Formatado", "Exportado em…" ou o erro de um dos dois.
@@ -523,7 +524,11 @@ struct PlaygroundView: View {
             .buttonStyle(.plain)
             if removable {
                 Button {
-                    playground.removeFile(file.name)
+                    if file.content.allSatisfy(\.isWhitespace) {
+                        playground.removeFile(file.name)
+                    } else {
+                        removing = file
+                    }
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: Theme.minimumSize, weight: .semibold))
@@ -534,6 +539,13 @@ struct PlaygroundView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(app.t("Remove \(file.name)", "Remover \(file.name)"))
                 .help(app.t("Remove \(file.name)", "Remover \(file.name)"))
+                .confirmationDialog(app.t("Delete \(file.name)?", "Apagar \(file.name)?"),
+                                    isPresented: Binding(get: { removing?.name == file.name }, set: { if !$0 { removing = nil } })) {
+                    Button(app.t("Delete", "Apagar"), role: .destructive) { playground.removeFile(file.name) }
+                } message: {
+                    Text(app.t("The code in this file is deleted. This cannot be undone.",
+                               "O código deste arquivo é apagado. Não dá para desfazer."))
+                }
             }
         }
         .padding(.horizontal, 9)

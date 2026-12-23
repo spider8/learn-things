@@ -135,8 +135,8 @@ struct ContentView: View {
             Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
         } message: {
             Text(app.t(
-                "Deletes \(app.spec.resetWhat(.en)) you wrote in the exercises, the passed tests, the hints you saw, the chapters you read and the Playground, in English. Your Portuguese progress stays. This cannot be undone.",
-                "Apaga \(app.spec.resetWhat(.pt)) que você escreveu nos exercícios, os testes passados, as dicas vistas, os capítulos lidos e o Rascunho, em português. O progresso em inglês fica. Não dá para desfazer."))
+                "Deletes \(app.spec.resetWhat(.en)) you wrote in the exercises and the Playground, in English, and, in both languages, the passed tests, the hints you saw and the chapters you read. What you wrote in Portuguese stays. This cannot be undone.",
+                "Apaga \(app.spec.resetWhat(.pt)) que você escreveu nos exercícios e o Rascunho, em português, e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O que você escreveu em inglês fica. Não dá para desfazer."))
         }
     }
 

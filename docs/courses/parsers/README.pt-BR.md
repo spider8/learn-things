@@ -7,7 +7,7 @@
 <p align="center">
 Um curso sobre como um parser funciona, num app nativo para macOS. Quinze capítulos vão das gramáticas<br>
 à descida recursiva, ao Pratt, ao LR, ao PEG e ao Earley, com 19 diagramas para mexer, a maioria rodando um parser de verdade sobre a sua entrada.<br>
-Depois você escreve 25 parsers em TypeScript, de um horário a um interpretador de mini-linguagem, e 712 testes os corrigem enquanto você digita.
+Depois você escreve 25 parsers em TypeScript, de um horário a um interpretador de mini-linguagem, e 720 testes os corrigem enquanto você digita.
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 - **15 capítulos** em quatro grupos da barra lateral: Fundamentos (o que um parser faz, gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 12 termos e 22 fontes).
 - **19 diagramas para mexer** dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.
-- **25 exercícios em 6 módulos**, com 712 testes e 3 dicas cada. Você escreve o parser em TypeScript no editor do app; ele roda no JavaScriptCore, sem Node e sem servidor.
+- **25 exercícios em 6 módulos**, com 720 testes e 3 dicas cada. Você escreve o parser em TypeScript no editor do app; ele roda no JavaScriptCore, sem Node e sem servidor.
 - **Gramática:** o `calc.gram`, a gramática de uma calculadora em EBNF, com seis regras, que você pode editar; o app a analisa enquanto você digita e a desenha em diagramas de sintaxe.
 - **Bancada de parsing:** uma expressão analisada por descida recursiva, Pratt ou shift-reduce, que dá para voltar passo a passo.
 - **Biblioteca do Scanner:** a referência dos objetos `Scanner`, `TokenStream` e `ParseError` que todo exercício usa, com um laboratório que aplica os métodos a um texto.
@@ -65,11 +65,11 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 | Módulo | Exercícios | Testes |
 | --- | --- | --- |
 | 1. Primeiros passos | Sequência, Alternativas, Repetição, Opcional | 58 |
-| 2. Recursão e estrutura | Recursão, Listas e erros precisos, Fatoração à esquerda | 53 |
-| 3. Expressões | Recursão à esquerda, Precedência, Associação à direita, Tabela de precedência, Cadeias pós-fixas | 138 |
-| 4. Pratt a fundo | O laço do Pratt, Direita e prefixo, nud e led em tabela, Led que não é binário, Ternário e atribuição, Shunting-yard | 147 |
-| 5. Linguagens de verdade | Lexer e tokens, JSON completo, SELECT de SQL, Parser de regex | 193 |
-| 6. Técnicas de produção | Tentativa e retorno, Mini-linguagem, Recuperação de erros | 101 |
+| 2. Recursão e estrutura | Recursão, Listas e erros precisos, Fatoração à esquerda | 54 |
+| 3. Expressões | Recursão à esquerda, Precedência, Associação à direita, Tabela de precedência, Cadeias pós-fixas | 148 |
+| 4. Pratt a fundo | O laço do Pratt, Direita e prefixo, nud e led em tabela, Led que não é binário, Ternário e atribuição, Shunting-yard | 151 |
+| 5. Linguagens de verdade | Lexer e tokens, JSON completo, SELECT de SQL, Parser de regex | 204 |
+| 6. Técnicas de produção | Tentativa e retorno, Mini-linguagem, Recuperação de erros | 105 |
 
 ![O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 61 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe](../../screenshots/pt-BR/courses/parsers/exercise.png)
 
@@ -84,7 +84,7 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 
 ## Gramática
 
-O `calc.gram` é a gramática da calculadora que a bancada analisa: `expr`, `termo`, `unario`, `potencia`, `fator` e `numero`. A **Análise** embaixo do editor aponta recursão à esquerda, nomes usados sem regra, regras que nenhum caminho alcança e regras que podem não ler nada. Do jeito que vem, a gramática tem recursão à esquerda em `expr` e em `termo`, de propósito. **Diagramas de sintaxe** desenha um diagrama de trilhos por regra, as mudanças são salvas sozinhas, e **Restaurar o original** traz de volta a gramática que veio com o curso.
+O `calc.gram` é a gramática da calculadora que a bancada analisa: `expr`, `termo`, `unario`, `potencia`, `fator` e `numero`. A **Análise** embaixo do editor aponta recursão à esquerda, nomes usados sem regra, regras que nenhum caminho alcança e regras que podem não ler nada. Do jeito que vem, a gramática tem recursão à esquerda em `expr` e em `termo`, de propósito. **Diagramas de sintaxe** desenha um diagrama de trilhos por regra, as mudanças são salvas sozinhas, e **Restaurar o original** traz de volta a gramática que veio com o curso. A bancada analisa sempre a calculadora, seja o que for que você escreva aqui: deste arquivo, ela só tira se há recursão à esquerda.
 
 ![A tela Gramática: o calc.gram no editor, a análise apontando recursão à esquerda em expr e termo, e os diagramas de sintaxe das seis regras](../../screenshots/pt-BR/courses/parsers/grammar.png)
 
@@ -118,7 +118,7 @@ swift test --filter ParsersCoreTests
 Os testes do curso no repositório learn-things conferem, nos dois idiomas, que:
 
 - a solução de referência de cada exercício passa em todos os testes dele, e o código inicial falha;
-- 53 respostas erradas plausíveis por idioma, cobrindo os 25 exercícios, são recusadas cada uma por pelo menos um teste;
+- 86 respostas erradas plausíveis por idioma, cobrindo os 25 exercícios, são recusadas cada uma por pelo menos um teste;
 - um laço infinito no código do aluno esgota o tempo só do próprio teste, e uma regra com recursão à esquerda é detectada;
 - as três técnicas da bancada montam a mesma árvore, a associatividade do `^` a muda, os erros apontam o token, e a gramática com recursão à esquerda leva a descida recursiva ao laço;
 - os motores dos diagramas batem com o guia: a tabela SLR de 12 estados, os rastros de LL(1) e de LR, as duas derivações que o Earley guarda para uma soma ambígua, as chamadas do packrat crescendo em linha reta, as três estratégias de recuperação e as sete formas do Pratt dando as mesmas árvores;

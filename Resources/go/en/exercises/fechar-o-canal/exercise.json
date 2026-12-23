@@ -2,10 +2,22 @@
   "title": "The range that never ends",
   "concept": "the sender closes the channel",
   "kind": "write",
-  "summary": "`Squares` starts a goroutine that sends the squares from 1 to `n` and returns the list it received. It receives with `for range`, but the loop never ends: the function hangs, and the runtime ends the program with a deadlock.\n\nFix it so the complete list comes back.",
+  "summary": "`Squares` starts a goroutine that sends the squares from 1 to `n` and returns the list it received. It receives with `for range`, but the loop never ends: the function hangs, and the runtime ends the program with a deadlock.\n\nFix it so the complete list comes back, keeping the goroutine that sends and the `for range` that receives from the channel.",
   "hints": [
     "A `for range` over a channel only stops when the channel is closed. The one who knows nothing more is coming is the goroutine that sends.",
     "After the sending loop, inside the goroutine, call `close(c)`. Closing on the receiving side would be too early."
   ],
-  "file": "squares"
+  "file": "squares",
+  "required": [
+    {
+      "word": "go",
+      "reason": "The squares are produced by a goroutine.",
+      "pattern": "\\bgo\\s+\\w|\\.Go\\("
+    },
+    {
+      "word": "close(…)",
+      "reason": "The sender closes the channel, and that is what ends the `for range`.",
+      "pattern": "\\bclose\\s*\\("
+    }
+  ]
 }

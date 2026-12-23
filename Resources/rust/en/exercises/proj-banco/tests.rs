@@ -5,12 +5,13 @@ use super::*;
 fn case_1() {
     let mut b = Bank::new();
     assert!(b.open("Ana"));
+    let before = b.history().len();
     assert!(!b.open("Ana"));
     assert!(!b.open("   "));
     assert_eq!(b.deposit("Ana", 1000), Ok(1000));
     assert_eq!(b.withdraw("Ana", 400), Ok(600));
     assert_eq!(b.balance("Ana"), Some(600));
-    assert_eq!(b.history().len(), 2);
+    assert_eq!(b.history().len() - before, 2);
 }
 
 /// Rejects zero and negative amounts
@@ -29,11 +30,12 @@ fn case_3() {
     let mut b = Bank::new();
     b.open("Ana");
     b.open("Bia");
+    let before = b.history().len();
     b.deposit("Ana", 1000).unwrap();
     assert_eq!(b.transfer("Ana", "Bia", 350), Ok(()));
     assert_eq!(b.balance("Ana"), Some(650));
     assert_eq!(b.balance("Bia"), Some(350));
-    assert_eq!(b.history().len(), 2);
+    assert_eq!(b.history().len() - before, 2);
 }
 
 /// Transfer to missing account leaves source untouched
@@ -54,11 +56,12 @@ fn case_5() {
     let mut b = Bank::new();
     b.open("Ana");
     b.open("Bia");
+    let before = b.history().len();
     b.deposit("Ana", 100).unwrap();
     assert_eq!(b.transfer("Ana", "Bia", 150), Err(BankError::InsufficientFunds));
     assert_eq!(b.balance("Ana"), Some(100));
     assert_eq!(b.balance("Bia"), Some(0));
-    assert_eq!(b.history().len(), 1);
+    assert_eq!(b.history().len() - before, 1);
 }
 
 /// A credit past i64::MAX returns an error and changes nothing
@@ -67,13 +70,14 @@ fn case_6() {
     let mut b = Bank::new();
     b.open("Ana");
     b.open("Bia");
+    let before = b.history().len();
     b.deposit("Ana", 1).unwrap();
     b.deposit("Bia", i64::MAX).unwrap();
     assert_eq!(b.transfer("Ana", "Bia", 1), Err(BankError::Overflow));
     assert_eq!(b.deposit("Bia", 1), Err(BankError::Overflow));
     assert_eq!(b.balance("Ana"), Some(1));
     assert_eq!(b.balance("Bia"), Some(i64::MAX));
-    assert_eq!(b.history().len(), 2);
+    assert_eq!(b.history().len() - before, 2);
 }
 
 /// Withdrawals and transfers follow the same rules, and a refusal changes nothing
@@ -82,6 +86,7 @@ fn case_7() {
     let mut b = Bank::new();
     b.open("Ana");
     b.open("Bia");
+    let before = b.history().len();
     b.deposit("Ana", 100).unwrap();
     b.deposit("Bia", 100).unwrap();
     assert_eq!(b.withdraw("Ana", 101), Err(BankError::InsufficientFunds));
@@ -91,5 +96,5 @@ fn case_7() {
         assert_eq!(b.transfer("Ana", "Bia", cents), Err(BankError::InvalidAmount));
     }
     assert_eq!((b.balance("Ana"), b.balance("Bia")), (Some(100), Some(100)));
-    assert_eq!(b.history().len(), 2);
+    assert_eq!(b.history().len() - before, 2);
 }

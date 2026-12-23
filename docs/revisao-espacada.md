@@ -15,7 +15,8 @@ Conferido no código e nos `Resources` desta data:
   `CheckpointProgress` (`TCPUI`) guardam `solved`, `passed`, `total`, `hintsShown` e
   `sawSolution`. Não registram quando nada aconteceu.
 - **O progresso é um arquivo por idioma** (`progresso.json` e `progress-en.json`), porque o
-  código do aluno é escrito sobre o arquivo inicial de cada idioma. O SQL é a exceção: um
+  código do aluno é escrito sobre o arquivo inicial de cada idioma. O resolvido, as dicas e os
+  capítulos lidos valem nos dois (`SharedProgress`). O SQL é a exceção: um
   `progresso.json` só, para os dois. **Os ids são os mesmos nos dois
   idiomas** (conferido no guia e nos exercícios do SQL, nos exercícios do Parsers, nos checkpoints do
   TCP e nas pastas dos exercícios de Rust, Go e Shell).

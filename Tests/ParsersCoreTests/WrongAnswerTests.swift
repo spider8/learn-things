@@ -27,7 +27,7 @@ private let ptTrailingComma = "{ if (s.check(']')) break; itens.push(elemento())
 private let enTrailingComma = "{ if (s.check(']')) break; items.push(element()); }"
 
 private let wrongAnswers: [WrongAnswer] = [
-    // English (77 mutations across all 25 exercises)
+    // English (86 mutations across all 25 exercises)
     wrong(.en, "hora", "accepts trailing garbage", "s.expectEnd();", ""),
     wrong(.en, "hora", "digit with repetition", "s.expect(/[0-9]/, 'a digit');", "s.expect(/[0-9]+/, 'a digit');"),
     wrong(.en, "literais", "false returns true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -105,8 +105,17 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.en, "regex", "\\d inside the class means 0-9", #"if (s.match('\\')) return s.next();"#, #"if (s.match('\\')) return s.match('d') ? '0' : s.next();"#),
     wrong(.en, "mini", "&& always evaluates both sides", "if (n.op === '&&') return evalExpr(n.a, env) && evalExpr(n.b, env);", "if (n.op === '&&') { const a = evalExpr(n.a, env), b = evalExpr(n.b, env); return a && b; }"),
     wrong(.en, "mini", "|| always evaluates both sides", "if (n.op === '||') return evalExpr(n.a, env) || evalExpr(n.b, env);", "if (n.op === '||') { const a = evalExpr(n.a, env), b = evalExpr(n.b, env); return a || b; }"),
+    wrong(.en, "parenteses", "keeps the last group, not the deepest", "max = Math.max(max, group());", "max = group();"),
+    wrong(.en, "posfixo", "the comma between args is optional", "while (s.match(',')) args.push(expr());", "while (!s.check(')')) { s.match(','); args.push(expr()); }"),
+    wrong(.en, "regex", "accepts a loose - at the end of the class", "if (!s.match('-')) return [from, from];", "if (s.check('-]') || !s.match('-')) return [from, from];"),
+    wrong(.en, "setas", "accepts trailing comma in params", "while (tok(',')) ps.push(name());", "while (tok(',')) { if (tok(')')) return ps; ps.push(name()); }"),
+    wrong(.en, "mini", "print accepts trailing comma", "while (ts.match('op', ',')) es.push(expr(0));", "while (ts.match('op', ',')) { if (ts.check('op', ';')) break; es.push(expr(0)); }"),
+    wrong(.en, "mini", "the comma in print is optional", "while (ts.match('op', ',')) es.push(expr(0));", "while (!ts.check('op', ';')) { ts.match('op', ','); es.push(expr(0)); }"),
+    wrong(.en, "sql", "ORDER BY accepts trailing comma", "while (ts.match('op', ',')) orderBy.push(item());", "while (ts.match('op', ',')) { if (!ts.check('ident')) break; orderBy.push(item()); }"),
+    wrong(.en, "sql", "the comma in ORDER BY is optional", "while (ts.match('op', ',')) orderBy.push(item());", "while (ts.match('op', ',') || ts.check('ident')) orderBy.push(item());"),
+    wrong(.en, "sql", "the comma between columns is optional", "while (ts.match('op', ',')) cols.push(ts.expect('ident').value);", "while (ts.match('op', ',') || ts.check('ident')) cols.push(ts.expect('ident').value);"),
 
-    // Portuguese (77 mutations across all 25 exercises)
+    // Portuguese (86 mutations across all 25 exercises)
     wrong(.pt, "hora", "aceita lixo depois da hora", "s.expectEnd();", ""),
     wrong(.pt, "hora", "dígito com repetição", "s.expect(/[0-9]/, 'um dígito');", "s.expect(/[0-9]+/, 'um dígito');"),
     wrong(.pt, "literais", "false devolve true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -184,6 +193,15 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.pt, "regex", "\\d dentro da classe vira 0-9", #"if (s.match('\\')) return s.next();"#, #"if (s.match('\\')) return s.match('d') ? '0' : s.next();"#),
     wrong(.pt, "mini", "&& avalia sempre os dois lados", "if (n.op === '&&') return avalia(n.a, amb) && avalia(n.b, amb);", "if (n.op === '&&') { const a = avalia(n.a, amb), b = avalia(n.b, amb); return a && b; }"),
     wrong(.pt, "mini", "|| avalia sempre os dois lados", "if (n.op === '||') return avalia(n.a, amb) || avalia(n.b, amb);", "if (n.op === '||') { const a = avalia(n.a, amb), b = avalia(n.b, amb); return a || b; }"),
+    wrong(.pt, "parenteses", "guarda o último grupo, não o mais fundo", "max = Math.max(max, grupo());", "max = grupo();"),
+    wrong(.pt, "posfixo", "a vírgula entre argumentos é opcional", "while (s.match(',')) args.push(expr());", "while (!s.check(')')) { s.match(','); args.push(expr()); }"),
+    wrong(.pt, "regex", "aceita - solto no fim da classe", "if (!s.match('-')) return [de, de];", "if (s.check('-]') || !s.match('-')) return [de, de];"),
+    wrong(.pt, "setas", "aceita vírgula no fim dos parâmetros", "while (tok(',')) ps.push(nome());", "while (tok(',')) { if (tok(')')) return ps; ps.push(nome()); }"),
+    wrong(.pt, "mini", "print aceita vírgula no fim", "while (ts.match('op', ',')) es.push(expr(0));", "while (ts.match('op', ',')) { if (ts.check('op', ';')) break; es.push(expr(0)); }"),
+    wrong(.pt, "mini", "a vírgula do print é opcional", "while (ts.match('op', ',')) es.push(expr(0));", "while (!ts.check('op', ';')) { ts.match('op', ','); es.push(expr(0)); }"),
+    wrong(.pt, "sql", "ORDER BY aceita vírgula no fim", "while (ts.match('op', ',')) orderBy.push(item());", "while (ts.match('op', ',')) { if (!ts.check('ident')) break; orderBy.push(item()); }"),
+    wrong(.pt, "sql", "a vírgula do ORDER BY é opcional", "while (ts.match('op', ',')) orderBy.push(item());", "while (ts.match('op', ',') || ts.check('ident')) orderBy.push(item());"),
+    wrong(.pt, "sql", "a vírgula entre colunas é opcional", "while (ts.match('op', ',')) cols.push(ts.expect('ident').value);", "while (ts.match('op', ',') || ts.check('ident')) cols.push(ts.expect('ident').value);"),
 ]
 
 @Test(arguments: AppLanguage.allCases)

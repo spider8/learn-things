@@ -26,6 +26,12 @@ func TestPequenas(t *testing.T) {
 	confira(t, "len da vazia invertida", len(vazia), 0)
 }
 
+// Nenhuma outra slice é criada
+func TestSemOutra(t *testing.T) {
+	v := make([]int, 1000)
+	confira(t, "slices criadas para inverter mil números", testing.AllocsPerRun(10, func() { Inverter(v) }), 0)
+}
+
 // Só o pedaço passado muda
 func TestPedaco(t *testing.T) {
 	v := []int{1, 2, 3, 4, 5}

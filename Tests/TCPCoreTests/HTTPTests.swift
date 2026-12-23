@@ -111,6 +111,18 @@ func referenceServerAnswersEveryScenario(scenario: String) async throws {
     #expect(HTTPMessage.parse(http.response).statusCode == 500)
 }
 
+/// O que se digita em "Seu pedido" vai em UTF-8: o Content-Length conta bytes, não letras.
+@Test(arguments: [("olá", 4), ("€ 🙂", 8), ("a\nb", 4)])
+func typedTextGoesOutAsUTF8(body: String, bytes: Int) async throws {
+    let request = HTTPMessage.wire(typed: "POST /echo HTTP/1.1\nHost: web\nContent-Length: \(bytes)\n\n\(body)")
+    #expect(request.unicodeScalars.allSatisfy { $0.value < 256 })
+    let http = try await exchange("http-custom", request: request)
+    #expect(HTTPMessage.parse(http.request).problem == nil)
+    let response = HTTPMessage.parse(http.response)
+    #expect(response.statusCode == 200)
+    #expect(response.bodyText == body.replacingOccurrences(of: "\n", with: "\r\n"))
+}
+
 /// HEAD recebe o status e os campos que GET receberia, Content-Length inclusive, e nenhum byte de
 /// corpo (RFC 9110, 9.3.2): na página inicial, num recurso que não existe e na rota de streaming.
 @Test(arguments: AppLanguage.allCases)

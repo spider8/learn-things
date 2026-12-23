@@ -2,9 +2,21 @@
   "title": "O range que não termina",
   "concept": "quem envia fecha o canal",
   "kind": "write",
-  "summary": "`Quadrados` dispara uma goroutine que envia os quadrados de 1 até `n` e devolve a lista recebida. Ela recebe com `for range`, mas o laço nunca termina: a função trava, e o runtime encerra o programa com um deadlock.\n\nConserte para que a lista volte completa.",
+  "summary": "`Quadrados` dispara uma goroutine que envia os quadrados de 1 até `n` e devolve a lista recebida. Ela recebe com `for range`, mas o laço nunca termina: a função trava, e o runtime encerra o programa com um deadlock.\n\nConserte para que a lista volte completa, mantendo a goroutine que envia e o `for range` que recebe do canal.",
   "hints": [
     "O `for range` sobre um canal só para quando o canal é fechado. Quem sabe que não vem mais nada é a goroutine que envia.",
     "Depois do laço de envio, dentro da goroutine, chame `close(c)`. Fechar do lado de quem recebe seria cedo demais."
+  ],
+  "required": [
+    {
+      "word": "go",
+      "reason": "Quem produz os quadrados é uma goroutine.",
+      "pattern": "\\bgo\\s+\\w|\\.Go\\("
+    },
+    {
+      "word": "close(…)",
+      "reason": "Quem envia fecha o canal, e é isso que termina o `for range`.",
+      "pattern": "\\bclose\\s*\\("
+    }
   ]
 }

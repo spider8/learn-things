@@ -182,7 +182,7 @@
   {
     "id": "panico-deadlock",
     "title": "All goroutines are stuck",
-    "text": "Every goroutine is waiting and none can go on: a send on an unbuffered channel that nobody receives, a `range` over a channel that is never closed, or a `wg.Wait()` with a missing `Done`. The runtime notices and ends the program."
+    "text": "Every goroutine is waiting and none can go on: a send on an unbuffered channel that nobody receives, a `range` over a channel that is never closed, a `wg.Wait()` with a missing `Done`, or a `Lock` on a mutex the same goroutine already locked, often inside another method it called. The runtime notices and ends the program."
   },
   {
     "id": "panico-canal-fechado",

@@ -120,7 +120,7 @@ O **Cliente HTTP** manda um pedido de `ana` e o mostra ao lado da resposta crua,
 O alvo `TCPCoreTests` do Learn Things tem 76 testes, a maioria rodando uma vez por idioma, que conferem que:
 
 - a solução de referência de cada checkpoint passa em todos os testes dele, e o código inicial falha numa verificação, não numa exceção, nas duas partes;
-- 72 respostas erradas plausíveis, de 4 a 9 por checkpoint, falham em ao menos um teste em cada idioma;
+- 73 respostas erradas plausíveis, de 4 a 9 por checkpoint, falham em ao menos um teste em cada idioma;
 - um laço infinito estoura o tempo só do teste em que roda, e um erro de sintaxe ou uma exceção apontam a linha do aluno;
 - os quatro cenários e os quatro desafios rodam com todas as soluções carregadas como arquivos do aluno, a referência vence todos os desafios, e um emissor que nunca volta o RTO ao inicial perde o prazo do Link ruim;
 - o servidor de referência responde a cada pedido do Cliente HTTP com o status esperado, as peças do aluno tomam o lugar das de referência dentro do servidor, e o leitor do cliente acusa corpo incompleto e pedaço quebrado;

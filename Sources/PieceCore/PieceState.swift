@@ -100,3 +100,26 @@ public struct PieceState: Codable, Equatable, Sendable {
         for (key, value) in extras { try all.encode(value, forKey: ExtraKey(stringValue: key)) }
     }
 }
+
+extension PieceState: BilingualProgress {
+    public var shared: SharedProgress {
+        get {
+            SharedProgress(items: checkpoints.mapValues {
+                .init(solved: $0.solved, hintsShown: $0.hintsShown, sawSolution: $0.sawSolution)
+            }, read: readings)
+        }
+        set {
+            for id in Set(checkpoints.keys).union(newValue.items.keys) {
+                let new = newValue.items[id] ?? .init()
+                var entry = checkpoints[id] ?? CheckpointProgress()
+                // Zerado no outro idioma: a contagem de testes daqui também recomeça.
+                if entry.solved, !new.solved { (entry.passed, entry.total) = (0, 0) }
+                entry.solved = new.solved
+                entry.hintsShown = new.hintsShown
+                entry.sawSolution = new.sawSolution
+                checkpoints[id] = entry
+            }
+            readings = newValue.read
+        }
+    }
+}

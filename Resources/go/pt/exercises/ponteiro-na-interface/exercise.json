@@ -6,5 +6,12 @@
   "hints": [
     "O compilador diz `method Alternar has pointer receiver`: quem tem o método é `*Lampada`, e não `Lampada`.",
     "Passe o endereço: `Ligar(&l)`."
+  ],
+  "required": [
+    {
+      "word": "Ligar(…)",
+      "reason": "Quem acende a lâmpada é `Ligar`, e não a própria `NovaLigada`.",
+      "pattern": "(?<!\\bfunc )\\bLigar\\s*\\("
+    }
   ]
 }

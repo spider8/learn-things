@@ -15,3 +15,32 @@ fn case_2() {
     clean(&mut v);
     assert!(v.is_empty());
 }
+
+/// No other vector is created
+#[test]
+fn no_allocation() {
+    let mut v: Vec<String> = vec![" A ".into(), "".into(), "B".into()];
+    let before = ALLOCATIONS.get();
+    clean(&mut v);
+    assert_eq!(ALLOCATIONS.get() - before, 0, "allocations during `clean`");
+}
+
+// Counts each thread's allocations, so one test doesn't see another's.
+struct Counter;
+
+thread_local! {
+    static ALLOCATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+unsafe impl std::alloc::GlobalAlloc for Counter {
+    unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
+        ALLOCATIONS.set(ALLOCATIONS.get() + 1);
+        unsafe { std::alloc::System.alloc(layout) }
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
+        unsafe { std::alloc::System.dealloc(ptr, layout) }
+    }
+}
+
+#[global_allocator]
+static ALLOCATOR: Counter = Counter;

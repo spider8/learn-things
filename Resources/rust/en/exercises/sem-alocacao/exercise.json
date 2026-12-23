@@ -2,7 +2,7 @@
   "title": "Slice without allocating",
   "concept": "string slice",
   "kind": "refactor",
-  "summary": "The code copies the entire text to count bytes before the first `:`. Use the borrowed input directly. Without a separator, count the whole text.",
+  "summary": "The code copies the entire text to count bytes before the first `:`. Use the borrowed input directly, without allocating anything: one of the tests counts the allocations. Without a separator, count the whole text.",
   "hints": [
     "Work with the borrowed slice directly.",
     "The index from `find` already counts bytes."

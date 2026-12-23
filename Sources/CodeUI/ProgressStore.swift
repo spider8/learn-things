@@ -59,17 +59,42 @@ struct SavedState: Codable {
     }
 }
 
+extension SavedState: BilingualProgress {
+    var shared: SharedProgress {
+        get {
+            SharedProgress(items: exercises.mapValues {
+                .init(solved: $0.solved, hintsShown: $0.hintsShown, sawSolution: $0.sawSolution, prediction: $0.prediction)
+            }, read: chapters)
+        }
+        set {
+            for id in Set(exercises.keys).union(newValue.items.keys) {
+                let new = newValue.items[id] ?? .init()
+                var entry = exercises[id] ?? ExerciseProgress()
+                // Zerado no outro idioma: a contagem de testes daqui também recomeça.
+                if entry.solved, !new.solved { (entry.passed, entry.total) = (0, 0) }
+                entry.solved = new.solved
+                entry.hintsShown = new.hintsShown
+                entry.sawSolution = new.sawSolution
+                entry.prediction = new.prediction
+                exercises[id] = entry
+            }
+            chapters = newValue.read
+        }
+    }
+}
+
 /// Progresso em ~/Library/Application Support/LearnThings/<curso>/, um arquivo por idioma: o
-/// código do aluno é escrito sobre o arquivo inicial daquele idioma, com os nomes dele.
+/// código do aluno é escrito sobre o arquivo inicial daquele idioma, com os nomes dele. O que foi
+/// resolvido e lido vale nos dois (`SharedProgress`).
 @MainActor
 @Observable
 package final class ProgressStore {
     private(set) var state: SavedState
-    @ObservationIgnored private let file: ProgressFile<SavedState>
+    @ObservationIgnored private let file: BilingualProgressFile<SavedState>
 
     init(url: URL) {
-        file = ProgressFile(url: url)
-        state = file.load() ?? SavedState()
+        file = BilingualProgressFile(url: url)
+        state = file.load(orElse: SavedState())
     }
 
     nonisolated static func defaultURL(for course: CourseID, language: AppLanguage) -> URL {
@@ -80,7 +105,7 @@ package final class ProgressStore {
     func switchFile(to next: URL) {
         guard next != file.url else { return }
         file.move(to: next)
-        state = file.load() ?? SavedState()
+        state = file.load(orElse: SavedState())
     }
 
     func flush() { file.flush() }

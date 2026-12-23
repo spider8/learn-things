@@ -74,6 +74,40 @@ struct ReviewPage: View {
     }
 }
 
+/// As teclas de 1 a 9 desta janela, antes de quem tem o foco: um `keyboardShortcut` sem modificador
+/// só vale depois dele, e a barra lateral gasta o 3 procurando "3D" na lista. Quem está escrevendo
+/// (a busca, uma anotação) fica com a tecla.
+private struct DigitKeys: NSViewRepresentable {
+    /// Devolve se a tecla foi usada.
+    let press: (Int) -> Bool
+
+    func makeNSView(context: Context) -> KeyView { KeyView() }
+    func updateNSView(_ view: KeyView, context: Context) { view.press = press }
+    static func dismantleNSView(_ view: KeyView, coordinator: ()) { view.stop() }
+
+    final class KeyView: NSView {
+        var press: (Int) -> Bool = { _ in false }
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self, event.window === window, !(window?.firstResponder is NSText),
+                      event.modifierFlags.isDisjoint(with: [.command, .control, .option]),
+                      let digit = event.characters.flatMap(Int.init), press(digit) else { return event }
+                return nil
+            }
+        }
+
+        func stop() {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+        }
+    }
+}
+
 /// O item à mostra: de onde ele vem, o cartão do curso e, depois da resposta, o veredito.
 private struct ReviewItem: View {
     @Environment(Library.self) private var library
@@ -126,13 +160,12 @@ private struct ReviewItem: View {
             }
         }
         .background {
-            // As teclas 1 a 4 escolhem a alternativa, como no cartão.
-            ForEach(Array(options.prefix(9).enumerated()), id: \.offset) { index, option in
-                Button("") { library.answerReview(option) }
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [])
-                    .disabled(review.choice != nil)
+            // Depois da resposta a tecla não faz nada, mas também não chega à barra lateral.
+            DigitKeys { digit in
+                guard (1...max(options.count, 1)).contains(digit), !options.isEmpty else { return false }
+                library.answerReview(options[digit - 1])
+                return true
             }
-            .opacity(0)
             .accessibilityHidden(true)
         }
     }

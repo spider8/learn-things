@@ -45,10 +45,7 @@ final class HTTPLab {
         }
     }
 
-    /// What goes on the wire for the draft: every line break becomes CRLF.
-    var wireRequest: String {
-        draft.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\n", with: "\r\n")
-    }
+    var wireRequest: String { HTTPMessage.wire(typed: draft) }
 
     static func typed(_ wire: String) -> String {
         wire.replacingOccurrences(of: "\r\n", with: "\n")

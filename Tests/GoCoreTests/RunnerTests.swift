@@ -270,6 +270,31 @@ func TestZero(t *testing.T) {
         #expect(results.allSatisfy { $0.outcome == .printedTooMuch && $0.output.hasPrefix("oi\n") })
     }
 
+    /// Com mil goroutines paradas, o dump das pilhas passa do teto de saída. Continua sendo um
+    /// deadlock, e não um laço que imprime sem parar.
+    @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2)), arguments: AppLanguage.allCases)
+    func floodedDeadlockIsStillADeadlock(_ language: AppLanguage) async throws {
+        let course = try #require(courses[language])
+        let exercise = try #require(course.exercise(id: "saque"))
+        let (from, to) = language == .pt ? ("valor > c.saldo", "valor > c.Saldo()") : ("amount > a.balance", "amount > a.Balance()")
+        let code = exercise.solution.replacingOccurrences(of: from, with: to)
+        let lines = code.components(separatedBy: "\n")
+        let call = try #require(lines.firstIndex { $0.contains(to) }) + 1
+        let lock = try #require(lines.firstIndex { $0.contains(".mu.Lock()") }) + 1
+        let outcome = await GoRunner(toolchain: toolchain!, language: language).test(exercise, code: code, course: course)
+        guard case .ran(let results, _) = outcome else {
+            Issue.record("não rodou: \(outcome)")
+            return
+        }
+        for result in results {
+            #expect(result.outcome == .failed && result.panicked, "\(result.test.title): \(result.outcome)")
+            #expect(ErrorGlossary.match(result.message ?? "", in: language)?.id == "panico-deadlock")
+        }
+        // Com uma goroutine só, quem espera é o `Lock` do Saldo, chamado de dentro do Sacar.
+        #expect(results[0].location?.line == lock)
+        #expect(results[0].message?.contains("\(call)") == true, "\(results[0].message ?? "")")
+    }
+
     /// O relatório do `-race` começa pelo acesso mais recente, que costuma ser o travado: a linha
     /// marcada é a do acesso sem trava, e a mensagem cita as duas.
     @Test(.enabled(if: toolchain != nil), arguments: [

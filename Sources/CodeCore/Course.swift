@@ -56,7 +56,8 @@ public struct Exercise: Identifiable, Hashable, Sendable {
     public let prediction: Prediction?
     /// Os arquivos de exemplo do curso que vão para a pasta de cada teste.
     public let data: [String]
-    /// O que o `exercise.json` traz além do comum, para o motor da linguagem: `race` no Go.
+    /// O que o `exercise.json` traz além do comum, para o motor da linguagem: `race` no Go,
+    /// `builtinsOnly` no shell.
     public let options: [String: JSONValue]
 
     public init(id: String, chapter: String, language: AppLanguage, fileName: String, title: String, concept: String,
@@ -226,7 +227,8 @@ public struct ProgramTest: Hashable, Sendable, Decodable {
     public let args: [String]
     /// O que chega pela entrada padrão; sem ela, a entrada é `/dev/null`.
     public let stdin: String?
-    /// Arquivos criados na pasta do teste antes de rodar: nome → conteúdo.
+    /// Arquivos criados na pasta do teste antes de rodar: nome → conteúdo. No shell, um nome que
+    /// termina em `/` é uma pasta vazia, aqui e no `filesAfter`.
     public let files: [String: String]
     /// A saída exata. Uma quebra de linha a mais ou a menos no fim não conta.
     public let stdout: String?

@@ -185,8 +185,8 @@ struct ContentView: View {
             Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
         } message: {
             Text(app.t(
-                "Deletes your English progress: the code you wrote in the checkpoints, passed tests, revealed hints, read chapters, and won challenges. This cannot be undone.",
-                "Apaga o progresso em português: o código que você escreveu nos checkpoints, os testes passados, as dicas vistas, os capítulos lidos e os desafios vencidos. Não dá para desfazer."
+                "Deletes the code you wrote in the checkpoints and the challenges you won in English and, in both languages, passed tests, revealed hints and read chapters. The code you wrote in Portuguese stays. This cannot be undone.",
+                "Apaga o código que você escreveu nos checkpoints e os desafios vencidos em português e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O código que você escreveu em inglês fica. Não dá para desfazer."
             ))
         }
     }

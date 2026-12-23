@@ -94,5 +94,21 @@
     "absent": [
       "cache/f.tmp"
     ]
+  },
+  {
+    "name": "Uma pasta .tmp vazia também fica",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/velho.tmp/": "(pasta vazia)",
+      "cache/g.tmp": "x\n"
+    },
+    "filesAfter": {
+      "cache/velho.tmp/": "(pasta vazia)"
+    },
+    "absent": [
+      "cache/g.tmp"
+    ]
   }
 ]

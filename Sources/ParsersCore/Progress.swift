@@ -45,7 +45,31 @@ package struct SavedState: Codable {
     }
 }
 
-/// Progresso em ~/Library/Application Support/LearnThings/parsers/, um arquivo por idioma.
+extension SavedState: BilingualProgress {
+    package var shared: SharedProgress {
+        get {
+            SharedProgress(items: exercises.mapValues {
+                .init(solved: $0.solved, hintsShown: $0.hintsShown, sawSolution: $0.sawSolution)
+            }, read: visitedChapters)
+        }
+        set {
+            for id in Set(exercises.keys).union(newValue.items.keys) {
+                let new = newValue.items[id] ?? .init()
+                var entry = exercises[id] ?? ExerciseProgress()
+                // Zerado no outro idioma: a contagem de testes daqui também recomeça.
+                if entry.solved, !new.solved { (entry.passed, entry.total) = (0, 0) }
+                entry.solved = new.solved
+                entry.hintsShown = new.hintsShown
+                entry.sawSolution = new.sawSolution
+                exercises[id] = entry
+            }
+            visitedChapters = newValue.read
+        }
+    }
+}
+
+/// Progresso em ~/Library/Application Support/LearnThings/parsers/, um arquivo por idioma. O que
+/// foi resolvido e lido vale nos dois (`SharedProgress`).
 ///
 /// Com `-test`, os arquivos dos dois idiomas ficam numa pasta temporária desta execução: o
 /// progresso do aluno não é lido nem gravado.
@@ -55,14 +79,14 @@ package final class ProgressStore {
     package private(set) var state: SavedState
     package private(set) var language: AppLanguage
     @ObservationIgnored private let directory: URL
-    @ObservationIgnored private let file: ProgressFile<SavedState>
+    @ObservationIgnored private let file: BilingualProgressFile<SavedState>
 
     /// `directory` é a pasta do progresso de verdade; só os testes passam outra.
     package init(language: AppLanguage, launch: LaunchOptions, directory: URL = LearnResources.supportDirectory(for: .parsers)) {
         self.directory = launch.test == nil ? directory : LearnResources.temporary("parsers-progress-\(UUID().uuidString)")
         self.language = language
-        file = ProgressFile(url: Self.url(in: self.directory, language: language))
-        state = file.load() ?? SavedState()
+        file = BilingualProgressFile(url: Self.url(in: self.directory, language: language))
+        state = file.load(orElse: SavedState())
     }
 
     /// O mesmo nome de arquivo por idioma que `ProgressFile.url(for:language:)` usa.
@@ -78,7 +102,7 @@ package final class ProgressStore {
         guard newLanguage != language else { return }
         language = newLanguage
         file.move(to: Self.url(in: directory, language: newLanguage))
-        state = file.load() ?? SavedState()
+        state = file.load(orElse: SavedState())
     }
 
     package func flush() { file.flush() }

@@ -708,6 +708,12 @@
     "replace": "this.outer.open();\n  }"
   },
   {
+    "checkpoint": "join",
+    "mistake": "os grupos saem na ordem das chaves como texto",
+    "find": ".sort((a, b) => compareKeys(a.key, b.key))",
+    "replace": ".sort((a, b) => (String(a.key) < String(b.key) ? -1 : 1))"
+  },
+  {
     "checkpoint": "planner",
     "mistake": "fica com o primeiro índice criado, e não com o último",
     "find": "const indexes = [...source.indexes].reverse();",
@@ -838,6 +844,12 @@
     "mistake": "os sais trocados nos quadros",
     "find": "putU32(frame, 8, wal.salt1);",
     "replace": "putU32(frame, 8, wal.salt2);"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "o cabeçalho só é gravado com o arquivo vazio, e não quando o log recomeça",
+    "find": "if (wal.frames === 0) {",
+    "replace": "if (wal.file.size === 0) {"
   },
   {
     "checkpoint": "recovery",

@@ -182,7 +182,7 @@
   {
     "id": "panico-deadlock",
     "title": "Todas as goroutines travadas",
-    "text": "Todas as goroutines estão esperando e nenhuma pode continuar: um envio num canal sem buffer que ninguém recebe, um `range` num canal que nunca é fechado, ou um `wg.Wait()` com `Done` faltando. O runtime percebe e encerra o programa."
+    "text": "Todas as goroutines estão esperando e nenhuma pode continuar: um envio num canal sem buffer que ninguém recebe, um `range` num canal que nunca é fechado, um `wg.Wait()` com `Done` faltando, ou um `Lock` num mutex que a própria goroutine já travou, muitas vezes dentro de outro método que ela chamou. O runtime percebe e encerra o programa."
   },
   {
     "id": "panico-canal-fechado",

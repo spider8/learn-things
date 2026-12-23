@@ -199,6 +199,11 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   resto só aparece rolando de lado. Blocos antigos de outras leituras ainda passam disso.
 - **Um teste só de recusas passa com o arquivo vazio**, porque chamar uma peça que falta também
   lança erro. Comece-o por um caso que vale (`emptyFilePassesNoTest`).
+- **Um log que recomeça tem `frames` 0 e arquivo cheio.** Os testes do WAL só partiam de um `Wal` novo, em que
+  os dois são 0, e aceitavam gravar o cabeçalho quando o arquivo está vazio: depois de um checkpoint os sais
+  velhos ficavam no cabeçalho, e o commit seguinte sumia na leitura.
+- **Um teste de ordem precisa de números de larguras diferentes e de um texto que parece número.** Com chaves
+  de texto, ordenar por `String(chave)` e por `compareKeys` dá o mesmo; 9, 10, 100 e `'10'` separam os dois.
 - **Figura conferida no motor: carregue só `kernel.ts` e `pieces.ts`.** O `reference.ts` cita as peças de
   todas as partes, e sem elas lança uma exceção que aparece como JSON inválido.
 - **Ao desenhar a execução de uma consulta, percorra `built.root` num teste.** O `buildSelect` sempre põe um

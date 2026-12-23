@@ -45,6 +45,15 @@ struct ProgressTallyTests {
         #expect(!ProgressTally(items: ["a"], progressFile: overview, under: "exercises").started)
     }
 
+    @Test func countsWhatWasSolvedInTheOtherLanguage() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data(#"{"exercises": {"a": {"solved": true}}}"#.utf8).write(to: root.appendingPathComponent("progress-en.json"))
+        let tally = ProgressTally(items: ["a", "b"], progressFile: root.appendingPathComponent("progresso.json"), under: "exercises")
+        #expect(tally.done == 1 && tally.next == "b" && tally.started)
+    }
+
     @Test func aMissingOrBrokenFileIsNoProgressAndStaysPut() throws {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-tally-\(UUID().uuidString).json")
         #expect(ProgressTally(items: ["a"], progressFile: missing, under: "exercises") == ProgressTally(items: ["a"], solved: []))

@@ -11,7 +11,8 @@
   "required": [
     {
       "word": "set -euo pipefail",
-      "reason": "The point is to make the script work with it on."
+      "reason": "The point is to make the script work with it on.",
+      "pattern": "\\A(?=[\\s\\S]*\\bset\\b[^\\n;]*\\s(?:-[A-Za-z]*e[A-Za-z]*\\b|-[A-Za-z]*o\\s+errexit\\b))(?=[\\s\\S]*\\bset\\b[^\\n;]*\\s(?:-[A-Za-z]*u[A-Za-z]*\\b|-[A-Za-z]*o\\s+nounset\\b))(?=[\\s\\S]*\\bset\\b[^\\n;]*\\s-[A-Za-z]*o\\s+pipefail\\b)"
     }
   ],
   "data": [

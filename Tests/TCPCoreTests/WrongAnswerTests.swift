@@ -101,6 +101,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("request", "um passo por push", "while (this.state !== 'done') {", "for (let i = 0; i < 1 && this.state !== 'done'; i++) {"),
     .init("request", "Content-Length com parseInt", "if (!/^\\d+$/.test(value)) throw", "if (Number.isNaN(parseInt(value))) throw"),
     .init("request", "Content-Length com sinal", "if (!/^\\d+$/.test(value)) throw", "if (!Number.isInteger(Number(value))) throw"),
+    .init("request", "o body só aparece quando chega inteiro", "const take = this.buffer.slice(0, missing);", "if (this.buffer.length < missing) return 0;\n        const take = this.buffer.slice(0, missing);"),
 
     .init("response", "frase de status sempre OK", "(REASONS[code] ?? '')", "'OK'"),
     .init("response", "cabeçalhos sem a linha vazia", "this.out.push(text + CRLF);", "this.out.push(text);"),

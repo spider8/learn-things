@@ -55,11 +55,12 @@ public struct ShellToolchain: CodeToolchain, Equatable {
     /// O ambiente de todo script do app, montado do zero e não herdado: o PATH do sistema (as
     /// ferramentas BSD de `/usr/bin`), a pasta da rodada como `HOME` e `TMPDIR` (um `rm -rf ~/x`
     /// fica lá dentro), e UTF-8 em inglês, para as mensagens baterem com as do glossário e a
-    /// ordem do `sort` ser a mesma em toda máquina.
-    public static func environment(home: URL) -> [String: String] {
+    /// ordem do `sort` ser a mesma em toda máquina. Com `builtinsOnly`, o PATH não tem programa
+    /// nenhum, e só o que é do próprio bash funciona.
+    public static func environment(home: URL, builtinsOnly: Bool = false) -> [String: String] {
         let user = NSUserName()
         return [
-            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+            "PATH": builtinsOnly ? "/var/empty" : "/usr/bin:/bin:/usr/sbin:/sbin",
             "HOME": home.path,
             "TMPDIR": home.path + "/",
             "PWD": home.path,

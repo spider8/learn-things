@@ -130,6 +130,18 @@ test('Two keys, and min and max over text', (t, P) => {
   t.expect('min(product), max(city) over every row', () => drain(whole), [['cake', 'Recife']]);
 });
 
+// As text 10 comes before 9; by compareKeys, NULL first, then numbers by value, then text.
+test('GroupBy sorts numbers by value, and text after them', (t, P) => {
+  const columns = layout('t', ['g', 'n']);
+  const rows = () => new Rows(columns, [['a', 10], ['a', '10'], ['b', 9], ['a', 9], ['a', null], ['b', 100], ['a', 10]]);
+  const one = new P.GroupBy(rows(), [expr('n', columns)], [{ fn: 'count', arg: null }]);
+  t.expect('[n, count(*)]', () => drain(one), [[null, 1], [9, 2], [10, 2], [100, 1], ['10', 1]]);
+  const two = new P.GroupBy(rows(), [expr('g', columns), expr('n', columns)], [{ fn: 'count', arg: null }]);
+  t.expect('[g, n, count(*)]', () => drain(two), [
+    ['a', null, 1], ['a', 9, 1], ['a', 10, 2], ['a', '10', 1], ['b', 9, 1], ['b', 100, 1],
+  ]);
+});
+
 test('Without keys there is always one row, even with no input', (t, P) => {
   const empty = new Rows(saleColumns, []);
   const amount = expr('amount', saleColumns);

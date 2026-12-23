@@ -245,7 +245,8 @@ Go e Shell compilando cada solução de referência e cada resposta errada.
 ## Progresso
 
 O progresso fica em `~/Library/Application Support/LearnThings/<curso>/`, um arquivo por idioma
-(`progresso.json` e `progress-en.json`). O SQL guarda um `progresso.json` só, para os dois
+(`progresso.json` e `progress-en.json`). O código fica no idioma em que foi escrito; o que foi
+resolvido, as dicas e os capítulos lidos valem nos dois. O SQL guarda um `progresso.json` só, para os dois
 idiomas, ao lado dos dados do PostgreSQL em `sql/pgdata`. O que a revisão e os pontos fracos sabem
 (dicas, soluções, erros e o intervalo de cada item) fica em `LearnThings/study-log.json`, um nível acima; na
 primeira vez, ele é preenchido a partir do progresso que você já tinha. O histórico fica em

@@ -61,8 +61,8 @@ struct ContentView: View {
             }
         } message: {
             Text(app.t(
-                "Clears your progress in English: the code you wrote in exercises, passed tests, revealed hints, read chapters, recent screens, and your edited calc.gram. Progress in Portuguese stays. This cannot be undone.",
-                "Apaga o progresso em português: o código que você escreveu nos exercícios, os testes passados, as dicas vistas, os capítulos lidos, as telas recentes e o calc.gram editado. O progresso em inglês fica. Não dá para desfazer."
+                "Clears the code you wrote in exercises, recent screens and your edited calc.gram, in English, and, in both languages, passed tests, revealed hints and read chapters. What you wrote in Portuguese stays. This cannot be undone.",
+                "Apaga o código que você escreveu nos exercícios, as telas recentes e o calc.gram editado, em português, e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O que você escreveu em inglês fica. Não dá para desfazer."
             ))
         }
     }

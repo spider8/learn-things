@@ -8,5 +8,12 @@
     "Acrescente o campo `mu sync.Mutex` à struct e o `import \"sync\"`.",
     "Em cada método: `c.mu.Lock()` e, logo abaixo, `defer c.mu.Unlock()`.",
     "A leitura em `Valor` também trava: ler enquanto outra goroutine escreve é uma corrida."
+  ],
+  "required": [
+    {
+      "word": "sync.Mutex",
+      "reason": "O campo `total` fica protegido por um mutex.",
+      "pattern": "\\bsync\\.(?:RW)?Mutex\\b"
+    }
   ]
 }

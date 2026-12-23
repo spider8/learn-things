@@ -7,5 +7,13 @@
     "Com `meio := len(v) / 2`, as metades são `v[:meio]` e `v[meio:]`, e a slice vazia e a de um elemento funcionam sem caso especial.",
     "Crie o canal com `parciais := make(chan int)` e escreva um `go func() { parciais <- somar(v[:meio]) }()` para cada metade.",
     "Receba duas vezes: `return <-parciais + <-parciais`. A ordem de chegada não importa para a soma."
-  ]
+  ],
+  "required": [
+    {
+      "word": "make(chan …)",
+      "reason": "Cada goroutine manda a sua soma parcial por um canal.",
+      "pattern": "\\bmake\\(\\s*chan\\s+(?!struct\\s*\\{\\s*\\}|bool\\b)"
+    }
+  ],
+  "race": true
 }

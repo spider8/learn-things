@@ -85,7 +85,7 @@ public actor GoRunner: CodeRunner {
         let result = try? await ProcessRunner.run(binary, arguments: ["-test.v", "-test.run", "^\(test.function ?? "")$"],
                                                   in: dir, environment: ["GOTRACEBACK": "single"], timeout: testTimeLimit,
                                                   outputLimit: 64 * 1024)
-        guard let result else {
+        guard let result = result.map(TestOutput.withoutFloodedStack) else {
             return TestResult(index: index, test: test, outcome: .failed, message: language.t("The test did not start.", "O teste não abriu."), obtained: nil,
                               expected: nil, location: nil, panicked: false, output: "")
         }
@@ -157,11 +157,12 @@ public actor GoRunner: CodeRunner {
                 return RunOutcome(diagnostics: diagnostics, process: nil, compileTime: compileTime, panic: nil)
             }
             async let vet = try? go(["vet", "."], in: dir)
-            let process = try await ProcessRunner.run(binary, in: dir, environment: ["GOTRACEBACK": "single"],
-                                                      timeout: Self.runTimeLimit, outputLimit: 128 * 1024)
+            let process = TestOutput.withoutFloodedStack(
+                try await ProcessRunner.run(binary, in: dir, environment: ["GOTRACEBACK": "single"],
+                                            timeout: Self.runTimeLimit, outputLimit: 128 * 1024))
             let warnings = await vet.map { Diagnostic.parseGo($0.stderr, sources: sources, vetIsWarning: true) } ?? []
             return RunOutcome(diagnostics: warnings.filter { $0.file != nil }, process: process, compileTime: compileTime,
-                              panic: TestOutput.panic(in: process.stderr, file: fileName))
+                              panic: TestOutput.panic(in: process.stderr, file: fileName, language: language))
         } catch {
             return RunOutcome(diagnostics: [Self.appError(t("Could not run go: ", "Não deu para rodar o go: ") + error.localizedDescription)],
                               process: nil, compileTime: clock.now - start, panic: nil)
@@ -276,7 +277,7 @@ enum TestOutput {
             report.location = race.culprit.map { SourceLocation(file: studentFile, line: $0.line, column: nil) }
             return report
         }
-        if let panic = panic(in: all, file: studentFile) {
+        if let panic = panic(in: all, file: studentFile, language: language) {
             report.failed = true
             report.panicked = true
             report.message = panic.message
@@ -315,8 +316,20 @@ enum TestOutput {
         return report
     }
 
+    /// Num deadlock, o Go escreve a pilha de todas as goroutines, e mil delas passam do teto de
+    /// saída. O programa já tinha acabado: o resultado volta como o de qualquer erro fatal, e não
+    /// como o de um laço que imprime sem parar.
+    static func withoutFloodedStack(_ result: ProcessResult) -> ProcessResult {
+        guard result.truncated, let crash = result.stderr.firstMatch(of: /(?m)^(?:fatal error|panic): .*$/),
+              result.stderr[crash.range.upperBound...].contains("\ngoroutine ") else { return result }
+        // A última pilha foi cortada, e `saque.go:1` podia ser a linha 17.
+        let end = result.stderr.range(of: "\n\ngoroutine ", options: .backwards)?.lowerBound ?? result.stderr.endIndex
+        return ProcessResult(status: 2, stdout: result.stdout, stderr: String(result.stderr[..<end]),
+                             timedOut: false, truncated: false, duration: result.duration)
+    }
+
     /// `panic: …` ou `fatal error: …`, com a primeira linha do arquivo indicado na pilha.
-    static func panic(in text: String, file: String) -> RunOutcome.Panic? {
+    static func panic(in text: String, file: String, language: AppLanguage) -> RunOutcome.Panic? {
         let lines = text.components(separatedBy: "\n")
         guard let i = lines.firstIndex(where: { $0.hasPrefix("panic: ") || $0.hasPrefix("fatal error: ") }) else { return nil }
         let fatal = lines[i].hasPrefix("fatal error: ")
@@ -325,12 +338,29 @@ enum TestOutput {
             if line.isEmpty || line.hasPrefix("goroutine ") || line.hasPrefix("[signal") { break }
             body.append(line)
         }
-        let message = body.joined(separator: "\n")
+        var message = body.joined(separator: "\n")
             .replacingOccurrences(of: " [recovered, repanicked]", with: "")
             .replacingOccurrences(of: " [recovered]", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let stack = lines[(i + 1)...].joined(separator: "\n")
-        return RunOutcome.Panic(message: message, location: frames(in: stack, file: file).first, fatal: fatal)
+        var location = frames(in: stack, file: file).first
+        if fatal, message.contains("asleep"), let calls = lockInsideACall(in: stack, file: file) {
+            location = calls[0]
+            message += "\n" + language.t("The Lock on line \(calls[0].line) never returns. It was called from line \(calls[1].line).",
+                                        "O Lock da linha \(calls[0].line) nunca volta. Ele foi chamado pela linha \(calls[1].line).")
+        }
+        return RunOutcome.Panic(message: message, location: location, fatal: fatal)
+    }
+
+    /// Uma goroutine parada num `Lock` dentro de um método que outro método do aluno chamou: quase
+    /// sempre a que já tinha o mutex, e não uma das que só esperam a vez.
+    private static func lockInsideACall(in stack: String, file: String) -> [SourceLocation]? {
+        for goroutine in stack.components(separatedBy: "\n\n") {
+            guard goroutine.prefix(while: { $0 != "\n" }).contains("Mutex.") else { continue }
+            let calls = frames(in: goroutine.components(separatedBy: "\ncreated by ")[0], file: file)
+            if calls.count > 1 { return calls }
+        }
+        return nil
     }
 
     /// As linhas da pilha que caem no arquivo, na ordem: `\t/caminho/dobro.go:7 +0x84`.

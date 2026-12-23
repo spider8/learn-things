@@ -130,6 +130,30 @@ test('Depois do commit o Wal conhece cada quadro de cada página', (t, P) => {
   t.expect('wal.checksum', () => wal.checksum, frameHeader(wal.file, 5).slice(4));
 });
 
+// Depois de um checkpoint completo o log recomeça: frames volta a 0 e os sais mudam, mas o arquivo
+// guarda os bytes antigos.
+test('O log recomeça com um cabeçalho novo, por cima do antigo', (t, P) => {
+  const wal = new Wal();
+  t.do('dois quadros, e o log recomeça com sais novos', () => {
+    P.walAppend(wal, [{ page: 2, data: pageOf(21) }, { page: 3, data: pageOf(31) }], 3);
+    wal.frames = 0;
+    wal.index = new Map();
+    wal.checksum = [0, 0];
+    wal.checkpointSeq = 1;
+    wal.salt1 = 0x11223344;
+    wal.salt2 = 0xa0b0c0d0;
+  });
+  t.do('walAppend(wal, [page 4], 4)', () => P.walAppend(wal, [{ page: 4, data: pageOf(41) }], 4));
+  t.expect('o arquivo não encolheu nem cresceu: 32 + 2 × 4120', () => wal.file.size, 32 + 2 * 4120);
+  t.expect('número do checkpoint e sais no cabeçalho', () => [12, 16, 20].map(i => u32(wal.file, i)), [1, 0x11223344, 0xa0b0c0d0]);
+  t.expect('soma do cabeçalho', () => [u32(wal.file, 24), u32(wal.file, 28)], walChecksum(wal.file.read(0, 24), 0, 24, [0, 0], true));
+  t.expect('sais do quadro 1', () => frameHeader(wal.file, 1).slice(2, 4), [0x11223344, 0xa0b0c0d0]);
+  t.expect('o que o walOpen de referência lê: quadros, dbSize e índice', () => {
+    const r = walOpen(WalFile.fromBytes(wal.file.bytes()));
+    return [r.frames, r.dbSize, indexOf(r)];
+  }, [1, 4, [[4, [1]]]]);
+});
+
 test('Nada para gravar não grava nada', (t, P) => {
   const wal = new Wal();
   t.do('walAppend(wal, [], 1)', () => P.walAppend(wal, [], 1));

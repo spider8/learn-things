@@ -8,5 +8,13 @@
     "Create the channel with `partials := make(chan int)` and write a `go func() { partials <- sum(v[:mid]) }()` for each half.",
     "Receive twice: `return <-partials + <-partials`. The order they arrive in doesn't matter for the sum."
   ],
-  "file": "parallel_sum"
+  "file": "parallel_sum",
+  "required": [
+    {
+      "word": "make(chan …)",
+      "reason": "Each goroutine sends its partial sum through a channel.",
+      "pattern": "\\bmake\\(\\s*chan\\s+(?!struct\\s*\\{\\s*\\}|bool\\b)"
+    }
+  ],
+  "race": true
 }

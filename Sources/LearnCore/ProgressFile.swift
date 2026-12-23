@@ -8,6 +8,8 @@ public final class ProgressFile<State: Codable> {
     public private(set) var url: URL
     private var pending: State?
     private var timer: Task<Void, Never>?
+    /// Chamado depois de cada gravação, com o que foi gravado.
+    var didWrite: ((State) -> Void)?
 
     public init(url: URL) {
         self.url = url
@@ -17,6 +19,13 @@ public final class ProgressFile<State: Codable> {
     /// `progresso.json`, e o inglês é `progress-en.json`.
     nonisolated public static func url(for course: CourseID, language: AppLanguage) -> URL {
         LearnResources.supportDirectory(for: course).appendingPathComponent(language.t("progress-en.json", "progresso.json"))
+    }
+
+    /// O mesmo progresso no outro idioma, ao lado deste. Um arquivo com outro nome (o de `-test`)
+    /// não tem par.
+    nonisolated static func twin(of url: URL) -> URL? {
+        let names = ["progresso.json": "progress-en.json", "progress-en.json": "progresso.json"]
+        return names[url.lastPathComponent].map { url.deletingLastPathComponent().appendingPathComponent($0) }
     }
 
     /// O que está gravado, ou `nil` se ainda não há arquivo. Um arquivo que não decodifica é
@@ -50,6 +59,7 @@ public final class ProgressFile<State: Codable> {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(state) {
             try? data.write(to: url, options: .atomic)
+            didWrite?(state)
         }
     }
 

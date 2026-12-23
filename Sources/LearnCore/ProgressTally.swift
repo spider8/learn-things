@@ -33,19 +33,24 @@ public struct ProgressTally: Sendable, Equatable {
         started = done > 0 || touched
     }
 
-    /// Lê o arquivo de progresso de um curso: os ids marcados `"solved": true` dentro de `key`
+    /// Lê o progresso de um curso, no arquivo dado e no do outro idioma, porque o que foi resolvido
+    /// vale nos dois (`SharedProgress`): os ids marcados `"solved": true` dentro de `key`
     /// (`exercises`, ou `checkpoints` no TCP), se há alguma entrada ali e a `lastRoute`, a tela
     /// em que o curso reabre. Um arquivo que falta ou não decodifica conta como nenhum progresso
     /// e fica onde está: quem o põe de lado é o `ProgressFile`, quando o curso abre.
     public init(items: [String], progressFile url: URL, under key: String) {
-        let root = (try? Data(contentsOf: url))
-            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
-        let entries = root[key] as? [String: Any] ?? [:]
-        let solved = Set(entries.compactMap { id, entry in
-            (entry as? [String: Any])?["solved"] as? Bool == true ? id : nil
-        })
-        let lastRoute = root["lastRoute"] as? String
-        let leftOverview = lastRoute.map { $0 != Self.overviewRoute } ?? false
-        self.init(items: items, solved: solved, touched: !entries.isEmpty || leftOverview)
+        var solved: Set<String> = []
+        var touched = false
+        for file in [url, ProgressFile<JSONValue>.twin(of: url)].compactMap(\.self) {
+            let root = (try? Data(contentsOf: file))
+                .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+            let entries = root[key] as? [String: Any] ?? [:]
+            solved.formUnion(entries.compactMap { id, entry in
+                (entry as? [String: Any])?["solved"] as? Bool == true ? id : nil
+            })
+            let lastRoute = root["lastRoute"] as? String
+            touched = touched || !entries.isEmpty || lastRoute.map { $0 != Self.overviewRoute } ?? false
+        }
+        self.init(items: items, solved: solved, touched: touched)
     }
 }

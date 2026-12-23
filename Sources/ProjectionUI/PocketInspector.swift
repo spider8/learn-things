@@ -62,7 +62,7 @@ struct PocketInspector: View {
                     .font(.callout.weight(.semibold)).foregroundStyle(Theme.fail).fixedSize(horizontal: false, vertical: true)
                 LabeledContent(t("Yours", "A sua")) { Text(first.mine).monospacedDigit().foregroundStyle(Theme.fail) }
                 LabeledContent(t("Reference", "Referência")) { Text(first.expected).monospacedDigit().foregroundStyle(Theme.pass) }
-            } else if drawing.shapes == expected.shapes {
+            } else if drawing.looksLike(expected) {
                 Label(t("Same drawing, same math.", "O mesmo desenho, as mesmas contas."), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(Theme.pass).font(.callout)
             } else {

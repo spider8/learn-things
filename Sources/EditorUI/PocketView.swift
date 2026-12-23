@@ -58,6 +58,7 @@ struct PocketControls: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.headerIsStacked) private var stacked
+    @State private var confirmingSample = false
 
     var body: some View {
         @Bindable var lab = lab
@@ -93,7 +94,7 @@ struct PocketControls: View {
                 Button(lang.t("Open Text File…", "Abrir arquivo de texto…")) { lab.openFile() }
                 Button(lang.t("Export Page…", "Exportar página…")) { Task { await lab.exportPage() } }
                 Divider()
-                Button(lang.t("Back to the Sample Text", "Voltar ao texto de exemplo"), role: .destructive) { lab.resetText() }
+                Button(lang.t("Back to the Sample Text…", "Voltar ao texto de exemplo…"), role: .destructive) { confirmingSample = true }
             } label: {
                 Image(systemName: "ellipsis")
             }
@@ -102,6 +103,12 @@ struct PocketControls: View {
             .accessibilityLabel(lang.t("More", "Mais"))
             .help(lang.t("Open a copy of a text file, export the editor as a web page, or go back to the sample text",
                          "Abrir uma cópia de um arquivo de texto, exportar o editor como página da web, ou voltar ao texto de exemplo"))
+            .confirmationDialog(lang.t("Go back to the sample text?", "Voltar ao texto de exemplo?"), isPresented: $confirmingSample) {
+                Button(lang.t("Delete My Text", "Apagar o meu texto"), role: .destructive) { lab.resetText() }
+            } message: {
+                Text(lang.t("The text in the editor and the one saved with :w are deleted. This cannot be undone.",
+                            "O texto do editor e o gravado com :w são apagados. Não dá para desfazer."))
+            }
         }
     }
 }

@@ -130,6 +130,30 @@ test('After the commit the Wal knows every frame of every page', (t, P) => {
   t.expect('wal.checksum', () => wal.checksum, frameHeader(wal.file, 5).slice(4));
 });
 
+// After a full checkpoint the log starts over: frames goes back to 0 and the salts change, but the
+// file keeps the old bytes.
+test('The log starts over with a new header, on top of the old one', (t, P) => {
+  const wal = new Wal();
+  t.do('two frames, and the log starts over with new salts', () => {
+    P.walAppend(wal, [{ page: 2, data: pageOf(21) }, { page: 3, data: pageOf(31) }], 3);
+    wal.frames = 0;
+    wal.index = new Map();
+    wal.checksum = [0, 0];
+    wal.checkpointSeq = 1;
+    wal.salt1 = 0x11223344;
+    wal.salt2 = 0xa0b0c0d0;
+  });
+  t.do('walAppend(wal, [page 4], 4)', () => P.walAppend(wal, [{ page: 4, data: pageOf(41) }], 4));
+  t.expect('the file neither shrank nor grew: 32 + 2 × 4120', () => wal.file.size, 32 + 2 * 4120);
+  t.expect('checkpoint number and salts in the header', () => [12, 16, 20].map(i => u32(wal.file, i)), [1, 0x11223344, 0xa0b0c0d0]);
+  t.expect('header checksum', () => [u32(wal.file, 24), u32(wal.file, 28)], walChecksum(wal.file.read(0, 24), 0, 24, [0, 0], true));
+  t.expect('salts of frame 1', () => frameHeader(wal.file, 1).slice(2, 4), [0x11223344, 0xa0b0c0d0]);
+  t.expect('what the reference walOpen reads: frames, dbSize and index', () => {
+    const r = walOpen(WalFile.fromBytes(wal.file.bytes()));
+    return [r.frames, r.dbSize, indexOf(r)];
+  }, [1, 4, [[4, [1]]]]);
+});
+
 test('Nothing to write writes nothing', (t, P) => {
   const wal = new Wal();
   t.do('walAppend(wal, [], 1)', () => P.walAppend(wal, [], 1));

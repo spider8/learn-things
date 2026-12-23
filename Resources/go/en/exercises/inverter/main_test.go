@@ -26,6 +26,12 @@ func TestSmall(t *testing.T) {
 	check(t, "len of the empty slice reversed", len(empty), 0)
 }
 
+// No other slice is created
+func TestNoOther(t *testing.T) {
+	v := make([]int, 1000)
+	check(t, "slices created to reverse a thousand numbers", testing.AllocsPerRun(10, func() { Reverse(v) }), 0)
+}
+
 // Only the part passed in changes
 func TestPart(t *testing.T) {
 	v := []int{1, 2, 3, 4, 5}

@@ -7,7 +7,7 @@
 <p align="center">
 A course on how parsers work, in a native macOS app. Fifteen chapters go from grammars<br>
 to recursive descent, Pratt, LR, PEG and Earley, with 19 interactive diagrams, most of them running a real parser on your input.<br>
-Then you write 25 parsers in TypeScript, from a clock time to a mini-language interpreter, and 712 tests grade them as you type.
+Then you write 25 parsers in TypeScript, from a clock time to a mini-language interpreter, and 720 tests grade them as you type.
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 - **15 chapters** in four sidebar groups: Fundamentals (what a parser does, grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 12 terms, and 22 sources).
 - **19 interactive diagrams** inside the chapters. Most run the technique on the guide's own engine: you pick or type an input and see what the parser does with it, step by step where there are steps.
-- **25 exercises in 6 modules**, with 712 tests and 3 hints each. You write the parser in TypeScript in the app's editor; it runs on JavaScriptCore, with no Node and no server.
+- **25 exercises in 6 modules**, with 720 tests and 3 hints each. You write the parser in TypeScript in the app's editor; it runs on JavaScriptCore, with no Node and no server.
 - **Grammar:** `calc.gram`, a six-rule calculator grammar in EBNF that you can edit, analyzed as you type and drawn as syntax diagrams.
 - **Parsing bench:** one expression parsed by recursive descent, Pratt or shift-reduce, rewound step by step.
 - **Scanner library:** the reference for the `Scanner`, `TokenStream` and `ParseError` objects every exercise uses, with a lab that runs the methods on a text.
@@ -65,11 +65,11 @@ The step-by-step diagrams have a player (start, previous, play, next) and a sent
 | Module | Exercises | Tests |
 | --- | --- | --- |
 | 1. First steps | Sequence, Alternatives, Repetition, Optional | 58 |
-| 2. Recursion and structure | Recursion, Lists and precise errors, Left factoring | 53 |
-| 3. Expressions | Left recursion, Precedence, Right-associativity, Precedence table, Postfix chains | 138 |
-| 4. Pratt in depth | The Pratt loop, Right side and prefix, nud and led in a table, Leds that are not binary, Ternary and assignment, Shunting-yard | 147 |
-| 5. Real languages | Lexer and tokens, Full JSON, SQL SELECT, Regex parser | 193 |
-| 6. Production techniques | Try and backtrack, Mini-language, Error recovery | 101 |
+| 2. Recursion and structure | Recursion, Lists and precise errors, Left factoring | 54 |
+| 3. Expressions | Left recursion, Precedence, Right-associativity, Precedence table, Postfix chains | 148 |
+| 4. Pratt in depth | The Pratt loop, Right side and prefix, nud and led in a table, Leds that are not binary, Ternary and assignment, Shunting-yard | 151 |
+| 5. Real languages | Lexer and tokens, Full JSON, SQL SELECT, Regex parser | 204 |
+| 6. Production techniques | Try and backtrack, Mini-language, Error recovery | 105 |
 
 ![The Full JSON exercise solved: the TypeScript editor with the parser, the 61 tests passed below it, and the inspector with the task and the grammar as syntax diagrams](../../screenshots/courses/parsers/exercise.png)
 
@@ -84,7 +84,7 @@ The step-by-step diagrams have a player (start, previous, play, next) and a sent
 
 ## Grammar
 
-`calc.gram` is the calculator grammar the bench parses: `expr`, `term`, `unary`, `power`, `factor` and `number`. The **Analysis** below the editor reports left recursion, names used without a rule, rules no path reaches, and rules that can match nothing. As it ships, the grammar is left-recursive in `expr` and `term`, on purpose. **Syntax diagrams** draws one railroad diagram per rule, the edits are saved automatically, and **Restore original** brings the shipped grammar back.
+`calc.gram` is the grammar of the calculator the bench parses: `expr`, `term`, `unary`, `power`, `factor` and `number`. The **Analysis** below the editor reports left recursion, names used without a rule, rules no path reaches, and rules that can match nothing. As it ships, the grammar is left-recursive in `expr` and `term`, on purpose. **Syntax diagrams** draws one railroad diagram per rule, the edits are saved automatically, and **Restore original** brings the shipped grammar back. The bench always parses the calculator, whatever you write here: from this file it only takes whether the grammar is left-recursive.
 
 ![The Grammar screen: calc.gram in the editor, the analysis pointing out left recursion in expr and term, and the syntax diagrams of the six rules](../../screenshots/courses/parsers/grammar.png)
 
@@ -118,7 +118,7 @@ swift test --filter ParsersCoreTests
 The course's tests in the learn-things repository check, in both languages, that:
 
 - every exercise's reference solution passes all its tests and the starter code fails them;
-- 53 plausible wrong answers per language, covering all 25 exercises, are each refused by at least one test;
+- 86 plausible wrong answers per language, covering all 25 exercises, are each refused by at least one test;
 - an infinite loop in student code times out only its own test, and a left-recursive rule is detected;
 - the three bench techniques build the same tree, `^` associativity changes it, errors point at the token, and the left-recursive grammar sends recursive descent into its loop;
 - the diagram engines match the guide: the 12-state SLR table, the LL(1) and LR traces, both derivations Earley keeps for an ambiguous sum, packrat calls growing linearly, the three recovery strategies, and the seven Pratt forms giving the same trees;

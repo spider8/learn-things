@@ -28,7 +28,7 @@ Without the quotes, if the current folder has a `.jpg` in it, the shell swaps th
 
 ## By type, size and date
 
-`-type f` keeps only regular files, and `-type d`, only folders. `-size` compares the size, rounded up in the unit you wrote: `+10k` is more than 10 KiB. The rounding catches whoever writes `-1M` expecting "less than 1 MiB": a 2-byte file already counts as 1 MiB, and only empty ones pass. Use a smaller unit, like `-1024k`. With no unit, the number counts 512-byte blocks, which is almost never what you want:
+`-type f` keeps only regular files, and `-type d`, only folders. `-size` compares the size: `+10k` is more than 10 KiB, and `-1M`, less than 1 MiB. On Linux, GNU `find` first rounds up to the unit you wrote: there, a 2-byte file already counts as 1 MiB, and with `-1M` only empty ones pass. A smaller unit, like `-1024k`, works on both. With no unit, the number counts 512-byte blocks, which is almost never what you want:
 
 ```bash
 #| mkdir -p photos/2025 photos/2026/christmas photos/trash

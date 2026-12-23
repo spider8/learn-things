@@ -9,5 +9,12 @@
     "`Mark` locks, adds one to `a.counts[name]` and unlocks. `Count` locks to read.",
     "Use `defer a.mu.Unlock()` right after each `Lock`."
   ],
-  "file": "attendance"
+  "file": "attendance",
+  "required": [
+    {
+      "word": "sync.Mutex",
+      "reason": "The map is protected by a mutex.",
+      "pattern": "\\bsync\\.(?:RW)?Mutex\\b"
+    }
+  ]
 }

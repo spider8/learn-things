@@ -5,7 +5,7 @@ import PieceCore
 
 /// O progresso de um curso de peças, um arquivo por idioma em
 /// `~/Library/Application Support/LearnThings/<curso>/`: `progress-en.json` em inglês e
-/// `progresso.json` em português.
+/// `progresso.json` em português. O que foi resolvido e lido vale nos dois (`SharedProgress`).
 ///
 /// O curso guarda o que é só dele em `extras`, com chaves próprias e um valor inicial para cada
 /// uma (`defaults`), e lê pelo nome numa extensão desta classe.
@@ -13,11 +13,11 @@ import PieceCore
 @Observable
 package final class PieceProgressStore {
     private(set) var state: PieceState
-    @ObservationIgnored private let file: ProgressFile<PieceState>
+    @ObservationIgnored private let file: BilingualProgressFile<PieceState>
     @ObservationIgnored private let defaults: [String: JSONValue]
 
     package init(url: URL, defaults: [String: JSONValue] = [:]) {
-        file = ProgressFile(url: url)
+        file = BilingualProgressFile(url: url)
         self.defaults = defaults
         state = Self.loaded(from: file, defaults: defaults)
     }
@@ -27,8 +27,8 @@ package final class PieceProgressStore {
     }
 
     /// O que falta no arquivo fica com o valor inicial, e assim toda gravação tem as mesmas chaves.
-    private static func loaded(from file: ProgressFile<PieceState>, defaults: [String: JSONValue]) -> PieceState {
-        var state = file.load() ?? PieceState()
+    private static func loaded(from file: BilingualProgressFile<PieceState>, defaults: [String: JSONValue]) -> PieceState {
+        var state = file.load(orElse: PieceState())
         state.extras.merge(defaults) { saved, _ in saved }
         return state
     }

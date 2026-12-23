@@ -107,10 +107,13 @@ public actor ShellRunner: CodeRunner {
         if !syntax.isEmpty { return .compileFailed(syntax) }
 
         let language = language
+        // Sem `enforcing`, o script inicial ainda usa os programas que o exercício manda tirar.
+        let builtinsOnly = enforcing && exercise.options["builtinsOnly"]?.bool == true
         let results = await withTaskGroup(of: TestResult.self) { group in
             for (i, test) in exercise.tests.enumerated() {
                 group.addTask {
-                    await Self.runTest(test, index: i, code: code, fileName: exercise.fileName, files: shared, language: language)
+                    await Self.runTest(test, index: i, code: code, fileName: exercise.fileName, files: shared, builtinsOnly: builtinsOnly,
+                                       language: language)
                 }
             }
             var all: [TestResult] = []
@@ -122,7 +125,7 @@ public actor ShellRunner: CodeRunner {
     }
 
     static func runTest(_ test: TestCase, index: Int, code: String, fileName: String, files: [String: String],
-                        language: AppLanguage) async -> TestResult {
+                        builtinsOnly: Bool = false, language: AppLanguage) async -> TestResult {
         let program = test.program ?? ProgramTest()
         func broken(_ message: String) -> TestResult {
             TestResult(index: index, test: test, outcome: .failed, failure: message)
@@ -140,7 +143,7 @@ public actor ShellRunner: CodeRunner {
         let process: ProcessResult
         do {
             process = try await ProcessRunner.run(ShellToolchain.bash, arguments: [fileName] + program.args, in: dir,
-                                                  environment: ShellToolchain.environment(home: dir), stdin: program.stdin,
+                                                  environment: ShellToolchain.environment(home: dir, builtinsOnly: builtinsOnly), stdin: program.stdin,
                                                   timeout: testTimeLimit, outputLimit: outputLimit)
         } catch {
             return broken(language.t("Could not run bash: ", "Não deu para rodar o bash: ") + "\(error)")
@@ -163,7 +166,9 @@ public actor ShellRunner: CodeRunner {
             mismatches.append(.stderr(expected: expected, got: process.stderr))
         }
         for (name, expected) in program.filesAfter.sorted(by: { $0.key < $1.key }) {
-            guard let got = contents(of: dir.appendingPathComponent(name), limit: expected.utf8.count + outputLimit) else {
+            let url = dir.appendingPathComponent(name)
+            if name.hasSuffix("/"), (try? url.checkResourceIsReachable()) == true { continue }
+            guard let got = contents(of: url, limit: expected.utf8.count + outputLimit) else {
                 mismatches.append(.missing(name: name, expected: expected, existed: existed(name)))
                 continue
             }
@@ -229,12 +234,17 @@ public actor ShellRunner: CodeRunner {
         try Self.makeWorkDirectory(code: code, fileName: fileName, files: files)
     }
 
-    /// Uma pasta nova com o script e os arquivos pedidos (nomes com `/` criam subpastas).
+    /// Uma pasta nova com o script e os arquivos pedidos (nomes com `/` criam subpastas). Um nome
+    /// que termina em `/` é uma pasta vazia, e o conteúdo é só o que a tela mostra dela.
     static func makeWorkDirectory(code: String, fileName: String, files: [String: String]) throws -> URL {
         let dir = LearnResources.temporary("shell/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         for (name, content) in files {
             let url = dir.appendingPathComponent(name)
+            if name.hasSuffix("/") {
+                try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                continue
+            }
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try content.write(to: url, atomically: false, encoding: .utf8)
         }

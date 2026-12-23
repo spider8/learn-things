@@ -120,7 +120,7 @@ The **HTTP Client** sends a request from `ana` and shows it next to the raw resp
 The `TCPCoreTests` target of Learn Things has 76 tests, most of them run once per language, that check:
 
 - every checkpoint's reference solution passes all its tests, and its starter code fails on an expectation rather than an exception, in both parts;
-- 72 plausible wrong answers, 4 to 9 per checkpoint, each fail at least one test in each language;
+- 73 plausible wrong answers, 4 to 9 per checkpoint, each fail at least one test in each language;
 - an infinite loop times out only the test it runs in, and a syntax error or an exception points at the student's line;
 - the four scenarios and the four challenges run with every solution loaded as student files, the reference wins every challenge, and a sender that never resets its RTO misses the Lossy link deadline;
 - the reference server answers every HTTP Client request with the expected status, the student's pieces replace the reference ones inside the server, and the client's parser reports truncated bodies and broken chunks;

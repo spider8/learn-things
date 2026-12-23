@@ -137,6 +137,26 @@ extension Exercise: CustomTestStringConvertible {
         }
         #expect(checked > 0)
     }
+
+    /// O `set -euo pipefail` que o enunciado manda manter vale escrito de qualquer jeito, desde que
+    /// as três opções fiquem ligadas.
+    @Test(arguments: graded.filter { $0.solution.contains("set -euo pipefail") && !$0.required.isEmpty })
+    func strictModeCountsInAnySpelling(_ exercise: Exercise) async {
+        let runner = ShellRunner(language: exercise.language)
+        func passes(_ line: String) async -> Bool {
+            let code = exercise.solution.replacingOccurrences(of: "set -euo pipefail", with: line)
+            let outcome = await runner.test(exercise, code: code, data: courses[exercise.language]!.dataFiles)
+            guard case .ran(let results, _) = outcome else { return false }
+            return results.allSatisfy(\.passed)
+        }
+        for line in ["set -eu\nset -o pipefail", "set -e -u -o pipefail", "set -ueo pipefail", "set -e; set -u; set -o pipefail",
+                     "set -o errexit -o nounset -o pipefail", "set -Eeuo pipefail"] {
+            #expect(await passes(line), "\(exercise.tag) recusou \(line)")
+        }
+        for line in ["set -eu", "set -uo pipefail", "set -eo pipefail", "set -o pipefail", "# set -euo pipefail"] {
+            #expect(await !passes(line), "\(exercise.tag) aceitou \(line)")
+        }
+    }
 }
 
 /// A resposta certa de cada previsão é o que o bash faz de verdade com o script, na pasta que o

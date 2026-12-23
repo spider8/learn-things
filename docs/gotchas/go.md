@@ -118,6 +118,15 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `interface{}` pega o apelido antigo de `any`. A procura exige o texto exato na mesma linha.
 - **Conta com `float64` num teste usa valores em que as contas equivalentes empatam.** Somar
   `a/3 + b/3 + c/3` é uma resposta certa que falhava em `MediaDeTres(1, 2, 2)`.
+- **Um deadlock com mil goroutines passa do teto de saída.** O runtime escreve a pilha de todas
+  (940 KB em `saque`), e o app dizia que o programa "imprimiu demais". `TestOutput.withoutFloodedStack`
+  reconhece o `fatal error` no começo da saída de erro. A linha marcada vem da goroutine parada num
+  `Lock` dentro de um método chamado por outro; se ela ficou depois do corte, vale a primeira.
+- **Uma construção pedida no enunciado, que não muda o resultado, vai no `required`.** Canal, mutex,
+  goroutine e a chamada de `Ligar` podiam ser trocados por outra coisa que dava a mesma resposta. O
+  `race` pega o total compartilhado; o que é correto de outro jeito (`atomic`, `sync.Map`) só o
+  texto do código mostra. "Sem criar outra slice" se mede com `testing.AllocsPerRun` e uma slice
+  grande: uma pequena fica na pilha e conta zero.
 - **Deadlock é `fatal error`, não `panic`.** O corretor guarda os dois como pânico
   (`RunOutcome.Panic.fatal` diz qual), então `should_panic` e `"panics": true` cobrem o
   deadlock.

@@ -2,7 +2,7 @@
   "title": "Recorte sem alocar",
   "concept": "slice de texto",
   "kind": "refactor",
-  "summary": "O código copia o texto inteiro para contar os bytes anteriores ao primeiro `:`. Use diretamente o empréstimo. Sem separador, conte o texto todo.",
+  "summary": "O código copia o texto inteiro para contar os bytes anteriores ao primeiro `:`. Use diretamente o empréstimo, sem alocar nada: um dos testes conta as alocações. Sem separador, conte o texto todo.",
   "hints": [
     "Trabalhe com a slice recebida, sem criar uma cópia.",
     "O índice devolvido por `find` já mede bytes."

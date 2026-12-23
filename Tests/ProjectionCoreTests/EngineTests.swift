@@ -197,6 +197,28 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
 
 // MARK: Sinal
 
+/// `g * (π / 180)` passa nos testes da peça e difere da referência na última casa: a tela tem de
+/// dizer que o desenho é o mesmo, em qualquer ângulo.
+@Test func roundingIsNotADifferentDrawing() async throws {
+    let mine = try mistaken("axes", "(degrees * Math.PI) / 180", "degrees * (Math.PI / 180)")
+    var scene = LabScene.board
+    scene.camera.perspective = true
+    var differed = false
+    for (azimuth, elevation) in [(22.6, 24.1), (25.3, 47.23), (-176.5, 20.5), (-6.84, 24.4)] {
+        (scene.camera.azimuth, scene.camera.elevation) = (azimuth, elevation)
+        let reference = try await engine.frame(scene, mine: [], language: .en)
+        let drawing = try await engine.frame(scene, mine: mine, language: .en)
+        differed = differed || drawing.shapes != reference.shapes
+        #expect(drawing.firstDivergence(from: reference) == nil)
+        #expect(drawing.looksLike(reference))
+        #expect(reference.shapes(missingFrom: drawing).isEmpty)
+    }
+    #expect(differed, "sem diferença de arredondamento, o teste não prova nada")
+    let reference = try await engine.frame(scene, mine: [], language: .en)
+    scene.camera.azimuth += 0.1
+    #expect(try await !engine.frame(scene, mine: [], language: .en).looksLike(reference))
+}
+
 @Test func theSignalDependsOnlyOnSimulationTime() async throws {
     #expect(close(try await numbers("pathLength(ROUTE)"), [137]))
     #expect(abs(LabScene.signalPeriod - 8.5625) < 1e-12)

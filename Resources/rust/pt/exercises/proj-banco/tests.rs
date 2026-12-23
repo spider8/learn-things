@@ -5,12 +5,13 @@ use super::*;
 fn caso_1() {
     let mut b = Banco::new();
     assert!(b.abrir("Ana"));
+    let antes = b.historico().len();
     assert!(!b.abrir("Ana"));
     assert!(!b.abrir("   "));
     assert_eq!(b.depositar("Ana", 1000), Ok(1000));
     assert_eq!(b.sacar("Ana", 400), Ok(600));
     assert_eq!(b.saldo("Ana"), Some(600));
-    assert_eq!(b.historico().len(), 2);
+    assert_eq!(b.historico().len() - antes, 2);
 }
 
 /// Recusa valores zero ou negativos
@@ -29,11 +30,12 @@ fn caso_3() {
     let mut b = Banco::new();
     b.abrir("Ana");
     b.abrir("Bia");
+    let antes = b.historico().len();
     b.depositar("Ana", 1000).unwrap();
     assert_eq!(b.transferir("Ana", "Bia", 350), Ok(()));
     assert_eq!(b.saldo("Ana"), Some(650));
     assert_eq!(b.saldo("Bia"), Some(350));
-    assert_eq!(b.historico().len(), 2);
+    assert_eq!(b.historico().len() - antes, 2);
 }
 
 /// Transferência para conta inexistente não debita a origem
@@ -54,11 +56,12 @@ fn caso_5() {
     let mut b = Banco::new();
     b.abrir("Ana");
     b.abrir("Bia");
+    let antes = b.historico().len();
     b.depositar("Ana", 100).unwrap();
     assert_eq!(b.transferir("Ana", "Bia", 150), Err(ErroBanco::SaldoInsuficiente));
     assert_eq!(b.saldo("Ana"), Some(100));
     assert_eq!(b.saldo("Bia"), Some(0));
-    assert_eq!(b.historico().len(), 1);
+    assert_eq!(b.historico().len() - antes, 1);
 }
 
 /// Crédito que passaria de i64::MAX devolve erro e não muda nada
@@ -67,13 +70,14 @@ fn caso_6() {
     let mut b = Banco::new();
     b.abrir("Ana");
     b.abrir("Bia");
+    let antes = b.historico().len();
     b.depositar("Ana", 1).unwrap();
     b.depositar("Bia", i64::MAX).unwrap();
     assert_eq!(b.transferir("Ana", "Bia", 1), Err(ErroBanco::Estouro));
     assert_eq!(b.depositar("Bia", 1), Err(ErroBanco::Estouro));
     assert_eq!(b.saldo("Ana"), Some(1));
     assert_eq!(b.saldo("Bia"), Some(i64::MAX));
-    assert_eq!(b.historico().len(), 2);
+    assert_eq!(b.historico().len() - antes, 2);
 }
 
 /// Saque e transferência seguem as mesmas regras, e uma recusa não muda nada
@@ -82,6 +86,7 @@ fn caso_7() {
     let mut b = Banco::new();
     b.abrir("Ana");
     b.abrir("Bia");
+    let antes = b.historico().len();
     b.depositar("Ana", 100).unwrap();
     b.depositar("Bia", 100).unwrap();
     assert_eq!(b.sacar("Ana", 101), Err(ErroBanco::SaldoInsuficiente));
@@ -91,5 +96,5 @@ fn caso_7() {
         assert_eq!(b.transferir("Ana", "Bia", centavos), Err(ErroBanco::ValorInvalido));
     }
     assert_eq!((b.saldo("Ana"), b.saldo("Bia")), (Some(100), Some(100)));
-    assert_eq!(b.historico().len(), 2);
+    assert_eq!(b.historico().len() - antes, 2);
 }

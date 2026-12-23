@@ -244,7 +244,8 @@ Shell courses compiling every reference solution and wrong answer.
 ## Progress
 
 Progress lives in `~/Library/Application Support/LearnThings/<course>/`, one file per language
-(`progress-en.json` and `progresso.json`). SQL keeps a single `progresso.json` for both
+(`progress-en.json` and `progresso.json`). Code stays in the language it was written in; solved
+items, hints and read chapters count in both. SQL keeps a single `progresso.json` for both
 languages, next to its PostgreSQL data in `sql/pgdata`. What review and weak spots know (hints,
 solutions, misses, and each item's interval) lives in `LearnThings/study-log.json`, one level up; the
 first time, it is filled from the progress you already had. The history is `LearnThings/history.json`,

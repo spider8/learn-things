@@ -1,6 +1,6 @@
 # Varredura do app em 23/12/2026
 
-474 pontos encontrados usando o app como aluno, em cópias da build de 22/12 às 21:08 rodando numa VM. A varredura foi só catálogo. Depois dela foram corrigidos os itens 1, 2, 3, 4, 7, 8, 11 a 27 e 81, marcados abaixo; a tabela conta o que foi encontrado, não o que resta.
+474 pontos encontrados usando o app como aluno, em cópias da build de 22/12 às 21:08 rodando numa VM. A varredura foi só catálogo. Depois dela foram corrigidos todos os críticos e altos (1 a 50) e o 81, marcados abaixo; o 29 e o 30 saíram com o módulo do Scanner; a tabela conta o que foi encontrado, não o que resta.
 
 | Parte do app | Críticos | Altos | Médios | Baixos | Total |
 |---|---|---|---|---|---|
@@ -116,6 +116,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 5. Trocar o idioma zera na tela o progresso, o código, os testes e as dicas; voltar ao idioma anterior traz tudo de volta
 
+- **Corrigido:** o que foi resolvido, as dicas e os capítulos lidos valem nos dois idiomas, e os progressos separados de antes são somados. O código continua por idioma, porque parte do arquivo inicial de cada um. Zerar limpa o que é comum e só o código do idioma atual.
 - **Onde:** todos os cursos, menos SQL
 - **Como repetir:** Em inglês, resolver ByteStream (13/13) e ler capítulos; menu Language ▸ Português (Brasil); voltar para English.
 - **Acontece:** TCP: em português o código volta ao inicial, '0 de 12 peças', nenhum capítulo lido, sem aviso. Parsers: de 'Progress 35%' para 'Progresso 0%', todos os capítulos sem marca e o exercício volta ao código inicial em português. No SQL, na mesma troca, progresso, rascunhos e dicas continuam ('1 de 734'). Voltando para inglês tudo reaparece. Rust: exercício 'Solved' e '1 of 121 exercises' vira '0 de 121 exercícios' e o código inicial em português; voltando, reaparece. Go: de '2 of 76' para '0 de 76 exercícios'.
@@ -124,6 +125,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 6. Tecla 3 na Revisão abre o curso 'Projeção 3D' em vez de responder quando a barra lateral tem o foco
 
+- **Corrigido:** as teclas de 1 a 9 vão para o cartão antes de chegar à barra lateral, salvo quando se está escrevendo.
 - **Onde:** review
 - **Como repetir:** 1) Ter itens para revisar; 2) abrir a Revisão clicando em 'Revisão' na barra lateral (ou ⌃⌘R logo após abrir o app, com o foco na lista lateral); 3) num cartão de pergunta/previsão, teclar 3.
 - **Acontece:** A resposta não é registrada e o app salta para Projeção 3D ▸ Percurso guiado (a seleção por digitação da barra lateral acha o selo '3D'). Com o foco fora da lista, o 3 responde normalmente. A tela diz 'Escolha uma resposta, ou tecle de 1 a 4.'
@@ -158,6 +160,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 9. Requisição inteira: o teste exige o corpo parcial em request().body, e o enunciado não diz
 
+- **Corrigido:** o enunciado diz que `request()` vale mesmo antes do fim e que `body` tem o que já chegou do corpo.
 - **Onde:** TCP
 - **Como repetir:** 1. Escrever RequestParser que guarda o corpo no buffer e só preenche body quando há Content-Length bytes. 2. Testar.
 - **Acontece:** 14 de 15: "Corpo menor que o Content-Length" -> request().body Esperado "only part", obtido "". O Enunciado não diz que body é preenchido aos poucos; só a Dica 2 sugere ("pegue no máximo Content-Length - body.length bytes").
@@ -166,6 +169,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 10. Cliente HTTP (Seu pedido): texto não ASCII não é convertido para UTF-8; bytes acima de 255 e Content-Length contraditório
 
+- **Corrigido:** o pedido digitado sai em UTF-8, e o Content-Length conta bytes. "olá" com 4 e "€ 🙂" com 8 voltam inteiros.
 - **Onde:** tcp/http-client (Seu pedido), com Referência e com Minhas peças
 - **Como repetir:** 1. Seu pedido: POST /echo, Host: web, Content-Length: 4, corpo "olá". 2. Mandar. 3. Repetir com Content-Length: 3. 4. Repetir com corpo "€ 🙂" e Content-Length: 4.
 - **Acontece:** "olá" com Content-Length: 4 (o tamanho em UTF-8): 0 bytes, "Nada voltou antes de o tempo do cenário acabar"; com 3 volta "ol\xE1". "€ 🙂": a Resposta mostra "\x20AC \x1F642" (não são bytes) e Ana diz "O corpo tem 3 dos 4 bytes do Content-Length."; painel diz 56/100 bytes e os eventos 57 B/101 B.
@@ -335,6 +339,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 28. A bancada ignora a gramática digitada: é uma calculadora fixa que só olha a recursão à esquerda
 
+- **Corrigido:** a bancada, a tela de gramática e o guia do curso dizem que a bancada analisa sempre a calculadora e só usa do arquivo a recursão à esquerda.
 - **Onde:** Parsers
 - **Como repetir:** Trocar calc.gram por expr = termo { "+" termo } ; termo = "0".."9" { "0".."9" } ; e abrir na bancada (ou por expr = { [ "a" ] } ;).
 - **Acontece:** A bancada continua analisando 2 * (3 + 4) - 10 / 5 (com *, /, - e parênteses, que a gramática não tem) e chega a "Valor 12". O quadro se chama CALC.GRAM e a tela de gramática diz "A descida recursiva consegue seguir esta gramática na bancada." Só a recursão à esquerda muda o resultado.
@@ -344,6 +349,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 29. “Comparar uma palavra” aceita parser que casa só o começo da palavra (andex; vira ande)
 
+- **Corrigido:** não vale mais: o exercício era do módulo "O Scanner do zero", descartado.
 - **Onde:** parsers/exercise:scanner-check
 - **Como repetir:** Em comando(), use check(p) e depois “while (!s.eof() && s.peek() !== ';') s.next(); return p;”. Teste e depois use Experimentar com andex;.
 - **Acontece:** 11 de 11 passam, “RESOLVIDO”; parse('andex;') devolve ["ande"].
@@ -352,6 +358,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 30. “Nomes e números” aceita /[0-9]*/: “ande ;” vira zero passos e os 10 testes passam
 
+- **Corrigido:** não vale mais: o exercício era do módulo "O Scanner do zero", descartado.
 - **Onde:** parsers/exercise:scanner-regexp
 - **Como repetir:** Resolva com Number(s.match(/[0-9]*/)) e /[a-z0-9]+/ para o nome; teste; no Experimentar digite “ande ;pegue 2;”.
 - **Acontece:** 10 de 10, “RESOLVIDO”; parse devolveu [["ande", 0], ["pegue", "2"]].
@@ -360,6 +367,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 31. Recursão (parênteses): solução errada passa nos 13 testes e o exercício vira RESOLVIDO
 
+- **Corrigido:** `(())()` → 2 recusa quem guarda o último grupo em vez do mais fundo.
 - **Onde:** parsers/exercise:parenteses
 - **Como repetir:** Em seq(), escrever while (s.check('(')) { max = grupo(); } (guarda o último grupo em vez do maior); grupo() devolve seq()+1. Testar. Depois, em Experimentar, rodar (())().
 - **Acontece:** "13 de 13 passaram", selo RESOLVIDO e check na barra; em Experimentar "parse devolveu 1" para (())(), o mesmo exemplo para o qual o enunciado diz 2.
@@ -368,6 +376,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 32. Cadeias pós-fixas aceita solução que não exige vírgula entre argumentos
 
+- **Corrigido:** `f(1x)` é recusado na posição 3, e a vírgula opcional entre argumentos não passa mais.
 - **Onde:** parsers/exercise:posfixo
 - **Como repetir:** Em posfixo(), ler args assim: if (!s.check(")")) { args.push(expr()); while (!s.check(")")) { s.match(","); args.push(expr()); } } s.expect(")"). Testar; depois, em Experimentar, f(1x).
 - **Acontece:** 41 de 41, RESOLVIDO; f(1x) devolve chamada com dois argumentos [1, x].
@@ -376,6 +385,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 33. Regex: o teste exige rejeitar [a-], mas o enunciado e a gramática permitem
 
+- **Corrigido:** o enunciado e a gramática dizem que `-` logo depois de um caractere da classe sempre abre uma faixa: em `[a-]` falta o outro lado, e o erro fica no `]`.
 - **Onde:** parsers/exercise:regex
 - **Como repetir:** Escrever o parser seguindo a EBNF: cchar = qualquer caractere exceto ] e \; faixa = cchar [ "-" cchar ]; um '-' antes do ']' fica literal (faixa própria). Testar
 - **Acontece:** 55 de 56: '[a-] Esperado: rejeita · pos. 3; Obtido: aceitou → { classe: [["a","a"],["-","-"]], neg: false }'. Pela EBNF [a-] é derivável (faixa 'a', faixa '-'), e o próprio JavaScript aceita. Só a dica 3 sugere o contrário
@@ -384,6 +394,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 34. Testes aceitam vírgula sobrando em listas (params das setas e itens do print)
 
+- **Corrigido:** `(a, b,) => a` e `print 1,;` são recusados. Também `print 1 2;`, `SELECT a b FROM t`, `ORDER BY a,` e `ORDER BY a b`.
 - **Onde:** parsers/exercise:setas; parsers/exercise:mini
 - **Como repetir:** Na resposta certa, trocar params() para: while (tok(',')) { if (tok(')')) return ps; ps.push(nome()); } e Testar; depois Experimentar '(a, b,) => a' \| mini: na resposta certa, no print usar while (ts.match('op', ',')) { if (ts.check('op', ';')) break; es.push(expr()); } e Testar
 - **Acontece:** '36 de 36 passaram' e status RESOLVIDO; Experimentar devolve { params: ["a", "b"], corpo: "a" }, embora a gramática diga params = nome \| "(" [ nome { "," nome } ] ")" \| mini: '42 de 42 passaram', embora print 1,; contrarie instrucao = "print" expr { "," expr } ";"
@@ -395,6 +406,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 35. 'Dois escritores' aceita código que joga fora as duas variáveis que o enunciado manda manter
 
+- **Corrigido:** o exercício exige que primeiro_tempo e segundo_tempo sejam declaradas e usadas.
 - **Onde:** rust/exercise:placar
 - **Como repetir:** Apague primeiro_tempo e segundo_tempo e escreva registrar(&mut placar, "1 x 0"); registrar(&mut placar, "1 x 1"); Testar.
 - **Acontece:** 'Todos os 2 testes passaram.' e 'Resolvido'. O enunciado diz 'Conserte jogo mantendo as duas variáveis, primeiro_tempo e segundo_tempo'.
@@ -403,6 +415,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 36. 'Recorte sem alocar' aceita solução que continua copiando o texto com format!
 
+- **Corrigido:** um teste conta as alocações e espera zero, então `format!`, `into` e qualquer outra cópia são recusados. O mesmo teste entrou em sem-coletar e em limpar-fila.
 - **Onde:** rust/exercise:sem-alocacao
 - **Como repetir:** let copia = format!("{s}"); copia.find(':').unwrap_or(copia.len()) e Testar.
 - **Acontece:** 'Todos os 3 testes passaram.' / 'Resolvido'. Só to_string, to_owned e String são proibidos.
@@ -411,6 +424,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 37. Sistema bancário recusa quem registra a abertura de conta no histórico, e a dica manda registrar
 
+- **Corrigido:** o enunciado diz que o histórico guarda depósitos, saques e transferências, e que registrar a abertura é opcional. Os testes aceitam os dois jeitos.
 - **Onde:** rust/exercise:proj-banco
 - **Como repetir:** Implementar tudo certo e fazer abrir() também dar push em registros; Testar. Depois tirar só esse push e Testar de novo.
 - **Acontece:** 2 de 7 testes ("ESPERADO 2 OBTIDO 3"). Sem o push em abrir: 7 de 7. O enunciado só diz "um histórico de operações"; a Dica 1 diz "para registrar cada operação bem-sucedida"; a solução de referência não registra abrir().
@@ -419,6 +433,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 38. O × do módulo no Rascunho apaga o arquivo na hora, sem confirmar nem permitir desfazer
 
+- **Corrigido:** o × pede confirmação quando o arquivo tem conteúdo.
 - **Onde:** rust/playground (barra de abas)
 - **Como repetir:** Abrir o experimento "Módulos em vários arquivos" (ou criar um módulo), escrever código em estatisticas.rs e clicar no × da aba. Feito 2 vezes.
 - **Acontece:** A aba e todo o código somem no primeiro clique; o × fica colado ao nome da aba.
@@ -430,6 +445,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 39. 'Inverter no lugar' aceita solução que cria outra slice, proibida pelo enunciado
 
+- **Corrigido:** um teste inverte mil números e recusa quem aloca outra slice.
 - **Onde:** go/exercise:inverter
 - **Como repetir:** Implementar com r := make([]int, len(v)); preencher ao contrário; copy(v, r). Testar.
 - **Acontece:** 'Todos os 4 testes passaram.' O enunciado diz 'sem criar outra'.
@@ -438,6 +454,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 40. 'Quem tem o método' aceita acender a lâmpada sem chamar Ligar
 
+- **Corrigido:** o exercício exige uma chamada de Ligar; contar e acender à mão não passa mais.
 - **Onde:** go/exercise:ponteiro-na-interface
 - **Como repetir:** Em NovaLigada, trocar Ligar(l) por Acionamentos++ e l.Acesa = true. Testar.
 - **Acontece:** 'Todos os 2 testes passaram.' O enunciado diz 'A lâmpada continua sendo acesa por Ligar, que conta cada acionamento.' e o ponto do exercício (passar &l a uma interface) não é exercitado.
@@ -446,6 +463,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 41. Exercícios de concorrência aceitam soluções que ignoram o que o enunciado exige (e até com corrida de dados)
 
+- **Corrigido:** soma-paralela exige canal e roda com -race; fechar-o-canal exige a goroutine e o close; contador-seguro e presenca exigem um mutex (RWMutex também vale).
 - **Onde:** go/exercise: soma-paralela, fechar-o-canal, contador-seguro, presenca
 - **Como repetir:** soma-paralela: WaitGroup sem canal; variante com as duas goroutines fazendo total += somar(...). fechar-o-canal: apagar canal e goroutine e usar um for simples. contador-seguro: atomic.Int64 no lugar de sync.Mutex. presenca: sync.Map sem mutex. Testar.
 - **Acontece:** Todas: 'Todos os N testes passaram.' + selo 'Resolvido'. Enunciados: 'Cada uma manda sua soma parcial por um canal', 'Ela recebe com for range... Conserte', 'Proteja o campo total com um sync.Mutex', 'com um mutex protegendo o mapa'. A variante total += é corrida de dados (repetida 2x, aceita).
@@ -454,6 +472,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 42. Deadlock por mutex reentrante é diagnosticado como 'imprimiu demais / laço que não termina'
 
+- **Corrigido:** um deadlock com muitas goroutines aparece como deadlock, com a linha do Lock parado e a que o chamou, e o glossário explica o Lock dentro do Lock.
 - **Onde:** go/exercise:saque (teste 'Mil goroutines tentando sacar 10 de um saldo de 5000')
 - **Como repetir:** Em Sacar, fazer c.mu.Lock() e depois chamar c.Saldo() (que trava de novo). Testar. O teste 2 é o que aparece selecionado.
 - **Acontece:** 'O programa foi interrompido porque imprimiu demais. Provavelmente um laço que não termina: confira a condição que devia fazê-lo parar.' A saída abaixo começa com 'fatal error: all goroutines are asleep - deadlock!'. Repetido 2 vezes.
@@ -465,6 +484,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 43. "Só o nome" aceita solução que roda programas, embora o enunciado peça "sem rodar programa nenhum"
 
+- **Corrigido:** os testes rodam com o PATH numa pasta vazia, então qualquer programa chamado pelo nome falha. O enunciado avisa.
 - **Onde:** shell/exercise:nome-sem-pasta
 - **Como repetir:** Resolver com: echo "$caminho" \| perl -pe 's/.*\///; s/\.[^.\n]*$//' e Testar (também passou com python3 + rev + grep).
 - **Acontece:** "Todos os 3 testes passaram." O enunciado diz "Reescreva sem rodar programa nenhum, nem basename, nem sed, awk ou cut"; só esses quatro são barrados.
@@ -473,6 +493,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 44. "Precisa ter set -euo pipefail" recusa formas equivalentes e corretas
 
+- **Corrigido:** regiao-sem-vendas e array-vazio aceitam qualquer grafia que ligue -e, -u e pipefail, junta ou em vários set.
 - **Onde:** shell/exercise:regiao-sem-vendas (provavelmente também array-vazio, mesma regra)
 - **Como repetir:** Responder com "set -eu" + "set -o pipefail" (ou "set -e -u -o pipefail") e grep ... \|\| true; Testar.
 - **Acontece:** "Falta set -euo pipefail no código, que este exercício exige." / "Os testes passam, mas falta no código algo que este exercício pede para usar." O comportamento é idêntico.
@@ -481,6 +502,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 45. Guia find: afirma que -size -1M só pega arquivos vazios, mas no find do macOS pega qualquer arquivo menor que 1 MiB
 
+- **Corrigido:** o guia diz que -size -1M é menos de 1 MiB no Mac e que o arredondamento para cima é do find do GNU.
 - **Onde:** shell/chapter:find-xargs, seção 'Pelo tipo, pelo tamanho e pela data'
 - **Como repetir:** No Rascunho: printf 'ab' > dois_bytes; head -c 500000 /dev/zero > meio_mega; : > vazio; find . -type f -size -1M \| sort
 - **Acontece:** Saída: ./dois_bytes ./meio_mega ./vazio. O guia diz: 'um arquivo de 2 bytes já conta como 1 MiB, e só os vazios passam'.
@@ -489,6 +511,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 46. apagar-temporarios aceita script que apaga uma pasta velho.tmp vazia (find -delete sem -type f)
 
+- **Corrigido:** há um teste com uma pasta .tmp vazia, que precisa ficar.
 - **Onde:** shell/exercise:apagar-temporarios
 - **Como repetir:** Submeter: find "$1" -name "*.tmp" -delete e usar Testar (feito duas vezes). No Rascunho: mkdir -p c/velho.tmp; find c -name '*.tmp' -delete; find c
 - **Acontece:** 'Todos os 6 testes passaram.' No Rascunho a pasta vazia velho.tmp é apagada (rc=0, sobra só 'c'). O teste 'Pasta .tmp e .tmp no meio do nome ficam' usa velho.tmp com um arquivo dentro, que o -delete não consegue remover.
@@ -500,6 +523,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 47. WAL: os testes aceitam gravar o cabeçalho só com arquivo vazio (file.size === 0), o que perde commits depois de um checkpoint
 
+- **Corrigido:** um teste recomeça o log com o arquivo cheio e confere o cabeçalho novo, os sais e a leitura.
 - **Onde:** database/checkpoint:wal (e database/crash com 'Minhas peças')
 - **Como repetir:** 1. Na walAppend, trocar 'if (wal.frames === 0)' por 'if (wal.file.size === 0)'. 2. Testar. 3. Queda de energia > Minhas peças > 'Transferências e um checkpoint' > 'Cortar em todo ponto'.
 - **Acontece:** 'Todos os 11 testes passaram.', apesar de o enunciado mandar 'Quando wal.frames é 0 (vazio ou recomeçando), o cabeçalho é gravado antes'. No laboratório: '48 de 51 cortes sobreviveram', falhando depois da última operação: 'Os dados não batem com nenhuma transação'.
@@ -508,6 +532,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 48. Junção: os testes aceitam ordenar os grupos do GroupBy como texto em vez de compareKeys
 
+- **Corrigido:** o GroupBy é testado com as chaves NULL, 9, 10, 100 e '10', sozinhas e como segunda chave.
 - **Onde:** database/checkpoint:join
 - **Como repetir:** 1. No GroupBy.open, trocar .sort((a,b) => compareKeys(a.key,b.key)) por .sort((a,b) => String(a.key) &lt; String(b.key) ? -1 : 1). 2. Testar.
 - **Acontece:** 'Todos os 13 testes passaram.' O enunciado diz 'os grupos saem na ordem da chave (compareKeys sobre os valores das chaves)'; como texto, a chave 10 vem antes da 9.
@@ -519,6 +544,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 49. 'Voltar ao texto de exemplo' apaga o texto gravado com :w sem pedir confirmação
 
+- **Corrigido:** o menu pergunta antes de apagar o texto.
 - **Onde:** editor/pocket, menu ⋯
 - **Como repetir:** Escrever algo, :w, menu ⋯ > 'Voltar ao texto de exemplo', fechar e abrir o app.
 - **Acontece:** O texto troca na hora, sem pergunta, e ao reabrir o app continua o de exemplo (126 caracteres): o gravado se perdeu, sem desfazer (0 mudanças). Repetido duas vezes.
@@ -530,6 +556,7 @@ As ressalvas valiam para todos, porque o motor é o mesmo: o `.` que duplicava l
 
 #### 50. Projetor diz que 'o desenho difere' para uma peça correta por diferença de arredondamento
 
+- **Corrigido:** os desenhos são comparados com tolerância de um centésimo de ponto; a tela só acusa diferença que se veja.
 - **Onde:** projection/pocket (Suas peças contra a referência), peça 4 Os eixos
 - **Como repetir:** 1. Resolver axes com radians = degrees => degrees * (Math.PI / 180) (passa 7/7). 2. Abrir o Projetor de bolso. 3. Escolher Perspectiva. 4. Arrastar no desenho de (700,300) para (850,330), depois (620,360), depois (760,240) (Órbita -6,84°, Elevação 47,23°).
 - **Acontece:** 'As contas à mostra batem, mas o desenho difere. Ligue o contorno da referência para ver onde.' Trocando só a peça 4 pela referência, ou reescrevendo como (degrees * Math.PI) / 180, nos mesmos ângulos aparece 'O mesmo desenho, as mesmas contas.' O contorno da referência risca a cena inteira, sem mostrar diferença visível.

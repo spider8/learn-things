@@ -28,7 +28,7 @@ Sem as aspas, se a pasta atual tiver um `.jpg`, o shell troca o glob pelo nome d
 
 ## Pelo tipo, pelo tamanho e pela data
 
-`-type f` fica só com arquivos comuns, e `-type d`, só com pastas. `-size` compara o tamanho, arredondado para cima na unidade que você escreveu: `+10k` é mais de 10 KiB. O arredondamento pega quem escreve `-1M` esperando "menos de 1 MiB": um arquivo de 2 bytes já conta como 1 MiB, e só os vazios passam. Use uma unidade menor, como `-1024k`. Sem unidade, o número conta blocos de 512 bytes, o que quase nunca é o que você quer:
+`-type f` fica só com arquivos comuns, e `-type d`, só com pastas. `-size` compara o tamanho: `+10k` é mais de 10 KiB, e `-1M`, menos de 1 MiB. No Linux, o `find` do GNU arredonda antes para cima na unidade que você escreveu: lá, um arquivo de 2 bytes já conta como 1 MiB, e com `-1M` só os vazios passam. Uma unidade menor, como `-1024k`, serve nos dois. Sem unidade, o número conta blocos de 512 bytes, o que quase nunca é o que você quer:
 
 ```bash
 #| mkdir -p fotos/2025 fotos/2026/natal fotos/lixo
