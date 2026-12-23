@@ -87,12 +87,15 @@ final class PocketLab {
 
     private var nextID = 0
     private var launchStep: Int?
+    /// Onde o banco fica guardado entre uma sessão e outra; nil nos testes e nas conferências.
+    @ObservationIgnored private let storage: URL?
     /// As peças do aluno com que o motor abriu. Resolver ou mudar uma peça não reabre o motor: a
     /// próxima tela do laboratório compara e reabre o mesmo arquivo com as peças de agora.
     private var openedWith: [MinePiece] = []
 
-    init(engine: PocketEngine, progress: PieceProgressStore, language: AppLanguage, launch: LaunchOptions) {
+    init(engine: PocketEngine, progress: PieceProgressStore, language: AppLanguage, launch: LaunchOptions, storage: URL? = nil) {
         self.engine = engine
+        self.storage = storage
         self.progress = progress
         self.language = language
         launchStep = launch.step
@@ -146,7 +149,7 @@ final class PocketLab {
 
     func loadIfNeeded() async {
         guard !opened else { return await refreshPieces() }
-        await open(bytes: nil)
+        await open(storage.flatMap(PocketFile.init(contentsOf:)))
         if let script = demo.flatMap({ Self.demoScript($0, language) }) {
             demo = nil
             for (sql, name) in script {
@@ -167,14 +170,14 @@ final class PocketLab {
         }
     }
 
-    private func open(bytes: Data?) async {
+    private func open(_ file: PocketFile?) async {
         running = true
         defer { running = false }
         refused = nil
         failure = nil
         let mine = minePieces
         openedWith = mine
-        switch await engine.open(bytes: bytes, mine: mine, language: language) {
+        switch await engine.open(bytes: file?.database, wal: file?.wal, mine: mine, language: language) {
         case .opened: break
         case .compileFailed(let error): refused = error
         case .failed(let message): failure = message
@@ -197,18 +200,32 @@ final class PocketLab {
 
     private func reopen() async {
         guard opened else { return }
-        let bytes = await engine.bytes()
-        await open(bytes: bytes)
+        await open(await engine.file())
     }
 
-    /// Um banco vazio, com as mesmas peças.
+    /// Guarda o banco como ficou depois de um comando que gravou.
+    private func save() async {
+        guard let storage, let file = await engine.file() else { return }
+        do {
+            try await Task.detached { try file.write(to: storage) }.value
+        } catch {
+            failure = t("The database was not kept for next time: \(error.localizedDescription)",
+                        "O banco não ficou guardado para a próxima vez: \(error.localizedDescription)")
+        }
+    }
+
+    /// Há alguma tabela no arquivo: começar outro apaga dados.
+    var hasData: Bool { !overview.schema.isEmpty }
+
+    /// Um banco vazio, com as mesmas peças. O que estava guardado vai embora.
     func newDatabase() async {
         history.removeAll()
         step = nil
         check = nil
         selectedPage = nil
         treeRoot = nil
-        await open(bytes: nil)
+        await open(nil)
+        await save()
     }
 
     func reload(language next: AppLanguage) {
@@ -221,9 +238,10 @@ final class PocketLab {
     func run(_ sql: String? = nil) async {
         let text = (sql ?? input).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !running else { return }
-        if !opened { await open(bytes: nil) }
+        if !opened { await loadIfNeeded() }
         running = true
         let outcome = await engine.exec(text, connection: connection, language: language)
+        if case .result(let result) = outcome, result.writes > 0 { await save() }
         running = false
         history.append(Entry(id: nextID, sql: text, outcome: outcome, mine: myPieces && refused == nil, connection: connection))
         nextID += 1

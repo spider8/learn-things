@@ -57,6 +57,11 @@ public enum EBNF {
         let s: [Character]
         let language: AppLanguage
         var i = 0
+        /// Fim do último símbolo lido e do espaço depois dele: o que falta se aponta no primeiro.
+        var symbolEnd = 0
+        var spaceEnd = 0
+        /// O que ainda falta fechar, do grupo de fora para o de dentro.
+        var open: [Character] = [";"]
 
         init(_ s: [Character], language: AppLanguage) {
             self.s = s
@@ -65,8 +70,12 @@ public enum EBNF {
 
         var current: Character? { i < s.count ? s[i] : nil }
 
-        func error(_ en: String, _ pt: String) -> EBNFError {
-            EBNFError(message: language.t(en, pt), offset: i, language: language)
+        func error(_ en: String, _ pt: String, at offset: Int? = nil) -> EBNFError {
+            EBNFError(message: language.t(en, pt), offset: offset ?? i, language: language)
+        }
+
+        func missing(_ c: Character) -> EBNFError {
+            error("missing \(c)", "faltou \(c)", at: symbolEnd)
         }
 
         func starts(_ t: String) -> Bool {
@@ -76,6 +85,8 @@ public enum EBNF {
         }
 
         mutating func ws() {
+            if i != spaceEnd { symbolEnd = i }
+            defer { spaceEnd = i }
             while true {
                 while let c = current, c.isWhitespace { i += 1 }
                 if starts("(*") {
@@ -100,19 +111,21 @@ public enum EBNF {
 
         mutating func expect(_ c: Character) throws {
             ws()
+            guard current != nil else { throw missing(c) }
             guard current == c else { throw error("expected \(c)", "esperava \(c)") }
             i += 1
         }
 
         mutating func string() throws -> String {
             let q = current!
+            let start = i
             i += 1
             var out = ""
-            while let c = current, c != q {
+            while let c = current, c != q, !c.isNewline {
                 out.append(c)
                 i += 1
             }
-            guard current == q else { throw error("unterminated string", "texto sem fim") }
+            guard current == q else { throw error("unterminated string", "texto sem fim", at: start) }
             i += 1
             return out
         }
@@ -133,9 +146,28 @@ public enum EBNF {
             while true {
                 ws()
                 guard let c = current, !"|)]};".contains(c) else { break }
+                if startsRule { throw missing(open.last!) }
                 items.append(try factor())
             }
             return items.count == 1 ? items[0] : .sequence(items)
+        }
+
+        /// `nome =`: aqui já é a regra seguinte, e a anterior ficou aberta.
+        private var startsRule: Bool {
+            var ahead = self
+            guard (try? ahead.name()) != nil else { return false }
+            ahead.ws()
+            return ahead.current == "="
+        }
+
+        /// O conteúdo de um grupo, até o sinal que o fecha.
+        mutating func group(_ close: Character) throws -> GrammarExpr {
+            i += 1
+            open.append(close)
+            defer { open.removeLast() }
+            let e = try choice()
+            try expect(close)
+            return e
         }
 
         mutating func factor() throws -> GrammarExpr {
@@ -153,26 +185,16 @@ public enum EBNF {
                 }
                 return .terminal(text)
             case "?":
+                let start = i
                 i += 1
                 var text = ""
                 while let c = current, c != "?" { text.append(c); i += 1 }
-                if current == "?" { i += 1 }
+                guard current == "?" else { throw error("unterminated ? text ?", "? texto ? sem fim", at: start) }
+                i += 1
                 return .special(text.trimmingCharacters(in: .whitespaces))
-            case "(":
-                i += 1
-                let e = try choice()
-                try expect(")")
-                return e
-            case "[":
-                i += 1
-                let e = try choice()
-                try expect("]")
-                return .optional(e)
-            case "{":
-                i += 1
-                let e = try choice()
-                try expect("}")
-                return .repetition(e)
+            case "(": return try group(")")
+            case "[": return .optional(try group("]"))
+            case "{": return .repetition(try group("}"))
             default:
                 return .nonterminal(try name())
             }

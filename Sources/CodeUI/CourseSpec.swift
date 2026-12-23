@@ -159,12 +159,27 @@ package struct CourseSpec {
         !errors.isEmpty && errors.allSatisfy { $0.source == .checker }
     }
 
+    /// O arquivo do aluno compila, e quem não compila com ele é o de testes.
+    private func onlyTests(_ errors: [Diagnostic]) -> Bool {
+        !errors.isEmpty && errors.allSatisfy { $0.source == .tests }
+    }
+
+    func intro(forRejected errors: [Diagnostic]) -> Words {
+        guard onlyTests(errors) else { return rejectedIntro(errors) }
+        return Words("Your file compiles, but the tests can't use what it declares, so they did not run. Check the names, parameters and types in the instructions, and any implementation they ask for. Below is the line of the test that doesn't fit.",
+                     "O seu arquivo compila, mas os testes não conseguem usar o que ele declara, e por isso não rodaram. Confira no enunciado os nomes, os parâmetros e os tipos, e as implementações que ele pede. Abaixo está a linha do teste que não combina.")
+    }
+
     func pill(forRejected errors: [Diagnostic]) -> Words {
-        onlyChecker(errors) ? Words("Likely bug", "Defeito provável") : rejectedPill
+        if onlyTests(errors) { return Words("Doesn't fit the tests", "Não combina com os testes") }
+        return onlyChecker(errors) ? Words("Likely bug", "Defeito provável") : rejectedPill
     }
 
     func summary(ofRejected diagnostics: [Diagnostic]) -> Words {
         let errors = diagnostics.filter { $0.level == .error }
+        if onlyTests(errors) {
+            return Words("The code compiles, but it doesn't fit what the tests expect.", "O código compila, mas não combina com o que os testes esperam.")
+        }
         guard onlyChecker(errors) else { return rejectedSummary(errors.count) }
         return errors.count == 1
             ? Words("The code compiles, but has 1 likely bug: the tests did not run.", "O código compila, mas tem 1 defeito provável: os testes não rodaram.")

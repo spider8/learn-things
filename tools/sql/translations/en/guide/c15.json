@@ -72,8 +72,8 @@
   "en": "as a parameter: 2000 executions."
  },
  "c15-1/1:svg/12": {
-  "src": "9abcf50292a2",
-  "en": "total inner rows = rows × loops = 2.07 × 2000 ≈ 4134"
+  "src": "7539ac9849c1",
+  "en": "inner rows = rows × loops = 2.07 × 2000 ≈ 4140 (the exact count is 4134)"
  },
  "c15-1/2:html": {
   "src": "10925e0f5578",
@@ -358,8 +358,8 @@
   "en": "Estimated versus actual, with loops"
  },
  "c15-3/3:html": {
-  "src": "fc77ecf87029",
-  "en": "<p>This is the plan from the figure. Read the estimated/actual pairs node by node. In the <code>Seq Scan</code> on <code>clientes_g</code>, the planner expected about 200 rows and got 2000. That is why it chose a <code>Nested Loop</code>: with few rows on the outer side, fetching each customer's orders through the index looks cheap. The inner side ran <code>loops=2000</code> times, returning 2.07 rows on average each time: 4134 in total. Notice too that the inner node's <code>actual time</code> is tiny, but it is per loop; multiplied by 2000 it is a good part of the query's time. Section 5 explains where the estimation error came from and how to fix it.</p>"
+  "src": "e5b04cca1ece",
+  "en": "<p>This is the plan from the figure. Read the estimated/actual pairs node by node. In the <code>Seq Scan</code> on <code>clientes_g</code>, the planner expected about 200 rows and got 2000. That is why it chose a <code>Nested Loop</code>: with few rows on the outer side, fetching each customer's orders through the index looks cheap. The inner side ran <code>loops=2000</code> times, returning 2.07 rows on average each time, 4134 in total (the plan rounds the average, so 2.07 × 2000 gives 4140). Notice too that the inner node's <code>actual time</code> is tiny, but it is per loop; multiplied by 2000 it is a good part of the query's time. Section 5 explains where the estimation error came from and how to fix it.</p>"
  },
  "c15-3/4:label": {
   "src": "f270bd9cc0b8",
@@ -414,8 +414,8 @@
   "en": "How many times did the inner side run?"
  },
  "c15-3/13:task": {
-  "src": "329c4f3a0b6e",
-  "en": "<p>Run the <code>EXPLAIN (ANALYZE)</code> of the first example in this section. Return one row with the <code>loops</code> of the <code>Nested Loop</code>'s inner node (column <code>loops</code>) and the total number of rows that node produced across all loops (column <code>total</code>), as integers.</p>"
+  "src": "3a31965566b5",
+  "en": "<p>Run the <code>EXPLAIN (ANALYZE)</code> of the first example in this section. Return one row with the <code>loops</code> of the <code>Nested Loop</code>'s inner node (column <code>loops</code>) and the total number of rows that node produced across all loops (column <code>total</code>), as integers. The total is the exact one: <code>rows × loops</code> only gives an approximate value, because the plan rounds <code>rows</code>.</p>"
  },
  "c15-3/13:hints/0": {
   "src": "59894e41fe73",

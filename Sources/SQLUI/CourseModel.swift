@@ -108,8 +108,8 @@ final class CourseModel {
     /// conferi-la sem clicar: num exercício, os testes rodam com aquele código; no editor, a
     /// consulta (a do arquivo, com `-test consulta.sql`) é executada, e `-test explain` a mede; no
     /// plano, `-test consulta.sql` mede a do arquivo; no lab de concorrência, `-test 4` anda quatro
-    /// passos do roteiro; no esquema, `-test pedidos` mostra os dados da tabela e `-test diagram`, o
-    /// diagrama.
+    /// passos do roteiro; no esquema, `-test pedidos` mostra os dados da tabela, `-test c03`, as
+    /// tabelas do capítulo, e `-test diagram`, o diagrama.
     func runLaunchTest(on route: Route) async {
         guard let launchTest else { return }
         switch route {
@@ -136,10 +136,13 @@ final class CourseModel {
             if let tab = SchemaBrowser.Tab(rawValue: launchTest) {
                 schemaBrowser.tab = tab
             } else if info.storeTables.contains(where: { $0.name == launchTest }) {
+                schemaBrowser.show(SchemaBrowser.store)
                 schemaBrowser.selection = launchTest
                 // A primeira leitura descarta as amostras de antes; a tela também a pede.
-                await schemaBrowser.load(db, tables: info.storeTables.map(\.name))
+                await schemaBrowser.load(db)
                 await schemaBrowser.loadSample(launchTest, db)
+            } else if info.setups[launchTest] != nil {
+                schemaBrowser.show(launchTest)
             }
         case .concurrency:
             concurrencyLab.bind(db)
@@ -188,6 +191,9 @@ final class CourseModel {
     func searchPath(forChapter id: String) -> String {
         info.setups[id] != nil ? "\(id), public" : "public"
     }
+
+    /// Os capítulos com tabelas próprias, na ordem do guia.
+    var chaptersWithTables: [Chapter] { guide.chapters.filter { info.setups[$0.id] != nil } }
 
     func has(_ route: Route) -> Bool {
         switch route {

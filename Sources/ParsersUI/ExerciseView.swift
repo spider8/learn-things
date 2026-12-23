@@ -5,6 +5,7 @@ import SwiftUI
 
 struct ExerciseView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
@@ -16,7 +17,7 @@ struct ExerciseView: View {
     enum BottomTab: Hashable { case tests, tryIt, console }
 
     var body: some View {
-        content.focusedSceneValue(\.exerciseMenu, session.menu(app))
+        content.focusedSceneValue(\.exerciseMenu, session.menu(app, nav))
     }
 
     private var content: some View {
@@ -34,7 +35,7 @@ struct ExerciseView: View {
             Divider().overlay(Theme.hairline)
             VSplitView {
                 CodeEditor(text: $session.code, language: .typeScript(session.completer), palette: CodePalette.editor, marks: session.marks,
-                           focusLine: focusLine, revealLine: revealLine)
+                           focusLine: focusLine, revealLine: revealLine, name: session.exercise.title)
                     .frame(minHeight: 150, idealHeight: 420)
                     .background(Theme.panel)
                 bottomPanel
@@ -95,7 +96,7 @@ struct ExerciseView: View {
                 // Inteiro quando cabe; senão rola, em vez de empurrar o editor e a barra para fora.
                 ViewThatFits(in: .vertical) {
                     prompt
-                    ScrollView { prompt }
+                    ScrollView { prompt }.verticalScrollFade()
                 }
             }
         }
@@ -116,6 +117,19 @@ struct ExerciseView: View {
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
+        // Onde não cabe tudo, quem vai para o menu de sobra (») é o Recomeçar e a Solução, e nunca o Testar.
+        if #available(macOS 26.1, *) {
+            codeActions.visibilityPriority(.low)
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            testAction.visibilityPriority(.high)
+        } else {
+            codeActions
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            testAction
+        }
+    }
+
+    private var codeActions: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button { session.resetToStarter() } label: {
                 Label(app.t("Reset", "Recomeçar"), systemImage: "arrow.counterclockwise")
@@ -131,7 +145,9 @@ struct ExerciseView: View {
             .accessibilityLabel(app.t("Solution", "Solução"))
             .help(app.t("View solution", "Ver a solução"))
         }
-        ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+
+    private var testAction: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button { session.runTests() } label: {
                 HStack(spacing: 6) {
@@ -146,6 +162,16 @@ struct ExerciseView: View {
         }
     }
 
+    private func autoRun(_ title: String) -> some View {
+        Toggle(title, isOn: Binding(get: { app.progress.autoRun }, set: { app.progress.autoRun = $0 }))
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .foregroundStyle(Theme.secondary)
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityLabel(app.t("Run on edit", "Rodar ao editar"))
+    }
+
     private var bottomPanel: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
@@ -157,13 +183,15 @@ struct ExerciseView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
-                Spacer()
+                Spacer(minLength: 0)
                 if session.running { ProgressView().controlSize(.small) }
-                Toggle(app.t("Run on edit", "Rodar ao editar"), isOn: Binding(get: { app.progress.autoRun }, set: { app.progress.autoRun = $0 }))
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                    .foregroundStyle(Theme.secondary)
-                    .help(app.t("Runs tests whenever the code changes", "Roda os testes a cada mudança no código"))
+                // Na janela mínima o nome inteiro não cabe ao lado das abas.
+                ViewThatFits(in: .horizontal) {
+                    autoRun(app.t("Run on edit", "Rodar ao editar"))
+                    autoRun(app.t("On edit", "Ao editar"))
+                    autoRun("").labelsHidden()
+                }
+                .help(app.t("Runs tests whenever the code changes", "Roda os testes a cada mudança no código"))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -243,9 +271,9 @@ struct ExerciseHeader: View {
     private var status: StatusPill {
         if session.running { return StatusPill(text: app.t("Running", "Rodando")) }
         if session.compileError != nil { return StatusPill(text: app.t("Won't compile", "Não compila"), color: Theme.fail) }
-        if session.allPassed || (!session.finishedOnce && session.progress.solved) {
-            return StatusPill(text: app.t("Solved", "Resolvido"), color: Theme.pass)
-        }
+        if session.allPassed { return StatusPill(text: app.t("Solved", "Resolvido"), color: Theme.pass) }
+        // `solved` diz que algum código já passou; o do editor ainda não foi testado.
+        if !session.finishedOnce, session.progress.solved { return StatusPill(text: app.t("Solved before", "Já resolvido")) }
         if session.finishedOnce {
             return StatusPill(text: app.t("\(session.passedCount) of \(session.exercise.tests.count)", "\(session.passedCount) de \(session.exercise.tests.count)"), color: Theme.warn)
         }
@@ -272,7 +300,7 @@ private struct SolvedBanner: View {
     @Environment(CourseModel.self) private var app
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.pass)
+            Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.pass).accessibilityHidden(true)
             Text(app.t("All tests passed.", "Todos os testes passaram.")).fontWeight(.semibold)
         }
         .padding(.horizontal, 16)
@@ -298,12 +326,10 @@ private struct SolutionSheet: View {
                 }
                 Spacer()
                 Button(app.t("Close", "Fechar")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(app.t("Load in editor", "Carregar no editor")) {
+                LoadSolutionButton(code: session.code, starter: session.exercise.starter, solution: session.exercise.solution) {
                     session.loadSolution()
                     dismiss()
                 }
-                .keyboardShortcut(.defaultAction)
-                .help(app.t("Replaces your code with the solution. ⌘Z in the editor undoes.", "Troca o seu código pela solução. ⌘Z no editor desfaz."))
             }
         }
         .padding(20)

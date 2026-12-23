@@ -109,3 +109,12 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **O roxo do curso é quase o `TokenPalette.keyword`.** Numa figura que usa o `figureAccent`, a segunda cor é
   `TokenPalette.op`: com o roxo das palavras-chave, P e a perna vertical pareciam a mesma coisa.
 - **Uma figura com dois quadros tem até 424 pt.** Acima disso ela rola de lado na janela mínima.
+- **A cena inicial não pode responder a aposta.** A etapa 5 mostrava P no lugar certo, a 7 começava com
+  a altura em 0 e a 10 com a elevação de 35,3° escrita na miniatura e no controle. Hoje
+  `PocketLab.hideAnswer` abre essas três noutro estado, e `answer` mostra a resposta no desenho assim
+  que o aluno aposta. Uma etapa nova passa por `lab.go(to:)`, e não por `guided.enter`, que não esconde nada.
+- **Número sobre o desenho reserva o lugar dele.** `taken`, em `solid.ts`, guarda os brilhos e os selos já
+  escritos, e cada número de vértice procura um vão livre ou some. Sem isso "7" ao lado de "0,35" se lia
+  70,35. Um texto novo na cena entra em `taken` antes de `drawVertices`.
+- **Teste de que a entrada não muda confere a entrada antes de tudo.** Com o resultado conferido
+  primeiro, uma conta errada reprovava o teste sem que o valor do ponto aparecesse.

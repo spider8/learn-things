@@ -191,8 +191,8 @@ func answerPositionsVary(_ language: AppLanguage) {
 }
 
 /// Todo exemplo dos capítulos faz o que o texto promete: termina com 0 e sem nada na saída de
-/// erro, a menos que seja `falha` (termina com outro código) ou `erro:` (a saída de erro tem o
-/// trecho). Quando há pipeline, a última etapa dá a mesma saída que o exemplo inteiro.
+/// erro, a menos que seja `falha` (termina com outro código), `erro:` (a saída de erro tem o
+/// trecho) ou `rastro:` (o trecho está no rastro do `set -x`, e só há rastro). Quando há pipeline, a última etapa dá a mesma saída que o exemplo inteiro.
 @Suite struct ChapterExamples {
     @Test(arguments: AppLanguage.allCases)
     func everyExampleBehaves(_ language: AppLanguage) async {
@@ -213,7 +213,11 @@ func answerPositionsVary(_ language: AppLanguage) {
                 } else {
                     #expect(process.status == 0, "\(name) terminou com \(process.status): \(process.stderr)")
                 }
-                if let text = example.expectedError {
+                if let trace = CodeExample.tags(example.info).first(where: { $0.hasPrefix("rastro:") })?.dropFirst(7) {
+                    #expect(process.stderr.contains(trace), "\(name): esperava \(trace), veio \(process.stderr)")
+                    #expect(process.stderr.split(separator: "\n").allSatisfy { $0.hasPrefix("+") }, "\(name): \(process.stderr)")
+                    #expect(example.expectedError == nil, "\(name): o rastro não é um erro")
+                } else if let text = example.expectedError {
                     #expect(process.stderr.contains(text), "\(name): esperava \(text), veio \(process.stderr)")
                 } else if !example.fails {
                     #expect(process.stderr.isEmpty, "\(name): saída de erro \(process.stderr)")

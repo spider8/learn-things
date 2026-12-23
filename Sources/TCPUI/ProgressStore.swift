@@ -3,7 +3,7 @@ import PieceUI
 
 /// O que o TCP grava além dos checkpoints e das leituras, nas chaves de sempre.
 extension PieceProgressStore {
-    static let tcpDefaults: [String: JSONValue] = ["myPieces": .bool(false), "challenges": .array([])]
+    static let tcpDefaults: [String: JSONValue] = ["myPieces": .bool(false), "challenges": .array([]), "challengePieces": .object([:])]
 
     /// A Rede de bolso roda com as peças do aluno no lugar das de referência.
     var myPieces: Bool {
@@ -16,10 +16,19 @@ extension PieceProgressStore {
         Set(extra("challenges")?.array?.compactMap(\.string) ?? [])
     }
 
-    func setChallenge(_ id: String, won: Bool) {
-        var next = challenges
-        if won { next.insert(id) } else { next.remove(id) }
-        guard next != challenges else { return }
-        setExtra("challenges", .array(next.sorted().map(JSONValue.string)))
+    /// Com que versão das peças cada desafio foi vencido. Falta nas vitórias gravadas antes de
+    /// este campo existir.
+    var challengePieces: [String: String] {
+        guard case .object(let saved) = extra("challengePieces") else { return [:] }
+        return saved.compactMapValues(\.string)
+    }
+
+    func setChallenge(_ id: String, won: Bool, pieces: String) {
+        var wins = challenges
+        var versions = challengePieces
+        if won { wins.insert(id) } else { wins.remove(id) }
+        versions[id] = won ? pieces : nil
+        setExtra("challenges", .array(wins.sorted().map(JSONValue.string)))
+        setExtra("challengePieces", .object(versions.mapValues(JSONValue.string)))
     }
 }

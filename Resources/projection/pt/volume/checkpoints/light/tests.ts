@@ -40,7 +40,7 @@ test("Vetores mais longos, o mesmo tom", (t, P) => {
 
 test("O vetor fica como estava", (t, P) => {
   const v = [3, 0, 4];
-  t.expect("normalize(v)", () => near(P.normalize(v), [0.6, 0, 0.8]), [0.6, 0, 0.8]);
+  P.normalize(v);
   t.expect("v depois da chamada: v", () => near(v, [3, 0, 4]), [3, 0, 4]);
   const zero = [0, 0, 0];
   t.expect("uma cópia, não a mesma lista: normalize(zero) === zero", () => near(P.normalize(zero) === zero, false), false);

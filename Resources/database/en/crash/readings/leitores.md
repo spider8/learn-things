@@ -12,7 +12,7 @@ Because the log never overwrites, every version of every page committed since th
 Reader A, with mark 2, finds page 2 in frame 1 and page 7 in the database file. Reader B, with mark 4, finds page 2 in frame 3 and page 7 in frame 4.
 ```
 
-The two readers share the same file and the same index of frames. What separates their views is a single number each, which is why a snapshot is so cheap to take. In the lab, `BEGIN` on connection A and an `INSERT` on connection B show it: A's `SELECT` keeps the old count until its `COMMIT`. The lab takes the snapshot at the `BEGIN`; SQLite waits for the first read after it, so an `INSERT` between A's `BEGIN` and A's first `SELECT` is seen there and not here.
+The two readers share the same file and the same index of frames. What separates their views is a single number each, which is why a snapshot is so cheap to take. The Pocket Database shows it. Run `PRAGMA journal_mode = WAL`, and the choice between connections A and B appears beside the command field. With a `BEGIN` on connection A and an `INSERT` on connection B, A's `SELECT` keeps the old count until its `COMMIT`. The lab takes the snapshot at the `BEGIN`; SQLite waits for the first read after it, so an `INSERT` between A's `BEGIN` and A's first `SELECT` is seen there and not here.
 
 ## Why the checkpoint waits
 
@@ -24,7 +24,7 @@ So a checkpoint copies only up to the oldest mark among the open readers, and st
 
 Two writers at the same time would each build new pages from a view the other is changing, and the last commit would silently erase the first. So there is one writer at a time, and a second one gets `database is locked`, SQLite's `SQLITE_BUSY`.
 
-There is a subtler case. Reader A began at mark 2, someone committed frames 3 and 4, and now A wants to write. Nobody else is writing, but A's view is old: if it wrote now, its new pages would be built from versions that are no longer the newest. SQLite refuses this too, with the same error (`SQLITE_BUSY_SNAPSHOT` in detail). The only way forward is to end the transaction and start again from a fresh snapshot. In the lab, a connection that gets busy inside `BEGIN` keeps its transaction open for reading; `ROLLBACK` ends it, and the next statement starts from the newest commit.
+There is a subtler case. Reader A began at mark 2, someone committed frames 3 and 4, and now A wants to write. Nobody else is writing, but A's view is old: if it wrote now, its new pages would be built from versions that are no longer the newest. SQLite refuses this too, with the same error (`SQLITE_BUSY_SNAPSHOT` in detail). The only way forward is to end the transaction and start again from a fresh snapshot. In the Pocket Database, a connection that gets busy inside `BEGIN` keeps its transaction open for reading; `ROLLBACK` ends it, and the next statement starts from the newest commit.
 
 ## What the pieces do not do
 

@@ -76,11 +76,54 @@ struct ProjectorTests {
         #expect(!scene.camera.perspective)
     }
 
-    @Test func theGlobeComesBeforePerspectiveAndUsesItsOwnClock() {
+    /// O globo é um extra que se abre por um botão: a seta da etapa 10 leva à 11.
+    @Test func theArrowsNeverDetourToTheGlobeAndWalkItsStages() {
         let lab = PocketLab()
         lab.go(to: 10)
+        lab.move(by: 1)
+        #expect(lab.guided.step == 11 && lab.guided.globe.stage == 0)
+        lab.move(by: -1)
+        lab.enterGlobe()
+        for stage in 2...4 {
+            lab.move(by: 1)
+            #expect(lab.guided.globe.stage == stage)
+        }
+        lab.move(by: 1)
+        #expect(lab.guided.step == 10 && lab.guided.globe.stage == 0 && lab.returned)
+        lab.enterGlobe()
+        lab.move(by: -1)
+        #expect(lab.guided.step == 10 && lab.guided.globe.stage == 0)
+    }
+
+    /// A cena de três etapas responde a pergunta do cartão: ela só aparece depois da aposta.
+    @Test func theDrawingHidesTheAnswerUntilTheGuess() {
+        let lab = PocketLab()
+        lab.go(to: 5)
+        #expect(lab.guided.tilt.y == 0)
+        lab.answer("iso", 1)
+        #expect(lab.guided.tilt.y == 40)
+        lab.go(to: 7)
+        #expect(lab.guided.volume.height == 60)
+        lab.answer("box", 0)
+        #expect(lab.guided.volume.height == 0)
+        lab.go(to: 10)
+        #expect(lab.guided.camera.elevation == 20)
+        // Quem segue sem apostar não leva a vista trocada para as outras etapas.
         lab.go(to: 11)
-        #expect(lab.guided.step == 10 && lab.guided.globe.stage == 1)
+        #expect(lab.guided.camera.elevation == LabScene.isoElevation)
+        lab.go(to: 10)
+        lab.answer("camera", 1)
+        #expect(lab.guided.camera.azimuth == 45 && lab.guided.camera.elevation == LabScene.isoElevation)
+        // Depois da aposta, voltar à etapa não muda mais nada.
+        let answered = lab.guided
+        lab.go(to: 10)
+        #expect(lab.guided == answered)
+    }
+
+    @Test func theGlobeUsesItsOwnClock() {
+        let lab = PocketLab()
+        lab.go(to: 10)
+        lab.enterGlobe()
         lab.guided.globe.stage = 4
         let delta = lab.frameStep(for: lab.guided)
         lab.advance(1.0 / 60, guided: true)
@@ -118,7 +161,7 @@ struct ProjectorTests {
         lab.free.time = 3.25
         lab.free.camera.perspective = true
         lab.forced = ["iso", "box"]
-        lab.answers = ["iso": 0, "plane": 2]
+        lab.answers = ["iso": 0, "plane": 2, "camera": 1]
         lab.enterGlobe()
         lab.guided.globe.stage = 3
         lab.leaveGlobe()

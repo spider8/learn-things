@@ -45,14 +45,6 @@ struct ContentView: View {
         .focusedSceneValue(\.hasInspector, !overview)
         .toolbar {
             if !overview {
-                ToolbarItemGroup(placement: .navigation) {
-                    Button { nav.goBack() } label: { Label(lang.t("Back", "Voltar"), systemImage: "chevron.left") }
-                        .disabled(!nav.canGoBack)
-                        .help(lang.t("Back (⌘[)", "Voltar (⌘[)"))
-                    Button { nav.goForward() } label: { Label(lang.t("Forward", "Avançar"), systemImage: "chevron.right") }
-                        .disabled(!nav.canGoForward)
-                        .help(lang.t("Forward (⌘])", "Avançar (⌘])"))
-                }
                 let limit = breadcrumbLimit
                 ToolbarItem(placement: .navigation) {
                     CappedWidthLayout(limit: limit) { Breadcrumb(route: nav.route) }
@@ -240,7 +232,7 @@ struct DetailView: View {
             OverviewView()
         case .chapter(let id):
             if let chapter = app.guide.chapter(id: id) {
-                ChapterView(chapter: chapter, language: app.language).id("\(app.language.rawValue):\(id)")
+                ChapterView(chapter: chapter, language: app.language, places: app.study.readingPlaces).id("\(app.language.rawValue):\(id)")
             }
         case .exercise(let id):
             if let ex = app.book.exercise(id: id) {

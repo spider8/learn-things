@@ -119,7 +119,7 @@ private struct QuizOptionResult: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Group {
                 if let color {
-                    Image(systemName: option.correct ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(color)
+                    Image(systemName: option.correct ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(color).accessibilityHidden(true)
                 } else {
                     Text(letter).foregroundStyle(Theme.secondary)
                 }

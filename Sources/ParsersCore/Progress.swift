@@ -11,6 +11,8 @@ package struct ExerciseProgress: Codable, Equatable {
     package var hintsShown = 0
     package var tryInput: String?
     package var sawSolution = false
+    /// O rascunho da revisão pendente. Opcional: um progresso de antes dele continua abrindo.
+    package var review: ReviewDraft?
 
     package init() {}
 }
@@ -139,7 +141,7 @@ package final class ProgressStore {
         set { state.grammar = newValue == CalcGrammar.source(for: language) ? nil : newValue; scheduleSave() }
     }
 
-    package func markVisited(_ chapter: String) {
+    package func markRead(_ chapter: String) {
         guard !state.visitedChapters.contains(chapter) else { return }
         state.visitedChapters.insert(chapter)
         scheduleSave()

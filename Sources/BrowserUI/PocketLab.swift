@@ -107,6 +107,9 @@ struct PageState: Decodable, Equatable {
     /// Se a página está desenhando as diferenças sobre os dois lados.
     let overlay: Bool
     let selected: Selected?
+    /// A linha do elemento escolhido em `dom` e em `boxes`.
+    let domRow: Int?
+    let boxRow: Int?
 }
 
 /// O laboratório Navegador de bolso: a página roda o motor do curso e o WebKit lado a lado; aqui

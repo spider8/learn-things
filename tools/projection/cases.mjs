@@ -50,9 +50,10 @@ export const cases = {
     ]),
     test('The points it receives stay as they were', 'Os pontos que recebe ficam como estavam', [
       'const p = [100, 50], q = [500, 200];',
-      [`P.toPanel(p, VIEW, ${WIDE})`, '[280, 50]'],
-      [`P.toDrawing(q, VIEW, ${WIDE})`, '[320, 200]'],
-      ['[p, q]', '[[100, 50], [500, 200]]', ['the two points after the calls', 'os dois pontos depois das chamadas']],
+      `P.toPanel(p, VIEW, ${WIDE});`,
+      `P.toDrawing(q, VIEW, ${WIDE});`,
+      ['p', '[100, 50]', ['the point after toPanel(p, …)', 'o ponto depois de toPanel(p, …)']],
+      ['q', '[500, 200]', ['the point after toDrawing(q, …)', 'o ponto depois de toDrawing(q, …)']],
     ]),
   ],
 
@@ -332,7 +333,7 @@ export const cases = {
     ]),
     test('The vector stays as it was', 'O vetor fica como estava', [
       'const v = [3, 0, 4];',
-      ['P.normalize(v)', '[0.6, 0, 0.8]'],
+      'P.normalize(v);',
       ['v', '[3, 0, 4]', ['v after the call', 'v depois da chamada']],
       'const zero = [0, 0, 0];',
       ['P.normalize(zero) === zero', 'false', ['a copy, not the same list', 'uma cópia, não a mesma lista']],

@@ -24,7 +24,7 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num 
 
 ## O que tem dentro
 
-- **19 checkpoints** com 269 testes, em cinco partes. Parte 1, o arquivo: varint, registro, página e pager. Parte 2, a árvore: cursor, inserir, remover e índice. Parte 3, a consulta: catálogo, operadores, junção e planner. Parte 4, a queda: WAL, recuperação, checkpoint e snapshot. Parte 5, mais perto do SQLite: afinidade de tipo, ALTER TABLE e o índice compartilhado. Você escreve cada peça em TypeScript, dentro do app.
+- **19 checkpoints** com 270 testes, em cinco partes. Parte 1, o arquivo: varint, registro, página e pager. Parte 2, a árvore: cursor, inserir, remover e índice. Parte 3, a consulta: catálogo, operadores, junção e planner. Parte 4, a queda: WAL, recuperação, checkpoint e snapshot. Parte 5, mais perto do SQLite: afinidade de tipo, ALTER TABLE e o índice compartilhado. Você escreve cada peça em TypeScript, dentro do app.
 - **13 leituras**, de uma a três por parte, do que um banco promete ao que um banco de verdade tem além deste curso.
 - **Banco de bolso:** um console de SQL sobre um arquivo no formato do SQLite. Depois de cada comando ele mostra o plano e, passo a passo, que páginas foram lidas, gravadas, divididas e liberadas, e desenha as páginas do arquivo, a árvore da tabela e os quadros do `-wal`.
 - **Queda de energia:** um roteiro roda enquanto o disco anota cada gravação e cada sync; você corta a energia depois de qualquer uma delas e reabre os arquivos, com o log desligado e ligado.
@@ -116,7 +116,7 @@ No modo WAL, uma terceira vista, **Log**, lista o `-wal` quadro a quadro: a pág
 
 ![A vista Log depois do exemplo com WAL: seis quadros com as páginas e as somas, o quadro do commit, e a conexão B contando as linhas do snapshot dela](../../screenshots/pt-BR/courses/database/wal.png)
 
-**Conferir com o SQLite** grava uma cópia do arquivo, e do `-wal` quando ele tem quadros, abre com o `/usr/bin/sqlite3`, roda o `PRAGMA integrity_check`, conta as linhas de cada tabela nos dois bancos e roda de novo o último `SELECT` para comparar as linhas, na ordem quando ele tem `ORDER BY`. **Exportar…** salva o `.db`, e o `-wal` ao lado, para abrir no Terminal ou em outro programa.
+**Conferir com o SQLite** grava uma cópia do arquivo, e do `-wal` quando ele tem quadros, abre com o `/usr/bin/sqlite3`, roda o `PRAGMA integrity_check`, conta as linhas de cada tabela nos dois bancos e roda de novo o último `SELECT` para comparar as linhas, na ordem quando ele tem `ORDER BY`. O banco fica guardado entre uma sessão e outra; a lista de comandos recomeça. **Novo banco vazio…** pergunta antes de apagar as tabelas. **Exportar…** salva o `.db`, e o `-wal` ao lado, para abrir no Terminal ou em outro programa.
 
 ![Conferir com o SQLite depois dos comandos de exemplo: o SQLite 3.54.0 leu todas as páginas, o integrity_check diz ok, e os dois bancos contam 401 clientes](../../screenshots/pt-BR/courses/database/sqlite.png)
 
@@ -124,7 +124,7 @@ No modo WAL, uma terceira vista, **Log**, lista o `-wal` quadro a quadro: a pág
 
 Três roteiros, cada um rodando enquanto o disco anota cada operação: três transferências entre contas em páginas diferentes, cinquenta inserções numa tabela com índice, e uma transferência, uma inserção, um checkpoint e mais uma transferência. O roteiro aparece comando por comando, com as operações de disco de cada um em fichas embaixo dele (`db p5` grava a página 5 do arquivo, `wal 3·p5` acrescenta o quadro 3 com a página 5, `sync wal`), e uma marca onde cada commit voltou para quem pediu. Clicar numa ficha, ou no controle deslizante, corta a energia logo depois dela.
 
-O disco é um modelo: uma gravação espera num cache até o próximo sync do arquivo dela, e quando a energia acaba o cache **chega ao disco**, **se perde**, ou chega com a **última gravação pela metade**. Os arquivos são refeitos como ficariam, reabertos com as peças em uso e julgados: toda árvore inteira e em ordem, o índice com uma entrada por linha, e as linhas no estado depois da última transação confirmada ou depois da que estava a caminho, nunca uma mistura. **Conferir com o SQLite** abre os mesmos dois arquivos no `sqlite3`.
+O disco é um modelo: uma gravação espera num cache até o próximo sync do arquivo dela, e quando a energia acaba o cache **chega ao disco**, **se perde**, ou chega com a **última gravação pela metade**. Os arquivos são refeitos como ficariam, reabertos com as peças em uso e julgados: toda árvore inteira e em ordem, o índice com uma entrada por linha, e as linhas no estado depois da última transação confirmada ou depois da que estava a caminho, nunca uma mistura. Quando o banco não sobrevive, o veredito lista as contas ou as linhas que não batem, com o valor esperado e o encontrado, e a soma dos saldos. **Conferir com o SQLite** abre os mesmos dois arquivos no `sqlite3`.
 
 Com **Sem log**, as páginas vão direto para o arquivo, e alguns cortes o quebram. Com **WAL**, todo corte sobrevive. **Cortar em todo ponto** tenta todos eles com os três destinos do cache, conta quantos sobrevivem e leva ao primeiro que não sobreviveu.
 
@@ -191,7 +191,7 @@ Linhas maiores que uma página (o limite é 4.061 bytes numa tabela e 1.002 numa
 Os testes do Banco de dados no `swift test` conferem que:
 
 - nos dois idiomas, cada solução de referência passa em todos os testes do checkpoint, e o código inicial falha num valor esperado, e não numa exceção;
-- 230 respostas erradas plausíveis, de 6 a 23 por checkpoint, falham em pelo menos um teste nos dois idiomas;
+- 232 respostas erradas plausíveis, de 6 a 23 por checkpoint, falham em pelo menos um teste nos dois idiomas;
 - um laço infinito estoura o prazo só do teste em que roda;
 - todo passo que desenha uma página ou uma árvore tem a forma que a tela espera;
 - o arquivo que a referência grava passa no `integrity_check` do `/usr/bin/sqlite3` com as mesmas contagens de linhas, e as oito soluções, carregadas como peças suas, gravam o mesmo arquivo que a referência, byte a byte;

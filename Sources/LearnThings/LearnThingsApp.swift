@@ -73,6 +73,13 @@ struct LearnThingsApp: App {
             }
         }
         CommandMenu(lang.t("Course", "Curso")) {
+            Button(lang.t("Back", "Voltar")) { library.goBack() }
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .control])
+                .disabled(library.actions.back == nil)
+            Button(lang.t("Forward", "Avançar")) { library.goForward() }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .control])
+                .disabled(library.actions.forward == nil)
+            Divider()
             Button(lang.t("All Courses", "Todos os cursos")) { library.open(nil) }
                 .keyboardShortcut("0", modifiers: [.command, .control])
             Button(lang.t("Review", "Revisão")) { library.show(.review) }
@@ -292,6 +299,8 @@ struct RootView: View {
     var body: some View {
         @Bindable var library = library
         content
+            .toolbar { historyButtons }
+            .onChange(of: library.place, initial: true) { library.placeChanged() }
             .sheet(isPresented: $library.showsVimHelp) {
                 VimHelpSheet(language: library.language, scale: library.host?.scalesText ?? true ? textScale : 1)
             }
@@ -312,6 +321,25 @@ struct RootView: View {
             }
     }
 
+    /// O Voltar de toda tela do app, antes do que cada uma põe na barra. O Avançar só aparece com
+    /// aonde ir: a barra de um exercício não tem largura para um botão quase sempre desligado.
+    @ToolbarContentBuilder private var historyButtons: some ToolbarContent {
+        let actions = library.actions
+        ToolbarItemGroup(placement: .navigation) {
+            Button { library.goBack() } label: {
+                Label(library.t("Back", "Voltar"), systemImage: "chevron.left")
+            }
+            .disabled(actions.back == nil)
+            .help(actions.back.map { library.t("Back to \($0.title) (⌃⌘←)", "Voltar para \($0.title) (⌃⌘←)") } ?? library.t("Back", "Voltar"))
+            if let forward = actions.forward {
+                Button { library.goForward() } label: {
+                    Label(library.t("Forward", "Avançar"), systemImage: "chevron.right")
+                }
+                .help(library.t("Forward to \(forward.title) (⌃⌘→)", "Avançar para \(forward.title) (⌃⌘→)"))
+            }
+        }
+    }
+
     @ViewBuilder private var content: some View {
         if let host = library.host {
             host.makeRoot()
@@ -328,7 +356,6 @@ struct RootView: View {
                 .environment(\.searchHighlight, library.highlightTerms)
                 .environment(\.sectionMarks, library.sectionMarks)
                 .environment(\.bookmarkedRoutes, library.notes.bookmarkedRoutes(host.course))
-                .onChange(of: library.openPage.map { StudyLog.key($0.course, $0.route) }) { library.pageChanged() }
                 .id(host.course)
         } else {
             LibraryView()

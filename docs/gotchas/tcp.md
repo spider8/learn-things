@@ -254,5 +254,13 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   teste passava e a mensagem nunca aparecia. O `catch` relança o que `__tests.isMistake(e)` aponta
   (o que o motor lança por um engano no código), e o harness reprova o passo que chamou uma peça que
   o arquivo não define, mesmo que o teste engula o erro.
+- **Resultado gravado sem dizer de qual código ele é envelhece calado.** O selo "vencido" dos Desafios
+  continuava depois de a peça mudar, e o contador da barra lateral junto. A vitória grava a versão das
+  peças (`challengePieces`, um resumo do código); com outra versão ela deixa de contar, e a tela roda o
+  desafio de novo ao abrir.
+- **"Em voo" do emissor inclui o que ainda não saiu para o fio.** O SYN espera o ARP na interface com o
+  temporizador já correndo. O `SenderTrace` contava só os quadros enviados e a tela dizia "nada em voo"
+  com o temporizador a 1.000 ms. O `next` agora sai também do `inFlight` do registro, e `unsent` diz
+  quanto falta sair.
 - **Destino que não responde não é quadro perdido.** No cenário do roteamento o r1 recebe o SYN e nenhum
   descarte aparece. Antes de desenhar o × de perda, procure o evento `drop`; sem ele, escreva "sem resposta".

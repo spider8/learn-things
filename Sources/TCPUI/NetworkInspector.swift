@@ -73,8 +73,8 @@ private struct FrameSection: View {
                         : lang.t("reply (2)", "resposta (2)")),
                     (lang.t("sender MAC", "MAC de quem manda"), arp.senderMac),
                     (lang.t("sender IP", "IP de quem manda"), arp.senderIp),
-                    (lang.t("target MAC", "MAC procurado"), arp.targetMac),
-                    (lang.t("target IP", "IP procurado"), arp.targetIp),
+                    (lang.t("target MAC", arp.isRequest ? "MAC procurado" : "MAC do destinatário"), arp.targetMac),
+                    (lang.t("target IP", arp.isRequest ? "IP procurado" : "IP do destinatário"), arp.targetIp),
                 ])
             }
             if let ip = frame.ip, let tcp = frame.tcp {
@@ -275,7 +275,24 @@ private struct ConnectionsSection: View {
             ForEach(lab.connections, id: \.local) { conn in
                 ConnectionCard(conn: conn, clock: lab.clock, senderMine: lab.isMine("TCPSender"), receiverMine: lab.isMine("TCPReceiver"))
             }
+            if lab.connections.contains(where: { $0.sender.timer == nil }) { MissingInspectNote() }
         }
+    }
+}
+
+/// Why RTO and timer show "—": the student's sender does not have the optional `inspect()`.
+struct MissingInspectNote: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        let method = Text("inspect()").font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, design: .monospaced))
+        (lang == .pt
+            ? Text("RTO e temporizador só aparecem se o emissor tiver o método opcional \(method), descrito no checkpoint 3.")
+            : Text("RTO and timer only show if the sender has the optional \(method) method, described in checkpoint 3."))
+            .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

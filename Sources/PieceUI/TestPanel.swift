@@ -4,7 +4,7 @@ import PieceCore
 import SwiftUI
 
 /// Checkpoint test panel: summary strip on top, test list on the left, and step-by-step detail
-/// for the selected test on the right.
+/// for the selected test on the right. In a narrow panel the list becomes a one-line menu above it.
 struct TestPanel: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -23,15 +23,33 @@ struct TestPanel: View {
             RunSummary(session: session)
             Divider().overlay(Theme.hairline)
             GeometryReader { geo in
-                let listWidth = min(max(geo.size.width * 0.34, 210), 340)
-                HStack(spacing: 0) {
-                    TestList(session: session)
-                        .frame(width: listWidth)
-                    Divider().overlay(Theme.hairline)
-                    detail(CGSize(width: geo.size.width - listWidth - 1, height: geo.size.height))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if CompactTestPicker<Int>.isNeeded(width: geo.size.width, scale: scale) {
+                    VStack(spacing: 0) {
+                        if !session.names.isEmpty {
+                            CompactTestPicker(items: tests, selection: Bindable(session).selectedTest)
+                            Divider().overlay(Theme.hairline)
+                        }
+                        detail(CGSize(width: geo.size.width, height: geo.size.height - 36))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                } else {
+                    let listWidth = min(max(geo.size.width * 0.34, 210), 340)
+                    HStack(spacing: 0) {
+                        TestList(session: session)
+                            .frame(width: listWidth)
+                        Divider().overlay(Theme.hairline)
+                        detail(CGSize(width: geo.size.width - listWidth - 1, height: geo.size.height))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
                 }
             }
+        }
+    }
+
+    private var tests: [CompactTestPicker<Int>.Item] {
+        session.names.enumerated().map { i, name in
+            let outcome = session.result(i)?.outcome
+            return .init(id: i, title: name, symbol: TestRow.symbolName(outcome), state: TestRow.state(outcome, lang))
         }
     }
 
@@ -99,23 +117,19 @@ private struct RunSummary: View {
     @Environment(\.textScale) private var scale
 
     var body: some View {
-        HStack(spacing: 12) {
-            status
-            Spacer(minLength: 8)
-            if session.allPassed {
-                HStack(spacing: 8) {
-                    Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
-                        .help(lang.t("Compare with the reference piece", "Comparar com a peça de referência"))
-                    if let next = session.nextStep?.button {
-                        Button(action: next.perform) { Label(next.title, systemImage: next.symbol) }
-                            .buttonStyle(.borderedProminent)
-                            .help(next.help ?? next.title)
-                    }
-                }
-                // The sentence on the left wraps; the button labels are never cut.
-                .fixedSize()
-                .transition(.opacity)
+        // The sentence wraps and the button labels are never cut; without room for one line of it
+        // beside the buttons, they go below.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                status
+                Spacer(minLength: 8)
+                actions
             }
+            VStack(alignment: .leading, spacing: 6) {
+                status
+                actions
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(Theme.scaled(13, scale: scale, maxFactor: 1.4).monospacedDigit())
         .padding(.horizontal, 14)
@@ -124,6 +138,32 @@ private struct RunSummary: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(session.allPassed ? Theme.pass.opacity(0.1) : .clear)
         .motionSafeAnimation(.smooth(duration: 0.25), value: session.allPassed)
+    }
+
+    @ViewBuilder private var actions: some View {
+        if session.allPassed {
+            HStack(spacing: 8) {
+                Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
+                    .help(lang.t("Compare with the reference piece", "Comparar com a peça de referência"))
+                if let next = session.nextStep?.button {
+                    Button(action: next.perform) { Label(next.title, systemImage: next.symbol) }
+                        .buttonStyle(.borderedProminent)
+                        .help(next.help ?? next.title)
+                }
+            }
+            .fixedSize()
+            .transition(.opacity)
+        }
+    }
+
+    /// The lab runs an earlier version than the one in the editor, until this one passes.
+    @ViewBuilder private var labNote: some View {
+        if let passing = session.progress.passingCode, passing != session.code {
+            Text(lang.t("The lab keeps your last version that passed.",
+                        "O laboratório segue com a sua última versão que passou."))
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                .foregroundStyle(Theme.secondary)
+        }
     }
 
     @ViewBuilder private var status: some View {
@@ -158,19 +198,17 @@ private struct RunSummary: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).foregroundStyle(Theme.text).contentTransition(.numericText())
-                    // Uma versão anterior passou: é ela que segue no laboratório até esta passar.
-                    if session.progress.passingCode != nil {
-                        Text(lang.t("The lab keeps your last version that passed.",
-                                    "O laboratório segue com a sua última versão que passou."))
-                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-                            .foregroundStyle(Theme.secondary)
-                    }
+                    labNote
                 }
             }
             .accessibilityElement(children: .combine)
         } else if session.total > 0 {
-            Text(lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar."))
-                .foregroundStyle(Theme.secondary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar."))
+                    .foregroundStyle(Theme.secondary)
+                labNote
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -219,10 +257,10 @@ private struct TestRow: View {
         .padding(.vertical, 2)
         .help(name)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(name), \(state)")
+        .accessibilityLabel("\(name), \(Self.state(outcome, lang))")
     }
 
-    private var state: String {
+    static func state(_ outcome: TestResult.Outcome?, _ lang: AppLanguage) -> String {
         switch outcome {
         case .passed: lang.t("passed", "passou")
         case .failed: lang.t("failed", "falhou")
@@ -231,13 +269,23 @@ private struct TestRow: View {
         }
     }
 
-    @ViewBuilder private var symbol: some View {
+    static func symbolName(_ outcome: TestResult.Outcome?) -> String {
         switch outcome {
-        case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass)
-        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail)
-        case .timedOut: Image(systemName: "hourglass.circle.fill").foregroundStyle(Theme.warn)
-        case nil: Image(systemName: "circle.dashed").foregroundStyle(Theme.tertiary)
+        case .passed: "checkmark.circle.fill"
+        case .failed: "xmark.circle.fill"
+        case .timedOut: "hourglass.circle.fill"
+        case nil: "circle.dashed"
         }
+    }
+
+    private var symbol: some View {
+        let color = switch outcome {
+        case .passed: Theme.pass
+        case .failed: Theme.fail
+        case .timedOut: Theme.warn
+        case nil: Theme.tertiary
+        }
+        return Image(systemName: Self.symbolName(outcome)).foregroundStyle(color)
     }
 }
 
@@ -348,6 +396,11 @@ private struct TestDetail: View {
             // A task, not onAppear: the panel only has its height after the first layout.
             .task { scroll(proxy) }
             .onChange(of: session.selectedStep) { _, _ in scroll(proxy) }
+            // The first layout can be narrower, with taller rows: the offset it asked for ends up past
+            // the end of the final content, and the panel shows nothing.
+            .onChange(of: size) { _, _ in
+                if let i = session.selectedStep { proxy.scrollTo(i, anchor: .center) }
+            }
         }
     }
 
@@ -404,18 +457,24 @@ private struct StepRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 icon.frame(width: 14)
-                Text(step.label)
-                    .font(.system(size: size, design: .monospaced))
-                    .foregroundStyle(step.kind == .action ? Theme.text : Theme.prose)
-                    .lineLimit(2)
-                Spacer(minLength: 8)
                 if step.kind == .check, step.ok, let actual = step.actual {
-                    Text(actual)
-                        .font(.system(size: size, design: .monospaced))
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    // Without room for both in one line, the value goes below: side by side, each
+                    // one lost half of its text.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            label.fixedSize()
+                            Spacer(minLength: 8)
+                            value(actual, color: Theme.secondary).fixedSize()
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            label.lineLimit(2)
+                            value(actual, color: Theme.secondary).lineLimit(2).truncationMode(.middle)
+                        }
+                    }
+                } else {
+                    label.lineLimit(2)
                 }
+                Spacer(minLength: 0)
             }
             if !step.ok { failure.padding(.leading, 22) }
         }
@@ -433,8 +492,21 @@ private struct StepRow: View {
         }
     }
 
+    private var label: some View {
+        Text(step.label)
+            .font(.system(size: size, design: .monospaced))
+            .foregroundStyle(step.kind == .action ? Theme.text : Theme.prose)
+    }
+
     private var spokenState: String {
         if let error = step.error { return lang.t("exception: \(error)", "exceção: \(error)") }
+        if let difference = step.difference {
+            let expected = line(difference.first, of: difference.expected), actual = line(difference.first, of: difference.actual)
+            return lang.t(
+                "failed. Line \(difference.first + 1) is the first that differs. Expected \(expected), got \(actual)",
+                "falhou. A linha \(difference.first + 1) é a primeira diferente. Esperado \(expected), obtido \(actual)"
+            )
+        }
         if !step.ok {
             return lang.t(
                 "failed. Expected \(step.expected ?? ""), got \(step.actual ?? "")",
@@ -465,18 +537,56 @@ private struct StepRow: View {
                         .font(.callout)
                 }
             }
+        } else if let difference = step.difference {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(lang.t("Line \(difference.first + 1) is the first that differs.", "A linha \(difference.first + 1) é a primeira diferente."))
+                    .font(.callout)
+                    .foregroundStyle(Theme.secondary)
+                LabelText(lang.t("expected", "esperado"))
+                lines(difference.expected, of: difference, color: Theme.pass)
+                LabelText(lang.t("actual", "obtido"))
+                lines(difference.actual, of: difference, color: Theme.fail)
+            }
         } else {
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
-                GridRow {
-                    LabelText(lang.t("expected", "esperado"))
-                    value(step.expected ?? "", color: Theme.pass)
+            let expected = value(step.expected ?? "", color: Theme.pass).fixedSize(horizontal: false, vertical: true)
+            let actual = value(step.actual ?? "", color: Theme.fail).fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
+                    GridRow { LabelText(lang.t("expected", "esperado")); expected }
+                    GridRow { LabelText(lang.t("actual", "obtido")); actual }
                 }
-                GridRow {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(lang.t("expected", "esperado"))
+                    expected
                     LabelText(lang.t("actual", "obtido"))
-                    value(step.actual ?? "", color: Theme.fail)
+                    actual
                 }
             }
         }
+    }
+
+    private func line(_ index: Int, of lines: [String]) -> String {
+        lines.indices.contains(index) ? lines[index] : lang.t("(the list ends here)", "(a lista acaba aqui)")
+    }
+
+    /// Um texto só, para a seleção passar de uma linha à outra.
+    private func lines(_ all: [String], of difference: LineDifference, color: Color) -> some View {
+        let shown = difference.shown(of: all)
+        var text = AttributedString()
+        func add(_ line: String, color: Color, marked: Bool = false) {
+            var part = AttributedString(line)
+            part.foregroundColor = color
+            if marked { part.backgroundColor = color.opacity(0.2) }
+            text += (text.characters.isEmpty ? "" : "\n") + part
+        }
+        if shown.lowerBound > 0 { add("…", color: Theme.tertiary) }
+        for index in shown { add(all[index], color: color, marked: index == difference.first) }
+        if difference.first >= all.count { add(line(difference.first, of: all), color: Theme.tertiary) }
+        if shown.upperBound < all.count { add("…", color: Theme.tertiary) }
+        return Text(text)
+            .font(.system(size: size, design: .monospaced))
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func value(_ text: String, color: Color) -> some View {
@@ -484,7 +594,6 @@ private struct StepRow: View {
             .font(.system(size: size, design: .monospaced))
             .foregroundStyle(color)
             .textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

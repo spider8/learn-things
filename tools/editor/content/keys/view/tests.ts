@@ -5,7 +5,7 @@ const at = (row: number, col: number): Pos => ({ row, col });
 
 function numbered(count: number): string[] {
   const lines: string[] = [];
-  for (let i = 0; i < count; i++) lines.push('linha ' + i);
+  for (let i = 0; i < count; i++) lines.push(T('line ', 'linha ') + i);
   return lines;
 }
 
@@ -39,7 +39,7 @@ test(T('Lines after the end show as ~', 'Linhas depois do fim aparecem como ~'),
 test(T('The window scrolls down only as far as the cursor needs', 'A janela rola para baixo só o que o cursor precisa'), (t, P) => {
   const screen = layout(t, P, numbered(10), { top: 0, left: 0, width: 10, height: 3 }, at(5, 0));
   t.expect('view.top', () => screen.view?.top, 3);
-  t.expect('rows', () => screen.rows, ['linha 3', 'linha 4', 'linha 5']);
+  t.expect('rows', () => screen.rows, [T('line 3', 'linha 3'), T('line 4', 'linha 4'), T('line 5', 'linha 5')]);
   t.expect('cursor', () => screen.cursor, at(2, 0));
   const next = layout(t, P, numbered(10), { top: 0, left: 0, width: 10, height: 3 }, at(3, 0));
   t.expect(T('view.top, one line past the window', 'view.top, uma linha depois da janela'), () => next.view?.top, 1);

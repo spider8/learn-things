@@ -107,11 +107,15 @@
    {
     "pt": "com mais uma conta aberta assim que a coluna gerada existe",
     "en": "with one more account opened as soon as the generated column exists",
-    "setup": "CREATE FUNCTION abre_conta() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'c25.contas'::regclass AND attname = 'disponivel' AND attgenerated = 's') THEN\n    INSERT INTO c25.contas (id, titular, saldo, limite) VALUES (6, 'Fábio Nunes', 40, 60) ON CONFLICT DO NOTHING;\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER abre_conta ON ddl_command_end WHEN TAG IN ('ALTER TABLE') EXECUTE FUNCTION abre_conta();"
+    "setup": "CREATE FUNCTION abre_conta() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'c25.contas'::regclass AND attname = 'disponivel' AND attgenerated = 's') THEN\n    INSERT INTO c25.contas (id, titular, saldo, limite) VALUES (6, 'Fábio Nunes', 40, 60) ON CONFLICT DO NOTHING;\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER abre_conta ON ddl_command_end WHEN TAG IN ('ALTER TABLE') EXECUTE FUNCTION abre_conta();",
+    "says": [
+     {"pt": "A coluna disponivel precisa ser gerada e gravada na tabela (STORED). Uma coluna comum, ou uma gerada VIRTUAL, mostra os mesmos valores agora, mas não é o que o enunciado pede.", "en": "The disponivel column has to be generated and stored in the table (STORED). A plain column, or a VIRTUAL generated one, shows the same values now, but it is not what the prompt asks for."}
+    ]
    }
   ],
   "rejects": [
    "UPDATE contas SET saldo = saldo + 100 WHERE id = 2; SELECT id, saldo, limite, saldo + limite AS disponivel FROM contas;",
+   "ALTER TABLE contas ADD COLUMN disponivel numeric GENERATED ALWAYS AS (saldo + limite) VIRTUAL; UPDATE contas SET saldo = saldo + 100 WHERE id = 2; SELECT id, saldo, limite, disponivel FROM contas;",
    "ALTER TABLE contas ADD COLUMN disponivel numeric; UPDATE contas SET saldo = saldo + 100 WHERE id = 2; UPDATE contas SET disponivel = saldo + limite; SELECT id, saldo, limite, disponivel FROM contas;"
   ],
   "accepts": [

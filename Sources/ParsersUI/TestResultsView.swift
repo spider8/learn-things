@@ -5,6 +5,7 @@ import SwiftUI
 
 struct TestResultsView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
     let onReveal: (Int) -> Void
@@ -82,24 +83,41 @@ struct TestResultsView: View {
     private var summary: some View {
         let total = session.exercise.tests.count
         let neutral = !session.finishedOnce && !session.running && session.compileError == nil
-        return HStack(spacing: 12) {
-            ZeroSafeProgressBar(
-                value: Double(session.passedCount),
-                total: Double(max(total, 1)),
-                tint: session.allPassed ? Theme.pass : Theme.warn
-            )
-            .frame(width: 140)
-            Text(neutral
+        let next = session.allPassed && session.reviewing == nil ? app.book.next(after: session.exercise.id) : nil
+        let count = Text(neutral
                 ? app.t("\(total) tests · ready to test", "\(total) testes · pronto para testar")
                 : app.t("\(session.passedCount) of \(total) passed", "\(session.passedCount) de \(total) passaram"))
-                .font(Theme.scaled(12, scale: scale, design: .monospaced))
-                .monospacedDigit()
-                .foregroundStyle(Theme.secondary)
-                .lineLimit(1)
-            Spacer()
+            .font(Theme.scaled(12, scale: scale, design: .monospaced))
+            .monospacedDigit()
+            .foregroundStyle(Theme.secondary)
+            .lineLimit(1)
+        return HStack(spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    ZeroSafeProgressBar(
+                        value: Double(session.passedCount),
+                        total: Double(max(total, 1)),
+                        tint: session.allPassed ? Theme.pass : Theme.warn
+                    )
+                    .frame(width: 140)
+                    count
+                }
+                count
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let next {
+                Button { nav.go(.exercise(next.id)) } label: {
+                    Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right")
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .fixedSize()
+                .help(app.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
+            }
             Toggle(app.t("Failures only", "Só as falhas"), isOn: $onlyFailures)
                 .toggleStyle(.checkbox)
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
+                .fixedSize()
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -291,13 +309,13 @@ private struct TestRow: View {
 
     @ViewBuilder private var statusIcon: some View {
         if let r = outcome {
-            if r.passed { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass) }
-            else if r.error?.fatal == "timeout" { Image(systemName: "clock.fill").foregroundStyle(Theme.fail) }
-            else { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail) }
+            if r.passed { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass).accessibilityLabel(app.t("passed", "passou")) }
+            else if r.error?.fatal == "timeout" { Image(systemName: "clock.fill").foregroundStyle(Theme.fail).accessibilityLabel(app.t("timed out", "passou do tempo")) }
+            else { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail).accessibilityLabel(app.t("failed", "falhou")) }
         } else if running {
-            Image(systemName: "circle.dotted").foregroundStyle(Theme.secondary)
+            Image(systemName: "circle.dotted").foregroundStyle(Theme.secondary).accessibilityLabel(app.t("running", "rodando"))
         } else {
-            Image(systemName: "circle").foregroundStyle(Theme.secondary)
+            Image(systemName: "circle").foregroundStyle(Theme.secondary).accessibilityLabel(app.t("not tested", "não testado"))
         }
     }
 

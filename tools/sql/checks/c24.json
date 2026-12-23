@@ -1,0 +1,13 @@
+{
+ "c24-e11": {
+  "cases": [
+   {"pt": "com uma cliente que só fez um pedido, acima de 999", "en": "with a customer whose only order is above 999", "setup": "INSERT INTO ped VALUES (200001, 18001, 1, 999.50, '2025-06-01');"}
+  ],
+  "rejects": [
+   "SELECT (SELECT count(*) FROM cli WHERE id NOT IN (SELECT CASE WHEN valor > 999 THEN NULL ELSE cli_id END FROM ped)) AS com_not_in, (SELECT count(*) FROM cli c WHERE NOT EXISTS (SELECT 1 FROM ped p WHERE p.cli_id = c.id)) AS com_not_exists;"
+  ],
+  "accepts": [
+   "WITH lista AS (SELECT CASE WHEN valor > 999 THEN NULL ELSE cli_id END AS id FROM ped) SELECT count(*) FILTER (WHERE id NOT IN (SELECT id FROM lista)) AS com_not_in, (SELECT count(*) FROM cli LEFT JOIN (SELECT DISTINCT cli_id FROM ped WHERE valor <= 999) b ON b.cli_id = cli.id WHERE b.cli_id IS NULL) AS com_not_exists FROM cli;"
+  ]
+ }
+}

@@ -43,4 +43,9 @@ extension EditorLanguage {
         editing: EditingStyle(indent: "  ", lineComment: "--", openers: ["("], splitsPairs: true),
         highlight: SQLHighlighter.highlight
     )
+
+    /// O rascunho de um exercício aberto: SQL colorido, frase comum sem cor nenhuma.
+    static let sqlOrProse = EditorLanguage(editing: sql.editing) {
+        SQLText.looksLikeSQL($0) ? SQLHighlighter.highlight($0) : []
+    }
 }

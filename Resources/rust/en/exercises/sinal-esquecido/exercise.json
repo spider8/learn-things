@@ -3,7 +3,7 @@
   "concept": "E0004: a match has to cover everything",
   "kind": "fix",
   "file": "delivery",
-  "summary": "Someone added `Bicycle` to the `Delivery` enum, and both `match`es stopped compiling. A bicycle delivery takes **50 minutes** and costs **500 cents**.\n\nFix both functions by handling the new variant, without using `_`.",
+  "summary": "Someone added `Bicycle` to the `Delivery` enum, and both `match`es stopped compiling. A bicycle delivery takes **50 minutes** and costs **500 cents**.\n\nFix both functions by handling the new variant, without `_` or any other catch-all arm.",
   "hints": [
     "E0004 says which variant was left out and in which `match`.",
     "Add a `Delivery::Bicycle => …` arm to each function."
@@ -12,6 +12,11 @@
     {
       "word": "_",
       "reason": "Write the arm for `Bicycle`: with `_`, the next new variant would slip through without a warning."
+    },
+    {
+      "word": "x =>",
+      "pattern": "(?:^|[{,|(])\\s*&?(?:(?:ref|mut)\\s+)*(?!(?:true|false)\\b)(?:[a-z]\\w*|_\\w+)\\s*(?:@[^=]*|if\\b[^=]*(?:[=!<>]=[^=]*)*)?=>",
+      "reason": "A name in place of the variant, like `other => …`, accepts any value, just like `_`: the next new variant would slip through without a warning."
     }
   ]
 }

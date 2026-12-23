@@ -127,7 +127,7 @@ struct PiecesNote: View {
 
     var body: some View {
         let mine = lab.passing
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "person.crop.circle").foregroundStyle(Theme.link).accessibilityHidden(true)
             if mine.isEmpty {
                 Text(lang.t(
@@ -147,7 +147,7 @@ struct PiecesNote: View {
             Spacer(minLength: 0)
         }
         .font(.callout)
-        .lineLimit(1)
+        .lineLimit(4)
     }
 }
 

@@ -98,3 +98,12 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   `JSONSerialization` recusa a mensagem inteira e o painel para de atualizar.
 - **Estado que o aluno espera reencontrar não mora na vista.** O SwiftUI destrói a `NSViewRepresentable` ao
   trocar de tela; o `WKWebView` do Editor de bolso é do `PocketLab`, e a vista só o hospeda.
+- **O estado do editor também não mora na página montada.** Trocar as peças, o idioma ou entrar no desafio cria outro
+  `Editor`, e recriá-lo só com o texto apagava o desfazer. Quem remonta a página leva o `__page.save()` e o devolve
+  com `__page.restore()`; trocar o buffer troca só o `doc`.
+- **Uma tecla recusada não pode deixar as seguintes soltas.** O `/` apitava e o resto da busca virava comandos
+  (`o` abre linha, `d` apaga). A página engole o comando inteiro (`MISSING`, em `page.ts`).
+- **O foco da página é o `#reader`, e não o `#editor`.** É um campo só de leitura com a cópia do texto, para o
+  VoiceOver. As teclas sobem dele até o `#editor`; o CSS do foco usa `:focus-within`.
+- **Teste ou texto se muda em `tools/editor/content`, nunca em `Resources/editor`.** O `split.mjs` grava por cima.
+  Rode `split.mjs --check` antes de editar: ele acusa quem mexeu no gerado.

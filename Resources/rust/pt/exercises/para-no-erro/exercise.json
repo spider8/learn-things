@@ -9,16 +9,16 @@
   "prediction": {
     "options": [
       {
-        "id": "para",
-        "label": "`somou 1` e depois `Err(ParseIntError { kind: InvalidDigit })`"
-      },
-      {
         "id": "pula",
         "label": "`somou 1`, `somou 3` e depois `Ok(4)`: o `?` pula o que não é número"
       },
       {
         "id": "panico",
         "label": "`somou 1` e depois entra em pânico em `dois`"
+      },
+      {
+        "id": "para",
+        "label": "`somou 1` e depois `Err(ParseIntError { kind: InvalidDigit })`"
       },
       {
         "id": "so-erro",

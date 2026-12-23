@@ -70,14 +70,44 @@
     "text": "The generic function only accepts the types in its constraint, and the one in this call is not among them. With `int | float64`, for example, a `string` is left out. Call it with an accepted type, or widen the constraint: `cmp.Ordered` covers numbers and strings. With `comparable`, the type has to support `==`, and slices, maps and functions don't."
   },
   {
+    "id": "erro-no-lugar-do-valor",
+    "title": "An error where another value goes",
+    "text": "This place expects another type and got an `error`. In a `return`, the values follow the order of the signature: in a function returning `(int, error)`, the number comes first and the error second, `return 0, err`. If you want the error's text, use `err.Error()`."
+  },
+  {
+    "id": "valor-no-lugar-do-erro",
+    "title": "This value is not an error",
+    "text": "This place expects an `error`, and the value has no `Error() string` method. In the `return` of a function returning `(int, error)`, the error comes second: `return n, nil` when it worked, `return 0, err` when it didn't. To make an error out of some text, use `errors.New(\"…\")` or `fmt.Errorf`."
+  },
+  {
     "id": "nao-implementa",
     "title": "The type doesn't satisfy the interface",
     "text": "A method of the interface is missing, or it has a different signature. A common case: the method was written with a pointer receiver (`func (a *Account) …`), so only `*Account` satisfies the interface, not `Account`. Pass `&value`, or change the receiver."
   },
   {
+    "id": "struct-por-outra",
+    "title": "A struct where another type goes",
+    "text": "Go doesn't swap one struct for another, not even when one is embedded in the other. If your struct embeds the one this place asks for, pass just that part, by the type's name: `e.Person`. If the place asks for a pointer (`*Person`), pass the address: `&p`."
+  },
+  {
     "id": "tipos-incompativeis",
     "title": "Mismatched types",
-    "text": "The value has one type and the place expects another. Go only converts when you ask: `string(r)` for a rune, `strconv.Itoa(n)` to write a number, `float64(n)` between numbers. A defined type (`type Celsius float64`) also needs an explicit conversion."
+    "text": "The value has one type and the place expects another. Go only converts when you ask: `string(r)` for a rune, `strconv.Itoa(n)` to write a number, `float64(n)` between numbers. A defined type (`type Celsius float64`) also needs an explicit conversion. And `nil` only works for a pointer, slice, map, channel, function or interface."
+  },
+  {
+    "id": "conversao-invalida",
+    "title": "A conversion that doesn't exist",
+    "text": "`T(v)` only converts between close types: numbers among themselves, text and `[]byte` or `[]rune`, and types with the same base. To read a number from text, use `strconv.Atoi(s)`; to write a number, `strconv.Itoa(n)` or `fmt.Sprint(v)`. A constant with decimals, like `7.9`, only becomes an `int` if it goes into a variable first."
+  },
+  {
+    "id": "campo-promovido",
+    "title": "Promoted field in a literal",
+    "text": "The field belongs to the embedded struct. When reading, `e.Name` works as a shortcut; in a literal, up to Go 1.26, the embedded field is filled in by the type's name: `Employee{Person: Person{Name: \"Ana\"}}`. Go 1.27 accepts the shortcut, but only in modules that declare `go 1.27`, and this app's declare `go 1.25`."
+  },
+  {
+    "id": "versao-do-modulo",
+    "title": "A feature from a newer Go",
+    "text": "The `go` line in `go.mod` says which Go version the code may depend on, and this app's modules declare `go 1.25`, even with a newer Go installed. Here, use the older form. In a project of your own, `go mod edit -go=1.26` changes the declared version."
   },
   {
     "id": "sem-campo-ou-metodo",
@@ -88,6 +118,11 @@
     "id": "nao-exportado",
     "title": "A name the package doesn't export",
     "text": "From outside a package, you can only use what starts with an uppercase letter: `strings.ToUpper` is there for you, `strings.toUpper` isn't. The same goes for the fields of a struct from another package. Use the exported name, or the method the package offers for that data."
+  },
+  {
+    "id": "resultado-escondido",
+    "title": "The named result is hidden",
+    "text": "Inside this block, a `:=` or a `var` created another variable with the result's name, and the bare `return` would return the result, not that variable. Change `:=` to `=` to use the result, or write the value in the `return`. The second line of the message shows where the other variable is created."
   },
   {
     "id": "indefinido",
@@ -128,6 +163,11 @@
     "id": "runa-longa",
     "title": "Single quotes with more than one character",
     "text": "In Go, single quotes hold a single rune, like `'a'`. A string, even a short one, goes in double quotes: `\"hi\"`."
+  },
+  {
+    "id": "incremento",
+    "title": "++ and -- don't return a value",
+    "text": "In Go, `i++` is a statement, not an expression: it stands alone on its line and doesn't fit in an assignment, an argument or a `return`. Split it into two lines, `next := i` and `i++`, in the order you need. The form `++i` doesn't exist."
   },
   {
     "id": "sintaxe",
@@ -180,6 +220,11 @@
     "text": "Dividing an integer by zero panics (with `float64`, the result would be `+Inf`). Check the divisor first and return an error."
   },
   {
+    "id": "panico-deadlock-mutex",
+    "title": "A Lock that never gets the mutex",
+    "text": "The mutex is already locked and nobody is going to unlock it. Look for a `Lock` with no `Unlock`, as in a function that leaves early through a `return`, or a method that locks and calls another one that locks the same mutex. `defer mu.Unlock()` right after the `Lock` fixes the first case; in the second, only one of the two methods can lock."
+  },
+  {
     "id": "panico-deadlock",
     "title": "All goroutines are stuck",
     "text": "Every goroutine is waiting and none can go on: a send on an unbuffered channel that nobody receives, a `range` over a channel that is never closed, a `wg.Wait()` with a missing `Done`, or a `Lock` on a mutex the same goroutine already locked, often inside another method it called. The runtime notices and ends the program."
@@ -193,6 +238,11 @@
     "id": "panico-mapa-concorrente",
     "title": "A map used by several goroutines",
     "text": "A map can't take two goroutines at the same time when one of them writes, and the runtime brings the program down when it notices. Protect the map with a `sync.Mutex`, or let a single goroutine own it."
+  },
+  {
+    "id": "corrida",
+    "title": "Data race",
+    "text": "The detector saw two goroutines on the same variable at the same time, with at least one writing. The report gives the line of each access: the current one and the `Previous` one. Protect both with the same `sync.Mutex`, use a `sync/atomic` type, or pass the value through a channel."
   },
   {
     "id": "panico-conversao",

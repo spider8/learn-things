@@ -45,7 +45,7 @@ public extension ErrorReport {
         }
         if let plan = verdict.plan { facts.append(Fact(t("Actual plan", "Plano obtido"), plan.outline)) }
         if let expected = verdict.expected { facts.append(Fact(t("Expected rows", "Linhas esperadas"), table(expected, total: expected.rows.count, lang))) }
-        if let got = verdict.user?.last { facts.append(Fact(t("Actual rows", "Linhas obtidas"), table(got, total: got.rows.count, lang))) }
+        if verdict.tail != .plan, let got = verdict.user?.last { facts.append(Fact(t("Actual rows", "Linhas obtidas"), table(got, total: got.rows.count, lang))) }
         let failed = FailedTest(name: t("Check", "Verificar"), facts: facts)
         return ErrorReport(course: .sql, exercise: exercise.title, statement: statement, code: code, failure: .test(failed))
     }

@@ -11,12 +11,13 @@ struct LibraryView: View {
             LibrarySidebar()
         } detail: {
             detail
+                .scrollEdgeEffectStyle(.hard, for: .top)
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
                 .measuresPane()
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Text(title)
+                Text(library.page.title(library.language))
                     .font(.body.weight(.semibold))
                     .padding(.horizontal, 6)
             }
@@ -26,16 +27,6 @@ struct LibraryView: View {
         .onAppear { library.refreshSummaries() }
     }
 
-    private var title: String {
-        switch library.page {
-        case .courses: library.t("All Courses", "Todos os cursos")
-        case .review: library.t("Review", "Revisão")
-        case .weakSpots: library.t("Weak Spots", "Pontos fracos")
-        case .history: library.t("History", "Histórico")
-        case .notes: library.t("Bookmarks and Notes", "Marcadores e notas")
-        }
-    }
-
     @ViewBuilder private var detail: some View {
         switch library.page {
         case .courses: CoursesPage()
@@ -43,6 +34,18 @@ struct LibraryView: View {
         case .weakSpots: WeakSpotsPage()
         case .history: HistoryPage()
         case .notes: NotesPage()
+        }
+    }
+}
+
+extension Library.Page {
+    func title(_ language: AppLanguage) -> String {
+        switch self {
+        case .courses: language.t("All Courses", "Todos os cursos")
+        case .review: language.t("Review", "Revisão")
+        case .weakSpots: language.t("Weak Spots", "Pontos fracos")
+        case .history: language.t("History", "Histórico")
+        case .notes: language.t("Bookmarks and Notes", "Marcadores e notas")
         }
     }
 }
@@ -82,8 +85,7 @@ private struct CoursesPage: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .ignoresSafeArea(edges: .top)
-        .scrollEdgeEffectHidden(true, for: .top)
+        .heroUnderToolbar()
     }
 
     /// Até quatro por linha, e nunca uma linha com um cartão sozinho.

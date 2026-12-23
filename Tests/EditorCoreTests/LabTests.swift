@@ -138,3 +138,58 @@ func halfAnEmojiInTheTextReachesThePanel(buffer: String) async throws {
     #expect(state.length == 2)
     #expect(state.register?.text == "\u{FFFD}")
 }
+
+/// Um comando do Vim que este editor não tem é engolido inteiro. A busca virava comandos: o `/foo<CR>`
+/// abria uma linha nova e digitava nela.
+@Test(arguments: [
+    ("/foo<CR>", "busca"), ("?ddx<CR>", "busca"), ("d/dd<CR>", "busca"), ("/dd<Esc>", "busca"), ("/<BS>", "busca"),
+    ("Rxdd<Esc>", "Substituição"), ("rx", "trocar um caractere"), ("\"x", "registrador"), ("qx", "macro"), ("@x", "macro"),
+    ("mx", "marca"), ("'x", "marca"), (">>", "recuar"), (">ip", "recuar"), ("2>2j", "recuar"), (">fx", "recuar"),
+    ("v", "Visual"), ("V", "Visual"), ("<C-v>", "Visual"), ("J", "J não é um comando"), ("gx", "gx não é um comando"), ("dq", "macro"),
+])
+func aCommandTheEditorLacksChangesNothing(keys: String, notice: String) async throws {
+    // O dq ainda lê o nome da macro.
+    let state = try await pageState("um dois\ntres\n", keys: keys == "dq" ? "dqx" : keys, buffer: "lines")
+    #expect(state.length == 12 && !state.modified && state.undo == 0)
+    #expect(state.mode == "normal" && state.pending.isEmpty)
+    #expect(state.cursor == .init(row: 0, col: 0))
+    #expect(state.message.contains(notice), "\(state.message)")
+    #expect(state.keys.last?.beep == true)
+}
+
+/// Depois do comando engolido o editor segue, e o que ele tem não é confundido com o que falta.
+@Test func theNextCommandWorksAfterOneTheEditorLacks() async throws {
+    let after = try await pageState("um dois\n", keys: "/foo<CR>dw", buffer: "lines")
+    #expect(after.length == 4 && after.message.isEmpty)
+    let quotes = try await pageState("a \"b\" /c\n", keys: "ci\"x<Esc>f/x", buffer: "lines")
+    #expect(quotes.length == 7 && quotes.message.isEmpty)
+    let middle = try await pageState("um dois\n", keys: "/fo", buffer: "lines")
+    #expect(middle.pending == "/fo" && middle.keys.count == 3)
+}
+
+/// Todo comando da lista que o Editor de bolso mostra é aceito, e as teclas da gramática estão todas nela.
+@Test(arguments: AppLanguage.allCases)
+func everyListedCommandIsACommand(language: AppLanguage) async throws {
+    let groups = EditorCommands.groups(language)
+    var listed: [String] = []
+    for (index, group) in groups.enumerated() {
+        for keys in group.commands.flatMap({ $0.keys.split(separator: " ").map(String.init) }) where keys != "<Esc>" && keys != ":w" {
+            let full = keys.replacingOccurrences(of: "{c}", with: "a").replacingOccurrences(of: language.t("{mot}", "{mov}"), with: "w")
+            listed.append(index == 3 ? "d" + full : full)
+        }
+    }
+    let list = listed.map(PieceRunner.jsString).joined(separator: ",")
+    let answers = await engine.pieces.perform { () -> [String]? in
+        guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
+        for (name, source) in [("kernel", sources.kernel), ("pieces", sources.pieces), ("reference", sources.reference)] {
+            guard let js = try? engine.pieces.compiled(PieceScript(name: name, source: source)) else { return nil }
+            ctx.evaluateScript(js)
+        }
+        let refused = ctx.evaluateScript("[\(list)].filter(k => parseCommand(parseKeys(k)).status !== 'done')")?.toArray() as? [String]
+        let missing = ctx.evaluateScript("""
+            [...MOTION_KEYS, ...ACTIONS, ...Object.keys(SHORTCUTS)].filter(k => k !== ':' && ![\(list)].includes(k))
+            """)?.toArray() as? [String]
+        return refused.flatMap { refused in missing.map { refused + $0 } }
+    }
+    #expect(answers == [])
+}

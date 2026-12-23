@@ -182,6 +182,27 @@ func networkRunsWithEveryHTTPSolutionAsStudentFiles(scenario: String) async thro
     #expect(HTTPMessage.parse(http.response).problem == .empty)
 }
 
+/// Um pedido incompleto não volta com nada, e a tela diz o que web ainda espera.
+@Test(arguments: [
+    ("POST /echo HTTP/1.1\nHost: web\nContent-Length: 10\n\nabc", "7 bytes"),
+    ("GET / HTTP/1.1\nHost: web\n", "linha vazia"),
+    ("", "linha de pedido"),
+])
+func unansweredRequestSaysWhatIsMissing(typed: String, missing: String) async throws {
+    guard case .finished(let sim) = await runner.run(scenario: "http-custom", request: HTTPMessage.wire(typed: typed)) else {
+        throw HTTPTestError.didNotFinish("http-custom")
+    }
+    let http = try #require(sim.flows.first?.http)
+    #expect(http.response.isEmpty)
+    let text = try #require(HTTPMessage.parse(http.request).missingPart(language: .pt))
+    #expect(text.contains(missing), "\(text)")
+}
+
+@Test func wholeRequestHasNothingMissing() {
+    let request = HTTPMessage.wire(typed: "POST /echo HTTP/1.1\nHost: web\nContent-Length: 3\n\nabc")
+    #expect(HTTPMessage.parse(request).missingPart(language: .en) == nil)
+}
+
 @Test func messageParserReadsFieldsAndBody() {
     let message = HTTPMessage.parse("HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\ncontent-type: text/plain\r\n\r\nNot Found")
     #expect(message.startLine == "HTTP/1.1 404 Not Found")

@@ -41,6 +41,8 @@ struct ChallengesView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        // Back from changing a piece, the results on screen are from the previous version.
+        .task(id: board.piecesVersion) { await board.refresh() }
     }
 
     /// A `Grid` rather than `LazyVGrid` so every card in a row shares height.
@@ -86,7 +88,7 @@ private struct ChallengeCard: View {
 
     var body: some View {
         let board = app.challenges
-        let outcome = board.mine[challenge.id]
+        let outcome = board.outcome(challenge)
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(challenge.title).font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .bold))
@@ -154,7 +156,11 @@ private struct ChallengeCard: View {
     @ViewBuilder private func result(_ outcome: ChallengeBoard.Outcome?) -> some View {
         switch outcome {
         case nil:
-            Text(app.t("Not run yet.", "Ainda não rodou."))
+            Text(app.challenges.running.contains(challenge.id)
+                 ? app.t("Running…", "Rodando…")
+                 : app.challenges.won(challenge)
+                 ? app.t("Won in an earlier session.", "Vencido numa sessão anterior.")
+                 : app.t("Not run yet.", "Ainda não rodou."))
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.secondary)
         case .problem(let message):

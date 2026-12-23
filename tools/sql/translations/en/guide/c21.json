@@ -1572,8 +1572,8 @@
   "en": "The largest safe LIMIT"
  },
  "c21-9/17:task": {
-  "src": "00b852ffd186",
-  "en": "<p>Without sorting and without filtering, use <code>ctid</code> to find the largest <code>LIMIT</code> with which <code>SELECT id, 100 / estoque FROM produtos LIMIT n</code> runs without an error: return the <code>id</code> and <code>ctid::text</code> (column <code>ctid</code>) of the <strong>first</strong> product with zero stock in physical order. One row.</p>"
+  "src": "ff9c0e07d767",
+  "en": "<p>The query <code>SELECT id, 100 / estoque FROM produtos LIMIT n</code> neither sorts nor filters: it reads the rows in physical order and stops with an error at the first product with zero stock. To find the largest <code>LIMIT</code> with which it runs without an error, write another query, which can filter and sort, using <code>ctid</code>: return the <code>id</code> and <code>ctid::text</code> (column <code>ctid</code>) of the <strong>first</strong> product with zero stock in physical order. One row.</p>"
  },
  "c21-9/17:hints/0": {
   "src": "41a36044e2a4",

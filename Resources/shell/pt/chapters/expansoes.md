@@ -43,7 +43,7 @@ Para a extensão, `${nome##*.}`; para o nome sem a extensão, `${nome%.*}`, com 
 É assim que se troca a extensão de vários arquivos de uma vez:
 
 ```bash
-#| mkdir textos && cd textos && touch capitulo1.txt capitulo2.txt "leia me.txt"
+mkdir textos && cd textos && touch capitulo1.txt capitulo2.txt "leia me.txt"
 for arquivo in *.txt; do
   mv "$arquivo" "${arquivo%.txt}.md"
 done
@@ -125,7 +125,7 @@ Para os zeros, o `printf` com `%02d` funciona em todas as versões; para o passo
 Os padrões de nome de arquivo, que você já usou no `for`, têm três peças. `*` casa com qualquer sequência de caracteres, inclusive nenhuma. `?` casa com exatamente um caractere. `[abc]` casa com um caractere da lista, `[a-z]` com um do intervalo, e `[!abc]` com qualquer um que não esteja nela. O intervalo segue a ordem do idioma, e no bash do macOS `[a-z]` também pega quase todas as maiúsculas; para só minúsculas, use `[[:lower:]]`.
 
 ```bash
-#| mkdir fotos && cd fotos && touch a1.jpg a2.jpg b1.jpg b10.jpg c1.png .oculta.jpg
+mkdir fotos && cd fotos && touch a1.jpg a2.jpg b1.jpg b10.jpg c1.png .oculta.jpg
 echo *.jpg
 echo ?1.*
 echo [ab]1.jpg
@@ -138,7 +138,7 @@ Os arquivos que começam com ponto ficam de fora do `*`; para pegar esses, o pon
 Quando nada casa, o padrão fica como está, com o `*` dentro, e o comando recebe esse texto. O `ls` então procura um arquivo chamado `*.txt`:
 
 ```bash,erro:No such file or directory
-#| mkdir vazia && cd vazia
+mkdir vazia && cd vazia
 echo *.txt
 ls *.txt
 shopt -s nullglob

@@ -29,8 +29,8 @@ public extension ErrorReport {
         let step = failing.map { run.steps[$0] }
         if let step {
             facts.append(Fact(t("Step that failed", "Passo que falhou"), step.label))
-            if let expected = step.expected { facts.append(Fact(t("Expected", "Esperado"), expected)) }
-            if let actual = step.actual { facts.append(Fact(t("Actual", "Obtido"), actual)) }
+            if let expected = step.expectedLines?.joined(separator: "\n") ?? step.expected { facts.append(Fact(t("Expected", "Esperado"), expected)) }
+            if let actual = step.actualLines?.joined(separator: "\n") ?? step.actual { facts.append(Fact(t("Actual", "Obtido"), actual)) }
             if let error = step.error { facts.append(Fact(t("Exception thrown by the piece", "Exceção lançada pela peça"), error)) }
         }
         if !run.logs.isEmpty { facts.append(Fact("console.log", run.logs.joined(separator: "\n"))) }

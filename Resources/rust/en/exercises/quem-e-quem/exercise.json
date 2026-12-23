@@ -10,10 +10,6 @@
   "prediction": {
     "options": [
       {
-        "id": "b-a-raiz",
-        "label": "Prints `b a root`"
-      },
-      {
         "id": "a-b-raiz",
         "label": "Prints `a b root`"
       },
@@ -24,6 +20,10 @@
       {
         "id": "erro",
         "label": "Doesn't compile: three functions with the same name"
+      },
+      {
+        "id": "b-a-raiz",
+        "label": "Prints `b a root`"
       }
     ],
     "answer": "b-a-raiz",

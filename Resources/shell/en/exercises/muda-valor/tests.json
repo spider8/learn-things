@@ -27,6 +27,21 @@
     }
   },
   {
+    "name": "A key that starts another one",
+    "args": [
+      "app.conf",
+      "port",
+      "9090"
+    ],
+    "files": {
+      "app.conf": "name = shop\nport = 8080\nport_tls = 8443\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "name = shop\nport = 9090\nport_tls = 8443\n"
+    }
+  },
+  {
     "name": "A path with slashes",
     "args": [
       "app.conf",

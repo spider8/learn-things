@@ -1,0 +1,85 @@
+import Foundation
+import LearnCore
+import PieceCore
+import Testing
+@testable import DatabaseCore
+@testable import DatabaseUI
+
+/// O Banco de bolso como a tela o usa: o que fica entre uma sessão e outra, as páginas que um comando
+/// tocou e o laboratório que cada leitura abre.
+@MainActor
+struct PocketLabTests {
+    private func course(storage: URL? = nil, route: String = "pocket", test: String? = "starter") throws -> CourseModel {
+        let suite = "PocketLabTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        // `-test`: o progresso vai para um arquivo temporário.
+        defaults.set(test, forKey: "test")
+        return try CourseModel(language: .pt, route: route, launch: LaunchOptions(defaults: defaults), study: .none(.database), labStorage: storage)
+    }
+
+    @Test func theDatabaseComesBackInTheNextSession() async throws {
+        let storage = FileManager.default.temporaryDirectory.appendingPathComponent("bolso-\(UUID().uuidString)/banco.plist")
+        defer { try? FileManager.default.removeItem(at: storage.deletingLastPathComponent()) }
+
+        let first = try course(storage: storage).lab
+        await first.loadIfNeeded()
+        #expect(!first.hasData)
+        await first.run("CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT)")
+        await first.run(".fill t 40")
+        await first.run("PRAGMA journal_mode = WAL")
+        // Só no -wal: o arquivo do banco ainda tem 40 linhas.
+        await first.run("DELETE FROM t WHERE id > 25")
+        #expect(first.overview.frames ?? 0 > 0)
+
+        let second = try course(storage: storage).lab
+        await second.loadIfNeeded()
+        #expect(second.hasData && second.history.isEmpty)
+        #expect(await second.engine.counts() == ["t": 25])
+
+        await second.newDatabase()
+        #expect(!second.hasData)
+        let third = try course(storage: storage).lab
+        await third.loadIfNeeded()
+        #expect(!third.hasData, "o banco apagado não volta")
+    }
+
+    /// Trocar as peças reabre o arquivo: o que estava só no `-wal` sumia.
+    @Test func changingThePiecesKeepsTheLog() async throws {
+        let lab = try course().lab
+        await lab.loadIfNeeded()
+        await lab.run("CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT)")
+        await lab.run("PRAGMA journal_mode = WAL")
+        await lab.run(".fill t 12")
+        let opened = lab.generation
+        lab.reload(language: .en)
+        for _ in 0..<400 where lab.generation == opened || lab.running { try await Task.sleep(for: .milliseconds(25)) }
+        #expect(lab.generation == opened + 1)
+        #expect(await lab.engine.counts() == ["t": 12])
+    }
+
+    /// O enunciado do pager não pede o trace(): as páginas de um pager que não o chama também acendem.
+    @Test func aPagerThatTracesNothingStillLightsThePages() async throws {
+        let engine = PocketEngine(sources: sources)
+        let pager = try #require(checkpoint("pager", .pt))
+        let silent = pager.solution.replacingOccurrences(of: #"trace\([^\n]*\);"#, with: ";", options: .regularExpression)
+        #expect(!silent.contains("trace("))
+        let mine = [MinePiece(file: SourceFile(name: "pager", code: silent), names: pager.pieces)]
+        #expect(await engine.open(bytes: nil, mine: mine, language: .pt) == .opened)
+        for sql in ["CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT)", ".fill t 10"] { _ = await engine.exec(sql, language: .pt) }
+        guard case .result(let result) = await engine.exec("SELECT * FROM t WHERE id = 5", language: .pt) else {
+            Issue.record("o comando não rodou")
+            return
+        }
+        #expect(Set(result.touched) == [1, 2])
+        #expect(result.events.contains { $0.kind == "hit" && $0.page == 2 })
+    }
+
+    @Test(arguments: [("leitores", "Banco de bolso"), ("tipos", "Banco de bolso"), ("alter-esquema", "Banco de bolso"),
+                      ("processos", "Dois processos"), ("disco", "Queda de energia"), ("plano", "Banco de bolso")])
+    func eachReadingOpensTheLabItTalksAbout(reading: String, lab: String) throws {
+        let model = try course(route: "reading:\(reading)")
+        let open = try #require(model.currentReading)
+        #expect(model.part(of: open)?.lab?.title.contains(lab) == true)
+    }
+}

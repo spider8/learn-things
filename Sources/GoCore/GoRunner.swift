@@ -63,10 +63,13 @@ public actor GoRunner: CodeRunner {
             return .failed(t("go took longer than \(limit) s to compile and was stopped.", "O go passou de \(limit) s compilando e foi interrompido."))
         }
         guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
-            let diagnostics = Diagnostic.parseGo(compile.stderr + "\n" + compile.stdout, sources: sources)
+            let diagnostics = Diagnostic.ofExercise(Diagnostic.parseGo(compile.stderr + "\n" + compile.stdout, sources: sources),
+                                                    testFiles: [GoLanguage.testFileName(exercise)])
             return diagnostics.isEmpty ? .failed(t("go failed without saying why.", "O go falhou sem dizer por quê.")) : .compileFailed(diagnostics)
         }
 
+        // O `go test` só passa um pedaço do vet, sem o aviso de mutex copiado: aqui passa o inteiro.
+        async let vet = try? go(["vet", "."], in: dir)
         let file = exercise.fileName
         let language = language
         let results = await withTaskGroup(of: TestResult.self) { group in
@@ -77,7 +80,8 @@ public actor GoRunner: CodeRunner {
             for await result in group { all.append(result) }
             return all.sorted { $0.index < $1.index }
         }
-        return GoLanguage().requiring(exercise, in: code, .ran(results, warnings: []))
+        let warnings = await vet.map { Diagnostic.parseGo($0.stderr, sources: sources, vetIsWarning: true) } ?? []
+        return GoLanguage().requiring(exercise, in: code, .ran(results, warnings: warnings.filter { $0.file == file }))
     }
 
     static func runTest(_ binary: URL, index: Int, test: TestCase, studentFile: String, source: String, in dir: URL,
@@ -121,18 +125,18 @@ public actor GoRunner: CodeRunner {
     /// voltam como avisos. O arquivo se chama `fileName`, e é esse o nome que aparece nas
     /// mensagens.
     public func run(_ program: Program) async -> RunOutcome {
-        await run(program.code, fileName: program.fileName)
+        await run(program.code, fileName: program.fileName, race: GoLanguage.usesRaceDetector(program.code))
     }
 
     public func run(example: CodeExample, course: Course) async -> RunOutcome {
-        example.localize(await run(example.source))
+        example.localize(await run(example.source, race: CodeExample.tags(example.info).contains("corrida")))
     }
 
     public func reveal(_ exercise: Exercise, course: Course) async -> RunOutcome {
         await run(exercise.starter, fileName: exercise.fileName)
     }
 
-    func run(_ code: String, fileName: String = "main.go") async -> RunOutcome {
+    func run(_ code: String, fileName: String = "main.go", race: Bool = false) async -> RunOutcome {
         let clock = ContinuousClock()
         let start = clock.now
         guard let dir = try? makeWorkDirectory() else {
@@ -145,7 +149,7 @@ public actor GoRunner: CodeRunner {
         do {
             try writeModule(in: dir)
             try code.write(to: dir.appendingPathComponent(fileName), atomically: true, encoding: .utf8)
-            let compile = try await go(["build", "-o", binary.path, "."], in: dir)
+            let compile = try await go(["build", "-o", binary.path] + (race ? ["-race"] : []) + ["."], in: dir)
             let compileTime = clock.now - start
             guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
                 var diagnostics = Diagnostic.parseGo(compile.stderr + "\n" + compile.stdout, sources: sources)
@@ -157,9 +161,10 @@ public actor GoRunner: CodeRunner {
                 return RunOutcome(diagnostics: diagnostics, process: nil, compileTime: compileTime, panic: nil)
             }
             async let vet = try? go(["vet", "."], in: dir)
-            let process = TestOutput.withoutFloodedStack(
+            var process = TestOutput.withoutFloodedStack(
                 try await ProcessRunner.run(binary, in: dir, environment: ["GOTRACEBACK": "single"],
                                             timeout: Self.runTimeLimit, outputLimit: 128 * 1024))
+            if race { process = TestOutput.withoutFolder(dir, process) }
             let warnings = await vet.map { Diagnostic.parseGo($0.stderr, sources: sources, vetIsWarning: true) } ?? []
             return RunOutcome(diagnostics: warnings.filter { $0.file != nil }, process: process, compileTime: compileTime,
                               panic: TestOutput.panic(in: process.stderr, file: fileName, language: language))
@@ -344,23 +349,37 @@ enum TestOutput {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let stack = lines[(i + 1)...].joined(separator: "\n")
         var location = frames(in: stack, file: file).first
-        if fatal, message.contains("asleep"), let calls = lockInsideACall(in: stack, file: file) {
+        if fatal, message.contains("asleep"), let calls = stuckLock(in: stack, file: file) {
             location = calls[0]
-            message += "\n" + language.t("The Lock on line \(calls[0].line) never returns. It was called from line \(calls[1].line).",
-                                        "O Lock da linha \(calls[0].line) nunca volta. Ele foi chamado pela linha \(calls[1].line).")
+            message += "\n" + language.t("The Lock on line \(calls[0].line) never returns.", "O Lock da linha \(calls[0].line) nunca volta.")
+            if calls.count > 1 {
+                message += language.t(" It was called from line \(calls[1].line).", " Ele foi chamado pela linha \(calls[1].line).")
+            }
         }
         return RunOutcome.Panic(message: message, location: location, fatal: fatal)
     }
 
-    /// Uma goroutine parada num `Lock` dentro de um método que outro método do aluno chamou: quase
-    /// sempre a que já tinha o mutex, e não uma das que só esperam a vez.
-    private static func lockInsideACall(in stack: String, file: String) -> [SourceLocation]? {
-        for goroutine in stack.components(separatedBy: "\n\n") {
-            guard goroutine.prefix(while: { $0 != "\n" }).contains("Mutex.") else { continue }
+    /// O `Lock` que travou o programa. Primeiro, o que está dentro de um método que outro método do
+    /// aluno chamou: quase sempre é da goroutine que já tinha o mutex, e não de uma das que só esperam
+    /// a vez. Sem ele, vale qualquer um, desde que nenhuma goroutine do aluno esteja parada por outro
+    /// motivo, como um canal.
+    private static func stuckLock(in stack: String, file: String) -> [SourceLocation]? {
+        let stopped = stack.components(separatedBy: "\n\n").compactMap { goroutine -> (state: Substring, calls: [SourceLocation])? in
             let calls = frames(in: goroutine.components(separatedBy: "\ncreated by ")[0], file: file)
-            if calls.count > 1 { return calls }
+            let header = goroutine.trimmingPrefix("\n").prefix { $0 != "\n" }
+            return calls.isEmpty ? nil : (header, calls)
         }
-        return nil
+        let locks = stopped.filter { $0.state.contains("Mutex.") }
+        if let nested = locks.first(where: { $0.calls.count > 1 }) { return nested.calls }
+        return stopped.allSatisfy { $0.state.contains("Mutex.") || $0.state.contains("WaitGroup.") } ? locks.first?.calls : nil
+    }
+
+    /// O relatório do `-race` sem o caminho da pasta temporária: `main.go:9` em vez de
+    /// `/var/folders/…/main.go:9`.
+    static func withoutFolder(_ dir: URL, _ result: ProcessResult) -> ProcessResult {
+        let stderr = ["/private" + dir.path, dir.path].reduce(result.stderr) { $0.replacingOccurrences(of: $1 + "/", with: "") }
+        return ProcessResult(status: result.status, stdout: result.stdout, stderr: stderr, timedOut: result.timedOut,
+                             truncated: result.truncated, duration: result.duration)
     }
 
     /// As linhas da pilha que caem no arquivo, na ordem: `\t/caminho/dobro.go:7 +0x84`.

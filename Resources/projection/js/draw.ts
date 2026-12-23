@@ -85,21 +85,48 @@ function wash(color: number, paper: number, amount: number): number {
   return channel(16) + channel(8) + channel(0);
 }
 
-/* O meio do maior vão entre as direções dadas, em graus da tela: o lado de um ponto em que um
-   rótulo não cai em cima de nenhuma linha que sai dele. */
-function widestGap(directions: number[]): number {
-  if (directions.length === 0) return -45;
+/* O meio de cada vão entre as direções dadas, em graus da tela, do maior vão ao menor: os lados de
+   um ponto em que um rótulo não cai em cima de nenhuma linha que sai dele. Um vão estreito só vale
+   quando é o maior. */
+function gapsBetween(directions: number[]): number[] {
+  if (directions.length === 0) return [-45, 45, 135, -135];
   const sorted = directions.map(angle => ((angle % 360) + 360) % 360).sort((a, b) => a - b);
-  let best = { size: -1, middle: 0 };
-  sorted.forEach((from, i) => {
+  const gaps = sorted.map((from, i) => {
     const to = i + 1 < sorted.length ? sorted[i + 1] : sorted[0] + 360;
-    if (to - from > best.size + 1e-6) best = { size: to - from, middle: (from + to) / 2 };
+    return { size: to - from, middle: (from + to) / 2 };
   });
-  return best.middle;
+  gaps.sort((a, b) => (Math.abs(a.size - b.size) < 1e-6 ? 0 : b.size - a.size));
+  return gaps.filter((gap, i) => i === 0 || gap.size >= 60).map(gap => gap.middle);
 }
 
 function screenAngle(from: Vec2, to: Vec2): number {
   return (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
+}
+
+/* Um retângulo da tela: esquerda, topo, direita e base. */
+type Rect = [number, number, number, number];
+
+function around(center: Vec2, halfWidth: number, halfHeight: number): Rect {
+  return [center[0] - halfWidth, center[1] - halfHeight, center[0] + halfWidth, center[1] + halfHeight];
+}
+
+/* O lugar que um texto centrado ocupa. */
+function textRect(center: Vec2, text: string): Rect {
+  return around(center, text.length * 3.6 + 1, 7);
+}
+
+/* A área que dois retângulos dividem. */
+function sharedArea(a: Rect, b: Rect): number {
+  return Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+}
+
+/* Se um ponto está dentro de um contorno convexo, a mais de 1 unidade da borda. */
+function covers(outline: Vec2[], point: Vec2): boolean {
+  const sides = outline.map((a, i) => {
+    const [dx, dy] = V.unit(V.sub(outline[(i + 1) % outline.length], a));
+    return dx * (point[1] - a[1]) - dy * (point[0] - a[0]);
+  });
+  return sides.every(side => side > 1) || sides.every(side => side < -1);
 }
 
 /* Um ponto trazido para dentro de uma moldura. */

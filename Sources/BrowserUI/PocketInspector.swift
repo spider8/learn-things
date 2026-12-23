@@ -23,20 +23,36 @@ struct PocketInspector: View {
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 10)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if let state = lab.state {
-                        if let diffs = state.diffs, !diffs.isEmpty { Differences(diffs: diffs, focus: state.focus) }
-                        content(state)
-                    } else {
-                        hint(lang.t("The page is loading.", "A página está carregando."))
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        if let state = lab.state {
+                            if let diffs = state.diffs, !diffs.isEmpty { Differences(diffs: diffs, focus: state.focus) }
+                            content(state)
+                        } else {
+                            hint(lang.t("The page is loading.", "A página está carregando."))
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .scrollEdgeEffectStyle(.soft, for: .top)
+                .onChange(of: selectedRow, initial: true) { _, row in
+                    guard let row else { return }
+                    // A aba que acabou de abrir só tem as linhas depois desta atualização.
+                    Task { proxy.scrollTo(row, anchor: .center) }
+                }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+        }
+    }
+
+    /// A linha do elemento escolhido na página, na árvore que está aberta.
+    private var selectedRow: TreeRowID? {
+        switch lab.tab {
+        case .dom: lab.state?.domRow.map { TreeRowID(tree: .dom, index: $0) }
+        case .boxes: lab.state?.boxRow.map { TreeRowID(tree: .boxes, index: $0) }
+        case .tokens, .style, .lines: nil
         }
     }
 
@@ -53,7 +69,7 @@ struct PocketInspector: View {
         case .tokens:
             section(lang.t("\(state.tokens.count) tokens", "\(state.tokens.count) tokens"), state.tokens)
         case .dom:
-            tree(lang.t("The tree", "A árvore")) { DOMTree(rows: state.dom) }
+            tree(lang.t("The tree", "A árvore")) { DOMTree(rows: state.dom, selected: state.domRow) }
         case .style:
             if let selected = state.selected {
                 StyleSection(selected: selected)
@@ -62,7 +78,7 @@ struct PocketInspector: View {
                             "Clique num elemento de qualquer lado para ver as regras que casam com ele, o que a cascata guardou e o estilo computado."))
             }
         case .boxes:
-            tree(lang.t("The box tree", "A árvore de caixas")) { BoxTree(rows: state.boxes) }
+            tree(lang.t("The box tree", "A árvore de caixas")) { BoxTree(rows: state.boxes, selected: state.boxRow) }
         case .lines:
             if state.lines.isEmpty {
                 hint(lang.t("No block holds text.", "Nenhum bloco tem texto."))

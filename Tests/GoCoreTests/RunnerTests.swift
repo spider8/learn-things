@@ -119,6 +119,38 @@ func TestZero(t *testing.T) {
         #expect(ErrorGlossary.match(panic.message, in: .pt)?.id == "panico-deadlock")
     }
 
+    /// Um `Lock` sem `Unlock`, sem nenhum método no meio, também ganha a explicação do mutex.
+    @Test(.enabled(if: toolchain != nil), arguments: ["mu.Lock()", "var wg sync.WaitGroup; wg.Go(func() { mu.Lock() }); wg.Wait()"])
+    func aForgottenUnlockIsNamed(_ second: String) async throws {
+        let outcome = await runner!.run("package main\n\nimport \"sync\"\n\nfunc main() {\n\tvar mu sync.Mutex\n\tmu.Lock()\n\t\(second)\n}\n")
+        let panic = try #require(outcome.panic)
+        #expect(panic.message.contains("all goroutines are asleep"))
+        #expect(panic.message.contains("O Lock da linha 8 nunca volta."), "\(panic.message)")
+        #expect(ErrorGlossary.match(panic.message, in: .pt)?.id == "panico-deadlock-mutex")
+    }
+
+    /// Quem espera num canal pode ser a causa, e não o `Lock`: a explicação continua a geral.
+    @Test(.enabled(if: toolchain != nil)) func aLockBehindAChannelIsNotBlamed() async throws {
+        let outcome = await runner!.run("package main\n\nimport \"sync\"\n\nfunc main() {\n\tvar mu sync.Mutex\n\tc := make(chan int)\n\tmu.Lock()\n\tgo func() { mu.Lock(); c <- 1 }()\n\t<-c\n}\n")
+        let panic = try #require(outcome.panic)
+        #expect(ErrorGlossary.match(panic.message, in: .pt)?.id == "panico-deadlock", "\(panic.message)")
+    }
+
+    /// No Rascunho, a primeira linha liga o detector; sem ela, o mesmo programa roda sem ele.
+    @Test(.enabled(if: toolchain != nil)) func theFirstLineTurnsTheRaceDetectorOn() async throws {
+        let example = GoLanguage().example(info: "go,corrida", body: "total := 0\nvar wg sync.WaitGroup\nfor range 100 {\n\twg.Go(func() { total++ })\n}\nwg.Wait()\nfmt.Println(total)")
+        #expect(example.fails)
+        #expect(example.editable.hasPrefix("// go run -race\n\npackage main\n"))
+        #expect(GoLanguage.usesRaceDetector(example.editable))
+        #expect(!GoLanguage.usesRaceDetector("package main\n// go run -race\n"))
+        let process = try #require(await runner!.run(example.editable, race: true).process)
+        #expect(process.stderr.contains("WARNING: DATA RACE"))
+        #expect(process.stderr.contains(" main.go:"), "\(process.stderr)")
+        #expect(!process.stderr.contains("/LearnThings/"), "\(process.stderr)")
+        #expect(GoLanguage().glossary(inOutput: process.stderr, in: .pt).map(\.id) == ["corrida"])
+        #expect(GoLanguage().glossary(inOutput: "corrida", in: .pt).isEmpty)
+    }
+
     @Test(.enabled(if: toolchain != nil)) func stopsEndlessPrograms() async {
         let outcome = await runner!.run("package main\n\nimport \"fmt\"\n\nfunc main() { for { fmt.Print(\"x\") } }\n")
         #expect(outcome.process?.timedOut == true || outcome.process?.truncated == true)
@@ -288,7 +320,7 @@ func TestZero(t *testing.T) {
         }
         for result in results {
             #expect(result.outcome == .failed && result.panicked, "\(result.test.title): \(result.outcome)")
-            #expect(ErrorGlossary.match(result.message ?? "", in: language)?.id == "panico-deadlock")
+            #expect(ErrorGlossary.match(result.message ?? "", in: language)?.id == "panico-deadlock-mutex", "\(result.message ?? "")")
         }
         // Com uma goroutine só, quem espera é o `Lock` do Saldo, chamado de dentro do Sacar.
         #expect(results[0].location?.line == lock)
@@ -384,6 +416,25 @@ func TestZero(t *testing.T) {
         }
         #expect(errors.first?.source == .checker)
         #expect(errors.first?.line(in: "dobro.go") == 6)
+    }
+
+    /// O vet do `go test` não vê o mutex copiado, e só pelo resultado o teste não diria a causa.
+    @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
+    func aCopiedMutexIsAWarning(_ language: AppLanguage) async throws {
+        let course = try #require(courses[language])
+        let exercise = try #require(course.exercise(id: "contador-seguro"))
+        let runner = GoRunner(toolchain: toolchain!, language: language)
+        let copied = exercise.solution.replacing(/\(c \*/, with: "(c ")
+        guard case .ran(_, let warnings) = await runner.test(exercise, code: copied, course: course) else {
+            Issue.record("não rodou")
+            return
+        }
+        #expect(warnings.contains { $0.message.contains("passes lock by value") && $0.level == .warning }, "\(warnings.map(\.message))")
+        guard case .ran(_, let none) = await runner.test(exercise, code: exercise.solution, course: course) else {
+            Issue.record("não rodou")
+            return
+        }
+        #expect(none.isEmpty, "\(none.map(\.message))")
     }
 
     @Test(.enabled(if: toolchain != nil)) func reportsAnExit() async throws {
@@ -562,6 +613,17 @@ func TestZero(t *testing.T) {
         #expect(ErrorGlossary.match("Reais does not satisfy float64 (possibly missing ~ for float64 in float64)", in: .pt)?.id == "falta-til")
         #expect(ErrorGlossary.match("fmt.Sprintf format %v with arg d causes recursive (exercicio.Dia).String method call", in: .pt)?.id == "vet-recursao")
         #expect(ErrorGlossary.match("fmt.Sprint arg d causes recursive call to (exercicio.Dia).String method", in: .pt)?.id == "vet-recursao")
+        #expect(ErrorGlossary.match("cannot use f (variable of struct type F) as Pessoa value in argument to g", in: .pt)?.id == "struct-por-outra")
+        #expect(ErrorGlossary.match("cannot use p (variable of struct type P) as *P value in argument to g", in: .pt)?.id == "struct-por-outra")
+        #expect(ErrorGlossary.match("cannot convert f (variable of struct type F) to type Pessoa", in: .pt)?.id == "struct-por-outra")
+        #expect(ErrorGlossary.match("cannot use p (variable of struct type P) as I value in argument to g: P does not implement I (method M has pointer receiver)", in: .pt)?.id == "nao-implementa")
+        #expect(ErrorGlossary.match("cannot convert s (variable of type string) to type int", in: .pt)?.id == "conversao-invalida")
+        #expect(ErrorGlossary.match("use of promoted field Pessoa.N in struct literal of type F requires go1.27 or later (-lang was set to go1.25; check go.mod)", in: .pt)?.id == "campo-promovido")
+        #expect(ErrorGlossary.match("cannot use err (variable of interface type error) as int value in return statement", in: .pt)?.id == "erro-no-lugar-do-valor")
+        #expect(ErrorGlossary.match("cannot use 0 (constant of type int) as error value in return statement: int does not implement error (missing method Error)", in: .pt)?.id == "valor-no-lugar-do-erro")
+        #expect(ErrorGlossary.match("syntax error: unexpected ++ at end of statement", in: .pt)?.id == "incremento")
+        #expect(ErrorGlossary.match("result parameter total not in scope at return\n./main.go:2:36: inner declaration of var total int", in: .pt)?.id == "resultado-escondido")
+        #expect(ErrorGlossary.match("errors.AsType requires go1.26 or later (module is go1.25)", in: .pt)?.id == "versao-do-modulo")
     }
 }
 
@@ -606,6 +668,17 @@ extension Examples {
         let error = try #require(outcome.errors.first)
         #expect(error.line == 2)
         #expect(error.rendered.hasPrefix("2 │     if a > b {"))
+    }
+
+    /// A segunda posição que uma mensagem cita também é a do bloco, e não a do arquivo montado.
+    @Test func placesInsideTheMessagePointAtTheShownLine() async throws {
+        guard let toolchain else { return }
+        let body = "fmt.Println(Soma([]int{1, 2}))\n\nfunc Soma(v []int) (total int) {\n\tfor _, n := range v {\n\t\ttotal := total + n\n\t\tif total > 9 {\n\t\t\treturn\n\t\t}\n\t}\n\treturn\n}"
+        let example = GoLanguage().example(info: "go,compile_fail", body: body)
+        let outcome = example.localize(await GoRunner(toolchain: toolchain).run(example.source))
+        let error = try #require(outcome.errors.first)
+        #expect(error.line == 7)
+        #expect(error.message.contains("main.go:5:3: inner declaration of var total int"), "\(error.message)")
     }
 
     /// Linhas escondidas com `# ` não contam na numeração do que aparece.

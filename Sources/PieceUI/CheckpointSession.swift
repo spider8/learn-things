@@ -82,8 +82,8 @@ package final class CheckpointSession {
 
     // MARK: Toolbar & Checkpoint menu actions
 
-    var nextCheckpoint: Checkpoint? { app.book(of: checkpoint).next(after: checkpoint.id) }
-    var previousCheckpoint: Checkpoint? { app.book(of: checkpoint).previous(before: checkpoint.id) }
+    var nextCheckpoint: Checkpoint? { app.checkpoint(after: checkpoint) }
+    var previousCheckpoint: Checkpoint? { app.checkpoint(before: checkpoint) }
 
     func showNextCheckpoint() { nextCheckpoint.map(show) }
     func showPreviousCheckpoint() { previousCheckpoint.map(show) }
@@ -123,6 +123,17 @@ package final class CheckpointSession {
 
     /// The course's own action in the toolbar and menu ("View in Network").
     var extraAction: PieceAction? { app.extraAction(for: checkpoint) }
+
+    /// What the header says about the code in the editor. `solved`, in the progress, means some
+    /// version passed: once reset, edited, or replaced, the current one still has to be tested.
+    enum CodeState { case solved, solvedBefore, tested, untested }
+
+    var codeState: CodeState {
+        if allPassed { return .solved }
+        if finishedOnce, failure == nil { return .tested }
+        if code == progress.passingCode { return .solved }
+        return progress.solved ? .solvedBefore : .untested
+    }
 
     var canReset: Bool { code != checkpoint.starter }
     var confirmingReset = false
@@ -194,9 +205,9 @@ package final class CheckpointSession {
     private func scheduleAutoRun() {
         autoRun?.cancel()
         guard finishedOnce, compileError == nil, passedCount > 0 else { return }
-        autoRun = Task {
+        autoRun = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(1200))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, let self else { return }
             runTests(automatic: true)
         }
     }
@@ -214,9 +225,11 @@ package final class CheckpointSession {
         let runner = app.pieces
         let checkpoint = self.checkpoint
         let language = app.language
-        runTask = Task {
+        // Weak, like the scheduled run: the session holds the app `unowned`, so a run that outlived
+        // both would crash.
+        runTask = Task { [weak self, checkpoint] in
             let outcome = await runner.test(checkpoint, code: code, language: language)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, let self else { return }
             apply(outcome)
         }
     }

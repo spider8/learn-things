@@ -129,6 +129,14 @@ public struct ExerciseBook: Sendable {
 
     public func exercise(id: String) -> Exercise? { exercises.first { $0.id == id } }
 
+    public func previous(before id: String) -> Exercise? { neighbor(of: id, -1) }
+    public func next(after id: String) -> Exercise? { neighbor(of: id, 1) }
+
+    private func neighbor(of id: String, _ offset: Int) -> Exercise? {
+        guard let i = exercises.firstIndex(where: { $0.id == id }), exercises.indices.contains(i + offset) else { return nil }
+        return exercises[i + offset]
+    }
+
     public func exercises(inModule module: Int) -> [Exercise] {
         exercises.filter { $0.module == module }
     }

@@ -129,10 +129,10 @@ grep -L ERROR app.log access.log grades.txt
 `-r` walks down through folders. `--include` limits the search to files whose name matches the glob, and `-n` shows the line. The order in which `grep` visits files depends on the system, so the `sort` at the end keeps the output the same every time:
 
 ```bash
-#| mkdir -p project/src project/docs
-#| printf 'x=1\n# TODO: validate the input\n' > project/src/main.sh
-#| printf '# TODO: test with an empty file\nexit 0\n' > project/src/util.sh
-#| printf 'TODO: write the manual\n' > project/docs/guide.md
+mkdir -p project/src project/docs
+printf 'x=1\n# TODO: validate the input\n' > project/src/main.sh
+printf '# TODO: test with an empty file\nexit 0\n' > project/src/util.sh
+printf 'TODO: write the manual\n' > project/docs/guide.md
 grep -rn --include='*.sh' TODO project | sort
 ```
 

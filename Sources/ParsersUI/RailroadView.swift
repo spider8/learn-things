@@ -136,7 +136,8 @@ struct GrammarPanel: View {
             let zoom = max(smallest, min(limit * base, cell / (drawn.map(\.diagram.size.width).max() ?? cell)))
             ScrollViewReader { proxy in
                 grid {
-                    ForEach(drawn, id: \.name) { rule in
+                    // Pela posição: enquanto se escreve, duas regras podem ter o mesmo nome.
+                    ForEach(Array(drawn.enumerated()), id: \.offset) { _, rule in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(rule.name)
                                 .font(Theme.scaled(12 * limit, scale: scale, weight: .semibold, design: .monospaced))

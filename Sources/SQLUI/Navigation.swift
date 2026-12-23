@@ -43,4 +43,4 @@ extension Route {
     }
 }
 
-typealias Navigator = RouteHistory<Route>
+typealias Navigator = RouteNavigator<Route>

@@ -27,6 +27,16 @@ public final class ReviewRun {
     public func giveUp() { settle(.wrong) }
     public func returnToReview() { back() }
 
+    /// O rascunho a guardar para quem sai sem responder; com o resultado, não há mais nenhum.
+    public func draft(code: String, hintsShown: Int) -> ReviewDraft? {
+        outcome == nil ? ReviewDraft(code: code, hintsShown: hintsShown, usedHints: usedHints) : nil
+    }
+
+    /// Continua de um rascunho: as dicas vistas antes ainda contam.
+    public func resume(_ draft: ReviewDraft?) {
+        if draft?.usedHints == true { hintShown() }
+    }
+
     private func settle(_ next: ReviewOutcome) {
         guard outcome == nil else { return }
         outcome = next

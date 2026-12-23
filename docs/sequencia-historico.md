@@ -21,11 +21,10 @@ Um dia conta para a sequência quando tem pelo menos uma destas coisas:
 | Ler um capítulo ou leitura pela primeira vez | novo: o curso conta quando marca o capítulo como lido |
 
 Ler um capítulo conta porque metade do estudo é leitura: quem passa o dia lendo um capítulo longo
-do SQL não pode perder a sequência. TCP, SQL e Rust/Go/Shell já marcam um capítulo como lido
-quando se chega ao fim dele (ou pelo ✓), e passam a contar isso ao diário na mesma hora, uma vez
-por capítulo. O Parsers marca o capítulo como visitado já ao abrir; para o histórico ele passa a
-contar só ao chegar ao fim, como os outros, e a marca de visitado dele fica como está. Desmarcar
-não apaga o dia.
+do SQL não pode perder a sequência. Todos os cursos marcam um capítulo como lido quando se chega ao
+fim dele com pelo menos metade do texto vista (`ReadingSpot`), ou pelo ✓, e contam isso ao diário na
+mesma hora, uma vez por capítulo. Só abrir, ou saltar para o fim pelo índice, não marca. Desmarcar não
+apaga o dia.
 
 Não contam: abrir uma dica, abrir a solução, só abrir uma tela, rodar código no Rascunho.
 

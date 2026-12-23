@@ -5,7 +5,10 @@
     "pt": "conferindo se a FK ainda é a mesma de antes",
     "en": "checking that the FK is still the one from before",
     "setup": "CREATE TEMP TABLE fk_antes AS SELECT oid FROM pg_constraint WHERE conrelid = 'transferencias'::regclass AND contype = 'f';",
-    "verify": "SELECT c.conname, c.condeferrable, c.condeferred, c.oid IN (SELECT oid FROM fk_antes) AS mesma_fk\nFROM pg_constraint c\nWHERE c.conrelid = 'transferencias'::regclass AND c.contype = 'f'\nORDER BY c.conname;"
+    "verify": "SELECT c.conname, c.condeferrable, c.condeferred, c.oid IN (SELECT oid FROM fk_antes) AS mesma_fk\nFROM pg_constraint c\nWHERE c.conrelid = 'transferencias'::regclass AND c.contype = 'f'\nORDER BY c.conname;",
+    "says": [
+     {"column": "mesma_fk", "pt": "A FK ficou adiável, mas foi recriada. O enunciado pede para mudar a que já existe, sem apagá-la.", "en": "The foreign key is deferrable now, but it was recreated. The prompt asks you to change the existing one, without dropping it."}
+    ]
    }
   ],
   "rejects": [
@@ -32,7 +35,10 @@
    {
     "pt": "contando quantas instruções gravaram as mudanças",
     "en": "counting how many statements wrote the changes",
-    "verify": "SELECT count(DISTINCT x.comando) AS instrucoes FROM (\n  SELECT cmin::text AS comando FROM contas WHERE xmin = pg_current_xact_id()::xid\n  UNION ALL\n  SELECT cmin::text FROM transferencias WHERE xmin = pg_current_xact_id()::xid\n) x;"
+    "verify": "SELECT count(DISTINCT x.comando) AS instrucoes FROM (\n  SELECT cmin::text AS comando FROM contas WHERE xmin = pg_current_xact_id()::xid\n  UNION ALL\n  SELECT cmin::text FROM transferencias WHERE xmin = pg_current_xact_id()::xid\n) x;",
+    "says": [
+     {"column": "instrucoes", "pt": "Os saldos e as transferências estão certos, mas vieram de {instrucoes} instruções. O enunciado pede uma só.", "en": "The balances and the transfers are right, but they came from {instrucoes} statements. The prompt asks for a single one."}
+    ]
    }
   ],
   "rejects": [

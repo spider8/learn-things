@@ -31,7 +31,8 @@ you were on, or All Courses if that is where you quit. Each card reads **Start**
 (reopens the last screen of that course) or **Review** once the course is complete. Inside a
 course, the course picker at the top of the sidebar switches to another course or goes back to
 All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘1 to ⌃⌘9 open the first
-nine courses. Every course is in English and Brazilian Portuguese; the **Language** menu switches all
+nine courses. **Back**, at the start of the toolbar on every screen (⌃⌘←), returns to the screen before,
+even in another course, and a chapter reopens where you stopped reading. Every course is in English and Brazilian Portuguese; the **Language** menu switches all
 of them at once.
 
 ## Review and weak spots

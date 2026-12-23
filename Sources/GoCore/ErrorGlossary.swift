@@ -8,7 +8,14 @@ import LearnCore
 public enum ErrorGlossary {
     /// A primeira explicação cujo trecho aparece na mensagem.
     public static func match(_ message: String, in language: AppLanguage) -> GlossaryEntry? {
-        glossary(language).match(message)
+        swapsStructs(message) ? entry(id: "struct-por-outra", in: language) : glossary(language).match(message)
+    }
+
+    /// Uma struct onde o lugar pede outro tipo. Um trecho só não basta: `of struct type` também
+    /// aparece quando se indexa ou se percorre uma struct.
+    private static func swapsStructs(_ message: String) -> Bool {
+        !message.contains("does not implement")
+            && message.firstMatch(of: /^cannot (?:use|convert) .+ of struct type [^)]*\) (?:as|to type)\b/) != nil
     }
 
     public static func entry(id: String, in language: AppLanguage) -> GlossaryEntry? {
@@ -40,10 +47,17 @@ public enum ErrorGlossary {
         "tipos-misturados": ["mismatched types"],
         "falta-til": ["possibly missing ~"],
         "fora-da-restricao": ["missing in ", "does not satisfy comparable"],
+        "erro-no-lugar-do-valor": ["type error) as "],
+        "valor-no-lugar-do-erro": ["(missing method Error)"],
         "nao-implementa": ["does not implement", "does not satisfy"],
+        "struct-por-outra": [], // escolhida por `swapsStructs`
         "tipos-incompativeis": ["cannot use"],
+        "conversao-invalida": ["cannot convert"],
+        "campo-promovido": ["promoted field"],
+        "versao-do-modulo": ["requires go1."],
         "sem-campo-ou-metodo": ["has no field or method"],
         "nao-exportado": ["cannot refer to unexported", "(but have "],
+        "resultado-escondido": ["not in scope at return"],
         "indefinido": ["undefined:"],
         "nao-atribuivel": ["cannot assign to"],
         "chave-invalida": ["invalid map key type"],
@@ -52,6 +66,7 @@ public enum ErrorGlossary {
         "sem-package": ["expected 'package'"],
         "texto-aberto": ["newline in string", "string not terminated"],
         "runa-longa": ["more than one character in rune literal"],
+        "incremento": ["unexpected ++", "unexpected --"],
         "sintaxe": ["syntax error"],
         // go vet
         "vet-recursao": ["causes recursive"],
@@ -64,9 +79,11 @@ public enum ErrorGlossary {
         "panico-mapa-nil": ["assignment to entry in nil map"],
         "panico-indice": ["index out of range", "slice bounds out of range"],
         "panico-divisao": ["integer divide by zero"],
+        "panico-deadlock-mutex": ["Lock on line", "Lock da linha"],
         "panico-deadlock": ["all goroutines are asleep"],
         "panico-canal-fechado": ["send on closed channel", "close of closed channel", "close of nil channel"],
         "panico-mapa-concorrente": ["concurrent map"],
+        "corrida": ["WARNING: DATA RACE"],
         "panico-conversao": ["interface conversion"],
     ]
 }

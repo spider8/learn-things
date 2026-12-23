@@ -104,7 +104,7 @@ In bash 4, `mapfile -t sales < file` does the same as the loop in a single line.
 A list of files is where arrays make the biggest difference. Kept in a string, the list has no way of knowing where one name ends and the next begins; in an array, each name is an item:
 
 ```bash
-#| mkdir photos && cd photos && touch beach.jpg "summer trip.jpg" hills.jpg
+mkdir photos && cd photos && touch beach.jpg "summer trip.jpg" hills.jpg
 photos=(*.jpg)
 echo "${#photos[@]} photos"
 for photo in "${photos[@]}"; do
@@ -115,7 +115,7 @@ done
 The same goes for building a command's arguments bit by bit. Instead of gluing options and names into a string, collect them in an array and pass it with `"${a[@]}"`:
 
 ```bash,erro:No such file or directory
-#| cp grades.txt "old grades.txt"
+cp grades.txt "old grades.txt"
 files="grades.txt old grades.txt"
 grep -c ana $files
 echo ---

@@ -67,6 +67,7 @@ final class PocketLab {
         }) ?? [:]
         returned = store.extra("returned")?.bool ?? false
         playing = false
+        hideAnswer()
     }
 
     func reset() {
@@ -87,11 +88,43 @@ final class PocketLab {
         if forced.remove(id) == nil { forced.insert(id) }
     }
 
-    /// Na primeira passagem, a experiência da esfera vem antes da perspectiva.
+    /// Abre uma etapa do percurso guiado.
     func go(to next: Int) {
         playing = false
-        if guided.step == 10 && next == 11 && !returned { enterGlobe() }
-        else { guided.enter(next) }
+        // Quem passou pela câmera sem apostar segue com a vista isométrica.
+        if guided.camera.isTilted { guided.camera.look(.isometric) }
+        guided.enter(next)
+        hideAnswer()
+    }
+
+    /// As setas do percurso. No globo elas andam pelos estágios, e as duas pontas voltam à placa.
+    func move(by delta: Int) {
+        let stage = guided.globe.stage
+        guard stage > 0 else { return go(to: guided.step + delta) }
+        playing = false
+        if (1...4).contains(stage + delta) { guided.globe.stage = stage + delta } else { leaveGlobe() }
+    }
+
+    /// A aposta de um cartão. O desenho mostra a resposta assim que ela é feita.
+    func answer(_ card: String, _ option: Int) {
+        answers[card] = option
+        switch card {
+        case "iso": guided.tilt.y = LabScene.Tilt().y
+        case "box": guided.volume.height = 0
+        case "camera": guided.camera.look(.isometric)
+        default: break
+        }
+    }
+
+    /// Três etapas começam com a cena que responde a pergunta do cartão. Até a aposta, elas
+    /// começam noutro lugar.
+    private func hideAnswer() {
+        switch guided.step {
+        case 5 where answers["iso"] == nil && guided.tilt.y == LabScene.Tilt().y: guided.tilt.y = 0
+        case 7 where answers["box"] == nil && guided.volume.height == 0: guided.volume.height = 60
+        case 10 where answers["camera"] == nil && guided.camera.elevation == LabScene.isoElevation: guided.camera.tilt()
+        default: break
+        }
     }
 
     func enterGlobe() {

@@ -151,14 +151,15 @@ struct TSTokens: @unchecked Sendable {
         }
     }
 
+    static let closing = ["(": ")", "[": "]", "{": "}", "${": "}"]
+
     private mutating func match() {
         pair = Array(repeating: all.count, count: all.count)
         parent = Array(repeating: -1, count: all.count)
-        let closing = ["(": ")", "[": "]", "{": "}", "${": "}"]
         var open: [Int] = []
         for (i, token) in all.enumerated() {
             if token.kind == .mark, [")", "]", "}"].contains(token.text),
-               let k = open.lastIndex(where: { closing[all[$0].text] == token.text }) {
+               let k = open.lastIndex(where: { Self.closing[all[$0].text] == token.text }) {
                 // Quem ficou aberto lá dentro não tem par: o aluno ainda não o fechou.
                 pair[open[k]] = i
                 pair[i] = open[k]
@@ -166,7 +167,7 @@ struct TSTokens: @unchecked Sendable {
                 open.removeSubrange(k...)
             }
             parent[i] = open.last ?? -1
-            if token.kind == .mark, closing[token.text] != nil { open.append(i) }
+            if token.kind == .mark, Self.closing[token.text] != nil { open.append(i) }
         }
     }
 

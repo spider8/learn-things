@@ -10,16 +10,16 @@
   "prediction": {
     "options": [
       {
-        "id": "adolescente",
-        "label": "Prints `minor`"
-      },
-      {
         "id": "jovem",
         "label": "Prints `teen`, the more specific range"
       },
       {
         "id": "erro",
         "label": "Does not compile: ranges cannot overlap"
+      },
+      {
+        "id": "adolescente",
+        "label": "Prints `minor`"
       },
       {
         "id": "crianca",

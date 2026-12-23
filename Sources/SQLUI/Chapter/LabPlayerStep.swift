@@ -110,7 +110,7 @@ struct LabStepRow: View {
         if step.observe?.fields.isEmpty == false || !waits.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    LabelText(lang.t("Committed state seen by a third connection", "Estado commitado visto por uma terceira conexão"))
+                    LabelText(lang.t("Committed state seen by a third connection", "Estado confirmado visto por uma terceira conexão"))
                     Spacer(minLength: 0)
                     ForEach(waits, id: \.who) { w in
                         Pill(

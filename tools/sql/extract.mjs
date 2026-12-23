@@ -175,7 +175,7 @@ function exercise(el, chapter) {
     verify: get('x-verify'),
     target: get('x-target'),
     explain: explainTpl ? blocks(explainTpl, chapter) : [],
-    cases: (extra.cases ?? []).map((c) => ({ title: c.pt, setup: c.setup ?? '', verify: c.verify ?? null })),
+    cases: (extra.cases ?? []).map((c) => ({ title: c.pt, setup: c.setup ?? '', verify: c.verify ?? null, says: (c.says ?? []).map((r) => ({ column: r.column ?? null, text: r.pt })) })),
     ...extra.set,
   };
 }

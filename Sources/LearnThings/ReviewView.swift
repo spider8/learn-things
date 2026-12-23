@@ -129,7 +129,8 @@ private struct ReviewItem: View {
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                if !redo {
+                // No curso o item aparece respondido, com a resposta certa: só depois de responder aqui.
+                if !redo, review.choice != nil {
                     Button(lang.t("Open in Course", "Abrir no curso")) { library.reveal(ref.course, item: ref.id) }
                         .buttonStyle(.link)
                         .font(.subheadline)
@@ -194,8 +195,8 @@ private struct ReviewItem: View {
                 Text(title(outcome))
                     .font(Theme.scaled(14, scale: scale, maxFactor: 1.45, weight: .semibold))
                     .foregroundStyle(Theme.text)
-                Text(outcome != .wrong ? lang.t("It comes back in \(days) days.", "Volta daqui a \(days) dias.")
-                                       : lang.t("It comes back tomorrow.", "Volta amanhã."))
+                Text(outcome == .wrong || days == 1 ? lang.t("It comes back tomorrow.", "Volta amanhã.")
+                                                    : lang.t("It comes back in \(days) days.", "Volta daqui a \(days) dias."))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
             }

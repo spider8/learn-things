@@ -55,7 +55,8 @@ public actor RustRunner: CodeRunner {
             return .failed(t("Could not open rustc at \(toolchain.rustc.path): ", "Não deu para abrir o rustc em \(toolchain.rustc.path): ") + error.localizedDescription)
         }
         // A linha do módulo de testes não é do aluno: um erro nela volta para o fim do código dele.
-        let diagnostics = Diagnostic.parseRustc(compile.stderr).map { $0.within(code, file: exercise.fileName) }
+        let diagnostics = Diagnostic.ofExercise(Diagnostic.parseRustc(compile.stderr).map { $0.within(code, file: exercise.fileName) },
+                                                testFiles: [module + ".rs"])
         if compile.timedOut {
             let limit = Self.compileTimeLimit.seconds
             return .failed(t("rustc took longer than \(limit) s and was stopped.", "O rustc passou de \(limit) s e foi interrompido."))
@@ -376,7 +377,8 @@ enum TestOutput {
             let message = stderr.contains("has overflowed its stack")
                 ? language.t("Stack overflow: probably a recursion without a base case.",
                              "Estouro de pilha: provavelmente uma recursão sem caso base.")
-                : language.t("The test ended abnormally (code \(status)).", "O teste terminou de forma anormal (código \(status)).") + (stderr.isEmpty ? "" : "\n" + stderr.trimmingCharacters(in: .whitespacesAndNewlines))
+                : language.t("The test ended abnormally (code \(status)).", "O teste terminou de forma anormal (código \(status)).")
+                    + (crash(status).map { " " + $0(language) } ?? "") + (stderr.isEmpty ? "" : "\n" + stderr.trimmingCharacters(in: .whitespacesAndNewlines))
             return Failure(message: message, output: "")
         }
         guard let panic = panic(in: section) else {
@@ -399,6 +401,22 @@ enum TestOutput {
         }
         failure.message = message.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return failure
+    }
+
+    /// O que quer dizer um código de saída que é 128 mais o número do sinal que matou o processo.
+    private static func crash(_ status: Int32) -> ((AppLanguage) -> String)? {
+        switch status - 128 {
+        case SIGSEGV, SIGBUS:
+            { $0.t("That is a segmentation fault: the program touched memory that is not its own. In Rust, the cause is almost always in an `unsafe` block, such as an index past the end or a pointer that is no longer valid.",
+                   "Isso é uma falha de segmentação: o programa mexeu numa memória que não é dele. Em Rust, a causa quase sempre está num bloco `unsafe`, como um índice fora do limite ou um ponteiro que já não vale.") }
+        case SIGABRT:
+            { $0.t("The program aborted itself: a panic while another one was unwinding, a call to `abort`, or heap memory damaged by an `unsafe` block.",
+                   "O programa se abortou: um pânico no meio de outro, uma chamada a `abort`, ou memória do heap estragada por um bloco `unsafe`.") }
+        case SIGTRAP, SIGILL:
+            { $0.t("The program stopped at a check for undefined behavior, which only an `unsafe` block can cause.",
+                   "O programa parou numa verificação de comportamento indefinido, que só um bloco `unsafe` pode causar.") }
+        default: nil
+        }
     }
 
     /// `thread 'x' (123) panicked at arquivo.rs:6:5:` seguido da mensagem, até a nota do

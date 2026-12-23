@@ -7,11 +7,9 @@ import SwiftUI
 /// 780 pt, or as wide as their longest line needs. Figures take the same 780 pt.
 package struct ReadingView: View {
     @Environment(\.textScale) private var scale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
     @State private var language: AppLanguage
     @State private var place = ReadingPlace()
-    @State private var opened = false
     let reading: Reading
     let app: any PieceCourse
 
@@ -38,58 +36,48 @@ package struct ReadingView: View {
         let segments = Self.segments(reading.text)
         let sidePadding: CGFloat = scale >= 1.5 ? 24 : 36
         let measure = Theme.measure * scale
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .center, spacing: 0) {
-                    header(index)
-                        .frame(maxWidth: measure, alignment: .leading)
-                    Divider()
-                        .frame(maxWidth: measure)
-                        .padding(.top, 24 * scale)
-                        .padding(.bottom, 26 * scale)
-                    ForEach(Array(segments.enumerated()), id: \.element.id) { idx, segment in
-                        switch segment {
-                        case .prose(_, let chunk):
-                            MarkdownText(text: chunk, size: 17, design: .serif, leading: 0.42)
-                                .frame(maxWidth: measure, alignment: .leading)
-                                .padding(.top, proseGap(index: idx, chunk: chunk))
-                        case .code(_, let info, let body):
-                            FencedBlock(info: info, text: body, size: 17 * scale, padding: 14)
-                                .wideBlock(minimum: Theme.wideWidth * scale)
-                                .frame(maxWidth: (FencedBlock.figureID(info) == nil ? Theme.wideMaxWidth : Theme.wideWidth) * scale)
-                                .padding(.top, idx == 0 ? 0 : 18 * scale)
-                        }
+        ScrollView {
+            VStack(alignment: .center, spacing: 0) {
+                header(index)
+                    .frame(maxWidth: measure, alignment: .leading)
+                Divider()
+                    .frame(maxWidth: measure)
+                    .padding(.top, 24 * scale)
+                    .padding(.bottom, 26 * scale)
+                ForEach(Array(segments.enumerated()), id: \.element.id) { idx, segment in
+                    switch segment {
+                    case .prose(_, let chunk):
+                        MarkdownText(text: chunk, size: 17, design: .serif, leading: 0.42)
+                            .frame(maxWidth: measure, alignment: .leading)
+                            .padding(.top, proseGap(index: idx, chunk: chunk))
+                    case .code(_, let info, let body):
+                        FencedBlock(info: info, text: body, size: 17 * scale, padding: 14)
+                            .wideBlock(minimum: Theme.wideWidth * scale)
+                            .frame(maxWidth: (FencedBlock.figureID(info) == nil ? Theme.wideMaxWidth : Theme.wideWidth) * scale)
+                            .padding(.top, idx == 0 ? 0 : 18 * scale)
                     }
-                    footer(index)
-                        .frame(maxWidth: measure, alignment: .leading)
                 }
-                .padding(.horizontal, sidePadding)
-                .environment(\.sectionAnchors, CourseSection.anchors(reading.text))
-                .padding(.top, 28)
-                .padding(.bottom, 48)
-                .frame(maxWidth: .infinity)
+                footer(index)
+                    .frame(maxWidth: measure, alignment: .leading)
             }
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            .toolbar { readToolbar }
-            .environment(\.readingPlace, place)
-            .task(id: app.readingJump) {
-                // A request made before the page existed (`-anchor`, a search result that switched
-                // readings, the other language): wait for the text to lay out, then scroll.
-                let first = !opened
-                opened = true
-                guard let heading = app.readingJump else { return }
-                if first {
-                    try? await Task.sleep(for: .milliseconds(250))
-                    guard !Task.isCancelled else { return }
-                }
-                withAnimation(first || reduceMotion ? nil : .smooth) { proxy.scrollTo(heading, anchor: .top) }
-                app.readingJump = nil
-            }
-            .onDisappear {
-                guard app.language != language, app.readingJump == nil else { return }
-                let translated = app.parts.flatMap(\.readings).first { $0.id == reading.id }
-                app.readingJump = translated.flatMap { place.heading(of: reading.headings, in: $0.headings) }
-            }
+            .padding(.horizontal, sidePadding)
+            .environment(\.sectionAnchors, CourseSection.anchors(reading.text))
+            .padding(.top, 28)
+            .padding(.bottom, 48)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        .tracksReading("\(reading.id)-\(language.rawValue)", in: app.study.readingPlaces,
+                       jump: app.currentReading?.id == reading.id ? app.readingJump : nil, jumped: { app.readingJump = nil }) {
+            app.progress.markRead(reading.id)
+            app.study.read(Reading.route(reading.id))
+        }
+        .toolbar { readToolbar }
+        .environment(\.readingPlace, place)
+        .onDisappear {
+            guard app.language != language, app.readingJump == nil else { return }
+            let translated = app.parts.flatMap(\.readings).first { $0.id == reading.id }
+            app.readingJump = translated.flatMap { place.heading(of: reading.headings, in: $0.headings) }
         }
     }
 
@@ -192,7 +180,7 @@ package struct ReadingView: View {
         }
     }
 
-    /// End of the chapter: marks as read and shows clean content cards for previous/next chapters or building.
+    /// End of the chapter: clean content cards for previous/next chapters or building.
     private func footer(_ index: Int) -> some View {
         let chapters = app.chapters(with: reading)
         let part = app.part(of: reading)
@@ -234,13 +222,6 @@ package struct ReadingView: View {
                         Spacer(minLength: 0)
                     }
                 }
-            }
-        }
-        // VStack is not lazy, so onAppear would fire immediately; mark read when scrolled into view.
-        .onScrollVisibilityChange(threshold: 0.6) { visible in
-            if visible {
-                app.progress.markRead(reading.id)
-                app.study.read(Reading.route(reading.id))
             }
         }
     }

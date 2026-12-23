@@ -49,6 +49,9 @@ public struct SenderTrace: Hashable, Sendable {
         public let timer: RetransmissionTimer?
         /// Segmentos guardados, sem ack que os cubra, na ordem do fluxo.
         public let outstanding: [Message]
+        /// Números de sequência que o emissor já mandou e que ainda não estão no fio: o segmento
+        /// espera na interface a resposta do ARP, ou sai num dos próximos passos.
+        public let unsent: Int
     }
 
     public let sender: String
@@ -182,7 +185,8 @@ public struct SenderTrace: Hashable, Sendable {
         let window = heard.last?.tcp.window
 
         let conn = state(atStep: step)
-        let next = sent.map { $0.seq + $0.length }.max() ?? 0
+        let onWire = sent.map { $0.seq + $0.length }.max() ?? 0
+        let next = max(onWire, acked + (conn?.sender.inFlight ?? 0))
 
         // O último envio de cada trecho ainda sem ack é o que está guardado.
         var latest: [Int: Message] = [:]
@@ -195,7 +199,8 @@ public struct SenderTrace: Hashable, Sendable {
             window: window,
             retransmissions: conn?.sender.retransmissions ?? 0,
             timer: conn?.sender.timer,
-            outstanding: outstanding
+            outstanding: outstanding,
+            unsent: next - onWire
         )
     }
 

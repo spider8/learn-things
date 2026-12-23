@@ -104,6 +104,7 @@ private struct SidebarSection: View {
                                     .font(.caption)
                                     .foregroundStyle(.white, Theme.readMark)
                                     .help(app.t("Read", "Lido"))
+                                    .accessibilityLabel(app.t("read", "lido"))
                             }
                         }
                     } icon: {
@@ -137,6 +138,7 @@ private struct ModuleLabel: View {
 }
 
 private struct ExerciseRow: View {
+    @Environment(\.appLanguage) private var lang
     let exercise: Exercise
     let progress: ExerciseProgress
 
@@ -149,11 +151,11 @@ private struct ExerciseRow: View {
             }
         } icon: {
             if progress.solved {
-                Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass)
+                Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass).accessibilityLabel(lang.t("solved", "resolvido"))
             } else if progress.passed > 0 {
-                Image(systemName: "circle.lefthalf.filled").rowTint(Theme.warn)
+                Image(systemName: "circle.lefthalf.filled").rowTint(Theme.warn).accessibilityLabel(lang.t("in progress", "em andamento"))
             } else {
-                Image(systemName: "circle").rowTint(Catalog.exercisesColor)
+                Image(systemName: "circle").rowTint(Catalog.exercisesColor).accessibilityHidden(true)
             }
         }
         .whiteWhenSelected()

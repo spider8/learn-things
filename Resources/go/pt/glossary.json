@@ -70,14 +70,44 @@
     "text": "A função genérica só aceita os tipos da restrição, e o desta chamada não é um deles. Em `int | float64`, por exemplo, uma `string` fica de fora. Chame com um tipo aceito, ou amplie a restrição: `cmp.Ordered` cobre números e textos. Com `comparable`, o tipo precisa aceitar `==`, e slices, mapas e funções não aceitam."
   },
   {
+    "id": "erro-no-lugar-do-valor",
+    "title": "Um erro no lugar de outro valor",
+    "text": "O lugar espera outro tipo e recebeu um `error`. No `return`, os valores seguem a ordem da assinatura: numa função `(int, error)`, o número vem primeiro e o erro depois, `return 0, err`. Se você quer o texto do erro, use `err.Error()`."
+  },
+  {
+    "id": "valor-no-lugar-do-erro",
+    "title": "Este valor não é um error",
+    "text": "O lugar espera um `error`, e o valor não tem o método `Error() string`. No `return` de uma função `(int, error)`, o erro é o segundo: `return n, nil` quando deu certo, `return 0, err` quando não deu. Para criar um erro a partir de um texto, use `errors.New(\"…\")` ou `fmt.Errorf`."
+  },
+  {
     "id": "nao-implementa",
     "title": "O tipo não satisfaz a interface",
     "text": "Falta um método da interface, ou ele tem outra assinatura. Um caso comum: o método foi escrito com receptor de ponteiro (`func (c *Conta) …`), e aí só `*Conta` satisfaz a interface, não `Conta`. Passe `&valor`, ou mude o receptor."
   },
   {
+    "id": "struct-por-outra",
+    "title": "Uma struct no lugar de outro tipo",
+    "text": "O Go não troca uma struct por outra, nem quando uma está embutida na outra. Se a sua struct embute a que o lugar pede, passe só essa parte, pelo nome do tipo: `f.Pessoa`. Se o lugar pede um ponteiro (`*Pessoa`), passe o endereço: `&p`."
+  },
+  {
     "id": "tipos-incompativeis",
     "title": "Tipos incompatíveis",
-    "text": "O valor tem um tipo e o lugar espera outro. O Go só converte quando você pede: `string(r)` para uma runa, `strconv.Itoa(n)` para escrever um número, `float64(n)` entre números. Um tipo definido (`type Celsius float64`) também precisa de conversão explícita."
+    "text": "O valor tem um tipo e o lugar espera outro. O Go só converte quando você pede: `string(r)` para uma runa, `strconv.Itoa(n)` para escrever um número, `float64(n)` entre números. Um tipo definido (`type Celsius float64`) também precisa de conversão explícita. E o `nil` só serve para ponteiro, slice, mapa, canal, função e interface."
+  },
+  {
+    "id": "conversao-invalida",
+    "title": "Uma conversão que não existe",
+    "text": "`T(v)` só converte entre tipos próximos: números entre si, um texto e `[]byte` ou `[]rune`, e tipos com a mesma base. Para ler um número de um texto, use `strconv.Atoi(s)`; para escrever um número, `strconv.Itoa(n)` ou `fmt.Sprint(v)`. Uma constante com casas, como `7.9`, só vira `int` se antes estiver numa variável."
+  },
+  {
+    "id": "campo-promovido",
+    "title": "Campo promovido no literal",
+    "text": "O campo pertence à struct embutida. Ao ler, `f.Nome` serve de atalho; no literal, até o Go 1.26, o campo embutido é preenchido pelo nome do tipo: `Funcionario{Pessoa: Pessoa{Nome: \"Ana\"}}`. O Go 1.27 aceita o atalho, mas só em módulos que declaram `go 1.27`, e os deste app declaram `go 1.25`."
+  },
+  {
+    "id": "versao-do-modulo",
+    "title": "Recurso de um Go mais novo",
+    "text": "A linha `go` do `go.mod` diz de que versão do Go o código pode depender, e os módulos deste app declaram `go 1.25`, mesmo com um Go mais novo instalado. Aqui, use a forma antiga. Num projeto seu, `go mod edit -go=1.26` muda a versão declarada."
   },
   {
     "id": "sem-campo-ou-metodo",
@@ -88,6 +118,11 @@
     "id": "nao-exportado",
     "title": "Nome que o pacote não exporta",
     "text": "De fora de um pacote, só se usa o que começa com letra maiúscula: `strings.ToUpper` existe para você, `strings.toUpper` não. O mesmo vale para os campos de uma struct de outro pacote. Use o nome exportado, ou o método que o pacote oferece para aquele dado."
+  },
+  {
+    "id": "resultado-escondido",
+    "title": "O resultado com nome está escondido",
+    "text": "Dentro deste bloco, um `:=` ou um `var` criou outra variável com o nome do resultado, e o `return` sem valores devolveria o resultado, não ela. Troque o `:=` por `=` para usar o resultado, ou escreva o valor no `return`. A segunda linha da mensagem mostra onde a outra variável nasce."
   },
   {
     "id": "indefinido",
@@ -128,6 +163,11 @@
     "id": "runa-longa",
     "title": "Aspas simples com mais de um caractere",
     "text": "No Go, aspas simples guardam uma runa só, como `'a'`. Um texto, mesmo curto, vai entre aspas duplas: `\"oi\"`."
+  },
+  {
+    "id": "incremento",
+    "title": "++ e -- não devolvem valor",
+    "text": "No Go, `i++` é um comando, e não uma expressão: fica sozinho na linha e não cabe numa atribuição, num argumento nem num `return`. Separe em duas linhas, `proximo := i` e `i++`, na ordem de que você precisa. A forma `++i` não existe."
   },
   {
     "id": "sintaxe",
@@ -180,6 +220,11 @@
     "text": "Dividir um inteiro por zero entra em pânico (com `float64`, o resultado seria `+Inf`). Teste o divisor antes e devolva um erro."
   },
   {
+    "id": "panico-deadlock-mutex",
+    "title": "Um Lock que nunca consegue a trava",
+    "text": "O mutex já está travado e ninguém vai destravar. Procure um `Lock` sem `Unlock`, como numa função que sai cedo por um `return`, ou um método que trava e chama outro que trava o mesmo mutex. O `defer mu.Unlock()` logo depois do `Lock` resolve o primeiro caso; no segundo, só um dos dois métodos pode travar."
+  },
+  {
     "id": "panico-deadlock",
     "title": "Todas as goroutines travadas",
     "text": "Todas as goroutines estão esperando e nenhuma pode continuar: um envio num canal sem buffer que ninguém recebe, um `range` num canal que nunca é fechado, um `wg.Wait()` com `Done` faltando, ou um `Lock` num mutex que a própria goroutine já travou, muitas vezes dentro de outro método que ela chamou. O runtime percebe e encerra o programa."
@@ -193,6 +238,11 @@
     "id": "panico-mapa-concorrente",
     "title": "Mapa usado por várias goroutines",
     "text": "Um mapa não aguenta duas goroutines ao mesmo tempo quando uma delas escreve, e o runtime derruba o programa quando percebe. Proteja o mapa com um `sync.Mutex`, ou deixe uma goroutine só cuidar dele."
+  },
+  {
+    "id": "corrida",
+    "title": "Corrida de dados",
+    "text": "O detector viu duas goroutines na mesma variável ao mesmo tempo, com pelo menos uma escrevendo. O relatório traz a linha de cada acesso: o de agora e o anterior (`Previous`). Proteja os dois com o mesmo `sync.Mutex`, use um tipo de `sync/atomic`, ou passe o valor por um canal."
   },
   {
     "id": "panico-conversao",

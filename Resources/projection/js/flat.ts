@@ -437,16 +437,17 @@ function drawClip(sketch: Sketch, state: ClipState): void {
   points.push({ label: 'B', value: sketch.v(b, 2) });
   points.push({ label: 'C', value: sketch.v(corner, 2) });
   const cut = sketch.section(sketch.t('The edge A → B', 'A aresta A → B'));
-  if (a[2] < near) {
+  if (state.enabled && a[2] < near) {
     const t = (near - a[2]) / (b[2] - a[2]);
     cut.push({ label: 't', value: `(${sketch.n(near)} − ${sketch.n(a[2], 2)}) / (${sketch.n(b[2], 2)} − ${sketch.n(a[2], 2)}) = ${sketch.n(t)}` });
   }
-  cut.push({ label: sketch.t('visible part', 'parte visível'), value: edge ? edge.map(p => sketch.v(p, 2)).join(' → ') : sketch.t('none', 'nenhuma'), focus: true });
+  // Sem recorte a aresta vai inteira para a divisão, com o que estiver atrás do plano.
+  cut.push({ label: state.enabled ? sketch.t('visible part', 'parte visível') : sketch.t('whole, with no clipping', 'inteira, sem recorte'), value: edge ? edge.map(p => sketch.v(p, 2)).join(' → ') : sketch.t('none', 'nenhuma'), focus: true });
   const face = sketch.section(sketch.t('The face', 'A face'));
   face.push({ label: sketch.t('corners', 'cantos'), value: `3 → ${kept.length}` });
   face.push({
     label: sketch.t('on screen', 'na tela'),
-    value: drawn.every(inside) ? drawn.map(p => sketch.v(p, 0)).join(' ') : sketch.t('invalid: a corner behind the eye was divided', 'inválido: um canto atrás do olho foi dividido'),
+    value: drawn.every(inside) && kept.every(p => p[2] > 0) ? drawn.map(p => sketch.v(p, 0)).join(' ') : sketch.t('invalid: a corner behind the eye was divided', 'inválido: um canto atrás do olho foi dividido'),
   });
 }
 

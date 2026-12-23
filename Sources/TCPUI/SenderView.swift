@@ -198,6 +198,13 @@ private struct SenderState: View {
 
     var body: some View {
         let moment = trace.moment(atStep: lab.step)
+        VStack(alignment: .leading, spacing: 8) {
+            cards(moment)
+            if moment.timer == nil, lab.isMine("TCPSender") { MissingInspectNote() }
+        }
+    }
+
+    @ViewBuilder private func cards(_ moment: SenderTrace.Moment) -> some View {
         let window = WindowCard(trace: trace, moment: moment, step: lab.step)
         let queue = QueueCard(trace: trace, moment: moment, step: lab.step)
         switch columns {
@@ -232,10 +239,7 @@ private struct SenderState: View {
         Grid(horizontalSpacing: 8, verticalSpacing: 8) {
             GridRow {
                 metric("RTO", moment.timer.map { Numbers.ms(Int($0.rto), language: lang) } ?? "—",
-                       color: (moment.timer?.rto ?? 0) > 1000 ? SegmentPalette.retransmit : Theme.text,
-                       help: moment.timer == nil
-                           ? lang.t("This piece does not expose RTO (missing inspect method)", "Esta peça não mostra o RTO (falta o método inspect)")
-                           : nil)
+                       color: (moment.timer?.rto ?? 0) > 1000 ? SegmentPalette.retransmit : Theme.text)
                 metric(lang.t("Timer", "Temporizador"), timerText(moment), color: timerColor(moment), mono: false)
             }
             GridRow {
@@ -260,7 +264,7 @@ private struct SenderState: View {
         return left < 200 ? SegmentPalette.retransmit : Theme.pass
     }
 
-    private func metric(_ title: String, _ value: String, color: Color = Theme.text, mono: Bool = true, help: String? = nil) -> some View {
+    private func metric(_ title: String, _ value: String, color: Color = Theme.text, mono: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             LabelText(title)
             Text(value)
@@ -278,7 +282,6 @@ private struct SenderState: View {
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .card()
-        .help(help ?? "")
         .accessibilityElement(children: .combine)
     }
 }
@@ -430,7 +433,7 @@ private struct QueueCard: View {
                 LabelText(lang.t("Sent at", "Enviado em"))
                 LabelText(lang.t("Status", "Situação"))
             }
-            if moment.outstanding.isEmpty {
+            if moment.outstanding.isEmpty, moment.unsent == 0 {
                 GridRow {
                     Text(lang.t("Nothing in flight. The timer is stopped.", "Nada em voo. O temporizador fica parado."))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
@@ -452,6 +455,17 @@ private struct QueueCard: View {
                     Text(lang.t("and \(moment.outstanding.count - Self.rows) more", "e mais \(moment.outstanding.count - Self.rows)"))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.tertiary)
+                        .gridCellColumns(4)
+                }
+            }
+            if moment.unsent > 0 {
+                GridRow {
+                    Text(lang.t(
+                        "\(Numbers.integer(moment.unsent, language: lang)) in flight for the sender, but not on the wire yet.",
+                        "\(Numbers.integer(moment.unsent, language: lang)) em voo para o emissor, mas ainda fora do fio."
+                    ))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
+                        .foregroundStyle(Theme.secondary)
                         .gridCellColumns(4)
                 }
             }
@@ -541,6 +555,15 @@ struct SenderInspector: View {
                 lang.t(
                     "\(trace.receiver) has no space left. The sender treats window size as 1 and sends a 1-byte probe each RTO without doubling RTO until the window opens.",
                     "\(trace.receiver) não tem espaço. O emissor trata a janela como 1 e manda um byte de sondagem a cada RTO, sem dobrar o RTO, até a janela abrir."
+                )
+            )
+        }
+        if moment.outstanding.isEmpty, moment.unsent > 0 {
+            return (
+                lang.t("Not on the wire yet", "Ainda fora do fio"),
+                lang.t(
+                    "The sender has already handed over the segment and its timer is running. The segment itself only leaves once the interface knows the next hop's MAC address, which it asks for with ARP.",
+                    "O emissor já entregou o segmento e o temporizador dele corre. O segmento só sai quando a interface souber o endereço MAC do próximo salto, que ela pergunta por ARP."
                 )
             )
         }

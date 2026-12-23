@@ -160,7 +160,7 @@ O tipo da variável precisa ser exatamente o que a função devolveu. Um erro de
 
 Comparar com `==` só funciona com o erro exato, sem embrulho. Prefira `errors.Is` e `errors.As` sempre que o erro puder ter passado por outras funções.
 
-O Go 1.26 trouxe uma forma mais curta, `errors.AsType`, que dispensa a variável declarada antes: `if saldo, ok := errors.AsType[ErroDeSaldo](err); ok { ... }`. O tipo entre colchetes é um parâmetro de tipo, assunto do capítulo de genéricos.
+O Go 1.26 trouxe uma forma mais curta, `errors.AsType`, que dispensa a variável declarada antes: `if saldo, ok := errors.AsType[ErroDeSaldo](err); ok { ... }`. O tipo entre colchetes é um parâmetro de tipo, assunto do capítulo de genéricos. Os módulos deste app declaram `go 1.25`: aqui ela até roda, se o Go instalado for o 1.26 ou mais novo, mas o `go vet` avisa que `errors.AsType` pede um módulo que declare `go 1.26`.
 
 ## Um erro nil que não é nil
 

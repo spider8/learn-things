@@ -160,7 +160,7 @@ The type of the variable has to be exactly the one the function returned. An err
 
 Comparing with `==` only works with the exact error, unwrapped. Prefer `errors.Is` and `errors.As` whenever the error may have passed through other functions.
 
-Go 1.26 brought a shorter form, `errors.AsType`, which does away with the variable declared beforehand: `if be, ok := errors.AsType[BalanceError](err); ok { ... }`. The type in square brackets is a type parameter, a topic for the chapter on generics.
+Go 1.26 brought a shorter form, `errors.AsType`, which does away with the variable declared beforehand: `if be, ok := errors.AsType[BalanceError](err); ok { ... }`. The type in square brackets is a type parameter, a topic for the chapter on generics. This app's modules declare `go 1.25`: here it does run, if the installed Go is 1.26 or newer, but `go vet` warns that `errors.AsType` needs a module that declares `go 1.26`.
 
 ## A nil error that isn't nil
 

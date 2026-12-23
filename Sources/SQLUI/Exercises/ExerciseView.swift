@@ -97,17 +97,33 @@ struct ExerciseView: View {
 
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
-        let lang = app.language
         ToolbarSpacer(.flexible, placement: .primaryAction)
-        ToolbarItemGroup(placement: .primaryAction) {
+        // Onde não cabe tudo, quem vai para o menu de sobra (») é o Restaurar e a Solução, e nunca o Testar.
+        if #available(macOS 26.1, *) {
+            codeActions.visibilityPriority(.low)
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            testAction.visibilityPriority(.high)
+        } else {
+            codeActions
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            testAction
+        }
+    }
+
+    private var codeActions: some ToolbarContent {
+        let lang = app.language
+        return ToolbarItemGroup(placement: .primaryAction) {
             Button { confirmReset = true } label: { Label(lang.t("Reset", "Restaurar"), systemImage: "arrow.counterclockwise") }
                 .help(lang.t("Reset to starter code", "Restaurar o código inicial"))
                 .disabled(session.code == session.exercise.starter)
             Button { requestSolution() } label: { Label(lang.t("Solution", "Solução"), systemImage: "eye") }
                 .help(lang.t("View reference solution", "Ver a solução de referência"))
         }
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItem(placement: .primaryAction) {
+    }
+
+    private var testAction: some ToolbarContent {
+        let lang = app.language
+        return ToolbarItem(placement: .primaryAction) {
             Button { session.runTests() } label: {
                 HStack(spacing: 6) {
                     Label(lang.t("Test", "Testar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
@@ -133,7 +149,7 @@ struct ExerciseView: View {
 
     private var editor: some View {
         CodeEditor(text: $session.code, language: .sql, palette: CodePalette.editor, marks: session.marks,
-                   revealLine: revealLine) { session.runTests() }
+                   revealLine: revealLine, name: session.exercise.title) { session.runTests() }
     }
 
     private var results: some View {
@@ -235,8 +251,13 @@ private struct ExerciseHeader: View {
             Pill(text: lang.t("Testing", "Testando"), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.forbidMessage != nil {
             Pill(text: lang.t("Prompt rule", "Regra do enunciado"), color: Theme.fail, symbol: "hand.raised.fill")
-        } else if session.allPassed || (!session.finishedOnce && saved.solved) {
+        } else if session.allPassed {
             Pill(text: lang.t("Solved", "Resolvido"), color: Theme.pass, symbol: "checkmark")
+        } else if !session.finishedOnce, saved.solved {
+            // `solved` diz que algum código já passou; o do editor ainda não foi testado.
+            Pill(text: lang.t("Solved before", "Já resolvido"), color: Theme.secondary, symbol: "checkmark")
+                .help(lang.t("You have solved this exercise. The code in the editor has not been tested yet.",
+                             "Você já resolveu este exercício. O código que está no editor ainda não foi testado."))
         } else if session.finishedOnce {
             Pill(text: lang.t("\(session.passedCount) of \(session.total) tests", "\(session.passedCount) de \(session.total) testes"), color: Theme.warn)
         } else if saved.total > 0 {
@@ -280,6 +301,7 @@ private struct BriefPane: View {
                 .padding(.vertical, 12)
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
+            .verticalScrollFade()
             .onChange(of: session.progress.hintsShown) { _, shown in
                 guard shown > 0 else { return }
                 if reduceMotion {
@@ -425,7 +447,7 @@ private struct SolvedBar: View {
 
     private var message: some View {
         HStack(spacing: 8) {
-            Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.pass)
+            Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.pass).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(lang.t("All \(session.total) tests passed.", "Todos os \(session.total) testes passaram."))
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold))
@@ -457,7 +479,7 @@ private struct SolvedToast: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.pass)
+            Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.pass).accessibilityHidden(true)
             Text(lang.t("Exercise solved.", "Exercício resolvido."))
                 .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold))
                 .foregroundStyle(Theme.text)
@@ -495,14 +517,11 @@ private struct SolutionSheet: View {
                     Button(lang.t("Close", "Fechar")) { dismiss() }
                         .buttonStyle(.bordered)
                         .keyboardShortcut(.cancelAction)
-                    Button(lang.t("Load into editor", "Carregar no editor")) {
+                    LoadSolutionButton(code: session.code, starter: session.exercise.starter, solution: session.exercise.solution) {
                         session.loadSolution()
                         dismiss()
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
-                    .keyboardShortcut(.defaultAction)
-                    .help(lang.t("Replaces your code with the solution", "Troca o seu código pela solução"))
+                    .buttonStyle(.bordered)
                 }
             }
         }

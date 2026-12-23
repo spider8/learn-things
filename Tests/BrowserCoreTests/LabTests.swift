@@ -5,6 +5,7 @@ import PieceCore
 import Testing
 @testable import BrowserCore
 @testable import BrowserUI
+@testable import PieceUI
 
 /// O Navegador de bolso: a página monta com a referência e com as peças do aluno, o site de bolso
 /// tem as mesmas páginas nos dois idiomas, todo link dele leva a uma página que existe, e o
@@ -105,8 +106,15 @@ func everySiteLinkLeadsToAPage(language: AppLanguage) async throws {
 
 /// As árvores que o painel desenha, lidas como ele as lê: a página de verdade percorre o que o motor
 /// montou, e o resultado passa pelo mesmo decodificador.
-private func trees(_ html: String, spoil: String = "") async throws -> (dom: [PageState.DOMRow], boxes: [PageState.BoxRow]) {
-    struct Trees: Decodable { let dom: [PageState.DOMRow]; let boxes: [PageState.BoxRow] }
+private struct Trees: Decodable {
+    let dom: [PageState.DOMRow]
+    let boxes: [PageState.BoxRow]
+    /// As linhas do último `b` da página nas duas árvores.
+    let domRow: Int?
+    let boxRow: Int?
+}
+
+private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     let page = String(decoding: try JSONEncoder().encode(html), as: UTF8.self)
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
@@ -122,19 +130,51 @@ private func trees(_ html: String, spoil: String = "") async throws -> (dom: [Pa
         let value = ctx.evaluateScript("""
             (() => {
               const { document, root } = render(\(page), 400, __reference);
+              const b = elementsOf(document).findLast(el => el.tag === 'b');
               \(spoil)
-              return JSON.stringify({ dom: domRows(document), boxes: boxRows(root) });
+              return JSON.stringify({
+                dom: domRows(document), boxes: boxRows(root),
+                domRow: b ? domRowOf(document, b) : null, boxRow: b ? boxRowOf(root, b) : null,
+              });
             })()
             """)
         return ctx.exception == nil ? value?.toString() : "exception: \(ctx.exception!)"
     }
     let json = try #require(output)
-    let trees = try JSONDecoder().decode(Trees.self, from: Data(json.utf8))
-    return (trees.dom, trees.boxes)
+    return try JSONDecoder().decode(Trees.self, from: Data(json.utf8))
+}
+
+/// O elemento escolhido na página tem a linha dele nas duas árvores, contando textos e comentários.
+@Test func theChosenElementHasItsRowInBothTrees() async throws {
+    let trees = try await BrowserCoreTests.trees("<p><b>um</b> <!--c--><b id=x>dois</b> três</p>")
+    let dom = try #require(trees.domRow), box = try #require(trees.boxRow)
+    #expect(trees.dom[dom].text == "b" && trees.dom[dom].attrs.first?.name == "id")
+    #expect(trees.boxes[box].label == "b#x")
+    // Um elemento sem caixa aparece só na árvore do DOM.
+    let hidden = try await BrowserCoreTests.trees("<p>a<b style=\"display: none\">x</b></p>")
+    #expect(hidden.domRow != nil && hidden.boxRow == nil)
+}
+
+/// O fim da última parte só diz que o site é das peças do aluno quando as doze são dele.
+@MainActor
+@Test func theLastPartCountsWhatIsStillTheReference() throws {
+    let suite = "BrowserLab-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    defaults.set("starter", forKey: "test")
+    let model = try CourseModel(language: .pt, route: "welcome", launch: LaunchOptions(defaults: defaults), study: .none(.browser))
+    func finished() -> String { model.parts.last?.finished ?? "" }
+    model.installSolutions()
+    #expect(finished().contains("cada página do site é desenhada pelas suas peças"))
+    model.progress.update("tokenizer") { $0.solved = false }
+    #expect(finished().contains("Uma das 12 peças ainda é a de referência"))
+    for id in ["tree", "cssParser", "selectors", "cascade"] { model.progress.update(id) { $0.solved = false } }
+    #expect(finished().contains("5 das 12 peças ainda são as de referência"))
 }
 
 @Test func theTreesReachThePanel() async throws {
-    let (dom, boxes) = try await trees("<!DOCTYPE html><body style=\"margin: 10px\"><!--c--><p id=a class=\"b c\">Oi <b>lá</b><br>\n</p>solto<p>x</p>")
+    let trees = try await BrowserCoreTests.trees("<!DOCTYPE html><body style=\"margin: 10px\"><!--c--><p id=a class=\"b c\">Oi <b>lá</b><br>\n</p>solto<p>x</p>")
+    let (dom, boxes) = (trees.dom, trees.boxes)
     #expect(dom.map { "\($0.depth) \($0.kind) \($0.text)" } == [
         "0 element html", "1 element head", "1 element body", "2 comment c", "2 element p", "3 text \"Oi \"", "3 element b",
         "4 text \"lá\"", "3 element br", "3 text \"\\n\"", "2 text \"solto\"", "2 element p", "3 text \"x\"",
@@ -150,11 +190,12 @@ private func trees(_ html: String, spoil: String = "") async throws -> (dom: [Pa
 
 /// Uma peça do aluno pode deixar um NaN ou um campo sem valor: a árvore ainda chega, com o defeito à vista.
 @Test func aBrokenPieceStillShowsItsTrees() async throws {
-    let (dom, boxes) = try await trees("<p id=a>x</p>", spoil: """
+    let trees = try await BrowserCoreTests.trees("<p id=a>x</p>", spoil: """
         root.x = NaN; root.height = undefined;
         document.children[0].children[1].children[0].attrs.id = undefined;
         document.children[0].children[1].children[0].children[0].data = undefined;
         """)
+    let (dom, boxes) = (trees.dom, trees.boxes)
     #expect(boxes[0].frame?.x == "NaN" && boxes[0].frame?.height == "NaN")
     #expect(dom[3].attrs.first?.value == "\"undefined\"")
     #expect(dom[4].text == "\"undefined\"")

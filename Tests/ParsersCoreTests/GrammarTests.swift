@@ -80,3 +80,58 @@ func calcGrammarIsLeftRecursiveInExprAndTerm(_ language: AppLanguage) throws {
     #expect(loop.unreachable == ["solta"])
     #expect(try GrammarAnalysis(source: "a = b ;", language: .pt).undefined == ["b"])
 }
+
+@Test func grammarErrorsPointAtWhatIsMissing() throws {
+    func failure(_ source: String) throws -> (message: String, line: Int) {
+        do {
+            _ = try EBNF.parse(source, language: .pt)
+        } catch let error as EBNFError {
+            return (error.message, source.prefix(error.offset).count(where: \.isNewline) + 1)
+        }
+        throw CancellationError()
+    }
+    // O `;` que falta é do fim da regra de cima, e não do nome que começa a de baixo.
+    #expect(try failure("a = \"x\"\nb = \"y\" ;") == ("faltou ;", 1))
+    #expect(try failure("a = b\n\n(* fim *)\nb = \"y\" ;") == ("faltou ;", 1))
+    #expect(try failure("a = \"x\"\n\n") == ("faltou ;", 1))
+    #expect(try failure("a = ( \"x\"\nb = \"y\" ;") == ("faltou )", 1))
+    // A aspa aberta fica na linha dela, mesmo com outra aspa mais adiante.
+    #expect(try failure("a = \"x ;\n") == ("texto sem fim", 1))
+    #expect(try failure("a = \"x ;\nb = \"y\" ;") == ("texto sem fim", 1))
+    #expect(try failure("a = ? algo ;\n") == ("? texto ? sem fim", 1))
+}
+
+@Test func analysisWarnsWhatDescentCannotRun() throws {
+    func analysis(_ source: String) throws -> GrammarAnalysis { try GrammarAnalysis(source: source, language: .pt) }
+    #expect(try analysis("").problemCount == 1)
+    #expect(try analysis("(* nada *)").problemCount == 1)
+
+    let twice = try analysis("expr = \"a\" ; expr = \"b\" ;")
+    #expect(twice.duplicated == ["expr"])
+    #expect(twice.problemCount == 1)
+
+    #expect(try analysis("a = { [ \"a\" ] } ;").emptyLoops == ["a"])
+    #expect(try analysis("a = \"x\" { b } ; b = [ \"y\" ] ;").emptyLoops == ["a"])
+    #expect(try analysis("a = { \"x\" [ \"y\" ] } ;").problemCount == 0)
+}
+
+@Test func analysisFindsTheRuleThatGroupsBothWays() throws {
+    func ambiguous(_ source: String) throws -> [String] { try GrammarAnalysis(source: source, language: .pt).ambiguous }
+    #expect(try ambiguous("expr = expr \"+\" expr | numero ; numero = \"0\"..\"9\" ;") == ["expr"])
+    #expect(try ambiguous("expr = expr ( \"+\" | \"*\" ) expr | \"(\" expr \")\" | \"n\" ;") == ["expr"])
+    #expect(try ambiguous("e = \"-\" e | e \"!\" | \"n\" ;") == ["e"])
+    // Recursão de um lado só agrupa de um jeito só.
+    #expect(try ambiguous("e = e \"+\" t | t ; t = \"n\" \"^\" t | \"n\" ;") == [])
+    // Sem um caso que termine não há árvore, quanto mais duas.
+    #expect(try ambiguous("e = e \"+\" e ;") == [])
+}
+
+/// As gramáticas do curso não podem ganhar um aviso falso.
+@Test(arguments: AppLanguage.allCases)
+func courseGrammarsRaiseNoFalseWarning(_ language: AppLanguage) throws {
+    #expect(try GrammarAnalysis(source: CalcGrammar.source(for: language), language: language).problemCount == 2)
+    for ex in try ExerciseBook.load(from: ResourceLocator.directory(for: language)).exercises {
+        let analysis = try GrammarAnalysis(source: ex.grammar, language: language)
+        #expect(analysis.duplicated == [] && analysis.emptyLoops == [] && analysis.ambiguous == [], "\(language):\(ex.id)")
+    }
+}

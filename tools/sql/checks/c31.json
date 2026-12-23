@@ -16,7 +16,7 @@
   ]
  },
  "c31-e6": {
-  "cases": [{"pt": "se a tabela \"Auditoria\" não foi criada antes da consulta", "en": "if the table \"Auditoria\" was not created before the query", "setup": "CREATE TABLE c31.auditoria (id int);\nCREATE FUNCTION c31.troca_auditoria() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF to_regclass('c31.auditoria') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_class WHERE relname = 'Auditoria' AND relkind IN ('r', 'p')) THEN\n    DROP TABLE c31.auditoria;\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER troca_auditoria ON ddl_command_end EXECUTE FUNCTION c31.troca_auditoria();"}],
+  "cases": [{"pt": "com uma tabela auditoria que só some quando \"Auditoria\" é criada", "en": "with a table auditoria that only goes away once \"Auditoria\" is created", "setup": "CREATE TABLE c31.auditoria (id int);\nCREATE FUNCTION c31.troca_auditoria() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF to_regclass('c31.auditoria') IS NOT NULL AND EXISTS (SELECT 1 FROM pg_class WHERE relname = 'Auditoria' AND relkind IN ('r', 'p')) THEN\n    DROP TABLE c31.auditoria;\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER troca_auditoria ON ddl_command_end EXECUTE FUNCTION c31.troca_auditoria();"}],
   "expectOn": "[\".]auditoria\"",
   "rejects": [
    "SELECT * FROM naoexiste;",
@@ -101,6 +101,32 @@
   ],
   "rejects": [
    "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ]
+ },
+ "c31-e16": {
+  "cases": [
+   {"pt": "com todos os produtos de cada categoria no mesmo preço", "en": "with every product in a category at the same price", "setup": "DO $$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT id, max(preco) OVER (PARTITION BY categoria_id) AS maior FROM produtos ORDER BY id DESC LOOP\n    UPDATE produtos SET preco = r.maior WHERE id = r.id;\n  END LOOP;\nEND $$;"}
+  ],
+  "rejects": [
+   "SELECT DISTINCT ON (categoria_id) categoria_id, nome, preco FROM produtos ORDER BY categoria_id, preco DESC;",
+   "SELECT DISTINCT ON (categoria_id) categoria_id, nome, preco FROM produtos ORDER BY categoria_id, preco DESC, id DESC;",
+   "SELECT categoria_id, nome, preco FROM (SELECT *, rank() OVER (PARTITION BY categoria_id ORDER BY preco DESC) AS r FROM produtos) t WHERE r = 1;"
+  ],
+  "accepts": [
+   "SELECT categoria_id, nome, preco FROM (SELECT *, row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id) AS n FROM produtos) t WHERE n = 1;"
+  ]
+ },
+ "c31-e24": {
+  "cases": [
+   {"pt": "com só três clientes comprando no trimestre, e um dos outros sem cidade", "en": "with only three customers buying in the quarter, and one of the others without a city", "setup": "UPDATE pedidos SET criado_em = '2025-05-01' WHERE cliente_id NOT IN (7, 9, 11);\nUPDATE pedidos SET criado_em = '2025-11-01' WHERE cliente_id IN (7, 9, 11);\nUPDATE clientes SET cidade = NULL WHERE id = 1;"}
+  ],
+  "rejects": [
+   "SELECT c.nome, coalesce(c.cidade, 'N/D') AS cidade, count(p.id) AS pedidos FROM clientes c JOIN pedidos p ON p.cliente_id = c.id AND p.criado_em >= '2025-10-01' AND p.criado_em < '2026-01-01' GROUP BY c.id, c.nome, c.cidade ORDER BY pedidos DESC, c.id LIMIT 5;",
+   "SELECT c.nome, c.cidade, count(p.id) AS pedidos FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.criado_em >= '2025-10-01' AND p.criado_em < '2026-01-01' GROUP BY c.id, c.nome, c.cidade ORDER BY pedidos DESC, c.id LIMIT 5;",
+   "SELECT c.nome, coalesce(c.cidade, 'N/D') AS cidade, count(*) AS pedidos FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.criado_em >= '2025-10-01' AND p.criado_em < '2026-01-01' GROUP BY c.id, c.nome, c.cidade ORDER BY pedidos DESC, c.id LIMIT 5;"
+  ],
+  "accepts": [
+   "SELECT c.nome, coalesce(c.cidade, 'N/D') AS cidade, count(p.id) AS pedidos FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND extract(year FROM p.criado_em) = 2025 AND extract(quarter FROM p.criado_em) = 4 GROUP BY c.id ORDER BY count(p.id) DESC, c.id FETCH FIRST 5 ROWS ONLY;"
   ]
  }
 }

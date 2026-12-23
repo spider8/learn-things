@@ -24,6 +24,24 @@ Isso se chama **corrida de dados**: duas goroutines acessam a mesma variável ao
 
 O Go vem com um detector: compile ou teste com `-race`, e o programa avisa quando duas goroutines se cruzam numa variável sem sincronização, com as duas linhas envolvidas.
 
+Este é o programa do começo do capítulo, agora com o detector ligado. Execute e leia o relatório: ele traz a linha do acesso de agora e a do anterior (`Previous`), que aqui são a mesma.
+
+```go,corrida
+total := 0
+var wg sync.WaitGroup
+for range 100 {
+	wg.Go(func() {
+		for range 1000 {
+			total++
+		}
+	})
+}
+wg.Wait()
+fmt.Println(total)
+```
+
+Em testes, o relatório é o mesmo:
+
 ```text
 $ go test -race
 ==================
@@ -37,7 +55,7 @@ Previous write at 0x00c000012345 by goroutine 7:
 
 O detector só acusa uma corrida que acontece naquela execução: um teste que passa com `-race` não prova que o código não tem nenhuma. No Mac, ele vem pronto com o Go; no Linux e no Windows, pede também um compilador de C.
 
-Neste app, os exercícios do capítulo rodam com `-race`. Ele só acusa a corrida que acontece naquela execução, e por isso os testes põem muitas goroutines disputando o mesmo dado.
+No Rascunho, ponha `// go run -race` na primeira linha para ligar o detector no seu programa. Neste app, os exercícios do capítulo rodam com `-race`. Ele só acusa a corrida que acontece naquela execução, e por isso os testes põem muitas goroutines disputando o mesmo dado.
 
 ## sync.Mutex
 

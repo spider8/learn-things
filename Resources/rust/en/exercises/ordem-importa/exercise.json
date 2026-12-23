@@ -14,16 +14,16 @@
         "label": "Doesn't compile: E0502, `cities` is changed while it is borrowed"
       },
       {
-        "id": "ok",
-        "label": "Compiles and prints `first: Boston` and then `3 cities`"
-      },
-      {
         "id": "e0382",
         "label": "Doesn't compile: E0382, the first city was moved into `first`"
       },
       {
         "id": "panic",
         "label": "Compiles, but panics at the `push`, because the list was borrowed"
+      },
+      {
+        "id": "ok",
+        "label": "Compiles and prints `first: Boston` and then `3 cities`"
       }
     ],
     "answer": "ok",

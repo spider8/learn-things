@@ -71,6 +71,10 @@ public enum ProcessRunner {
         timeout: Duration = .seconds(10),
         outputLimit: Int = 256 * 1024
     ) async throws -> ProcessResult {
+        // Cancelada antes de começar: nem abre o processo.
+        if Task.isCancelled {
+            return ProcessResult(status: 128 + SIGKILL, stdout: "", stderr: "", timedOut: false, truncated: false, duration: .zero)
+        }
         // Escrever num pipe que o filho já fechou daria SIGPIPE no app inteiro.
         signal(SIGPIPE, SIG_IGN)
 
@@ -169,14 +173,22 @@ public enum ProcessRunner {
             try? await Task.sleep(for: .milliseconds(300))
             if !finished.isSet { kill(-group, SIGKILL) }
         }
-        let status: Int32 = await withCheckedContinuation { continuation in
-            DispatchQueue.global().async {
-                var raw: Int32 = 0
-                while waitpid(child, &raw, 0) < 0, errno == EINTR {}
-                continuation.resume(returning: raw)
+        // Cancelar a tarefa encerra só este processo. O `WNOWAIT` espera o fim sem recolher o filho: até
+        // `finished` mudar, o pid ainda é dele, e o SIGKILL não alcança outro que o tenha reaproveitado.
+        let status: Int32 = await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global().async {
+                    var info = siginfo_t()
+                    while waitid(P_PID, id_t(child), &info, WEXITED | WNOWAIT) < 0, errno == EINTR {}
+                    finished.set()
+                    var raw: Int32 = 0
+                    while waitpid(child, &raw, 0) < 0, errno == EINTR {}
+                    continuation.resume(returning: raw)
+                }
             }
+        } onCancel: {
+            finished.ifUnset { kill(-group, SIGKILL) }
         }
-        finished.set()
         watchdog.cancel()
         let duration = clock.now - start
         // O que o script deixou rodando em segundo plano morre com ele, e solta os pipes.
@@ -236,6 +248,8 @@ private final class Flag: @unchecked Sendable {
 
     var isSet: Bool { lock.withLock { value } }
     func set() { lock.withLock { value = true } }
+    /// Roda `action` com a trava na mão: `set` espera ela acabar.
+    func ifUnset(_ action: () -> Void) { lock.withLock { if !value { action() } } }
 }
 
 /// As duas saídas juntas contra um teto só.

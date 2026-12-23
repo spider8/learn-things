@@ -852,6 +852,18 @@
     "replace": "if (wal.file.size === 0) {"
   },
   {
+    "checkpoint": "wal",
+    "mistake": "a soma da página sempre em big-endian, mesmo num log little-endian",
+    "find": "sum = walChecksum(frame, FRAME_HEADER, PAGE_SIZE, sum, wal.bigEndian);",
+    "replace": "sum = walChecksum(frame, FRAME_HEADER, PAGE_SIZE, sum, true);"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "o cabeçalho novo não diz ao Wal que as somas agora são big-endian",
+    "find": "wal.bigEndian = true;",
+    "replace": ""
+  },
+  {
     "checkpoint": "recovery",
     "mistake": "não confere os sais dos quadros",
     "find": "if (page === 0 || getU32(frame, 8) !== wal.salt1 || getU32(frame, 12) !== wal.salt2) break;",

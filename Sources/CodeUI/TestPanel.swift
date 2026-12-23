@@ -59,7 +59,7 @@ struct TestPanel: View {
                     VStack(alignment: .leading, spacing: 10) {
                         let key = session.explainScope + "/compile"
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text(LocalizedStringKey(session.app.spec.rejectedIntro(errors)(lang)))
+                            Text(LocalizedStringKey(session.app.spec.intro(forRejected: errors.filter { $0.level == .error })(lang)))
                                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                                 .foregroundStyle(Theme.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -77,6 +77,11 @@ struct TestPanel: View {
                     .frame(maxWidth: Theme.wideMaxWidth, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+            } else if CompactTestPicker<ExerciseSession.TestSelection>.isNeeded(width: panelWidth, scale: scale) {
+                CompactTestPicker(items: tests, selection: Bindable(session).selection)
+                Divider().overlay(Theme.hairline)
+                detail
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 HStack(spacing: 0) {
                     TestList(session: session)
@@ -88,6 +93,16 @@ struct TestPanel: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { panelWidth = $0 }
+    }
+
+    private var tests: [CompactTestPicker<ExerciseSession.TestSelection>.Item] {
+        let tests = session.exercise.tests.enumerated().map { i, test in
+            let outcome = session.result(i)?.outcome
+            return CompactTestPicker<ExerciseSession.TestSelection>.Item(
+                id: .test(i), title: test.title, symbol: TestRow.symbolName(outcome), state: TestRow.state(outcome, lang))
+        }
+        guard !session.warnings.isEmpty else { return tests }
+        return tests + [.init(id: .warnings, title: warningCount(session.warnings.count, lang), symbol: "exclamationmark.triangle.fill", state: "")]
     }
 
     @ViewBuilder private var detail: some View {
@@ -137,7 +152,11 @@ private struct RunSummary: View {
             if session.allPassed {
                 Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
                     .help(lang.t("Compare with the reference solution", "Comparar com a solução de referência"))
-                if let next = session.nextExercise {
+                if let next = session.nextReading {
+                    Button { session.app.route = .chapter(next.id) } label: { Label(lang.t("Next Chapter", "Próximo capítulo"), systemImage: "book") }
+                        .buttonStyle(.borderedProminent)
+                        .help(lang.t("Read \(next.title)", "Ler \(next.title)"))
+                } else if let next = session.nextExercise {
                     Button { session.showNext() } label: { Label(lang.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }
                         .buttonStyle(.borderedProminent)
                         .help(lang.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
@@ -166,7 +185,7 @@ private struct RunSummary: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).fontWeight(.semibold).foregroundStyle(Theme.text)
-                    Text(session.app.course.successMessage(after: session.exercise, solvedCount: session.app.solvedCount))
+                    Text(session.successText)
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
                 }
@@ -192,6 +211,10 @@ private struct RunSummary: View {
     }
 }
 
+private func warningCount(_ count: Int, _ lang: AppLanguage) -> String {
+    count == 1 ? lang.t("1 warning", "1 aviso") : lang.t("\(count) warnings", "\(count) avisos")
+}
+
 private struct TestList: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -205,8 +228,7 @@ private struct TestList: View {
             }
             if !session.warnings.isEmpty {
                 Label {
-                    Text(session.warnings.count == 1 ? lang.t("1 warning", "1 aviso")
-                         : lang.t("\(session.warnings.count) warnings", "\(session.warnings.count) avisos"))
+                    Text(warningCount(session.warnings.count, lang))
                         .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn)
@@ -242,10 +264,10 @@ private struct TestRow: View {
         .padding(.vertical, 3)
         .help(name)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(name), \(state)")
+        .accessibilityLabel("\(name), \(Self.state(outcome, lang))")
     }
 
-    private var state: String {
+    static func state(_ outcome: TestResult.Outcome?, _ lang: AppLanguage) -> String {
         switch outcome {
         case .passed: lang.t("passed", "passou")
         case .failed: lang.t("failed", "falhou")
@@ -255,14 +277,24 @@ private struct TestRow: View {
         }
     }
 
-    @ViewBuilder private var symbol: some View {
+    static func symbolName(_ outcome: TestResult.Outcome?) -> String {
         switch outcome {
-        case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass)
-        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail)
-        case .timedOut: Image(systemName: "hourglass.circle.fill").foregroundStyle(Theme.warn)
-        case .printedTooMuch: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Theme.warn)
-        case nil: Image(systemName: "circle.dashed").foregroundStyle(Theme.secondary)
+        case .passed: "checkmark.circle.fill"
+        case .failed: "xmark.circle.fill"
+        case .timedOut: "hourglass.circle.fill"
+        case .printedTooMuch: "exclamationmark.circle.fill"
+        case nil: "circle.dashed"
         }
+    }
+
+    private var symbol: some View {
+        let color = switch outcome {
+        case .passed: Theme.pass
+        case .failed: Theme.fail
+        case .timedOut, .printedTooMuch: Theme.warn
+        case nil: Theme.secondary
+        }
+        return Image(systemName: Self.symbolName(outcome)).foregroundStyle(color)
     }
 }
 
@@ -309,6 +341,12 @@ private struct TestDetail: View {
                     ExplanationCard(key: key).frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
                 }
                 TestInputs(test: run.test)
+                if !run.passed, let code = session.exercise.testCode(of: run.test) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        LabelText(lang.t("the test", "o teste"))
+                        RenderedText(text: code.numbered(marking: run.location.flatMap { $0.file == session.exercise.fileName ? nil : $0.line }))
+                    }
+                }
                 if run.passed, let program = run.test.program { FilesLeft(program: program) }
                 if let process = run.process {
                     if run.passed || process.truncated, !process.stdout.isEmpty {
@@ -417,8 +455,8 @@ private struct TestDetail: View {
 
     @ViewBuilder private var testPlace: some View {
         if let location = run.location, location.file == session.app.engine.testFile(for: session.exercise) {
-            Text(lang.t("The failing test is in \(location.file), line \(location.line); the defect is in your code.",
-                        "O teste que falhou está em \(location.file), linha \(location.line); o defeito está no seu código."))
+            Text(lang.t("Line \(location.line) of the test, marked below, is the one that failed. The defect is in your code.",
+                        "A linha \(location.line) do teste, marcada abaixo, é a que falhou. O defeito está no seu código."))
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                 .foregroundStyle(Theme.secondary)
         }

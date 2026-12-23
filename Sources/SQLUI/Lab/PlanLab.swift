@@ -70,6 +70,7 @@ final class PlanLab {
     /// O texto que gerou `run`, para marcar a linha do erro só enquanto ele não mudou.
     private(set) var source: String?
     private(set) var running = false
+    private(set) var ticket: QueryTicket?
     private(set) var indexes: [PlanIndex] = []
     var disabledIndexes: Set<String> = []
     var settings = PlannerSettings()
@@ -163,7 +164,9 @@ final class PlanLab {
         running = true
         defer { if id == runID { running = false } }
         do {
-            let (run, found) = try await db.run { c in
+            let ticket = QueryTicket()
+            self.ticket = ticket
+            let (run, found) = try await db.run(ticket) { c in
                 let run = try ScriptRunner.tryRun(c, sql, prep: prep, explain: true, timeoutMs: 30_000, language: language)
                 let tables = Set(run.plan?.root.flattened.compactMap(\.node.relation) ?? []).union(keep)
                 let found = tables.isEmpty ? [] : try? PlanLab.fetchIndexes(c, tables: tables)

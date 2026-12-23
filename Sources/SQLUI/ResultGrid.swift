@@ -199,8 +199,13 @@ struct RunOutputView: View {
     let run: ScriptRun
     /// Código do erro que o exemplo quer provocar: aparece como esperado, não como falha.
     var expectError: String?
-    /// O último resultado é o da consulta de verificação que o corretor roda depois do script do aluno.
-    var endsWithVerification = false
+    /// Todo erro do exemplo é proposital: ele continua depois de cada um, para mostrar vários.
+    var expectsErrors = false
+    /// O que o corretor rodou depois do script do aluno: é dele o último resultado.
+    var tail: GuideVerdict.Tail?
+    /// Os dados são os do caso extra que recusou a resposta, não os da loja.
+    var inCase = false
+    var inExercise = false
     var maxHeight: CGFloat?
 
     var body: some View {
@@ -221,8 +226,19 @@ struct RunOutputView: View {
                 }
                 .asksNoWidth()
             }
+            if inCase {
+                Text(lang.t("This output comes from the test case, which changes the store's data.",
+                            "Esta saída é do caso de teste, que muda os dados da loja."))
+                    .font(Theme.scaled(12, scale: scale))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .asksNoWidth()
+            }
             ForEach(shown) { st in
-                if let r = st.result, r.hasRows {
+                if let e = st.error {
+                    ErrorBox(error: e, expected: expectsErrors || (expectError != nil && e.code == expectError), inExercise: inExercise, statement: st)
+                        .asksNoWidth()
+                } else if let r = st.result, r.hasRows {
                     VStack(alignment: .leading, spacing: 6) {
                         LabelText(label(for: st))
                         ResultGrid(result: r, total: st.total, maxHeight: maxHeight)
@@ -230,26 +246,38 @@ struct RunOutputView: View {
                     .well()
                 }
             }
-            if let e = run.error {
-                ErrorBox(error: e, expected: expectError != nil && e.code == expectError, statement: run.errorStatement)
-                    .asksNoWidth()
-            }
             RunStats(run: run)
                 .asksNoWidth()
         }
     }
 
-    /// Com muitos comandos sem linhas (INSERTs de preparo), só os que devolveram colunas.
+    /// Com muitos comandos sem linhas (INSERTs de preparo), só os que devolveram colunas ou falharam.
+    /// O plano em JSON que a correção leu já está desenhado no veredito.
     private var shown: [StatementRun] {
-        run.statements.filter { $0.result?.hasRows == true }
+        let all = run.statements.filter { $0.result?.hasRows == true || $0.error != nil }
+        return tail == .plan && run.error == nil ? all.dropLast() : all
     }
 
     private func label(for st: StatementRun) -> String {
-        let verifies = endsWithVerification && run.error == nil && st.id == shown.last?.id
+        let verifies = tail == .verification && run.error == nil && st.id == shown.last?.id
         let n = verifies ? lang.t("Verification query", "Consulta de verificação")
-            : shown.count > 1 ? lang.t("Result \(st.index + 1)", "Resultado \(st.index + 1)") : lang.t("Result", "Resultado")
+            : shown.count { $0.error == nil } > 1 ? lang.t("Result \(st.index + 1)", "Resultado \(st.index + 1)") : lang.t("Result", "Resultado")
         let count = Numbers.integer(st.total, language: lang)
         return st.total == 1 ? lang.t("\(n) · 1 row", "\(n) · 1 linha") : lang.t("\(n) · \(count) rows", "\(n) · \(count) linhas")
+    }
+}
+
+/// Ao lado do indicador, enquanto outra consulta usa a conexão da loja.
+struct WaitingTurn: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        Text(lang.t("waiting for another query", "aguardando outra consulta"))
+            .font(Theme.scaled(12, scale: scale))
+            .foregroundStyle(Theme.secondary)
+            .help(lang.t("The screens share one connection to the loja database, and another query is using it.",
+                         "As telas dividem uma conexão com o banco loja, e outra consulta está usando ela."))
     }
 }
 
@@ -299,6 +327,7 @@ struct ErrorBox: View {
     var detail: String?
     var hint: String?
     var expected = false
+    var inExercise = false
     var timedOut = false
     var statement: String?
 
@@ -307,21 +336,22 @@ struct ErrorBox: View {
         self.message = message
     }
 
-    init(error: PGError, expected: Bool = false, statement: StatementRun? = nil) {
+    init(error: PGError, expected: Bool = false, inExercise: Bool = false, statement: StatementRun? = nil) {
         code = error.code
         message = error.message
         detail = error.detail
         hint = error.hint
         self.expected = expected
+        self.inExercise = inExercise
         timedOut = error.timedOut && !expected
-        self.statement = statement.map { $0.words }
+        self.statement = statement?.words
     }
 
     var body: some View {
         let color = expected ? Theme.warn : Theme.fail
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
-                Image(systemName: expected ? "checkmark.circle" : "xmark.octagon.fill").foregroundStyle(color)
+                Image(systemName: expected ? "checkmark.circle" : "xmark.octagon.fill").foregroundStyle(color).accessibilityHidden(true)
                 Text(title ?? (expected ? lang.t("Expected error", "Erro esperado") : lang.t("Error", "Erro"))).font(Theme.scaled(12, scale: scale, weight: .semibold)).foregroundStyle(color)
                 if let code { Text(code).font(Theme.scaled(11, scale: scale, design: .monospaced)).foregroundStyle(Theme.secondary) }
                 if let statement { Text(lang.t("in \(statement)", "em \(statement)")).font(Theme.scaled(11, scale: scale)).foregroundStyle(Theme.secondary).lineLimit(1) }
@@ -335,10 +365,14 @@ struct ErrorBox: View {
             if let detail { Text(detail).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary) }
             if let hint { Text(lang.t("Hint: ", "Dica: ") + hint).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary) }
             if expected {
-                Text(lang.t("This example exists to demonstrate this exact failure.", "Este exemplo existe para mostrar exatamente esta falha.")).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary)
+                Text(inExercise
+                     ? lang.t("This is the error the exercise asks for.", "É este o erro que o exercício pede.")
+                     : lang.t("This example exists to demonstrate this exact failure.", "Este exemplo existe para mostrar exatamente esta falha.")).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary)
             }
         }
         .textSelection(.enabled)
+        // Sem isto a mensagem comprida sai cortada numa linha, e o fim dela é o nome da constraint.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))

@@ -119,7 +119,7 @@ Give exit statuses a fixed meaning and always use the same ones. The most common
 
 When a script does something other than what you expected, `bash -x` shows each command before running it, with the variables already replaced by their values, and a `+ ` in front. The trace goes to standard error, apart from the script's output:
 
-```bash,erro:+ name=Ann
+```bash,rastro:+ name=Ann
 cat > greet.sh <<'END'
 name=${1:-world}
 echo "Hello, $name"
@@ -129,7 +129,7 @@ bash -x greet.sh Ann
 
 To look at just one stretch, turn the trace on with `set -x` before it and off with `set +x` after. In the trace of a loop, each pass shows up with that pass's values:
 
-```bash,erro:+ total=7
+```bash,rastro:+ total=7
 total=0
 set -x
 for n in 3 4; do total=$((total + n)); done

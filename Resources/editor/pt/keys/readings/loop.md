@@ -28,6 +28,8 @@ Para pintar, o Kilo escreve sequências de escape no terminal: `\x1b[H` leva o c
 
 ## Numa página
 
+Este app é um programa de Mac, mas o Editor de bolso dentro dele é uma página da web, mostrada pelo WebKit, o motor do Safari. Por isso o que segue vale para ele e para um editor aberto no navegador.
+
 O navegador já fez o trabalho do modo bruto. Um evento `keydown` chega para cada tecla, com o nome dela em `event.key`, e as setas se chamam `ArrowUp`, e não uma sequência de bytes. A página chama `preventDefault()` para o navegador não rolar nem voltar, e entrega a tecla ao editor.
 
 Pintar é trocar o texto de um `<pre>` pelas linhas que a peça da tela calculou, e pôr um bloco sobre a coluna do cursor. A página não faz mais nada: nenhuma medida, nenhuma rolagem por conta própria.
@@ -40,7 +42,7 @@ Os mesmos quatro passos, em C e na página.
 
 ## Por que a página não pode ser um textarea
 
-Um `<textarea>` ou um elemento com `contenteditable` já edita texto sozinho: insere, apaga, move um cursor e cuida do desfazer. Usar um deles esconderia exatamente as partes do editor que este curso pede para você escrever, e brigaria com o modo Normal, em que `x` não pode digitar um x. Os editores que rodam no navegador, como o CodeMirror e o Monaco, também não entregam a edição ao navegador: guardam o texto num modelo próprio, decidem o que cada tecla faz e desenham a partir do modelo, usando um campo escondido ou editável só para receber a digitação. O Editor de bolso faz o mesmo, em escala menor, e recebe as teclas direto do `keydown`.
+Um `<textarea>` ou um elemento com `contenteditable` já edita texto sozinho: insere, apaga, move um cursor e cuida do desfazer. Usar um deles esconderia exatamente as partes do editor que este curso pede para você escrever, e brigaria com o modo Normal, em que `x` não pode digitar um x. Os editores que rodam no navegador, como o CodeMirror e o Monaco, também não entregam a edição ao navegador: guardam o texto num modelo próprio, decidem o que cada tecla faz e desenham a partir do modelo, usando um campo escondido ou editável só para receber a digitação. O Editor de bolso faz o mesmo, em escala menor, e recebe as teclas direto do `keydown`. O campo escondido dele é só de leitura: guarda uma cópia do texto e do cursor, que é o que o VoiceOver lê.
 
 ## Experimente
 

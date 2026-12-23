@@ -181,13 +181,15 @@ import Foundation
     }
     private func redo(_ n: Int, _ t: VimText) {
         for _ in 0..<n {
-            guard let target = redoStack.popLast() else { notice = .nothingToRedo; return }
             let now = t.text as String
             isChanging = true
-            t.redo(to: target.text)
+            // Sem um passo nosso, o do sistema: é onde está o que um ⌘Z desfez.
+            let target = redoStack.popLast()
+            t.redo(to: target?.text)
             isChanging = false
-            undoStack.append(Snapshot(text: now, cursor: target.cursor))
-            place(target.cursor, t)
+            if t.text as String == now { notice = .nothingToRedo; return }
+            undoStack.append(Snapshot(text: now, cursor: target?.cursor ?? t.selection.location))
+            place(target?.cursor ?? t.selection.location, t)
         }
     }
 

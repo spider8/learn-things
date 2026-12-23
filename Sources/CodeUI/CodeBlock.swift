@@ -250,18 +250,21 @@ package struct RunOutput: View {
     var files: [String] = []
     /// Nos exemplos dos capítulos: num erro de compilação, só os erros, sem os avisos.
     var compact = false
+    /// O aluno parou o programa: o código de saída é o do sinal que o encerrou, e não diz nada dele.
+    var stopped = false
     var onReveal: ((Int) -> Void)?
     var onRevealFile: ((String, Int) -> Void)?
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
     @Environment(CourseModel.self) private var app
 
-    package init(outcome: RunOutcome, fileName: String, files: [String] = [], compact: Bool = false,
+    package init(outcome: RunOutcome, fileName: String, files: [String] = [], compact: Bool = false, stopped: Bool = false,
                  onReveal: ((Int) -> Void)? = nil, onRevealFile: ((String, Int) -> Void)? = nil) {
         self.outcome = outcome
         self.fileName = fileName
         self.files = files
         self.compact = compact
+        self.stopped = stopped
         self.onReveal = onReveal
         self.onRevealFile = onRevealFile
     }
@@ -294,7 +297,9 @@ package struct RunOutput: View {
 
     private func status(_ process: ProcessResult) -> some View {
         let (text, color, symbol): (String, Color, String) =
-            if process.truncated {
+            if stopped {
+                (lang.t("You stopped the \(app.spec.program(.en))", "Você parou o \(app.spec.program(.pt))"), Theme.secondary, "stop.circle")
+            } else if process.truncated {
                 (lang.t("Stopped because it printed too much: probably a loop that never ends",
                         "Interrompido porque imprimiu demais: provavelmente um laço que não termina"), Theme.warn, "scissors")
             } else if process.timedOut {

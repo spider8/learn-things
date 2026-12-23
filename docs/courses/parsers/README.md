@@ -105,7 +105,7 @@ The reference page for the objects in every exercise: how each EBNF construct be
 | Shortcut | Action |
 | --- | --- |
 | ⌘1 to ⌘4 | Overview, Grammar, Parsing Bench, Scanner Library |
-| ⌘[ and ⌘] | back and forward between screens |
+| ⌘[ and ⌘] | back and forward between screens; in an exercise, the previous and the next one |
 | ⌘↩ | Test in an exercise, Parse on the bench |
 | ⌥⌘← and ⌥⌘→ | previous and next step in Try it |
 

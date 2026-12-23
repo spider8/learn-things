@@ -8,7 +8,10 @@
         "table": "produtos",
         "ids": [1],
         "column": "estoque",
-        "kind": "integer"
+        "kind": "integer",
+        "start": [
+          "12"
+        ]
       },
       "steps": [
         {
@@ -59,7 +62,10 @@
         "table": "produtos",
         "ids": [1],
         "column": "estoque",
-        "kind": "integer"
+        "kind": "integer",
+        "start": [
+          "12"
+        ]
       },
       "steps": [
         {
@@ -120,7 +126,10 @@
         "table": "produtos",
         "ids": [1],
         "column": "estoque",
-        "kind": "integer"
+        "kind": "integer",
+        "start": [
+          "12"
+        ]
       },
       "steps": [
         {
@@ -168,7 +177,11 @@
         "table": "produtos",
         "ids": [19, 20],
         "column": "ativo",
-        "kind": "boolean"
+        "kind": "boolean",
+        "start": [
+          "true",
+          "true"
+        ]
       },
       "steps": [
         {
@@ -229,7 +242,11 @@
         "table": "produtos",
         "ids": [1, 2],
         "column": "estoque",
-        "kind": "integer"
+        "kind": "integer",
+        "start": [
+          "12",
+          "20"
+        ]
       },
       "steps": [
         {

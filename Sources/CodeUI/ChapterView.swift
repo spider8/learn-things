@@ -9,7 +9,6 @@ struct ChapterView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
     @State private var language: AppLanguage
     @State private var place = ReadingPlace()
@@ -22,99 +21,87 @@ struct ChapterView: View {
 
     private var margin: CGFloat { scale >= 1.5 ? 24 : 36 }
 
+    /// O bloco dos estágios fica dentro da seção que talvez ainda espere para rolar: ele vence.
+    private var jump: (any Hashable & Sendable)? {
+        guard app.route == .chapter(chapter.id) else { return nil }
+        if let example = app.stagesJump { return example }
+        return app.readingJump
+    }
+
     private var segments: [ChapterSegment] { ChapterSegment.parse(chapter.text) }
 
     var body: some View {
         let segments = self.segments
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    header
-                        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-                    Divider()
-                        .padding(.top, 24 * scale)
-                        .padding(.bottom, 26 * scale)
-                        .frame(maxWidth: Theme.measure * scale)
-                    ForEach(Array(segments.enumerated()), id: \.offset) { i, segment in
-                        Group {
-                            switch segment {
-                            case .prose(let chunk, _, _):
-                                MarkdownText(text: chunk, size: 17, design: .serif, leading: 0.42)
-                                    .environment(\.runsExamples, true)
-                                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-                            case .code(let info, let body):
-                                MarkdownExample(info: info, source: body, size: 17 * scale,
-                                                minimumWidth: pane.width(upTo: Theme.wideWidth * scale, margins: margin * 2))
-                                    .environment(\.runsExamples, true)
-                                    // O id que `stagesJump` procura para rolar até o bloco.
-                                    .id(app.engine.example(info: info, body: body))
-                            case .table(let source):
-                                MarkdownText(text: source, size: 17, design: .serif)
-                                    .wideBlock(minimum: Theme.measure * scale)
-                            }
+        ScrollView {
+            VStack(spacing: 0) {
+                header
+                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                Divider()
+                    .padding(.top, 24 * scale)
+                    .padding(.bottom, 26 * scale)
+                    .frame(maxWidth: Theme.measure * scale)
+                ForEach(Array(segments.enumerated()), id: \.offset) { i, segment in
+                    Group {
+                        switch segment {
+                        case .prose(let chunk, _, _):
+                            MarkdownText(text: chunk, size: 17, design: .serif, leading: 0.42)
+                                .environment(\.runsExamples, true)
+                                .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                        case .code(let info, let body):
+                            MarkdownExample(info: info, source: body, size: 17 * scale,
+                                            minimumWidth: pane.width(upTo: Theme.wideWidth * scale, margins: margin * 2))
+                                .environment(\.runsExamples, true)
+                                // O id que `stagesJump` procura para rolar até o bloco.
+                                .id(app.engine.example(info: info, body: body))
+                        case .table(let source):
+                            MarkdownText(text: source, size: 17, design: .serif)
+                                .wideBlock(minimum: Theme.measure * scale)
                         }
-                        .padding(.top, segmentGap(before: i, in: segments))
                     }
-                    footer
-                        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                    .padding(.top, segmentGap(before: i, in: segments))
                 }
-                .frame(maxWidth: Theme.wideMaxWidth * scale)
-                .environment(\.sectionAnchors, CourseSection.anchors(chapter.text))
-                .padding(.horizontal, margin)
-                .padding(.top, 28)
-                .padding(.bottom, 56)
-                .frame(maxWidth: .infinity)
+                footer
+                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
             }
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            .toolbar {
-                ToolbarSpacer(.flexible, placement: .primaryAction)
-                ToolbarItem(placement: .primaryAction) {
-                    let read = app.progress.isRead(chapter.id)
-                    Button {
-                        app.progress.toggleRead(chapter.id)
-                        if app.progress.isRead(chapter.id) { app.study.read(Route.chapter(chapter.id).key) }
-                    } label: {
-                        Label(
-                            read ? app.t("Marked as Read", "Marcado como lido") : app.t("Mark as Read", "Marcar como lido"),
-                            systemImage: read ? "checkmark.circle.fill" : "checkmark.circle"
-                        )
-                    }
-                    .labelStyle(.iconOnly)
-                    .tint(read ? Theme.pass : Color?.none)
-                    .help(read ? app.t("Mark chapter as unread", "Desmarcar capítulo como lido")
-                               : app.t("Mark chapter as read", "Marcar capítulo como lido"))
+            .frame(maxWidth: Theme.wideMaxWidth * scale)
+            .environment(\.sectionAnchors, CourseSection.anchors(chapter.text))
+            .padding(.horizontal, margin)
+            .padding(.top, 28)
+            .padding(.bottom, 56)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        .tracksReading("\(chapter.id)-\(language.rawValue)", in: app.study.readingPlaces,
+                       jump: jump, glides: app.stagesJump == nil, jumped: {
+            app.readingJump = nil
+            app.stagesJump = nil
+        }) {
+            app.progress.markRead(chapter.id)
+            app.study.read(Route.chapter(chapter.id).key)
+        }
+        .toolbar {
+            ToolbarSpacer(.flexible, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) {
+                let read = app.progress.isRead(chapter.id)
+                Button {
+                    app.progress.toggleRead(chapter.id)
+                    if app.progress.isRead(chapter.id) { app.study.read(Route.chapter(chapter.id).key) }
+                } label: {
+                    Label(
+                        read ? app.t("Marked as Read", "Marcado como lido") : app.t("Mark as Read", "Marcar como lido"),
+                        systemImage: read ? "checkmark.circle.fill" : "checkmark.circle"
+                    )
                 }
+                .labelStyle(.iconOnly)
+                .tint(read ? Theme.pass : Color?.none)
+                .help(read ? app.t("Mark chapter as unread", "Desmarcar capítulo como lido")
+                           : app.t("Mark chapter as read", "Marcar capítulo como lido"))
             }
-            .onChange(of: app.readingJump) { _, heading in
-                guard let heading else { return }
-                if reduceMotion {
-                    proxy.scrollTo(heading, anchor: .top)
-                } else {
-                    withAnimation(.smooth) { proxy.scrollTo(heading, anchor: .top) }
-                }
-                app.readingJump = nil
-            }
-            .onChange(of: app.stagesJump) { _, example in
-                guard let example else { return }
-                // O bloco fica dentro da seção que talvez ainda espere para rolar: ele vence.
-                app.readingJump = nil
-                proxy.scrollTo(example, anchor: .top)
-                app.stagesJump = nil
-            }
-            .task {
-                // Um pedido feito antes de a página existir (`-anchor`, ou um clique que trocou de
-                // capítulo): espera o texto montar e rola.
-                guard app.readingJump != nil else { return }
-                try? await Task.sleep(for: .milliseconds(250))
-                guard let heading = app.readingJump else { return }
-                proxy.scrollTo(heading, anchor: .top)
-                app.readingJump = nil
-            }
-            .environment(\.readingPlace, place)
-            .onDisappear {
-                guard app.language != language, app.readingJump == nil, let translated = app.course.chapter(id: chapter.id) else { return }
-                app.readingJump = place.heading(of: chapter.headings, in: translated.headings)
-            }
+        }
+        .environment(\.readingPlace, place)
+        .onDisappear {
+            guard app.language != language, app.readingJump == nil, let translated = app.course.chapter(id: chapter.id) else { return }
+            app.readingJump = place.heading(of: chapter.headings, in: translated.headings)
         }
     }
 
@@ -188,13 +175,6 @@ struct ChapterView: View {
                     }
                 }
                 .padding(.top, 8)
-            }
-        }
-        // O VStack não é preguiçoso: onAppear dispararia ao abrir. Lido é quem chegou ao fim.
-        .onScrollVisibilityChange(threshold: 0.3) { visible in
-            if visible {
-                app.progress.markRead(chapter.id)
-                app.study.read(Route.chapter(chapter.id).key)
             }
         }
     }
@@ -327,7 +307,7 @@ private struct ExerciseLink: View {
                     Text(exercise.title)
                         .font(Theme.scaled(13.5, scale: scale, maxFactor: 1.45, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                    Text("\(app.engine.kindLabel(exercise.kind, in: app.language)) · \(exercise.concept)")
+                    Text(app.engine.kindLabel(exercise.kind, in: app.language) + (saved.showsConcept ? " · " + exercise.concept : ""))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
                         .lineLimit(1)

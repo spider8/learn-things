@@ -288,7 +288,7 @@ public struct SearchIndex: Sendable {
     /// Uma linha em volta do primeiro acerto no texto, cortada em palavras inteiras.
     static func snippet(_ text: String, terms: [String]) -> (String, [Range<String.Index>]) {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
-        let first = terms.compactMap { wordStart($0, in: text, options: options) }.min { $0.lowerBound < $1.lowerBound }
+        let first = marked(terms).compactMap { wordStart($0, in: text, options: options) }.min { $0.lowerBound < $1.lowerBound }
         guard let first else { return ("", []) }
         var start = text.index(first.lowerBound, offsetBy: -60, limitedBy: text.startIndex) ?? text.startIndex
         var end = text.index(first.lowerBound, offsetBy: 120, limitedBy: text.endIndex) ?? text.endIndex
@@ -300,21 +300,38 @@ public struct SearchIndex: Sendable {
         }
         let body = text[start..<end].replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
         let snippet = (start > text.startIndex ? "…" : "") + body + (end < text.endIndex ? "…" : "")
-        return (snippet, marks(terms, in: snippet))
+        return (snippet, ranges(marked(terms), in: snippet))
     }
 
-    /// Onde as palavras da busca (`SearchHit.terms`) aparecem num texto, pela regra da busca:
-    /// sem maiúsculas nem acentos, cada uma no começo de uma palavra; o que começa com símbolo vale
-    /// em qualquer lugar ("x:=1"). Em ordem e sem sobreposição:
-    /// "sel" e "select" no mesmo trecho dão um grifo só. É o negrito do trecho no painel e o grifo
-    /// na tela que o resultado abre.
+    /// O que grifar na tela que um resultado abre: as palavras da busca (`SearchHit.terms`), pela
+    /// regra dela, mas as de uma ou duas letras só como palavra inteira. Numa página toda, o "o" de
+    /// "o laço" acenderia cada palavra que começa com "o".
     public static func marks(_ terms: [String], in text: String) -> [Range<String.Index>] {
+        ranges(marked(terms), in: text, wholeShortWords: true)
+    }
+
+    /// Sem as palavras de uma ou duas letras ("o", "de"), a não ser que a busca só tenha delas.
+    private static func marked(_ terms: [String]) -> [String] {
+        let long = terms.filter { !isShortWord($0) }
+        return long.isEmpty ? terms : long
+    }
+
+    private static func isShortWord(_ term: String) -> Bool {
+        term.count < 3 && term.allSatisfy(isWordCharacter)
+    }
+
+    /// Onde as palavras aparecem num texto: sem maiúsculas nem acentos, cada uma no começo de uma
+    /// palavra; o que começa com símbolo vale em qualquer lugar ("x:=1"). Em ordem e sem
+    /// sobreposição: "sel" e "select" no mesmo trecho dão um grifo só.
+    private static func ranges(_ terms: [String], in text: String, wholeShortWords: Bool = false) -> [Range<String.Index>] {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         var found: [Range<String.Index>] = []
         for term in Set(terms) where !term.isEmpty {
+            let whole = wholeShortWords && isShortWord(term)
             var from = text.startIndex
             while let range = wordStart(term, in: text, from: from, options: options) {
-                found.append(range)
+                let ends = range.upperBound == text.endIndex || !isWordCharacter(text[range.upperBound])
+                if ends || !whole { found.append(range) }
                 from = range.upperBound
             }
         }

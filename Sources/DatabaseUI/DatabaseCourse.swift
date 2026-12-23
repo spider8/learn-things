@@ -57,7 +57,10 @@ final class DatabaseHost: CourseHost {
     let app: CourseModel
 
     init(language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
-        app = try CourseModel(language: language, route: route, launch: launch, study: study)
+        // Uma conferência (`-test`, `-scenario`) começa do banco vazio e não toca no do aluno.
+        let storage = launch.test == nil && launch.scenario == nil
+            ? LearnResources.supportDirectory(for: .database).appendingPathComponent("pocket-database.plist") : nil
+        app = try CourseModel(language: language, route: route, launch: launch, study: study, labStorage: storage)
     }
 
     func makeRoot() -> AnyView { AnyView(DatabaseRoot(app: app)) }
@@ -151,14 +154,14 @@ struct ContentView: View {
             if let nav = stepNavigation {
                 ToolbarItemGroup(placement: .navigation) {
                     Button(action: nav.goPrevious) {
-                        Label(nav.previousLabel, systemImage: "chevron.left")
+                        Label(nav.previousLabel, systemImage: "chevron.up")
                     }
                     .disabled(nav.previousTitle == nil)
                     .help(nav.previousHelp)
                     .accessibilityLabel(nav.previousLabel)
 
                     Button(action: nav.goNext) {
-                        Label(nav.nextLabel, systemImage: "chevron.right")
+                        Label(nav.nextLabel, systemImage: "chevron.down")
                     }
                     .disabled(nav.nextTitle == nil)
                     .help(nav.nextHelp)
@@ -233,9 +236,8 @@ struct ContentView: View {
         switch app.route {
         case .checkpoint:
             guard let cp = app.currentCheckpoint else { return nil }
-            let book = app.book(of: cp)
-            let prev = book.previous(before: cp.id)
-            let next = book.next(after: cp.id)
+            let prev = app.checkpoint(before: cp)
+            let next = app.checkpoint(after: cp)
             return StepNav(
                 previousLabel: app.t("Previous checkpoint", "Checkpoint anterior"),
                 nextLabel: app.t("Next checkpoint", "Próximo checkpoint"),
@@ -252,10 +254,8 @@ struct ContentView: View {
             )
         case .reading:
             guard let reading = app.currentReading else { return nil }
-            let chapters = app.chapters(with: reading)
-            let index = chapters.firstIndex(of: reading) ?? 0
-            let prev = index > 0 ? chapters[index - 1] : nil
-            let next = index + 1 < chapters.count ? chapters[index + 1] : nil
+            let prev = app.reading(before: reading)
+            let next = app.reading(after: reading)
             return StepNav(
                 previousLabel: app.t("Previous chapter", "Capítulo anterior"),
                 nextLabel: app.t("Next chapter", "Próximo capítulo"),
@@ -406,6 +406,7 @@ struct Sidebar: View {
 }
 
 private struct CheckpointRow: View {
+    @Environment(\.appLanguage) private var lang
     let checkpoint: Checkpoint
     let progress: CheckpointProgress
 
@@ -416,7 +417,7 @@ private struct CheckpointRow: View {
                 Spacer(minLength: 4)
                 SidebarBookmark(route: Route.checkpoint(checkpoint.id).key)
                 if progress.solved {
-                    Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass)
+                    Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass).accessibilityLabel(lang.t("solved", "resolvido"))
                 } else if progress.total > 0 {
                     Text("\(progress.passed)/\(progress.total)")
                         .font(.subheadline.monospacedDigit())

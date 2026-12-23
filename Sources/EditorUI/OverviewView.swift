@@ -28,8 +28,7 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .ignoresSafeArea(edges: .top)
-        .scrollEdgeEffectHidden(true, for: .top)
+        .heroUnderToolbar()
     }
 
     private var heroHeader: some View {
@@ -177,7 +176,7 @@ private struct PieceMap: View {
 
     var body: some View {
         let all = app.allCheckpoints
-        let mine = all.filter { app.status($0) == .mine }.count
+        let mine = all.filter { app.status($0).isMine }.count
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(app.t("Your editor", "O seu editor"))
@@ -272,6 +271,7 @@ private struct StatusLegend: View {
 
     @ViewBuilder private var items: some View {
         item(.mine, lang.t("passes every test", "passa em todos os testes"))
+        item(.mineEarlier, lang.t("your last version that passed; the code changed since", "a sua última versão que passou; o código mudou depois"))
         item(.building, lang.t("started; some tests still fail", "começada; algum teste ainda falha"))
         item(.reference, lang.t("the built-in piece, until you write your own", "a do curso, até você escrever a sua"))
     }
@@ -337,7 +337,7 @@ struct OverviewInspector: View {
                         }
                         .buttonStyle(.borderedProminent)
                         Button {
-                            if status == .mine { app.lab.myPieces = true }
+                            if status.isMine { app.lab.myPieces = true }
                             app.route = .pocket
                         } label: {
                             Label(app.t("Open Pocket Editor", "Abrir o Editor de bolso"), systemImage: "character.cursor.ibeam")

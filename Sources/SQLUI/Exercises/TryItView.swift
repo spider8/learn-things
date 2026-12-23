@@ -53,6 +53,7 @@ struct TryItView: View {
             HStack(spacing: 8) {
                 if session.trying {
                     ProgressView().controlSize(.small)
+                    if session.tryTicket?.waiting == true { WaitingTurn() }
                     Button { session.stopTry() } label: { Label(lang.t("Stop", "Parar"), systemImage: "stop.fill") }
                         .buttonStyle(.bordered)
                 }

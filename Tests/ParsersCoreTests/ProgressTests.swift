@@ -42,7 +42,7 @@ private func fileName(_ language: AppLanguage) -> String {
     store.visit("exercise:json", recent: true)
     store.update("json") { $0.code = "function parse() {}"; $0.solved = true }
     store.grammar = "a = \"x\" ;"
-    store.markVisited("introducao")
+    store.markRead("introducao")
     store.autoRun = false
     store.switchLanguage(to: .en)
     store.update("hora") { $0.hintsShown = 2 }

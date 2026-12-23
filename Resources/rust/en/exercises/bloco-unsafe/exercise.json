@@ -10,8 +10,9 @@
   "file": "unsafe_block",
   "required": [
     {
-      "word": "unsafe",
-      "reason": "The read goes through the raw pointer, and only an `unsafe` block allows that."
+      "word": "unsafe { *p }",
+      "pattern": "\\blet\\s+(?:mut\\s+)?(\\w+)\\b[^;]*\\*const\\b[\\s\\S]*\\bunsafe\\s*\\{[^}]*(?:\\*\\s*\\1\\b|\\b\\1\\s*\\.\\s*(?:read|as_ref)|\\bread\\w*(?:::<\\w+>)?\\(\\s*\\1\\b)|\\bunsafe\\s*\\{[^}]*\\*\\s*\\([^;}]*\\*const\\b",
+      "reason": "The read goes through the raw pointer, and it has to be inside the `unsafe` block."
     },
     {
       "word": "*const",

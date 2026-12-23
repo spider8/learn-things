@@ -117,22 +117,22 @@ struct LabPlayerView: View {
     private func controls(count: Int) -> some View {
         HStack(spacing: 12) {
             HStack(spacing: 4) {
-                Button { go(to: 0) } label: { Label(lang.t("Back to start", "Voltar ao início"), systemImage: "backward.end.fill") }
+                Button { go(to: 0) } label: { Label(lang.t("Back to start", "Voltar ao início"), systemImage: "backward.end.fill").clickTarget() }
                     .help(lang.t("Back to start", "Voltar ao início"))
                     .disabled(position == 0)
-                Button { go(to: position - 1) } label: { Label(lang.t("Previous step", "Passo anterior"), systemImage: "backward.frame.fill") }
+                Button { go(to: position - 1) } label: { Label(lang.t("Previous step", "Passo anterior"), systemImage: "backward.frame.fill").clickTarget() }
                     .help(lang.t("Previous step", "Passo anterior"))
                     .disabled(position == 0)
                 Button { playing.toggle() } label: {
                     Label(playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"), systemImage: playing ? "pause.fill" : "play.fill")
                         .font(.system(size: 15))
-                        .frame(width: 22)
+                        .clickTarget()
                 }
                 .help(playing ? lang.t("Pause", "Pausar") : (position == 0 ? lang.t("Start", "Começar") : lang.t("Resume", "Continuar")))
-                Button { go(to: position + 1) } label: { Label(lang.t("Next step", "Próximo passo"), systemImage: "forward.frame.fill") }
+                Button { go(to: position + 1) } label: { Label(lang.t("Next step", "Próximo passo"), systemImage: "forward.frame.fill").clickTarget() }
                     .help(lang.t("Next step", "Próximo passo"))
                     .disabled(position >= count)
-                Button { go(to: count) } label: { Label(lang.t("Show all", "Mostrar tudo"), systemImage: "forward.end.fill") }
+                Button { go(to: count) } label: { Label(lang.t("Show all", "Mostrar tudo"), systemImage: "forward.end.fill").clickTarget() }
                     .help(lang.t("Show all", "Mostrar tudo"))
                     .disabled(position >= count)
             }

@@ -59,6 +59,7 @@ struct PocketControls: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.headerIsStacked) private var stacked
     @State private var confirmingSample = false
+    @State private var showingCommands = false
 
     var body: some View {
         @Bindable var lab = lab
@@ -88,6 +89,10 @@ struct PocketControls: View {
             .fixedSize()
             .help(lang.t("The structure that keeps the text: the side panel shows it inside",
                          "A estrutura que guarda o texto: o painel ao lado a mostra por dentro"))
+            Button { showingCommands = true } label: { Image(systemName: "keyboard") }
+                .accessibilityLabel(lang.t("Commands", "Comandos"))
+                .help(lang.t("The commands this editor understands", "Os comandos que este editor entende"))
+                .popover(isPresented: $showingCommands, arrowEdge: .bottom) { CommandList() }
             Menu {
                 Button(lang.t("Final Challenge", "Desafio final")) { lab.startChallenge() }
                 Divider()
@@ -110,6 +115,46 @@ struct PocketControls: View {
                             "O texto do editor e o gravado com :w são apagados. Não dá para desfazer."))
             }
         }
+    }
+}
+
+/// Os comandos do editor. O que não está aqui, a linha de status recusa pelo nome.
+struct CommandList: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(EditorCommands.groups(lang)) { group in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(group.title)
+                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(group.commands) { command in
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(command.keys)
+                                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold).monospaced())
+                                Text(command.does)
+                                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                                    .foregroundStyle(Theme.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+                Text(lang.t("A number before a command repeats it: 3w, 2dd, d2w. There is no search, no Visual mode and no macros.",
+                            "Um número antes de um comando o repete: 3w, 2dd, d2w. Não há busca, modo Visual nem macros."))
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
+            }
+            .foregroundStyle(Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+        }
+        .frame(width: 360, height: 440)
     }
 }
 

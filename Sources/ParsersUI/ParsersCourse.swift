@@ -99,6 +99,7 @@ final class ParsersHost: CourseHost {
 
 /// O curso com o que as telas dele leem do ambiente, e o menu Navegar enquanto ele está aberto.
 private struct ParsersRoot: View {
+    @Environment(\.library) private var library
     let app: CourseModel
     let navigator: Navigator
 
@@ -110,11 +111,13 @@ private struct ParsersRoot: View {
             .focusedSceneValue(\.courseMenus, [navigateMenu])
     }
 
-    /// Voltar e avançar no histórico, e as quatro telas fixas do curso.
+    /// Voltar e avançar nas telas do app, e as quatro telas fixas do curso. Num exercício, ⌘[ e ⌘] são
+    /// do anterior e do próximo, como nos outros cursos.
     private var navigateMenu: MenuContent {
-        MenuContent(title: app.t("Navigate", "Navegar"), items: [
-            .init(app.t("Back", "Voltar"), shortcut: .previous, enabled: navigator.canGoBack) { navigator.goBack() },
-            .init(app.t("Forward", "Avançar"), shortcut: .next, enabled: navigator.canGoForward) { navigator.goForward() },
+        let inExercise = if case .exercise = navigator.route { true } else { false }
+        return MenuContent(title: app.t("Navigate", "Navegar"), items: [
+            .init(app.t("Back", "Voltar"), shortcut: inExercise ? nil : .previous, enabled: library.back != nil) { library.back?.go() },
+            .init(app.t("Forward", "Avançar"), shortcut: inExercise ? nil : .next, enabled: library.forward != nil) { library.forward?.go() },
             .init(app.t("Overview", "Visão geral"), shortcut: KeyboardShortcut("1", modifiers: .command), startsGroup: true) { navigator.go(.overview) },
             .init(app.t("Grammar", "Gramática"), shortcut: KeyboardShortcut("2", modifiers: .command)) { navigator.go(.grammar) },
             .init(app.t("Parsing Bench", "Bancada de parsing"), shortcut: KeyboardShortcut("3", modifiers: .command)) { navigator.go(.bench) },
@@ -126,12 +129,19 @@ private struct ParsersRoot: View {
 extension ExerciseSession {
     /// O menu Exercício enquanto este exercício está aberto. Fora dele o ⌘↩ passa para o
     /// Analisar da bancada.
-    func menu(_ app: CourseModel) -> MenuContent {
-        MenuContent(title: app.t("Exercise", "Exercício"), items: [
+    func menu(_ app: CourseModel, _ navigator: Navigator) -> MenuContent {
+        let prev = app.book.previous(before: exercise.id), next = app.book.next(after: exercise.id)
+        return MenuContent(title: app.t("Exercise", "Exercício"), items: [
             .init(app.t("Test", "Testar"), shortcut: .run) { self.runTests() },
             .init(app.t("Show a Hint", "Mostrar uma dica"), enabled: hintsShown < exercise.hints.count, startsGroup: true) { self.showNextHint() },
             .init(app.t("View Solution…", "Ver a solução…")) { self.requestSolution() },
             .init(app.t("Reset to Starter Code", "Recomeçar do código inicial"), enabled: code != exercise.starter, startsGroup: true) { self.resetToStarter() },
+            .init(app.t("Previous Exercise", "Exercício anterior"), shortcut: .previous, enabled: prev != nil, startsGroup: true) {
+                if let prev { navigator.go(.exercise(prev.id)) }
+            },
+            .init(app.t("Next Exercise", "Próximo exercício"), shortcut: .next, enabled: next != nil) {
+                if let next { navigator.go(.exercise(next.id)) }
+            },
         ])
     }
 }

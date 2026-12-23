@@ -20,6 +20,8 @@ final class GlobalSearch {
     private(set) var recents: [String]
     /// O índice do idioma ainda está sendo montado.
     private(set) var isBuilding = false
+    /// A busca do que está digitado ainda não respondeu: `hits` é o da tecla de antes.
+    private(set) var isSearching = false
 
     @ObservationIgnored private var language: AppLanguage = .en
     @ObservationIgnored private var indexes: [AppLanguage: SearchIndex] = [:]
@@ -100,20 +102,24 @@ final class GlobalSearch {
         guard !parsed.isEmpty else {
             hits = []
             selection = 0
+            isSearching = false
             return
         }
         let noted = SearchIndex(notes()).search(parsed)
         guard let index = indexes[language] else {
             hits = noted
             selection = 0
+            isSearching = false
             return
         }
         let language = language
+        isSearching = true
         searching = Task {
             let found = await Self.search(index, parsed)
             guard !Task.isCancelled, language == self.language else { return }
             hits = SearchIndex.merge(noted, found)
             selection = 0
+            isSearching = false
         }
     }
 

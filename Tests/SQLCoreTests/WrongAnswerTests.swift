@@ -1457,6 +1457,57 @@ extension DatabaseTests {
         #expect(problems.isEmpty, "correções que não cumprem os próprios exemplos:\n\(problems.joined(separator: "\n"))")
     }
 
+    /// Um caso que mede a resposta diz em uma frase o que faltou, com o valor medido, e não mostra
+    /// os comandos nem as colunas do corretor.
+    @Test(arguments: [
+        ("c14-e7", "CREATE INDEX ON eventos (criado_em);", "páginas"),
+        ("c15-e10", "SET LOCAL enable_nestloop = off; SET LOCAL enable_mergejoin = off;", "não desligar tipos de join"),
+        ("c16-e1", "CREATE INDEX ON vendas (canal) WHERE cupom IS NOT NULL;", "quase a tabela inteira"),
+    ]) func aMeasuredCaseSaysWhatWasMissing(_ id: String, _ code: String, _ sentence: String) async throws {
+        let guide = try Guide.load(from: ResourceLocator.content(.pt))
+        let chapter = try #require(guide.chapters.first { $0.exercises.contains { $0.id == id } })
+        let ex = try #require(chapter.exercises.first { $0.id == id })
+        let c = try DatabaseTests.grader(fresh: ex.check == .plan)
+        let v = try await c.perform { c in
+            try GuideGrader.check(c, ex, code: code, searchPath: DatabaseTests.searchPath(forChapter: chapter.id), language: .pt)
+        }
+        #expect(!v.ok)
+        #expect(v.reason.contains(sentence), "\(v.reason)")
+        #expect(!v.reason.contains("{") && !v.reason.contains("a resposta está certa"), "\(v.reason)")
+        #expect(v.user?.statements.allSatisfy { !$0.sql.contains("pg_temp") } == true)
+    }
+
+    /// Todo `says` do guia aparece com os valores no lugar para alguma resposta recusada.
+    @Test func everySayIsReachedByItsOwnRejects() async throws {
+        struct Examples: Decodable { let rejects: [String]? }
+        let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../tools/sql/checks").standardized
+        let guide = try Guide.load(from: ResourceLocator.content(.pt))
+        var unreached: [String] = []
+        for ch in guide.chapters {
+            let file = directory.appendingPathComponent("\(ch.id).json")
+            guard ch.exercises.contains(where: { $0.cases.contains { !$0.says.isEmpty } }) else { continue }
+            let examples = try JSONDecoder().decode([String: Examples].self, from: Data(contentsOf: file))
+            for ex in ch.exercises {
+                let says = ex.cases.flatMap(\.says)
+                guard !says.isEmpty else { continue }
+                var reasons: [String] = []
+                for code in examples[ex.id]?.rejects ?? [] {
+                    let c = try DatabaseTests.grader(fresh: ex.check == .plan)
+                    reasons.append(try await c.perform { c in
+                        try GuideGrader.check(c, ex, code: code, searchPath: DatabaseTests.searchPath(forChapter: ch.id), language: .pt).reason
+                    })
+                }
+                for refusal in says {
+                    let start = refusal.text.prefix { $0 != "{" }
+                    if !reasons.contains(where: { $0.hasPrefix(start) && !$0.contains("{") }) {
+                        unreached.append("\(ex.id) \(refusal.column ?? "-"): \(reasons)")
+                    }
+                }
+            }
+        }
+        #expect(unreached.isEmpty, "\(unreached.joined(separator: "\n"))")
+    }
+
     /// O SQLSTATE sozinho aceita qualquer comando que esbarre no mesmo código, em qualquer tabela.
     @Test(arguments: AppLanguage.allCases) func errorExercisesSayMoreThanTheCode(_ lang: AppLanguage) throws {
         let guide = try Guide.load(from: ResourceLocator.content(lang))

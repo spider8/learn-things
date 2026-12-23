@@ -13,16 +13,16 @@
         "label": "`/var/log/etc/hosts`"
       },
       {
-        "id": "1",
-        "label": "`/etc/hosts`"
-      },
-      {
         "id": "2",
         "label": "`/var/log//etc/hosts`"
       },
       {
         "id": "3",
         "label": "Entra em pânico"
+      },
+      {
+        "id": "1",
+        "label": "`/etc/hosts`"
       }
     ],
     "answer": "1",

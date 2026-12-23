@@ -30,12 +30,16 @@ public struct ConcurrencyWatch: Equatable, Sendable, Decodable {
     public let ids: [Int]
     public let column: String
     public let kind: Kind
+    /// O valor de cada linha quando o roteiro começa, na ordem de `ids`: o texto cita os números, e o
+    /// aluno pode ter gravado outros. Sem ele, o roteiro parte do que estiver no banco.
+    public let start: [String]?
 
-    public init(table: String, ids: [Int], column: String, kind: Kind = .integer) {
+    public init(table: String, ids: [Int], column: String, kind: Kind = .integer, start: [String]? = nil) {
         self.table = table
         self.ids = ids
         self.column = column
         self.kind = kind
+        self.start = start
     }
 }
 

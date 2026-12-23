@@ -5,8 +5,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O esquema da loja lido do catálogo: tamanhos e contagens ao vivo, e o detalhe de cada tabela
-/// sob demanda. Tudo é descartado quando o banco loja é restaurado.
+/// O esquema da loja, ou o de um capítulo com tabelas próprias, lido do catálogo: tamanhos e
+/// contagens ao vivo, e o detalhe de cada tabela sob demanda. Tudo é descartado quando o banco loja
+/// é restaurado ou outro schema é escolhido.
 @MainActor
 @Observable
 final class SchemaBrowser {
@@ -22,133 +23,84 @@ final class SchemaBrowser {
         }
     }
 
-    struct Stats: Sendable {
-        let rows: Int
-        let bytes: Int64
-    }
-
-    struct Column: Sendable, Hashable {
-        let name: String
-        let type: String
-        let notNull: Bool
-        let defaultValue: String?
-    }
-
-    struct Index: Sendable, Hashable {
-        let name: String
-        let definition: String
-        let bytes: Int64
-    }
-
-    struct Constraint: Sendable, Hashable {
-        let name: String
-        let kind: String
-        let definition: String
-        /// Preenchido nas FKs de outras tabelas que apontam para esta.
-        let from: String?
-    }
-
-    struct Detail: Sendable {
-        let columns: [Column]
-        let indexes: [Index]
-        let constraints: [Constraint]
-        let referencedBy: [Constraint]
-    }
+    static let store = "public"
 
     var tab: Tab = .tables
+    /// O schema mostrado: `public`, com a loja, ou o de um capítulo (`c03`).
+    private(set) var schema = SchemaBrowser.store
     var selection: String? = "produtos"
-    private(set) var stats: [String: Stats] = [:]
-    private(set) var details: [String: Detail] = [:]
+    /// `nil` enquanto o catálogo não foi lido.
+    private(set) var tables: [SchemaCatalog.Table]?
+    private(set) var details: [String: SchemaCatalog.Detail] = [:]
     private(set) var samples: [String: PGResult] = [:]
     private(set) var error: PGError?
     private(set) var loadingSample = false
     @ObservationIgnored private var generation = -1
 
+    var selected: SchemaCatalog.Table? { tables?.first { $0.name == selection } }
 
-    /// Lê contagens e tamanhos de todas as tabelas; se o banco foi restaurado, esquece o resto.
-    func load(_ db: DatabaseService, tables: [String]) async {
+    func show(_ schema: String) {
+        guard schema != self.schema else { return }
+        self.schema = schema
+        selection = schema == Self.store ? "produtos" : nil
+        forget()
+    }
+
+    private func forget() {
+        tables = nil
+        details = [:]
+        samples = [:]
+        error = nil
+    }
+
+    /// Lê as tabelas do schema; se o banco foi restaurado, esquece o resto.
+    func load(_ db: DatabaseService) async {
         guard db.isReady else { return }
         if generation != db.generation {
             generation = db.generation
-            details = [:]
-            samples = [:]
-            stats = [:]
+            forget()
         }
-        let sql = tables.map { t in
-            "SELECT '\(t)', count(*), pg_total_relation_size('public.\(t)') FROM public.\(t)"
-        }
-        .joined(separator: "\nUNION ALL\n")
+        let schema = schema
         do {
-            let rows = try await db.run { try $0.execNow(sql).result.rows }
-            var next: [String: Stats] = [:]
-            for row in rows {
-                guard let name = row[0] else { continue }
-                next[name] = Stats(rows: row[1].flatMap { Int($0) } ?? 0, bytes: row[2].flatMap { Int64($0) } ?? 0)
-            }
-            stats = next
+            let found = try await db.run { try SchemaCatalog.tables($0, schema: schema) }
+            guard schema == self.schema else { return }
+            tables = found
+            details = [:] // o editor pode ter mudado as tabelas desde a última visita
+            if selected == nil { selection = found.first?.name }
             error = nil
         } catch {
-            self.error = error as? PGError ?? PGError(message: error.localizedDescription)
+            report(error, from: schema)
         }
         if let selection { await loadDetail(selection, db) }
     }
 
     func loadDetail(_ table: String, _ db: DatabaseService) async {
-        guard db.isReady, details[table] == nil else { return }
-        let rel = "'public.\(table)'::regclass"
+        let schema = schema
+        guard db.isReady, tables?.contains(where: { $0.name == table }) == true, details[table] == nil else { return }
         do {
-            let detail = try await db.run { c in
-                let columns = try c.execNow("""
-                    SELECT a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid)
-                    FROM pg_attribute a
-                    LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
-                    WHERE a.attrelid = \(rel) AND a.attnum > 0 AND NOT a.attisdropped
-                    ORDER BY a.attnum
-                    """).result.rows.map {
-                    Column(name: $0[0] ?? "", type: $0[1] ?? "", notNull: $0[2] == "t", defaultValue: $0[3])
-                }
-                let indexes = try c.execNow("""
-                    SELECT indexname, indexdef, pg_relation_size(format('%I.%I', schemaname, indexname)::regclass)
-                    FROM pg_indexes
-                    WHERE schemaname = 'public' AND tablename = '\(table)'
-                    ORDER BY indexname
-                    """).result.rows.map {
-                    Index(name: $0[0] ?? "", definition: $0[1] ?? "", bytes: $0[2].flatMap { Int64($0) } ?? 0)
-                }
-                // Em PostgreSQL 18 os NOT NULL também viram linhas de pg_constraint (contype 'n'):
-                // eles já aparecem na lista de colunas.
-                let constraints = try c.execNow("""
-                    SELECT conname, contype::text, pg_get_constraintdef(oid), NULL
-                    FROM pg_constraint
-                    WHERE conrelid = \(rel) AND contype <> 'n'
-                    ORDER BY array_position(ARRAY['p', 'u', 'f', 'c', 'x'], contype::text), conname
-                    """).result.rows
-                let referencedBy = try c.execNow("""
-                    SELECT conname, contype::text, pg_get_constraintdef(oid), conrelid::regclass::text
-                    FROM pg_constraint
-                    WHERE confrelid = \(rel) AND contype = 'f' AND conrelid <> confrelid
-                    ORDER BY 4, 1
-                    """).result.rows
-                let read = { (rows: [[String?]]) in
-                    rows.map { Constraint(name: $0[0] ?? "", kind: $0[1] ?? "", definition: $0[2] ?? "", from: $0[3]) }
-                }
-                return Detail(columns: columns, indexes: indexes, constraints: read(constraints), referencedBy: read(referencedBy))
-            }
-            details[table] = detail
+            let detail = try await db.run { try SchemaCatalog.detail($0, schema: schema, table: table) }
+            if schema == self.schema { details[table] = detail }
         } catch {
-            self.error = error as? PGError ?? PGError(message: error.localizedDescription)
+            report(error, from: schema)
         }
     }
 
     func loadSample(_ table: String, _ db: DatabaseService) async {
         guard db.isReady else { return }
+        let schema = schema
         loadingSample = true
         defer { loadingSample = false }
         do {
-            samples[table] = try await db.run { try $0.execNow("SELECT * FROM public.\(table) LIMIT 100").result }
+            let sample = try await db.run { try SchemaCatalog.sample($0, schema: schema, table: table) }
+            if schema == self.schema { samples[table] = sample }
         } catch {
-            self.error = error as? PGError ?? PGError(message: error.localizedDescription)
+            report(error, from: schema)
         }
+    }
+
+    private func report(_ error: Error, from schema: String) {
+        guard schema == self.schema else { return }
+        self.error = error as? PGError ?? PGError(message: error.localizedDescription)
     }
 
     func hideSample(_ table: String) {
@@ -157,10 +109,6 @@ final class SchemaBrowser {
 
     static func size(_ bytes: Int64, language: AppLanguage) -> String {
         bytes.formatted(.byteCount(style: .binary).locale(language.locale))
-    }
-
-    static func selectStatement(_ table: DatabaseInfo.Table) -> String {
-        "SELECT " + table.columns.map(\.name).joined(separator: ", ") + "\nFROM " + table.name + "\nLIMIT 100;"
     }
 }
 
@@ -178,10 +126,15 @@ struct SchemaView: View {
             VStack(alignment: .leading, spacing: 18) {
                 ScreenHeader(
                     title: lang.t("Store schema", "Esquema da loja"),
-                    subtitle: lang.t(
-                        "The \(app.info.storeTables.count) tables in the public schema, read from the loja database catalog.",
-                        "As \(app.info.storeTables.count) tabelas do schema public, lidas do catálogo do banco loja."
-                    )
+                    subtitle: browser.schema == SchemaBrowser.store
+                        ? lang.t(
+                            "The \(app.info.storeTables.count) tables in the public schema, read from the loja database catalog. Names and data are in Portuguese; the English meaning is beside each one.",
+                            "As \(app.info.storeTables.count) tabelas do schema public, lidas do catálogo do banco loja."
+                        )
+                        : lang.t(
+                            "The tables that belong to one chapter, in the schema \(browser.schema) of the loja database.",
+                            "As tabelas próprias de um capítulo, no schema \(browser.schema) do banco loja."
+                        )
                 ) {
                     Picker(lang.t("View", "Vista"), selection: $browser.tab) {
                         ForEach(SchemaBrowser.Tab.allCases, id: \.self) { Text($0.label(for: lang)).tag($0) }
@@ -191,6 +144,7 @@ struct SchemaView: View {
                     .labelsHidden()
                     .fixedSize()
                 }
+                if browser.tab == .tables { schemaPicker(browser) }
                 if let error = browser.error {
                     ErrorBox(error: error)
                 }
@@ -226,8 +180,9 @@ struct SchemaView: View {
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .task(id: "\(app.language.rawValue)-\(app.db.generation)-\(app.db.isReady)") {
-            await browser.load(app.db, tables: app.info.storeTables.map(\.name))
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        .task(id: "\(browser.schema)-\(app.db.generation)-\(app.db.isReady)") {
+            await browser.load(app.db)
         }
         .task(id: browser.selection) {
             if let selection = browser.selection { await browser.loadDetail(selection, app.db) }
@@ -237,6 +192,20 @@ struct SchemaView: View {
 }
 
 extension SchemaView {
+    private func schemaPicker(_ browser: SchemaBrowser) -> some View {
+        let lang = app.language
+        return Picker(lang.t("Tables from", "Tabelas de"), selection: Binding { browser.schema } set: { browser.show($0) }) {
+            Text(lang.t("The store (public)", "Loja (public)")).tag(SchemaBrowser.store)
+            Divider()
+            ForEach(app.chaptersWithTables) { chapter in
+                Text(lang.t("Chapter \(chapter.num): \(chapter.title) (\(chapter.id))", "Capítulo \(chapter.num): \(chapter.title) (\(chapter.id))"))
+                    .tag(chapter.id)
+            }
+        }
+        .pickerStyle(.menu)
+        .fixedSize()
+    }
+
     /// Na janela estreita a lista ao lado espremia o detalhe até quebrar os nomes das colunas no
     /// meio: ali a lista vira um menu acima dele.
     @ViewBuilder private func tables(_ browser: SchemaBrowser) -> some View {
@@ -246,7 +215,7 @@ extension SchemaView {
         let list = 250 * factor
         if pane.width(upTo: Theme.labMaxWidth, margins: 56) >= list + 16 + 440 * factor {
             HStack(alignment: .top, spacing: 16) {
-                SchemaTableList(browser: browser, tables: app.info.storeTables)
+                SchemaTableList(browser: browser, tables: browser.tables ?? [])
                     .frame(width: list)
                 tableDetail(browser)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -254,7 +223,7 @@ extension SchemaView {
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 Picker(lang.t("Table", "Tabela"), selection: $browser.selection) {
-                    ForEach(app.info.storeTables) { Text($0.name).tag(Optional($0.name)) }
+                    ForEach(browser.tables ?? []) { Text($0.name).tag(Optional($0.name)) }
                 }
                 .pickerStyle(.menu)
                 .fixedSize()
@@ -265,8 +234,14 @@ extension SchemaView {
 
     @ViewBuilder private func tableDetail(_ browser: SchemaBrowser) -> some View {
         let lang = app.language
-        if let name = browser.selection, let table = app.info.storeTables.first(where: { $0.name == name }) {
+        if let table = browser.selected {
             SchemaTableDetail(browser: browser, table: table)
+        } else if !app.db.isReady {
+            Card { DatabaseWaitingState(db: app.db) }
+        } else if browser.tables == nil, browser.error == nil {
+            ProgressView()
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, minHeight: 120)
         } else {
             EmptyState(
                 symbol: "tablecells",
@@ -279,24 +254,16 @@ extension SchemaView {
 }
 
 private struct SchemaTableList: View {
-    /// Em inglês as tabelas continuam com o nome em português (o SQL do guia usa esses nomes); a
-    /// lista diz o que cada uma guarda.
-    static let meaning = [
-        "avaliacoes": "reviews", "categorias": "categories", "clientes": "customers", "funcionarios": "employees",
-        "itens_pedido": "order items", "pagamentos": "payments", "pedidos": "orders", "produtos": "products",
-    ]
-
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Bindable var browser: SchemaBrowser
-    let tables: [DatabaseInfo.Table]
+    let tables: [SchemaCatalog.Table]
 
     var body: some View {
         Card(padding: 6) {
             VStack(spacing: 2) {
                 ForEach(tables) { table in
                     let selected = browser.selection == table.name
-                    let stats = browser.stats[table.name]
                     Button {
                         browser.selection = table.name
                     } label: {
@@ -308,8 +275,8 @@ private struct SchemaTableList: View {
                                 Text(table.name)
                                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(Theme.text)
-                                let rowsText = Numbers.integer(stats?.rows ?? table.rows, language: lang)
-                                if lang == .en, let meaning = Self.meaning[table.name] {
+                                let rowsText = Numbers.integer(table.rows, language: lang)
+                                if lang == .en, let meaning = StoreGlossary.table(table.name) {
                                     Text(meaning)
                                         .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                                         .foregroundStyle(Theme.secondary)
@@ -322,13 +289,11 @@ private struct SchemaTableList: View {
                             }
                             .layoutPriority(1)
                             Spacer(minLength: 4)
-                            if let stats {
-                                Text(SchemaBrowser.size(stats.bytes, language: lang))
-                                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
-                                    .foregroundStyle(Theme.secondary)
-                                    .monospacedDigit()
-                                    .fixedSize()
-                            }
+                            Text(SchemaBrowser.size(table.bytes, language: lang))
+                                .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
+                                .foregroundStyle(Theme.secondary)
+                                .monospacedDigit()
+                                .fixedSize()
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 7)
@@ -350,22 +315,20 @@ private struct SchemaTableDetail: View {
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
     let browser: SchemaBrowser
-    let table: DatabaseInfo.Table
+    let table: SchemaCatalog.Table
 
     var body: some View {
         let lang = app.language
         let detail = browser.details[table.name]
-        let stats = browser.stats[table.name]
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(table.name).font(Theme.scaled(18, scale: scale, maxFactor: 1.4, weight: .bold, design: .monospaced))
-                if let stats {
-                    let rows = Numbers.integer(stats.rows, language: lang)
-                    Text(lang.t("\(rows) rows · \(SchemaBrowser.size(stats.bytes, language: lang)) with indexes and TOAST", "\(rows) linhas · \(SchemaBrowser.size(stats.bytes, language: lang)) com índices e TOAST"))
-                        .font(Theme.scaled(12, scale: scale))
-                        .foregroundStyle(Theme.secondary)
-                        .monospacedDigit()
-                }
+                let rows = Numbers.integer(table.rows, language: lang)
+                let size = SchemaBrowser.size(table.bytes, language: lang)
+                Text(lang.t("\(rows) rows · \(size) with indexes and TOAST", "\(rows) linhas · \(size) com índices e TOAST"))
+                    .font(Theme.scaled(12, scale: scale))
+                    .foregroundStyle(Theme.secondary)
+                    .monospacedDigit()
                 Spacer()
                 if browser.samples[table.name] == nil {
                     Button {
@@ -399,6 +362,9 @@ private struct SchemaTableDetail: View {
                     columnsCard(detail)
                     indexesCard(detail)
                     constraintsCard(detail).inTrailingColumn()
+                    if lang == .en, browser.schema == SchemaBrowser.store, !StoreGlossary.values(of: table.name).isEmpty {
+                        valuesCard.inTrailingColumn()
+                    }
                 }
             } else if !app.db.isReady {
                 Card { DatabaseWaitingState(db: app.db) }
@@ -411,7 +377,7 @@ private struct SchemaTableDetail: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func columnsCard(_ detail: SchemaBrowser.Detail) -> some View {
+    private func columnsCard(_ detail: SchemaCatalog.Detail) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 LabelText(app.language.t("Columns", "Colunas"))
@@ -420,7 +386,28 @@ private struct SchemaTableDetail: View {
         }
     }
 
-    private func indexesCard(_ detail: SchemaBrowser.Detail) -> some View {
+    /// Os textos da tabela e o que dizem em inglês: as consultas comparam com eles como estão no banco.
+    private var valuesCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                LabelText(app.language.t("Values in English", "Valores em inglês"))
+                ForEach(StoreGlossary.values(of: table.name), id: \.column) { column, values in
+                    Text(column)
+                        .font(Theme.scaled(12, scale: scale, weight: .semibold, design: .monospaced))
+                        .padding(.top, 4)
+                    FlexTable(
+                        header: [],
+                        rows: values.map { [cell($0.text, design: .monospaced), cell($0.meaning, color: Theme.prose)] },
+                        insets: EdgeInsets(top: 4, leading: 5, bottom: 4, trailing: 5),
+                        rowFill: { $0.isMultiple(of: 2) ? .clear : Theme.stripe }
+                    )
+                }
+            }
+            .textSelection(.enabled)
+        }
+    }
+
+    private func indexesCard(_ detail: SchemaCatalog.Detail) -> some View {
         let lang = app.language
         return Card {
             VStack(alignment: .leading, spacing: 10) {
@@ -449,7 +436,7 @@ private struct SchemaTableDetail: View {
         }
     }
 
-    private func constraintsCard(_ detail: SchemaBrowser.Detail) -> some View {
+    private func constraintsCard(_ detail: SchemaCatalog.Detail) -> some View {
         let lang = app.language
         return Card {
             VStack(alignment: .leading, spacing: 10) {
@@ -467,21 +454,23 @@ private struct SchemaTableDetail: View {
         }
     }
 
-    private func columns(_ columns: [SchemaBrowser.Column]) -> some View {
+    private func columns(_ columns: [SchemaCatalog.Column]) -> some View {
         let lang = app.language
-        let keys = Dictionary(table.columns.map { ($0.name, $0.key) }, uniquingKeysWith: { a, _ in a })
-        let titles = [lang.t("column", "coluna"), lang.t("type", "tipo"), lang.t("nullable", "nulo"), lang.t("key", "chave"), lang.t("default", "padrão")]
+        let glossed = lang == .en && columns.contains { StoreGlossary.column($0.name) != nil }
+        var titles = [lang.t("column", "coluna"), lang.t("type", "tipo"), lang.t("nullable", "nulo"), lang.t("key", "chave"), lang.t("default", "padrão")]
+        if glossed { titles.insert(lang.t("meaning", "significado"), at: 1) }
         return FlexTable(
             header: titles.map { cell($0, size: 11, weight: .semibold, color: Theme.secondary) },
             rows: columns.map { column in
-                let key = keys[column.name] ?? ""
-                return [
-                    cell(column.name, weight: key.contains("PK") ? .bold : .regular, design: .monospaced),
+                var cells = [
+                    cell(column.name, weight: column.key.contains("PK") ? .bold : .regular, design: .monospaced),
                     cell(column.type, color: TokenPalette.type, design: .monospaced),
                     cell(column.notNull ? lang.t("no", "não") : lang.t("yes", "sim"), color: column.notNull ? Theme.secondary : Theme.warn),
-                    cell(key, color: Theme.link),
+                    cell(column.key, color: Theme.link),
                     cell(column.defaultValue ?? "", color: Theme.secondary, design: .monospaced),
                 ]
+                if glossed { cells.insert(cell(StoreGlossary.column(column.name) ?? "", color: Theme.prose), at: 1) }
+                return cells
             },
             insets: EdgeInsets(top: 5, leading: 5, bottom: 5, trailing: 5),
             rowFill: { $0.isMultiple(of: 2) ? .clear : Theme.stripe }
@@ -502,7 +491,7 @@ private struct SchemaTableDetail: View {
         }
     }
 
-    private func constraint(_ c: SchemaBrowser.Constraint) -> some View {
+    private func constraint(_ c: SchemaCatalog.Constraint) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(Self.kindName(c.kind))
                 .font(Theme.label(scale: scale))
@@ -558,7 +547,7 @@ struct SchemaInspector: View {
     var body: some View {
         let lang = app.language
         let browser = app.schemaBrowser
-        let tables = app.info.storeTables
+        let tables = browser.tables ?? []
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -571,20 +560,20 @@ struct SchemaInspector: View {
                     VStack(alignment: .leading, spacing: 8) {
                         fact(lang.t("Name", "Nome"), StoreDatabase.name)
                         fact(lang.t("Server", "Servidor"), app.db.statusText)
-                        fact(lang.t("Tables", "Tabelas"), lang.t("\(tables.count) in public", "\(tables.count) em public"))
-                        if !browser.stats.isEmpty {
-                            fact(lang.t("Rows", "Linhas"), Numbers.integer(browser.stats.values.map(\.rows).reduce(0, +), language: lang))
-                            fact(lang.t("Size", "Tamanho"), SchemaBrowser.size(browser.stats.values.map(\.bytes).reduce(0, +), language: lang))
+                        fact(lang.t("Tables", "Tabelas"), lang.t("\(tables.count) in \(browser.schema)", "\(tables.count) em \(browser.schema)"))
+                        if !tables.isEmpty {
+                            fact(lang.t("Rows", "Linhas"), Numbers.integer(tables.map(\.rows).reduce(0, +), language: lang))
+                            fact(lang.t("Size", "Tamanho"), SchemaBrowser.size(tables.map(\.bytes).reduce(0, +), language: lang))
                         }
                     }
                 }
 
-                if let name = browser.selection, let table = tables.first(where: { $0.name == name }) {
+                if let table = browser.selected {
                     section(lang.t("Table \(table.name)", "Tabela \(table.name)")) {
-                        CodeBlock(code: SchemaBrowser.selectStatement(table))
+                        CodeBlock(code: SchemaCatalog.select(table, in: browser.schema))
                         Button {
                             NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(SchemaBrowser.selectStatement(table), forType: .string)
+                            NSPasteboard.general.setString(SchemaCatalog.select(table, in: browser.schema), forType: .string)
                             copied = true
                         } label: {
                             Label(copied ? lang.t("Copied", "Copiado") : lang.t("Copy SELECT", "Copiar SELECT"), systemImage: copied ? "checkmark" : "doc.on.doc")
@@ -599,6 +588,12 @@ struct SchemaInspector: View {
                     }
                 }
 
+                if let chapter = app.guide.chapter(id: browser.schema) {
+                    Button(lang.t("Open chapter \(chapter.num)", "Abrir o capítulo \(chapter.num)")) { nav.go(.chapter(chapter.id)) }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+
                 section(lang.t("Extensions", "Extensões")) {
                     Text(app.info.extensions.joined(separator: ", "))
                         .font(Theme.scaled(12, scale: scale, design: .monospaced))
@@ -609,28 +604,31 @@ struct SchemaInspector: View {
 
                 section(lang.t("Chapter schemas", "Schemas dos capítulos")) {
                     Text(lang.t(
-                        "Chapters with their own tables run in their own schema, with loja (public) right behind in search_path.",
-                        "Capítulos com tabelas próprias rodam no schema deles, com a loja (public) atrás no search_path."
+                        "Chapters with their own tables run in their own schema, with loja (public) right behind in search_path. Click one to see its tables.",
+                        "Capítulos com tabelas próprias rodam no schema deles, com a loja (public) atrás no search_path. Clique num deles para ver as tabelas."
                     ))
                         .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 4) {
-                        ForEach(chapterSchemas, id: \.self) { id in
+                        ForEach(app.chaptersWithTables) { chapter in
+                            let selected = browser.schema == chapter.id
                             Button {
-                                nav.go(.chapter(id))
+                                browser.tab = .tables
+                                browser.show(chapter.id)
                             } label: {
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text(id)
+                                    Text(chapter.id)
                                         .font(Theme.scaled(12, scale: scale, weight: .semibold, design: .monospaced))
                                         .foregroundStyle(Theme.link)
-                                    Text(app.guide.chapter(id: id)?.title ?? "")
-                                        .font(Theme.scaled(12, scale: scale))
-                                        .foregroundStyle(Theme.prose)
+                                    Text("\(chapter.num). \(chapter.title)")
+                                        .font(Theme.scaled(12, scale: scale, weight: selected ? .semibold : .regular))
+                                        .foregroundStyle(selected ? Theme.text : Theme.prose)
                                         .lineLimit(1)
                                 }
                             }
                             .buttonStyle(.plain)
+                            .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
                 }
@@ -639,10 +637,6 @@ struct SchemaInspector: View {
             .padding(20)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-    }
-
-    private var chapterSchemas: [String] {
-        app.info.setups.keys.sorted { (Int($0.dropFirst()) ?? 0) < (Int($1.dropFirst()) ?? 0) }
     }
 
     private func fact(_ label: String, _ value: String) -> some View {

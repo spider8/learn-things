@@ -31,6 +31,8 @@ To paint, Kilo writes escape sequences to the terminal: `\x1b[H` moves the curso
 
 ## On a page
 
+This app is a Mac program, but the Pocket Editor inside it is a web page, shown by WebKit, the engine of Safari. So what follows holds for it and for an editor open in a browser.
+
 The browser has already done the work raw mode does. A `keydown` event arrives for every key, with its name in `event.key`, and the arrows are named `ArrowUp` and not a sequence of bytes. The page calls `preventDefault()` so the browser does not scroll or go back, and hands the key to the editor.
 
 Painting is replacing the text of a `<pre>` with the rows the screen piece computed, and moving a block over the cursor's column. The page does nothing else: no measuring, no scrolling of its own.
@@ -43,7 +45,7 @@ The same four steps, in C and in the page.
 
 ## Why the page cannot be a textarea
 
-A `<textarea>` or an element with `contenteditable` already edits text by itself: it inserts, deletes, moves a caret and handles undo. Using one would hide exactly the parts of the editor this course asks you to write, and it would fight Normal mode, where `x` must not type an x. Editors that run in the browser, like CodeMirror and Monaco, do not hand editing over to the browser either: they keep the text in a model of their own, decide what each key does and draw from the model, using a hidden or editable field only to receive the typing. The Pocket Editor does the same, on a smaller scale, and takes its keys straight from `keydown`.
+A `<textarea>` or an element with `contenteditable` already edits text by itself: it inserts, deletes, moves a caret and handles undo. Using one would hide exactly the parts of the editor this course asks you to write, and it would fight Normal mode, where `x` must not type an x. Editors that run in the browser, like CodeMirror and Monaco, do not hand editing over to the browser either: they keep the text in a model of their own, decide what each key does and draw from the model, using a hidden or editable field only to receive the typing. The Pocket Editor does the same, on a smaller scale, and takes its keys straight from `keydown`. Its hidden field is read-only: it holds a copy of the text and of the cursor, which is what VoiceOver reads.
 
 ## Try it
 

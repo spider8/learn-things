@@ -31,7 +31,7 @@ struct SearchPanel: View {
                     .focused($focused)
                     .onSubmit(openSelection)
                     .onExitCommand { search.dismiss() }
-                if search.isBuilding, !isEmpty {
+                if search.isBuilding || (search.isSearching && search.hits.isEmpty), !isEmpty {
                     ProgressView().controlSize(.small)
                 }
             }
@@ -75,6 +75,8 @@ struct SearchPanel: View {
             message(lang.t("Type to search \(course.title(lang)) only.", "Digite para buscar só em \(course.title(lang))."))
         } else if search.isBuilding, search.hits.isEmpty {
             message(lang.t("Building the index…", "Montando o índice…"))
+        } else if search.isSearching, search.hits.isEmpty {
+            message(lang.t("Searching…", "Buscando…"))
         } else if search.hits.isEmpty {
             message(lang.t("Nothing found for “\(search.query.trimmingCharacters(in: .whitespaces))”.",
                            "Nada encontrado para “\(search.query.trimmingCharacters(in: .whitespaces))”."))

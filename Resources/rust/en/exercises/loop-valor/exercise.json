@@ -15,16 +15,16 @@
         "label": "Prints `20`"
       },
       {
-        "id": "24",
-        "label": "Prints `24`"
-      },
-      {
         "id": "12",
         "label": "Prints `12`"
       },
       {
         "id": "e0308",
         "label": "Doesn't compile: a `loop` doesn't return a value"
+      },
+      {
+        "id": "24",
+        "label": "Prints `24`"
       }
     ],
     "answer": "24",

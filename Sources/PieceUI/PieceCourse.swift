@@ -15,6 +15,8 @@ package protocol PieceCourse: AnyObject {
     var pieces: PieceRunner { get }
     /// As partes, na ordem da barra lateral.
     var parts: [PiecePart] { get }
+    /// A leitura aberta agora.
+    var currentReading: Reading? { get }
     /// A seção da leitura aberta para onde rolar: do índice do painel, do `-anchor` ou da busca.
     var readingJump: String? { get set }
 
@@ -117,6 +119,18 @@ extension PieceCourse {
     /// Os checkpoints da parte de um checkpoint, em ordem.
     package func book(of checkpoint: Checkpoint) -> CheckpointBook {
         part(of: checkpoint)?.book ?? CheckpointBook(checkpoints: [checkpoint])
+    }
+
+    /// Os vizinhos na ordem do curso, também de uma parte para a outra: na última peça de uma parte, a
+    /// próxima é a primeira da seguinte.
+    package func checkpoint(after checkpoint: Checkpoint) -> Checkpoint? { neighbor(of: checkpoint, 1, in: allCheckpoints) }
+    package func checkpoint(before checkpoint: Checkpoint) -> Checkpoint? { neighbor(of: checkpoint, -1, in: allCheckpoints) }
+    package func reading(after reading: Reading) -> Reading? { neighbor(of: reading, 1, in: parts.flatMap(\.readings)) }
+    package func reading(before reading: Reading) -> Reading? { neighbor(of: reading, -1, in: parts.flatMap(\.readings)) }
+
+    private func neighbor<Item: Identifiable>(of item: Item, _ step: Int, in all: [Item]) -> Item? {
+        guard let i = all.firstIndex(where: { $0.id == item.id }), all.indices.contains(i + step) else { return nil }
+        return all[i + step]
     }
 
     /// O que fazer depois de resolver um checkpoint. A última peça da parte só a fecha quando as

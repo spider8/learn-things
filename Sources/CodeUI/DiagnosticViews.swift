@@ -31,7 +31,7 @@ struct DiagnosticCard: View {
                 }
                 Spacer(minLength: 0)
             }
-            if explains, let entry = codeLanguage?.glossary(for: diagnostic, in: lang) {
+            if explains, diagnostic.source != .tests, let entry = codeLanguage?.glossary(for: diagnostic, in: lang) {
                 GlossaryNote(entry: entry).padding(.leading, 22)
             }
             if diagnostic.rendered != diagnostic.message {

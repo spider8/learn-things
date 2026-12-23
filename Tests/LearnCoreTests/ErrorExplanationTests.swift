@@ -185,7 +185,9 @@ struct ErrorExplainerTests {
     }
 
     @Test func stopKeepsTheTextSoFar() async {
-        let explainer = ErrorExplainer(model: ScriptedExplanationModel(delay: .milliseconds(20)))
+        // Longa de propósito: com a máquina cheia, a resposta curta terminava antes do Parar.
+        let answer = Array(repeating: "word", count: 4000).joined(separator: " ")
+        let explainer = ErrorExplainer(model: ScriptedExplanationModel(script: .answer(en: answer, pt: answer), delay: .milliseconds(5)))
         explainer.explain(report, key: "k/1", language: .en)
         for _ in 0..<200 where explainer.text.isEmpty { try? await Task.sleep(for: .milliseconds(5)) }
         explainer.stop()
@@ -194,7 +196,7 @@ struct ErrorExplainerTests {
         #expect(!text.isEmpty)
         try? await Task.sleep(for: .milliseconds(80))
         #expect(explainer.text == text)
-        #expect(explainer.text != ScriptedExplanationModel.sampleEN)
+        #expect(explainer.text != answer)
     }
 
     @Test func aSecondRequestReplacesTheFirst() async {

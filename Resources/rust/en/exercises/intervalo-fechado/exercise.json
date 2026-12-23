@@ -17,5 +17,11 @@
       "word": "loop",
       "reason": "Let the range advance to the upper bound."
     }
+  ],
+  "required": [
+    {
+      "word": "for",
+      "reason": "The exercise replaces the `while` with a `for` over the range."
+    }
   ]
 }

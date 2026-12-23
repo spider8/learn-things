@@ -312,8 +312,8 @@
   "en": "The cost that turns JIT on"
  },
  "c24-3/15:task": {
-  "src": "a5e7ad1d7696",
-  "en": "<p>Return the total estimated cost of the query <code>SELECT sum(valor) FROM ped p JOIN cli c ON c.id = p.cli_id</code> (column <code>custo</code>) and whether it would exceed the current <code>jit_above_cost</code> (boolean column <code>usaria_jit</code>), assuming LLVM is available.</p>"
+  "src": "a60cae7f6f07",
+  "en": "<p>Return the total estimated cost of the query <code>SELECT sum(valor) FROM ped p JOIN cli c ON c.id = p.cli_id</code> (column <code>custo</code>) and whether it would exceed the current <code>jit_above_cost</code> (boolean column <code>usaria_jit</code>), assuming LLVM is available.</p>\n<p>This chapter's <code>plano()</code> function uses <code>COSTS OFF</code>, so it doesn't return the cost. Run <code>EXPLAIN</code> on the query, read the total cost of the root node and write that number in your answer. If you already know PL/pgSQL (chapter 26), you can create a function that reads it.</p>"
  },
  "c24-3/15:hints/0": {
   "src": "e13d15ec9d3a",

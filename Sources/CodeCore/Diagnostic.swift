@@ -36,6 +36,9 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
         case syntax
         /// O programa reclamou no meio da execução e pode ter continuado.
         case runtime
+        /// O compilador, no arquivo de testes: o código do aluno compila, mas os testes não
+        /// conseguem usá-lo (falta um nome, ou um tipo é outro).
+        case tests
     }
 
     public let id: Int
@@ -74,6 +77,19 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
     public func moved(line: Int?, column: Int?, rendered: String?) -> Diagnostic {
         Diagnostic(id: id, level: level, source: source, message: message, file: file, line: line, column: column,
                    code: code, lint: lint, explanation: explanation, rendered: rendered ?? self.rendered)
+    }
+
+    /// As mensagens de um exercício sem o ruído do arquivo de testes, que o aluno não escreveu. Os
+    /// avisos de lá somem. Os erros de lá também, enquanto o arquivo do aluno não compila: quase
+    /// sempre são consequência. Quando só eles sobram, viram `.tests`.
+    public static func ofExercise(_ diagnostics: [Diagnostic], testFiles: Set<String>) -> [Diagnostic] {
+        func inTests(_ d: Diagnostic) -> Bool { d.file.map(testFiles.contains) ?? false }
+        let own = diagnostics.filter { !inTests($0) }
+        if own.contains(where: { $0.level == .error }) { return own }
+        return own + diagnostics.filter { inTests($0) && $0.level == .error }.map { d in
+            Diagnostic(id: d.id, level: d.level, source: .tests, message: d.message, file: d.file, line: d.line, column: d.column,
+                       code: d.code, lint: d.lint, explanation: d.explanation, rendered: d.rendered)
+        }
     }
 
     /// O mesmo diagnóstico sem as linhas que `code` não tem. Um bloco sem fechar só é percebido no

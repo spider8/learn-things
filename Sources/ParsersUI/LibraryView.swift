@@ -92,6 +92,7 @@ struct LibraryView: View {
                 .padding(.bottom, 60)
                 .frame(maxWidth: .infinity)
             }
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .onChange(of: nav.anchor) { _, anchor in
                 guard let anchor else { return }
                 if reduceMotion {
@@ -421,18 +422,20 @@ private struct CursorLabView: View {
                 Text(app.t("Results appear here.", "Os resultados aparecem aqui.")).font(.system(size: 12)).foregroundStyle(Theme.secondary)
             }
             ForEach(lab.log) { entry in
-                HStack(spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(entry.call).foregroundStyle(Theme.text)
                     Text("→").foregroundStyle(Theme.tertiary)
+                    // A mensagem do ParseError quebra a linha: ela é o ponto da demonstração.
                     Text(entry.result(app.language)).foregroundStyle(entry.isError ? Theme.fail : TokenPalette.string)
-                    Spacer(minLength: 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Text(entry.to != entry.from
                         ? "pos \(entry.from) → \(entry.to)"
                         : app.t("pos stays \(entry.from)", "pos continua \(entry.from)"))
                         .foregroundStyle(entry.to != entry.from ? Theme.warn : Theme.secondary)
+                        .fixedSize()
                 }
                 .font(.system(size: 12, design: .monospaced))
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(10)

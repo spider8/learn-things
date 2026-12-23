@@ -101,10 +101,12 @@ struct PocketView: View {
                 Text(question).font(Theme.panelTitle).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
-            if guided && stage == 0 {
+            if guided {
                 ControlGroup {
-                    Button(t("Previous step", "Etapa anterior"), systemImage: "chevron.left") { go(step - 1) }.disabled(step <= 1)
-                    Button(t("Next step", "Próxima etapa"), systemImage: "chevron.right") { go(step + 1) }.disabled(step >= 13)
+                    Button(stage == 0 ? t("Previous step", "Etapa anterior") : stage == 1 ? back : t("Previous stage", "Estágio anterior"),
+                           systemImage: "chevron.left") { lab.move(by: -1) }.disabled(step <= 1)
+                    Button(stage == 0 ? t("Next step", "Próxima etapa") : stage == 4 ? back : t("Next stage", "Próximo estágio"),
+                           systemImage: "chevron.right") { lab.move(by: 1) }.disabled(step >= 13)
                 }
                 .labelStyle(.iconOnly).fixedSize()
             }
@@ -117,8 +119,10 @@ struct PocketView: View {
         .labelStyle(.iconOnly)
     }
 
+    private var back: String { t("Back to the board", "Voltar à placa") }
+
     private var title: String {
-        if stage > 0 { return t("FROM MAP TO GLOBE · STAGE \(stage) OF 4", "DO MAPA AO GLOBO · ESTÁGIO \(stage) DE 4") }
+        if stage > 0 { return t("EXTRA · FROM MAP TO GLOBE · STAGE \(stage) OF 4", "EXTRA · DO MAPA AO GLOBO · ESTÁGIO \(stage) DE 4") }
         guard guided else { return t("POCKET PROJECTOR", "PROJETOR DE BOLSO") }
         return t("STEP \(step) OF 13", "ETAPA \(step) DE 13") + (checkpoint.map { " · " + $0.title.uppercased(with: app.language.locale) } ?? "")
     }
@@ -127,10 +131,6 @@ struct PocketView: View {
         if stage > 0 { return t("Can two different places occupy the same pixel?", "Dois lugares diferentes podem ocupar o mesmo pixel?") }
         if !guided { return "CPU ⇄ RAM" }
         return checkpoint?.concept ?? ""
-    }
-
-    private func go(_ next: Int) {
-        lab.go(to: next)
     }
 
     // MARK: Desenho
@@ -478,6 +478,10 @@ extension LabScene.Camera {
         case .isometric: (azimuth, elevation) = (LabScene.isoAzimuth, LabScene.isoElevation)
         }
     }
+
+    /// Uma vista qualquer, fora da isométrica: a da etapa da câmera antes da aposta.
+    mutating func tilt() { (azimuth, elevation) = (20, 20) }
+    var isTilted: Bool { azimuth == 20 && elevation == 20 }
 
     /// Aproximar é ampliar na ortográfica e encurtar a distância na perspectiva.
     mutating func closer(_ factor: Double) {

@@ -298,6 +298,42 @@ public struct CrashVerdict: Decodable, Sendable, Hashable {
     public let state: String?
     public let expected: String
     public let inFlight: String?
+
+    /// O que um corte deixou diferente da última transação confirmada: uma linha da conferência por
+    /// `id`, com o valor esperado e o encontrado (nil quando a linha não existe daquele lado).
+    public struct Damage: Sendable, Hashable {
+        public struct Row: Sendable, Hashable {
+            public let id: Int
+            public let expected: JSONValue?
+            public let found: JSONValue?
+        }
+
+        public let rows: [Row]
+        /// A soma dos valores de cada lado, quando todos são números.
+        public let expectedSum: Int?
+        public let foundSum: Int?
+    }
+
+    /// Só num banco que não sobreviveu e cuja consulta ainda rodou.
+    public var damage: Damage? {
+        guard !survived, let state, let found = Self.values(state), let wanted = Self.values(expected) else { return nil }
+        let rows = Set(found.keys).union(wanted.keys).sorted()
+            .map { Damage.Row(id: $0, expected: wanted[$0], found: found[$0]) }
+            .filter { $0.expected != $0.found }
+        guard !rows.isEmpty else { return nil }
+        return Damage(rows: rows, expectedSum: Self.sum(wanted), foundSum: Self.sum(found))
+    }
+
+    private static func values(_ json: String) -> [Int: JSONValue]? {
+        guard let rows = try? JSONDecoder().decode([[JSONValue]].self, from: Data(json.utf8)) else { return nil }
+        let pairs = rows.compactMap { row in row.count == 2 ? row[0].int.map { ($0, row[1]) } : nil }
+        return Dictionary(pairs, uniquingKeysWith: { first, _ in first })
+    }
+
+    private static func sum(_ values: [Int: JSONValue]) -> Int? {
+        let numbers = values.values.compactMap(\.int)
+        return numbers.count == values.count ? numbers.reduce(0, +) : nil
+    }
 }
 
 public struct CrashSummary: Decodable, Sendable, Hashable {

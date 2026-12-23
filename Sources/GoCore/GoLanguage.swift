@@ -48,6 +48,11 @@ public struct GoLanguage: CodeLanguage {
         ErrorGlossary.match(message, in: language)
     }
 
+    /// Os pânicos têm explicação própria; na saída de erro crua, só o relatório do `-race`.
+    public func glossary(inOutput stderr: String, in language: AppLanguage) -> [GlossaryEntry] {
+        stderr.contains("WARNING: DATA RACE") ? [ErrorGlossary.entry(id: "corrida", in: language)].compactMap(\.self) : []
+    }
+
     public func testFile(for exercise: Exercise) -> String? { Self.testFileName(exercise) }
 
     /// `dobro_test.go`: o nome que o Go mostra quando um teste reclama.
@@ -85,10 +90,18 @@ public struct GoLanguage: CodeLanguage {
 
     // MARK: Exemplos
 
+    /// Um programa que começa com esta linha roda com o detector de corridas, como o
+    /// `// rustc --test` do Rust: é o jeito de ligar o `-race` no Rascunho.
+    static let raceMarker = "// go run -race"
+
+    static func usesRaceDetector(_ code: String) -> Bool {
+        code.prefix { !$0.isNewline }.trimmingCharacters(in: .whitespaces) == raceMarker
+    }
+
     /// Um bloco de código de capítulo. `go` roda, `go,compile_fail` (ou `go,erro:<trecho>`)
-    /// mostra o erro, `go,should_panic` espera um pânico, `go,aviso` um aviso do `go vet`, e
-    /// `go,ignore` e as outras linguagens só aparecem. Linhas com `# ` na frente rodam, mas não
-    /// aparecem.
+    /// mostra o erro, `go,should_panic` espera um pânico, `go,aviso` um aviso do `go vet`,
+    /// `go,corrida` roda com `-race` e espera uma corrida de dados, e `go,ignore` e as outras
+    /// linguagens só aparecem. Linhas com `# ` na frente rodam, mas não aparecem.
     ///
     /// Um exemplo não precisa de `package` nem de `import`: o app acrescenta `package main` e os
     /// pacotes da biblioteca padrão que o código usa, na mesma linha do começo, para os números
@@ -115,15 +128,17 @@ public struct GoLanguage: CodeLanguage {
         }.joined(separator: "\n")
         let assembled = Self.assemble(code)
         let shown = CodeExample.visibleLines(lines, hidden: Self.isHidden)
+        let race = lower.contains("corrida")
         return CodeExample(
             mode: mode,
             info: info,
             language: language,
             display: lines.filter { !Self.isHidden($0) }.joined(separator: "\n"),
             source: assembled.source,
-            editable: assembled.editable,
+            editable: (race ? Self.raceMarker + "\n\n" : "") + assembled.editable,
             panics: lower.contains("should_panic"),
             warns: lower.contains("aviso"),
+            fails: race,
             expectedError: expectedError,
             header: assembled.header,
             shownLine: assembled.origin.map { $0.flatMap { shown[$0] } }
@@ -204,7 +219,7 @@ public struct GoLanguage: CodeLanguage {
             // Só declarações: compila e roda um main vazio.
             return (header + code + "\nfunc main() {}\n", header, editableHeader + code + "\n\nfunc main() {}\n", same + [nil])
         }
-        let body = lines.indices.map { declaration[$0] ? "" : lines[$0] }.joined(separator: "\n").trimmingSuffixNewline
+        let body = lines.indices.map { declaration[$0] ? "" : lines[$0] }.joined(separator: "\n")
         let moved = lines.indices.filter { declaration[$0] }.map { lines[$0] }.joined(separator: "\n")
         header += "func main() { "
         let source = header + body + "\n}\n" + (moved.isEmpty ? "" : moved + "\n")
@@ -235,7 +250,16 @@ extension CodeExample {
             guard line >= 1, line <= shownLine.count, let shown = shownLine[line - 1] else { return nil }
             return (shown + 1, line == 1 ? column.map { max($0 - width, 1) } : column)
         }
+        // Uma mensagem pode citar outra linha: `./main.go:14:3: inner declaration of var total int`.
+        func renumbered(_ message: String) -> String {
+            message.replacing(/(?:\.\/)?main\.go:(\d+)(?::(\d+))?/) { match in
+                guard let place = Int(match.output.1).flatMap({ shown($0, match.output.2.flatMap { Int($0) }) }) else { return "main.go" }
+                return "main.go:\(place.line)" + (place.column.map { ":\($0)" } ?? "")
+            }
+        }
         let diagnostics = outcome.diagnostics.map { d -> Diagnostic in
+            let d = Diagnostic(id: d.id, level: d.level, source: d.source, message: renumbered(d.message), file: d.file, line: d.line,
+                               column: d.column, code: d.code, lint: d.lint, explanation: d.explanation, rendered: d.rendered)
             guard let line = d.line, d.file == "main.go", let place = shown(line, d.column) else { return d }
             return d.moved(line: place.line, column: place.column,
                            rendered: Diagnostic.snippet(display, line: place.line, column: place.column, counting: .bytes))

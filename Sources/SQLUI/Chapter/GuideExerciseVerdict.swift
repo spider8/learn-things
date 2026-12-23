@@ -20,6 +20,7 @@ struct GuideVerdictBanner: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: verdict.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
                     .foregroundStyle(color)
+                    .accessibilityLabel(verdict.ok ? lang.t("Right", "Certo") : lang.t("Wrong", "Errado"))
                 VStack(alignment: .leading, spacing: 6) {
                     if verdict.ok {
                         Text(lang.t("Correct.", "Correto.")).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(color)
@@ -29,6 +30,13 @@ struct GuideVerdictBanner: View {
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
+                    if let note = verdict.note {
+                        Text(note)
+                            .font(.system(size: 13 * scale))
+                            .foregroundStyle(Theme.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
                     if let plan = verdict.plan {
                         LabelText(verdict.ok ? lang.t("Plan", "Plano") : lang.t("Actual plan", "Plano obtido"))
                             .padding(.top, 4)
@@ -63,9 +71,10 @@ struct GuideVerdictBanner: View {
             if showExpected, canShowExpected, let expected = verdict.expected {
                 VStack(alignment: .leading, spacing: 6) {
                     let count = Numbers.integer(expected.rows.count, language: lang)
+                    let title = verdict.inCase ? lang.t("Expected in the test case", "Esperado no caso de teste") : lang.t("Expected result", "Resultado esperado")
                     LabelText(expected.rows.count == 1
-                              ? lang.t("Expected result · 1 row", "Resultado esperado · 1 linha")
-                              : lang.t("Expected result · \(count) rows", "Resultado esperado · \(count) linhas"))
+                              ? lang.t("\(title) · 1 row", "\(title) · 1 linha")
+                              : lang.t("\(title) · \(count) rows", "\(title) · \(count) linhas"))
                     ResultGrid(result: expected, maxRows: 50)
                 }
                 .well()

@@ -63,6 +63,20 @@ class Connection {
   }
 }
 
+/* O pager de uma conexão. As páginas que um comando toca aparecem no laboratório pelo trace(), que o
+   enunciado não pede ao aluno: uma página que o pager dele entrega sem dizer nada já estava no cache. */
+function openPager(disk: Disk, capacity: number): Pager {
+  const pager = new Pager(disk, capacity);
+  const page = pager.page;
+  pager.page = n => {
+    const before = __trace.total;
+    const found = page.call(pager, n);
+    if (__trace.total === before) trace('hit', { page: n });
+    return found;
+  };
+  return pager;
+}
+
 /* Quantos quadros o WAL junta antes de um checkpoint automático, como o padrão do SQLite. */
 var AUTO_CHECKPOINT = 1000;
 
@@ -92,7 +106,7 @@ class Database {
         throw new SQLError(tr(`connection ${name} needs WAL mode: run PRAGMA journal_mode = WAL first`,
           `a conexão ${name} precisa do modo WAL: rode PRAGMA journal_mode = WAL antes`));
       }
-      c = new Connection(name, new Pager(this.disk, this.capacity));
+      c = new Connection(name, openPager(this.disk, this.capacity));
       this.connections.set(name, c);
     }
     return c;
@@ -166,7 +180,7 @@ class Database {
     if (!c.view || c.stamp !== stamp) {
       c.view = new WalView(this.disk, this.wal);
       c.view.snapshot = snapshot;
-      c.pager = new Pager(c.view as unknown as Disk, this.capacity);
+      c.pager = openPager(c.view as unknown as Disk, this.capacity);
     }
     c.view.snapshot = snapshot;
     c.snapshot = snapshot;
@@ -213,7 +227,7 @@ class Database {
       c.stamp = '';
     } else {
       // O pager só grava no flush: o que o comando mudou está no cache, e o cache vai embora.
-      c.pager = new Pager(this.disk, this.capacity);
+      c.pager = openPager(this.disk, this.capacity);
     }
     c.writing = false;
     c.snapshot = null;

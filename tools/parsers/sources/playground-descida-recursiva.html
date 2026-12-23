@@ -2000,7 +2000,7 @@ function literal(): boolean | null {
 binario = bit { bit } ;
 bit     = "0" | "1" ;`,
   returns: R`O valor em decimal, como <code>number</code>. <code>"101"</code> → <code>5</code>.`,
-  theory: R`<p><code>bit { bit }</code> é “um bit, depois zero ou mais bits”, ou seja, <b>um ou mais</b>. A repetição vira um laço cuja condição é o FIRST do que se repete: <code>while (s.check(/[01]/))</code>.</p><p>Este é o primeiro exercício com <b>valor semântico</b>: além de reconhecer, cada função devolve algo. <code>bit()</code> devolve 0 ou 1; <code>binario()</code> acumula <code>v = v * 2 + bit()</code>. É assim que parsers constroem resultados: cada regra entrega um valor para quem a chamou.</p>`,
+  theory: R`<p><code>bit { bit }</code> é “um bit, depois zero ou mais bits”, ou seja, <b>um ou mais</b>. A repetição vira um laço cuja condição é o FIRST do que se repete: <code>while (s.check(/[01]/))</code>.</p><p>Aqui o <b>valor semântico</b> se monta aos poucos: além de reconhecer, cada função devolve um pedaço do resultado. <code>bit()</code> devolve 0 ou 1; <code>binario()</code> acumula <code>v = v * 2 + bit()</code>. É assim que parsers constroem resultados: cada regra entrega um valor para quem a chamou.</p>`,
   hints: [
     R`Faça <code>bit()</code> retornar um número: <code>s.expect(/[01]/, 'um bit') === '1' ? 1 : 0</code>.`,
     R`Em <code>binario()</code>, leia o primeiro bit fora do laço (ele é obrigatório) e os demais dentro do <code>while</code>.`,
@@ -5193,6 +5193,7 @@ const BP = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '>': 4, '<=': 4, '>=': 
 
 function expr(minBp: number): Expr {
   let esq = primario();   // TODO: unários "-" e "!"
+  // TODO: rel não se repete na gramática: 1 < 2 < 3 é erro
   for (;;) {
     const t = ts.peek();
     if (t.type !== 'op' || !Object.hasOwn(BP, t.value) || BP[t.value] < minBp) break;

@@ -48,8 +48,7 @@ struct OverviewView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .scrollEdgeEffectHidden(true, for: .top)
-        .ignoresSafeArea(edges: .top)
+        .heroUnderToolbar()
         .background(Self.canvas)
     }
 

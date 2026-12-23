@@ -91,7 +91,7 @@ grep -oE '^([0-9]{1,3}\.){3}[0-9]{1,3}' access.log | sort -u
 In basic mode, the text each `\( \)` group matched is saved, and `\1` repeats that same text later in the pattern. That's how you find a doubled word:
 
 ```bash
-#| printf 'the the cat\nbig gecko\njust a sentence\n' > sentences.txt
+printf 'the the cat\nbig gecko\njust a sentence\n' > sentences.txt
 grep -n '\([[:alpha:]][[:alpha:]]*\) \1' sentences.txt
 ```
 

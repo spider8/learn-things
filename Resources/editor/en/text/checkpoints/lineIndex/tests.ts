@@ -32,7 +32,7 @@ test('rowOf finds the line of a position', (t, P) => {
 });
 
 test('rowOf is a binary search', (t, P) => {
-  const text = 'linha\n'.repeat(100000);
+  const text = 'lines\n'.repeat(100000);
   const index = new P.LineIndex(text);
   // Counts every read of starts[i] from here on.
   let reads = 0;

@@ -319,3 +319,83 @@ func everyStepAndStageDraws(language: AppLanguage) async throws {
         #expect(local.rows.first?.value == "(100, 100, 43)")
     }
 }
+
+// MARK: Os números sobre o desenho
+
+/// O lugar de um texto na tela, com a mesma medida que o motor usa.
+private func place(_ mark: Mark) -> CGRect {
+    let half = Double((mark.text ?? "").count) * 3.6
+    return CGRect(x: mark.points[0][0] - half, y: mark.points[0][1] - 6, width: half * 2, height: 12)
+}
+
+/// Com duas peças na cena, só a escolhida mostra os números dela, uma vez cada um.
+@Test(arguments: [false, true])
+func onlyThePickedPieceShowsItsNumbers(split: Bool) async throws {
+    var scene = LabScene()
+    scene.enter(8)
+    scene.volume.cull = true
+    scene.volume.filled = true
+    scene.volume.pair = true
+    scene.volume.split = split
+    scene.layers.grid = false
+    let frame = try await engine.frame(scene, mine: [], language: .pt)
+    let badges = split ? 5 : 2
+    // Os selos da ordem vêm antes dos números dos vértices.
+    let numbers = frame.shapes.filter { $0.kind == .text }.compactMap(\.text).dropFirst(badges)
+    #expect(!numbers.isEmpty && Set(numbers).count == numbers.count, "\(numbers)")
+
+    // Sem esconder as faces de costas, uma face pintada esconde do mesmo jeito o que está atrás dela.
+    scene.volume.cull = false
+    let whole = try await engine.frame(scene, mine: [], language: .pt)
+    let corners = { (frame: Drawing) in frame.shapes.filter { $0.pick?.kind == .vertex }.count }
+    #expect(corners(whole) == corners(frame))
+}
+
+/// O brilho de uma face e o número de um canto nunca se encostam: "7" ao lado de "0,35" se lia 70,35.
+@Test func noNumberTouchesAnotherInTheLightStep() async throws {
+    var scene = LabScene()
+    scene.enter(9)
+    scene.volume.style = 3
+    for turn in stride(from: -180.0, through: 180, by: 5) {
+        scene.volume.turn = turn
+        let frame = try await engine.frame(scene, mine: [], language: .pt)
+        let texts = frame.shapes.filter { $0.kind == .text && $0.text != "luz" }
+        for (i, a) in texts.enumerated() {
+            for b in texts[(i + 1)...] {
+                #expect(!place(a).intersects(place(b)), "\(turn)°: \(a.text ?? "") sobre \(b.text ?? "")")
+            }
+        }
+    }
+}
+
+/// As miniaturas da etapa da câmera saem da frente da caixa quando ela anda para um lado.
+@Test(arguments: [0.0, 60, 100, 140, -60, -100, -140])
+func theSmallViewsStayClearOfTheBox(pan: Double) async throws {
+    var scene = LabScene()
+    scene.enter(10)
+    scene.camera.pan = pan
+    let frame = try await engine.frame(scene, mine: [], language: .en)
+    let titles = frame.shapes.filter { ["From above", "Elevation"].contains($0.text) }
+    #expect(titles.count == 2)
+    let corners = frame.shapes.filter { $0.pick?.kind == .vertex }.map { CGPoint(x: $0.points[0][0], y: $0.points[0][1]) }
+    #expect(corners.count > 8)
+    for title in titles {
+        let view = CGRect(x: title.points[0][0] - 8, y: title.points[0][1] - 15, width: 152, height: 162)
+        #expect(!corners.contains { view.contains($0) }, "deslocamento \(pan)")
+    }
+}
+
+/// Sem o recorte, as contas dizem que um canto atrás do olho foi dividido, e não chamam de visível
+/// a aresta inteira.
+@Test func theMathWarnsAboutACornerBehindTheEye() async throws {
+    var scene = LabScene()
+    scene.enter(12)
+    scene.clip.depth = -1.17
+    let off = try await engine.frame(scene, mine: [], language: .pt).trace.flatMap(\.rows)
+    #expect(off.contains { $0.value == "inválido: um canto atrás do olho foi dividido" })
+    #expect(!off.contains { $0.label == "parte visível" || $0.label == "t" })
+    scene.clip.enabled = true
+    let on = try await engine.frame(scene, mine: [], language: .pt).trace.flatMap(\.rows)
+    #expect(!on.contains { $0.value.hasPrefix("inválido") })
+    #expect(on.contains { $0.label == "parte visível" } && on.contains { $0.label == "t" })
+}

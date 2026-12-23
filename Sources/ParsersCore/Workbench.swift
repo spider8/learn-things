@@ -186,10 +186,22 @@ public enum Workbench {
         while i < chars.count {
             let c = chars[i]
             if c.isWhitespace { i += 1; continue }
-            if c.isNumber {
+            if isDigit(c) {
                 var j = i
-                while j < chars.count, chars[j].isNumber || (chars[j] == "." && j + 1 < chars.count && chars[j + 1].isNumber) { j += 1 }
+                while j < chars.count, isDigit(chars[j]) { j += 1 }
+                if j + 1 < chars.count, chars[j] == ".", isDigit(chars[j + 1]) {
+                    j += 1
+                    while j < chars.count, isDigit(chars[j]) { j += 1 }
+                }
                 tokens.append(Token(kind: .number, text: String(chars[i..<j]), start: i))
+                i = j
+                continue
+            }
+            if c == "." {
+                // Um ponto fora de lugar leva os dígitos que o seguem: em 1.2.3, o ".3".
+                var j = i
+                while j < chars.count, chars[j] == "." || isDigit(chars[j]) { j += 1 }
+                tokens.append(Token(kind: .invalid, text: String(chars[i..<j]), start: i))
                 i = j
                 continue
             }
@@ -205,6 +217,8 @@ public enum Workbench {
         tokens.append(Token(kind: .end, text: "$", start: chars.count))
         return tokens
     }
+
+    private static func isDigit(_ c: Character) -> Bool { ("0"..."9").contains(c) }
 
     public static func run(_ source: String, options: Options) -> Run {
         let clock = ContinuousClock()
@@ -293,7 +307,16 @@ private final class Recorder {
         ))
     }
 
+    /// O próximo token é um pedaço de número que o lexer não aceitou.
+    private var malformedNumber: Workbench.Failure? {
+        guard peek.kind == .invalid, peek.text.hasPrefix(".") else { return nil }
+        return Workbench.Failure(
+            message: language.t("malformed number at “\(peek.text)”", "número malformado em “\(peek.text)”"), at: peek.start
+        )
+    }
+
     func expected(_ en: String, _ pt: String) -> Workbench.Failure {
+        if let malformedNumber { return malformedNumber }
         let t = peek
         let found = t.kind == .end ? language.t("end of input", "o fim da entrada") : "“\(t.text)”"
         let what = language.t(en, pt)
@@ -305,7 +328,7 @@ private final class Recorder {
 
     func finish(_ root: Int) {
         guard peek.kind == .end else {
-            fail(Workbench.Failure(
+            fail(malformedNumber ?? Workbench.Failure(
                 message: language.t(
                     "leftover “\(peek.text)” after end of expression",
                     "sobrou “\(peek.text)” depois do fim da expressão"

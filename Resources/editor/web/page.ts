@@ -40,6 +40,54 @@ type Snapshot = { text: string; cursor: Pos; mode: string } | null;
 const TAPE = 40;
 const SNAPSHOT_LIMIT = 200_000;
 
+/* O editor como estava, para voltar a ele: outra página com outras peças, ou o fim do desafio. Os textos
+   do desfazer se repetem (o depois de uma mudança é o antes da seguinte), e cada um vai uma vez só. */
+type Session = {
+  text: string;
+  cursor: Pos;
+  want: number;
+  register: Register | null;
+  lastFind: { key: string; ch: string } | null;
+  lastChange: Change | null;
+  modified: boolean;
+  texts: string[];
+  done: [number, number, Pos][];
+  undone: [number, number, Pos][];
+};
+
+/* Quantos caracteres de histórico uma sessão leva: num texto grande, as mudanças mais antigas ficam. */
+const HISTORY_LIMIT = 20_000_000;
+
+/* O que o Vim tem e este editor não: o nome, para a linha de status, e o que mais o comando leria.
+   Essas teclas são engolidas, para não virarem outros comandos: a linha inteira de uma busca, o
+   registrador depois de ", o movimento depois de >. */
+type Missing = { en: string; pt: string; takes?: 'line' | 'text' | 'key' | 'motion' };
+
+const MISSING: Record<string, Missing> = {
+  '/': { en: 'search', pt: 'a busca', takes: 'line' },
+  '?': { en: 'search', pt: 'a busca', takes: 'line' },
+  n: { en: 'search', pt: 'a busca' },
+  N: { en: 'search', pt: 'a busca' },
+  '*': { en: 'search', pt: 'a busca' },
+  '#': { en: 'search', pt: 'a busca' },
+  v: { en: 'Visual mode', pt: 'o modo Visual' },
+  V: { en: 'Visual mode', pt: 'o modo Visual' },
+  '<C-v>': { en: 'Visual mode', pt: 'o modo Visual' },
+  R: { en: 'Replace mode', pt: 'o modo Substituição', takes: 'text' },
+  r: { en: 'replacing a character', pt: 'trocar um caractere', takes: 'key' },
+  '"': { en: 'choosing a register', pt: 'escolher o registrador', takes: 'key' },
+  q: { en: 'recording a macro', pt: 'gravar uma macro', takes: 'key' },
+  '@': { en: 'running a macro', pt: 'rodar uma macro', takes: 'key' },
+  m: { en: 'setting a mark', pt: 'pôr uma marca', takes: 'key' },
+  "'": { en: 'going to a mark', pt: 'ir para uma marca', takes: 'key' },
+  '`': { en: 'going to a mark', pt: 'ir para uma marca', takes: 'key' },
+  z: { en: 'moving the view', pt: 'mover a vista', takes: 'key' },
+  Z: { en: 'closing with ZZ', pt: 'fechar com ZZ', takes: 'key' },
+  '>': { en: 'indenting', pt: 'recuar linhas', takes: 'motion' },
+  '<': { en: 'indenting', pt: 'recuar linhas', takes: 'motion' },
+  '=': { en: 'indenting', pt: 'recuar linhas', takes: 'motion' },
+};
+
 /* As primeiras ou as últimas `n` unidades UTF-16, ou uma a menos quando o corte partiria um emoji. */
 function firstUnits(text: string, n: number): string {
   return text.codePointAt(n - 1)! > 0xffff ? text.slice(0, n - 1) : text.slice(0, n);
@@ -60,6 +108,7 @@ var __page = (() => {
   const P: TestPieces = __pieces;
   const editorBox = document.getElementById('editor')!;
   const screen = document.getElementById('screen')!;
+  const reader = document.getElementById('reader') as HTMLTextAreaElement;
   const modeBox = document.getElementById('mode')!;
   const lineBox = document.getElementById('line')!;
   const whereBox = document.getElementById('where')!;
@@ -74,6 +123,10 @@ var __page = (() => {
   let flashTimer = 0;
   let snaps: Snapshot[] = [];
   let peek: number | null = null;
+  /* Um comando que não existe aqui e ainda lê teclas, com as que já engoliu. */
+  let skipping: { key: string; missing: Missing; typed: string[] } | null = null;
+  /* O aviso da última tecla, na linha de status. */
+  let notice = '';
 
   const t = (en: string, pt: string) => (lang === 'pt' ? pt : en);
   const post = (message: unknown) => (window as any).webkit?.messageHandlers?.editor?.postMessage(message);
@@ -82,6 +135,8 @@ var __page = (() => {
     error = null;
     snaps = [];
     peek = null;
+    skipping = null;
+    notice = '';
     try {
       ed = new Editor(text, P, kind);
       ed.cursor = { row: Math.min(cursor.row, ed.doc.lineCount() - 1), col: 0 };
@@ -164,6 +219,7 @@ var __page = (() => {
       }
       screen.appendChild(row);
     });
+    mirror(doc, cursor);
     status();
   }
 
@@ -217,21 +273,35 @@ var __page = (() => {
 
   function status(): void {
     const mode = !ed ? '' : ed.mode === 'insert' ? t('INSERT', 'INSERÇÃO') : ed.mode === 'command' ? '' : 'NORMAL';
-    modeBox.textContent = mode;
-    lineBox.classList.toggle('error', error !== null || (ed?.message ?? '').startsWith('E'));
+    if (peek === null || !snaps[peek]) write(modeBox, mode);
+    const searching = skipping?.missing.takes === 'line' ? waiting() : '';
+    lineBox.classList.toggle('error', error !== null || (!searching && notice !== '') || (ed?.message ?? '').startsWith('E'));
     const snap = peek === null ? null : snaps[peek];
     if (snap) {
       const keys = ed.trace.slice(-TAPE);
-      modeBox.textContent = t('TAPE', 'FITA');
-      lineBox.textContent = t(`After the key ${keys[peek!]?.key ?? ''}. Press any key to come back.`,
-                              `Depois da tecla ${keys[peek!]?.key ?? ''}. Aperte uma tecla para voltar.`);
+      write(modeBox, t('TAPE', 'FITA'));
+      write(lineBox, t(`After the key ${keys[peek!]?.key ?? ''}. Press any key to come back.`,
+                       `Depois da tecla ${keys[peek!]?.key ?? ''}. Aperte uma tecla para voltar.`));
       whereBox.textContent = `${snap.cursor.row + 1},${snap.cursor.col + 1}`;
     } else {
-      lineBox.textContent = error ?? (ed?.mode === 'command' ? ':' + ed.cmdline : ed?.message ?? '');
-      whereBox.textContent = ed ? `${ed.pending.join('')}   ${ed.cursor.row + 1},${ed.cursor.col + 1}` : '';
+      write(lineBox, error ?? (ed?.mode === 'command' ? ':' + ed.cmdline : searching || notice || (ed?.message ?? '')));
+      whereBox.textContent = ed ? `${waiting()}   ${ed.cursor.row + 1},${ed.cursor.col + 1}` : '';
     }
-    hint.textContent = document.activeElement === editorBox ? '' : t('Click the editor to type.', 'Clique no editor para digitar.');
+    hint.textContent = document.activeElement === reader ? '' : t('Click the editor to type.', 'Clique no editor para digitar.');
     post({ state: wellFormed(state()) });
+  }
+
+  /* Só muda o que mudou: o VoiceOver lê de novo tudo o que é escrito numa região viva. */
+  function write(box: HTMLElement, text: string): void {
+    if (box.textContent !== text) box.textContent = text;
+  }
+
+  /* A cópia do texto que o VoiceOver lê, com o cursor no mesmo lugar. */
+  function mirror(doc: Doc, cursor: Pos): void {
+    const text = doc.length > SNAPSHOT_LIMIT ? t('The text is too long to be read here.', 'O texto é longo demais para ser lido aqui.') : doc.text();
+    if (reader.value !== text) reader.value = text;
+    const at = Math.min(doc.offset(cursor), text.length);
+    if (reader.selectionStart !== at || reader.selectionEnd !== at) reader.setSelectionRange(at, at);
   }
 
   function bufferPicture(): BufferPicture {
@@ -269,13 +339,13 @@ var __page = (() => {
     }
     return {
       mode: ed.mode,
-      pending: ed.pending.join(''),
+      pending: waiting(),
       cursor: ed.cursor,
       want: Number.isFinite(ed.want) ? ed.want : -1,
       lines: ed.doc.lineCount(),
       length: ed.doc.length,
       register: ed.register,
-      message: ed.message,
+      message: notice || ed.message,
       error,
       modified: ed.modified,
       buffer: bufferPicture(),
@@ -302,8 +372,16 @@ var __page = (() => {
     peek = null;
     const before = ed.doc.text();
     error = null;
+    notice = '';
     try {
-      ed.key(k);
+      if (!skip(k)) {
+        const typed = [...ed.pending, k];
+        const normal = ed.mode === 'normal';
+        ed.key(k);
+        if (normal && ed.beeped && P.parseCommand(typed).status === 'invalid') {
+          notice = t(`${typed.join('')} is not a command of this editor`, `${typed.join('')} não é um comando deste editor`);
+        }
+      }
     } catch (e) {
       error = describe(e);
     }
@@ -322,6 +400,105 @@ var __page = (() => {
     render();
   }
 
+  /* Engole a tecla se ela começa ou continua um comando que o Vim tem e este editor não. */
+  function skip(k: string): boolean {
+    if (!skipping) {
+      const missing = Object.hasOwn(MISSING, k) ? MISSING[k] : undefined;
+      const before = ed.pending[ed.pending.length - 1] ?? '';
+      // Depois de g, i ou a, a tecla completa outro comando; depois de f ou t, é o caractere procurado.
+      if (!missing || ed.mode !== 'normal' || 'gia'.includes(before || '-')) return false;
+      if (P.parseCommand([...ed.pending, k]).status !== 'invalid') return false;
+      ed.pending = [];
+      skipping = { key: k, missing, typed: [] };
+      if (missing.takes) return record(k, false);
+    } else {
+      skipping.typed.push(k);
+      if (reads(skipping, k)) return record(k, false);
+    }
+    notice = lacks(skipping);
+    skipping = null;
+    return record(k, true);
+  }
+
+  function lacks({ key, missing }: { key: string; missing: Missing }): string {
+    return t(`${key}: this editor does not have ${missing.en}`, `${key}: este editor não tem ${missing.pt}`);
+  }
+
+  /* As teclas que ainda esperam o resto do comando. */
+  function waiting(): string {
+    return skipping ? skipping.key + skipping.typed.join('') : ed.pending.join('');
+  }
+
+  /* O comando engolido ainda espera teclas depois de k? */
+  function reads({ key, missing, typed }: { key: string; missing: Missing; typed: string[] }, k: string): boolean {
+    if (k === '<Esc>') return false;
+    if (missing.takes === 'line') {
+      // Apagar além do começo sai da busca, como no Vim.
+      if (k === '<BS>') return typed.splice(-2).length > 1;
+      return k !== '<CR>';
+    }
+    if (missing.takes === 'text') return true;
+    // O operador que falta lê o mesmo que o d; dobrado (>>), ele pega a linha.
+    return missing.takes === 'motion' && k !== key && __reference.parseCommand(['d', ...typed]).status === 'pending';
+  }
+
+  /* A tecla engolida também aparece na fita. */
+  function record(k: string, beep: boolean): true {
+    // Só o Esc acaba com o R, e o aluno precisa saber disso antes.
+    if (skipping?.missing.takes === 'text') notice = `${lacks(skipping)}. ${t('Esc leaves it.', 'O Esc sai dele.')}`;
+    ed.beeped = beep;
+    ed.lastRange = null;
+    ed.trace.push({ key: k, mode: 'normal', pending: waiting(), range: null, beep });
+    if (ed.trace.length > 500) ed.trace.shift();
+    return true;
+  }
+
+  /* No meio de uma inserção, o Esc a termina antes: ela vira uma mudança como as outras. */
+  function save(): Session | null {
+    if (!ed) return null;
+    if (ed.mode === 'insert') ed.key('<Esc>');
+    const texts: string[] = [];
+    const index = new Map<string, number>();
+    const at = (text: string) => {
+      let i = index.get(text);
+      if (i === undefined) {
+        i = texts.push(text) - 1;
+        index.set(text, i);
+      }
+      return i;
+    };
+    let room = HISTORY_LIMIT;
+    const pack = (edits: Edit[]) => {
+      const kept: [number, number, Pos][] = [];
+      for (let i = edits.length - 1; i >= 0; i--) {
+        const { before, after, cursor } = edits[i];
+        if ((room -= before.length) < 0) break;
+        kept.unshift([at(before), at(after), cursor]);
+      }
+      return kept;
+    };
+    const done = pack(ed.history.done);
+    const undone = pack(ed.history.undone);
+    return {
+      text: ed.content(), cursor: ed.cursor, want: Number.isFinite(ed.want) ? ed.want : -1, register: ed.register,
+      lastFind: ed.lastFind, lastChange: ed.lastChange, modified: ed.modified, texts, done, undone,
+    };
+  }
+
+  function restore(s: Session): void {
+    open(s.text, s.cursor);
+    if (!ed) return;
+    const unpack = (edits: [number, number, Pos][]): Edit[] => edits.map(([before, after, cursor]) => ({ before: s.texts[before], after: s.texts[after], cursor }));
+    ed.want = s.want < 0 ? Infinity : s.want;
+    ed.register = s.register;
+    ed.lastFind = s.lastFind;
+    ed.lastChange = s.lastChange;
+    ed.modified = s.modified;
+    ed.history.done = unpack(s.done);
+    ed.history.undone = unpack(s.undone);
+    render();
+  }
+
   editorBox.addEventListener('keydown', e => {
     let k: string | null;
     try {
@@ -335,11 +512,12 @@ var __page = (() => {
     e.preventDefault();
     press(k);
   });
-  editorBox.addEventListener('focus', render);
-  editorBox.addEventListener('blur', render);
+  reader.addEventListener('focus', render);
+  reader.addEventListener('blur', render);
+  editorBox.addEventListener('focus', () => reader.focus());
   screen.addEventListener('mousedown', e => {
     e.preventDefault();
-    editorBox.focus();
+    reader.focus();
   });
   new ResizeObserver(() => render()).observe(screen);
 
@@ -348,17 +526,31 @@ var __page = (() => {
       lang = language;
       kind = buffer;
       document.documentElement.lang = language;
-      editorBox.setAttribute('aria-label', t('Editor', 'Editor'));
+      reader.setAttribute('aria-label', t('Text of the editor', 'Texto do editor'));
       open(text);
-      editorBox.focus();
+      reader.focus();
     },
-    /* Troca a estrutura do buffer mantendo o texto e o cursor. */
+    /* Troca a estrutura do buffer no meio da edição: o texto passa para a outra, e o resto do editor
+       (cursor, desfazer, registrador, uma inserção aberta) nem percebe. */
     setBuffer(next: BufferKind): void {
-      kind = next;
-      open(ed ? ed.doc.text() : '', ed?.cursor);
+      try {
+        if (ed) ed.doc = new Doc(ed.doc.text(), P, next);
+        kind = next;
+      } catch (e) {
+        error = describe(e);
+      }
+      render();
     },
     reset(text: string): void {
       open(text);
+    },
+    /* O editor inteiro, em JSON, para o restore desta página ou de outra. */
+    save(): string {
+      return JSON.stringify(save());
+    },
+    restore(session: string): void {
+      const saved = JSON.parse(session);
+      if (saved) restore(saved);
     },
     /* O arquivo como :w gravaria. */
     content(): string {
@@ -374,7 +566,7 @@ var __page = (() => {
       for (const k of P.parseKeys(notation)) press(k);
     },
     focus(): void {
-      editorBox.focus();
+      reader.focus();
     },
     setSize(px: number): void {
       document.documentElement.style.setProperty('--size', `${px}px`);

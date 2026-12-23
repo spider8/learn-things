@@ -10,7 +10,6 @@ struct ChapterView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
     @State private var language: AppLanguage
     @State private var place = ReadingPlace()
@@ -22,51 +21,30 @@ struct ChapterView: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                // Coluna de leitura centrada; figuras, código e diagramas saem dela para os dois lados.
-                // A coluna e a página crescem com o texto (⌘+), para a linha manter o comprimento.
-                VStack(spacing: 20 * scale) {
-                    header.id("top")
-                    ForEach(Array(chapter.blocks.enumerated()), id: \.offset) { _, block in
-                        ChapterBlockView(block: block)
-                            .id(anchor(of: block))
-                    }
-                    NextChapterButton(current: chapter.id)
-                        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-                        .padding(.top, 24 * scale)
-                    // O VStack não é preguiçoso: para o histórico, lido é quem chegou ao fim. Uma
-                    // linha vazia, porque o último capítulo não tem botão de próximo.
-                    Color.clear.frame(height: 1)
-                        .onScrollVisibilityChange { visible in
-                            if visible { app.study.read(Route.chapter(chapter.id).key) }
-                        }
+        ScrollView {
+            // Coluna de leitura centrada; figuras, código e diagramas saem dela para os dois lados.
+            // A coluna e a página crescem com o texto (⌘+), para a linha manter o comprimento.
+            VStack(spacing: 20 * scale) {
+                header.id("top")
+                ForEach(Array(chapter.blocks.enumerated()), id: \.offset) { _, block in
+                    ChapterBlockView(block: block)
+                        .id(anchor(of: block))
                 }
-                .frame(maxWidth: Theme.wideMaxWidth * scale)
-                .padding(.horizontal, Theme.pageMargin(scale, pane))
-                .padding(.top, 34)
-                .padding(.bottom, 60)
-                .frame(maxWidth: .infinity)
+                NextChapterButton(current: chapter.id)
+                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                    .padding(.top, 24 * scale)
             }
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            .onChange(of: nav.anchor) { _, anchor in
-                guard let anchor else { return }
-                if reduceMotion {
-                    proxy.scrollTo(anchor, anchor: .top)
-                } else {
-                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(anchor, anchor: .top) }
-                }
-                nav.anchor = nil
-            }
-            .task {
-                // Um pedido feito antes de a página existir (`-anchor`, a busca global vinda de
-                // outro curso): o ScrollView recém-criado ainda não tem layout, e o `scrollTo`
-                // imediato se perde. Espera o texto montar e rola.
-                guard let anchor = nav.anchor else { return }
-                try? await Task.sleep(for: .milliseconds(250))
-                proxy.scrollTo(anchor, anchor: .top)
-                nav.anchor = nil
-            }
+            .frame(maxWidth: Theme.wideMaxWidth * scale)
+            .padding(.horizontal, Theme.pageMargin(scale, pane))
+            .padding(.top, 34)
+            .padding(.bottom, 60)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        .tracksReading("\(chapter.id)-\(language.rawValue)", in: app.study.readingPlaces,
+                       jump: nav.route == .chapter(chapter.id) ? nav.anchor : nil, jumped: { nav.anchor = nil }) {
+            app.progress.markRead(chapter.id)
+            app.study.read(Route.chapter(chapter.id).key)
         }
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "parsers", url.host == "chapter" {
@@ -76,7 +54,6 @@ struct ChapterView: View {
             return .systemAction
         })
         .environment(\.readingPlace, place)
-        .onAppear { app.progress.markVisited(chapter.id) }
         .onDisappear {
             guard app.language != language, nav.anchor == nil, let translated = app.guide.chapter(id: chapter.id) else { return }
             nav.anchor = place.heading(of: chapter.headings.map(\.anchor), in: translated.headings.map(\.anchor))
@@ -744,6 +721,7 @@ struct ChapterInspector: View {
                                 HStack(spacing: 8) {
                                     Image(systemName: app.progress.progress(ex.id).solved ? "checkmark.circle.fill" : "circle")
                                         .foregroundStyle(app.progress.progress(ex.id).solved ? Theme.pass : Theme.secondary)
+                                        .accessibilityHidden(true)
                                     Text(ex.title).foregroundStyle(Theme.prose)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -751,6 +729,7 @@ struct ChapterInspector: View {
                             }
                             .buttonStyle(.plain)
                             .font(Theme.scaled(13, scale: scale))
+                            .accessibilityValue(app.progress.progress(ex.id).solved ? app.t("solved", "resolvido") : app.t("to do", "por fazer"))
                         }
                     }
                 }

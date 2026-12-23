@@ -195,6 +195,22 @@ struct SearchTests {
         #expect(words == ["função", "FUNCAO", "SELECT", "select"])
     }
 
+    /// "o" e "de" não acendem a página inteira.
+    @Test func shortWordsOnlyMarkAloneAndWhole() {
+        let text = "O operador do laço: o maior `o` ou outro"
+        #expect(SearchIndex.marks(SearchQuery("o laço do").terms, in: text).map { String(text[$0]) } == ["laço"])
+        #expect(SearchIndex.marks(SearchQuery("o").terms, in: text).map { String(text[$0]) } == ["O", "o", "o"])
+        let code = "x := y; x:=1; grep -v"
+        #expect(SearchIndex.marks([":=", "-v"], in: code).count == 3)
+    }
+
+    /// Quem ainda está digitando vê no painel o começo da palavra em negrito.
+    @Test func aShortPrefixStillMarksTheSnippet() throws {
+        let index = SearchIndex([(.sql, [doc("Durability", text: "The WAL comes first.")])])
+        let hit = try #require(index.search(SearchQuery("wa")).first)
+        #expect(hit.marks.map { String(hit.snippet[$0]) } == ["WA"])
+    }
+
     @Test func marksMergeOverlappingTerms() {
         let text = "selection and select"
         let words = SearchIndex.marks(["sel", "select"], in: text).map { String(text[$0]) }

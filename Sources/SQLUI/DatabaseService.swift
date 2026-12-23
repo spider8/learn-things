@@ -4,6 +4,15 @@ import LearnUI
 import Observation
 import SQLCore
 
+/// Um pedido ao banco loja. As telas dividem uma conexão, que roda uma coisa de cada vez: o pedido
+/// diz se já é a vez dele, e o Interromper de um cartão cancela só o dele.
+@MainActor
+@Observable
+final class QueryTicket {
+    fileprivate(set) var waiting = false
+    @ObservationIgnored fileprivate var turn: CheckedContinuation<Void, any Error>?
+}
+
 /// O PostgreSQL do app visto pelas telas: sobe o servidor, guarda as conexões e separa o banco
 /// de uso (`loja`) do banco dos corretores (`loja_correcao`).
 @MainActor
@@ -31,6 +40,8 @@ final class DatabaseService {
     private var info: DatabaseInfo
     private var store: StoreDatabase?
     private var sandbox: PGConnection?
+    /// Quem usa a conexão da loja (o primeiro) e quem espera por ela.
+    private var line: [QueryTicket] = []
     private var grader: PGConnection?
     /// Correções em fila: cada uma espera a anterior e a troca do banco que veio depois dela.
     private var gradingQueue: Task<Void, Never>?
@@ -119,15 +130,47 @@ final class DatabaseService {
 
     /// Roda no banco loja, na conexão compartilhada pelas telas de leitura e pelo editor.
     func run<T: Sendable>(_ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
-        let c = try await sandboxConnection()
+        try await run(QueryTicket(), body)
+    }
+
+    /// Com um `ticket`, quem pediu acompanha a espera e cancela só o próprio pedido.
+    func run<T: Sendable>(_ ticket: QueryTicket, _ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
         busy += 1
         defer { busy -= 1 }
-        return try await c.perform(body)
+        try await waitTurn(ticket)
+        defer { endTurn() }
+        return try await sandboxConnection().perform(body)
     }
 
     /// Interrompe o que estiver rodando no banco loja.
     func cancelRunning() {
         sandbox?.cancel()
+    }
+
+    /// Interrompe este pedido: o que está rodando para no servidor, o que espera sai da fila.
+    func cancel(_ ticket: QueryTicket?) {
+        guard let ticket, let i = line.firstIndex(where: { $0 === ticket }) else { return }
+        guard i > 0 else { return cancelRunning() }
+        line.remove(at: i)
+        ticket.waiting = false
+        ticket.turn?.resume(throwing: PGError(code: PGError.canceledCode, message: language.t(
+            "Canceled before it ran.", "Interrompida antes de rodar.")))
+        ticket.turn = nil
+    }
+
+    private func waitTurn(_ ticket: QueryTicket) async throws {
+        line.append(ticket)
+        guard line.count > 1 else { return }
+        ticket.waiting = true
+        try await withCheckedThrowingContinuation { ticket.turn = $0 }
+    }
+
+    private func endTurn() {
+        line.removeFirst()
+        guard let next = line.first else { return }
+        next.waiting = false
+        next.turn?.resume()
+        next.turn = nil
     }
 
     /// Roda um corretor em `loja_correcao`. Depois de cada correção o banco é trocado por uma

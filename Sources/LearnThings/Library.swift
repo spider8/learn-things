@@ -39,6 +39,8 @@ final class Library {
     var showsVimHelp = false
     /// A revisão do dia em andamento: a fila fica fixa enquanto o aluno responde.
     private(set) var review: ReviewSession?
+    /// Por onde o aluno passou, para o Voltar e o Avançar da barra; começa na primeira tela aberta.
+    private var visits: VisitHistory<Place>?
     /// A busca global (⌘K).
     let search = GlobalSearch()
     /// O Explicar dos erros dos exercícios, com o modelo do Mac.
@@ -57,6 +59,12 @@ final class Library {
         let course: CourseID
         let route: String
         let terms: [String]
+    }
+
+    /// Uma tela da janela: uma página do app ou uma tela de curso.
+    enum Place: Hashable {
+        case page(Page)
+        case screen(CourseID, route: String)
     }
 
     enum Page: Hashable {
@@ -124,6 +132,7 @@ final class Library {
     }
 
     func open(_ course: CourseID?) {
+        search.dismiss()
         editingNote = false
         highlight = nil
         current = course
@@ -135,6 +144,46 @@ final class Library {
         open(nil)
         self.page = page
         if page == .review { startReview() }
+    }
+
+    /// A tela na janela agora.
+    var place: Place {
+        openPage.map { .screen($0.course, route: $0.route) } ?? .page(page)
+    }
+
+    /// A tela mudou, por qualquer caminho: a barra lateral, um link do curso, o menu ou a busca.
+    func placeChanged() {
+        guard visits != nil else {
+            visits = VisitHistory(start: place)
+            return
+        }
+        visits?.visit(place)
+        search.dismiss()
+        // O grifo de outra tela não volta quando o aluno voltar a ela.
+        if highlightTerms.isEmpty { highlight = nil }
+    }
+
+    func goBack() { visits?.goBack().map(reopen) }
+    func goForward() { visits?.goForward().map(reopen) }
+
+    private func reopen(_ place: Place) {
+        switch place {
+        case .screen(let course, let route):
+            open(course, route: route)
+        case .page(let page):
+            open(nil)
+            self.page = page
+            // A revisão de hoje volta como estava, até no resumo do fim.
+            if page == .review, review?.day != study.today { startReview() }
+        }
+    }
+
+    private func title(_ place: Place) -> String {
+        switch place {
+        case .page(let page): page.title(language)
+        case .screen(let course, let route):
+            [course.title(language), self.place(course, route)?.title].compactMap { $0 }.joined(separator: " · ")
+        }
     }
 
     /// Abre o curso no item, esteja o curso aberto ou não.
@@ -189,7 +238,6 @@ final class Library {
 
     /// Abre o curso no lugar de um resultado da busca e fecha o painel.
     func open(_ hit: SearchHit) {
-        search.dismiss()
         open(hit.course)
         let target = hit.document.target
         host(for: hit.course).open(route: target.route, anchor: target.anchor)
@@ -203,11 +251,6 @@ final class Library {
     var highlightTerms: [String] {
         guard let highlight, let page = openPage, page.course == highlight.course, page.route == highlight.route else { return [] }
         return highlight.terms
-    }
-
-    /// A tela mudou: o grifo de outra tela não volta quando o aluno voltar a ela.
-    func pageChanged() {
-        if highlightTerms.isEmpty { highlight = nil }
     }
 
     /// Os pontos fracos dos cursos, do que o diário sabe e dos catálogos já lidos.
@@ -349,7 +392,11 @@ final class Library {
     }
 
     var actions: LibraryActions {
-        LibraryActions(open: { [weak self] in self?.open($0) })
+        LibraryActions(
+            open: { [weak self] in self?.open($0) },
+            back: visits?.previous.map { place in .init(title: title(place)) { [weak self] in self?.goBack() } },
+            forward: visits?.next.map { place in .init(title: title(place)) { [weak self] in self?.goForward() } }
+        )
     }
 
     func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }

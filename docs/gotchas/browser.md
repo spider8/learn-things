@@ -257,3 +257,8 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
 - **Candidata da cascata é só a declaração cujo seletor casa.** O texto contava quatro e excluía uma.
 - **As árvores das abas DOM e Caixas saem estruturadas de `page.ts`.** O que vem de uma peça do aluno vai como
   texto (`String(...)`): um `NaN` vira `null` no JSON, e o painel inteiro deixa de atualizar.
+- **As linhas das árvores do painel têm id próprio (`TreeRowID`).** O painel rola até o elemento escolhido
+  pelo id, e um `Int` solto se confundiria com o índice das diferenças, que estão na mesma rolagem.
+- **O testkit mostra o objeto quando a resposta não tem a forma esperada.** Um `shown…` que lê o campo de um
+  token errado escreve `undefined`, e o painel não diz o que veio. `shownToken` e `shownCSSToken` devolvem o
+  objeto; listas de textos chegam ao painel uma linha por item (`lines`, em `harness.ts`).

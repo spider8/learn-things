@@ -9,9 +9,11 @@
 </style>
 </head>
 <body>
-<main id="editor" tabindex="0" aria-label="Editor">
+<main id="editor">
+  <!-- O desenho do editor, e ao lado o mesmo texto para o VoiceOver: só de leitura, com o cursor junto. -->
   <pre id="screen" aria-hidden="true"></pre>
-  <div id="status"><span id="mode"></span><span id="line"></span><span id="where"></span></div>
+  <textarea id="reader" readonly wrap="off" spellcheck="false"></textarea>
+  <div id="status"><span id="mode" role="status"></span><span id="line" role="status"></span><span id="where"></span></div>
 </main>
 <p id="hint"></p>
 <script>

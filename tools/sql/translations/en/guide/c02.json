@@ -1758,8 +1758,8 @@
   "en": "A protected dependency"
  },
  "c02-12/19:task": {
-  "src": "5977fc0ec1e0",
-  "en": "<p>Create a view over <code>produtos</code> and then try to drop the <code>preco</code> column from <code>produtos</code>, so that PostgreSQL refuses because of the view.</p>"
+  "src": "016fa3a8878b",
+  "en": "<p>Create a view over <code>produtos</code> and then try to drop the <code>preco</code> column from <code>produtos</code>, so that PostgreSQL refuses because of the view.</p>\n<p>The error detail also mentions <code>c21.v_precos</code>, a view that chapter 21 of the course created in the same database. Yours must appear in the list.</p>"
  },
  "c02-12/19:hints/0": {
   "src": "5bd3ab8f56b0",

@@ -45,8 +45,8 @@ para que as paredes fiquem visíveis.
 | 12 | `clip` | | `clipSegment`, `clipPolygon` | a aresta termina no plano próximo e a face ganha um canto |
 | 13 | `signal` | A placa | `pathLength`, `pointAt`, `signal` | a RAM acende em 4,28 s com qualquer câmera |
 
-A etapa 10 abre **Do mapa ao globo**, uma experiência de quatro estágios que reaplica as peças
-3, 4, 8 e 10 e não conta como checkpoint. Ela guarda a cena da placa por baixo: ao voltar, a
+A etapa 10 oferece, num botão, o extra **Do mapa ao globo**: quatro estágios que reaplicam as peças
+3, 4, 8 e 10 e não contam como checkpoint. Ela guarda a cena da placa por baixo: ao voltar, a
 câmera, o instante e o código do aluno estão como ele deixou.
 
 ## Convenções de matemática

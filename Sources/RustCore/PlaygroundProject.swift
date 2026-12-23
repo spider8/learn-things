@@ -124,6 +124,13 @@ public struct PlaygroundWorkspace: Codable, Hashable, Sendable {
         return false
     }
 
+    /// Se o nome digitado, com ou sem `.rs`, é o de um arquivo aberto. O `main` entra aqui, e não nos inválidos.
+    public func hasModule(named raw: String) -> Bool {
+        var name = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if !name.hasSuffix(".rs") { name += ".rs" }
+        return files.contains { $0.name == name }
+    }
+
     /// Nome válido para um módulo `.rs` adicional no Rascunho (sem subpastas nem colisão).
     public static func sanitizeModuleFileName(_ raw: String) -> String? {
         var name = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

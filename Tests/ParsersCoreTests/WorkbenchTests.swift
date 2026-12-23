@@ -124,3 +124,33 @@ func theDescentFollowsCalcGram(_ language: AppLanguage) throws {
     #expect(byReduction.count == 6)
     #expect(byToken.last == run.events.last)
 }
+
+/// `1.2.3` virava um número só, sem valor, com a árvore dada como pronta.
+@Test(arguments: Workbench.Technique.allCases)
+func malformedNumberIsAnError(_ technique: Workbench.Technique) {
+    func run(_ source: String) -> Workbench.Run { Workbench.run(source, options: .init(technique: technique, language: .pt)) }
+    for (source, message, at) in [
+        ("1.2.3", "número malformado em “.3”", 3), ("2 * 1.2.3 + 4", "número malformado em “.3”", 7),
+        ("1.", "número malformado em “.”", 1), ("2 + .5", "número malformado em “.5”", 4),
+    ] {
+        let run = run(source)
+        #expect(run.root == nil && run.error?.message == message && run.error?.at == at, "\(source): \(String(describing: run.error))")
+    }
+    #expect(run("1.25 * 2").value == 2.5)
+    // Só os dígitos de 0 a 9 viram número: `²` passava e a árvore também ficava sem valor.
+    #expect(run("2²").error != nil)
+}
+
+/// Numa soma comprida a raiz fica na ponta direita: a rolagem começa nela.
+@Test func theLongTreeOpensAtItsRoot() throws {
+    func tree(_ depth: Int) -> GuideTree {
+        depth == 0 ? GuideTree(id: 0, label: "1", kind: "num")
+            : GuideTree(id: 2 * depth, label: "+", kind: "op", children: [tree(depth - 1), GuideTree(id: 2 * depth - 1, label: "1", kind: "num")])
+    }
+    let layout = TreeLayout(roots: [tree(30)])
+    let root = try #require(layout.rootX), viewport: CGFloat = 600
+    #expect(layout.size.width > 2 * viewport)
+    let start = TreeLayout.scrollAnchor(centering: root, content: layout.size.width, viewport: viewport) * (layout.size.width - viewport)
+    #expect((start...(start + viewport)).contains(root))
+    #expect(TreeLayout.scrollAnchor(centering: 40, content: 500, viewport: viewport) == 0.5)
+}

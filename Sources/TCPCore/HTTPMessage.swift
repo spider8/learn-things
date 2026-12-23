@@ -81,6 +81,29 @@ public struct HTTPMessage: Hashable, Sendable {
         return String(String.UnicodeScalarView(text.utf8.map { Unicode.Scalar($0) }))
     }
 
+    /// What web is still waiting for when this request ends before it is complete; nil when the
+    /// request is whole, or broken in a way that web answers.
+    public func missingPart(language: AppLanguage) -> String? {
+        switch problem {
+        case .empty:
+            language.t("the request is empty, so web is still waiting for the request line.",
+                       "o pedido está vazio, e web ainda espera a linha de pedido.")
+        case .noEndOfHeaders:
+            language.t("the request has no blank line, so web is still waiting for the rest of the headers.",
+                       "o pedido não tem a linha vazia, e web ainda espera o resto dos cabeçalhos.")
+        case .shortBody(let expected, let got):
+            language.t("the Content-Length says \(expected) and the body has \(got), so web is still waiting for \(Self.count(expected - got, language)).",
+                       "o Content-Length diz \(expected) e o corpo tem \(got), e web ainda espera \(Self.count(expected - got, language)).")
+        // web só lê corpo com Content-Length: a um pedido em chunks ele responde.
+        case .unfinishedChunks, .longBody, .badChunk, .bodyAfterHead, nil:
+            nil
+        }
+    }
+
+    private static func count(_ bytes: Int, _ language: AppLanguage) -> String {
+        bytes == 1 ? "1 byte" : "\(bytes) bytes"
+    }
+
     static func bytes(_ raw: String) -> Data {
         Data(raw.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) })
     }

@@ -289,3 +289,33 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   caso em que ela falha.
 - **`relfilenode` se repete entre bancos.** A cópia de correção nasce da loja, com os mesmos números, e
   o `pg_buffercache` é do servidor inteiro: toda consulta nele filtra por `reldatabase`.
+- **Um caso que mede a resposta precisa dizer o que mediu.** O `verify` com colunas como
+  `le_so_o_necessario` ou `criou_indice` recusava certo e explicava mal: o aluno lia "1 linha esperada não
+  aparece" sobre uma coluna que ele nunca viu. Quem mede declara `says` no caso (`tools/sql/checks.mjs`),
+  com o valor medido no texto, e a saída mostra só os comandos do aluno.
+- **`ROLLBACK` não desfaz tudo.** `PREPARE` e as travas de sessão do `pg_advisory_lock` continuam na
+  conexão, que é a mesma para todos os cartões. O `ScriptRunner` limpa os dois depois de cada execução
+  desfeita.
+- **Nomes de tabela e de índice se repetem entre os capítulos.** Há oito tabelas `eventos` no banco.
+  Consulta em `pg_class` por `relname` compara `oid` com `'nome'::regclass`, que segue o `search_path`.
+- **`scrollTo` do SwiftUI prende a página no alvo.** Enquanto ninguém rola com o trackpad, qualquer mudança
+  de layout volta a ele, mesmo depois de uma rolagem feita pelo código ou por acessibilidade. No capítulo o
+  salto usa `ScrollPosition` e a solta logo depois.
+- **Texto que cita um número do banco precisa do banco naquele estado.** O roteiro de concorrência dizia
+  "o estoque termina em 10", e o aluno já tinha gravado outro valor. O roteiro põe os valores de
+  `watch.start` antes de começar e devolve os do aluno no fim.
+- **O `SQLCoreTests` usa um servidor só, e dois processos se derrubam.** Quem termina primeiro o para no
+  `atexit`, e o outro cai com "server closed the connection unexpectedly", às vezes no preparo do banco,
+  o que parece defeito do setup. O `DatabaseTests.shared` segura `tests.lock`: o segundo processo espera.
+- **O último resultado do `GuideVerdict.user` nem sempre é do aluno.** `tail` diz se foi a verificação ou o
+  JSON do plano, e `inCase`, que as linhas vêm dos dados de um caso extra. A tela e o Explicar consultam
+  os dois antes de mostrar as linhas como "seu resultado".
+- **Uma conexão para todos os cartões pede fila.** O `DatabaseService.run` atende na ordem, e o
+  `QueryTicket` diz quem espera e cancela só o próprio pedido. Cancelar pela conexão derrubava a consulta
+  de outro cartão.
+- **A folha de uma figura não pode medir o `NSApp.keyWindow`.** Com o app atrás de outro ele é `nil`, a
+  folha abria do tamanho da coluna e "Ampliar" não ampliava. Use a janela principal.
+- **`pg_partition_tree` de uma tabela comum volta vazio.** Somar o tamanho por ele dá nulo fora das
+  particionadas; o `SchemaCatalog` recorre ao tamanho da própria tabela.
+- **Coluna ou texto novo na loja pede a linha em inglês no `StoreGlossary`.** O banco fica em português
+  nos dois idiomas, e o teste do glossário cobra as colunas e os textos fixos da loja.

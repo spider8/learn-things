@@ -219,7 +219,7 @@ extension Exercise {
         let runner = GoRunner(toolchain: toolchain!, language: language)
         var ran = 0
         for (chapter, index, example) in Self.examples(language) where example.runnable {
-            let outcome = await runner.run(example.source)
+            let outcome = await runner.run(example: example, course: courses[language]!)
             let name = "\(language.rawValue)/\(chapter), exemplo \(index)"
             switch example.mode {
             case .compileFail:
@@ -235,6 +235,8 @@ extension Exercise {
                 }
                 if example.panics {
                     #expect(outcome.panic != nil, "\(name) devia entrar em pânico")
+                } else if example.fails {
+                    #expect(process.stderr.contains("WARNING: DATA RACE"), "\(name): sem corrida, \(process.stderr)")
                 } else {
                     #expect(process.status == 0 && !process.timedOut, "\(name) terminou com \(process.status): \(process.stderr)")
                 }

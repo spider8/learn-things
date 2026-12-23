@@ -51,7 +51,7 @@ WebKit keeps positions and sizes in a type called `LayoutUnit`, a whole number o
 
 Every length your `computeStyle` produces goes through `layoutUnit`, which cuts it down to the 1/64 below. `0.3em` of a 9.75px font is 2.925px, and `layoutUnit` makes it 187/64, 2.921875px. The difference is invisible on screen, but it decides whether a word fits at the end of a line, and the next part of the course depends on getting it the same as WebKit.
 
-Font sizes and `line-height` are the exceptions: WebKit keeps them as 32-bit floats, numbers with a fraction and about 7 digits of precision. A `line-height` in pixels goes through the course's `f32`, which rounds to the same float.
+Font sizes and `line-height` are the exceptions: WebKit keeps them as 32-bit floats, numbers with a fraction and about 7 digits of precision. In the course, the computed `font-size` keeps the exact result of the multiplication, and the rounding only happens when the font is measured. A `line-height` in pixels goes through the course's `f32`, which rounds to the same float.
 
 ## What getComputedStyle really returns
 

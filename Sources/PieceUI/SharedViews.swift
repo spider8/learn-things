@@ -145,14 +145,20 @@ extension EnvironmentValues {
 
 /// De quem é a peça que roda agora: do aluno, em construção ou a de referência.
 package enum PieceStatus {
-    case mine, building, reference
+    case mine
+    /// Do aluno também, mas o código do editor já não é o que passou: o laboratório segue com aquele.
+    case mineEarlier
+    case building, reference
+
+    /// O laboratório roda a peça do aluno.
+    package var isMine: Bool { self == .mine || self == .mineEarlier }
 }
 
 extension PieceCourse {
     package func status(_ checkpoint: Checkpoint) -> PieceStatus {
         let saved = progress.progress(checkpoint.id)
         // A que entra no laboratório: mexer na peça depois de resolvida não a tira de lá.
-        if saved.passingCode != nil { return .mine }
+        if let passing = saved.passingCode { return (saved.code ?? checkpoint.starter) == passing ? .mine : .mineEarlier }
         if let code = saved.code, code != checkpoint.starter { return .building }
         return .reference
     }
@@ -168,6 +174,7 @@ package struct StatusBadge: View {
     package var body: some View {
         let (text, color): (String, Color) = switch status {
         case .mine: (lang.t("yours", "sua"), Theme.pass)
+        case .mineEarlier: (lang.t("yours, earlier", "sua, anterior"), Theme.pass)
         case .building: (lang.t("in progress", "em construção"), Theme.warn)
         case .reference: (lang.t("reference", "referência"), Theme.secondary)
         }

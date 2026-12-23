@@ -159,7 +159,8 @@ private struct StepsPanel: View {
             }
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 6) {
+                    // Sem Lazy: a linha que acabou de rodar já existe quando a rolagem a procura.
+                    VStack(alignment: .leading, spacing: 6) {
                         ForEach(rows) { row in
                             StepRow(index: row.index, step: row.step, record: row.record, own: row.own).id(row.id)
                         }
@@ -195,56 +196,68 @@ private struct StepRow: View {
     var body: some View {
         let ran = record != nil
         let last = own ? index == lab.extra.count - 1 : (index == lab.step - 1 && lab.extra.isEmpty)
-        Button {
-            if !own { Task { await lab.go(to: index + 1) } }
-        } label: {
-            HStack(alignment: .top, spacing: 10) {
-                // Os comandos do aluno não são passos do roteiro: um traço no lugar do número.
-                Text(own ? "–" : "\(index + 1)")
-                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Theme.tertiary)
-                    .frame(minWidth: 18, alignment: .trailing)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Label(step.who.name(lang), systemImage: step.who.symbol)
-                            .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
-                            .foregroundStyle(step.who.color)
-                        if own {
-                            Text(lang.t("your command", "o seu comando"))
-                                .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.35))
-                                .foregroundStyle(Theme.tertiary)
-                        }
-                    }
-                    Text(step.sql)
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospaced())
-                        .foregroundStyle(ran ? Theme.text : Theme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let output = record?.output {
-                        OutputLines(output: output)
-                    }
-                    if ran && !step.note.isEmpty {
-                        Text(step.note)
-                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-                            .foregroundStyle(Theme.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(last ? Theme.accent.opacity(0.10) : ran ? Theme.fill : Color.clear,
-                        in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
-            .opacity(ran ? 1 : 0.62)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(lab.busy || own)
-        .help(own ? "" : lang.t("Run the script up to this step", "Rodar o roteiro até este passo"))
-        .accessibilityLabel(own
+        let title = Text(own
             ? lang.t("Your command, \(step.who.name(lang)): \(step.sql)", "O seu comando, \(step.who.name(lang)): \(step.sql)")
             : lang.t("Step \(index + 1), \(step.who.name(lang)): \(step.sql)", "Passo \(index + 1), \(step.who.name(lang)): \(step.sql)"))
+        if own {
+            // Sem botão: um botão desligado apaga o texto, e o comando já rodou.
+            content(ran: ran, last: last)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(title)
+        } else {
+            Button { Task { await lab.go(to: index + 1) } } label: { content(ran: ran, last: last) }
+                .buttonStyle(.plain)
+                .disabled(lab.busy)
+                .help(lang.t("Run the script up to this step", "Rodar o roteiro até este passo"))
+                .accessibilityLabel(title)
+                .accessibilityValue(ran ? "" : lang.t("not run yet", "não rodou"))
+        }
+    }
+
+    private func content(ran: Bool, last: Bool) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            // Os comandos do aluno não são passos do roteiro: um traço no lugar do número.
+            Text(own ? "–" : "\(index + 1)")
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
+                .foregroundStyle(Theme.tertiary)
+                .frame(minWidth: 18, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Label(step.who.name(lang), systemImage: step.who.symbol)
+                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
+                        .foregroundStyle(step.who.color)
+                    if own {
+                        Text(lang.t("your command", "o seu comando"))
+                            .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.35))
+                            .foregroundStyle(Theme.tertiary)
+                    } else if !ran {
+                        Text(lang.t("not run yet", "não rodou"))
+                            .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.35))
+                            .foregroundStyle(Theme.secondary)
+                    }
+                }
+                Text(step.sql)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospaced())
+                    .foregroundStyle(ran ? Theme.text : Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let output = record?.output {
+                    OutputLines(output: output)
+                }
+                if ran && !step.note.isEmpty {
+                    Text(step.note)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(last ? Theme.accent.opacity(0.10) : ran ? Theme.fill : Color.clear,
+                    in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+        .contentShape(Rectangle())
     }
 }
 
@@ -283,11 +296,11 @@ private struct StepBar: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().overlay(Theme.hairline)
             HStack(spacing: 8) {
-                Button { Task { await lab.previous() } } label: { Image(systemName: "chevron.left") }
+                Button { Task { await lab.previous() } } label: { Image(systemName: "chevron.left").clickTarget() }
                     .disabled(lab.busy || (lab.step == 0 && lab.extra.isEmpty))
                     .help(lang.t("One step back: both processes start over and repeat the steps before", "Um passo atrás: os dois processos recomeçam e repetem os passos anteriores"))
                     .accessibilityLabel(lang.t("Previous step", "Passo anterior"))
-                Button { Task { await lab.next() } } label: { Image(systemName: "chevron.right") }
+                Button { Task { await lab.next() } } label: { Image(systemName: "chevron.right").clickTarget() }
                     .disabled(lab.busy || lab.step >= lab.total || !lab.extra.isEmpty)
                     .help(lang.t("Run the next step", "Rodar o próximo passo"))
                     .accessibilityLabel(lang.t("Next step", "Próximo passo"))
@@ -296,7 +309,7 @@ private struct StepBar: View {
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                Button(lang.t("Start over", "Recomeçar")) { Task { await lab.restart() } }
+                Button { Task { await lab.restart() } } label: { Text(lang.t("Start over", "Recomeçar")).clickTarget() }
                     .disabled(lab.busy)
                     .help(lang.t("A new file, and both processes open it again", "Um arquivo novo, e os dois processos o abrem de novo"))
             }
@@ -442,6 +455,7 @@ private struct HeaderCopies: View {
                         Image(systemName: copy.valid ? "checkmark.circle.fill" : "xmark.circle.fill")
                             .foregroundStyle(copy.valid ? Theme.pass : Theme.fail)
                             .help(copy.valid ? lang.t("The checksum is right", "A soma está certa") : lang.t("The checksum is wrong", "A soma está errada"))
+                            .accessibilityLabel(copy.valid ? lang.t("The checksum is right", "A soma está certa") : lang.t("The checksum is wrong", "A soma está errada"))
                     }
                     .monospacedDigit()
                 }

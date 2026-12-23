@@ -13,6 +13,7 @@ struct ExampleCard: View {
 
     @State private var output: Output?
     @State private var running = false
+    @State private var ticket: QueryTicket?
 
     private enum Output {
         case run(ScriptRun, source: String)
@@ -130,7 +131,8 @@ struct ExampleCard: View {
         if running {
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
-                Button(app.language.t("Cancel", "Interromper")) { app.db.cancelRunning() }
+                if ticket?.waiting == true { WaitingTurn() }
+                Button(app.language.t("Cancel", "Interromper")) { app.db.cancel(ticket) }
                     .buttonStyle(.borderless)
             }
         }
@@ -149,8 +151,8 @@ struct ExampleCard: View {
     @ViewBuilder private func outputView(_ output: Output) -> some View {
         let lang = app.language
         switch output {
-        case .run(let run, _):
-            RunOutputView(run: run, expectError: example.expectError)
+        case .run(let run, let source):
+            RunOutputView(run: run, expectError: example.expectError, expectsErrors: example.continueOnError && source == example.sql)
         case .plan(let run, _):
             if let plan = run.plan {
                 VStack(alignment: .leading, spacing: 8) {
@@ -177,7 +179,7 @@ struct ExampleCard: View {
     private func marks(for code: String) -> [LineMark] {
         switch output {
         case .run(let run, let source), .plan(let run, let source):
-            guard source == code, run.error?.code != example.expectError, let mark = run.errorLine(in: source) else { return [] }
+            guard source == code, run.error?.code != example.expectError, !(example.continueOnError && source == example.sql), let mark = run.errorLine(in: source) else { return [] }
             return [mark]
         case .failure, nil:
             return []
@@ -196,18 +198,21 @@ struct ExampleCard: View {
         let mode = example.mode
         let alwaysUndo = example.alwaysUndo
         let continueOnError = example.continueOnError
+        let timeout = ScriptRunner.exampleTimeout(sql)
+        let ticket = QueryTicket()
+        self.ticket = ticket
         running = true
         Task {
             do {
                 if explain {
                     let lang = app.language
-                    let run = try await app.db.run { c in
-                        try ScriptRunner.tryRun(c, sql, searchPath: searchPath, explain: true, language: lang)
+                    let run = try await app.db.run(ticket) { c in
+                        try ScriptRunner.tryRun(c, sql, searchPath: searchPath, explain: true, timeoutMs: timeout, language: lang)
                     }
                     output = .plan(run, source: sql)
                 } else {
-                    let run = try await app.db.run { c in
-                        try ScriptRunner.run(c, sql, searchPath: searchPath, mode: mode, alwaysUndo: alwaysUndo, continueOnError: continueOnError)
+                    let run = try await app.db.run(ticket) { c in
+                        try ScriptRunner.run(c, sql, searchPath: searchPath, mode: mode, alwaysUndo: alwaysUndo, continueOnError: continueOnError, timeoutMs: timeout)
                     }
                     output = .run(run, source: sql)
                 }

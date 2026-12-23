@@ -120,8 +120,10 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   citavam `files` e `amount`, e o arquivo inicial ainda tinha `arquivos` e `valor`; copiar dava
   E0425. Faça a solução usar a expressão da dica, como ela está, para o `solutionPasses`
   compilá-la no lugar certo.
-- **O `concept` de uma previsão aparece antes da resposta**, ao lado do título. "Futuros são
-  preguiçosos" entregava a resposta. Nomeie o assunto, não a conclusão.
+- **O `concept` entrega a resposta.** "Futuros são preguiçosos" resolvia a previsão. As telas do
+  `CodeUI` só o mostram depois de resolver, responder ou ver a solução
+  (`ExerciseProgress.showsConcept`); tela nova passa por essa regra. O título não tem essa proteção:
+  nomeie nele o assunto, não a conclusão.
 - **A ordem de um `HashMap` com duas chaves acerta metade das vezes.** Uma resposta errada sem
   ordenar passava por sorte. Um teste de ordem usa umas oito chaves e nenhuma na ordem certa.
 - **"Sem `unwrap`" no enunciado só vale se algo cobrar.** O `forbidden` serve também em Faça
@@ -133,6 +135,15 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `forno` está lá, declarada, mesmo com 40 escrito nas funções. Dê à regra um `pattern` (expressão
   regular sobre o código sem comentários nem textos) que só case com o uso, e ponha em
   `RightAnswers` as respostas certas de outro jeito, para a regra não recusá-las.
+- **O `word` de uma regra é o que o aluno lê; o `pattern` é o que se procura.** Com `let` no `word`, o cartão
+  dizia que faltava `let` num código cheio deles. Dê ao `word` o nome da construção ("let com nome
+  repetido"). Numa palavra proibida, use código que vale nos dois idiomas (`[i]`, `x =>`): a paridade
+  compara o `word` das proibidas mesmo quando há `pattern`.
+- **Uma construção proibida tem mais de uma forma.** `_ =>` proibido deixava passar `outra =>`, que pega o
+  resto do mesmo jeito; `.len()` proibido deixava passar um índice contado com `.iter().count()`. E um
+  `unsafe {}` vazio cumpria a exigência de `unsafe`: o `pattern` pede a leitura dentro dele.
+- **A posição da resposta certa nas previsões varia** (`answerPositionsVary`). Para reordenar, mude a
+  ordem nos dois idiomas e mantenha os `id`, que é o que o progresso guarda.
 - **"Sem alocar" se mede, não se proíbe por nome.** Com `to_string`, `to_owned` e `String` na
   lista, `format!` passava em `sem-alocacao`, e `vec![]` em `sem-coletar`. O arquivo de testes
   declara um `#[global_allocator]` que conta as alocações da thread, e um teste espera zero.

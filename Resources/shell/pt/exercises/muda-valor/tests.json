@@ -24,6 +24,21 @@
     }
   },
   {
+    "name": "Uma chave que é o começo de outra",
+    "args": [
+      "app.conf",
+      "porta",
+      "9090"
+    ],
+    "files": {
+      "app.conf": "nome = loja\nporta = 8080\nporta_tls = 8443\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "nome = loja\nporta = 9090\nporta_tls = 8443\n"
+    }
+  },
+  {
     "name": "Um caminho com barras",
     "args": [
       "app.conf",

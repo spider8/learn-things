@@ -42,10 +42,12 @@ Repare nos números: `olá` ocupa 4 bytes, porque o `á` ocupa dois, e por isso 
 ```memoria
 main
   frase: -> a  len 10, cap 10
-  mundo: -> a[4]  do byte 5, len 5
+  mundo: -> a[5]  do byte 5, len 5
 heap
-  a: [o l á · m u n d o]
+  a: [o l C3 A1 · m u n d o]
 ```
+
+Cada quadrado do heap é um byte. O `á` ocupa dois, que em hexadecimal são `C3` e `A1`, e o `·` é o espaço.
 
 A slice guarda só duas coisas: onde o trecho começa e quantos bytes ele tem. Ela não é dona de nada. Os bytes continuam no `String`, e quem libera a memória é `frase`.
 

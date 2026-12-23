@@ -5,9 +5,10 @@ import SwiftUI
 /// O DOM da página: um elemento, com os atributos, um texto ou um comentário por linha.
 struct DOMTree: View {
     let rows: [PageState.DOMRow]
+    let selected: Int?
 
     var body: some View {
-        TreeRows(depths: rows.map(\.depth)) { index in
+        TreeRows(tree: .dom, depths: rows.map(\.depth), selected: selected) { index in
             let line = line(rows[index])
             // O que passa do limite de linhas aparece inteiro sob o ponteiro.
             Text(line).help(String(line.characters))
@@ -43,9 +44,10 @@ struct DOMTree: View {
 struct BoxTree: View {
     @Environment(\.appLanguage) private var lang
     let rows: [PageState.BoxRow]
+    let selected: Int?
 
     var body: some View {
-        TreeRows(depths: rows.map(\.depth)) { index in
+        TreeRows(tree: .boxes, depths: rows.map(\.depth), selected: selected) { index in
             BoxLine(row: rows[index], kind: kind(rows[index].kind))
         }
     }
@@ -117,12 +119,20 @@ private struct BoxLine: View {
     }
 }
 
+/// O id de uma linha para o painel rolar até ela. Um `Int` solto se confundiria com os das outras listas.
+struct TreeRowID: Hashable {
+    let tree: PocketLab.Tab
+    let index: Int
+}
+
 /// Nós em profundidade, um por linha, com as hastes de cada pai aos filhos. A `OutlineTree` das figuras
 /// monta todas as linhas de uma vez; esta só monta as que aparecem, porque uma página tem centenas.
 private struct TreeRows<Row: View>: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    let tree: PocketLab.Tab
     let depths: [Int]
+    let selected: Int?
     @ViewBuilder let row: (Int) -> Row
 
     var body: some View {
@@ -131,7 +141,8 @@ private struct TreeRows<Row: View>: View {
         // O recuo encolhe numa árvore funda, para o texto nunca ficar sem lugar.
         let step = max(3, min(12 * s, 110 / CGFloat(max(rails.map(\.goesOn.count).max() ?? 0, 1))))
         LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(depths.indices, id: \.self) { index in
+            ForEach(depths.indices.map { TreeRowID(tree: tree, index: $0) }, id: \.self) { id in
+                let index = id.index
                 let rail = rails[index]
                 row(index)
                     .lineLimit(4)
@@ -142,8 +153,12 @@ private struct TreeRows<Row: View>: View {
                         RailShape(rail: rail, step: step, elbow: 11 * s)
                             .stroke(Theme.tertiary.opacity(0.7), style: StrokeStyle(lineWidth: 1, lineCap: .round))
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(index == selected ? Theme.selection : .clear,
+                                in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(lang.t("level \(depths[index] + 1)", "nível \(depths[index] + 1)"))
+                    .accessibilityAddTraits(index == selected ? .isSelected : [])
             }
         }
         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, design: .monospaced))

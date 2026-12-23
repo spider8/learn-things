@@ -145,7 +145,7 @@ final class ConcurrencyLab {
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var playTask: Task<Void, Never>?
     @ObservationIgnored private var playToken: UUID?
-    /// Os valores da linha observada antes do roteiro, com a linha a que se referem.
+    /// Os valores da linha observada antes de o roteiro pôr os dele (`watch.start`), com a linha a que se referem.
     @ObservationIgnored private var originals: (watch: ConcurrencyWatch, values: [(id: Int, value: String?)])?
     @ObservationIgnored private var tx: [Side: TxTrack] = [:]
     @ObservationIgnored private var lastRead: [Side: String] = [:]
@@ -435,7 +435,13 @@ final class ConcurrencyLab {
         self.observer = observer
         pids = opened.mapValues(\.backendPID)
         usesPageInspect = pageinspect
-        if capture { originals = (watch, values) }
+        guard capture else { return }
+        // Guardar antes de mudar: um Recomeçar no meio disto já sabe o que devolver.
+        originals = (watch, values)
+        if let start = watch.start {
+            let sql = Self.restoreSQL(watch, zip(watch.ids, start).map { (id: $0, value: $1) })
+            _ = try await observer.perform { try $0.execNow(sql) }
+        }
     }
 
     private func startPolling() {

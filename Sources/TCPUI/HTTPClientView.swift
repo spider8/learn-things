@@ -86,11 +86,8 @@ struct HTTPClientView: View {
         guard let exchange = app.httpLab.exchange else {
             return app.t("Send the request to see what comes back.", "Mande o pedido para ver o que volta.")
         }
-        if exchange.request.problem == .noEndOfHeaders {
-            return app.t(
-                "Nothing came back: the request has no blank line, so web is still waiting for the rest of the headers.",
-                "Nada voltou: o pedido não tem a linha vazia, e web ainda espera o resto dos cabeçalhos."
-            )
+        if let missing = exchange.request.missingPart(language: app.language) {
+            return app.t("Nothing came back: ", "Nada voltou: ") + missing
         }
         if app.httpLab.sentFiles?.isEmpty == false {
             return app.t(
@@ -135,37 +132,64 @@ private struct RequestBar: View {
     @Environment(CourseModel.self) private var app
 
     var body: some View {
-        let http = app.httpLab
-        HStack(spacing: 10) {
-            Picker(app.t("Request", "Pedido"), selection: Binding(get: { http.scenario }, set: { http.choose($0) })) {
-                ForEach(NetworkLab.Scenario.http) { Text(app.lab.title(of: $0)).tag($0) }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                picker
+                send
+                spinner
+                Spacer(minLength: 0)
+                viewInNetwork
             }
-            .fixedSize()
-            Button { Task { await http.send() } } label: {
-                Label {
-                    HStack(spacing: 6) {
-                        Text(app.t("Send", "Mandar"))
-                        KeyHint(keys: "⌘↩")
-                    }
-                } icon: {
-                    Image(systemName: "paperplane.fill")
-                }
+            VStack(alignment: .leading, spacing: 8) {
+                picker
+                HStack(spacing: 10) { send; viewInNetwork; spinner }
             }
-            .buttonStyle(.borderedProminent)
-            .keyboardShortcut(.return, modifiers: .command)
-            .disabled(http.running)
-            if http.running {
-                ProgressView().controlSize(.small).accessibilityLabel(app.t("Sending", "Mandando"))
-            }
-            Spacer(minLength: 0)
-            Button { app.httpLab.showInNetwork(); app.route = .network } label: {
-                Label(app.t("View in network", "Ver na rede"), systemImage: "point.3.connected.trianglepath.dotted")
-            }
-            .help(app.t(
-                "Follow this request frame by frame in the Pocket Network",
-                "Seguir este pedido quadro a quadro na Rede de bolso"
-            ))
         }
+    }
+
+    private var picker: some View {
+        let http = app.httpLab
+        return Picker(app.t("Request", "Pedido"), selection: Binding(get: { http.scenario }, set: { http.choose($0) })) {
+            ForEach(NetworkLab.Scenario.http) { Text(app.lab.title(of: $0)).tag($0) }
+        }
+        .fixedSize()
+    }
+
+    private var send: some View {
+        let http = app.httpLab
+        return Button { Task { await http.send() } } label: {
+            Label {
+                HStack(spacing: 6) {
+                    Text(app.t("Send", "Mandar"))
+                    KeyHint(keys: "⌘↩")
+                }
+            } icon: {
+                Image(systemName: "paperplane.fill")
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut(.return, modifiers: .command)
+        .disabled(http.running)
+        .fixedSize()
+    }
+
+    /// Always in place: the bar must not switch arrangement while a request runs.
+    private var spinner: some View {
+        ProgressView().controlSize(.small)
+            .accessibilityLabel(app.t("Sending", "Mandando"))
+            .opacity(app.httpLab.running ? 1 : 0)
+            .accessibilityHidden(!app.httpLab.running)
+    }
+
+    private var viewInNetwork: some View {
+        Button { app.httpLab.showInNetwork(); app.route = .network } label: {
+            Label(app.t("View in network", "Ver na rede"), systemImage: "point.3.connected.trianglepath.dotted")
+        }
+        .help(app.t(
+            "Follow this request frame by frame in the Pocket Network",
+            "Seguir este pedido quadro a quadro na Rede de bolso"
+        ))
+        .fixedSize()
     }
 }
 

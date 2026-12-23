@@ -69,13 +69,13 @@ import Testing
         let base: EditorBench, bars: [VimStatusBar]
         var editors: [EditorTextView] { base.editors }
 
-        /// Aperta teclas no editor: `⎋` é o Esc e `⏎`, o Enter.
+        /// Aperta teclas no editor: `⎋` é o Esc, `⏎`, o Enter e `®`, o ⌃r.
         func type(_ keys: String, in i: Int = 0) throws {
             let editor = editors[i]
             base.window.makeFirstResponder(editor)
             for c in keys {
-                let (text, code): (String, UInt16) = switch c { case "⎋": ("\u{1b}", 53); case "⏎": ("\r", 36); default: (String(c), 0) }
-                let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: base.window.windowNumber,
+                let (text, code): (String, UInt16) = switch c { case "⎋": ("\u{1b}", 53); case "⏎": ("\r", 36); case "®": ("\u{12}", 15); default: (String(c), 0) }
+                let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: c == "®" ? .control : [], timestamp: 0, windowNumber: base.window.windowNumber,
                                                           context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code))
                 if editor.vim?.handle(event) != true { c == "⏎" ? editor.insertNewline(nil) : editor.insertText(text, replacementRange: editor.selectedRange()) }
             }
@@ -138,6 +138,19 @@ import Testing
         b.editors[0].undoManager?.redo()
         #expect(b.editors[0].string == "um tres")
         #expect(b.editors[0].selectedRange().length == 0)
+    }
+
+    @Test func controlRRedoesWhatCommandZUndid() throws {
+        let b = try bench(["um dois tres"])
+        try b.type("wdw")
+        b.editors[0].undoManager?.undo()
+        #expect(b.editors[0].string == "um dois tres")
+        try b.type("®")
+        #expect(b.editors[0].string == "um tres")
+        try b.type("u")
+        #expect(b.editors[0].string == "um dois tres")
+        try b.type("®")
+        #expect(b.editors[0].string == "um tres")
     }
 
     /// O `.` repetia tudo o que havia entre as duas pontas do que foi digitado.

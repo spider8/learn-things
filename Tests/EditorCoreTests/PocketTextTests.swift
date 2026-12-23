@@ -72,6 +72,66 @@ import Testing
         lab.startChallenge()
         lab.endChallenge()
         try await expectText("meu\n" + sample, "depois do desafio")
+        type("u")
+        try await expectText(sample, "o desfazer de antes do desafio")
+        type("<C-r>")
+        try await expectText("meu\n" + sample, "e o refazer")
+    }
+
+    /// Trocar de buffer ou de peças começava outro editor: o `u` não desfazia mais nada.
+    @Test func changingTheBufferOrThePiecesKeepsTheUndo() async throws {
+        await lab.loadIfNeeded()
+        try await expectText(sample, "ao abrir")
+        type("ggOmeu<Esc>j0xggyyj")
+        let first = String(sample.dropFirst())
+        try await expectText("meu\n" + first, "digitado")
+        for buffer in [PocketLab.Buffer.gap, .lines, .pieces] {
+            lab.buffer = buffer
+            type("u")
+            try await expectText("meu\n" + sample, "desfeito no \(buffer)")
+            type("<C-r>")
+            try await expectText("meu\n" + first, "refeito no \(buffer)")
+        }
+        let page = try #require(lab.page)
+        lab.myPieces = true
+        for _ in 0..<200 where lab.page == page { try await Task.sleep(for: .milliseconds(25)) }
+        try await expectText("meu\n" + first, "com as peças do aluno")
+        type("P")
+        try await expectText("meu\nmeu\n" + first, "o registrador e o cursor")
+        type("uuu")
+        try await expectText(sample, "o desfazer inteiro")
+    }
+
+    /// Com o foco no campo escondido, as teclas de verdade continuam chegando ao editor, e não a ele.
+    @Test func aRealKeyReachesTheEditor() async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        await lab.loadIfNeeded()
+        window.contentView = lab.web.view
+        try await expectText(sample, "ao abrir")
+        lab.web.focus()
+        for (key, code) in [("x", UInt16(7)), ("i", 34), ("é", 14)] {
+            for kind in [NSEvent.EventType.keyDown, .keyUp] {
+                let event = try #require(NSEvent.keyEvent(with: kind, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                          windowNumber: window.windowNumber, context: nil, characters: key,
+                                                          charactersIgnoringModifiers: key, isARepeat: false, keyCode: code))
+                window.sendEvent(event)
+            }
+        }
+        try await expectText("é" + sample.dropFirst(), "digitado no teclado")
+    }
+
+    /// O VoiceOver lê o campo escondido: o texto e o cursor dele acompanham o editor.
+    @Test func theHiddenFieldFollowsTheEditor() async throws {
+        await lab.loadIfNeeded()
+        try await expectText(sample, "ao abrir")
+        type("ggOmeu<Esc>j")
+        try await expectText("meu\n" + sample, "digitado")
+        let read = try await lab.web.view.evaluateJavaScript("""
+            (() => { const r = document.getElementById('reader');
+              return [r.value + '\\n', String(r.selectionStart), String(document.activeElement === r), document.getElementById('mode').textContent]; })()
+            """) as? [String]
+        #expect(read == ["meu\n" + sample, "6", "true", "NORMAL"])
     }
 
     @Test func anotherLanguageKeepsOnlyWhatWasNotSaved() async throws {

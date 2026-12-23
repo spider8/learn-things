@@ -15,13 +15,13 @@ final class ExerciseSession {
     var code: String {
         didSet {
             guard code != oldValue, !adoptingTranslation else { return }
-            if reviewing == nil { app.progress.update(exercise.id) { $0.code = code } }
+            if reviewing == nil { app.progress.update(exercise.id) { $0.code = code } } else { saveReview() }
             scheduleAutoRun()
         }
     }
 
-    /// Refazendo o exercício na revisão do dia: o código começa do inicial, e nem ele nem as
-    /// dicas vão para o progresso.
+    /// Refazendo o exercício na revisão do dia: o código começa do inicial e não toca no salvo.
+    /// Até haver um resultado, ele e as dicas ficam à parte, para quem sai e volta continuar.
     private(set) var reviewing: ReviewRun?
     private var reviewHints = 0
 
@@ -50,6 +50,7 @@ final class ExerciseSession {
     @ObservationIgnored private var suiteTask: Task<Void, Never>?
     @ObservationIgnored private var autoRun: Task<Void, Never>?
     @ObservationIgnored private var tryTask: Task<Void, Never>?
+    private(set) var tryTicket: QueryTicket?
 
     init(exercise: Exercise, app: CourseModel) {
         self.exercise = exercise
@@ -69,14 +70,24 @@ final class ExerciseSession {
     }
 
     func beginReview(_ run: ReviewRun) {
+        let draft = app.progress.progress(exercise.id).review
         reviewing = run
-        reviewHints = 0
-        replace(with: exercise.starter)
+        reviewHints = draft?.hintsShown ?? 0
+        run.resume(draft)
+        replace(with: draft?.code ?? exercise.starter)
+    }
+
+    /// Guarda o rascunho da revisão; com o resultado, apaga.
+    private func saveReview() {
+        guard let run = reviewing else { return }
+        app.progress.update(exercise.id) { $0.review = run.draft(code: code, hintsShown: reviewHints) }
     }
 
     /// Volta ao código salvo.
     func endReview() {
-        guard reviewing != nil else { return }
+        guard let run = reviewing else { return }
+        // Desistir também é um resultado.
+        if run.outcome != nil { saveReview() }
         reviewing = nil
         replace(with: app.progress.progress(exercise.id).code ?? exercise.starter)
     }
@@ -93,6 +104,7 @@ final class ExerciseSession {
         finishedOnce = false
         testedCode = nil
         justSolved = false
+        trying = false
         runs += 1
     }
 
@@ -123,19 +135,26 @@ final class ExerciseSession {
     func showNextHint() {
         if let reviewing {
             reviewHints = min(exercise.hints.count, reviewHints + 1)
-            return reviewing.hintShown()
+            reviewing.hintShown()
+            return saveReview()
         }
         app.progress.update(exercise.id) { $0.hintsShown = min(exercise.hints.count, $0.hintsShown + 1) }
         app.study.record(.hint, exercise.id)
     }
 
     func hideHints() {
-        if reviewing != nil { return reviewHints = 0 }
+        if reviewing != nil {
+            reviewHints = 0
+            return saveReview()
+        }
         app.progress.update(exercise.id) { $0.hintsShown = 0 }
     }
 
     func noteSolutionSeen() {
-        if let reviewing { return reviewing.solutionOpened() }
+        if let reviewing {
+            reviewing.solutionOpened()
+            return saveReview()
+        }
         app.progress.update(exercise.id) { $0.sawSolution = true }
         app.study.record(.solution, exercise.id)
     }
@@ -152,18 +171,20 @@ final class ExerciseSession {
         tryTask?.cancel()
     }
 
+    /// O veredito na tela era do código que saiu.
     private func replaceCode(_ text: String) {
+        guard text != code else { return }
         code = text
-        autoRun?.cancel()
+        replace(with: text)
     }
 
     /// Depois de uma correção que acertou alguma coisa, editar testa de novo sozinho, com calma.
     private func scheduleAutoRun() {
         autoRun?.cancel()
         guard finishedOnce, forbidMessage == nil, passedCount > 0 else { return }
-        autoRun = Task {
+        autoRun = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(1200))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, let self else { return }
             runTests(automatic: true)
         }
     }
@@ -199,29 +220,35 @@ final class ExerciseSession {
         let ex = exercise
         let (stream, sink) = AsyncStream.makeStream(of: TestOutcome.self)
         let db = app.db
-        suiteTask = Task {
-            let grading = Task { () -> String? in
-                defer { sink.finish() }
-                do {
-                    try await db.grade { c in
-                        for i in ex.tests.indices {
-                            let outcome = try PlaygroundGrader.run(c, exercise: ex, testIndex: i, code: code, language: lang)
-                            if case .terminated = sink.yield(outcome) { return }
-                        }
+        let grading = Task { () -> String? in
+            defer { sink.finish() }
+            do {
+                try await db.grade { c in
+                    for i in ex.tests.indices {
+                        let outcome = try PlaygroundGrader.run(c, exercise: ex, testIndex: i, code: code, language: lang)
+                        if case .terminated = sink.yield(outcome) { return }
                     }
-                    return nil
-                } catch let e as PGError {
-                    return e.message
-                } catch {
-                    return error.localizedDescription
                 }
+                return nil
+            } catch let e as PGError {
+                return e.message
+            } catch {
+                return error.localizedDescription
             }
+        }
+        follow(stream, grading: grading, language: lang)
+    }
+
+    /// Mostra cada resultado quando chega. A tarefa não segura a sessão (`weak`): ela guarda o app em
+    /// `unowned`, e uma correção que sobrevivesse aos dois derrubaria o processo.
+    func follow(_ stream: AsyncStream<TestOutcome>, grading: Task<String?, Never>, language lang: AppLanguage) {
+        suiteTask = Task { [weak self] in
             for await outcome in stream {
-                guard !Task.isCancelled else { break }
+                guard !Task.isCancelled, let self else { return }
                 results[outcome.index] = outcome
             }
             let error = await grading.value
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, let self else { return }
             if let error { failure = lang.t("Grading stopped: \(error)", "A correção parou: \(error)") }
             running = false
             finish()
@@ -243,7 +270,10 @@ final class ExerciseSession {
         finishedOnce = true
         let all = allPassed
         if let reviewing {
-            if all { reviewing.passed() }
+            if all {
+                reviewing.passed()
+                saveReview()
+            }
             return
         }
         let was = progress.solved
@@ -310,27 +340,29 @@ final class ExerciseSession {
         let explain = tryPlan
         let setup = exercise.tests.indices.contains(tryScenario - 1) ? exercise.tests[tryScenario - 1].setup : ""
         let db = app.db
+        let ticket = QueryTicket()
+        tryTicket = ticket
         trying = true
         tryFailure = nil
-        tryTask = Task {
+        tryTask = Task { [weak self] in
             do {
-                let run = try await db.run { c in
+                let run = try await db.run(ticket) { c in
                     try ScriptRunner.tryRun(c, code, searchPath: ex.searchPath, prep: ex.prep, setup: setup,
                                             explain: explain, timeoutMs: ex.limitMs + 7000, language: lang)
                 }
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, let self else { return }
                 tryResult = run
                 tryCode = code
             } catch {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, let self else { return }
                 tryFailure = (error as? PGError)?.message ?? error.localizedDescription
             }
-            trying = false
+            self?.trying = false
         }
     }
 
     func stopTry() {
-        app.db.cancelRunning()
+        app.db.cancel(tryTicket)
     }
 
     /// Roda o Experimentar no cenário de um teste.

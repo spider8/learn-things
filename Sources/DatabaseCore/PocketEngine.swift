@@ -118,7 +118,7 @@ public final class PocketEngine: @unchecked Sendable {
             }
             if let e = ctx.exception {
                 ctx.exception = nil
-                return PieceRunner.compileError(e, file: piece.file.name)
+                return PieceRunner.compileError(e, file: piece.file.name, language: language)
             }
             let index = ctx.evaluateScript("__user.length - 1")!.toInt32()
             for name in piece.names where names.contains(name) {
@@ -209,6 +209,12 @@ public final class PocketEngine: @unchecked Sendable {
 
     /// O `-wal`, quando o banco está no modo WAL e o arquivo tem alguma coisa.
     public func walBytes() async -> Data? { await data("walBytes") }
+
+    /// O banco e o `-wal` do mesmo momento.
+    public func file() async -> PocketFile? {
+        guard let database = await bytes() else { return nil }
+        return PocketFile(database: database, wal: await walBytes())
+    }
 
     private func data(_ name: String) async -> Data? {
         await pieces.perform {

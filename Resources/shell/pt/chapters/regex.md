@@ -91,7 +91,7 @@ grep -oE '^([0-9]{1,3}\.){3}[0-9]{1,3}' access.log | sort -u
 Na básica, o texto que casou com cada grupo `\( \)` fica guardado, e `\1` repete esse mesmo texto mais adiante no padrão. É o jeito de achar uma palavra repetida:
 
 ```bash
-#| printf 'para para o carro\ncasa amarela\num texto normal\n' > frases.txt
+printf 'para para o carro\ncasa amarela\num texto normal\n' > frases.txt
 grep -n '\([[:alpha:]][[:alpha:]]*\) \1' frases.txt
 ```
 

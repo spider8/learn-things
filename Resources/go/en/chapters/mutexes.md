@@ -24,6 +24,24 @@ This is called a **data race**: two goroutines access the same variable at the s
 
 Go comes with a detector: build or test with `-race`, and the program warns you when two goroutines cross paths on a variable without synchronization, showing both lines involved.
 
+This is the program from the start of the chapter, now with the detector on. Run it and read the report: it gives the line of the current access and of the `Previous` one, which here are the same.
+
+```go,corrida
+total := 0
+var wg sync.WaitGroup
+for range 100 {
+	wg.Go(func() {
+		for range 1000 {
+			total++
+		}
+	})
+}
+wg.Wait()
+fmt.Println(total)
+```
+
+In tests, the report is the same:
+
 ```text
 $ go test -race
 ==================
@@ -37,7 +55,7 @@ Previous write at 0x00c000012345 by goroutine 7:
 
 The detector only reports a race that happens in that run: a test that passes with `-race` doesn't prove the code has none. On the Mac it comes ready with Go; on Linux and Windows it also needs a C compiler.
 
-In this app, the exercises in this chapter run with `-race`. It only reports a race that happens in that run, so the tests set many goroutines fighting over the same data.
+In the Playground, make `// go run -race` the first line to turn the detector on for your program. In this app, the exercises in this chapter run with `-race`. It only reports a race that happens in that run, so the tests set many goroutines fighting over the same data.
 
 ## sync.Mutex
 

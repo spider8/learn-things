@@ -33,7 +33,7 @@ package struct CheckpointView: View {
             Divider().overlay(Theme.hairline)
             VSplitView {
                 CodeEditor(text: $session.code, language: .typeScript(session.completer), palette: CodePalette.editor, marks: session.marks,
-                           revealLine: revealLine) { session.runTests() }
+                           revealLine: revealLine, name: session.checkpoint.fileName) { session.runTests() }
                     .frame(minHeight: Self.editorMinimum)
                     .background(Theme.panel)
                 TestPanel(session: session) { revealLine = LineReveal(line: $0) }
@@ -167,6 +167,7 @@ private struct InlineSpecBanner: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .verticalScrollFade()
             .frame(maxHeight: min(textHeight, pane.height(0.22, atLeast: 112), max(room, 40)))
         }
         .padding(.horizontal, 20)
@@ -250,11 +251,15 @@ private struct CheckpointHeader: View {
             Pill(text: app.t("Testing", "Testando"), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.compileError != nil {
             Pill(text: app.t("Compile error", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
-        } else if session.allPassed || (!session.finishedOnce && saved.solved) {
+        } else if session.codeState == .solved {
             Pill(text: app.t("Solved", "Resolvido"), color: Theme.pass, symbol: "checkmark")
-        } else if session.finishedOnce, session.total > 0 {
+        } else if session.codeState == .solvedBefore {
+            Pill(text: app.t("Solved before", "Já resolvido"), color: Theme.secondary, symbol: "checkmark")
+                .help(app.t("You have solved this checkpoint. The code in the editor has not been tested yet.",
+                            "Você já resolveu este checkpoint. O código que está no editor ainda não foi testado."))
+        } else if session.codeState == .tested, session.total > 0 {
             Pill(text: app.t("\(session.passedCount) of \(session.total) tests", "\(session.passedCount) de \(session.total) testes"), color: Theme.warn)
-        } else if saved.total > 0 {
+        } else if saved.total > 0, session.canReset {
             Pill(text: app.t("\(saved.passed) of \(saved.total) tests", "\(saved.passed) de \(saved.total) testes"), color: Theme.warn)
         } else if session.total > 0 {
             Pill(text: app.t("\(session.total) tests", "\(session.total) testes"), color: Theme.secondary)
@@ -292,12 +297,10 @@ private struct SolutionSheet: View {
                 Spacer()
                 Button(lang.t("Close", "Fechar")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(lang.t("Load into editor", "Carregar no editor")) {
+                LoadSolutionButton(code: session.code, starter: session.checkpoint.starter, solution: session.checkpoint.solution) {
                     session.loadSolution()
                     dismiss()
                 }
-                .keyboardShortcut(.defaultAction)
-                .help(lang.t("Replace your code with the reference implementation", "Troca o seu código pela referência"))
             }
         }
         .padding(20)

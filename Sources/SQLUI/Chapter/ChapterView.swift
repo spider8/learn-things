@@ -15,11 +15,15 @@ struct ChapterView: View {
     /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
     @State private var language: AppLanguage
     @State private var lastSeen = LastSeenSection()
+    /// A linha em que o aluno parou, até a tela rolar até ela.
+    @State private var resume: String?
+    @State private var position = ScrollPosition(idType: String.self)
     let chapter: Chapter
 
-    init(chapter: Chapter, language: AppLanguage) {
+    init(chapter: Chapter, language: AppLanguage, places: ReadingPlaces) {
         self.chapter = chapter
         _language = State(initialValue: language)
+        _resume = State(initialValue: places[chapter.id].row)
     }
 
     var body: some View {
@@ -46,7 +50,7 @@ struct ChapterView: View {
                     ChapterFooter(chapter: chapter)
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         .padding(.top, 32)
-                        .onAppear { app.setChapterRead(chapter.id, true) }
+                        .id(ReaderRow.footer)
                 }
                 .scrollTargetLayout()
                 .frame(maxWidth: Theme.wideMaxWidth * scale)
@@ -55,22 +59,29 @@ struct ChapterView: View {
                 .padding(.bottom, 64)
                 .frame(maxWidth: .infinity)
             }
+            .scrollPosition($position)
             .scrollEdgeEffectStyle(.hard, for: .top)
             .onScrollTargetVisibilityChange(idType: String.self) { visible in
                 let section = ReaderRow.topSection(of: visible, in: rows)
                 lastSeen.id = section
                 ReadingPosition.shared.update(chapter: chapter.id, section: section)
+                track(visible, in: rows)
             }
             .environment(\.pageScroll, PageScroll(proxy: proxy, animation: reduceMotion ? nil : .smooth))
             .onChange(of: nav.anchor, initial: true) { _, anchor in
-                guard let anchor else { return }
+                guard nav.route == .chapter(chapter.id), let anchor = anchor ?? resume else { return }
                 nav.anchor = nil
+                resume = nil
                 // A pilha preguiçosa só mede as linhas quando passa por elas: a primeira rolagem
                 // chega perto, a segunda acerta depois que as linhas do caminho ganharam altura.
                 Task { @MainActor in
-                    proxy.scrollTo(anchor, anchor: .top)
+                    position.scrollTo(id: anchor, anchor: .top)
                     try? await Task.sleep(for: .milliseconds(150))
-                    proxy.scrollTo(anchor, anchor: .top)
+                    position.scrollTo(id: anchor, anchor: .top)
+                    // Enquanto a posição guarda o alvo, qualquer relayout volta a ele se a rolagem não veio
+                    // do trackpad: o cursor do editor ou um leitor de tela rolavam, e a página voltava ao título.
+                    try? await Task.sleep(for: .milliseconds(50))
+                    position = ScrollPosition(idType: String.self)
                 }
             }
         }
@@ -79,6 +90,23 @@ struct ChapterView: View {
             // As seções têm o mesmo id nos dois idiomas.
             if app.language != language, nav.anchor == nil { nav.anchor = lastSeen.id }
         }
+    }
+
+    /// Guarda onde a leitura está e marca o capítulo como lido no fim (`ReadingSpot`). As linhas têm
+    /// o mesmo id nos dois idiomas.
+    private func track(_ visible: [String], in rows: [ReaderRow]) {
+        let ids = Set(visible)
+        guard !ids.isEmpty else { return }
+        let atEnd = ids.contains(ReaderRow.footer)
+        let first = ids.contains(ReaderRow.top) ? 0 : rows.firstIndex { ids.contains($0.id) }
+        let last = atEnd ? rows.count - 1 : rows.lastIndex { ids.contains($0.id) }
+        let count = Double(max(rows.count, 1))
+        var spot = app.study.readingPlaces[chapter.id]
+        spot.row = ids.contains(ReaderRow.top) ? nil : first.map { rows[$0].id } ?? spot.row
+        let seen = Double(first ?? last ?? 0) / count...Double(max(first ?? 0, last ?? 0) + 1) / count
+        let isRead = spot.see(seen, atEnd: atEnd)
+        app.study.readingPlaces[chapter.id] = spot
+        if isRead { app.setChapterRead(chapter.id, true) }
     }
 
     /// Links internos do guia: "#c03" abre um capítulo, "#c04-5" uma seção.
@@ -136,6 +164,7 @@ struct ReaderRow: Identifiable {
     }
 
     static let top = "top"
+    static let footer = "footer"
 
     let id: String
     let section: String
@@ -426,7 +455,7 @@ struct ChapterInspector: View {
                             Image(systemName: done ? "checkmark.circle.fill" : "circle")
                                 .font(Theme.scaled(11, scale: scale))
                                 .foregroundStyle(done ? Theme.pass : Theme.tertiary)
-                                .accessibilityLabel(done ? lang.t("solved", "resolvido") : lang.t("to do", "por fazer"))
+                                .accessibilityHidden(true)
                             Text("\(i + 1)")
                                 .font(Theme.scaled(11, scale: scale, design: .monospaced))
                                 .foregroundStyle(Theme.secondary)
@@ -444,6 +473,9 @@ struct ChapterInspector: View {
                     }
                     .buttonStyle(.plain)
                     .help("\(ex.num): \(ex.title)")
+                    // Dito à parte: o símbolo de ✓ faria o VoiceOver anunciar o botão como selecionado.
+                    .accessibilityLabel("\(i + 1). \(ex.title)")
+                    .accessibilityValue(done ? lang.t("solved", "resolvido") : lang.t("to do", "por fazer"))
                 }
             }
         }
@@ -462,6 +494,15 @@ struct ChapterInspector: View {
             if !quizzes.isEmpty { fact(lang.t("Questions answered", "Perguntas acertadas"), lang.t("\(right) of \(quizzes.count)", "\(right) de \(quizzes.count)")) }
             if chapter.labCount > 0 { fact(lang.t("Labs", "Laboratórios"), "\(chapter.labCount)") }
             fact(lang.t("Schema", "Esquema"), app.searchPath(forChapter: chapter.id))
+            if app.info.setups[chapter.id] != nil {
+                Button(lang.t("See this chapter's tables", "Ver as tabelas do capítulo")) {
+                    app.schemaBrowser.tab = .tables
+                    app.schemaBrowser.show(chapter.id)
+                    nav.go(.schema)
+                }
+                .buttonStyle(.link)
+                .font(Theme.scaled(12, scale: scale))
+            }
             fact(lang.t("Reading", "Leitura"), app.progress.state.visitedChapters.contains(chapter.id) ? lang.t("read", "lido") : lang.t("in progress", "em andamento"))
         }
     }

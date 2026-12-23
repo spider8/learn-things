@@ -2111,6 +2111,53 @@ ALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;
     find: 'usar um <code>Bitmap Index Scan</code> nele, em vez de um Seq Scan.</p>',
     replace: 'usar um <code>Bitmap Index Scan</code> nele, em vez de um Seq Scan.</p>\n<p><code>SELECT count(*) FROM eventos WHERE sessao_id BETWEEN 1000 AND 1200</code></p>',
   },
+  // c05-4: WITH RECURSIVE está no capítulo 7
+  {
+    find: 'você precisa de recursão (<code>WITH RECURSIVE</code>, capítulo 8).',
+    replace: 'você precisa de recursão (<code>WITH RECURSIVE</code>, capítulo 7).',
+  },
+  // c02-e27: o DETAIL do erro lista também a view do capítulo 21, que o aluno não criou
+  {
+    find: 'de modo que o PostgreSQL recuse por causa da view.</p>',
+    replace: 'de modo que o PostgreSQL recuse por causa da view.</p>\n<p>O detalhe do erro cita também <code>c21.v_precos</code>, uma view que o capítulo 21 do curso criou no mesmo banco. A sua precisa aparecer na lista.</p>',
+  },
+  // c24-e3: plano() não traz custos, e só a dica dizia
+  {
+    find: '(coluna booleana <code>usaria_jit</code>), supondo LLVM disponível.</p>',
+    replace: '(coluna booleana <code>usaria_jit</code>), supondo LLVM disponível.</p>\n<p>A função <code>plano()</code> deste capítulo usa <code>COSTS OFF</code>, então não traz o custo. Rode o <code>EXPLAIN</code> da consulta, leia o custo total do nó raiz e escreva esse número na resposta. Se já conhece PL/pgSQL (capítulo 26), pode criar uma função que o leia.</p>',
+  },
+  // c13-e29: a reserva cancelada continuava bloqueando o quarto
+  {
+    find: "  periodo    tstzrange NOT NULL,              -- copiado da reserva, para a exclusão abaixo\n  PRIMARY KEY (reserva_id, quarto),\n  EXCLUDE USING gist (quarto WITH =, periodo WITH &amp;&amp;)   -- o mesmo quarto não pode ter duas reservas sobrepostas\n);",
+    replace: "  periodo    tstzrange NOT NULL,              -- copiado da reserva, para a exclusão abaixo\n  ativa      boolean NOT NULL DEFAULT true,   -- vira false quando a reserva é cancelada\n  PRIMARY KEY (reserva_id, quarto),\n  EXCLUDE USING gist (quarto WITH =, periodo WITH &amp;&amp;) WHERE (ativa)   -- o mesmo quarto não pode ter duas reservas ativas sobrepostas\n);",
+  },
+  {
+    find: 'o truque do capítulo de normalização).</p>',
+    replace: 'o truque do capítulo de normalização).</p>\n<p>O cancelamento também precisa chegar a <code>reserva_quartos</code>, porque a constraint não enxerga <code>reservas.cancelada_em</code>. Ao cancelar, a aplicação (ou o mesmo trigger) põe <code>ativa = false</code> nos quartos da reserva, e o <code>WHERE (ativa)</code> os tira da exclusão. Sem isso, uma reserva cancelada continuaria impedindo outra no mesmo quarto e período.</p>',
+  },
+  // c14-x5: eventos_pkey existe em vários schemas
+  {
+    find: "WHERE relname IN ('ix_tipo', 'ix_tipo_nodedup', 'eventos_pkey')\nORDER BY relname;",
+    replace: "WHERE oid IN ('ix_tipo'::regclass, 'ix_tipo_nodedup'::regclass, 'eventos_pkey'::regclass)\nORDER BY relname;",
+  },
+  // c15: 2.07 é arredondado, e 2.07 × 2000 não dá 4134
+  {
+    find: 'total de linhas do interno = rows × loops = 2.07 × 2000 ≈ 4134',
+    replace: 'linhas do interno = rows × loops = 2.07 × 2000 ≈ 4140 (o exato é 4134)',
+  },
+  {
+    find: 'devolvendo em média 2.07 linhas por vez: 4134 no total.',
+    replace: 'devolvendo em média 2.07 linhas por vez, 4134 no total (o plano arredonda a média, por isso 2.07 × 2000 dá 4140).',
+  },
+  {
+    find: 'somando todos os loops (coluna <code>total</code>), como inteiros.</p>',
+    replace: 'somando todos os loops (coluna <code>total</code>), como inteiros. O total é o exato: <code>rows × loops</code> dá só um valor aproximado, porque o plano arredonda <code>rows</code>.</p>',
+  },
+  // c21-e18: o "sem ordenar e sem filtrar" é da consulta dada, não da resposta
+  {
+    find: '<p>Sem ordenar e sem filtrar, use <code>ctid</code> para descobrir qual o maior <code>LIMIT</code> com que <code>SELECT id, 100 / estoque FROM produtos LIMIT n</code> roda sem erro: devolva',
+    replace: '<p>A consulta <code>SELECT id, 100 / estoque FROM produtos LIMIT n</code> não ordena nem filtra: ela lê as linhas na ordem física e para com erro no primeiro produto de estoque zero. Para descobrir o maior <code>LIMIT</code> com que ela roda sem erro, escreva outra consulta, que pode filtrar e ordenar, usando <code>ctid</code>: devolva',
+  },
 ];
 
 // Diagramas que o original escreve em texto e o app desenha (`GuideDrawing`, no SQLUI): a figura

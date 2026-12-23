@@ -9,16 +9,16 @@
   "prediction": {
     "options": [
       {
-        "id": "adolescente",
-        "label": "Imprime `adolescente`"
-      },
-      {
         "id": "jovem",
         "label": "Imprime `jovem`, a faixa mais específica"
       },
       {
         "id": "erro",
         "label": "Não compila: as faixas não podem se cruzar"
+      },
+      {
+        "id": "adolescente",
+        "label": "Imprime `adolescente`"
       },
       {
         "id": "crianca",

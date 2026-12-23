@@ -63,9 +63,12 @@ package final class SingleFilePlayground: CoursePlayground {
     }
     private(set) var outcome: RunOutcome?
     private(set) var running = false
+    /// O aluno parou a última execução; `outcome` tem o que o programa imprimiu até ali, se chegou a rodar.
+    private(set) var stopped = false
     /// O código da última execução, para as marcas do editor valerem só enquanto ele não muda.
     private var ranCode: String?
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var runs = 0
 
     package init(_ spec: PlaygroundSpec, progress: ProgressStore, language: AppLanguage) {
         self.spec = spec
@@ -80,27 +83,46 @@ package final class SingleFilePlayground: CoursePlayground {
     package var inspector: AnyView { AnyView(PlaygroundInspector().environment(self)) }
 
     package func reload(language: AppLanguage) {
-        task?.cancel()
         self.language = language
         code = progress.playground ?? spec.samples.starter(language)
         input = progress.playgroundInput ?? ""
         arguments = progress.playgroundArguments ?? ""
+        forgetRun()
+    }
+
+    /// Esquece a última execução; uma em andamento é cancelada, e o que ela devolver não aparece.
+    private func forgetRun() {
+        task?.cancel()
+        task = nil
         outcome = nil
         running = false
+        stopped = false
+    }
+
+    /// Encerra o programa que está rodando, e só ele.
+    func stop() {
+        guard running else { return }
+        stopped = true
+        task?.cancel()
     }
 
     func run() {
         guard let app, let runner = app.runner else { return }
-        task?.cancel()
+        forgetRun()
         running = true
+        runs += 1
+        let id = runs
         let program = Program(code: code, fileName: fileName, stdin: spec.takesInput && !input.isEmpty ? input : nil,
                               arguments: spec.takesInput ? ShellWords.split(arguments) : [],
                               files: spec.includesData ? app.course.dataFiles : [:], lint: spec.lint)
         ranCode = code
         task = Task {
             let result = await runner.run(program)
-            guard !Task.isCancelled else { return }
-            outcome = result
+            guard running, id == runs else { return }
+            // O programa pode ter acabado sozinho antes de o Parar chegar a ele: aí o resultado é o dele.
+            if let process = result.process, process.timedOut || process.status != 128 + SIGKILL { stopped = false }
+            // Parado antes de rodar (ainda compilando), não há erro nem saída para mostrar.
+            outcome = stopped && !result.ran ? nil : result
             running = false
         }
     }
@@ -117,17 +139,15 @@ package final class SingleFilePlayground: CoursePlayground {
         code = source
         self.input = input
         self.arguments = arguments
-        outcome = nil
+        forgetRun()
         app?.route = .playground
     }
 
     package func reset() {
-        task?.cancel()
         code = spec.samples.starter(language)
         input = ""
         arguments = ""
-        outcome = nil
-        running = false
+        forgetRun()
     }
 
     var marks: [LineMark] {
@@ -151,6 +171,7 @@ package final class SingleFilePlayground: CoursePlayground {
     var menu: MenuContent {
         MenuContent(title: language.t("Playground", "Rascunho"), items: [
             .init(language.t("Run", "Executar"), shortcut: .run) { self.run() },
+            .init(language.t("Stop", "Parar"), shortcut: .stop, enabled: running) { self.stop() },
         ])
     }
 }
@@ -168,7 +189,7 @@ private struct PlaygroundView: View {
             Divider().overlay(Theme.hairline)
             AdaptiveSplit {
                 CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
-                           marks: playground.marks, revealLine: revealLine) { playground.run() }
+                           marks: playground.marks, revealLine: revealLine, name: playground.fileName) { playground.run() }
                     .background(Theme.panel)
             } second: {
                 if playground.spec.takesInput {
@@ -186,26 +207,21 @@ private struct PlaygroundView: View {
         }
         .toolbar {
             ToolbarSpacer(.flexible, placement: .primaryAction)
-            ToolbarItem(placement: .primaryAction) {
-                Button { playground.run() } label: {
-                    HStack(spacing: 6) {
-                        Label(app.t("Run", "Executar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
-                        KeyHint(keys: "⌘↩")
-                    }
-                }
-                .buttonStyle(.glassProminent)
-                .tint(Theme.accent)
-                .disabled(app.runner == nil)
-                .accessibilityLabel(app.t("Run", "Executar"))
-                .help(playground.spec.runHelp(playground.fileName)(app.language) + " (⌘↩)")
-            }
+            if #available(macOS 26.1, *) { runAction.visibilityPriority(.high) } else { runAction }
         }
         .focusedSceneValue(\.exerciseMenu, playground.menu)
         .onChange(of: playground.outcome.map { $0.ran }) { _, ran in
-            guard let ran else { return }
+            guard let ran, !playground.stopped else { return }
             AccessibilityNotification.Announcement(ran
                 ? app.t("The \(app.spec.program(.en)) ran.", "O \(app.spec.program(.pt)) rodou.")
                 : app.spec.rejectedPill(app.language) + ".").post()
+        }
+    }
+
+    private var runAction: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            RunButton(running: playground.running, stopped: playground.stopped, disabled: app.runner == nil,
+                      help: playground.spec.runHelp(playground.fileName)(app.language)) { playground.run() } stop: { playground.stop() }
         }
     }
 
@@ -218,6 +234,8 @@ private struct PlaygroundView: View {
             Spacer(minLength: 12)
             if playground.running {
                 Pill(text: app.spec.runningPill(app.language), symbol: "circle.dotted")
+            } else if playground.stopped {
+                Pill(text: app.t("Stopped", "Parado"), symbol: "stop.fill")
             } else if let outcome = playground.outcome {
                 if !outcome.ran {
                     Pill(text: app.spec.rejectedPill(app.language), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
@@ -271,12 +289,13 @@ private struct PlaygroundView: View {
             ToolchainMissing()
         } else if let outcome = playground.outcome {
             ScrollView {
-                RunOutput(outcome: outcome, fileName: playground.fileName) { revealLine = LineReveal(line: $0) }
+                RunOutput(outcome: outcome, fileName: playground.fileName, stopped: playground.stopped) { revealLine = LineReveal(line: $0) }
                     .padding(20)
             }
-            .opacity(playground.running ? 0.55 : 1)
         } else if playground.running {
             ProgressView(app.spec.runningPill(app.language) + "…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if playground.stopped {
+            StoppedBeforeRunning()
         } else {
             EmptyState(symbol: "play.circle", title: app.t("Write and run", "Escreva e execute"),
                        text: playground.spec.emptyText(app.language))

@@ -77,7 +77,7 @@
         {
           "who": "sqlite3",
           "sql": "PRAGMA integrity_check",
-          "note": "O sqlite3 confere cada página do arquivo, com quadros dos dois processos nele.",
+          "note": "O sqlite3 confere cada página do arquivo. Neste roteiro só ele gravou: este banco leu, e a marca dele não estragou nada.",
           "expect": [
             "ok"
           ]

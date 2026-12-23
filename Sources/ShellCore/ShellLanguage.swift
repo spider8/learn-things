@@ -71,10 +71,10 @@ public struct ShellLanguage: CodeLanguage {
     // MARK: Exemplos
 
     /// Um bloco de código de capítulo: `bash` roda, `bash,falha` termina com código diferente de
-    /// 0 de propósito, `bash,erro:trecho` precisa escrever o trecho na saída de erro, e
-    /// `bash,ignore` e as outras linguagens só aparecem. Linhas que começam com `#| ` rodam mas
-    /// não aparecem: preparam a pasta (um arquivo, uma variável) sem distrair do que o exemplo
-    /// mostra.
+    /// 0 de propósito, `bash,erro:trecho` precisa escrever o trecho na saída de erro,
+    /// `bash,rastro:trecho` escreve lá o rastro do `set -x`, que não é erro, e
+    /// `bash,ignore` e as outras linguagens só aparecem. Linhas que começam com `#| ` rodam mas não
+    /// aparecem: preparam a pasta (um arquivo, uma variável) sem distrair do que o exemplo mostra.
     public func example(info: String, body: String) -> CodeExample {
         let tags = CodeExample.tags(info)
         let lower = tags.map { $0.lowercased() }

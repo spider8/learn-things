@@ -15,9 +15,14 @@ interface TestStep {
   ok: boolean;
   expected?: string;
   actual?: string;
+  /* Quando a verificação que falhou compara listas de textos, um item por linha. */
+  expectedLines?: string[];
+  actualLines?: string[];
   /* A exceção que a peça lançou neste passo. */
   error?: string;
   at?: StepAt | null;
+  /* A função pronta em que a exceção nasceu, quando não foi no código do aluno. */
+  within?: string | null;
   snap?: unknown;
   ref?: unknown;
 }
@@ -63,6 +68,7 @@ class TestContext {
     this.current = null;
     step.actual = __tests.show(value);
     step.ok = __tests.same(value, expected);
+    if (!step.ok) Object.assign(step, __tests.lines(expected, value));
     if (!step.ok && !this.shadow) throw new TestStop();
   }
 }
@@ -107,6 +113,7 @@ var __tests = (() => {
     if (v === undefined) return 'undefined';
     if (typeof v === 'number' && !Number.isFinite(v)) return String(v);
     if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+    if (v instanceof Map || v instanceof Set) return v.constructor.name + canonical([...v]);
     if (v && typeof v === 'object') {
       const o = v as Record<string, unknown>;
       return '{' + Object.keys(o).filter(k => o[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canonical(o[k])).join(',') + '}';
@@ -121,11 +128,30 @@ var __tests = (() => {
     if (typeof v === 'number' && !Number.isFinite(v)) return String(v);
     if (typeof v === 'function') return t('a function', 'uma função');
     if (Array.isArray(v)) return '[' + v.map(show).join(', ') + ']';
+    /* Sem estes, um Map que devia ser um objeto aparece como { }. */
+    if (v instanceof Map) return 'Map { ' + [...v].map(([k, x]) => show(k) + ' → ' + show(x)).join(', ') + ' }';
+    if (v instanceof Set) return 'Set { ' + [...v].map(show).join(', ') + ' }';
+    if (ArrayBuffer.isView(v) && !(v instanceof DataView)) {
+      const items = Array.from(v as Uint8Array);
+      return v.constructor.name + ' [' + items.slice(0, 64).join(', ') + (items.length > 64 ? ', …' : '') + ']';
+    }
     if (v && typeof v === 'object') {
       const o = v as Record<string, unknown>;
       return '{ ' + Object.keys(o).filter(k => o[k] !== undefined).map(k => k + ': ' + show(o[k])).join(', ') + ' }';
     }
     return String(v);
+  }
+
+  /* Uma árvore ou um desenho em listas de textos se lê um item por linha, sem as aspas. Elas voltam
+     quando sem elas um item não se distingue: um texto vazio, um espaço no fim, o texto "5" e o
+     número 5. */
+  function lines(expected: unknown, actual: unknown): { expectedLines: string[]; actualLines: string[] } | null {
+    if (!Array.isArray(expected) || !Array.isArray(actual) || !expected.length || !actual.length) return null;
+    if (expected.length + actual.length < 3 || !expected.every(x => typeof x === 'string')) return null;
+    const clear = (x: unknown) => (typeof x === 'string' ? /\S$/.test(x) && !/[\x00-\x1f]/.test(x) : typeof x === 'object' && x !== null);
+    const bare = [...expected, ...actual].every(clear);
+    const line = (x: unknown) => (typeof x === 'string' ? (bare ? x : JSON.stringify(x)) : show(x));
+    return { expectedLines: expected.map(line), actualLines: actual.map(line) };
   }
 
   /* As fotos viajam como JSON; o que não for dado simples vira texto. */
@@ -145,6 +171,20 @@ var __tests = (() => {
       if (m) return { file: m[1], line: Number(m[2]), column: Number(m[3]) };
     }
     return null;
+  }
+
+  /* A função pronta que o código do aluno chamou e que lançou a exceção. No modo estrito, um
+     `return getVarint(b, at)` tira a função do aluno da pilha, e só este nome diz por onde ele
+     passou. Entre várias, vale a mais perto do aluno. */
+  function readyFunction(e: any): string | null {
+    if (e === absent || (e instanceof RangeError && /call stack/i.test(String(e.message)))) return null;
+    let name: string | null = null;
+    for (const line of String(e?.stack ?? '').split('\n')) {
+      if (/user\/[^:)\s]+\.ts:/.test(line)) break;
+      const m = /(?:^|at (?:new )?)([\w$.]+)(?:@| \()(?:.*\/)?(\w+)\.ts:\d+/.exec(line.trim());
+      if (m && !/^(?:tests|harness|testkit|html5lib|\w+cases)$/.test(m[2])) name = m[1];
+    }
+    return name;
   }
 
   function describe(e: any): string {
@@ -214,6 +254,7 @@ var __tests = (() => {
         step.ok = false;
         step.error = describe(e);
         step.at = locate(e);
+        step.within = readyFunction(e);
       }
     }
     return { name, body, passed: passed && tCtx.steps.every(s => s.ok), steps: tCtx.steps, logs };
@@ -243,7 +284,7 @@ var __tests = (() => {
     return withReference(runMine(index, exports, own, language));
   }
 
-  return { test, run, runMine, withReference, checkMissing, isMistake, setLang, same, show, plain, console, count: () => tests.length, names: () => JSON.stringify(tests.map(t => t.name)) };
+  return { test, run, runMine, withReference, checkMissing, isMistake, setLang, same, show, lines, plain, console, count: () => tests.length, names: () => JSON.stringify(tests.map(t => t.name)) };
 })();
 
 var test = __tests.test;

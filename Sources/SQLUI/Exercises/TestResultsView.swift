@@ -17,6 +17,29 @@ struct TestResultsView: View {
     @State private var onlyFailures = false
 
     var body: some View {
+        ScrollViewReader { proxy in
+            results
+                .onChange(of: session.running) { _, running in
+                    if !running { openFirstFailure(proxy) }
+                }
+        }
+    }
+
+    /// Com alguma falha, as linhas que passaram se fecham e a primeira que falhou abre e vem à vista:
+    /// um caso escondido falha depois do banco original, embaixo da tabela dele.
+    private func openFirstFailure(_ proxy: ScrollViewProxy) {
+        let failed = session.exercise.tests.indices.filter { session.results[$0]?.passed == false }
+        guard let first = failed.first else { return }
+        let open = expanded.intersection(failed)
+        expanded = open.isEmpty ? [first] : open
+        guard let shown = expanded.min() else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50)) // as linhas ainda não mudaram de altura
+            withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo(TestRow.titleID(shown)) }
+        }
+    }
+
+    private var results: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 summary
@@ -31,7 +54,7 @@ struct TestResultsView: View {
                         .padding(.bottom, 12)
                 }
                 Divider().overlay(Theme.hairline)
-                LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(visible, id: \.self) { i in
                         TestRow(
                             index: i,
@@ -59,10 +82,6 @@ struct TestResultsView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .measuresPane()
-        .onChange(of: session.running) { _, running in
-            guard !running, expanded.isEmpty, let first = session.results.firstIndex(where: { $0?.passed == false }) else { return }
-            expanded.insert(first)
-        }
     }
 
     static let maxWidth: CGFloat = 1200
@@ -245,6 +264,9 @@ private struct TestRow: View {
     let explainKey: String
     let report: () -> ErrorReport?
 
+    /// O alvo da rolagem: o título e o começo do detalhe.
+    static func titleID(_ index: Int) -> String { "test-\(index)" }
+
     private var hasRun: Bool { outcome != nil || running }
     private var colFactor: CGFloat { min(scale, 1.35) }
 
@@ -280,6 +302,12 @@ private struct TestRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(test.name): \(statusWord)")
+            .background {
+                Color.clear
+                    .id(Self.titleID(index))
+                    .padding(.bottom, expanded ? -160 : 0)
+                    .accessibilityHidden(true)
+            }
             if expanded {
                 TestDetail(index: index, test: test, outcome: outcome, testedCode: testedCode, onReveal: onReveal, onTry: onTry,
                            explainKey: explainKey, report: report)
@@ -683,6 +711,7 @@ private struct TestDetail: View {
 /// Os nós do plano com o que o teste procura: verde o que ele quer ver, vermelho o que não pode
 /// aparecer.
 private struct PlanLines: View {
+    @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let plan: Plan
     var has: [String] = []
@@ -701,6 +730,8 @@ private struct PlanLines: View {
                         .font(Theme.scaled(10, scale: scale, weight: .bold))
                         .foregroundStyle(bad ? Theme.fail : good ? Theme.pass : Theme.secondary)
                         .frame(width: 12 * min(scale, 1.4))
+                        .accessibilityLabel(bad ? lang.t("not allowed", "não pode ter") : lang.t("expected", "esperado"))
+                        .accessibilityHidden(!bad && !good)
                     Text(item.node.displayName)
                         .font(Theme.scaled(12, scale: scale, weight: .medium, design: .monospaced))
                         .foregroundStyle(bad ? Theme.fail : good ? Theme.pass : Theme.text)

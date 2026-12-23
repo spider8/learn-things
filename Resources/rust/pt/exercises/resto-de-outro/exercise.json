@@ -13,16 +13,16 @@
         "label": "Não compila: E0382, `primeiro` foi movido inteiro para `segundo`"
       },
       {
-        "id": "ok",
-        "label": "Compila e imprime `Rui true` e depois `2 false`"
-      },
-      {
         "id": "ok2",
         "label": "Compila e imprime `Rui true` e depois `2 true`"
       },
       {
         "id": "e0063",
         "label": "Não compila: E0063, falta o campo `cliente` em `segundo`"
+      },
+      {
+        "id": "ok",
+        "label": "Compila e imprime `Rui true` e depois `2 false`"
       }
     ],
     "answer": "ok",

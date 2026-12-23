@@ -43,6 +43,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 
 ## Exemplos dos capítulos
 
+- **Uma mensagem pode citar uma segunda posição** (`./main.go:14:3: inner declaration of var total
+  int`), que também precisa virar a linha do bloco. O `localize` corrige as duas.
 - **O cabeçalho vai na mesma linha do começo.** `package main; import (...); func main() { ` fica
   na linha 1, para os números de linha dos erros baterem com os do bloco. Mas aí o trecho do erro
   e o Rascunho mostravam esse cabeçalho: `CodeExample.localize` (em `GoLanguage.swift`) tira o
@@ -99,8 +101,9 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   cache); os seguintes, menos de 0,2 s.
 - **O `go vet` do `go test` é só um pedaço do vet.** Ele roda `printf`, `errorsas`, `tests` e
   poucos outros; `copylocks` (mutex copiado) fica de fora. Um exercício de consertar que dependa
-  desse aviso passaria direto: o mutex copiado só aparece nos exemplos (`go,aviso`), que rodam o
-  `go vet` inteiro.
+  desse aviso passaria direto. Por isso o corretor roda também o `go vet` inteiro, em paralelo, e o
+  que ele diz do arquivo do aluno aparece como aviso ao lado dos testes, sem reprovar
+  (`aCopiedMutexIsAWarning`).
 - **`-race` não precisa de clang no Mac.** Com `CGO_ENABLED=0` ele compila e acusa a corrida sem as
   Command Line Tools (conferido no Go 1.27.5). O app chegou a desligar o detector sem elas; hoje todo
   exercício com `race` usa o detector. Só ele pega a leitura sem trava de
@@ -112,6 +115,16 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   teste com um saldo só passava em quase metade das vezes. O `saque` repete a disputa pelo
   último saque em dez mil contas; com o detector, que muda o ritmo das goroutines, a resposta errada
   falhou em 12 de 12 execuções, e sem ele passou em 5 de 40.
+- **`go,corrida` roda o bloco com `-race` e espera uma corrida.** No Rascunho, quem liga o detector é a
+  primeira linha, `// go run -race`, que o `editable` desse bloco já leva. O relatório só vira
+  explicação do glossário quando a saída de erro tem `WARNING: DATA RACE`.
+- **Um laço sem condição tem várias grafias:** `for {`, `for true {`, `for ; ; {` e `for i := 0; ; i++ {`.
+  A regra é um `pattern` com todas, e a recursão, que foge do `for`, fica no `required`.
+- **Um `Lock` esquecido e um canal sem ninguém dão a mesma mensagem.** O runtime diz `all goroutines are
+  asleep` nos dois. O estado de cada goroutine (`[sync.Mutex.Lock]`, `[chan receive]`) separa os casos, e a
+  frase sobre o `Lock` que o app acrescenta escolhe a explicação `panico-deadlock-mutex`.
+- **Um erro no arquivo de testes não é do arquivo do aluno.** Quando a assinatura muda, quem não compila é o teste.
+  `Diagnostic.ofExercise` marca esses diagnósticos como `.tests`, sem explicação do glossário (vale também no Rust).
 - **Um binário com `-race` espera 1 s antes de sair quando falhou.** Num laço de repetições de um
   teste, conte esse segundo; ele não quer dizer que o teste está lento.
 - **Palavra proibida pode ter mais de um símbolo:** `for {` pega o laço sem condição e

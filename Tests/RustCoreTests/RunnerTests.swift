@@ -118,6 +118,16 @@ import LearnCore
         #expect(results.allSatisfy { $0.outcome == .printedTooMuch && $0.output.contains("oi\noi\n") })
     }
 
+    /// Um índice fora do limite num `unsafe` mata o processo com um sinal, e o código sozinho (139) não
+    /// diz nada.
+    @Test func aCrashSaysWhatHappened() {
+        func message(_ status: Int32) -> String { TestOutput.failure(stdout: "", stderr: "", test: "x", status: status, language: .pt).message ?? "" }
+        #expect(message(139).contains("(código 139). Isso é uma falha de segmentação"))
+        #expect(message(138).contains("falha de segmentação"))
+        #expect(message(134).contains("abort"))
+        #expect(message(3).hasSuffix("(código 3)."))
+    }
+
     /// O app acrescenta uma linha de testes ao arquivo: nenhum erro pode citar essa linha, que o aluno
     /// não vê.
     @Test(.enabled(if: toolchain != nil), arguments: [
@@ -253,6 +263,13 @@ import LearnCore
         #expect(!ws.hasExternalDependencies)
         ws.files[1].content += "serde = \"1\"\n"
         #expect(ws.hasExternalDependencies)
+    }
+
+    @Test func aRepeatedNameIsNotAnInvalidOne() {
+        let workspace = PlaygroundWorkspace(files: [PlaygroundFile(name: "main.rs", content: ""), PlaygroundFile(name: "stats.rs", content: "")])
+        #expect(workspace.hasModule(named: "main"))
+        #expect(workspace.hasModule(named: " Stats.rs "))
+        #expect(!workspace.hasModule(named: "1abc"))
     }
 
     @Test func writesValidCargoProjectToDisk() throws {

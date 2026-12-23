@@ -9,8 +9,9 @@
   ],
   "required": [
     {
-      "word": "unsafe",
-      "reason": "A leitura passa pelo ponteiro cru, e só um bloco `unsafe` permite isso."
+      "word": "unsafe { *p }",
+      "pattern": "\\blet\\s+(?:mut\\s+)?(\\w+)\\b[^;]*\\*const\\b[\\s\\S]*\\bunsafe\\s*\\{[^}]*(?:\\*\\s*\\1\\b|\\b\\1\\s*\\.\\s*(?:read|as_ref)|\\bread\\w*(?:::<\\w+>)?\\(\\s*\\1\\b)|\\bunsafe\\s*\\{[^}]*\\*\\s*\\([^;}]*\\*const\\b",
+      "reason": "A leitura passa pelo ponteiro cru, e ela precisa estar dentro do bloco `unsafe`."
     },
     {
       "word": "*const",

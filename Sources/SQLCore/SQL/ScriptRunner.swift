@@ -7,6 +7,7 @@ public struct StatementRun: Hashable, Sendable, Identifiable {
     public let sql: String
     /// Onde o comando começa no script (UTF-16).
     public let start: Int
+    /// O começo do comando, como foi escrito.
     public let words: String
     public var result: PGResult?
     /// Total de linhas, antes do corte para exibição.
@@ -49,6 +50,14 @@ public struct ScriptRun: Hashable, Sendable {
 
     public init() {}
 
+    /// Só o que veio do código do aluno, os primeiros `length` caracteres do script; com
+    /// `keepingResults`, também os resultados do que o corretor rodou depois.
+    func ofAnswer(_ length: Int, keepingResults: Bool) -> ScriptRun {
+        var out = self
+        out.statements.removeAll { $0.start >= length && $0.error == nil && !(keepingResults && $0.result?.hasRows == true) }
+        return out
+    }
+
     /// O último resultado com colunas: é ele que os exercícios comparam.
     public var last: PGResult? { statements.last { $0.result?.hasRows == true }?.result }
 }
@@ -57,6 +66,12 @@ func nowMs() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1_000_00
 
 public enum ScriptRunner {
     public static let displayLimit = 500
+
+    /// O prazo de cada comando de um exemplo do guia: uma recursão sem fim não prende o banco. Um
+    /// exemplo que mexe no próprio `statement_timeout` roda com o valor padrão do servidor, que ele mostra.
+    public static func exampleTimeout(_ sql: String) -> Int? {
+        sql.localizedCaseInsensitiveContains("statement_timeout") ? nil : 60_000
+    }
 
     /// Roda um script dentro de BEGIN … ROLLBACK (ou COMMIT), comando a comando. Se o script
     /// controla a própria transação ou tem comandos que não rodam numa (VACUUM, CREATE INDEX
@@ -72,11 +87,17 @@ public enum ScriptRunner {
         guard !stmts.isEmpty else { return res }
         let t0 = nowMs()
         let controls = stmts.contains { SQLText.isTxControl($0.text) }
+        let keepsSession = mode == .commit && !alwaysUndo
         let mode = alwaysUndo ? .rollback : SQLText.runsAsWritten(stmts) ? .raw : mode
         res.mode = mode
         defer {
             if mode == .commit, res.error == nil { _ = try? c.execNow("COMMIT") }
             else if mode != .raw || controls { _ = try? c.execNow("ROLLBACK") }
+            // O ROLLBACK não desfaz um PREPARE nem um advisory lock de sessão: rodar de novo daria 42P05.
+            if !keepsSession {
+                _ = try? c.execNow("DEALLOCATE ALL")
+                _ = try? c.execNow("SELECT pg_advisory_unlock_all()")
+            }
             if timeoutMs != nil { _ = try? c.execNow("SET statement_timeout = 0") }
         }
         try c.execNow("SET search_path TO \(searchPath)")
@@ -89,7 +110,7 @@ public enum ScriptRunner {
             }
         }
         for (k, s) in stmts.enumerated() {
-            var entry = StatementRun(index: k, sql: s.text, start: s.start, words: SQLText.leadingWords(s.text))
+            var entry = StatementRun(index: k, sql: s.text, start: s.start, words: SQLText.excerpt(s.text))
             let e0 = nowMs()
             do {
                 let (r, notices) = try c.execNow(s.text)
@@ -139,7 +160,7 @@ public enum ScriptRunner {
         let candidate = explain ? stmts.lastIndex { SQLText.isExplainable($0.text) } : nil
         var measured: String?
         for (k, s) in stmts.enumerated() {
-            var entry = StatementRun(index: k, sql: s.text, start: s.start, words: SQLText.leadingWords(s.text))
+            var entry = StatementRun(index: k, sql: s.text, start: s.start, words: SQLText.excerpt(s.text))
             if k == candidate { try c.execNow("SAVEPOINT plano") }
             let e0 = nowMs()
             do {

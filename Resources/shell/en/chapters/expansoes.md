@@ -43,7 +43,7 @@ For the extension, `${name##*.}`; for the name without the extension, `${name%.*
 This is how you change the extension of many files at once:
 
 ```bash
-#| mkdir texts && cd texts && touch chapter1.txt chapter2.txt "read me.txt"
+mkdir texts && cd texts && touch chapter1.txt chapter2.txt "read me.txt"
 for file in *.txt; do
   mv "$file" "${file%.txt}.md"
 done
@@ -125,7 +125,7 @@ For the zeros, `printf` with `%02d` works in every version; for the step, `seq 0
 The file name patterns you have already used with `for` have three pieces. `*` matches any run of characters, including none. `?` matches exactly one character. `[abc]` matches one character from the list, `[a-z]` one from the range, and `[!abc]` any one that is not in it. The range follows the language's sort order, and in macOS bash `[a-z]` also matches almost every uppercase letter; for lowercase only, use `[[:lower:]]`.
 
 ```bash
-#| mkdir photos && cd photos && touch a1.jpg a2.jpg b1.jpg b10.jpg c1.png .hidden.jpg
+mkdir photos && cd photos && touch a1.jpg a2.jpg b1.jpg b10.jpg c1.png .hidden.jpg
 echo *.jpg
 echo ?1.*
 echo [ab]1.jpg
@@ -138,7 +138,7 @@ Files whose names start with a dot are left out of `*`; to get them, the dot has
 When nothing matches, the pattern stays as it is, `*` and all, and the command gets that text. `ls` then looks for a file literally named `*.txt`:
 
 ```bash,erro:No such file or directory
-#| mkdir empty && cd empty
+mkdir empty && cd empty
 echo *.txt
 ls *.txt
 shopt -s nullglob

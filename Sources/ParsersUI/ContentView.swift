@@ -39,15 +39,24 @@ struct ContentView: View {
         .focusedSceneValue(\.hasInspector, !overview)
         .toolbarBackgroundVisibility(overview ? .hidden : .automatic, for: .windowToolbar)
         .toolbar {
-            if !overview {
+            if case .exercise(let id) = nav.route {
+                let prev = app.book.previous(before: id), next = app.book.next(after: id)
                 ToolbarItemGroup(placement: .navigation) {
-                    Button { nav.goBack() } label: { Label(app.t("Back", "Voltar"), systemImage: "chevron.left") }
-                        .disabled(!nav.canGoBack)
-                        .help(app.t("Back (⌘[)", "Voltar (⌘[)"))
-                    Button { nav.goForward() } label: { Label(app.t("Forward", "Avançar"), systemImage: "chevron.right") }
-                        .disabled(!nav.canGoForward)
-                        .help(app.t("Forward (⌘])", "Avançar (⌘])"))
+                    Button { if let prev { nav.go(.exercise(prev.id)) } } label: {
+                        Label(app.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.up")
+                    }
+                    .disabled(prev == nil)
+                    .help(prev.map { app.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
+                          ?? app.t("This is the first exercise", "Este é o primeiro exercício"))
+                    Button { if let next { nav.go(.exercise(next.id)) } } label: {
+                        Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.down")
+                    }
+                    .disabled(next == nil)
+                    .help(next.map { app.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
+                          ?? app.t("This is the last exercise", "Este é o último exercício"))
                 }
+            }
+            if !overview {
                 ToolbarItem(placement: .navigation) {
                     Breadcrumb(route: nav.route, detailWidth: detailWidth)
                 }
@@ -80,11 +89,11 @@ private struct Breadcrumb: View {
 
     private var isBench: Bool { route == .bench }
 
-    private var compact: Bool { isExercise && detailWidth < 720 }
+    private var compact: Bool { isExercise && detailWidth < 800 }
 
     /// Teto em degraus de 20 pt para a barra reavaliar a largura e nunca expulsar "Testar" para ».
     private var limit: CGFloat {
-        let reserved: CGFloat = isExercise ? 390 : isBench ? 310 : 180
+        let reserved: CGFloat = isExercise ? 470 : isBench ? 310 : 180
         return (min(460, max(110, detailWidth - reserved)) / 20).rounded(.down) * 20
     }
 

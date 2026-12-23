@@ -196,8 +196,8 @@
   "en": "Deduplication on and off"
  },
  "c14-1/23:sql": {
-  "src": "015c3d3bf5bd",
-  "en": "CREATE INDEX ix_tipo         ON eventos (tipo);\nCREATE INDEX ix_tipo_nodedup ON eventos (tipo) WITH (deduplicate_items = off);\n\nSELECT relname, pg_size_pretty(pg_relation_size(oid)) AS tamanho\nFROM pg_class\nWHERE relname IN ('ix_tipo', 'ix_tipo_nodedup', 'eventos_pkey')\nORDER BY relname;\n\n-- a leaf of the deduplicated index: each item carries an array of ctids\nSELECT itemoffset, itemlen, htid, cardinality(tids) AS ctids_no_item\nFROM bt_page_items('ix_tipo', 1)\nLIMIT 5;"
+  "src": "63271fd48c6e",
+  "en": "CREATE INDEX ix_tipo         ON eventos (tipo);\nCREATE INDEX ix_tipo_nodedup ON eventos (tipo) WITH (deduplicate_items = off);\n\nSELECT relname, pg_size_pretty(pg_relation_size(oid)) AS tamanho\nFROM pg_class\nWHERE oid IN ('ix_tipo'::regclass, 'ix_tipo_nodedup'::regclass, 'eventos_pkey'::regclass)\nORDER BY relname;\n\n-- a leaf of the deduplicated index: each item carries an array of ctids\nSELECT itemoffset, itemlen, htid, cardinality(tids) AS ctids_no_item\nFROM bt_page_items('ix_tipo', 1)\nLIMIT 5;"
  },
  "c14-1/24:html": {
   "src": "bcc5e3b9b08c",

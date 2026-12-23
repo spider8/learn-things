@@ -53,4 +53,4 @@ struct NavSection: Identifiable {
     var id: String { title }
 }
 
-typealias Navigator = RouteHistory<Route>
+typealias Navigator = RouteNavigator<Route>

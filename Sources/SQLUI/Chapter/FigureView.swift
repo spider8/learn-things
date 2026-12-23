@@ -25,7 +25,7 @@ struct FigureView: View {
                 Spacer(minLength: 8)
                 if image != nil {
                     Button {
-                        zoom = FigureZoom(window: NSApp.keyWindow?.frame.size ?? pane.size)
+                        zoom = FigureZoom(window: Self.windowSize ?? pane.size)
                     } label: {
                         Label(lang.t("Zoom", "Ampliar"), systemImage: "arrow.up.left.and.arrow.down.right")
                     }
@@ -62,6 +62,12 @@ struct FigureView: View {
     }
 
     private static let zoomLimit: CGFloat = 1.5
+
+    /// A janela em foco pode não existir (o app atrás de outro) ou ser um painel: a folha abriria do
+    /// tamanho da coluna, com a figura tão pequena quanto no capítulo.
+    private static var windowSize: CGSize? {
+        (NSApp.mainWindow ?? NSApp.orderedWindows.first(where: \.canBecomeMain))?.frame.size
+    }
 
     private var maxHeight: CGFloat { pane.height(0.65, atLeast: 320) }
 
@@ -109,21 +115,21 @@ private struct FigureZoom: Identifiable {
     let window: CGSize
 }
 
-/// O desenho na maior escala que cabe. O texto dos SVG tem 12 ou 13 pt: abaixo de 0,84 ele desce
-/// dos 10 pt.
+/// O desenho na maior escala que cabe. O texto dos SVG tem 12 ou 13 pt: a 0,78 ele fica perto dos
+/// 10 pt, e a figura mais larga (900 pt) cabe na coluna da janela padrão.
 private struct FigureDrawing: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let image: NSImage
     let title: String?
-    let maxHeight: CGFloat
+    var maxHeight: CGFloat = 0
     let upTo: CGFloat
     /// O aviso de quando o desenho rola de lado.
     var sidewaysNote: String?
     @State private var overflows = false
 
     var body: some View {
-        let readable = 0.84 * min(scale, 1.25)
+        let readable = 0.78 * min(scale, 1.25)
         let smallest = image.size.width * readable
         VStack(alignment: .leading, spacing: 8) {
             FitDiagram(natural: image.size, maxHeight: maxHeight, readable: readable, upTo: upTo) { _ in
@@ -149,10 +155,11 @@ private struct FigureZoomSheet: View {
     let title: String?
     let caption: String?
     let window: CGSize
-    @State private var drawingHeight: CGFloat = 0
+    /// A altura do desenho e da legenda; a folha abre com uma estimativa até medi-los.
+    @State private var contentHeight: CGFloat?
 
-    /// Cabeçalho, legenda e margens em volta do desenho.
-    private static let chrome: CGFloat = 150
+    /// Cabeçalho e margens em volta do que rola.
+    private static let chrome: CGFloat = 100
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -170,11 +177,13 @@ private struct FigureZoomSheet: View {
             }
             Divider().overlay(Theme.hairline)
             ScrollView {
-                FigureDrawing(image: image, title: title, maxHeight: drawingHeight, upTo: 2.5)
+                VStack(alignment: .leading, spacing: 14) {
+                    FigureDrawing(image: image, title: title, upTo: 2.5)
+                    if let caption, !caption.isEmpty { FigureCaption(html: caption) }
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { drawingHeight = $0 }
-            if let caption, !caption.isEmpty { FigureCaption(html: caption) }
         }
         .padding(20)
         .frame(width: size.width, height: size.height)
@@ -182,8 +191,8 @@ private struct FigureZoomSheet: View {
 
     private var size: CGSize {
         let width = min(window.width * 0.94, image.size.width * 2 + 40)
-        let height = (width - 40) * image.size.height / image.size.width + Self.chrome
-        return CGSize(width: width, height: min(max(height, 420), window.height * 0.9))
+        let content = contentHeight ?? (width - 40) * image.size.height / image.size.width + 60
+        return CGSize(width: width, height: min(content + Self.chrome, window.height * 0.9))
     }
 }
 

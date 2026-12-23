@@ -13,6 +13,7 @@ struct CardEditor: View {
     @Binding var text: String
     /// O código como veio no guia: é ele que pede largura, para o cartão não mudar enquanto se digita.
     let original: String
+    var language = EditorLanguage.sql
     var marks: [LineMark] = []
     var revealLine: LineReveal?
     var fontSize: CGFloat = 13
@@ -28,7 +29,7 @@ struct CardEditor: View {
     var body: some View {
         let font = EditorPalette.font(fontSize * scale)
         let advance = ("0" as NSString).size(withAttributes: [.font: font]).width
-        CodeEditor(text: $text, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine,
+        CodeEditor(text: $text, language: language, palette: CodePalette.editor, marks: marks, revealLine: revealLine,
                    fontSize: fontSize, sharesPage: true, onRun: onRun)
             .frame(height: height(font: font, advance: advance))
             .frame(idealWidth: idealWidth(advance: advance), maxWidth: .infinity)

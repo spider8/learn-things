@@ -16,7 +16,7 @@
   ],
   "required": [
     {
-      "word": "let",
+      "word": "let com nome repetido",
       "pattern": "\\bfn\\s+\\w+\\s*(?:<[^>]*>)?\\(\\s*(\\w+)\\s*:(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\1\\b|\\blet\\s+(\\w+)\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\2\\b",
       "reason": "Um `let` precisa repetir um nome que já existe, o do parâmetro ou o de outro `let`. É isso que sombreia."
     }

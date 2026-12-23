@@ -1,4 +1,10 @@
 {
+ "c17-e4": {
+  "set": {"verify": "SELECT tableoid::regclass::text AS particao, id, regiao, NULL AS limites FROM contas WHERE id = 200001\nUNION ALL\nSELECT relname, NULL, NULL, pg_get_expr(relpartbound, oid) FROM pg_class WHERE oid = to_regclass('c17.contas_default')"},
+  "rejects": [
+   "CREATE TABLE contas_default PARTITION OF contas FOR VALUES IN ('exterior'); INSERT INTO contas VALUES (200001, 'exterior', 'XX', 0);"
+  ]
+ },
  "c17-e3": {
   "expectOn": "\\(criado_em\\) = \\(2024-",
   "rejects": [
@@ -16,7 +22,10 @@
     "pt": "com uma partição nova, criada depois do seu índice",
     "en": "with a new partition, created after your index",
     "setup": "DO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = ANY ('{eventos,eventos_2025_06}'::regclass[]) AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
-    "verify": "DROP TABLE IF EXISTS eventos_conferencia;\nCREATE TABLE eventos_conferencia PARTITION OF eventos FOR VALUES FROM ('2030-01-01 00:00-03') TO ('2030-02-01 00:00-03');\nSELECT p.inhrelid::regclass::text AS particao,\n       EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = p.inhrelid AND a.attname = 'cliente_id') AS indice_em_cliente_id\nFROM pg_inherits p WHERE p.inhparent = 'eventos'::regclass ORDER BY 1;"
+    "verify": "DROP TABLE IF EXISTS eventos_conferencia;\nCREATE TABLE eventos_conferencia PARTITION OF eventos FOR VALUES FROM ('2030-01-01 00:00-03') TO ('2030-02-01 00:00-03');\nSELECT p.inhrelid::regclass::text AS particao,\n       EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = p.inhrelid AND a.attname = 'cliente_id') AS indice_em_cliente_id\nFROM pg_inherits p WHERE p.inhparent = 'eventos'::regclass ORDER BY 1;",
+    "says": [
+     {"column": "indice_em_cliente_id", "pt": "Uma partição criada depois do seu script nasceu sem índice em cliente_id. Crie o índice na tabela particionada, eventos, e não numa partição.", "en": "A partition created after your script came without an index on cliente_id. Create the index on the partitioned table, eventos, not on a partition."}
+    ]
    }
   ],
   "rejects": [
@@ -30,12 +39,16 @@
   ]
  },
  "c17-e10": {
+  "set": {"verify": "SELECT tableoid::regclass::text AS particao, id, tipo, NULL AS limites FROM eventos WHERE criado_em >= '2026-01-01'\nUNION ALL\nSELECT relname, NULL, NULL, pg_get_expr(relpartbound, oid) FROM pg_class WHERE oid = to_regclass('c17.eventos_2026_02')"},
   "cases": [
    {
     "pt": "anotando se a tabela nasceu comum ou já como partição",
     "en": "noting whether the table was created as a plain table or already as a partition",
     "setup": "CREATE TEMP TABLE nascimento (tabela text, particao boolean);\nCREATE FUNCTION anota_nascimento() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO nascimento SELECT c.relname, c.relispartition\n  FROM pg_event_trigger_ddl_commands() d JOIN pg_class c ON c.oid = d.objid\n  WHERE d.classid = 'pg_class'::regclass AND c.relname = 'eventos_2026_02';\nEND $$;\nCREATE EVENT TRIGGER anota_nascimento ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') EXECUTE FUNCTION anota_nascimento();",
-    "verify": "SELECT n.particao AS nasceu_particao, c.relispartition AS e_particao FROM nascimento n JOIN pg_class c ON c.oid = 'eventos_2026_02'::regclass;"
+    "verify": "SELECT n.particao AS nasceu_particao, c.relispartition AS e_particao FROM nascimento n JOIN pg_class c ON c.oid = 'eventos_2026_02'::regclass;",
+    "says": [
+     {"column": "nasceu_particao", "pt": "A tabela eventos_2026_02 já nasceu como partição. O enunciado pede uma tabela comum, anexada depois com ATTACH PARTITION.", "en": "The eventos_2026_02 table was created as a partition from the start. The prompt asks for a plain table, attached later with ATTACH PARTITION."}
+    ]
    }
   ],
   "rejects": [

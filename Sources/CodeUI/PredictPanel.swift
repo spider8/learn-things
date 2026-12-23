@@ -83,7 +83,11 @@ struct PredictPanel: View {
             }
         } actions: {
             Button(app.t("Answer Again", "Responder de novo")) { session.answerAgain() }
-            if let next = session.nextExercise {
+            if let next = session.nextReading {
+                Button { app.route = .chapter(next.id) } label: { Label(app.t("Next Chapter", "Próximo capítulo"), systemImage: "book") }
+                    .buttonStyle(.borderedProminent)
+                    .help(app.t("Read \(next.title)", "Ler \(next.title)"))
+            } else if let next = session.nextExercise {
                 Button { session.showNext() } label: { Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }
                     .buttonStyle(.borderedProminent)
                     .help(app.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))

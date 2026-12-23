@@ -183,7 +183,7 @@ final class CourseModel {
         lab.load(from: progress)
         // `-view 9` abre o percurso guiado naquela etapa; com `-step 3`, no estágio 3 do globo.
         if let view = launch.view, let step = Int(view), (1...13).contains(step) {
-            lab.guided.enter(step)
+            lab.go(to: step)
             if step == 10, let stage = launch.step, (1...4).contains(stage) {
                 lab.enterGlobe()
                 lab.guided.globe.stage = stage
@@ -274,8 +274,7 @@ extension CourseModel: PieceCourse {
 
     func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
         PieceAction(title: t("Experiment", "Experimentar"), symbol: "cube") {
-            self.lab.playing = false
-            self.lab.guided.enter(checkpoint.number)
+            self.lab.go(to: checkpoint.number)
             self.route = .overview
         }
     }

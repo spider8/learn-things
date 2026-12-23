@@ -6,8 +6,11 @@ public extension ErrorReport {
     /// Não compilou (ou o `bash -n` recusou): só os erros, sem os avisos.
     static func compile(_ diagnostics: [Diagnostic], exercise: Exercise, code: String, course: CourseID) -> ErrorReport {
         let errors = diagnostics.filter { $0.level == .error }
-        let problems = (errors.isEmpty ? diagnostics : errors).map { d in
-            Problem(code: d.code, message: d.message, line: d.line(in: exercise.fileName), rendered: d.rendered == d.message ? nil : d.rendered)
+        let problems = (errors.isEmpty ? diagnostics : errors).map { d -> Problem in
+            let place = d.source == .tests ? exercise.language.t(
+                "The student's file compiles. This error is in the test file, which uses it: ",
+                "O arquivo do aluno compila. Este erro está no arquivo de testes, que o usa: ") : ""
+            return Problem(code: d.code, message: place + d.message, line: d.line(in: exercise.fileName), rendered: d.rendered == d.message ? nil : d.rendered)
         }
         return ErrorReport(course: course, exercise: exercise.title, statement: exercise.summary, fileName: exercise.fileName,
                            code: code, failure: .compile(problems))
@@ -72,6 +75,10 @@ public extension ErrorReport {
         }
         if run.process == nil, !run.output.isEmpty {
             facts.append(Fact(t("What the code printed", "O que o código imprimiu"), run.output))
+        }
+        if let code = exercise.testCode(of: run.test) {
+            let failed = run.location.flatMap { $0.file == exercise.fileName ? nil : $0.line }
+            facts.append(Fact(t("Code of the test", "Código do teste"), code.numbered(marking: failed)))
         }
         let line = run.location.flatMap { $0.file == exercise.fileName ? $0.line : nil }
             ?? run.diagnostics.lazy.compactMap { $0.line(in: exercise.fileName) }.first

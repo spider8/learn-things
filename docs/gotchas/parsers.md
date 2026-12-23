@@ -297,3 +297,12 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **As posições do motor contam em UTF-16, e as do Swift em `Character`.** O `^` saía do lugar com emoji ou
   `\r\n`. A conversão mora num lugar só (`InputPlace`).
 - **Erro sem posição não ganha marca.** Apontar o fim da entrada inventa um lugar.
+- **O que falta se aponta onde faltou, e não onde o leitor percebeu.** Sem o `;`, a leitura só estranha
+  o `=` da regra de baixo, e a mensagem culpava a linha errada. O `EBNF` guarda o fim do último símbolo
+  (`symbolEnd`), e uma aspa sem par aponta a própria abertura e não passa da linha.
+- **Análise que só mostra sinais verdes afirma mais do que conferiu.** "Nada a corrigir" saía para
+  gramática vazia, regra repetida e `{ [ "a" ] }`. Todo aviso novo da `GrammarAnalysis` entra em
+  `problemCount`, que é de onde sai o resumo. A ambiguidade só é acusada quando é certa (a regra começa
+  e termina nela mesma); a ausência do aviso não promete nada, e a tela não diz que promete.
+- **Rolagem que abre no centro esconde a raiz de uma árvore torta.** Numa soma comprida ela fica numa
+  ponta. A bancada abre em `TreeLayout.scrollAnchor`, que centra a raiz.

@@ -299,6 +299,7 @@ private struct CalloutView: View {
                 Image(systemName: symbol)
                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold))
                     .foregroundStyle(color)
+                    .accessibilityHidden(true)
                 LabelText(label, color: color)
             }
             if !title.isEmpty {

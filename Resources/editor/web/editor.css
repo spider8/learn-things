@@ -61,6 +61,18 @@ body {
   white-space: pre;
   cursor: text;
 }
+/* Invisível, mas presente: display: none o tiraria do VoiceOver e do foco. */
+#reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  resize: none;
+}
 #screen .row { height: 1.45em; }
 #screen .past { color: var(--dim); }
 #screen .cursor {
@@ -68,7 +80,7 @@ body {
   color: var(--cursor-text);
   border-radius: 2px;
 }
-#editor:not(:focus) #screen .cursor {
+#editor:not(:focus-within) #screen .cursor {
   background: transparent;
   color: inherit;
   outline: 1.5px solid var(--cursor);

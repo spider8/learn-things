@@ -50,6 +50,7 @@ struct PlanView: View {
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) { actions }
         .motionSafeAnimation(.smooth, value: lab.run)
         .task(id: Trigger(controls: lab.controls, ready: app.db.isReady, generation: app.db.generation, language: app.language)) {
@@ -100,7 +101,10 @@ struct PlanView: View {
                 HStack {
                     LabelText(lang.t("Execution plan", "Plano de execução"))
                     Spacer()
-                    if lab.running { ProgressView().controlSize(.small) }
+                    if lab.running {
+                        if lab.ticket?.waiting == true { WaitingTurn() }
+                        ProgressView().controlSize(.small)
+                    }
                     LabelText(StoreDatabase.name)
                 }
                 Text(lang.t("Read inside out: each node passes rows up to the node above it.", "Leia de dentro para fora: cada nó entrega linhas ao nó acima dele."))
@@ -188,7 +192,7 @@ struct PlanView: View {
                     .help(lang.t("Restore the sample query", "Volta à consulta de exemplo"))
                 }
                 if lab.running {
-                    Button { app.db.cancelRunning() } label: { Label(lang.t("Stop", "Interromper"), systemImage: "stop.fill") }
+                    Button { app.db.cancel(lab.ticket) } label: { Label(lang.t("Stop", "Interromper"), systemImage: "stop.fill") }
                         .buttonStyle(.bordered)
                 }
                 Button(action: run) {
@@ -345,6 +349,7 @@ struct PlanInspector: View {
                             .font(Theme.scaled(10, scale: scale))
                             .foregroundStyle(Theme.pass)
                             .help(app.language.t("The current plan uses this index", "O plano atual usa este índice"))
+                            .accessibilityLabel(app.language.t("used by the current plan", "usado pelo plano atual"))
                     }
                 }
                 Text((index.primary ? "PK · " : index.constraint != nil ? "UNIQUE · " : "") + index.definition)

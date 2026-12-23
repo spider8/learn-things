@@ -171,6 +171,20 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         public var correctOption: Option? { options.first { $0.id == answer } }
     }
 
+    /// O código da função de um teste, para a tela mostrar o que ele chama.
+    public func testCode(of test: TestCase) -> TestCode? {
+        guard let function = test.function else { return nil }
+        let lines = testSource.components(separatedBy: "\n")
+        let opening = try! Regex("^\\s*(?:fn|func)\\s+\(NSRegularExpression.escapedPattern(for: function))\\s*\\(")
+        guard var first = lines.firstIndex(where: { $0.firstMatch(of: opening) != nil }) else { return nil }
+        // Os testes são formatados: a chave que fecha a função fica no recuo dela.
+        let closing = lines[first].prefix(while: \.isWhitespace) + "}"
+        guard let last = lines[first...].firstIndex(where: { $0 == closing }) else { return nil }
+        // Um `#[should_panic]` muda o que o teste espera.
+        while first > 0, lines[first - 1].contains("#[should_panic") { first -= 1 }
+        return TestCode(firstLine: first + 1, lines: Array(lines[first...last]))
+    }
+
     /// As palavras proibidas que aparecem no código. `clean` é o código com comentários e
     /// textos trocados por espaços, como o realce da linguagem os vê.
     public func violations(inCleaned clean: String) -> [Violation] {
@@ -218,6 +232,22 @@ public struct TestCase: Hashable, Sendable {
         self.title = title
         self.function = function
         self.program = program
+    }
+}
+
+/// Uma função do arquivo de testes, com o número da linha em que ela começa lá.
+public struct TestCode: Hashable, Sendable {
+    public let firstLine: Int
+    public let lines: [String]
+
+    /// As linhas numeradas como as dos erros, com uma marca na que falhou.
+    public func numbered(marking failed: Int?) -> String {
+        let width = String(firstLine + lines.count - 1).count
+        return lines.enumerated().map { i, text in
+            let number = String(firstLine + i)
+            return (firstLine + i == failed ? "▸ " : "  ") + String(repeating: " ", count: width - number.count)
+                + "\(number) │ " + text.replacingOccurrences(of: "\t", with: "    ")
+        }.joined(separator: "\n")
     }
 }
 

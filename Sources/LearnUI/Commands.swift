@@ -44,6 +44,8 @@ public extension FocusedValues {
 
 public extension KeyboardShortcut {
     static let run = KeyboardShortcut(.return, modifiers: .command)
+    /// O ⌘. que interrompe, como no resto do macOS.
+    static let stop = KeyboardShortcut(".", modifiers: .command)
     static let previous = KeyboardShortcut("[", modifiers: .command)
     static let next = KeyboardShortcut("]", modifiers: .command)
 }

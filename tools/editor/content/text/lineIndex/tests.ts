@@ -33,7 +33,7 @@ test(T('rowOf finds the line of a position', 'rowOf acha a linha de uma posiçã
 });
 
 test(T('rowOf is a binary search', 'rowOf é uma busca binária'), (t, P) => {
-  const text = 'linha\n'.repeat(100000);
+  const text = T('lines\n', 'linha\n').repeat(100000);
   const index = new P.LineIndex(text);
   // en: Counts every read of starts[i] from here on.
   // pt: Conta toda leitura de starts[i] daqui em diante.

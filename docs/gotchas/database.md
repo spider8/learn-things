@@ -213,3 +213,12 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **O parser aceita uma restrição como parte do tipo.** `TEXT UNIQUE` vira um tipo de duas palavras, e é
   assim que um arquivo do SQLite com restrições abre. Quem escreve no esquema precisa recusá-la
   (`refuseConstraints`): um `UNIQUE` sem o índice automático deixa o arquivo "malformed" para o sqlite3.
+- **Reabrir o motor leva o banco e o `-wal`.** Só com os bytes do banco, trocar as peças ou o idioma perdia tudo o
+  que ainda estava no log. O `PocketEngine.file()` devolve os dois do mesmo momento.
+- **Uma página toda igual tem a mesma soma nas duas ordens de bytes.** Um teste da ordem da soma
+  do WAL precisa de bytes diferentes numa mesma palavra; com `pageOf(n)` a resposta errada passava.
+- **O `trace()` não está nos enunciados.** Um laboratório que depende dele para acender páginas fica apagado com a
+  peça do aluno: o `openPager` conta a página por fora.
+- **O `integrity_check` não julga valores.** Um corte sem log pode perder dinheiro num arquivo que ele aprova.
+- **Uma exceção numa função pronta pode vir sem a linha do aluno.** No modo estrito, `return getVarint(b, at)`
+  tira a função do aluno da pilha. O harness diz então o nome da função pronta (`readyFunction`).

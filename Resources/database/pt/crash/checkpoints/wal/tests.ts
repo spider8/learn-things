@@ -154,6 +154,50 @@ test('O log recomeça com um cabeçalho novo, por cima do antigo', (t, P) => {
   }, [1, 4, [[4, [1]]]]);
 });
 
+// Um log de um quadro com as somas em little-endian, como o sqlite3 deixa num Mac, aberto pela
+// recuperação de referência.
+function littleEndianLog(): Wal {
+  const header = new Uint8Array(WAL_HEADER);
+  [WAL_MAGIC_LE, WAL_VERSION, PAGE_SIZE, 0, 0x11223344, 0xa0b0c0d0].forEach((v, i) => putU32(header, i * 4, v));
+  const start = walChecksum(header, 0, 24, [0, 0], false);
+  start.forEach((v, i) => putU32(header, 24 + i * 4, v));
+  const frame = new Uint8Array(FRAME_SIZE);
+  [2, 2, 0x11223344, 0xa0b0c0d0].forEach((v, i) => putU32(frame, i * 4, v));
+  frame.set(pageOf(21), FRAME_HEADER);
+  walChecksum(frame, FRAME_HEADER, PAGE_SIZE, walChecksum(frame, 0, 8, start, false), false).forEach((v, i) => putU32(frame, 16 + i * 4, v));
+  const file = new WalFile();
+  file.write(0, header);
+  file.write(WAL_HEADER, frame);
+  return walOpen(file);
+}
+
+test('Um acréscimo num log little-endian continua little-endian', (t, P) => {
+  const wal = littleEndianLog();
+  t.expect('wal.bigEndian e wal.frames, do log aberto', () => [wal.bigEndian, wal.frames], [false, 1]);
+  // Bytes diferentes numa mesma palavra: numa página toda igual, as duas ordens dão a mesma soma.
+  const data = pageOf(31);
+  data.set([1, 2, 3, 4]);
+  t.do('walAppend(wal, [page 3], 3)', () => P.walAppend(wal, [{ page: 3, data }], 3));
+  const frame = wal.file.read(Wal.offset(2), FRAME_SIZE);
+  const previous: [number, number] = [frameHeader(wal.file, 1)[4], frameHeader(wal.file, 1)[5]];
+  t.expect('soma do quadro 2, em little-endian', () => frameHeader(wal.file, 2).slice(4),
+    walChecksum(frame, FRAME_HEADER, PAGE_SIZE, walChecksum(frame, 0, 8, previous, false), false));
+  t.expect('o que o walOpen de referência lê de volta', () => {
+    const r = walOpen(WalFile.fromBytes(wal.file.bytes()));
+    return [r.frames, r.dbSize];
+  }, [2, 3]);
+  t.do('o log recomeça, e walAppend(wal, [page 2], 3)', () => {
+    wal.frames = 0;
+    wal.index = new Map();
+    P.walAppend(wal, [{ page: 2, data: pageOf(22) }], 3);
+  });
+  t.expect('wal.bigEndian', () => wal.bigEndian, true);
+  t.expect('o que o walOpen de referência lê de volta', () => {
+    const r = walOpen(WalFile.fromBytes(wal.file.bytes()));
+    return [r.bigEndian, r.frames, r.dbSize];
+  }, [true, 1, 3]);
+});
+
 test('Nada para gravar não grava nada', (t, P) => {
   const wal = new Wal();
   t.do('walAppend(wal, [], 1)', () => P.walAppend(wal, [], 1));

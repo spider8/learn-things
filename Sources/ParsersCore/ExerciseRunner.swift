@@ -211,11 +211,11 @@ public final class ExerciseRunner: @unchecked Sendable {
             ctx.exception = nil
             let raw = e?.objectForKeyedSubscript("message")?.toString() ?? language.t("syntax error", "erro de sintaxe")
             let message = raw.replacingOccurrences(of: #"\s*\(\d+:\d+\)\s*$"#, with: "", options: .regularExpression)
-            let line = e?.objectForKeyedSubscript("loc")?.objectForKeyedSubscript("line")
-            return .failure(CompileError(
-                message: "SyntaxError: " + message,
-                line: line.flatMap { $0.isNumber ? Int($0.toInt32()) : nil }
-            ))
+            func number(_ value: JSValue?) -> Int? { value.flatMap { $0.isNumber ? Int($0.toInt32()) : nil } }
+            let error = JavaScriptErrors.syntax(message, position: number(e?.objectForKeyedSubscript("pos")),
+                                                line: number(e?.objectForKeyedSubscript("loc")?.objectForKeyedSubscript("line")),
+                                                in: code, language: language)
+            return .failure(CompileError(message: "SyntaxError: " + error.message, line: error.line))
         }
 
         let parts: [String: String] = [
@@ -313,7 +313,7 @@ public final class ExerciseRunner: @unchecked Sendable {
                 " (at end of code: missing a closing brace or parenthesis?)",
                 " (no fim do código: falta fechar alguma chave ou parêntese?)"
             ) : ""
-            return CompileError(message: "\(name): \(message)\(suffix)", line: line)
+            return CompileError(message: "\(name): \(JavaScriptErrors.engine(message, language: language))\(suffix)", line: line)
         }
 
         /// Manda uma mensagem ao harness e espera a resposta até o prazo mais a folga.
@@ -435,7 +435,7 @@ public final class ExerciseRunner: @unchecked Sendable {
             let reply = sandbox!.send(message, marksField: nil)
             if case .messages(let replies) = reply {
                 if let test = replies.first(where: { $0["type"] as? String == "test" }) {
-                    emit(.test(Self.outcome(test, index: i)))
+                    emit(.test(outcome(test, index: i)))
                 }
                 continue
             }
@@ -476,7 +476,7 @@ public final class ExerciseRunner: @unchecked Sendable {
             events: events,
             truncated: reply["truncated"] as? Bool ?? false,
             got: reply["got"] as? String,
-            error: Self.runError(reply["err"]),
+            error: runError(reply["err"]),
             compileError: nil,
             marks: reply["marks"] as? [Int] ?? []
         )
@@ -484,7 +484,7 @@ public final class ExerciseRunner: @unchecked Sendable {
 
     // MARK: Conversões
 
-    private static func outcome(_ m: [String: Any], index: Int) -> TestOutcome {
+    private func outcome(_ m: [String: Any], index: Int) -> TestOutcome {
         TestOutcome(
             index: index,
             passed: m["status"] as? String == "pass",
@@ -497,9 +497,12 @@ public final class ExerciseRunner: @unchecked Sendable {
         )
     }
 
-    private static func runError(_ any: Any?) -> RunError? {
-        guard let any, let data = try? JSONSerialization.data(withJSONObject: any) else { return nil }
-        return try? JSONDecoder().decode(RunError.self, from: data)
+    private func runError(_ any: Any?) -> RunError? {
+        guard let any, let data = try? JSONSerialization.data(withJSONObject: any),
+              let error = try? JSONDecoder().decode(RunError.self, from: data) else { return nil }
+        guard error.kind == "runtime" else { return error }
+        return RunError(kind: error.kind, fatal: error.fatal, message: JavaScriptErrors.engine(error.message, language: language),
+                        rule: error.rule, pos: error.pos, line: error.line, name: error.name)
     }
 
     private static func json(_ any: Any) -> JSONValue {

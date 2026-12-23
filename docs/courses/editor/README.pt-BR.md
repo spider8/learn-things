@@ -96,7 +96,8 @@ Em 15 dos 16 checkpoints, um teste roda a sua peça no editor inteiro contra os 
 O editor que você está construindo, numa página do WebKit dentro do app. Clique nele e digite: modo Normal com cursor de bloco, modo Inserção com uma barra, a linha de status embaixo. A página não usa `<textarea>` nem `contenteditable`; ela recebe cada `keydown` e só pinta as linhas que a peça `layoutScreen` devolve.
 
 - **Referência / Minhas peças** põe no lugar cada peça sua que passou em todos os testes, na última versão que passou: mexer numa peça nunca quebra o editor no meio do caminho, e o código novo entra quando passar de novo. Se um arquivo seu não carrega, um aviso acima do editor diz qual, e a página roda com a referência; se uma peça lança exceção numa tecla, o aviso mostra o erro.
-- **Buffer** troca entre Linhas, Gap buffer e Piece table no meio da edição.
+- **Buffer** troca entre Linhas, Gap buffer e Piece table no meio da edição, sem perder o desfazer.
+- O botão do teclado lista os comandos que o editor entende. Um comando do Vim que ele não tem, como a busca com `/`, é lido inteiro, não muda o texto e a linha de status diz que ele falta.
 - O painel ao lado mostra o modo, o comando pendente, o cursor e a coluna desejada, o registrador sem nome, o trecho do último operador, o buffer por dentro (o buraco com as células livres, ou cada pedaço com a origem), quantas mudanças dá para desfazer e refazer, o que o ponto repete e as últimas 40 teclas. Um clique numa tecla mostra a tela logo depois dela.
 - **Abrir arquivo de texto…** abre uma cópia de um arquivo UTF-8 de até 512 KB; o `:w` grava a cópia no curso, nunca o original.
 

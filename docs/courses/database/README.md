@@ -24,7 +24,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **19 checkpoints** with 269 tests, in five parts. Part 1, the file: varint, record, page and pager. Part 2, the tree: cursor, insert, delete and index. Part 3, the query: catalog, operators, join and planner. Part 4, the crash: WAL, recovery, checkpoint and snapshot. Part 5, closer to SQLite: type affinity, ALTER TABLE and the shared index. You write each piece in TypeScript inside the app.
+- **19 checkpoints** with 270 tests, in five parts. Part 1, the file: varint, record, page and pager. Part 2, the tree: cursor, insert, delete and index. Part 3, the query: catalog, operators, join and planner. Part 4, the crash: WAL, recovery, checkpoint and snapshot. Part 5, closer to SQLite: type affinity, ALTER TABLE and the shared index. You write each piece in TypeScript inside the app.
 - **13 readings**, one to three per part, from what a database promises to what a real one adds beyond this course.
 - **Pocket Database:** a SQL console over a file in SQLite's format. After each command it shows the plan, which pages were read, written, split and freed, step by step, and draws the file's pages, the table's tree and the frames of the `-wal`.
 - **Power Failure:** a script runs while the disk notes every write and sync; you cut the power after any of them and reopen the files, with the log off and on.
@@ -116,7 +116,7 @@ In WAL mode, a third view, **Log**, lists the `-wal` frame by frame: the page ea
 
 ![The Log view after the WAL sample: six frames with their pages and checksums, the commit frame, and connection B counting the rows of its snapshot](../../screenshots/courses/database/wal.png)
 
-**Check with SQLite** writes a copy of the file, and of the `-wal` when it has frames, opens them with `/usr/bin/sqlite3`, runs `PRAGMA integrity_check`, counts the rows of each table in both databases, and runs the last `SELECT` again to compare its rows, in order when it has `ORDER BY`. **Export…** saves the `.db`, and the `-wal` next to it, to open in Terminal or any other program.
+**Check with SQLite** writes a copy of the file, and of the `-wal` when it has frames, opens them with `/usr/bin/sqlite3`, runs `PRAGMA integrity_check`, counts the rows of each table in both databases, and runs the last `SELECT` again to compare its rows, in order when it has `ORDER BY`. The database is kept between sessions; the list of commands starts again. **New Empty Database…** asks before it deletes the tables. **Export…** saves the `.db`, and the `-wal` next to it, to open in Terminal or any other program.
 
 ![Check with SQLite after the sample commands: SQLite 3.54.0 read every page, integrity_check says ok, and both databases count 401 customers](../../screenshots/courses/database/sqlite.png)
 
@@ -124,7 +124,7 @@ In WAL mode, a third view, **Log**, lists the `-wal` frame by frame: the page ea
 
 Three scripts, each run while the disk notes every operation: three transfers between accounts on different pages, fifty inserts into a table with an index, and a transfer, an insert, a checkpoint and one more transfer. The script is listed statement by statement, with its disk operations as chips under each one (`db p5` writes page 5 of the file, `wal 3·p5` appends frame 3 with page 5, `sync wal`), and a mark where each commit returned to the caller. Clicking a chip, or the slider, cuts the power right after it.
 
-The disk is a model: a write waits in a cache until the next sync of its file, and when the power goes the cache **reaches the disk**, **is lost**, or arrives with the **last write torn** in half. The files are rebuilt as they would be left, reopened with the pieces in use, and judged: every tree whole and in order, the index with one entry per row, and the rows either the state after the last confirmed transaction or after the one on its way, never a mixture. **Check with SQLite** opens the same two files in `sqlite3`.
+The disk is a model: a write waits in a cache until the next sync of its file, and when the power goes the cache **reaches the disk**, **is lost**, or arrives with the **last write torn** in half. The files are rebuilt as they would be left, reopened with the pieces in use, and judged: every tree whole and in order, the index with one entry per row, and the rows either the state after the last confirmed transaction or after the one on its way, never a mixture. When the database does not survive, the verdict lists the accounts or rows that do not match, with the expected value and the one found, and the sum of the balances. **Check with SQLite** opens the same two files in `sqlite3`.
 
 With **No log**, the pages go straight into the file, and some cuts break it. With **WAL**, every cut survives. **Cut at every point** tries all of them with the three fates of the cache, counts how many survive, and jumps to the first one that did not.
 
@@ -191,7 +191,7 @@ Rows larger than a page (up to 4,061 bytes in a table and 1,002 in an index key)
 The Database tests in `swift test` check that:
 
 - in both languages, every reference solution passes all of its checkpoint's tests, and the starter code fails on an expected value, not on an exception;
-- 230 plausible wrong answers, 6 to 23 per checkpoint, each fail at least one test in both languages;
+- 232 plausible wrong answers, 6 to 23 per checkpoint, each fail at least one test in both languages;
 - an infinite loop times out only the test it runs in;
 - every step that draws a page or a tree has the shape the screen expects;
 - the file the reference writes passes `integrity_check` in `/usr/bin/sqlite3` with the same row counts, and the eight solutions loaded as your pieces write the same file as the reference, byte for byte;

@@ -174,14 +174,14 @@ struct DataFileRow: View {
             .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
             .accessibilityValue(open ? lang.t("open", "aberto") : lang.t("closed", "fechado"))
             if open {
-                OverflowHorizontalScroll {
-                    Text(preview)
-                        .font(.system(size: max(11 * scale, Theme.minimumSize), design: .monospaced))
-                        .foregroundStyle(Theme.text)
-                        .fixedSize()
-                        .textSelection(.enabled)
-                        .padding(8)
-                }
+                // Quebra a linha: rolando de lado, o fim dela (o shell, no `passwd`) ficava escondido.
+                Text(preview)
+                    .font(.system(size: max(11 * scale, Theme.minimumSize), design: .monospaced))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
             }
         }

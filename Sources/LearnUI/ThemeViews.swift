@@ -26,10 +26,43 @@ public extension View {
         }
     }
 
+    /// Esmaece a borda de cima ou de baixo de uma rolagem vertical enquanto há mais texto para lá:
+    /// um enunciado cortado rente a uma linha parecia terminar ali.
+    func verticalScrollFade() -> some View { modifier(VerticalScrollFade()) }
+
+    /// O rótulo de um botão sem borda com pelo menos 24×24 pt de área de clique.
+    func clickTarget() -> some View {
+        frame(minWidth: 24, minHeight: 24).contentShape(Rectangle())
+    }
+
     /// Fecha o painel da direita automaticamente quando a janela encolhe abaixo de `threshold`,
     /// permitindo usar o app em Split View (metade da tela de MacBooks) sem travar em 1160 pt.
     func responsiveInspector(isPresented: Binding<Bool>, threshold: CGFloat = 1040) -> some View {
         modifier(ResponsiveInspector(isPresented: isPresented, threshold: threshold))
+    }
+}
+
+private struct VerticalScrollFade: ViewModifier {
+    private struct Edges: Equatable { var top = false, bottom = false }
+    @State private var hidden = Edges()
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Edges.self) { scroll in
+                Edges(top: scroll.visibleRect.minY > 2, bottom: scroll.visibleRect.maxY < scroll.contentSize.height - 2)
+            } action: { hidden = $1 }
+            .mask {
+                VStack(spacing: 0) {
+                    edge(hidden.top, from: .top)
+                    Color.black
+                    edge(hidden.bottom, from: .bottom)
+                }
+            }
+    }
+
+    private func edge(_ fades: Bool, from start: UnitPoint) -> some View {
+        LinearGradient(colors: [.black.opacity(fades ? 0.1 : 1), .black], startPoint: start, endPoint: start == .top ? .bottom : .top)
+            .frame(height: 22)
     }
 }
 

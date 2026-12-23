@@ -119,7 +119,7 @@ Dê aos códigos de saída um significado fixo e use sempre os mesmos. A conven�
 
 Quando um script faz algo diferente do que você esperava, `bash -x` mostra cada comando antes de rodá-lo, já com as variáveis trocadas pelos valores, e com um `+ ` na frente. O rastro vai para a saída de erro, separado da saída do script:
 
-```bash,erro:+ nome=Ana
+```bash,rastro:+ nome=Ana
 cat > saudacao.sh <<'FIM'
 nome=${1:-mundo}
 echo "Olá, $nome"
@@ -129,7 +129,7 @@ bash -x saudacao.sh Ana
 
 Para olhar só um trecho, ligue o rastro com `set -x` antes dele e desligue com `set +x` depois. No rastro de um laço, cada volta aparece com os valores daquela volta:
 
-```bash,erro:+ total=7
+```bash,rastro:+ total=7
 total=0
 set -x
 for n in 3 4; do total=$((total + n)); done

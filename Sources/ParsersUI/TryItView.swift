@@ -28,6 +28,8 @@ struct TryItView: View {
                 ))
                     .font(Theme.scaled(12, scale: scale))
                     .foregroundStyle(Theme.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 14)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -44,15 +46,18 @@ struct TryItView: View {
     }
 
     private var inputBar: some View {
-        HStack(spacing: 8) {
-            TextField(app.t("Input", "Entrada"), text: Binding(get: { session.tryInput }, set: { session.tryInput = $0 }))
+        HStack(alignment: .top, spacing: 8) {
+            // Cresce com as linhas da entrada: Enter roda, ⌥Enter quebra a linha.
+            TextField(app.t("Input", "Entrada"), text: Binding(get: { session.tryInput }, set: { session.tryInput = $0 }), axis: .vertical)
+                .lineLimit(1...5)
                 .font(.system(size: 13, design: .monospaced))
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { session.runTrace() }
+                .help(app.t("Return runs it; ⌥Return adds a line", "Enter roda; ⌥Enter quebra a linha"))
             Button { session.runTrace() } label: { Label(app.t("Try it", "Experimentar"), systemImage: "play") }
                 .disabled(session.tracing)
             Menu(app.t("Examples", "Exemplos")) {
-                Button(session.exercise.sample) { session.runTrace(input: session.exercise.sample) }
+                Button(visibleInput(session.exercise.sample, language: app.language)) { session.runTrace(input: session.exercise.sample) }
                 Divider()
                 ForEach(Array(session.exercise.tests.prefix(14).enumerated()), id: \.offset) { _, t in
                     Button(visibleInput(t.input, language: app.language)) { session.runTrace(input: t.input) }
@@ -113,14 +118,14 @@ private struct ResultLine: View {
                 Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.fail)
                 Text(c.message + (c.line.map { app.t(" (line \($0))", " (linha \($0))") } ?? "")).font(Theme.mono(scale)).foregroundStyle(Theme.fail)
             } else if trace.ok {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass)
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass).accessibilityHidden(true)
                 Text(app.t("parse returned", "parse devolveu")).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
                 ValueText(text: trace.got ?? "undefined").lineLimit(3)
             } else if let e = trace.error, e.kind == "parse" {
                 let pos = e.pos.map(String.init) ?? "?"
                 MarkedInput(input: input, stopped: e.pos, message: app.t("ParseError at position \(pos): \(e.message)", "ParseError na posição \(pos): \(e.message)"))
             } else if let e = trace.error {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail)
+                Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail).accessibilityLabel(app.t("Error", "Erro"))
                 Text(e.message).font(.system(size: 12 * scale))
             }
             Spacer()
@@ -146,13 +151,13 @@ private struct StepControls: View {
     var body: some View {
         HStack(spacing: 8) {
             Button { step = 0 } label: {
-                Label(app.t("Start", "Início"), systemImage: "backward.end.fill").labelStyle(.iconOnly)
+                Label(app.t("Start", "Início"), systemImage: "backward.end.fill").labelStyle(.iconOnly).clickTarget()
             }
             .accessibilityLabel(app.t("Start", "Início"))
             .help(app.t("Start", "Início"))
 
             Button { step = max(0, step - 1) } label: {
-                Label(app.t("Previous step", "Passo anterior"), systemImage: "chevron.left").labelStyle(.iconOnly)
+                Label(app.t("Previous step", "Passo anterior"), systemImage: "chevron.left").labelStyle(.iconOnly).clickTarget()
             }
             .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
             .accessibilityLabel(app.t("Previous step", "Passo anterior"))
@@ -160,20 +165,20 @@ private struct StepControls: View {
 
             Button { playing.toggle() } label: {
                 Label(playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"), systemImage: playing ? "pause.fill" : "play.fill")
-                    .labelStyle(.iconOnly)
+                    .labelStyle(.iconOnly).clickTarget()
             }
             .accessibilityLabel(playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"))
             .help(playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"))
 
             Button { step = min(count, step + 1) } label: {
-                Label(app.t("Next step", "Próximo passo"), systemImage: "chevron.right").labelStyle(.iconOnly)
+                Label(app.t("Next step", "Próximo passo"), systemImage: "chevron.right").labelStyle(.iconOnly).clickTarget()
             }
             .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
             .accessibilityLabel(app.t("Next step", "Próximo passo"))
             .help(app.t("Next step (⌥⌘→)", "Próximo passo (⌥⌘→)"))
 
             Button { step = count } label: {
-                Label(app.t("End", "Fim"), systemImage: "forward.end.fill").labelStyle(.iconOnly)
+                Label(app.t("End", "Fim"), systemImage: "forward.end.fill").labelStyle(.iconOnly).clickTarget()
             }
             .accessibilityLabel(app.t("End", "Fim"))
             .help(app.t("End", "Fim"))

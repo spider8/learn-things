@@ -72,10 +72,13 @@ final class Playground: CoursePlayground {
 
     private(set) var outcome: RunOutcome?
     private(set) var running = false
+    /// O aluno parou a última execução; `outcome` tem o que o programa imprimiu até ali, se chegou a rodar.
+    private(set) var stopped = false
     private(set) var lastRunWasTest = false
     /// Snapshot dos arquivos da última execução, para as marcas do editor valerem só enquanto não mudam.
     private var ranFiles: [PlaygroundFile]?
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var runs = 0
 
     init(progress: ProgressStore, language: AppLanguage) {
         self.progress = progress
@@ -126,12 +129,10 @@ final class Playground: CoursePlayground {
 
     /// Depois da troca de idioma: o projeto salvo do outro idioma, ou o inicial dele.
     func reload(language: AppLanguage) {
-        task?.cancel()
         self.language = language
         library = Self.loadLibrary(language)
         workspace = Self.loadInitial(from: progress, library: library)
-        outcome = nil
-        running = false
+        forgetRun()
     }
 
     func run() {
@@ -144,17 +145,7 @@ final class Playground: CoursePlayground {
 
     func runClippy() {
         guard let runner else { return }
-        task?.cancel()
-        running = true
-        lastRunWasTest = false
-        let snapshot = workspace
-        ranFiles = snapshot.files
-        task = Task {
-            let result = await runner.clippy(snapshot)
-            guard !Task.isCancelled else { return }
-            outcome = result
-            running = false
-        }
+        start(test: false) { await runner.clippy($0) }
     }
 
     func formatActiveFile() async -> String? {
@@ -170,17 +161,42 @@ final class Playground: CoursePlayground {
 
     private func execute(test: Bool) {
         guard let runner else { return }
-        task?.cancel()
+        start(test: test) { await runner.runProject($0, test: test) }
+    }
+
+    private func start(test: Bool, _ work: @escaping (PlaygroundWorkspace) async -> RunOutcome) {
+        forgetRun()
         running = true
         lastRunWasTest = test
+        runs += 1
+        let id = runs
         let snapshot = workspace
         ranFiles = snapshot.files
         task = Task {
-            let result = await runner.runProject(snapshot, test: test)
-            guard !Task.isCancelled else { return }
-            outcome = result
+            let result = await work(snapshot)
+            guard running, id == runs else { return }
+            // O programa pode ter acabado sozinho antes de o Parar chegar a ele: aí o resultado é o dele.
+            if let process = result.process, process.timedOut || process.status != 128 + SIGKILL { stopped = false }
+            // Parado antes de rodar (ainda compilando), não há erro nem saída para mostrar.
+            outcome = stopped && !result.ran ? nil : result
             running = false
         }
+    }
+
+    /// Esquece a última execução; uma em andamento é cancelada, e o que ela devolver não aparece.
+    private func forgetRun() {
+        task?.cancel()
+        task = nil
+        outcome = nil
+        running = false
+        stopped = false
+    }
+
+    /// Encerra o que está compilando ou rodando, e só isso.
+    func stop() {
+        guard running else { return }
+        stopped = true
+        task?.cancel()
     }
 
     var holdsOnlyAnExample: Bool {
@@ -196,18 +212,14 @@ final class Playground: CoursePlayground {
 
     /// Abre um projeto completo (experimento com vários arquivos, stdin, Cargo ou perfil) no Rascunho.
     func open(_ next: PlaygroundWorkspace) {
-        task?.cancel()
         workspace = next
-        outcome = nil
-        running = false
+        forgetRun()
         app?.route = .playground
     }
 
     func reset() {
-        task?.cancel()
         workspace = Self.starter(library)
-        outcome = nil
-        running = false
+        forgetRun()
     }
 
     func selectFile(_ name: String) {
@@ -307,7 +319,8 @@ struct PlaygroundView: View {
             Divider().overlay(Theme.hairline)
             AdaptiveSplit {
                 CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
-                           marks: playground.marks, revealLine: revealLine, document: playground.workspace.activeFile) {
+                           marks: playground.marks, revealLine: revealLine, document: playground.workspace.activeFile,
+                           name: playground.workspace.activeFile) {
                     bottomTab = .output
                     playground.run()
                 }
@@ -319,48 +332,59 @@ struct PlaygroundView: View {
         }
         .toolbar {
             ToolbarSpacer(.flexible, placement: .primaryAction)
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    bottomTab = .output
-                    playground.runTests()
-                } label: {
-                    HStack(spacing: 5) {
-                        Label(app.t("Test", "Testar"), systemImage: "checkmark.seal").labelStyle(.titleAndIcon)
-                        KeyHint(keys: "⇧⌘↩")
-                    }
-                }
-                .disabled(app.runner == nil || (playground.engine == .cargo && app.rustToolchain?.cargo == nil))
-                .accessibilityLabel(app.t("Run Tests", "Testar"))
-                .help(playground.engine == .cargo
-                      ? app.t("Run cargo test (⇧⌘↩)", "Executar cargo test (⇧⌘↩)")
-                      : app.t("Compile and run tests with rustc --test (⇧⌘↩)", "Compilar e rodar testes com rustc --test (⇧⌘↩)"))
-            }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    bottomTab = .output
-                    playground.run()
-                } label: {
-                    HStack(spacing: 6) {
-                        Label(app.t("Run", "Executar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
-                        KeyHint(keys: "⌘↩")
-                    }
-                }
-                .buttonStyle(.glassProminent)
-                .tint(Theme.accent)
-                .disabled(app.runner == nil || (playground.engine == .cargo && app.rustToolchain?.cargo == nil))
-                .accessibilityLabel(app.t("Run", "Executar"))
-                .help(playground.engine == .cargo
-                      ? app.t("Build and run with Cargo (⌘↩)", "Compilar e executar com Cargo (⌘↩)")
-                      : app.t("Compile and run with rustc (⌘↩)", "Compilar e executar com rustc (⌘↩)"))
+            // Sem largura para os dois, quem vai para o menu de sobra (») é o Testar.
+            if #available(macOS 26.1, *) {
+                testAction.visibilityPriority(.low)
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                runAction.visibilityPriority(.high)
+            } else {
+                testAction
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                runAction
             }
         }
         .focusedSceneValue(\.exerciseMenu, playground.menu)
         .onChange(of: playground.outcome.map { $0.ran }) { _, compiled in
-            guard let compiled else { return }
+            guard let compiled, !playground.stopped else { return }
             AccessibilityNotification.Announcement(compiled
                 ? app.t("Program ran.", "Programa executado.")
                 : app.t("Did not compile.", "Não compilou.")).post()
+        }
+    }
+
+    private var cannotRun: Bool { app.runner == nil || (playground.engine == .cargo && app.rustToolchain?.cargo == nil) }
+
+    private var testAction: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                bottomTab = .output
+                playground.runTests()
+            } label: {
+                HStack(spacing: 5) {
+                    Label(app.t("Test", "Testar"), systemImage: "checkmark.seal").labelStyle(.titleAndIcon)
+                    KeyHint(keys: "⇧⌘↩")
+                }
+                .fixedSize()
+            }
+            .disabled(cannotRun)
+            .accessibilityLabel(app.t("Run Tests", "Testar"))
+            .help(playground.engine == .cargo
+                  ? app.t("Run cargo test (⇧⌘↩)", "Executar cargo test (⇧⌘↩)")
+                  : app.t("Compile and run tests with rustc --test (⇧⌘↩)", "Compilar e rodar testes com rustc --test (⇧⌘↩)"))
+        }
+    }
+
+    private var runAction: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            RunButton(running: playground.running, stopped: playground.stopped, disabled: cannotRun,
+                      help: playground.engine == .cargo
+                          ? app.t("Build and run with Cargo", "Compilar e executar com Cargo")
+                          : app.t("Compile and run with rustc", "Compilar e executar com rustc")) {
+                bottomTab = .output
+                playground.run()
+            } stop: {
+                playground.stop()
+            }
         }
     }
 
@@ -411,6 +435,8 @@ struct PlaygroundView: View {
     @ViewBuilder private var statusPill: some View {
         if playground.running {
             Pill(text: app.t("Compiling", "Compilando"), symbol: "circle.dotted")
+        } else if playground.stopped {
+            Pill(text: app.t("Stopped", "Parado"), symbol: "stop.fill")
         } else if let outcome = playground.outcome {
             if !outcome.ran {
                 Pill(text: app.t("Doesn't compile", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
@@ -572,6 +598,8 @@ struct PlaygroundView: View {
                 Text(newFileError)
                     .font(.caption)
                     .foregroundStyle(Theme.fail)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 210, alignment: .leading)
             }
             HStack {
                 Spacer()
@@ -588,8 +616,10 @@ struct PlaygroundView: View {
             addingFile = false
             newFileError = nil
         } else {
-            newFileError = app.t("Use a valid Rust module name (letters, numbers, `_`) not yet open.",
-                                 "Use um nome válido de módulo Rust (letras, números, `_`) que ainda não exista.")
+            newFileError = playground.workspace.hasModule(named: newFileName)
+                ? app.t("There is already a file with this name.", "Já existe um arquivo com esse nome.")
+                : app.t("Use only letters without accents, numbers and _, and don't start with a number.",
+                        "Use só letras sem acento, números e _, sem começar por número.")
         }
     }
 
@@ -701,6 +731,7 @@ struct PlaygroundView: View {
                     outcome: outcome,
                     fileName: playground.workspace.activeFile,
                     files: playground.fileNames,
+                    stopped: playground.stopped,
                     onReveal: { revealLine = LineReveal(line: $0) },
                     onRevealFile: { file, line in
                         playground.selectFile(file)
@@ -709,9 +740,10 @@ struct PlaygroundView: View {
                 )
                 .padding(20)
             }
-            .opacity(playground.running ? 0.55 : 1)
         } else if playground.running {
             ProgressView(app.t("Compiling…", "Compilando…")).frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if playground.stopped {
+            StoppedBeforeRunning()
         } else {
             EmptyState(
                 symbol: "play.circle",
@@ -1003,6 +1035,7 @@ extension Playground {
         MenuContent(title: language.t("Playground", "Rascunho"), items: [
             .init(language.t("Run", "Executar"), shortcut: .run) { self.run() },
             .init(language.t("Run Tests", "Testar"), shortcut: KeyboardShortcut(.return, modifiers: [.command, .shift])) { self.runTests() },
+            .init(language.t("Stop", "Parar"), shortcut: .stop, enabled: running) { self.stop() },
         ])
     }
 }

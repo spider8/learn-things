@@ -574,8 +574,8 @@
   "en": "Two levels: the manager's manager"
  },
  "c05-4/7:html": {
-  "src": "ee89b73dc4c9",
-  "en": "<p>Each level of the hierarchy is one more alias. For two levels, three copies of the table. This only scales to a fixed, known depth; for arbitrary depth you need recursion (<code>WITH RECURSIVE</code>, chapter 8).</p>"
+  "src": "bfa672ccf9d2",
+  "en": "<p>Each level of the hierarchy is one more alias. For two levels, three copies of the table. This only scales to a fixed, known depth; for arbitrary depth you need recursion (<code>WITH RECURSIVE</code>, chapter 7).</p>"
  },
  "c05-4/8:title": {
   "src": "ca7eeb38fb81",

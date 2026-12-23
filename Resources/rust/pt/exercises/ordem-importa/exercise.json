@@ -13,16 +13,16 @@
         "label": "Não compila: E0502, `cidades` é alterada enquanto está emprestada"
       },
       {
-        "id": "ok",
-        "label": "Compila e imprime `primeira: Recife` e depois `3 cidades`"
-      },
-      {
         "id": "e0382",
         "label": "Não compila: E0382, a primeira cidade foi movida para `primeira`"
       },
       {
         "id": "panic",
         "label": "Compila, mas entra em pânico no `push`, porque a lista estava emprestada"
+      },
+      {
+        "id": "ok",
+        "label": "Compila e imprime `primeira: Recife` e depois `3 cidades`"
       }
     ],
     "answer": "ok",

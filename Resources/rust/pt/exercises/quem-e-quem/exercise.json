@@ -9,10 +9,6 @@
   "prediction": {
     "options": [
       {
-        "id": "b-a-raiz",
-        "label": "Imprime `b a raiz`"
-      },
-      {
         "id": "a-b-raiz",
         "label": "Imprime `a b raiz`"
       },
@@ -23,6 +19,10 @@
       {
         "id": "erro",
         "label": "Não compila: três funções com o mesmo nome"
+      },
+      {
+        "id": "b-a-raiz",
+        "label": "Imprime `b a raiz`"
       }
     ],
     "answer": "b-a-raiz",

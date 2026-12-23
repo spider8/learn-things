@@ -2,13 +2,29 @@ import LearnCore
 import Observation
 import SwiftUI
 
-/// O que as telas de um curso pedem ao app: trocar de curso ou voltar às Boas-vindas. O idioma
-/// não vem aqui: é o `\.appLanguage`.
+/// O que as telas de um curso pedem ao app: trocar de curso, voltar às Boas-vindas ou à tela de
+/// antes, que pode ser de outro curso. O idioma não vem aqui: é o `\.appLanguage`.
 public struct LibraryActions: Sendable {
-    public var open: @MainActor @Sendable (CourseID?) -> Void
+    /// Voltar ou avançar: aonde leva, no idioma do app, e como ir.
+    public struct Step: Sendable {
+        public let title: String
+        public let go: @MainActor @Sendable () -> Void
 
-    public init(open: @escaping @MainActor @Sendable (CourseID?) -> Void) {
+        public init(title: String, go: @escaping @MainActor @Sendable () -> Void) {
+            self.title = title
+            self.go = go
+        }
+    }
+
+    public var open: @MainActor @Sendable (CourseID?) -> Void
+    /// `nil` quando não há para onde ir.
+    public var back: Step?
+    public var forward: Step?
+
+    public init(open: @escaping @MainActor @Sendable (CourseID?) -> Void, back: Step? = nil, forward: Step? = nil) {
         self.open = open
+        self.back = back
+        self.forward = forward
     }
 
     static let inert = LibraryActions(open: { _ in })
@@ -18,16 +34,14 @@ public extension EnvironmentValues {
     @Entry var library = LibraryActions.inert
 }
 
-/// Histórico de navegação com voltar e avançar, como no Language Model Builder. Cada curso dá
-/// o seu tipo de rota.
+/// A tela aberta de um curso e para onde rolar nela. Cada curso dá o seu tipo de rota. O voltar e
+/// o avançar são do app (`LibraryActions`), porque atravessam os cursos.
 @MainActor
 @Observable
-public final class RouteHistory<Route: Hashable> {
+public final class RouteNavigator<Route: Hashable> {
     public private(set) var route: Route
     /// Para onde rolar na tela aberta (uma seção, um título, um exemplo); quem rola limpa.
     public var anchor: String?
-    private var back: [Route] = []
-    private var forward: [Route] = []
     private let goReplacesAnchor: Bool
 
     /// Com `goReplacesAnchor`, todo `go` troca a âncora pela que recebe, mesmo nenhuma (SQL).
@@ -37,26 +51,8 @@ public final class RouteHistory<Route: Hashable> {
         self.goReplacesAnchor = goReplacesAnchor
     }
 
-    public var canGoBack: Bool { !back.isEmpty }
-    public var canGoForward: Bool { !forward.isEmpty }
-
     public func go(_ next: Route, anchor: String? = nil) {
         if anchor != nil || goReplacesAnchor { self.anchor = anchor }
-        guard next != route else { return }
-        back.append(route)
-        forward.removeAll()
-        route = next
-    }
-
-    public func goBack() {
-        guard let previous = back.popLast() else { return }
-        forward.append(route)
-        route = previous
-    }
-
-    public func goForward() {
-        guard let next = forward.popLast() else { return }
-        back.append(route)
-        route = next
+        if next != route { route = next }
     }
 }

@@ -20,6 +20,20 @@ struct QueryHistoryEntry: Identifiable, Hashable {
     }
 }
 
+/// Uma tabela no painel do editor.
+struct EditorTable: Identifiable, Sendable {
+    struct Column: Sendable {
+        let name: String
+        let type: String
+        let key: String
+    }
+
+    let name: String
+    let rows: Int
+    let columns: [Column]
+    var id: String { name }
+}
+
 /// Estado do editor de consultas, dividido entre a tela e o painel lateral. O texto fica salvo
 /// no progresso (`editor`).
 @MainActor
@@ -52,7 +66,12 @@ final class QueryEditorModel {
     /// Falha antes de chegar ao banco (PostgreSQL fora do ar, conexão perdida).
     private(set) var failure: String?
     private(set) var running = false
+    private(set) var ticket: QueryTicket?
     private(set) var history: [QueryHistoryEntry] = []
+    /// As tabelas do banco como estão agora; nil até a primeira leitura.
+    private(set) var tables: [EditorTable]?
+    /// Quantas execuções podem ter gravado no banco: o painel lê as tabelas de novo a cada uma.
+    private(set) var writes = 0
     private var runID = 0
 
     init(language: AppLanguage = .en) {
@@ -71,6 +90,17 @@ final class QueryEditorModel {
         await perform(sql, db: db, explained: false) { c in
             try ScriptRunner.run(c, sql, mode: mode, alwaysUndo: mode == .rollback)
         }
+        if mode != .rollback { writes += 1 }
+    }
+
+    func loadTables(_ db: DatabaseService) async {
+        guard db.isReady, let found = try? await db.run({ c in
+            try SchemaCatalog.tables(c, schema: "public").map { table in
+                let columns = try SchemaCatalog.detail(c, schema: "public", table: table.name).columns
+                return EditorTable(name: table.name, rows: table.rows, columns: columns.map { .init(name: $0.name, type: $0.type, key: $0.key) })
+            }
+        }) else { return }
+        tables = found
     }
 
     /// Roda sem gravar nada e mede o plano da última consulta do script.
@@ -93,7 +123,9 @@ final class QueryEditorModel {
         running = true
         defer { if id == runID { running = false } }
         do {
-            let result = try await db.run(body)
+            let ticket = QueryTicket()
+            self.ticket = ticket
+            let result = try await db.run(ticket, body)
             guard id == runID else { return }
             run = result
             failure = nil

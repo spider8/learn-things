@@ -110,6 +110,21 @@ import Testing
         #expect(paper.text == "um dois tres")
     }
 
+    /// O ⌘Z não passa pelo motor: o `Ctrl-r` depois dele usa o refazer do sistema.
+    @Test func redoesWhatCommandZUndid() {
+        let (engine, paper) = open("um dois tres")
+        paper.type("dw", engine)
+        paper.undo(to: nil)
+        engine.textChangedOutside(paper, undoing: true)
+        #expect(paper.text == "um dois tres")
+        paper.type("<C-r>", engine)
+        #expect(paper.text == "dois tres" && engine.notice == nil)
+        paper.type("<C-r>", engine)
+        #expect(paper.text == "dois tres" && engine.notice == .nothingToRedo)
+        paper.type("u", engine)
+        #expect(paper.text == "um dois tres")
+    }
+
     /// O que o Vim do macOS faz quando as setas andam no modo Inserir: outra inserção começa ali.
     @Test(arguments: [
         ("A1<Left>2<Esc>j0.", "ab21\n2cd\nef", 5), ("A12<Left><Esc>j0.", "ab12\ncd12\nef", 8),

@@ -21,7 +21,10 @@
   ]
  },
  "c30-e11": {
-  "cases": [{"pt": "contando as páginas que a consulta lê", "en": "counting the pages the query reads", "verify": "CREATE FUNCTION pg_temp.paginas(consulta text) RETURNS bigint LANGUAGE plpgsql AS $$\nDECLARE p jsonb;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::bigint + (p #>> '{0,Plan,Shared Read Blocks}')::bigint;\nEND $$;\nSELECT 'feed' AS tabela, pg_temp.paginas($q$SELECT id, criado_em FROM feed\nWHERE autor_id = 7 AND (criado_em, id) < ('2025-03-01 00:00-03', 40000)\nORDER BY criado_em DESC, id DESC\nLIMIT 20$q$) <= 40 AS le_no_maximo_40_paginas;"}],
+  "cases": [{"pt": "contando as páginas que a consulta lê", "en": "counting the pages the query reads", "verify": "CREATE FUNCTION pg_temp.paginas(consulta text) RETURNS bigint LANGUAGE plpgsql AS $$\nDECLARE p jsonb;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::bigint + (p #>> '{0,Plan,Shared Read Blocks}')::bigint;\nEND $$;\nSELECT n <= 40 AS le_no_maximo_40_paginas, CASE WHEN NOT n <= 40 THEN n END AS paginas FROM (SELECT pg_temp.paginas($q$SELECT id, criado_em FROM feed\nWHERE autor_id = 7 AND (criado_em, id) < ('2025-03-01 00:00-03', 40000)\nORDER BY criado_em DESC, id DESC\nLIMIT 20$q$) AS n) medida;",
+    "says": [
+     {"column": "le_no_maximo_40_paginas", "pt": "A consulta leu {paginas} páginas para devolver 20 posts. Com um índice que vai direto aos posts do autor, na ordem pedida, são no máximo 40.", "en": "The query read {paginas} pages to return 20 posts. With an index that goes straight to the author's posts, in the requested order, it takes 40 at most."}
+    ]}],
   "rejects": [
    "CREATE INDEX ON feed (criado_em, id);",
    "CREATE INDEX ON feed (criado_em DESC, id DESC);",
@@ -58,6 +61,18 @@
   ],
   "rejects": [
    "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ]
+ },
+ "c30-e2": {
+  "cases": [
+   {"pt": "com médias que não terminam em duas casas", "en": "with averages that need rounding to two decimals", "setup": "DELETE FROM avaliacoes WHERE produto_id = 1;\nINSERT INTO avaliacoes (id, produto_id, cliente_id, nota, criado_em) VALUES (9001, 1, 1, 5, '2025-12-01'), (9002, 1, 2, 5, '2025-12-01'), (9003, 1, 3, 4, '2025-12-01');"}
+  ],
+  "rejects": [
+   "SELECT produto_id, avg(nota) AS media, count(*) AS avaliacoes FROM avaliacoes WHERE produto_id = ANY ('{1,3,12,23,25}'::int[]) GROUP BY produto_id;",
+   "SELECT produto_id, round(avg(nota), 1) AS media, count(*) AS avaliacoes FROM avaliacoes WHERE produto_id = ANY ('{1,3,12,23,25}'::int[]) GROUP BY produto_id;"
+  ],
+  "accepts": [
+   "SELECT a.produto_id, avg(a.nota)::numeric(10,2) AS media, count(a.id) AS avaliacoes FROM unnest(ARRAY[1,3,12,23,25]) AS u(id) JOIN avaliacoes a ON a.produto_id = u.id GROUP BY a.produto_id;"
   ]
  }
 }

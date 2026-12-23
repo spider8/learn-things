@@ -125,7 +125,7 @@ final class CourseModel {
     /// "5 rules · 2 warnings", for the sidebar and Grammar screen.
     var grammarSummary: String {
         guard case .success(let a) = grammarAnalysis else { return t("syntax error", "erro de sintaxe") }
-        let problems = a.leftRecursive.count + a.undefined.count + a.unreachable.count
+        let problems = a.problemCount
         let rules = a.rules.count == 1 ? t("1 rule", "1 regra") : t("\(a.rules.count) rules", "\(a.rules.count) regras")
         if problems == 0 {
             return rules + t(" · no issues", " · nada a corrigir")

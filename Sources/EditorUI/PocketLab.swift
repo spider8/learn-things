@@ -122,6 +122,10 @@ final class PocketLab {
     /// O último texto que veio do progresso ou foi para ele. Um texto diferente ainda não foi gravado.
     @ObservationIgnored private var lastSaved: String?
     @ObservationIgnored private var textBeforeChallenge: String?
+    /// O editor de antes de a página ser montada de novo, ou de antes do desafio: além do texto, o
+    /// cursor, o desfazer e o registrador.
+    @ObservationIgnored private var builtSession: String?
+    @ObservationIgnored private var sessionBeforeChallenge: String?
 
     init(engine: EditorEngine, progress: PieceProgressStore, language: AppLanguage, launch: LaunchOptions) {
         self.engine = engine
@@ -144,7 +148,7 @@ final class PocketLab {
         set {
             guard newValue != myPieces else { return }
             progress.setExtra("myPieces", .bool(newValue))
-            Task { await rebuild(text: currentText()) }
+            Task { await rebuildKeepingText() }
         }
     }
 
@@ -200,7 +204,12 @@ final class PocketLab {
     /// Remonta a página, com o texto de agora, se as peças do aluno mudaram desde a última montagem.
     func refreshPieces() async {
         guard page != nil, !building, minePieces != builtWith else { return }
-        await rebuild(text: currentText())
+        await rebuildKeepingText()
+    }
+
+    private func rebuildKeepingText() async {
+        let session = await currentSession()
+        await rebuild(text: currentText(), session: session)
     }
 
     /// Outro idioma tem outro progresso, e abre com o texto dele. O que ainda não foi gravado fica.
@@ -210,8 +219,9 @@ final class PocketLab {
         leaveChallenge()
         guard page != nil || building else { return }
         Task {
+            let session = inChallenge ? sessionBeforeChallenge : await currentSession()
             let text = inChallenge ? textBeforeChallenge : await currentText()
-            await rebuild(text: text == lastSaved ? nil : text)
+            await rebuild(text: text == lastSaved ? nil : text, session: session)
         }
     }
 
@@ -231,6 +241,8 @@ final class PocketLab {
     /// A página terminou de carregar: o que esperava por ela vai agora.
     func pageLoaded() {
         pageReady = true
+        if let session = builtSession { web.run("__page.restore(\(Self.jsString(session)))") }
+        builtSession = nil
         let pending = onLoad
         onLoad = []
         for js in pending { web.run(js) }
@@ -240,8 +252,9 @@ final class PocketLab {
         if pageReady { web.run(js) } else { onLoad.append(js) }
     }
 
-    /// Monta a página outra vez, com `text` ou, sem ele, com o que está gravado.
-    private func rebuild(text unsaved: String?) async {
+    /// Monta a página outra vez, com `text` ou, sem ele, com o que está gravado. A `session` acompanha
+    /// o `text`: é o mesmo editor, com o desfazer e o cursor.
+    private func rebuild(text unsaved: String?, session: String? = nil) async {
         building = true
         defer { building = false }
         let mine = minePieces
@@ -255,6 +268,7 @@ final class PocketLab {
             pageReady = false
             page = built
             builtText = text
+            builtSession = unsaved == nil ? nil : session
             web.load(built.html)
         case .failure(let error):
             failure = t("The editor failed to load: \(error)", "O editor não carregou: \(error)")
@@ -266,6 +280,13 @@ final class PocketLab {
         guard pageReady else { return builtText }
         return await withCheckedContinuation { continuation in
             web.text { continuation.resume(returning: $0) }
+        }
+    }
+
+    private func currentSession() async -> String? {
+        guard pageReady else { return builtSession }
+        return await withCheckedContinuation { continuation in
+            web.session { continuation.resume(returning: $0) }
         }
     }
 
@@ -302,8 +323,8 @@ final class PocketLab {
         panel.allowedContentTypes = [.text]
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = t("The editor opens a copy: :w saves it in the course, never in the file.",
-                          "O editor abre uma cópia: o :w grava no curso, nunca no arquivo.")
+        panel.message = t("The editor opens a copy, which replaces the text in the editor and the one saved with :w. The file itself never changes.",
+                          "O editor abre uma cópia, que toma o lugar do texto do editor e do gravado com :w. O arquivo nunca muda.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         switch TextFile.read(url) {
         case .success(let text):
@@ -351,7 +372,12 @@ final class PocketLab {
         }
         if challengeRun == nil {
             textBeforeChallenge = builtText
-            if pageReady { web.text { [weak self] in self?.textBeforeChallenge = $0 } }
+            sessionBeforeChallenge = builtSession
+            builtSession = nil
+            if pageReady {
+                web.session { [weak self] in self?.sessionBeforeChallenge = $0 }
+                web.text { [weak self] in self?.textBeforeChallenge = $0 }
+            }
         }
         challenge = loaded
         let start = min(step, loaded.steps.count - 1)
@@ -377,10 +403,14 @@ final class PocketLab {
         challengeRun = run
     }
 
-    /// Sai do desafio e volta ao texto de antes dele.
+    /// Sai do desafio e volta ao editor de antes dele, com o texto e o desfazer.
     func endChallenge() {
         challengeRun = nil
-        sendOrQueue("__page.reset(\(Self.jsString(textBeforeChallenge ?? savedText)))")
+        if let session = sessionBeforeChallenge {
+            sendOrQueue("__page.restore(\(Self.jsString(session)))")
+        } else {
+            sendOrQueue("__page.reset(\(Self.jsString(textBeforeChallenge ?? savedText)))")
+        }
     }
 
     /// O texto do desafio do começo, com as teclas dos passos até `last`: o que o aluno digitou

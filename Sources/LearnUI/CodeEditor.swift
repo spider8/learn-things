@@ -63,6 +63,8 @@ public struct CodeEditor: NSViewRepresentable {
     var wrapsLines: Bool
     /// Um de vários editores na mesma página: a faixa do modo vim só aparece no que tem o foco.
     var sharesPage: Bool
+    /// O que o VoiceOver diz do editor além do tipo: o nome do arquivo, a sessão.
+    var name: String?
     var onRun: (() -> Void)?
     @AppStorage(SettingsKey.vimMode) private var vimMode = false
     @AppStorage(SettingsKey.relativeLineNumbers) private var relativeLineNumbers = true
@@ -70,7 +72,7 @@ public struct CodeEditor: NSViewRepresentable {
     public init(text: Binding<String>, language: EditorLanguage, palette: EditorPalette, marks: [LineMark] = [],
                 focusLine: Int? = nil, revealLine: LineReveal? = nil, document: AnyHashable? = nil,
                 lineNumbers: Bool = true, fontSize: CGFloat = 13, editable: Bool = true, wrapsLines: Bool = true, sharesPage: Bool = false,
-                onRun: (() -> Void)? = nil) {
+                name: String? = nil, onRun: (() -> Void)? = nil) {
         _text = text
         self.language = language
         self.palette = palette
@@ -83,11 +85,17 @@ public struct CodeEditor: NSViewRepresentable {
         self.editable = editable
         self.wrapsLines = wrapsLines
         self.sharesPage = sharesPage
+        self.name = name
         self.onRun = onRun
     }
 
     /// Quanto a faixa do modo vim ocupa embaixo do código, para quem calcula a altura do editor.
     public static func vimBarHeight(fontSize: CGFloat) -> CGFloat { VimStatusBar.height(textSize: fontSize) }
+
+    private func accessibilityLabel(_ language: AppLanguage) -> String {
+        let kind = editable ? language.t("Code editor", "Editor de código") : language.t("Code", "Código")
+        return [kind, name].compactMap { $0 }.joined(separator: ", ")
+    }
 
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -132,6 +140,7 @@ public struct CodeEditor: NSViewRepresentable {
         editor.isIncrementalSearchingEnabled = true
         editor.textContainerInset = NSSize(width: 6, height: 10)
         editor.isEditable = editable
+        editor.setAccessibilityLabel(accessibilityLabel(context.environment.appLanguage))
         editor.style = language.editing
         editor.completion.complete = language.complete
         editor.completion.language = context.environment.appLanguage
@@ -208,6 +217,7 @@ public struct CodeEditor: NSViewRepresentable {
         c.gutter?.isRelative = relativeLineNumbers
         let language = context.environment.appLanguage
         tv.completion.language = language
+        tv.setAccessibilityLabel(accessibilityLabel(language))
         if c.statusBar?.language != language {
             c.statusBar?.language = language
             tv.vim?.refresh()

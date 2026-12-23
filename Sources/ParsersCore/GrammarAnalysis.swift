@@ -14,10 +14,28 @@ public struct GrammarAnalysis: Sendable {
     /// Regras definidas e nunca alcançadas a partir da primeira.
     public let unreachable: [String]
     public let nullable: Set<String>
+    /// Nomes com mais de uma regra.
+    public let duplicated: [String]
+    /// Regras com um `{ x }` em que `x` pode não ler nada: o laço da descida gira sem avançar.
+    public let emptyLoops: [String]
+    /// Regras ambíguas com certeza: a regra pode começar e pode terminar nela mesma, como em
+    /// `expr = expr "+" expr | numero`, e a mesma entrada ganha duas árvores. Não acha toda
+    /// ambiguidade, porque isso nenhum programa consegue.
+    public let ambiguous: [String]
+
+    /// Quantos avisos a gramática tem; uma gramática sem regras conta como um.
+    public var problemCount: Int {
+        if rules.isEmpty { return 1 }
+        return leftRecursive.count + undefined.count + unreachable.count + duplicated.count + emptyLoops.count + ambiguous.count
+    }
 
     public init(rules: [GrammarRule]) {
         self.rules = rules
-        let names = rules.map(\.name)
+        var names: [String] = [], duplicated: [String] = []
+        for name in rules.map(\.name) {
+            if !names.contains(name) { names.append(name) } else if !duplicated.contains(name) { duplicated.append(name) }
+        }
+        self.duplicated = duplicated
         let defined = Set(names)
 
         // Anuláveis por ponto fixo: uma regra é anulável se o lado direito pode não ler nada.
@@ -78,10 +96,58 @@ public struct GrammarAnalysis: Sendable {
             queue.append(contentsOf: rule.expr.references)
         }
         unreachable = names.filter { !reached.contains($0) }
+
+        let looping = Set(rules.filter { Self.repeatsNothing($0.expr, nullable) }.map(\.name))
+        emptyLoops = names.filter(looping.contains)
+
+        // Uma regra que não termina em nenhum texto não tem árvore nenhuma. Os nomes sem regra
+        // contam como tokens.
+        var productive = Set(used).subtracting(defined)
+        changed = true
+        while changed {
+            changed = false
+            for rule in rules where !productive.contains(rule.name) && Self.derivesText(rule.expr, productive) {
+                productive.insert(rule.name)
+                changed = true
+            }
+        }
+        ambiguous = names.filter { name in
+            let own = rules.filter { $0.name == name }.map(\.expr)
+            return productive.contains(name) && own.contains { Self.edge($0, is: name, last: false) } && own.contains { Self.edge($0, is: name, last: true) }
+        }
     }
 
     public init(source: String, language: AppLanguage) throws {
         self.init(rules: try EBNF.parse(source, language: language))
+    }
+
+    private static func repeatsNothing(_ expr: GrammarExpr, _ nullable: Set<String>) -> Bool {
+        switch expr {
+        case .terminal, .range, .special, .nonterminal: false
+        case .repetition(let e): leftmost(e, nullable).nullable || repeatsNothing(e, nullable)
+        case .optional(let e): repeatsNothing(e, nullable)
+        case .sequence(let items), .choice(let items): items.contains { repeatsNothing($0, nullable) }
+        }
+    }
+
+    private static func derivesText(_ expr: GrammarExpr, _ productive: Set<String>) -> Bool {
+        switch expr {
+        case .terminal, .range, .special, .optional, .repetition: true
+        case .nonterminal(let n): productive.contains(n)
+        case .choice(let alts): alts.contains { derivesText($0, productive) }
+        case .sequence(let items): items.allSatisfy { derivesText($0, productive) }
+        }
+    }
+
+    /// O primeiro (ou o último) símbolo de alguma alternativa é a regra `name`.
+    private static func edge(_ expr: GrammarExpr, is name: String, last: Bool) -> Bool {
+        switch expr {
+        case .terminal, .range, .special: false
+        case .nonterminal(let n): n == name
+        case .optional(let e), .repetition(let e): edge(e, is: name, last: last)
+        case .choice(let alts): alts.contains { edge($0, is: name, last: last) }
+        case .sequence(let items): (last ? items.last : items.first).map { edge($0, is: name, last: last) } ?? false
+        }
     }
 
     static func leftmost(_ expr: GrammarExpr, _ nullable: Set<String>) -> (names: Set<String>, nullable: Bool) {

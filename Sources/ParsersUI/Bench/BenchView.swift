@@ -273,6 +273,7 @@ struct BenchTree: View {
     let run: Workbench.Run
     let event: Workbench.Event
     var previous = 0
+    @State private var position = ScrollPosition(edge: .leading)
 
     var body: some View {
         let roots = roots(at: event)
@@ -289,12 +290,22 @@ struct BenchTree: View {
                     GeometryReader { geo in
                         let zoom = DiagramFit.zoom(natural: natural, in: geo.size, readable: Theme.minimumSize / 11, upTo: 2.2)
                         let width = natural.width * zoom
+                        // Um desenho parcial, mais estreito que o completo, fica no meio.
+                        let inset = (max(width, geo.size.width) - (layout.size.width + 60) * zoom) / 2
+                        let anchor = TreeLayout.scrollAnchor(
+                            centering: inset + (layout.rootX ?? 0) * zoom, content: width, viewport: geo.size.width
+                        )
                         ScrollView(.horizontal) {
                             drawing(layout, zoom: zoom)
                                 .frame(width: max(width, geo.size.width), height: geo.size.height)
                         }
                         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                        .defaultScrollAnchor(.center)
+                        // Numa conta comprida a raiz fica longe do meio: é ela que aparece primeiro.
+                        .defaultScrollAnchor(UnitPoint(x: anchor, y: 0.5))
+                        .scrollPosition($position)
+                        .onChange(of: anchor) { _, anchor in
+                            position.scrollTo(x: anchor * (width - geo.size.width))
+                        }
                         .overlay { if width > geo.size.width + 1 { Color.clear.horizontalScrollCue().allowsHitTesting(false) } }
                     }
                 }

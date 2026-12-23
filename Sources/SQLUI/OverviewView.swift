@@ -40,9 +40,7 @@ struct OverviewView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
-        // A imagem do topo vai até a borda da janela: aqui não há barra para proteger do texto.
-        .scrollEdgeEffectHidden(true, for: .top)
-        .ignoresSafeArea(edges: .top)
+        .heroUnderToolbar()
         .background(Self.canvas)
     }
 

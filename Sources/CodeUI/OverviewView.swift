@@ -39,8 +39,7 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .ignoresSafeArea(edges: .top)
-        .scrollEdgeEffectHidden(true, for: .top)
+        .heroUnderToolbar()
     }
 
     /// Faixa de abertura na cor do curso com `backgroundExtensionEffect()`, dando profundidade
@@ -132,8 +131,8 @@ struct OverviewView: View {
                     symbol: "arrow.right.circle.fill",
                     title: app.t("Continue: ", "Continuar: ") + next.title,
                     text: saved.total > 0 && !saved.solved
-                        ? app.language.tests(saved.passed, of: saved.total) + app.t(" passing. ", " passando. ") + next.concept + "."
-                        : "\(app.engine.kindLabel(next.kind, in: app.language)): \(next.concept).",
+                        ? app.language.tests(saved.passed, of: saved.total) + app.t(" passing.", " passando.")
+                        : app.engine.kindLabel(next.kind, in: app.language) + ".",
                     prominent: true
                 ) { app.route = .exercise(next.id) }
             }

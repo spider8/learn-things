@@ -108,7 +108,7 @@ package final class ProjectionEngine: @unchecked Sendable {
             if timer.fired {
                 throw EngineFailure.message(language.t("Time limit loading ", "Tempo esgotado ao carregar ") + piece.file.name)
             }
-            if let error = context.exception { throw PieceRunner.compileError(error, file: piece.file.name) }
+            if let error = context.exception { throw PieceRunner.compileError(error, file: piece.file.name, language: language) }
         }
     }
 }

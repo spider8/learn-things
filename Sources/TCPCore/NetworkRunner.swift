@@ -103,7 +103,7 @@ public final class NetworkRunner: Sendable {
             if watchdog.fired { return .timeout }
             if let e = context.exception {
                 context.exception = nil
-                return .compileFailed(PieceRunner.compileError(e, file: program.name))
+                return .compileFailed(PieceRunner.compileError(e, file: program.name, language: language))
             }
         }
 

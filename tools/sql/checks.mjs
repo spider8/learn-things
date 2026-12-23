@@ -1,7 +1,11 @@
 // O que a correção dos exercícios do guia cobra além do HTML de origem: tools/sql/checks/cNN.json,
 // um arquivo por capítulo, { "<id>": { … } }.
 //   cases     cenários extras: { pt, en, setup?, verify? }. A resposta e a solução rodam em cada um,
-//             depois de `setup`, e têm de bater. `pt`/`en` completam "mas não neste caso: ….".
+//             depois de `setup`, e têm de bater. `pt`/`en` completam "Fizemos também um teste …, e nele ela falha.".
+//             `says` troca essa mensagem por uma frase pronta: lista de { column?, pt, en }. Vale a
+//             primeira cuja `column` do verify diferiu (sem `column`, qualquer diferença), e `{coluna}`
+//             no texto vira o valor que saiu para o aluno. Use quando o verify mede a resposta: ele
+//             nunca viu as colunas, e a comparação das linhas não diz nada.
 //   expectOn  (check error) expressão regular que a mensagem ou o detalhe do erro precisa conter
 //   expectIn  (check error) lista de expressões regulares que o comando que falhou precisa conter, em
 //             qualquer caixa: a mensagem não separa um INSERT de um UPDATE
@@ -29,6 +33,14 @@ export function loadChecks() {
         if (!c.pt?.trim() || !c.en?.trim()) fail('todo caso tem pt e en');
         if (/[.\s]$/.test(c.pt) || /[.\s]$/.test(c.en)) fail('o título do caso não termina em ponto');
         if (!c.setup && !c.verify) fail('caso sem setup nem verify');
+        for (const r of c.says ?? []) {
+          if (!r.pt?.trim() || !r.en?.trim()) fail('todo says tem pt e en');
+          const names = (t) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
+          if (names(r.pt) !== names(r.en)) fail('says cita colunas diferentes em pt e en');
+          for (const name of [r.column, ...names(r.pt).split(',')].filter(Boolean)) {
+            if (!c.verify?.includes(name)) fail(`says cita ${name}, que o verify não devolve`);
+          }
+        }
       }
       all.set(id, check);
     }

@@ -10,16 +10,16 @@
   "prediction": {
     "options": [
       {
-        "id": "para",
-        "label": "`added 1` and then `Err(ParseIntError { kind: InvalidDigit })`"
-      },
-      {
         "id": "pula",
         "label": "`added 1`, `added 3` and then `Ok(4)`: `?` skips what is not a number"
       },
       {
         "id": "panico",
         "label": "`added 1` and then panics on `two`"
+      },
+      {
+        "id": "para",
+        "label": "`added 1` and then `Err(ParseIntError { kind: InvalidDigit })`"
       },
       {
         "id": "so-erro",

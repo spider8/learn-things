@@ -145,6 +145,28 @@ public enum SQLText {
         return t.split(whereSeparator: { $0.isWhitespace }).prefix(count).joined(separator: " ").uppercased()
     }
 
+    /// O começo do comando como foi escrito, numa linha só, para dizer qual deles falhou.
+    public static func excerpt(_ text: String, limit: Int = 40) -> String {
+        let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard line.count > limit else { return line }
+        let cut = line.prefix(limit)
+        return (cut.lastIndex(of: " ").map { cut[..<$0] } ?? cut) + "…"
+    }
+
+    private static let sqlVerbs: Set<String> = [
+        "abort", "alter", "analyze", "begin", "call", "checkpoint", "close", "cluster", "comment", "commit", "copy", "create", "deallocate",
+        "declare", "delete", "discard", "do", "drop", "end", "execute", "explain", "fetch", "grant", "import", "insert", "listen", "load", "lock",
+        "merge", "move", "notify", "prepare", "reassign", "refresh", "reindex", "release", "reset", "revoke", "rollback", "savepoint", "security",
+        "select", "set", "show", "start", "table", "truncate", "unlisten", "update", "vacuum", "values", "with",
+    ]
+
+    /// Se o texto começa como SQL. Num exercício aberto a resposta pode ser uma frase, e ela não é um
+    /// comando com erro de sintaxe.
+    public static func looksLikeSQL(_ text: String) -> Bool {
+        let word = stripEdges(text).drop { $0 == "(" || $0.isWhitespace }.prefix { $0.isLetter }
+        return sqlVerbs.contains(word.lowercased())
+    }
+
     private static let txStart = try! NSRegularExpression(pattern: #"^(BEGIN|START\s+TRANSACTION)\b"#, options: .caseInsensitive)
     private static let txEnd = try! NSRegularExpression(pattern: #"^(COMMIT|END|ABORT|ROLLBACK(?!\s+TO\b)|PREPARE\s+TRANSACTION|COMMIT\s+PREPARED|ROLLBACK\s+PREPARED)\b"#, options: .caseInsensitive)
     private static let noTx: [NSRegularExpression] = [

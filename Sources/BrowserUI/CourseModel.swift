@@ -306,9 +306,28 @@ extension CourseModel: PieceCourse {
                        "O seu motor dá a cada elemento o estilo que o WebKit dá. No Navegador de bolso, clique num elemento e veja a aba Estilo: as regras que casaram, na ordem em que a cascata as pôs.")
         case .layout: t("Your engine puts every box and every word where WebKit puts them. In the Pocket Browser, the Boxes and Lines tabs show the tree and the lines of the page you are on, and a box or a line that lands somewhere else is outlined on both sides.",
                         "O seu motor põe cada caixa e cada palavra onde o WebKit põe. No Navegador de bolso, as abas Caixas e Linhas mostram a árvore e as linhas da página aberta, e uma caixa ou uma linha que cai em outro lugar aparece contornada nos dois lados.")
-        case .pixels: t("Your engine draws the page, follows its links and goes back and forward on its own. Open the Pocket Browser: every page of the site is drawn by your pieces from the first byte to the last pixel.",
-                        "O seu motor desenha a página, segue os links e volta e avança sozinho. Abra o Navegador de bolso: cada página do site é desenhada pelas suas peças, do primeiro byte ao último pixel.")
+        case .pixels: engineFinished
         }
+    }
+
+    /// O fim da última parte. As partes anteriores podem ter peças por fazer, e o laboratório usa a
+    /// referência no lugar delas.
+    private var engineFinished: String {
+        // `allCheckpoints` sai de `parts`, que chama esta função.
+        let all = BrowserPart.allCases.flatMap { book($0).checkpoints }
+        let own = Set(book(.pixels).checkpoints.map(\.id))
+        let missing = all.count { !own.contains($0.id) && !progress.progress($0.id).solved }
+        let done = t("Your engine draws the page, follows its links and goes back and forward on its own.",
+                     "O seu motor desenha a página, segue os links e volta e avança sozinho.")
+        let next = switch missing {
+        case 0: t("Open the Pocket Browser and choose My pieces: every page of the site is drawn by your pieces from the first byte to the last pixel.",
+                  "Abra o Navegador de bolso e escolha Minhas peças: cada página do site é desenhada pelas suas peças, do primeiro byte ao último pixel.")
+        case 1: t("One of the \(all.count) pieces is still the reference. Write it, and every page in the Pocket Browser will be drawn by your code alone.",
+                  "Uma das \(all.count) peças ainda é a de referência. Escreva essa peça, e cada página do Navegador de bolso será desenhada só pelo seu código.")
+        default: t("\(missing) of the \(all.count) pieces are still the reference. Write them, and every page in the Pocket Browser will be drawn by your code alone.",
+                   "\(missing) das \(all.count) peças ainda são as de referência. Escreva essas peças, e cada página do Navegador de bolso será desenhada só pelo seu código.")
+        }
+        return done + " " + next
     }
 
     func openCheckpoint(_ id: String) { route = .checkpoint(id) }

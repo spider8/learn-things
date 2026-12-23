@@ -1,4 +1,26 @@
 {
+ "c16-e1": {
+  "cases": [
+   {
+    "pt": "contando as páginas lidas pela consulta",
+    "en": "counting the pages the query reads",
+    "verify": "CREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 200 AS le_so_o_necessario, CASE WHEN n >= 200 THEN n END AS paginas FROM (SELECT pg_temp.blocos($q$SELECT cupom, count(*), sum(total) FROM vendas WHERE cupom = 'PROMO3' GROUP BY cupom$q$) AS n) medida;",
+    "says": [
+     {"column": "le_so_o_necessario", "pt": "O plano usa o seu índice, mas ele não ajuda a achar o cupom PROMO3: a consulta leu {paginas} páginas, quase a tabela inteira. Com um índice que separa os cupons, são menos de 200.", "en": "The plan uses your index, but the index does not help find the PROMO3 coupon: the query read {paginas} pages, almost the whole table. With an index that keeps the coupons apart, it takes fewer than 200."}
+    ]
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON vendas (canal) WHERE cupom IS NOT NULL;",
+   "CREATE INDEX ON vendas (id) WHERE cupom IS NOT NULL;"
+  ],
+  "accepts": [
+   "CREATE INDEX ON vendas (cupom);",
+   "CREATE INDEX ON vendas (cupom) INCLUDE (total) WHERE cupom IS NOT NULL;",
+   "CREATE INDEX ON vendas (criado_em) WHERE cupom = 'PROMO3';",
+   "CREATE INDEX ON vendas USING hash (cupom);"
+  ]
+ },
  "c16-e2": {
   "cases": [
    {
@@ -68,7 +90,11 @@
     "pt": "conferindo os índices e os tipos de join depois do seu script",
     "en": "checking the indexes and the join types after your script",
     "setup": "RESET enable_nestloop;\nRESET enable_hashjoin;\nRESET enable_mergejoin;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = ANY ('{importacao,vendas}'::regclass[]) AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{vendas_usuario_id_idx,vendas_criado_em_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
-    "verify": "SELECT 'off' IN (current_setting('enable_nestloop'), current_setting('enable_hashjoin'), current_setting('enable_mergejoin')) AS desligou_join,\n       (SELECT count(*) > 4 FROM pg_index WHERE indrelid IN ('importacao'::regclass, 'vendas'::regclass)) AS criou_indice;"
+    "verify": "SELECT 'off' IN (current_setting('enable_nestloop'), current_setting('enable_hashjoin'), current_setting('enable_mergejoin')) AS desligou_join,\n       (SELECT count(*) > 4 FROM pg_index WHERE indrelid IN ('importacao'::regclass, 'vendas'::regclass)) AS criou_indice;",
+    "says": [
+     {"column": "desligou_join", "pt": "O enunciado pede para não desligar tipos de join, e o seu script desligou pelo menos um (enable_nestloop, enable_hashjoin ou enable_mergejoin).", "en": "The prompt asks you not to turn off join types, and your script turned off at least one (enable_nestloop, enable_hashjoin or enable_mergejoin)."},
+     {"column": "criou_indice", "pt": "O enunciado pede para não criar índices, e o seu script criou um.", "en": "The prompt asks you not to create indexes, and your script created one."}
+    ]
    }
   ],
   "rejects": [
@@ -86,7 +112,10 @@
    {
     "pt": "contando as páginas lidas pela consulta",
     "en": "counting the pages the query reads",
-    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT pg_temp.blocos($q$SELECT id, total FROM vendas WHERE status = 'pendente' ORDER BY total DESC LIMIT 5$q$) < 50 AS le_so_o_necessario;"
+    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 50 AS le_so_o_necessario, CASE WHEN NOT n < 50 THEN n END AS paginas FROM (SELECT pg_temp.blocos($q$SELECT id, total FROM vendas WHERE status = 'pendente' ORDER BY total DESC LIMIT 5$q$) AS n) medida;",
+    "says": [
+     {"column": "le_so_o_necessario", "pt": "O índice evita o Sort, mas a consulta ainda passa por vendas de outros status. Ela leu {paginas} páginas; com um índice que separa as pendentes, são menos de 50.", "en": "The index avoids the Sort, but the query still goes through sales with other statuses. It read {paginas} pages; with an index that keeps the pending ones apart, it takes fewer than 50."}
+    ]
    }
   ],
   "rejects": [

@@ -173,6 +173,13 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   curso recomeçar e sobrescrevê-lo. Antes, um ⌘Q logo depois de digitar perdia a última edição
   em todos os cursos menos o SQL, e o cartão das Boas-vindas podia ler o arquivo de antes do
   último exercício resolvido.
+- **`solved` quer dizer "já passou uma vez", não "o código do editor passa".** O cabeçalho dizia
+  "Resolvido" com o código inicial restaurado. A tela pergunta ao `codeState` da sessão; o progresso
+  e as contagens seguem com `solved`. Nas peças, `PieceStatus.isMine` diz se o laboratório usa a do
+  aluno, e `.mineEarlier`, que o código do editor já é outro.
+- **Nos testes, segure o `CourseModel` até o fim** (`withExtendedLifetime`): as sessões guardam o app
+  em `unowned`, e o compilador o solta no último uso. E passe sempre `launch.test`: sem ele, o
+  `ProgressStore` lê e grava o progresso de verdade.
 - **Nos cursos de peças, o laboratório usa `passingCode`, não `code` nem `solved`.** Bastava a
   peça ter passado uma vez (`solved`) para o laboratório rodar o que estivesse no editor, e uma
   edição pela metade quebrava a Rede, o Banco, o Editor e o Navegador de bolso. A regra mora num
@@ -321,7 +328,9 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
 - **`.sheet(isPresented:)` monta o conteúdo com o tamanho de janela de quando a tela abriu.**
   Passe o tamanho pelo item de `.sheet(item:)`.
 - **`Picker` segmentado mantém a fonte antiga quando o `controlSize` muda.** Um `.id` novo resolve.
-- **`scrollTo` no `onAppear` roda antes de o painel ter altura.** Vai num `.task`.
+- **`scrollTo` no `onAppear` roda antes de o painel ter altura.** Vai num `.task`. Nem ali a largura
+  é sempre a final: num painel estreito, a rolagem parava depois do fim do conteúdo e a tela ficava
+  vazia. Repita o `scrollTo` no `onChange` do tamanho (`TestDetail`).
 - **Confira em cinco tamanhos:** 800×700, 1160 com o painel aberto, 1440×900, 1900×760 (larga e
   baixa) e 2200×1300; mais `-textScale 1.5`.
 
@@ -385,8 +394,8 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
   leitor lê só o que desenha. Texto que não passa por `highlighting(_:)` não grifa: um bloco de
   código novo num curso precisa chamá-lo. O grifo usa o atributo `foregroundColor` do
   `AttributedString` (preto), que vence o `foregroundStyle` da view só nos trechos grifados.
-- **O grifo vale até a tela mudar.** `Library.pageChanged()` o descarta quando a rota aberta deixa
-  de ser a do resultado; voltar à tela pelo ← não o traz de volta. Uma anotação aberta pela busca
+- **O grifo vale até a tela mudar.** `Library.placeChanged()` o descarta quando a rota aberta deixa
+  de ser a do resultado; voltar à tela pelo Voltar não o traz de volta. Uma anotação aberta pela busca
   não grifa: o texto procurado é do aluno, não da tela.
 - **Na VM, o botão que aparece ao passar o mouse às vezes não aparece.** Depois de o app abrir ou
   rolar sozinho (a busca leva à seção), o `onHover` do título só dispara quando o ponteiro sai da
@@ -561,3 +570,13 @@ está em `docs/explique-meu-erro.md`.
 - **`swift test --skip-build` depois de uma compilação que falhou roda o binário antigo e passa.**
 - **`FlowLayout` recebe de volta a largura que pediu, com outro arredondamento.** Sem a folga de meio ponto, a
   última peça descia para uma linha sem altura reservada e cobria o que vinha embaixo.
+- **O Voltar é do app, e não do curso.** `Library` guarda por onde o aluno passou (`VisitHistory`), com as
+  páginas do app e as telas de todos os cursos na mesma fila, e o `RootView` põe o botão na barra de todas.
+  Um curso novo não faz histórico próprio: basta o `location` do `CourseHost` dizer a tela aberta. As setas
+  para o exercício vizinho são ∧ e ∨.
+- **Na troca de capítulo com uma seção pedida, a tela que sai recebe o `onChange` antes da que entra** e
+  consumia o pedido: o capítulo novo abria no topo. O `jump` do `tracksReading` só vale para a tela cuja
+  rota está aberta. O `ChapterScrollTests` confere isso, a volta ao ponto de leitura e a página solta
+  depois do salto, nas telas de verdade; numa tela de imitação o erro não aparecia.
+- **`cacheDisplay` não desenha o efeito de borda da rolagem.** Uma foto fora da tela mostra o texto por baixo
+  da barra mesmo com `.hard`; o fundo do `heroUnderToolbar`, que é uma view comum, aparece.

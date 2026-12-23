@@ -18,6 +18,7 @@ struct GuideExerciseCard: View {
     @State private var checkedCode: String?
     @State private var failure: PGError?
     @State private var busy: Busy?
+    @State private var ticket: QueryTicket?
     @State private var marks: [LineMark] = []
     @State private var revealLine: LineReveal?
     @State private var showSolution = false
@@ -37,8 +38,16 @@ struct GuideExerciseCard: View {
                 }
                 GuideText(html: exercise.task, size: 15)
                     .asksNoWidth()
-                CardEditor(text: codeBinding, original: exercise.starter, marks: marks, revealLine: revealLine,
-                           minimumLines: 4, spareLines: 1, onRun: primaryAction)
+                CardEditor(text: codeBinding, original: exercise.starter, language: exercise.check == .none ? .sqlOrProse : .sql,
+                           marks: marks, revealLine: revealLine, minimumLines: 4, spareLines: 1, onRun: primaryAction)
+                if exercise.check == .none {
+                    Text(app.language.t("A scratchpad for your answer, in plain text or SQL. Run only works with SQL.",
+                                        "Rascunho para a sua resposta, em texto ou em SQL. Executar só funciona com SQL."))
+                        .font(Theme.scaled(12, scale: scale))
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .asksNoWidth()
+                }
                 actions
                     .asksNoWidth()
                 GuideExerciseOutcome(exercise: exercise, verdict: verdict, failure: failure, output: output, attempt: attempt) {
@@ -138,13 +147,13 @@ struct GuideExerciseCard: View {
         return HStack(spacing: 10) {
             HStack(spacing: 8) {
                 if busy == .running {
-                    Button { app.db.cancelRunning() } label: { Label(lang.t("Stop", "Parar"), systemImage: "stop.fill") }
+                    Button { app.db.cancel(ticket) } label: { Label(lang.t("Stop", "Parar"), systemImage: "stop.fill") }
                         .buttonStyle(.bordered)
                 } else {
                     Button(action: execute) { Label(lang.t("Run", "Executar"), systemImage: "play.fill") }
                         .buttonStyle(.bordered)
                         .help(lang.t("Runs only, without grading; rolled back at the end", "Só executa, sem corrigir; tudo é desfeito ao final"))
-                        .disabled(busy != nil || !app.db.isReady)
+                        .disabled(busy != nil || !app.db.isReady || isProse)
                 }
                 if exercise.check == .none {
                     Button(action: markDone) { Label(lang.t("Mark as done", "Marcar como feito"), systemImage: "checkmark") }
@@ -167,6 +176,7 @@ struct GuideExerciseCard: View {
             // O lugar do indicador fica guardado, para os botões não mudarem de linha ao rodar.
             Color.clear.frame(width: 16, height: 16)
                 .overlay { if busy != nil { ProgressView().controlSize(.small) } }
+            if busy == .running, ticket?.waiting == true { WaitingTurn() }
         }
     }
 
@@ -251,17 +261,22 @@ struct GuideExerciseCard: View {
         exercise.check == .none ? execute() : check()
     }
 
+    /// Uma resposta em texto num exercício aberto: rodá-la só daria erro de sintaxe.
+    private var isProse: Bool { exercise.check == .none && !SQLText.looksLikeSQL(code) }
+
     private func execute() {
-        guard busy == nil, app.db.isReady else { return }
+        guard busy == nil, app.db.isReady, !isProse else { return }
         let source = code
         let sql = exercise.check == .error || exercise.controlsTransaction ? source : SQLText.stripTxControl(source)
         let path = app.searchPath(forChapter: chapter.id)
+        let ticket = QueryTicket()
+        self.ticket = ticket
         busy = .running
         verdict = nil
         Task {
             defer { busy = nil }
             do {
-                let run = try await app.db.run { c in
+                let run = try await app.db.run(ticket) { c in
                     try ScriptRunner.run(c, sql, searchPath: path, mode: .rollback, timeoutMs: 20_000)
                 }
                 show(run, sql: sql, source: source)
@@ -390,8 +405,9 @@ struct GuideExerciseOutcome<Hints: View>: View {
             }
             hints
             if failure == nil, let output {
-                RunOutputView(run: output, expectError: exercise.check == .error ? exercise.expectError : nil,
-                              endsWithVerification: verdict != nil && exercise.check == .script)
+                // Só a correção sabe se o erro é o pedido: o mesmo código pode vir de outro comando.
+                RunOutputView(run: output, expectError: exercise.check == .error && verdict?.ok == true ? exercise.expectError : nil,
+                              tail: verdict?.tail, inCase: verdict?.inCase == true, inExercise: true)
             }
         }
         .onChange(of: attempt) { showVerdict() }

@@ -22,10 +22,10 @@ struct GuidePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if stage == 0, scene.step == 10, lab.returned, let back = app.guide.card(Guide.back) {
-                GuideCard(card: back, chosen: lab.answers[back.id]) { lab.answers[back.id] = $0 }
+                GuideCard(card: back, chosen: lab.answers[back.id]) { lab.answer(back.id, $0) }
             }
             if let card {
-                GuideCard(card: card, chosen: lab.answers[card.id]) { lab.answers[card.id] = $0 }
+                GuideCard(card: card, chosen: lab.answers[card.id]) { lab.answer(card.id, $0) }
                 if stage > 0 || lab.answers[card.id] != nil { actions }
             }
         }
@@ -33,12 +33,18 @@ struct GuidePanel: View {
 
     @ViewBuilder private var actions: some View {
         if stage > 0 {
-            HStack {
-                Button(t("Back to the board", "Voltar à placa"), systemImage: "arrow.uturn.backward") { lab.leaveGlobe() }
-                Spacer()
-                if stage < 4, lab.answers[Guide.globe(stage: stage)] != nil {
-                    Button(t("Next stage", "Próximo estágio"), systemImage: "arrow.right") { lab.guided.globe.stage = stage + 1 }
-                        .buttonStyle(.borderedProminent)
+            let answered = lab.answers[Guide.globe(stage: stage)] != nil
+            if stage == 4, answered {
+                Button(t("Finish and go back to the board", "Concluir e voltar à placa"), systemImage: "checkmark") { lab.leaveGlobe() }
+                    .buttonStyle(.borderedProminent)
+            } else {
+                HStack {
+                    Button(t("Back to the board", "Voltar à placa"), systemImage: "arrow.uturn.backward") { lab.leaveGlobe() }
+                    Spacer()
+                    if answered {
+                        Button(t("Next stage", "Próximo estágio"), systemImage: "arrow.right") { lab.move(by: 1) }
+                            .buttonStyle(.borderedProminent)
+                    }
                 }
             }
         } else if let checkpoint {
@@ -54,11 +60,12 @@ struct GuidePanel: View {
                 }
                 HStack {
                     if scene.step == 10 {
-                        Button(t("From map to globe", "Do mapa ao globo"), systemImage: "globe") { lab.enterGlobe() }
+                        Button(t("Extra: from map to globe", "Extra: do mapa ao globo"), systemImage: "globe") { lab.enterGlobe() }
+                            .help(t("Four optional stages that use your pieces on a sphere", "Quatro estágios opcionais que usam as suas peças numa esfera"))
                     }
-                    if scene.step < 13, scene.step != 10 || lab.returned {
+                    if scene.step < 13 {
                         Button(t("Next step", "Próxima etapa"), systemImage: "arrow.right") {
-                            lab.go(to: scene.step + 1)
+                            lab.move(by: 1)
                         }
                     }
                 }

@@ -15,6 +15,12 @@ struct ExerciseProgress: Codable, Equatable {
     var sawSolution = false
     /// Nos exercícios de previsão, o `id` da opção respondida.
     var prediction: String?
+    /// O que o aluno escreveu refazendo o exercício na revisão, enquanto ela não tem resultado.
+    var review: ReviewDraft?
+
+    /// O conceito do exercício conta o que há para descobrir ("a variável do laço é nova a cada
+    /// volta"): só aparece depois que o aluno respondeu.
+    var showsConcept: Bool { solved || sawSolution || prediction != nil }
 
     init() {}
 
@@ -27,6 +33,7 @@ struct ExerciseProgress: Codable, Equatable {
         hintsShown = try c.decodeIfPresent(Int.self, forKey: .hintsShown) ?? 0
         sawSolution = try c.decodeIfPresent(Bool.self, forKey: .sawSolution) ?? false
         prediction = try c.decodeIfPresent(String.self, forKey: .prediction)
+        review = try c.decodeIfPresent(ReviewDraft.self, forKey: .review)
     }
 }
 

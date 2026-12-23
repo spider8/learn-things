@@ -42,7 +42,7 @@ public extension PieceRunner {
                 ), line: nil))
             }
             if let e = ctx.exception {
-                return .failure(Self.compileError(e, file: piece.file.name))
+                return .failure(Self.compileError(e, file: piece.file.name, language: language))
             }
             ctx.evaluateScript(swaps.joined(separator: "\n"))
             out.append(file)

@@ -173,7 +173,7 @@ o dia em que ele entrou na revisão fica em `introduced`.
 Os limites descontam o que já foi revisado hoje (`lastReviewed`, `introduced`): sem isso, a contagem
 da barra lateral se refaria cheia a cada resposta. A fila da sessão é tirada quando a tela abre e
 não muda enquanto o aluno revisa; sair para o curso ("Abrir no curso") e voltar continua de onde
-parou.
+parou. O link só aparece depois da resposta, porque no curso o item está respondido, com a resposta certa.
 
 **A tela.** "Para revisar hoje: N" é a primeira seção de Todos os cursos, com o botão "Começar". A
 revisão também ganha um item na barra lateral com o número do dia, e o atalho `⌃⌘R` (decidido,

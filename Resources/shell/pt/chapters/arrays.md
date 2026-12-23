@@ -104,7 +104,7 @@ No bash 4, `mapfile -t vendas < arquivo` faz o mesmo que o laço numa linha só.
 A lista de arquivos é onde os arrays mais fazem diferença. Guardada num texto, ela não tem como saber onde um nome termina e o outro começa; num array, cada nome é um item:
 
 ```bash
-#| mkdir fotos && cd fotos && touch praia.jpg "minhas férias.jpg" serra.jpg
+mkdir fotos && cd fotos && touch praia.jpg "minhas férias.jpg" serra.jpg
 fotos=(*.jpg)
 echo "${#fotos[@]} fotos"
 for foto in "${fotos[@]}"; do
@@ -115,7 +115,7 @@ done
 O mesmo vale para montar os argumentos de um comando aos poucos. Em vez de juntar opções e nomes num texto, junte num array e passe com `"${a[@]}"`:
 
 ```bash,erro:No such file or directory
-#| cp notas.txt "notas antigas.txt"
+cp notas.txt "notas antigas.txt"
 arquivos="notas.txt notas antigas.txt"
 grep -c ana $arquivos
 echo ---

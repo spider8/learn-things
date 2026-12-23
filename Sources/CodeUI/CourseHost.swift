@@ -125,7 +125,7 @@ struct ContentView: View {
         .responsiveInspector(isPresented: $showInspector)
         .focusedSceneValue(\.hasInspector, true)
         .toolbar {
-            navigationButtons
+            exerciseSteps
             ToolbarItem(placement: .navigation) { breadcrumb }
                 .sharedBackgroundVisibility(.hidden)
         }
@@ -167,32 +167,21 @@ struct ContentView: View {
     }
 
     @ToolbarContentBuilder
-    private var navigationButtons: some ToolbarContent {
-        if case .chapter = app.route {
-            ToolbarItemGroup(placement: .navigation) {
-                Button { app.goBack() } label: {
-                    Label(app.t("Back", "Voltar"), systemImage: "chevron.left")
-                }
-                .disabled(!app.canGoBack)
-                .help(app.t("Back", "Voltar"))
-                Button { app.goForward() } label: {
-                    Label(app.t("Forward", "Avançar"), systemImage: "chevron.right")
-                }
-                .disabled(!app.canGoForward)
-                .help(app.t("Forward", "Avançar"))
-            }
-        } else if case .exercise = app.route, let exercise = app.currentExercise {
+    private var exerciseSteps: some ToolbarContent {
+        // ‹ › são só o histórico, e o app os põe; o exercício vizinho fica com as setas da ordem em que
+        // eles aparecem na barra lateral.
+        if case .exercise = app.route, let exercise = app.currentExercise {
             let prev = app.course.previous(before: exercise)
             let next = app.course.next(after: exercise)
             ToolbarItemGroup(placement: .navigation) {
                 Button { if let prev { app.route = .exercise(prev.id) } } label: {
-                    Label(app.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.left")
+                    Label(app.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.up")
                 }
                 .disabled(prev == nil)
                 .help(prev.map { app.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
                       ?? app.t("This is the first exercise", "Este é o primeiro exercício"))
                 Button { if let next { app.route = .exercise(next.id) } } label: {
-                    Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.right")
+                    Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.down")
                 }
                 .disabled(next == nil)
                 .help(next.map { app.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
@@ -202,7 +191,7 @@ struct ContentView: View {
     }
 
     private var breadcrumb: some View {
-        let compactExercise: Bool = if case .exercise = app.route { detailWidth < 740 } else { false }
+        let compactExercise: Bool = if case .exercise = app.route { detailWidth < 820 } else { false }
         let (section, title, counter): (String, String, String?) = switch app.route {
         case .overview:
             (app.spec.name, app.t("Overview", "Visão geral"), nil)
@@ -244,13 +233,14 @@ struct ContentView: View {
     }
 
     /// O teto do caminho varia conforme a rota e a largura útil, em degraus de 20 pt: na leitura
-    /// quase não há botões à direita, então o título corre livre sem cortes.
+    /// quase não há botões à direita, então o título corre livre sem cortes. O Voltar e o Avançar
+    /// do app ocupam 80 pt antes dele.
     private var breadcrumbLimit: CGFloat {
         let raw: CGFloat = switch app.route {
-        case .overview: min(460, max(180, detailWidth - 160))
+        case .overview: min(460, max(180, detailWidth - 240))
         case .chapter: min(560, max(220, detailWidth - 220))
-        case .playground: min(340, max(160, detailWidth - 320))
-        case .exercise: detailWidth < 740 ? 180 : min(420, max(180, detailWidth - 440))
+        case .playground: min(340, max(160, detailWidth - 400))
+        case .exercise: detailWidth < 820 ? 180 : min(420, max(180, detailWidth - 520))
         }
         return (raw / 20).rounded(.down) * 20
     }
@@ -364,7 +354,7 @@ private struct ExerciseRow: View {
                 .rowTint(progress.solved ? Theme.pass : Theme.secondary)
         }
         .whiteWhenSelected()
-        .help("\(language?.kindLabel(exercise.kind, in: lang) ?? ""): \(exercise.concept)")
+        .help((language?.kindLabel(exercise.kind, in: lang) ?? "") + (progress.showsConcept ? ": " + exercise.concept : ""))
     }
 }
 

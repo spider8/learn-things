@@ -163,6 +163,7 @@ final class SQLHost: CourseHost {
 /// O curso com o que as telas dele leem do ambiente, o servidor ligado ao abrir, e os menus
 /// Navegar e Banco enquanto ele está aberto.
 private struct SQLRoot: View {
+    @Environment(\.library) private var library
     let app: CourseModel
     let navigator: Navigator
 
@@ -181,8 +182,8 @@ private struct SQLRoot: View {
 
     private func navigateMenu(_ lang: AppLanguage) -> MenuContent {
         var items: [MenuContent.Item] = [
-            .init(lang.t("Back", "Voltar"), shortcut: .previous, enabled: navigator.canGoBack) { navigator.goBack() },
-            .init(lang.t("Forward", "Avançar"), shortcut: .next, enabled: navigator.canGoForward) { navigator.goForward() },
+            .init(lang.t("Back", "Voltar"), shortcut: .previous, enabled: library.back != nil) { library.back?.go() },
+            .init(lang.t("Forward", "Avançar"), shortcut: .next, enabled: library.forward != nil) { library.forward?.go() },
             .init(lang.t("Previous", "Anterior"), shortcut: KeyboardShortcut(.leftArrow, modifiers: [.command, .option]),
                   enabled: neighbor(-1) != nil, startsGroup: true) { step(-1) },
             .init(lang.t("Next", "Próximo"), shortcut: KeyboardShortcut(.rightArrow, modifiers: [.command, .option]),

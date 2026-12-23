@@ -14,16 +14,16 @@
         "label": "Imprime `20`"
       },
       {
-        "id": "24",
-        "label": "Imprime `24`"
-      },
-      {
         "id": "12",
         "label": "Imprime `12`"
       },
       {
         "id": "e0308",
         "label": "Não compila: um `loop` não devolve valor"
+      },
+      {
+        "id": "24",
+        "label": "Imprime `24`"
       }
     ],
     "answer": "24",

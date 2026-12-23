@@ -98,6 +98,7 @@ import LearnCore
             for s in try ConcurrencyContent.load(from: dir).scenarios {
                 #expect(Set(s.outcomes.keys) == Set(IsolationLevel.allCases), "\(lang) \(s.id): um desfecho por nível")
                 #expect(guide.chapter(id: s.chapter) != nil, "\(lang) \(s.id): capítulo \(s.chapter) não existe")
+                #expect(s.watch.start?.count == s.watch.ids.count, "\(lang) \(s.id): um valor de partida por linha")
             }
         }
     }

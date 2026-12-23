@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import LearnCore
 import LearnUI
@@ -23,6 +24,8 @@ final class ChallengeBoard {
 
     private(set) var language: AppLanguage
     private(set) var mine: [String: Outcome] = [:]
+    /// The version of the student's pieces behind each outcome in `mine`.
+    private var ranPieces: [String: String] = [:]
     /// Challenges whose last run included at least one student piece.
     private(set) var ranWithMine: Set<String> = []
     private(set) var reference: [String: Challenge.Verdict] = [:]
@@ -41,9 +44,34 @@ final class ChallengeBoard {
 
     var challenges: [Challenge] { lab.challenges }
 
-    /// Won with at least one student piece, in this session or a previous one.
+    /// Won by the student's current pieces, in this session or a previous one. A win saved before
+    /// the pieces were recorded counts until the screen checks it.
     func won(_ challenge: Challenge) -> Bool {
-        progress.challenges.contains(challenge.id)
+        guard progress.challenges.contains(challenge.id) else { return false }
+        return progress.challengePieces[challenge.id].map { $0 == piecesVersion } ?? true
+    }
+
+    /// The result of the last run, while the pieces it ran are still the current ones.
+    func outcome(_ challenge: Challenge) -> Outcome? {
+        ranPieces[challenge.id] == piecesVersion ? mine[challenge.id] : nil
+    }
+
+    /// Identifies the student's pieces that enter a run; stable across launches.
+    var piecesVersion: String { Self.version(of: lab.mine.map(\.file)) }
+
+    private static func version(of files: [SourceFile]) -> String {
+        let text = files.map { "\($0.name)\n\($0.code)" }.joined(separator: "\n\n")
+        return SHA256.hash(data: Data(text.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Runs again the challenges whose result came from other versions of the pieces.
+    func refresh() async {
+        for challenge in challenges where !Task.isCancelled {
+            let id = challenge.id
+            let ranBefore = mine[id] != nil && ranPieces[id] != piecesVersion
+            let wonBefore = progress.challenges.contains(id) && progress.challengePieces[id] != piecesVersion
+            if ranBefore || wonBefore { await run(challenge) }
+        }
     }
 
     var wonCount: Int {
@@ -53,6 +81,7 @@ final class ChallengeBoard {
     func reload(language: AppLanguage) {
         self.language = language
         mine.removeAll()
+        ranPieces.removeAll()
         ranWithMine.removeAll()
         reference.removeAll()
     }
@@ -67,6 +96,7 @@ final class ChallengeBoard {
             reference[challenge.id] = challenge.verdict(sim, language: lang)
         }
         let files = lab.mine.map(\.file)
+        let version = Self.version(of: files)
         let outcome: Outcome = switch await runner.run(scenario: challenge.id, files: files, language: lang) {
         case .finished(let sim):
             .verdict(challenge.verdict(sim, language: lang))
@@ -81,13 +111,15 @@ final class ChallengeBoard {
             .problem(message)
         }
         mine[challenge.id] = outcome
+        ranPieces[challenge.id] = version
         if files.isEmpty { ranWithMine.remove(challenge.id) } else { ranWithMine.insert(challenge.id) }
-        if !files.isEmpty { progress.setChallenge(challenge.id, won: outcome.passed) }
+        if !files.isEmpty { progress.setChallenge(challenge.id, won: outcome.passed, pieces: version) }
     }
 
     /// Forgets results with student pieces; reference results do not depend on student progress.
     func forgetMine() {
         mine.removeAll()
+        ranPieces.removeAll()
         ranWithMine.removeAll()
     }
 

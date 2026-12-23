@@ -55,7 +55,7 @@ awk '{ printf "%-6s %5.1f\n", $1, ($2 + $3 + $4) / 3 }' notas.txt
 
 `%-6s` é um texto com 6 posições, alinhado à esquerda; `%5.1f`, um número com 5 posições e uma casa depois do ponto. As contas no `awk` já são com decimais, sem a limitação do `$(( ))` do shell.
 
-Há uma armadilha fora do app, que roda em inglês: num Terminal em português, o `awk` do macOS espera vírgula nas casas. Ele lê `18.90` como 18 e segue em frente, sem erro, com a conta errada. `LC_ALL=C awk ...` faz o ponto valer.
+Há uma armadilha fora do app, que roda os scripts com a localidade do inglês: num Terminal em português, o `awk` do macOS espera vírgula nas casas. Ele lê `18.90` como 18 e segue em frente, sem erro, com a conta errada. `LC_ALL=C awk ...` faz o ponto valer.
 
 ## Filtrar linhas: regex e condições
 

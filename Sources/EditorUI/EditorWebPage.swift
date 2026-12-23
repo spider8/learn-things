@@ -45,6 +45,11 @@ final class EditorWebPage: NSObject, WKNavigationDelegate {
         view.evaluateJavaScript("__page.content()") { value, _ in done(value as? String) }
     }
 
+    /// O editor inteiro (texto, cursor, desfazer, registrador), para o `__page.restore`.
+    func session(_ done: @escaping (String?) -> Void) {
+        view.evaluateJavaScript("__page.save()") { value, _ in done(value as? String) }
+    }
+
     func focus() {
         guard ready, let window = view.window else { return }
         window.makeFirstResponder(view)

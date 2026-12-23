@@ -12,7 +12,7 @@ Como o log nunca grava por cima, toda versão de toda página confirmada desde o
 O leitor A, com a marca 2, acha a página 2 no quadro 1 e a página 7 no arquivo do banco. O leitor B, com a marca 4, acha a página 2 no quadro 3 e a página 7 no quadro 4.
 ```
 
-Os dois leitores dividem o mesmo arquivo e o mesmo índice de quadros. O que separa as visões deles é um único número cada, e é por isso que tirar um snapshot é tão barato. No laboratório, `BEGIN` na conexão A e um `INSERT` na conexão B mostram isso: o `SELECT` de A continua com a contagem velha até o `COMMIT` dela. O laboratório tira o snapshot no `BEGIN`; o SQLite espera a primeira leitura depois dele, então um `INSERT` entre o `BEGIN` de A e o primeiro `SELECT` de A aparece lá e não aqui.
+Os dois leitores dividem o mesmo arquivo e o mesmo índice de quadros. O que separa as visões deles é um único número cada, e é por isso que tirar um snapshot é tão barato. O Banco de bolso mostra isso. Rode `PRAGMA journal_mode = WAL`, e a escolha entre as conexões A e B aparece ao lado do campo de comando. Com um `BEGIN` na conexão A e um `INSERT` na conexão B, o `SELECT` de A continua com a contagem velha até o `COMMIT` dela. O laboratório tira o snapshot no `BEGIN`; o SQLite espera a primeira leitura depois dele, então um `INSERT` entre o `BEGIN` de A e o primeiro `SELECT` de A aparece lá e não aqui.
 
 ## Por que o checkpoint espera
 
@@ -24,7 +24,7 @@ Então um checkpoint só copia até a marca mais antiga entre os leitores aberto
 
 Dois escritores ao mesmo tempo montariam cada um páginas novas a partir de uma visão que o outro está mudando, e o último commit apagaria o primeiro sem aviso. Por isso há um escritor por vez, e um segundo recebe `database is locked`, o `SQLITE_BUSY` do SQLite.
 
-Há um caso mais sutil. O leitor A começou na marca 2, alguém fez commit dos quadros 3 e 4, e agora A quer escrever. Ninguém mais está escrevendo, mas a visão de A é velha: se ele escrevesse agora, as páginas novas dele seriam montadas a partir de versões que já não são as mais novas. O SQLite recusa isso também, com o mesmo erro (`SQLITE_BUSY_SNAPSHOT`, no detalhe). O único caminho é terminar a transação e começar de novo a partir de um snapshot novo. No laboratório, uma conexão que recebe ocupado dentro de um `BEGIN` mantém a transação aberta para leitura; o `ROLLBACK` a termina, e o próximo comando começa do commit mais novo.
+Há um caso mais sutil. O leitor A começou na marca 2, alguém fez commit dos quadros 3 e 4, e agora A quer escrever. Ninguém mais está escrevendo, mas a visão de A é velha: se ele escrevesse agora, as páginas novas dele seriam montadas a partir de versões que já não são as mais novas. O SQLite recusa isso também, com o mesmo erro (`SQLITE_BUSY_SNAPSHOT`, no detalhe). O único caminho é terminar a transação e começar de novo a partir de um snapshot novo. No Banco de bolso, uma conexão que recebe ocupado dentro de um `BEGIN` mantém a transação aberta para leitura; o `ROLLBACK` a termina, e o próximo comando começa do commit mais novo.
 
 ## O que as peças não fazem
 

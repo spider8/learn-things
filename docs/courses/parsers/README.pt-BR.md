@@ -105,7 +105,7 @@ A página de referência dos objetos de todo exercício: como cada construção 
 | Atalho | Ação |
 | --- | --- |
 | ⌘1 a ⌘4 | Visão geral, Gramática, Bancada de parsing, Biblioteca do Scanner |
-| ⌘[ e ⌘] | voltar e avançar entre telas |
+| ⌘[ e ⌘] | voltar e avançar entre telas; num exercício, o anterior e o próximo |
 | ⌘↩ | Testar num exercício, Analisar na bancada |
 | ⌥⌘← e ⌥⌘→ | passo anterior e próximo passo no Experimentar |
 

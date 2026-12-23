@@ -51,7 +51,7 @@ O WebKit guarda posições e tamanhos num tipo chamado `LayoutUnit`, um número 
 
 Todo comprimento que a sua `computeStyle` produz passa por `layoutUnit`, que o corta para o 1/64 de baixo. `0.3em` de uma fonte de 9,75px dá 2,925px, e `layoutUnit` o transforma em 187/64, 2,921875px. A diferença some na tela, mas decide se uma palavra cabe no fim de uma linha, e a próxima parte do curso depende de acertar isso igual ao WebKit.
 
-Os tamanhos de fonte e o `line-height` são as exceções: o WebKit os guarda como floats de 32 bits, números com fração e uns 7 dígitos de precisão. Um `line-height` em pixels passa pelo `f32` do curso, que arredonda para o mesmo float.
+Os tamanhos de fonte e o `line-height` são as exceções: o WebKit os guarda como floats de 32 bits, números com fração e uns 7 dígitos de precisão. No curso, o `font-size` computado fica com o valor exato da conta, e o arredondamento só acontece quando a fonte é medida. Um `line-height` em pixels passa pelo `f32` do curso, que arredonda para o mesmo float.
 
 ## O que o getComputedStyle devolve de fato
 

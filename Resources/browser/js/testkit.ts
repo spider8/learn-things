@@ -1,8 +1,10 @@
 /* O que os testes das peças do navegador usam. Carrega depois das peças, antes dos testes. */
 
 /* Um token como o aluno o escreveria: <p id="a">, </p>, "texto", <!-- nota --> e <!DOCTYPE html>.
-   Os testes comparam listas destas, que se leem melhor que objetos. */
-function shownToken(token: Token): string {
+   Os testes comparam listas destas, que se leem melhor que objetos. Um objeto sem a forma de um
+   token (um `type` errado, um campo que falta) volta como veio, para o aluno ver o que devolveu. */
+function shownToken(token: Token): unknown {
+  if (!isToken(token)) return token;
   switch (token.type) {
     case 'doctype':
       return `<!DOCTYPE ${token.name}>`;
@@ -16,6 +18,18 @@ function shownToken(token: Token): string {
       return JSON.stringify(token.data);
     case 'comment':
       return `<!--${token.data}-->`;
+  }
+}
+
+function isToken(t: any): boolean {
+  switch (t.type) {
+    case 'start':
+      return typeof t.name === 'string' && Array.isArray(t.attrs);
+    case 'end':
+    case 'doctype':
+      return typeof t.name === 'string';
+    default:
+      return (t.type === 'text' || t.type === 'comment') && typeof t.data === 'string';
   }
 }
 
@@ -412,9 +426,14 @@ function checkTreeSuite(t: TestContext, P: TestPieces, all: (n: number) => strin
 
 /* ---------- Do CSS ao estilo ---------- */
 
+const VALUED_TOKENS = new Set(['ident', 'function', 'at-keyword', 'string', 'hash', 'number', 'percentage', 'dimension', 'delim']);
+
 /* Um token de CSS como os testes o mostram: o tipo e o valor, "ident color", "hash fff id",
-   "dimension 12 px". */
-function shownCSSToken(t: CssToken): string {
+   "dimension 12 px". O que não tem os campos do tipo aparece como veio. */
+function shownCSSToken(t: CssToken): unknown {
+  if (typeof t?.type !== 'string') return t;
+  const missing = (field: string) => (t as Record<string, unknown>)[field] === undefined;
+  if (VALUED_TOKENS.has(t.type) && missing('value') || t.type === 'dimension' && missing('unit')) return t;
   switch (t.type) {
     case 'ident': case 'function': case 'at-keyword': return `${t.type} ${t.value}`;
     case 'string': return `string ${JSON.stringify(t.value)}`;
@@ -426,7 +445,7 @@ function shownCSSToken(t: CssToken): string {
   }
 }
 
-function shownCSSTokens(tokens: CssToken[]): string[] {
+function shownCSSTokens(tokens: CssToken[]): unknown[] {
   return tokens.map(shownCSSToken);
 }
 

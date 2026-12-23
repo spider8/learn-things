@@ -4,7 +4,10 @@
    {
     "pt": "contando as páginas lidas para achar todos os erros desde maio",
     "en": "counting the pages read to find every error since May",
-    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT pg_temp.blocos($q$SELECT * FROM eventos WHERE tipo = 'erro' AND criado_em >= '2025-05-01' ORDER BY criado_em$q$) < 300 AS le_so_o_necessario;"
+    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 300 AS le_so_o_necessario, CASE WHEN NOT n < 300 THEN n END AS paginas FROM (SELECT pg_temp.blocos($q$SELECT * FROM eventos WHERE tipo = 'erro' AND criado_em >= '2025-05-01' ORDER BY criado_em$q$) AS n) medida;",
+    "says": [
+     {"column": "le_so_o_necessario", "pt": "O índice evita o Sort, mas a consulta ainda passa por eventos de outros tipos. Para achar todos os erros desde maio ela leu {paginas} páginas; com um índice que separa os erros, são menos de 300.", "en": "The index avoids the Sort, but the query still goes through events of other types. To find every error since May it read {paginas} pages; with an index that keeps the errors apart, it takes fewer than 300."}
+    ]
    }
   ],
   "rejects": [
@@ -21,7 +24,10 @@
    {
     "pt": "contando as páginas lidas pela consulta",
     "en": "counting the pages the query reads",
-    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT pg_temp.blocos($q$SELECT id, tipo, criado_em FROM eventos WHERE usuario_id = 777 ORDER BY criado_em DESC LIMIT 5$q$) < 50 AS le_so_o_necessario;"
+    "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 50 AS le_so_o_necessario, CASE WHEN NOT n < 50 THEN n END AS paginas FROM (SELECT pg_temp.blocos($q$SELECT id, tipo, criado_em FROM eventos WHERE usuario_id = 777 ORDER BY criado_em DESC LIMIT 5$q$) AS n) medida;",
+    "says": [
+     {"column": "le_so_o_necessario", "pt": "O índice evita o Sort, mas a consulta ainda passa pelos eventos de outros usuários. Ela leu {paginas} páginas; com um índice que separa os usuários, são menos de 50.", "en": "The index avoids the Sort, but the query still goes through other users' events. It read {paginas} pages; with an index that keeps the users apart, it takes fewer than 50."}
+    ]
    }
   ],
   "rejects": [

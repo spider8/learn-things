@@ -223,7 +223,7 @@ private struct OpChip: View {
         } label: {
             Text(label)
                 .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.3, weight: op.isSync ? .bold : .regular).monospaced())
-                .foregroundStyle(happened ? color : Theme.tertiary.opacity(0.7))
+                .foregroundStyle(happened ? color : Theme.secondary)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(happened ? color.opacity(0.12) : Theme.fill, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
@@ -236,6 +236,7 @@ private struct OpChip: View {
         .help(lang.t("Operation \(op.i + 1): \(describe). Click to cut the power right after it.",
                      "Operação \(op.i + 1): \(describe). Clique para cortar a energia logo depois dela."))
         .accessibilityLabel(lang.t("Operation \(op.i + 1): \(describe)", "Operação \(op.i + 1): \(describe)"))
+        .accessibilityValue(happened ? "" : lang.t("did not happen", "não aconteceu"))
     }
 
     private var color: Color {
@@ -286,11 +287,11 @@ private struct CutBar: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().overlay(Theme.hairline)
             HStack(spacing: 8) {
-                Button { crash.point = max(crash.point - 1, 0) } label: { Image(systemName: "chevron.left") }
+                Button { crash.point = max(crash.point - 1, 0) } label: { Image(systemName: "chevron.left").clickTarget() }
                     .disabled(crash.point == 0)
                     .help(lang.t("Cut one operation earlier", "Cortar uma operação antes"))
                     .accessibilityLabel(lang.t("Cut one operation earlier", "Cortar uma operação antes"))
-                Button { crash.point = min(crash.point + 1, total) } label: { Image(systemName: "chevron.right") }
+                Button { crash.point = min(crash.point + 1, total) } label: { Image(systemName: "chevron.right").clickTarget() }
                     .disabled(crash.point >= total)
                     .help(lang.t("Cut one operation later", "Cortar uma operação depois"))
                     .accessibilityLabel(lang.t("Cut one operation later", "Cortar uma operação depois"))
@@ -369,6 +370,7 @@ private struct VerdictCard: View {
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
+                if let damage = v.damage { DamageList(damage: damage, accounts: crash.scenario != .inserts) }
                 HStack(spacing: 8) {
                     Button {
                         Task { await crash.checkWithSQLite() }
@@ -380,7 +382,7 @@ private struct VerdictCard: View {
                     .help(lang.t("Open the files as they were left with /usr/bin/sqlite3 and run PRAGMA integrity_check",
                                  "Abrir os arquivos como ficaram com o /usr/bin/sqlite3 e rodar PRAGMA integrity_check"))
                 }
-                if let check = crash.check { CrashCheckNote(check: check) }
+                if let check = crash.check { CrashCheckNote(check: check, survived: v.survived) }
             } else {
                 ProgressView().controlSize(.small)
             }
@@ -414,10 +416,60 @@ private struct VerdictCard: View {
     }
 }
 
+/// As linhas que não batem com a última transação confirmada, e a soma dos saldos quando há saldos.
+private struct DamageList: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let damage: CrashVerdict.Damage
+    let accounts: Bool
+    private static let shown = 5
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(lang.t("Compared with the last confirmed transaction:", "Comparado com a última transação confirmada:"))
+                .foregroundStyle(Theme.secondary)
+            ForEach(damage.rows.prefix(Self.shown), id: \.id) { row in
+                Text(describe(row)).monospacedDigit()
+            }
+            if damage.rows.count > Self.shown {
+                Text(lang.t("… and \(damage.rows.count - Self.shown) more", "… e mais \(damage.rows.count - Self.shown)"))
+                    .foregroundStyle(Theme.tertiary)
+            }
+            if let expected = damage.expectedSum, let found = damage.foundSum {
+                Text(expected == found
+                     ? lang.t("Sum of the balances: \(lang.number(found)), as expected", "Soma dos saldos: \(lang.number(found)), como esperado")
+                     : lang.t("Sum of the balances: expected \(lang.number(expected)), found \(lang.number(found))",
+                              "Soma dos saldos: esperado \(lang.number(expected)), encontrado \(lang.number(found))"))
+                    .fontWeight(.semibold)
+                    .monospacedDigit()
+            }
+        }
+        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+        .foregroundStyle(Theme.text)
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
+    }
+
+    private func describe(_ row: CrashVerdict.Damage.Row) -> String {
+        let name = accounts ? lang.t("Account \(row.id)", "Conta \(row.id)") : lang.t("Row \(row.id)", "Linha \(row.id)")
+        switch (row.expected, row.found) {
+        case (_, nil): return lang.t("\(name): missing", "\(name): sumiu")
+        case (nil, _): return lang.t("\(name): was not confirmed, but is there", "\(name): não tinha sido confirmada, mas está lá")
+        case (let expected?, let found?):
+            guard let expected = expected.int, let found = found.int else {
+                return lang.t("\(name): the text is another one", "\(name): o texto é outro")
+            }
+            return lang.t("\(name): expected \(lang.number(expected)), found \(lang.number(found))",
+                          "\(name): esperado \(lang.number(expected)), encontrado \(lang.number(found))")
+        }
+    }
+}
+
 private struct CrashCheckNote: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let check: CrashLab.Check
+    let survived: Bool
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -426,11 +478,12 @@ private struct CrashCheckNote: View {
                 ProgressView().controlSize(.small)
                 Text(lang.t("Opening the files with sqlite3…", "Abrindo os arquivos com o sqlite3…"))
             case .failed(let message):
-                Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.fail)
+                Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
                 Text(message).textSelection(.enabled)
             case .done(let report):
                 Image(systemName: report.isOK ? "checkmark.seal.fill" : "xmark.octagon.fill")
-                    .foregroundStyle(report.isOK ? Theme.pass : Theme.fail)
+                    .foregroundStyle(!report.isOK ? Theme.fail : survived ? Theme.pass : Theme.secondary)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(report.isOK
                          ? lang.t("SQLite \(report.version): integrity_check says ok.", "SQLite \(report.version): o integrity_check diz ok.")
@@ -439,6 +492,11 @@ private struct CrashCheckNote: View {
                         Text(report.integrity.prefix(4).joined(separator: "\n"))
                             .font(Theme.scaled(11, scale: scale, maxFactor: 1.35).monospaced())
                             .textSelection(.enabled)
+                    } else if !survived {
+                        Text(lang.t("It only checks the structure of the file: the pages, the trees and the indexes. It does not know which rows and values should be there.",
+                                    "Ele só confere a estrutura do arquivo: as páginas, as árvores e os índices. Não sabe que linhas e valores deveriam estar ali."))
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     ForEach(report.counts.keys.sorted(), id: \.self) { table in
                         Text("\(table): " + lang.count(report.counts[table] ?? 0, "row", "rows", "linha", "linhas"))

@@ -16,5 +16,11 @@
       "word": "loop",
       "reason": "Deixe o intervalo cuidar do avanço até o limite."
     }
+  ],
+  "required": [
+    {
+      "word": "for",
+      "reason": "O exercício troca o `while` por um `for` sobre o intervalo."
+    }
   ]
 }

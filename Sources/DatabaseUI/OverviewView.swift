@@ -28,8 +28,7 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .ignoresSafeArea(edges: .top)
-        .scrollEdgeEffectHidden(true, for: .top)
+        .heroUnderToolbar()
     }
 
     private var heroHeader: some View {
@@ -216,7 +215,7 @@ private struct PieceMap: View {
 
     var body: some View {
         let all = app.allCheckpoints
-        let mine = all.filter { app.status($0) == .mine }.count
+        let mine = all.filter { app.status($0).isMine }.count
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(app.t("Your database", "O seu banco"))
@@ -331,6 +330,7 @@ private struct StatusLegend: View {
 
     @ViewBuilder private var items: some View {
         item(.mine, lang.t("passes every test", "passa em todos os testes"))
+        item(.mineEarlier, lang.t("your last version that passed; the code changed since", "a sua última versão que passou; o código mudou depois"))
         item(.building, lang.t("started; some tests still fail", "começada; algum teste ainda falha"))
         item(.reference, lang.t("the built-in piece, until you write your own", "a do curso, até você escrever a sua"))
     }
@@ -398,7 +398,7 @@ struct OverviewInspector: View {
                         }
                         .buttonStyle(.borderedProminent)
                         Button {
-                            if status == .mine { app.lab.myPieces = true }
+                            if status.isMine { app.lab.myPieces = true }
                             app.route = crash ? .crash : closer ? .processes : .pocket
                         } label: {
                             Label(crash ? app.t("Open Power Failure", "Abrir a Queda de energia")

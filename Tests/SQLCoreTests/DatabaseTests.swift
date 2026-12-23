@@ -11,7 +11,18 @@ import LearnCore
     static let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("LearnThings/sql-tests")
 
+    /// Um processo de teste por vez: os dois dividiriam o servidor, e o que terminasse primeiro o
+    /// pararia no meio do outro ("server closed the connection unexpectedly"). O segundo espera
+    /// aqui; a trava sai com o processo.
+    private static func waitForOtherRuns() {
+        try! FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let file = open(root.appendingPathComponent("tests.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+        precondition(file >= 0, "sem a trava dos testes: \(String(cString: strerror(errno)))")
+        while flock(file, LOCK_EX) != 0 { precondition(errno == EINTR, String(cString: strerror(errno))) }
+    }
+
     static let shared: StoreDatabase = {
+        waitForOtherRuns()
         let info = try! DatabaseInfo.load(from: ResourceLocator.directory)
         let db = StoreDatabase(server: try! PostgresServer(root: root, port: 54319), info: info)
         let failures = try! db.prepare()
@@ -72,6 +83,22 @@ import LearnCore
             #expect(run.error?.code == (script.contains("VACUUM") ? "25001" : nil))
             #expect(try await pagamentos() == before, "gravou: \(script)")
         }
+    }
+
+    /// O ROLLBACK não remove comandos preparados nem solta travas de sessão: sem limpar, a segunda
+    /// execução do mesmo exemplo falhava com 42P05.
+    @Test func undoAlsoCoversWhatRollbackDoesNot() async throws {
+        let c = try Self.shared.connect("teste")
+        for _ in 1...2 {
+            let run = try await c.perform { c in
+                try ScriptRunner.run(c, "PREPARE sobra AS SELECT 1; EXECUTE sobra; SELECT pg_advisory_lock(4242);", mode: .rollback)
+            }
+            #expect(run.error == nil)
+        }
+        let left = try await c.perform { c in
+            try c.execNow("SELECT (SELECT count(*) FROM pg_prepared_statements) + (SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid())").result.rows[0][0]
+        }
+        #expect(left == "0")
     }
 
     /// O plano de uma escrita é medido sobre as linhas que ela achou, não sobre as que sobraram.

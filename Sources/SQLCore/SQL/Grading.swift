@@ -271,6 +271,14 @@ public struct GuideVerdict: Hashable, Sendable {
     public var expected: PGResult?
     /// O plano obtido, nos exercícios que o conferem.
     public var plan: Plan?
+    /// O que o corretor rodou depois da resposta, e que por isso é o último resultado de `user`.
+    public var tail: Tail?
+    /// A resposta foi recusada num caso extra: `user` e `expected` vêm dos dados dele, não dos da loja.
+    public var inCase = false
+    /// Ressalva de uma resposta certa.
+    public var note: String?
+
+    public enum Tail: Hashable, Sendable { case verification, plan }
 }
 
 public enum GuideGrader {
@@ -279,7 +287,10 @@ public enum GuideGrader {
         let verdict = try checkInStore(c, ex, code: code, searchPath: searchPath, language: language)
         guard verdict.ok else { return verdict }
         for extra in ex.cases {
-            if let refused = try refusal(c, ex, in: extra, code: code, searchPath: searchPath, language: language) { return refused }
+            if var refused = try refusal(c, ex, in: extra, code: code, searchPath: searchPath, language: language) {
+                refused.inCase = !extra.setup.isEmpty
+                return refused
+            }
         }
         return verdict
     }
@@ -298,8 +309,8 @@ public enum GuideGrader {
         func run(_ sql: String) throws -> ScriptRun {
             try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, timeoutMs: 20_000)
         }
-        let prefix = language.t("Right with the store's data, but not in this case: \(extra.title). ",
-                                "Certo com os dados da loja, mas não neste caso: \(extra.title). ")
+        let prefix = language.t("With the store's data, your answer is right. We also ran a test \(extra.title), and there it fails. ",
+                                "Com os dados da loja, a resposta está certa. Fizemos também um teste \(extra.title), e nele ela falha. ")
         let u = try run(code)
         if let message = u.internalError { return brokenCase(message, language) }
         if ex.check == .error {
@@ -313,8 +324,30 @@ public enum GuideGrader {
         }
         let s = try run(ex.solution)
         if let message = s.internalError ?? s.error?.message { return brokenCase(message, language) }
-        let verdict = compare(u, s, ex, prefix: prefix, names: ex.check == .result && ex.names && tail.isEmpty, verifies: !tail.isEmpty, language: language)
-        return verdict.ok ? nil : verdict
+        var verdict = compare(u, s, ex, prefix: prefix, names: ex.check == .result && ex.names && tail.isEmpty, verifies: !tail.isEmpty, language: language)
+        guard !verdict.ok else { return nil }
+        if let text = sentence(extra.says, user: u.last, expected: s.last) {
+            return GuideVerdict(ok: false, reason: text, user: tail.isEmpty ? u : u.ofAnswer(code.utf16.count, keepingResults: false))
+        }
+        if !tail.isEmpty { verdict.user = u.ofAnswer(code.utf16.count, keepingResults: true) }
+        return verdict
+    }
+
+    /// A frase do caso para o que diferiu entre os dois resultados, com os valores do aluno no lugar.
+    private static func sentence(_ says: [GuideExercise.Refusal], user: PGResult?, expected: PGResult?) -> String? {
+        guard let user, let expected else { return says.first { $0.column == nil }?.text }
+        let names = user.fields.map(\.name)
+        for refusal in says {
+            var row = user.rows.first
+            if let column = refusal.column {
+                guard let i = names.firstIndex(of: column), expected.fields.count == names.count,
+                      let hit = zip(user.rows, expected.rows).first(where: { ResultCompare.canon($0[i]) != ResultCompare.canon($1[i]) })
+                else { continue }
+                row = hit.0
+            }
+            return zip(names, row ?? []).reduce(refusal.text) { $0.replacingOccurrences(of: "{\($1.0)}", with: $1.1 ?? "NULL") }
+        }
+        return nil
     }
 
     private static func timeout(_ e: PGError, _ language: AppLanguage) -> String? {
@@ -396,7 +429,11 @@ public enum GuideGrader {
             // o que devolve a resposta: um EXPLAIN de estudo antes dele não conta.
             let used = SQLText.used(ex.forbid, in: SQLText.split(code).last?.text ?? "")
             let verdict = compare(u, s, ex, prefix: "", names: ex.names, verifies: false, language: language)
-            guard verdict.ok, !used.isEmpty else { return verdict }
+            guard verdict.ok, !used.isEmpty else {
+                var noted = verdict
+                if verdict.ok { noted.note = otherNames(u.last, s.last, ex, language: language) }
+                return noted
+            }
             let list = used.map { "\"\($0)\"" }.joined(separator: language.t(" and ", " e "))
             return GuideVerdict(ok: false, reason: language.t(
                 "The result is right, but the exercise asks for an answer without \(list).",
@@ -415,7 +452,9 @@ public enum GuideGrader {
             if let e = s.error {
                 return GuideVerdict(ok: false, reason: language.t("Error in reference solution: \(e.message)", "Erro na solução de referência: \(e.message)"), user: u)
             }
-            return compare(u, s, ex, prefix: language.t("The database state after your script does not match what is expected. ", "O estado do banco depois do seu script não é o esperado. "), names: false, verifies: true, language: language)
+            var verdict = compare(u, s, ex, prefix: language.t("The database state after your script does not match what is expected. ", "O estado do banco depois do seu script não é o esperado. "), names: false, verifies: true, language: language)
+            verdict.user = u.ofAnswer(code.utf16.count, keepingResults: true)
+            return verdict
         case .plan:
             let target = ScriptRunner.trimSemicolon(ex.target.trimmingCharacters(in: .whitespacesAndNewlines))
             let u = try run(code + "\n;\nEXPLAIN (FORMAT JSON) " + target)
@@ -440,17 +479,17 @@ public enum GuideGrader {
                 let reason = language.t("Not yet: ", "Ainda não: ")
                     + parts.joined(separator: language.t(" and ", " e "))
                     + "."
-                return GuideVerdict(ok: false, reason: reason, user: u, plan: plan)
+                return GuideVerdict(ok: false, reason: reason, user: u, plan: plan, tail: .plan)
             }
             if ex.alsoResult {
                 let ur = try run(code + "\n;\n" + target)
                 let sr = try run(ex.solution + "\n;\n" + target)
                 if let expected = sr.last {
                     let cmp = ResultCompare.compare(user: ur.last, expected: expected, ordered: ex.ordered, names: false, language: language)
-                    if !cmp.ok { return GuideVerdict(ok: false, reason: cmp.reason, user: u, plan: plan) }
+                    if !cmp.ok { return GuideVerdict(ok: false, reason: cmp.reason, user: u, plan: plan, tail: .plan) }
                 }
             }
-            return GuideVerdict(ok: true, reason: "", user: u, plan: plan)
+            return GuideVerdict(ok: true, reason: "", user: u, plan: plan, tail: .plan)
         }
     }
 
@@ -464,7 +503,20 @@ public enum GuideGrader {
         }
         let cmp = ResultCompare.compare(user: u.last, expected: expected, ordered: ex.ordered, names: names,
                                         source: verifies ? .verification : .answer, language: language)
-        return GuideVerdict(ok: cmp.ok, reason: cmp.ok ? "" : prefix + cmp.reason, user: u, expected: expected)
+        return GuideVerdict(ok: cmp.ok, reason: cmp.ok ? "" : prefix + cmp.reason, user: u, expected: expected, tail: verifies ? .verification : nil)
+    }
+
+    /// As colunas que o enunciado chama pelo nome e a resposta chamou de outro. Os valores estão
+    /// certos: vira ressalva, não recusa.
+    private static func otherNames(_ user: PGResult?, _ expected: PGResult?, _ ex: GuideExercise, language: AppLanguage) -> String? {
+        guard let user, let expected else { return nil }
+        let pairs = zip(expected.fields.map(\.name), user.fields.map(\.name)).filter { wanted, got in
+            wanted != got && ex.task.contains("<code>\(wanted)</code>")
+        }
+        guard !pairs.isEmpty else { return nil }
+        let list = pairs.map { language.t("\"\($0)\" instead of \"\($1)\"", "\"\($0)\" em vez de \"\($1)\"") }.joined(separator: ", ")
+        return language.t("The values are right, but the prompt asks for other column names: \(list).",
+                          "Os valores estão certos, mas o enunciado pede outros nomes de coluna: \(list).")
     }
 }
 

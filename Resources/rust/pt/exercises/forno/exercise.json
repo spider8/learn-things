@@ -10,12 +10,12 @@
   ],
   "required": [
     {
-      "word": "TEMPO_DE_FORNO",
+      "word": "uso de TEMPO_DE_FORNO",
       "pattern": "^(?![\\s\\S]*(?:(?:[-*+/<>]=?|\\b(?:min|max)\\()\\s*40(?:_?u32)?\\b|\\b40(?:_?u32)?\\b\\s*(?:[-*+/<>]|\\.(?!\\.))))[\\s\\S]*\\bTEMPO_DE_FORNO\\b(?!\\s*:)",
       "reason": "Declarar a constante não basta: a conta precisa lê-la, sem repetir o 40."
     },
     {
-      "word": "MINUTOS_POR_CAMADA",
+      "word": "uso de MINUTOS_POR_CAMADA",
       "pattern": "^(?![\\s\\S]*(?:(?:[-*+/<>]=?|\\b(?:min|max)\\()\\s*3(?:_?u32)?\\b|\\b3(?:_?u32)?\\b\\s*(?:[-*+/<>]|\\.(?!\\.))))[\\s\\S]*\\bMINUTOS_POR_CAMADA\\b(?!\\s*:)",
       "reason": "Declarar a constante não basta: a conta precisa lê-la, sem repetir o 3."
     }

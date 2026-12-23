@@ -37,7 +37,7 @@ struct PocketView: View {
                         ScrollView {
                             VStack(spacing: 14) {
                                 Console()
-                                FilePanel()
+                                FilePanel(hugsContent: true)
                             }
                             .frame(minHeight: area.size.height)
                         }
@@ -58,8 +58,8 @@ struct PocketView: View {
 private extension View {
     /// Uma rolagem que ocupa a altura que sobra. A altura ideal é a mínima: dentro de uma tela que
     /// rola, ela pediria o conteúdo inteiro.
-    func fillsHeight(atLeast height: CGFloat) -> some View {
-        frame(minHeight: height, idealHeight: height, maxHeight: .infinity)
+    func fillsHeight(atLeast height: CGFloat, upTo limit: CGFloat = .infinity) -> some View {
+        frame(minHeight: height, idealHeight: height, maxHeight: max(height, limit))
     }
 }
 
@@ -67,6 +67,7 @@ struct PocketControls: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.headerIsStacked) private var stacked
+    @State private var confirmingNew = false
 
     var body: some View {
         @Bindable var lab = lab
@@ -90,7 +91,11 @@ struct PocketControls: View {
             Menu {
                 Button(lang.t("Export…", "Exportar…")) { Task { await lab.export() } }
                 Divider()
-                Button(lang.t("New Empty Database", "Novo banco vazio"), role: .destructive) { Task { await lab.newDatabase() } }
+                if lab.hasData {
+                    Button(lang.t("New Empty Database…", "Novo banco vazio…"), role: .destructive) { confirmingNew = true }
+                } else {
+                    Button(lang.t("New Empty Database", "Novo banco vazio")) { Task { await lab.newDatabase() } }
+                }
             } label: {
                 Image(systemName: "ellipsis")
             }
@@ -98,6 +103,12 @@ struct PocketControls: View {
             .fixedSize()
             .accessibilityLabel(lang.t("More", "Mais"))
             .help(lang.t("Export the file or start an empty one", "Exportar o arquivo ou começar um vazio"))
+            .confirmationDialog(lang.t("Start an empty database?", "Começar um banco vazio?"), isPresented: $confirmingNew) {
+                Button(lang.t("Delete This Database", "Apagar este banco"), role: .destructive) { Task { await lab.newDatabase() } }
+            } message: {
+                Text(lang.t("Every table, every row and the list of commands are deleted. This cannot be undone. To keep the file, export it first.",
+                            "Todas as tabelas, todas as linhas e a lista de comandos são apagadas. Não dá para desfazer. Para ficar com o arquivo, exporte antes."))
+            }
         }
         .disabled(lab.running)
     }
@@ -181,11 +192,12 @@ private struct CheckNote: View {
                 ProgressView().controlSize(.small)
                 Text(lang.t("Opening the file with sqlite3…", "Abrindo o arquivo com o sqlite3…"))
             case .failed(let message):
-                Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.fail)
+                Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
                 Text(message).textSelection(.enabled)
             case .done(let report, let ours):
                 Image(systemName: report.isOK && countsAgree(report, ours) ? "checkmark.seal.fill" : "xmark.octagon.fill")
                     .foregroundStyle(report.isOK && countsAgree(report, ours) ? Theme.pass : Theme.fail)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(report.isOK
                          ? lang.t("SQLite \(report.version) read every page: integrity_check says ok.",
@@ -370,8 +382,11 @@ private struct Console: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(lang.t("An empty file: one page, the file header and an empty sqlite_schema.",
-                        "Um arquivo vazio: uma página, o cabeçalho do arquivo e a sqlite_schema vazia."))
+            Text(lab.hasData
+                 ? lang.t("The database from last time, as the last command left it. The list of commands starts again.",
+                          "O banco da última vez, como o último comando o deixou. A lista de comandos recomeça.")
+                 : lang.t("An empty file: one page, the file header and an empty sqlite_schema.",
+                          "Um arquivo vazio: uma página, o cabeçalho do arquivo e a sqlite_schema vazia."))
                 .foregroundStyle(Theme.text)
             Text(lang.t(
                 "Commands: CREATE TABLE and CREATE INDEX on one column; ALTER TABLE to rename a table or a column, add one or drop one; INSERT, UPDATE and DELETE; SELECT with WHERE, JOIN … ON, GROUP BY with count, sum, min, max and avg, ORDER BY and LIMIT; EXPLAIN QUERY PLAN; BEGIN, COMMIT and ROLLBACK; PRAGMA journal_mode = WAL and PRAGMA wal_checkpoint; and .fill <table> <n> for sample rows.",
@@ -465,7 +480,7 @@ private struct EntryView: View {
         Label {
             Text(text).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
         } icon: {
-            Image(systemName: "xmark.circle.fill")
+            Image(systemName: "xmark.circle.fill").accessibilityHidden(true)
         }
         .foregroundStyle(Theme.fail)
         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
@@ -529,6 +544,9 @@ private struct FilePanel: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    /// Debaixo do console, o painel só pede a altura do que mostra: o que sobra é do histórico.
+    var hugsContent = false
+    @State private var contentHeight: CGFloat = 0
 
     var body: some View {
         @Bindable var lab = lab
@@ -574,9 +592,10 @@ private struct FilePanel: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 2)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .fillsHeight(atLeast: Theme.fileViewMin)
+            .fillsHeight(atLeast: Theme.fileViewMin, upTo: hugsContent ? contentHeight : .infinity)
             StepBar()
         }
         .padding(14)
@@ -649,6 +668,31 @@ private struct PagePreview: View {
     }
 }
 
+/// O tipo de uma página, na forma e na cor: círculo é folha e losango é interna; cheio é de tabela e
+/// vazado é de índice.
+private struct PageMark: View {
+    @Environment(\.textScale) private var scale
+    let kind: PageKind
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(Theme.scaled(8.5, scale: scale, maxFactor: 1.3, weight: .bold))
+            .foregroundStyle(PagePalette.color(kind))
+            .accessibilityHidden(true)
+    }
+
+    private var symbol: String {
+        switch kind {
+        case .tableLeaf: "circle.fill"
+        case .tableInterior: "diamond.fill"
+        case .indexLeaf: "circle"
+        case .indexInterior: "diamond"
+        case .free: "circle.dotted"
+        case .unknown: "xmark"
+        }
+    }
+}
+
 private struct PageTile: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -673,7 +717,7 @@ private struct PageTile: View {
                             .font(Theme.label(8.5, scale: scale))
                             .foregroundStyle(TokenPalette.type)
                     }
-                    Circle().fill(color).frame(width: 7, height: 7)
+                    PageMark(kind: page.pageKind)
                 }
                 Text(page.owner ?? lang.t("free", "livre"))
                     .font(Theme.scaled(10, scale: scale, maxFactor: 1.3))
@@ -716,7 +760,7 @@ private struct Legend: View {
         FlowLayout(spacing: 12) {
             ForEach([PageKind.tableLeaf, .tableInterior, .indexLeaf, .indexInterior, .free], id: \.self) { kind in
                 HStack(spacing: 5) {
-                    Circle().fill(PagePalette.color(kind)).frame(width: 7, height: 7)
+                    PageMark(kind: kind)
                     Text(kind.name(lang))
                 }
             }
@@ -776,11 +820,11 @@ private struct StepBar: View {
             VStack(alignment: .leading, spacing: 6) {
                 Divider().overlay(Theme.hairline)
                 HStack(spacing: 8) {
-                    Button { lab.step = max(index - 1, 0) } label: { Image(systemName: "chevron.left") }
+                    Button { lab.step = max(index - 1, 0) } label: { Image(systemName: "chevron.left").clickTarget() }
                         .disabled(index == 0)
                         .help(lang.t("Previous step", "Passo anterior"))
                         .accessibilityLabel(lang.t("Previous step", "Passo anterior"))
-                    Button { lab.step = min(index + 1, events.count - 1) } label: { Image(systemName: "chevron.right") }
+                    Button { lab.step = min(index + 1, events.count - 1) } label: { Image(systemName: "chevron.right").clickTarget() }
                         .disabled(index >= events.count - 1)
                         .help(lang.t("Next step", "Passo seguinte"))
                         .accessibilityLabel(lang.t("Next step", "Passo seguinte"))
@@ -795,10 +839,10 @@ private struct StepBar: View {
                         .lineLimit(1)
                     Spacer(minLength: 0)
                     if lab.step != nil {
-                        Button(lang.t("Whole command", "Comando inteiro")) { lab.step = nil }
+                        Button { lab.step = nil } label: { Text(lang.t("Whole command", "Comando inteiro")).clickTarget() }
                             .controlSize(.small)
                     } else {
-                        Button(lang.t("From the start", "Do começo")) { lab.step = 0 }
+                        Button { lab.step = 0 } label: { Text(lang.t("From the start", "Do começo")).clickTarget() }
                             .controlSize(.small)
                     }
                 }

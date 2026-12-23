@@ -30,7 +30,9 @@ resolver. Depois, reabre onde você parou: no último curso aberto, na tela em q
 em Todos os cursos, se foi ali que você saiu. Cada cartão diz **Começar**, **Continuar** (reabre a
 última tela daquele curso) ou **Revisar**, quando o curso está concluído. Dentro de um curso, o
 seletor no topo da barra lateral troca de curso ou volta a Todos os cursos; no menu **Curso**,
-⌃⌘0 volta a Todos os cursos e ⌃⌘1 a ⌃⌘9 abrem os primeiros nove cursos. Todos os cursos estão em inglês e
+⌃⌘0 volta a Todos os cursos e ⌃⌘1 a ⌃⌘9 abrem os primeiros nove cursos. **Voltar**, no começo da barra de
+toda tela (⌃⌘←), leva à tela de antes, mesmo em outro curso, e um capítulo reabre onde você parou de
+ler. Todos os cursos estão em inglês e
 português do Brasil; o menu **Idioma** troca todos de uma vez.
 
 ## Revisão e pontos fracos

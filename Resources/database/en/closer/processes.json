@@ -77,7 +77,7 @@
         {
           "who": "sqlite3",
           "sql": "PRAGMA integrity_check",
-          "note": "sqlite3 checks every page of the file, with frames from both processes in it.",
+          "note": "sqlite3 checks every page of the file. In this script only sqlite3 wrote: this database read, and its mark did no harm.",
           "expect": [
             "ok"
           ]

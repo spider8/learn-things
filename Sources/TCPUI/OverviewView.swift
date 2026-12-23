@@ -32,8 +32,7 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .ignoresSafeArea(edges: .top)
-        .scrollEdgeEffectHidden(true, for: .top)
+        .heroUnderToolbar()
         .task { await app.lab.loadIfStale() }
     }
 
@@ -208,7 +207,7 @@ private struct StackMap: View {
     @State private var width = CGFloat.infinity
 
     var body: some View {
-        let mine = app.book.checkpoints.filter { app.status($0) == .mine }.count
+        let mine = app.book.checkpoints.filter { app.status($0).isMine }.count
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(app.t("Your stack map", "Mapa da sua pilha"))
@@ -444,6 +443,7 @@ private struct StatusLegend: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             item(.mine, lang.t("passes every test", "passa em todos os testes"))
+            item(.mineEarlier, lang.t("your last version that passed; the code changed since", "a sua última versão que passou; o código mudou depois"))
             item(.building, lang.t("started; some tests still fail", "começada; algum teste ainda falha"))
             item(.reference, lang.t("the built-in piece, until you write your own", "a do curso, até você escrever a sua"))
         }

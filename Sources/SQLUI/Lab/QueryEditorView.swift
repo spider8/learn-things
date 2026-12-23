@@ -117,7 +117,7 @@ struct QueryEditorView: View {
                 .disabled(!app.db.isReady || editor.running)
                 .help(lang.t("Runs without saving and measures the last query's plan (EXPLAIN ANALYZE)", "Roda sem gravar e mede o plano da última consulta (EXPLAIN ANALYZE)"))
                 if editor.running {
-                    Button { app.db.cancelRunning() } label: {
+                    Button { app.db.cancel(editor.ticket) } label: {
                         Label(lang.t("Stop", "Interromper"), systemImage: "stop.fill")
                             .fixedSize()
                     }
@@ -149,6 +149,7 @@ struct QueryEditorView: View {
         let lang = app.language
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                if model.running, model.ticket?.waiting == true { WaitingTurn() }
                 if let failure = model.failure {
                     ErrorBox(title: lang.t("Could not execute", "Não deu para executar"), message: failure)
                 } else if let run = model.run {
@@ -193,7 +194,7 @@ struct QueryEditorView: View {
             if let sql = run.planSQL, run.statements.count > 1 {
                 HStack(spacing: 6) {
                     LabelText(lang.t("Plan for", "Plano de"))
-                    Text(SQLText.leadingWords(sql, count: 6))
+                    Text(SQLText.excerpt(sql, limit: 60))
                         .font(Theme.scaled(11, scale: scale, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                         .lineLimit(1)
@@ -260,7 +261,7 @@ struct QueryEditorInspector: View {
                 }
                 section(lang.t("Tables in loja", "Tabelas da loja")) {
                     VStack(alignment: .leading, spacing: 2) {
-                        ForEach(app.info.storeTables) { table in
+                        ForEach(tables) { table in
                             tableRow(table)
                         }
                     }
@@ -277,12 +278,22 @@ struct QueryEditorInspector: View {
             .padding(20)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .task(id: "\(app.db.generation)-\(app.db.isReady)-\(app.queryEditor.writes)") {
+            await app.queryEditor.loadTables(app.db)
+        }
     }
 
-    private func tableRow(_ table: DatabaseInfo.Table) -> some View {
+    /// As do banco agora; até a primeira leitura, as da loja original.
+    private var tables: [EditorTable] {
+        app.queryEditor.tables ?? app.info.storeTables.map { table in
+            EditorTable(name: table.name, rows: table.rows, columns: table.columns.map { .init(name: $0.name, type: $0.type, key: $0.key) })
+        }
+    }
+
+    private func tableRow(_ table: EditorTable) -> some View {
         let open = Binding(
-            get: { openTables.contains(table.key) },
-            set: { if $0 { openTables.insert(table.key) } else { openTables.remove(table.key) } }
+            get: { openTables.contains(table.name) },
+            set: { if $0 { openTables.insert(table.name) } else { openTables.remove(table.name) } }
         )
         let count = Numbers.integer(table.rows, language: app.language)
         let rowsLabel = table.rows == 1 ? app.language.t("1 row", "1 linha") : app.language.t("\(count) rows", "\(count) linhas")
@@ -434,6 +445,7 @@ private struct HistoryRow: View {
                 Image(systemName: entry.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
                     .font(Theme.scaled(10, scale: scale))
                     .foregroundStyle(entry.ok ? Theme.pass : Theme.fail)
+                    .accessibilityLabel(entry.ok ? lang.t("ran", "rodou") : lang.t("failed", "falhou"))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.firstLine)
                         .font(Theme.scaled(12, scale: scale, design: .monospaced))

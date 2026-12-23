@@ -15,13 +15,15 @@ final class ExerciseSession {
     var code: String {
         didSet {
             guard code != oldValue else { return }
-            if reviewing == nil, !restoring { app.progress.update(exercise.id) { $0.code = code } }
+            if !restoring {
+                if reviewing == nil { app.progress.update(exercise.id) { $0.code = code } } else { saveReview() }
+            }
             if app.progress.autoRun, !restoring { scheduleRun() }
         }
     }
 
-    /// Refazendo o exercício na revisão do dia: o código começa do inicial, e nem ele nem as
-    /// dicas vão para o progresso.
+    /// Refazendo o exercício na revisão do dia: o código começa do inicial e não toca no salvo.
+    /// Até haver um resultado, ele e as dicas ficam à parte, para quem sai e volta continuar.
     private(set) var reviewing: ReviewRun?
     private var reviewHints = 0
     @ObservationIgnored private var restoring = false
@@ -74,14 +76,24 @@ final class ExerciseSession {
     }
 
     func beginReview(_ run: ReviewRun) {
+        let draft = app.progress.progress(exercise.id).review
         reviewing = run
-        reviewHints = 0
-        replace(with: exercise.starter)
+        reviewHints = draft?.hintsShown ?? 0
+        run.resume(draft)
+        replace(with: draft?.code ?? exercise.starter)
+    }
+
+    /// Guarda o rascunho da revisão; com o resultado, apaga.
+    private func saveReview() {
+        guard let run = reviewing else { return }
+        app.progress.update(exercise.id) { $0.review = run.draft(code: code, hintsShown: reviewHints) }
     }
 
     /// Volta ao código salvo.
     func endReview() {
-        guard reviewing != nil else { return }
+        guard let run = reviewing else { return }
+        // Desistir também é um resultado.
+        if run.outcome != nil { saveReview() }
         reviewing = nil
         replace(with: app.progress.progress(exercise.id).code ?? exercise.starter)
     }
@@ -117,14 +129,18 @@ final class ExerciseSession {
     func showNextHint() {
         if let reviewing {
             reviewHints = min(exercise.hints.count, reviewHints + 1)
-            return reviewing.hintShown()
+            reviewing.hintShown()
+            return saveReview()
         }
         app.progress.update(exercise.id) { $0.hintsShown = min(exercise.hints.count, $0.hintsShown + 1) }
         app.study.record(.hint, exercise.id)
     }
 
     func hideHints() {
-        if reviewing != nil { return reviewHints = 0 }
+        if reviewing != nil {
+            reviewHints = 0
+            return saveReview()
+        }
         app.progress.update(exercise.id) { $0.hintsShown = 0 }
     }
 
@@ -136,6 +152,7 @@ final class ExerciseSession {
     func openSolution() {
         if let reviewing {
             reviewing.solutionOpened()
+            saveReview()
         } else {
             app.progress.update(exercise.id) { $0.sawSolution = true }
             app.study.record(.solution, exercise.id)
@@ -145,16 +162,26 @@ final class ExerciseSession {
 
     func dismissSolvedBanner() { justSolved = false }
 
-    func resetToStarter() { code = exercise.starter }
-    func loadSolution() { code = exercise.solution }
+    func resetToStarter() { replaceCode(exercise.starter) }
+    func loadSolution() { replaceCode(exercise.solution) }
+
+    /// O veredito na tela era do código que saiu.
+    private func replaceCode(_ text: String) {
+        guard text != code else { return }
+        code = text
+        replace(with: text)
+        if app.progress.autoRun { scheduleRun() }
+    }
 
     // MARK: Testes
 
+    /// As tarefas daqui não seguram a sessão (`weak`): ela guarda o app em `unowned`, e uma rodada que
+    /// sobrevivesse aos dois derrubaria o processo.
     private func scheduleRun() {
         debounce?.cancel()
-        debounce = Task {
+        debounce = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(650))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, let self else { return }
             runTests(automatic: true)
         }
     }
@@ -176,9 +203,9 @@ final class ExerciseSession {
         if !automatic { runs += 1 }
         // O Experimentar na tela é de um código que não existe mais: refaz com a mesma entrada.
         if trace != nil { startTrace(traceInput) }
-        suiteTask = Task {
+        suiteTask = Task { [weak self] in
             for await event in stream {
-                if Task.isCancelled { return }
+                guard !Task.isCancelled, let self else { return }
                 switch event {
                 case .compileFailed(let e): compileError = e
                 case .test(let t):
@@ -195,7 +222,10 @@ final class ExerciseSession {
         finishedOnce = true
         let all = allPassed
         if let reviewing {
-            if all { reviewing.passed() }
+            if all {
+                reviewing.passed()
+                saveReview()
+            }
             return
         }
         let was = progress.solved
@@ -256,9 +286,11 @@ final class ExerciseSession {
         traceTask?.cancel()
         let code = self.code
         tracing = true
-        traceTask = Task {
-            let result = await app.runner.trace(code: code, exercise: exercise, input: text)
-            guard !Task.isCancelled else { return }
+        let runner = app.runner
+        let exercise = self.exercise
+        traceTask = Task { [weak self] in
+            let result = await runner.trace(code: code, exercise: exercise, input: text)
+            guard !Task.isCancelled, let self else { return }
             trace = result
             traceInput = text
             tracing = false

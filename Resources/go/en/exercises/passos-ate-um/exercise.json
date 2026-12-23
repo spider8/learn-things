@@ -2,10 +2,13 @@
   "title": "The condition in the right place",
   "concept": "for with a condition instead of for with break",
   "kind": "refactor",
-  "summary": "`Steps` counts how many steps a number takes to reach 1, following the Collatz rule: an even number is divided by 2, and an odd one becomes `3n + 1`. Numbers smaller than 2 have already arrived, and take zero steps.\n\nThe function is correct, but it uses a `for` with no condition and a `break` at the top. Rewrite it with the condition in the `for` itself, without `break` and without the `for {` that repeats forever.",
+  "summary": "`Steps` counts how many steps a number takes to reach 1, following the Collatz rule: an even number is divided by 2, and an odd one becomes `3n + 1`. Numbers smaller than 2 have already arrived, and take zero steps.\n\nThe function is correct, but it uses a `for` with no condition and a `break` at the top. Rewrite it with the condition in the `for` itself, without `break` and without a `for` that repeats forever, like `for {` or `for true {`.",
   "forbidden": [
     { "word": "break", "reason": "The stop condition goes in the for itself." },
-    { "word": "for {", "reason": "A for with no condition repeats forever: say in it how long to go on." }
+    { "word": "for {", "pattern": "\\bfor\\s*(?:(?:true|!false)\\s*)?\\{|\\bfor\\b[^;{]*;\\s*(?:true\\s*)?;", "reason": "A for with no condition repeats forever: say in it how long to go on." }
+  ],
+  "required": [
+    { "word": "for", "reason": "The exercise is a loop with the condition in the for itself." }
   ],
   "hints": [
     "The `break` runs when `n <= 1`. So the loop goes on while the opposite is true.",

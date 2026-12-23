@@ -14,16 +14,16 @@
         "label": "Does not compile: E0382, `first` was moved entirely into `second`"
       },
       {
-        "id": "ok",
-        "label": "Compiles and prints `Sam true` and then `2 false`"
-      },
-      {
         "id": "ok2",
         "label": "Compiles and prints `Sam true` and then `2 true`"
       },
       {
         "id": "e0063",
         "label": "Does not compile: E0063, the field `customer` is missing in `second`"
+      },
+      {
+        "id": "ok",
+        "label": "Compiles and prints `Sam true` and then `2 false`"
       }
     ],
     "answer": "ok",

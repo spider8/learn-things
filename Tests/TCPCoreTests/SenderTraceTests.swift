@@ -71,3 +71,26 @@ private func trace(_ scenario: String, client: String = "ana", language: AppLang
     let (tracePT, _) = try await trace("roteamento", client: "ana", language: .pt)
     #expect(tracePT.receiver == "provedor")
 }
+
+/// O SYN espera o ARP na interface: o emissor já o conta em voo, com o temporizador correndo, e a
+/// tela do Emissor tem de mostrar o mesmo número que a Rede de bolso, em todo passo.
+@Test(arguments: ["handshake", "perda", "janela", "roteamento"])
+func senderScreenAgreesWithTheNetworkOnWhatIsInFlight(scenario: String) async throws {
+    let (trace, sim) = try await trace(scenario)
+    for step in sim.events.indices {
+        guard let conn = trace.state(atStep: step) else { continue }
+        let moment = trace.moment(atStep: step)
+        #expect(moment.next - moment.acked == conn.sender.inFlight, "step \(step + 1)")
+        if moment.outstanding.isEmpty, moment.unsent == 0 { #expect(moment.timer?.deadline == nil, "step \(step + 1)") }
+    }
+}
+
+@Test func theSynIsInFlightBeforeItReachesTheWire() async throws {
+    let (trace, _) = try await trace("perda")
+    let first = trace.moment(atStep: 0)
+    #expect(first.next == 1)
+    #expect(first.unsent == 1)
+    #expect(first.outstanding.isEmpty)
+    let syn = try #require(trace.messages.first)
+    #expect(trace.moment(atStep: syn.sentStep).unsent == 0)
+}

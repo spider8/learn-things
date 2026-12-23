@@ -128,12 +128,11 @@ public final class PieceRunner: @unchecked Sendable {
         ctx.exception = nil
         let raw = e?.objectForKeyedSubscript("message")?.toString() ?? language.t("syntax error", "erro de sintaxe")
         let message = raw.replacingOccurrences(of: #"\s*\(\d+:\d+\)\s*$"#, with: "", options: .regularExpression)
-        let line = e?.objectForKeyedSubscript("loc")?.objectForKeyedSubscript("line")
-        return .failure(CompileError(
-            file: file.name,
-            message: "SyntaxError: " + message,
-            line: line.flatMap { $0.isNumber ? Int($0.toInt32()) : nil }
-        ))
+        func number(_ value: JSValue?) -> Int? { value.flatMap { $0.isNumber ? Int($0.toInt32()) : nil } }
+        let error = JavaScriptErrors.syntax(message, position: number(e?.objectForKeyedSubscript("pos")),
+                                            line: number(e?.objectForKeyedSubscript("loc")?.objectForKeyedSubscript("line")),
+                                            in: file.code, language: language)
+        return .failure(CompileError(file: file.name, message: "SyntaxError: " + error.message, line: error.line))
     }
 
     /// Um script do próprio app sem os tipos. Ele só muda com o app: tira os tipos uma vez. Se não
@@ -178,11 +177,11 @@ public final class PieceRunner: @unchecked Sendable {
     }
 
     /// Uma exceção no topo do arquivo do aluno, como erro de compilação.
-    public static func compileError(_ e: JSValue, file: String) -> CompileError {
+    public static func compileError(_ e: JSValue, file: String, language: AppLanguage) -> CompileError {
         let line = e.objectForKeyedSubscript("line").flatMap { $0.isNumber ? Int($0.toInt32()) : nil }
         let name = e.objectForKeyedSubscript("name")?.toString() ?? "Error"
         let message = e.objectForKeyedSubscript("message")?.toString() ?? "\(e)"
-        return CompileError(file: file, message: "\(name): \(message)", line: line)
+        return CompileError(file: file, message: "\(name): \(JavaScriptErrors.engine(message, language: language))", line: line)
     }
 }
 

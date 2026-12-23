@@ -70,7 +70,12 @@
    {
     "pt": "conferindo a role, o tenant e se o índice serve ao filtro da policy",
     "en": "checking the role, the tenant and whether the index serves the policy's filter",
-    "verify": "SELECT current_user::text AS papel, current_setting('app.tenant_id', true) AS tenant,\n       EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid\n               WHERE i.indrelid = 'c27.tickets'::regclass AND a.attname = 'tenant_id'\n                 AND a.attnum = ANY ((i.indkey::int2[])[0:i.indnkeyatts - 1])) AS indice_no_tenant;"
+    "verify": "SELECT current_user::text AS papel, current_setting('app.tenant_id', true) AS tenant,\n       EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid\n               WHERE i.indrelid = 'c27.tickets'::regclass AND a.attname = 'tenant_id'\n                 AND a.attnum = ANY ((i.indkey::int2[])[0:i.indnkeyatts - 1])) AS indice_no_tenant;",
+    "says": [
+     {"column": "papel", "pt": "No fim do script, a role da sessão deveria ser c27_app, e é {papel}.", "en": "At the end of the script, the session role should be c27_app, and it is {papel}."},
+     {"column": "tenant", "pt": "No fim do script, app.tenant_id deveria valer 9.", "en": "At the end of the script, app.tenant_id should be 9."},
+     {"column": "indice_no_tenant", "pt": "A policy filtra por tenant_id, e nenhum índice de tickets tem essa coluna na chave.", "en": "The policy filters by tenant_id, and no index on tickets has that column in its key."}
+    ]
    }
   ],
   "rejects": [
@@ -96,7 +101,10 @@
    {
     "pt": "conferindo que a função não monta SQL com EXECUTE",
     "en": "checking that the function does not build SQL with EXECUTE",
-    "verify": "SELECT count(*) AS funcoes, bool_or(regexp_replace(prosrc, '--[^\\n]*', '', 'g') ~* '\\mexecute\\M') AS usa_execute\nFROM pg_proc\nWHERE pronamespace = 'c27'::regnamespace AND proname = 'buscar_documentos';"
+    "verify": "SELECT count(*) AS funcoes, bool_or(regexp_replace(prosrc, '--[^\\n]*', '', 'g') ~* '\\mexecute\\M') AS usa_execute\nFROM pg_proc\nWHERE pronamespace = 'c27'::regnamespace AND proname = 'buscar_documentos';",
+    "says": [
+     {"column": "usa_execute", "pt": "A função ainda monta SQL com EXECUTE. O enunciado pede uma consulta estática, com RETURN QUERY.", "en": "The function still builds SQL with EXECUTE. The prompt asks for a static query, with RETURN QUERY."}
+    ]
    }
   ],
   "rejects": [

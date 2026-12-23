@@ -149,6 +149,8 @@ public protocol StudyRecorder: AnyObject {
 @MainActor
 public struct CourseStudy {
     public let course: CourseID
+    /// Onde a leitura de cada capítulo ficou.
+    public let readingPlaces = ReadingPlaces()
     private let recorder: (any StudyRecorder)?
 
     public init(course: CourseID, recorder: (any StudyRecorder)?) {
@@ -172,6 +174,7 @@ public struct CourseStudy {
 
     /// Chame depois de gravar no disco o progresso zerado.
     public func progressWasReset() {
+        readingPlaces.forget()
         recorder?.courseWasReset(course)
     }
 }

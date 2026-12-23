@@ -127,10 +127,25 @@ enum PlanReading {
                 ))
             }
         }
+        // Um top-N guarda só as linhas do LIMIT: não vai a disco. O hash pode usar o dobro do work_mem.
+        let users = nodes.compactMap { node -> (node: PlanNode, needs: Int)? in
+            switch node.nodeType {
+            case "Hash", "Aggregate": node.raw["Peak Memory Usage"]?.int.map { (node, $0 / 2) }
+            case "Sort" where node.raw["Sort Method"]?.string != "top-N heapsort": node.raw["Sort Space Used"]?.int.map { (node, $0) }
+            default: nil
+            }
+        }
+        if let top = users.max(by: { $0.needs < $1.needs }), top.needs > PlannerSettings.workMemSteps[0] {
+            let name = code(top.node.displayName), size = PlannerSettings.memory(top.needs, language: lang)
+            return p(lang.t(
+                "\(name) fits in \(code("work_mem")). Lower work_mem in the inspector to less than about \(size) to see it spill to disk.",
+                "O \(name) coube no \(code("work_mem")). Baixe o work_mem ao lado para menos de uns \(size) e veja quando ele passa a usar o disco."
+            ))
+        }
         if nodes.contains(where: { ["Hash", "Sort", "Aggregate", "Incremental Sort"].contains($0.nodeType) }) {
             return p(lang.t(
-                "Adjust \(code("work_mem")) in the inspector to see when the hash or sort no longer fits in memory: with too little, Hash adds batches and Sort spills to disk.",
-                "Mexa no \(code("work_mem")) ao lado e veja quando o hash ou o sort deixa de caber na memória: com pouca, o Hash ganha lotes e o Sort vai para o disco."
+                "This plan needs so little memory that not even the smallest \(code("work_mem")) in the inspector changes it. To see a sort spill to disk, measure \(code("SELECT * FROM c16.vendas ORDER BY total")), with 120,000 rows, and move work_mem up and down.",
+                "Este plano usa tão pouca memória que nem o menor \(code("work_mem")) ao lado muda alguma coisa. Para ver uma ordenação ir para o disco, meça \(code("SELECT * FROM c16.vendas ORDER BY total")), com 120.000 linhas, e aumente e diminua o work_mem."
             ))
         }
         return p(lang.t(

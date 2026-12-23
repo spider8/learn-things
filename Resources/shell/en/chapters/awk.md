@@ -55,7 +55,7 @@ awk '{ printf "%-6s %5.1f\n", $1, ($2 + $3 + $4) / 3 }' grades.txt
 
 `%-6s` is text 6 positions wide, aligned left; `%5.1f`, a number 5 positions wide with one digit after the point. Arithmetic in `awk` already handles decimals, without the limits of the shell's `$(( ))`.
 
-There's a trap outside the app, which runs in English: in a Terminal set to Portuguese or German, macOS `awk` expects a comma before the decimals. It reads `18.90` as 18 and carries on, with no error and the wrong result. `LC_ALL=C awk ...` makes the point work.
+There's a trap outside the app, which runs scripts with the English locale: in a Terminal set to Portuguese or German, macOS `awk` expects a comma before the decimals. It reads `18.90` as 18 and carries on, with no error and the wrong result. `LC_ALL=C awk ...` makes the point work.
 
 ## Filtering lines: regexes and conditions
 

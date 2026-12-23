@@ -1,0 +1,90 @@
+import Foundation
+import LearnCore
+import LearnUI
+import PieceCore
+import PieceUI
+import Testing
+@testable import TCPCore
+@testable import TCPUI
+
+/// O selo e o contador dos Desafios valem para as peças de agora: uma peça que muda depois da
+/// vitória pede uma rodada nova.
+@MainActor
+struct ChallengeBoardTests {
+    let resources = StackSources.resourceDirectory
+    let file = FileManager.default.temporaryDirectory.appending(path: "desafios-\(UUID().uuidString)/progresso.json")
+
+    private struct Course {
+        let board: ChallengeBoard
+        let progress: PieceProgressStore
+        let sender: Checkpoint
+    }
+
+    private func course() throws -> Course {
+        let sources = try StackSources.load(from: resources)
+        let runner = NetworkRunner(sources: sources)
+        let book = try CheckpointBook.load(from: resources, sources: sources, language: .pt)
+        let progress = PieceProgressStore(url: file, defaults: PieceProgressStore.tcpDefaults)
+        let lab = NetworkLab(
+            runner: runner, books: [book], scenarios: [:],
+            challenges: try Challenge.loadAll(from: resources, language: .pt),
+            progress: progress, language: .pt, launch: LaunchOptions(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        )
+        return Course(
+            board: ChallengeBoard(runner: runner, lab: lab, progress: progress, language: .pt),
+            progress: progress, sender: try #require(book.checkpoint(id: "sender"))
+        )
+    }
+
+    @Test func aChangedPieceRunsItsChallengesAgain() async throws {
+        let c = try course()
+        let challenge = try #require(c.board.challenges.first { $0.id == "desafio-perdas" })
+        c.progress.update("sender") { $0.passingCode = c.sender.solution }
+        await c.board.run(challenge)
+        #expect(c.board.won(challenge))
+        #expect(c.board.wonCount == 1)
+
+        // O RTO que nunca volta ao inicial perde o prazo.
+        let slow = c.sender.solution.replacingOccurrences(of: "    this.rto = this.initialRTO;\n", with: "")
+        #expect(slow != c.sender.solution)
+        c.progress.update("sender") { $0.passingCode = slow }
+        #expect(!c.board.won(challenge))
+        #expect(c.board.outcome(challenge) == nil)
+
+        await c.board.refresh()
+        #expect(c.board.outcome(challenge)?.passed == false)
+        #expect(!c.board.won(challenge))
+
+        c.progress.update("sender") { $0.passingCode = c.sender.solution }
+        await c.board.refresh()
+        #expect(c.board.won(challenge))
+    }
+
+    @Test func aWinIsKeptAcrossSessionsWithTheSamePieces() async throws {
+        let first = try course()
+        let challenge = try #require(first.board.challenges.first)
+        first.progress.update("sender") { $0.passingCode = first.sender.solution }
+        await first.board.run(challenge)
+        first.progress.flush()
+
+        let second = try course()
+        #expect(second.board.won(challenge))
+        await second.board.refresh()
+        #expect(second.board.outcome(challenge) == nil, "nada mudou, nada roda de novo")
+
+        second.progress.update("sender") { $0.passingCode = second.sender.solution + "\n// outra" }
+        #expect(!second.board.won(challenge))
+    }
+
+    /// Vitória gravada antes de `challengePieces`: conta até a tela conferir com as peças de agora.
+    @Test func anOldWinIsCheckedOnce() async throws {
+        let c = try course()
+        let challenge = try #require(c.board.challenges.first)
+        c.progress.update("sender") { $0.passingCode = c.sender.solution }
+        c.progress.setExtra("challenges", .array([.string(challenge.id)]))
+        #expect(c.board.won(challenge))
+        await c.board.refresh()
+        #expect(c.board.outcome(challenge)?.passed == true)
+        #expect(c.board.won(challenge))
+    }
+}

@@ -43,7 +43,8 @@ test("Another viewBox", (t, P) => {
 
 test("The points it receives stay as they were", (t, P) => {
   const p = [100, 50], q = [500, 200];
-  t.expect("toPanel(p, VIEW, { width: 1000, height: 400 })", () => near(P.toPanel(p, VIEW, { width: 1000, height: 400 }), [280, 50]), [280, 50]);
-  t.expect("toDrawing(q, VIEW, { width: 1000, height: 400 })", () => near(P.toDrawing(q, VIEW, { width: 1000, height: 400 }), [320, 200]), [320, 200]);
-  t.expect("the two points after the calls: [p, q]", () => near([p, q], [[100, 50], [500, 200]]), [[100, 50], [500, 200]]);
+  P.toPanel(p, VIEW, { width: 1000, height: 400 });
+  P.toDrawing(q, VIEW, { width: 1000, height: 400 });
+  t.expect("the point after toPanel(p, …): p", () => near(p, [100, 50]), [100, 50]);
+  t.expect("the point after toDrawing(q, …): q", () => near(q, [500, 200]), [500, 200]);
 });

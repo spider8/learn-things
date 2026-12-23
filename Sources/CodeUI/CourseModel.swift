@@ -94,35 +94,7 @@ package final class CourseModel {
     }
 
     package var route: Route {
-        didSet {
-            progress.lastRoute = route.key
-            guard !navigatingHistory, route != oldValue else { return }
-            backStack.append(oldValue)
-            forwardStack.removeAll()
-        }
-    }
-
-    private(set) var backStack: [Route] = []
-    private(set) var forwardStack: [Route] = []
-    @ObservationIgnored private var navigatingHistory = false
-
-    var canGoBack: Bool { !backStack.isEmpty }
-    var canGoForward: Bool { !forwardStack.isEmpty }
-
-    func goBack() {
-        guard let previous = backStack.popLast() else { return }
-        navigatingHistory = true
-        forwardStack.append(route)
-        route = previous
-        navigatingHistory = false
-    }
-
-    func goForward() {
-        guard let next = forwardStack.popLast() else { return }
-        navigatingHistory = true
-        backStack.append(route)
-        route = next
-        navigatingHistory = false
+        didSet { progress.lastRoute = route.key }
     }
 
     /// O título escolhido no painel de um capítulo; a leitura rola até ele.
@@ -277,11 +249,7 @@ package final class CourseModel {
     func resetProgress() {
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
-        backStack.removeAll()
-        forwardStack.removeAll()
-        navigatingHistory = true
         route = .overview
-        navigatingHistory = false
         progress.resetAll()
         playground.reset()
         progress.flush()

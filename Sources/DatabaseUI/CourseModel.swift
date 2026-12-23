@@ -134,7 +134,7 @@ final class CourseModel {
     }
 
     init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, study: CourseStudy,
-         resources: URL = DatabaseSources.resourceDirectory) throws {
+         labStorage: URL? = nil, resources: URL = DatabaseSources.resourceDirectory) throws {
         let sources: DatabaseSources
         let loaded: [PartContent]
         do {
@@ -154,7 +154,7 @@ final class CourseModel {
         engine = PocketEngine(sources: sources)
         contents = loaded
         self.progress = progress
-        lab = PocketLab(engine: engine, progress: progress, language: initialLanguage, launch: launch)
+        lab = PocketLab(engine: engine, progress: progress, language: initialLanguage, launch: launch, storage: labStorage)
         crash = CrashLab(pocket: lab, launch: launch)
         challenges = ChallengesLab(pocket: lab, launch: launch)
         processes = ProcessesLab(pocket: lab, sources: sources, launch: launch)
@@ -251,6 +251,9 @@ extension CourseModel: PieceCourse {
         let twoProcesses = PieceAction(title: t("Open Two Processes", "Abrir Dois processos"), symbol: "square.on.square.dashed") {
             self.route = .processes
         }
+        // Dentro de uma parte, cada leitura fala de um laboratório: o painel mostra o da leitura aberta.
+        let readingLabs = ["leitores": lab, "tipos": lab, "alter-esquema": lab]
+        let openReadingLab = currentReading.flatMap { readingLabs[$0.id] }
         return contents.map { content in
             let (end, start, finished): (String, String, String) = switch content.part {
             case .file: (
@@ -281,7 +284,7 @@ extension CourseModel: PieceCourse {
                   "O seu banco converte valores como o SQLite, o seu ALTER TABLE roda no Banco de bolso, e o seu -shm em Dois processos, ao lado do sqlite3."))
             }
             return PiecePart(book: content.book, readings: content.readings, readingsTitle: content.part.title(language),
-                             readingsEnd: end, startLabel: start, finished: finished, lab: content.part == .crash ? powerFailure : content.part == .closer ? twoProcesses : lab)
+                             readingsEnd: end, startLabel: start, finished: finished, lab: openReadingLab ?? (content.part == .crash ? powerFailure : content.part == .closer ? twoProcesses : lab))
         }
     }
 

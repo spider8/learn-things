@@ -39,6 +39,9 @@ type BrowserState = {
   focus: number | null;
   overlay: boolean;
   selected: SelectedState | null;
+  /* A linha do elemento escolhido em dom e em boxes. */
+  domRow: number | null;
+  boxRow: number | null;
 };
 
 const round = (v: number) => String(Math.round(v * 100) / 100);
@@ -73,6 +76,26 @@ function boxRows(root: Box): BoxRow[] {
   };
   walk(root, 0);
   return out.slice(0, 4000);
+}
+
+// A linha de um nó em domRows ou boxRows: a posição dele na mesma ordem em profundidade.
+function rowOf<N>(roots: N[], children: (node: N) => N[], chosen: (node: N) => boolean): number | null {
+  let row = 0, found: number | null = null;
+  const walk = (node: N) => {
+    if (found === null && chosen(node)) found = row;
+    row++;
+    children(node).forEach(walk);
+  };
+  roots.forEach(walk);
+  return found;
+}
+
+function domRowOf(doc: DocumentNode, el: ElementNode): number | null {
+  return rowOf<DomNode>(doc.children, n => (n.kind === 'element' ? n.children : []), n => n === el);
+}
+
+function boxRowOf(root: Box, el: ElementNode): number | null {
+  return rowOf<Box>([root], b => b.children, b => b.node === el);
 }
 
 const __page = (() => {
@@ -110,6 +133,7 @@ const __page = (() => {
   const t = (en: string, pt: string) => (lang === 'pt' ? pt : en);
 
   function post(extra: Partial<BrowserState> = {}) {
+    const chosen = selectedPath ? elementAt(selectedPath) : null;
     const state: BrowserState = {
       url,
       title: titleOf(),
@@ -124,6 +148,8 @@ const __page = (() => {
       focus: focused,
       overlay,
       selected: selectedState(),
+      domRow: rendered && chosen ? domRowOf(rendered.document, chosen) : null,
+      boxRow: rendered && chosen ? boxRowOf(rendered.root, chosen) : null,
       ...extra,
     };
     (window as any).webkit?.messageHandlers?.browser?.postMessage(JSON.parse(JSON.stringify(state)));

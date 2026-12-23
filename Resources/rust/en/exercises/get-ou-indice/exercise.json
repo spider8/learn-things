@@ -10,10 +10,6 @@
   "prediction": {
     "options": [
       {
-        "id": "none-panic",
-        "label": "Prints `None` and then panics"
-      },
-      {
         "id": "panic",
         "label": "Panics on the first line, without printing anything"
       },
@@ -24,6 +20,10 @@
       {
         "id": "erro",
         "label": "Doesn't compile: the compiler sees that position 3 does not exist"
+      },
+      {
+        "id": "none-panic",
+        "label": "Prints `None` and then panics"
       }
     ],
     "answer": "none-panic",

@@ -11,18 +11,18 @@ package struct CourseBreadcrumb: View {
         /// Abaixo desta largura a seção sai.
         var hidesSectionBelow: CGFloat {
             switch self {
-            case .checkpoint: 760
-            case .reading: 640
+            case .checkpoint: 840
+            case .reading: 720
             case .other: 0
             }
         }
 
-        /// O que os botões da barra ocupam ao lado do caminho.
+        /// O que os botões da barra ocupam ao lado do caminho, com o Voltar e o Avançar do app.
         var reserved: CGFloat {
             switch self {
-            case .checkpoint: 470
-            case .reading: 250
-            case .other: 200
+            case .checkpoint: 550
+            case .reading: 330
+            case .other: 280
             }
         }
     }

@@ -36,7 +36,11 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   ou com `files` do teste.
 - **Exemplos recebem todos os arquivos de dados do idioma; exercícios, só os do `data`.**
 - **Um exemplo `bash` passa só com código 0 e saída de erro vazia.** Os que escrevem na saída de
-  erro de propósito são `bash,erro:trecho`; os que terminam com outro código, `bash,falha`.
+  erro de propósito são `bash,erro:trecho`; os que terminam com outro código, `bash,falha`. O rastro do `set -x` sai na
+  saída de erro e não é erro: `bash,rastro:trecho`, sem a nota "dá um erro de propósito".
+- **Linha escondida (`#| `) só serve quando o texto ao redor já diz o que ela prepara.** Um `echo *.jpg`
+  cuja pasta ninguém descreveu mostra nomes que o leitor não sabe de onde vieram: deixe o `mkdir` e
+  o `touch` à vista.
 - **`bash -n` antes de rodar.** Erro de sintaxe vira diagnóstico com linha, e o script não roda.
   O bash repete a linha do código depois da mensagem (`` `código' ``); o parser
   (`Sources/ShellCore/Diagnostic.swift`) joga essa linha fora.
@@ -47,6 +51,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `posix_spawn_file_actions_addchdir_np` é obsoleto no macOS 26; use o sem `_np`.
 - **Um exercício que filtra por um nome testa também um pedaço dele** (`Nor`, `este`), com saída
   vazia. Só com nomes inteiros, `$2 ~ /$1/` passava em `regiao-por-argumento`.
+- **Uma busca por chave testa também uma chave que é o começo de outra** (`porta` e `porta_tls`). Sem ela,
+  esquecer o ` = ` depois da chave passava em `muda-valor`.
 - **O corretor só procura um trecho na saída de erro; não exige que ela fique vazia.** Um gabarito
   que imprime `08: value too great for base` e acerta a saída passava. O `solutionPasses` agora
   cobra saída de erro vazia da solução nos testes que terminam com 0 sem esperar erro. Para o

@@ -17,7 +17,7 @@
   ],
   "required": [
     {
-      "word": "let",
+      "word": "a let with a repeated name",
       "pattern": "\\bfn\\s+\\w+\\s*(?:<[^>]*>)?\\(\\s*(\\w+)\\s*:(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\1\\b|\\blet\\s+(\\w+)\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\2\\b",
       "reason": "A `let` has to repeat a name that already exists, the parameter's or another `let`'s. That is what shadowing is."
     }

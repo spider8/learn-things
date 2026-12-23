@@ -58,7 +58,7 @@ public enum ResultCompare {
             out.kind = .cols
             out.reason = language.t(
                 "Your result has \(plural(un.count, "column", "columns")); expected \(en.count) (\(en.joined(separator: ", "))).",
-                "Seu resultado tem \(plural(un.count, "coluna", "colunas")); o esperado são \(en.count) (\(en.joined(separator: ", ")))."
+                "Seu resultado tem \(plural(un.count, "coluna", "colunas")); \(en.count == 1 ? "o esperado é" : "o esperado são") \(en.count) (\(en.joined(separator: ", ")))."
             )
             return out
         }
@@ -86,11 +86,12 @@ public enum ResultCompare {
             var parts: [String] = []
             if uk.count != ek.count {
                 let rows = language.t(plural(uk.count, "row", "rows"), plural(uk.count, "linha", "linhas"))
+                let wanted = ek.count == 1 ? "o esperado é 1" : "o esperado são \(ek.count)"
                 parts.append(source == .verification
                     ? language.t("The verification query returned \(rows); expected \(ek.count).",
-                                 "A consulta de verificação devolveu \(rows); o esperado são \(ek.count).")
+                                 "A consulta de verificação devolveu \(rows); \(wanted).")
                     : language.t("Your result has \(rows); expected \(ek.count).",
-                                 "Seu resultado tem \(rows); o esperado são \(ek.count)."))
+                                 "Seu resultado tem \(rows); \(wanted)."))
             }
             if !out.missing.isEmpty {
                 parts.append(language.t(
@@ -100,8 +101,8 @@ public enum ResultCompare {
             }
             if !out.extra.isEmpty {
                 parts.append(language.t(
-                    plural(out.extra.count, "row is extra", "rows are extra") + " (or has different values).",
-                    plural(out.extra.count, "linha sobra", "linhas sobram") + " (ou tem valores diferentes)."
+                    plural(out.extra.count, "row is extra (or has different values).", "rows are extra (or have different values)."),
+                    plural(out.extra.count, "linha sobra (ou tem valores diferentes).", "linhas sobram (ou têm valores diferentes).")
                 ))
             }
             if pairs.count > 0, !pairs.columns.isEmpty, pairs.columns.count <= 2 {

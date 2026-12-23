@@ -29,6 +29,15 @@ public struct TreeLayout: Sendable {
     public let size: CGSize
     public let nodeHeight: CGFloat
 
+    /// O centro da raiz mais recente: a única, na árvore pronta.
+    public var rootX: CGFloat? { nodes.last { $0.y == 0 }?.x }
+
+    /// Onde parar uma rolagem para `x` ficar no meio da janela, de 0 (começo) a 1 (fim).
+    public static func scrollAnchor(centering x: CGFloat, content: CGFloat, viewport: CGFloat) -> CGFloat {
+        guard content > viewport else { return 0.5 }
+        return min(max((x - viewport / 2) / (content - viewport), 0), 1)
+    }
+
     public init(
         roots: [GuideTree], charWidth: CGFloat = 7.9, gapX: CGFloat = 12, gapY: CGFloat = 22, rootGap: CGFloat = 22,
         minNodeWidth: CGFloat = 30, nodeHeight: CGFloat? = nil

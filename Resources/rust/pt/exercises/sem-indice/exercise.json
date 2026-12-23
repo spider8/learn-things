@@ -7,6 +7,11 @@
     {
       "word": "len",
       "reason": "Percorra os itens com `for v in valores` em vez de contar posições."
+    },
+    {
+      "word": "[i]",
+      "pattern": "[\\w\\])]\\[(?![^\\]]*\\.\\.)|\\.get(?:_mut|_unchecked|_unchecked_mut)?\\(",
+      "reason": "O `for` já entrega cada item: nem `valores[i]` nem `valores.get(i)` são necessários."
     }
   ],
   "hints": [

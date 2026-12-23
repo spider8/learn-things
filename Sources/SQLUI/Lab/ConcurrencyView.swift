@@ -34,6 +34,7 @@ struct ConcurrencyView: View {
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 Divider().overlay(Theme.hairline)
@@ -115,7 +116,9 @@ struct ConcurrencyControls: View {
                 Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise")
             }
             .buttonStyle(.bordered)
-            .help(lang.t("Rolls back both transactions, restores original values, and closes connections", "Desfaz as duas transações, devolve os valores originais e fecha as conexões"))
+            .help(lab.mode == .scenario
+                  ? lang.t("Rolls back both transactions, restores original values, and closes connections", "Desfaz as duas transações, devolve os valores originais e fecha as conexões")
+                  : lang.t("Rolls back open transactions and closes connections. What was committed stays.", "Desfaz as transações abertas e fecha as conexões. O que foi confirmado fica."))
             if lab.mode == .scenario {
                 Button { lab.step() } label: {
                     Label {
@@ -273,7 +276,8 @@ private struct FreeSessionCard: View {
                     Spacer()
                     SessionStatePill(lab: lab, side: side)
                 }
-                CodeEditor(text: text, language: .sql, palette: CodePalette.editor, lineNumbers: false, fontSize: 12, sharesPage: true) {
+                CodeEditor(text: text, language: .sql, palette: CodePalette.editor, lineNumbers: false, fontSize: 12, sharesPage: true,
+                           name: lang.t("Session \(side.rawValue)", "Sessão \(side.rawValue)")) {
                     lab.run(side, text.wrappedValue)
                 }
                     .frame(height: pane.height(0.14, atLeast: 92 * scale, upTo: 180 * scale) + (vimMode ? CodeEditor.vimBarHeight(fontSize: 12 * scale) : 0))
@@ -478,6 +482,7 @@ private struct IsolationRow: View {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 12 * scale))
                     .foregroundStyle(selected ? Theme.link : Theme.secondary)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(level.displayName)
                         .font(Theme.scaled(12, scale: scale, weight: .semibold))

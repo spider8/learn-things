@@ -9,10 +9,6 @@
   "prediction": {
     "options": [
       {
-        "id": "none-panic",
-        "label": "Imprime `None` e depois entra em pânico"
-      },
-      {
         "id": "panic",
         "label": "Entra em pânico na primeira linha, sem imprimir nada"
       },
@@ -23,6 +19,10 @@
       {
         "id": "erro",
         "label": "Não compila: o compilador vê que a posição 3 não existe"
+      },
+      {
+        "id": "none-panic",
+        "label": "Imprime `None` e depois entra em pânico"
       }
     ],
     "answer": "none-panic",

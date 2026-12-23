@@ -77,8 +77,8 @@ extension CourseSpec {
             return Words("The compiler rejected the file, so the tests did not run. Start with the first error: the ones after it are often a consequence of it.",
                          "O compilador recusou o arquivo, e os testes não rodaram. Comece pelo primeiro erro: os seguintes costumam ser consequência dele.")
         }
-        spec.testTimeoutHint = Words("Probably an endless loop, or a goroutine waiting on a channel that never gets anything. Check the stop condition of your `for` loops and who sends on each channel.",
-                                     "Provável laço sem fim, ou uma goroutine esperando num canal que nunca recebe nada. Confira a condição de parada dos seus `for` e quem envia em cada canal.")
+        spec.testTimeoutHint = Words("Probably an endless loop, a recursion that never stops or repeats too much work, or a goroutine waiting on a channel that never gets anything. Check the stop condition of your `for` loops and recursive calls, and who sends on each channel.",
+                                     "Provável laço sem fim, recursão que nunca para ou refaz contas demais, ou uma goroutine esperando num canal que nunca recebe nada. Confira a condição de parada dos seus `for` e das chamadas recursivas, e quem envia em cada canal.")
         spec.expectedLabel = Words("want", "esperado")
         spec.obtainedLabel = Words("got", "obtido")
         spec.functionKeyword = "func"
@@ -110,12 +110,14 @@ extension PlaygroundSpec {
                 return Words("""
                     - Built with `go build`, as in `go run`: an index past the slice and a `nil` pointer become a panic.
                     - `go vet` runs alongside; what it flags shows up as a warning, and the program runs anyway.
+                    - To look for data races, make `// go run -race` the first line: the program then runs with the detector.
                     - Standard library only: no internet, no `go get`.
                     - No input: `os.Stdin` is empty.
                     - The program is stopped after \(limit) s.
                     """, """
                     - Compilado com `go build`, como num `go run`: índice fora do slice e ponteiro `nil` viram pânico.
                     - O `go vet` roda junto; o que ele aponta aparece como aviso, e o programa roda assim mesmo.
+                    - Para procurar corridas de dados, ponha `// go run -race` na primeira linha: o programa passa a rodar com o detector.
                     - Só a biblioteca padrão: sem internet, nada de `go get`.
                     - Sem entrada: `os.Stdin` chega vazio.
                     - O programa é interrompido depois de \(limit) s.

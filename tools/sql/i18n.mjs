@@ -453,13 +453,17 @@ function build(pt) {
   console.log(`Resources/en: ${total} strings from ${Object.keys(pt.units).length} units`);
 }
 
-// O título de cada caso extra de correção fica nos dois idiomas no próprio tools/sql/checks.
+// O título e as frases de cada caso extra de correção ficam nos dois idiomas no próprio tools/sql/checks.
 function translateCases(guide) {
   const checks = loadChecks();
   const visit = (list) => {
     for (const b of list) {
       if (b.type === 'callout') visit(b.blocks);
-      if (b.type === 'exercise') b.cases.forEach((c, i) => { c.title = checks.get(b.id).cases[i].en; });
+      if (b.type === 'exercise') b.cases.forEach((c, i) => {
+        const source = checks.get(b.id).cases[i];
+        c.title = source.en;
+        c.says.forEach((r, k) => { r.text = source.says[k].en; });
+      });
     }
   };
   for (const ch of guide.chapters) for (const s of ch.sections) visit(s.blocks);

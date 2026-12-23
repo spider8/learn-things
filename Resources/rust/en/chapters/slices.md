@@ -42,10 +42,12 @@ Look at the numbers: `café` takes 5 bytes, because the `é` takes two, and that
 ```memoria
 main
   sentence: -> a  len 10, cap 10
-  menu: -> a[5]  from byte 6, len 4
+  menu: -> a[6]  from byte 6, len 4
 heap
-  a: [c a f é · m e n u]
+  a: [c a f C3 A9 · m e n u]
 ```
+
+Each square on the heap is one byte. The `é` takes two, which are `C3` and `A9` in hexadecimal, and the `·` is the space.
 
 The slice stores only two things: where the piece starts and how many bytes it has. It owns nothing. The bytes stay in the `String`, and `sentence` is the one that frees the memory.
 

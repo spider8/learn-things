@@ -147,6 +147,23 @@ private func opened() async -> PocketEngine {
     #expect(failure.problem?.hasSuffix(".") == true)
 }
 
+/// Sem o log, um corte no meio de uma transferência perde dinheiro, e o veredito diz de que conta. O
+/// sqlite3 acha o mesmo arquivo inteiro: ele confere a estrutura, e não os saldos.
+@Test func aBrokenTransferSaysWhichBalancesAreWrong() async throws {
+    let engine = await opened()
+    let recording = try #require(await engine.crashRecord(.transfer, mode: .off))
+    var damage: CrashVerdict.Damage?
+    for point in 0...recording.ops.count where damage == nil {
+        damage = try #require(await engine.crashCut(point, lose: false, torn: false, language: .pt)).damage
+    }
+    let found = try #require(damage)
+    #expect(found.rows == [.init(id: 2, expected: .number(100), found: .number(70))])
+    #expect(found.expectedSum == 6000 && found.foundSum == 5970)
+    let files = try #require(await engine.crashFiles())
+    #expect(try await SQLiteCheck.run(bytes: files.db, wal: files.wal, tables: ["account"]).get().isOK)
+    #expect(try #require(await engine.crashCut(0, lose: false, torn: false, language: .pt)).damage == nil)
+}
+
 /// No meio de um commit com o log, os dois arquivos que sobram passam no integrity_check.
 @Test func aCutInTheLogIsReadableBySQLite() async throws {
     let engine = await opened()

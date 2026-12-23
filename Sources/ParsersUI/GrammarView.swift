@@ -63,6 +63,7 @@ struct GrammarView: View {
             .padding(.bottom, 60)
             .frame(maxWidth: .infinity)
         }
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func editor(_ analysis: Result<GrammarAnalysis, any Error>) -> some View {
@@ -73,7 +74,7 @@ struct GrammarView: View {
         let vimBar = vimMode ? CodeEditor.vimBarHeight(fontSize: 13 * scale) : 0
         let height = max(210, min((lines + 2) * 16, pane.size.height / 2 / scale)) * scale + vimBar
         return VStack(alignment: .leading, spacing: 8) {
-            CodeEditor(text: $progress.grammar, language: .ebnf, palette: CodePalette.editor, marks: marks(analysis))
+            CodeEditor(text: $progress.grammar, language: .ebnf, palette: CodePalette.editor, marks: marks(analysis), name: CalcGrammar.fileName)
                 // A mesma quantidade de linhas à vista em qualquer tamanho de texto.
                 .frame(height: height)
                 .background(Theme.panel)
@@ -92,13 +93,17 @@ struct GrammarView: View {
 
     private func marks(_ analysis: Result<GrammarAnalysis, any Error>) -> [LineMark] {
         guard case .failure(let error) = analysis, let e = error as? EBNFError else { return [] }
-        let line = app.progress.grammar.prefix(e.offset).reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
+        let line = line(of: e)
         return [LineMark(line: line, message: e.message)]
+    }
+
+    private func line(of error: EBNFError) -> Int {
+        app.progress.grammar.prefix(error.offset).count(where: \.isNewline) + 1
     }
 
     private func message(_ error: any Error) -> String {
         guard let e = error as? EBNFError else { return error.localizedDescription }
-        let line = app.progress.grammar.prefix(e.offset).reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
+        let line = line(of: e)
         return app.t("Line \(line): \(e.message)", "Linha \(line): \(e.message)")
     }
 }
@@ -112,46 +117,91 @@ private struct AnalysisPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             LabelText(app.t("Analysis", "Análise"))
-            finding(
-                ok: analysis.leftRecursive.isEmpty,
-                title: analysis.leftRecursive.isEmpty
-                    ? app.t("No left recursion", "Sem recursão à esquerda")
-                    : app.t("Left recursion in ", "Recursão à esquerda em ") + names(analysis.leftRecursive),
-                detail: analysis.leftRecursive.isEmpty
-                    ? app.t("With this grammar, recursive descent on the bench finishes instead of looping.", "Com esta gramática, a descida recursiva da bancada termina, em vez de entrar em laço.")
-                    : app.t(
-                        "A function that calls itself before consuming any token never terminates: recursive descent loops forever. Pratt and LR(1) don't mind. For descent, replace <code>expr = expr \"+\" term | term</code> with <code>expr = term { \"+\" term }</code>.",
-                        "Uma função que chama a si mesma antes de consumir qualquer token nunca termina: a descida recursiva entra em laço. Pratt e LR(1) não se importam. Para a descida, troque <code>expr = expr \"+\" termo | termo</code> por <code>expr = termo { \"+\" termo }</code>."
-                    )
-            )
-            finding(
-                ok: analysis.undefined.isEmpty,
-                title: analysis.undefined.isEmpty
-                    ? app.t("All names defined", "Todos os nomes definidos")
-                    : app.t("Used without definition: ", "Usados sem definição: ") + names(analysis.undefined),
-                detail: analysis.undefined.isEmpty
-                    ? app.t("Every referenced nonterminal has its own rule.", "Cada não terminal usado tem a sua regra.")
-                    : app.t("The parser would have no function to call at those points.", "O parser não teria função para chamar nesses pontos.")
-            )
-            finding(
-                ok: analysis.unreachable.isEmpty,
-                title: analysis.unreachable.isEmpty
-                    ? app.t("All rules reachable", "Todas as regras alcançáveis")
-                    : app.t("Never reached: ", "Nunca alcançadas: ") + names(analysis.unreachable),
-                detail: analysis.unreachable.isEmpty
-                    ? app.t("Starting from <code>\(analysis.rules.first?.name ?? "")</code>, every rule is used.", "Partindo de <code>\(analysis.rules.first?.name ?? "")</code>, toda regra é usada.")
-                    : app.t("No path from the first rule reaches them; they are dead code.", "Nenhum caminho a partir da primeira regra chega até elas; é código morto.")
-            )
-            if !analysis.nullable.isEmpty {
+            if analysis.rules.isEmpty {
                 finding(
-                    ok: true,
-                    title: app.t("Can match empty: ", "Podem não ler nada: ") + names(analysis.nullable.sorted()),
+                    ok: false,
+                    title: app.t("No rules", "Nenhuma regra"),
                     detail: app.t(
-                        "Nullable rules let the next symbol pass through, so they count when checking for left recursion.",
-                        "Regras anuláveis deixam passar o símbolo seguinte, e por isso contam na busca por recursão à esquerda."
+                        "The file defines nothing yet. A rule looks like <code>number = \"0\"..\"9\" ;</code>.",
+                        "O arquivo ainda não define nada. Uma regra tem a forma <code>numero = \"0\"..\"9\" ;</code>."
                     )
                 )
+            } else {
+                findings
             }
+        }
+    }
+
+    @ViewBuilder private var findings: some View {
+        if !analysis.duplicated.isEmpty {
+            finding(
+                ok: false,
+                title: app.t("Defined more than once: ", "Definidas mais de uma vez: ") + names(analysis.duplicated),
+                detail: app.t(
+                    "Each rule becomes one function, and two with the same name don't fit in a parser. Join the alternatives in a single rule, separated by <code>|</code>.",
+                    "Cada regra vira uma função, e duas com o mesmo nome não cabem num parser. Junte as alternativas numa regra só, separadas por <code>|</code>."
+                )
+            )
+        }
+        finding(
+            ok: analysis.leftRecursive.isEmpty,
+            title: analysis.leftRecursive.isEmpty
+                ? app.t("No left recursion", "Sem recursão à esquerda")
+                : app.t("Left recursion in ", "Recursão à esquerda em ") + names(analysis.leftRecursive),
+            detail: analysis.leftRecursive.isEmpty
+                ? app.t("No function calls itself before reading a token, so recursive descent on the bench finishes.", "Nenhuma função chama a si mesma antes de ler um token, e por isso a descida recursiva da bancada termina.")
+                : app.t(
+                    "A function that calls itself before consuming any token never terminates: recursive descent loops forever. Left recursion by itself does not get in the way of Pratt or LR(1). For descent, replace <code>expr = expr \"+\" term | term</code> with <code>expr = term { \"+\" term }</code>.",
+                    "Uma função que chama a si mesma antes de consumir qualquer token nunca termina: a descida recursiva entra em laço. Pratt e LR(1) não tropeçam na recursão à esquerda em si. Para a descida, troque <code>expr = expr \"+\" termo | termo</code> por <code>expr = termo { \"+\" termo }</code>."
+                )
+        )
+        if !analysis.ambiguous.isEmpty {
+            finding(
+                ok: false,
+                title: app.t("Ambiguous: ", "Ambíguas: ") + names(analysis.ambiguous),
+                detail: app.t(
+                    "The rule can both start and end with itself, so an input like <code>8 - 3 - 2</code> has two trees, one grouped to each side. LR(1) reports a shift/reduce conflict, and it takes a precedence declaration to choose. In the grammar, the way out is one rule per level, as in <code>expr</code>, <code>term</code> and <code>factor</code>.",
+                    "A regra pode começar e terminar nela mesma, e uma entrada como <code>8 - 3 - 2</code> tem duas árvores, uma agrupada para cada lado. O LR(1) acusa um conflito shift/reduce, e só uma declaração de precedência escolhe. Na gramática, a saída é uma regra por nível, como em <code>expr</code>, <code>termo</code> e <code>fator</code>."
+                )
+            )
+        }
+        if !analysis.emptyLoops.isEmpty {
+            finding(
+                ok: false,
+                title: app.t("Repeats something that can be empty: ", "Repetem algo que pode ser vazio: ") + names(analysis.emptyLoops),
+                detail: app.t(
+                    "In <code>{ x }</code>, if <code>x</code> can match nothing, the loop in recursive descent spins without moving forward. Take the empty case out of <code>x</code>: <code>{ [ \"a\" ] }</code> says the same as <code>{ \"a\" }</code>.",
+                    "Em <code>{ x }</code>, se <code>x</code> pode não ler nada, o laço da descida recursiva gira sem avançar. Tire o caso vazio de <code>x</code>: <code>{ [ \"a\" ] }</code> diz o mesmo que <code>{ \"a\" }</code>."
+                )
+            )
+        }
+        finding(
+            ok: analysis.undefined.isEmpty,
+            title: analysis.undefined.isEmpty
+                ? app.t("All names defined", "Todos os nomes definidos")
+                : app.t("Used without definition: ", "Usados sem definição: ") + names(analysis.undefined),
+            detail: analysis.undefined.isEmpty
+                ? app.t("Every referenced nonterminal has its own rule.", "Cada não terminal usado tem a sua regra.")
+                : app.t("The parser would have no function to call at those points.", "O parser não teria função para chamar nesses pontos.")
+        )
+        finding(
+            ok: analysis.unreachable.isEmpty,
+            title: analysis.unreachable.isEmpty
+                ? app.t("All rules reachable", "Todas as regras alcançáveis")
+                : app.t("Never reached: ", "Nunca alcançadas: ") + names(analysis.unreachable),
+            detail: analysis.unreachable.isEmpty
+                ? app.t("Starting from <code>\(analysis.rules.first?.name ?? "")</code>, every rule is used.", "Partindo de <code>\(analysis.rules.first?.name ?? "")</code>, toda regra é usada.")
+                : app.t("No path from the first rule reaches them; they are dead code.", "Nenhum caminho a partir da primeira regra chega até elas; é código morto.")
+        )
+        if !analysis.nullable.isEmpty {
+            finding(
+                ok: true,
+                title: app.t("Can match empty: ", "Podem não ler nada: ") + names(analysis.nullable.sorted()),
+                detail: app.t(
+                    "Nullable rules let the next symbol pass through, so they count when checking for left recursion.",
+                    "Regras anuláveis deixam passar o símbolo seguinte, e por isso contam na busca por recursão à esquerda."
+                )
+            )
         }
     }
 
