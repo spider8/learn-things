@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Your Editor: a Vim-like editor, from the text buffer up · Learn Things</title>
+<meta name="description" content="Build your own Vim-like text editor from scratch in TypeScript: piece table, gap buffer, motions, operators, text objects, undo, dot, tested against real Vim.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/build-your-editor/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/build-your-editor/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/build-your-editor/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/build-your-editor/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Build Your Editor: a Vim-like editor, from the text buffer up · Learn Things">
+<meta property="og:description" content="Build your own Vim-like text editor from scratch in TypeScript: piece table, gap buffer, motions, operators, text objects, undo, dot, tested against real Vim.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/build-your-editor/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/editor.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/editor.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Build Your Editor","description":"Build your own Vim-like text editor from scratch in TypeScript: piece table, gap buffer, motions, operators, text objects, undo, dot, tested against real Vim.","inLanguage":"en","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/build-your-editor/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/pt/build-your-editor/" hreflang="pt-BR" lang="pt-BR">Português</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Download</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/">Learn Things</a> · One of the ten courses of Learn Things.</p>
+<h1>Build Your Editor</h1>
+<p class="tagline">a Vim-like editor, from the text buffer up</p>
+<p class="lead">A modal text editor like Vim, built piece by piece in TypeScript: three ways to keep the text in memory, the keys, the cursor and the screen, then the grammar behind <code>d2w</code> and <code>ci"</code>, undo and the dot. Every piece is tested against what the real Vim does, and the finished editor is a web page you can export.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Download</a><a class="secondary" href="https://github.com/spider8/build-your-editor">Course page on GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/editor.avif" alt="The Pocket Editor running on the student's own pieces, with the mode, the unnamed register, the piece table, undo and the last keys in the side panel" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="whats-inside"><a href="#whats-inside">What's inside</a></h2>
+<ul>
+<li>
+<strong>16 checkpoints in four parts</strong>, with 130 tests and 70 hints. Each checkpoint is a piece of the editor, 29 functions and classes in all, that you write in TypeScript inside the app. The pieces you haven't written yet are the reference ones, so the editor works from the first minute and you can start with any piece.</li>
+<li>
+<strong>8 chapters</strong>, two at the start of each part, that explain the why and the how before the code; seven of them end with something to try in the Pocket Editor.</li>
+<li>
+<strong>Pocket Editor:</strong> the whole editor running on a web page inside the app, on the reference pieces or yours, with the text kept in an array of lines, a gap buffer or a piece table. The side panel shows what changes inside at each key.</li>
+<li>
+<strong>Checked against Vim:</strong> the reference editor matches Vim 9.1 on 66,223 cases, every command of the course at every cursor position of 17 short texts. The tests carry 2,080 of those results, so you don't need Vim installed.</li>
+<li>
+<strong>Final challenge:</strong> six prediction questions in the Pocket Editor, from <code>2wcwblue&lt;Esc&gt;</code> to the dot.</li>
+<li>
+<strong>Export Page…</strong> saves the editor, with the pieces it is running, as one HTML file that opens in any browser.</li>
+<li>
+<strong>English and Brazilian Portuguese:</strong> chapters, statements, hints, the comments in the starter code and the test messages.</li>
+</ul>
+<p>Left out on purpose, and covered by the last chapter: Visual mode, search, macros, registers other than the unnamed one, more than one window, and Unicode beyond one character per UTF-16 unit.</p>
+<h2 id="the-four-parts"><a href="#the-four-parts">The four parts</a></h2>
+<p><img src="/learn-things/img/courses/editor/overview.avif" alt="Overview: the sixteen pieces in four layers, marked as yours, started or reference, with the selected piece in the side panel" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>The <strong>Overview</strong> draws the editor as four layers of pieces and marks each one as yours (it passes every test), started, or still the reference. Clicking a piece shows its chapter, its tests and a button to open it.</p>
+<p><strong>Part 1 · The Text.</strong> Chapters: <em>A file is a sequence</em> and <em>Three ways to keep text</em>. All three structures keep the same contract, so the editor runs on any of them.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>
+<code>openText</code>, <code>saveText</code>, <code>LineBuffer</code>
+</td>
+<td>open and save without losing a byte (empty file, no final newline), and the text as an array of lines</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>GapBuffer</code></td>
+<td>one array with a gap where you type: moving the gap, and at least doubling when it fills</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>PieceTable</code></td>
+<td>the original text untouched, an added text that only grows, and pieces that point into both</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>LineIndex</code></td>
+<td>where each line starts, updated at each edit instead of counted again, and found by binary search</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Part 2 · Keys and Screen.</strong> Chapters: <em>The editor loop</em> (key, state, screen, and how Kilo does it in a terminal) and <em>Why modes</em>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>
+<code>keyName</code>, <code>parseKeys</code>
+</td>
+<td>a <code>KeyboardEvent</code> becomes a key name (<code>x</code>, <code>&lt;Esc&gt;</code>, <code>&lt;C-r&gt;</code>), and test notation (<code>d2w&lt;Esc&gt;</code>) becomes a list of keys</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>cursorMotion</code></td>
+<td>
+<code>h j k l 0 ^ $ gg G</code>, the wanted column that survives short lines, and where the cursor may stand in each mode</td>
+</tr>
+<tr>
+<td>7</td>
+<td>
+<code>startInsert</code>, <code>insertKey</code>, <code>leaveInsert</code>
+</td>
+<td>
+<code>i a I A o O</code>, typing, <code>&lt;CR&gt;</code> splits a line, <code>&lt;BS&gt;</code> joins two, <code>&lt;Esc&gt;</code> steps back</td>
+</tr>
+<tr>
+<td>8</td>
+<td>
+<code>screenColumn</code>, <code>layoutScreen</code>
+</td>
+<td>the window over the text: scroll so the cursor fits, cut the visible lines, <code>~</code> after the end, tabs to the next multiple of 4</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Part 3 · The Grammar.</strong> Chapters: <em>Verb and object</em> (N operators and M motions make N × M commands) and <em>Where a command ends</em>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9</td>
+<td>
+<code>charClass</code>, <code>forwardWord</code>, <code>backWord</code>, <code>endWord</code>, <code>backEndWord</code>, <code>wordMotion</code>
+</td>
+<td>
+<code>w b e ge W B E gE</code>: three classes of characters, walks across lines, and the <code>cw</code> that works like <code>ce</code>
+</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>findMotion</code></td>
+<td>
+<code>f t F T</code>, the <code>;</code> and <code>,</code> that repeat them, and <code>%</code> for the matching bracket</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>parseCommand</code></td>
+<td>count, operator, count, motion or text object; counts that multiply (<code>2d3w</code> is <code>d6w</code>); <code>0</code> as a motion; <code>dd</code>; <code>&lt;Esc&gt;</code> cancels</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>operatorRange</code></td>
+<td>from a motion to a range: exclusive, inclusive, linewise, and the two adjustments Vim documents</td>
+</tr>
+<tr>
+<td>13</td>
+<td>
+<code>applyOperator</code>, <code>put</code>
+</td>
+<td>
+<code>d c y</code>, <code>p P</code>, the unnamed register, characterwise or linewise</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>textObject</code></td>
+<td>
+<code>iw aw iW aW</code>, <code>i" a"</code>, <code>i( a( i{ i[ i&lt;</code>, <code>ip ap</code>: each kind a port of a function in Vim's <code>textobject.c</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Part 4 · Undo and Repeat.</strong> Chapters: <em>A change is the unit</em> (why one <code>u</code> takes back a whole <code>cwazul&lt;Esc&gt;</code>) and <em>What is missing for a Vim</em>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15</td>
+<td><code>History</code></td>
+<td>
+<code>u</code> and <code>&lt;C-r&gt;</code> over two stacks of changes, and why a new change drops what could be redone</td>
+</tr>
+<tr>
+<td>16</td>
+<td>
+<code>isChange</code>, <code>dotKeys</code>
+</td>
+<td>the dot: the last change with what was typed in it, replayed with a new count (<code>3.</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The command line (<code>:w</code>, <code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:q!</code>) and where the cursor lands after <code>u</code> come with the reference layer and are not pieces.</p>
+<h2 id="checkpoints"><a href="#checkpoints">Checkpoints</a></h2>
+<p>Each checkpoint has the statement (in 10 of them with a list of what comes ready for the piece), hints that unlock one at a time, a TypeScript editor with your file and suggestions after a dot, and the tests. <strong>Test</strong> (⌘↩) runs them. Every test is a list of steps, and when a step fails the panel shows the expected and actual values and the line of your file.</p>
+<p><img src="https://github.com/spider8/learn-things/raw/main/docs/screenshots/courses/editor/gap.png" alt="The Gap buffer checkpoint with every test passing and the gap drawn cell by cell"></p>
+<p>Many steps come with a picture, yours next to the reference's: the gap buffer cell by cell, the piece table with its two texts and its pieces, or the editor screen with the cursor and the mode. <strong>Try in lab</strong> opens the Pocket Editor with your pieces in it.</p>
+<p><img src="/learn-things/img/courses/editor/operators.avif" alt="The Operators checkpoint with the starter code: the first test fails, and your screen still reads &quot;um dois&quot; where the reference already deleted the word" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>In 15 of the 16 checkpoints, a test runs your piece in the whole editor against Vim's recorded results: text, cursor and register. It stops at the first case that differs and shows it as a step, with the keys, the starting text and the cursor, so you can type the same keys in the Pocket Editor and watch where it goes wrong.</p>
+<h2 id="pocket-editor"><a href="#pocket-editor">Pocket Editor</a></h2>
+<p>The editor you are building, on a page of WebKit inside the app. Click it and type: Normal mode with a block cursor, Insert mode with a bar, the status line at the bottom. The page does not use <code>&lt;textarea&gt;</code> or <code>contenteditable</code>; it gets each <code>keydown</code> and only paints the lines that the <code>layoutScreen</code> piece returns.</p>
+<ul>
+<li>
+<strong>Reference / My pieces</strong> swaps in every piece of yours that has passed all its tests, in the last version that passed: editing a piece never breaks the editor halfway, and the new code goes in once it passes again. If one of your files fails to load, a note above the editor names it and the page runs on the reference; if a piece throws on a key, the note shows the error.</li>
+<li>
+<strong>Buffer</strong> switches between Lines, Gap buffer and Piece table in the middle of an edit, and keeps the undo.</li>
+<li>The keyboard button lists the commands the editor understands. A Vim command it does not have, like the search with <code>/</code>, is read to its end, changes nothing in the text, and the status line says it is missing.</li>
+<li>The side panel shows the mode, the pending command, the cursor and the wanted column, the unnamed register, the last operator range, the buffer from the inside (the gap with its free cells, or each piece with its source), how many changes can be undone and redone, what the dot repeats, and the last 40 keys. Clicking a key shows the screen right after it.</li>
+<li>
+<strong>Open Text File…</strong> opens a copy of a UTF-8 file of up to 512 KB; <code>:w</code> saves the copy in the course, never the original.</li>
+</ul>
+<h3 id="final-challenge"><a href="#final-challenge">Final challenge</a></h3>
+<p><img src="/learn-things/img/courses/editor/challenge.avif" alt="The final challenge at step 5 of 6, asking what line 4 reads after jjci&quot;note&lt;Esc&gt;, with three answers to choose from" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><strong>Final Challenge</strong>, in the "…" menu, opens a short text and asks six questions in a row: change a word with <code>2wcwblue&lt;Esc&gt;</code>, undo it, redo it, duplicate the line with <code>yyp</code>, change a string with <code>ci"</code>, and repeat that with <code>.</code> on another line. You answer what a line will read before the keys reach the editor, then watch the editor do it.</p>
+<h3 id="export-page"><a href="#export-page">Export Page</a></h3>
+<p><strong>Export Page…</strong>, in the same menu, saves <code>editor.html</code>: one file with the page, its CSS and the script, with the reference pieces (yours in their place when My pieces is on), the text you have open and the buffer you picked. It needs no network and no app: open it in Safari or any other browser and it edits the same way. Outside the app there is no panel, and <code>:w</code> has nowhere to save.</p>
+<h2 id="how-its-checked"><a href="#how-its-checked">How it's checked</a></h2>
+<p><code>swift test</code> in learn-things checks, in English and in Portuguese, that:</p>
+<ul>
+<li>each checkpoint's solution passes every test, and its starter code loads and fails on an expected value, not on an exception or a timeout;</li>
+<li>114 plausible wrong answers, at least 3 per checkpoint, each fail some test;</li>
+<li>the reference editor matches the 2,080 recorded Vim cases with each of the three buffers;</li>
+<li>an infinite loop in a piece times out only the tests that call it, and a student file that throws or never finishes while loading leaves the page on the reference;</li>
+<li>every picture a test takes has a shape the screen can draw;</li>
+<li>the final challenge's answers are what the reference editor does;</li>
+<li>both languages have the same checkpoints, tests and chapter sections, with no Portuguese in the English text and no English in the Portuguese prose.</li>
+</ul>
+<p>The scripts in <code>tools/editor</code> run the same engine in Node, outside the app:</p>
+<div class="code"><pre>node tools/editor/conform.mjs</pre></div>
+<p>runs every case in <code>/usr/bin/vim</code> and in the reference, and lists any difference (about 7 seconds). <code>--write</code> saves the sample the tests use.</p>
+<div class="code"><pre>node tools/editor/check.mjs words -v</pre></div>
+<p>runs a checkpoint's tests against its solution and its starter code. <code>wrong.mjs</code> applies the wrong answers, <code>challenge.mjs</code> checks the final challenge in Vim, and <code>page.mjs</code> builds the Pocket Editor page with the reference pieces into an HTML file.</p>
+<h2 id="how-its-built"><a href="#how-its-built">How it's built</a></h2>
+<ul>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/editor/js"><code>Resources/editor/js</code></a>: <code>kernel.ts</code> (positions, the document, the command line and the loop that takes each key to the pieces), <code>pieces.ts</code> (the 16 reference pieces), <code>vimcases.ts</code> (the recorded Vim results) and <code>testkit.ts</code>.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/editor/web"><code>Resources/editor/web</code></a>: the page, its CSS and <code>page.ts</code>, which reads the keyboard and paints.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/tools/editor/content"><code>tools/editor/content</code></a>: where the checkpoints and chapters are written, both languages side by side; <code>split.mjs</code> generates <code>Resources/editor/en</code> and <code>pt</code>.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/EditorCore"><code>Sources/EditorCore</code></a> builds the page with the student's pieces and loads the final challenge; <a href="https://github.com/spider8/learn-things/tree/main/Sources/EditorUI"><code>Sources/EditorUI</code></a> has the Overview, the Pocket Editor and its panel. The checkpoint screens and the runner come from <a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceCore"><code>PieceCore</code></a> and <a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceUI"><code>PieceUI</code></a>, shared with TCP, Database, Browser and 3D Projection.</li>
+</ul>
+
+</article>
+<section class="install" id="install">
+<h2>Install</h2>
+<ol><li>Download the zip from the <a href="https://github.com/spider8/learn-things/releases/latest">latest release</a> and open it.</li><li>Move <strong>Learn Things</strong> to Applications.</li><li>Open it. The app is signed but not notarized by Apple, so the first time macOS says it could not verify it. Close that message, open <strong>System Settings › Privacy &amp; Security</strong>, and click <strong>Open Anyway</strong> under Security. macOS asks for an administrator's name and password once.</li></ol>
+<p>Or, in Terminal, before the first launch:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Or build it from source with Swift 6.2: <a href="https://github.com/spider8/learn-things#build-and-run">instructions in the README</a>.</p>
+<p>What changed in each version: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">the changelog</a>.</p>
+</section>
+<section class="others">
+<h2>All courses</h2>
+<ul>
+<li><a href="/learn-things/build-your-tcp/">Build Your TCP</a> <span>a TCP/IP stack and an HTTP/1.1 server on top of it, piece by piece, in TypeScript</span></li>
+<li><a href="/learn-things/learn-sql/">Learn SQL</a> <span>SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL</span></li>
+<li><a href="/learn-things/parsers/">Learn Parsers</a> <span>grammars and the main parsing techniques, from recursive descent to Earley, with 25 parsers to write in TypeScript</span></li>
+<li><a href="/learn-things/learn-rust/">Learn Rust</a> <span>Rust with the compiler at your side, from ownership to async and unsafe</span></li>
+<li><a href="/learn-things/learn-go/">Learn Go</a> <span>Go from the first program to goroutines, mutexes and generics, graded by <code>go test</code></span></li>
+<li><a href="/learn-things/learn-shell/">Learn Shell</a> <span>shell scripts on the Mac's bash, from <code>printf</code> to <code>trap</code>, and guides to grep, sed and awk</span></li>
+<li><a href="/learn-things/build-your-database/">Build Your Database</a> <span>a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format</span></li>
+<li><a href="/learn-things/build-your-browser/">Build Your Browser</a> <span>a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit</span></li>
+<li><a href="/learn-things/build-your-3d-projection/">Build Your 3D Projection</a> <span>a small 3D engine, from a point on the panel to the isometric view, faces, light, a camera, perspective and clipping, in TypeScript, drawn as SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Learn Things is free software under the <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">MIT license</a>. <a href="https://github.com/spider8/learn-things">Source on GitHub</a></p>
+</footer>
+</body>
+</html>

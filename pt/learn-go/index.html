@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aprenda Go: Go com o compilador ao lado · Learn Things</title>
+<meta name="description" content="Aprenda Go: Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo `go test`. Um dos dez cursos do Learn Things.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/pt/learn-go/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/learn-go/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/learn-go/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/learn-go/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Aprenda Go: Go com o compilador ao lado · Learn Things">
+<meta property="og:description" content="Aprenda Go: Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo `go test`. Um dos dez cursos do Learn Things.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/pt/learn-go/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/pt-BR/go.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/pt-BR/go.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Aprenda Go","description":"Aprenda Go: Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo `go test`. Um dos dez cursos do Learn Things.","inLanguage":"pt-BR","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/pt/learn-go/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/pt/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/learn-go/" hreflang="en" lang="en">English</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/pt/">Learn Things</a> · Um dos dez cursos do Learn Things.</p>
+<h1>Aprenda Go</h1>
+<p class="tagline">Go com o compilador ao lado</p>
+<p class="lead">Um curso de Go para macOS: capítulos curtos com exemplos que rodam na própria página, e exercícios corrigidos pelo <code>go test</code>, com o Go instalado no seu Mac. Do primeiro programa a goroutines, mutexes e genéricos, com os erros do compilador explicados.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a><a class="secondary" href="https://github.com/spider8/learn-go/blob/main/README.pt-BR.md">Página do curso no GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/pt-BR/go.avif" alt="O exercício Saque sem saldo negativo, resolvido: mil goroutines sacam do mesmo saldo e os três testes passam" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="o-que-tem-dentro"><a href="#o-que-tem-dentro">O que tem dentro</a></h2>
+<ul>
+<li>
+<strong>17 capítulos</strong>, de <em>Olá, Go</em> até <em>Enums</em>, passando por variáveis, formatação, condicionais, funções, laços, structs, interfaces, erros, slices, mapas, ponteiros, pacotes, goroutines e canais, mutexes e genéricos.</li>
+<li>
+<strong>192 exemplos que rodam na página</strong>: 148 que compilam e rodam, 30 que não compilam de propósito, 12 que terminam em pânico ou em deadlock e 2 de que o <code>go vet</code> reclama. Outros 9 blocos são desenhos da pilha e do heap.</li>
+<li>
+<strong>76 exercícios</strong> de quatro tipos: 38 <strong>Implemente</strong>, 15 <strong>Faça compilar</strong>, 20 <strong>Preveja</strong> e 3 <strong>Refatore</strong>. Os 56 em que você escreve código somam 187 testes.</li>
+<li>
+<strong>35 erros explicados</strong>: as mensagens mais comuns do compilador, do <code>go vet</code> e do runtime trazem uma explicação curta ao lado do texto original.</li>
+<li>
+<strong>Rascunho</strong>: um <code>main.go</code> só seu, com 5 programas de exemplo para começar.</li>
+<li>
+<strong>Português do Brasil e inglês</strong>, com os mesmos ids nos dois. O lado em inglês traduz também o código: nomes de funções, nomes dos testes, comentários e o que os programas imprimem.</li>
+</ul>
+<p>Nada é baixado enquanto você estuda. O app chama o <code>go</code> do seu Mac com <code>GOTOOLCHAIN=local</code> e <code>GOPROXY=off</code>, então não há troca de versão do Go nem download de módulos.</p>
+<h2 id="capítulos"><a href="#capítulos">Capítulos</a></h2>
+<p>Cada capítulo é uma leitura com blocos de código. Um bloco de Go tem <strong>Executar</strong>: o <code>go</code> compila e roda, e a saída aparece embaixo, com o tempo de compilação e de execução. Um bloco feito para falhar tem <strong>Compilar</strong> e mostra o erro, que é o assunto do parágrafo, apontando a linha dentro do bloco. Os blocos não precisam de <code>package</code> nem de <code>import</code>: o app escreve o cabeçalho na mesma linha do código, para os números de linha dos erros baterem com os que você vê, e acrescenta os imports que o código usa. <strong>Abrir no Rascunho</strong> copia qualquer bloco para o Rascunho como um programa completo e formatado.</p>
+<p><img src="/learn-things/img/pt-BR/courses/go/memory-diagram.avif" alt="O capítulo Ponteiros: um exemplo com &amp; e *, e um desenho em que p aponta para x no quadro de main" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Os capítulos de funções, structs, slices e ponteiros têm desenhos da memória: o quadro de cada função na pilha, ponteiros como setas e slices como janelas sobre o mesmo array. O capítulo de slices usa quatro deles para mostrar por que dois <code>append</code> sobre a mesma base podem escrever no mesmo lugar.</p>
+<h2 id="exercícios"><a href="#exercícios">Exercícios</a></h2>
+<p>Cada exercício é um arquivo <code>.go</code> com enunciado, dicas que abrem uma de cada vez e o capítulo de onde ele vem. <strong>Testar</strong> (⌘↩) compila o seu arquivo junto com os testes (<code>go test -c</code>, que passa antes pelo <code>go vet</code>) e depois roda cada teste num processo próprio, com prazo de 3 segundos: um laço sem fim ou um <code>os.Exit</code> só derruba o teste em que aconteceu. ⌘[ e ⌘] levam ao exercício anterior e ao próximo.</p>
+<p><img src="/learn-things/img/pt-BR/courses/go/make-it-compile.avif" alt="Faça compilar: o exercício Quase uma Forma, com as linhas have e want do compilador e a explicação de um tipo que não satisfaz a interface" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Num <strong>Faça compilar</strong>, o arquivo já começa quebrado. Os testes só rodam depois que ele compila, e o painel lista os erros em ordem, cada um com <strong>Ir para a linha</strong> e, quando a mensagem é conhecida, uma explicação do que ela quer dizer. Quando só o <code>go vet</code> reclamou, o painel avisa que o código compila e que os testes esperam o vet.</p>
+<p><img src="/learn-things/img/pt-BR/courses/go/failing-tests.avif" alt="Implemente: o exercício Ler uma porta com o código inicial, cinco testes falhando e o esperado e o obtido do primeiro" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Num <strong>Implemente</strong>, você escreve as funções até todos os testes passarem. Um teste que falha mostra o que ele conferiu, o valor esperado e o obtido; um pânico mostra a linha do seu arquivo; o que o seu código imprimiu fica junto do teste. <strong>Explicar</strong>, ao lado de um erro ou de um teste que falhou, pede ao modelo do próprio Mac uma explicação em palavras simples. Os três exercícios do capítulo Mutexes compilam com o detector de corridas (<code>-race</code>), que aponta a linha em que duas goroutines tocam no mesmo dado sem trava.</p>
+<p><img src="/learn-things/img/pt-BR/courses/go/predict.avif" alt="Preveja: o exercício Dois append, um array, respondido errado, com a resposta certa, a explicação e o que o Go imprimiu" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Num <strong>Preveja</strong>, o programa é só para ler, e você escolhe o que o Go vai fazer com ele: imprimir algo, recusar a compilação ou entrar em pânico. Depois de <strong>Responder</strong> (⌘↩), o app marca a sua escolha e a certa, explica o porquê e então compila e roda o programa de verdade, e a saída, o erro ou o pânico ficam ao lado da explicação.</p>
+<p>Num <strong>Refatore</strong>, o código já passa nos testes e precisa continuar passando sem uma palavra: <code>else</code> em <em>Frete sem else</em>, <code>break</code> em <em>A condição no lugar certo</em>, <code>switch</code> e <code>any</code> em <em>Cada forma cuida da sua área</em>. O painel lista as palavras em <strong>Sem usar</strong>, e uma resposta que use alguma delas (fora de comentários e textos entre aspas) é recusada antes de compilar, com a linha.</p>
+<p><strong>Mostrar a solução</strong> abre a solução de referência numa folha, depois de uma confirmação enquanto o exercício não está resolvido; <strong>Carregar no editor</strong> troca o seu código por ela. Quando todos os testes passam, <strong>Ver a solução</strong> abre a mesma folha, para conferir com o que você escreveu.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Capítulo</th>
+<th>Exercícios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Olá, Go</td>
+<td>Olá, nome · Uma conta esquecida · Um import a mais</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Variáveis, tipos e constantes</td>
+<td>Variáveis sem valor · Declarar duas vezes · Média de três notas · Estádio pequeno demais</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Formatação e texto</td>
+<td>Etiqueta de preço · Verbos trocados · Quantos caracteres tem café? · Contar letras, e não bytes</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Condicionais</td>
+<td>Número como condição · De nota a conceito · Uma variável que acaba cedo · Cair no caso de baixo · Frete sem else</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Funções</td>
+<td>Quociente, resto e ok · Dois valores, uma variável · Três refeições · Uma função depois da outra · Um total que se lembra</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Laços</td>
+<td>Posições que pulam · A posição que ninguém usa · De trás para a frente · A condição no lugar certo · Adiado dentro do laço</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Structs</td>
+<td>Reuniões que se cruzam · Tem uma Pessoa, não é uma Pessoa · O placar copiado · Os mesmos campos, outra ordem · O envelope</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Interfaces</td>
+<td>Quase uma Forma · Reais na tela · Qualquer coisa vira texto · Um preço que parecia decimal · Cada forma cuida da sua área</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Erros</td>
+<td>Divisão que pode falhar · O erro jogado fora · Um valor a menos no return · Ler uma porta · Erro embrulhado não é igual</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Arrays e slices</td>
+<td>O maior da lista · Dois append, um array · Só os pares · O append que se perdeu · Inverter no lugar</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Mapas</td>
+<td>Contar palavras · Chave que não compara · Zero ou ausente · O mapa que não foi criado · Agrupar pela inicial</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Ponteiros</td>
+<td>Trocar dois valores · O aniversário que não pegou · Quem tem o método · Um contador que conta · Usuário que pode faltar</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Pacotes e módulos</td>
+<td>Minúscula não sai do pacote · Quem roda primeiro · Título vira endereço · Ano bissexto</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Goroutines e canais</td>
+<td>Somar em duas metades · Ninguém do outro lado · O range que não termina · Com prazo</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Mutexes</td>
+<td>Um contador para muitas goroutines · Lista de presença · A trava que ninguém soltou · Saque sem saldo negativo</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Genéricos</td>
+<td>Filtrar qualquer lista · Comparar o que não se compara · Uma fila de qualquer coisa · Reais não é float64</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Enums</td>
+<td>Dias com nome · O que vale cada constante · Tamanho que vem de fora · Permissões em bits</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rascunho"><a href="#rascunho">Rascunho</a></h2>
+<p><img src="/learn-things/img/pt-BR/courses/go/playground.avif" alt="O Rascunho com o Olá, mundo executado e a lista de programas de exemplo no painel" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>O Rascunho é um <code>main.go</code> só, para testar uma ideia, rodar um exemplo de capítulo ou provocar o compilador de propósito. <strong>Executar</strong> (⌘↩) compila com <code>go build</code>, como faria o <code>go run</code>, e passa o <code>go vet</code> ao mesmo tempo: o que o vet aponta aparece como aviso, e o programa roda assim mesmo. Só a biblioteca padrão está disponível, a entrada padrão chega vazia e o programa é interrompido depois de 5 segundos. O painel tem 5 exemplos (<em>Olá, mundo</em>, <em>Goroutines e um canal</em>, <em>O append que divide a memória</em>, <em>Erro como valor</em> e <em>Pânico em tempo de execução</em>), e o código fica salvo entre uma abertura e outra.</p>
+<h2 id="onde-o-go-é-procurado"><a href="#onde-o-go-é-procurado">Onde o Go é procurado</a></h2>
+<p>O curso procura o <code>go</code> em <code>$GOROOT/bin</code>, <code>/usr/local/go/bin</code>, <code>/opt/homebrew/bin</code>, <code>/usr/local/bin</code> e <code>~/sdk/go1.*/bin</code>, porque um app aberto pelo Finder não herda o <code>PATH</code> do terminal. Sem ele, os capítulos continuam legíveis, e a Visão geral mostra como instalar, com <strong>Copiar o comando</strong> (<code>brew install go</code>, quando há Homebrew), <strong>Instalador oficial</strong> e <strong>Procurar de novo</strong>. Um Go mais velho que o 1.25 conta como ausente, porque todo módulo que o app compila declara <code>go 1.25</code>. O menu <strong>Ajuda</strong> tem links para o Tour pelo Go, o Effective Go, a especificação da linguagem e a documentação da biblioteca padrão.</p>
+<h2 id="como-é-conferido"><a href="#como-é-conferido">Como é conferido</a></h2>
+<p>A suíte de testes do Learn Things compila todos os arquivos Go do curso com o <code>go</code> que encontrar; sem o Go, esses testes são pulados. Nos dois idiomas, ela confere que:</p>
+<ul>
+<li>a solução de referência de cada exercício passa em todos os testes, e o código inicial não: um <strong>Implemente</strong> compila e falha, um <strong>Faça compilar</strong> não compila e o primeiro erro tem explicação, um <strong>Refatore</strong> usa a palavra proibida;</li>
+<li>uma dica que cita o compilador ou o <code>go vet</code> cita a mensagem que o código inicial recebe de fato;</li>
+<li>83 respostas erradas plausíveis por idioma, em 56 exercícios, compilam e depois falham em pelo menos um teste ou são recusadas por uma palavra proibida, com os mesmos arquivos nos dois idiomas;</li>
+<li>a resposta certa de cada <strong>Preveja</strong> é o que o Go faz com o programa (a mesma saída, o mesmo erro ou o mesmo pânico), e a resposta certa não fica sempre na mesma posição;</li>
+<li>todo exemplo dos capítulos faz o que o bloco diz: roda, não compila com o erro citado, entra em pânico ou recebe um aviso do <code>go vet</code>;</li>
+<li>os erros de um exemplo apontam a linha que aparece no bloco, mesmo depois de o app tirar declarações de dentro do <code>main</code>;</li>
+<li>erros do compilador com linhas de continuação, avisos do <code>go vet</code>, pânicos, deadlocks, <code>os.Exit</code>, programas sem fim e testes sem fim são lidos certo da saída do <code>go</code>;</li>
+<li>o glossário de erros escolhe a entrada específica antes da genérica e tem as mesmas entradas nos dois idiomas;</li>
+<li>o português e o inglês têm os mesmos capítulos, seções, exemplos, exercícios, testes, dicas e opções, sem texto esquecido do outro idioma, e nomes de arquivo em inglês que o Go não descarta como específicos de plataforma (<code>_test</code>, <code>_linux</code>, <code>_arm64</code>).</li>
+</ul>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter GoCoreTests</pre></div>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter CodeCoursesTests</pre></div>
+<p>O segundo cobre as conferências que o Go divide com os cursos de Rust e de Shell. Não há scripts deste curso em <code>tools/</code>.</p>
+<h2 id="como-é-feito"><a href="#como-é-feito">Como é feito</a></h2>
+<p>Go, Rust e Shell dividem as telas e o modelo: capítulos, exercícios, o painel de testes e o Rascunho moram em <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeUI"><code>CodeUI</code></a> e <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeCore"><code>CodeCore</code></a>. O que é só do Go:</p>
+<ul>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/GoCore"><code>GoCore</code></a>: achar o <code>go</code> e a versão dele (<code>GoToolchain</code>), compilar e rodar exercícios, exemplos e o Rascunho (<code>GoRunner</code>), ler as mensagens do compilador e do vet (<code>Diagnostic</code>), o glossário de erros (<code>ErrorGlossary</code>), transformar os blocos dos capítulos em programas (<code>GoLanguage</code>) e as cores do código.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/GoUI"><code>GoUI</code></a>: os textos do curso, as instruções de instalação e os ajustes do Rascunho, em <code>GoCourse.swift</code>.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/go"><code>Resources/go</code></a>: <code>en/</code> e <code>pt/</code>, cada um com os capítulos em Markdown, uma pasta por exercício (enunciado, código inicial, solução e <code>main_test.go</code>), o <code>glossary.json</code> e os exemplos do Rascunho.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Tests/GoCoreTests"><code>Tests/GoCoreTests</code></a>: os testes do curso e as respostas erradas, em <code>WrongAnswers/en</code> e <code>WrongAnswers/pt</code>.</li>
+</ul>
+
+</article>
+<section class="install" id="install">
+<h2>Instalar</h2>
+<ol><li>Baixe o zip da <a href="https://github.com/spider8/learn-things/releases/latest">release mais recente</a> e abra.</li><li>Mova o <strong>Learn Things</strong> para Aplicativos.</li><li>Abra. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo. Feche o aviso, abra <strong>Ajustes do Sistema › Privacidade e Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>, em Segurança. O macOS pede uma vez o nome e a senha de um administrador.</li></ol>
+<p>Ou, no Terminal, antes de abrir pela primeira vez:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Este curso também precisa do Go 1.25 ou mais novo: <code>brew install go</code>, ou o instalador oficial de [go.dev/dl](https://go.dev/dl/).</p>
+<p>Ou compile o código com Swift 6.2: <a href="https://github.com/spider8/learn-things/blob/main/README.pt-BR.md#compilar-e-abrir">instruções no README</a>.</p>
+<p>O que mudou em cada versão: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">o changelog</a>, em inglês.</p>
+</section>
+<section class="others">
+<h2>Todos os cursos</h2>
+<ul>
+<li><a href="/learn-things/pt/build-your-tcp/">TCP do zero</a> <span>uma pilha TCP/IP e um servidor HTTP/1.1 em cima dela, peça por peça, em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-sql/">SQL a fundo</a> <span>SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade</span></li>
+<li><a href="/learn-things/pt/parsers/">Parsers na prática</a> <span>gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-rust/">Aprenda Rust</a> <span>Rust com o compilador ao lado, de ownership a async e unsafe</span></li>
+<li><a href="/learn-things/pt/learn-shell/">Aprenda shell</a> <span>scripts de shell no bash do Mac, do <code>printf</code> ao <code>trap</code>, e guias de grep, sed e awk</span></li>
+<li><a href="/learn-things/pt/build-your-database/">Banco do zero</a> <span>um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite</span></li>
+<li><a href="/learn-things/pt/build-your-editor/">Editor do zero</a> <span>um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim</span></li>
+<li><a href="/learn-things/pt/build-your-browser/">Navegador do zero</a> <span>um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit</span></li>
+<li><a href="/learn-things/pt/build-your-3d-projection/">Projeção 3D do zero</a> <span>um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>O Learn Things é software livre, sob a <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">licença MIT</a>. <a href="https://github.com/spider8/learn-things">Código no GitHub</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aprenda shell: shell script com o bash que já vem no seu Mac · Learn Things</title>
+<meta name="description" content="Aprenda shell: scripts de shell no bash do Mac, do `printf` ao `trap`, e guias de grep, sed e awk. Um dos dez cursos do Learn Things.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/pt/learn-shell/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/learn-shell/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/learn-shell/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/learn-shell/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Aprenda shell: shell script com o bash que já vem no seu Mac · Learn Things">
+<meta property="og:description" content="Aprenda shell: scripts de shell no bash do Mac, do `printf` ao `trap`, e guias de grep, sed e awk. Um dos dez cursos do Learn Things.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/pt/learn-shell/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/pt-BR/shell.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/pt-BR/shell.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Aprenda shell","description":"Aprenda shell: scripts de shell no bash do Mac, do `printf` ao `trap`, e guias de grep, sed e awk. Um dos dez cursos do Learn Things.","inLanguage":"pt-BR","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/pt/learn-shell/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/pt/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/learn-shell/" hreflang="en" lang="en">English</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/pt/">Learn Things</a> · Um dos dez cursos do Learn Things.</p>
+<h1>Aprenda shell</h1>
+<p class="tagline">shell script com o bash que já vem no seu Mac</p>
+<p class="lead">Um curso de shell script para macOS: capítulos curtos cujos exemplos rodam onde você lê, guias de grep, sed, awk e das outras ferramentas de texto, e exercícios cujos testes rodam o seu script com o <code>/bin/bash</code> 3.2 e as ferramentas BSD de <code>/usr/bin</code>, as que todo Mac já tem.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a><a class="secondary" href="https://github.com/spider8/learn-shell/blob/main/README.pt-BR.md">Página do curso no GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/pt-BR/shell.avif" alt="O capítulo Arrays: um exemplo com o botão Executar, a lista de capítulos na barra lateral e as seções e os exercícios do capítulo no painel" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="o-que-tem-dentro"><a href="#o-que-tem-dentro">O que tem dentro</a></h2>
+<ul>
+<li>
+<strong>10 capítulos</strong> sobre a linguagem, de <em>Olá, shell</em> a <em>Scripts robustos</em>, passando por variáveis e aspas, argumentos do script, condicionais, laços, funções, expansões, redirecionamento e pipes, e arrays.</li>
+<li>
+<strong>9 guias a fundo</strong>, um por família de ferramentas de texto: <code>grep</code>, expressões regulares, <code>cut</code>/<code>paste</code>/<code>join</code>, <code>sort</code>/<code>uniq</code>, <code>tr</code>/<code>wc</code>/<code>head</code>/<code>tail</code>, <code>sed</code>, <code>awk</code>, <code>find</code>/<code>xargs</code> e <em>Receitas</em>, doze tarefas reais com os arquivos do curso, cada uma um pipeline. Todo guia termina com uma cola.</li>
+<li>
+<strong>259 exemplos que rodam na página</strong>, 27 deles feitos para falhar ou para imprimir um erro, porque é disso que o parágrafo trata. Quando um bloco termina num pipeline, <strong>Etapas</strong> mostra o que sai depois de cada comando.</li>
+<li>
+<strong>76 exercícios</strong>, quatro por capítulo e por guia, de quatro tipos: 30 <strong>Escreva</strong>, 19 <strong>Conserte</strong>, 18 <strong>Preveja</strong> e 9 <strong>Refatore</strong>. Os 249 testes deles rodam o seu script com argumentos, entrada padrão e arquivos próprios.</li>
+<li>
+<strong>7 arquivos de exemplo</strong> por idioma (o log de um servidor web, o log de um app, notas, um poema, um CSV de vendas, um arquivo de configuração e uma lista de usuários no formato do <code>passwd</code>), os mesmos dados nos capítulos, nos exercícios e no Rascunho.</li>
+<li>
+<strong>26 explicações de erro</strong> para as mensagens que o bash e as ferramentas BSD mais imprimem: <code>command not found</code>, <code>unbound variable</code>, <code>bad substitution</code>, um recurso do bash 4 no bash 3.2, fim de linha do Windows, erros de sintaxe do <code>sed</code> e do <code>awk</code> e as outras. Cada uma aparece embaixo da mensagem original.</li>
+<li>
+<strong>Rascunho:</strong> um script só seu, com argumentos, entrada padrão e os arquivos de exemplo, e os avisos do ShellCheck quando ele está instalado.</li>
+</ul>
+<h2 id="capítulos-e-guias"><a href="#capítulos-e-guias">Capítulos e guias</a></h2>
+<p>Um capítulo é uma coluna estreita de texto com blocos de código no meio. Um bloco com <strong>Executar</strong> vai para o bash numa pasta temporária nova, com os arquivos de exemplo do curso, e a saída, a saída de erro e o código de saída aparecem embaixo dele. <strong>Abrir no Rascunho</strong> copia o bloco para o Rascunho. O painel da direita lista as seções do capítulo e os quatro exercícios dele.</p>
+<p><img src="/learn-things/img/pt-BR/courses/shell/guide.avif" alt="O guia Receitas com Etapas aberto no primeiro pipeline, que acha os cinco IPs que mais acessam o access.log: o que sai depois de cada comando, do cut ao head -5" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><strong>Etapas</strong> roda o último pipeline do bloco um pedaço de cada vez: o primeiro comando sozinho, depois os dois primeiros, e assim por diante, para você ver os dados mudarem de forma a cada <code>|</code>. O botão só aparece quando as etapas do código que roda batem com o código da página.</p>
+<p>Os guias foram escritos para as ferramentas como elas são no macOS. Onde a versão BSD difere da GNU, que a maioria dos tutoriais supõe, o guia avisa e mostra o que funciona no Mac: <code>sed -i ''</code> e o erro que a forma GNU dá, o <code>a\</code> com o texto na linha seguinte, a falta do <code>head -n -2</code>, o <code>\d</code> que o <code>grep</code> aceita e o <code>sed</code> lê como um <code>d</code> qualquer, o <code>awk</code> que conta bytes onde o gawk conta letras. Os capítulos fazem o mesmo com o que o bash 4 tem e o 3.2 não, como <code>declare -A</code>, <code>mapfile</code> e <code>${nome,,}</code>.</p>
+<h2 id="exercícios"><a href="#exercícios">Exercícios</a></h2>
+<p>Cada exercício é um arquivo <code>.sh</code>. <strong>Testar</strong> (⌘↩) confere a sintaxe com <code>bash -n</code> primeiro; um erro de sintaxe para tudo ali, na linha de que o bash reclamou, e nenhum teste roda. Depois, cada teste roda o script numa pasta temporária própria, com os seus argumentos, entrada padrão e arquivos, todos ao mesmo tempo, cada um com um limite de 3 segundos, então um laço sem fim num teste não segura os outros. Um teste pode conferir o que o script imprime, um trecho do que ele escreve na saída de erro, o código de saída, os arquivos que ele deixa na pasta e os que ele devia ter apagado. Um teste que falha mostra o que era esperado e o que saiu.</p>
+<p><img src="/learn-things/img/pt-BR/courses/shell/exercise.avif" alt="O exercício Conserte O ranking da prova final, rodado com o script inicial: um teste que falhou, com a saída esperada e a obtida lado a lado" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>As dicas abrem uma de cada vez. <strong>Mostrar a solução</strong> pergunta antes e mostra o script de referência, que você pode comparar com o seu ou carregar no editor. <strong>Explicar</strong>, ao lado de um teste que falhou ou de um erro de sintaxe, pede ao modelo do próprio Mac que explique o problema em palavras simples.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Capítulo</th>
+<th>Exercícios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Olá, shell</td>
+<td>Olá, shell <em>(escreva)</em> · Tabela de preços <em>(escreva)</em> · Falhe direito <em>(conserte)</em> · O que sai? <em>(preveja)</em>
+</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Variáveis e aspas</td>
+<td>Repita a linha <em>(escreva)</em> · Total do pedido <em>(conserte)</em> · Média das notas <em>(escreva)</em> · Onde o nome termina <em>(preveja)</em>
+</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Argumentos do script</td>
+<td>Cumprimente todos <em>(escreva)</em> · Cópia de segurança <em>(conserte)</em> · Lista com título <em>(escreva)</em> · Quantos argumentos? <em>(preveja)</em>
+</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Condicionais</td>
+<td>Arquivo ou pasta? <em>(conserte)</em> · Sim ou não <em>(escreva)</em> · Situação do aluno <em>(escreva)</em> · Texto, número ou padrão <em>(preveja)</em>
+</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Laços</td>
+<td>Nomes dos usuários <em>(conserte)</em> · Valor da configuração <em>(escreva)</em> · Conte sem laço <em>(refatore)</em> · Quanto vale n? <em>(preveja)</em>
+</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Funções</td>
+<td>O shell de cada usuário <em>(escreva)</em> · A tabuada que para cedo <em>(conserte)</em> · A mensagem que entrou no total <em>(conserte)</em> · O contador que não conta <em>(preveja)</em>
+</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Expansões</td>
+<td>Um arquivo, três cortes <em>(preveja)</em> · Trocar a extensão <em>(escreva)</em> · Fotos numeradas <em>(conserte)</em> · Só o nome <em>(refatore)</em>
+</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Redirecionamento e pipes</td>
+<td>A ordem dos redirecionamentos <em>(preveja)</em> · Gerar a configuração <em>(escreva)</em> · As queixas que escaparam do log <em>(conserte)</em> · Sem o cat <em>(refatore)</em>
+</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Arrays</td>
+<td>Quantos itens? <em>(preveja)</em> · Ao contrário <em>(escreva)</em> · A coluna pelo nome <em>(escreva)</em> · A lista que se partiu <em>(conserte)</em>
+</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Scripts robustos</td>
+<td>Onde o set -e para <em>(preveja)</em> · A região que derruba o script <em>(conserte)</em> · Funciona no Linux, quebra no Mac <em>(conserte)</em> · A soma da coluna <em>(escreva)</em>
+</td>
+</tr>
+<tr>
+<td>Guia 1</td>
+<td>grep: buscar linhas</td>
+<td>Acessos de um IP <em>(escreva)</em> · Tem ERROR no log? <em>(conserte)</em> · Sem o wc <em>(refatore)</em> · Zero, mas com qual código? <em>(preveja)</em>
+</td>
+</tr>
+<tr>
+<td>Guia 2</td>
+<td>Expressões regulares</td>
+<td>Datas no texto <em>(escreva)</em> · E-mails no texto <em>(escreva)</em> · IPs no texto <em>(conserte)</em> · Até qual aspa? <em>(preveja)</em>
+</td>
+</tr>
+<tr>
+<td>Guia 3</td>
+<td>cut, paste e colunas</td>
+<td>Três espaços <em>(preveja)</em> · Logins numa linha <em>(escreva)</em> · A extensão do arquivo <em>(conserte)</em> · Média com nome <em>(escreva)</em>
+</td>
+</tr>
+<tr>
+<td>Guia 4</td>
+<td>sort e uniq: ordenar e contar</td>
+<td>Sem o uniq <em>(refatore)</em> · As páginas mais pedidas <em>(escreva)</em> · O ranking da prova final <em>(conserte)</em> · uniq sem sort <em>(preveja)</em>
+</td>
+</tr>
+<tr>
+<td>Guia 5</td>
+<td>tr, wc, head e tail</td>
+<td>Quantas linhas? <em>(preveja)</em> · Quantos registros? <em>(conserte)</em> · Linhas do meio <em>(escreva)</em> · Minúsculas sem o cat <em>(refatore)</em>
+</td>
+</tr>
+<tr>
+<td>Guia 6</td>
+<td>sed: editar o fluxo</td>
+<td>p sem -n <em>(preveja)</em> · Trocar um valor da configuração <em>(escreva)</em> · Datas no formato brasileiro <em>(escreva)</em> · O bloco do banco, sem laço <em>(refatore)</em>
+</td>
+</tr>
+<tr>
+<td>Guia 7</td>
+<td>awk: colunas e contas</td>
+<td>Mudar um campo <em>(preveja)</em> · Ações por usuário <em>(escreva)</em> · A região do argumento <em>(conserte)</em> · O total sem laço <em>(refatore)</em>
+</td>
+</tr>
+<tr>
+<td>Guia 8</td>
+<td>find e xargs: arquivos em lote</td>
+<td>xargs de dois em dois <em>(preveja)</em> · Apagar os temporários <em>(conserte)</em> · Arquivos por extensão <em>(escreva)</em> · De .jpeg para .jpg <em>(escreva)</em>
+</td>
+</tr>
+<tr>
+<td>Guia 9</td>
+<td>Receitas</td>
+<td>Relatório por produto <em>(escreva)</em> · O pedido mais lento de cada usuário <em>(escreva)</em> · Do log para CSV, sem laço <em>(refatore)</em> · Logins por shell <em>(escreva)</em>
+</td>
+</tr>
+</tbody>
+</table>
+<p>Num exercício <strong>Preveja</strong>, o script é só para ler, e você escolhe uma de quatro respostas. <strong>Responder</strong> mostra se você acertou, por quê, e o que o bash fez quando rodou o script de verdade. As previsões voltam na revisão do dia e se respondem ali mesmo, com as teclas 1 a 4.</p>
+<p><img src="/learn-things/img/pt-BR/courses/shell/predict.avif" alt="O exercício Preveja A ordem dos redirecionamentos, respondido errado: a resposta certa, a explicação e o que o bash imprimiu" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Num exercício <strong>Refatore</strong>, o script já funciona e precisa continuar funcionando sem uma certa palavra, como <code>cat</code>, <code>wc</code>, <code>uniq</code> ou um laço <code>while</code>. A palavra só conta fora de comentários, de textos entre aspas e de here documents; quando ela aparece, o script nem roda, e cada linha que a usa vem listada com o motivo e um botão que leva até ela.</p>
+<p><img src="/learn-things/img/pt-BR/courses/shell/refactor.avif" alt="O exercício Refatore Sem o wc, recusado: a linha que ainda usa o wc e por que o grep -c basta" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="rascunho"><a href="#rascunho">Rascunho</a></h2>
+<p><img src="/learn-things/img/pt-BR/courses/shell/playground.avif" alt="O Rascunho rodando o exemplo Olá, mundo, com a saída embaixo do editor e o painel com os exemplos e os arquivos da pasta" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>O Rascunho roda um script com os argumentos e a entrada padrão que você digitar. Ele roda numa pasta temporária nova, com os arquivos de exemplo, que também é o <code>HOME</code>: um <code>rm</code> ali não toca em nada seu. O <code>bash -n</code> confere a sintaxe antes, e o script é interrompido depois de 5 segundos. Seis exemplos ficam a um clique no painel, de <em>Olá, mundo</em> a <em>A variável sem aspas</em>. Script, entrada e argumentos ficam salvos entre uma abertura e outra.</p>
+<p>O ShellCheck é opcional. O app procura por ele em <code>/opt/homebrew/bin</code>, <code>/usr/local/bin</code> e <code>/opt/local/bin</code>, porque um app aberto pelo Finder não herda o <code>PATH</code> do Terminal; quando o encontra, os avisos dele aparecem ao lado das linhas que apontam, com um link para a wiki do ShellCheck. Sem ele, o curso funciona igual, o Rascunho mostra só os erros do próprio bash, e a Visão geral diz que o ShellCheck não foi encontrado e como instalar (<code>brew install shellcheck</code>). Os exercícios nunca usam o ShellCheck.</p>
+<p>Todo script, no Rascunho, nos exemplos e nos testes, recebe um ambiente montado do zero: <code>PATH=/usr/bin:/bin:/usr/sbin:/sbin</code>, <code>LANG=en_US.UTF-8</code> e a pasta da rodada como <code>HOME</code> e <code>TMPDIR</code>. Nada do Homebrew entra no <code>PATH</code>, então um script que depende de ferramentas GNU no seu Terminal pode se comportar diferente aqui, como se comportaria em outro Mac.</p>
+<h2 id="como-é-conferido"><a href="#como-é-conferido">Como é conferido</a></h2>
+<p>Os testes do Learn Things conferem, em inglês e em português, que:</p>
+<ul>
+<li>a solução de referência de cada um dos 58 exercícios com testes passa em todos, e não escreve nada na saída de erro onde o teste não espera nada ali;</li>
+<li>cada script inicial falha: um <strong>Conserte</strong> pode nem passar pela sintaxe, e então o primeiro erro dele tem explicação; um <strong>Refatore</strong> é recusado pela palavra proibida e passa nos testes quando essa checagem está desligada;</li>
+<li>186 respostas erradas plausíveis por idioma, espalhadas pelos 58 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;</li>
+<li>a resposta certa de cada uma das 18 previsões é o que o bash imprime para aquele script, e a posição da resposta certa varia;</li>
+<li>cada um dos 259 exemplos dos capítulos faz o que a linha de abertura diz (código 0 e nada na saída de erro, uma falha, ou o erro citado), e a última etapa de todo pipeline imprime o mesmo que o bloco inteiro;</li>
+<li>um erro de sintaxe para a rodada na linha certa, erros durante a execução apontam a linha deles, e um script que nunca termina é interrompido junto com todo o grupo de processos;</li>
+<li>os dois idiomas têm os mesmos capítulos, seções, exemplos, exercícios, testes, dicas e explicações de erro, com nomes de arquivo em inglês no curso em inglês e sem palavras que sobraram do outro idioma.</li>
+</ul>
+<p>As checagens de paridade e de sobras são as mesmas do Rust e do Go, e os limites de processo, os de todos os cursos de programação. O resto é só do Shell e roda sozinho em poucos segundos:</p>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter ShellCoreTests</pre></div>
+<h2 id="como-é-feito"><a href="#como-é-feito">Como é feito</a></h2>
+<p>O Shell divide as telas com o Rust e o Go: o leitor de capítulos, o editor e o painel de testes dos exercícios, o Rascunho e o modelo do curso ficam no <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeUI"><code>CodeUI</code></a>, e quem roda os processos, cada script no seu próprio grupo de processos, com limite de tempo e de saída, fica no <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeCore"><code>CodeCore</code></a>. O que é do bash fica no <a href="https://github.com/spider8/learn-things/tree/main/Sources/ShellCore"><code>ShellCore</code></a>: a ferramenta e o ambiente dela, quem roda exemplos, testes e etapas, quem divide o pipeline, a leitura das mensagens do bash e do ShellCheck, o glossário de erros e o realce. O <a href="https://github.com/spider8/learn-things/tree/main/Sources/ShellUI"><code>ShellUI</code></a> guarda os textos do curso e o Rascunho dele. O conteúdo fica em <a href="https://github.com/spider8/learn-things/tree/main/Resources/shell"><code>Resources/shell</code></a>, uma pasta por idioma com os mesmos ids, e as respostas erradas em <a href="https://github.com/spider8/learn-things/tree/main/Tests/ShellCoreTests/WrongAnswers"><code>Tests/ShellCoreTests/WrongAnswers</code></a>.</p>
+
+</article>
+<section class="install" id="install">
+<h2>Instalar</h2>
+<ol><li>Baixe o zip da <a href="https://github.com/spider8/learn-things/releases/latest">release mais recente</a> e abra.</li><li>Mova o <strong>Learn Things</strong> para Aplicativos.</li><li>Abra. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo. Feche o aviso, abra <strong>Ajustes do Sistema › Privacidade e Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>, em Segurança. O macOS pede uma vez o nome e a senha de um administrador.</li></ol>
+<p>Ou, no Terminal, antes de abrir pela primeira vez:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Ou compile o código com Swift 6.2: <a href="https://github.com/spider8/learn-things/blob/main/README.pt-BR.md#compilar-e-abrir">instruções no README</a>.</p>
+<p>O que mudou em cada versão: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">o changelog</a>, em inglês.</p>
+</section>
+<section class="others">
+<h2>Todos os cursos</h2>
+<ul>
+<li><a href="/learn-things/pt/build-your-tcp/">TCP do zero</a> <span>uma pilha TCP/IP e um servidor HTTP/1.1 em cima dela, peça por peça, em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-sql/">SQL a fundo</a> <span>SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade</span></li>
+<li><a href="/learn-things/pt/parsers/">Parsers na prática</a> <span>gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-rust/">Aprenda Rust</a> <span>Rust com o compilador ao lado, de ownership a async e unsafe</span></li>
+<li><a href="/learn-things/pt/learn-go/">Aprenda Go</a> <span>Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo <code>go test</code></span></li>
+<li><a href="/learn-things/pt/build-your-database/">Banco do zero</a> <span>um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite</span></li>
+<li><a href="/learn-things/pt/build-your-editor/">Editor do zero</a> <span>um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim</span></li>
+<li><a href="/learn-things/pt/build-your-browser/">Navegador do zero</a> <span>um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit</span></li>
+<li><a href="/learn-things/pt/build-your-3d-projection/">Projeção 3D do zero</a> <span>um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>O Learn Things é software livre, sob a <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">licença MIT</a>. <a href="https://github.com/spider8/learn-things">Código no GitHub</a></p>
+</footer>
+</body>
+</html>

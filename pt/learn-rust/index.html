@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aprenda Rust: Rust com o compilador ao lado · Learn Things</title>
+<meta name="description" content="Aprenda Rust: Rust com o compilador ao lado, de ownership a async e unsafe. Um dos dez cursos do Learn Things.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/pt/learn-rust/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/learn-rust/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/learn-rust/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/learn-rust/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Aprenda Rust: Rust com o compilador ao lado · Learn Things">
+<meta property="og:description" content="Aprenda Rust: Rust com o compilador ao lado, de ownership a async e unsafe. Um dos dez cursos do Learn Things.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/pt/learn-rust/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/pt-BR/rust.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/pt-BR/rust.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Aprenda Rust","description":"Aprenda Rust: Rust com o compilador ao lado, de ownership a async e unsafe. Um dos dez cursos do Learn Things.","inLanguage":"pt-BR","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/pt/learn-rust/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/pt/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/learn-rust/" hreflang="en" lang="en">English</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/pt/">Learn Things</a> · Um dos dez cursos do Learn Things.</p>
+<h1>Aprenda Rust</h1>
+<p class="tagline">Rust com o compilador ao lado</p>
+<p class="lead">Capítulos curtos em que cada exemplo roda no rustc do seu Mac, e 121 exercícios corrigidos por testes: consertar um arquivo que não compila, escrever o que falta, apostar no que o compilador vai dizer ou reescrever um código que funciona sem uma palavra proibida. De ownership e empréstimos a traits, lifetimes, threads, async e unsafe, com um rascunho com Cargo ao lado.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a><a class="secondary" href="https://github.com/spider8/learn-rust/blob/main/README.pt-BR.md">Página do curso no GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/pt-BR/rust.avif" alt="O exercício Tentar sem pânico: o arquivo Rust no editor, dois dos três testes passando com o código inicial, e o enunciado e as dicas no painel" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="o-que-tem-dentro"><a href="#o-que-tem-dentro">O que tem dentro</a></h2>
+<ul>
+<li>
+<strong>25 capítulos</strong>, de <em>Olá, compilador</em> a <em>Macros e Unsafe Rust</em>: variáveis, tipos e expressões, ownership, empréstimos, slices, structs, enums e <code>match</code>, <code>Vec</code>, <code>String</code> e <code>HashMap</code>, erros com <code>Result</code>, módulos, genéricos e traits, lifetimes, closures e iteradores, <code>Box</code>, <code>Rc</code> e <code>Weak</code>, mutabilidade interior, threads, escrita de testes, uma revisão cumulativa, projetos práticos, arquivos e JSON, trait objects, <code>async</code>/<code>await</code> e Tokio, macros e <code>unsafe</code>.</li>
+<li>
+<strong>180 blocos de Rust</strong> nos capítulos. 133 têm <strong>Executar</strong>, 38 não compilam de propósito e têm <strong>Compilar</strong>, e 9 são só para ler. 24 desenhos da pilha e do heap, em 15 capítulos.</li>
+<li>
+<strong>121 exercícios</strong> de quatro tipos: 23 <strong>Faça compilar</strong>, 56 <strong>Implemente</strong>, 29 <strong>Preveja</strong> e 13 <strong>Refatore</strong>. Os 92 corrigidos por testes somam 359 testes.</li>
+<li>
+<strong>Rascunho:</strong> um projeto de um ou mais arquivos, rodado com o rustc ou com o Cargo, em Depuração ou Release, com entrada padrão, rustfmt e Clippy. Ele abre qualquer exemplo dos capítulos e vem com 24 experimentos, 7 deles projetos Cargo.</li>
+<li>
+<strong>28 erros do compilador explicados</strong> em português, do E0004 ao E0716, ao lado da mensagem do próprio rustc e do texto do <code>rustc --explain</code>.</li>
+</ul>
+<p>O curso procura o <code>rustc</code> em <code>$CARGO_HOME/bin</code>, <code>~/.cargo/bin</code>, <code>/opt/homebrew/bin</code> e <code>/usr/local/bin</code>, e compila na edição 2024. Sem ele, os capítulos continuam legíveis, e a Visão geral mostra o comando do rustup, <strong>Copiar o comando</strong>, <strong>Instalador oficial</strong> e <strong>Procurar de novo</strong>. Exercícios e exemplos rodam sem internet; um projeto Cargo no Rascunho só precisa de conexão para baixar as dependências, como o Serde.</p>
+<h2 id="capítulos"><a href="#capítulos">Capítulos</a></h2>
+<p>Cada capítulo é uma leitura numa coluna estreita, com os exercícios do capítulo listados no fim. <strong>Executar</strong> compila o bloco com o rustc e mostra embaixo o que ele imprimiu, com o tempo de compilação e o de execução. <strong>Compilar</strong> mostra o erro que o bloco foi escrito para dar, que é o assunto do parágrafo em volta. Os blocos que entram em pânico ou dão aviso de propósito dizem isso antes de rodar. Um bloco sem <code>fn main</code> roda como o corpo de uma, e os números de linha dos erros são os do próprio bloco. O botão à direita de cada bloco copia o exemplo para o Rascunho, para mexer à vontade.</p>
+<p>Em 15 capítulos, de <em>Ownership</em> a <em>Macros e Unsafe Rust</em>, desenhos mostram a pilha e o heap a cada passo, o antes e o depois lado a lado: o quadro de cada função, os ponteiros como setas, <code>len</code> e <code>cap</code>, a variável que perdeu a posse riscada como <em>movido</em>, e o bloco já devolvido marcado como <em>liberado</em>, com borda vermelha tracejada.</p>
+<p><img src="/learn-things/img/pt-BR/courses/rust/memory.avif" alt="A seção Vec do capítulo Vec, String e HashMap: um exemplo com Executar e um desenho da pilha e do heap com len e cap antes e depois do quarto push" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="exercícios"><a href="#exercícios">Exercícios</a></h2>
+<p>Cada exercício é um arquivo <code>.rs</code>, com o enunciado, as dicas e um link para o capítulo no painel. <strong>Testar</strong> (⌘↩) faz o rustc compilar o seu arquivo junto com o módulo de testes do exercício, acrescentado embaixo do seu código para que os números de linha de cada erro batam com os do editor. Depois, cada teste roda num processo próprio, com prazo de 3 segundos, e um laço sem fim derruba só o teste em que está. Quando o arquivo não compila, nenhum teste roda e o painel lista os erros do rustc em ordem, cada um com um link para a linha. Quando um teste falha, o painel mostra o valor esperado, o que o seu código devolveu, o pânico com a linha do seu arquivo e o que o seu <code>println!</code> imprimiu.</p>
+<p><img src="/learn-things/img/pt-BR/courses/rust/failing-test.avif" alt="O exercício Tempo de forno rodado com o código inicial: o teste da torta que passou do tempo entra em pânico porque a subtração em u32 estoura" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>As dicas abrem uma de cada vez. <strong>Ver a solução</strong> pede confirmação na primeira vez e depois mostra a solução de referência, que dá para <strong>Carregar no editor</strong> ou conferir com o seu código. <strong>Restaurar o código inicial</strong> devolve o arquivo ao começo, e <strong>Abrir no Rascunho</strong> leva uma cópia do código para lá, onde dá para executar o <code>main</code> e ver o que ele imprime. Num Mac com Apple Intelligence, <strong>Explicar</strong>, ao lado de um erro do compilador ou de um teste que falhou, pede ao modelo do próprio Mac que explique o que deu errado, sem mostrar a solução a ele.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Capítulo</th>
+<th>Faça compilar</th>
+<th>Implemente</th>
+<th>Preveja</th>
+<th>Refatore</th>
+<th>Desenhos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Olá, compilador</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Variáveis e mutabilidade</td>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Tipos, funções e expressões</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Controle de fluxo</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Ownership</td>
+<td>1</td>
+<td>1</td>
+<td>3</td>
+<td>0</td>
+<td>4</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Referências e empréstimos</td>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Slices</td>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Structs e métodos</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Enums e match</td>
+<td>1</td>
+<td>3</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Vec, String e HashMap</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Erros com Result</td>
+<td>1</td>
+<td>3</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Módulos e visibilidade</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Genéricos e traits</td>
+<td>2</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Lifetimes</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Closures e iteradores</td>
+<td>1</td>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Box, Rc e Weak</td>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Mutabilidade interior</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Threads e comunicação</td>
+<td>1</td>
+<td>3</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Escrevendo testes</td>
+<td>0</td>
+<td>4</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Revisão cumulativa</td>
+<td>0</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Projetos práticos</td>
+<td>0</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Arquivos, JSON e ferramentas</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Trait objects</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>24</td>
+<td>Async/await e Tokio</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>25</td>
+<td>Macros e Unsafe Rust</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>Em <em>Escrevendo testes</em> os papéis se invertem: você escreve as asserções, e elas precisam passar na função certa e falhar em cada versão quebrada dela. <em>Projetos práticos</em> tem cinco exercícios maiores: uma calculadora com precedência de operadores, um banco com centavos inteiros e transferências atômicas, um analisador de texto, um gerenciador de tarefas que grava em texto e lê de volta, e um processador que divide o trabalho entre threads.</p>
+<h3 id="faça-compilar"><a href="#faça-compilar">Faça compilar</a></h3>
+<p>O arquivo começa quebrado, e a mensagem do compilador é o ponto de partida. Cada erro traz o texto do rustc como sairia no Terminal e um link para a linha. Quando o código é um dos 28 que o curso explica, uma explicação curta em português aparece logo abaixo, e o link <strong>rustc --explain</strong> abre o texto longo do compilador, em inglês.</p>
+<p><img src="/learn-things/img/pt-BR/courses/rust/make-it-compile.avif" alt="O exercício Olhar e mexer ao mesmo tempo com o código inicial: o erro E0502, uma referência para dentro da lista ainda está viva quando o push a altera, com a explicação embaixo" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h3 id="preveja"><a href="#preveja">Preveja</a></h3>
+<p>O programa é só para ler. Você escolhe uma das respostas (compila e imprime isto, não compila com aquele erro, entra em pânico) e usa <strong>Responder</strong> (⌘↩). O app marca a sua resposta e a certa, explica por quê e compila o programa de verdade: em <strong>O que o rustc fez</strong> aparece a saída, o pânico ou o erro, do jeito que o rustc deu. As previsões também voltam na revisão do dia do Learn Things, respondidas na própria página da revisão com as teclas de 1 a 4.</p>
+<p><img src="/learn-things/img/pt-BR/courses/rust/predict.avif" alt="A previsão Tuplas que copiam e que movem, respondida errado: a resposta certa é o E0382, e o erro do rustc fica ao lado da explicação" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h3 id="refatore"><a href="#refatore">Refatore</a></h3>
+<p>O código já funciona e os testes já passam; o exercício proíbe uma palavra, como <code>clone</code>, <code>collect</code>, <code>for</code> ou <code>len</code>. O painel lista as palavras proibidas com o motivo de cada uma, e um arquivo que ainda usa alguma é recusado antes de compilar, com a linha de cada uso. Comentários e textos entre aspas não contam.</p>
+<p><img src="/learn-things/img/pt-BR/courses/rust/refactor.avif" alt="O exercício Emprestar em vez de copiar com o código inicial, recusado: três linhas ainda chamam clone" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="rascunho"><a href="#rascunho">Rascunho</a></h2>
+<p>O Rascunho é um projeto Rust só seu, guardado entre uma abertura e outra. Um menu no cabeçalho escolhe o motor, rustc ou Cargo, e o perfil: Depuração, em que estouro de inteiro vira pânico, ou Release, com otimizações, para comparar tempos. A barra de abas cria módulos <code>.rs</code> (carregados com <code>mod nome;</code>) e, com o Cargo, edita o <code>Cargo.toml</code>; <strong>Formatar</strong> roda o rustfmt no arquivo aberto, <strong>Clippy</strong> roda o <code>cargo clippy</code> no projeto, e <strong>Exportar Cargo…</strong> salva tudo numa pasta Cargo independente. A aba <strong>Entrada (stdin)</strong> alimenta a entrada padrão. <strong>Executar</strong> (⌘↩) compila e roda; <strong>Testar</strong> (⇧⌘↩) roda o <code>rustc --test</code> ou o <code>cargo test</code>, e um arquivo cuja primeira linha é <code>// rustc --test</code> é compilado como uma suíte de testes. A execução para depois de 5 segundos.</p>
+<p><img src="/learn-things/img/pt-BR/courses/rust/playground.avif" alt="O Rascunho rodando o primeiro experimento, Olá, mundo, com a saída embaixo do editor e os experimentos por categoria no painel" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>O painel abre qualquer um dos 21 exemplos dos capítulos ou dos 24 experimentos, que dá para filtrar por categoria:</p>
+<table>
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Experimentos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Básicos e stdin</td>
+<td>Olá, mundo · Ler linhas do stdin · Calculadora via stdin · Laço com valor · Mover e emprestar · Pânico em tempo de execução</td>
+</tr>
+<tr>
+<td>Memória e alocação</td>
+<td>Tamanhos, alinhamento e nicho · Ordem dos campos e padding · Crescimento e realocações do Vec · String, &amp;str e Cow&lt;str&gt; · Box, Rc e Arc na memória</td>
+</tr>
+<tr>
+<td>Comparar implementações</td>
+<td>Vec::new vs capacidade inicial · Busca: Vec vs HashSet vs BTreeSet · Iterador preguiçoso vs collect · Montar texto: format! vs push_str · Clonar vs emprestar &amp;str</td>
+</tr>
+<tr>
+<td>Múltiplos arquivos e Cargo</td>
+<td>Módulos em vários arquivos · Biblioteca e testes com Cargo · Relatório via stdin com Cargo</td>
+</tr>
+<tr>
+<td>Projetos práticos</td>
+<td>Calculadora de terminal · Sistema bancário · Analisador de texto · Gerenciador de tarefas · Processador paralelo</td>
+</tr>
+</tbody>
+</table>
+<h2 id="como-é-conferido"><a href="#como-é-conferido">Como é conferido</a></h2>
+<p>Os testes do pacote passam cada pedaço do curso pelo rustc de verdade, em português e em inglês:</p>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter RustCoreTests</pre></div>
+<ul>
+<li>a solução de cada exercício passa em todos os testes, e o código inicial não: um <strong>Implemente</strong> compila e falha, um <strong>Faça compilar</strong> não compila e o primeiro erro é o código que o exercício cita (e toda dica que diz "O E0xxx diz…" cita um erro que o rustc dá mesmo), um <strong>Refatore</strong> começa com uma palavra proibida;</li>
+<li>168 respostas erradas mas plausíveis por idioma, de 92 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;</li>
+<li>15 respostas certas escritas de outro jeito que a solução, dos exercícios que cobram como o código é escrito, são aceitas;</li>
+<li>a resposta certa de cada <strong>Preveja</strong> é o que o rustc faz com o programa: o mesmo código de erro, a mesma saída ou um pânico;</li>
+<li>cada exemplo dos capítulos faz o que a marca dele diz (roda limpo, falha com o código de erro que cita, entra em pânico ou dá aviso), e um erro na linha N de um bloco aparece na linha N;</li>
+<li>cada experimento do Rascunho roda limpo, e todo <code>Cargo.toml</code> deles é o manifesto padrão do curso;</li>
+<li>o runner interrompe um programa sem fim e um teste sem fim, alimenta a entrada padrão, lê as falhas de <code>assert_eq!</code> e os pânicos, e roda projetos com vários arquivos, Cargo, rustfmt e Clippy.</li>
+</ul>
+<p>Os testes comuns aos cursos de Rust, Go e Shell (<code>swift test --filter CodeCoursesTests</code>) conferem que os dois idiomas têm os mesmos capítulos, seções, exemplos, exercícios, testes e dicas, sem frase sobrando do outro idioma, que todo desenho de memória é lido sem erro e que todo título de capítulo é de segundo nível. Sem o rustc, os testes que precisam dele são pulados. O curso não tem scripts próprios em <code>tools/</code>.</p>
+<h2 id="como-é-feito"><a href="#como-é-feito">Como é feito</a></h2>
+<p>As telas são as que os três cursos de programação dividem, no <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeUI">CodeUI</a>, sobre o modelo e o executor de processos do <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeCore">CodeCore</a>. O que é só do Rust fica no <a href="https://github.com/spider8/learn-things/tree/main/Sources/RustCore">RustCore</a>: achar o rustc e o Cargo, compilar e rodar testes, exemplos e projetos do Rascunho, ler os diagnósticos em JSON do rustc e a saída do libtest, o glossário de erros e o realce de sintaxe. O <a href="https://github.com/spider8/learn-things/tree/main/Sources/RustUI">RustUI</a> tem os textos do curso e o Rascunho com vários arquivos. O conteúdo fica em <a href="https://github.com/spider8/learn-things/tree/main/Resources/rust">Resources/rust</a>, uma vez por idioma, com os mesmos ids: capítulos em Markdown, uma pasta por exercício (enunciado, código inicial, solução, testes), os projetos do Rascunho e o glossário de erros.</p>
+<p>Os blocos de código dos capítulos usam as marcas do mdBook: <code>rust</code> roda, <code>rust,compile_fail,E0382</code> precisa falhar com esse erro, <code>rust,should_panic</code> entra em pânico, <code>rust,ignore</code> só aparece, <code>rust,playground</code> lista o exemplo também no Rascunho, e <code>rust,aviso</code> precisa compilar com um aviso. Um bloco <code>memoria</code> vira desenho:</p>
+<pre><code>main
+  nome: -&gt; a  len 6, cap 6
+heap
+  a: [F e r r i s]
+</code></pre>
+
+</article>
+<section class="install" id="install">
+<h2>Instalar</h2>
+<ol><li>Baixe o zip da <a href="https://github.com/spider8/learn-things/releases/latest">release mais recente</a> e abra.</li><li>Mova o <strong>Learn Things</strong> para Aplicativos.</li><li>Abra. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo. Feche o aviso, abra <strong>Ajustes do Sistema › Privacidade e Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>, em Segurança. O macOS pede uma vez o nome e a senha de um administrador.</li></ol>
+<p>Ou, no Terminal, antes de abrir pela primeira vez:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Este curso precisa também do <code>rustc</code> e do <code>cargo</code>, instalados pelo [rustup](https://rustup.rs): <code>curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh</code>.</p>
+<p>Ou compile o código com Swift 6.2: <a href="https://github.com/spider8/learn-things/blob/main/README.pt-BR.md#compilar-e-abrir">instruções no README</a>.</p>
+<p>O que mudou em cada versão: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">o changelog</a>, em inglês.</p>
+</section>
+<section class="others">
+<h2>Todos os cursos</h2>
+<ul>
+<li><a href="/learn-things/pt/build-your-tcp/">TCP do zero</a> <span>uma pilha TCP/IP e um servidor HTTP/1.1 em cima dela, peça por peça, em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-sql/">SQL a fundo</a> <span>SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade</span></li>
+<li><a href="/learn-things/pt/parsers/">Parsers na prática</a> <span>gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-go/">Aprenda Go</a> <span>Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo <code>go test</code></span></li>
+<li><a href="/learn-things/pt/learn-shell/">Aprenda shell</a> <span>scripts de shell no bash do Mac, do <code>printf</code> ao <code>trap</code>, e guias de grep, sed e awk</span></li>
+<li><a href="/learn-things/pt/build-your-database/">Banco do zero</a> <span>um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite</span></li>
+<li><a href="/learn-things/pt/build-your-editor/">Editor do zero</a> <span>um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim</span></li>
+<li><a href="/learn-things/pt/build-your-browser/">Navegador do zero</a> <span>um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit</span></li>
+<li><a href="/learn-things/pt/build-your-3d-projection/">Projeção 3D do zero</a> <span>um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>O Learn Things é software livre, sob a <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">licença MIT</a>. <a href="https://github.com/spider8/learn-things">Código no GitHub</a></p>
+</footer>
+</body>
+</html>

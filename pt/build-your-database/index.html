@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco do zero: da varint ao planner e ao log, num arquivo que o SQLite abre · Learn Things</title>
+<meta name="description" content="Banco do zero: um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite. Um dos dez cursos do Learn Things.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/pt/build-your-database/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/build-your-database/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/build-your-database/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/build-your-database/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Banco do zero: da varint ao planner e ao log, num arquivo que o SQLite abre · Learn Things">
+<meta property="og:description" content="Banco do zero: um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite. Um dos dez cursos do Learn Things.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/pt/build-your-database/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/pt-BR/database.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/pt-BR/database.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Banco do zero","description":"Banco do zero: um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite. Um dos dez cursos do Learn Things.","inLanguage":"pt-BR","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/pt/build-your-database/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/pt/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/build-your-database/" hreflang="en" lang="en">English</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/pt/">Learn Things</a> · Um dos dez cursos do Learn Things.</p>
+<h1>Banco do zero</h1>
+<p class="tagline">da varint ao planner e ao log, num arquivo que o SQLite abre</p>
+<p class="lead">Você escreve um banco de dados relacional, peça por peça, em TypeScript: os bytes de uma linha, a página de 4 KB, o pager, a B+tree e o índice, os operadores e o planner que rodam SQL em cima deles, e o log que sobrevive a uma queda de energia. Os arquivos que as suas peças gravam são um banco SQLite de verdade, e o <code>/usr/bin/sqlite3</code> confere.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a><a class="secondary" href="https://github.com/spider8/build-your-database/blob/main/README.pt-BR.md">Página do curso no GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/pt-BR/database.avif" alt="Banco de bolso: os comandos e os resultados à esquerda, o mapa das páginas do arquivo à direita" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="o-que-tem-dentro"><a href="#o-que-tem-dentro">O que tem dentro</a></h2>
+<ul>
+<li>
+<strong>19 checkpoints</strong> com 270 testes, em cinco partes. Parte 1, o arquivo: varint, registro, página e pager. Parte 2, a árvore: cursor, inserir, remover e índice. Parte 3, a consulta: catálogo, operadores, junção e planner. Parte 4, a queda: WAL, recuperação, checkpoint e snapshot. Parte 5, mais perto do SQLite: afinidade de tipo, ALTER TABLE e o índice compartilhado. Você escreve cada peça em TypeScript, dentro do app.</li>
+<li>
+<strong>13 leituras</strong>, de uma a três por parte, do que um banco promete ao que um banco de verdade tem além deste curso.</li>
+<li>
+<strong>Banco de bolso:</strong> um console de SQL sobre um arquivo no formato do SQLite. Depois de cada comando ele mostra o plano e, passo a passo, que páginas foram lidas, gravadas, divididas e liberadas, e desenha as páginas do arquivo, a árvore da tabela e os quadros do <code>-wal</code>.</li>
+<li>
+<strong>Queda de energia:</strong> um roteiro roda enquanto o disco anota cada gravação e cada sync; você corta a energia depois de qualquer uma delas e reabre os arquivos, com o log desligado e ligado.</li>
+<li>
+<strong>Dois processos:</strong> este banco e o <code>/usr/bin/sqlite3</code> abrem um arquivo ao mesmo tempo; três roteiros rodam passo a passo e mostram as travas, o cabeçalho do <code>-shm</code>, as marcas de leitura e o log depois de cada passo.</li>
+<li>
+<strong>Desafios:</strong> o banco inteiro sobre 100.000 linhas contra um limite de páginas lidas, e todo corte de energia de três roteiros.</li>
+<li>
+<strong>Minhas peças:</strong> um seletor faz os laboratórios rodarem com as peças que você escreveu no lugar das de referência, cada uma na última versão que passou nos testes.</li>
+<li>
+<strong>Conferir com o SQLite:</strong> abre o mesmo arquivo, e o <code>-wal</code> dele, no <code>sqlite3</code> que vem no macOS, roda o <code>PRAGMA integrity_check</code>, compara quantas linhas cada tabela tem e as linhas da última consulta.</li>
+<li>
+<strong>76 dicas</strong>, quatro por checkpoint, uma de cada vez, e a peça de referência a um clique, depois de uma confirmação.</li>
+<li>
+<strong>Português do Brasil e inglês:</strong> leituras, enunciados, comentários do código inicial, dicas e mensagens dos testes existem nos dois.</li>
+</ul>
+<h2 id="as-peças"><a href="#as-peças">As peças</a></h2>
+<p>Cada peça usa só as anteriores, e as que você ainda não escreveu são as de referência: dá para começar por qualquer uma. A parte 1 faz o arquivo existir.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Peça</th>
+<th>O que você escreve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>
+<code>varintLength</code>, <code>putVarint</code>, <code>getVarint</code>
+</td>
+<td>inteiros de 0 a 2^53 − 1 em 1 a 8 bytes, 7 bits por byte, ida e volta</td>
+</tr>
+<tr>
+<td>2</td>
+<td>
+<code>encodeRecord</code>, <code>decodeRecord</code>
+</td>
+<td>a linha em bytes: um cabeçalho de tipos, depois <code>NULL</code>, inteiros na menor de seis larguras, float64 e texto em UTF-8</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Page</code></td>
+<td>a página de 4.096 bytes: os ponteiros das células crescem do começo, as células do fim; inserir, remover, compactar</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Pager</code></td>
+<td>um cache de páginas que solta a página limpa usada há mais tempo e segura as sujas até o <code>flush()</code>, e a lista de livres, que aloca e libera páginas</td>
+</tr>
+</tbody>
+</table>
+<p>A parte 2 monta a B+tree em cima dessas páginas.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Peça</th>
+<th>O que você escreve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td><code>Cursor</code></td>
+<td>descer da raiz até a folha, <code>seek</code> num rowid e <code>next</code> em ordem subindo pelo caminho, porque as folhas não são ligadas</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>insertRow</code></td>
+<td>pôr a linha na folha certa, dividir a página cheia por bytes até lá em cima e manter a raiz na mesma página</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>deleteRow</code></td>
+<td>tirar uma linha; a folha que esvazia sai da árvore e a página vai para a lista de livres, e toda folha fica na mesma profundidade</td>
+</tr>
+<tr>
+<td>8</td>
+<td>
+<code>compareKeys</code>, <code>indexInsert</code>, <code>IndexCursor</code>
+</td>
+<td>a ordem entre <code>NULL</code>, números e texto, e uma B-tree de índice com chaves (valor, rowid) que guarda entradas também nas páginas internas</td>
+</tr>
+</tbody>
+</table>
+<p>A parte 3 roda SQL sobre as árvores. O parser e o binder vêm prontos; você escreve o que lê o esquema, o que move as linhas e o que escolhe o caminho.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Peça</th>
+<th>O que você escreve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9</td>
+<td><code>Catalog</code></td>
+<td>o esquema lido da <code>sqlite_schema</code> na página 1, tabelas e índices pelo nome, e os novos gravados ali com a versão do esquema somando um</td>
+</tr>
+<tr>
+<td>10</td>
+<td>
+<code>evaluate</code>, <code>Filter</code>, <code>Project</code>, <code>Sort</code>, <code>Limit</code>
+</td>
+<td>expressões com a lógica de três valores do SQL, e operadores que puxam uma linha de cada vez; o <code>Sort</code> precisa ver todas antes</td>
+</tr>
+<tr>
+<td>11</td>
+<td>
+<code>NestedLoopJoin</code>, <code>HashJoin</code>, <code>GroupBy</code>
+</td>
+<td>uma junção que busca na tabela de dentro para cada linha de fora, uma que lê cada lado uma vez por uma tabela de hash, e o agrupamento com <code>count</code>, <code>sum</code>, <code>min</code>, <code>max</code> e <code>avg</code>
+</td>
+</tr>
+<tr>
+<td>12</td>
+<td>
+<code>planAccess</code>, <code>planJoin</code>
+</td>
+<td>as regras do SQLite sem estatísticas: o rowid, depois um índice com igualdade, depois um intervalo, depois a varredura; e que lado da junção fica dentro</td>
+</tr>
+</tbody>
+</table>
+<p>A parte 4 põe um log de escrita antecipada entre o pager e o disco, no formato <code>-wal</code> do próprio SQLite.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Peça</th>
+<th>O que você escreve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13</td>
+<td>
+<code>walChecksum</code>, <code>walAppend</code>
+</td>
+<td>o cabeçalho de 32 bytes, quadros de 24 bytes mais uma página, a soma que corre de quadro em quadro, e um commit que é um sync no fim do log</td>
+</tr>
+<tr>
+<td>14</td>
+<td>
+<code>walOpen</code>, <code>walFind</code>
+</td>
+<td>a recuperação: ler quadros enquanto sais e somas batem, parar no último commit inteiro, e achar a cópia mais nova de uma página</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>walCheckpoint</code></td>
+<td>copiar as páginas confirmadas de volta para o arquivo do banco, fazer o sync dele e recomeçar o log com sais novos</td>
+</tr>
+<tr>
+<td>16</td>
+<td>
+<code>beginRead</code>, <code>endRead</code>, <code>beginWrite</code>, <code>endWrite</code>, <code>checkpointLimit</code>
+</td>
+<td>um snapshot como um número de quadro, um escritor de cada vez, o <code>database is locked</code>, e um checkpoint que para no leitor mais antigo</td>
+</tr>
+</tbody>
+</table>
+<p>A parte 5 traz o banco para mais perto do que o SQLite faz: converter valores pelo tipo declarado da coluna, mudar o esquema no lugar, e deixar processos separados dividirem o log, como as conexões do SQLite fazem. Ela também amplia o <code>Catalog</code> do checkpoint 9, que agora guarda cada tipo declarado como foi escrito e se a tabela é <code>STRICT</code>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Peça</th>
+<th>O que você escreve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>17</td>
+<td>
+<code>typeAffinity</code>, <code>applyAffinity</code>, <code>compareAffinity</code>, <code>storeValue</code>
+</td>
+<td>a afinidade de uma coluna a partir do tipo declarado, pelas cinco regras do SQLite, as conversões na entrada e antes de uma comparação, o rowid inteiro, e o que uma tabela <code>STRICT</code> recusa</td>
+</tr>
+<tr>
+<td>18</td>
+<td>
+<code>renameTable</code>, <code>renameColumn</code>, <code>addColumn</code>, <code>dropColumn</code>
+</td>
+<td>o <code>ALTER TABLE</code> como edição do texto do <code>CREATE TABLE</code> na <code>sqlite_schema</code>, pelos tokens; linhas antigas que terminam antes e leem o <code>DEFAULT</code>, convertido pela afinidade da coluna; e o <code>DROP COLUMN</code>, a única forma que regrava linhas</td>
+</tr>
+<tr>
+<td>19</td>
+<td>
+<code>shmAppend</code>, <code>shmFind</code>, <code>shmWriteHeader</code>, <code>shmReadHeader</code>, <code>shmBeginRead</code>
+</td>
+<td>o <code>-shm</code> no formato do SQLite: uma tabela de hash de página para quadro em cada bloco de 32 KB, um cabeçalho gravado duas vezes para que os leitores não precisem de trava, e marcas de leitura seguras com travas em bytes do arquivo</td>
+</tr>
+</tbody>
+</table>
+<p>Um checkpoint tem uma leitura curta com as regras da peça, um enunciado que lista o que vem pronto e o que os testes cobram, um editor de TypeScript com sugestões depois do ponto e os testes. <strong>Testar</strong> (⌘↩) roda tudo. Cada teste é uma lista de passos; um passo que falha mostra o valor esperado e o obtido, e uma exceção aponta a linha do seu arquivo.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/page.avif" alt="Checkpoint Página com a solução de referência: o editor, os testes passando, os passos do primeiro teste e a página desenhada por área" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>No checkpoint Página, cada passo desenha a página como uma barra com as quatro áreas, cabeçalho, ponteiros, espaço livre e células, em bytes; quando a sua página difere da de referência, aparecem as duas. Na parte 2, os passos desenham a árvore nível por nível, com o número da página e as chaves de cada nó.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/delete.avif" alt="Checkpoint Remover: os passos de um teste e a árvore que ele montou, uma raiz sobre as folhas" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><strong>Ver no laboratório</strong> abre o Banco de bolso com as suas peças ligadas; na parte 4, abre a Queda de energia, e na parte 5, Dois processos.</p>
+<h2 id="banco-de-bolso"><a href="#banco-de-bolso">Banco de bolso</a></h2>
+<p>Um console à esquerda e o arquivo à direita. Os comandos são um SQL que roda nas peças:</p>
+<ul>
+<li>
+<code>CREATE TABLE</code> com qualquer tipo declarado, como o SQLite aceita (<code>VARCHAR(20)</code>, <code>DECIMAL(10, 2)</code> ou nenhum), convertendo os valores pela afinidade da coluna, ou <code>STRICT</code>, com <code>INT</code>, <code>INTEGER</code>, <code>REAL</code>, <code>TEXT</code>, <code>BLOB</code> e <code>ANY</code>; e <code>CREATE INDEX</code> de uma coluna</li>
+<li>
+<code>ALTER TABLE</code> com <code>RENAME TO</code>, <code>RENAME COLUMN</code>, <code>ADD COLUMN</code> (com <code>DEFAULT</code> constante) e <code>DROP COLUMN</code>
+</li>
+<li>
+<code>INSERT</code>, <code>UPDATE</code> e <code>DELETE</code>; <code>SELECT</code> com <code>WHERE</code>, <code>JOIN … ON</code>, <code>GROUP BY</code> com <code>count</code>, <code>sum</code>, <code>min</code>, <code>max</code> e <code>avg</code>, <code>ORDER BY</code> e <code>LIMIT</code>
+</li>
+<li>
+<code>EXPLAIN QUERY PLAN</code>, com as mesmas palavras do SQLite: <code>SEARCH cliente USING INTEGER PRIMARY KEY (rowid=?)</code>, <code>USING INDEX</code>, <code>SCAN</code>, <code>USE TEMP B-TREE FOR ORDER BY</code>; todo <code>SELECT</code> mostra o plano</li>
+<li>
+<code>BEGIN</code>, <code>COMMIT</code> e <code>ROLLBACK</code>, <code>PRAGMA journal_mode = WAL</code> e <code>PRAGMA wal_checkpoint</code>
+</li>
+<li>
+<code>.fill &lt;tabela&gt; &lt;n&gt;</code>, que insere de 1 a 100.000 linhas de exemplo de uma vez, para ver a árvore crescer</li>
+</ul>
+<p>Embaixo de cada comando, o registro diz quantas páginas ele tocou, quantas leu do disco, quantas gravou e quantas dividiu. A barra de passos percorre o mesmo comando um evento por vez: a página já estava no cache, foi lida do disco, saiu do cache para abrir espaço, foi alocada, dividida ou liberada. O pager guarda 16 páginas na memória, então uma tabela grande mostra leituras de verdade.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/pocket-mine.avif" alt="Banco de bolso com Minhas peças ligado: os comandos rodam nas dezenove soluções, e o inspetor mostra o cabeçalho do arquivo e a sqlite_schema" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>À direita, <strong>Páginas</strong> é o mapa do arquivo: cada página com o número, o tipo e a tabela ou o índice a que pertence, acesa quando o último comando passou por ela. Escolher uma mostra os 4.096 bytes dela divididos em cabeçalho, ponteiros, espaço livre e células. <strong>Árvore</strong> desenha a árvore da tabela ou do índice que você escolher, com os níveis e as folhas. O inspetor mostra o cabeçalho do arquivo (páginas, páginas livres, contador de mudanças, versão do esquema, cada um com o byte onde mora), a <code>sqlite_schema</code> com a página raiz de cada tabela e índice e, numa página escolhida, os bytes em hexadecimal e as células na ordem das chaves.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/tree.avif" alt="A vista Árvore da tabela cliente depois dos comandos de exemplo: a raiz na página 2 sobre quatro folhas, cada uma com os rowids que guarda" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><strong>Referência</strong> e <strong>Minhas peças</strong> trocam quem roda os comandos. Com <strong>Minhas peças</strong>, cada peça sua que passou em todos os testes entra no lugar da de referência, na última versão que passou: mexer numa peça nunca quebra o laboratório no meio do caminho, e o código novo entra quando passar de novo. Um aviso diz quais estão em uso. Uma peça que não carrega deixa a referência no lugar e o aviso diz qual falhou; um comando que passa de 20 segundos, quase sempre um laço infinito numa peça, é interrompido. Um comando que falha não muda nada no arquivo.</p>
+<p>No modo WAL, uma terceira vista, <strong>Log</strong>, lista o <code>-wal</code> quadro a quadro: a página que cada um guarda, os quadros de commit com o tamanho do banco, as somas, e se o quadro é a cópia mais nova, se já foi copiado de volta ou se ficou fora do último commit. A linha do cabeçalho mostra os sais e quantos checkpoints houve; as marcas mostram até onde vai o último commit, até onde o checkpoint já copiou e onde termina o snapshot de cada leitor. No mapa de páginas, uma página cuja versão mais nova está no log avisa. Um seletor ao lado da linha de comando escolhe a conexão <strong>A</strong> ou <strong>B</strong>: um <code>BEGIN</code> e um <code>DELETE</code> na A, depois um <code>SELECT</code> na B, mostram a B ainda lendo o snapshot dela, e uma escrita na B enquanto a A escreve responde <code>database is locked</code>.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/wal.avif" alt="A vista Log depois do exemplo com WAL: seis quadros com as páginas e as somas, o quadro do commit, e a conexão B contando as linhas do snapshot dela" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><strong>Conferir com o SQLite</strong> grava uma cópia do arquivo, e do <code>-wal</code> quando ele tem quadros, abre com o <code>/usr/bin/sqlite3</code>, roda o <code>PRAGMA integrity_check</code>, conta as linhas de cada tabela nos dois bancos e roda de novo o último <code>SELECT</code> para comparar as linhas, na ordem quando ele tem <code>ORDER BY</code>. O banco fica guardado entre uma sessão e outra; a lista de comandos recomeça. <strong>Novo banco vazio…</strong> pergunta antes de apagar as tabelas. <strong>Exportar…</strong> salva o <code>.db</code>, e o <code>-wal</code> ao lado, para abrir no Terminal ou em outro programa.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/sqlite.avif" alt="Conferir com o SQLite depois dos comandos de exemplo: o SQLite 3.54.0 leu todas as páginas, o integrity_check diz ok, e os dois bancos contam 401 clientes" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="queda-de-energia"><a href="#queda-de-energia">Queda de energia</a></h2>
+<p>Três roteiros, cada um rodando enquanto o disco anota cada operação: três transferências entre contas em páginas diferentes, cinquenta inserções numa tabela com índice, e uma transferência, uma inserção, um checkpoint e mais uma transferência. O roteiro aparece comando por comando, com as operações de disco de cada um em fichas embaixo dele (<code>db p5</code> grava a página 5 do arquivo, <code>wal 3·p5</code> acrescenta o quadro 3 com a página 5, <code>sync wal</code>), e uma marca onde cada commit voltou para quem pediu. Clicar numa ficha, ou no controle deslizante, corta a energia logo depois dela.</p>
+<p>O disco é um modelo: uma gravação espera num cache até o próximo sync do arquivo dela, e quando a energia acaba o cache <strong>chega ao disco</strong>, <strong>se perde</strong>, ou chega com a <strong>última gravação pela metade</strong>. Os arquivos são refeitos como ficariam, reabertos com as peças em uso e julgados: toda árvore inteira e em ordem, o índice com uma entrada por linha, e as linhas no estado depois da última transação confirmada ou depois da que estava a caminho, nunca uma mistura. Quando o banco não sobrevive, o veredito lista as contas ou as linhas que não batem, com o valor esperado e o encontrado, e a soma dos saldos. <strong>Conferir com o SQLite</strong> abre os mesmos dois arquivos no <code>sqlite3</code>.</p>
+<p>Com <strong>Sem log</strong>, as páginas vão direto para o arquivo, e alguns cortes o quebram. Com <strong>WAL</strong>, todo corte sobrevive. <strong>Cortar em todo ponto</strong> tenta todos eles com os três destinos do cache, conta quantos sobrevivem e leva ao primeiro que não sobreviveu.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/crash.avif" alt="Queda de energia, cinquenta inserções sem log: as operações de cada inserção, o veredito do corte escolhido, e todos os cortes, com o primeiro que quebrou o índice" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="dois-processos"><a href="#dois-processos">Dois processos</a></h2>
+<p>Um arquivo de banco, aberto ao mesmo tempo por dois processos: este banco, rodando nas peças, e o <code>/usr/bin/sqlite3</code>, o do macOS. Eles não combinam nada além do formato do SQLite. Os dois mapeiam o mesmo <code>-shm</code> na memória e pegam travas POSIX nos bytes dele, e nenhum espera por trava: uma recusa é <code>database is locked</code> na hora.</p>
+<p>Três roteiros rodam um passo por vez: <strong>um leitor que não espera</strong> mantém o snapshot enquanto o <code>sqlite3</code> grava, e para o checkpoint do <code>sqlite3</code> na marca dele; <strong>um escritor por vez</strong> recusa cada processo enquanto o outro segura a trava de escrita; <strong>o log recomeça</strong> recusa um escritor com snapshot velho e depois recomeça o <code>-wal</code> com sais novos que o <code>sqlite3</code> lê. Todo roteiro termina com <code>PRAGMA integrity_check</code> no <code>sqlite3</code>. Clicar num passo roda o roteiro até ele; voltar recomeça os dois processos num arquivo novo e repete os passos anteriores, então os mesmos passos sempre dão os mesmos arquivos. Depois do roteiro, uma linha de comando roda o seu SQL em qualquer dos dois processos.</p>
+<p>À direita, depois de cada passo: os nove bytes de trava com quem segura cada um, compartilhada ou exclusiva; as duas cópias do cabeçalho do <code>-shm</code>; o backfill e as cinco marcas de leitura; e os quadros do <code>-wal</code>, copiados ou não. Com <strong>Minhas peças</strong>, este banco acha páginas, grava o cabeçalho e pega a marca de leitura com o seu código.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/processes.avif" alt="Dois processos, um leitor que não espera: este banco segura a marca de leitura 1 enquanto o sqlite3 faz commit, e o checkpoint do sqlite3 para nessa marca" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="desafios"><a href="#desafios">Desafios</a></h2>
+<p>Cinco desafios rodam o banco inteiro com as peças em uso. Cada consulta abre um arquivo de 100.000 clientes montado uma vez com a referência, com o cache vazio, então toda página lida conta, e as linhas dela são comparadas com as da referência.</p>
+<table>
+<thead>
+<tr>
+<th>Desafio</th>
+<th>Consulta</th>
+<th>Limite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Uma linha pela chave</td>
+<td><code>SELECT * FROM customer WHERE id = 77777</code></td>
+<td>4 páginas</td>
+</tr>
+<tr>
+<td>Uma linha pelo nome</td>
+<td><code>SELECT id, city FROM customer WHERE name = 'client 31337'</code></td>
+<td>8 páginas</td>
+</tr>
+<tr>
+<td>As dez primeiras</td>
+<td><code>SELECT * FROM customer ORDER BY id LIMIT 10</code></td>
+<td>4 páginas</td>
+</tr>
+<tr>
+<td>Visitas e lojas</td>
+<td><code>SELECT v.id, s.id FROM visit v JOIN store s ON s.city = v.city</code></td>
+<td>as duas tabelas uma vez, mais uma página</td>
+</tr>
+<tr>
+<td>Sobreviver a todo corte</td>
+<td>os três roteiros da Queda de energia com WAL, em todo ponto de corte</td>
+<td>nenhum corte pode quebrar</td>
+</tr>
+</tbody>
+</table>
+<p>Os limites são páginas, e não tempo: as mesmas peças leem as mesmas páginas em qualquer Mac. O inspetor mostra o plano que o seu planner escolheu.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/challenges.avif" alt="Desafios com as soluções de referência: os cinco passaram, com as páginas lidas contra cada limite, e o plano da junção no inspetor" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="leituras"><a href="#leituras">Leituras</a></h2>
+<table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Leitura</th>
+<th>Do que trata</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>O que um banco promete</td>
+<td>quatro promessas, o arquivo como contrato e as oito peças que cumprem as duas primeiras</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Bytes, bits e hexadecimal</td>
+<td>hexadecimal, máscaras e deslocamentos, big-endian, números negativos, <code>Uint8Array</code> e <code>DataView</code>
+</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Páginas, e não linhas</td>
+<td>por que um banco lê em blocos, o cabeçalho do arquivo, as quatro áreas de uma página, uma linha em bytes</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Por que uma B+tree</td>
+<td>páginas internas largas, linhas só nas folhas, divisões que fazem a árvore crescer por cima, o que a remoção faz</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Índice é outra árvore</td>
+<td>uma chave feita do valor e do rowid, duas descidas por linha, o que um índice custa em cada escrita</td>
+</tr>
+<tr>
+<td>3</td>
+<td>De texto a plano</td>
+<td>parser, binder, planner e executor, o esquema como tabela na página 1, e as regras que o SQLite segue sem estatísticas</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Uma linha de cada vez</td>
+<td>operadores que puxam linhas, os que precisam ver tudo antes, <code>NULL</code> como desconhecido, três jeitos de juntar, contar páginas</td>
+</tr>
+<tr>
+<td>4</td>
+<td>O que o disco garante</td>
+<td>caches de escrita e <code>fsync</code>, páginas rasgadas, o journal de rollback contra o log, o que a Queda de energia faz em cada corte</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Muitos leitores, um escritor</td>
+<td>um snapshot como um número, por que o checkpoint espera o leitor mais antigo, o <code>database is locked</code>, e o que o <code>-shm</code> acrescenta</td>
+</tr>
+<tr>
+<td>4</td>
+<td>O que falta para um banco de verdade</td>
+<td>processos que dividem o <code>-shm</code>, páginas de overflow, <code>VACUUM</code> e o resto do SQL</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Tipos do jeito do SQLite</td>
+<td>classes de armazenamento e afinidade, as conversões na entrada e antes de uma comparação, o que o <code>STRICT</code> acrescenta, e o que o banco de bolso deixa de fora</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Mudar o esquema no lugar</td>
+<td>um nome de coluna que mora só no texto do <code>CREATE TABLE</code>, a edição pelos tokens, o registro que termina antes, por que o <code>DROP COLUMN</code> regrava, e o catálogo do PostgreSQL</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Dois processos, um arquivo</td>
+<td>o que processos conseguem dividir, o <code>-shm</code> byte a byte, o cabeçalho gravado duas vezes, as marcas de leitura, os nove bytes de trava, o checkpoint e o recomeço que esperam os leitores</td>
+</tr>
+</tbody>
+</table>
+<p>Onde o assunto encosta no curso de SQL, a leitura aponta para o capítulo dele sobre o PostgreSQL em vez de repetir.</p>
+<h2 id="visão-geral"><a href="#visão-geral">Visão geral</a></h2>
+<p>O curso abre num mapa das dezenove peças em cinco camadas: em cima, a parte mais perto do SQLite (tipos, <code>ALTER TABLE</code> e o índice compartilhado), sobre a consulta, a consulta em cima da árvore, a árvore em cima do arquivo, o log embaixo deles e, embaixo de tudo, as páginas de 4.096 bytes e o <code>-wal</code> que o <code>sqlite3</code> lê. Cada peça aparece como sua (passa em todos os testes), em construção ou ainda de referência. Escolher uma mostra, no inspetor, o que você escreve nela, o capítulo, quantos testes passam e um botão para abri-la.</p>
+<p><img src="/learn-things/img/pt-BR/courses/database/overview.avif" alt="Visão geral do Banco de dados: o mapa das dezenove peças em cinco camadas, com a afinidade, o ALTER TABLE e o índice compartilhado em cima, e a Varint, a peça escolhida, no inspetor" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="o-que-fica-de-fora"><a href="#o-que-fica-de-fora">O que fica de fora</a></h2>
+<p>Linhas maiores que uma página (o limite é 4.061 bytes numa tabela e 1.002 numa chave de índice), inteiros acima de 2^53 − 1, a fusão de páginas meio vazias, o <code>VACUUM</code>, a espera por uma trava (um busy timeout) entre processos, estatísticas para o planner, subconsultas, <code>OUTER JOIN</code>, <code>HAVING</code>, valores blob, a diferença entre 3 e 3.0, <code>typeof()</code>, <code>CAST</code> e ordenações (collations). O parser e o binder de SQL vêm prontos, em vez de serem peças. A última leitura conta o que a maior parte disso acrescentaria e onde o curso de SQL mostra cada coisa no PostgreSQL. O formato permite cada uma dessas escolhas, por isso o SQLite lê os arquivos que o curso grava.</p>
+<h2 id="como-é-conferido"><a href="#como-é-conferido">Como é conferido</a></h2>
+<p>Os testes do Banco de dados no <code>swift test</code> conferem que:</p>
+<ul>
+<li>nos dois idiomas, cada solução de referência passa em todos os testes do checkpoint, e o código inicial falha num valor esperado, e não numa exceção;</li>
+<li>233 respostas erradas plausíveis, de 6 a 23 por checkpoint, falham em pelo menos um teste nos dois idiomas;</li>
+<li>um laço infinito estoura o prazo só do teste em que roda;</li>
+<li>todo passo que desenha uma página ou uma árvore tem a forma que a tela espera;</li>
+<li>o arquivo que a referência grava passa no <code>integrity_check</code> do <code>/usr/bin/sqlite3</code> com as mesmas contagens de linhas, e as oito soluções, carregadas como peças suas, gravam o mesmo arquivo que a referência, byte a byte;</li>
+<li>o Banco de bolso abre um arquivo que o <code>sqlite3</code> gravou e o mantém válido depois de escrever nele, e um comando que falha ou é interrompido deixa o arquivo como estava;</li>
+<li>o <code>sqlite3</code> lê o <code>-wal</code> que a referência grava, com as mesmas contagens e as mesmas linhas numa consulta, e continua satisfeito depois de um checkpoint;</li>
+<li>oito consultas, com intervalos, um índice, agrupamento, ordenação e junções, devolvem as mesmas linhas nas peças e no <code>sqlite3</code>;</li>
+<li>uma tabela sem <code>STRICT</code> converte os valores pela afinidade como o <code>sqlite3</code>, uma <code>STRICT</code> recusa o que não cabe, na língua do aluno, e as soluções ligadas como suas peças fazem o mesmo;</li>
+<li>a conexão B lê o snapshot dela enquanto a A tem uma transação aberta, e um segundo escritor recebe <code>database is locked</code>;</li>
+<li>este banco e o <code>/usr/bin/sqlite3</code> dividem um arquivo no modo WAL: cada roteiro de Dois processos imprime o que diz nos dois idiomas, com o cabeçalho do <code>-shm</code> válido depois de cada passo, uma marca de leitura segura o checkpoint do <code>sqlite3</code>, a trava de escrita é vista pelo outro processo, o log recomeça com sais que o <code>sqlite3</code> lê, e os roteiros rodam iguais com as soluções como suas peças;</li>
+<li>com o log, todo corte dos três roteiros da Queda de energia sobrevive, e um corte no meio de um commit deixa arquivos que o <code>sqlite3</code> lê como ok; sem log, algum corte das inserções quebra;</li>
+<li>as quatro formas do <code>ALTER TABLE</code> deixam um arquivo que o <code>sqlite3</code> lê como ok, com as mesmas linhas, as linhas antigas leem o <code>DEFAULT</code>, e um <code>ALTER</code> recusado deixa o arquivo como estava;</li>
+<li>os cinco Desafios passam com as peças de referência;</li>
+<li>os dois idiomas têm os mesmos checkpoints, dicas, regras, testes e capítulos, o mesmo código inicial e a mesma solução fora os comentários, nenhum português no texto em inglês e nenhum inglês na prosa em português.</li>
+</ul>
+<p>Três scripts de Node rodam as mesmas peças fora do app:</p>
+<div class="code"><pre>node tools/database/check.mjs varint
+node tools/database/check.mjs tree/insert --lang pt -v
+node tools/database/check.mjs crash/recovery</pre></div>
+<div class="code"><pre>node tools/database/wrong.mjs</pre></div>
+<div class="code"><pre>node tools/database/conform.mjs</pre></div>
+<p>O <code>check.mjs</code> roda os testes de um checkpoint contra a solução e contra o código inicial; os das partes seguintes começam com <code>tree/</code>, <code>query/</code>, <code>crash/</code> ou <code>closer/</code>. O <code>wrong.mjs</code> aplica cada resposta errada e confere que algum teste a pega. O <code>conform.mjs</code> roda nove cenários contra o <code>/usr/bin/sqlite3</code>, com milhares de inserções e remoções embaralhadas, linhas largas, um arquivo que o SQLite gravou, os comandos que o banco recusa, consultas com junção e agrupamento, um arquivo no modo WAL, o <code>ALTER TABLE</code> nos dois sentidos, com o texto do esquema e as recusas comparados letra por letra, e valores guardados e comparados em toda afinidade, em tabelas com e sem <code>STRICT</code>, e confere o <code>integrity_check</code> e o resultado das mesmas consultas nos dois.</p>
+<h2 id="como-é-construído"><a href="#como-é-construído">Como é construído</a></h2>
+<ul>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/database/js"><code>Resources/database/js</code></a>: <code>kernel.ts</code> (o disco com o cache de escrita e os syncs, o UTF-8, o cabeçalho do arquivo), <code>pieces.ts</code> (as peças de referência das partes 1 e 2, um trecho por checkpoint), <code>sql.ts</code> (o parser e o binder), <code>query.ts</code> (as peças da parte 3), <code>wal.ts</code> (as peças da parte 4), <code>closer.ts</code>, <code>alter.ts</code> e <code>shm.ts</code> (as peças da parte 5), <code>commands.ts</code> (as conexões e as transações), <code>processes.ts</code> (este banco como um processo entre outros) e <code>lab.ts</code> (o que o Banco de bolso, a Queda de energia e os Desafios leem).</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/database/en"><code>Resources/database/en</code></a> e <a href="https://github.com/spider8/learn-things/tree/main/Resources/database/pt"><code>pt</code></a>: o <code>checkpoint.json</code>, o <code>starter.ts</code> e o <code>tests.ts</code> de cada checkpoint, e as leituras.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/DatabaseCore"><code>Sources/DatabaseCore</code></a>: o motor em JavaScriptCore por trás dos laboratórios, a conferência com o <code>sqlite3</code>, e o <code>-shm</code> mapeado, as travas de byte e o processo do <code>sqlite3</code> de Dois processos.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/DatabaseUI"><code>Sources/DatabaseUI</code></a>: a Visão geral, o Banco de bolso e o inspetor dele, a vista do log, a Queda de energia, Dois processos, os Desafios, os desenhos da página e da árvore.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceCore"><code>Sources/PieceCore</code></a> e <a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceUI"><code>Sources/PieceUI</code></a>: as telas de checkpoint, de testes e de leitura que este curso divide com o TCP, o Editor de texto, o Navegador e a Projeção 3D.</li>
+</ul>
+
+</article>
+<section class="install" id="install">
+<h2>Instalar</h2>
+<ol><li>Baixe o zip da <a href="https://github.com/spider8/learn-things/releases/latest">release mais recente</a> e abra.</li><li>Mova o <strong>Learn Things</strong> para Aplicativos.</li><li>Abra. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo. Feche o aviso, abra <strong>Ajustes do Sistema › Privacidade e Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>, em Segurança. O macOS pede uma vez o nome e a senha de um administrador.</li></ol>
+<p>Ou, no Terminal, antes de abrir pela primeira vez:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Ou compile o código com Swift 6.2: <a href="https://github.com/spider8/learn-things/blob/main/README.pt-BR.md#compilar-e-abrir">instruções no README</a>.</p>
+<p>O que mudou em cada versão: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">o changelog</a>, em inglês.</p>
+</section>
+<section class="others">
+<h2>Todos os cursos</h2>
+<ul>
+<li><a href="/learn-things/pt/build-your-tcp/">TCP do zero</a> <span>uma pilha TCP/IP e um servidor HTTP/1.1 em cima dela, peça por peça, em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-sql/">SQL a fundo</a> <span>SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade</span></li>
+<li><a href="/learn-things/pt/parsers/">Parsers na prática</a> <span>gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-rust/">Aprenda Rust</a> <span>Rust com o compilador ao lado, de ownership a async e unsafe</span></li>
+<li><a href="/learn-things/pt/learn-go/">Aprenda Go</a> <span>Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo <code>go test</code></span></li>
+<li><a href="/learn-things/pt/learn-shell/">Aprenda shell</a> <span>scripts de shell no bash do Mac, do <code>printf</code> ao <code>trap</code>, e guias de grep, sed e awk</span></li>
+<li><a href="/learn-things/pt/build-your-editor/">Editor do zero</a> <span>um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim</span></li>
+<li><a href="/learn-things/pt/build-your-browser/">Navegador do zero</a> <span>um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit</span></li>
+<li><a href="/learn-things/pt/build-your-3d-projection/">Projeção 3D do zero</a> <span>um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>O Learn Things é software livre, sob a <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">licença MIT</a>. <a href="https://github.com/spider8/learn-things">Código no GitHub</a></p>
+</footer>
+</body>
+</html>

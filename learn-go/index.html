@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Go: Go with the compiler at your side · Learn Things</title>
+<meta name="description" content="Learn Go (golang) in a native macOS app: 17 chapters with runnable examples and 76 exercises graded by go test, with compiler errors explained.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/learn-go/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/learn-go/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/learn-go/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/learn-go/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Learn Go: Go with the compiler at your side · Learn Things">
+<meta property="og:description" content="Learn Go (golang) in a native macOS app: 17 chapters with runnable examples and 76 exercises graded by go test, with compiler errors explained.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/learn-go/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/go.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/go.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Learn Go","description":"Learn Go (golang) in a native macOS app: 17 chapters with runnable examples and 76 exercises graded by go test, with compiler errors explained.","inLanguage":"en","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/learn-go/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/pt/learn-go/" hreflang="pt-BR" lang="pt-BR">Português</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Download</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/">Learn Things</a> · One of the ten courses of Learn Things.</p>
+<h1>Learn Go</h1>
+<p class="tagline">Go with the compiler at your side</p>
+<p class="lead">A Go course for macOS: short chapters whose examples run right on the page, and exercises graded by <code>go test</code>, with the Go installed on your Mac. From the first program to goroutines, mutexes and generics, with the compiler's errors explained.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Download</a><a class="secondary" href="https://github.com/spider8/learn-go">Course page on GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/go.avif" alt="The exercise Withdrawals without a negative balance, solved: a thousand goroutines withdraw from one balance and all three tests pass" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="whats-inside"><a href="#whats-inside">What's inside</a></h2>
+<ul>
+<li>
+<strong>17 chapters</strong>, from <em>Hello, Go</em> to <em>Enums</em>, by way of variables, formatting, conditionals, functions, loops, structs, interfaces, errors, slices, maps, pointers, packages, goroutines and channels, mutexes and generics.</li>
+<li>
+<strong>192 examples that run on the page</strong>: 148 that compile and run, 30 that fail to compile on purpose, 12 that end in a panic or a deadlock and 2 that <code>go vet</code> complains about. Another 9 blocks are drawings of the stack and the heap.</li>
+<li>
+<strong>76 exercises</strong> of four kinds: 38 <strong>Implement</strong>, 15 <strong>Make it compile</strong>, 20 <strong>Predict</strong> and 3 <strong>Refactor</strong>. The 56 that you write code for carry 187 tests between them.</li>
+<li>
+<strong>35 explained errors</strong>: the messages you meet most often from the compiler, <code>go vet</code> and the runtime come with a short explanation next to the original text.</li>
+<li>
+<strong>Playground</strong>: a <code>main.go</code> of your own, with 5 sample programs to start from.</li>
+<li>
+<strong>English and Brazilian Portuguese</strong>, with the same ids in both. The English side translates the code as well: function names, test names, comments and what the programs print.</li>
+</ul>
+<p>Nothing is downloaded while you study. The app calls the <code>go</code> on your Mac with <code>GOTOOLCHAIN=local</code> and <code>GOPROXY=off</code>, so there is no toolchain switch and no module fetch.</p>
+<h2 id="chapters"><a href="#chapters">Chapters</a></h2>
+<p>Each chapter is a reading with code blocks. A Go block has <strong>Run</strong>: <code>go</code> compiles and runs it, and the output appears below, with the compile and run times. A block that is meant to fail has <strong>Compile</strong> and shows the error, which is what the paragraph is about, pointing at the line inside the block. Blocks don't need <code>package</code> or <code>import</code>: the app writes the header on the same line as the code, so the line numbers in errors match the ones you see, and adds the imports the code uses. <strong>Open in Playground</strong> copies any block into the Playground as a complete, formatted program.</p>
+<p><img src="/learn-things/img/courses/go/memory-diagram.avif" alt="The Pointers chapter: an example with &amp; and *, and a drawing where p points to x in main's frame" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>The chapters on functions, structs, slices and pointers have drawings of memory: each function's frame on the stack, pointers as arrows and slices as windows over the same array. The slices chapter uses four of them to show why two <code>append</code> calls on the same base can write to the same place.</p>
+<h2 id="exercises"><a href="#exercises">Exercises</a></h2>
+<p>Each exercise is a <code>.go</code> file with a prompt, hints that open one at a time and the chapter it belongs to. <strong>Run Tests</strong> (⌘↩) compiles your file together with its tests (<code>go test -c</code>, which runs <code>go vet</code> first) and then runs each test in its own process, with a 3-second limit: an endless loop or an <code>os.Exit</code> only fails the test it happened in. ⌘[ and ⌘] move to the previous and next exercise.</p>
+<p><img src="/learn-things/img/courses/go/make-it-compile.avif" alt="Make it compile: the exercise Almost a Shape, with the compiler's have and want lines and the explanation of a type that doesn't satisfy an interface" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>In a <strong>Make it compile</strong>, the file starts out broken. The tests don't run until it compiles, and the panel lists the errors in order, each with <strong>Go to Line</strong> and, when the message is a known one, an explanation of what it means. When only <code>go vet</code> complained, the panel says the code compiles and that the tests wait for vet.</p>
+<p><img src="/learn-things/img/courses/go/failing-tests.avif" alt="Implement: the exercise Reading a port with the starter code, five tests failing, and the want and got of the first one" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>In an <strong>Implement</strong>, you write the functions until every test passes. A failed test shows what it checked, the value it wanted and the one it got; a panic shows the line in your file; what your code printed is kept with the test. <strong>Explain</strong> next to an error or a failed test asks the Mac's on-device model for a plain explanation. The three exercises in the Mutexes chapter build with the race detector (<code>-race</code>), which points at the line where two goroutines touch the same data without a lock.</p>
+<p><img src="/learn-things/img/courses/go/predict.avif" alt="Predict: the exercise Two appends, one array, answered wrong, with the right answer, the explanation and what Go printed" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>In a <strong>Predict</strong>, the program is read-only and you choose what Go will do with it: print something, refuse to compile or panic. After <strong>Answer</strong> (⌘↩), the app marks your choice and the right one, explains why, and then compiles and runs the program for real, so the output, the error or the panic sits next to the explanation.</p>
+<p>In a <strong>Refactor</strong>, the code already passes its tests and has to keep passing without a given word: <code>else</code> in <em>Shipping without else</em>, <code>break</code> in <em>The condition in the right place</em>, <code>switch</code> and <code>any</code> in <em>Each shape takes care of its own area</em>. The inspector lists the words under <strong>Without</strong>, and an answer that uses one (outside comments and strings) is rejected before compiling, with the line.</p>
+<p><strong>Show Solution</strong> opens the reference solution in a sheet, after a confirmation while the exercise is unsolved; <strong>Load in Editor</strong> puts it in place of your code. Once every test passes, <strong>See the Solution</strong> opens the same sheet, to check it against what you wrote.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Chapter</th>
+<th>Exercises</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Hello, Go</td>
+<td>Hello, name · A forgotten calculation · One import too many</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Variables, types and constants</td>
+<td>Variables without a value · Declaring twice · Average of three grades · A stadium too small</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Formatting and text</td>
+<td>Price tag · Swapped verbs · How many characters are in café? · Counting letters, not bytes</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Conditionals</td>
+<td>A number as a condition · From score to letter grade · A variable that ends too soon · Falling into the case below · Shipping without else</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Functions</td>
+<td>Quotient, remainder and ok · Two values, one variable · Three meals · One function after the other · A total that remembers</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Loops</td>
+<td>Positions that skip · The position nobody uses · Back to front · The condition in the right place · Deferred inside the loop</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Structs</td>
+<td>Meetings that overlap · Has a Person, is not a Person · The copied score · Same fields, different order · The envelope</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Interfaces</td>
+<td>Almost a Shape · Dollars on the screen · Anything becomes text · A price that looked like a decimal · Each shape takes care of its own area</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Errors</td>
+<td>A division that can fail · The error thrown away · One value short in the return · Reading a port · A wrapped error isn't equal</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Arrays and slices</td>
+<td>The largest in the list · Two appends, one array · Only the even ones · The append that got lost · Reverse in place</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Maps</td>
+<td>Counting words · A key that doesn't compare · Zero or missing · The map that was never created · Grouping by initial</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Pointers</td>
+<td>Swapping two values · The birthday that didn't stick · Who has the method · A counter that counts · A user who may be missing</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Packages and modules</td>
+<td>Lowercase doesn't leave the package · Who runs first · A title becomes an address · Leap year</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Goroutines and channels</td>
+<td>Adding up in two halves · Nobody on the other end · The range that never ends · With a deadline</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Mutexes</td>
+<td>A counter for many goroutines · Attendance list · The lock nobody released · Withdrawals without a negative balance</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Generics</td>
+<td>Filter any list · Comparing what can't be compared · A queue of anything · Dollars is not float64</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Enums</td>
+<td>Days with names · What each constant is worth · A size from outside · Permissions in bits</td>
+</tr>
+</tbody>
+</table>
+<h2 id="playground"><a href="#playground">Playground</a></h2>
+<p><img src="/learn-things/img/courses/go/playground.avif" alt="The Playground with Hello, world run, and the list of sample programs in the inspector" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>The Playground is a single <code>main.go</code> for trying an idea, running a chapter example or provoking the compiler on purpose. <strong>Run</strong> (⌘↩) builds it with <code>go build</code>, as <code>go run</code> would, and runs <code>go vet</code> at the same time: what vet flags shows up as a warning, and the program runs anyway. Only the standard library is available, standard input is empty and the program is stopped after 5 seconds. The inspector has 5 samples (<em>Hello, world</em>, <em>Goroutines and a channel</em>, <em>The append that shares memory</em>, <em>Errors as values</em> and <em>A panic at run time</em>), and the code is saved between launches.</p>
+<h2 id="finding-go"><a href="#finding-go">Finding Go</a></h2>
+<p>The course looks for <code>go</code> in <code>$GOROOT/bin</code>, <code>/usr/local/go/bin</code>, <code>/opt/homebrew/bin</code>, <code>/usr/local/bin</code> and <code>~/sdk/go1.*/bin</code>, since an app opened from the Finder doesn't get the shell's <code>PATH</code>. Without it, the chapters can still be read, and the Overview shows how to install it, with <strong>Copy the Command</strong> (<code>brew install go</code>, when Homebrew is there), <strong>Official Installer</strong> and <strong>Look Again</strong>. A Go older than 1.25 counts as missing, because every module the app compiles declares <code>go 1.25</code>. The <strong>Help</strong> menu links to A Tour of Go, Effective Go, the language specification and the standard library documentation.</p>
+<h2 id="how-its-checked"><a href="#how-its-checked">How it's checked</a></h2>
+<p>The Learn Things test suite compiles every Go file in the course with the <code>go</code> it finds; without Go, those tests are skipped. In both languages, it checks that:</p>
+<ul>
+<li>each exercise's reference solution passes every test, and the starter code doesn't: an <strong>Implement</strong> compiles and fails, a <strong>Make it compile</strong> doesn't compile and its first error has an explanation, a <strong>Refactor</strong> uses the forbidden word;</li>
+<li>a hint that quotes the compiler or <code>go vet</code> quotes the message the starter code really gets;</li>
+<li>83 plausible wrong answers per language, across 56 exercises, compile and then fail at least one test or are rejected for a forbidden word, with the same files in both languages;</li>
+<li>the right answer of each <strong>Predict</strong> is what Go does with the program (the same output, the same error or the same panic), and the right answer is not always in the same position;</li>
+<li>every chapter example does what its block says: runs, fails to compile with the quoted error, panics, or gets a <code>go vet</code> warning;</li>
+<li>errors in an example point at the line shown in the block, even after the app moved declarations out of <code>main</code>;</li>
+<li>compiler errors with continuation lines, <code>go vet</code> warnings, panics, deadlocks, <code>os.Exit</code>, endless programs and endless tests are all read correctly from <code>go</code>'s output;</li>
+<li>the error glossary picks the specific entry before the generic one and has the same entries in both languages;</li>
+<li>English and Portuguese have the same chapters, sections, examples, exercises, tests, hints and options, with no prose left over from the other language, and English file names that Go won't drop as platform-specific (<code>_test</code>, <code>_linux</code>, <code>_arm64</code>).</li>
+</ul>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter GoCoreTests</pre></div>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter CodeCoursesTests</pre></div>
+<p>The second one covers the checks Go shares with the Rust and Shell courses. There are no scripts for this course in <code>tools/</code>.</p>
+<h2 id="how-its-built"><a href="#how-its-built">How it's built</a></h2>
+<p>Go, Rust and Shell share their screens and their model: chapters, exercises, the test panel and the Playground live in <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeUI"><code>CodeUI</code></a> and <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeCore"><code>CodeCore</code></a>. What is Go's own:</p>
+<ul>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/GoCore"><code>GoCore</code></a>: finding <code>go</code> and its version (<code>GoToolchain</code>), compiling and running exercises, examples and the Playground (<code>GoRunner</code>), reading the compiler's and vet's messages (<code>Diagnostic</code>), the error glossary (<code>ErrorGlossary</code>), turning chapter blocks into programs (<code>GoLanguage</code>) and syntax highlighting.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/GoUI"><code>GoUI</code></a>: the course's texts, install instructions and Playground settings, in <code>GoCourse.swift</code>.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/go"><code>Resources/go</code></a>: <code>en/</code> and <code>pt/</code>, each with the chapters in Markdown, one folder per exercise (statement, starter code, solution and <code>main_test.go</code>), <code>glossary.json</code> and the Playground samples.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Tests/GoCoreTests"><code>Tests/GoCoreTests</code></a>: the course's tests and the wrong answers, in <code>WrongAnswers/en</code> and <code>WrongAnswers/pt</code>.</li>
+</ul>
+
+</article>
+<section class="install" id="install">
+<h2>Install</h2>
+<ol><li>Download the zip from the <a href="https://github.com/spider8/learn-things/releases/latest">latest release</a> and open it.</li><li>Move <strong>Learn Things</strong> to Applications.</li><li>Open it. The app is signed but not notarized by Apple, so the first time macOS says it could not verify it. Close that message, open <strong>System Settings › Privacy &amp; Security</strong>, and click <strong>Open Anyway</strong> under Security. macOS asks for an administrator's name and password once.</li></ol>
+<p>Or, in Terminal, before the first launch:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>This course also needs Go 1.25 or later: <code>brew install go</code>, or the official installer from [go.dev/dl](https://go.dev/dl/).</p>
+<p>Or build it from source with Swift 6.2: <a href="https://github.com/spider8/learn-things#build-and-run">instructions in the README</a>.</p>
+<p>What changed in each version: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">the changelog</a>.</p>
+</section>
+<section class="others">
+<h2>All courses</h2>
+<ul>
+<li><a href="/learn-things/build-your-tcp/">Build Your TCP</a> <span>a TCP/IP stack and an HTTP/1.1 server on top of it, piece by piece, in TypeScript</span></li>
+<li><a href="/learn-things/learn-sql/">Learn SQL</a> <span>SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL</span></li>
+<li><a href="/learn-things/parsers/">Learn Parsers</a> <span>grammars and the main parsing techniques, from recursive descent to Earley, with 25 parsers to write in TypeScript</span></li>
+<li><a href="/learn-things/learn-rust/">Learn Rust</a> <span>Rust with the compiler at your side, from ownership to async and unsafe</span></li>
+<li><a href="/learn-things/learn-shell/">Learn Shell</a> <span>shell scripts on the Mac's bash, from <code>printf</code> to <code>trap</code>, and guides to grep, sed and awk</span></li>
+<li><a href="/learn-things/build-your-database/">Build Your Database</a> <span>a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format</span></li>
+<li><a href="/learn-things/build-your-editor/">Build Your Editor</a> <span>a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim</span></li>
+<li><a href="/learn-things/build-your-browser/">Build Your Browser</a> <span>a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit</span></li>
+<li><a href="/learn-things/build-your-3d-projection/">Build Your 3D Projection</a> <span>a small 3D engine, from a point on the panel to the isometric view, faces, light, a camera, perspective and clipping, in TypeScript, drawn as SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Learn Things is free software under the <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">MIT license</a>. <a href="https://github.com/spider8/learn-things">Source on GitHub</a></p>
+</footer>
+</body>
+</html>

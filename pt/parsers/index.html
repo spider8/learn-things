@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parsers na prática: do texto à árvore · Learn Things</title>
+<meta name="description" content="Parsers na prática: gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript. Um dos dez cursos do Learn Things.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/pt/parsers/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/parsers/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/parsers/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/parsers/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Parsers na prática: do texto à árvore · Learn Things">
+<meta property="og:description" content="Parsers na prática: gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript. Um dos dez cursos do Learn Things.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/pt/parsers/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/pt-BR/parsers.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/pt-BR/parsers.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Parsers na prática","description":"Parsers na prática: gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript. Um dos dez cursos do Learn Things.","inLanguage":"pt-BR","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/pt/parsers/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/pt/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/parsers/" hreflang="en" lang="en">English</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/pt/">Learn Things</a> · Um dos dez cursos do Learn Things.</p>
+<h1>Parsers na prática</h1>
+<p class="tagline">do texto à árvore</p>
+<p class="lead">Um curso sobre como um parser funciona, num app nativo para macOS. Quinze capítulos vão das gramáticas à descida recursiva, ao Pratt, ao LR, ao PEG e ao Earley, com 19 diagramas para mexer, a maioria rodando um parser de verdade sobre a sua entrada. Depois você escreve 25 parsers em TypeScript, de um horário a um interpretador de mini-linguagem, e 720 testes os corrigem enquanto você digita.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a><a class="secondary" href="https://github.com/spider8/parsers/blob/main/README.pt-BR.md">Página do curso no GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/pt-BR/parsers.avif" alt="O capítulo LR e LALR: a barra lateral do curso com os capítulos e os módulos de exercícios, a ficha do capítulo e o código do analisador LR, e o painel com o índice da página e o diagrama do capítulo" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="o-que-tem-dentro"><a href="#o-que-tem-dentro">O que tem dentro</a></h2>
+<ul>
+<li>
+<strong>15 capítulos</strong> em quatro grupos da barra lateral: Fundamentos (o que um parser faz, gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 24 termos e 22 fontes).</li>
+<li>
+<strong>19 diagramas para mexer</strong> dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.</li>
+<li>
+<strong>25 exercícios em 6 módulos</strong>, com 720 testes e 3 dicas cada. Você escreve o parser em TypeScript no editor do app; ele roda no JavaScriptCore, sem Node e sem servidor.</li>
+<li>
+<strong>Gramática:</strong> o <code>calc.gram</code>, a gramática de uma calculadora em EBNF, com seis regras, que você pode editar; o app a analisa enquanto você digita e a desenha em diagramas de sintaxe.</li>
+<li>
+<strong>Bancada de parsing:</strong> uma expressão analisada por descida recursiva, Pratt ou shift-reduce, que dá para voltar passo a passo.</li>
+<li>
+<strong>Biblioteca do Scanner:</strong> a referência dos objetos <code>Scanner</code>, <code>TokenStream</code> e <code>ParseError</code> que todo exercício usa, com um laboratório que aplica os métodos a um texto.</li>
+<li>
+<strong>Português do Brasil e inglês:</strong> capítulos, diagramas, exercícios, dados dos testes, dicas e mensagens do corretor existem nos dois.</li>
+</ul>
+<h2 id="o-guia"><a href="#o-guia">O guia</a></h2>
+<p>Cada capítulo é uma coluna de leitura com o texto, esboços de código em JavaScript, tabelas e diagramas. Os capítulos de técnica abrem com uma ficha (direção, gramáticas que aceita, tempo, como se obtém). O painel da direita mostra o índice da página, os diagramas do capítulo em <strong>Para mexer</strong> e, em <strong>Pratique</strong>, os exercícios que usam a técnica; <strong>Próximo</strong>, no fim, leva ao capítulo seguinte.</p>
+<p>O capítulo de Pratt é o mais longo, com 45 seções: força de ligação, <code>nud</code> e <code>led</code>, receitas para prefixo, pós-fixo, chamada, ternário e atribuição, erros e recuperação, nove armadilhas e sete jeitos de escrever o mesmo parser de expressões, da escada de níveis ao shunting-yard, comparados lado a lado.</p>
+<p><img src="/learn-things/img/pt-BR/courses/parsers/pratt-lab.avif" alt="O laboratório de precedência do capítulo de Pratt: uma tabela com o nível e a associatividade de cada operador, a expressão 1 + 2 * 3 ^ 2 ^ 2 - 4 com as forças em volta de cada operador, e o agrupamento resultante" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="diagramas-para-mexer"><a href="#diagramas-para-mexer">Diagramas para mexer</a></h2>
+<table>
+<thead>
+<tr>
+<th>Capítulo</th>
+<th>Diagramas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O que um parser faz</td>
+<td>uma linha de código dos caracteres aos tokens e à árvore; a mesma entrada como CST e como AST</td>
+</tr>
+<tr>
+<td>Gramáticas</td>
+<td>duas derivações de <code>1 + 2 * 3</code>; um texto, duas leituras; o mapa das classes de gramática</td>
+</tr>
+<tr>
+<td>Duas famílias</td>
+<td>a ordem em que os nós nascem, de cima para baixo e de baixo para cima</td>
+</tr>
+<tr>
+<td>Descida recursiva</td>
+<td>as três funções, a pilha de chamadas e as árvores montadas na volta de cada chamada</td>
+</tr>
+<tr>
+<td>LL(1) por tabela</td>
+<td>a tabela de previsão, com a célula usada em cada passo</td>
+</tr>
+<tr>
+<td>Pratt</td>
+<td>o laboratório de precedência; o laço, um token por vez</td>
+</tr>
+<tr>
+<td>LR e LALR</td>
+<td>shift e reduce sobre uma tabela SLR(1) de 12 estados gerada pelo app; um conflito shift/reduce</td>
+</tr>
+<tr>
+<td>PEG e packrat</td>
+<td>como a ordem das alternativas muda a linguagem; as chamadas de regra com e sem a tabela de memória</td>
+</tr>
+<tr>
+<td>Combinadores</td>
+<td>o parser <code>expr</code> como composição de funções</td>
+</tr>
+<tr>
+<td>Earley e GLR</td>
+<td>os conjuntos de Earley de uma gramática ambígua</td>
+</tr>
+<tr>
+<td>Erros e recuperação</td>
+<td>três estratégias de recuperação no mesmo arquivo; uma edição incremental que refaz só o caminho até a folha alterada</td>
+</tr>
+<tr>
+<td>Comparativo</td>
+<td>a sua situação escolhe as linhas certas da tabela comparativa</td>
+</tr>
+</tbody>
+</table>
+<p>Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduzir, próximo passo) e uma frase que explica cada passo. A entrada tem limite de tamanho e cada execução tem limite de tempo, para que uma entrada patológica não trave a janela.</p>
+<p><img src="/learn-things/img/pt-BR/courses/parsers/earley.avif" alt="Os conjuntos de Earley para S → S &quot;+&quot; S | n com a entrada n + n + n: os tokens entre as posições numeradas e os itens do conjunto escolhido, com a origem de cada um" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="exercícios"><a href="#exercícios">Exercícios</a></h2>
+<table>
+<thead>
+<tr>
+<th>Módulo</th>
+<th>Exercícios</th>
+<th>Testes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Primeiros passos</td>
+<td>Sequência, Alternativas, Repetição, Opcional</td>
+<td>58</td>
+</tr>
+<tr>
+<td>2. Recursão e estrutura</td>
+<td>Recursão, Listas e erros precisos, Fatoração à esquerda</td>
+<td>54</td>
+</tr>
+<tr>
+<td>3. Expressões</td>
+<td>Recursão à esquerda, Precedência, Associação à direita, Tabela de precedência, Cadeias pós-fixas</td>
+<td>148</td>
+</tr>
+<tr>
+<td>4. Pratt a fundo</td>
+<td>O laço do Pratt, Direita e prefixo, nud e led em tabela, Led que não é binário, Ternário e atribuição, Shunting-yard</td>
+<td>151</td>
+</tr>
+<tr>
+<td>5. Linguagens de verdade</td>
+<td>Lexer e tokens, JSON completo, SELECT de SQL, Parser de regex</td>
+<td>204</td>
+</tr>
+<tr>
+<td>6. Técnicas de produção</td>
+<td>Tentativa e retorno, Mini-linguagem, Recuperação de erros</td>
+<td>105</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/learn-things/img/pt-BR/courses/parsers/exercise.avif" alt="O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 63 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe" width="1440" height="900" loading="lazy" decoding="async"></p>
+<ul>
+<li>
+<strong>Editor</strong> com realce de TypeScript, números de linha, sugestão de métodos depois do ponto e a linha do erro marcada. <strong>Testar</strong> (⌘↩) roda todos os testes; com <strong>Rodar ao editar</strong> ligado, eles rodam de novo a cada mudança no código.</li>
+<li>
+<strong>Testes</strong> mostra, para cada entrada, se o parser deve aceitá-la (e com que valor) ou rejeitá-la com um <code>ParseError</code> numa certa posição, ao lado do que o seu parser fez. <strong>Só as falhas</strong> filtra a lista, e um teste que falhou abre no <strong>Experimentar</strong> ou pula para a linha dele.</li>
+<li>
+<strong>Experimentar</strong> roda o seu parser com qualquer entrada e desenha cada chamada de regra como uma caixa embaixo dos caracteres que ela consumiu, uma faixa por nível de aninhamento. O reprodutor refaz as chamadas uma a uma, e o clique numa caixa mostra a pilha de chamadas, o que ela devolveu e a linha que a chamou.</li>
+<li>
+<strong>Console</strong> junta a saída de <code>console.log</code>, separada por teste e pelo Experimentar.</li>
+<li>O painel traz a tarefa, a gramática em diagramas de sintaxe ou EBNF, o que <code>parse</code> devolve, a ideia por trás do exercício, onde a técnica aparece em compiladores de verdade e as <strong>Dicas</strong>, uma de cada vez. <strong>Solução</strong> pergunta antes de mostrar.</li>
+<li>Um laço infinito esgota o tempo só do teste em que está, e a recursão à esquerda aparece com o nome da regra, em vez de um estouro de pilha.</li>
+</ul>
+<p><strong>Explicar</strong>, ao lado de um erro de compilação ou de um teste que falhou, pede ao modelo do próprio Mac que explique por que falhou.</p>
+<h2 id="gramática"><a href="#gramática">Gramática</a></h2>
+<p>O <code>calc.gram</code> é a gramática da calculadora que a bancada analisa: <code>expr</code>, <code>termo</code>, <code>unario</code>, <code>potencia</code>, <code>fator</code> e <code>numero</code>. A <strong>Análise</strong> embaixo do editor aponta recursão à esquerda, nomes usados sem regra, regras que nenhum caminho alcança e regras que podem não ler nada. Do jeito que vem, a gramática tem recursão à esquerda em <code>expr</code> e em <code>termo</code>, de propósito. <strong>Diagramas de sintaxe</strong> desenha um diagrama de trilhos por regra, as mudanças são salvas sozinhas, e <strong>Restaurar o original</strong> traz de volta a gramática que veio com o curso. A bancada analisa sempre a calculadora, seja o que for que você escreva aqui: deste arquivo, ela só tira se há recursão à esquerda.</p>
+<p><img src="/learn-things/img/pt-BR/courses/parsers/grammar.avif" alt="A tela Gramática: o calc.gram no editor, a análise apontando recursão à esquerda em expr e termo, e os diagramas de sintaxe das seis regras" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="bancada-de-parsing"><a href="#bancada-de-parsing">Bancada de parsing</a></h2>
+<p>Você digita uma expressão, e a bancada a corta em tokens e monta a árvore numa prancheta, com a contagem de tokens, nós, profundidade, tempo e valor. A <strong>Receita</strong> escolhe a técnica (<strong>Descida</strong>, <strong>Pratt</strong> ou <strong>Shift-reduce</strong>) e se o <code>^</code> agrupa à esquerda ou à direita. O controle <strong>Passo a passo</strong> volta a montagem <strong>Por token</strong> ou <strong>Por redução</strong>, e a árvore é redesenhada só até aquele passo.</p>
+<p><img src="/learn-things/img/pt-BR/courses/parsers/bench.avif" alt="A bancada de parsing com 2 * (3 + 4) - 10 / 5 analisado pelo Pratt: os tokens, a árvore completa na prancheta, o controle de passos e a receita, e o painel avaliando a árvore das folhas para a raiz" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Trocar a técnica muda a ordem em que os nós aparecem, de cima para baixo na descida e no Pratt e as folhas primeiro no shift-reduce, e a árvore final continua a mesma. Como o <code>calc.gram</code> tem recursão à esquerda, a <strong>Descida</strong> para com a pilha estourada depois que <code>expr()</code> chama a si mesma sem consumir nenhum token; Pratt e shift-reduce aceitam a gramática como está. O painel lê a árvore pronta, das folhas até o resultado.</p>
+<h2 id="biblioteca-do-scanner"><a href="#biblioteca-do-scanner">Biblioteca do Scanner</a></h2>
+<p>A página de referência dos objetos de todo exercício: como cada construção do EBNF vira código (9 padrões), uma tabela que separa os métodos pelo que fazem com o cursor e quando o padrão não casa, <strong>Qual usar?</strong> para 6 situações, 5 <strong>Erros comuns</strong>, cada um dos 10 métodos do <code>Scanner</code> com o que faz, o que devolve, quando usar, um exemplo e um cuidado, e em que o <code>TokenStream</code> difere do <code>Scanner</code> em 8 métodos. O <strong>Laboratório do cursor</strong> aplica <code>peek</code>, <code>check</code>, <code>match</code> e os outros a um texto que você digita e mostra para onde o cursor anda. <strong>Ver o código-fonte da biblioteca</strong> abre o TypeScript da própria biblioteca.</p>
+<h2 id="atalhos"><a href="#atalhos">Atalhos</a></h2>
+<table>
+<thead>
+<tr>
+<th>Atalho</th>
+<th>Ação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>⌘1 a ⌘4</td>
+<td>Visão geral, Gramática, Bancada de parsing, Biblioteca do Scanner</td>
+</tr>
+<tr>
+<td>⌘[ e ⌘]</td>
+<td>voltar e avançar entre telas; num exercício, o anterior e o próximo</td>
+</tr>
+<tr>
+<td>⌘↩</td>
+<td>Testar num exercício, Analisar na bancada</td>
+</tr>
+<tr>
+<td>⌥⌘← e ⌥⌘→</td>
+<td>passo anterior e próximo passo no Experimentar</td>
+</tr>
+</tbody>
+</table>
+<h2 id="como-é-conferido"><a href="#como-é-conferido">Como é conferido</a></h2>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter ParsersCoreTests</pre></div>
+<p>Os testes do curso no repositório learn-things conferem, nos dois idiomas, que:</p>
+<ul>
+<li>a solução de referência de cada exercício passa em todos os testes dele, e o código inicial falha;</li>
+<li>86 respostas erradas plausíveis por idioma, cobrindo os 25 exercícios, são recusadas cada uma por pelo menos um teste;</li>
+<li>um laço infinito no código do aluno esgota o tempo só do próprio teste, e uma regra com recursão à esquerda é detectada;</li>
+<li>as três técnicas da bancada montam a mesma árvore, a associatividade do <code>^</code> a muda, os erros apontam o token, e a gramática com recursão à esquerda leva a descida recursiva ao laço;</li>
+<li>os motores dos diagramas batem com o guia: a tabela SLR de 12 estados, os rastros de LL(1) e de LR, as duas derivações que o Earley guarda para uma soma ambígua, as chamadas do packrat crescendo em linha reta, as três estratégias de recuperação e as sete formas do Pratt dando as mesmas árvores;</li>
+<li>uma avaliação de diagrama que não termina é parada pelo watchdog, e uma entrada acima do limite não roda;</li>
+<li>capítulos, diagramas, exercícios, testes, dicas e biblioteca têm a mesma forma nos dois idiomas, sem português sobrando no conteúdo em inglês nem inglês no português;</li>
+<li>abrir o curso com <code>-test</code> deixa o progresso gravado idêntico, byte a byte.</li>
+</ul>
+<h2 id="como-é-feito"><a href="#como-é-feito">Como é feito</a></h2>
+<p>O motor mora em <a href="https://github.com/spider8/learn-things/tree/main/Sources/ParsersCore"><code>Sources/ParsersCore</code></a>: o leitor de EBNF e a análise de gramática, o executor de exercícios no JavaScriptCore (o TypeScript passa pelo Sucrase, e um watchdog corta laços), o motor do guia (<code>GuideEngine</code> e as extensões dele) e os três parsers da bancada em <code>Workbench</code>. As telas, com um arquivo por diagrama, ficam em <a href="https://github.com/spider8/learn-things/tree/main/Sources/ParsersUI"><code>Sources/ParsersUI</code></a>. O conteúdo fica em <a href="https://github.com/spider8/learn-things/tree/main/Resources/parsers"><code>Resources/parsers</code></a>, em <code>en/</code> e <code>pt/</code>.</p>
+<p>Os capítulos e exercícios em português são extraídos de duas páginas HTML anteriores ao app, guardadas em <code>tools/parsers/sources</code>; os em inglês são uma tradução mantida à mão:</p>
+<div class="code"><pre>node tools/parsers/extract-guide.mjs</pre></div>
+<div class="code"><pre>node tools/parsers/extract-playground.mjs</pre></div>
+
+</article>
+<section class="install" id="install">
+<h2>Instalar</h2>
+<ol><li>Baixe o zip da <a href="https://github.com/spider8/learn-things/releases/latest">release mais recente</a> e abra.</li><li>Mova o <strong>Learn Things</strong> para Aplicativos.</li><li>Abra. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo. Feche o aviso, abra <strong>Ajustes do Sistema › Privacidade e Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>, em Segurança. O macOS pede uma vez o nome e a senha de um administrador.</li></ol>
+<p>Ou, no Terminal, antes de abrir pela primeira vez:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Ou compile o código com Swift 6.2: <a href="https://github.com/spider8/learn-things/blob/main/README.pt-BR.md#compilar-e-abrir">instruções no README</a>.</p>
+<p>O que mudou em cada versão: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">o changelog</a>, em inglês.</p>
+</section>
+<section class="others">
+<h2>Todos os cursos</h2>
+<ul>
+<li><a href="/learn-things/pt/build-your-tcp/">TCP do zero</a> <span>uma pilha TCP/IP e um servidor HTTP/1.1 em cima dela, peça por peça, em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-sql/">SQL a fundo</a> <span>SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade</span></li>
+<li><a href="/learn-things/pt/learn-rust/">Aprenda Rust</a> <span>Rust com o compilador ao lado, de ownership a async e unsafe</span></li>
+<li><a href="/learn-things/pt/learn-go/">Aprenda Go</a> <span>Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo <code>go test</code></span></li>
+<li><a href="/learn-things/pt/learn-shell/">Aprenda shell</a> <span>scripts de shell no bash do Mac, do <code>printf</code> ao <code>trap</code>, e guias de grep, sed e awk</span></li>
+<li><a href="/learn-things/pt/build-your-database/">Banco do zero</a> <span>um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite</span></li>
+<li><a href="/learn-things/pt/build-your-editor/">Editor do zero</a> <span>um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim</span></li>
+<li><a href="/learn-things/pt/build-your-browser/">Navegador do zero</a> <span>um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit</span></li>
+<li><a href="/learn-things/pt/build-your-3d-projection/">Projeção 3D do zero</a> <span>um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>O Learn Things é software livre, sob a <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">licença MIT</a>. <a href="https://github.com/spider8/learn-things">Código no GitHub</a></p>
+</footer>
+</body>
+</html>

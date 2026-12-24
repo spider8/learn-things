@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projeção 3D do zero: de um ponto na tela vazia a uma placa que você orbita · Learn Things</title>
+<meta name="description" content="Projeção 3D do zero: um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG. Um dos dez cursos do Learn Things.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/pt/build-your-3d-projection/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/build-your-3d-projection/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/build-your-3d-projection/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/build-your-3d-projection/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Projeção 3D do zero: de um ponto na tela vazia a uma placa que você orbita · Learn Things">
+<meta property="og:description" content="Projeção 3D do zero: um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG. Um dos dez cursos do Learn Things.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/pt/build-your-3d-projection/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/pt-BR/projection.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/pt-BR/projection.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Projeção 3D do zero","description":"Projeção 3D do zero: um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG. Um dos dez cursos do Learn Things.","inLanguage":"pt-BR","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/pt/build-your-3d-projection/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/pt/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/build-your-3d-projection/" hreflang="en" lang="en">English</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/pt/">Learn Things</a> · Um dos dez cursos do Learn Things.</p>
+<h1>Projeção 3D do zero</h1>
+<p class="tagline">de um ponto na tela vazia a uma placa que você orbita</p>
+<p class="lead">Um curso em que você escreve em TypeScript, peça por peça, um pequeno motor que transforma pontos 3D em desenhos SVG: a vista isométrica, a caixa e as faces que aparecem, a luz, a câmera, a perspectiva, o recorte e um sinal que atravessa uma placa. Cada etapa começa com algo para ver e uma aposta para fazer, e só dá nome à técnica depois da conta.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a><a class="secondary" href="https://github.com/spider8/build-your-3d-projection/blob/main/README.pt-BR.md">Página do curso no GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/pt-BR/projection.avif" alt="Projetor de bolso: uma placa com CPU e RAM na vista isométrica, os controles de câmera e de luz embaixo e as contas do vértice escolhido no painel da direita" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="o-que-tem-dentro"><a href="#o-que-tem-dentro">O que tem dentro</a></h2>
+<ul>
+<li>
+<strong>13 checkpoints em cinco partes, com 103 testes.</strong> São 31 funções ao todo, de <code>toPanel</code> a <code>signal</code>, escritas dentro do app. As peças que você ainda não escreveu são as de referência, então toda cena funciona desde o primeiro minuto.</li>
+<li>
+<strong>Um percurso guiado</strong>, com uma cena por checkpoint: marcar um ponto, inclinar os eixos, erguer uma caixa, girar a luz, andar em volta com a câmera. Cada etapa tem uma aposta para fazer antes de mexer nos controles, e a conta com os números que você escolheu.</li>
+<li>
+<strong>Projetor de bolso:</strong> a placa pronta, com CPU, RAM e o sinal entre as duas. Orbite, clique num vértice ou numa face para seguir os números, troque peças e exporte o quadro em SVG.</li>
+<li>
+<strong>Do mapa ao globo:</strong> quatro estágios, abertos na etapa da câmera, que reaproveitam as suas peças numa esfera.</li>
+<li>
+<strong>14 capítulos</strong> que explicam o porquê com contas feitas passo a passo, de <em>Um ponto são dois números</em> a <em>Um sinal que depende só do relógio</em>.</li>
+<li>
+<strong>77 respostas erradas:</strong> erros plausíveis, cada um pego por pelo menos um teste, nos dois idiomas.</li>
+<li>
+<strong>Inglês e português do Brasil:</strong> enunciados, dicas, testes, capítulos e apostas existem nos dois.</li>
+</ul>
+<p>Não é preciso saber álgebra linear para começar. A matriz só ganha nome na etapa 5, depois de cada um dos seis pesos dela ter sido uma seta na tela.</p>
+<h2 id="as-peças"><a href="#as-peças">As peças</a></h2>
+<p>As peças de depois usam as de antes: <code>isoToScreen</code> chama <code>projectIso</code> e <code>subtract</code>, o recorte chama <code>lerp</code>, e o sinal chama <code>lerpPoint</code> e <code>lengthOf</code>. A cena é uma só e vai crescendo, então cada peça tem uma prova na tela:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Peça</th>
+<th>O que você escreve</th>
+<th>A prova na tela</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>
+<code>toPanel</code>, <code>toDrawing</code>
+</td>
+<td>encaixar um desenho de 640 × 400 num painel de qualquer tamanho, e levar um clique de volta ao desenho</td>
+<td>o anel da ida e volta cai sobre P com qualquer tamanho de janela</td>
+</tr>
+<tr>
+<td>2</td>
+<td>
+<code>subtract</code>, <code>lengthOf</code>
+</td>
+<td>o passo de um ponto a outro e o comprimento dele</td>
+<td>o passo para o lado, o vertical e o segmento</td>
+</tr>
+<tr>
+<td>3</td>
+<td>
+<code>lerp</code>, <code>lerpPoint</code>
+</td>
+<td>a posição entre dois valores em qualquer instante</td>
+<td>P vai de A até B pela barra e pelo relógio, e volta</td>
+</tr>
+<tr>
+<td>4</td>
+<td>
+<code>radians</code>, <code>direction</code>
+</td>
+<td>um passo de comprimento 1 em qualquer ângulo</td>
+<td>com os eixos do chão a 30°, os três vãos marcam 120°</td>
+</tr>
+<tr>
+<td>5</td>
+<td>
+<code>projectIso</code>, <code>isoToScreen</code>
+</td>
+<td>um ponto do mundo, com três números, até um ponto da tela</td>
+<td>(40, 40, 15) cai em (0, 25): os passos de X e de Y para os lados se cancelam</td>
+</tr>
+<tr>
+<td>6</td>
+<td>
+<code>square</code>, <code>ringEdges</code>
+</td>
+<td>os cantos de um quadrado no chão e a ordem que os liga</td>
+<td>o losango fecha; trocar dois índices cruza o contorno</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>box</code></td>
+<td>oito cantos e seis faces por índices</td>
+<td>com altura 0 a tampa cai sobre a base; erguida, a caixa tem doze arestas</td>
+</tr>
+<tr>
+<td>8</td>
+<td>
+<code>dot</code>, <code>cross</code>, <code>faceNormal</code>, <code>isFacing</code>, <code>paintOrder</code>
+</td>
+<td>quais faces olham para o olho, e a ordem de pintar as partes</td>
+<td>sobram nove arestas, e a barra dividida em quatro deixa de cobrir o cubo</td>
+</tr>
+<tr>
+<td>9</td>
+<td>
+<code>normalize</code>, <code>shade</code>
+</td>
+<td>o tom de uma face pelo ângulo da luz</td>
+<td>girar a luz muda os tons; girar a vista não muda nenhum</td>
+</tr>
+<tr>
+<td>10</td>
+<td>
+<code>cameraBasis</code>, <code>toCamera</code>, <code>sphere</code>
+</td>
+<td>quem olha, em três direções, e cada ponto como essa câmera o vê</td>
+<td>a 45° e 35,264° a caixa cai sobre o contorno tracejado da isométrica</td>
+</tr>
+<tr>
+<td>11</td>
+<td>
+<code>focalLength</code>, <code>projectOrtho</code>, <code>projectPerspective</code>
+</td>
+<td>do espaço da câmera à tela, com ou sem profundidade</td>
+<td>a caixa duas vezes mais longe fica com a metade do tamanho</td>
+</tr>
+<tr>
+<td>12</td>
+<td>
+<code>clipSegment</code>, <code>clipPolygon</code>
+</td>
+<td>cortar arestas e faces no plano próximo, antes de dividir</td>
+<td>a aresta termina no plano, e a face ganha um canto</td>
+</tr>
+<tr>
+<td>13</td>
+<td>
+<code>pathLength</code>, <code>pointAt</code>, <code>signal</code>
+</td>
+<td>a posição do sinal em qualquer segundo, e o chip que ele acende</td>
+<td>a RAM acende em 4,28 s com qualquer câmera</td>
+</tr>
+</tbody>
+</table>
+<h2 id="o-percurso-guiado"><a href="#o-percurso-guiado">O percurso guiado</a></h2>
+<p>Toda etapa segue a mesma ordem: um problema que se vê no desenho, uma aposta, os controles para conferir, a conta com os seus números e só então o nome da técnica e a função a escrever. <strong>Escrever a peça</strong> abre o checkpoint, e <strong>Ler a explicação</strong>, o capítulo dele.</p>
+<p><img src="/learn-things/img/pt-BR/courses/projection/path.avif" alt="Etapa 5 do percurso guiado: a seta X levando o ponto até P, o cartão de aposta à espera da resposta e, no painel, a soma que leva o ponto à tela" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>A altura que você dá à caixa na etapa 7 acompanha a caixa na luz da etapa 9 e na câmera da etapa 10. A miniatura no canto da etapa da câmera mostra a cena de cima, com o olho e a direção para onde ele olha.</p>
+<p><img src="/learn-things/img/pt-BR/courses/projection/camera.avif" alt="Etapa 10: a caixa com luz vista pela câmera, a miniatura de cima e o painel com o olho, os três produtos escalares e as direções da câmera" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Na etapa 11, duas caixas iguais ficam a profundidades diferentes. Na projeção ortográfica as duas medem o mesmo na tela, porque a profundidade não entra na conta. Mude para <strong>Perspectiva</strong>, e o painel mostra a divisão que encolhe a de longe.</p>
+<p><img src="/learn-things/img/pt-BR/courses/projection/perspective.avif" alt="Etapa 11 na projeção ortográfica: duas caixas, a 376,5 e a 474,6 de profundidade, que medem os mesmos 85,7 na tela" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="checkpoints"><a href="#checkpoints">Checkpoints</a></h2>
+<p>O checkpoint abre com o enunciado e o código inicial num editor de TypeScript com sugestões depois do ponto. O enunciado diz o que já existe, as funções a escrever com as entradas e saídas, e o que vai mudar na tela. <strong>Testar</strong> (⌘↩) roda todos os testes; o que falha mostra o valor esperado e o obtido. No checkpoint da isométrica o teste também é um desenho: as setas do ponto, o lugar onde a soma termina, onde a sua peça o pôs, e se a primeira diferença está em <code>u</code> ou em <code>v</code>.</p>
+<p><img src="/learn-things/img/pt-BR/courses/projection/checkpoint.avif" alt="O checkpoint da isométrica com o código inicial: o primeiro teste falha, e o desenho mostra a seta X, o lugar esperado e o ponto que a peça devolveu" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Cada checkpoint tem três dicas, que aparecem uma de cada vez, e a solução fica atrás de uma confirmação. O painel da direita alterna entre <strong>Leitura</strong>, com a ideia por trás da peça e as regras dela em poucas linhas, e <strong>Enunciado</strong>. Quando um teste falha ou o arquivo não compila, <strong>Explicar</strong> pergunta ao modelo do próprio Mac o que deu errado. O cubo na barra de ferramentas abre a cena daquela etapa.</p>
+<p><img src="/learn-things/img/pt-BR/courses/projection/clipping.avif" alt="O checkpoint do recorte com a solução: os 10 testes passam, do segmento inteiro à frente ao recorte antes da divisão" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="projetor-de-bolso"><a href="#projetor-de-bolso">Projetor de bolso</a></h2>
+<p>O laboratório abre com a placa inteira. Arraste para orbitar, Shift e arraste para deslizar de lado, pinça para o zoom; as setas, <code>+</code> e <code>−</code> fazem o mesmo pelo teclado, e <code>1</code>, <code>2</code>, <code>3</code> e <code>0</code> levam à vista de cima, à de lado, à isométrica e à inicial. Os controles escolhem entre ortográfica e perspectiva, o campo de visão, a distância, a pintura (arame, uma cor, três tons ou luz) e as camadas: grade, eixos, vértices, rótulos, normais, faces, contornos e luz.</p>
+<p>Clique num vértice, e o painel o acompanha da caixa dele até o painel de desenho, uma transformação de cada vez: local, mundo, câmera, projeção, tela, painel. O sinal tem um relógio com pausa, velocidade e avanço quadro a quadro. Mexer na câmera não toca nele, porque o sinal anda no mundo: 137 unidades, a 32 por segundo.</p>
+<p><img src="/learn-things/img/pt-BR/courses/projection/pocket-mine.avif" alt="Projetor de bolso com as peças do aluno: todos os checkpoints resolvidos, e o painel diz que o desenho e as contas são os mesmos da referência" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Cada peça sua que passa em todos os testes entra no lugar da de referência, na última versão que passou, e o painel troca qualquer uma de volta para comparar. Quando a sua e a de referência discordam, o painel aponta a primeira linha da conta em que elas se separam, o que dá nome à transformação que errou, e um contorno marca no desenho o que a referência desenha e a sua não. Uma peça que devolve uma coordenada inválida para o quadro e mostra uma mensagem, em vez de um desenho quebrado.</p>
+<p><strong>Exportar SVG</strong> salva o quadro atual num arquivo, sempre na paleta clara.</p>
+<h3 id="do-mapa-ao-globo"><a href="#do-mapa-ao-globo">Do mapa ao globo</a></h3>
+<p>Num globo visto de frente para Greenwich, 30° leste e 150° leste sobre o equador caem no mesmo pixel. A experiência parte daí e passa por quatro estágios: longitude e latitude viram uma direção, a esfera vai à tela com dois produtos escalares, o sinal de um terceiro esconde o lado de trás, e o mapa plano se fecha em globo. Ela não pede peça nova: roda com <code>radians</code>, <code>direction</code>, <code>dot</code>, <code>sphere</code>, <code>cameraBasis</code> e <code>lerp</code>. A placa espera por baixo, do jeito que você a deixou.</p>
+<p><img src="/learn-things/img/pt-BR/courses/projection/globe.avif" alt="Estágio 3 de Do mapa ao globo: A e B no mesmo pixel, e o painel com o cosseno que os separa, 0,866 na frente e −0,866 atrás" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="capítulos"><a href="#capítulos">Capítulos</a></h2>
+<table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Capítulos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Um ponto na tela</td>
+<td>
+<em>Um ponto são dois números</em>, <em>De A até B</em>, <em>Um ponto entre dois pontos</em>
+</td>
+</tr>
+<tr>
+<td>2. Inclinação do plano</td>
+<td>
+<em>Três eixos numa tela plana</em>, <em>Somar três setas</em>, <em>Pontos e a ordem que os liga</em>
+</td>
+</tr>
+<tr>
+<td>3. Enxergar volume</td>
+<td>
+<em>Oito cantos, seis faces</em>, <em>O que está de frente para o olho</em>, <em>Um tom para cada face</em>
+</td>
+</tr>
+<tr>
+<td>4. Câmera e perspectiva</td>
+<td>
+<em>Uma câmera são três direções</em>, <em>Do mapa ao globo</em>, <em>Dividir pela profundidade</em>, <em>O que fica à frente da câmera</em>
+</td>
+</tr>
+<tr>
+<td>5. A placa</td>
+<td><em>Um sinal que depende só do relógio</em></td>
+</tr>
+</tbody>
+</table>
+<h2 id="o-que-fica-de-fora"><a href="#o-que-fica-de-fora">O que fica de fora</a></h2>
+<p>O motor pinta partes inteiras da mais distante à mais próxima, o algoritmo do pintor, então caixas que se atravessam saem na ordem errada, e a câmera fica sempre acima do chão. A etapa 8 mostra um caso em que ordenar pelo centro falha e como dividir a parte resolve. Motores maiores guardam a profundidade de cada pixel; este não tem buffer de profundidade, texturas nem sombras projetadas.</p>
+<h2 id="como-é-conferido"><a href="#como-é-conferido">Como é conferido</a></h2>
+<p>Os valores esperados nos testes são contas feitas à mão ou propriedades que valem para qualquer câmera; nenhum sai da referência. O <code>swift test</code> confere, em inglês e em português, que:</p>
+<ul>
+<li>a solução de cada checkpoint passa em todos os testes, e o código inicial falha numa conferência, não numa exceção nem por tempo;</li>
+<li>cada uma das 77 respostas erradas falha em pelo menos um teste, entre elas o Z invertido, graus usados como radianos, cantos na ordem errada e a divisão antes do recorte;</li>
+<li>a câmera a 45° e 35,264° reproduz o desenho isométrico, olhar direto para baixo funciona, e dobrar a profundidade divide o tamanho por dois só na perspectiva;</li>
+<li>no globo, o produto escalar bate com a fórmula por extenso, e nem o antípoda nem o centro dividem por zero;</li>
+<li>nenhuma coordenada inválida chega ao desenho ou ao SVG, e o sinal depende só do tempo da simulação;</li>
+<li>os dois idiomas têm os mesmos checkpoints, capítulos e apostas, sem português no texto em inglês e sem inglês na prosa em português.</li>
+</ul>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter ProjectionCoreTests</pre></div>
+<p>Os testes dos checkpoints também rodam no Node, contra a solução e o código inicial, e as respostas erradas também:</p>
+<div class="code"><pre>node tools/projection/check.mjs</pre></div>
+<div class="code"><pre>node tools/projection/wrong.mjs</pre></div>
+<p>O <code>render.mjs</code> desenha todas as cenas sem abrir o app, com um SVG e um arquivo de texto com as contas para cada uma:</p>
+<div class="code"><pre>node tools/projection/render.mjs build/projection pt</pre></div>
+<h2 id="como-é-construído"><a href="#como-é-construído">Como é construído</a></h2>
+<ul>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/projection"><code>Resources/projection</code></a>: os enunciados, os códigos iniciais, os testes, os capítulos e as apostas em <code>en/</code> e <code>pt/</code>, e em <code>js/</code> as peças de referência e as cenas.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/ProjectionCore"><code>Sources/ProjectionCore</code></a> roda as peças e confere cada quadro antes de ele chegar à tela; <a href="https://github.com/spider8/learn-things/tree/main/Sources/ProjectionUI"><code>Sources/ProjectionUI</code></a> tem o percurso guiado, o Projetor de bolso e o painel dele.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceCore"><code>Sources/PieceCore</code></a> e <a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceUI"><code>Sources/PieceUI</code></a> são divididos com os cursos de TCP, Banco de dados, Editor de texto e Navegador: o TypeScript sem os tipos rodando no JavaScriptCore, com um prazo por teste, e a tela do checkpoint.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/tools/projection"><code>tools/projection</code></a>: os scripts em Node acima. Os arquivos <code>tests.ts</code> são gerados a partir de <code>cases.mjs</code>.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/blob/main/docs/projecao-3d.md"><code>docs/projecao-3d.md</code></a>: as notas de projeto, com as convenções de matemática e o contrato de cada peça.</li>
+</ul>
+
+</article>
+<section class="install" id="install">
+<h2>Instalar</h2>
+<ol><li>Baixe o zip da <a href="https://github.com/spider8/learn-things/releases/latest">release mais recente</a> e abra.</li><li>Mova o <strong>Learn Things</strong> para Aplicativos.</li><li>Abra. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo. Feche o aviso, abra <strong>Ajustes do Sistema › Privacidade e Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>, em Segurança. O macOS pede uma vez o nome e a senha de um administrador.</li></ol>
+<p>Ou, no Terminal, antes de abrir pela primeira vez:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Ou compile o código com Swift 6.2: <a href="https://github.com/spider8/learn-things/blob/main/README.pt-BR.md#compilar-e-abrir">instruções no README</a>.</p>
+<p>O que mudou em cada versão: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">o changelog</a>, em inglês.</p>
+</section>
+<section class="others">
+<h2>Todos os cursos</h2>
+<ul>
+<li><a href="/learn-things/pt/build-your-tcp/">TCP do zero</a> <span>uma pilha TCP/IP e um servidor HTTP/1.1 em cima dela, peça por peça, em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-sql/">SQL a fundo</a> <span>SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade</span></li>
+<li><a href="/learn-things/pt/parsers/">Parsers na prática</a> <span>gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-rust/">Aprenda Rust</a> <span>Rust com o compilador ao lado, de ownership a async e unsafe</span></li>
+<li><a href="/learn-things/pt/learn-go/">Aprenda Go</a> <span>Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo <code>go test</code></span></li>
+<li><a href="/learn-things/pt/learn-shell/">Aprenda shell</a> <span>scripts de shell no bash do Mac, do <code>printf</code> ao <code>trap</code>, e guias de grep, sed e awk</span></li>
+<li><a href="/learn-things/pt/build-your-database/">Banco do zero</a> <span>um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite</span></li>
+<li><a href="/learn-things/pt/build-your-editor/">Editor do zero</a> <span>um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim</span></li>
+<li><a href="/learn-things/pt/build-your-browser/">Navegador do zero</a> <span>um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>O Learn Things é software livre, sob a <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">licença MIT</a>. <a href="https://github.com/spider8/learn-things">Código no GitHub</a></p>
+</footer>
+</body>
+</html>

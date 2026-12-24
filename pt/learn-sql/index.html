@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL a fundo: da consulta ao disco · Learn Things</title>
+<meta name="description" content="SQL a fundo: SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade. Um dos dez cursos do Learn Things.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/pt/learn-sql/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/learn-sql/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/learn-sql/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/learn-sql/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="SQL a fundo: da consulta ao disco · Learn Things">
+<meta property="og:description" content="SQL a fundo: SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade. Um dos dez cursos do Learn Things.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/pt/learn-sql/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/pt-BR/sql.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/pt-BR/sql.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"SQL a fundo","description":"SQL a fundo: SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade. Um dos dez cursos do Learn Things.","inLanguage":"pt-BR","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/pt/learn-sql/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/pt/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/learn-sql/" hreflang="en" lang="en">English</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/pt/">Learn Things</a> · Um dos dez cursos do Learn Things.</p>
+<h1>SQL a fundo</h1>
+<p class="tagline">da consulta ao disco</p>
+<p class="lead">Um curso de SQL que roda num PostgreSQL 18 de verdade, do modelo relacional a índices, planos, MVCC e locks. Cada exemplo do texto executa no banco do curso, cada exercício é corrigido contra uma solução de referência, e os laboratórios mostram o planner e duas transações concorrentes por dentro.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Baixar</a><a class="secondary" href="https://github.com/spider8/learn-sql/blob/main/README.pt-BR.md">Página do curso no GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/pt-BR/sql.avif" alt="Capítulo 5, JOINs a fundo: a primeira seção com um exemplo executável, e as seções e os exercícios do capítulo no painel" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="o-que-tem-dentro"><a href="#o-que-tem-dentro">O que tem dentro</a></h2>
+<ul>
+<li>
+<strong>Um guia de 33 capítulos em 8 partes</strong>, com 356 seções, do modelo relacional e da DDL ao storage, às B+trees, ao catálogo do sistema, à replicação e ao OLAP.</li>
+<li>
+<strong>1.451 exemplos executáveis</strong> no texto, cada um com <strong>Executar</strong> e, quando tem uma consulta para medir, <strong>Explicar plano</strong>.</li>
+<li>
+<strong>734 exercícios dentro dos capítulos</strong>, 694 deles corrigidos automaticamente, mais <strong>142 perguntas</strong> com o porquê da resposta certa, 42 figuras e 31 laboratórios gravados com duas ou três sessões.</li>
+<li>
+<strong>34 exercícios de prática</strong> em 4 módulos, com 167 testes que comparam o seu resultado, o estado do banco ou o plano com os da solução de referência.</li>
+<li>
+<strong>Plano de execução:</strong> o <code>EXPLAIN (ANALYZE, BUFFERS)</code> desenhado como árvore, com índices e parâmetros do planner que você desliga e liga.</li>
+<li>
+<strong>Lab de concorrência:</strong> duas sessões reais nas mesmas linhas, 5 roteiros nos três níveis de isolamento, e um modo livre.</li>
+<li>
+<strong>Editor de consultas</strong> e <strong>Esquema da loja</strong>, os dois sobre a <code>loja</code>, o banco de exemplo do curso: 8 tabelas, 13 extensões.</li>
+</ul>
+<p>As tabelas e colunas da <code>loja</code> têm nomes em português nos dois idiomas, porque o SQL dos exemplos e dos exercícios é o mesmo; em inglês, a tela do esquema diz o que cada tabela guarda.</p>
+<h2 id="o-guia"><a href="#o-guia">O guia</a></h2>
+<p>Os capítulos são escritos para ser lidos. O corpo fica numa coluna de leitura com serifa; código, figuras e tabelas ocupam a largura toda. O painel da direita lista as seções do capítulo e os exercícios dele, com o que você já resolveu.</p>
+<table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Capítulos</th>
+<th>Exemplos</th>
+<th>Exercícios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fundamentos</td>
+<td>Modelo relacional, DDL, DML, a ordem lógica de execução</td>
+<td>196</td>
+<td>92</td>
+</tr>
+<tr>
+<td>Consultas avançadas</td>
+<td>JOINs, agregação, subqueries e CTEs, window functions, operações de conjunto, JSONB, arrays, busca textual e ranges</td>
+<td>301</td>
+<td>159</td>
+</tr>
+<tr>
+<td>Modelagem</td>
+<td>Normalização, padrões de modelagem, antipatterns</td>
+<td>140</td>
+<td>83</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Índices, o planner e o EXPLAIN, otimização prática, particionamento e sharding</td>
+<td>188</td>
+<td>93</td>
+</tr>
+<tr>
+<td>Concorrência e transações</td>
+<td>ACID e níveis de isolamento, MVCC, locks</td>
+<td>86</td>
+<td>51</td>
+</tr>
+<tr>
+<td>Internals de um SGBD</td>
+<td>O caminho de uma query, storage (páginas, heap, TOAST, WAL), B+tree, LSM e colunar, modelos de execução e algoritmos de join, o catálogo do sistema</td>
+<td>258</td>
+<td>114</td>
+</tr>
+<tr>
+<td>Programabilidade e operação</td>
+<td>Funções, procedures e triggers, views, segurança, migrations sem downtime, replicação e backup, SQL na aplicação</td>
+<td>197</td>
+<td>94</td>
+</tr>
+<tr>
+<td>Ecossistema</td>
+<td>Dialetos (PostgreSQL, MySQL, SQLite, SQL Server), o mundo analítico (OLAP)</td>
+<td>85</td>
+<td>48</td>
+</tr>
+</tbody>
+</table>
+<p>O selo de cada exemplo diz o que acontece com o que ele muda: <em>desfeito ao final</em> (a maioria roda entre <code>BEGIN</code> e <code>ROLLBACK</code>, então dá para editar e rodar de novo à vontade), <em>grava no banco</em> (termina em <code>COMMIT</code>, e <strong>Banco ▸ Restaurar o banco loja…</strong> devolve tudo) ou <em>o script controla a transação</em> (o script tem <code>BEGIN</code>/<code>COMMIT</code> próprios ou um comando que não roda em transação). 184 exemplos terminam de propósito num erro, e o cartão diz qual. Os capítulos que precisam de tabelas próprias rodam no próprio schema, com a <code>loja</code> logo atrás no <code>search_path</code>.</p>
+<p>Os laboratórios dos capítulos 18 a 20 (níveis de isolamento, MVCC, locks) e de alguns capítulos seguintes são gravações das sessões A, B e às vezes C no mesmo banco. <strong>Reproduzir</strong> ou <strong>Próximo passo</strong> os repassa um comando por vez, com o que cada sessão viu e quem esperou por quem.</p>
+<h2 id="exercícios-no-texto"><a href="#exercícios-no-texto">Exercícios no texto</a></h2>
+<p><img src="/learn-things/img/pt-BR/courses/sql/guide-exercise.avif" alt="Clientes e pedidos pagos, um exercício do capítulo 5: o enunciado, o código inicial no editor, Verificar, as dicas e Ver solução" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Cada exercício de um capítulo tem enunciado, dificuldade de 1 a 3, dicas que se abrem uma de cada vez e a solução, que pergunta antes de aparecer. <strong>Verificar</strong> (⌘↩ no editor) corrige de um de quatro jeitos: as linhas da sua consulta contra as da solução (445 exercícios), o estado do banco depois do seu script, conferido por uma consulta de verificação (119), os nós do plano que o <code>EXPLAIN</code> dá para uma consulta-alvo (59), ou o erro que o enunciado pede para provocar, pelo SQLSTATE (71). Os outros 40 são abertos e têm <strong>Marcar como feito</strong>. As perguntas pedem uma resposta e depois mostram o porquê.</p>
+<h2 id="prática"><a href="#prática">Prática</a></h2>
+<p><img src="/learn-things/img/pt-BR/courses/sql/exercise.avif" alt="Pedidos por cliente, inclusive zero, rodado com o código inicial: os quatro testes falham, e o primeiro mostra lado a lado as linhas esperadas e as obtidas" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Os exercícios de prática ficam na barra lateral, em <strong>Exercícios</strong>. O painel da direita traz o enunciado, as colunas esperadas e se a ordem das linhas conta, como os testes rodam, o trecho do guia que trata do assunto e três dicas; as setas da barra levam ao exercício anterior e ao próximo, e o olho abre a solução. <strong>Testar</strong> (⌘↩) roda todos os testes, cada um no próprio cenário: o banco original, ou um setup que cria um cliente sem pedidos, cancela todos os pedidos de um cliente e assim por diante. Um teste que falha mostra lado a lado as linhas esperadas e as obtidas, com o que falta, o que sobra e onde a ordem diverge pela primeira vez. <strong>Experimentar</strong> roda o seu código no cenário de um teste e mostra a saída inteira e o plano. Num Mac com Apple Intelligence, <strong>Explicar</strong>, ao lado de uma falha, pede ao modelo do próprio Mac que diga o que deu errado.</p>
+<table>
+<thead>
+<tr>
+<th>Módulo</th>
+<th>Exercícios</th>
+<th>Testes</th>
+<th>Alguns deles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fundamentos de consulta</td>
+<td>9</td>
+<td>40</td>
+<td>Estoque baixo, Sem o cupom de boas-vindas, Pedidos por cliente, inclusive zero</td>
+</tr>
+<tr>
+<td>Consultas avançadas</td>
+<td>11</td>
+<td>40</td>
+<td>Os mais vendidos de cada categoria, Organograma, Meses seguidos de compra</td>
+</tr>
+<tr>
+<td>Escrita e modelagem</td>
+<td>8</td>
+<td>60</td>
+<td>Placar de vendas com UPSERT, Tabela de cupons com regras, Reservas que não se sobrepõem</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>6</td>
+<td>27</td>
+<td>Extrato só pelo índice, Deixe a coluna em paz, Próxima página sem OFFSET</td>
+</tr>
+</tbody>
+</table>
+<p>Os testes comparam as linhas do resultado (92), o estado que o seu código deixou (30), o que o banco aceita ou recusa depois dele (34), o plano (9) e o número de comandos (2). O módulo de Performance roda nas tabelas do capítulo 16, com 120.000 vendas e 20.000 usuários, e o plano só muda quando o índice está certo.</p>
+<h2 id="plano-de-execução"><a href="#plano-de-execução">Plano de execução</a></h2>
+<p><img src="/learn-things/img/pt-BR/courses/sql/plan.avif" alt="Plano de execução da consulta de exemplo: a árvore de nós com linhas estimadas e reais e o tempo, e os índices e parâmetros do planner no painel" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>O <strong>Plano de execução</strong> mede uma consulta com <code>EXPLAIN (ANALYZE, BUFFERS)</code> e desenha a árvore para ser lida de dentro para fora. Cada nó mostra as linhas estimadas e as reais, quantas vezes rodou, o tempo só dele e o acumulado, e marca a estimativa errada por 10× ou mais. O painel lista os índices das tabelas que a consulta lê, cada um com um botão de ligar e desligar, e ajusta <code>work_mem</code>, <code>random_page_cost</code> e cinco <code>enable_*</code> (hash join, merge join, nested loop, leitura sequencial, index scan). Tudo vale por <code>SET LOCAL</code> numa transação desfeita ao final, então o índice desligado volta sozinho.</p>
+<h2 id="lab-de-concorrência"><a href="#lab-de-concorrência">Lab de concorrência</a></h2>
+<p><img src="/learn-things/img/pt-BR/courses/sql/concurrency.avif" alt="Lab de concorrência no roteiro Venda do mesmo produto: a sessão B espera o lock que A segura, com as versões da linha lidas da página da tabela" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Duas conexões reais ao PostgreSQL do curso executam um roteiro passo a passo, no nível de isolamento que você escolher: READ COMMITTED, REPEATABLE READ ou SERIALIZABLE. Quando uma sessão trava, o laboratório pergunta ao <code>pg_blocking_pids</code> quem segura o lock, e <strong>Ver pg_locks</strong> lista os locks das duas sessões. Abaixo da linha do tempo, as versões da linha vêm direto da página da tabela pelo <code>pageinspect</code>, com <code>xmin</code>, <code>xmax</code> e <code>ctid</code>, inclusive as que nenhuma sessão enxerga mais.</p>
+<table>
+<thead>
+<tr>
+<th>Roteiro</th>
+<th>O que acontece</th>
+<th>Capítulo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Venda do mesmo produto</td>
+<td>dois <code>UPDATE</code>s na mesma linha: o segundo espera</td>
+<td>Locks</td>
+</tr>
+<tr>
+<td>Atualização perdida</td>
+<td>as duas leem o estoque, fazem a conta na aplicação e gravam</td>
+<td>ACID e níveis de isolamento</td>
+</tr>
+<tr>
+<td>Leitura não repetível</td>
+<td>o mesmo <code>SELECT</code> duas vezes na mesma transação, com uma reposição no meio</td>
+<td>MVCC</td>
+</tr>
+<tr>
+<td>Write skew</td>
+<td>cada sessão confere uma regra e desativa um produto diferente</td>
+<td>ACID e níveis de isolamento</td>
+</tr>
+<tr>
+<td>Deadlock</td>
+<td>A trava o produto 1, B trava o produto 2, e cada uma pede o da outra</td>
+<td>Locks</td>
+</tr>
+</tbody>
+</table>
+<p>Os roteiros gravam de verdade na <code>loja</code>; quando um termina ou recomeça, e quando você sai do app, o laboratório devolve os valores originais. No modo <strong>Livre</strong> você escreve as duas sessões, e o que você gravar com <code>COMMIT</code> fica.</p>
+<h2 id="editor-de-consultas-e-esquema-da-loja"><a href="#editor-de-consultas-e-esquema-da-loja">Editor de consultas e esquema da loja</a></h2>
+<p>O <strong>Editor de consultas</strong> roda SQL na <code>loja</code> com destaque de sintaxe, desfazendo tudo ao final ou gravando. <strong>Explicar</strong> mede o plano da última consulta. O painel lista as tabelas com colunas e chaves (um clique põe o nome no editor) e guarda os últimos 15 scripts executados.</p>
+<p><img src="/learn-things/img/pt-BR/courses/sql/schema.avif" alt="Diagrama do esquema da loja: as oito tabelas e as chaves estrangeiras entre elas" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>O <strong>Esquema da loja</strong> lê o catálogo: de cada tabela, as colunas, as chaves, os índices com a DDL, as constraints, as tabelas que a referenciam, o tamanho em disco e uma amostra dos dados, além das tabelas dos schemas dos capítulos. A aba <strong>Diagrama</strong> desenha as tabelas e as chaves estrangeiras.</p>
+<h2 id="o-postgresql-do-curso"><a href="#o-postgresql-do-curso">O PostgreSQL do curso</a></h2>
+<p>Na primeira vez que você abre o curso, ele cria um cluster próprio com o <code>postgres</code> do Homebrew, em <code>~/Library/Application Support/LearnThings/sql</code>, carrega a <code>loja</code> e as extensões e mostra o andamento na barra lateral. O servidor escuta só num socket Unix, sem porta TCP, então não interfere em nenhum outro PostgreSQL que você use, e para quando você sai do app. Ele roda sem workers paralelos, sem JIT e sem autovacuum, para que planos e estatísticas batam com o que o texto diz. A correção nunca roda na sua <code>loja</code>: ela usa a <code>loja_correcao</code>, uma cópia feita de um template com <code>STRATEGY FILE_COPY</code> e trocada depois de cada correção. <strong>Banco ▸ Interromper a consulta</strong> (⌘.) para uma consulta que não termina.</p>
+<h2 id="como-é-conferido"><a href="#como-é-conferido">Como é conferido</a></h2>
+<p>Os <code>SQLCoreTests</code> sobem um PostgreSQL só deles, em <code>~/Library/Caches/LearnThings/sql-tests</code>, longe do banco de quem estuda. Eles conferem que:</p>
+<ul>
+<li>nos dois idiomas, a solução de cada exercício de prática passa em todos os testes e nenhum código inicial passa;</li>
+<li>87 respostas erradas plausíveis, pelo menos uma por exercício de prática, falham em algum teste;</li>
+<li>nos dois idiomas, cada exercício corrigido do texto passa com a própria solução, e nenhum aceita <code>SELECT 1</code>, o código inicial intocado ou o resultado da solução sem a primeira linha;</li>
+<li>os 1.451 exemplos rodam sem erro, ou terminam no SQLSTATE que anunciam;</li>
+<li>o guia em inglês tem os mesmos capítulos, blocos, ids e SQL que o português, os roteiros de concorrência têm os mesmos passos, e os links entre capítulos levam a algum lugar;</li>
+<li>a divisão de scripts em comandos, a comparação de resultados, o cancelamento e a carga da libpq funcionam.</li>
+</ul>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter SQLCoreTests</pre></div>
+<p>O texto em inglês é uma fonte à parte, conferida com o trecho em português de onde cada tradução veio: se um deles mudou, a conferência o lista como velho e o build do inglês para.</p>
+<div class="code"><pre>node tools/sql/i18n.mjs check</pre></div>
+<h2 id="como-é-feito"><a href="#como-é-feito">Como é feito</a></h2>
+<ul>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/SQLCore"><code>Sources/SQLCore</code></a> sobe o servidor e as conexões, divide os scripts, corrige e carrega o conteúdo. Abre a libpq do Homebrew com <code>dlopen</code>, então o app compila e abre sem o PostgreSQL instalado.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/SQLUI"><code>Sources/SQLUI</code></a> tem as telas: capítulos, exercícios, o plano, o laboratório de concorrência, o editor e o esquema.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/sql"><code>Resources/sql</code></a> guarda o guia, os exercícios, os laboratórios e os roteiros em <code>pt/</code> e <code>en/</code>, e o <code>database.json</code> com a carga da <code>loja</code> e o setup de cada capítulo.</li>
+<li>O conteúdo em português vem de dois HTML de origem em <a href="https://github.com/spider8/learn-things/tree/main/tools/sql/sources"><code>tools/sql/sources</code></a>. O guia foi escrito para o PGlite, o PostgreSQL que roda no navegador; o <a href="https://github.com/spider8/learn-things/blob/main/tools/sql/native.mjs"><code>tools/sql/native.mjs</code></a> troca os trechos que seriam falsos num servidor de verdade, cada um com a contagem exata de ocorrências, e o extrator grava os JSON:</li>
+</ul>
+<div class="code"><pre>node tools/sql/extract.mjs</pre></div>
+
+</article>
+<section class="install" id="install">
+<h2>Instalar</h2>
+<ol><li>Baixe o zip da <a href="https://github.com/spider8/learn-things/releases/latest">release mais recente</a> e abra.</li><li>Mova o <strong>Learn Things</strong> para Aplicativos.</li><li>Abra. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo. Feche o aviso, abra <strong>Ajustes do Sistema › Privacidade e Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>, em Segurança. O macOS pede uma vez o nome e a senha de um administrador.</li></ol>
+<p>Ou, no Terminal, antes de abrir pela primeira vez:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Este curso também precisa do PostgreSQL 18 do Homebrew (<code>brew install postgresql@18</code>); enquanto ele não está instalado, o curso diz como instalar, com Copiar o comando e Tentar de novo.</p>
+<p>Ou compile o código com Swift 6.2: <a href="https://github.com/spider8/learn-things/blob/main/README.pt-BR.md#compilar-e-abrir">instruções no README</a>.</p>
+<p>O que mudou em cada versão: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">o changelog</a>, em inglês.</p>
+</section>
+<section class="others">
+<h2>Todos os cursos</h2>
+<ul>
+<li><a href="/learn-things/pt/build-your-tcp/">TCP do zero</a> <span>uma pilha TCP/IP e um servidor HTTP/1.1 em cima dela, peça por peça, em TypeScript</span></li>
+<li><a href="/learn-things/pt/parsers/">Parsers na prática</a> <span>gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript</span></li>
+<li><a href="/learn-things/pt/learn-rust/">Aprenda Rust</a> <span>Rust com o compilador ao lado, de ownership a async e unsafe</span></li>
+<li><a href="/learn-things/pt/learn-go/">Aprenda Go</a> <span>Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo <code>go test</code></span></li>
+<li><a href="/learn-things/pt/learn-shell/">Aprenda shell</a> <span>scripts de shell no bash do Mac, do <code>printf</code> ao <code>trap</code>, e guias de grep, sed e awk</span></li>
+<li><a href="/learn-things/pt/build-your-database/">Banco do zero</a> <span>um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite</span></li>
+<li><a href="/learn-things/pt/build-your-editor/">Editor do zero</a> <span>um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim</span></li>
+<li><a href="/learn-things/pt/build-your-browser/">Navegador do zero</a> <span>um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit</span></li>
+<li><a href="/learn-things/pt/build-your-3d-projection/">Projeção 3D do zero</a> <span>um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>O Learn Things é software livre, sob a <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">licença MIT</a>. <a href="https://github.com/spider8/learn-things">Código no GitHub</a></p>
+</footer>
+</body>
+</html>

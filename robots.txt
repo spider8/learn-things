@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://spider8.github.io/learn-things/sitemap.xml

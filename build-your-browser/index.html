@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Your Browser: from markup to pixels, checked against WebKit · Learn Things</title>
+<meta name="description" content="Build your own browser engine from scratch in TypeScript: HTML parser, CSS cascade, layout, line breaking and painting, checked against WebKit. macOS app.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/build-your-browser/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/build-your-browser/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/build-your-browser/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/build-your-browser/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Build Your Browser: from markup to pixels, checked against WebKit · Learn Things">
+<meta property="og:description" content="Build your own browser engine from scratch in TypeScript: HTML parser, CSS cascade, layout, line breaking and painting, checked against WebKit. macOS app.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/build-your-browser/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/browser.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/browser.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Build Your Browser","description":"Build your own browser engine from scratch in TypeScript: HTML parser, CSS cascade, layout, line breaking and painting, checked against WebKit. macOS app.","inLanguage":"en","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/build-your-browser/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/pt/build-your-browser/" hreflang="pt-BR" lang="pt-BR">Português</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Download</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/">Learn Things</a> · One of the ten courses of Learn Things.</p>
+<h1>Build Your Browser</h1>
+<p class="tagline">from markup to pixels, checked against WebKit</p>
+<p class="lead">A course where you build the rendering engine of a browser in TypeScript, one piece at a time: the HTML tokenizer and tree, the CSS parser, selectors and cascade, block and line layout, painting, clicks and links. Every piece is checked against WebKit, Safari's engine, which opens the same pages on your Mac.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Download</a><a class="secondary" href="https://github.com/spider8/build-your-browser">Course page on GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/browser.avif" alt="Pocket Browser: the course engine and WebKit draw the front page of the pocket site side by side, with the DOM tab open in the inspector" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="whats-inside"><a href="#whats-inside">What's inside</a></h2>
+<ul>
+<li>
+<strong>12 checkpoints in four parts, with 121 tests.</strong> Each checkpoint is one stage of the engine, from <code>tokenize</code> to <code>History</code>. You write it in TypeScript inside the app. The pieces you haven't written yet are the reference ones, so the browser works from the first minute and you can start with any piece.</li>
+<li>
+<strong>8 chapters</strong>, two per part, that explain the why before the code, from <em>From URL to pixel</em> to <em>What a real browser still needs</em>.</li>
+<li>
+<strong>Pocket Browser:</strong> an address bar and the same page drawn twice, by the course engine on the left and by WebKit on the right. The inspector shows the page's tokens, DOM, cascade, boxes and lines.</li>
+<li>
+<strong>The pocket site:</strong> 11 pages in each language, all inside the course's subset, with seven short stories about browser history and a torture page of the cases that are hardest to get right. Nothing is fetched from the internet.</li>
+<li>
+<strong>WebKit as the judge:</strong> the tests carry 6 pages recorded from WebKit (the tree, every computed style, the boxes, the words, the text runs and the element under 40 points of each page), plus 1,843 html5lib tokenizer cases, 316 tree cases and 198 WPT address cases, filtered to the subset.</li>
+<li>
+<strong>Pocket fonts:</strong> Helvetica, Georgia, Times, Verdana and Menlo, four styles each, as a table taken from CoreText: the advance of every character, the kerning pairs, the ligatures and the vertical metrics. Your layout measures text in plain JavaScript and gets the widths WebKit gets.</li>
+<li>
+<strong>237 wrong answers:</strong> plausible mistakes, each one caught by at least one test, in both languages.</li>
+<li>
+<strong>English and Brazilian Portuguese:</strong> statements, hints, tests, chapters and the pocket site exist in both.</li>
+</ul>
+<h2 id="the-pieces"><a href="#the-pieces">The pieces</a></h2>
+<p>Each piece uses only the ones before it. A piece that calls another receives <code>P</code>, the pieces in use, so your own code is what runs once it passes. The last test of every checkpoint runs your piece against the outside judge:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+<th>Last test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>tokenize</code></td>
+<td>tags, attributes, comments, the doctype, character references, the raw text of <code>style</code> and <code>script</code>
+</td>
+<td>1,843 html5lib tokenizer cases</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>buildTree</code></td>
+<td>the stack of open elements, the insertion modes, the <code>html</code>, <code>head</code> and <code>body</code> a page leaves out, the <code>p</code> a block closes</td>
+<td>316 html5lib tree cases</td>
+</tr>
+<tr>
+<td>3</td>
+<td>
+<code>tokenizeCSS</code>, <code>parseStylesheet</code>
+</td>
+<td>CSS tokens, rules and declarations, and the recovery that drops a broken one</td>
+<td>the computed styles of the WebKit pages</td>
+</tr>
+<tr>
+<td>4</td>
+<td>
+<code>parseSelectors</code>, <code>matches</code>
+</td>
+<td>type, class, id, <code>*</code>, descendant and child combinators, lists, specificity</td>
+<td>the computed styles of the WebKit pages</td>
+</tr>
+<tr>
+<td>5</td>
+<td>
+<code>cascade</code>, <code>computeStyle</code>
+</td>
+<td>origins, <code>!important</code>, specificity and order, inheritance, <code>em</code> and <code>%</code> in 1/64 px, colors, shorthands</td>
+<td>the computed styles of the WebKit pages</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>buildBoxes</code></td>
+<td>the layout tree: <code>display: none</code>, anonymous blocks, collapsed whitespace</td>
+<td>the boxes of the WebKit pages</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>layoutBlock</code></td>
+<td>auto and fixed widths, <code>auto</code> margins, heights, margins that collapse</td>
+<td>the boxes of the WebKit pages</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>breakLines</code></td>
+<td>each word measured with the space after it, greedy breaking, hyphens, <code>&lt;br&gt;</code>, widths cut to 1/64 px</td>
+<td>the words on each line of the WebKit pages</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>layoutInline</code></td>
+<td>line height (with the Helvetica and Times rule for <code>normal</code>), the baseline with mixed sizes, <code>text-align</code>
+</td>
+<td>the boxes of the WebKit pages</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>paint</code></td>
+<td>the display list: backgrounds, four rectangles per border, text on its baseline, in painting order</td>
+<td>the reference, itself checked against WebKit pixel by pixel</td>
+</tr>
+<tr>
+<td>11</td>
+<td>
+<code>hitTest</code>, <code>linkAt</code>
+</td>
+<td>the deepest element under a pixel, in reverse painting order, and the link above it</td>
+<td>the element under 40 points of each WebKit page</td>
+</tr>
+<tr>
+<td>12</td>
+<td>
+<code>parseURL</code>, <code>serializeURL</code>, <code>History</code>
+</td>
+<td>addresses in parts, relative addresses resolved against the page, back and forward</td>
+<td>198 WPT address cases</td>
+</tr>
+</tbody>
+</table>
+<p>The subset is stated on screen. HTML without forms, tables, images, scripts or frames. CSS with <code>display</code> (<code>block</code>, <code>inline</code>, <code>none</code>), margins, padding, solid borders, <code>width</code>, <code>height</code>, <code>color</code>, <code>background-color</code>, the <code>font-*</code> properties, <code>line-height</code> and <code>text-align</code>. No <code>float</code>, <code>position</code>, flexbox, grid or pseudo-classes.</p>
+<h2 id="checkpoints"><a href="#checkpoints">Checkpoints</a></h2>
+<p>A checkpoint opens with its statement and the starter code in a TypeScript editor with suggestions after a dot. The statement ends with what comes ready for that piece (the types and the helper functions), and the four largest pieces (<code>tokenizer</code>, <code>tree</code>, <code>cascade</code> and <code>navigation</code>) come with a plan of attack in the order of the tests. <strong>Test</strong> (⌘↩) runs every test; a test is a list of steps, and the one that fails shows the expected value, the actual one and the line in your file. Each checkpoint has five hints, shown one at a time, and the solution is a click away, after a confirmation.</p>
+<p><img src="/learn-things/img/courses/browser/checkpoint.avif" alt="The Lines checkpoint with the starter code: the first test fails and shows the three lines WebKit makes of a sentence in a block 120 pixels wide" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>The inspector has two panels: <strong>Reading</strong>, with the idea behind the piece and its rules in a few lines, and <strong>Prompt</strong>. When a test fails or the file doesn't compile, <strong>Explain</strong> asks the Mac's on-device model what went wrong. Once every test passes, <strong>Try in lab</strong> opens the Pocket Browser running your pieces.</p>
+<h2 id="webkit-as-the-judge"><a href="#webkit-as-the-judge">WebKit as the judge</a></h2>
+<p>The inputs of the tests were opened in WebKit on the Mac when they were written, and the recorded pages carry WebKit's answers, so the suite runs without opening WebKit. The tokenizer and the tree end with the html5lib suites, the cases browser makers use to check their HTML parsers, reduced to what the course covers. The pieces from the CSS parser to hit testing end with the recorded pages: the computed style of every element, the box of every block and inline element, the line each word lands on, and the element under 40 points of each page. Painting is compared there with the reference engine, whose display list a separate script checks against WebKit's pixels.</p>
+<p><img src="/learn-things/img/courses/browser/tokenizer.avif" alt="The Tokenizer checkpoint with the solution: all 15 tests pass, the last one with the 1,843 html5lib cases" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Some of what WebKit does is written in no specification, and the statements and chapters say it: layout in units of 1/64 of a pixel, cut and not rounded; a word measured together with the space after it; font metrics in 32-bit floats; Helvetica and Times adding 15% of their height to the ascent; a break after every hyphen followed by a letter or by another hyphen.</p>
+<h2 id="overview"><a href="#overview">Overview</a></h2>
+<p>The Overview shows the engine as a map of its twelve pieces in four layers, with the state of each one: yours (it passes every test), started, or the reference. Selecting a piece shows what you write in it, its chapter and how many of its tests pass. Above the map, a card opens the next piece to build.</p>
+<p><img src="/learn-things/img/courses/browser/overview.avif" alt="Overview: the map of the twelve pieces in four parts, with the selected piece in the inspector" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="pocket-browser"><a href="#pocket-browser">Pocket Browser</a></h2>
+<p>The lab has back, forward, reload, home and an address bar, and the same page twice, at the same width. On the left, the course engine draws the display list on a canvas; on the right, WebKit draws the same HTML. Above the left side, <strong>Same as WebKit</strong> or the number of differences. A link clicked on either side is followed by the pieces: on the left, <code>hitTest</code> and <code>linkAt</code> find it; <code>parseURL</code> and <code>serializeURL</code> resolve it against the page, and <code>History</code> keeps the way back and forward. Clicking anything else, or Option-clicking a link, selects the element and outlines it on both sides.</p>
+<p><img src="/learn-things/img/courses/browser/pocket-mine.avif" alt="Pocket Browser with My pieces on: every piece comes from the solutions, and the left side is titled Your pieces" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>The inspector has five tabs: <strong>Tokens</strong>, <strong>DOM</strong>, <strong>Style</strong> (the rules that match the selected element, in cascade order, with origin and specificity, then its declared values and its computed style), <strong>Boxes</strong> (each box with x, y, width and height) and <strong>Lines</strong> (the lines of each block). When the engine and WebKit disagree, the differences come first, in text, with the value on each side.</p>
+<p>Each difference is also outlined over the page, on both sides: the box, the line or the element where the two disagree. Clicking one, on the page or in the list, selects its element, shows the value on each side, and draws dashed where the other side put the same thing. The button at the end of the address bar turns the outlines off when they get in the way of reading; with <strong>Same as WebKit</strong> there is nothing to outline.</p>
+<p><img src="/learn-things/img/courses/browser/differences.avif" alt="The differences over the page: a cascade piece that ignores text-align leaves the centered and right-aligned text of the torture page on the left; each difference is outlined on both sides, and the selected one shows the value of each side in the inspector" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><img src="/learn-things/img/courses/browser/style.avif" alt="The Style tab with the front page's h1 selected and outlined on both sides: the three rules that match it, with origin and specificity, then its declared values and its computed style" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><img src="/learn-things/img/courses/browser/boxes.avif" alt="The Boxes tab: the layout tree of the front page, each box with x, y, width and height" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><img src="/learn-things/img/courses/browser/lines.avif" alt="The Lines tab: each block of the front page and its lines, with the position, the size and the text of each one" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><strong>Reference</strong> and <strong>My pieces</strong> switch the engine. With <strong>My pieces</strong>, every piece of yours that has passed all its tests replaces the reference one, in the last version that passed: editing a piece never breaks the page halfway, and the new code goes in once it passes again. A note lists which ones are in use. If one of them doesn't compile, the browser goes back to the reference pieces and says which file failed; an exception thrown by one of your pieces appears above the page.</p>
+<h3 id="the-pocket-site"><a href="#the-pocket-site">The pocket site</a></h3>
+<p>The site lives at <code>http://pocket.test/</code>. Its front page leads to seven short stories: WorldWideWeb, Mosaic, the CSS proposal, KHTML becoming WebKit, Acid2, the WHATWG writing down how browsers really read HTML, and Blink. The torture page puts side by side the cases that each needed a fix in the reference engine: margins that collapse through the parent, hyphens and long words, kerning before a space, Helvetica with a normal line height, mixed sizes on one line, and borders, padding and <code>auto</code> margins. An unknown page opens <strong>Page not found</strong>, and any address outside the site opens a page that says the browser has no network.</p>
+<h2 id="chapters"><a href="#chapters">Chapters</a></h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Chapters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. From Text to Tree</td>
+<td>
+<em>From URL to pixel</em>, <em>Why HTML never fails</em>
+</td>
+</tr>
+<tr>
+<td>2. From CSS to Style</td>
+<td>
+<em>The cascade</em>, <em>Specified, computed and used values</em>
+</td>
+</tr>
+<tr>
+<td>3. Boxes and Lines</td>
+<td>
+<em>Everything is a box</em>, <em>How text becomes lines</em>
+</td>
+</tr>
+<tr>
+<td>4. Pixels and Clicks</td>
+<td>
+<em>A list of things to paint</em>, <em>What a real browser still needs</em>
+</td>
+</tr>
+</tbody>
+</table>
+<p>The last chapter lists what a real browser adds (floats, flexbox and grid, images and web fonts, the network, JavaScript, processes and sandboxes) and where to read next, starting with <a href="https://browser.engineering/" rel="nofollow">Web Browser Engineering</a> by Pavel Panchekha and Chris Harrelson.</p>
+<h2 id="how-its-checked"><a href="#how-its-checked">How it's checked</a></h2>
+<p><code>swift test</code> checks, in English and in Portuguese, that:</p>
+<ul>
+<li>every checkpoint's solution passes all its tests, and its starter code fails on an expectation, not on an exception or a timeout;</li>
+<li>each of the 237 wrong answers fails at least one test;</li>
+<li>the reference engine matches the 6 recorded WebKit pages, and the judge catches a tokenizer that changes the text;</li>
+<li>the reference passes the 1,843 tokenizer, 316 tree and 198 address cases, and the tokenizer and tree statements state those counts;</li>
+<li>both languages have the same checkpoints, tests and chapters, with no Portuguese in the English text and no English in the Portuguese prose;</li>
+<li>the Pocket Browser page builds with the reference and with the student's pieces, refuses a piece that doesn't compile, and every link of the pocket site leads to a page that exists.</li>
+</ul>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter BrowserCoreTests</pre></div>
+<p>The same tests run in Node, against the solution and the starter code of each checkpoint, and so do the wrong answers:</p>
+<div class="code"><pre>node tools/browser/check.mjs lines -v</pre></div>
+<div class="code"><pre>node tools/browser/wrong.mjs</pre></div>
+<p>Three Swift scripts compare the reference engine with WebKit itself, in an offscreen <code>WKWebView</code>. <code>conform.swift</code> compares the tree, the styles, the boxes, the lines and the element under 40 points on 300 random pages; <code>--site</code> does the same with every page of the pocket site, in both languages, and <code>--write</code> records the pages the tests use:</p>
+<div class="code"><pre>swift tools/browser/conform.swift --site</pre></div>
+<p><code>paint.swift</code> draws the reference display list on a canvas and compares it with WebKit's pixels:</p>
+<div class="code"><pre>swift tools/browser/paint.swift</pre></div>
+<p><code>fonts.swift</code> generates the pocket fonts from CoreText, and <code>--check</code> measures a corpus of 51,358 words at many sizes and compares every width with CoreText's (about two and a half minutes):</p>
+<div class="code"><pre>swift tools/browser/fonts.swift --check</pre></div>
+<p><code>tools/browser/suites.mjs</code> filters the html5lib and WPT suites, from clones kept outside the project, and writes the cases the tests use.</p>
+<h2 id="how-its-built"><a href="#how-its-built">How it's built</a></h2>
+<ul>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/browser"><code>Resources/browser</code></a>: the statements, starter code and tests in <code>en/</code> and <code>pt/</code>, the pocket site in <code>site/</code>, the lab page in <code>web/</code>, and in <code>js/</code> the reference pieces, the shared kernel, the pocket fonts and the recorded cases.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/BrowserCore"><code>Sources/BrowserCore</code></a> loads those sources and builds the lab page; <a href="https://github.com/spider8/learn-things/tree/main/Sources/BrowserUI"><code>Sources/BrowserUI</code></a> has the Overview, the Pocket Browser and its inspector.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceCore"><code>Sources/PieceCore</code></a> and <a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceUI"><code>Sources/PieceUI</code></a> are shared with the TCP, Database, Editor and 3D Projection courses: TypeScript stripped of its types and run in JavaScriptCore, with a one-second limit per test, and the checkpoint screen.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/tools/browser"><code>tools/browser</code></a>: the Node and Swift scripts above.</li>
+</ul>
+
+</article>
+<section class="install" id="install">
+<h2>Install</h2>
+<ol><li>Download the zip from the <a href="https://github.com/spider8/learn-things/releases/latest">latest release</a> and open it.</li><li>Move <strong>Learn Things</strong> to Applications.</li><li>Open it. The app is signed but not notarized by Apple, so the first time macOS says it could not verify it. Close that message, open <strong>System Settings › Privacy &amp; Security</strong>, and click <strong>Open Anyway</strong> under Security. macOS asks for an administrator's name and password once.</li></ol>
+<p>Or, in Terminal, before the first launch:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Or build it from source with Swift 6.2: <a href="https://github.com/spider8/learn-things#build-and-run">instructions in the README</a>.</p>
+<p>What changed in each version: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">the changelog</a>.</p>
+</section>
+<section class="others">
+<h2>All courses</h2>
+<ul>
+<li><a href="/learn-things/build-your-tcp/">Build Your TCP</a> <span>a TCP/IP stack and an HTTP/1.1 server on top of it, piece by piece, in TypeScript</span></li>
+<li><a href="/learn-things/learn-sql/">Learn SQL</a> <span>SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL</span></li>
+<li><a href="/learn-things/parsers/">Learn Parsers</a> <span>grammars and the main parsing techniques, from recursive descent to Earley, with 25 parsers to write in TypeScript</span></li>
+<li><a href="/learn-things/learn-rust/">Learn Rust</a> <span>Rust with the compiler at your side, from ownership to async and unsafe</span></li>
+<li><a href="/learn-things/learn-go/">Learn Go</a> <span>Go from the first program to goroutines, mutexes and generics, graded by <code>go test</code></span></li>
+<li><a href="/learn-things/learn-shell/">Learn Shell</a> <span>shell scripts on the Mac's bash, from <code>printf</code> to <code>trap</code>, and guides to grep, sed and awk</span></li>
+<li><a href="/learn-things/build-your-database/">Build Your Database</a> <span>a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format</span></li>
+<li><a href="/learn-things/build-your-editor/">Build Your Editor</a> <span>a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim</span></li>
+<li><a href="/learn-things/build-your-3d-projection/">Build Your 3D Projection</a> <span>a small 3D engine, from a point on the panel to the isometric view, faces, light, a camera, perspective and clipping, in TypeScript, drawn as SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Learn Things is free software under the <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">MIT license</a>. <a href="https://github.com/spider8/learn-things">Source on GitHub</a></p>
+</footer>
+</body>
+</html>

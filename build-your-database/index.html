@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Your Database: from a varint to a query planner and a write-ahead log, in a file SQLite opens · Learn Things</title>
+<meta name="description" content="Build your own database from scratch in TypeScript: varints, records, pages, a pager, B+tree and index, query operators, joins and a planner, and a write-ahead log that survives power cuts, in SQLite's real file format. A native macOS course.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/build-your-database/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/build-your-database/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/build-your-database/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/build-your-database/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Build Your Database: from a varint to a query planner and a write-ahead log, in a file SQLite opens · Learn Things">
+<meta property="og:description" content="Build your own database from scratch in TypeScript: varints, records, pages, a pager, B+tree and index, query operators, joins and a planner, and a write-ahead log that survives power cuts, in SQLite's real file format. A native macOS course.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/build-your-database/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/database.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/database.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Build Your Database","description":"Build your own database from scratch in TypeScript: varints, records, pages, a pager, B+tree and index, query operators, joins and a planner, and a write-ahead log that survives power cuts, in SQLite's real file format. A native macOS course.","inLanguage":"en","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/build-your-database/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/pt/build-your-database/" hreflang="pt-BR" lang="pt-BR">Português</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Download</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/">Learn Things</a> · One of the ten courses of Learn Things.</p>
+<h1>Build Your Database</h1>
+<p class="tagline">from a varint to a query planner and a write-ahead log, in a file SQLite opens</p>
+<p class="lead">You write a relational database, piece by piece, in TypeScript: the bytes of a row, the 4 KB page, the pager, the B+tree and its index, the operators and planner that run SQL on them, and the log that survives a power cut. The files your pieces write are a real SQLite database, and <code>/usr/bin/sqlite3</code> checks them.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Download</a><a class="secondary" href="https://github.com/spider8/build-your-database">Course page on GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/database.avif" alt="Pocket Database: the commands and their results on the left, the map of the file's pages on the right" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="whats-inside"><a href="#whats-inside">What's inside</a></h2>
+<ul>
+<li>
+<strong>19 checkpoints</strong> with 270 tests, in five parts. Part 1, the file: varint, record, page and pager. Part 2, the tree: cursor, insert, delete and index. Part 3, the query: catalog, operators, join and planner. Part 4, the crash: WAL, recovery, checkpoint and snapshot. Part 5, closer to SQLite: type affinity, ALTER TABLE and the shared index. You write each piece in TypeScript inside the app.</li>
+<li>
+<strong>13 readings</strong>, one to three per part, from what a database promises to what a real one adds beyond this course.</li>
+<li>
+<strong>Pocket Database:</strong> a SQL console over a file in SQLite's format. After each command it shows the plan, which pages were read, written, split and freed, step by step, and draws the file's pages, the table's tree and the frames of the <code>-wal</code>.</li>
+<li>
+<strong>Power Failure:</strong> a script runs while the disk notes every write and sync; you cut the power after any of them and reopen the files, with the log off and on.</li>
+<li>
+<strong>Two Processes:</strong> this database and <code>/usr/bin/sqlite3</code> open one file at the same time; three scripts run step by step and show the locks, the <code>-shm</code> header, the read marks and the log after each step.</li>
+<li>
+<strong>Challenges:</strong> the whole database on 100,000 rows against a budget of pages read, and every power cut of three scripts.</li>
+<li>
+<strong>My pieces:</strong> a switch runs the labs on the pieces you wrote instead of the reference ones, each in the last version that passed its tests.</li>
+<li>
+<strong>Check with SQLite:</strong> opens the same file, and its <code>-wal</code>, in the <code>sqlite3</code> that ships with macOS, runs <code>PRAGMA integrity_check</code>, compares the row count of every table and the rows of the last query.</li>
+<li>
+<strong>76 hints</strong>, four per checkpoint, shown one at a time, and the reference piece one click away, after a confirmation.</li>
+<li>
+<strong>English and Brazilian Portuguese:</strong> readings, specs, starter code comments, hints and test messages exist in both.</li>
+</ul>
+<h2 id="the-pieces"><a href="#the-pieces">The pieces</a></h2>
+<p>Each piece uses only the ones before it, and the ones you have not written yet are the reference: you can start with any of them. Part 1 makes the file exist.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>
+<code>varintLength</code>, <code>putVarint</code>, <code>getVarint</code>
+</td>
+<td>integers from 0 to 2^53 − 1 in 1 to 8 bytes, 7 bits per byte, and back</td>
+</tr>
+<tr>
+<td>2</td>
+<td>
+<code>encodeRecord</code>, <code>decodeRecord</code>
+</td>
+<td>a row in bytes: a header of serial types, then <code>NULL</code>, integers in the smallest of six widths, float64 and UTF-8 text</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Page</code></td>
+<td>the 4,096-byte page: cell pointers grow from the front, cells from the back; insert, remove, compact</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Pager</code></td>
+<td>a page cache that drops the least recently used clean page and holds dirty ones until <code>flush()</code>, and the free list that allocates and frees pages</td>
+</tr>
+</tbody>
+</table>
+<p>Part 2 builds the B+tree on those pages.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td><code>Cursor</code></td>
+<td>from the root down to a leaf, <code>seek</code> a rowid, and <code>next</code> in order by climbing the path, because leaves are not linked</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>insertRow</code></td>
+<td>put a row in its leaf, split a full page by bytes all the way up, and keep the root on the same page</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>deleteRow</code></td>
+<td>take a row out; an empty leaf leaves the tree and its page goes to the free list, and every leaf stays at the same depth</td>
+</tr>
+<tr>
+<td>8</td>
+<td>
+<code>compareKeys</code>, <code>indexInsert</code>, <code>IndexCursor</code>
+</td>
+<td>the order between <code>NULL</code>, numbers and text, and an index B-tree of (value, rowid) keys that keeps entries in its interior pages too</td>
+</tr>
+</tbody>
+</table>
+<p>Part 3 runs SQL on the trees. The parser and the binder come ready; you write what reads the schema, what moves rows and what picks the way.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9</td>
+<td><code>Catalog</code></td>
+<td>the schema read from <code>sqlite_schema</code> on page 1, tables and indexes by name, and new ones written there with the schema cookie bumped</td>
+</tr>
+<tr>
+<td>10</td>
+<td>
+<code>evaluate</code>, <code>Filter</code>, <code>Project</code>, <code>Sort</code>, <code>Limit</code>
+</td>
+<td>expressions with SQL's three-valued logic, and operators that pull one row at a time; <code>Sort</code> must see every row first</td>
+</tr>
+<tr>
+<td>11</td>
+<td>
+<code>NestedLoopJoin</code>, <code>HashJoin</code>, <code>GroupBy</code>
+</td>
+<td>a join that searches the inner table for each outer row, one that reads each side once through a hash table, and grouping with <code>count</code>, <code>sum</code>, <code>min</code>, <code>max</code> and <code>avg</code>
+</td>
+</tr>
+<tr>
+<td>12</td>
+<td>
+<code>planAccess</code>, <code>planJoin</code>
+</td>
+<td>SQLite's rules without statistics: the rowid, then an index on equality, then a range, then a scan; and which side of a join goes inside</td>
+</tr>
+</tbody>
+</table>
+<p>Part 4 puts a write-ahead log between the pager and the disk, in SQLite's own <code>-wal</code> format.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13</td>
+<td>
+<code>walChecksum</code>, <code>walAppend</code>
+</td>
+<td>the 32-byte header, frames of 24 bytes plus a page, the running checksum, and a commit that is one sync at the end of the log</td>
+</tr>
+<tr>
+<td>14</td>
+<td>
+<code>walOpen</code>, <code>walFind</code>
+</td>
+<td>recovery: read frames while salts and checksums hold, stop at the last whole commit, and find the newest copy of a page</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>walCheckpoint</code></td>
+<td>copy the committed pages back into the database file, sync it, and restart the log with new salts</td>
+</tr>
+<tr>
+<td>16</td>
+<td>
+<code>beginRead</code>, <code>endRead</code>, <code>beginWrite</code>, <code>endWrite</code>, <code>checkpointLimit</code>
+</td>
+<td>a snapshot as one frame number, one writer at a time, <code>database is locked</code>, and a checkpoint that stops at the oldest reader</td>
+</tr>
+</tbody>
+</table>
+<p>Part 5 brings the database closer to what SQLite does: converting values by a column's declared type, changing a schema in place, and letting separate processes share the log, the way SQLite's connections do. It also extends the <code>Catalog</code> of checkpoint 9, which now keeps each declared type as written and whether the table is <code>STRICT</code>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Piece</th>
+<th>What you write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>17</td>
+<td>
+<code>typeAffinity</code>, <code>applyAffinity</code>, <code>compareAffinity</code>, <code>storeValue</code>
+</td>
+<td>a column's affinity from its declared type by SQLite's five rules, the conversions on the way in and before a comparison, the integer rowid, and what a <code>STRICT</code> table refuses</td>
+</tr>
+<tr>
+<td>18</td>
+<td>
+<code>renameTable</code>, <code>renameColumn</code>, <code>addColumn</code>, <code>dropColumn</code>
+</td>
+<td>
+<code>ALTER TABLE</code> as an edit of the <code>CREATE TABLE</code> text in <code>sqlite_schema</code>, by tokens; old rows that end early and read the <code>DEFAULT</code>, converted by the column's affinity; and <code>DROP COLUMN</code>, the only form that rewrites rows</td>
+</tr>
+<tr>
+<td>19</td>
+<td>
+<code>shmAppend</code>, <code>shmFind</code>, <code>shmWriteHeader</code>, <code>shmReadHeader</code>, <code>shmBeginRead</code>
+</td>
+<td>the <code>-shm</code> in SQLite's format: a hash table from page to frame in each 32 KB block, a header written twice so readers need no lock, and read marks held with locks on bytes of the file</td>
+</tr>
+</tbody>
+</table>
+<p>A checkpoint has a short reading with the piece's rules, a spec that lists what comes ready and what the tests expect, a TypeScript editor with suggestions after a dot, and the tests. <strong>Test</strong> (⌘↩) runs them. Each test is a list of steps; a failed step shows the expected value and the actual one, and an exception points to the line of your file.</p>
+<p><img src="/learn-things/img/courses/database/page.avif" alt="Page checkpoint with the reference solution loaded: the editor, the tests passing, the steps of the first test, and the page drawn by area" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>In the Page checkpoint, every step draws the page as a bar of its four areas, header, pointers, free space and cells, in bytes; when your page differs from the reference, both are drawn. In part 2, the steps draw the tree level by level, with the page number and the keys of each node.</p>
+<p><img src="/learn-things/img/courses/database/delete.avif" alt="Delete checkpoint: the steps of a test and the tree it built, a root over its leaves" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><strong>Try in lab</strong> opens the Pocket Database with your pieces switched on; in part 4 it opens Power Failure, and in part 5 Two Processes.</p>
+<h2 id="pocket-database"><a href="#pocket-database">Pocket Database</a></h2>
+<p>A console on the left and the file on the right. The commands are a SQL that runs on the pieces:</p>
+<ul>
+<li>
+<code>CREATE TABLE</code> with any declared type, as SQLite takes it (<code>VARCHAR(20)</code>, <code>DECIMAL(10, 2)</code> or none), converting values by the column's affinity, or <code>STRICT</code>, with <code>INT</code>, <code>INTEGER</code>, <code>REAL</code>, <code>TEXT</code>, <code>BLOB</code> and <code>ANY</code>; and <code>CREATE INDEX</code> on one column</li>
+<li>
+<code>ALTER TABLE</code> with <code>RENAME TO</code>, <code>RENAME COLUMN</code>, <code>ADD COLUMN</code> (with a constant <code>DEFAULT</code>) and <code>DROP COLUMN</code>
+</li>
+<li>
+<code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>; <code>SELECT</code> with <code>WHERE</code>, <code>JOIN … ON</code>, <code>GROUP BY</code> with <code>count</code>, <code>sum</code>, <code>min</code>, <code>max</code> and <code>avg</code>, <code>ORDER BY</code> and <code>LIMIT</code>
+</li>
+<li>
+<code>EXPLAIN QUERY PLAN</code>, in the same words SQLite uses: <code>SEARCH customer USING INTEGER PRIMARY KEY (rowid=?)</code>, <code>USING INDEX</code>, <code>SCAN</code>, <code>USE TEMP B-TREE FOR ORDER BY</code>; every <code>SELECT</code> shows its plan</li>
+<li>
+<code>BEGIN</code>, <code>COMMIT</code> and <code>ROLLBACK</code>, <code>PRAGMA journal_mode = WAL</code> and <code>PRAGMA wal_checkpoint</code>
+</li>
+<li>
+<code>.fill &lt;table&gt; &lt;n&gt;</code>, which inserts 1 to 100,000 sample rows at once, to watch the tree grow</li>
+</ul>
+<p>Under each command the log says how many pages it touched, how many it read from disk, how many it wrote and how many it split. The step bar walks through the same command one event at a time: the page was already in the cache, it was read from disk, it was dropped to make room, it was allocated, split or freed. The pager keeps 16 pages in memory, so a large table shows real reads.</p>
+<p><img src="/learn-things/img/courses/database/pocket-mine.avif" alt="Pocket Database with My pieces on: the commands run on the nineteen solutions, and the inspector shows the file header and sqlite_schema" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>On the right, <strong>Pages</strong> is the map of the file: each page with its number, its kind and the table or index it belongs to, lit when the last command touched it. Picking one shows its 4,096 bytes as header, pointers, free space and cells. <strong>Tree</strong> draws the tree of the table or index you choose, with its levels and leaves. The inspector shows the file header (page count, free pages, change counter, schema cookie, each with its offset), the <code>sqlite_schema</code> with the root page of each table and index, and, for a picked page, its bytes in hex and its cells in key order.</p>
+<p><img src="/learn-things/img/courses/database/tree.avif" alt="The Tree view of the customer table after the sample commands: the root on page 2 over four leaves, each with the rowids it holds" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><strong>Reference</strong> and <strong>My pieces</strong> switch who runs the commands. With <strong>My pieces</strong>, every piece of yours that has passed all its tests replaces the reference one, in the last version that passed: editing a piece never breaks the lab halfway, and the new code goes in once it passes again. A note says which of yours are in use. A piece that does not load leaves the reference in place and says which one failed; a command that runs for 20 seconds, usually an infinite loop in a piece, is stopped. A command that fails changes nothing in the file.</p>
+<p>In WAL mode, a third view, <strong>Log</strong>, lists the <code>-wal</code> frame by frame: the page each one holds, the commit frames with the database size, the checksums, and whether the frame is the newest copy, already copied back, or outside the last commit. The header line shows the salts and the checkpoint count; the marks show how far the last commit goes, how far the checkpoint has copied, and where each reader's snapshot ends. On the page map, a page whose newest version is in the log says so. A picker next to the command line chooses connection <strong>A</strong> or <strong>B</strong>: a <code>BEGIN</code> and a <code>DELETE</code> on A, then a <code>SELECT</code> on B, shows B still reading its snapshot, and a write on B while A writes answers <code>database is locked</code>.</p>
+<p><img src="/learn-things/img/courses/database/wal.avif" alt="The Log view after the WAL sample: six frames with their pages and checksums, the commit frame, and connection B counting the rows of its snapshot" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p><strong>Check with SQLite</strong> writes a copy of the file, and of the <code>-wal</code> when it has frames, opens them with <code>/usr/bin/sqlite3</code>, runs <code>PRAGMA integrity_check</code>, counts the rows of each table in both databases, and runs the last <code>SELECT</code> again to compare its rows, in order when it has <code>ORDER BY</code>. The database is kept between sessions; the list of commands starts again. <strong>New Empty Database…</strong> asks before it deletes the tables. <strong>Export…</strong> saves the <code>.db</code>, and the <code>-wal</code> next to it, to open in Terminal or any other program.</p>
+<p><img src="/learn-things/img/courses/database/sqlite.avif" alt="Check with SQLite after the sample commands: SQLite 3.54.0 read every page, integrity_check says ok, and both databases count 401 customers" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="power-failure"><a href="#power-failure">Power Failure</a></h2>
+<p>Three scripts, each run while the disk notes every operation: three transfers between accounts on different pages, fifty inserts into a table with an index, and a transfer, an insert, a checkpoint and one more transfer. The script is listed statement by statement, with its disk operations as chips under each one (<code>db p5</code> writes page 5 of the file, <code>wal 3·p5</code> appends frame 3 with page 5, <code>sync wal</code>), and a mark where each commit returned to the caller. Clicking a chip, or the slider, cuts the power right after it.</p>
+<p>The disk is a model: a write waits in a cache until the next sync of its file, and when the power goes the cache <strong>reaches the disk</strong>, <strong>is lost</strong>, or arrives with the <strong>last write torn</strong> in half. The files are rebuilt as they would be left, reopened with the pieces in use, and judged: every tree whole and in order, the index with one entry per row, and the rows either the state after the last confirmed transaction or after the one on its way, never a mixture. When the database does not survive, the verdict lists the accounts or rows that do not match, with the expected value and the one found, and the sum of the balances. <strong>Check with SQLite</strong> opens the same two files in <code>sqlite3</code>.</p>
+<p>With <strong>No log</strong>, the pages go straight into the file, and some cuts break it. With <strong>WAL</strong>, every cut survives. <strong>Cut at every point</strong> tries all of them with the three fates of the cache, counts how many survive, and jumps to the first one that did not.</p>
+<p><img src="/learn-things/img/courses/database/crash.avif" alt="Power Failure, fifty inserts with no log: the operations of each insert, the verdict for the chosen cut, and every cut tried, with the first one that broke the index" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="two-processes"><a href="#two-processes">Two Processes</a></h2>
+<p>One database file, opened at the same time by two processes: this database, running on the pieces, and <code>/usr/bin/sqlite3</code>, the one in macOS. They agree on nothing but SQLite's format. Both map the same <code>-shm</code> into memory and take POSIX locks on its bytes, and neither waits for a lock: a refusal is <code>database is locked</code> at once.</p>
+<p>Three scripts run a step at a time: <strong>a reader that does not wait</strong> keeps its snapshot while <code>sqlite3</code> writes, and stops <code>sqlite3</code>'s checkpoint at its read mark; <strong>one writer at a time</strong> turns each process away while the other holds the write lock; <strong>the log starts over</strong> refuses a writer with an old snapshot, then restarts the <code>-wal</code> with new salts that <code>sqlite3</code> reads. Every script ends with <code>PRAGMA integrity_check</code> in <code>sqlite3</code>. Clicking a step runs the script up to it; going back starts both processes over on a new file and repeats the steps before, so the same steps always give the same files. After the script, a command line runs your own SQL in either process.</p>
+<p>On the right, after each step: the nine lock bytes with who holds each one, shared or exclusive; the two copies of the <code>-shm</code> header; the backfill and the five read marks; and the frames of the <code>-wal</code>, copied or not. With <strong>My pieces</strong>, this database finds pages, writes the header and takes its read mark with your code.</p>
+<p><img src="/learn-things/img/courses/database/processes.avif" alt="Two Processes, a reader that does not wait: this database holds read mark 1 while sqlite3 commits, and sqlite3's checkpoint stops at that mark" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="challenges"><a href="#challenges">Challenges</a></h2>
+<p>Five challenges run the whole database with the pieces in use. Each query is opened on a file of 100,000 customers built once with the reference, with an empty cache, so every page read counts, and its rows are compared with the reference's.</p>
+<table>
+<thead>
+<tr>
+<th>Challenge</th>
+<th>Query</th>
+<th>Budget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One row by its key</td>
+<td><code>SELECT * FROM customer WHERE id = 77777</code></td>
+<td>4 pages</td>
+</tr>
+<tr>
+<td>One row by its name</td>
+<td><code>SELECT id, city FROM customer WHERE name = 'client 31337'</code></td>
+<td>8 pages</td>
+</tr>
+<tr>
+<td>The first ten</td>
+<td><code>SELECT * FROM customer ORDER BY id LIMIT 10</code></td>
+<td>4 pages</td>
+</tr>
+<tr>
+<td>Visits and stores</td>
+<td><code>SELECT v.id, s.id FROM visit v JOIN store s ON s.city = v.city</code></td>
+<td>both tables once, plus one page</td>
+</tr>
+<tr>
+<td>Survive every cut</td>
+<td>the three Power Failure scripts with WAL, at every cut point</td>
+<td>no cut may break</td>
+</tr>
+</tbody>
+</table>
+<p>The budgets are pages, not time: the same pieces read the same pages on any Mac. The inspector shows the plan your planner picked.</p>
+<p><img src="/learn-things/img/courses/database/challenges.avif" alt="Challenges with the reference solutions: five passed, with pages read against each budget, and the plan of the join in the inspector" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="readings"><a href="#readings">Readings</a></h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Reading</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>What a database promises</td>
+<td>four promises, the file as the contract, and the eight pieces that keep the first two</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Bytes, bits and hexadecimal</td>
+<td>hexadecimal, masks and shifts, big-endian, negative numbers, <code>Uint8Array</code> and <code>DataView</code>
+</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Pages, not rows</td>
+<td>why a database reads in blocks, the file header, the four areas of a page, a row in bytes</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Why a B+tree</td>
+<td>wide interior pages, rows only in the leaves, splits that grow the tree from the top, what deleting does</td>
+</tr>
+<tr>
+<td>2</td>
+<td>An index is another tree</td>
+<td>a key made of the value and the rowid, two descents per row, what an index costs on every write</td>
+</tr>
+<tr>
+<td>3</td>
+<td>From text to plan</td>
+<td>parser, binder, planner and executor, the schema as a table on page 1, and the rules SQLite follows with no statistics</td>
+</tr>
+<tr>
+<td>3</td>
+<td>One row at a time</td>
+<td>operators that pull rows, the ones that must see everything first, <code>NULL</code> as unknown, three ways to join, counting pages</td>
+</tr>
+<tr>
+<td>4</td>
+<td>What the disk promises</td>
+<td>write caches and <code>fsync</code>, torn pages, the rollback journal against the log, what Power Failure does at every cut</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Many readers, one writer</td>
+<td>a snapshot as one number, why the checkpoint waits for the oldest reader, <code>database is locked</code>, and what the <code>-shm</code> adds</td>
+</tr>
+<tr>
+<td>4</td>
+<td>What a real database adds</td>
+<td>processes that share the <code>-shm</code>, overflow pages, <code>VACUUM</code> and the rest of SQL</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Types the SQLite way</td>
+<td>storage classes and affinity, conversions on the way in and before a comparison, what <code>STRICT</code> adds, and what the pocket database leaves out</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Changing a schema in place</td>
+<td>a column name that lives only in the <code>CREATE TABLE</code> text, editing it by tokens, the record that ends early, why <code>DROP COLUMN</code> rewrites, and PostgreSQL's catalog</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Two processes, one file</td>
+<td>what processes can share, the <code>-shm</code> byte by byte, the header written twice, read marks, the nine lock bytes, a checkpoint and a restart that wait for readers</td>
+</tr>
+</tbody>
+</table>
+<p>Where a subject touches the SQL course, the reading points to its chapter on PostgreSQL instead of repeating it.</p>
+<h2 id="overview"><a href="#overview">Overview</a></h2>
+<p>The course opens on a map of the nineteen pieces in five layers: on top, the part closer to SQLite (types, <code>ALTER TABLE</code> and the shared index), over the query, the query on top of the tree, the tree on top of the file, the log under them, and under all the 4,096-byte pages and the <code>-wal</code> that <code>sqlite3</code> can read. Each piece is marked as yours (it passes every test), in progress, or still the reference. Picking one shows, in the inspector, what you write in it, its chapter, how many tests pass, and a button to open it.</p>
+<p><img src="/learn-things/img/courses/database/overview.avif" alt="Database overview: the map of the nineteen pieces in five layers, with affinity, ALTER TABLE and the shared index on top, and Varint, the selected piece, in the inspector" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="what-it-leaves-out"><a href="#what-it-leaves-out">What it leaves out</a></h2>
+<p>Rows larger than a page (up to 4,061 bytes in a table and 1,002 in an index key), integers past 2^53 − 1, merging half-empty pages, <code>VACUUM</code>, waiting for a lock (a busy timeout) between processes, statistics for the planner, subqueries, <code>OUTER JOIN</code>, <code>HAVING</code>, blob values, the difference between 3 and 3.0, <code>typeof()</code>, <code>CAST</code> and collations. The SQL parser and binder come ready instead of being pieces. The last reading covers what most of these would add, and where the SQL course shows them in PostgreSQL. The format allows each of these choices, so SQLite reads the files the course writes.</p>
+<h2 id="how-its-checked"><a href="#how-its-checked">How it's checked</a></h2>
+<p>The Database tests in <code>swift test</code> check that:</p>
+<ul>
+<li>in both languages, every reference solution passes all of its checkpoint's tests, and the starter code fails on an expected value, not on an exception;</li>
+<li>233 plausible wrong answers, 6 to 23 per checkpoint, each fail at least one test in both languages;</li>
+<li>an infinite loop times out only the test it runs in;</li>
+<li>every step that draws a page or a tree has the shape the screen expects;</li>
+<li>the file the reference writes passes <code>integrity_check</code> in <code>/usr/bin/sqlite3</code> with the same row counts, and the eight solutions loaded as your pieces write the same file as the reference, byte for byte;</li>
+<li>the Pocket Database opens a file <code>sqlite3</code> wrote and keeps it valid after writing to it, and a failed or stopped command leaves the file as it was;</li>
+<li>
+<code>sqlite3</code> reads the <code>-wal</code> the reference writes, with the same counts and the same rows for a query, and is still happy after a checkpoint;</li>
+<li>eight queries, with ranges, an index, grouping, ordering and joins, return the same rows in the pieces and in <code>sqlite3</code>;</li>
+<li>a table without <code>STRICT</code> converts values by affinity as <code>sqlite3</code> does, a <code>STRICT</code> one refuses what does not fit, in the student's language, and the solutions loaded as your pieces do the same;</li>
+<li>connection B reads its snapshot while A has a transaction open, and a second writer gets <code>database is locked</code>;</li>
+<li>this database and <code>/usr/bin/sqlite3</code> share one file in WAL mode: each Two Processes script prints what it says in both languages with a valid <code>-shm</code> header after every step, a read mark holds <code>sqlite3</code>'s checkpoint back, the write lock is seen from the other process, the log starts over with salts <code>sqlite3</code> reads, and the scripts run the same with the solutions as your pieces;</li>
+<li>with the log, every cut of the three Power Failure scripts survives, and a cut in the middle of a commit leaves files <code>sqlite3</code> reads as ok; with no log, some cut of the inserts breaks;</li>
+<li>the four forms of <code>ALTER TABLE</code> leave a file <code>sqlite3</code> reads as ok, with the same rows, old rows read the <code>DEFAULT</code>, and a refused <code>ALTER</code> leaves the file as it was;</li>
+<li>the five Challenges pass with the reference pieces;</li>
+<li>both languages have the same checkpoints, hints, rules, tests and chapters, the same starter and solution code apart from comments, no Portuguese in the English text and no English in the Portuguese prose.</li>
+</ul>
+<p>Three Node scripts run the same pieces outside the app:</p>
+<div class="code"><pre>node tools/database/check.mjs varint
+node tools/database/check.mjs tree/insert --lang pt -v
+node tools/database/check.mjs crash/recovery</pre></div>
+<div class="code"><pre>node tools/database/wrong.mjs</pre></div>
+<div class="code"><pre>node tools/database/conform.mjs</pre></div>
+<p><code>check.mjs</code> runs a checkpoint's tests against the solution and the starter code; ids after part 1 start with <code>tree/</code>, <code>query/</code>, <code>crash/</code> or <code>closer/</code>. <code>wrong.mjs</code> applies every wrong answer and confirms a test catches it. <code>conform.mjs</code> runs nine scenarios against <code>/usr/bin/sqlite3</code>, with thousands of shuffled inserts and deletes, wide rows, a file SQLite wrote, the commands the database refuses, queries with joins and grouping, a file in WAL mode, <code>ALTER TABLE</code> in both directions, with the schema text and the refusals compared letter by letter, and values stored and compared under every affinity, in tables with and without <code>STRICT</code>, and checks <code>integrity_check</code> and the result of the same queries in both.</p>
+<h2 id="how-its-built"><a href="#how-its-built">How it's built</a></h2>
+<ul>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/database/js"><code>Resources/database/js</code></a>: <code>kernel.ts</code> (the disk with its write cache and syncs, UTF-8, the file header), <code>pieces.ts</code> (the reference pieces of parts 1 and 2, one section per checkpoint), <code>sql.ts</code> (the parser and binder), <code>query.ts</code> (the pieces of part 3), <code>wal.ts</code> (the pieces of part 4), <code>closer.ts</code>, <code>alter.ts</code> and <code>shm.ts</code> (the pieces of part 5), <code>commands.ts</code> (the connections and transactions), <code>processes.ts</code> (this database as one process among others) and <code>lab.ts</code> (what the Pocket Database, Power Failure and the Challenges read).</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Resources/database/en"><code>Resources/database/en</code></a> and <a href="https://github.com/spider8/learn-things/tree/main/Resources/database/pt"><code>pt</code></a>: each checkpoint's <code>checkpoint.json</code>, <code>starter.ts</code> and <code>tests.ts</code>, and the readings.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/DatabaseCore"><code>Sources/DatabaseCore</code></a>: the JavaScriptCore engine behind the labs, the <code>sqlite3</code> check, and the mapped <code>-shm</code>, byte locks and <code>sqlite3</code> process of Two Processes.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/DatabaseUI"><code>Sources/DatabaseUI</code></a>: the overview, the Pocket Database and its inspector, the log view, Power Failure, Two Processes, the Challenges, the page and tree drawings.</li>
+<li>
+<a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceCore"><code>Sources/PieceCore</code></a> and <a href="https://github.com/spider8/learn-things/tree/main/Sources/PieceUI"><code>Sources/PieceUI</code></a>: the checkpoint, test and reading screens this course shares with TCP, Editor, Browser and 3D Projection.</li>
+</ul>
+
+</article>
+<section class="install" id="install">
+<h2>Install</h2>
+<ol><li>Download the zip from the <a href="https://github.com/spider8/learn-things/releases/latest">latest release</a> and open it.</li><li>Move <strong>Learn Things</strong> to Applications.</li><li>Open it. The app is signed but not notarized by Apple, so the first time macOS says it could not verify it. Close that message, open <strong>System Settings › Privacy &amp; Security</strong>, and click <strong>Open Anyway</strong> under Security. macOS asks for an administrator's name and password once.</li></ol>
+<p>Or, in Terminal, before the first launch:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>Or build it from source with Swift 6.2: <a href="https://github.com/spider8/learn-things#build-and-run">instructions in the README</a>.</p>
+<p>What changed in each version: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">the changelog</a>.</p>
+</section>
+<section class="others">
+<h2>All courses</h2>
+<ul>
+<li><a href="/learn-things/build-your-tcp/">Build Your TCP</a> <span>a TCP/IP stack and an HTTP/1.1 server on top of it, piece by piece, in TypeScript</span></li>
+<li><a href="/learn-things/learn-sql/">Learn SQL</a> <span>SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL</span></li>
+<li><a href="/learn-things/parsers/">Learn Parsers</a> <span>grammars and the main parsing techniques, from recursive descent to Earley, with 25 parsers to write in TypeScript</span></li>
+<li><a href="/learn-things/learn-rust/">Learn Rust</a> <span>Rust with the compiler at your side, from ownership to async and unsafe</span></li>
+<li><a href="/learn-things/learn-go/">Learn Go</a> <span>Go from the first program to goroutines, mutexes and generics, graded by <code>go test</code></span></li>
+<li><a href="/learn-things/learn-shell/">Learn Shell</a> <span>shell scripts on the Mac's bash, from <code>printf</code> to <code>trap</code>, and guides to grep, sed and awk</span></li>
+<li><a href="/learn-things/build-your-editor/">Build Your Editor</a> <span>a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim</span></li>
+<li><a href="/learn-things/build-your-browser/">Build Your Browser</a> <span>a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit</span></li>
+<li><a href="/learn-things/build-your-3d-projection/">Build Your 3D Projection</a> <span>a small 3D engine, from a point on the panel to the isometric view, faces, light, a camera, perspective and clipping, in TypeScript, drawn as SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Learn Things is free software under the <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">MIT license</a>. <a href="https://github.com/spider8/learn-things">Source on GitHub</a></p>
+</footer>
+</body>
+</html>

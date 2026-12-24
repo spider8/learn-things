@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Rust: Rust with the compiler at your side · Learn Things</title>
+<meta name="description" content="Learn Rust on macOS with rustc at your side: 25 chapters of runnable examples, 121 exercises graded by tests, compiler-error predictions, a Cargo playground.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://spider8.github.io/learn-things/learn-rust/">
+<link rel="alternate" hreflang="en" href="https://spider8.github.io/learn-things/learn-rust/">
+<link rel="alternate" hreflang="pt-BR" href="https://spider8.github.io/learn-things/pt/learn-rust/">
+<link rel="alternate" hreflang="x-default" href="https://spider8.github.io/learn-things/learn-rust/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn Things">
+<meta property="og:title" content="Learn Rust: Rust with the compiler at your side · Learn Things">
+<meta property="og:description" content="Learn Rust on macOS with rustc at your side: 25 chapters of runnable examples, 121 exercises graded by tests, compiler-error predictions, a Cargo playground.">
+<meta property="og:url" content="https://spider8.github.io/learn-things/learn-rust/">
+<meta property="og:image" content="https://spider8.github.io/learn-things/img/rust.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/learn-things/icon.png">
+<link rel="apple-touch-icon" href="/learn-things/icon.png">
+<link rel="preload" as="image" href="/learn-things/img/rust.avif" fetchpriority="high">
+<link rel="stylesheet" href="/learn-things/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Learn Rust","description":"Learn Rust on macOS with rustc at your side: 25 chapters of runnable examples, 121 exercises graded by tests, compiler-error predictions, a Cargo playground.","inLanguage":"en","isAccessibleForFree":true,"url":"https://spider8.github.io/learn-things/learn-rust/","provider":{"@type":"Organization","name":"Learn Things","sameAs":"https://github.com/spider8/learn-things"}}</script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/learn-things/"><img src="/learn-things/icon.png" alt="" width="28" height="28">Learn Things</a>
+<nav>
+<a href="https://spider8.github.io/learn-things/pt/learn-rust/" hreflang="pt-BR" lang="pt-BR">Português</a>
+<a href="https://github.com/spider8/learn-things">GitHub</a>
+<a class="button" href="https://github.com/spider8/learn-things/releases/latest">Download</a>
+</nav>
+</header>
+<main>
+<section class="course-head">
+<p class="crumb"><a href="/learn-things/">Learn Things</a> · One of the ten courses of Learn Things.</p>
+<h1>Learn Rust</h1>
+<p class="tagline">Rust with the compiler at your side</p>
+<p class="lead">Short chapters where every example runs on the rustc on your Mac, and 121 exercises graded by tests: fix a file that doesn't compile, write what is missing, bet on what the compiler will say, or rewrite working code without a forbidden word. From ownership and borrowing to traits, lifetimes, threads, async and unsafe, with a Cargo playground beside it.</p>
+<p class="actions"><a class="button big" href="https://github.com/spider8/learn-things/releases/latest">Download</a><a class="secondary" href="https://github.com/spider8/learn-rust">Course page on GitHub</a></p>
+</section>
+<article class="prose">
+<p><img src="/learn-things/img/rust.avif" alt="The Try without panicking exercise: the Rust file in the editor, two of its three tests passing with the starter code, and the prompt and hints in the inspector" width="1440" height="900" fetchpriority="high"></p>
+<h2 id="whats-inside"><a href="#whats-inside">What's inside</a></h2>
+<ul>
+<li>
+<strong>25 chapters</strong>, from <em>Hello, compiler</em> to <em>Macros and Unsafe Rust</em>: variables, types and expressions, ownership, borrowing, slices, structs, enums and <code>match</code>, <code>Vec</code>, <code>String</code> and <code>HashMap</code>, errors with <code>Result</code>, modules, generics and traits, lifetimes, closures and iterators, <code>Box</code>, <code>Rc</code> and <code>Weak</code>, interior mutability, threads, writing tests, a cumulative review, practical projects, files and JSON, trait objects, <code>async</code>/<code>await</code> and Tokio, macros and <code>unsafe</code>.</li>
+<li>
+<strong>180 Rust blocks</strong> in the chapters. 133 have <strong>Run</strong>, 38 fail to compile on purpose and have <strong>Compile</strong>, and 9 are only for reading. 24 drawings of the stack and the heap, in 15 chapters.</li>
+<li>
+<strong>121 exercises</strong> of four kinds: 23 <strong>Make it compile</strong>, 56 <strong>Implement</strong>, 29 <strong>Predict</strong> and 13 <strong>Refactor</strong>. The 92 that are graded by tests have 359 tests between them.</li>
+<li>
+<strong>Playground:</strong> a project of one or more files, run with rustc or Cargo, in Debug or Release, with standard input, rustfmt and Clippy. It opens any chapter example and comes with 24 experiments, 7 of them Cargo projects.</li>
+<li>
+<strong>28 compiler errors explained</strong> in plain words, from E0004 to E0716, next to rustc's own message and its <code>rustc --explain</code> text.</li>
+</ul>
+<p>The course looks for <code>rustc</code> in <code>$CARGO_HOME/bin</code>, <code>~/.cargo/bin</code>, <code>/opt/homebrew/bin</code> and <code>/usr/local/bin</code>, and compiles with edition 2024. Without it, the chapters can still be read, and the Overview shows the rustup command, <strong>Copy the Command</strong>, <strong>Official Installer</strong> and <strong>Look Again</strong>. Exercises and examples run offline; a Cargo project in the Playground needs a connection only to download its dependencies, such as Serde.</p>
+<h2 id="chapters"><a href="#chapters">Chapters</a></h2>
+<p>Each chapter is a reading in a narrow column, with the chapter's exercises listed at the end. <strong>Run</strong> compiles the block with rustc and shows what it printed below it, with the compile and run times. <strong>Compile</strong> shows the error a block was written to produce, which is what the paragraph around it is about. Blocks that panic or warn on purpose say so before they run. A block without <code>fn main</code> runs as the body of one, and the line numbers in its errors are the block's own. The button at the right of each block copies it to the Playground, to change it freely.</p>
+<p>In 15 chapters, from <em>Ownership</em> to <em>Macros and Unsafe Rust</em>, drawings show the stack and the heap at each step, before and after side by side: each function's frame, pointers as arrows, <code>len</code> and <code>cap</code>, the variable that lost ownership struck out as <em>moved</em>, and a block already given back marked <em>freed</em>, with a red dashed border.</p>
+<p><img src="/learn-things/img/courses/rust/memory.avif" alt="The Vec section of the chapter Vec, String and HashMap: an example with Run, and a stack and heap drawing of len and cap before and after the fourth push" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="exercises"><a href="#exercises">Exercises</a></h2>
+<p>Each exercise is one <code>.rs</code> file, with the prompt, the hints and a link back to its chapter in the inspector. <strong>Run Tests</strong> (⌘↩) has rustc compile your file together with the exercise's test module, which is added below your code so the line numbers in every error match the editor. Each test then runs in its own process, with a 3-second limit, so an endless loop fails only the test it is in. When the file doesn't compile, no test runs and the panel lists rustc's errors in order, each with a link to its line. When a test fails, the panel shows the value it expected, the one your code returned, the panic with its line in your file, and what your <code>println!</code> printed.</p>
+<p><img src="/learn-things/img/courses/rust/failing-test.avif" alt="The Oven time exercise run with its starter code: the test for a pie past its time panics because the u32 subtraction overflows" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>Hints open one at a time. <strong>See the Solution</strong> asks for confirmation the first time, then shows the reference solution, which you can <strong>Load in Editor</strong> or check against your code. <strong>Restore Starter Code</strong> puts the file back as it began, and <strong>Open in Playground</strong> takes a copy of the code there, where you can run its <code>main</code> and see what it prints. On a Mac with Apple Intelligence, <strong>Explain</strong> next to a compiler error or a failed test asks the on-device model what went wrong, without showing it the solution.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Chapter</th>
+<th>Make it compile</th>
+<th>Implement</th>
+<th>Predict</th>
+<th>Refactor</th>
+<th>Drawings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Hello, compiler</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Variables and mutability</td>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Types, functions and expressions</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Control flow</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Ownership</td>
+<td>1</td>
+<td>1</td>
+<td>3</td>
+<td>0</td>
+<td>4</td>
+</tr>
+<tr>
+<td>6</td>
+<td>References and borrowing</td>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Slices</td>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Structs and methods</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Enums and match</td>
+<td>1</td>
+<td>3</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Vec, String and HashMap</td>
+<td>0</td>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Errors with Result</td>
+<td>1</td>
+<td>3</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Modules and visibility</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Generics and traits</td>
+<td>2</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Lifetimes</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Closures and iterators</td>
+<td>1</td>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Box, Rc and Weak</td>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Interior mutability</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Threads and communication</td>
+<td>1</td>
+<td>3</td>
+<td>1</td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Writing tests</td>
+<td>0</td>
+<td>4</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Cumulative review</td>
+<td>0</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Practical projects</td>
+<td>0</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Files, JSON and tooling</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Trait objects</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>24</td>
+<td>Async/await and Tokio</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>25</td>
+<td>Macros and Unsafe Rust</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>In <em>Writing tests</em> the roles flip: you write the assertions, and they have to pass on the correct function and fail on each broken version of it. <em>Practical projects</em> has five larger ones: a calculator with operator precedence, a bank with integer cents and atomic transfers, a text analyzer, a task manager that saves to text and reads it back, and a processor that splits work across threads.</p>
+<h3 id="make-it-compile"><a href="#make-it-compile">Make it compile</a></h3>
+<p>The file starts out broken, and the compiler's message is where you begin. Each error shows rustc's text as it would in Terminal and a link to its line. When the code is one of the 28 the course explains, a short explanation in plain words sits right below it, and the <strong>rustc --explain</strong> link opens the compiler's long text.</p>
+<p><img src="/learn-things/img/courses/rust/make-it-compile.avif" alt="The Looking and changing at the same time exercise with its starter code: error E0502, a reference into the list is still alive when push changes it, with the explanation below" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h3 id="predict"><a href="#predict">Predict</a></h3>
+<p>The program is read-only. You pick one of the answers (it compiles and prints this, it doesn't compile with that error, it panics) and <strong>Answer</strong> (⌘↩). The app then marks your answer and the right one, explains why, and compiles the program for real: under <strong>What rustc did</strong> is the output, the panic or the error exactly as rustc gave it. Predictions also come back in the daily review of Learn Things, answered on the review page with the keys 1 to 4.</p>
+<p><img src="/learn-things/img/courses/rust/predict.avif" alt="The Tuples that copy and tuples that move prediction, answered wrong: the right answer is E0382, and rustc's error sits next to the explanation" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h3 id="refactor"><a href="#refactor">Refactor</a></h3>
+<p>The code already works and the tests already pass; the exercise forbids a word, such as <code>clone</code>, <code>collect</code>, <code>for</code> or <code>len</code>. The inspector lists the forbidden words with the reason for each, and a file that still uses one is turned away before it compiles, with the line of each use. Comments and string literals don't count.</p>
+<p><img src="/learn-things/img/courses/rust/refactor.avif" alt="The Borrow instead of copying exercise with its starter code, rejected: three lines still call clone" width="1440" height="900" loading="lazy" decoding="async"></p>
+<h2 id="playground"><a href="#playground">Playground</a></h2>
+<p>The Playground is a Rust project of your own, saved between launches. A menu in its header picks the engine, rustc or Cargo, and the profile: Debug, where integer overflow panics, or Release, with optimizations, for timing comparisons. The tab bar adds <code>.rs</code> modules (loaded with <code>mod name;</code>) and, with Cargo, edits <code>Cargo.toml</code>; <strong>Format</strong> runs rustfmt on the open file, <strong>Clippy</strong> runs <code>cargo clippy</code> on the project, and <strong>Export Cargo…</strong> saves it as a standalone Cargo folder. The <strong>Input (stdin)</strong> tab feeds standard input. <strong>Run</strong> (⌘↩) builds and runs; <strong>Run Tests</strong> (⇧⌘↩) runs <code>rustc --test</code> or <code>cargo test</code>, and a file whose first line is <code>// rustc --test</code> is compiled as a test suite. A run stops after 5 seconds.</p>
+<p><img src="/learn-things/img/courses/rust/playground.avif" alt="The Playground running its first experiment, Hello, world, with the output below the editor and the experiments by category in the inspector" width="1440" height="900" loading="lazy" decoding="async"></p>
+<p>The inspector opens any of the 21 chapter examples or of the 24 experiments, which can be filtered by category:</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Experiments</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Basics &amp; stdin</td>
+<td>Hello, world · Reading lines from stdin · Calculator via stdin · A loop with a value · Move and borrow · A panic at run time</td>
+</tr>
+<tr>
+<td>Memory &amp; allocation</td>
+<td>Sizes, alignment &amp; niche · Field order and padding · Vec growth &amp; reallocations · String, &amp;str and Cow&lt;str&gt; · Box, Rc and Arc in memory</td>
+</tr>
+<tr>
+<td>Compare implementations</td>
+<td>Vec::new vs with_capacity · Lookup: Vec vs HashSet vs BTreeSet · Lazy iterator vs collect · Building text: format! vs push_str · Cloning vs borrowing &amp;str</td>
+</tr>
+<tr>
+<td>Multi-file &amp; Cargo</td>
+<td>Multi-file modules · Library &amp; tests with Cargo · Stdin report with Cargo</td>
+</tr>
+<tr>
+<td>Practical projects</td>
+<td>Terminal calculator · Banking system · Text analyzer · Task manager · Parallel file processor</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-its-checked"><a href="#how-its-checked">How it's checked</a></h2>
+<p>The package tests run every piece of the course through the real rustc, in English and in Portuguese:</p>
+<div class="code"><pre>swift <span class="pl-c1">test</span> --filter RustCoreTests</pre></div>
+<ul>
+<li>every exercise's solution passes all its tests, and its starter code doesn't: an <strong>Implement</strong> compiles and fails, a <strong>Make it compile</strong> doesn't compile and its first error is the code the exercise names (and any hint that says "E0xxx says…" names an error rustc really gives), a <strong>Refactor</strong> starts with a forbidden word;</li>
+<li>168 wrong but plausible answers per language, for 92 exercises, each fail at least one test or are rejected, with the same file names in both languages;</li>
+<li>15 right answers written differently from the solution, for the exercises that check how the code is written, are accepted;</li>
+<li>the right answer to every <strong>Predict</strong> is what rustc does with the program: the same error code, the same output or a panic;</li>
+<li>every chapter example does what its tag says (runs cleanly, fails with the error code it names, panics, or warns), and an error on line N of a block is reported on line N;</li>
+<li>every playground experiment runs cleanly, and every <code>Cargo.toml</code> in them is the course's default manifest;</li>
+<li>the runner stops an endless program and an endless test, feeds standard input, reads <code>assert_eq!</code> failures and panics, and runs multi-file projects, Cargo, rustfmt and Clippy.</li>
+</ul>
+<p>The tests shared by the Rust, Go and Shell courses (<code>swift test --filter CodeCoursesTests</code>) check that both languages have the same chapters, sections, examples, exercises, tests and hints, with no sentence left over from the other language, that every memory drawing parses and that every chapter heading is second-level. Without rustc, the tests that need it are skipped. The course has no scripts of its own under <code>tools/</code>.</p>
+<h2 id="how-its-built"><a href="#how-its-built">How it's built</a></h2>
+<p>The screens are the ones the three programming courses share, in <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeUI">CodeUI</a>, over the model and process runner in <a href="https://github.com/spider8/learn-things/tree/main/Sources/CodeCore">CodeCore</a>. What is Rust's own is in <a href="https://github.com/spider8/learn-things/tree/main/Sources/RustCore">RustCore</a>: finding rustc and Cargo, compiling and running tests, examples and Playground projects, reading rustc's JSON diagnostics and libtest's output, the error glossary and the syntax highlighting. <a href="https://github.com/spider8/learn-things/tree/main/Sources/RustUI">RustUI</a> has the course's texts and the multi-file Playground. The content is in <a href="https://github.com/spider8/learn-things/tree/main/Resources/rust">Resources/rust</a>, once per language with the same ids: chapters in Markdown, one folder per exercise (prompt, starter, solution, tests), the Playground projects and the error glossary.</p>
+<p>Chapter code blocks use mdBook's tags: <code>rust</code> runs, <code>rust,compile_fail,E0382</code> must fail with that error, <code>rust,should_panic</code> panics, <code>rust,ignore</code> is only shown, <code>rust,playground</code> also lists the example in the Playground, and <code>rust,aviso</code> must compile with a warning. A <code>memoria</code> block becomes a drawing:</p>
+<pre><code>main
+  name: -&gt; a  len 6, cap 6
+heap
+  a: [F e r r i s]
+</code></pre>
+
+</article>
+<section class="install" id="install">
+<h2>Install</h2>
+<ol><li>Download the zip from the <a href="https://github.com/spider8/learn-things/releases/latest">latest release</a> and open it.</li><li>Move <strong>Learn Things</strong> to Applications.</li><li>Open it. The app is signed but not notarized by Apple, so the first time macOS says it could not verify it. Close that message, open <strong>System Settings › Privacy &amp; Security</strong>, and click <strong>Open Anyway</strong> under Security. macOS asks for an administrator's name and password once.</li></ol>
+<p>Or, in Terminal, before the first launch:</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
+<p>This course also needs <code>rustc</code> and <code>cargo</code>, installed with [rustup](https://rustup.rs): <code>curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh</code>.</p>
+<p>Or build it from source with Swift 6.2: <a href="https://github.com/spider8/learn-things#build-and-run">instructions in the README</a>.</p>
+<p>What changed in each version: <a href="https://github.com/spider8/learn-things/blob/main/CHANGELOG.md">the changelog</a>.</p>
+</section>
+<section class="others">
+<h2>All courses</h2>
+<ul>
+<li><a href="/learn-things/build-your-tcp/">Build Your TCP</a> <span>a TCP/IP stack and an HTTP/1.1 server on top of it, piece by piece, in TypeScript</span></li>
+<li><a href="/learn-things/learn-sql/">Learn SQL</a> <span>SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL</span></li>
+<li><a href="/learn-things/parsers/">Learn Parsers</a> <span>grammars and the main parsing techniques, from recursive descent to Earley, with 25 parsers to write in TypeScript</span></li>
+<li><a href="/learn-things/learn-go/">Learn Go</a> <span>Go from the first program to goroutines, mutexes and generics, graded by <code>go test</code></span></li>
+<li><a href="/learn-things/learn-shell/">Learn Shell</a> <span>shell scripts on the Mac's bash, from <code>printf</code> to <code>trap</code>, and guides to grep, sed and awk</span></li>
+<li><a href="/learn-things/build-your-database/">Build Your Database</a> <span>a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format</span></li>
+<li><a href="/learn-things/build-your-editor/">Build Your Editor</a> <span>a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim</span></li>
+<li><a href="/learn-things/build-your-browser/">Build Your Browser</a> <span>a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit</span></li>
+<li><a href="/learn-things/build-your-3d-projection/">Build Your 3D Projection</a> <span>a small 3D engine, from a point on the panel to the isometric view, faces, light, a camera, perspective and clipping, in TypeScript, drawn as SVG</span></li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Learn Things is free software under the <a href="https://github.com/spider8/learn-things/blob/main/LICENSE">MIT license</a>. <a href="https://github.com/spider8/learn-things">Source on GitHub</a></p>
+</footer>
+</body>
+</html>
