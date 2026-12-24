@@ -19,7 +19,7 @@ From ownership and borrowing to traits, lifetimes, threads, async and unsafe, wi
 
 Part of [Learn Things](../../../README.md), ten hands-on programming courses in one macOS app.
 
-![The Try without panicking exercise: the Rust file in the editor, its three tests not run yet, and the prompt and hints in the inspector](../../screenshots/rust.png)
+![The Try without panicking exercise: the Rust file in the editor, two of its three tests passing with the starter code, and the prompt and hints in the inspector](../../screenshots/rust.png)
 
 ## What's inside
 

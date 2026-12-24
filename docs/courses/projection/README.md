@@ -58,7 +58,7 @@ Later pieces use the earlier ones: `isoToScreen` calls `projectIso` and `subtrac
 
 Every step goes in the same order: a problem you can see in the drawing, a guess, the controls to check it, the math with your own numbers, and only then the name of the technique and the function to write. **Write the piece** opens the checkpoint and **Read the explanation** its chapter.
 
-![Step 5 of the guided path: the X arrow, the dashed stretch the Y arrow would cover, the guess card, and in the inspector the sum that takes the point to the screen](../../screenshots/courses/projection/path.png)
+![Step 5 of the guided path: the X arrow taking the point to P, the guess card waiting for an answer, and in the inspector the sum that takes the point to the screen](../../screenshots/courses/projection/path.png)
 
 The height you give the box in step 7 follows it into the light of step 9 and the camera of step 10. The miniature in the corner of the camera step shows the scene from above, with the eye and the direction it looks in.
 
@@ -76,7 +76,7 @@ A checkpoint opens with its statement and the starter code in a TypeScript edito
 
 Each checkpoint has three hints, shown one at a time, and the solution sits behind a confirmation. The inspector switches between **Reading**, with the idea behind the piece and its rules in a few lines, and **Prompt**. When a test fails or the file doesn't compile, **Explain** asks the Mac's on-device model what went wrong. The cube in the toolbar opens the scene of that step.
 
-![The clipping checkpoint with the solution: all 8 tests pass, from the segment that is all in front to clipping before the division](../../screenshots/courses/projection/clipping.png)
+![The clipping checkpoint with the solution: all 10 tests pass, from the segment that is all in front to clipping before the division](../../screenshots/courses/projection/clipping.png)
 
 ## Pocket Projector
 

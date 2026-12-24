@@ -19,7 +19,7 @@ From the first program to goroutines, mutexes and generics, with the compiler's 
 
 Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
-![The exercise Withdrawals without a negative balance, solved: a thousand goroutines withdraw from one balance and both tests pass](../../screenshots/go.png)
+![The exercise Withdrawals without a negative balance, solved: a thousand goroutines withdraw from one balance and all three tests pass](../../screenshots/go.png)
 
 ## What's inside
 

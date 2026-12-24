@@ -19,7 +19,7 @@ Then you write 25 parsers in TypeScript, from a clock time to a mini-language in
 
 Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
-![The LR and LALR chapter: the course sidebar with chapters and exercise modules, the chapter's fact card and LR driver code, and the inspector with the page outline and the chapter's two diagrams](../../screenshots/parsers.png)
+![The LR and LALR chapter: the course sidebar with chapters and exercise modules, the chapter's fact card and LR driver code, and the inspector with the page outline and the chapter's diagram](../../screenshots/parsers.png)
 
 ## What's inside
 
@@ -71,7 +71,7 @@ The step-by-step diagrams have a player (start, previous, play, next) and a sent
 | 5. Real languages | Lexer and tokens, Full JSON, SQL SELECT, Regex parser | 204 |
 | 6. Production techniques | Try and backtrack, Mini-language, Error recovery | 105 |
 
-![The Full JSON exercise solved: the TypeScript editor with the parser, the 61 tests passed below it, and the inspector with the task and the grammar as syntax diagrams](../../screenshots/courses/parsers/exercise.png)
+![The Full JSON exercise solved: the TypeScript editor with the parser, the 63 tests passed below it, and the inspector with the task and the grammar as syntax diagrams](../../screenshots/courses/parsers/exercise.png)
 
 - **Editor** with TypeScript highlighting, line numbers, the methods suggested after a dot, and the error line marked. **Test** (⌘↩) runs every test; with **Run on edit** on, they run again whenever the code changes.
 - **Tests** shows, for each input, whether the parser should accept it (and with what value) or reject it with a `ParseError` at a given position, next to what your parser did. **Failures only** filters the list, and a failed test opens in **Try it** or jumps to its line.

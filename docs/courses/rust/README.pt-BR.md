@@ -19,7 +19,7 @@ De ownership e empréstimos a traits, lifetimes, threads, async e unsafe, com um
 
 Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos de programação num app de macOS.
 
-![O exercício Tentar sem pânico: o arquivo Rust no editor, os três testes ainda sem rodar, e o enunciado e as dicas no painel](../../screenshots/pt-BR/rust.png)
+![O exercício Tentar sem pânico: o arquivo Rust no editor, dois dos três testes passando com o código inicial, e o enunciado e as dicas no painel](../../screenshots/pt-BR/rust.png)
 
 ## O que tem dentro
 

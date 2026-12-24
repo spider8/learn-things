@@ -19,7 +19,7 @@ Depois você escreve 25 parsers em TypeScript, de um horário a um interpretador
 
 Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app só de macOS.
 
-![O capítulo LR e LALR: a barra lateral do curso com os capítulos e os módulos de exercícios, a ficha do capítulo e o código do analisador LR, e o painel com o índice da página e os dois diagramas do capítulo](../../screenshots/pt-BR/parsers.png)
+![O capítulo LR e LALR: a barra lateral do curso com os capítulos e os módulos de exercícios, a ficha do capítulo e o código do analisador LR, e o painel com o índice da página e o diagrama do capítulo](../../screenshots/pt-BR/parsers.png)
 
 ## O que tem dentro
 
@@ -71,7 +71,7 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 | 5. Linguagens de verdade | Lexer e tokens, JSON completo, SELECT de SQL, Parser de regex | 204 |
 | 6. Técnicas de produção | Tentativa e retorno, Mini-linguagem, Recuperação de erros | 105 |
 
-![O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 61 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe](../../screenshots/pt-BR/courses/parsers/exercise.png)
+![O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 63 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe](../../screenshots/pt-BR/courses/parsers/exercise.png)
 
 - **Editor** com realce de TypeScript, números de linha, sugestão de métodos depois do ponto e a linha do erro marcada. **Testar** (⌘↩) roda todos os testes; com **Rodar ao editar** ligado, eles rodam de novo a cada mudança no código.
 - **Testes** mostra, para cada entrada, se o parser deve aceitá-la (e com que valor) ou rejeitá-la com um `ParseError` numa certa posição, ao lado do que o seu parser fez. **Só as falhas** filtra a lista, e um teste que falhou abre no **Experimentar** ou pula para a linha dele.

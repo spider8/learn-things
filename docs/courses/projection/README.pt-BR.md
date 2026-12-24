@@ -58,7 +58,7 @@ As peças de depois usam as de antes: `isoToScreen` chama `projectIso` e `subtra
 
 Toda etapa segue a mesma ordem: um problema que se vê no desenho, uma aposta, os controles para conferir, a conta com os seus números e só então o nome da técnica e a função a escrever. **Escrever a peça** abre o checkpoint, e **Ler a explicação**, o capítulo dele.
 
-![Etapa 5 do percurso guiado: a seta X, o trecho tracejado que a seta Y cobriria, o cartão de aposta e, no painel, a soma que leva o ponto à tela](../../screenshots/pt-BR/courses/projection/path.png)
+![Etapa 5 do percurso guiado: a seta X levando o ponto até P, o cartão de aposta à espera da resposta e, no painel, a soma que leva o ponto à tela](../../screenshots/pt-BR/courses/projection/path.png)
 
 A altura que você dá à caixa na etapa 7 acompanha a caixa na luz da etapa 9 e na câmera da etapa 10. A miniatura no canto da etapa da câmera mostra a cena de cima, com o olho e a direção para onde ele olha.
 
@@ -76,7 +76,7 @@ O checkpoint abre com o enunciado e o código inicial num editor de TypeScript c
 
 Cada checkpoint tem três dicas, que aparecem uma de cada vez, e a solução fica atrás de uma confirmação. O painel da direita alterna entre **Leitura**, com a ideia por trás da peça e as regras dela em poucas linhas, e **Enunciado**. Quando um teste falha ou o arquivo não compila, **Explicar** pergunta ao modelo do próprio Mac o que deu errado. O cubo na barra de ferramentas abre a cena daquela etapa.
 
-![O checkpoint do recorte com a solução: os 8 testes passam, do segmento inteiro à frente ao recorte antes da divisão](../../screenshots/pt-BR/courses/projection/clipping.png)
+![O checkpoint do recorte com a solução: os 10 testes passam, do segmento inteiro à frente ao recorte antes da divisão](../../screenshots/pt-BR/courses/projection/clipping.png)
 
 ## Projetor de bolso
 

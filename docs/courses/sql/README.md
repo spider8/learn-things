@@ -19,7 +19,7 @@ and the labs show the planner and two concurrent transactions from the inside.
 
 Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
-![Chapter 5, JOINs in depth: a runnable example with its result, and the chapter's sections and exercises in the panel](../../screenshots/sql.png)
+![Chapter 5, JOINs in depth: the first section with a runnable example, and the chapter's sections and exercises in the panel](../../screenshots/sql.png)
 
 ## What's inside
 
@@ -62,7 +62,7 @@ Each exercise in a chapter has a task, a difficulty from 1 to 3, hints that open
 
 ![Orders per customer, including zero, run with the starter code: the four tests fail, and the first one shows the expected and actual rows side by side](../../screenshots/courses/sql/exercise.png)
 
-The practice exercises are in the sidebar, under **Exercises**. Each one has the task, the expected columns and whether row order counts, three hints, the solution, and a panel with the concept, the matching passage of the guide and how its tests run. **Test** (⌘↩) runs every test, each with its own scenario: the original database, or a setup that adds a customer with no orders, cancels all of one customer's orders, and so on. A failed test shows the expected and actual rows side by side, with what is missing, what is extra and where the order first differs. **Try it** runs your code in a test's scenario and shows the whole output and the plan. On a Mac with Apple Intelligence, **Explain** next to a failure asks the on-device model what went wrong.
+The practice exercises are in the sidebar, under **Exercises**. The panel on the right has the task, the expected columns and whether row order counts, how the tests run, the matching passage of the guide and three hints; the arrows in the toolbar go to the previous and the next exercise, and the eye opens the solution. **Test** (⌘↩) runs every test, each with its own scenario: the original database, or a setup that adds a customer with no orders, cancels all of one customer's orders, and so on. A failed test shows the expected and actual rows side by side, with what is missing, what is extra and where the order first differs. **Try it** runs your code in a test's scenario and shows the whole output and the plan. On a Mac with Apple Intelligence, **Explain** next to a failure asks the on-device model what went wrong.
 
 | Module | Exercises | Tests | Some of them |
 | --- | --- | --- | --- |

@@ -19,7 +19,7 @@ e os laboratórios mostram o planner e duas transações concorrentes por dentro
 
 Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
-![Capítulo 5, JOINs a fundo: um exemplo executável com o resultado, e as seções e os exercícios do capítulo no painel](../../screenshots/pt-BR/sql.png)
+![Capítulo 5, JOINs a fundo: a primeira seção com um exemplo executável, e as seções e os exercícios do capítulo no painel](../../screenshots/pt-BR/sql.png)
 
 ## O que tem dentro
 
@@ -62,7 +62,7 @@ Cada exercício de um capítulo tem enunciado, dificuldade de 1 a 3, dicas que s
 
 ![Pedidos por cliente, inclusive zero, rodado com o código inicial: os quatro testes falham, e o primeiro mostra lado a lado as linhas esperadas e as obtidas](../../screenshots/pt-BR/courses/sql/exercise.png)
 
-Os exercícios de prática ficam na barra lateral, em **Exercícios**. Cada um traz o enunciado, as colunas esperadas e se a ordem das linhas conta, três dicas, a solução e um painel com o conceito, o trecho do guia que trata dele e como os testes rodam. **Testar** (⌘↩) roda todos os testes, cada um no próprio cenário: o banco original, ou um setup que cria um cliente sem pedidos, cancela todos os pedidos de um cliente e assim por diante. Um teste que falha mostra lado a lado as linhas esperadas e as obtidas, com o que falta, o que sobra e onde a ordem diverge pela primeira vez. **Experimentar** roda o seu código no cenário de um teste e mostra a saída inteira e o plano. Num Mac com Apple Intelligence, **Explicar**, ao lado de uma falha, pede ao modelo do próprio Mac que diga o que deu errado.
+Os exercícios de prática ficam na barra lateral, em **Exercícios**. O painel da direita traz o enunciado, as colunas esperadas e se a ordem das linhas conta, como os testes rodam, o trecho do guia que trata do assunto e três dicas; as setas da barra levam ao exercício anterior e ao próximo, e o olho abre a solução. **Testar** (⌘↩) roda todos os testes, cada um no próprio cenário: o banco original, ou um setup que cria um cliente sem pedidos, cancela todos os pedidos de um cliente e assim por diante. Um teste que falha mostra lado a lado as linhas esperadas e as obtidas, com o que falta, o que sobra e onde a ordem diverge pela primeira vez. **Experimentar** roda o seu código no cenário de um teste e mostra a saída inteira e o plano. Num Mac com Apple Intelligence, **Explicar**, ao lado de uma falha, pede ao modelo do próprio Mac que diga o que deu errado.
 
 | Módulo | Exercícios | Testes | Alguns deles |
 | --- | --- | --- | --- |

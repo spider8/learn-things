@@ -81,7 +81,7 @@ Num exercício **Refatore**, o script já funciona e precisa continuar funcionan
 
 ## Rascunho
 
-![O Rascunho rodando o exemplo Olá, mundo, com a nota do ShellCheck sobre o ls da linha 5 e o painel com os exemplos e os arquivos da pasta](../../screenshots/pt-BR/courses/shell/playground.png)
+![O Rascunho rodando o exemplo Olá, mundo, com a saída embaixo do editor e o painel com os exemplos e os arquivos da pasta](../../screenshots/pt-BR/courses/shell/playground.png)
 
 O Rascunho roda um script com os argumentos e a entrada padrão que você digitar. Ele roda numa pasta temporária nova, com os arquivos de exemplo, que também é o `HOME`: um `rm` ali não toca em nada seu. O `bash -n` confere a sintaxe antes, e o script é interrompido depois de 5 segundos. Seis exemplos ficam a um clique no painel, de *Olá, mundo* a *A variável sem aspas*. Script, entrada e argumentos ficam salvos entre uma abertura e outra.
 

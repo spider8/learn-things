@@ -20,7 +20,7 @@ The files your pieces write are a real SQLite database, and <code>/usr/bin/sqlit
 
 Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
-![Pocket Database: the commands and their results on the left, the map of the file's pages and the layout of one page on the right](../../screenshots/database.png)
+![Pocket Database: the commands and their results on the left, the map of the file's pages on the right](../../screenshots/database.png)
 
 ## What's inside
 
@@ -104,7 +104,7 @@ A console on the left and the file on the right. The commands are a SQL that run
 
 Under each command the log says how many pages it touched, how many it read from disk, how many it wrote and how many it split. The step bar walks through the same command one event at a time: the page was already in the cache, it was read from disk, it was dropped to make room, it was allocated, split or freed. The pager keeps 16 pages in memory, so a large table shows real reads.
 
-![Pocket Database with My pieces on: the commands run on the eight solutions, and the inspector shows the file header and sqlite_schema](../../screenshots/courses/database/pocket-mine.png)
+![Pocket Database with My pieces on: the commands run on the nineteen solutions, and the inspector shows the file header and sqlite_schema](../../screenshots/courses/database/pocket-mine.png)
 
 On the right, **Pages** is the map of the file: each page with its number, its kind and the table or index it belongs to, lit when the last command touched it. Picking one shows its 4,096 bytes as header, pointers, free space and cells. **Tree** draws the tree of the table or index you choose, with its levels and leaves. The inspector shows the file header (page count, free pages, change counter, schema cookie, each with its offset), the `sqlite_schema` with the root page of each table and index, and, for a picked page, its bytes in hex and its cells in key order.
 

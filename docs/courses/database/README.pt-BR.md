@@ -20,7 +20,7 @@ Os arquivos que as suas peças gravam são um banco SQLite de verdade, e o <code
 
 Faz parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
-![Banco de bolso: os comandos e os resultados à esquerda, o mapa das páginas do arquivo e a divisão de uma página à direita](../../screenshots/pt-BR/database.png)
+![Banco de bolso: os comandos e os resultados à esquerda, o mapa das páginas do arquivo à direita](../../screenshots/pt-BR/database.png)
 
 ## O que tem dentro
 
@@ -104,7 +104,7 @@ Um console à esquerda e o arquivo à direita. Os comandos são um SQL que roda 
 
 Embaixo de cada comando, o registro diz quantas páginas ele tocou, quantas leu do disco, quantas gravou e quantas dividiu. A barra de passos percorre o mesmo comando um evento por vez: a página já estava no cache, foi lida do disco, saiu do cache para abrir espaço, foi alocada, dividida ou liberada. O pager guarda 16 páginas na memória, então uma tabela grande mostra leituras de verdade.
 
-![Banco de bolso com Minhas peças ligado: os comandos rodam nas oito soluções, e o inspetor mostra o cabeçalho do arquivo e a sqlite_schema](../../screenshots/pt-BR/courses/database/pocket-mine.png)
+![Banco de bolso com Minhas peças ligado: os comandos rodam nas dezenove soluções, e o inspetor mostra o cabeçalho do arquivo e a sqlite_schema](../../screenshots/pt-BR/courses/database/pocket-mine.png)
 
 À direita, **Páginas** é o mapa do arquivo: cada página com o número, o tipo e a tabela ou o índice a que pertence, acesa quando o último comando passou por ela. Escolher uma mostra os 4.096 bytes dela divididos em cabeçalho, ponteiros, espaço livre e células. **Árvore** desenha a árvore da tabela ou do índice que você escolher, com os níveis e as folhas. O inspetor mostra o cabeçalho do arquivo (páginas, páginas livres, contador de mudanças, versão do esquema, cada um com o byte onde mora), a `sqlite_schema` com a página raiz de cada tabela e índice e, numa página escolhida, os bytes em hexadecimal e as células na ordem das chaves.
 

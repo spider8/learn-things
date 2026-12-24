@@ -19,7 +19,7 @@ Do primeiro programa a goroutines, mutexes e genéricos, com os erros do compila
 
 Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
-![O exercício Saque sem saldo negativo, resolvido: mil goroutines sacam do mesmo saldo e os dois testes passam](../../screenshots/pt-BR/go.png)
+![O exercício Saque sem saldo negativo, resolvido: mil goroutines sacam do mesmo saldo e os três testes passam](../../screenshots/pt-BR/go.png)
 
 ## O que tem dentro
 

@@ -83,7 +83,7 @@ The command line (`:w`, `:q`, `:wq`, `:x`, `:q!`) and where the cursor lands aft
 
 Each checkpoint has the statement (in 10 of them with a list of what comes ready for the piece), hints that unlock one at a time, a TypeScript editor with your file and suggestions after a dot, and the tests. **Test** (⌘↩) runs them. Every test is a list of steps, and when a step fails the panel shows the expected and actual values and the line of your file.
 
-![The Gap buffer checkpoint with every test passing and the gap drawn cell by cell, yours next to the reference](../../screenshots/courses/editor/gap.png)
+![The Gap buffer checkpoint with every test passing and the gap drawn cell by cell](../../screenshots/courses/editor/gap.png)
 
 Many steps come with a picture, yours next to the reference's: the gap buffer cell by cell, the piece table with its two texts and its pieces, or the editor screen with the cursor and the mode. **Try in lab** opens the Pocket Editor with your pieces in it.
 

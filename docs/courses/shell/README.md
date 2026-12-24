@@ -81,7 +81,7 @@ In a **Refactor** exercise the script already works and has to keep working with
 
 ## Playground
 
-![The Playground running the Hello, world sample, with ShellCheck's note on the ls in line 5 and the panel listing the samples and the files in the folder](../../screenshots/courses/shell/playground.png)
+![The Playground running the Hello, world sample, with its output below the editor and the panel listing the samples and the files in the folder](../../screenshots/courses/shell/playground.png)
 
 The Playground runs one script with the arguments and the standard input you type. It runs in a new temporary folder with the sample files, which is also `HOME`: an `rm` there touches nothing of yours. `bash -n` checks the syntax first, and the script is stopped after 5 seconds. Six samples are a click away in the panel, from *Hello, world* to *The unquoted variable*. Script, input and arguments are saved between launches.
 
