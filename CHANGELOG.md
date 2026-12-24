@@ -7,13 +7,49 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- **Back** on every screen, also from one course to another, and chapters reopen where you stopped
+  reading.
+- Rust, Go, Shell: a running program can be stopped, and an exercise with a `main` opens in the
+  Playground.
+- SQL: previous and next exercise arrows in the toolbar (⌘[ and ⌘]), a plan for INSERT, UPDATE and
+  DELETE, and an opening paragraph in the 12 chapters that had none.
+
 ### Changed
 
+- All ten courses: one layout for exercises. The toolbar has the section and the title, and the prompt
+  and the hints are in the panel on the right, with a banner on top while it is closed. In SQL they
+  used to be in the middle of the screen.
+- All ten courses: solved items, hints and read chapters count in both languages. Progress you already
+  had in each language is added up.
+- All ten courses: stricter tests where an answer could pass with the mistake the exercise warns about,
+  and right answers that were refused are now accepted. An exercise you had already passed may fail if
+  you run its tests again.
+- A chapter counts as read only at its end, loading the solution asks first, and *Solved* no longer
+  describes code that has not been tested.
+- Rust and Go: a failed test shows the test's code.
 - 3D Projection: 19 new interactive drawings replace the lists of calls and results in the chapters.
   Turn a direction around the circle, drag two points and read the vector, raise a box, tilt a light,
   move the camera, clip a triangle, and turn the globe until two places share a pixel.
 - TCP, Database, Browser, Text editor and 3D Projection: code in chapters and statements is now colored
   and centered in its box.
+- Parsers: the sidebar counts exercises instead of showing a percentage.
+
+### Fixed
+
+- Rust, Go and Shell: *Open in Playground* asks before it replaces your code.
+- Editor: the Pocket Editor keeps its text, undo and registers when you leave the screen.
+- Parsers: a `<` in the Pratt demo no longer freezes the app.
+- Database: the Pocket Database refuses column constraints it does not enforce, which left a file that
+  SQLite called malformed.
+- SQL: *Roll back* in the query editor holds even when the script has a COMMIT.
+- Vim mode: `.` and counts no longer paste pieces of the file after you move the caret while
+  inserting, and more commands match Vim.
+- Browser: picking a difference from WebKit keeps the list of differences in view.
+- Several hundred smaller problems found by going through every screen and exercise of the app.
 
 ## [0.5.0] - 2026-12-22
 
@@ -251,7 +287,8 @@ and Portuguese.
 - Review and weak spots, history, bookmarks and notes, search across courses, and *Explain my
   error* with the on-device model.
 
-[Unreleased]: https://github.com/spider8/learn-things/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/spider8/learn-things/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/spider8/learn-things/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/spider8/learn-things/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/spider8/learn-things/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/spider8/learn-things/compare/v0.3.0...v0.3.1
