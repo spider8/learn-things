@@ -108,32 +108,6 @@ struct TitledCard<Header: View, Content: View>: View {
     }
 }
 
-/// Pílula de estado ("desfeito ao final", "Resolvido"). Fica no conteúdo, então leva um
-/// preenchimento tingido, e não vidro: o vidro é da camada dos controles.
-struct Pill: View {
-    @Environment(\.textScale) private var scale
-    let text: String
-    var color: Color = Theme.secondary
-    var symbol: String?
-
-    var body: some View {
-        HStack(spacing: 5) {
-            if let symbol {
-                Image(systemName: symbol)
-                    .font(Theme.scaled(10, scale: scale, maxFactor: 1.35, weight: .bold))
-            }
-            Text(text)
-        }
-        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
-        .monospacedDigit()
-        .foregroundStyle(color)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 3)
-        .frame(minHeight: 20)
-        .background(color.opacity(0.12), in: .capsule)
-    }
-}
-
 /// Título e subtítulo das telas de trabalho, com um controle opcional à direita.
 struct ScreenHeader<Trailing: View>: View {
     @Environment(\.textScale) private var scale
@@ -273,22 +247,6 @@ struct FlowLayout: Layout {
             rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
         }
         return rows
-    }
-}
-
-/// Mede o conteúdo pelo que ele ocupa em até `limit`, para o caminho na barra nunca empurrar
-/// os botões de ação para o menu de sobra (»).
-struct CappedWidthLayout: Layout {
-    let limit: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let size = subviews.first?.sizeThatFits(ProposedViewSize(width: limit, height: proposal.height)) ?? .zero
-        return CGSize(width: min(size.width, limit), height: size.height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
-                              proposal: ProposedViewSize(width: limit, height: bounds.height))
     }
 }
 

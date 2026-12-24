@@ -1,7 +1,7 @@
 import LearnCore
 
 /// As contagens das telas, no singular quando o total é um: "0 de 1 teste".
-extension AppLanguage {
+package extension AppLanguage {
     func tests(_ passed: Int, of total: Int) -> String {
         t("\(passed) of \(total) \(total == 1 ? "test" : "tests")", "\(passed) de \(total) \(total == 1 ? "teste" : "testes")")
     }

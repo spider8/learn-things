@@ -12,7 +12,7 @@ struct ExerciseView: View {
     @Bindable var session: ExerciseSession
     @State private var tab: BottomTab = .tests
     @State private var revealLine: LineReveal?
-    @State private var promptExpanded = true
+    @State private var headerHeight: CGFloat = 0
 
     enum BottomTab: Hashable { case tests, tryIt, console }
 
@@ -23,14 +23,16 @@ struct ExerciseView: View {
     private var content: some View {
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             if let run = session.reviewing {
                 Divider().overlay(Theme.hairline)
                 ReviewBanner(run: run) { session.endReview() }
             }
             if !showInspector {
                 Divider().overlay(Theme.hairline)
-                // Antes do divisor na conta da altura: o enunciado fica com o que sobra dos mínimos dele.
-                collapsedPromptBanner.layoutPriority(1)
+                PromptBanner(reserved: headerHeight + 300) { showInspector = true } prompt: {
+                    GuideText(html: session.exercise.summary, size: 13, color: Theme.prose, design: .default)
+                }
             }
             Divider().overlay(Theme.hairline)
             VSplitView {
@@ -77,54 +79,13 @@ struct ExerciseView: View {
         }
     }
 
-    /// Mantém o enunciado visível no topo quando o painel da direita está fechado.
-    private var collapsedPromptBanner: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
-                Button { promptExpanded.toggle() } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: promptExpanded ? "chevron.down" : "chevron.right")
-                            .font(Theme.scaled(10, scale: scale, maxFactor: 1.3, weight: .semibold))
-                            .foregroundStyle(Theme.secondary)
-                        LabelText(app.t("Instructions", "Enunciado"))
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Spacer()
-                Button { showInspector = true } label: {
-                    Label(app.t("Open panel", "Abrir painel"), systemImage: "book.pages")
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
-                }
-                .buttonStyle(.link)
-                .help(app.t("Show grammar, return format, and hints (⌥⌘0)", "Mostrar gramática, formato de retorno e dicas (⌥⌘0)"))
-            }
-            if promptExpanded {
-                // Inteiro quando cabe; senão rola, em vez de empurrar o editor e a barra para fora.
-                ViewThatFits(in: .vertical) {
-                    prompt
-                    ScrollView { prompt }.verticalScrollFade()
-                }
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(Theme.fill)
-    }
-
-    private var prompt: some View {
-        GuideText(html: session.exercise.summary, size: 13.5, color: Theme.prose, design: .default)
-            .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private var focusLine: Int? { tab == .tryIt ? traceFocusLine : nil }
     @State private var traceFocusLine: Int?
 
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
-        // Onde não cabe tudo, quem vai para o menu de sobra (») é o Recomeçar e a Solução, e nunca o Testar.
+        // Onde não cabe tudo, quem vai para o menu de sobra (») são o Restaurar e a Solução, e nunca o Testar.
         if #available(macOS 26.1, *) {
             codeActions.visibilityPriority(.low)
             ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -139,18 +100,16 @@ struct ExerciseView: View {
     private var codeActions: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button { session.requestReset() } label: {
-                Label(app.t("Reset", "Recomeçar"), systemImage: "arrow.counterclockwise")
+                Label(app.t("Restore Starter Code", "Restaurar o código inicial"), systemImage: "arrow.counterclockwise")
             }
-            .labelStyle(.iconOnly)
             .disabled(!session.canReset)
-            .accessibilityLabel(app.t("Reset", "Recomeçar"))
-            .help(app.t("Restore starter code (⌘Z in the editor undoes)", "Voltar ao código inicial (⌘Z no editor desfaz)"))
+            .accessibilityLabel(app.t("Restore Starter Code", "Restaurar o código inicial"))
+            .help(app.t("Restore the starter code (⌘Z in the editor undoes)", "Restaurar o código inicial (⌘Z no editor desfaz)"))
             Button { session.requestSolution() } label: {
-                Label(app.t("Solution", "Solução"), systemImage: "eye")
+                Label(app.t("Show Solution", "Mostrar a solução"), systemImage: "eye")
             }
-            .labelStyle(.iconOnly)
-            .accessibilityLabel(app.t("Solution", "Solução"))
-            .help(app.t("View solution", "Ver a solução"))
+            .accessibilityLabel(app.t("Show Solution", "Mostrar a solução"))
+            .help(app.t("Show the reference solution", "Mostrar a solução de referência"))
         }
     }
 
@@ -158,13 +117,13 @@ struct ExerciseView: View {
         ToolbarItem(placement: .primaryAction) {
             Button { session.runTests() } label: {
                 HStack(spacing: 6) {
-                    Label(app.t("Test", "Testar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
+                    Label(app.t("Run Tests", "Testar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
                     KeyHint(keys: "⌘↩")
                 }
             }
             .buttonStyle(.glassProminent)
             .tint(Theme.accent)
-            .accessibilityLabel(app.t("Test", "Testar"))
+            .accessibilityLabel(app.t("Run Tests", "Testar"))
             .help(app.t("Run all tests (⌘↩)", "Rodar todos os testes (⌘↩)"))
         }
     }
@@ -236,8 +195,8 @@ struct ExerciseHeader: View {
     var body: some View {
         let ex = session.exercise
         HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Eyebrow(app.t("Module \(ex.module + 1) · \(app.book.modules[ex.module])", "Módulo \(ex.module + 1) · \(app.book.modules[ex.module])"), color: Catalog.exercisesColor)
+            VStack(alignment: .leading, spacing: 4) {
+                LabelText(eyebrow, color: Catalog.exercisesColor)
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(ex.title)
@@ -265,26 +224,41 @@ struct ExerciseHeader: View {
                 .layoutPriority(1)
             }
             Spacer(minLength: 8)
-            HStack(spacing: 10) {
-                LevelDots(level: ex.level)
-                status
-            }
-            .fixedSize()
+            status.fixedSize()
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
     }
 
-    private var status: StatusPill {
-        if session.running { return StatusPill(text: app.t("Running", "Rodando")) }
-        if session.compileError != nil { return StatusPill(text: app.t("Won't compile", "Não compila"), color: Theme.fail) }
-        if session.allPassed { return StatusPill(text: app.t("Solved", "Resolvido"), color: Theme.pass) }
-        // `solved` diz que algum código já passou; o do editor ainda não foi testado.
-        if !session.finishedOnce, session.progress.solved { return StatusPill(text: app.t("Solved before", "Já resolvido")) }
-        if session.finishedOnce {
-            return StatusPill(text: app.t("\(session.passedCount) of \(session.exercise.tests.count)", "\(session.passedCount) de \(session.exercise.tests.count)"), color: Theme.warn)
+    /// O nome do módulo já está no caminho da barra.
+    private var eyebrow: String {
+        let all = app.book.exercises
+        let n = (all.firstIndex { $0.id == session.exercise.id } ?? 0) + 1
+        return app.t("Module \(session.exercise.module + 1) · exercise \(n) of \(all.count)",
+                     "Módulo \(session.exercise.module + 1) · exercício \(n) de \(all.count)")
+    }
+
+    @ViewBuilder private var status: some View {
+        let saved = session.progress
+        let total = session.exercise.tests.count
+        if session.running {
+            Pill(text: app.t("Testing", "Testando"), color: Theme.secondary, symbol: "circle.dotted")
+        } else if session.compileError != nil {
+            Pill(text: app.t("Compile error", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+        } else if session.allPassed {
+            Pill(text: app.t("Solved", "Resolvido"), color: Theme.pass, symbol: "checkmark")
+        } else if session.finishedOnce {
+            Pill(text: app.language.tests(session.passedCount, of: total), color: Theme.warn)
+        } else if saved.solved {
+            // `solved` diz que algum código já passou; o do editor ainda não foi testado.
+            Pill(text: app.t("Solved before", "Já resolvido"), color: Theme.secondary, symbol: "checkmark")
+                .help(app.t("You have solved this exercise. The code in the editor has not been tested yet.",
+                            "Você já resolveu este exercício. O código que está no editor ainda não foi testado."))
+        } else if session.canReset, saved.total > 0 {
+            Pill(text: app.language.tests(saved.passed, of: saved.total), color: Theme.warn)
+        } else {
+            Pill(text: app.t("\(total) tests", "\(total) testes"), color: Theme.secondary)
         }
-        return StatusPill(text: app.t("\(session.exercise.tests.count) tests", "\(session.exercise.tests.count) testes"))
     }
 }
 

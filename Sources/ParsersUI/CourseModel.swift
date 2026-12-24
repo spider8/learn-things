@@ -161,12 +161,4 @@ final class CourseModel {
             Catalog.item(for: route, language: language).map { [$0.section.title] } ?? []
         }
     }
-
-    /// Fraction of solved exercises and visited chapters.
-    var overallProgress: Double {
-        let solved = book.exercises.filter { progress.progress($0.id).solved }.count
-        let chapters = progress.state.visitedChapters.count
-        let total = book.exercises.count + Catalog.chapterCount
-        return total == 0 ? 0 : Double(solved + min(chapters, Catalog.chapterCount)) / Double(total)
-    }
 }

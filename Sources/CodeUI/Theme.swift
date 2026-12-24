@@ -80,54 +80,6 @@ extension EnvironmentValues {
     @Entry var headerIsStacked = false
 }
 
-/// Pílula de estado ("Resolvido", "3 de 13 testes"). Fica no conteúdo, então leva um
-/// preenchimento tingido, e não vidro: o vidro é da camada dos controles. O texto fica em
-/// `Theme.text` (>= 10:1 nos dois temas) com o ícone ou ponto levando a cor semântica.
-package struct Pill: View {
-    @Environment(\.textScale) private var scale
-    let text: AttributedString
-    var color: Color = Theme.secondary
-    var symbol: String?
-
-    package init(text: String, color: Color = Theme.secondary, symbol: String? = nil) {
-        self.text = AttributedString(text)
-        self.color = color
-        self.symbol = symbol
-    }
-
-    /// Com um trecho de código entre crases.
-    init(markdown: String, color: Color, symbol: String) {
-        text = markdown.inlineMarkdown
-        self.color = color
-        self.symbol = symbol
-    }
-
-    package var body: some View {
-        HStack(spacing: 5) {
-            if let symbol {
-                Image(systemName: symbol)
-                    .font(Theme.scaled(10, scale: scale, maxFactor: 1.35, weight: .bold))
-                    .foregroundStyle(color)
-                    .accessibilityHidden(true)
-            } else {
-                Circle()
-                    .fill(color)
-                    .frame(width: 6, height: 6)
-                    .accessibilityHidden(true)
-            }
-            Text(text)
-                .foregroundStyle(Theme.text)
-        }
-        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
-        .monospacedDigit()
-        .padding(.horizontal, 9)
-        .padding(.vertical, 3)
-        .frame(minHeight: 22)
-        .background(color.opacity(0.13), in: .capsule)
-        .overlay(Capsule().strokeBorder(color.opacity(0.24), lineWidth: 1))
-    }
-}
-
 /// O nome de um arquivo entre rótulos em caixa alta: na fonte deles, mas com as letras como são no
 /// disco, porque `JPG` e `jpg` são nomes diferentes.
 struct FileName: View {

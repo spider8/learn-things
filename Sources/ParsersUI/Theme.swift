@@ -83,33 +83,6 @@ struct Eyebrow: View {
     }
 }
 
-/// Pílula de estado ("● PRONTO", "● RESOLVIDO"). Fica no conteúdo, então leva um preenchimento
-/// tingido, e não vidro. O texto fica em `Theme.text` com o ponto colorido à esquerda para manter
-/// contraste pleno (>= 4,5:1) sobre página, cartão e painel.
-struct StatusPill: View {
-    @Environment(\.textScale) private var scale
-    let text: String
-    var color: Color = Theme.secondary
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(text)
-                .textCase(.uppercase)
-                .font(Theme.label(10, scale: min(scale, 1.3)))
-                .tracking(Theme.columnTracking)
-                .monospacedDigit()
-                .foregroundStyle(Theme.text)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 3)
-        .frame(minHeight: 22)
-        .background(color.opacity(0.12), in: .capsule)
-        .overlay(Capsule().strokeBorder(color.opacity(0.28)))
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// Estado vazio no padrão do sistema: símbolo, título, uma frase curta.
 struct EmptyState: View {
     @Environment(\.textScale) private var scale

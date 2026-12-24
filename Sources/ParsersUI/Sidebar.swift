@@ -63,10 +63,11 @@ struct Sidebar: View {
                 .sidebarAutoScroll(proxy: proxy, route: nav.route)
             }
 
+            let solved = app.book.exercises.count { app.progress.progress($0.id).solved }
             Divider().padding(.horizontal, 12)
             SidebarProgress(
-                value: app.overallProgress,
-                summary: "\(Int((app.overallProgress * 100).rounded()))%"
+                value: Double(solved), total: Double(max(app.book.exercises.count, 1)),
+                summary: app.language.exercises(solved, of: app.book.exercises.count)
             )
             .contentShape(Rectangle())
             .contextMenu {

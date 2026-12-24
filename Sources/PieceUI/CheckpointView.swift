@@ -26,8 +26,8 @@ package struct CheckpointView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             if !showInspector {
                 Divider().overlay(Theme.hairline)
-                InlineSpecBanner(checkpoint: session.checkpoint, reserved: headerHeight + Self.editorMinimum + Self.testsMinimum) {
-                    showInspector = true
+                PromptBanner(reserved: headerHeight + Self.editorMinimum + Self.testsMinimum) { showInspector = true } prompt: {
+                    MarkdownText(text: session.checkpoint.summary, size: 13)
                 }
             }
             Divider().overlay(Theme.hairline)
@@ -127,52 +127,6 @@ package struct CheckpointView: View {
             .accessibilityLabel(lang.t("Run Tests", "Testar"))
             .help(lang.t("Run all tests (⌘↩)", "Rodar todos os testes (⌘↩)"))
         }
-    }
-}
-
-/// Compact specification banner shown above the editor whenever the right inspector is closed,
-/// so no checkpoint is ever left without instructions.
-private struct InlineSpecBanner: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    @Environment(\.pane) private var pane
-    @State private var textHeight: CGFloat = 112
-    let checkpoint: Checkpoint
-    /// What the header, the editor, and the tests need of the pane's height.
-    let reserved: CGFloat
-    let onOpenInspector: () -> Void
-
-    /// The text scrolls, so it is what gives way in a short window: otherwise the header is cut.
-    private var room: CGFloat { pane.size.height - reserved - 28 - 18 * min(scale, 1.35) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                LabelText(lang.t("Prompt", "Enunciado"), color: Theme.link)
-                Spacer()
-                Button(action: onOpenInspector) {
-                    Label(lang.t("Reading & Hints", "Leitura e dicas"), systemImage: "sidebar.right")
-                }
-                .buttonStyle(.link)
-                .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
-                .help(lang.t(
-                    "Open the right inspector for full reading and hints",
-                    "Abrir o painel da direita para ver a leitura completa e as dicas"
-                ))
-            }
-            ScrollView {
-                MarkdownText(text: checkpoint.summary, size: 13)
-                    .frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .verticalScrollFade()
-            .frame(maxHeight: min(textHeight, pane.height(0.22, atLeast: 112), max(room, 40)))
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(Theme.fill)
     }
 }
 

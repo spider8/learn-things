@@ -39,7 +39,8 @@ struct PocketInspector: View {
                 }
                 .scrollEdgeEffectStyle(.hard, for: .top)
                 .onChange(of: selectedRow, initial: true) { _, row in
-                    guard let row else { return }
+                    // Uma diferença escolhida se lê na lista do alto: rolar até a árvore a esconderia.
+                    guard let row, lab.state?.focus == nil else { return }
                     // A aba que acabou de abrir só tem as linhas depois desta atualização.
                     Task { proxy.scrollTo(row, anchor: .center) }
                 }

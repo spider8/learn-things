@@ -3,94 +3,83 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O painel da direita de um exercício: conceito, progresso, o ambiente dos testes, as seções do
-/// guia que explicam o assunto e os atalhos.
+/// O painel da direita de um exercício: enunciado, colunas pedidas, dicas, o ambiente dos testes, as
+/// seções do guia que explicam o assunto e os atalhos.
 struct ExerciseInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let session: ExerciseSession
 
     var body: some View {
+        VStack(spacing: 0) {
+            ScrollViewReader { proxy in
+                ScrollView { content }
+                    .scrollEdgeEffectStyle(.hard, for: .top)
+                    .onChange(of: session.progress.hintsShown) { _, shown in
+                        guard shown > 0 else { return }
+                        withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo("hint-\(shown - 1)", anchor: .bottom) }
+                    }
+            }
+            if !session.exercise.hints.isEmpty {
+                Divider().overlay(Theme.hairline)
+                HintsBar(session: session)
+            }
+        }
+    }
+
+    private var content: some View {
         let lang = app.language
         let ex = session.exercise
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                section(lang.t("Concept", "Conceito")) {
-                    Text(ex.concept)
+        return VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(lang.t("Prompt", "Enunciado"), color: Catalog.exercises)
+                    Text(ex.title)
                         .font(Theme.panelTitle(scale))
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(lang.t("Module \(ex.module + 1) · \(app.book.modules[ex.module])", "Módulo \(ex.module + 1) · \(app.book.modules[ex.module])"))
-                        .font(Theme.scaled(12, scale: scale))
-                        .foregroundStyle(Theme.secondary)
                 }
+                GuideText(html: ex.summary, size: 13.5, design: .default)
+                ResultColumns(exercise: ex)
+                OpenedHints(session: session)
+            }
 
-                section(lang.t("Progress", "Progresso")) { progress }
-
-                section(lang.t("How tests run", "Como os testes rodam")) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(environment, id: \.text) { item in
-                            fact(item.symbol, item.text)
-                        }
+            section(lang.t("How tests run", "Como os testes rodam")) {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(environment, id: \.text) { item in
+                        fact(item.symbol, item.text)
                     }
                 }
+            }
 
-                if !ex.manual.isEmpty {
-                    section(lang.t("In the guide", "No guia")) {
-                        VStack(alignment: .leading, spacing: 18) {
-                            ForEach(ex.manual, id: \.self) { id in
-                                if let found = app.guide.section(id: id) {
-                                    ManualSection(chapter: found.chapter, section: found.section) {
-                                        nav.go(.chapter(found.chapter.id), anchor: found.section.id)
-                                    }
+            if !ex.manual.isEmpty {
+                section(lang.t("In the guide", "No guia")) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        ForEach(ex.manual, id: \.self) { id in
+                            if let found = app.guide.section(id: id) {
+                                ManualSection(chapter: found.chapter, section: found.section) {
+                                    nav.go(.chapter(found.chapter.id), anchor: found.section.id)
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                section(lang.t("Shortcuts", "Atalhos")) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        shortcut("⌘↩", lang.t("Test", "Testar"))
-                        shortcut("⌘/", lang.t("Comment or uncomment line", "Comentar ou descomentar a linha"))
-                        shortcut("⌘F", lang.t("Find in editor", "Buscar no editor"))
-                        shortcut("⌘Z", lang.t("Undo in editor", "Desfazer no editor"))
-                        shortcut("⌥⌘0", lang.t("Show or hide this inspector", "Mostrar ou esconder este painel"))
-                    }
+            section(lang.t("Shortcuts", "Atalhos")) {
+                VStack(alignment: .leading, spacing: 6) {
+                    shortcut("⌘↩", lang.t("Test", "Testar"))
+                    shortcut("⌘/", lang.t("Comment or uncomment line", "Comentar ou descomentar a linha"))
+                    shortcut("⌘F", lang.t("Find in editor", "Buscar no editor"))
+                    shortcut("⌘Z", lang.t("Undo in editor", "Desfazer no editor"))
+                    shortcut("⌥⌘0", lang.t("Show or hide this inspector", "Mostrar ou esconder este painel"))
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
-    }
-
-    @ViewBuilder private var progress: some View {
-        let lang = app.language
-        let saved = session.progress
-        let hints = session.exercise.hints.count
-        VStack(alignment: .leading, spacing: 8) {
-            if saved.solved {
-                fact("checkmark.seal.fill", lang.t("Solved", "Resolvido"), color: Theme.pass)
-            } else if saved.total > 0 {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(lang.t("\(saved.passed) of \(saved.total) tests passed on last run", "\(saved.passed) de \(saved.total) testes na última correção"))
-                        .font(Theme.scaled(13, scale: scale))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.prose)
-                    ZeroSafeProgressBar(value: Double(saved.passed), total: Double(max(saved.total, 1)), tint: Theme.warn)
-                }
-            } else {
-                fact("circle", lang.t("Not tested yet", "Ainda não testado"))
-            }
-            if hints > 0 {
-                fact("lightbulb", lang.t("\(min(saved.hintsShown, hints)) of \(hints) hints opened", "\(min(saved.hintsShown, hints)) de \(hints) dicas abertas"))
-            }
-            if saved.sawSolution {
-                fact("eye", lang.t("You have viewed the solution", "Você já viu a solução"))
-            }
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
     }
 
     private struct Fact {
@@ -166,6 +155,105 @@ struct ExerciseInspector: View {
                 .frame(width: 44 * min(scale, 1.4), alignment: .leading)
             Text(text).font(Theme.scaled(13, scale: scale)).foregroundStyle(Theme.secondary)
         }
+    }
+}
+
+/// As colunas que o resultado precisa ter e se a ordem das linhas conta.
+struct ResultColumns: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let exercise: Exercise
+
+    var body: some View {
+        if let columns = exercise.cols, !columns.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                LabelText(lang.t("Result columns", "Colunas do resultado"))
+                FlowLayout(spacing: 6) {
+                    ForEach(columns, id: \.self) { column in
+                        Text(column)
+                            .font(Theme.scaled(12, scale: scale, design: .monospaced))
+                            .foregroundStyle(TokenPalette.identifier)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Theme.inlineCode, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+                    }
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    if exercise.ordered {
+                        Image(systemName: "arrow.up.arrow.down")
+                            .font(Theme.scaled(10, scale: scale, weight: .semibold))
+                            .foregroundStyle(Theme.warn)
+                            .accessibilityHidden(true)
+                    }
+                    Text(exercise.ordered
+                         ? lang.t("Columns in this order; row order also matters (ORDER BY)", "Colunas nesta ordem; a ordem das linhas também conta (ORDER BY)")
+                         : lang.t("Columns in this order; row order does not matter", "Colunas nesta ordem; a ordem das linhas não importa"))
+                        .font(Theme.scaled(12, scale: scale, weight: exercise.ordered ? .medium : .regular))
+                        .foregroundStyle(exercise.ordered ? Theme.prose : Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
+private struct OpenedHints: View {
+    @Environment(\.appLanguage) private var lang
+    let session: ExerciseSession
+
+    var body: some View {
+        let hints = session.exercise.hints
+        let shown = min(session.progress.hintsShown, hints.count)
+        if shown > 0 {
+            VStack(alignment: .leading, spacing: 8) {
+                LabelText(lang.t("Hints", "Dicas"))
+                ForEach(0..<shown, id: \.self) { i in
+                    VStack(alignment: .leading, spacing: 4) {
+                        LabelText(lang.t("Hint \(i + 1)", "Dica \(i + 1)"), color: Theme.warn)
+                        GuideText(html: hints[i], size: 13, design: .default)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.warn.opacity(0.08), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+                    .id("hint-\(i)")
+                    .transition(.opacity)
+                }
+            }
+        }
+    }
+}
+
+/// Presa no pé do painel, para o botão de dica ficar à mão sem rolar.
+private struct HintsBar: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let session: ExerciseSession
+
+    var body: some View {
+        let count = session.exercise.hints.count
+        let shown = min(session.progress.hintsShown, count)
+        HStack(spacing: 10) {
+            if shown < count {
+                Button { withAnimation(reduceMotion ? nil : .smooth) { session.showNextHint() } } label: {
+                    Label(shown == 0 ? lang.t("Show a Hint", "Mostrar uma dica") : lang.t("Another Hint", "Mais uma dica"), systemImage: "lightbulb")
+                }
+            } else {
+                Button { session.requestSolution() } label: { Label(lang.t("Show Solution", "Mostrar a solução"), systemImage: "eye") }
+            }
+            Text(lang.t("\(shown) of \(count)", "\(shown) de \(count)"))
+                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondary)
+            Spacer()
+            if shown > 0 {
+                Button(lang.t("Hide", "Esconder")) { withAnimation(reduceMotion ? nil : .smooth) { session.hideHints() } }
+                    .buttonStyle(.link)
+            }
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
     }
 }
 

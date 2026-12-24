@@ -16,7 +16,11 @@ struct ExerciseInspector: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
-                        LabelText(app.t("Exercise", "Exercício"))
+                        HStack {
+                            LabelText(app.t("Prompt", "Enunciado"), color: Catalog.exercisesColor)
+                            Spacer()
+                            LevelDots(level: ex.level)
+                        }
                         Text(ex.title)
                             .font(Theme.panelTitle(scale))
                             .foregroundStyle(Theme.text)
@@ -130,7 +134,7 @@ private struct HintsView: View {
                         session.showNextHint()
                     } label: {
                         Label(
-                            shown == 0 ? app.t("Show a hint", "Mostrar uma dica") : app.t("Another hint", "Mais uma dica"),
+                            shown == 0 ? app.t("Show a Hint", "Mostrar uma dica") : app.t("Another Hint", "Mais uma dica"),
                             systemImage: "lightbulb"
                         )
                     }

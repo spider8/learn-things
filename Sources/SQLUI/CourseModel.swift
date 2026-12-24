@@ -149,6 +149,9 @@ final class CourseModel {
             }
         case .concurrency:
             concurrencyLab.bind(db)
+            // O banco que acabou de subir zera o roteiro na próxima atualização da tela, e levaria o
+            // primeiro passo junto.
+            try? await Task.sleep(for: .milliseconds(500))
             for _ in 0..<(Int(launchTest) ?? 0) {
                 // Um passo só sai quando o anterior respondeu ou ficou esperando um lock.
                 for _ in 0..<40 where !concurrencyLab.canStep { try? await Task.sleep(for: .milliseconds(100)) }

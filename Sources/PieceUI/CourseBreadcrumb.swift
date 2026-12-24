@@ -1,9 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// O caminho na barra: a seção e o título da tela. Numa janela estreita sai o contador, depois a
-/// seção, e só então o título encurta (`PathFit`), para os botões da tela não irem para o menu de
-/// sobra (»).
+/// O `PathBar` dos cursos de peças, com a largura que os botões de cada tela deixam para ele.
 package struct CourseBreadcrumb: View {
     /// O que divide a barra com o caminho.
     package enum Screen {
@@ -42,30 +40,8 @@ package struct CourseBreadcrumb: View {
     }
 
     package var body: some View {
-        let limit = max(120, width - screen.reserved)
-        let fit = PathFit(sections: [section], title: title, counter: counter, limit: limit)
-        let shown = fit == .titleOnly ? [shortSection, title].compactMap { $0 }.joined(separator: " · ") : title
-        CappedWidth(limit: limit) {
-            HStack(spacing: 6) {
-                if fit != .titleOnly {
-                    Text(section).foregroundStyle(Theme.secondary)
-                    Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
-                }
-                Text(shown).fontWeight(.semibold).truncationMode(.tail).layoutPriority(1)
-                if fit == .whole, let counter {
-                    Text(counter)
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(Theme.secondary)
-                        .padding(.leading, 4)
-                        .fixedSize()
-                }
-            }
-            .font(.body)
-            .lineLimit(1)
-            .padding(.horizontal, 6)
-        }
-        .help("\(section) › \(title)")
-        .id("\(Int(limit))-\(key)-\(title)")
+        PathBar(section: section, shortSection: shortSection, title: title, counter: counter,
+                limit: max(120, width - screen.reserved), key: key)
     }
 }
 

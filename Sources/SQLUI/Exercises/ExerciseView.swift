@@ -4,19 +4,18 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um exercício do playground: enunciado e dicas no topo, o editor e, embaixo ou ao lado, os
-/// testes e o Experimentar.
+/// Um exercício do playground: o editor e, embaixo ou ao lado, os testes e o Experimentar. O
+/// enunciado e as dicas ficam no painel da direita.
 struct ExerciseView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
+    @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @Bindable var session: ExerciseSession
     @State private var tab: ResultsTab = .tests
     @State private var revealLine: LineReveal?
-    @State private var confirmSolution = false
-    @State private var confirmReset = false
-    @State private var showSolution = false
+    @State private var headerHeight: CGFloat = 0
     @State private var expandedTests: Set<Int> = []
 
     enum ResultsTab: Hashable { case tests, tryIt }
@@ -25,6 +24,7 @@ struct ExerciseView: View {
         let lang = app.language
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             Divider().overlay(Theme.hairline)
             if let run = session.reviewing {
                 ReviewBanner(run: run) { session.endReview() }
@@ -35,15 +35,15 @@ struct ExerciseView: View {
                     .transition(.opacity)
                 Divider().overlay(Theme.hairline)
             }
-            // O enunciado rola dentro de um teto que acompanha a altura da janela; a faixa de
-            // dicas fica fixa logo abaixo dele para nunca sumir na janela mínima.
-            BriefPane(session: session)
-                .frame(maxHeight: pane.height(0.26, atLeast: 110))
-                .fixedSize(horizontal: false, vertical: true)
-            if !session.exercise.hints.isEmpty || session.progress.hintsShown > 0 {
-                HintControlsBar(session: session, onSolution: requestSolution)
+            if !showInspector {
+                PromptBanner(reserved: headerHeight + 300) { showInspector = true } prompt: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        GuideText(html: session.exercise.summary, size: 13, design: .default)
+                        ResultColumns(exercise: session.exercise)
+                    }
+                }
+                Divider().overlay(Theme.hairline)
             }
-            Divider().overlay(Theme.hairline)
             // Na janela larga, o editor ao lado dos testes: um embaixo do outro, os dois rolariam
             // com metade da largura vazia.
             if pane.size.width >= 1240 {
@@ -58,7 +58,7 @@ struct ExerciseView: View {
                 }
             } else {
                 VSplitView {
-                    editor.frame(minHeight: 110, idealHeight: 260)
+                    editor.frame(minHeight: 150, idealHeight: 420)
                     results.frame(minHeight: 150, idealHeight: 300)
                 }
             }
@@ -68,9 +68,16 @@ struct ExerciseView: View {
         // Os botões da barra também no menu Exercício. Fora de um exercício os itens ficam
         // desligados, e item desligado deixa o ⌘↩ passar para o editor do capítulo.
         .focusedSceneValue(\.exerciseMenu, MenuContent(title: lang.t("Exercise", "Exercício"), items: [
-            .init(lang.t("Test", "Testar"), shortcut: .run) { session.runTests() },
-            .init(lang.t("Show Solution…", "Ver a solução…"), startsGroup: true) { requestSolution() },
-            .init(lang.t("Reset to Starter Code…", "Restaurar o código inicial…"), enabled: session.code != session.exercise.starter) { confirmReset = true },
+            .init(lang.t("Run Tests", "Testar"), shortcut: .run) { session.runTests() },
+            .init(lang.t("Show a Hint", "Mostrar uma dica"), enabled: session.progress.hintsShown < session.exercise.hints.count, startsGroup: true) { session.showNextHint() },
+            .init(lang.t("Show Solution", "Mostrar a solução")) { session.requestSolution() },
+            .init(lang.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: session.canReset, startsGroup: true) { session.requestReset() },
+            .init(lang.t("Previous Exercise", "Exercício anterior"), shortcut: .previous, enabled: session.previousExercise != nil, startsGroup: true) {
+                if let prev = session.previousExercise { nav.go(.exercise(prev.id)) }
+            },
+            .init(lang.t("Next Exercise", "Próximo exercício"), shortcut: .next, enabled: session.nextExercise != nil) {
+                if let next = session.nextExercise { nav.go(.exercise(next.id)) }
+            },
         ]))
         .motionSafeAnimation(.smooth(duration: 0.25), value: session.justSolved)
         .task(id: session.justSolved) {
@@ -78,20 +85,20 @@ struct ExerciseView: View {
             try? await Task.sleep(for: .seconds(3))
             session.dismissSolvedBanner()
         }
-        .confirmationDialog(lang.t("View solution before solving?", "Ver a solução antes de resolver?"), isPresented: $confirmSolution) {
-            Button(lang.t("Show solution", "Ver a solução")) { openSolution() }
+        .confirmationDialog(lang.t("View solution before solving?", "Ver a solução antes de resolver?"), isPresented: $session.confirmingSolution) {
+            Button(lang.t("Show solution", "Ver a solução")) { session.openSolution() }
             Button(lang.t("Keep trying", "Continuar tentando"), role: .cancel) {}
         } message: {
             Text(session.reviewing != nil ? lang.solutionInReview
                  : lang.t("It will still be here later. A single hint is usually enough to get unstuck.", "Ela continua aqui depois. Uma dica costuma bastar para destravar."))
         }
-        .confirmationDialog(lang.t("Reset to starter code?", "Restaurar o código inicial?"), isPresented: $confirmReset) {
+        .confirmationDialog(lang.t("Reset to starter code?", "Restaurar o código inicial?"), isPresented: $session.confirmingReset) {
             Button(lang.t("Reset", "Restaurar"), role: .destructive) { session.resetToStarter() }
             Button(lang.t("Cancel", "Cancelar"), role: .cancel) {}
         } message: {
             Text(lang.t("Your current code will be replaced with the exercise's starter code.", "O seu código atual dá lugar ao código inicial do exercício."))
         }
-        .sheet(isPresented: $showSolution) {
+        .sheet(isPresented: $session.showingSolution) {
             SolutionSheet(session: session, pane: pane)
         }
     }
@@ -114,11 +121,17 @@ struct ExerciseView: View {
     private var codeActions: some ToolbarContent {
         let lang = app.language
         return ToolbarItemGroup(placement: .primaryAction) {
-            Button { confirmReset = true } label: { Label(lang.t("Reset", "Restaurar"), systemImage: "arrow.counterclockwise") }
-                .help(lang.t("Reset to starter code", "Restaurar o código inicial"))
-                .disabled(session.code == session.exercise.starter)
-            Button { requestSolution() } label: { Label(lang.t("Solution", "Solução"), systemImage: "eye") }
-                .help(lang.t("View reference solution", "Ver a solução de referência"))
+            Button { session.requestReset() } label: {
+                Label(lang.t("Restore Starter Code", "Restaurar o código inicial"), systemImage: "arrow.counterclockwise")
+            }
+            .disabled(!session.canReset)
+            .accessibilityLabel(lang.t("Restore Starter Code", "Restaurar o código inicial"))
+            .help(lang.t("Restore the starter code", "Restaurar o código inicial"))
+            Button { session.requestSolution() } label: {
+                Label(lang.t("Show Solution", "Mostrar a solução"), systemImage: "eye")
+            }
+            .accessibilityLabel(lang.t("Show Solution", "Mostrar a solução"))
+            .help(lang.t("Show the reference solution", "Mostrar a solução de referência"))
         }
     }
 
@@ -127,7 +140,7 @@ struct ExerciseView: View {
         return ToolbarItem(placement: .primaryAction) {
             Button { session.runTests() } label: {
                 HStack(spacing: 6) {
-                    Label(lang.t("Test", "Testar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
+                    Label(lang.t("Run Tests", "Testar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
                     KeyHint(keys: "⌘↩")
                 }
             }
@@ -137,15 +150,6 @@ struct ExerciseView: View {
             .disabled(!app.db.isReady)
             .help(app.db.isReady ? lang.t("Run all tests (⌘↩)", "Rodar todos os testes (⌘↩)") : app.db.notReadyText)
         }
-    }
-
-    private func requestSolution() {
-        if session.progress.solved || session.progress.sawSolution { openSolution() } else { confirmSolution = true }
-    }
-
-    private func openSolution() {
-        session.noteSolutionSeen()
-        showSolution = true
     }
 
     private var editor: some View {
@@ -186,7 +190,7 @@ struct ExerciseView: View {
                 }
                 .safeAreaInset(edge: .bottom) {
                     if session.allPassed {
-                        SolvedBar(session: session, onSolution: requestSolution) { nav.go(.exercise($0.id)) }
+                        SolvedBar(session: session, onSolution: session.requestSolution) { nav.go(.exercise($0.id)) }
                             .padding(12)
                             .transition(.opacity)
                     }
@@ -213,7 +217,7 @@ private struct ExerciseHeader: View {
     var body: some View {
         let ex = session.exercise
         HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 LabelText(eyebrow, color: Catalog.exercises)
                 // O conceito aparece ao lado quando cabe inteiro; títulos longos podem quebrar
                 // em até duas linhas em vez de terminar em reticências.
@@ -233,7 +237,7 @@ private struct ExerciseHeader: View {
             status.fixedSize()
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
     }
 
     private var eyebrow: String {
@@ -266,154 +270,6 @@ private struct ExerciseHeader: View {
         } else {
             Pill(text: lang.t("\(session.total) tests", "\(session.total) testes"), color: Theme.secondary)
         }
-    }
-}
-
-/// O enunciado, as colunas esperadas e as dicas abertas.
-private struct BriefPane: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.pane) private var pane
-    let session: ExerciseSession
-
-    var body: some View {
-        let ex = session.exercise
-        let wide = pane.size.width >= (Theme.measure + 400) * scale
-        ScrollViewReader { proxy in
-            ScrollView {
-                let layout = wide
-                    ? AnyLayout(HStackLayout(alignment: .top, spacing: 40))
-                    : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-                layout {
-                    VStack(alignment: .leading, spacing: 12) {
-                        GuideText(html: ex.summary, size: 15)
-                        if wide { openedHints }
-                    }
-                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-                    if let cols = ex.cols, !cols.isEmpty {
-                        columns(cols, ordered: ex.ordered)
-                            .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-                    }
-                    if !wide { openedHints.frame(maxWidth: Theme.measure * scale, alignment: .leading) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-            }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .verticalScrollFade()
-            .onChange(of: session.progress.hintsShown) { _, shown in
-                guard shown > 0 else { return }
-                if reduceMotion {
-                    proxy.scrollTo("hint-\(shown - 1)", anchor: .bottom)
-                } else {
-                    withAnimation(.smooth) { proxy.scrollTo("hint-\(shown - 1)", anchor: .bottom) }
-                }
-            }
-        }
-    }
-
-    private func columns(_ cols: [String], ordered: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            LabelText(lang.t("Result columns", "Colunas do resultado"))
-            FlowLayout(spacing: 6) {
-                ForEach(cols, id: \.self) { c in
-                    Text(c)
-                        .font(Theme.scaled(12, scale: scale, design: .monospaced))
-                        .foregroundStyle(TokenPalette.identifier)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Theme.inlineCode, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
-                }
-            }
-            HStack(spacing: 5) {
-                if ordered {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(Theme.scaled(10, scale: scale, weight: .semibold))
-                        .foregroundStyle(Theme.warn)
-                }
-                Text(ordered
-                     ? lang.t("Columns in this order; row order also matters (ORDER BY)", "Colunas nesta ordem; a ordem das linhas também conta (ORDER BY)")
-                     : lang.t("Columns in this order; row order does not matter", "Colunas nesta ordem; a ordem das linhas não importa"))
-                    .font(Theme.scaled(12, scale: scale, weight: ordered ? .medium : .regular))
-                    .foregroundStyle(ordered ? Theme.prose : Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    @ViewBuilder private var openedHints: some View {
-        let hints = session.exercise.hints
-        let shown = min(session.progress.hintsShown, hints.count)
-        if shown > 0 {
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(0..<shown, id: \.self) { i in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(lang.t("HINT \(i + 1)", "DICA \(i + 1)"))
-                            .font(Theme.label(10, scale: scale))
-                            .tracking(Theme.sectionTracking)
-                            .foregroundStyle(Theme.warn)
-                        GuideText(html: hints[i], size: 14)
-                    }
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.warn.opacity(0.07), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
-                    .id("hint-\(i)")
-                    .transition(.opacity)
-                }
-            }
-        }
-    }
-}
-
-/// Barra fixa logo abaixo do enunciado: mantém o botão de dica sempre visível sem precisar rolar.
-private struct HintControlsBar: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let session: ExerciseSession
-    let onSolution: () -> Void
-
-    var body: some View {
-        let hints = session.exercise.hints
-        let shown = min(session.progress.hintsShown, hints.count)
-        HStack(spacing: 10) {
-            if shown < hints.count {
-                Button {
-                    if reduceMotion { session.showNextHint() }
-                    else { withAnimation(.smooth) { session.showNextHint() } }
-                } label: {
-                    Label(shown == 0 ? lang.t("Show a hint", "Mostrar uma dica") : lang.t("Another hint", "Mais uma dica"), systemImage: "lightbulb")
-                }
-                .buttonStyle(.bordered)
-                Text(lang.t("\(shown) of \(hints.count)", "\(shown) de \(hints.count)"))
-                    .font(Theme.scaled(11, scale: scale))
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.secondary)
-            } else {
-                if !hints.isEmpty {
-                    Text(lang.t("All \(hints.count) hints shown.", "Todas as \(hints.count) dicas abertas."))
-                        .font(Theme.scaled(12, scale: scale))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.secondary)
-                }
-                Button { onSolution() } label: { Label(lang.t("Show solution", "Ver a solução"), systemImage: "eye") }
-                    .buttonStyle(.bordered)
-            }
-            Spacer()
-            if shown > 0 {
-                Button(lang.t("Hide hints", "Esconder as dicas")) {
-                    if reduceMotion { session.hideHints() }
-                    else { withAnimation(.smooth) { session.hideHints() } }
-                }
-                .buttonStyle(.link)
-                .font(Theme.scaled(12, scale: scale))
-            }
-        }
-        .controlSize(.small)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 7)
     }
 }
 

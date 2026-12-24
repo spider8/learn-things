@@ -146,6 +146,14 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   laboratórios em `course.json` levam `-test starter`, que grava o progresso num arquivo
   temporário e começa do zero. A primeira foto depois de a tela da VM dormir falha ("could not
   create image"): rode uma captura avulsa antes do lote, com `caffeinate -u -t 2`.
+- **Para o lote de fotos, use uma pasta pessoal à parte:** `open --env CFFIXED_USER_HOME=<pasta>` deixa o progresso
+  da VM em paz e começa do zero. O Rust não acha o `rustc` ali: ligue `.cargo` e `.rustup` na pasta. A tela
+  precisa de folga para o Dock (1760x1100@2x), senão a janela de 900 pontos sai mais baixa. Os Desafios do TCP e
+  do Banco de dados levam até 90 s; os outros, 8.
+- **As capas dos cursos** (`docs/screenshots/<curso>.png`): `tcp/network -step 1`, `sql/chapter:c05`,
+  `parsers/chapter:lr`, `rust/exercise:acesso-ocupado -test starter`, `go/exercise:saque -test solution` sem painel,
+  `shell/chapter:arrays`, `database/pocket -scenario demo -test starter` sem painel, `editor/pocket -test solution`
+  (com `ci"blue`, `5j0w` e `ciwblue` digitados), `browser/pocket` e `projection/pocket`, com `-test starter`.
 - **`-route` leva o curso na frente:** `rust/chapter:ownership`, `sql/exercise:estoque-baixo`,
   `library` para as Boas-vindas. Sem o prefixo, o app abre no último curso.
 
@@ -584,5 +592,10 @@ está em `docs/explique-meu-erro.md`.
   diz o que falta, ou um caminho que encolhe, precisa de um `.id` feito do texto que muda.
 - **Código comprido usa o `CodeScroll`, e um título na barra usa o `PathFit`.** O primeiro encolhe a letra até um
   piso e depois rola de lado; o segundo tira o contador, depois o capítulo, e só então corta o título.
+- **Caminho, faixa do enunciado e selo são uma peça só, em `LearnUI`: `PathBar`, `PromptBanner` e `Pill`.** Cada curso
+  tinha a sua cópia, e SQL e Parsers foram ficando diferentes dos outros oito. Um curso novo usa essas; o que
+  ele precisar a mais entra como parâmetro, não como cópia.
+- **Uma escolha feita numa lista não rola o painel para longe dela.** No navegador de bolso, clicar numa diferença levava
+  o inspetor até o elemento na árvore e escondia os dois valores que o aluno queria comparar.
 - **O selo do cabeçalho e o painel de testes leem o mesmo `savedRun`.** Sem rodada nesta sessão, os dois falam do
   resultado gravado; cada um com a sua conta, eles se contradiziam ao reabrir ou ao trocar o idioma.

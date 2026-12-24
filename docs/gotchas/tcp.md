@@ -195,7 +195,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **O mesmo texto em inglês é mais comprido e empurra a barra de ferramentas.** Na janela
   mínima, "Run Tests ⌘↩" ia para o menu de excesso (`»`); em português era o caminho
   "Construa sua pilha › …". Confira a janela mínima nos dois idiomas, e quando a coluna do
-  meio é estreita o caminho mostra só o título, até um teto de largura (`CourseBreadcrumb`). A
+  meio é estreita o caminho mostra só o título, até um teto de largura (`PathBar`). A
   barra de ferramentas guarda a largura que o item tinha: quando a janela cresce de novo, o
   caminho voltava cortado ("Cons… › 3 ·…"). O `.id` muda com o teto, para o item ser medido de
   novo. Para ver, abra na janela mínima e depois sem `-window 100x100`, ou clique no botão

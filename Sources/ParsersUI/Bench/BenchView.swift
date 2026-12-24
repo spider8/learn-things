@@ -89,9 +89,9 @@ struct BenchView: View {
                     .foregroundStyle(Theme.text)
                 Spacer()
                 if app.bench.run.error != nil {
-                    StatusPill(text: app.t("Error", "Erro"), color: Theme.fail)
+                    Pill(text: app.t("Error", "Erro"), color: Theme.fail)
                 } else {
-                    StatusPill(text: app.t("Ready", "Pronto"), color: Theme.pass)
+                    Pill(text: app.t("Ready", "Pronto"), color: Theme.pass)
                 }
             }
         }

@@ -209,42 +209,19 @@ struct ContentView: View {
              app.currentExercise?.title ?? "",
              nil)
         }
-        let limit = breadcrumbLimit
-        let fit = PathFit(sections: [section], title: title, counter: counter, limit: limit)
-        return HStack(spacing: 6) {
-            if fit != .titleOnly {
-                Text(section).foregroundStyle(Theme.secondary).fixedSize()
-                Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
-            }
-            Text(title).fontWeight(.semibold).truncationMode(.tail)
-            if fit == .whole, let counter {
-                Text(counter)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondary)
-                    .monospacedDigit()
-                    .fixedSize()
-                    .padding(.leading, 4)
-            }
-        }
-        .font(.body)
-        .lineLimit(1)
-        .padding(.horizontal, 6)
-        .modifier(WidthCap(limit: limit))
-        .help("\(section) › \(title)")
-        .id("\(limit)-\(app.route.key)-\(app.language.rawValue)")
+        return PathBar(section: section, title: title, counter: counter, limit: breadcrumbLimit, key: app.route.key)
     }
 
-    /// O teto do caminho varia conforme a rota e a largura útil, em degraus de 20 pt: na leitura
+    /// O teto do caminho varia conforme a rota e a largura útil: na leitura
     /// quase não há botões à direita, então o título corre livre sem cortes. O Voltar e o Avançar
     /// do app ocupam 80 pt antes dele.
     private var breadcrumbLimit: CGFloat {
-        let raw: CGFloat = switch app.route {
+        switch app.route {
         case .overview: min(460, max(180, detailWidth - 240))
         case .chapter: min(560, max(220, detailWidth - 220))
         case .playground: min(340, max(160, detailWidth - 400))
         case .exercise: detailWidth < 820 ? 180 : min(420, max(180, detailWidth - 520))
         }
-        return (raw / 20).rounded(.down) * 20
     }
 }
 
@@ -376,35 +353,5 @@ private struct ToolchainHeader: View {
         case .missing(let outdated): outdated.map { app.t("\($0.title): too old", "\($0.title): velho demais") } ?? app.spec.notFound(app.language)
         case .blocked(_, let prerequisite): prerequisite.status(app.language)
         }
-    }
-}
-
-/// Mede o conteúdo pela largura natural, até `limit`. Um `.frame(width:)` fixo também limita, mas
-/// a barra de ferramentas desloca um item fixo mais largo que o conteúdo quando ele está sozinho
-/// no detalhe: o caminho ia para baixo do botão da barra lateral.
-private struct WidthCap: ViewModifier {
-    let limit: CGFloat
-
-    func body(content: Content) -> some View {
-        CappedLayout(limit: limit) { content }
-    }
-}
-
-private struct CappedLayout: Layout {
-    let limit: CGFloat
-
-    private func width(_ subviews: Subviews) -> CGFloat {
-        min(subviews.first?.sizeThatFits(.unspecified).width ?? 0, limit)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let w = width(subviews)
-        let h = subviews.first?.sizeThatFits(ProposedViewSize(width: w, height: proposal.height)).height ?? 0
-        return CGSize(width: w, height: h)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
-                              proposal: ProposedViewSize(width: width(subviews), height: bounds.height))
     }
 }

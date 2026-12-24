@@ -92,43 +92,17 @@ private struct Breadcrumb: View {
 
     private var isBench: Bool { route == .bench }
 
-    /// Teto em degraus de 20 pt para a barra reavaliar a largura e nunca expulsar "Testar" para ».
+    /// O que os botões da tela deixam para o caminho.
     private var limit: CGFloat {
         let reserved: CGFloat = isExercise ? 470 : isBench ? 310 : 180
-        return (min(460, max(110, detailWidth - reserved)) / 20).rounded(.down) * 20
+        return min(460, max(110, detailWidth - reserved))
     }
 
     var body: some View {
-        // O título vem inteiro: antes de cortá-lo saem a posição e depois o caminho.
-        ViewThatFits(in: .horizontal) {
-            path(parts, position: position)
-            path(parts, position: nil)
-            path(parts.suffix(1), position: nil)
-            path([], position: nil)
-        }
-        .font(.body)
-        .lineLimit(1)
-        .padding(.horizontal, 6)
-        .layoutPriority(-1)
-        .modifier(BreadcrumbWidthCap(limit: limit))
-        .help((parts + [title]).joined(separator: " › "))
-        .id("\(limit)-\(route.key)-\(app.language.rawValue)")
+        PathBar(section: app.sectionParts(of: route).last, title: app.title(of: route), counter: position, limit: limit, key: route.key)
     }
 
-    private func path(_ parts: [String], position: String?) -> some View {
-        HStack(spacing: 5) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                Text(part).foregroundStyle(Theme.secondary).fixedSize()
-                Text("›").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
-            }
-            Text(title).fontWeight(.semibold).truncationMode(.tail)
-            if let position {
-                Text(position).foregroundStyle(Theme.secondary).monospacedDigit().fixedSize()
-            }
-        }
-    }
-
-    /// "7 of 15": where the page sits in the chapter or exercise track.
+    /// "7 of 15": where the page sits among the chapters. An exercise says it above its title.
     private var position: String? {
         switch route {
         case .chapter:
@@ -136,47 +110,9 @@ private struct Breadcrumb: View {
             return chapters.firstIndex { $0.route == route }.map {
                 app.t("\($0 + 1) of \(chapters.count)", "\($0 + 1) de \(chapters.count)")
             }
-        case .exercise(let id):
-            let all = app.book.exercises
-            return all.firstIndex { $0.id == id }.map {
-                app.t("\($0 + 1) of \(all.count)", "\($0 + 1) de \(all.count)")
-            }
         default:
             return nil
         }
-    }
-
-    private var parts: [String] { app.sectionParts(of: route) }
-    private var title: String { app.title(of: route) }
-}
-
-private struct BreadcrumbWidthCap: ViewModifier {
-    let limit: CGFloat
-
-    func body(content: Content) -> some View {
-        BreadcrumbCappedLayout(limit: limit) { content }
-    }
-}
-
-private struct BreadcrumbCappedLayout: Layout {
-    let limit: CGFloat
-
-    private func width(_ subviews: Subviews) -> CGFloat {
-        min(subviews.first?.sizeThatFits(.unspecified).width ?? 0, limit)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let w = width(subviews)
-        let h = subviews.first?.sizeThatFits(ProposedViewSize(width: w, height: proposal.height)).height ?? 0
-        return CGSize(width: w, height: h)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(
-            at: CGPoint(x: bounds.minX, y: bounds.midY),
-            anchor: .leading,
-            proposal: ProposedViewSize(width: width(subviews), height: bounds.height)
-        )
     }
 }
 

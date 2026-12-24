@@ -44,11 +44,31 @@ struct ContentView: View {
         .responsiveInspector(isPresented: $showInspector)
         .focusedSceneValue(\.hasInspector, !overview)
         .toolbar {
+            if case .exercise(let id) = nav.route, let exercise = app.book.exercise(id: id) {
+                let session = app.session(for: exercise)
+                let prev = session.previousExercise, next = session.nextExercise
+                ToolbarItemGroup(placement: .navigation) {
+                    Button { if let prev { nav.go(.exercise(prev.id)) } } label: {
+                        Label(lang.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.up")
+                    }
+                    .disabled(prev == nil)
+                    .help(prev.map { lang.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
+                          ?? lang.t("This is the first exercise", "Este é o primeiro exercício"))
+                    // A barra guarda o rótulo e a dica do botão até o `id` mudar.
+                    .id("previous-\(nav.route.key)-\(lang.rawValue)")
+                    Button { if let next { nav.go(.exercise(next.id)) } } label: {
+                        Label(lang.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.down")
+                    }
+                    .disabled(next == nil)
+                    .help(next.map { lang.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
+                          ?? lang.t("This is the last exercise", "Este é o último exercício"))
+                    .id("next-\(nav.route.key)-\(lang.rawValue)")
+                }
+            }
             if !overview {
-                let limit = breadcrumbLimit
                 ToolbarItem(placement: .navigation) {
-                    CappedWidthLayout(limit: limit) { Breadcrumb(route: nav.route) }
-                        .id(limit)
+                    PathBar(section: app.sectionParts(of: nav.route).last, title: app.title(of: nav.route), counter: position,
+                            limit: breadcrumbLimit, key: nav.route.key)
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -77,17 +97,21 @@ struct ContentView: View {
         }
     }
 
-    /// Teto de largura do caminho em degraus de 20 pt. O que não cabe na barra vai inteiro para o
+    private var position: String? {
+        app.catalog.position(of: nav.route).map { app.language.t("\($0.index) of \($0.count)", "\($0.index) de \($0.count)") }
+    }
+
+    /// Teto de largura do caminho. O que não cabe na barra vai inteiro para o
     /// menu de sobra (»), então o caminho deixa lugar para os botões à volta dele: voltar, avançar
-    /// e o marcador (140 pt), os do painel fechado e os do exercício.
+    /// e o marcador (140 pt), os do painel fechado e os do exercício, com as setas.
     private var breadcrumbLimit: CGFloat {
         let width = detailWidth > 0 ? detailWidth : 560
         let raw: CGFloat = if case .exercise = nav.route {
-            max(120, width - (showInspector ? 360 : 400))
+            max(120, width - (showInspector ? 440 : 480))
         } else {
             max(160, width - (showInspector ? 160 : 240))
         }
-        return (min(raw, 600) / 20).rounded(.down) * 20
+        return min(raw, 600)
     }
 }
 
@@ -106,48 +130,6 @@ private struct ReadToggle: View {
         }
         .labelStyle(.iconOnly)
         .help(read ? lang.t("Read. Click to mark as unread", "Lido. Clique para marcar como não lido") : lang.t("Mark as read", "Marcar como lido"))
-    }
-}
-
-/// O caminho até a tela. Sem espaço para ele todo, caem primeiro as partes de fora, inteiras, e só
-/// então o título ganha reticências.
-private struct Breadcrumb: View {
-    @Environment(CourseModel.self) private var app
-    let route: Route
-
-    var body: some View {
-        let parts = app.sectionParts(of: route)
-        ViewThatFits(in: .horizontal) {
-            path(parts)
-            if parts.count > 1 { path(parts.suffix(1)) }
-            path([])
-        }
-        .font(.body)
-        .lineLimit(1)
-        .padding(.horizontal, 6)
-    }
-
-    private func path(_ parts: [String]) -> some View {
-        let lang = app.language
-        return HStack(spacing: 6) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                Text(part)
-                    .foregroundStyle(Theme.secondary)
-                Image(systemName: "chevron.compact.right")
-                    .foregroundStyle(Theme.tertiary)
-                    .accessibilityHidden(true)
-            }
-            Text(app.title(of: route))
-                .fontWeight(.semibold)
-                .truncationMode(.tail)
-            if let position = app.catalog.position(of: route) {
-                Text(lang.t("\(position.index) of \(position.count)", "\(position.index) de \(position.count)"))
-                    .foregroundStyle(Theme.secondary)
-                    .monospacedDigit()
-                    .fixedSize()
-                    .padding(.leading, 4)
-            }
-        }
     }
 }
 

@@ -11,20 +11,22 @@ struct ExerciseView: View {
     @Bindable var session: ExerciseSession
     @Binding var showInspector: Bool
     @State private var revealLine: LineReveal?
+    @State private var headerHeight: CGFloat = 0
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
 
     var body: some View {
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             Divider().overlay(Theme.hairline)
             if let run = session.reviewing {
                 ReviewBanner(run: run) { session.endReview() }
                 Divider().overlay(Theme.hairline)
             }
             if !showInspector {
-                PromptBanner(summary: session.exercise.summary) {
-                    showInspector = true
+                PromptBanner(reserved: headerHeight + (session.exercise.kind == .predict ? 360 : 350)) { showInspector = true } prompt: {
+                    MarkdownText(text: session.exercise.summary, size: 13)
                 }
                 Divider().overlay(Theme.hairline)
             }
@@ -205,89 +207,6 @@ struct ExerciseView: View {
     }
 }
 
-/// Faixa discreta no topo do exercício quando o painel da direita está fechado, para o aluno
-/// nunca ficar sem o enunciado nem o atalho de reabrir o painel.
-private struct PromptBanner: View {
-    @Environment(CourseModel.self) private var app
-    @Environment(\.textScale) private var scale
-    @Environment(\.pane) private var pane
-    @State private var expanded = false
-    @State private var textHeight: CGFloat = 0
-    let summary: String
-    let onShowInspector: () -> Void
-
-    private var full: some View {
-        MarkdownText(text: summary, size: 13)
-            .frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Com altura de sobra na tela, o enunciado inteiro aparece sem pedir.
-    private var fits: Bool { textHeight > 0 && textHeight <= pane.height(0.25, atLeast: 60) }
-
-    /// O primeiro parágrafo. Um que termina em dois-pontos anuncia o que vem depois: se é um bloco
-    /// curto, ele aparece junto; senão, as reticências dizem que há mais.
-    private var preview: (text: String, block: String?) {
-        let paragraph = (summary.components(separatedBy: "\n\n").first ?? summary)
-        let text = paragraph.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard text.hasSuffix(":") else { return (text, nil) }
-        let rest = summary.dropFirst(paragraph.count).trimmingCharacters(in: .newlines).components(separatedBy: "\n")
-        if rest.first?.hasPrefix("```") == true, let end = rest.dropFirst().firstIndex(where: { $0.hasPrefix("```") }), end <= 7 {
-            return (text, rest[...end].joined(separator: "\n"))
-        }
-        return (text + " …", nil)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
-                LabelText(app.t("Prompt", "Enunciado"), color: app.spec.id.accessibleColor)
-                Spacer(minLength: 8)
-                if !fits {
-                    Button {
-                        expanded.toggle()
-                    } label: {
-                        Text(expanded ? app.t("Less", "Recolher") : app.t("Read all", "Ler tudo"))
-                            .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, weight: .medium))
-                    }
-                    .buttonStyle(.link)
-                }
-                Button(action: onShowInspector) {
-                    Label(app.t("Show Inspector", "Mostrar enunciado"), systemImage: "sidebar.right")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .help(app.t("Open the right panel with the full prompt and hints (⌥⌘0)",
-                            "Abrir o painel da direita com o enunciado completo e as dicas (⌥⌘0)"))
-            }
-            if expanded || fits {
-                ScrollView { full }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .verticalScrollFade()
-                    // Só um teto: a altura mínima da janela não depende dele.
-                    .frame(maxHeight: min(textHeight, pane.height(0.35, atLeast: 160)))
-            } else {
-                let preview = preview
-                Text(MarkdownText.attributed(preview.text, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
-                    .foregroundStyle(Theme.prose)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let block = preview.block { MarkdownText(text: block, size: 13) }
-            }
-        }
-        .background(alignment: .top) {
-            full.fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
-                .hidden()
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.fill)
-        .motionSafeAnimation(.easeInOut(duration: 0.18), value: expanded)
-    }
-}
-
 private struct ExerciseHeader: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -363,7 +282,7 @@ private struct ExerciseHeader: View {
         } else if session.running {
             Pill(text: app.spec.runningPill(app.language), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.finishedOnce, let violations = session.violations {
-            Pill(markdown: (violations[0].line == nil ? app.t("Missing ", "Falta ") : app.t("Uses ", "Usa ")) + violations[0].word.ruleMarkdown,
+            Pill(((violations[0].line == nil ? app.t("Missing ", "Falta ") : app.t("Uses ", "Usa ")) + violations[0].word.ruleMarkdown).inlineMarkdown,
                  color: Theme.fail, symbol: "nosign")
         } else if session.emptyFile {
             Pill(text: app.t("Empty file", "Arquivo vazio"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")

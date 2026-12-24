@@ -32,6 +32,10 @@ final class ExerciseSession {
     private(set) var failure: String?
     private(set) var running = false
     private(set) var finishedOnce = false
+    /// A tela mostra as confirmações e a folha da solução; o pedido também vem do menu e do painel.
+    var confirmingSolution = false
+    var confirmingReset = false
+    var showingSolution = false
     /// Código da última correção, para apontar linhas e decidir se vale testar de novo.
     private(set) var testedCode: String?
     /// Quantas rodadas começaram: a explicação de um erro vale só para a rodada que o mostrou.
@@ -150,13 +154,26 @@ final class ExerciseSession {
         app.progress.update(exercise.id) { $0.hintsShown = 0 }
     }
 
-    func noteSolutionSeen() {
+    /// Quem já resolveu ou já viu a solução abre direto; os outros confirmam antes.
+    func requestSolution() {
+        if progress.solved || progress.sawSolution { openSolution() } else { confirmingSolution = true }
+    }
+
+    func openSolution() {
         if let reviewing {
             reviewing.solutionOpened()
-            return saveReview()
+            saveReview()
+        } else {
+            app.progress.update(exercise.id) { $0.sawSolution = true }
+            app.study.record(.solution, exercise.id)
         }
-        app.progress.update(exercise.id) { $0.sawSolution = true }
-        app.study.record(.solution, exercise.id)
+        showingSolution = true
+    }
+
+    var canReset: Bool { code != exercise.starter }
+
+    func requestReset() {
+        if canReset { confirmingReset = true }
     }
 
     func dismissSolvedBanner() { justSolved = false }

@@ -11,38 +11,6 @@ extension Theme {
     }
 }
 
-/// Pílula de estado ("Resolvido", "3 de 13 testes"). Fica no conteúdo, então leva um
-/// preenchimento tingido, e não vidro: o vidro é da camada dos controles.
-package struct Pill: View {
-    @Environment(\.textScale) private var scale
-    let text: String
-    var color: Color = Theme.secondary
-    var symbol: String?
-
-    package init(text: String, color: Color = Theme.secondary, symbol: String? = nil) {
-        self.text = text
-        self.color = color
-        self.symbol = symbol
-    }
-
-    package var body: some View {
-        HStack(spacing: 5) {
-            if let symbol {
-                Image(systemName: symbol)
-                    .font(Theme.scaled(10, scale: scale, maxFactor: 1.35, weight: .bold))
-            }
-            Text(text)
-        }
-        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
-        .foregroundStyle(color)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 3)
-        .frame(minHeight: 20)
-        .background(color.opacity(0.12), in: .capsule)
-        .overlay(Capsule().strokeBorder(color.opacity(0.22), lineWidth: 0.75))
-    }
-}
-
 /// Tela ou painel sem conteúdo ainda: símbolo, uma linha de título e até três de explicação.
 package struct EmptyState: View {
     @Environment(\.textScale) private var scale
