@@ -8,6 +8,16 @@
     "Da linha A até a B são `B - A + 1` linhas; o `$(( ))` faz a conta.",
     "`tail -n +\"$1\" \"$3\" | head -n $(( $2 - $1 + 1 ))`"
   ],
+  "required": [
+    {
+      "word": "head",
+      "reason": "O ponto é combinar os dois: cada um corta uma ponta do arquivo."
+    },
+    {
+      "word": "tail",
+      "reason": "O ponto é combinar os dois: cada um corta uma ponta do arquivo."
+    }
+  ],
   "data": [
     "app.log",
     "poema.txt",

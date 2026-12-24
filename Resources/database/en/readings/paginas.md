@@ -22,7 +22,7 @@ A page of the tree has four areas, and two of them grow toward each other:
 A leaf page from byte 0 to byte 4095, not to scale: the header, the cell pointers growing from the start, the free space, and the cells growing from the end. Each pointer holds the offset of its cell.
 ```
 
-The **header** has 8 bytes on a leaf and 12 on an interior page. Its first byte is the kind of page: 13 for a table leaf, 5 for a table interior page, 10 and 2 for the leaf and interior pages of an index. Then come the number of cells and the offset where the cells start, and, on interior pages, the page number of the rightmost child.
+The **header** has 8 bytes on a leaf and 12 on an interior page. Its first byte is the kind of page: 13 for a table leaf, 5 for a table interior page, 10 and 2 for the leaf and interior pages of an index. Then come the number of cells and the offset where the cells start, and, on interior pages, the page number of the rightmost child. Two other fields keep track of the holes that deleted cells leave: the offset of the first free block (bytes 1 and 2) and how many free bytes are in pieces too small for a block (byte 7). The pieces of this course leave both at 0.
 
 The **cells** are the rows, written from the end of the page backward, each where there was room. The **cell pointers** are 2-byte offsets to them, one per cell, kept in key order. Inserting a row in the middle of a page moves a few 2-byte pointers and never the rows themselves. And since the pointers are in order, SQLite finds a row in the page with a binary search over them; the pieces of this course look at them one by one, which is simpler and gives the same answer.
 

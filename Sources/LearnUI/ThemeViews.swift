@@ -26,6 +26,10 @@ public extension View {
         }
     }
 
+    /// Esmaece a borda esquerda ou direita de uma rolagem horizontal enquanto há mais código para lá:
+    /// uma linha cortada rente à borda parecia terminar ali. Vai antes do fundo da caixa.
+    func horizontalScrollFade() -> some View { modifier(HorizontalScrollFade()) }
+
     /// Esmaece a borda de cima ou de baixo de uma rolagem vertical enquanto há mais texto para lá:
     /// um enunciado cortado rente a uma linha parecia terminar ali.
     func verticalScrollFade() -> some View { modifier(VerticalScrollFade()) }
@@ -63,6 +67,30 @@ private struct VerticalScrollFade: ViewModifier {
     private func edge(_ fades: Bool, from start: UnitPoint) -> some View {
         LinearGradient(colors: [.black.opacity(fades ? 0.1 : 1), .black], startPoint: start, endPoint: start == .top ? .bottom : .top)
             .frame(height: 22)
+    }
+}
+
+private struct HorizontalScrollFade: ViewModifier {
+    private struct Edges: Equatable { var left = false, right = false }
+    @State private var hidden = Edges()
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Edges.self) { scroll in
+                Edges(left: scroll.visibleRect.minX > 2, right: scroll.visibleRect.maxX < scroll.contentSize.width - 2)
+            } action: { hidden = $1 }
+            .mask {
+                HStack(spacing: 0) {
+                    edge(hidden.left, from: .leading)
+                    Color.black
+                    edge(hidden.right, from: .trailing)
+                }
+            }
+    }
+
+    private func edge(_ fades: Bool, from start: UnitPoint) -> some View {
+        LinearGradient(colors: [.black.opacity(fades ? 0.1 : 1), .black], startPoint: start, endPoint: start == .leading ? .trailing : .leading)
+            .frame(width: 32)
     }
 }
 

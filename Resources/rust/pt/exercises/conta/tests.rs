@@ -50,10 +50,10 @@ fn extrato() {
     let mut conta = Conta::new("Ana");
     conta.depositar(10_000);
     conta.sacar(2_550);
-    assert_eq!(conta.extrato(), "Ana: R$ 74.50");
+    assert_eq!(conta.extrato(), "Ana: R$ 74,50");
     let mut outra = Conta::new("Caio");
     outra.depositar(1_005);
-    assert_eq!(outra.extrato(), "Caio: R$ 10.05");
+    assert_eq!(outra.extrato(), "Caio: R$ 10,05");
 }
 
 /// Depósitos de zero ou menos não alteram o saldo

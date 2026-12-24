@@ -87,6 +87,7 @@ struct PocketControls: View {
                 }
             }
             .fixedSize()
+            .accessibilityLabel(lang.t("Buffer", "Buffer"))
             .help(lang.t("The structure that keeps the text: the side panel shows it inside",
                          "A estrutura que guarda o texto: o painel ao lado a mostra por dentro"))
             Button { showingCommands = true } label: { Image(systemName: "keyboard") }
@@ -185,7 +186,7 @@ private struct Notices: View {
                     "\(refused.file).ts did not load, so the editor is using the reference pieces. \(refused.message)",
                     "O \(refused.file).ts não carregou, e o editor está com as peças de referência. \(refused.message)"))
             } else if lab.myPieces {
-                let mine = lab.minePieces.map(\.file.name)
+                let mine = lab.minePieces.map { lab.course?.checkpoint(id: $0.file.name)?.title ?? $0.file.name }
                 note(symbol: "person.fill.checkmark", color: Theme.pass, text: mine.isEmpty
                      ? lang.t("None of your pieces passes every test yet: the editor runs on the reference.",
                               "Nenhuma peça sua passa em todos os testes ainda: o editor roda na referência.")

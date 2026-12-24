@@ -188,8 +188,8 @@
   "en": "One column, the whole table"
  },
  "c32-1/6:html": {
-  "src": "f7c706707bbb",
-  "en": "<p>Look at <code>Buffers: shared hit=…</code>: the number of pages read is the number of pages in the table. The <code>produto_id</code> column takes 4 bytes per row, but each row is around 60 bytes with its header (23 bytes of <em>tuple header</em> plus alignment), so we read more than ten times what is needed. In a columnar database, the same query would read only the column, compressed. This is not a PostgreSQL defect: it is the right choice for the workload it was designed for.</p>"
+  "src": "56c71bca3c87",
+  "en": "<p>Look at <code>Buffers: shared hit=… read=…</code>: <code>hit</code> counts the pages that were already in the cache, and <code>read</code>, the ones that were not. Their sum is the number of pages in the table. The <code>produto_id</code> column takes 4 bytes per row, but each row is around 60 bytes with its header (23 bytes of <em>tuple header</em> plus alignment), so we read more than ten times what is needed. In a columnar database, the same query would read only the column, compressed. This is not a PostgreSQL defect: it is the right choice for the workload it was designed for.</p>"
  },
  "c32-1/7:title": {
   "src": "3dfe8c973c8d",

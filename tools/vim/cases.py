@@ -11,6 +11,7 @@ AQUI = pathlib.Path(__file__).resolve().parent
 TS = "function soma(a, b) {\n  const x = a + b;\n  return x;\n}\n\nsoma(1, (2 + 3));"
 C = "int main(void)\n{\n\tint n = 0x45;\n\tif (n & 1) {\n\t\tn >>= 4;\n\t}\n\treturn n;\n}"
 MSG = 'let s = "um dois", t = \'tres\';\nlet z = [1, 2, 3];\n\n\nfim\n'
+LINHAS = "um\n  dois tres\n\nquatro\n\ncinco\n"
 ACENTO = "ação é útil\nnão há mais\nfim"
 
 ESCRITOS = [  # texto, cursor (caractere), teclas
@@ -30,20 +31,28 @@ ESCRITOS = [  # texto, cursor (caractere), teclas
     *[(C, c, k) for c in (0, 17, 24, 45, 52) for k in ("w", "dw", "cwz<Esc>", "j", "jj", "lllj", "di{", "da{", "ci{z<Esc>", "%", "d%", ">>", "<lt><lt>", "o<Esc>", "oz<Esc>", "Oz<Esc>", "J", "S<Esc>", "ccz<Esc>", "vi{y", "dip", "I//<Esc>", "I//<Esc>j.", "ddp", "kddp")],
     *[(MSG, c, k) for c in (0, 12, 22, 30, 50, 55) for k in ("di\"", "da\"", "ci\"z<Esc>", "di'", "da'", "di[", "da[", "ci[z<Esc>", "f,x;x", "f,x;.", "dip", "dap", "}", "}}", "{", "dw", "w", "b", "e", "x", "dd", "J", "cip<Esc>", "yip}p", "o<Esc>", "cw<Esc>", "D", "Cz<Esc>", "gJ", "G", "dG")],
     *[(ACENTO, c, k) for c in (0, 2, 5, 13) for k in ("w", "e", "b", "x", "2x", "dw", "~", "3~", "ré", "ciwú<Esc>", "fé", "dté", "j", "$", "A!<Esc>", "ylp", "v$y", "veU", "xp", "ix<Esc>.", "cwé<Esc>")],
+    # A quebra do fim fecha a última linha; não é outra.
+    *[(LINHAS, c, k) for c in (0, 8, 15, 16, 23, 28) for k in (
+        "G", "GG", "9G", ":$<CR>", "Gdd", "dG", "dd", "2dd", "9dd", "yyGp", "yyGP", "yGGp", "}", "2}", "9}", "d}", "}d}", "y}Gp", "{", "Gk", "jjjjj", "Gx", "GD", "GJ", "Go<Esc>", "Gox<Esc>", "Go<Esc>ix<Esc>",
+        "GO<Esc>", "GA!<Esc>", "Gcc<Esc>", "Gccx<Esc>", "Gdip", "dap", "Gdap", "GVd", "Vjd", "VGd", "vGd", "vG$d", "ggVGd", "ggdG", "ggdGix<Esc>", "ggdGp", "GVp", "yyGVp", "Gw", "Ge", "Gdw", "G>>", "Gddu", "Gddu<C-r>", "Go<Esc>u",
+        "3|", "|", "99|", "d3|", "d99|", "4|j", "99|j", "4|jj", "v4|d", "v99|d", "c4|x<Esc>", "y4|P", "/cinco<CR>n", "*", "G%", "G l", "G ")],
+    *[("um\n", 0, k) for k in ("dd", "ddix<Esc>", "ddp", "ddP", "yyp", "x", "j", "G", "}", "d}", "o<Esc>", "ox<Esc>", "J", "Vd", "vd", "cc<Esc>", "ddu")],
+    *[("\n", 0, k) for k in ("dd", "ix<Esc>", "ox<Esc>", "yyp", "j", "G", "x", "J", "}")],
+    *[(C, c, k) for c in (17, 24, 45) for k in ("|", "3|", "4|", "5|", "7|", "9|", "d6|", "6|j", "v7|d")],
     *[("", 0, k) for k in ("x", "dd", "ia<Esc>", "oa<Esc>", "p", "dw", "w", "b", "J", "G", "ccz<Esc>", "yyp", "D", "u", "vd", "~")],
     *[("a", 0, k) for k in ("x", "dd", "dw", "cwz<Esc>", "yyp", "ylp", "w", "e", "b", "xu", "J", "diw", "daw")],
 ]
 
-PASSOS = (["w", "b", "e", "W", "B", "E", "0", "^", "$", "j", "k", "h", "l", "gg", "G", "ge", "}", "{", "%", "fa", "t ", "F(", "Tn", ";", ",", "+", "-", "2w", "3l", "2j", "4e"],
+PASSOS = (["w", "b", "e", "W", "B", "E", "0", "^", "$", "j", "k", "h", "l", "gg", "G", "ge", "}", "{", "%", "5|", "fa", "t ", "F(", "Tn", ";", ",", "+", "-", "2w", "3l", "2j", "4e"],
           ["x", "X", "dd", "dw", "de", "db", "dW", "d$", "d0", "dj", "dk", "d}", "d{", "df ", "dtn", "d%", "dge", "D", "J", "~", "yy", "yw", "Y", "y$", "yj", "yk", "yiw", "p", "P", "2p", ">>", "<lt><lt>", ">j", "rz", "2x", "3dd", "d2w",
-           "diw", "daw", "dip", "dap", "di(", "da(", "di{", "da{", "di\"", "da\"", "d/n<CR>", "d2j", "2J", "dG", "dgg", "dB", "dE", "dh", "dl", "d2h", "u", "<C-r>", "."],
+           "diw", "daw", "dip", "dap", "di(", "da(", "di{", "da{", "di\"", "da\"", "d/n<CR>", "d2j", "2J", "dG", "dgg", "dB", "d4|", "dE", "dh", "dl", "d2h", "u", "<C-r>", "."],
           ["iab<Esc>", "a(<Esc>", "A;<Esc>", "I_<Esc>", "ox<Esc>", "Oy<Esc>", "o<Esc>", "cwq<Esc>", "ceq<Esc>", "cbq<Esc>", "ccq<Esc>", "Cq<Esc>", "sq<Esc>", "S<Esc>", "ciwq<Esc>", "cawq<Esc>", "ci(q<Esc>", "c2wq<Esc>", "cjq<Esc>", "2iab<Esc>", "c$q<Esc>", "cipq<Esc>"],
           ["vd", "vjd", "Vd", "Vjd", "vey", "vwd", "viwd", "vawd", "Vkd", "vby", "v$d", "Vy", "V>", "Vjd", "VjJ", "vecq<Esc>", "ve~", "vp", "Vp", "viwp", "vipd", "v}d", "vi(d", "vhd", "vllrq", "vjy", "Vcq<Esc>", "vlU"])
 
 
 def sortear(n, semente, passos):
     r = random.Random(semente)
-    textos = [TS, C, MSG, ACENTO, "a b  c\n\n  d e\n", "x\n\n\ny", "  foo(bar, baz(1))\n    end", "um\ndois\ntres\nquatro"]
+    textos = [TS, C, MSG, ACENTO, "a b  c\n\n  d e\n", LINHAS, "x\n\n\ny", "  foo(bar, baz(1))\n    end", "um\ndois\ntres\nquatro"]
     for _ in range(n):
         t = r.choice(textos)
         yield t, r.randrange(len(t)), "".join(r.choice(r.choices(PASSOS, (5, 6, 3, 2))[0]) for _ in range(r.randint(1, passos)))
@@ -90,7 +99,7 @@ def rodar(casos):
         entra = []
         for t, i, k in casos:
             antes = t[:i].split("\n")
-            linhas = t.split("\n")
+            linhas = t.removesuffix("\n").split("\n")
             l = min(i - sum(len(x) + 1 for x in antes[:-1]), max(0, len(linhas[len(antes) - 1]) - 1))
             entra.append({"linhas": linhas, "l": len(antes), "c": len(antes[-1][:l].encode()) + 1, "teclas": cru(k), "espacos": "\t" not in t})
         (d / "e.json").write_text(json.dumps(entra, ensure_ascii=False))
@@ -100,7 +109,7 @@ def rodar(casos):
     for (t, _, k), e, s in zip(casos, entra, sai):
         def onde(linhas, l, c):
             return sum(u16(x) + 1 for x in linhas[:l - 1]) + u16(linhas[l - 1].encode()[:c - 1].decode())
-        yield {"text": t, "cursor": onde(e["linhas"], e["l"], e["c"]), "keys": k, "result": "\n".join(s["linhas"]), "position": onde(s["linhas"], s["l"], s["c"])}
+        yield {"text": t, "cursor": onde(e["linhas"], e["l"], e["c"]), "keys": k, "result": "\n".join(s["linhas"]) + ("\n" if t.endswith("\n") else ""), "position": onde(s["linhas"], s["l"], s["c"])}
 
 
 if __name__ == "__main__":

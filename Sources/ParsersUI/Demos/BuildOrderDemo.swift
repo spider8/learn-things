@@ -26,12 +26,10 @@ struct BuildOrderDemo: View {
             if let trees {
                 DuoPanels {
                     PanelLabel("Top-down", note: app.t("parent is created before children", "o pai nasce antes dos filhos"))
-                    TreeView(roots: [shown(trees.topDown)])
-                        .accessibilityLabel(app.t("Tree numbered in pre-order", "Árvore numerada em pré-ordem"))
+                    TreeView(roots: [shown(trees.topDown)], name: app.t("Tree numbered in pre-order", "Árvore numerada em pré-ordem"))
                 } trailing: {
                     PanelLabel("Bottom-up", note: app.t("children are created before parent", "os filhos nascem antes do pai"))
-                    TreeView(roots: [shown(trees.bottomUp)])
-                        .accessibilityLabel(app.t("Tree numbered in post-order", "Árvore numerada em pós-ordem"))
+                    TreeView(roots: [shown(trees.bottomUp)], name: app.t("Tree numbered in post-order", "Árvore numerada em pós-ordem"))
                 }
             }
         }

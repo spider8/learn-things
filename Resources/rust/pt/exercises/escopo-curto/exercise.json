@@ -10,7 +10,7 @@
     "options": [
       {
         "id": "erro",
-        "label": "Não compila: `dentro` não vive o bastante (E0597)"
+        "label": "Não compila"
       },
       {
         "id": "fora",

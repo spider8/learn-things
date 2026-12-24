@@ -61,6 +61,8 @@ Every lock here is tried, never waited for. A second writer fails to lock byte 1
 
 The Two Processes screen opens one database file twice. One process is the app, running this course's engine with the `-shm` mapped from the real file and POSIX locks on its bytes. The other is `/usr/bin/sqlite3`, the one in macOS. They agree on nothing in advance except SQLite's format: the engine reads frames `sqlite3` wrote, `sqlite3` reads frames the engine wrote, a checkpoint by one stops at the other's read mark, and `PRAGMA integrity_check` says `ok` at the end of every scenario.
 
+After an `ALTER TABLE` by this database, the first `SELECT *` in `sqlite3` still comes out with the old columns, and the second one has the new column. Two `sqlite3` processes do the same: it prepares the statement with the schema it has in memory, and only when it runs it does it see that the schema cookie changed and read the schema again.
+
 Your pieces from this checkpoint can take part. With My pieces on, the engine finds pages, writes the header and takes read marks with your code, against a real SQLite on the other side.
 
 ## What is still left out

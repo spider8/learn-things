@@ -41,7 +41,8 @@ public struct TestStep: Hashable, Sendable, Decodable {
         var message = String(error[colon.upperBound...])
         if within != nil { message.replace(/\ \(evaluating '.*'\)$/.dotMatchesNewlines(), with: "") }
         var step = self
-        step.error = error[..<colon.upperBound] + JavaScriptErrors.engine(message, language: language)
+        let words = JavaScriptErrors.engine(message, language: language)
+        step.error = error[..<colon.upperBound] + (within == nil ? words : ReadyMessages.text(words, in: language))
         if let within {
             step.error? += "\n" + language.t(
                 "It happened inside \(within), a ready-made function: check the values that reach it.",

@@ -23,7 +23,8 @@ import ShellCore
         #expect(items.map(\.title) == exercises.map(\.title))
         for (item, exercise) in zip(items, exercises) {
             #expect((item.review == .inline) == (exercise.kind == .predict), "\(exercise.tag)")
-            #expect(item.place == course[language].chapters.first { $0.id == exercise.chapter }?.title)
+            let chapter = try #require(course[language].chapters.first { $0.id == exercise.chapter })
+            #expect(item.place == Chapter.listName(chapter.part, number: chapter.number, title: chapter.title, language: language))
         }
     }
 
@@ -159,8 +160,8 @@ import ShellCore
                             hints: [], starter: "", solution: "", testSource: "", tests: [test], required: [.init(word: "set -e", reason: "why")])
     func missing(_ code: String, _ outcome: TestResult.Outcome) -> [String]? {
         let run = SuiteOutcome.ran([TestResult(index: 0, test: test, outcome: outcome)], warnings: [])
-        guard case .rejected(let missing) = ShellLanguage().requiring(exercise, in: code, run) else { return nil }
-        #expect(missing.allSatisfy { $0.line == nil })
+        guard case .rejected(let missing, let passed) = ShellLanguage().requiring(exercise, in: code, run) else { return nil }
+        #expect(missing.allSatisfy { $0.line == nil } && passed.count == 1, "os testes que passaram vão junto")
         return missing.map(\.word)
     }
     #expect(missing("set -e\necho", .passed) == nil)

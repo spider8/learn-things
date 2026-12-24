@@ -228,6 +228,12 @@ public struct GuideTree: Decodable, Sendable, Hashable, Identifiable {
         self.children = children
     }
 
+    /// A árvore em texto, para o leitor de tela: cada nó seguido dos filhos entre parênteses.
+    public var outline: String {
+        let name = [tag, label].compactMap { $0 }.joined(separator: " ")
+        return children.isEmpty ? name : name + " (" + children.map(\.outline).joined(separator: ", ") + ")"
+    }
+
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(Int.self, forKey: .id)

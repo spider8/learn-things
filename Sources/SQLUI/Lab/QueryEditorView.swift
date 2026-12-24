@@ -151,7 +151,11 @@ struct QueryEditorView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if model.running, model.ticket?.waiting == true { WaitingTurn() }
                 if let failure = model.failure {
-                    ErrorBox(title: lang.t("Could not execute", "Não deu para executar"), message: failure)
+                    if failure.interrupted {
+                        ErrorBox(error: failure)
+                    } else {
+                        ErrorBox(title: lang.t("Could not execute", "Não deu para executar"), message: failure.message)
+                    }
                 } else if let run = model.run {
                     if model.output == .plan {
                         planOutput(run)
@@ -165,7 +169,7 @@ struct QueryEditorView: View {
                                 .font(Theme.scaled(12, scale: scale))
                                 .foregroundStyle(Theme.secondary)
                         }
-                        if run.plan == nil, run.planError == nil, model.history.first?.explained == true, run.error == nil {
+                        if run.plan == nil, run.planError == nil, !run.statements.isEmpty, model.history.first?.explained == true, run.error == nil {
                             Text(lang.t(
                                 "A plan is only shown when the script ends with a query: SELECT, or INSERT, UPDATE, and DELETE.",
                                 "O plano só aparece quando o script termina numa consulta: SELECT, ou INSERT, UPDATE e DELETE."
@@ -277,7 +281,7 @@ struct QueryEditorInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .task(id: "\(app.db.generation)-\(app.db.isReady)-\(app.queryEditor.writes)") {
             await app.queryEditor.loadTables(app.db)
         }

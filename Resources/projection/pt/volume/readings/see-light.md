@@ -26,7 +26,7 @@ A normal que `faceNormal` devolve não tem comprimento 1: o tamanho dela é a á
 Uma seta e a versão dela com comprimento 1, que termina no círculo de raio 1.
 ```
 
-O segundo caso merece atenção. Uma seta de comprimento zero não aponta para lugar nenhum, e dividir por zero daria `NaN`, que contamina toda conta em que entra. A peça devolve a seta como veio, e a face fica só com a luz ambiente. Uma caixa de altura zero tem paredes assim.
+O terceiro caso, o de `[0, 0, 0]`, merece atenção. Uma seta de comprimento zero não aponta para lugar nenhum, e dividir por zero daria `NaN`, que contamina toda conta em que entra. A peça devolve a seta como veio, e a face fica só com a luz ambiente. Uma caixa de altura zero tem paredes assim.
 
 ## A parcela ambiente
 

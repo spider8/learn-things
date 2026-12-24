@@ -164,14 +164,14 @@ package struct ReadingView: View {
                 }
             }
             .frame(minHeight: 20)
-            Text(reading.title)
+            HighlightedText(reading.title)
                 .font(Theme.display(scale))
                 .tracking(-0.4)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 8 * scale)
-            Text(reading.summary)
+            HighlightedText(reading.summary)
                 .font(.system(size: 18 * scale, design: .serif).italic())
                 .foregroundStyle(Theme.secondary)
                 .lineSpacing(7 * scale)
@@ -188,41 +188,33 @@ package struct ReadingView: View {
         let next = index + 1 < chapters.count ? chapters[index + 1] : nil
         return VStack(alignment: .leading, spacing: 14) {
             Divider().padding(.top, 32 * scale)
-            if next == nil, let part, let first = part.book.checkpoints.first {
+            if next == nil, let part, !part.book.checkpoints.isEmpty {
                 Text(part.readingsEnd)
                     .font(.system(size: 15 * scale, design: .serif))
                     .foregroundStyle(Theme.secondary)
-                ChapterNavCard(
-                    eyebrow: part.startLabel,
-                    title: first.title,
-                    symbol: "chevron.left.forwardslash.chevron.right",
-                    trailing: true
-                ) { app.openCheckpoint(first.id) }
             }
-            if prev != nil || next != nil {
-                HStack(spacing: 12) {
-                    if let prev {
-                        ChapterNavCard(
-                            eyebrow: app.t("Previous", "Anterior"),
-                            title: prev.title,
-                            symbol: "arrow.left",
-                            trailing: false
-                        ) { app.openReading(prev.id) }
-                    } else {
-                        Spacer(minLength: 0)
+            // Two halves of the text column, each one always on its side.
+            HStack(spacing: 12) {
+                if let prev {
+                    ChapterNavCard(eyebrow: app.t("Previous", "Anterior"), title: prev.title, symbol: "arrow.left", trailing: false) {
+                        app.openReading(prev.id)
                     }
-                    if let next {
-                        ChapterNavCard(
-                            eyebrow: app.t("Next", "Próximo"),
-                            title: next.title,
-                            symbol: "arrow.right",
-                            trailing: true
-                        ) { app.openReading(next.id) }
-                    } else {
-                        Spacer(minLength: 0)
+                } else {
+                    Color.clear.frame(height: 0)
+                }
+                if let next {
+                    ChapterNavCard(eyebrow: app.t("Next", "Próximo"), title: next.title, symbol: "arrow.right", trailing: true) {
+                        app.openReading(next.id)
                     }
+                } else if let part, let first = part.book.checkpoints.first {
+                    ChapterNavCard(eyebrow: part.startLabel, title: first.title, symbol: "chevron.left.forwardslash.chevron.right", trailing: true) {
+                        app.openCheckpoint(first.id)
+                    }
+                } else {
+                    Color.clear.frame(height: 0)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -258,7 +250,7 @@ private struct ChapterNavCard: View {
                     Text(title)
                         .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(trailing ? .trailing : .leading)
                 }
                 .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
@@ -271,7 +263,7 @@ private struct ChapterNavCard: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: trailing ? .trailing : .leading)
             .card(radius: Theme.innerRadius, fill: hovering ? Theme.selection : Theme.fill)
             .contentShape(Rectangle())
         }
@@ -295,6 +287,7 @@ package struct ReadingInspector: View {
 
     package var body: some View {
         let headings = reading.headings
+        let current = ReadingPlace.current(of: headings)
         let part = app.part(of: reading)
         let related = relatedCheckpoints(part)
         ScrollView {
@@ -302,7 +295,7 @@ package struct ReadingInspector: View {
                 VStack(alignment: .leading, spacing: 4) {
                     LabelText(app.t("In this chapter", "Neste capítulo")).padding(.bottom, 4)
                     ForEach(Array(headings.enumerated()), id: \.offset) { idx, heading in
-                        tocRow(heading, number: idx + 1) { app.readingJump = heading }
+                        tocRow(heading, number: idx + 1, current: heading == current) { app.readingJump = heading }
                     }
                 }
                 if !related.isEmpty {
@@ -323,7 +316,7 @@ package struct ReadingInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     /// The pieces this chapter explains, or else the first ones of its part.
@@ -337,7 +330,7 @@ package struct ReadingInspector: View {
         markdown.replacingOccurrences(of: "`", with: "")
     }
 
-    private func tocRow(_ heading: String, number: Int, action: @escaping () -> Void) -> some View {
+    private func tocRow(_ heading: String, number: Int, current: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("\(number)")
@@ -345,8 +338,8 @@ package struct ReadingInspector: View {
                     .foregroundStyle(Theme.secondary)
                     .frame(minWidth: 16, alignment: .trailing)
                 Text(cleanHeading(heading))
-                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
-                    .foregroundStyle(Theme.prose)
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: current ? .semibold : .regular))
+                    .foregroundStyle(current ? Theme.text : Theme.prose)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
             }
@@ -356,6 +349,7 @@ package struct ReadingInspector: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(current ? .isSelected : [])
     }
 
     private func checkpointRow(_ checkpoint: Checkpoint) -> some View {
@@ -379,7 +373,7 @@ package struct ReadingInspector: View {
                     Text(checkpoint.concept)
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.secondary)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 4)

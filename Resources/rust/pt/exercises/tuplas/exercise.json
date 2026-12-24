@@ -7,5 +7,12 @@
     "O resto da divisão inteira é o operador `%`: `17 % 5` é `2`.",
     "Desmonte as tuplas logo na entrada: `let (x1, y1) = a;`, ou leia os campos com `a.0` e `a.1`.",
     "`horas_e_minutos` pode ser uma linha só: `dividir(minutos, 60)`."
+  ],
+  "required": [
+    {
+      "word": "dividir(…) em horas_e_minutos",
+      "pattern": "\\bfn\\s+horas_e_minutos\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\bdividir\\b",
+      "reason": "`horas_e_minutos` deve reaproveitar `dividir`, em vez de repetir a conta."
+    }
   ]
 }

@@ -26,12 +26,10 @@ struct CSTDemo: View {
             }
             DuoPanels(split: 0.6, stackBelow: 520) {
                 PanelLabel("CST", note: trees.map { count($0.cst) })
-                TreeView(roots: trees.map { [$0.cst] } ?? [])
-                    .accessibilityLabel(app.t("CST of \(source)", "CST de \(source)"))
+                TreeView(roots: trees.map { [$0.cst] } ?? [], name: app.t("CST of \(source)", "CST de \(source)"))
             } trailing: {
                 PanelLabel("AST", note: trees.map { count($0.ast) })
-                TreeView(roots: trees.map { [$0.ast] } ?? [], reserving: reserving)
-                    .accessibilityLabel(app.t("AST of \(source)", "AST de \(source)"))
+                TreeView(roots: trees.map { [$0.ast] } ?? [], name: app.t("AST of \(source)", "AST de \(source)"), reserving: reserving)
             }
         }
     }

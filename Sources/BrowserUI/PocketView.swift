@@ -102,13 +102,15 @@ private struct AddressBar: View {
             Button { lab.home() } label: { Image(systemName: "house") }
                 .help(lang.t("The Pocket Web's front page", "A capa da Web de bolso"))
                 .accessibilityLabel(lang.t("Home", "Início"))
-            Toggle(isOn: $lab.showsDifferences) {
+            // Sem diferença nenhuma o botão não tem o que ligar, e apagado ainda parecia ligado.
+            let none = lab.state?.diffs?.isEmpty ?? true
+            Toggle(isOn: none ? .constant(false) : $lab.showsDifferences) {
                 Label(lang.t("Show differences", "Mostrar diferenças"), systemImage: "square.dashed")
                     .labelStyle(.iconOnly)
             }
             .toggleStyle(.button)
-            .disabled(lab.state?.diffs?.isEmpty ?? true)
-            .help(lang.t("Outline where the engine and WebKit disagree, on both sides of the page",
+            .disabled(none)
+            .help(none ? lang.t("There are no differences from WebKit on this page", "Não há diferenças do WebKit nesta página") : lang.t("Outline where the engine and WebKit disagree, on both sides of the page",
                          "Contornar onde o motor e o WebKit discordam, nos dois lados da página"))
         }
     }
@@ -131,7 +133,7 @@ private struct Notices: View {
                     "\(refused.file).ts did not load, so the browser is using the reference pieces. \(refused.message)",
                     "O \(refused.file).ts não carregou, e o navegador está com as peças de referência. \(refused.message)"))
             } else if lab.myPieces {
-                let mine = lab.minePieces.map(\.file.name)
+                let mine = lab.minePieces.map { lab.course?.checkpoint(id: $0.file.name)?.title ?? $0.file.name }
                 note(symbol: "person.fill.checkmark", color: Theme.pass, text: mine.isEmpty
                      ? lang.t("None of your pieces passes every test yet: the browser runs on the reference.",
                               "Nenhuma peça sua passa em todos os testes ainda: o navegador roda na referência.")

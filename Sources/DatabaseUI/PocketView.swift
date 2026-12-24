@@ -151,7 +151,7 @@ struct Notices: View {
                     "\(refused.file).ts did not load, so the lab is using the reference pieces. \(refused.message)",
                     "O \(refused.file).ts não carregou, e o laboratório está com as peças de referência. \(refused.message)"))
             } else if lab.myPieces {
-                let mine = lab.minePieces.map(\.file.name)
+                let mine = lab.minePieces.map { lab.course?.checkpoint(id: $0.file.name)?.title ?? $0.file.name }
                 note(symbol: "person.fill.checkmark", color: Theme.pass, text: mine.isEmpty
                      ? lang.t("None of your pieces passes every test yet: all the commands run on the reference.",
                               "Nenhuma peça sua passa em todos os testes ainda: os comandos rodam na referência.")
@@ -439,7 +439,7 @@ private struct EntryView: View {
             problem(message)
         case .result(let result):
             if let error = result.error {
-                problem(error + (result.sqlError == true ? "" : lang.t(" Nothing changed in the file.", " Nada mudou no arquivo.")))
+                problem(result.sqlError == true ? error : error + lang.t(". Nothing changed in the file.", ". Nada mudou no arquivo."))
             } else {
                 if let columns = result.columns, !columns.isEmpty, let rows = result.rows {
                     ResultTable(columns: columns, rows: rows, total: result.total ?? rows.count, reals: result.reals ?? [])
@@ -496,8 +496,10 @@ private struct ResultTable: View {
     /// As colunas que o SQLite mostra como real, com o ponto mesmo sem fração.
     let reals: [Bool]
     static let shown = 8
+    @State private var expanded = false
 
     var body: some View {
+        let visible = expanded ? rows.count : min(rows.count, Self.shown)
         VStack(alignment: .leading, spacing: 4) {
             ScrollView(.horizontal) {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 3) {
@@ -505,7 +507,7 @@ private struct ResultTable: View {
                         ForEach(columns, id: \.self) { Text($0).fontWeight(.semibold).foregroundStyle(Theme.secondary) }
                     }
                     Divider().overlay(Theme.hairline)
-                    ForEach(Array(rows.prefix(Self.shown).enumerated()), id: \.offset) { _, row in
+                    ForEach(Array(rows.prefix(visible).enumerated()), id: \.offset) { _, row in
                         GridRow {
                             ForEach(Array(row.enumerated()), id: \.offset) { column, value in
                                 Text(Self.text(value, real: reals.indices.contains(column) && reals[column]))
@@ -518,11 +520,19 @@ private struct ResultTable: View {
                 .padding(.vertical, 2)
             }
             .scrollBounceBehavior(.basedOnSize)
-            Text(total == 0 ? lang.t("no rows", "nenhuma linha")
-                 : total > Self.shown ? lang.t("\(lang.number(total)) rows; showing \(Self.shown)", "\(lang.number(total)) linhas; mostrando \(Self.shown)")
-                 : lang.count(total, "row", "rows", "linha", "linhas"))
-                .font(Theme.scaled(11, scale: scale, maxFactor: 1.35).monospacedDigit())
-                .foregroundStyle(Theme.tertiary)
+            HStack(spacing: 8) {
+                Text(total == 0 ? lang.t("no rows", "nenhuma linha")
+                     : total > visible ? lang.t("\(lang.number(total)) rows; showing \(visible)", "\(lang.number(total)) linhas; mostrando \(visible)")
+                     : lang.count(total, "row", "rows", "linha", "linhas"))
+                    .foregroundStyle(Theme.tertiary)
+                if rows.count > Self.shown {
+                    Button(expanded ? lang.t("Show less", "Mostrar menos") : lang.t("Show \(rows.count) rows", "Mostrar \(rows.count) linhas")) {
+                        expanded.toggle()
+                    }
+                    .buttonStyle(.link)
+                }
+            }
+            .font(Theme.scaled(11, scale: scale, maxFactor: 1.35).monospacedDigit())
         }
     }
 
@@ -605,10 +615,10 @@ private struct FilePanel: View {
     private var summary: String {
         let o = lab.overview
         let file = lang.count(o.pageCount, "page", "pages", "página", "páginas")
-            + lang.t(" · \(o.pageCount * 4) KB · \(o.freeCount) free · change \(o.changeCounter)",
-                     " · \(o.pageCount * 4) KB · \(o.freeCount) \(o.freeCount == 1 ? "livre" : "livres") · mudança \(o.changeCounter)")
+            + lang.t(" · \(lang.number(o.pageCount * 4)) KB · \(lang.number(o.freeCount)) free · change \(lang.number(o.changeCounter))",
+                     " · \(lang.number(o.pageCount * 4)) KB · \(lang.number(o.freeCount)) \(o.freeCount == 1 ? "livre" : "livres") · mudança \(lang.number(o.changeCounter))")
         guard o.isWAL else { return file }
-        return file + " · " + lang.t("WAL, \(o.frames ?? 0) frames", "WAL, \(o.frames ?? 0) quadros")
+        return file + " · " + "WAL, " + lang.count(o.frames ?? 0, "frame", "frames", "quadro", "quadros")
     }
 }
 
@@ -647,7 +657,7 @@ private struct PagePreview: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(lang.t("Page \(page.n) · \(page.pageKind.name(lang)) · ", "Página \(page.n) · \(page.pageKind.name(lang)) · ")
                          + lang.count(page.cellCount, "cell", "cells", "célula", "células")
-                         + lang.t(" · \(page.free) bytes free", " · \(page.free) bytes livres"))
+                         + " · " + lang.count(page.free, "byte free", "bytes free", "byte livre", "bytes livres"))
                         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Theme.text)
                     if lab.pageDetail == nil {
@@ -743,8 +753,9 @@ private struct PageTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(lang.t("Page \(page.n): \(page.pageKind.name(lang)), \(page.cells) cells, \(page.used) of 4096 bytes used",
-                     "Página \(page.n): \(page.pageKind.name(lang)), \(page.cells) células, \(page.used) de 4096 bytes usados")
+        .help(lang.t("Page \(page.n): \(page.pageKind.name(lang)), ", "Página \(page.n): \(page.pageKind.name(lang)), ")
+              + lang.count(page.cells, "cell", "cells", "célula", "células")
+              + lang.t(", \(lang.number(page.used)) of 4,096 bytes used", ", \(lang.number(page.used)) de 4.096 bytes usados")
               + (inWal ? lang.t("; the newest version is in the log", "; a versão mais nova está no log") : ""))
         .accessibilityLabel(lang.t("Page \(page.n), \(page.pageKind.name(lang)), \(page.owner ?? "")", "Página \(page.n), \(page.pageKind.name(lang)), \(page.owner ?? "")"))
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -789,8 +800,9 @@ private struct TreeView: View {
         if let tree = lab.tree {
             let levels = tree.levels
             VStack(alignment: .leading, spacing: 12) {
-                Text(lang.t("\(levels.count) levels · \(levels.last?.count ?? 0) leaves · root on page \(tree.page)",
-                            "\(levels.count) níveis · \(levels.last?.count ?? 0) folhas · raiz na página \(tree.page)"))
+                Text(lang.count(levels.count, "level", "levels", "nível", "níveis") + " · "
+                     + lang.count(levels.last?.count ?? 0, "leaf", "leaves", "folha", "folhas")
+                     + lang.t(" · root on page \(tree.page)", " · raiz na página \(tree.page)"))
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
                     .foregroundStyle(Theme.secondary)
                 TreeLevels(levels: TreeBox.levels(tree), selected: lab.selectedPage,

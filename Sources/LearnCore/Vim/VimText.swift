@@ -32,8 +32,8 @@ public enum VimKey: Equatable, Sendable {
 
 /// Um recado curto do motor, que a faixa do editor mostra no idioma do app.
 public enum VimNotice: Equatable, Sendable {
-    case nothingToUndo, nothingToRedo, savesByItself, noSearchYet, noVisualBlock, noMacros, noMarks
-    case unknownCommand(String), notFound(String)
+    case nothingToUndo, nothingToRedo, savesByItself, noSearchYet, noVisualBlock, noMacros, noMarks, noReplaceMode
+    case unknownCommand(String), notFound(String), noOperator(String)
 
     public func text(_ lang: AppLanguage) -> String {
         switch self {
@@ -44,6 +44,8 @@ public enum VimNotice: Equatable, Sendable {
         case .noVisualBlock: lang.t("no visual block here", "o visual em bloco não existe aqui")
         case .noMacros: lang.t("no macros here", "macros não existem aqui")
         case .noMarks: lang.t("no marks here", "marcas não existem aqui")
+        case .noReplaceMode: lang.t("no Replace mode here: Esc to go on", "o modo Substituir não existe aqui: Esc para continuar")
+        case .noOperator(let s): lang.t("no \(s) here", "o \(s) não existe aqui")
         case .unknownCommand(let c): lang.t("no command :\(c)", "não há o comando :\(c)")
         case .notFound(let s): lang.t("not found: \(s)", "não achei: \(s)")
         }

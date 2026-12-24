@@ -63,7 +63,7 @@ struct ExerciseInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     @ViewBuilder private var progress: some View {

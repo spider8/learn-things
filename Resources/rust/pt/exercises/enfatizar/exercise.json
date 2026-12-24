@@ -16,7 +16,7 @@
   ],
   "required": [
     {
-      "word": "enfatizar(…)",
+      "word": "a segunda chamada de enfatizar",
       "pattern": "\\bfn\\s+enfatizar_duas_vezes\\b(?:(?!\\bfn\\b)[\\s\\S])*?(?:\\benfatizar\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\benfatizar\\b|(?:\\b(?:for|while|loop)\\b|\\|)(?:(?!\\bfn\\b)[\\s\\S])*?\\benfatizar\\b)",
       "reason": "`enfatizar_duas_vezes` precisa chamar `enfatizar` duas vezes, e os dois pontos saem dessas chamadas."
     }

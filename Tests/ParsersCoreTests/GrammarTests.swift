@@ -129,9 +129,44 @@ func calcGrammarIsLeftRecursiveInExprAndTerm(_ language: AppLanguage) throws {
 /// As gramáticas do curso não podem ganhar um aviso falso.
 @Test(arguments: AppLanguage.allCases)
 func courseGrammarsRaiseNoFalseWarning(_ language: AppLanguage) throws {
-    #expect(try GrammarAnalysis(source: CalcGrammar.source(for: language), language: language).problemCount == 2)
+    #expect(try GrammarAnalysis(source: CalcGrammar.source(for: language), language: language).problemCount == 1)
     for ex in try ExerciseBook.load(from: ResourceLocator.directory(for: language)).exercises {
         let analysis = try GrammarAnalysis(source: ex.grammar, language: language)
         #expect(analysis.duplicated == [] && analysis.emptyLoops == [] && analysis.ambiguous == [], "\(language):\(ex.id)")
+        #expect(analysis.undefined == [], "\(language):\(ex.id)")
+    }
+}
+
+/// O conserto que a tela mostra usa as regras do aluno, e a gramática dele passa a não ter aviso.
+@Test(arguments: AppLanguage.allCases)
+func leftRecursionIsRewrittenFromTheRulesOnScreen(_ language: AppLanguage) throws {
+    let analysis = try GrammarAnalysis(source: CalcGrammar.source(for: language), language: language)
+    let term = language.t("term", "termo"), unary = language.t("unary", "unario")
+    #expect(analysis.withRepetition.map(\.name) == ["expr", term])
+    #expect(analysis.withRepetition.map(\.expr.ebnf) == [
+        "\(term) { ( \"+\" | \"-\" ) \(term) }", "\(unary) { ( \"*\" | \"/\" ) \(unary) }",
+    ])
+    let fixed = analysis.rules.map { rule in analysis.withRepetition.first { $0.name == rule.name } ?? rule }
+    #expect(GrammarAnalysis(rules: fixed).problemCount == 0)
+}
+
+@Test func onlyADirectLeftRecursionIsRewritten() throws {
+    func rewritten(_ source: String) throws -> [String] {
+        try GrammarAnalysis(source: source, language: .pt).withRepetition.map { "\($0.name) = \($0.expr.ebnf)" }
+    }
+    #expect(try rewritten("e = e \"+\" t | e \"-\" t | t | \"x\" ; t = \"n\" ;") == ["e = ( t | \"x\" ) { \"+\" t | \"-\" t }"])
+    #expect(try rewritten("a = b \"x\" | \"y\" ; b = a \"z\" ;") == [])
+    #expect(try rewritten("a = a [ \"x\" ] | \"y\" ;") == [])
+    #expect(try rewritten("a = a \"x\" ;") == [])
+    #expect(try rewritten("e = e \"+\" e | \"n\" ;") == [])
+}
+
+@Test(arguments: AppLanguage.allCases)
+func aRuleWrittenBackInEBNFIsTheSameRule(_ language: AppLanguage) throws {
+    for ex in try ExerciseBook.load(from: ResourceLocator.directory(for: language)).exercises {
+        for rule in try EBNF.parse(ex.grammar, language: language) {
+            let again = try EBNF.parse("\(rule.name) = \(rule.expr.ebnf) ;", language: language)
+            #expect(again.first?.expr == rule.expr, "\(language):\(ex.id).\(rule.name)")
+        }
     }
 }

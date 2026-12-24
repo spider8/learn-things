@@ -54,6 +54,8 @@ test('A new file has no tables and no indexes', (t, P) => {
   t.expect('catalog.tables()', () => catalog.tables(), []);
   t.expect('catalog.indexes()', () => catalog.indexes(), []);
   t.expect('schema cookie', () => cookie(pager), 0);
+  t.do("catalog.createTable('t', [id INTEGER PRIMARY KEY], true)", () => { catalog.createTable('t', columns('id INTEGER PRIMARY KEY'), true); });
+  t.expect('how many tables now', () => catalog.tables().length, 1);
 });
 
 test('createTable writes one row to sqlite_schema', (t, P) => {

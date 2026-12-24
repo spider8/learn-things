@@ -3,12 +3,16 @@ import Foundation
 /// O modo vim, sem saber nada da tela: recebe teclas e muda o texto.
 @MainActor public final class VimEngine {
     public enum Mode: Sendable, Equatable { case normal, insert, visual, visualLine }
-    private enum Operator: Character { case delete = "d", change = "c", yank = "y", right = ">", left = "<" }
+    private enum Operator: Character {
+        case delete = "d", change = "c", yank = "y", right = ">", left = "<"
+        /// Um operador do Vim que não existe aqui: lê o movimento dele e não faz nada.
+        case missing = "="
+    }
     /// Se o caractere onde o movimento para entra no trecho, ou se valem as linhas inteiras.
     public enum Extent: Sendable, Equatable { case exclusive, inclusive, linewise }
     private struct Motion {
         var to: Int, extent: Extent
-        /// A coluna que `j` e `k` tentam manter: só eles e o `$` guardam uma.
+        /// A coluna que `j` e `k` tentam manter: só eles, o `$` e o `|` guardam uma.
         var column: Int?
     }
     private struct Change {
@@ -16,7 +20,7 @@ import Foundation
         /// O tamanho do que estava selecionado, para repetir um comando do modo visual.
         var visual: (mode: Mode, breaks: Int, rest: Int)?
     }
-    private struct Snapshot { let text: String, cursor: Int }
+    private struct Snapshot { let text: String, cursor: Int, endsInBreak: Bool }
     private struct Insertion {
         let before: String, at: Int
         var count = 1, indent = false
@@ -36,7 +40,7 @@ import Foundation
     public var wantsEscape: Bool { mode != .normal || commandLine != nil || !typed.isEmpty }
 
     /// A próxima tecla é texto, e não um comando: numa busca, ou o alvo de `f`, `t` e `r`.
-    public var awaitsText: Bool { commandLine != nil || pendingPrefix.map("rftFT".contains) == true }
+    public var awaitsText: Bool { commandLine != nil || pendingPrefix.map("rftFTR".contains) == true }
 
     private let register: VimRegister
     private var anchor = 0
@@ -44,6 +48,8 @@ import Foundation
     private var keys: [VimKey] = []
     private var count: Int?, motionCount: Int?
     private var pendingOperator: Operator?
+    /// Como se escreve o operador `missing` pendente: `=`, `gu`.
+    private var missingOperator: String?
     private var pendingPrefix: Character?
     private var requestedRegister: Character?
     private var column: Int?
@@ -54,9 +60,14 @@ import Foundation
     private var isChanging = false
     private var undoStack: [Snapshot] = [], redoStack: [Snapshot] = []
     private var knownText = ""
+    /// A última linha acaba numa quebra, que não conta como outra linha. Some quando se apaga essa
+    /// quebra, para uma linha vazia criada depois no fim valer como linha.
+    private var endsInBreak = false
     private var insertion: Insertion?
 
     public init(register: VimRegister = .shared) { self.register = register }
+
+    private func buffer(_ t: VimText) -> VimBuffer { VimBuffer(t.text, endsInBreak: endsInBreak) }
 
     // MARK: entrada
 
@@ -65,6 +76,7 @@ import Foundation
         mode = .normal; undoStack = []; redoStack = []; insertion = nil; isChanging = false; commandLine = nil; notice = nil
         clear()
         knownText = t.text as String
+        endsInBreak = knownText.hasSuffix("\n")
         cursor = t.selection.location
         place(cursor, t)
     }
@@ -72,6 +84,7 @@ import Foundation
     /// O texto mudou sem passar por aqui: ⌘V, ⌘Z, "Recomeçar".
     public func textChangedOutside(_ t: VimText, undoing: Bool) {
         if mode == .insert {
+            endsInBreak = endsInBreak && t.text.hasSuffix("\n")
             if undoing { return resumeInsertion(t) }
             knownText = t.text as String
             cursor = t.selection.location
@@ -82,9 +95,13 @@ import Foundation
         guard now != knownText else { return }
         if undoing, let i = undoStack.lastIndex(where: { $0.text == now }) {
             // O ⌘Z já voltou alguns dos nossos passos.
+            endsInBreak = undoStack[i].endsInBreak
             undoStack.removeSubrange(i...)
             redoStack = []
-        } else { takeSnapshot(knownText, cursor) }
+        } else {
+            takeSnapshot(knownText, cursor)
+            endsInBreak = now.hasSuffix("\n")
+        }
         knownText = now
     }
 
@@ -98,7 +115,7 @@ import Foundation
         guard !isChanging else { return }
         let r = t.selection
         if r.length > 0 {
-            mode = .visual; anchor = r.location; cursor = VimBuffer(t.text).before(NSMaxRange(r))
+            mode = .visual; anchor = r.location; cursor = buffer(t).before(NSMaxRange(r))
         } else {
             mode = .normal
             cursor = r.location
@@ -110,6 +127,8 @@ import Foundation
     /// Devolve falso quando a tecla é do editor: digitar no modo Inserir.
     public func handle(_ k: VimKey, _ t: VimText) -> Bool {
         notice = nil
+        let missing = missingOperator
+        defer { if let name = missingOperator ?? missing, wantsNotice(k) { notice = .noOperator(name) } }
         if mode == .insert { guard handleInsert(k, t) else { return false }
         } else if commandLine != nil { handleCommandLine(k, t)
         } else { command(k, t) }
@@ -119,7 +138,7 @@ import Foundation
     }
 
     private func clear() {
-        typed = ""; keys = []; count = nil; motionCount = nil; pendingOperator = nil; pendingPrefix = nil; requestedRegister = nil
+        typed = ""; keys = []; count = nil; motionCount = nil; pendingOperator = nil; missingOperator = nil; pendingPrefix = nil; requestedRegister = nil
     }
 
     private var total: Int? { count == nil && motionCount == nil ? nil : min(99_999, (count ?? 1) * (motionCount ?? 1)) }
@@ -128,7 +147,7 @@ import Foundation
     // MARK: cursor e desfazer
 
     private func place(_ i: Int, _ t: VimText) {
-        let f = VimBuffer(t.text)
+        let f = buffer(t)
         var j = f.characterStart(min(max(0, i), f.end))
         switch mode {
         case .insert:
@@ -148,7 +167,7 @@ import Foundation
     }
 
     private func takeSnapshot(_ s: String, _ c: Int) {
-        undoStack.append(Snapshot(text: s, cursor: c))
+        undoStack.append(Snapshot(text: s, cursor: c, endsInBreak: endsInBreak))
         if undoStack.count > 300 { undoStack.removeFirst() }
         redoStack = []
     }
@@ -175,7 +194,8 @@ import Foundation
             t.undo(to: target?.text)
             isChanging = false
             if t.text as String == now { notice = .nothingToUndo; return }
-            redoStack.append(Snapshot(text: now, cursor: target?.cursor ?? t.selection.location))
+            redoStack.append(Snapshot(text: now, cursor: target?.cursor ?? t.selection.location, endsInBreak: endsInBreak))
+            if let target { endsInBreak = target.endsInBreak }
             place(target?.cursor ?? t.selection.location, t)
         }
     }
@@ -188,7 +208,8 @@ import Foundation
             t.redo(to: target?.text)
             isChanging = false
             if t.text as String == now { notice = .nothingToRedo; return }
-            undoStack.append(Snapshot(text: now, cursor: target?.cursor ?? t.selection.location))
+            undoStack.append(Snapshot(text: now, cursor: target?.cursor ?? t.selection.location, endsInBreak: endsInBreak))
+            if let target { endsInBreak = target.endsInBreak }
             place(target?.cursor ?? t.selection.location, t)
         }
     }
@@ -228,7 +249,7 @@ import Foundation
     }
 
     private func handleInsert(_ k: VimKey, _ t: VimText) -> Bool {
-        let f = VimBuffer(t.text), i = t.selection.location
+        let f = buffer(t), i = t.selection.location
         switch k {
         case .esc, .ctrl("["), .ctrl("c"): leaveInsert(t)
         case .ctrl("w"):
@@ -256,7 +277,7 @@ import Foundation
                 for _ in 1..<max(1, ins.count) {
                     let command = lastChange?.keys.last
                     if command == .character("o") || command == .character("O") {
-                        t.selection = NSRange(location: VimBuffer(t.text).lineEnd(cursor), length: 0)
+                        t.selection = NSRange(location: buffer(t).lineEnd(cursor), length: 0)
                         t.insertLineBreak()
                         cursor = t.selection.location
                     }
@@ -265,13 +286,13 @@ import Foundation
                 }
             } else if ins.indent {
                 // O recuo que o editor pôs sozinho não fica para trás numa linha vazia.
-                let f = VimBuffer(t.text), a = f.lineStart(cursor), b = f.lineEnd(cursor)
+                let f = buffer(t), a = f.lineStart(cursor), b = f.lineEnd(cursor)
                 if b > a, f.indent(cursor).utf16.count == b - a { indentColumn = f.column(b); t.replace(NSRange(location: a, length: b - a), with: ""); cursor = a }
             }
         }
         insertion = nil
         mode = .normal
-        let f = VimBuffer(t.text)
+        let f = buffer(t)
         place(cursor > f.lineStart(cursor) ? f.before(cursor) : cursor, t)
         // `j` e `k` continuam na altura do recuo que havia.
         column = indentColumn
@@ -302,7 +323,7 @@ import Foundation
 
     private func measureVisual(_ t: VimText) {
         guard isVisual else { visualExtent = nil; return }
-        let f = VimBuffer(t.text), a = min(anchor, cursor), b = max(anchor, cursor)
+        let f = buffer(t), a = min(anchor, cursor), b = max(anchor, cursor)
         var breaks = 0, j = a
         while j < b { if f.isBreak(j) { breaks += 1 }; j += 1 }
         visualExtent = (mode, breaks, column == Int.max ? Int.max : breaks == 0 ? b - a : b - f.lineStart(b))
@@ -314,7 +335,7 @@ import Foundation
         isRepeating = true
         defer { isRepeating = false }
         if let v = r.visual {
-            let f = VimBuffer(t.text)
+            let f = buffer(t)
             anchor = cursor
             mode = v.mode
             var end = cursor
@@ -355,8 +376,8 @@ import Foundation
     }
 
     private func execute(_ c: String, _ t: VimText) {
-        if let n = Int(c) { move(Motion(to: VimBuffer(t.text).firstNonBlank(VimBuffer(t.text).line(n)), extent: .linewise), t)
-        } else if c == "$" { move(Motion(to: VimBuffer(t.text).firstNonBlank(t.text.length), extent: .linewise), t)
+        if let n = Int(c) { move(Motion(to: buffer(t).firstNonBlank(buffer(t).line(n)), extent: .linewise), t)
+        } else if c == "$" { move(Motion(to: buffer(t).firstNonBlank(buffer(t).end), extent: .linewise), t)
         } else if ["w", "wq", "x", "q", "wa", "up"].contains(c) { notice = .savesByItself
         } else if !c.isEmpty { notice = .unknownCommand(c) }
         if isVisual { mode = .normal; place(cursor, t) }
@@ -369,7 +390,7 @@ import Foundation
         for _ in 0..<(total ?? 1) {
             let r: NSRange
             if forward {
-                let start = min(s.length, VimBuffer(s).after(i))
+                let start = min(s.length, buffer(t).after(i))
                 let a = s.range(of: b.text, options: .literal, range: NSRange(location: start, length: s.length - start))
                 r = a.location != NSNotFound ? a : s.range(of: b.text, options: .literal)
             } else {
@@ -401,6 +422,8 @@ import Foundation
             if isVisual { mode = .normal; place(cursor, t) }
             return clear()
         }
+        // O texto que `R` escreveria por cima é lido até o Esc, para não virar comando.
+        if pendingPrefix == "R" { notice = .noReplaceMode; return }
         if let p = pendingPrefix { pendingPrefix = nil; return prefixedCommand(p, k, t) }
         if let m = motion(k, t) { return move(m, t) }
         if motionFailed { motionFailed = false; return clear() }
@@ -416,22 +439,44 @@ import Foundation
         if "gftFTrz\"mq@'`".contains(c) && !(c == "r" && pendingOperator != nil) { return expect(c) }
         if isVisual { return visualCommand(c, t) }
         if let op = pendingOperator {
-            if c == op.rawValue { return operateOnLines(t) }
+            if op == .missing ? missingOperator?.last == c : c == op.rawValue { return operateOnLines(t) }
             if c == "i" || c == "a" { return expect(c) }
             if c == "/" || c == "?" { commandLine = String(c); return }
             return clear()
         }
-        if let op = Operator(rawValue: c) { pendingOperator = op; return }
+        if let op = Operator(rawValue: c) {
+            pendingOperator = op
+            if op == .missing { missingOperator = "=" }
+            return
+        }
         normalCommand(c, t)
     }
 
     private func expect(_ c: Character) { pendingPrefix = c }
 
+    /// Um operador que não existe aqui, na segunda tecla dele. `gugu` é o mesmo que `guu`.
+    private func expectMotion(ofMissing name: String, _ t: VimText) {
+        if isVisual { return refuseInVisual(name, t) }
+        if pendingOperator == .missing, missingOperator == name { return operateOnLines(t) }
+        guard pendingOperator == nil else { return clear() }
+        pendingOperator = .missing
+        missingOperator = name
+    }
+
+    private func refuseInVisual(_ name: String, _ t: VimText) {
+        mode = .normal
+        place(cursor, t)
+        clear()
+        notice = .noOperator(name)
+    }
+
+    private func wantsNotice(_ k: VimKey) -> Bool { ![.esc, .ctrl("["), .ctrl("c")].contains(k) }
+
     /// Um movimento que existe mas não tem para onde ir cancela o comando.
     private var motionFailed = false
 
     private func normalCommand(_ c: Character, _ t: VimText) {
-        let f = VimBuffer(t.text), n = total ?? 1
+        let f = buffer(t), n = total ?? 1
         if !"vVyu:/?".contains(c) { column = nil }
         switch c {
         case "i": insert(at: cursor, t)
@@ -475,6 +520,7 @@ import Foundation
         case ".": let v = count; repeatChange(v, t); clear()
         case "v", "V": enterVisual(c == "v" ? .visual : .visualLine, t); clear()
         case "/", "?", ":": commandLine = String(c)
+        case "R": expect(c); notice = .noReplaceMode
         default: clear()
         }
     }
@@ -490,7 +536,7 @@ import Foundation
     }
 
     private func visualCommand(_ c: Character, _ t: VimText) {
-        let f = VimBuffer(t.text), n = total ?? 1
+        let f = buffer(t), n = total ?? 1
         let a = min(anchor, cursor), b = max(anchor, cursor)
         let byLine = mode == .visualLine
         let r = byLine ? NSRange(location: f.lineStart(a), length: f.lineEnd(b) - f.lineStart(a)) : NSRange(location: a, length: f.after(b) - a)
@@ -503,6 +549,7 @@ import Foundation
         case "o": swap(&anchor, &cursor); place(cursor, t); clear()
         case "i", "a": expect(c)
         case "/", "?", ":": commandLine = String(c)
+        case "=": refuseInVisual("=", t)
         case "d", "x": operate(.delete, r, linewise: byLine, t)
         case "D", "X": operate(.delete, wholeLines, linewise: true, t)
         case "c", "s": operate(.change, r, linewise: byLine, t)
@@ -528,7 +575,7 @@ import Foundation
             let pasted = Array(repeating: text, count: n).joined(separator: linewise ? "\n" : "")
             t.replace(r, with: !byLine && linewise ? "\n" + pasted + (f.end == 0 ? "" : "\n") : pasted)
             if c == "p", !removed.isEmpty || byLine { store(removed, linewise: byLine, yanked: false, t) }
-            let g = VimBuffer(t.text)
+            let g = buffer(t)
             if pasted.isEmpty, !linewise { place(r.location, t)
             } else if linewise || byLine { place(g.firstNonBlank(r.location + (!byLine && linewise ? 1 : 0)), t)
             } else { place(text.contains("\n") ? r.location : g.before(r.location + pasted.utf16.count), t) }
@@ -547,7 +594,7 @@ import Foundation
     }
 
     private func prefixedCommand(_ p: Character, _ k: VimKey, _ t: VimText) {
-        let f = VimBuffer(t.text)
+        let f = buffer(t)
         if p == "r" {
             let new: String
             switch k { case .character(let c): new = String(c); case .enter: new = "\n"; default: return clear() }
@@ -584,6 +631,10 @@ import Foundation
                 move(Motion(to: i, extent: .inclusive), t)
             case "J" where isVisual: visualCommand("g", t)
             case "J" where pendingOperator == nil: joinLines(withoutSpace: true, t)
+            case "u", "U", "~":
+                if isVisual { return visualCommand(c, t) }
+                expectMotion(ofMissing: "g\(c)", t)
+            case "q", "w", "?": expectMotion(ofMissing: "g\(c)", t)
             default: clear()
             }
         case "f", "t", "F", "T":
@@ -611,7 +662,7 @@ import Foundation
 
     private func findInLine(reversing: Bool, isRepeating: Bool, _ t: VimText) -> Motion? {
         guard let p = find, let target = String(p.c).utf16.first else { return nil }
-        let f = VimBuffer(t.text), forward = p.forward != reversing, step = forward ? 1 : -1
+        let f = buffer(t), forward = p.forward != reversing, step = forward ? 1 : -1
         let a = f.lineStart(cursor), b = f.lineEnd(cursor), n = total ?? 1
         var i = cursor
         // `;` depois de um `t` pula o caractere em que o cursor já está encostado.
@@ -626,7 +677,7 @@ import Foundation
     }
 
     private func motion(_ k: VimKey, _ t: VimText) -> Motion? {
-        let f = VimBuffer(t.text), n = total ?? 1, i = cursor
+        let f = buffer(t), n = total ?? 1, i = cursor
         func vertical(_ d: Int, exact: Bool = true) -> Motion? {
             let target = f.skipLines(i, d) ?? (exact ? nil : d > 0 ? f.lineStart(f.end) : 0)
             guard let target else { motionFailed = true; return nil }
@@ -678,6 +729,8 @@ import Foundation
             return Motion(to: f.previousWord(i, n, k == .character("B")), extent: .exclusive)
         case .character("e"), .character("E"): return Motion(to: f.wordEnd(i, n, k == .character("E")).position, extent: .inclusive)
         case .character("0"), .home: return Motion(to: f.lineStart(i), extent: .exclusive)
+        case .character("|"):
+            return Motion(to: f.positionAt(n - 1, inLine: i, toBreak: isVisual), extent: .exclusive, column: n - 1)
         case .character("^"): return Motion(to: f.firstNonBlank(i), extent: .exclusive)
         case .character("$"), .end:
             guard let l = f.skipLines(i, n - 1) else { motionFailed = true; return nil }
@@ -687,8 +740,9 @@ import Foundation
         case .character("+"), .enter, .ctrl("m"): return byLines(n)
         case .character("-"): return byLines(-n)
         case .character("G"): return Motion(to: f.firstNonBlank(total.map(f.line) ?? f.end), extent: .linewise)
-        case .character("{"): return Motion(to: repeated(f.previousParagraph), extent: .exclusive)
-        case .character("}"): return Motion(to: repeated(f.nextParagraph), extent: .exclusive)
+        case .character("{"), .character("}"):
+            guard let j = f.paragraph(from: i, n, forward: k == .character("}")) else { motionFailed = true; return nil }
+            return Motion(to: j, extent: .exclusive)
         case .character("%"):
             guard let j = f.matchingPair(i) else { motionFailed = true; return nil }
             return Motion(to: j, extent: .inclusive)
@@ -709,7 +763,7 @@ import Foundation
 
     /// `*` e `#`: a próxima vez que a palavra do cursor aparece inteira.
     private func wordUnderCursor(forward: Bool, _ t: VimText) -> Motion? {
-        let f = VimBuffer(t.text), b = f.lineEnd(cursor)
+        let f = buffer(t), b = f.lineEnd(cursor)
         var i = cursor
         while i < b, f.kind(i, false) != .word { i += 1 }
         // Sem palavra dali até o fim da linha, vale a sequência de sinais.
@@ -736,7 +790,7 @@ import Foundation
             column = m.column
             return clear()
         }
-        let f = VimBuffer(t.text)
+        let f = buffer(t)
         let a = min(cursor, m.to)
         var b = max(cursor, m.to), linewise = m.extent == .linewise
         if m.extent == .inclusive { b = f.isBreak(b) ? b : f.after(b) }
@@ -757,7 +811,7 @@ import Foundation
 
     /// De `a` até antes de `b`, ou as linhas inteiras por onde isso passa.
     private func applyRange(_ op: Operator, _ a: Int, _ b: Int, linewise: Bool, _ t: VimText) {
-        let f = VimBuffer(t.text)
+        let f = buffer(t)
         var linewise = linewise || op == .right || op == .left
         // Um `d` por várias linhas, sem nada antes nem depois, leva as linhas também.
         if op == .delete, !linewise, f.inIndent(a), f.lineEnd(a) < b {
@@ -773,7 +827,7 @@ import Foundation
 
     private func operateOnLines(_ t: VimText) {
         guard let op = pendingOperator else { return }
-        let f = VimBuffer(t.text), n = total ?? 1
+        let f = buffer(t), n = total ?? 1
         guard let end = f.skipLines(cursor, n - 1) else { return clear() }
         let a = f.lineStart(cursor), origin = cursor
         operate(op, NSRange(location: a, length: f.lineEnd(end) - a), linewise: true, returningTo: end == a ? min(cursor, f.firstNonBlank(a)) : cursor, t)
@@ -782,7 +836,8 @@ import Foundation
 
     /// `r` nunca traz a quebra do fim: com `linewise`, ela vai junto.
     private func operate(_ op: Operator, _ r: NSRange, linewise: Bool, returningTo origin: Int? = nil, _ t: VimText) {
-        let f = VimBuffer(t.text), n = total ?? 1, wasVisual = isVisual
+        if op == .missing { return clear() }
+        let f = buffer(t), n = total ?? 1, wasVisual = isVisual
         // Onde o `u` vai deixar o cursor.
         let origin = origin ?? r.location
         measureVisual(t)
@@ -801,7 +856,7 @@ import Foundation
                 var target = r
                 if NSMaxRange(r) < f.end { target.length += 1 } else if r.location > 0 { target.location -= 1; target.length += 1 }
                 t.replace(target, with: "")
-                let g = VimBuffer(t.text)
+                let g = buffer(t)
                 place(g.firstNonBlank(min(r.location, g.end)), t)
             } else {
                 t.replace(r, with: "")
@@ -820,9 +875,10 @@ import Foundation
             beginChange(t, at: origin)
             mode = .normal
             t.shift(r, levels: (wasVisual ? n : 1) * (op == .right ? 1 : -1))
-            let g = VimBuffer(t.text)
+            let g = buffer(t)
             place(g.firstNonBlank(r.location), t)
             endChange(t)
+        case .missing: break
         }
         column = nil
         clear()
@@ -844,26 +900,26 @@ import Foundation
     }
 
     private func paste(after: Bool, _ n: Int, _ t: VimText) {
-        let (s, linewise) = readRegister(t), f = VimBuffer(t.text)
+        let (s, linewise) = readRegister(t), f = buffer(t)
         guard !s.isEmpty || linewise else { return clear() }
         record(); beginChange(t)
         if linewise {
             let block = Array(repeating: s, count: n).joined(separator: "\n")
             let i = after ? f.lineEnd(cursor) : f.lineStart(cursor)
             t.replace(NSRange(location: i, length: 0), with: after ? "\n" + block : block + "\n")
-            place(VimBuffer(t.text).firstNonBlank(after ? i + 1 : i), t)
+            place(buffer(t).firstNonBlank(after ? i + 1 : i), t)
         } else {
             let i = after && !f.isEmptyLine(cursor) ? f.after(cursor) : cursor
             let block = String(repeating: s, count: n)
             t.replace(NSRange(location: i, length: 0), with: block)
-            place(s.contains("\n") ? i : VimBuffer(t.text).before(i + block.utf16.count), t)
+            place(s.contains("\n") ? i : buffer(t).before(i + block.utf16.count), t)
         }
         column = nil
         endChange(t); clear()
     }
 
     private func joinLines(withoutSpace: Bool, _ t: VimText) {
-        let n = total ?? 1, f = VimBuffer(t.text)
+        let n = total ?? 1, f = buffer(t)
         guard f.nextLine(cursor) != nil else {
             if n > 2 { place(f.lineStart(cursor), t) }
             return clear()
@@ -876,7 +932,7 @@ import Foundation
     private func join(start i: Int, lines n: Int, withoutSpace glued: Bool, _ t: VimText) {
         cursor = i
         for _ in 1..<n {
-            let f = VimBuffer(t.text), end = f.lineEnd(cursor)
+            let f = buffer(t), end = f.lineEnd(cursor)
             guard end < f.end else { break }
             var j = end + 1
             while !glued, f.isBlank(j) { j += 1 }

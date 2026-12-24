@@ -65,9 +65,9 @@ import Testing
             let keys = try #require(c[4] as? String)
             let start = offset(before, try #require(c[2] as? Int), try #require(c[3] as? Int))
             let end = offset(after, try #require(c[6] as? Int), try #require(c[7] as? Int))
-            let (engine, paper) = open(before.joined(separator: "\n"), start)
+            let (engine, paper) = open(before.joined(separator: "\n") + "\n", start)
             paper.type(keys, engine)
-            if paper.text as String != after.joined(separator: "\n") || engine.cursor != end, !Self.differences.contains(keys) {
+            if paper.text as String != after.joined(separator: "\n") + "\n" || engine.cursor != end, !Self.differences.contains(keys) {
                 wrong += 1
                 if wrong <= 40 {
                     Issue.record("""
@@ -191,6 +191,9 @@ import Testing
         let (engine, paper) = open("a\nb\n  c")
         paper.type(":3<CR>", engine)
         #expect(engine.cursor == 6)
+        // O Vim só vai à última linha fora do modo -es dos casos, onde isto é um erro.
+        paper.type("gg:9<CR>", engine)
+        #expect(engine.cursor == 6)
         paper.type(":w<CR>", engine)
         #expect(engine.notice == .savesByItself && engine.mode == .normal)
         paper.type("/zz<CR>", engine)
@@ -199,6 +202,48 @@ import Testing
         #expect(engine.commandLine == "/b" && engine.wantsEscape)
         paper.type("<Esc>", engine)
         #expect(engine.commandLine == nil && !engine.wantsEscape)
+    }
+
+    /// O operador que falta lê o movimento dele, e o `R`, o que se digita até o Esc.
+    @Test(arguments: [
+        ("=", "=ip"), ("=", "=="), ("=", "=G"), ("=", "V="), ("gu", "guiw"), ("gu", "guu"), ("gu", "gugu"), ("gU", "gUw"), ("gU", "gUU"), ("g~", "g~~"), ("gq", "gqip"), ("gw", "gwap"),
+    ])
+    func missingOperatorsSaySo(name: String, keys: String) {
+        let (engine, paper) = open("um dois\ntres")
+        paper.type(keys, engine)
+        #expect(engine.notice == .noOperator(name))
+        #expect(paper.text == "um dois\ntres" && engine.cursor == 0 && engine.mode == .normal && engine.pending.isEmpty)
+        paper.type("x", engine)
+        #expect(paper.text == "m dois\ntres" && engine.notice == nil)
+    }
+
+    @Test func replaceModeSaysSo() {
+        let (engine, paper) = open("um dois")
+        paper.type("Rdd3x", engine)
+        #expect(paper.text == "um dois" && engine.notice == .noReplaceMode && engine.wantsEscape)
+        paper.type("<Esc>x", engine)
+        #expect(paper.text == "m dois" && engine.notice == nil)
+    }
+
+    @Test(arguments: [("vegU", "UM dois"), ("vegu", "um dois"), ("veg~", "UM dois"), ("vegUw.", "UM DOis")])
+    func caseInVisual(keys: String, result: String) {
+        let (engine, paper) = open("um dois")
+        paper.type(keys, engine)
+        #expect(paper.text as String == result)
+    }
+
+    /// Com o cursor depois da quebra final, onde só o mouse chega, vale a última linha.
+    @Test func theLastBreakIsNotALine() {
+        let (engine, paper) = open("um\ndois\n")
+        paper.selection = NSRange(location: 8, length: 0)
+        engine.selectionChangedOutside(paper)
+        #expect(engine.cursor == 6)
+        paper.type("dd", engine)
+        #expect(paper.text == "um\n" && engine.cursor == 0)
+        paper.type("dd", engine)
+        #expect(paper.text == "\n")
+        paper.type("uu", engine)
+        #expect(paper.text == "um\ndois\n")
     }
 
     /// Um comando que não existe aqui engole o que seria dele, em vez de virar outro comando.

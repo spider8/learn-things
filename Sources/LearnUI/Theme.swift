@@ -10,8 +10,8 @@ public enum Theme {
     public static let prose = Color.adaptive(dark: 0xE4E4E6, light: 0x2C2C2E, darkHC: 0xFFFFFF, lightHC: 0x000000)
     public static let secondary = Color.adaptive(dark: 0xB0B0B5, light: 0x636366, darkHC: 0xD1D1D6, lightHC: 0x3A3A3C)
     /// Para o que acompanha um texto principal: unidades, separadores, números de linha.
-    /// Não passa de 4,5:1 sobre cartões: texto que informa algo vai em `secondary`.
-    public static let tertiary = Color.adaptive(dark: 0x98989D, light: 0x7A7A80, darkHC: 0xB0B0B5, lightHC: 0x545458)
+    /// Mais discreto que `secondary`: texto que informa algo vai nele.
+    public static let tertiary = Color.adaptive(dark: 0x98989D, light: 0x6B6B70, darkHC: 0xB0B0B5, lightHC: 0x545458)
     public static let link = Color.adaptive(dark: 0x7DB2FF, light: 0x0058C7, darkHC: 0xA8CBFF, lightHC: 0x003F99)
     /// Fundo opaco do editor de código e da margem de números.
     public static let panel = Color.adaptive(dark: 0x1A1A1C, light: 0xFFFFFF)

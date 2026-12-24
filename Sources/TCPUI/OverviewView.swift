@@ -550,7 +550,7 @@ struct OverviewInspector: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func firstParagraph(_ checkpoint: Checkpoint) -> String {

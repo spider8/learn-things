@@ -109,11 +109,12 @@ public actor ShellRunner: CodeRunner {
         let language = language
         // Sem `enforcing`, o script inicial ainda usa os programas que o exercício manda tirar.
         let builtinsOnly = enforcing && exercise.options["builtinsOnly"]?.bool == true
+        let ignoresIndent = exercise.options["ignoresIndent"]?.bool == true
         let results = await withTaskGroup(of: TestResult.self) { group in
             for (i, test) in exercise.tests.enumerated() {
                 group.addTask {
                     await Self.runTest(test, index: i, code: code, fileName: exercise.fileName, files: shared, builtinsOnly: builtinsOnly,
-                                       language: language)
+                                       ignoresIndent: ignoresIndent, language: language)
                 }
             }
             var all: [TestResult] = []
@@ -125,7 +126,7 @@ public actor ShellRunner: CodeRunner {
     }
 
     static func runTest(_ test: TestCase, index: Int, code: String, fileName: String, files: [String: String],
-                        builtinsOnly: Bool = false, language: AppLanguage) async -> TestResult {
+                        builtinsOnly: Bool = false, ignoresIndent: Bool = false, language: AppLanguage) async -> TestResult {
         let program = test.program ?? ProgramTest()
         func broken(_ message: String) -> TestResult {
             TestResult(index: index, test: test, outcome: .failed, failure: message)
@@ -156,7 +157,7 @@ public actor ShellRunner: CodeRunner {
             return TestResult(index: index, test: test, outcome: .timedOut, process: process, diagnostics: diagnostics)
         }
         var mismatches: [Mismatch] = []
-        if let expected = program.stdout, !sameOutput(expected, process.stdout) {
+        if let expected = program.stdout, !sameOutput(expected, process.stdout, ignoringIndent: ignoresIndent) {
             mismatches.append(.stdout(expected: expected, got: process.stdout))
         }
         if process.status != program.status {
@@ -177,13 +178,26 @@ public actor ShellRunner: CodeRunner {
         for name in program.absent where FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path) {
             mismatches.append(.leftover(name: name, existed: existed(name)))
         }
+        // Uma conta que quebra pode cair no ramo certo por acaso: `(( 08 >= 70 ))` dá erro, e o `else` acerta.
+        // A mensagem do bash e a linha dela a tela já mostra, pelos `diagnostics`.
+        if mismatches.isEmpty, program.status == 0, program.stderr == nil, !diagnostics.isEmpty {
+            return TestResult(index: index, test: test, outcome: .failed,
+                              message: language.t("What came out is right, but bash reported an error while the script ran.",
+                                                  "O que saiu está certo, mas o bash acusou um erro enquanto o script rodava."),
+                              process: process, diagnostics: diagnostics)
+        }
         return TestResult(index: index, test: test, outcome: mismatches.isEmpty ? .passed : .failed, mismatches: mismatches,
                           process: process, diagnostics: diagnostics)
     }
 
     /// Iguais, a menos de uma quebra de linha no fim: `printf 'x'` e `echo x` dão o mesmo resultado.
-    public static func sameOutput(_ a: String, _ b: String) -> Bool {
-        func trimmed(_ s: String) -> Substring { s.hasSuffix("\n") ? s.dropLast() : s[...] }
+    /// Com `ignoringIndent`, os espaços no começo das linhas não contam: cada `uniq -c` alinha a
+    /// contagem de um jeito, e quem conta com o `awk` não alinha.
+    public static func sameOutput(_ a: String, _ b: String, ignoringIndent: Bool = false) -> Bool {
+        func trimmed(_ s: String) -> Substring {
+            let s = ignoringIndent ? s.replacing(/(?m)^ +/, with: "") : s
+            return s.hasSuffix("\n") ? s.dropLast() : s[...]
+        }
         return trimmed(a) == trimmed(b)
     }
 

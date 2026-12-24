@@ -122,7 +122,7 @@ final class CourseModel {
         Result { try GrammarAnalysis(source: progress.grammar, language: language) }
     }
 
-    /// "5 rules · 2 warnings", for the sidebar and Grammar screen.
+    /// "6 rules · 1 warning", for the sidebar and Grammar screen.
     var grammarSummary: String {
         guard case .success(let a) = grammarAnalysis else { return t("syntax error", "erro de sintaxe") }
         let problems = a.problemCount

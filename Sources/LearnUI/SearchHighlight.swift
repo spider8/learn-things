@@ -27,6 +27,20 @@ public extension AttributedString {
     }
 }
 
+/// Um texto simples (um título, um resumo) com as palavras da busca grifadas.
+public struct HighlightedText: View {
+    @Environment(\.searchHighlight) private var highlight
+    let text: String
+
+    public init(_ text: String) {
+        self.text = text
+    }
+
+    public var body: some View {
+        Text(AttributedString(text).highlighting(highlight))
+    }
+}
+
 public extension Theme {
     static let searchMark = Color(nsColor: .findHighlightColor)
 }

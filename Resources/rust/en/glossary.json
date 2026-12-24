@@ -52,12 +52,17 @@
   {
     "id": "E0308",
     "title": "Mismatched types",
-    "text": "The value has one type and the place expects another. Common causes: a `;` after the last expression of a function (it then returns `()`), an `if` without `else` used as a value, or `i32` where `u32` is expected. Rust doesn't convert numbers on its own: use `as`."
+    "text": "The value has one type and the place expects another. Common causes: a `;` after the last expression of a function (it then returns `()`), an `if` without `else` used as a value, a quoted text (`&str`) where a `String` is required, or `i32` where `u32` is expected. Rust doesn't convert on its own: use `.to_string()` to get a `String`, and `as` between numbers. A `&str` can't become a `&String`, though: declare the parameter as `&str`, which accepts both."
+  },
+  {
+    "id": "E0368",
+    "title": "Compound assignment not implemented for the type",
+    "text": "An operator such as `+=` or `*=` was used on a type that doesn't accept it. A `&str` can't grow: to append text with `+=`, the variable has to be a `String`, as in `let mut s = String::from(\"a\");`. If it is a `&mut` reference to a number, the asterisk is missing: `*n += 1`."
   },
   {
     "id": "E0369",
     "title": "Operator not implemented for the type",
-    "text": "An operator such as `+` or `==` was used with types that don't define it. Two `String`s can't be added directly: `s1 + &s2` (the first one is consumed) or `format!(\"{s1}{s2}\")`."
+    "text": "An operator such as `+` or `==` was used with types that don't define it. To compare a struct or enum of yours with `==`, put `#[derive(PartialEq)]` above its declaration; for `<` and `>`, `#[derive(PartialEq, PartialOrd)]`. To join texts, the one on the left has to be a `String`: `s1 + &s2` (`s1` is consumed) or `format!(\"{s1}{s2}\")`."
   },
   {
     "id": "E0373",
@@ -133,6 +138,11 @@
     "id": "E0616",
     "title": "Private field",
     "text": "The struct's field is private, even if the struct is `pub`: from outside the module it can't be read or written. Use a method of the type (often with the same name, like `balance()`), or mark the field `pub` if it really may be changed from outside."
+  },
+  {
+    "id": "E0621",
+    "title": "A parameter is missing its lifetime",
+    "text": "The function returns, or stores, a reference that came from a parameter without a lifetime, and the signature promises something else. Put the same lifetime on the parameter the message names: `y: &'a str` instead of `y: &str`. If the result was never meant to come from it, the mistake is in the function body."
   },
   {
     "id": "E0624",

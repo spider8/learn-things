@@ -60,7 +60,7 @@ A checkpoint opens with its statement and the starter code in a TypeScript edito
 
 ![The Lines checkpoint with the starter code: the first test fails and shows the three lines WebKit makes of a sentence in a block 120 pixels wide](../../screenshots/courses/browser/checkpoint.png)
 
-The inspector has two panels: **Reading**, with the idea behind the piece and its rules in a few lines, and **Spec**. When a test fails or the file doesn't compile, **Explain** asks the Mac's on-device model what went wrong. Once every test passes, **Try in lab** opens the Pocket Browser running your pieces.
+The inspector has two panels: **Reading**, with the idea behind the piece and its rules in a few lines, and **Prompt**. When a test fails or the file doesn't compile, **Explain** asks the Mac's on-device model what went wrong. Once every test passes, **Try in lab** opens the Pocket Browser running your pieces.
 
 ## WebKit as the judge
 

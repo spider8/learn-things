@@ -1,6 +1,6 @@
 use super::*;
 
-/// Avança os dois futuros de forma intercalada e não re-polla quem terminou
+/// Avança os dois futuros de forma intercalada e não consulta de novo quem já terminou
 #[test]
 fn caso_1() {
     use std::cell::RefCell;

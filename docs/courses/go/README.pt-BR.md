@@ -25,7 +25,7 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 - **17 capítulos**, de *Olá, Go* até *Enums*, passando por variáveis, formatação, condicionais, funções, laços, structs, interfaces, erros, slices, mapas, ponteiros, pacotes, goroutines e canais, mutexes e genéricos.
 - **192 exemplos que rodam na página**: 148 que compilam e rodam, 30 que não compilam de propósito, 12 que terminam em pânico ou em deadlock e 2 de que o `go vet` reclama. Outros 9 blocos são desenhos da pilha e do heap.
-- **76 exercícios** de quatro tipos: 38 **Implemente**, 15 **Faça compilar**, 20 **Preveja** e 3 **Refatore**. Os 56 em que você escreve código somam 186 testes.
+- **76 exercícios** de quatro tipos: 38 **Implemente**, 15 **Faça compilar**, 20 **Preveja** e 3 **Refatore**. Os 56 em que você escreve código somam 187 testes.
 - **35 erros explicados**: as mensagens mais comuns do compilador, do `go vet` e do runtime trazem uma explicação curta ao lado do texto original.
 - **Rascunho**: um `main.go` só seu, com 5 programas de exemplo para começar.
 - **Português do Brasil e inglês**, com os mesmos ids nos dois. O lado em inglês traduz também o código: nomes de funções, nomes dos testes, comentários e o que os programas imprimem.
@@ -58,7 +58,7 @@ Num **Preveja**, o programa é só para ler, e você escolhe o que o Go vai faze
 
 Num **Refatore**, o código já passa nos testes e precisa continuar passando sem uma palavra: `else` em *Frete sem else*, `break` em *A condição no lugar certo*, `switch` e `any` em *Cada forma cuida da sua área*. O painel lista as palavras em **Sem usar**, e uma resposta que use alguma delas (fora de comentários e textos entre aspas) é recusada antes de compilar, com a linha.
 
-**Mostrar a solução** abre a solução de referência numa folha, depois de uma confirmação enquanto o exercício não está resolvido; **Carregar no editor** troca o seu código por ela. Quando todos os testes passam, **Comparar** abre a mesma folha, para conferir com o que você escreveu.
+**Mostrar a solução** abre a solução de referência numa folha, depois de uma confirmação enquanto o exercício não está resolvido; **Carregar no editor** troca o seu código por ela. Quando todos os testes passam, **Ver a solução** abre a mesma folha, para conferir com o que você escreveu.
 
 | # | Capítulo | Exercícios |
 | --- | --- | --- |

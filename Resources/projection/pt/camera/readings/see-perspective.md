@@ -12,7 +12,7 @@ O desenho que você tinha chama-se projeção **ortográfica**. Ela multiplica o
 A projeção ortográfica vista de cima: o ponto se afasta e chega ao mesmo lugar da tela.
 ```
 
-Nove vezes mais longe, o mesmo lugar. O 190 vem de 200 − 2 × 5: o y da câmera cresce para cima e o v da tela cresce para baixo, e o sinal de menos faz a troca.
+Leve o controle de 100 a 900: o ponto fica nove vezes mais longe e chega ao mesmo lugar da tela. O 190 vem de 200 − 2 × 5: o y da câmera cresce para cima e o v da tela cresce para baixo, e o sinal de menos faz a troca.
 
 Isso não é um defeito. É o que se quer numa planta, num desenho técnico ou num diagrama, onde duas peças iguais devem medir o mesmo na folha. A isométrica é uma ortográfica vista de um ângulo combinado. Só não é o que um olho vê.
 

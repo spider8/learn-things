@@ -3,6 +3,10 @@
   "src": "a967eb92e41a",
   "en": "MVCC"
  },
+ "c19:lede": {
+  "src": "4c8ba5508d14",
+  "en": "An UPDATE does not change the row: it writes another version of it. This chapter shows how each transaction chooses the version it sees, what VACUUM cleans up, and what keeps it from cleaning."
+ },
  "c19-1:title": {
   "src": "b34f4f1fd6c8",
   "en": "Versions, not overwrites"

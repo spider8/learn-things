@@ -102,6 +102,9 @@ const __page = (() => {
   const P: TestPieces = __pieces;
   const HOME = 'http://pocket.test/index.html';
   const GAP = 16;
+  // A mesma largura do browser.css em que aparece um lado de cada vez.
+  const narrow = window.matchMedia('(max-width: 520px)');
+  const panes = document.getElementById('panes') as HTMLElement;
   const canvas = document.getElementById('canvas') as HTMLCanvasElement;
   const frame = document.getElementById('frame') as HTMLIFrameElement;
   const mineSheet = document.getElementById('mine-sheet') as HTMLElement;
@@ -115,6 +118,9 @@ const __page = (() => {
   let lang = 'en';
   let history: History | null = null;
   let url = '';
+  // Onde a página estava em cada entrada do histórico, e se a aberta já chegou ao lugar dela.
+  let scrolls: number[] = [];
+  let settled = false;
   let html = '';
   let width = 0;
   let rendered: Rendered | null = null;
@@ -174,6 +180,12 @@ const __page = (() => {
     return pages[name] ?? pages['not-found.html'] ?? '';
   }
 
+  // Na barra, `exemplo.com` é um site, como em todo navegador; num link seria uma página vizinha.
+  function open(typed: string) {
+    const host = /^(?:[a-z0-9-]+\.)+([a-z]{2,})(?=[:\/?#]|$)/i.exec(typed);
+    go(host && host[1].toLowerCase() !== 'html' ? 'http://' + typed : typed);
+  }
+
   function go(input: string) {
     try {
       const base = url ? P.parseURL(url, null) : null;
@@ -184,7 +196,9 @@ const __page = (() => {
         return;
       }
       const next = P.serializeURL(record);
+      keepScroll();
       history!.visit(next);
+      scrolls = scrolls.slice(0, history!.index);
       show(next);
     } catch (e) {
       crash = failed(e);
@@ -194,29 +208,37 @@ const __page = (() => {
 
   function move(step: () => string | null) {
     try {
+      keepScroll();
       const next = step();
-      if (next) show(next);
+      if (next) show(next, scrolls[history!.index]);
     } catch (e) {
       crash = failed(e);
       post();
     }
   }
 
-  function show(address: string) {
+  function keepScroll() {
+    if (settled) scrolls[history!.index] = window.scrollY;
+  }
+
+  function show(address: string, top?: number) {
+    settled = false;
     url = address;
     html = fetchPage(address);
     selectedPath = null;
     focused = null;
-    layout(true);
+    layout(() => (top === undefined ? scrollToFragment() : window.scrollTo(0, top)));
   }
 
   /* ---------- Os dois lados ---------- */
 
   function paneWidth(): number {
-    return Math.max(160, Math.floor((document.documentElement.clientWidth - GAP * 3) / 2));
+    const room = document.documentElement.clientWidth;
+    return Math.max(160, narrow.matches ? room - GAP * 2 : Math.floor((room - GAP * 3) / 2));
   }
 
-  function layout(scrollToTop: boolean) {
+  // `arrive` leva a página ao lugar dela quando os dois lados têm altura; um novo layout da mesma não leva.
+  function layout(arrive?: () => void) {
     width = paneWidth();
     diffs = null;
     focused = null;
@@ -233,7 +255,7 @@ const __page = (() => {
     paint();
     setVerdict();
     const load = ++loads;
-    frame.onload = () => { if (load === loads) measured(scrollToTop); };
+    frame.onload = () => { if (load === loads) measured(arrive); };
     frame.style.width = width + 'px';
     frame.style.height = '150px';
     frame.srcdoc = html;
@@ -274,7 +296,7 @@ const __page = (() => {
   }
 
   // O iframe terminou: a altura, a foto do WebKit, as diferenças e os cliques do lado dele.
-  function measured(scrollToTop: boolean) {
+  function measured(arrive?: () => void) {
     const doc = frame.contentDocument;
     if (!doc) return;
     frame.style.height = doc.documentElement.scrollHeight + 'px';
@@ -301,7 +323,8 @@ const __page = (() => {
     drawDiffs();
     if (pendingSelector) selectFirst(pendingSelector);
     mark();
-    if (scrollToTop) scrollToFragment();
+    arrive?.();
+    settled = true;
     post();
   }
 
@@ -538,13 +561,17 @@ const __page = (() => {
     });
   });
 
+  // O lado que aparece quando só cabe um.
+  document.getElementById('see-webkit')!.addEventListener('click', () => { panes.dataset.side = 'webkit'; });
+  document.getElementById('see-mine')!.addEventListener('click', () => { panes.dataset.side = 'mine'; });
+
   let resizing = 0;
   window.addEventListener('resize', () => {
     clearTimeout(resizing);
     resizing = setTimeout(() => {
       if (paneWidth() !== width) {
         const keep = selectedPath;
-        layout(false);
+        layout();
         selectedPath = keep;
       }
     }, 120) as unknown as number;
@@ -628,6 +655,8 @@ const __page = (() => {
       (document.getElementById('mine-title') as HTMLElement).textContent = mine
         ? t('Your pieces', 'As suas peças')
         : t('The course engine', 'O motor do curso');
+      (document.getElementById('see-webkit') as HTMLElement).textContent = t('See WebKit', 'Ver o WebKit');
+      (document.getElementById('see-mine') as HTMLElement).textContent = mine ? t('See your pieces', 'Ver as suas peças') : t('See the engine', 'Ver o motor');
       try {
         history = new P.History();
       } catch (e) {
@@ -636,7 +665,7 @@ const __page = (() => {
       }
       go(address || HOME);
     },
-    go,
+    open,
     back: () => move(() => history!.back()),
     forward: () => move(() => history!.forward()),
     reload: () => { if (url) show(url); },

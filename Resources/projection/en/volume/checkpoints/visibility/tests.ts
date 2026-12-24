@@ -14,6 +14,7 @@ test("Cross product", (t, P) => {
 });
 
 test("The cross product is perpendicular to both", (t, P) => {
+  t.do("const a = [2, -1, 4], b = [3, 5, -2]", () => {});
   const a = [2, -1, 4], b = [3, 5, -2];
   t.expect("[dot(cross(a, b), a), dot(cross(a, b), b)]", () => near([P.dot(P.cross(a, b), a), P.dot(P.cross(a, b), b)], [0, 0]), [0, 0]);
   t.expect("its length is the area between them: cross([2, 0, 0], [0, 3, 0])", () => near(P.cross([2, 0, 0], [0, 3, 0]), [0, 0, 6]), [0, 0, 6]);
@@ -37,6 +38,7 @@ test("Facing, turned away and edge-on", (t, P) => {
 });
 
 test("A box seen from above shows three faces", (t, P) => {
+  t.do("const shape = box(2, 3, 5)", () => {});
   const shape = P.box(2, 3, 5);
   const seen = face => { const [a, b, c] = face.map(i => shape.vertices[i]); return P.isFacing(P.faceNormal(a, b, c), [1, 1, 1]); };
   t.expect("the top and the two walls on the eye side: shape.faces.map(seen)", () => near(shape.faces.map(seen), [false, true, false, true, true, false]), [false, true, false, true, true, false]);
@@ -49,6 +51,7 @@ test("Farthest first", (t, P) => {
 });
 
 test("A tie keeps the original order", (t, P) => {
+  t.do("const depths = [10, 20, 10, 20]", () => {});
   const depths = [10, 20, 10, 20];
   t.expect("paintOrder(depths)", () => near(P.paintOrder(depths), [1, 3, 0, 2]), [1, 3, 0, 2]);
   t.expect("the list after the call: depths", () => near(depths, [10, 20, 10, 20]), [10, 20, 10, 20]);

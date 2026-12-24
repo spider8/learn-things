@@ -116,7 +116,7 @@ public actor GoRunner: CodeRunner {
         }
         return TestResult(index: index, test: test, outcome: .failed, message: message, obtained: report.obtained,
                           expected: report.expected, comparisons: report.comparisons, location: report.location, panicked: report.panicked,
-                          output: report.output)
+                          fatal: report.fatal, output: report.output)
     }
 
     // MARK: Programas
@@ -248,6 +248,7 @@ enum TestOutput {
         var comparisons: [ValueComparison] = []
         var location: SourceLocation?
         var panicked = false
+        var fatal = false
         var output = ""
     }
 
@@ -285,6 +286,7 @@ enum TestOutput {
         if let panic = panic(in: all, file: studentFile, language: language) {
             report.failed = true
             report.panicked = true
+            report.fatal = panic.fatal
             report.message = panic.message
             report.location = panic.location
             return report

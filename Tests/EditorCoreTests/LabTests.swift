@@ -193,3 +193,27 @@ func everyListedCommandIsACommand(language: AppLanguage) async throws {
     }
     #expect(answers == [])
 }
+
+/// As mensagens da linha de status seguem o idioma do app, com o código de erro do Vim.
+@Test(arguments: [("x:w<CR>", "2L gravadas"), ("dd:w<CR>", "1L gravada"), (":foo<CR>", "E492: Não é um comando do editor: foo"),
+                  ("x:q<CR>", "E37: Alterações não gravadas (adicione ! para forçar)")])
+func statusMessagesSpeakPortuguese(keys: String, message: String) async throws {
+    #expect(try await pageState("um\ndois\n", keys: keys, buffer: "lines").message == message)
+}
+
+/// O fim da última parte só diz que o editor é do aluno quando todas as peças são dele.
+@MainActor
+@Test func theLastPartCountsWhatIsStillTheReference() throws {
+    let suite = "EditorLab-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    defaults.set("starter", forKey: "test")
+    let model = try CourseModel(language: .pt, route: "welcome", launch: LaunchOptions(defaults: defaults), study: .none(.editor))
+    func finished() -> String { model.parts.last?.finished ?? "" }
+    model.installSolutions()
+    #expect(finished().contains("O editor é seu"))
+    model.progress.update("words") { $0.solved = false }
+    #expect(finished().contains("Uma das 16 peças ainda é a de referência: Palavras."))
+    model.progress.update("gap") { $0.solved = false }
+    #expect(finished().contains("2 das 16 peças ainda são as de referência. A primeira é Gap buffer."))
+}

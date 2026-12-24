@@ -697,6 +697,12 @@
   },
   {
     "checkpoint": "join",
+    "mistake": "a junção por hash não fecha o lado de dentro",
+    "find": "    this.inner.close();\n    this.outer.open();",
+    "replace": "    this.outer.open();"
+  },
+  {
+    "checkpoint": "join",
     "mistake": "HashJoin aberto de novo soma as linhas de dentro às da vez anterior",
     "find": "this.table = new Map();\n    this.inner.open();",
     "replace": "this.inner.open();"

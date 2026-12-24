@@ -281,9 +281,28 @@ extension CourseModel: PieceCourse {
                       "Teclas, cursor, modo Inserção e tela são seus. Experimente no Editor de bolso.")
         case .grammar: t("The grammar is complete: every operator works with every motion and text object.",
                          "A gramática está completa: todo operador funciona com todo movimento e objeto de texto.")
-        case .history: t("The editor is yours. Turn on My pieces in the Pocket Editor and export the page.",
-                         "O editor é seu. Ligue Minhas peças no Editor de bolso e exporte a página.")
+        case .history: editorFinished
         }
+    }
+
+    /// O fim da última parte. As partes anteriores podem ter peças por fazer, e o laboratório usa a
+    /// referência no lugar delas.
+    private var editorFinished: String {
+        // `allCheckpoints` sai de `parts`, que chama esta função.
+        let all = EditorPart.allCases.flatMap { book($0).checkpoints }
+        let own = Set(book(.history).checkpoints.map(\.id))
+        let missing = all.filter { !own.contains($0.id) && !progress.progress($0.id).solved }
+        guard let first = missing.first else {
+            return t("The editor is yours. Turn on My pieces in the Pocket Editor and export the page.",
+                     "O editor é seu. Ligue Minhas peças no Editor de bolso e exporte a página.")
+        }
+        let done = t("Undo and the dot are yours.", "O desfazer e o ponto são seus.")
+        let left = missing.count == 1
+            ? t("One of the \(all.count) pieces is still the reference: \(first.title).",
+                "Uma das \(all.count) peças ainda é a de referência: \(first.title).")
+            : t("\(missing.count) of the \(all.count) pieces are still the reference. The first is \(first.title).",
+                "\(missing.count) das \(all.count) peças ainda são as de referência. A primeira é \(first.title).")
+        return done + " " + left
     }
 
     func openCheckpoint(_ id: String) { route = .checkpoint(id) }

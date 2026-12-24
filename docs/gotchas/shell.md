@@ -53,10 +53,15 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   vazia. Só com nomes inteiros, `$2 ~ /$1/` passava em `regiao-por-argumento`.
 - **Uma busca por chave testa também uma chave que é o começo de outra** (`porta` e `porta_tls`). Sem ela,
   esquecer o ` = ` depois da chave passava em `muda-valor`.
-- **O corretor só procura um trecho na saída de erro; não exige que ela fique vazia.** Um gabarito
-  que imprime `08: value too great for base` e acerta a saída passava. O `solutionPasses` agora
-  cobra saída de erro vazia da solução nos testes que terminam com 0 sem esperar erro. Para o
-  aluno, o teste precisa de uma entrada em que o erro muda a saída ou o código (`070`, `0101`).
+- **Num teste que termina com 0 sem esperar erro, uma reclamação do bash reprova.** `(( 08 >= 70 ))` dá
+  `value too great for base`, e o `else` acertava a saída por acaso. Conta só o que o bash acusa com
+  a linha do script (`Diagnostic.parseBash`); o que um programa escreve na saída de erro não reprova
+  o aluno, só o gabarito (`solutionPasses`). Na tela, é o `message` do `TestResult`, e não o `failure`,
+  que diz "O app não conseguiu rodar".
+- **Uma contagem no formato do `uniq -c` não cobra o alinhamento.** Com `"ignoresIndent": true` no
+  `exercise.json`, os espaços no começo das linhas não contam, e o enunciado diz isso.
+- **Um "Use `head` e `tail`" no enunciado é um `required`.** Sem ele, `sed -n` passava. As duas
+  palavras levam o mesmo motivo, como as proibidas do mesmo exercício.
 - **Gabarito que mexe em arquivos não pode perder dados.** Renomear checa `[ -f ]` na origem e
   `[ -e ]` no destino (um `mv` para uma pasta põe o arquivo dentro dela; `mv -n` pula calado e
   sai com 0) e só anuncia a troca no `if mv ...; then`. Para fazer o `mv` falhar num teste, que

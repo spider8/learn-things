@@ -25,10 +25,10 @@ fi
 
 To compare values, there is a command made just to answer with its exit status: `test`, also known as `[`. The closing `]` is its last argument, which is why the brackets need a space on both sides, like any argument.
 
-It can ask about files: `-e` (exists), `-f` (is a regular file), `-d` (is a folder) and `-s` (exists and is not empty). Here, `empty.txt` is a file with nothing in it, created for the example:
+It can ask about files: `-e` (exists), `-f` (is a regular file), `-d` (is a folder) and `-s` (exists and is not empty). Here, `empty.txt` is a file with nothing in it, which the `touch` on the first line creates:
 
 ```bash
-#| touch empty.txt
+touch empty.txt
 file=grades.txt
 if [ -f "$file" ]; then echo "$file is a file"; fi
 if [ -d /tmp ]; then echo "/tmp is a folder"; fi

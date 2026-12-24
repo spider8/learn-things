@@ -1,17 +1,20 @@
 import Foundation
 
 /// Onde ficam linhas, palavras e pares num texto. As posições são as do `NSString`, como no editor.
-/// O texto são linhas separadas por `\n`: depois do último `\n` há mais uma linha, vazia, e é
-/// assim que o editor a mostra.
 struct VimBuffer {
     let s: NSString
-    init(_ s: NSString) { self.s = s }
+    /// Onde a última linha acaba: o fim do texto, ou a quebra final, que só fecha a linha dela.
+    let end: Int
+    /// Sem `endsInBreak`, depois do último `\n` há mais uma linha, vazia.
+    init(_ s: NSString, endsInBreak: Bool = false) {
+        self.s = s
+        end = endsInBreak && s.hasSuffix("\n") ? s.length - 1 : s.length
+    }
 
     private static let newline: unichar = 10
     private static let wordCharacters = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_"))
 
-    var end: Int { s.length }
-    func at(_ i: Int) -> unichar? { i >= 0 && i < s.length ? s.character(at: i) : nil }
+    func at(_ i: Int) -> unichar? { i >= 0 && i < end ? s.character(at: i) : nil }
     func isBreak(_ i: Int) -> Bool { at(i) == Self.newline }
     func isBlank(_ i: Int) -> Bool { at(i) == 32 || at(i) == 9 }
 
@@ -233,16 +236,20 @@ struct VimBuffer {
     /// Só brancos antes desta posição na linha dela.
     func inIndent(_ i: Int) -> Bool { var j = lineStart(i); while j < i, isBlank(j) { j += 1 }; return j == i }
 
-    func nextParagraph(_ i: Int) -> Int {
+    /// `{` e `}`: a linha vazia depois do parágrafo, ou a ponta do texto. `nil` quando o texto acaba
+    /// antes da contagem.
+    func paragraph(from i: Int, _ count: Int, forward: Bool) -> Int? {
         var j = lineStart(i)
-        while isEmptyLine(j) { guard let k = nextLine(j) else { return end }; j = k }
-        while !isEmptyLine(j) { guard let k = nextLine(j) else { return end }; j = k }
-        return j
-    }
-    func previousParagraph(_ i: Int) -> Int {
-        var j = lineStart(i)
-        while isEmptyLine(j) { guard let k = previousLine(j) else { return 0 }; j = k }
-        while !isEmptyLine(j) { guard let k = previousLine(j) else { return 0 }; j = k }
+        for remaining in (0..<count).reversed() {
+            var inside = !isEmptyLine(j)
+            repeat {
+                guard let k = forward ? nextLine(j) : previousLine(j) else {
+                    return remaining > 0 ? nil : forward ? end : 0
+                }
+                j = k
+                if !isEmptyLine(j) { inside = true }
+            } while !inside || !isEmptyLine(j)
+        }
         return j
     }
 

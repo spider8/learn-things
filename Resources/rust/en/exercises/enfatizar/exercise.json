@@ -17,7 +17,7 @@
   ],
   "required": [
     {
-      "word": "emphasize(…)",
+      "word": "the second call to emphasize",
       "pattern": "\\bfn\\s+emphasize_twice\\b(?:(?!\\bfn\\b)[\\s\\S])*?(?:\\bemphasize\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\bemphasize\\b|(?:\\b(?:for|while|loop)\\b|\\|)(?:(?!\\bfn\\b)[\\s\\S])*?\\bemphasize\\b)",
       "reason": "`emphasize_twice` has to call `emphasize` twice, and both marks come out of those calls."
     }

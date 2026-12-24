@@ -17,13 +17,17 @@ struct ChapterView: View {
     @State private var lastSeen = LastSeenSection()
     /// A linha em que o aluno parou, até a tela rolar até ela.
     @State private var resume: String?
-    @State private var position = ScrollPosition(idType: String.self)
+    @State private var position: ScrollPosition
+    @State private var cards = ChapterCards()
     let chapter: Chapter
 
-    init(chapter: Chapter, language: AppLanguage, places: ReadingPlaces) {
+    init(chapter: Chapter, language: AppLanguage, places: ReadingPlaces, anchor: String?) {
         self.chapter = chapter
         _language = State(initialValue: language)
-        _resume = State(initialValue: places[chapter.id].row)
+        let row = places[chapter.id].row
+        _resume = State(initialValue: row)
+        // Já abre no alvo: num capítulo longo o topo aparecia primeiro, e a página saltava depois.
+        _position = State(initialValue: (anchor ?? row).map { ScrollPosition(id: $0, anchor: .top) } ?? ScrollPosition(idType: String.self))
     }
 
     var body: some View {
@@ -66,6 +70,11 @@ struct ChapterView: View {
                 lastSeen.id = section
                 ReadingPosition.shared.update(chapter: chapter.id, section: section)
                 track(visible, in: rows)
+            }
+            .environment(cards)
+            .onChange(of: app.db.generation) { cards.forgetExamples() }
+            .onChange(of: app.guideReview?.run.item) { old, new in
+                for id in [old, new].compactMap({ $0 }) { cards.restart(id) }
             }
             .environment(\.pageScroll, PageScroll(proxy: proxy, animation: reduceMotion ? nil : .smooth))
             .onChange(of: nav.anchor, initial: true) { _, anchor in
@@ -130,7 +139,8 @@ struct PageScroll {
     let proxy: ScrollViewProxy
     let animation: Animation?
 
-    /// Sem âncora, anda só o que falta, e nada quando o alvo já aparece inteiro.
+    /// Sem âncora, anda só o que falta, e nada quando o alvo já aparece inteiro. É o `proxy`, e não o
+    /// `ScrollPosition`, porque ele não guarda o alvo: um relayout depois não traz a página de volta.
     @MainActor func reveal(_ id: String) {
         withAnimation(animation) { proxy.scrollTo(id) }
     }
@@ -262,7 +272,7 @@ private struct ChapterHeader: View {
                 .font(Theme.label(11, scale: scale))
                 .tracking(Theme.sectionTracking)
                 .foregroundStyle(color)
-            Text(chapter.title)
+            HighlightedText(chapter.title)
                 .font(Theme.display(scale))
                 .tracking(-0.4)
                 .foregroundStyle(Theme.text)
@@ -377,6 +387,7 @@ struct ChapterInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
+    @State private var showSetup = false
     let chapter: Chapter
 
     var body: some View {
@@ -399,7 +410,7 @@ struct ChapterInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private var color: Color { app.catalog.color(for: .chapter(chapter.id)) }
@@ -494,7 +505,7 @@ struct ChapterInspector: View {
             if !quizzes.isEmpty { fact(lang.t("Questions answered", "Perguntas acertadas"), lang.t("\(right) of \(quizzes.count)", "\(right) de \(quizzes.count)")) }
             if chapter.labCount > 0 { fact(lang.t("Labs", "Laboratórios"), "\(chapter.labCount)") }
             fact(lang.t("Schema", "Esquema"), app.searchPath(forChapter: chapter.id))
-            if app.info.setups[chapter.id] != nil {
+            if let setup = app.info.setups[chapter.id] {
                 Button(lang.t("See this chapter's tables", "Ver as tabelas do capítulo")) {
                     app.schemaBrowser.tab = .tables
                     app.schemaBrowser.show(chapter.id)
@@ -502,6 +513,11 @@ struct ChapterInspector: View {
                 }
                 .buttonStyle(.link)
                 .font(Theme.scaled(12, scale: scale))
+                Button(lang.t("See this chapter's setup", "Ver o setup do capítulo")) { showSetup = true }
+                    .buttonStyle(.link)
+                    .font(Theme.scaled(12, scale: scale))
+                    .help(lang.t("The script that creates and fills this chapter's tables.", "O script que cria e preenche as tabelas deste capítulo."))
+                    .sheet(isPresented: $showSetup) { SetupSheet(chapter: chapter, sql: setup) }
             }
             fact(lang.t("Reading", "Leitura"), app.progress.state.visitedChapters.contains(chapter.id) ? lang.t("read", "lido") : lang.t("in progress", "em andamento"))
         }

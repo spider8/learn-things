@@ -259,7 +259,7 @@ final class PocketLab {
     func go() {
         let typed = address.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { return }
-        send?("__page.go(\(PieceRunner.jsString(typed)))")
+        send?("__page.open(\(PieceRunner.jsString(typed)))")
     }
 
     func back() { send?("__page.back()") }

@@ -20,5 +20,11 @@
       "word": "collect",
       "reason": "Filtre no lugar sem clonar nem construir outro vetor."
     }
+  ],
+  "required": [
+    {
+      "word": "retain",
+      "reason": "O exercício troca o laço por `retain`, que percorre e remove no próprio vetor."
+    }
   ]
 }

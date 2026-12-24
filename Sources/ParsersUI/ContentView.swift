@@ -48,12 +48,15 @@ struct ContentView: View {
                     .disabled(prev == nil)
                     .help(prev.map { app.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
                           ?? app.t("This is the first exercise", "Este é o primeiro exercício"))
+                    // A barra guarda o rótulo e a dica do botão até o `id` mudar.
+                    .id("previous-\(nav.route.key)-\(app.language.rawValue)")
                     Button { if let next { nav.go(.exercise(next.id)) } } label: {
                         Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.down")
                     }
                     .disabled(next == nil)
                     .help(next.map { app.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
                           ?? app.t("This is the last exercise", "Este é o último exercício"))
+                    .id("next-\(nav.route.key)-\(app.language.rawValue)")
                 }
             }
             if !overview {
@@ -72,7 +75,7 @@ struct ContentView: View {
             Text(app.t(
                 "Clears the code you wrote in exercises, recent screens and your edited calc.gram, in English, and, in both languages, passed tests, revealed hints and read chapters. What you wrote in Portuguese stays. This cannot be undone.",
                 "Apaga o código que você escreveu nos exercícios, as telas recentes e o calc.gram editado, em português, e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O que você escreveu em inglês fica. Não dá para desfazer."
-            ))
+            ) + app.language.resetInAppPages)
         }
     }
 }
@@ -89,8 +92,6 @@ private struct Breadcrumb: View {
 
     private var isBench: Bool { route == .bench }
 
-    private var compact: Bool { isExercise && detailWidth < 800 }
-
     /// Teto em degraus de 20 pt para a barra reavaliar a largura e nunca expulsar "Testar" para ».
     private var limit: CGFloat {
         let reserved: CGFloat = isExercise ? 470 : isBench ? 310 : 180
@@ -98,24 +99,33 @@ private struct Breadcrumb: View {
     }
 
     var body: some View {
-        HStack(spacing: 5) {
-            if !compact {
-                ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                    Text(part).foregroundStyle(Theme.secondary).fixedSize()
-                    Text("›").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
-                }
-            }
-            Text(title).fontWeight(.semibold).truncationMode(.tail)
-            if !compact, let position {
-                Text(position).foregroundStyle(Theme.secondary).monospacedDigit().fixedSize()
-            }
+        // O título vem inteiro: antes de cortá-lo saem a posição e depois o caminho.
+        ViewThatFits(in: .horizontal) {
+            path(parts, position: position)
+            path(parts, position: nil)
+            path(parts.suffix(1), position: nil)
+            path([], position: nil)
         }
         .font(.body)
         .lineLimit(1)
         .padding(.horizontal, 6)
         .layoutPriority(-1)
         .modifier(BreadcrumbWidthCap(limit: limit))
-        .id(limit)
+        .help((parts + [title]).joined(separator: " › "))
+        .id("\(limit)-\(route.key)-\(app.language.rawValue)")
+    }
+
+    private func path(_ parts: [String], position: String?) -> some View {
+        HStack(spacing: 5) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                Text(part).foregroundStyle(Theme.secondary).fixedSize()
+                Text("›").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
+            }
+            Text(title).fontWeight(.semibold).truncationMode(.tail)
+            if let position {
+                Text(position).foregroundStyle(Theme.secondary).monospacedDigit().fixedSize()
+            }
+        }
     }
 
     /// "7 of 15": where the page sits in the chapter or exercise track.

@@ -46,9 +46,10 @@ public enum EngineFailure: Error, CustomStringConvertible {
     case noContext
     case message(String)
 
+    /// As telas põem o erro no meio de uma frase, sem ter como dizer em que idioma ela está.
     public var description: String {
         switch self {
-        case .noContext: "JavaScriptCore could not create a context"
+        case .noContext: AppLanguage.current.t("JavaScriptCore could not create a context", "o JavaScriptCore não criou um contexto")
         case .message(let text): text
         }
     }
@@ -145,7 +146,9 @@ public final class PieceRunner: @unchecked Sendable {
             cache[script.name] = js
             return js
         case .failure(let error):
-            throw EngineFailure.message("\(script.name).ts failed to compile: \(error.message), line \(error.line ?? 0)")
+            throw EngineFailure.message(AppLanguage.current.t(
+                "\(script.name).ts failed to compile: \(error.message), line \(error.line ?? 0)",
+                "o \(script.name).ts não compilou: \(error.message), linha \(error.line ?? 0)"))
         }
     }
 
@@ -160,9 +163,9 @@ public final class PieceRunner: @unchecked Sendable {
         guard let context = JSContext() else { throw EngineFailure.noContext }
         for script in references { try load(script, into: context) }
         let keys = context.evaluateScript("JSON.stringify(Object.keys(__reference))")?.toString()
-        if let e = context.exception { throw EngineFailure.message("the reference pieces failed to load: \(e)") }
+        if let e = context.exception { throw EngineFailure.message(AppLanguage.current.t("the reference pieces failed to load: \(e)", "as peças de referência não carregaram: \(e)")) }
         guard let keys, let list = try? JSONDecoder().decode([String].self, from: Data(keys.utf8)) else {
-            throw EngineFailure.message("__reference does not list the pieces")
+            throw EngineFailure.message(AppLanguage.current.t("__reference does not list the pieces", "o __reference não lista as peças"))
         }
         names = list
         return list

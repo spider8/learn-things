@@ -77,7 +77,7 @@ private struct ConflictOption: View {
         VStack(spacing: 10) {
             PanelLabel(title, note: note)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            TreeView(roots: [tree])
+            TreeView(roots: [tree], name: title)
             HStack(spacing: 6) {
                 Text("\(reading) =")
                     .foregroundStyle(Theme.prose)

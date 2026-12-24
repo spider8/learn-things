@@ -26,7 +26,7 @@ O que vem pronto para esta peça:
 
 ## Hints
 - `charClass`: `''`, `' '`, `'\t'` são 0; com `big` todo o resto é 1; senão teste o código do caractere para `0-9`, `A-Z`, `a-z`, `_` e qualquer coisa de `0xC0` para cima (as letras acentuadas), que são 2.
-- Cada caminhada guarda a classe em que começou: `const start = cls()`. "Pular a sequência" é `while (cls() === start) w.inc()`; "pular os brancos" é `while (cls() === 0)`.
+- Com `const cls = () => charClass(w.char(), big)` no começo de cada caminhada, `const start = cls()` guarda a classe em que ela começou. "Pular a sequência" é `while (cls() === start) w.inc()`; "pular os brancos" é `while (cls() === 0)`.
 - Uma linha vazia é `w.col === 0 && w.doc.isEmptyLine(w.row)`. `forwardWord` e `backWord` param nela; `endWord` só com `empty`.
 - Em `forwardWord`, olhe o primeiro `inc()` de cada volta da contagem: se ele devolve -1, ou se devolve 1 ou 2 com o walker na última linha do texto, não há próxima palavra, e a resposta é `false`. Nos `inc()` seguintes, um -1 só termina a caminhada, com `true`. Com `eol`, qualquer pulo para a linha seguinte na última contagem termina a caminhada com `true`.
 - Em `wordMotion`, o `cw` vira `ce` só quando o cursor está sobre um não branco. Depois, se o walker andou para a frente e está onde `w.char()` é `''`, volte uma coluna e faça o movimento inclusivo.

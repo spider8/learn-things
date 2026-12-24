@@ -245,7 +245,7 @@
   },
   {
     "id": "globe-2",
-    "question": "When A and B share a pixel, which calculation tells the front from the back?",
+    "question": "When A and B share a pixel, which calculation tells the front from the back? (cosc is the cosine of the angle between the place and the center of the view.)",
     "options": [
       "u",
       "v",

@@ -32,6 +32,7 @@ test("Three coordinates", (t, P) => {
 });
 
 test("Back in time", (t, P) => {
+  t.do("const a = [60, 90], b = [300, 160]", () => {});
   const a = [60, 90], b = [300, 160];
   t.expect("lerpPoint(a, b, 0.75)", () => near(P.lerpPoint(a, b, 0.75), [240, 142.5]), [240, 142.5]);
   t.expect("an earlier t, asked afterwards: lerpPoint(a, b, 0.25)", () => near(P.lerpPoint(a, b, 0.25), [120, 107.5]), [120, 107.5]);

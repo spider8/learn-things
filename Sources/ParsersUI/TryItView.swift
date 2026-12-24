@@ -53,6 +53,7 @@ struct TryItView: View {
                 .font(.system(size: 13, design: .monospaced))
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { session.runTrace() }
+                .accessibilityLabel(app.t("Input", "Entrada"))
                 .help(app.t("Return runs it; ⌥Return adds a line", "Enter roda; ⌥Enter quebra a linha"))
             Button { session.runTrace() } label: { Label(app.t("Try it", "Experimentar"), systemImage: "play") }
                 .disabled(session.tracing)
@@ -184,6 +185,8 @@ private struct StepControls: View {
             .help(app.t("End", "Fim"))
 
             Slider(value: Binding(get: { Double(step) }, set: { step = Int($0.rounded()) }), in: 0...Double(max(count, 1)))
+                .accessibilityLabel(app.t("Step", "Passo"))
+                .accessibilityValue(app.t("\(step) of \(count)", "\(step) de \(count)"))
             Text("\(step)/\(count)")
                 .font(Theme.mono())
                 .monospacedDigit()
@@ -246,10 +249,14 @@ private struct LaneView: View {
                             let n = tree.nodes[id]
                             if n.enterStep < step {
                                 let boxWidth = max(cell * 0.9, CGFloat(n.end - n.start) * cell - 2)
-                                CallBox(node: n, width: boxWidth, zoom: textZoom, finished: n.exitStep < step, current: current == id, selected: selected == id)
-                                    .frame(width: boxWidth, height: rowHeight - 3 * textZoom)
-                                    .offset(x: CGFloat(n.start) * cell + 1, y: CGFloat(row) * rowHeight)
-                                    .onTapGesture { selected = (selected == id ? nil : id) }
+                                Button { selected = (selected == id ? nil : id) } label: {
+                                    CallBox(node: n, width: boxWidth, zoom: textZoom, finished: n.exitStep < step, current: current == id, selected: selected == id)
+                                        .frame(width: boxWidth, height: rowHeight - 3 * textZoom)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("\(n.rule)(\(n.args))")
+                                .accessibilityAddTraits(selected == id ? .isSelected : [])
+                                .offset(x: CGFloat(n.start) * cell + 1, y: CGFloat(row) * rowHeight)
                             }
                         }
                     }
@@ -328,7 +335,10 @@ private struct CallInfo: View {
                         let n = tree.nodes[id]
                         Text("\(n.rule)(\(n.args))").font(Theme.mono(scale)).foregroundStyle(Theme.text).lineLimit(1)
                     }
-                    Text(app.t("Click a box to inspect the call.", "Clique numa caixa para ver a chamada."))
+                    Text(app.t(
+                        "Click a box to inspect the call. A narrow box only fits the start of the rule's name.",
+                        "Clique numa caixa para ver a chamada. Numa caixa estreita só cabe o começo do nome da regra."
+                    ))
                         .font(Theme.scaled(11, scale: scale))
                         .foregroundStyle(Theme.secondary)
                 }

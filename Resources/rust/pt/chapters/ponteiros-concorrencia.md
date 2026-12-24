@@ -157,13 +157,13 @@ main
   data: -> a  Rc
   link: -> a  Weak
 heap
-  a: 42 · 1 Rc
---- drop(data)
+  a: 42 · 1 Rc · 1 Weak
+--- drop(data): o valor foi descartado
 main
   data: movido
   link: -> a  Weak
 heap
-  a: 0 Rc · None
+  a: 0 Rc · 1 Weak
 ```
 
 Experimente guardar `let extra = link.upgrade();` antes de `drop(data)`. Imprima `extra` no fim. Por que a segunda consulta agora funciona?

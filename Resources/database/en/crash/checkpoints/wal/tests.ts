@@ -200,10 +200,13 @@ test('An append to a little-endian log stays little-endian', (t, P) => {
 
 test('Nothing to write writes nothing', (t, P) => {
   const wal = new Wal();
+  t.do('walAppend(wal, [page 1], 1)', () => P.walAppend(wal, [{ page: 1, data: pageOf(1) }], 1));
+  t.expect('file size, with one frame', () => wal.file.size, WAL_HEADER + FRAME_SIZE);
+  const before = [wal.file.writes, wal.file.syncs];
   t.do('walAppend(wal, [], 1)', () => P.walAppend(wal, [], 1));
-  t.expect('file size', () => wal.file.size, 0);
-  t.expect('writes and syncs', () => [wal.file.writes, wal.file.syncs], [0, 0]);
-  t.expect('wal.frames', () => wal.frames, 0);
+  t.expect('file size', () => wal.file.size, WAL_HEADER + FRAME_SIZE);
+  t.expect('writes and syncs', () => [wal.file.writes, wal.file.syncs], before);
+  t.expect('wal.frames', () => wal.frames, 1);
 });
 
 test('What walAppend writes, the reference walOpen reads back', (t, P) => {

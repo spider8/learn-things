@@ -28,7 +28,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 - **259 examples that run on the page**, 27 of them written to fail or to print an error, because that is what the paragraph is about. When a block ends in a pipeline, **Stages** shows what comes out after each command.
 - **76 exercises**, four per chapter and guide, of four kinds: 30 **Write**, 19 **Fix it**, 18 **Predict** and 9 **Refactor**. Their 249 tests run your script with its own arguments, standard input and files.
 - **7 sample files** per language (a web server log, an app log, grades, a poem, a sales CSV, a config file and a `passwd`-style user list), the same data in chapters, exercises and the Playground.
-- **24 error explanations** for the messages bash and the BSD tools print most: `command not found`, `unbound variable`, `bad substitution`, a bash 4 feature on bash 3.2, Windows line endings, `sed` and `awk` syntax errors and the rest. Each one shows up under the original message.
+- **26 error explanations** for the messages bash and the BSD tools print most: `command not found`, `unbound variable`, `bad substitution`, a bash 4 feature on bash 3.2, Windows line endings, `sed` and `awk` syntax errors and the rest. Each one shows up under the original message.
 - **Playground:** a script of your own, with arguments, standard input and the sample files, and ShellCheck's warnings when it is installed.
 
 ## Chapters and guides
@@ -95,7 +95,7 @@ The Learn Things test suite checks, in English and in Portuguese, that:
 
 - the reference solution of each of the 58 exercises with tests passes them all, and prints nothing on standard error where the test expects nothing there;
 - each starter script fails: a **Fix it** may not even parse, and then its first error has an explanation; a **Refactor** is rejected for its forbidden word and passes the tests when that check is off;
-- 178 plausible wrong answers per language, spread over all 58 exercises, fail at least one test or are rejected, with the same file names in both languages;
+- 186 plausible wrong answers per language, spread over all 58 exercises, fail at least one test or are rejected, with the same file names in both languages;
 - the right answer to each of the 18 predictions is what bash prints for that script, and the right answer's position varies;
 - each of the 259 chapter examples does what its opening line says (exit status 0 and nothing on standard error, a failure, or the quoted error), and the last stage of every pipeline prints the same as the whole block;
 - a syntax error stops the run with the right line, runtime errors point at their line, and a script that never ends is stopped with its whole process group;

@@ -63,7 +63,7 @@ fn main() {
 
 The `expect` message says what was expected, which helps you find the bug. In a real program, prefer it to `unwrap`, and prefer either of them to a `match` only when the error really means a bug. Text the user typed is not that case.
 
-There are also the methods `Option` has: `unwrap_or(value)` swaps the error for a default value, and `is_ok()` and `is_err()` tell you which variant it is.
+As with `Option`, there is `unwrap_or(value)`, which swaps the error for a default value. And `is_ok()` and `is_err()` tell you which variant it is, as `is_some()` and `is_none()` do for `Option`.
 
 ## Passing the error on with ?
 

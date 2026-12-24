@@ -15,15 +15,15 @@
   "forbidden": [
     {
       "word": "while",
-      "reason": "`grep -c` counts the matching lines, no loop needed."
+      "reason": "A single command counts the lines, no loop needed."
     },
     {
       "word": "until",
-      "reason": "`grep -c` counts the matching lines, no loop needed."
+      "reason": "A single command counts the lines, no loop needed."
     },
     {
       "word": "for",
-      "reason": "`grep -c` counts the matching lines, no loop needed."
+      "reason": "A single command counts the lines, no loop needed."
     }
   ]
 }

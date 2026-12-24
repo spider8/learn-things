@@ -27,11 +27,9 @@ struct LabPiecesTests {
     private static func run(_ code: String, in session: CheckpointSession) async throws {
         session.code = code
         session.runTests()
-        let deadline = Date().addingTimeInterval(60)
-        while session.running {
-            try #require(Date() < deadline, "os testes de \(session.checkpoint.id) não terminaram")
-            try await Task.sleep(for: .milliseconds(50))
-        }
+        // Sem prazo de relógio: com todas as suítes na máquina a rodada só demora mais, e quem corta um
+        // laço sem fim é o Watchdog do rodador.
+        while session.running { try await Task.sleep(for: .milliseconds(50)) }
     }
 
     private static func labCode(_ id: String, _ pieces: [MinePiece]) -> String? {

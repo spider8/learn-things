@@ -63,7 +63,7 @@ fn main() {
 
 A mensagem do `expect` diz o que se esperava, o que ajuda a achar o defeito. Num programa de verdade, prefira-o ao `unwrap`, e prefira os dois a um `match` só quando o erro realmente significar um defeito. Um texto que o usuário digitou não é esse caso.
 
-Também há os métodos que o `Option` tem: `unwrap_or(valor)` troca o erro por um valor padrão, e `is_ok()` e `is_err()` dizem qual variante é.
+Como no `Option`, há o `unwrap_or(valor)`, que troca o erro por um valor padrão. E `is_ok()` e `is_err()` dizem qual variante é, como `is_some()` e `is_none()` fazem no `Option`.
 
 ## Passar o erro adiante com ?
 

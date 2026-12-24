@@ -8,7 +8,8 @@ function areas(number: number, data: Uint8Array) {
   const pointers = 2 * getU16(data, start + 3);
   const content = getU16(data, start + 5);
   const cells = content === 0 ? 0 : PAGE_SIZE - content;
-  return { start, header, pointers, free: PAGE_SIZE - start - header - pointers - cells, cells };
+  const damaged = number === 1 && utf8Decode(data.slice(0, 15)) !== 'SQLite format 3';
+  return { start, header, pointers, free: PAGE_SIZE - start - header - pointers - cells, cells, damaged };
 }
 
 // Uma célula de folha de tabela: tamanho do payload, rowid, depois um registro com uma coluna de texto de `size` letras.

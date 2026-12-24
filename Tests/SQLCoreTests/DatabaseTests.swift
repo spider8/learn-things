@@ -121,6 +121,21 @@ import LearnCore
         #expect(left != "0")
     }
 
+    /// A libpq traduzia "DICA" pelo idioma do sistema e deixava "WARNING" em inglês, no mesmo aviso.
+    @Test func noticeLabelsAreInOneLanguage() async throws {
+        let c = try Self.grader(fresh: false)
+        let run = try await c.perform { c in
+            try ScriptRunner.run(c, "DO $$ BEGIN RAISE WARNING 'cuidado' USING DETAIL = 'o detalhe', HINT = 'a dica'; RAISE NOTICE 'oi'; END $$;")
+        }
+        #expect(run.notices == ["WARNING:  cuidado\nDETAIL:  o detalhe\nHINT:  a dica", "NOTICE:  oi"])
+    }
+
+    @Test func aScriptWithOnlyCommentsRunsNothing() async throws {
+        let c = try Self.grader(fresh: false)
+        let run = try await c.perform { c in try ScriptRunner.run(c, "-- nada\n") }
+        #expect(run.statements.isEmpty && run.error == nil && run.internalError == nil)
+    }
+
     /// Um comando sem linhas depois da consulta continua sem plano.
     @Test func aScriptThatEndsInDDLHasNoPlan() async throws {
         let c = try Self.grader(fresh: false)

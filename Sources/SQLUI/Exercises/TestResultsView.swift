@@ -302,6 +302,7 @@ private struct TestRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(test.name): \(statusWord)")
+            .accessibilityValue(spokenColumns)
             .background {
                 Color.clear
                     .id(Self.titleID(index))
@@ -340,7 +341,8 @@ private struct TestRow: View {
                     .font(Theme.scaled(11, scale: scale, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(Theme.secondary)
-                    .frame(width: 54 * colFactor, alignment: .trailing)
+                    .fixedSize()
+                    .frame(minWidth: 54 * colFactor, alignment: .trailing)
             }
             chevron
         }
@@ -363,6 +365,7 @@ private struct TestRow: View {
                             .font(Theme.scaled(11, scale: scale, design: .monospaced))
                             .monospacedDigit()
                             .foregroundStyle(Theme.secondary)
+                            .fixedSize()
                     }
                 }
                 if hasRun {
@@ -397,6 +400,13 @@ private struct TestRow: View {
                 .fixedSize(horizontal: false, vertical: lines > 1)
         }
         .help(value)
+        // A dica entra uma vez para cada texto da coluna no que o VoiceOver lê: a linha diz os valores.
+        .accessibilityHidden(true)
+    }
+
+    private var spokenColumns: String {
+        let expected = lang.t("Expected: ", "Esperado: ") + TestText.expected(test, outcome, language: lang)
+        return hasRun ? expected + ". " + lang.t("Actual: ", "Obtido: ") + gotText : expected
     }
 
     @ViewBuilder private var statusIcon: some View {

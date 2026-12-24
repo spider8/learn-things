@@ -38,12 +38,30 @@ fn main() {
 
 Um ponteiro comum como `Box<i32>` ocupa 1 palavra de memória (8 bytes em 64 bits). Já `Box<dyn Forma>` ocupa **2 palavras** (16 bytes): um ponteiro para os dados no heap e um ponteiro para a *vtable* daquele tipo concreto. Há uma vtable por par de tipo e trait, no executável, e não uma por valor: ela traz o endereço de cada método, o tamanho e o alinhamento do tipo e a função que o descarta, que é como o `Box` sabe quanto liberar.
 
-No exemplo acima, os dois `Box` são os itens do `Vec`. O desenho mostra só eles, sem o buffer do `Vec`, que também fica no heap:
+No exemplo acima, os dois `Box` são itens do `Vec` e ficam no buffer dele, no heap. Guardados em variáveis, eles ficam na pilha, e dá para ver as duas palavras de cada um:
+
+```rust
+# trait Forma {
+#     fn area(&self) -> f64;
+# }
+# struct Quadrado(f64);
+# struct Circulo(f64);
+# impl Forma for Quadrado {
+#     fn area(&self) -> f64 { self.0 * self.0 }
+# }
+# impl Forma for Circulo {
+#     fn area(&self) -> f64 { std::f64::consts::PI * self.0 * self.0 }
+# }
+let a: Box<dyn Forma> = Box::new(Quadrado(3.0));
+let b: Box<dyn Forma> = Box::new(Circulo(2.0));
+println!("{:.2} {:.2}", a.area(), b.area());
+println!("{} bytes", size_of_val(&a)); // o ponteiro gordo, não o quadrado
+```
 
 ```memoria
 main
-  formas[0]: -> q  + vtable(Quadrado)
-  formas[1]: -> c  + vtable(Circulo)
+  a: -> q  + vtable(Quadrado)
+  b: -> c  + vtable(Circulo)
 heap
   q: [3.0]
   c: [2.0]

@@ -145,20 +145,21 @@ private struct ExerciseRow: View {
     var body: some View {
         Label {
             HStack(spacing: 4) {
-                Text(exercise.title).lineLimit(1)
+                Text(exercise.title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 SidebarBookmark(route: Route.exercise(exercise.id).key)
             }
         } icon: {
             if progress.solved {
-                Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass).accessibilityLabel(lang.t("solved", "resolvido"))
+                Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass).accessibilityHidden(true)
             } else if progress.passed > 0 {
-                Image(systemName: "circle.lefthalf.filled").rowTint(Theme.warn).accessibilityLabel(lang.t("in progress", "em andamento"))
+                Image(systemName: "circle.lefthalf.filled").rowTint(Theme.warn).accessibilityHidden(true)
             } else {
                 Image(systemName: "circle").rowTint(Catalog.exercisesColor).accessibilityHidden(true)
             }
         }
         .whiteWhenSelected()
+        .exerciseState(solved: progress.solved, passed: progress.passed, total: progress.total, in: lang)
     }
 }
 

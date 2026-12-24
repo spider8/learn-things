@@ -3,17 +3,16 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A tela de abertura: uma consulta desfocada ao fundo, três atalhos e os recentes.
+/// A tela de abertura: por onde continuar, o mapa das partes, os recentes e o banco.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.textScale) private var scale
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                hero
+                CourseHero(.sql, read: app.guide.ordered.count { app.progress.state.visitedChapters.contains($0.id) }, of: app.guide.ordered.count)
                 VStack(alignment: .leading, spacing: 32) {
                     HStack(alignment: .top, spacing: 12) {
                         readingCard
@@ -29,6 +28,7 @@ struct OverviewView: View {
                         ) { nav.go(.editor) }
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    map
                     recents
                     databaseLine
                 }
@@ -41,7 +41,6 @@ struct OverviewView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .heroUnderToolbar()
-        .background(Self.canvas)
     }
 
     /// O banco por trás de tudo, numa linha: com o painel fora da Visão geral, é aqui que ele
@@ -54,8 +53,8 @@ struct OverviewView: View {
                 .frame(width: 6, height: 6)
                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
             Text(lang.t(
-                "Embedded PostgreSQL \(app.db.version) · loja database with \(app.info.storeTables.count) tables and \(app.info.extensions.count) extensions · examples run inside a rolled-back transaction unless noted otherwise",
-                "PostgreSQL \(app.db.version) embutido · banco loja com \(app.info.storeTables.count) tabelas e \(app.info.extensions.count) extensões · tudo roda numa transação desfeita ao final, salvo quando o exemplo diz o contrário"
+                "PostgreSQL \(app.db.version) from Homebrew · loja database with \(app.info.storeTables.count) tables and \(app.info.extensions.count) extensions · examples run inside a rolled-back transaction unless noted otherwise",
+                "PostgreSQL \(app.db.version) do Homebrew · banco loja com \(app.info.storeTables.count) tabelas e \(app.info.extensions.count) extensões · tudo roda numa transação desfeita ao final, salvo quando o exemplo diz o contrário"
             ))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -64,51 +63,16 @@ struct OverviewView: View {
         .padding(.horizontal, 10)
     }
 
-    /// O fundo da tela; o degradê do topo termina nele.
-    private static let canvas = Color(nsColor: .windowBackgroundColor)
-    private static let heroBackdrop = Color.adaptive(dark: 0x20232C, light: 0xE4E8F1)
-
-    private var hero: some View {
-        ZStack {
-            Self.heroBackdrop
-                .overlay {
-                    HStack(spacing: 64) {
-                        ForEach(Array(Self.glyphs.enumerated()), id: \.offset) { _, glyph in
-                            Text(glyph.0).foregroundStyle(glyph.1)
-                        }
-                    }
-                    .font(.system(size: 300, weight: .bold, design: .monospaced))
-                    .fixedSize()
-                    .blur(radius: 34)
-                    .opacity(scheme == .dark ? 0.6 : 0.4)
-                    .offset(y: 10)
-                    .allowsHitTesting(false)
-                }
-            LinearGradient(stops: [.init(color: .clear, location: 0.4), .init(color: Self.canvas, location: 1)], startPoint: .top, endPoint: .bottom)
-            VStack(spacing: 6) {
-                Text(CourseID.sql.title(app.language))
-                    .font(Theme.display(min(scale, 1.45)))
-                    .tracking(-0.4)
-                    .foregroundStyle(Theme.text)
-                Text(CourseID.sql.tagline(app.language))
-                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
-                    .foregroundStyle(Theme.secondary)
-                    .multilineTextAlignment(.center)
+    private var map: some View {
+        let read = app.progress.state.visitedChapters
+        return PartMap(app.guide.parts.enumerated().map { index, part in
+            let chapters = app.guide.chapters(inPart: index)
+            return PartMap.Part(title: part.title, color: Catalog.color(ofPart: index),
+                                read: chapters.count { read.contains($0.id) }, chapters: chapters.count) {
+                nav.go(.chapter((chapters.first { !read.contains($0.id) } ?? chapters[0]).id))
             }
-            .padding(.horizontal, 28)
-            .offset(y: 26)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 340)
-        .clipped()
-        .backgroundExtensionEffect()
+        })
     }
-
-    /// SELECT * FROM t, cada pedaço na cor do seu tipo de token.
-    private static let glyphs: [(String, Color)] = [
-        ("SEL", TokenPalette.keyword), ("*", TokenPalette.op), ("FR", TokenPalette.keyword),
-        ("t", TokenPalette.identifier), (";", TokenPalette.punctuation),
-    ]
 
     private var readingCard: some View {
         let lang = app.language

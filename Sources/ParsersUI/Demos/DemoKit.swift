@@ -261,6 +261,8 @@ struct TreeView: View {
     @Environment(\.pane) private var pane
     let roots: [GuideTree]
     var fresh: Set<Int> = []
+    /// O nome do desenho para o leitor de tela, que lê os nós em seguida.
+    var name: String?
     var empty: String?
     /// O tamanho (de `size(of:)`) da maior floresta que pode aparecer aqui. Num passo a passo, a
     /// escala e a altura saem dela, e a árvore não muda de tamanho a cada passo.
@@ -289,6 +291,9 @@ struct TreeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .motionSafeAnimation(.easeOut(duration: 0.2), value: roots)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name ?? app.t("Tree", "Árvore"))
+        .accessibilityValue(roots.isEmpty ? emptyMessage : roots.map(\.outline).joined(separator: "; "))
     }
 
     /// O tamanho, com as margens, da maior das florestas.
@@ -309,8 +314,10 @@ struct TreeView: View {
         return roots.contains(where: tagged)
     }
 
+    private var emptyMessage: String { empty ?? app.t("no nodes yet", "nenhum nó ainda") }
+
     private var emptyText: some View {
-        Text(empty ?? app.t("no nodes yet", "nenhum nó ainda"))
+        Text(emptyMessage)
             .font(.system(size: 12 * scale, design: .monospaced))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -427,6 +434,8 @@ struct StepperBar: View {
                     in: 0...Double(max(1, count - 1)),
                     step: 1
                 )
+                .accessibilityLabel(app.t("Step", "Passo"))
+                .accessibilityValue(app.t("\(min(index + 1, count)) of \(count)", "\(min(index + 1, count)) de \(count)"))
                 .disabled(count < 2)
                 Text("\(min(index + 1, count)) / \(count)")
                     .font(.system(size: 11 * scale, design: .monospaced))

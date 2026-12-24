@@ -4,7 +4,7 @@
 // Um teste é test(nome em inglês, nome em português, passos). Um passo é:
 //   [expressão, esperado]                    uma conferência; o rótulo é a própria expressão
 //   [expressão, esperado, [en, pt]]          com uma frase antes do rótulo
-//   'const rota = …'                         uma linha de preparo, copiada como está
+//   'const rota = …'                         uma linha de preparo, copiada como está e mostrada na tela
 // Os esperados são contas feitas à mão, com até seis casas: nunca a saída da referência.
 
 const test = (en, pt, steps) => ({ en, pt, steps });

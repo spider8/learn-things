@@ -47,7 +47,7 @@
         {
           "who": "sqlite3",
           "sql": "PRAGMA wal_checkpoint",
-          "note": "O sqlite3 tenta copiar o log para o arquivo do banco. Ocupado 0, quadros no log, quadros copiados: ele parou na marca deste banco, porque READ 1 está travada.",
+          "note": "O sqlite3 tenta copiar o log para o arquivo do banco. As colunas são: ocupado (0), quadros no log (2) e quadros copiados (1). Ele parou na marca deste banco, porque READ 1 está travada.",
           "expect": [
             "0|2|1"
           ]

@@ -139,7 +139,15 @@ final class ExerciseSession {
         results.indices.contains(index) ? results[index] : nil
     }
 
-    /// O resultado da última rodada numa frase, para o painel e para o VoiceOver.
+    /// O resultado gravado, enquanto esta sessão não rodou nada (o app abriu agora, ou o idioma foi e
+    /// voltou): o cabeçalho e o painel dizem o mesmo.
+    var savedRun: (passed: Int, total: Int)? {
+        guard !finishedOnce, canReset, progress.total > 0 else { return nil }
+        return (progress.passed, progress.total)
+    }
+
+    /// O resultado da última rodada numa frase, para o painel e para o VoiceOver. As palavras de uma
+    /// regra vêm entre crases.
     var resultText: String? {
         guard finishedOnce, !running else { return nil }
         let t = app.t
@@ -147,11 +155,12 @@ final class ExerciseSession {
         if let errors = compileErrors { return app.spec.summary(ofRejected: errors)(app.language) }
         if let violations {
             func words(_ list: [Exercise.Violation]) -> String {
-                Set(list.map(\.word)).sorted().joined(separator: t(" and ", " e "))
+                Set(list.map(\.word)).sorted().map(\.ruleMarkdown).joined(separator: t(" and ", " e "))
             }
             let used = violations.filter { $0.line != nil }
             return used.isEmpty
-                ? t("The code is missing \(words(violations)), which this exercise requires.", "Falta \(words(violations)) no código, que este exercício exige.")
+                ? t("The tests pass, but the code is missing \(words(violations)), which this exercise requires.",
+                    "Os testes passam, mas falta \(words(violations)) no código, que este exercício exige.")
                 : t("The code uses \(words(used)), which this exercise forbids.", "O código usa \(words(used)), que este exercício proíbe.")
         }
         if failure != nil { return t("The tests did not run.", "Os testes não rodaram.") }
@@ -168,6 +177,8 @@ final class ExerciseSession {
     var fromGuide: Bool { app.course.chapter(id: exercise.chapter)?.part == .guide }
 
     var nextExercise: Exercise? { app.course.next(after: exercise) }
+    /// Um exercício que ainda falta, para quem chegou ao último e deixou algum para trás.
+    var pendingExercise: Exercise? { app.course.exercises.first { $0 != exercise && !app.progress.progress($0.id).solved } }
     var previousExercise: Exercise? { app.course.previous(before: exercise) }
 
     func showNext() { nextExercise.map { app.route = .exercise($0.id) } }
@@ -207,6 +218,19 @@ final class ExerciseSession {
     func requestReset() {
         if canReset { confirmingReset = true }
     }
+
+    // MARK: Rascunho
+
+    /// O código roda sozinho: no Rascunho dá para ver o que ele imprime.
+    var opensInPlayground: Bool { exercise.kind != .predict && app.spec.isProgram(code) }
+    var confirmingPlayground = false
+
+    /// Leva uma cópia do código ao Rascunho; antes de trocar o que o aluno escreveu lá, pergunta.
+    func requestPlayground() {
+        if app.playground.holdsOnlyAnExample { openPlayground() } else { confirmingPlayground = true }
+    }
+
+    func openPlayground() { app.playground.open(code) }
 
     // MARK: Dicas e solução
 
@@ -315,14 +339,15 @@ final class ExerciseSession {
         case .compileFailed(let diagnostics):
             results = []
             compileErrors = diagnostics
-        case .rejected(let found):
-            results = []
+        case .rejected(let found, let passed):
+            results = passed
             violations = found
         case .failed(let message):
             results = []
             failure = message
         }
 
+        if selection == .warnings, warnings.isEmpty { selection = nil }
         // Abre o primeiro teste que falhou; se o escolhido continua falhando, fica nele.
         if !selectionStillFails {
             if let firstFailure = results.firstIndex(where: { !$0.passed }) {
@@ -432,8 +457,15 @@ final class ExerciseSession {
         }
     }
 
+    /// Quem errou viu qual era a resposta: acertar depois não vale como acerto de primeira.
+    var sawAnswer: Bool { progress.sawSolution }
+
     /// Apaga a resposta, mas não o "resolvido" de quem já acertou uma vez.
     func answerAgain() {
+        if answered != nil, !progress.solved {
+            app.progress.update(exercise.id) { $0.sawSolution = true }
+            app.study.record(.solution, exercise.id)
+        }
         runTask?.cancel()
         revealing = false
         revealed = nil

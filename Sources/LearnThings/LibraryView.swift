@@ -355,6 +355,6 @@ private struct CourseCard: View {
     private var hint: String {
         summary?.started == true
             ? library.t("Reopens the last screen you had open in this course", "Reabre a última tela que você abriu neste curso")
-            : library.t("Opens the course overview", "Abre a visão geral do curso")
+            : library.t("Opens the first screen of the course", "Abre a primeira tela do curso")
     }
 }

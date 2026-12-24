@@ -28,6 +28,7 @@ function summary(wal: Wal) {
 const nothing = { frames: 0, dbSize: 0, index: [] };
 
 test('Um arquivo vazio ou curto é um log vazio', (t, P) => {
+  t.expect('walOpen de um log de um quadro', () => P.walOpen(copy(commits([[1]]))).frames, 1);
   t.expect('walOpen de um arquivo vazio', () => summary(P.walOpen(new WalFile())), nothing);
   const header = copy(commits([[1]])).read(0, 20);
   t.expect('walOpen de 20 bytes de um cabeçalho', () => summary(P.walOpen(WalFile.fromBytes(header))), nothing);

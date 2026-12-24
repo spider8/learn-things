@@ -37,6 +37,44 @@ import Testing
         }
     }
 
+    /// Com o vim, a margem conta a partir do cursor; o erro ao lado diz "linha 7", e a linha dele também.
+    @Test func markedLinesKeepTheirRealNumber() throws {
+        let bench = EditorBench(TwoCards())
+        let gutter = LineNumberGutter(textView: try #require(bench.editors.first), palette: EditorBench.palette)
+        gutter.marks = [7: .error]
+        #expect((5...8).map { gutter.number(of: $0, caretLine: 5) } == [5, 1, 7, 3])
+        gutter.focusLine = 8
+        #expect(gutter.number(of: 8, caretLine: 5) == 8)
+        #expect(gutter.number(of: 6, caretLine: nil) == 6)
+    }
+
+    /// As abas do Rascunho do Rust: trocar de arquivo não mistura nem perde o desfazer de cada um.
+    @Test(arguments: [false, true]) func eachFileKeepsItsUndo(vim: Bool) throws {
+        let bench = EditorBench(TwoCards())
+        let editor = try #require(bench.editors.first), coordinator = try #require(editor.delegate as? CodeEditor.Coordinator)
+        func type(_ text: String) {
+            editor.insertText(text, replacementRange: NSRange(location: (editor.string as NSString).length, length: 0))
+            editor.breakUndoCoalescing()
+        }
+        coordinator.setVim(vim)
+        coordinator.load("a", as: "a.rs")
+        type("1")
+        coordinator.load("b", as: "b.rs")
+        #expect(editor.undoManager?.canUndo == false)
+        type("2")
+        coordinator.load("a1", as: "a.rs")
+        editor.undoManager?.undo()
+        #expect(editor.string == "a")
+        editor.undoManager?.redo()
+        #expect(editor.string == "a1")
+        coordinator.replace(with: "novo")
+        editor.undoManager?.undo()
+        #expect(editor.string == "a1")
+        // O b.rs mudou por fora enquanto não estava à mostra.
+        coordinator.load("outro", as: "b.rs")
+        #expect(editor.undoManager?.canUndo == false && editor.string == "outro")
+    }
+
     /// Com o desfazer da janela, pedir ao primeiro tirava o que foi digitado no segundo.
     @Test func undoStaysInItsOwnEditor() throws {
         let bench = EditorBench(TwoCards())

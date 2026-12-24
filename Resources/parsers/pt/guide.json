@@ -296,7 +296,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Uma gramática é <strong>ambígua</strong> quando algum texto tem mais de uma árvore. A gramática ingênua <code>E → E op E | num</code> é ambígua para qualquer expressão com dois operadores ou mais, e as árvores possíveis podem dar resultados diferentes: <code>8 - 4 - 2</code> vale 2 de um jeito e 6 do outro.</p>",
+     "html": "<p>Uma gramática é <strong>ambígua</strong> quando algum texto tem mais de uma árvore. A gramática ingênua <code>E → E op E | num</code> é ambígua para qualquer expressão com dois operadores ou mais, e as árvores possíveis podem dar resultados diferentes: <code>8 - 3 - 2</code> vale 3 de um jeito e 7 do outro.</p>",
      "note": false
     },
     {
@@ -14311,6 +14311,22 @@
        "Regra <code>A → α</code> que diz como um não-terminal pode ser expandido."
       ],
       [
+       "gramática",
+       "Conjunto de produções que diz quais textos valem. Na <strong>livre de contexto</strong> (CFG), o lado esquerdo de cada produção é um não-terminal só."
+      ],
+      [
+       "ambiguidade",
+       "Quando a gramática dá mais de uma árvore para o mesmo texto."
+      ],
+      [
+       "precedência",
+       "Qual operador fica com o operando do meio: em <code>1 + 2 * 3</code>, o <code>*</code> leva o 2."
+      ],
+      [
+       "associatividade",
+       "Para que lado agrupam operadores de mesma precedência: <code>8 - 3 - 2</code> agrupa à esquerda, <code>2 ^ 3 ^ 2</code> à direita."
+      ],
+      [
        "lookahead",
        "Tokens à frente que o parser consulta, sem consumir, para decidir."
       ],
@@ -14323,12 +14339,36 @@
        "Árvore concreta, fiel à gramática, e árvore abstrata, só com o essencial."
       ],
       [
+       "top-down / bottom-up",
+       "As duas direções de montar a árvore: da raiz para as folhas, ou das folhas para a raiz."
+      ],
+      [
+       "descida recursiva",
+       "Parser top-down em que cada não-terminal vira uma função, que chama as dos símbolos do lado direito."
+      ],
+      [
+       "recursão à esquerda",
+       "Regra que começa por ela mesma, como <code>E → E \"+\" T</code>. Na descida recursiva, a função chama a si mesma sem consumir nada e não termina."
+      ],
+      [
+       "força de ligação",
+       "Número que diz quanto um operador puxa o operando ao lado. É como o Pratt guarda precedência e associatividade."
+      ],
+      [
+       "nud / led",
+       "As duas receitas de um token no Pratt: a de quando ele começa uma expressão e a de quando ele continua a que já está à esquerda."
+      ],
+      [
        "shift / reduce",
        "As duas ações de um parser LR: empilhar um token e fechar uma produção."
       ],
       [
        "item",
        "Produção com um ponto marcando o progresso: <code>E → E • \"+\" T</code>."
+      ],
+      [
+       "conflito",
+       "Célula da tabela com mais de uma ação possível, como shift e reduce ao mesmo tempo."
       ],
       [
        "FIRST / FOLLOW",
@@ -14339,8 +14379,16 @@
        "Tentar uma alternativa e, se falhar, voltar a posição e tentar outra."
       ],
       [
+       "escolha ordenada",
+       "O <code>/</code> de uma PEG: vale a primeira alternativa que casar, e as outras nem são tentadas."
+      ],
+      [
        "memoização (packrat)",
        "Guardar o resultado de cada regra em cada posição para não recalcular."
+      ],
+      [
+       "modo pânico",
+       "Depois de um erro, descartar tokens até um ponto seguro, como o <code>;</code>, e continuar dali."
       ]
      ]
     }

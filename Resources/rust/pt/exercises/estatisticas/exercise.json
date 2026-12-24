@@ -2,7 +2,7 @@
   "title": "Notas da turma",
   "concept": "filter, map, count, sum e collect",
   "kind": "write",
-  "summary": "Três funções sobre uma turma, de preferência com iteradores em vez de laços:\n\n- `total_aprovados`: quantas notas são **6 ou mais**;\n- `media_dos_aprovados`: a média só dessas notas, ou `None` se não houver nenhuma;\n- `nomes_com_inicial`: os nomes que começam com a letra dada, sem diferenciar maiúsculas de minúsculas, inclusive em letras acentuadas, em **maiúsculas** e na ordem original.",
+  "summary": "Três funções sobre uma turma, de preferência com iteradores em vez de laços:\n\n- `total_aprovados`: quantas notas são **6 ou mais**;\n- `media_dos_aprovados`: a média só dessas notas, ou `None` se não houver nenhuma;\n- `nomes_com_inicial`: devolve em **MAIÚSCULAS**, na ordem original, os nomes que começam com a letra dada. A comparação não diferencia maiúsculas de minúsculas, nem nas letras acentuadas.",
   "hints": [
     "Qual operação seleciona as notas a partir de 6? Você pode reutilizar esse critério na contagem e na média.",
     "O predicado de `filter` recebe uma referência. Com `iter().copied()`, o iterador entrega números e o predicado recebe `&f64`. Confira se há aprovados antes de dividir.",

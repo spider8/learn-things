@@ -121,10 +121,40 @@ var __tests = (() => {
     return JSON.stringify(v) ?? String(v);
   }
 
+  /* Um texto entre aspas. Um caractere repetido 24 vezes ou mais vira "x" × 4055, que mostra quantos
+     são, e o resto para em 120 letras. */
+  function showText(s: string): string {
+    const parts: string[] = [];
+    let room = 120;
+    let at = 0;
+    const add = (piece: string) => {
+      if (!piece) return;
+      parts.push(quote(piece.length > room ? piece.slice(0, room) + '…' : piece));
+      room -= piece.length;
+    };
+    for (const run of s.matchAll(/([^])\1{23,}/gu)) {
+      add(s.slice(at, run.index));
+      if (room <= 0) return parts.join(' + ') + (room < 0 ? '' : ' + …');
+      parts.push(quote(run[1]) + ' × ' + run[0].length / run[1].length);
+      room -= 10;
+      at = run.index! + run[0].length;
+      if (room <= 0 && at < s.length) return parts.join(' + ') + ' + …';
+    }
+    add(s.slice(at));
+    return parts.join(' + ') || '""';
+  }
+
+  /* O JSON escreve o código dos caracteres de controle; aqui também o dos que não se veem ou saem
+     como um losango: \ufffd é o que sobra de bytes que não são UTF-8. */
+  function quote(s: string): string {
+    return JSON.stringify(s).replace(/[\x7f-\xa0\xad\u200b-\u200f\u2028-\u202e\u2060\ufeff\ufffd]/g,
+      c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  }
+
   /* Como o valor aparece na tela: texto entre aspas, objetos com espaço depois da vírgula. */
   function show(v: unknown): string {
     if (v === undefined) return 'undefined';
-    if (typeof v === 'string') return JSON.stringify(v.length > 120 ? v.slice(0, 120) + '…' : v);
+    if (typeof v === 'string') return showText(v);
     if (typeof v === 'number' && !Number.isFinite(v)) return String(v);
     if (typeof v === 'function') return t('a function', 'uma função');
     if (Array.isArray(v)) return '[' + v.map(show).join(', ') + ']';

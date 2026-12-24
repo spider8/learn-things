@@ -57,6 +57,15 @@ package struct EmptyState: View {
     }
 
     package var body: some View {
+        // Num painel baixo ou estreito a explicação não cabe: rola, em vez de sair com reticências.
+        ViewThatFits(in: .vertical) {
+            content.frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScrollView { content.frame(maxWidth: .infinity) }.verticalScrollFade()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var content: some View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 24))
@@ -74,9 +83,8 @@ package struct EmptyState: View {
                 .lineSpacing(2)
                 .frame(maxWidth: 320)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -90,13 +98,8 @@ extension MarkdownText {
     }
 }
 
-/// Código só de leitura, colorido e no centro da caixa, com as linhas alinhadas entre si. A linha mais longa que não cabe encolhe a letra, e a caixa só rola de lado, e
-/// só dá a pista disso, quando nem assim ela cabe. A largura ideal é a do código, que o `wideBlock` usa. A palavra da busca que
-/// abriu a leitura sai grifada nele também.
+/// Código só de leitura, colorido e no centro da caixa, com as linhas alinhadas entre si.
 package struct CodeBox: View {
-    @Environment(\.searchHighlight) private var highlight
-    @State private var overflows = false
-    @State private var width: CGFloat = 0
     let code: String
     /// O que segue as crases: `ts`, `sql`, `html`, `text`.
     let language: String
@@ -113,23 +116,9 @@ package struct CodeBox: View {
 
     package var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
-        let full = max(size * 0.76, Theme.minimumSize + 1)
-        let font = NSFont.monospacedSystemFont(ofSize: full, weight: .regular)
-        let textWidth = (code as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
-        let fitted = CodeFit.fontSize(full: full, textWidth: textWidth, available: width - 2 * padding)
-        ScrollView(.horizontal, showsIndicators: true) {
-            Text(CodePalette.attributed(code, language: language, size: fitted).highlighting(highlight))
-                .lineSpacing(3)
-                .textSelection(.enabled)
-                .fixedSize()
-                .padding(padding)
-                .frame(minWidth: width)
+        CodeScroll(code, size: max(size * 0.76, Theme.minimumSize + 1), padding: padding, centered: true) {
+            CodePalette.attributed(code, language: language, size: $0)
         }
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width + 1 } action: { overflows = $1 }
-        .horizontalScrollCue(width: overflows ? 18 : 0)
-        .frame(minWidth: 0, idealWidth: textWidth + 2 * padding + 1, maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(Theme.fill, in: shape)
         .clipShape(shape)
         .overlay(shape.strokeBorder(Theme.hairline))

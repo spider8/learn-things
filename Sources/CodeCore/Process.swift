@@ -25,6 +25,8 @@ public struct ProcessResult: Sendable, Hashable {
 
     /// Encerrado pelo app, pelo prazo ou pelo teto de saída, e não por conta própria.
     public var stopped: Bool { timedOut || truncated }
+    /// Quanto o programa escreveu, em KB; num `truncated`, é o teto de saída.
+    public var kilobytes: Int { (stdout.utf8.count + stderr.utf8.count + 1023) / 1024 }
     public var succeeded: Bool { status == 0 && !stopped }
 }
 

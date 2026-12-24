@@ -269,6 +269,8 @@ struct TSSource: Sendable {
                 words.insert(word.text)
                 i += 1
             }
+            // Falta uma chave: o corpo foi até o fim do arquivo e chegou às declarações de fora.
+            if startsStatement(at: i) { break }
             if tokens.isMark(i, "*") { i += 1 }
             guard let name = tokens[i] else { break }
             // `[campo: string]: unknown`, um nome calculado, ou o bloco `static { … }`.
@@ -309,6 +311,15 @@ struct TSSource: Sendable {
             if name.text != "constructor", !found.contains(where: { $0.name == member.name && $0.isStatic == member.isStatic }) { found.append(member) }
         }
         return (found, index)
+    }
+
+    private static let statements: Set<String> = ["function", "let", "const", "var", "class", "interface", "type", "enum", "export", "import"]
+
+    /// `let a` ou `function f`, com o nome na mesma linha. Um campo `let` ou um método `type()` também
+    /// começam por essas palavras, mas depois delas nunca vem outro nome sem quebrar a linha.
+    private func startsStatement(at i: Int) -> Bool {
+        guard let word = tokens[i], word.kind == .word, Self.statements.contains(word.text), let next = tokens[i + 1] else { return false }
+        return next.kind == .word && !next.startsLine
     }
 
     /// `constructor(private readonly entrada: ByteStream)` também declara um campo.

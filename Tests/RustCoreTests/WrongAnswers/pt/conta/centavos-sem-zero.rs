@@ -21,7 +21,7 @@ impl Conta {
     }
 
     fn extrato(&self) -> String {
-        format!("{}: R$ {}.{}", self.titular, self.saldo / 100, self.saldo % 100)
+        format!("{}: R$ {},{}", self.titular, self.saldo / 100, self.saldo % 100)
     }
 }
 

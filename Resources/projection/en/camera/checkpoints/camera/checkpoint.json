@@ -1,7 +1,7 @@
 {
   "number": 10,
   "title": "The camera",
-  "concept": "If you walk to the right, where does the box go?",
+  "concept": "From how high up do you see the isometric drawing?",
   "role": "describes who is looking and measures each point the way the camera sees it",
   "chapter": "see-camera",
   "pieces": [

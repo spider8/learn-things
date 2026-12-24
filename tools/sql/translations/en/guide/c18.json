@@ -3,6 +3,10 @@
   "src": "e7d21156a3d4",
   "en": "ACID and isolation levels"
  },
+ "c18:lede": {
+  "src": "755110de7365",
+  "en": "A transaction gives four guarantees, and isolation is the one that surprises people most. This chapter shows the mechanism behind each one and the anomalies that each isolation level lets through, with labs that run concurrent sessions."
+ },
  "c18-1:title": {
   "src": "6106a7a090a5",
   "en": "What a transaction guarantees"
@@ -80,8 +84,8 @@
   "en": "A transfer inside a transaction"
  },
  "c18-1/4:html": {
-  "src": "f9b819dd90f1",
-  "en": "<p>Inside the transaction, the session itself already sees the new balances. When the example ends, the implicit <code>ROLLBACK</code> discards everything. Run <code>SELECT * FROM contas</code> in an empty example to confirm the balances are back to 1000, 500 and 250.</p>"
+  "src": "9b73973d5084",
+  "en": "<p>Inside the transaction, the session itself already sees the new balances. When the example ends, the implicit <code>ROLLBACK</code> discards everything. Run <code>SELECT * FROM c18.contas</code> in the Query editor to confirm the balances are back to 1000, 500 and 250.</p>"
  },
  "c18-1/5:text": {
   "src": "1173ec8509f4",
@@ -1407,8 +1411,8 @@
   "en": "A report in <code>READ COMMITTED</code> runs <code>SELECT sum(valor) FROM pagamentos</code> and then <code>SELECT sum(total) FROM pedidos</code>, and the numbers sometimes “don't add up” by a few cents. Which anomaly is it, and what is the cheapest fix?"
  },
  "c18-7/26:why": {
-  "src": "41b6bfbb5a3a",
-  "en": "<p>Each query is consistent with itself, but the two see different moments: an order paid between them goes into one sum and not the other. A single snapshot for the transaction solves it without blocking anyone, and a read-only transaction in <code>REPEATABLE READ</code> never gets <code>40001</code>. <code>FOR UPDATE</code> would lock entire tables for a report.</p>"
+  "src": "0e97053a8a09",
+  "en": "<p>Each query is consistent with itself, but the two see different moments: an order paid between them goes into one sum and not the other. A single snapshot for the transaction solves it without blocking anyone, and a read-only transaction in <code>REPEATABLE READ</code> never gets <code>40001</code>. <code>FOR UPDATE</code> doesn't help: PostgreSQL rejects it in a query with <code>sum</code>, and without the aggregate it would lock every row it reads until the report ends.</p>"
  },
  "c18-7/26:options/B": {
   "src": "61ef2f046f76",

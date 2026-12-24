@@ -200,10 +200,13 @@ test('Um acréscimo num log little-endian continua little-endian', (t, P) => {
 
 test('Nada para gravar não grava nada', (t, P) => {
   const wal = new Wal();
+  t.do('walAppend(wal, [página 1], 1)', () => P.walAppend(wal, [{ page: 1, data: pageOf(1) }], 1));
+  t.expect('tamanho do arquivo, com um quadro', () => wal.file.size, WAL_HEADER + FRAME_SIZE);
+  const before = [wal.file.writes, wal.file.syncs];
   t.do('walAppend(wal, [], 1)', () => P.walAppend(wal, [], 1));
-  t.expect('tamanho do arquivo', () => wal.file.size, 0);
-  t.expect('gravações e syncs', () => [wal.file.writes, wal.file.syncs], [0, 0]);
-  t.expect('wal.frames', () => wal.frames, 0);
+  t.expect('tamanho do arquivo', () => wal.file.size, WAL_HEADER + FRAME_SIZE);
+  t.expect('gravações e syncs', () => [wal.file.writes, wal.file.syncs], before);
+  t.expect('wal.frames', () => wal.frames, 1);
 });
 
 test('O que o walAppend grava, o walOpen de referência lê de volta', (t, P) => {

@@ -74,7 +74,7 @@ A checkpoint opens with its statement and the starter code in a TypeScript edito
 
 ![The isometric checkpoint with the starter code: the first test fails, and the picture shows the X arrow, the expected place and the point the piece returned](../../screenshots/courses/projection/checkpoint.png)
 
-Each checkpoint has three hints, shown one at a time, and the solution sits behind a confirmation. The inspector switches between **Reading**, with the idea behind the piece and its rules in a few lines, and **Spec**. When a test fails or the file doesn't compile, **Explain** asks the Mac's on-device model what went wrong. The cube in the toolbar opens the scene of that step.
+Each checkpoint has three hints, shown one at a time, and the solution sits behind a confirmation. The inspector switches between **Reading**, with the idea behind the piece and its rules in a few lines, and **Prompt**. When a test fails or the file doesn't compile, **Explain** asks the Mac's on-device model what went wrong. The cube in the toolbar opens the scene of that step.
 
 ![The clipping checkpoint with the solution: all 8 tests pass, from the segment that is all in front to clipping before the division](../../screenshots/courses/projection/clipping.png)
 

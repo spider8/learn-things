@@ -27,7 +27,7 @@ struct PageLayoutBar: View {
                                 }
                             }
                             .frame(width: max(CGFloat(area.bytes) * unit, area.bytes > 0 ? 2 : 0))
-                            .help("\(area.name): \(area.bytes) bytes")
+                            .help("\(area.name): \(lang.count(area.bytes, "byte", "bytes", "byte", "bytes"))")
                     }
                 }
             }
@@ -35,9 +35,15 @@ struct PageLayoutBar: View {
             .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Theme.hairline))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(layout.areas(lang).filter { $0.bytes > 0 }.map { "\($0.name) \($0.bytes) bytes" }.joined(separator: ", "))
+            .accessibilityLabel(layout.areas(lang).filter { $0.bytes > 0 }.map { "\($0.name) \(lang.count($0.bytes, "byte", "bytes", "byte", "bytes"))" }.joined(separator: ", "))
             if showsLegend {
                 FlowLegend(items: layout.areas(lang).filter { $0.bytes > 0 })
+            }
+            if let warning = layout.warning(lang) {
+                Text(warning)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.warn)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -51,12 +57,15 @@ struct PageLayout: Hashable {
     var pointers: Int
     var free: Int
     var cells: Int
+    /// O cabeçalho do arquivo, na página 1, não começa mais com o texto do SQLite.
+    var damaged = false
 
     /// A foto que os testes do checkpoint `page` tiram: `{ start, header, pointers, free, cells }`.
     init?(_ json: JSONValue) {
         guard let start = json["start"]?.int, let header = json["header"]?.int, let pointers = json["pointers"]?.int,
               let free = json["free"]?.int, let cells = json["cells"]?.int else { return nil }
         self.init(start: start, header: header, pointers: pointers, free: free, cells: cells)
+        damaged = json["damaged"] == .bool(true)
     }
 
     init(start: Int, header: Int, pointers: Int, free: Int, cells: Int) {
@@ -80,8 +89,24 @@ struct PageLayout: Hashable {
         var free = false
     }
 
+    /// As áreas lidas do cabeçalho somam a página. Com lixo nele, os ponteiros ou as células passam dela.
+    var fits: Bool { pointers >= 0 && free >= 0 && cells >= 0 && start + header + pointers + free + cells == PageLayout.size }
+
+    func warning(_ lang: AppLanguage) -> String? {
+        if !fits {
+            return lang.t("The header of this page has invalid values: it gives \(lang.number(pointers)) bytes of cell pointers and \(lang.number(cells)) of cells. The drawing stops at 4,096 bytes.",
+                          "O cabeçalho desta página tem valores inválidos: ele dá \(lang.number(pointers)) bytes de ponteiros e \(lang.number(cells)) de células. O desenho para em 4.096 bytes.")
+        }
+        return damaged ? lang.t("The file header was overwritten: it no longer begins with SQLite format 3.",
+                                "O cabeçalho do arquivo foi sobrescrito: ele não começa mais com SQLite format 3.") : nil
+    }
+
     func areas(_ lang: AppLanguage) -> [Area] {
-        [
+        let room = max(PageLayout.size - start - header, 0)
+        let pointers = min(max(pointers, 0), room)
+        let cells = min(max(cells, 0), room - pointers)
+        let free = room - pointers - cells
+        return [
             Area(id: "file", name: lang.t("file header", "cabeçalho do arquivo"), bytes: start, color: PagePalette.fileHeader),
             Area(id: "header", name: lang.t("header", "cabeçalho"), bytes: header, color: PagePalette.header),
             Area(id: "pointers", name: lang.t("cell pointers", "ponteiros"), bytes: pointers, color: PagePalette.pointers),
@@ -92,6 +117,7 @@ struct PageLayout: Hashable {
 }
 
 private struct FlowLegend: View {
+    @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let items: [PageLayout.Area]
 
@@ -111,7 +137,7 @@ private struct FlowLegend: View {
                     .fill(area.free ? Color.clear : area.color)
                     .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(area.free ? Theme.tertiary : .clear, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
                     .frame(width: 10, height: 10)
-                Text("\(area.name) \(area.bytes)")
+                Text("\(area.name) \(lang.number(area.bytes))")
                     .fixedSize()
             }
         }

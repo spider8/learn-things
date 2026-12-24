@@ -44,6 +44,15 @@ struct PocketLabTests {
         #expect(!third.hasData, "o banco apagado não volta")
     }
 
+    /// Uma página com lixo no cabeçalho dava 122.332 bytes de ponteiros no desenho.
+    @Test func aBrokenHeaderStaysInsideThePage() {
+        let broken = PageLayout(start: 0, header: 8, pointers: 122_332, free: -175_326, cells: -57_082)
+        #expect(broken.areas(.pt).reduce(0) { $0 + $1.bytes } == PageLayout.size)
+        #expect(broken.areas(.pt).allSatisfy { $0.bytes >= 0 })
+        #expect(broken.warning(.pt) != nil)
+        #expect(PageLayout(start: 0, header: 8, pointers: 2, free: 4076, cells: 10).warning(.pt) == nil)
+    }
+
     /// Trocar as peças reabre o arquivo: o que estava só no `-wal` sumia.
     @Test func changingThePiecesKeepsTheLog() async throws {
         let lab = try course().lab

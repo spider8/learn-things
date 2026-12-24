@@ -1325,13 +1325,13 @@ class Scanner {
   /**
    * Como `match`, mas obrigatório: se `p` não casar, lança ParseError na posição atual.
    * Use em todo símbolo OBRIGATÓRIO da gramática: o ")" que fecha, o ":" da hora, o ";" final.
-   * @param what descrição para a mensagem de erro, por exemplo 'um dígito'
+   * @param nome descrição para a mensagem de erro, por exemplo 'um dígito'
    * @returns o texto consumido
    * @example const n = Number(s.expect(/[0-9]+/, 'um número'));
    */
-  expect(p: Pattern, what?: string): string {
+  expect(p: Pattern, nome?: string): string {
     const m = this.match(p);
-    if (m === null) this.error('esperava ' + (what ?? mostra(p)) + ', encontrou ' + descreve(this.peek()));
+    if (m === null) this.error('esperava ' + (nome ?? mostra(p)) + ', encontrou ' + descreve(this.peek()));
     return m;
   }
 
@@ -1604,11 +1604,11 @@ declare class Scanner {
     /**
      * Como `match`, mas obrigatório: se `p` não casar, lança ParseError na posição atual.
      * Use em todo símbolo OBRIGATÓRIO da gramática: o ")" que fecha, o ":" da hora, o ";" final.
-     * @param what descrição para a mensagem de erro, por exemplo 'um dígito'
+     * @param nome descrição para a mensagem de erro, por exemplo 'um dígito'
      * @returns o texto consumido
      * @example const n = Number(s.expect(/[0-9]+/, 'um número'));
      */
-    expect(p: Pattern, what?: string): string;
+    expect(p: Pattern, nome?: string): string;
     /** Pula espaços, tabs e quebras de linha. */
     skipWs(): void;
     /**
@@ -1886,7 +1886,7 @@ const EXERCISES = [
   grammar: R`(* uma sequência: cada símbolo, em ordem *)
 hora   = digito digito ":" digito digito ;
 digito = "0".."9" ;`,
-  returns: R`Qualquer valor (por exemplo <code>true</code>) se a entrada for válida. Para entradas inválidas, lance <code>ParseError</code>; <code>s.expect()</code> já faz isso por você. A gramática só olha a forma: <code>99:99</code> é aceito.`,
+  returns: R`Qualquer valor (por exemplo <code>true</code>) se a entrada for válida. Para entradas inválidas, lance <code>ParseError</code>; <code>s.expect()</code> já faz isso por você. A gramática só olha a forma: <code>99:99</code> é aceito. Os testes conferem também a <b>posição</b> do erro, aqui e em todo exercício que a mostra no esperado: em <code>12-30</code> é a do <code>-</code>, que é 2. O <code>s.expect()</code> já lança com a posição certa.`,
   theory: R`<p>Na descida recursiva, <b>cada regra da gramática vira uma função</b>. Uma sequência <code>A B C</code> vira três chamadas, uma após a outra: <code>A(); B(); C();</code>. Um terminal como <code>":"</code> vira <code>s.expect(':')</code>, que consome o texto ou lança um erro apontando a posição.</p><p>Um detalhe que pega todo mundo: depois de reconhecer <code>hora</code>, a entrada precisa ter <b>acabado</b>. Sem <code>s.expectEnd()</code>, a entrada <code>12:300</code> seria aceita, porque o parser leu <code>12:30</code> e simplesmente parou.</p><p>O código é TypeScript: o tipo depois dos parênteses diz o que a função devolve. <code>parse(src: string): boolean</code> devolve um booleano; <code>hora(): void</code> não devolve nada, só consome a entrada. Se uma função devolver o tipo errado, o editor sublinha.</p><p>Curioso para saber como <code>s.expect</code> funciona por dentro? O botão <b>Biblioteca</b>, acima do editor, abre o código-fonte inteiro, e a aba <b>Guia da biblioteca</b>, aqui em cima, explica método por método. Ao digitar <code>s.</code> no editor, ele sugere os métodos com a explicação de cada um.</p>`,
   hints: [
     R`<code>digito</code> é uma faixa de caracteres: <code>s.expect(/[0-9]/, 'um dígito')</code> casa uma RegExp na posição atual.`,
@@ -5081,8 +5081,8 @@ function nome(): string {
   tags: ['AST', 'interpretador'],
   summary: R`O chefão: uma linguagem pequena e completa, com variáveis de escopo de bloco, <code>if/else</code>, <code>while</code>, <code>print</code> e comentários. Desta vez o parser constrói uma árvore e um interpretador a executa.`,
   grammar: R`(* comentários começam com # e vão até o fim da linha;
-   numero é como na calculadora; ident não: aqui ele também pode
-   começar com "_", e palavras reservadas não são ident *)
+   ident também pode começar com "_", e palavras reservadas
+   não são ident *)
 programa  = { instrucao } ;
 instrucao = "let" ident "=" expr ";"
           | ident "=" expr ";"
@@ -5102,6 +5102,7 @@ mult      = unario { ( "*" | "/" | "%" ) unario } ;
 unario    = ( "-" | "!" ) unario | primario ;
 primario  = numero | texto | "true" | "false" | ident | "(" expr ")" ;
 texto     = '"' { ? qualquer caractere exceto aspas ? } '"' ;
+numero    = digito { digito } [ "." digito { digito } ] ;
 ident     = ( letra | "_" ) { letra | digito | "_" } ;
 letra     = "a".."z" | "A".."Z" ;
 digito    = "0".."9" ;`,
@@ -5480,7 +5481,11 @@ programa  = { instrucao } ;
 instrucao = "let" nome "=" expr ";"
           | "print" expr ";" ;
 expr      = termo { ( "+" | "-" ) termo } ;
-termo     = numero | nome | "(" expr ")" ;`,
+termo     = numero | nome | "(" expr ")" ;
+nome      = ( letra | "_" ) { letra | digito | "_" } ;  (* que não seja let nem print *)
+numero    = digito { digito } ;
+letra     = "a".."z" | "A".."Z" ;
+digito    = "0".."9" ;`,
   returns: R`Sempre um objeto, <b>sem lançar</b> <code>ParseError</code>:<pre class="src">{ ok: 2, erros: [8, 21] }</pre><code>ok</code> é quantas instruções foram reconhecidas sem erro. <code>erros</code> traz a posição em que cada instrução inválida tropeçou, <b>uma por instrução</b>, na ordem em que aparecem. Na aba Experimentar, essas posições ficam marcadas na entrada.<br><br>A regra de sincronização: depois de um erro, descarte tokens até <b>passar por um</b> <code>;</code> ou até o próximo token ser <code>let</code> ou <code>print</code> (sem consumi-lo), o que vier primeiro.`,
   theory: R`<p>A técnica mais antiga e mais usada se chama <b>modo pânico</b>. Ao encontrar um erro, o parser não tenta adivinhar o que você quis dizer: ele joga tokens fora até achar um ponto onde sabe se situar de novo, um <b>token de sincronização</b>, e recomeça dali.</p><p>Com exceções, isso cabe em poucas linhas. A <b>instrução</b> é a unidade de recuperação: o <code>try/catch</code> fica no laço que lê instruções, e o <code>ParseError</code> lançado lá no fundo de uma expressão sobe direto até ele, desfazendo a pilha de chamadas no caminho. O <code>catch</code> anota a posição, chama <code>sincroniza()</code> e o laço continua.</p><p>Escolher os tokens de sincronização é a parte delicada. Os candidatos naturais são os que <b>terminam</b> uma instrução (<code>;</code>) e os que <b>começam</b> a próxima (<code>let</code>, <code>print</code>). Só o primeiro não basta: em <code>let a = 1 let b = 2;</code> falta um <code>;</code>, e pular até o próximo <code>;</code> engoliria a segunda instrução inteira, que está correta.</p><p>Dois cuidados. Um erro por instrução: sem sincronizar, o mesmo problema gera uma <b>cascata</b> de erros falsos, um para cada token que sobrou. E <b>garanta progresso</b>: cada volta do laço precisa consumir pelo menos um token, senão o parser fica parado no mesmo erro para sempre. Aqui isso vem de graça: ou <code>instrucao()</code> consumiu o <code>let</code> ou o <code>print</code> antes de falhar, ou o token nem era o começo de uma instrução, e nesse caso é <code>sincroniza()</code> que o descarta.</p>`,
   hints: [
@@ -6901,19 +6906,19 @@ const SC = [
   ['Scanner.eof', 'eof(): boolean', 'olha', 'Diz se o cursor chegou ao fim do texto.', '<code>true</code> ou <code>false</code>', 'Parar laços que vão até o fim, como o laço principal de um lexer.', 'while (!s.eof()) {\n  // …\n}', 'Para exigir o fim depois de reconhecer tudo, prefira <code>expectEnd()</code>: ele já lança o erro com a mensagem certa.'],
   ['Scanner.check', 'check(p: string | RegExp): string | null', 'olha', 'Testa se <code>p</code> casa exatamente na posição atual, <b>sem consumir</b>.', 'o texto que casaria, ou <code>null</code>', 'Decidir um laço ou um ramo quando <b>outra função</b> vai consumir: a condição de <code>{ A }</code> e de <code>A | B</code>.', "while (s.check(/[0-9]/)) digito();\nif (s.check('[')) return lista();", 'Se depois do <code>check</code> ninguém consome, o cursor não anda.'],
   ['Scanner.match', 'match(p: string | RegExp): string | null', 'consome se casar', 'Se <code>p</code> casa, consome e devolve o texto. Se não casa, devolve <code>null</code> e não mexe em nada.', 'o texto consumido, ou <code>null</code>', 'Partes <b>opcionais</b> que você mesmo consome, como <code>[ "-" ]</code>, e separadores, como a vírgula de <code>{ "," A }</code>.', "const negativo = s.match('-') !== null;\nwhile (s.match(',')) itens.push(elemento());", 'Num símbolo obrigatório, a falta passa em silêncio. Aí é <code>expect</code>.'],
-  ['Scanner.expect', 'expect(p: string | RegExp, what?: string): string', 'consome ou lança', 'Como <code>match</code>, mas <b>obrigatório</b>: se <code>p</code> não casa, lança <code>ParseError</code> na posição atual, com a mensagem “esperava …, encontrou …”.', 'o texto consumido (nunca <code>null</code>)', 'Todo símbolo obrigatório da gramática: o <code>:</code> da hora, o <code>)</code> que fecha, o <code>;</code> no fim da instrução. É o método que você mais vai usar.', "s.expect('(');\nconst v = expr();\ns.expect(')');\nconst n = Number(s.expect(/[0-9]+/, 'um número'));", 'O segundo argumento só melhora a mensagem: “esperava um número” em vez de “esperava /[0-9]+/”.'],
+  ['Scanner.expect', 'expect(p: string | RegExp, nome?: string): string', 'consome ou lança', 'Como <code>match</code>, mas <b>obrigatório</b>: se <code>p</code> não casa, lança <code>ParseError</code> na posição atual, com a mensagem “esperava …, encontrou …”.', 'o texto consumido (nunca <code>null</code>)', 'Todo símbolo obrigatório da gramática: o <code>:</code> da hora, o <code>)</code> que fecha, o <code>;</code> no fim da instrução. É o método que você mais vai usar.', "s.expect('(');\nconst v = expr();\ns.expect(')');\nconst n = Number(s.expect(/[0-9]+/, 'um número'));", 'O segundo argumento só melhora a mensagem: “esperava um número” em vez de “esperava /[0-9]+/”.'],
   ['Scanner.skipWs', 'skipWs(): void', 'consome', 'Avança por zero ou mais espaços, tabs e quebras de linha. Sem nenhum à frente, o cursor fica onde está.', 'nada', 'Antes de cada símbolo, quando a gramática permite espaços entre eles. Melhor ainda num helper que pula espaços e então tenta casar.', 'function tok(p: string | RegExp) {\n  s.skipWs();\n  return s.match(p);\n}', 'Sem um <code>skipWs()</code> antes do <code>expectEnd()</code>, espaço no fim da entrada é rejeitado.'],
   ['Scanner.expectEnd', 'expectEnd(): void', 'lança', 'Exige que o texto tenha acabado. Se sobrou algo, lança <code>ParseError</code> apontando o primeiro caractere que sobrou.', 'nada', 'Uma vez, no fim de <code>parse</code>, depois da regra inicial.', 's = new Scanner(src);\nconst v = expr();\ns.expectEnd();\nreturn v;', 'Sem ele, <code>12:300</code> passaria como hora.'],
   ['Scanner.error', 'error(msg: string, pos?: number): never', 'lança', 'Lança <code>ParseError</code> com a sua mensagem, por padrão na posição atual.', 'nunca retorna', 'Quando nenhuma alternativa serve e a mensagem pronta do <code>expect</code> não diz o bastante.', "if (s.check('[')) return lista();\nif (s.check(/[-0-9]/)) return inteiro();\ns.error('esperava um inteiro ou uma lista');", 'Passe <code>pos</code> para apontar outro lugar, como o início de um nome que se revelou inválido.'],
 ];
 const TSMAP = [
   ['peek(k)', "caractere, ou <code>''</code> no fim", 'ts.peek(k): Token', 'O token inteiro; no fim, <code>{ type: \'eof\' }</code>. Olhe <code>t.type</code> e <code>t.value</code>.'],
-  ['next()', 'o caractere', 'ts.next(): Token', 'Consome um token.'],
+  ['next()', 'o caractere', 'ts.next(): Token', 'Consome um token inteiro, e não um caractere.'],
   ['check(p)', 'texto ou <code>null</code>', 'ts.check(type, value?): Token | null', 'Compara o tipo e, se você passar, o valor.'],
-  ['match(p)', 'texto ou <code>null</code>', 'ts.match(type, value?): Token | null', 'Mesmo papel: opcionais e separadores.'],
-  ['expect(p, nome?)', 'texto', 'ts.expect(type, value?): Token', 'Mesmo papel: símbolos obrigatórios.'],
+  ['match(p)', 'texto ou <code>null</code>', 'ts.match(type, value?): Token | null', 'Compara como o <code>ts.check</code> e, se casar, consome. Serve para tokens opcionais e separadores, como no Scanner.'],
+  ['expect(p, nome?)', 'texto', 'ts.expect(type, value?): Token', 'Compara como o <code>ts.check</code> e consome; se não casar, lança <code>ParseError</code>. Serve para tokens obrigatórios, como no Scanner.'],
   ['skipWs()', '', '(não existe)', 'O lexer já jogou os espaços fora.'],
-  ['eof(), expectEnd()', '', 'ts.eof(), ts.expectEnd()', 'Iguais.'],
+  ['eof(), expectEnd()', '', 'ts.eof(), ts.expectEnd()', 'Fazem o mesmo que no Scanner: dizem se a entrada acabou e exigem que ela tenha acabado.'],
   ['error(msg, pos?)', '', 'ts.error(msg, token ou pos?)', 'Aponta o início do token (padrão: o atual).'],
 ];
 const codeBlock = (c) => '<pre class="src g-code">' + hlJS(c, true).join('\n') + '</pre>';

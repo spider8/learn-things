@@ -112,8 +112,8 @@ function drawLine(sketch: Sketch, state: PlaneState, moving: boolean, grid: bool
   points.push({ label: 'A', value: sketch.v(a, 1) });
   points.push({ label: 'B', value: sketch.v(b, 1) });
   const vector = sketch.section(sketch.t('The step B − A', 'O passo B − A'));
-  vector.push({ label: 'Δx', value: `${sketch.n(b[0], 1)} − ${sketch.n(a[0], 1)} = ${sketch.n(step[0], 1)}` });
-  if (legs >= 2) vector.push({ label: 'Δy', value: `${sketch.n(b[1], 1)} − ${sketch.n(a[1], 1)} = ${sketch.n(step[1], 1)}` });
+  vector.push({ label: 'Δx', value: `${sketch.n(b[0], 1)} − ${sketch.after(a[0], 1)} = ${sketch.n(step[0], 1)}` });
+  if (legs >= 2) vector.push({ label: 'Δy', value: `${sketch.n(b[1], 1)} − ${sketch.after(a[1], 1)} = ${sketch.n(step[1], 1)}` });
   if (legs >= 3) {
     const squared = (x: number) => x < 0 ? `(${sketch.n(x, 1)})²` : `${sketch.n(x, 1)}²`;
     vector.push({
@@ -142,7 +142,7 @@ function drawLine(sketch: Sketch, state: PlaneState, moving: boolean, grid: bool
   ['x', 'y'].forEach((name, i) => {
     motion.push({
       label: name,
-      value: `${sketch.n(a[i], 1)} + (${sketch.n(b[i], 1)} − ${sketch.n(a[i], 1)}) × ${sketch.n(state.t)} = ${sketch.n(p[i], 1)}`,
+      value: `${sketch.n(a[i], 1)} + (${sketch.n(b[i], 1)} − ${sketch.after(a[i], 1)}) × ${sketch.n(state.t)} = ${sketch.n(p[i], 1)}`,
     });
   });
   motion.push({ label: 'P', value: sketch.v(p, 1), focus: true });
@@ -261,9 +261,9 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
   const end = isoToScreen(point, center, state.scale, origin);
   if (V.size(V.sub(end, tip)) > 0.5) sketch.line([tip, end], c.soft, 1.5, true);
 
+  // A planta é a vista de cima; misturar posições anda em linha reta, e girar a câmera, em curva.
+  const plan = V.add(origin, V.scale([relative[0], relative[1]], state.scale));
   if (state.blend < 1) {
-    // A planta é a vista de cima; misturar posições anda em linha reta, e girar a câmera, em curva.
-    const plan = V.add(origin, V.scale([relative[0], relative[1]], state.scale));
     const turning: Vec2[] = [];
     for (let i = 0; i <= 24; i++) turning.push(turnedView(relative, i / 24, state.scale, origin));
     sketch.line([plan, end], c.soft, 1.5);
@@ -276,13 +276,20 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
     if (V.size(V.sub(plan, end)) > 40) sketch.text(V.add(plan, [9, 12]), sketch.t('plan', 'planta'), c.note);
     // Perto das pontas os dois caminhos se encontram, e os nomes cairiam um sobre o outro.
     if (V.size(V.sub(blended, turned)) > 18) {
-      const [away] = [V.unit(V.sub(turned, blended))];
-      sketch.text(V.sub(blended, V.scale(away, 15)), sketch.t('blend', 'mistura'), c.ink, 1);
+      const away = V.unit(V.sub(turned, blended));
+      const name = sketch.t('blend', 'mistura');
+      const spot = V.sub(blended, V.scale(away, 15));
+      // Chegando a P, o nome para ao lado dele em vez de cobri-lo.
+      if (sharedArea(textRect(spot, name), around(end, 9, 9)) > 0) spot[0] = end[0] + (plan[0] < end[0] ? -1 : 1) * (name.length * 3.6 + 12);
+      sketch.text(spot, name, c.ink, 1);
       sketch.text(V.add(turned, V.scale(away, 19)), sketch.t('turning camera', 'câmera girando'), c.glow, 1);
     }
   }
   sketch.dot(end, c.z, 6);
-  sketch.text(labelBeside(end), 'P', c.ink);
+  // Com a planta à vista, P vai para o lado oposto a ela: no meio passa o nome da mistura, e os dois
+  // se leriam juntos.
+  if (state.blend < 1) sketch.text(labelAway(end, plan), 'P', c.ink, 1);
+  else sketch.text(labelBeside(end), 'P', c.ink);
 
   const world = sketch.section(sketch.t('World', 'Mundo'));
   world.push({ label: 'P', value: sketch.v(point, 1), focus: true });
@@ -306,7 +313,7 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
   screen.push({ label: sketch.t('origin + scale × (u, v)', 'origem + escala × (u, v)'), value: sketch.v(end, 1), focus: true });
   if (state.blend < 1) {
     const mixed = sketch.section(sketch.t('Half way', 'A meio caminho'));
-    mixed.push({ label: sketch.t('blend of two positions', 'mistura de duas posições'), value: sketch.v(V.mix(V.add(origin, V.scale([relative[0], relative[1]], state.scale)), end, state.blend), 1) });
+    mixed.push({ label: sketch.t('blend of two positions', 'mistura de duas posições'), value: sketch.v(V.mix(plan, end, state.blend), 1) });
     mixed.push({ label: sketch.t('camera turned part way', 'câmera girada em parte'), value: sketch.v(turnedView(relative, state.blend, state.scale, origin), 1) });
   }
 }
@@ -367,6 +374,10 @@ function drawDiamond(sketch: Sketch, state: TiltState, grid: boolean): void {
 
 type ClipState = { depth: number; enabled: boolean };
 
+/* Pontos do desenho por unidade de profundidade na vista de lado: de −2 a 4 o canto A cabe no quadro.
+   O arrasto da etapa, em PocketView, usa o mesmo número. */
+const CLIP_SCALE = 40;
+
 /* Etapa 12: um triângulo no espaço da câmera, visto de lado e na tela. O canto A anda pela
    profundidade e atravessa o plano próximo. */
 function drawClip(sketch: Sketch, state: ClipState): void {
@@ -380,11 +391,11 @@ function drawClip(sketch: Sketch, state: ClipState): void {
   const triangle = [a, b, corner];
 
   // À esquerda, a vista de lado: a profundidade corre para a direita.
-  const side = (p: Vec3): Vec2 => [100 + p[2] * 55, 205 - p[1] * 95];
+  const side = (p: Vec3): Vec2 => [118 + p[2] * CLIP_SCALE, 205 - p[1] * 95];
   sketch.area([[14, 40], [306, 40], [306, 366], [14, 366]], c.panel, c.grid, 1);
   sketch.area([[15, 72], [side([0, 0, near])[0], 72], [side([0, 0, near])[0], 340], [15, 340]], wash(c.bad, c.panel, 0.08), undefined);
   sketch.text([24, 56], sketch.t('From the side', 'De lado'), c.note);
-  sketch.line([[side([0, 0, -1.5])[0], 205], [side([0, 0, 3.7])[0], 205]], c.grid, 1, true);
+  sketch.line([[side([0, 0, -2.2])[0], 205], [side([0, 0, 4.2])[0], 205]], c.grid, 1, true);
   sketch.line([[side([0, 0, near])[0], 70], [side([0, 0, near])[0], 340]], c.bad, 2);
   sketch.text([side([0, 0, near])[0], 353], 'near = 1', c.bad, 1);
   sketch.dot(side([0, 0, 0]), c.ink, 5);
@@ -424,11 +435,20 @@ function drawClip(sketch: Sketch, state: ClipState): void {
   const onScreen = (p: Vec2) => inside(p) && p[0] > 338 && p[0] < 618 && p[1] > 76 && p[1] < 358;
   if (drawn.length >= 3) {
     const heart = V.middle(drawn);
+    const named: Rect[] = [];
     kept.forEach((p, i) => {
       if (!onScreen(drawn[i])) return;
       const name = ['A', 'B', 'C'][triangle.findIndex(q => V.size(V.sub(p, q)) < 1e-9)];
-      if (name) sketch.text(V.add(drawn[i], V.scale(V.unit(V.sub(drawn[i], heart)), 16)), name, c.ink, 1);
-      else sketch.ring(drawn[i], c.focus, 5);
+      if (!name) {
+        sketch.ring(drawn[i], c.focus, 5);
+        return;
+      }
+      // Dois cantos podem cair quase no mesmo lugar: o segundo nome vai para outro lado do ponto.
+      const away = screenAngle(heart, drawn[i]);
+      const spots = [0, 90, -90, 180].map(turn => V.add(drawn[i], V.scale(V.polar(away + turn), 16)));
+      const at = spots.find(spot => named.every(rect => sharedArea(rect, textRect(spot, name)) === 0)) ?? spots[0];
+      sketch.text(at, name, c.ink, 1);
+      named.push(textRect(at, name));
     });
   }
 
@@ -439,7 +459,7 @@ function drawClip(sketch: Sketch, state: ClipState): void {
   const cut = sketch.section(sketch.t('The edge A → B', 'A aresta A → B'));
   if (state.enabled && a[2] < near) {
     const t = (near - a[2]) / (b[2] - a[2]);
-    cut.push({ label: 't', value: `(${sketch.n(near)} − ${sketch.n(a[2], 2)}) / (${sketch.n(b[2], 2)} − ${sketch.n(a[2], 2)}) = ${sketch.n(t)}` });
+    cut.push({ label: 't', value: `(${sketch.n(near)} − ${sketch.after(a[2], 2)}) / (${sketch.n(b[2], 2)} − ${sketch.after(a[2], 2)}) = ${sketch.n(t)}` });
   }
   // Sem recorte a aresta vai inteira para a divisão, com o que estiver atrás do plano.
   cut.push({ label: state.enabled ? sketch.t('visible part', 'parte visível') : sketch.t('whole, with no clipping', 'inteira, sem recorte'), value: edge ? edge.map(p => sketch.v(p, 2)).join(' → ') : sketch.t('none', 'nenhuma'), focus: true });

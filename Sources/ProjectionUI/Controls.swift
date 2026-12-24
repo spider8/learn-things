@@ -10,6 +10,8 @@ struct Controls: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab
     let guided: Bool
+    /// O nome mais largo entre os controles à mostra: todos ocupam a mesma coluna.
+    @State private var titleWidth: CGFloat = 86
 
     private var scene: LabScene { lab.scene(guided: guided) }
     private var step: Int { scene.step }
@@ -45,16 +47,21 @@ struct Controls: View {
         let snapped = Binding(get: { value.wrappedValue }, set: { next in
             value.wrappedValue = step.map { (next / $0).rounded() * $0 } ?? next
         })
+        let text = app.language.number(value.wrappedValue, 2) + unit
         return LabeledContent {
             HStack(spacing: 8) {
                 Slider(value: snapped, in: range)
-                Text(value.wrappedValue.formatted(.number.locale(app.language.locale).precision(.fractionLength(0...2))) + unit)
+                    .accessibilityLabel(title)
+                    .accessibilityValue(text)
+                Text(text)
                     .monospacedDigit().foregroundStyle(Theme.secondary).frame(width: 58, alignment: .trailing)
             }
         } label: {
-            Text(title).frame(minWidth: 86, alignment: .leading)
+            Text(title).fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = max(titleWidth, $0) }
+                .frame(width: titleWidth, alignment: .leading)
+                .accessibilityHidden(true)
         }
-        .accessibilityLabel(title)
     }
 
     // MARK: A etapa

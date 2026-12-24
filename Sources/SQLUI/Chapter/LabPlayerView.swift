@@ -35,7 +35,7 @@ struct LabPlayerView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
-            Text(title)
+            HighlightedText(title)
                 .font(Theme.cardTitle(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)

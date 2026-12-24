@@ -33,6 +33,7 @@ test("On the image plane nothing changes size", (t, P) => {
 });
 
 test("From field of view to screen", (t, P) => {
+  t.do("const focal = focalLength(400, radians(90))", () => {});
   const focal = P.focalLength(400, P.radians(90));
   t.expect("projectPerspective([100, 0, 400], focal, [320, 200])", () => near(P.projectPerspective([100, 0, 400], focal, [320, 200]), [370, 200]), [370, 200]);
   t.expect("projectPerspective([100, 200, 400], focal, [320, 200])", () => near(P.projectPerspective([100, 200, 400], focal, [320, 200]), [370, 100]), [370, 100]);

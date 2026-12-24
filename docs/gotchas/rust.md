@@ -35,6 +35,11 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   números de linha, ficou assim; se um dia mostrar, ponha o `fn main() {` na mesma linha do
   primeiro comando, como o Go faz.
 
+- **A explicação do `rustc --explain` usa links de referência** (`[shadowing]`, com o endereço no fim).
+  `Diagnostic.resolvingLinks` os troca por links comuns; sem isso apareciam os colchetes.
+- **O Clippy não roda o programa.** `RustRunner.clippy` devolve `process` nil mesmo quando dá certo; um
+  processo fingido fazia o Rascunho dizer "rodou em 0 ms".
+
 ## Testes do pacote
 
 - **`let x = await …` não pode ser global num arquivo de testes.** O Swift recusa ("'async'
@@ -144,6 +149,10 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `unsafe {}` vazio cumpria a exigência de `unsafe`: o `pattern` pede a leitura dentro dele.
 - **A posição da resposta certa nas previsões varia** (`answerPositionsVary`). Para reordenar, mude a
   ordem nos dois idiomas e mantenha os `id`, que é o que o progresso guarda.
+- **Uma alternativa de previsão não se explica sozinha.** "Não compila: E0308, a condição precisa ser `bool`"
+  era a única com motivo, e era a certa. Ou várias alternativas trazem motivo, ou nenhuma.
+- **"Use X" no enunciado precisa de `required`.** `limpar-fila` pedia `retain` e aceitava um laço com
+  `remove(i)`; `tuplas` pedia `dividir` e aceitava repetir a conta.
 - **"Sem alocar" se mede, não se proíbe por nome.** Com `to_string`, `to_owned` e `String` na
   lista, `format!` passava em `sem-alocacao`, e `vec![]` em `sem-coletar`. O arquivo de testes
   declara um `#[global_allocator]` que conta as alocações da thread, e um teste espera zero.

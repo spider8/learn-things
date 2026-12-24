@@ -220,7 +220,7 @@ private struct PlaygroundView: View {
 
     private var runAction: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            RunButton(running: playground.running, stopped: playground.stopped, disabled: app.runner == nil,
+            RunButton(running: playground.running, stopped: playground.stopped, disabled: app.runner == nil, missing: app.missingTool,
                       help: playground.spec.runHelp(playground.fileName)(app.language)) { playground.run() } stop: { playground.stop() }
         }
     }
@@ -242,7 +242,7 @@ private struct PlaygroundView: View {
                 } else if outcome.process?.stopped == true {
                     Pill(text: app.t("Stopped", "Interrompido"), color: Theme.warn, symbol: "hourglass")
                 } else if outcome.panic != nil {
-                    Pill(text: app.t("Panic", "Pânico"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+                    Pill(text: outcome.panic?.fatal == true ? app.t("Fatal error", "Erro fatal") : app.t("Panic", "Pânico"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
                 } else if let status = outcome.process?.status, status != 0 {
                     Pill(text: app.t("Status \(status)", "Código \(status)"), color: Theme.warn, symbol: "exclamationmark.circle")
                 } else if app.spec.showsZeroStatus {
@@ -262,6 +262,7 @@ private struct PlaygroundView: View {
         return VStack(alignment: .leading, spacing: 8) {
             LabelText(app.t("Arguments", "Argumentos"))
             TextField(app.t("none", "nenhum"), text: $playground.arguments)
+                .accessibilityLabel(app.t("Arguments", "Argumentos"))
                 .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
                 .textFieldStyle(.roundedBorder)
                 .help(app.t("What goes after the \(app.spec.program(.en))'s name, as in the terminal: $1, $2… Quotes group words.",
@@ -341,7 +342,7 @@ private struct PlaygroundInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .confirmationDialog(app.t("Replace the Playground code?", "Trocar o código do Rascunho?"),
                             isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
             Button(app.t("Replace", "Trocar"), role: .destructive) {

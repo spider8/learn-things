@@ -217,12 +217,14 @@ private struct PieceButton: View {
                 Text(checkpoint.role ?? checkpoint.concept)
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                     .foregroundStyle(Theme.secondary)
-                    .lineLimit(2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
                 StatusBadge(status: status)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
@@ -323,7 +325,7 @@ struct OverviewInspector: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func firstParagraph(_ checkpoint: Checkpoint) -> String {

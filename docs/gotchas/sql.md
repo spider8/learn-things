@@ -55,7 +55,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   põe na fonte do sistema. O que o Unicode não tem (`e^(−kn/m)`) sobe pela linha de base, com o
   `^(` e o `)` invisíveis no texto, para a cópia e o VoiceOver não lerem outro número.
 - **O veredito vem antes do resultado, colado aos botões.** Embaixo de 34 linhas ele saía da tela, e
-  quem errava não via aviso. O que nasce fora da vista chega com `pageScroll.scrollTo` sem âncora,
+  quem errava não via aviso. O que nasce fora da vista chega com `pageScroll.reveal`, sem âncora,
   que só anda o que falta.
 
 ## PostgreSQL
@@ -298,9 +298,12 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   desfeita.
 - **Nomes de tabela e de índice se repetem entre os capítulos.** Há oito tabelas `eventos` no banco.
   Consulta em `pg_class` por `relname` compara `oid` com `'nome'::regclass`, que segue o `search_path`.
-- **`scrollTo` do SwiftUI prende a página no alvo.** Enquanto ninguém rola com o trackpad, qualquer mudança
+- **`ScrollPosition.scrollTo(id:)` prende a página no alvo.** Enquanto ninguém rola com o trackpad, qualquer mudança
   de layout volta a ele, mesmo depois de uma rolagem feita pelo código ou por acessibilidade. No capítulo o
-  salto usa `ScrollPosition` e a solta logo depois.
+  salto usa `ScrollPosition` e a solta logo depois. O `proxy.scrollTo` do `PageScroll.reveal` não guarda o
+  alvo e não precisa ser solto: num app mínimo com a mesma pilha preguiçosa, depois de revelar e rolar por
+  código, mudar a altura de uma linha ou da janela deixou a página onde estava; com o `ScrollPosition`, ela
+  voltou ao alvo.
 - **Texto que cita um número do banco precisa do banco naquele estado.** O roteiro de concorrência dizia
   "o estoque termina em 10", e o aluno já tinha gravado outro valor. O roteiro põe os valores de
   `watch.start` antes de começar e devolve os do aluno no fim.
@@ -319,3 +322,19 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   particionadas; o `SchemaCatalog` recorre ao tamanho da própria tabela.
 - **Coluna ou texto novo na loja pede a linha em inglês no `StoreGlossary`.** O banco fica em português
   nos dois idiomas, e o teste do glossário cobra as colunas e os textos fixos da loja.
+- **O capítulo é uma pilha preguiçosa, e o `@State` de um cartão se perde quando ele sai da vista.** O
+  veredito e a saída sumiam ao rolar. O que o cartão mostra fica no `ChapterCards`, criado pela página.
+- **Posição inicial da página vai no `init` do `ScrollPosition`, não num salto depois de aparecer.** Num
+  capítulo longo o topo aparecia primeiro. O salto em `onChange` fica para quem já está na página.
+- **O pageinspect mostra as tuplas mortas das execuções anteriores.** O laboratório guarda o próximo xid
+  ao começar e esconde o que morreu antes dele. A ordem vem de `age(t_xmin)`, porque o `lp` é reaproveitado.
+- **Os trechos que a correção procura no plano não são texto para o aluno.** "on lojas" é um pedaço de
+  linha do EXPLAIN; toda recusa de plano passa por `GuideGrader.planTerm`.
+- **O aviso pronto da libpq mistura idiomas.** "WARNING" vem do servidor, em inglês, e "DICA" a biblioteca
+  traduz pelo sistema. O `NoticeBox` monta o texto com os campos do resultado, com rótulos em inglês.
+- **Código 57014 é o prazo ou o botão Parar.** `PGError.timedOut` e `PGError.interrupted` os separam; o que o
+  aluno parou não é erro dele, e não marca linha nem fica vermelho.
+- **Resposta que depende do fuso da sessão pede um caso em UTC.** A conexão do app abre em Brasília, e um
+  `::date` direto passava como se o fuso estivesse no código.
+- **Bloco novo no meio de uma seção desloca as traduções dela.** A chave leva a posição do bloco
+  (`c25-10/16`): renumere as seguintes no `cNN.json` antes do `build`, senão todas aparecem como mudadas.

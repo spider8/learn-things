@@ -101,14 +101,14 @@ struct OverviewView: View {
             if columns == 1 {
                 VStack(spacing: 12) {
                     ForEach(chapters) { chapter in
-                        ChapterCard(chapter: chapter, fullSummary: true)
+                        ChapterCard(chapter: chapter)
                     }
                 }
             } else {
                 Grid(horizontalSpacing: 14, verticalSpacing: 14) {
                     ForEach(rows, id: \.first?.id) { row in
                         GridRow {
-                            ForEach(row) { chapter in ChapterCard(chapter: chapter, fullSummary: false) }
+                            ForEach(row) { chapter in ChapterCard(chapter: chapter) }
                             ForEach(row.count..<columns, id: \.self) { _ in Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
                         }
                     }
@@ -121,10 +121,9 @@ struct OverviewView: View {
         let unread = app.course.chapters.first { !app.progress.isRead($0.id) }
         if let next = app.nextExercise {
             let saved = app.progress.progress(next.id)
-            let chapter = app.course.chapter(id: next.chapter)
-            // Quem ainda não leu o capítulo do próximo exercício começa pela leitura.
-            if let chapter, !app.progress.isRead(chapter.id), saved.code == nil {
-                ShortcutCard(symbol: "book.fill", title: app.t("Start: ", "Começar: ") + chapter.title,
+            if let chapter = app.nextReading {
+                ShortcutCard(symbol: "book.fill",
+                             title: (chapter.id == next.chapter ? app.t("Start: ", "Começar: ") : app.t("Read: ", "Ler: ")) + chapter.title,
                              text: chapter.summary, prominent: true) { app.route = .chapter(chapter.id) }
             } else {
                 ShortcutCard(
@@ -156,7 +155,6 @@ private struct ChapterCard: View {
     @Environment(\.textScale) private var scale
     @State private var hovering = false
     let chapter: Chapter
-    let fullSummary: Bool
 
     var body: some View {
         Button { app.route = .chapter(chapter.id) } label: {
@@ -177,7 +175,6 @@ private struct ChapterCard: View {
                 Text(chapter.summary)
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
-                    .lineLimit(fullSummary ? nil : 4)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 HStack(spacing: 5) {
@@ -282,7 +279,7 @@ struct OverviewInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func progressRow(_ title: String, _ done: Int, _ total: Int) -> some View {
@@ -393,25 +390,39 @@ package struct ToolchainMissing: View {
             }
             HStack(spacing: 10) {
                 if let command = need.command {
-                    Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(command, forType: .string)
-                    } label: { Label(app.t("Copy the Command", "Copiar o comando"), systemImage: "doc.on.doc") }
+                    CopyButton(app.t("Copy the Command", "Copiar o comando"), text: command)
                 }
                 if let page = need.page {
                     Link(destination: page) { Label(app.t("Official Installer", "Instalador oficial"), systemImage: "arrow.down.circle") }
                 }
-                Button { Task { await app.findToolchain() } } label: {
-                    Label(app.t("Look Again", "Procurar de novo"), systemImage: "arrow.clockwise")
+                Button { Task { await app.lookAgain() } } label: {
+                    Label(app.lookingAgain ? app.t("Looking…", "Procurando…") : app.t("Look Again", "Procurar de novo"), systemImage: "arrow.clockwise")
                 }
+                .disabled(app.lookingAgain)
                 .help(app.t("After installing, looks for \(app.spec.tool) again without reopening the app",
                             "Depois de instalar, procura o \(app.spec.tool) outra vez sem reabrir o app"))
             }
             .controlSize(compact ? .small : .regular)
+            if let looked {
+                Text(looked)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onChange(of: looked) { _, text in
+            if let text { AccessibilityNotification.Announcement(text).post() }
         }
         .padding(compact ? 14 : 20)
         .frame(maxWidth: compact ? .infinity : 560, alignment: .leading)
         .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity)
+    }
+
+    private var looked: String? {
+        app.stillMissingAt.map {
+            let time = $0.formatted(.dateTime.hour().minute().second().locale(app.language.locale))
+            return app.t("Looked again at \(time): the problem is still there.", "Procurei de novo às \(time): o problema continua.")
+        }
     }
 
     /// O que o cartão pede: a ferramenta da linguagem, uma mais nova, ou o que ela precisa.

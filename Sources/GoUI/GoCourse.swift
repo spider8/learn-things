@@ -68,6 +68,8 @@ extension CourseSpec {
             guard let go = found as? GoToolchain, launch.toolchain == "old" else { return nil }
             return .missing(outdated: GoToolchain(go: go.go, version: "go version go1.21.6 darwin/arm64"))
         }
+        // Um programa do Go compila em décimos de segundo e pode rodar por 5 s: "Compilando" só valia no começo.
+        spec.runningPill = Words("Compiling and running", "Compilando e rodando")
         spec.rejectedIntro = { errors in
             // O `go test` passa o `go vet` antes de rodar: quando só ele reclamou, o código compila.
             if errors.allSatisfy({ $0.source == .checker }) {

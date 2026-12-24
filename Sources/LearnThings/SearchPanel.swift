@@ -16,6 +16,7 @@ struct SearchPanel: View {
     private var lang: AppLanguage { library.language }
     private var isEmpty: Bool { search.query.trimmingCharacters(in: .whitespaces).isEmpty }
     private var parsed: SearchQuery { SearchQuery(search.query) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 18, style: .continuous) }
 
     var body: some View {
         @Bindable var search = search
@@ -25,12 +26,17 @@ struct SearchPanel: View {
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(Theme.secondary)
                     .accessibilityHidden(true)
+                if let course = parsed.course {
+                    CourseBadge(course, size: 22)
+                        .help(lang.t("Searching \(course.title(lang)) only", "Buscando só em \(course.title(lang))"))
+                }
                 TextField(lang.t("Search all courses", "Buscar em todos os cursos"), text: $search.query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 20))
                     .focused($focused)
                     .onSubmit(openSelection)
                     .onExitCommand { search.dismiss() }
+                    .accessibilityLabel(lang.t("Search all courses", "Buscar em todos os cursos"))
                 if search.isBuilding || (search.isSearching && search.hits.isEmpty), !isEmpty {
                     ProgressView().controlSize(.small)
                 }
@@ -45,7 +51,9 @@ struct SearchPanel: View {
             footer
         }
         .frame(width: min(max(window.width * 0.36, 640), 800))
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        // O vidro sozinho deixa o título da página atravessar o campo.
+        .background(Color(nsColor: .windowBackgroundColor).opacity(0.85), in: shape)
+        .glassEffect(.regular, in: shape)
         .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
         .onAppear {
             focused = true
@@ -77,6 +85,9 @@ struct SearchPanel: View {
             message(lang.t("Building the index…", "Montando o índice…"))
         } else if search.isSearching, search.hits.isEmpty {
             message(lang.t("Searching…", "Buscando…"))
+        } else if search.hits.isEmpty, let course = parsed.course {
+            message(lang.t("Nothing found in \(course.title(lang)). Remove the prefix to search all courses.",
+                           "Nada encontrado em \(course.title(lang)). Tire o prefixo para buscar em todos os cursos."))
         } else if search.hits.isEmpty {
             message(lang.t("Nothing found for “\(search.query.trimmingCharacters(in: .whitespaces))”.",
                            "Nada encontrado para “\(search.query.trimmingCharacters(in: .whitespaces))”."))

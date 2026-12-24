@@ -44,7 +44,6 @@ package struct ShortcutCard: View {
                     Text(text)
                         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
-                        .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

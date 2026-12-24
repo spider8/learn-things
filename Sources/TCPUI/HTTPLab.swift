@@ -93,11 +93,11 @@ final class HTTPLab {
             exchange = nil
             let place = error.line.map { language.t("\(error.file).ts, line \($0)", "\(error.file).ts, linha \($0)") } ?? "\(error.file).ts"
             problem = "\(place): \(error.message)"
-        case .timeout:
+        case .timeout(let piece):
             exchange = nil
-            problem = language.t(
-                "The run exceeded \(Int(NetworkRunner.timeLimit)) s. Probable infinite loop in one of your pieces.",
-                "A execução passou de \(Int(NetworkRunner.timeLimit)) s. Provável laço infinito numa peça."
+            problem = NetworkRunner.timeoutMessage(piece: piece, language: language) + " " + language.t(
+                "Switch to Reference to see the network run without your pieces.",
+                "Troque para Referência para ver a rede rodar sem as suas peças."
             )
         case .failed(let message):
             exchange = nil

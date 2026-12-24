@@ -26,7 +26,7 @@ The normal that `faceNormal` returns does not have length 1: its size is the are
 An arrow and its version of length 1, with the tip on the circle of radius 1.
 ```
 
-The second case deserves attention. An arrow of length zero points nowhere, and dividing by zero would give `NaN`, which contaminates every calculation it enters. The piece returns the arrow as it came, and the face gets only the ambient light. A box of height zero has walls like that.
+The third case, `[0, 0, 0]`, deserves attention. An arrow of length zero points nowhere, and dividing by zero would give `NaN`, which contaminates every calculation it enters. The piece returns the arrow as it came, and the face gets only the ambient light. A box of height zero has walls like that.
 
 ## The ambient share
 

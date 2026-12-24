@@ -3,6 +3,10 @@
   "src": "6da1ae19fcbb",
   "en": "Zero-downtime migrations"
  },
+ "c28:lede": {
+  "src": "bb86080ee47c",
+  "en": "Most migrations that take production down do work: the problem is the lock they hold or wait for. This chapter shows how to find out the lock and the cost of each change, and how to split it into steps that do not stop the application."
+ },
  "c28-1:title": {
   "src": "8a868cf0aa14",
   "en": "Why a migration takes production down"

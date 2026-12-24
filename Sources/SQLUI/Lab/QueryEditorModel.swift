@@ -64,7 +64,7 @@ final class QueryEditorModel {
     /// O texto que gerou `run`: a linha do erro só fica marcada enquanto ele não muda.
     private(set) var source: String?
     /// Falha antes de chegar ao banco (PostgreSQL fora do ar, conexão perdida).
-    private(set) var failure: String?
+    private(set) var failure: PGError?
     private(set) var running = false
     private(set) var ticket: QueryTicket?
     private(set) var history: [QueryHistoryEntry] = []
@@ -111,13 +111,21 @@ final class QueryEditorModel {
         }
     }
 
+    /// O banco foi restaurado: o resultado na tela era do que não existe mais.
+    func clearOutput() {
+        run = nil
+        source = nil
+        failure = nil
+        output = .result
+    }
+
     func clearHistory() {
         history = []
     }
 
     private func perform(_ sql: String, db: DatabaseService, explained: Bool,
                          _ body: @escaping @Sendable (PGConnection) throws -> ScriptRun) async {
-        guard db.isReady, !sql.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard db.isReady else { return }
         runID += 1
         let id = runID
         running = true
@@ -134,16 +142,17 @@ final class QueryEditorModel {
         } catch {
             guard id == runID else { return }
             run = nil
-            failure = (error as? PGError)?.message ?? error.localizedDescription
+            failure = error as? PGError ?? PGError(message: error.localizedDescription)
         }
         source = sql
     }
 
     private func remember(_ sql: String, _ run: ScriptRun, explained: Bool) {
+        guard !run.statements.isEmpty else { return }
         let lang = language
         let summary: String
         if let e = run.error {
-            summary = e.code ?? lang.t("error", "erro")
+            summary = e.interrupted ? lang.t("stopped", "interrompida") : e.code ?? lang.t("error", "erro")
         } else {
             let commands = run.statements.map(\.command).filter { !$0.isEmpty }
             var text = commands.count > 2

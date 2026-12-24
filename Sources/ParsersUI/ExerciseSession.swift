@@ -44,6 +44,7 @@ final class ExerciseSession {
     }
     /// A tela mostra a confirmação e a folha da solução; o pedido também vem do menu Exercício.
     var confirmingSolution = false
+    var confirmingReset = false
     var showingSolution = false
 
     private(set) var trace: TraceResult?
@@ -161,6 +162,12 @@ final class ExerciseSession {
     }
 
     func dismissSolvedBanner() { justSolved = false }
+
+    var canReset: Bool { code != exercise.starter }
+
+    func requestReset() {
+        if canReset { confirmingReset = true }
+    }
 
     func resetToStarter() { replaceCode(exercise.starter) }
     func loadSolution() { replaceCode(exercise.solution) }

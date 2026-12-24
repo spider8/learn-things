@@ -47,7 +47,7 @@ Uma coluna REAL aceita inteiros, e `ANY` aceita tudo, sem converter: numa tabela
 
 ## O que o banco de bolso deixa de fora
 
-- **Blobs.** Os valores do banco de bolso são só NULL, números e texto, e o checkpoint do registro recusa o tipo serial de um blob. Uma coluna BLOB numa tabela STRICT recusa tudo o que recebe.
+- **Blobs.** Os valores do banco de bolso são só NULL, números e texto, e o checkpoint do registro recusa o tipo serial de um blob. Uma coluna BLOB numa tabela STRICT recusa todo valor que não seja NULL.
 - **Inteiros e reais.** O JavaScript tem um tipo só de número, então 3 e 3.0 são o mesmo valor. O banco de bolso guarda um real redondo como inteiro, e uma coluna TEXT recebe `'3'` onde o SQLite escreve `'3.0'`. O console mostra os números de colunas REAL com o ponto, como o `sqlite3` faz.
 - **`typeof()` e `CAST`.** Os dois exigiriam que o avaliador soubesse a classe de armazenamento de cada valor.
 - **Ordenações (collations).** Texto é comparado byte a byte. O SQLite também tem `NOCASE`, que ignora maiúsculas das letras ASCII, e `RTRIM`, que ignora espaços no fim, declarados numa coluna ou escritos numa comparação.

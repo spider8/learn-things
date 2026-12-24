@@ -93,11 +93,22 @@ private struct NoteEditor: View {
                     }
                 }
             }
-            TextEditor(text: $text)
+            // A caixa cresce com o texto: quem mede é a cópia invisível, com a mesma margem do editor.
+            Text(text + "\n")
                 .font(.body)
-                .scrollContentBackground(.hidden)
-                .padding(6)
-                .frame(height: 140)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, minHeight: 140, maxHeight: 420, alignment: .topLeading)
+                .hidden()
+                .overlay {
+                    TextEditor(text: $text)
+                        .font(.body)
+                        .scrollContentBackground(.hidden)
+                        .padding(6)
+                        .focused($editing)
+                        .accessibilityLabel(lang.t("Note", "Anotação"))
+                }
                 .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     if text.isEmpty {
@@ -108,8 +119,6 @@ private struct NoteEditor: View {
                             .allowsHitTesting(false)
                     }
                 }
-                .focused($editing)
-                .accessibilityLabel(lang.t("Note", "Anotação"))
                 .onChange(of: text) { _, next in notes.setText(next, course, route) }
             HStack {
                 if let note, note.hasText {
@@ -131,7 +140,13 @@ private struct NoteEditor: View {
         .confirmationDialog(lang.t("Delete this note?", "Apagar esta anotação?"), isPresented: $confirmingDelete) {
             Button(lang.t("Delete Note", "Apagar anotação"), role: .destructive) { text = "" }
         } message: {
-            Text(lang.t("The text can't be recovered. The bookmark stays.", "O texto não volta. O marcador fica."))
+            Text(noteDeletionWarning(keepsBookmark: note?.hasBookmark == true, lang))
         }
     }
+}
+
+/// O que o diálogo de apagar a anotação diz, no popover e em Marcadores e notas.
+func noteDeletionWarning(keepsBookmark: Bool, _ lang: AppLanguage) -> String {
+    let lost = lang.t("The text can't be recovered.", "O texto não volta.")
+    return keepsBookmark ? lost + " " + lang.t("The bookmark stays.", "O marcador fica.") : lost
 }

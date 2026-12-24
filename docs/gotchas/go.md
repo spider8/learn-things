@@ -33,6 +33,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **`go test -c` passa o vet antes.** Um `Printf` com verbo trocado não deixa os testes rodarem,
   e o painel mostra isso como "não compila" com o texto explicando que foi o vet. Os exercícios
   de "Faça passar pelo go vet" dependem disso.
+- **O vet escreve os tipos com o nome do módulo do app** (`exercicio.Placar contains sync.Mutex`), que o
+  aluno nunca viu. O `parseGo` tira o prefixo.
 - **Mensagens com continuação.** `have (number)` / `want (int, int)` vêm em linhas recuadas com
   tab depois da mensagem; o parser junta à mensagem de cima.
 - **A coluna do Go conta bytes.** O `^` do trecho converte para caracteres (e tab = 4 espaços)
@@ -89,6 +91,11 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `StructLayout`, no `LearnCore`). Na árvore, dois espaços por nível e `/` no fim de toda pasta. Na
   struct, só o campo, o tipo e os bytes dele: o preenchimento e o total saem da conta, então não os
   escreva. Os nomes e tipos são os do exemplo ao lado, que ninguém confere.
+
+- **Um exercício que pede uma slice nova precisa mexer no resultado e olhar a original.** Só chamar a
+  função e conferir `v` deixava passar quem devolve a própria `v` quando não há o que tirar.
+- **Proibir o `switch` não proíbe perguntar o tipo.** `if r, ok := f.(Retangulo)` é o mesmo switch; a
+  asserção de tipo é proibida pelo `pattern` `\.\s*\(`.
 
 ## Corretor
 

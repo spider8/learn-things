@@ -105,6 +105,17 @@ public struct SidebarProgressLine: View {
     }
 }
 
+public extension View {
+    /// A linha de um exercício, com o estado dele dito pelo VoiceOver: no ícone de um `Label` numa
+    /// lista, ele não lê rótulo nenhum.
+    func exerciseState(solved: Bool, passed: Int, total: Int, in lang: AppLanguage) -> some View {
+        accessibilityElement(children: .combine)
+            .accessibilityValue(solved ? lang.t("solved", "resolvido")
+                                : passed > 0 ? lang.t("in progress (\(passed) of \(total))", "em andamento (\(passed) de \(total))")
+                                : lang.t("not done", "não feito"))
+    }
+}
+
 /// Rola a `List` da barra lateral até o item da rota ativa na abertura e em toda mudança de rota,
 /// respeitando "Reduzir Movimento".
 public struct SidebarAutoScroll<Route: Hashable>: ViewModifier {

@@ -222,3 +222,9 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **O `integrity_check` não julga valores.** Um corte sem log pode perder dinheiro num arquivo que ele aprova.
 - **Uma exceção numa função pronta pode vir sem a linha do aluno.** No modo estrito, `return getVarint(b, at)`
   tira a função do aluno da pilha. O harness diz então o nome da função pronta (`readyFunction`).
+- **Um teste de "não muda nada" passa com o código inicial.** Comece-o por uma conferência que exija a peça
+  funcionando. O `starterFailsOnAnExpectationInBothLanguages` cobra que nenhum teste passe.
+- **Uma palavra que o parser não conhece pode virar apelido.** `a LEFT JOIN b` rodava como junção comum, com `LEFT`
+  de apelido. As palavras do SQL que o banco não tem ficam em `UNSUPPORTED` e `NOT_ALIAS`, no `sql.ts`.
+- **O desenho da página lê os bytes do aluno.** Com lixo no cabeçalho as áreas passam da página: `PageLayout` corta em
+  4.096 bytes e avisa.

@@ -29,7 +29,7 @@ struct ExerciseInspector: View {
                         GrammarPanel(grammar: ex.grammar)
                     }
 
-                    section(app.t("What parse returns", "O que parse devolve")) {
+                    section(app.t("What to return", "O que devolver")) {
                         GuideText(html: ex.returns, size: 13.5, color: Theme.prose, design: .default)
                     }
 
@@ -50,6 +50,7 @@ struct ExerciseInspector: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Link(link.title, destination: link.url)
                                             .font(Theme.scaled(13, scale: scale, weight: .medium))
+                                            .multilineTextAlignment(.leading)
                                         Text(link.note)
                                             .font(Theme.scaled(12, scale: scale))
                                             .foregroundStyle(Theme.secondary)
@@ -62,7 +63,7 @@ struct ExerciseInspector: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectStyle(.hard, for: .top)
 
             if !ex.hints.isEmpty {
                 Divider().overlay(Theme.hairline)

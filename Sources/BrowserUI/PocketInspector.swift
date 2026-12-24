@@ -37,7 +37,7 @@ struct PocketInspector: View {
                     .padding(.bottom, 20)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .scrollEdgeEffectStyle(.hard, for: .top)
                 .onChange(of: selectedRow, initial: true) { _, row in
                     guard let row else { return }
                     // A aba que acabou de abrir só tem as linhas depois desta atualização.
@@ -123,26 +123,25 @@ extension PocketLab.Tab {
     }
 }
 
-/// Linhas de código, uma por linha, sem quebrar.
+/// Linhas de código. A que não cabe na largura do painel quebra, e a que passa do limite de linhas
+/// aparece inteira sob o ponteiro.
 private struct CodeLines: View {
     @Environment(\.textScale) private var scale
     let lines: [String]
 
     var body: some View {
-        ScrollView(.horizontal) {
-            LazyVStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(line.isEmpty ? " " : line)
-                        .lineLimit(1)
-                        .fixedSize()
-                }
+        LazyVStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(line.isEmpty ? " " : line)
+                    .lineLimit(6)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(line)
             }
-            .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, design: .monospaced))
-            .foregroundStyle(Theme.text)
-            .textSelection(.enabled)
-            .padding(10)
         }
-        .scrollIndicators(.automatic)
+        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, design: .monospaced))
+        .foregroundStyle(Theme.text)
+        .textSelection(.enabled)
+        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
     }

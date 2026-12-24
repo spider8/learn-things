@@ -220,8 +220,9 @@ public struct CursorLab: Sendable {
     public struct Entry: Sendable, Equatable, Identifiable {
         public let id: Int
         public let call: String
-        /// O valor devolvido, escrito como no JavaScript (`"-"`, `null`, `undefined`), ou o erro.
-        let outcome: Result<String, Failure>
+        /// O valor devolvido, escrito como no JavaScript (`"-"`, `null`), ou o erro; nil no método
+        /// que não devolve nada.
+        let outcome: Result<String?, Failure>
         public let from: Int
         public let to: Int
 
@@ -231,7 +232,7 @@ public struct CursorLab: Sendable {
 
         public func result(_ language: AppLanguage) -> String {
             switch outcome {
-            case .success(let value): value
+            case .success(let value): value ?? language.t("nothing", "nada")
             case .failure(let failure): failure.message(language)
             }
         }
@@ -264,7 +265,7 @@ public struct CursorLab: Sendable {
         }
         let call = "s.\(op.rawValue)(\(op.needsPattern ? pattern!.display : ""))"
         let current = pos < chars.count ? String(chars[pos]) : ""
-        var outcome = Result<String, Failure>.success("undefined")
+        var outcome = Result<String?, Failure>.success(nil)
         var mark: (Range<Int>, Highlight)?
 
         switch op {
@@ -308,7 +309,7 @@ public struct CursorLab: Sendable {
         record(call, outcome, from: before)
     }
 
-    private mutating func record(_ call: String, _ outcome: Result<String, Failure>, from: Int) {
+    private mutating func record(_ call: String, _ outcome: Result<String?, Failure>, from: Int) {
         log.insert(Entry(id: nextID, call: call, outcome: outcome, from: from, to: pos), at: 0)
         nextID += 1
         if log.count > 8 { log.removeLast(log.count - 8) }

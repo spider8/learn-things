@@ -62,6 +62,8 @@ public struct TestResult: Sendable, Hashable {
     public let location: SourceLocation?
     /// Foi um pânico, e não uma reclamação do teste.
     public let panicked: Bool
+    /// O pânico é um `fatal error:` do Go, como um deadlock.
+    public let fatal: Bool
     /// O que o código imprimiu durante o teste.
     public let output: String
     /// Num teste que roda o programa inteiro, o que não bateu.
@@ -75,7 +77,7 @@ public struct TestResult: Sendable, Hashable {
 
     public init(index: Int, test: TestCase, outcome: Outcome, message: String? = nil, obtained: String? = nil,
                 expected: String? = nil, comparisons: [ValueComparison] = [], location: SourceLocation? = nil,
-                panicked: Bool = false, output: String = "",
+                panicked: Bool = false, fatal: Bool = false, output: String = "",
                 mismatches: [Mismatch] = [], process: ProcessResult? = nil, diagnostics: [Diagnostic] = [], failure: String? = nil) {
         self.index = index
         self.test = test
@@ -87,6 +89,7 @@ public struct TestResult: Sendable, Hashable {
             : [ValueComparison(obtained: obtained ?? "", expected: expected ?? "")]
         self.location = location
         self.panicked = panicked
+        self.fatal = fatal
         self.output = output
         self.mismatches = mismatches
         self.process = process
@@ -134,8 +137,8 @@ public enum SuiteOutcome: Sendable {
     /// reclamou): nenhum teste rodou.
     case compileFailed([Diagnostic])
     /// O código usa o que o exercício proíbe, e nem chegou a rodar; ou passou em tudo sem usar o que
-    /// ele exige.
-    case rejected([Exercise.Violation])
+    /// ele exige, e aí `passed` traz os testes.
+    case rejected([Exercise.Violation], passed: [TestResult] = [])
     /// O app não conseguiu rodar (sem compilador, disco cheio): não é culpa do código do aluno.
     case failed(String)
 }

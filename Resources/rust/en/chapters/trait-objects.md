@@ -38,12 +38,30 @@ fn main() {
 
 A thin pointer like `Box<i32>` takes 1 machine word (8 bytes on 64-bit). `Box<dyn Shape>` takes **2 words** (16 bytes): a pointer to the data on the heap and a pointer to that concrete type's *vtable*. There is one vtable per pair of type and trait, in the executable, not one per value: it holds the address of each method, the size and alignment of the type and the function that drops it, which is how the `Box` knows how much to free.
 
-In the example above, the two `Box`es are the items of the `Vec`. The diagram shows only them, without the `Vec`'s buffer, which is also on the heap:
+In the example above, the two `Box`es are items of the `Vec` and live in its buffer, on the heap. Stored in variables, they are on the stack, and you can see the two words of each one:
+
+```rust
+# trait Shape {
+#     fn area(&self) -> f64;
+# }
+# struct Square(f64);
+# struct Circle(f64);
+# impl Shape for Square {
+#     fn area(&self) -> f64 { self.0 * self.0 }
+# }
+# impl Shape for Circle {
+#     fn area(&self) -> f64 { std::f64::consts::PI * self.0 * self.0 }
+# }
+let a: Box<dyn Shape> = Box::new(Square(3.0));
+let b: Box<dyn Shape> = Box::new(Circle(2.0));
+println!("{:.2} {:.2}", a.area(), b.area());
+println!("{} bytes", size_of_val(&a)); // the fat pointer, not the square
+```
 
 ```memoria
 main
-  shapes[0]: -> sq  + vtable(Square)
-  shapes[1]: -> ci  + vtable(Circle)
+  a: -> sq  + vtable(Square)
+  b: -> ci  + vtable(Circle)
 heap
   sq: [3.0]
   ci: [2.0]

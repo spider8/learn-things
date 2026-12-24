@@ -124,7 +124,7 @@ private struct ModuleLabel: View {
     var body: some View {
         let solved = exercises.filter { app.progress.progress($0.id).solved }.count
         HStack {
-            Text(title).lineLimit(1)
+            Text(title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             Spacer()
             Text("\(solved)/\(exercises.count)")
                 .font(.subheadline.monospacedDigit())
@@ -142,20 +142,21 @@ private struct ExerciseRow: View {
     var body: some View {
         Label {
             HStack(spacing: 4) {
-                Text(exercise.title).lineLimit(1)
+                Text(exercise.title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 SidebarBookmark(route: Route.exercise(exercise.id).key)
             }
         } icon: {
             if progress.solved {
-                Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass).accessibilityLabel(lang.t("solved", "resolvido"))
+                Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass).accessibilityHidden(true)
             } else if progress.passed > 0 {
-                Image(systemName: "circle.lefthalf.filled").rowTint(Theme.warn).accessibilityLabel(lang.t("in progress", "em andamento"))
+                Image(systemName: "circle.lefthalf.filled").rowTint(Theme.warn).accessibilityHidden(true)
             } else {
                 Image(systemName: "circle").rowTint(Catalog.exercises).accessibilityHidden(true)
             }
         }
         .whiteWhenSelected()
+        .exerciseState(solved: progress.solved, passed: progress.passed, total: progress.total, in: lang)
     }
 }
 
@@ -213,7 +214,7 @@ private struct DatabaseHeader: View {
         .onHover { hovering = $0 }
         .padding(.horizontal, 10)
         .padding(.bottom, 4)
-        .help(lang.t("The loja database, on the embedded PostgreSQL", "Banco loja no PostgreSQL embutido"))
+        .help(lang.t("The loja database, on the PostgreSQL 18 installed on this Mac", "Banco loja, no PostgreSQL 18 instalado neste Mac"))
         .accessibilityLabel(lang.t("The loja database, \(app.db.statusText)", "Banco loja, \(app.db.statusText)"))
         .popover(isPresented: $open, arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: 12) {

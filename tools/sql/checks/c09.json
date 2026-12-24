@@ -68,5 +68,21 @@
   "accepts": [
    "SELECT id FROM clientes UNION ALL SELECT criado_em FROM clientes;"
   ]
+ },
+ "c09-e6": {
+  "cases": [
+   {
+    "pt": "com acessos repetidos no mesmo dia, nos dois canais",
+    "en": "with repeated visits on the same day, in both channels",
+    "setup": "INSERT INTO acessos_app SELECT * FROM acessos_app WHERE usuario_id < 3000;\nINSERT INTO acessos_web SELECT * FROM acessos_web WHERE usuario_id < 3000;"
+   }
+  ],
+  "rejects": [
+   "SELECT count(*) AS pares FROM (SELECT usuario_id, dia FROM acessos_app INTERSECT ALL SELECT usuario_id, dia FROM acessos_web) t;",
+   "SELECT count(*) AS pares FROM acessos_app a WHERE EXISTS (SELECT 1 FROM acessos_web w WHERE w.usuario_id = a.usuario_id AND w.dia = a.dia);"
+  ],
+  "accepts": [
+   "SELECT count(*) AS pares FROM (SELECT DISTINCT usuario_id, dia FROM acessos_app) a WHERE EXISTS (SELECT 1 FROM acessos_web w WHERE w.usuario_id = a.usuario_id AND w.dia = a.dia);"
+  ]
  }
 }

@@ -2,7 +2,7 @@
 
 Aprender sintaxe em exercícios isolados é o primeiro passo. Construir programas completos exige juntar decisões de tipos, modelagem de erros, coleções, módulos e testes no mesmo lugar.
 
-Neste capítulo você implementa o núcleo testável de cinco projetos práticos. No **Rascunho**, a categoria **Projetos práticos** traz cada um deles montado como projeto Cargo completo com `lib.rs`, `main.rs`, testes unitários e dados de `stdin` — prontos para rodar, alterar e exportar para o seu terminal.
+Neste capítulo você implementa o núcleo testável de cinco projetos práticos. No **Rascunho**, a categoria **Projetos práticos** traz cada um deles montado como projeto Cargo completo com `lib.rs`, `main.rs` e testes unitários, pronto para rodar, alterar e exportar para o seu terminal. Quatro já vêm com dados na aba **Entrada (stdin)**; o Processador paralelo não lê a entrada, porque cria os próprios arquivos.
 
 ## 1. Calculadora de terminal
 

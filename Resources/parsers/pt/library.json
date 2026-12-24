@@ -126,7 +126,7 @@
   },
   {
    "key": "Scanner.expect",
-   "signature": "expect(p: string | RegExp, what?: string): string",
+   "signature": "expect(p: string | RegExp, nome?: string): string",
    "kind": "consome ou lança",
    "what": "Como <code>match</code>, mas <b>obrigatório</b>: se <code>p</code> não casa, lança <code>ParseError</code> na posição atual, com a mensagem “esperava …, encontrou …”.",
    "returns": "o texto consumido (nunca <code>null</code>)",
@@ -176,7 +176,7 @@
    "scanner": "next()",
    "scannerReturns": "o caractere",
    "tokenStream": "ts.next(): Token",
-   "difference": "Consome um token."
+   "difference": "Consome um token inteiro, e não um caractere."
   },
   {
    "scanner": "check(p)",
@@ -188,13 +188,13 @@
    "scanner": "match(p)",
    "scannerReturns": "texto ou <code>null</code>",
    "tokenStream": "ts.match(type, value?): Token | null",
-   "difference": "Mesmo papel: opcionais e separadores."
+   "difference": "Compara como o <code>ts.check</code> e, se casar, consome. Serve para tokens opcionais e separadores, como no Scanner."
   },
   {
    "scanner": "expect(p, nome?)",
    "scannerReturns": "texto",
    "tokenStream": "ts.expect(type, value?): Token",
-   "difference": "Mesmo papel: símbolos obrigatórios."
+   "difference": "Compara como o <code>ts.check</code> e consome; se não casar, lança <code>ParseError</code>. Serve para tokens obrigatórios, como no Scanner."
   },
   {
    "scanner": "skipWs()",
@@ -206,7 +206,7 @@
    "scanner": "eof(), expectEnd()",
    "scannerReturns": "",
    "tokenStream": "ts.eof(), ts.expectEnd()",
-   "difference": "Iguais."
+   "difference": "Fazem o mesmo que no Scanner: dizem se a entrada acabou e exigem que ela tenha acabado."
   },
   {
    "scanner": "error(msg, pos?)",

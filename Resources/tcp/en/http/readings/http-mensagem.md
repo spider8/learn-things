@@ -25,7 +25,7 @@ Some fields that show up in almost every request:
 - `Accept`: which response types are acceptable, `*/*` for any.
 - `Content-Type` and `Content-Length`: the type and the size of the body, when there is one.
 
-## When the parser is the border
+## When the parser is the trust boundary
 
 A rule in RFC 9112, section 5.1, looks small: there can be no space between the field name and the colon, and the server must answer 400 to anyone who sends one. The reason is **request smuggling**.
 

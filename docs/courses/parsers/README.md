@@ -23,7 +23,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **15 chapters** in four sidebar groups: Fundamentals (what a parser does, grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 12 terms, and 22 sources).
+- **15 chapters** in four sidebar groups: Fundamentals (what a parser does, grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 24 terms, and 22 sources).
 - **19 interactive diagrams** inside the chapters. Most run the technique on the guide's own engine: you pick or type an input and see what the parser does with it, step by step where there are steps.
 - **25 exercises in 6 modules**, with 720 tests and 3 hints each. You write the parser in TypeScript in the app's editor; it runs on JavaScriptCore, with no Node and no server.
 - **Grammar:** `calc.gram`, a six-rule calculator grammar in EBNF that you can edit, analyzed as you type and drawn as syntax diagrams.

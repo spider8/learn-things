@@ -34,13 +34,9 @@ struct JourneyDemo: View {
                 CharacterRow(stage: stage, language: app.language)
                 Legend(language: app.language)
                     .opacity(stage == 1 ? 0 : 1)
-                TreeView(roots: (try? app.engine.journeyTree()).map { [$0] } ?? [])
+                TreeView(roots: (try? app.engine.journeyTree()).map { [$0] } ?? [], name: app.t("Declaration AST", "AST da declaração"))
                     .opacity(stage <= 3 ? 0.07 : 1)
                     .offset(y: stage <= 3 ? 8 : 0)
-                    .accessibilityLabel(app.t(
-                        "Declaration AST: VariableDeclaration with identifier total and a multiplication of price by the sum of 1 and rate",
-                        "AST da declaração: VariableDeclaration com o identificador total e uma multiplicação de preco pela soma de 1 e taxa"
-                    ))
                     .accessibilityHidden(stage <= 3)
                 Text(status[stage - 1])
                     .font(.system(size: 11.5 * scale, design: .monospaced))

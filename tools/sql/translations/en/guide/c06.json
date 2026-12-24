@@ -3,6 +3,10 @@
   "src": "e49393e82a3b",
   "en": "Aggregation"
  },
+ "c06:lede": {
+  "src": "3149c8c1e050",
+  "en": "To aggregate is to summarize a group of rows in one value. This chapter covers the effect of NULL and of the empty set, pivots with FILTER, subtotals with ROLLUP and CUBE, percentiles, and the double counting that shows up after a join."
+ },
  "c06-1:title": {
   "src": "e70fcc5edff1",
   "en": "count, NULL and the empty set"
@@ -44,8 +48,8 @@
   "en": "-- No payment uses 'cripto'\nSELECT count(*) AS n, sum(valor) AS soma, avg(valor) AS media, max(valor) AS maior,\n       COALESCE(sum(valor), 0) AS soma_ou_zero\nFROM pagamentos\nWHERE metodo = 'cripto';\n\n-- With GROUP BY, the same filter produces no rows at all\nSELECT metodo, count(*), sum(valor)\nFROM pagamentos\nWHERE metodo = 'cripto'\nGROUP BY metodo;"
  },
  "c06-1/6:html": {
-  "src": "23fabd03deab",
-  "en": "<p>The first query returns one row with <code>n = 0</code> and <code>NULL</code> everywhere else. The second returns zero rows. The difference matters in application code: the first form always has <code>rows[0]</code>; the second can come back empty. It also matters in scalar subqueries: <code>(SELECT sum(valor) FROM … WHERE …)</code> returns <code>NULL</code> when there are no rows, and any arithmetic with that <code>NULL</code> becomes <code>NULL</code>. <code>COALESCE(sum(…), 0)</code> is the idiom for “the sum of nothing is zero”.</p>"
+  "src": "f48478f46036",
+  "en": "<p>The first query returns one row with <code>n = 0</code>, <code>NULL</code> in <code>soma</code>, <code>media</code> and <code>maior</code>, and 0 in <code>soma_ou_zero</code>. The second returns zero rows. The difference matters in application code: the first form always has <code>rows[0]</code>; the second can come back empty. It also matters in scalar subqueries: <code>(SELECT sum(valor) FROM … WHERE …)</code> returns <code>NULL</code> when there are no rows, and any arithmetic with that <code>NULL</code> becomes <code>NULL</code>. <code>COALESCE(sum(…), 0)</code> is the idiom for “the sum of nothing is zero”.</p>"
  },
  "c06-1/7:text": {
   "src": "db61e21d28f1",

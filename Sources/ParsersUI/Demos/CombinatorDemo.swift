@@ -8,12 +8,10 @@ struct CombinatorDemo: View {
     @Environment(CourseModel.self) private var app
 
     var body: some View {
-        TreeView(roots: [Self.tree(for: app.language)])
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(app.t(
-                "Combinator composition that builds the expr parser",
-                "Composição de combinadores que forma o parser expr"
-            ))
+        TreeView(roots: [Self.tree(for: app.language)], name: app.t(
+            "Combinator composition that builds the expr parser",
+            "Composição de combinadores que forma o parser expr"
+        ))
     }
 
     // A mesma árvore de initComb no original. Nós tracejados são referências a regras já

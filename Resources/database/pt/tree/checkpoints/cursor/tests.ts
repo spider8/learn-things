@@ -206,6 +206,8 @@ function scan(c: Cursor, limit: number): number[] {
 }
 
 test('Uma tabela vazia não tem linha onde parar', (t, P) => {
+  const one = table(t, P, [1], short, 'uma tabela de uma linha');
+  t.expect('first() na tabela de uma linha', () => new P.Cursor(one.pager, one.root).first(), true);
   const { pager, root } = table(t, P, [], short, 'uma tabela vazia');
   let c!: Cursor;
   t.do('c = new Cursor(pager, root)', () => { c = new P.Cursor(pager, root); });

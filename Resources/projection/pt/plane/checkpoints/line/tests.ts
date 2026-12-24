@@ -34,6 +34,7 @@ test("Três componentes", (t, P) => {
 });
 
 test("Os pontos ficam onde estavam", (t, P) => {
+  t.do("const a = [3, 3], b = [7, 6]", () => {});
   const a = [3, 3], b = [7, 6];
   t.expect("subtract(b, a)", () => near(P.subtract(b, a), [4, 3]), [4, 3]);
   t.expect("a e b depois da chamada: [a, b]", () => near([a, b], [[3, 3], [7, 6]]), [[3, 3], [7, 6]]);

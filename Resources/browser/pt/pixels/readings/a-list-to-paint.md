@@ -20,7 +20,7 @@ Bordas pontilhadas, tracejadas, duplas e arredondadas pedem muito mais que quatr
 
 ## O texto na lista
 
-Um item de texto leva o texto, o ponto da linha de base em que ele começa, a fonte e a cor. Ele não tem caixa própria: os glifos ficam pendurados na linha de base, acima dela pelo ascendente da fonte e abaixo pelo descendente. O canvas o desenha com `fillText`, na linha de base alfabética. O canvas também é do WebKit, e assim o mesmo código de texto desenha as letras dos dois lados do Navegador de bolso, e elas caem no mesmo lugar: quando `tools/browser/paint.swift` compara as duas figuras, o que difere são poucos pixels nas bordas dos glifos e nos cantos das bordas.
+Um item de texto leva o texto, o ponto da linha de base em que ele começa, a fonte e a cor. Ele não tem caixa própria: os glifos ficam pendurados na linha de base, acima dela pelo ascendente da fonte e abaixo pelo descendente. O canvas o desenha com `fillText`, na linha de base alfabética. O canvas também é do WebKit, e assim o mesmo código de texto desenha as letras dos dois lados do Navegador de bolso, e elas caem no mesmo lugar: quando as duas figuras foram comparadas pixel a pixel, para conferir o curso, o que diferiu foram poucos pixels nas bordas dos glifos e nos cantos das bordas.
 
 ## Camadas
 

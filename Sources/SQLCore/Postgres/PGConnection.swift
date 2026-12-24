@@ -56,6 +56,9 @@ public struct PGError: Error, Hashable, Sendable, CustomStringConvertible {
     /// O servidor interrompeu o comando pelo prazo. O mesmo código vale para o botão Parar, e só a
     /// mensagem os separa ("timeout" aparece nela também em português).
     public var timedOut: Bool { code == Self.canceledCode && message.contains("timeout") }
+
+    /// O aluno apertou Parar: não é um erro do código dele.
+    public var interrupted: Bool { code == Self.canceledCode && !timedOut }
 }
 
 /// Sem isto, `localizedDescription` diz só "SQLCore.PGError erro 1".
@@ -65,7 +68,22 @@ extension PGError: LocalizedError {
 
 /// Avisos (NOTICE, WARNING) que o servidor manda durante um comando.
 final class NoticeBox: @unchecked Sendable {
+    let pq: LibPQ
     var items: [String] = []
+
+    init(pq: LibPQ) { self.pq = pq }
+
+    /// O aviso com os rótulos sempre em inglês, como no psql. O texto pronto da libpq misturava os
+    /// idiomas: "WARNING" vem do servidor, e "DICA" a biblioteca traduz pelo sistema.
+    func add(_ result: OpaquePointer) {
+        func field(_ letter: Character) -> String? {
+            pq.resultErrorField(result, Int32(letter.asciiValue!)).map { String(cString: $0) }
+        }
+        var lines = ["\(field("V") ?? "NOTICE"):  \(field("M") ?? "")"]
+        if let detail = field("D") { lines.append("DETAIL:  \(detail)") }
+        if let hint = field("H") { lines.append("HINT:  \(hint)") }
+        items.append(lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines))
+    }
 }
 
 /// Uma conexão libpq. Cada conexão tem a sua fila: os comandos rodam fora da thread principal,
@@ -74,12 +92,13 @@ public final class PGConnection: @unchecked Sendable {
     private let pq: LibPQ
     private let conn: OpaquePointer
     private let queue: DispatchQueue
-    private let notices = NoticeBox()
+    private let notices: NoticeBox
     private let cancelHandle: OpaquePointer?
     public let backendPID: Int32
 
     init(_ pq: LibPQ, socketDirectory: String, port: Int, database: String, user: String = "postgres", applicationName: String = "Learn Things") throws {
         self.pq = pq
+        notices = NoticeBox(pq: pq)
         let keys = ["host", "port", "dbname", "user", "application_name", "options", "client_encoding"]
         let values = [socketDirectory, String(port), database, user, applicationName, "-c TimeZone=America/Sao_Paulo", "UTF8"]
         let c: OpaquePointer? = withCStrings(keys) { k in withCStrings(values) { v in pq.connectdbParams(k, v, 0) } }
@@ -96,10 +115,9 @@ public final class PGConnection: @unchecked Sendable {
         queue = DispatchQueue(label: "pg.\(database).\(backendPID)")
         cancelHandle = pq.getCancel(c)
         let box = Unmanaged.passUnretained(notices).toOpaque()
-        _ = pq.setNoticeProcessor(c, { ctx, message in
-            guard let ctx, let message else { return }
-            let box = Unmanaged<NoticeBox>.fromOpaque(ctx).takeUnretainedValue()
-            box.items.append(String(cString: message).trimmingCharacters(in: .whitespacesAndNewlines))
+        _ = pq.setNoticeReceiver(c, { ctx, result in
+            guard let ctx, let result else { return }
+            Unmanaged<NoticeBox>.fromOpaque(ctx).takeUnretainedValue().add(result)
         }, box)
     }
 

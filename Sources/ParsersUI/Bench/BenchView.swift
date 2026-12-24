@@ -157,6 +157,7 @@ private struct Blueprint: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 22 * scale, weight: .medium, design: .monospaced))
                     .autocorrectionDisabled()
+                    .accessibilityLabel(app.t("Expression", "Expressão"))
             }
 
             HStack(alignment: .center, spacing: 12) {
@@ -198,7 +199,7 @@ private struct Blueprint: View {
                 divider
                 stat(app.t("Time", "Tempo"), microseconds(run.elapsed))
                 divider
-                stat(app.t("Value", "Valor"), run.value.map { format($0, language: app.language) } ?? "—")
+                stat(app.t("Value", "Valor"), run.value.map { Workbench.format($0, language: app.language) } ?? "—")
             }
         }
         .padding(20)
@@ -257,12 +258,6 @@ private struct Blueprint: View {
         let us = Double(d.components.seconds) * 1e6 + Double(d.components.attoseconds) / 1e12
         return us < 1000 ? "\(Int(us.rounded())) µs" : String(format: "%.1f ms", us / 1000)
     }
-}
-
-func format(_ value: Double, language: AppLanguage) -> String {
-    if value.isNaN { return language.t("undefined", "indefinido") }
-    if value.isInfinite { return value > 0 ? "∞" : "−∞" }
-    return value.formatted(.number.precision(.fractionLength(0...6)).locale(language.locale))
 }
 
 /// The workbench tree: 44×30 boxes, elbow connectors, and the value beside each completed operator.
@@ -345,7 +340,7 @@ struct BenchTree: View {
                 BenchNodeBox(node: node, fresh: node.id >= previous && node.id < event.created, zoom: zoom)
                     .offset(x: node.frame.minX * zoom, y: node.frame.minY * zoom)
                 if node.id >= 0, run.nodes[node.id].isOperator, isComplete(node.id), let v = run.value(of: node.id) {
-                    Text(valueLabel(v))
+                    Text(Workbench.nodeValue(v, language: app.language))
                         .font(.system(size: 11 * zoom, design: .monospaced))
                         .foregroundStyle(Theme.stageMuted)
                         .fixedSize()
@@ -355,12 +350,6 @@ struct BenchTree: View {
         }
         // À direita, o lugar do valor do último nó.
         .frame(width: (layout.size.width + 60) * zoom, height: layout.size.height * zoom, alignment: .topLeading)
-    }
-
-    /// Duas casas bastam aqui: mais que isso passa por baixo do nó vizinho. O valor inteiro está no rodapé.
-    private func valueLabel(_ value: Double) -> String {
-        let rounded = (value * 100).rounded() / 100
-        return (abs(rounded - value) > 1e-9 ? "≈" : "= ") + format(rounded, language: app.language)
     }
 
     private static func layout(_ roots: [GuideTree]) -> TreeLayout {
@@ -450,6 +439,8 @@ private struct StepPanel: View {
                 in: 0...Double(max(1, total - 1)),
                 step: 1
             )
+            .accessibilityLabel(app.t("Step", "Passo"))
+            .accessibilityValue(app.t("\(bench.step + 1) of \(total)", "\(bench.step + 1) de \(total)"))
             .disabled(total < 2)
             HStack {
                 ForEach(ticks(total), id: \.self) { n in
@@ -585,7 +576,7 @@ struct BenchInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "parsers", url.host == "chapter" {
                 nav.go(.chapter(url.lastPathComponent))
@@ -610,21 +601,21 @@ struct BenchInspector: View {
             let node = run.nodes[id]
             node.children.forEach(visit)
             guard node.isOperator, let v = run.value(of: id) else { return }
-            let args = node.children.compactMap { run.value(of: $0) }.map { format($0, language: lang) }
+            let args = node.children.compactMap { run.value(of: $0) }.map { Workbench.format($0, language: lang) }
             let op = node.label == "−" ? "-" : node.label
             let gives = app.t("gives", "dá")
-            parts.append(args.count == 1 ? "-\(args[0]) \(gives) \(format(v, language: lang))" : "\(args[0]) \(op) \(args[1]) \(gives) \(format(v, language: lang))")
+            parts.append(args.count == 1 ? "-\(args[0]) \(gives) \(Workbench.format(v, language: lang))" : "\(args[0]) \(op) \(args[1]) \(gives) \(Workbench.format(v, language: lang))")
         }
         visit(root)
         if parts.isEmpty {
             return app.t(
-                "The tree is a single leaf: the value is \(format(total, language: lang)).",
-                "A árvore é uma folha só: o valor é \(format(total, language: lang))."
+                "The tree is a single leaf: the value is \(Workbench.format(total, language: lang)).",
+                "A árvore é uma folha só: o valor é \(Workbench.format(total, language: lang))."
             )
         }
         return app.t(
-            "Evaluating climbs from leaves to root: " + parts.joined(separator: ", ") + ". The result is \(format(total, language: lang)).",
-            "Avaliar é subir das folhas para a raiz: " + parts.joined(separator: ", ") + ". O resultado é \(format(total, language: lang))."
+            "Evaluating climbs from leaves to root: " + parts.joined(separator: ", ") + ". The result is \(Workbench.format(total, language: lang)).",
+            "Avaliar é subir das folhas para a raiz: " + parts.joined(separator: ", ") + ". O resultado é \(Workbench.format(total, language: lang))."
         )
     }
 }

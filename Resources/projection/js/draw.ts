@@ -173,6 +173,12 @@ class Sketch {
     return (rounded < 0 ? '−' : '') + (this.pt ? text.replace('.', ',') : text);
   }
 
+  /* O número que vem depois de um sinal: o negativo vai entre parênteses, 23 − (−66,9). */
+  after(value: number, digits = 3): string {
+    const text = this.n(value, digits);
+    return text.startsWith('−') ? `(${text})` : text;
+  }
+
   /* Parcelas com o sinal no lugar do +: 34,64 − 34,64 + 0. */
   sum(values: number[], digits = 3): string {
     return values.map(value => this.n(value, digits)).join(' + ').replaceAll('+ −', '− ');

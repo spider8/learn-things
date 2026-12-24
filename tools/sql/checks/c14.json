@@ -1,4 +1,26 @@
 {
+ "c14-e15": {
+  "cases": [
+   {
+    "pt": "conferindo onde o índice guarda valor",
+    "en": "checking where the index keeps valor",
+    "verify": "SELECT EXISTS (SELECT 1 FROM pg_index i, generate_series(i.indnkeyatts, i.indnatts - 1) AS k WHERE i.indrelid = 'eventos'::regclass AND i.indkey[k] = (SELECT attnum FROM pg_attribute WHERE attrelid = i.indrelid AND attname = 'valor')) AS valor_no_include;",
+    "says": [
+     {
+      "column": "valor_no_include",
+      "pt": "O plano já usa Index Only Scan, mas valor não está no INCLUDE. O enunciado pede a coluna ali: ela só é lida, e na chave do índice ela também seria ordenada.",
+      "en": "The plan already uses an Index Only Scan, but valor isn't in the INCLUDE. The prompt asks for the column there: it is only read, and in the index key it would also be sorted."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON eventos (usuario_id, valor);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON c14.eventos USING btree (usuario_id) INCLUDE (valor);"
+  ]
+ },
  "c14-e7": {
   "cases": [
    {

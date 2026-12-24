@@ -149,13 +149,14 @@ class Database {
       const result = this.run(c, statement);
       if (auto) this.commit(c);
       return result;
-    } catch (e) {
+    } catch (thrown) {
+      const e = refusal(thrown);
       if (e instanceof SQLError) e.message = localize(e.message);
       // Ocupado antes de escrever: dentro de uma transação, ela continua aberta para leitura.
       if (e instanceof BusyError && !auto && !c.writing) throw e;
       this.rollback(c);
       if (!auto && e instanceof SQLError) {
-        throw new SQLError(e.message + tr(' The whole transaction was rolled back.', ' A transação inteira foi desfeita.'));
+        throw new SQLError(e.message + tr('. The whole transaction was rolled back.', '. A transação inteira foi desfeita.'));
       }
       throw e;
     }
@@ -547,6 +548,13 @@ function refuseConstraints(columns: Column[]): void {
     throw new SQLError(tr(`${word} is not supported here: the pocket database would not enforce it on ${c.name}`,
       `aqui não há ${word}: o banco de bolso não faria a restrição valer em ${c.name}`));
   }
+}
+
+/* As recusas das peças que são erro do comando, e não da peça: chave repetida e linha ou chave grande
+   demais. Os testes delas pedem Error e RangeError; aqui viram o erro de SQL que a tela mostra. */
+function refusal(e: unknown): unknown {
+  const known = e instanceof Error && /^UNIQUE constraint failed|^insertRow: row too large|^indexInsert: key too large/.test(e.message);
+  return known && !(e instanceof SQLError) ? new SQLError((e as Error).message) : e;
 }
 
 function columnIndex(table: TableInfo, name: string): number {

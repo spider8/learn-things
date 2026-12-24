@@ -57,6 +57,7 @@ extension CourseSpec {
         }
         spec.testTimeoutHint = Words("Probably an endless loop, or a computation that is too slow. Check the stopping condition of your `loop`, `while` and `for`. If there is no loop, see whether a recursive function never reaches its base case or repeats the same work many times.",
                                      "Provável laço sem fim, ou um cálculo lento demais. Confira a condição de parada dos seus `loop`, `while` e `for`. Se não há laço, veja se uma função recursiva nunca chega ao caso base ou refaz as mesmas contas muitas vezes.")
+        spec.runningPill = Words("Compiling and running", "Compilando e rodando")
         spec.printedLabel = Words("println!", "println!")
         spec.helpLinks = [
             (Words("The Rust Programming Language", "The Rust Programming Language"), "https://doc.rust-lang.org/book/"),

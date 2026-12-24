@@ -1392,8 +1392,8 @@
   "en": "Translate SQL Server's DATEDIFF"
  },
  "c31-8/13:task": {
-  "src": "d6fc89a20d4f",
-  "en": "<p>In SQL Server, with dates in Brasília time, a report computes <code>DATEDIFF(day, p.criado_em, pg.pago_em)</code> for each completed payment and counts how many payments there are for each value. Reproduce it in PostgreSQL. Columns: <code>dias</code>, <code>pagamentos</code>. Consider only payments with <code>pago_em</code> filled in.</p>",
+  "src": "99dc66948ccd",
+  "en": "<p>In SQL Server, with dates in Brasília time, a report computes <code>DATEDIFF(day, p.criado_em, pg.pago_em)</code> for each completed payment and counts how many payments there are for each value. Reproduce it in PostgreSQL. Columns: <code>dias</code>, <code>pagamentos</code>. Consider only payments with <code>pago_em</code> filled in. The midnights are the ones in Brasília, whatever the session's <code>TimeZone</code>.</p>",
   "allow": "portuguese"
  },
  "c31-8/13:hints/0": {
@@ -1401,12 +1401,14 @@
   "en": "<code>DATEDIFF(day, …)</code> counts how many midnights were crossed. How many are there between two instants?"
  },
  "c31-8/13:hints/1": {
-  "src": "53df60964a10",
-  "en": "Subtract the <em>dates</em> (in the session's time zone), not the timestamps."
+  "src": "175b7dbaa231",
+  "en": "Subtract the <em>dates</em> in Brasília time (<code>AT TIME ZONE</code>), not the timestamps.",
+  "allow": "portuguese"
  },
  "c31-8/13/x0:html": {
-  "src": "653507292beb",
-  "en": "<p>The tempting translation, <code>extract(day FROM pg.pago_em - p.criado_em)</code>, gives 0 for all of them: no payment takes 24 hours. But an order placed at 9:50 p.m. and paid at 12:00 a.m. crossed a midnight, and SQL Server's <code>DATEDIFF</code> counts 1. The <code>::date</code> conversion uses the session's time zone; if the server were in UTC, the boundaries would be different. To pin the time zone, use <code>(pago_em AT TIME ZONE 'America/Sao_Paulo')::date</code>.</p>"
+  "src": "156a931f4a16",
+  "en": "<p>The tempting translation, <code>extract(day FROM pg.pago_em - p.criado_em)</code>, gives 0 for all of them: no payment takes 24 hours. But an order placed at 9:50 p.m. and paid at 12:00 a.m. crossed a midnight, and SQL Server's <code>DATEDIFF</code> counts 1. A plain <code>::date</code> would use the session's time zone, and on a connection in UTC the boundaries would be different. That is why the solution moves each instant to Brasília time with <code>AT TIME ZONE</code> before taking the date.</p>",
+  "allow": "portuguese"
  },
  "c31-8/14:num": {
   "src": "2418af01c72c",

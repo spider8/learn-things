@@ -25,12 +25,27 @@ public extension EnvironmentValues {
     @Entry var bookmarkedRoutes: Set<String> = []
 }
 
-/// Em que seção da leitura o aluno está. Uma classe sem observação: rolar não redesenha a leitura.
+/// Em que seção da leitura o aluno está. Só o sumário do painel a observa: rolar não redesenha a
+/// leitura.
 @MainActor
+@Observable
 public final class ReadingPlace {
     private var passed: Set<String> = []
 
     public init() {}
+
+    /// O da leitura aberta, posto pelo `tracksReading`: o painel ao lado não recebe o ambiente dela.
+    @MainActor
+    @Observable
+    final class Open {
+        static let shared = Open()
+        var place: ReadingPlace?
+    }
+
+    /// Na leitura aberta, o último de `headings` que passou pelo topo; nil no começo dela.
+    public static func current(of headings: [String]) -> String? {
+        Open.shared.place.flatMap { $0.heading(of: headings, in: headings) }
+    }
 
     public func mark(_ heading: String, passed isPassed: Bool) {
         if isPassed { passed.insert(heading) } else { passed.remove(heading) }
@@ -60,8 +75,10 @@ private struct SectionBookmark: ViewModifier {
     func body(content: Content) -> some View {
         if let anchor, let marks {
             let marked = marks.marked.contains(anchor)
+            let name = marked ? lang.t("Remove Section Bookmark", "Tirar marcador da seção") : lang.t("Bookmark Section", "Marcar a seção")
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                content
+                // Invisível, o botão não existe para o VoiceOver: a ação fica no título.
+                content.accessibilityAction(named: name) { marks.toggle(anchor) }
                 Button { marks.toggle(anchor) } label: {
                     Image(systemName: marked ? "bookmark.fill" : "bookmark")
                         .font(.system(size: 13, weight: .medium))
@@ -73,10 +90,11 @@ private struct SectionBookmark: ViewModifier {
                 .opacity(marked || hovering ? 1 : 0)
                 .help(marked ? lang.t("Remove the section's bookmark", "Tirar o marcador da seção")
                              : lang.t("Bookmark this section", "Marcar esta seção"))
-                .accessibilityLabel(marked ? lang.t("Remove Section Bookmark", "Tirar marcador da seção")
-                                           : lang.t("Bookmark Section", "Marcar a seção"))
+                .accessibilityLabel(name)
                 Spacer(minLength: 0)
             }
+            .contentShape(Rectangle())
+            .contextMenu { Button(name) { marks.toggle(anchor) } }
             .onHover { hovering = $0 }
         } else {
             content

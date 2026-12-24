@@ -156,7 +156,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         let font = EditorPalette.font(pointSize)
         table.rowHeight = ceil(font.ascender - font.descender) + 6
         let longest = items.map { ($0.signature as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        let wanted = min(max(ceil(nameOffset + longest) + Self.margin + 12, Self.widths.lowerBound), Self.widths.upperBound)
+        let wanted = min(max(rowWidth(longest), Self.widths.lowerBound), Self.widths.upperBound)
         // Filtrando, a largura não encolhe: a janela dançaria a cada letra.
         width = keepingWidth ? max(width, wanted) : wanted
         table.reloadData()
@@ -165,7 +165,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
     func select(_ index: Int) {
         table.selectRowIndexes([index], byExtendingSelection: false)
-        doc.attributedStringValue = prose(items[index].doc)
+        doc.attributedStringValue = details(items[index])
     }
 
     func revealSelection() { table.scrollRowToVisible(table.selectedRow) }
@@ -173,11 +173,15 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     /// Do canto da janela até onde começam os nomes.
     var nameOffset: CGFloat { Self.margin + CompletionCell.labelOffset(pointSize) }
 
-    private var listHeight: CGFloat { table.rowHeight * CGFloat(min(items.count, Self.visibleRows)) + 2 * Self.margin }
+    /// Quando há mais do que cabe, a última linha aparece pela metade: a barra de rolagem fica escondida.
+    private var listHeight: CGFloat {
+        let rows = items.count > Self.visibleRows ? CGFloat(Self.visibleRows) + 0.5 : CGFloat(items.count)
+        return table.rowHeight * rows + 2 * Self.margin
+    }
 
     /// A altura com a documentação mais comprida, para escolher o lado que serve a todas.
     var tallestHeight: CGFloat {
-        listHeight + (items.map { height(of: prose($0.doc), maxHeight: .greatestFiniteMagnitude) }.max() ?? 0)
+        listHeight + (items.map { height(of: details($0), maxHeight: .greatestFiniteMagnitude) }.max() ?? 0)
     }
 
     func fittingSize(maxHeight: CGFloat) -> NSSize {
@@ -187,6 +191,21 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     private var proseFont: NSFont { .systemFont(ofSize: max(11, pointSize * 12 / 13)) }
+
+    private func rowWidth(_ signature: CGFloat) -> CGFloat { ceil(nameOffset + signature) + Self.margin + 12 }
+
+    /// A documentação e, acima dela, a assinatura inteira quando a linha a corta.
+    private func details(_ item: CompletionItem) -> NSAttributedString {
+        let text = prose(item.doc)
+        let signature = (item.signature as NSString).size(withAttributes: [.font: EditorPalette.font(pointSize)]).width
+        guard rowWidth(signature) > width else { return text }
+        let result = NSMutableAttributedString(string: item.signature, attributes: [
+            .font: EditorPalette.font(proseFont.pointSize), .foregroundColor: NSColor(Theme.text),
+        ])
+        if text.length > 0 { result.append(NSAttributedString(string: "\n")) }
+        result.append(text)
+        return result
+    }
 
     /// O que está entre crases sai na fonte do código, sem as crases.
     private func prose(_ text: String) -> NSAttributedString {

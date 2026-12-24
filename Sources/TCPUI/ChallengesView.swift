@@ -64,7 +64,7 @@ struct ChallengesView: View {
     }
 
     private var piecesNote: some View {
-        let passing = app.lab.passing
+        let passing = app.lab.passing.filter { $0.part == Part.tcp.rawValue }
         let text = passing.isEmpty
             ? app.t(
                 "None of your pieces passes its tests yet: challenges run with the reference stack and do not count as won.",
@@ -292,6 +292,6 @@ struct ChallengesInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 }

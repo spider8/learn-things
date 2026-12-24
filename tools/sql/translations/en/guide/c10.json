@@ -3,6 +3,10 @@
   "src": "030838744961",
   "en": "Modern SQL: JSONB, arrays, full-text search and ranges"
  },
+ "c10:lede": {
+  "src": "13d495b0cbe4",
+  "en": "PostgreSQL also stores documents, lists, text and ranges. This chapter shows how to query and index each of them, and when an ordinary column is still the better choice."
+ },
  "c10-1:title": {
   "src": "e890be5324db",
   "en": "json and jsonb: what gets stored"

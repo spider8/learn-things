@@ -3,6 +3,10 @@
   "src": "01175ae5bc13",
   "en": "Locks"
  },
+ "c20:lede": {
+  "src": "fa7d39661001",
+  "en": "MVCC keeps readers and writers apart, but two writes to the same row still have to wait for each other. This chapter shows the lock modes, job queues with SKIP LOCKED, deadlocks, and why an ALTER TABLE can stop an application."
+ },
  "c20-1:title": {
   "src": "1ab796cde820",
   "en": "Why locks, if there is MVCC"
@@ -1271,8 +1275,8 @@
   "en": "Read the panel"
  },
  "c20-10/7:task": {
-  "src": "2454ba1311f3",
-  "en": "<p>In the lab “The classic incident”, does the panel in step 4 show three rows for session C? Two? Which modes and <code>granted</code> values appear for A, B and C at that moment, and what is each one's <code>bloqueado_por</code> value? Answer before looking, then check in the lab.</p>"
+  "src": "95b0e4aaf4d7",
+  "en": "<p>In the lab “The classic incident”, how many rows does the panel in step 4 show? Which modes and <code>granted</code> values appear for A, B and C at that moment, and what is each one's <code>bloqueado_por</code> value? Answer before looking, then check in the lab.</p>"
  },
  "c20-10/7:solution": {
   "src": "8fb0c4b95db0",

@@ -30,6 +30,7 @@ struct SearchTests {
         ("Navegador: css", .browser), ("browser: css", .browser),
         ("PROJEÇÃO 3D: câmera", .projection), ("projecao 3d : camera", .projection),
         ("3D Projection: camera", .projection), ("projection: camera", .projection),
+        ("3d: camera", .projection), ("DB: wal", .database), ("vi: undo", .editor), ("web: css", .browser), ("rs: vec", .rust),
     ])
     func theCourseFilterTakesTheNameInBothLanguages(_ raw: String, _ course: CourseID) {
         let query = SearchQuery(raw)

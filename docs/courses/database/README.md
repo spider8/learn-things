@@ -191,7 +191,7 @@ Rows larger than a page (up to 4,061 bytes in a table and 1,002 in an index key)
 The Database tests in `swift test` check that:
 
 - in both languages, every reference solution passes all of its checkpoint's tests, and the starter code fails on an expected value, not on an exception;
-- 232 plausible wrong answers, 6 to 23 per checkpoint, each fail at least one test in both languages;
+- 233 plausible wrong answers, 6 to 23 per checkpoint, each fail at least one test in both languages;
 - an infinite loop times out only the test it runs in;
 - every step that draws a page or a tree has the shape the screen expects;
 - the file the reference writes passes `integrity_check` in `/usr/bin/sqlite3` with the same row counts, and the eight solutions loaded as your pieces write the same file as the reference, byte for byte;

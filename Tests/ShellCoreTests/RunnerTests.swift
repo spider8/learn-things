@@ -46,6 +46,30 @@ import LearnCore
         #expect(await mismatches("rm -r tmp", after: ["a.txt": "a\n"], absent: ["tmp"]).isEmpty)
     }
 
+    /// Um erro do bash no meio do script reprova o teste que não o espera, mesmo com a saída certa.
+    @Test func aBashErrorFailsATestThatPrintedTheRightThing() async {
+        func result(_ code: String, _ program: ProgramTest) async -> TestResult {
+            await ShellRunner.runTest(TestCase(title: "t", program: program), index: 0, code: code, fileName: "x.sh", files: [:], language: .pt)
+        }
+        let octal = "if (( $1 >= 70 )); then echo sim; else echo nao; fi"
+        let failed = await result(octal, ProgramTest(args: ["08"], stdout: "nao\n"))
+        #expect(!failed.passed)
+        #expect(failed.failure == nil, "o erro é do script, e não do app")
+        #expect(failed.message != nil)
+        #expect(failed.diagnostics.map(\.line) == [1])
+        #expect(await result(octal, ProgramTest(args: ["8"], stdout: "nao\n")).passed)
+        #expect(await result("nada; exit 3", ProgramTest(stdout: "", status: 3)).passed)
+        #expect(await result("nada; true", ProgramTest(stdout: "", stderr: "not found")).passed)
+        #expect(await result("echo aviso >&2", ProgramTest(stdout: "")).passed, "só o que o bash acusa conta")
+    }
+
+    @Test func indentIsIgnoredOnlyWhenAsked() {
+        #expect(ShellRunner.sameOutput("   6 /a b\n   4 /c\n", "6 /a b\n      4 /c", ignoringIndent: true))
+        #expect(!ShellRunner.sameOutput("   6 /a\n", "6 /a\n"))
+        #expect(!ShellRunner.sameOutput("   6 /a\n", "   6  /a\n", ignoringIndent: true))
+        #expect(!ShellRunner.sameOutput("   6 /a\n   4 /b\n", "6 /a\n\n4 /b\n", ignoringIndent: true))
+    }
+
     @Test func filesAndArgumentsReachTheScript() async {
         let outcome = await runner.run("wc -l < \"$1\" | tr -d ' '", arguments: ["dados/a b.txt"],
                                        files: ["dados/a b.txt": "1\n2\n3\n"])
@@ -206,6 +230,15 @@ import LearnCore
         #expect(ErrorGlossary.match("mapfile: command not found", in: .en)?.id == "bash4")
         #expect(ErrorGlossary.match("ls: command not found", in: .en)?.id == "nao-encontrado")
         #expect(ErrorGlossary.match("$'\\r': command not found", in: .pt)?.id == "crlf")
+    }
+
+    /// As mensagens saem do bash de verdade, para o trecho de cada explicação ser o que ele escreve.
+    @Test(arguments: [("set -u\na=()\necho \"${a[@]}\"", "array-vazio"), ("set -u\na=()\necho \"${a[*]}\"", "array-vazio"),
+                      ("set -u\necho \"$x\"", "nao-definida"), ("x=18.90\necho $((x * 2))", "so-inteiros"),
+                      ("echo $((1 +))", "operando"), ("f() {\n  for i in 1; do\n    echo $i\n}", "token-inesperado")])
+    func bashMessagesFindTheirExplanation(_ script: String, _ id: String) async {
+        let error = await ShellRunner(language: .pt).run(script).errors.first
+        #expect(error.flatMap { ShellLanguage().glossary(for: $0, in: .pt) }?.id == id, "\(error?.message ?? "sem erro")")
     }
 
     @Test func glossaryHasTheSameIdsInBothLanguages() {

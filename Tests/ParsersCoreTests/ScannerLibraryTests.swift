@@ -140,3 +140,10 @@ func cursorLabErrors(_ language: AppLanguage) {
     #expect(lab.log[0].result(.en) == "ParseError at position 0: expected \"b\", got \"a\"")
     #expect(lab.log[0].result(.pt) == "ParseError na posição 0: esperava \"b\", encontrou \"a\"")
 }
+
+@Test func aMethodThatReturnsNothingSaysSo() {
+    var lab = CursorLab(source: "  a")
+    lab.run(.skipWs, pattern: "")
+    #expect(lab.log.last?.result(.pt) == "nada")
+    #expect(lab.log.last?.result(.en) == "nothing")
+}

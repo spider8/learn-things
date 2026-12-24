@@ -245,7 +245,7 @@
   },
   {
     "id": "globe-2",
-    "question": "Com A e B no mesmo pixel, qual conta distingue o lado de frente do lado de trás?",
+    "question": "Com A e B no mesmo pixel, qual conta distingue o lado de frente do lado de trás? (cosc é o cosseno do ângulo entre o lugar e o centro da vista.)",
     "options": [
       "u",
       "v",

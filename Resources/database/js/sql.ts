@@ -17,6 +17,9 @@ const LOCALIZED: [RegExp, string][] = [
   [/^index (.+) already exists$/, 'o índice $1 já existe'],
   [/^(.+) is the rowid: the table is already ordered by it$/, '$1 é o rowid: a tabela já está ordenada por ela'],
   [/^cannot store (\w+) value in (\w+) column (.+)$/, 'não dá para guardar um valor $1 na coluna $2 $3'],
+  [/^UNIQUE constraint failed: rowid (.+)$/, 'já existe uma linha com o rowid $1 (UNIQUE constraint failed)'],
+  [/^insertRow: row too large for one page$/, 'a linha não cabe numa página'],
+  [/^indexInsert: key too large for an index page$/, 'a chave não cabe numa página de índice'],
   [/^datatype mismatch$/, 'tipo de dado incompatível'],
   [/^there is already another table or index with this name: (.+)$/, 'já existe outra tabela ou índice com o nome $1'],
   [/^duplicate column name: (.+)$/, 'coluna repetida: $1'],
@@ -198,6 +201,9 @@ function tokenize(sql: string): Token[] {
   while (at < sql.length) {
     pattern.lastIndex = at;
     const m = pattern.exec(sql);
+    if (!m && (sql[at] === "'" || sql[at] === '"')) {
+      throw new SQLError(tr(`the text that starts at ${sql.slice(at, at + 10)} has no closing quote`, `falta a aspa que fecha o texto que começa em ${sql.slice(at, at + 10)}`));
+    }
     if (!m) throw new SQLError(tr(`unrecognized token: "${sql.slice(at, at + 10)}"`, `símbolo desconhecido: "${sql.slice(at, at + 10)}"`));
     const start = at;
     at = pattern.lastIndex;
@@ -217,6 +223,16 @@ var STRICT_TYPES = ['INT', 'INTEGER', 'REAL', 'TEXT', 'BLOB', 'ANY'];
 /* Palavras que não podem ser o apelido de uma coluna ou de uma tabela sem AS. */
 var KEYWORDS = new Set(['FROM', 'WHERE', 'GROUP', 'ORDER', 'LIMIT', 'JOIN', 'INNER', 'ON', 'AND', 'OR', 'NOT', 'AS', 'BY',
   'ASC', 'DESC', 'IS', 'NULL', 'SET', 'VALUES', 'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'TABLE', 'INDEX', 'INTO']);
+
+/* SQL que o SQLite aceita e este banco não: o erro diz isso em vez de culpar a sintaxe. */
+var UNSUPPORTED = new Set(['DROP', 'VACUUM', 'REPLACE', 'WITH', 'SAVEPOINT', 'RELEASE', 'ATTACH', 'DETACH', 'ANALYZE', 'REINDEX',
+  'VIEW', 'TRIGGER', 'UNIQUE', 'TEMP', 'TEMPORARY', 'VIRTUAL', 'IF', 'IMMEDIATE', 'EXCLUSIVE', 'DEFERRED', 'DISTINCT', 'LEFT', 'RIGHT',
+  'FULL', 'CROSS', 'NATURAL', 'USING', 'UNION', 'INTERSECT', 'EXCEPT', 'HAVING', 'OFFSET', 'LIKE', 'GLOB', 'IN', 'BETWEEN', 'EXISTS',
+  'CASE', 'CAST', 'COLLATE', 'OVER', 'RETURNING']);
+
+/* Destas, as que vêm onde um apelido poderia vir: `a LEFT JOIN b` não é a tabela a com o apelido LEFT. */
+var NOT_ALIAS = new Set(['LEFT', 'RIGHT', 'FULL', 'CROSS', 'NATURAL', 'USING', 'UNION', 'INTERSECT', 'EXCEPT', 'HAVING', 'OFFSET',
+  'LIKE', 'GLOB', 'IN', 'BETWEEN', 'COLLATE', 'RETURNING']);
 
 class Parser {
   private at = 0;
@@ -256,7 +272,8 @@ class Parser {
   alias(): string | null {
     if (this.accept('AS')) return this.name();
     const t = this.peek();
-    if (t.kind === 'word' && !KEYWORDS.has(t.text.toUpperCase())) return this.name();
+    const word = t.text.toUpperCase();
+    if (t.kind === 'word' && !KEYWORDS.has(word) && !NOT_ALIAS.has(word)) return this.name();
     return null;
   }
 
@@ -275,6 +292,10 @@ class Parser {
 
   fail(): never {
     const t = this.peek();
+    if (t.kind === 'word' && UNSUPPORTED.has(t.text.toUpperCase())) {
+      const word = t.text.toUpperCase();
+      throw new SQLError(tr(`the Pocket Database does not support ${word}`, `o Banco de bolso não aceita ${word}`));
+    }
     throw new SQLError(t.kind === 'end'
       ? tr('incomplete input', 'o comando termina antes da hora')
       : tr(`near "${t.text}": syntax error`, `perto de "${t.text}": erro de sintaxe`));
@@ -583,6 +604,7 @@ class Parser {
   }
 
   select(): SelectStatement {
+    if (this.is('DISTINCT')) this.fail();
     let items: { expr: Expr; name: string }[] | null = null;
     if (!this.accept('*')) {
       items = [];

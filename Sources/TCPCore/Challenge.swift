@@ -37,10 +37,8 @@ public struct Challenge: Hashable, Sendable, Identifiable, Decodable {
         let reason: String
         if let crash = simulation.crash {
             passed = false
-            reason = language.t(
-                "A piece crashed: \(crash.message)",
-                "Uma peça quebrou: \(crash.message)"
-            )
+            let place = crash.at.map { language.t("\($0.file).ts, line \($0.line)", "\($0.file).ts, linha \($0.line)") } ?? crash.piece
+            reason = language.t("A piece crashed", "Uma peça quebrou") + (place.map { " (\($0))" } ?? "") + ": " + crash.message
         } else if simulation.status != .ok {
             passed = false
             if simulation.flows.contains(where: \.aborted) {

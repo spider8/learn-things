@@ -89,7 +89,7 @@ struct FigureHeading: View {
     var body: some View {
         LabelText(number.map { lang.t("Figure \($0)", "Figura \($0)") } ?? lang.t("Figure", "Figura"))
         if let title {
-            Text(title)
+            HighlightedText(title)
                 .font(Theme.cardTitle(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)

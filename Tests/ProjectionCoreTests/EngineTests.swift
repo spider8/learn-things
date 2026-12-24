@@ -368,6 +368,73 @@ func onlyThePickedPieceShowsItsNumbers(split: Bool) async throws {
     }
 }
 
+/// Da etapa 9 em diante também há mais de uma peça: os números de 0 a 7 não podem aparecer duas vezes.
+@Test(arguments: 9...11)
+func laterStepsNumberOnlyThePickedPiece(step: Int) async throws {
+    var scene = LabScene()
+    scene.enter(step)
+    let frame = try await engine.frame(scene, mine: [], language: .pt)
+    let numbers = frame.shapes.filter { $0.kind == .text }.compactMap(\.text).filter { $0.count == 1 && Int($0) != nil }
+    #expect(numbers.count > 5 && Set(numbers).count == numbers.count, "\(numbers)")
+}
+
+/// A placa quase encosta na borda de baixo: os números dos cantos dela ficam inteiros no desenho.
+@Test(arguments: [-1, 2, 6])
+func theBoardNumbersStayInsideTheDrawing(vertex: Int) async throws {
+    var scene = LabScene.board
+    scene.layers.vertices = true
+    scene.pick.part = 0
+    scene.pick.vertex = vertex
+    let frame = try await engine.frame(scene, mine: [], language: .pt)
+    let numbers = frame.shapes.filter { $0.kind == .text && Int($0.text ?? "") != nil }
+    #expect(Set(numbers.compactMap(\.text)).isSuperset(of: ["1", "2", "3", "6"]))
+    for number in numbers {
+        #expect(CGRect(x: 0, y: 0, width: 640, height: 400).contains(place(number)), "\(number.text ?? "")")
+    }
+}
+
+/// O canto A cabe no quadro da vista de lado em toda a faixa do controle, e os nomes não se cobrem.
+@Test(arguments: [-2.0, -1.2, 0.5, 4])
+func theClippedCornerStaysInItsFrame(depth: Double) async throws {
+    var scene = LabScene()
+    scene.enter(12)
+    scene.clip.depth = depth
+    let frame = try await engine.frame(scene, mine: [], language: .pt)
+    let names = frame.shapes.filter { ["A", "B", "C"].contains($0.text) }
+    #expect(names.prefix(3).allSatisfy { CGRect(x: 14, y: 40, width: 292, height: 326).contains(place($0)) })
+    for (i, a) in names.enumerated() {
+        for b in names[(i + 1)...] { #expect(!place(a).intersects(place(b))) }
+    }
+}
+
+/// Um número negativo depois de um sinal vai entre parênteses: 23 − (−66,9), e não 23 − −66,9.
+@Test func theMathNeverPutsTwoSignsTogether() async throws {
+    var scenes: [LabScene] = []
+    for step in 1...13 {
+        var scene = LabScene()
+        scene.enter(step)
+        scene.plane.a = [440, -8]
+        scene.plane.b = [200, 280]
+        scene.volume.turn = 75
+        scene.camera.azimuth = 110
+        scene.clip.depth = -1.2
+        scene.clip.enabled = true
+        scenes.append(scene)
+    }
+    for stage in 1...4 {
+        var scene = LabScene()
+        scene.enter(10)
+        scene.globe.stage = stage
+        scene.globe.site = 2
+        scenes.append(scene)
+    }
+    for scene in scenes {
+        for row in try await engine.frame(scene, mine: [], language: .pt).trace.flatMap(\.rows) {
+            #expect(!row.value.contains(/[−+×] −/), "etapa \(scene.step): \(row.value)")
+        }
+    }
+}
+
 /// As miniaturas da etapa da câmera saem da frente da caixa quando ela anda para um lado.
 @Test(arguments: [0.0, 60, 100, 140, -60, -100, -140])
 func theSmallViewsStayClearOfTheBox(pan: Double) async throws {

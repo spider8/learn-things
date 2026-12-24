@@ -45,7 +45,7 @@ Each exercise is one `.rs` file, with the prompt, the hints and a link back to i
 
 ![The Oven time exercise run with its starter code: the test for a pie past its time panics because the u32 subtraction overflows](../../screenshots/courses/rust/failing-test.png)
 
-Hints open one at a time. **See the Solution** asks for confirmation the first time, then shows the reference solution, which you can **Load in Editor** or **Compare** with your code. **Restore Starter Code** puts the file back as it began. On a Mac with Apple Intelligence, **Explain** next to a compiler error or a failed test asks the on-device model what went wrong, without showing it the solution.
+Hints open one at a time. **See the Solution** asks for confirmation the first time, then shows the reference solution, which you can **Load in Editor** or check against your code. **Restore Starter Code** puts the file back as it began, and **Open in Playground** takes a copy of the code there, where you can run its `main` and see what it prints. On a Mac with Apple Intelligence, **Explain** next to a compiler error or a failed test asks the on-device model what went wrong, without showing it the solution.
 
 | # | Chapter | Make it compile | Implement | Predict | Refactor | Drawings |
 | --- | --- | --- | --- | --- | --- | --- |

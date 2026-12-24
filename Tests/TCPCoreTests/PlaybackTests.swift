@@ -100,19 +100,19 @@ private func playback(_ scenario: String, language: AppLanguage = .en) async thr
     })
     let frameEN = try #require(eventEN.frame.map { simEN.frames[$0] })
     #expect(frameEN.tcp?.flags.contains("ACK") == true)
-    #expect(frameEN.kindName(language: .en) == "data")
+    #expect(frameEN.kindName == "DATA")
     #expect(simEN.text(for: eventEN, language: .en).detail == "data 1,000 bytes · seq 1001 · window 32,000 · ack 1")
-    #expect(Set(simEN.frames.filter { $0.tag == .data }.map { $0.kindName(language: .en) }) == ["data", "data+FIN"])
+    #expect(Set(simEN.frames.filter { $0.tag == .data }.map { $0.kindName }) == ["DATA", "DATA+FIN"])
 
     let simPT = try await playback("perda", language: .pt).simulation
     let eventPT = try #require(simPT.events.first { e in
         e.kind == .send && e.node == "ana" && e.frame.map { simPT.frames[$0].tcp?.relSeq == 1001 } == true
     })
     let framePT = try #require(eventPT.frame.map { simPT.frames[$0] })
-    #expect(framePT.kindName(language: .pt) == "dados")
+    #expect(framePT.kindName == "DATA")
     #expect(simPT.text(for: eventPT, language: .pt).detail == "dados 1.000 bytes · seq 1001 · janela 32.000 · ack 1")
-    #expect(Set(simPT.frames.filter { $0.tag == .data }.map { $0.kindName(language: .pt) }) == ["dados", "dados+FIN"])
-    #expect(simPT.frames.first { $0.label == "ACK 1001" }?.kindName(language: .pt) == "ACK")
+    #expect(Set(simPT.frames.filter { $0.tag == .data }.map { $0.kindName }) == ["DATA", "DATA+FIN"])
+    #expect(simPT.frames.first { $0.label == "ACK 1001" }?.kindName == "ACK")
 }
 
 @Test func arpRequestNamesTheLinkItWasSentOnInBothLanguages() async throws {

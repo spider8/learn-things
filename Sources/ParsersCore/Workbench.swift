@@ -125,9 +125,10 @@ public enum Workbench {
 
         public var value: Double? { root.flatMap(value(of:)) }
 
+        /// A altura da árvore, ou da mais alta das que ficaram na tela quando a análise parou num erro.
         public var depth: Int {
             func depth(_ id: Int) -> Int { 1 + (nodes[id].children.map(depth).max() ?? 0) }
-            return root.map(depth) ?? 0
+            return (events.last.map(roots(at:)) ?? []).map(depth).max() ?? 0
         }
 
         public func value(of id: Int) -> Double? {

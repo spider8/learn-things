@@ -3,4 +3,4 @@
 name=${1:-world}
 echo "Hello, $name!"
 files=(*)
-echo "This folder has ${#files[@]} files."
+echo "This folder has ${#files[@]} files, counting this script."

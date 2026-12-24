@@ -49,7 +49,8 @@ public struct ExplainButton: View {
             } label: {
                 Label(open ? lang.t("Hide Explanation", "Ocultar explicação") : lang.t("Explain", "Explicar"), systemImage: "sparkles")
             }
-            .help(lang.t("Explain this error with the Mac's on-device model", "Explicar este erro com o modelo do Mac"))
+            .help(open ? lang.t("Close the explanation below the error", "Fechar a explicação abaixo do erro")
+                       : lang.t("Explain this error with the Mac's on-device model", "Explicar este erro com o modelo do Mac"))
         }
     }
 }

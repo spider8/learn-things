@@ -23,6 +23,9 @@ struct DemoView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Desenhos parados, sem nada para o aluno mudar: não entram na lista "Para mexer".
+    static func isInteractive(_ demo: GuideDemo) -> Bool { !["demo-conf", "demo-inc", "demo-comb"].contains(demo.id) }
+
     private static let compact: CGFloat = 620
 
     /// A largura em que o diagrama cabe folgado no tamanho de sempre. Os pequenos (duas árvores, uma

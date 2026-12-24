@@ -29,6 +29,15 @@ do HTTP ficam de fora.
 
 O motor não importa o AppKit, e os testes dele usam um texto de mentira.
 
+## O que o motor segue do Vim, e o que não tem
+
+- A quebra de linha no fim do arquivo não é uma linha: o texto que abre com ela (`endsInBreak`) a mantém,
+  e `G`, `dd`, `yyGp` e `}` param na última linha escrita.
+- `R` e os operadores `=`, `gu`, `gU`, `g~`, `gq`, `gw` e `g?` não existem. O motor lê o comando inteiro (o
+  texto do `R` até o Esc, o movimento do operador), não muda nada e avisa na faixa: sem isso, o resto da
+  sequência virava comando. Numa seleção, `gu`, `gU` e `g~` valem como `u`, `U` e `~`.
+- Na numeração relativa, as linhas com marca de erro mantêm o número real, que é o que a mensagem diz.
+
 ## O que o editor faz por fora do motor
 
 No modo Inserir quem digita é a `NSTextView`, e o motor descobre o que foi digitado comparando o texto.
@@ -41,7 +50,7 @@ Isso só vale enquanto o cursor não sai do lugar, então:
 
 ## Como é conferido
 
-`VimEngineTests` compara o motor com o Vim deste Mac em 1.429 casos (`VimCases.json`) e com os 2.080
+`VimEngineTests` compara o motor com o Vim deste Mac em 1.896 casos (`VimCases.json`) e com os 2.080
 do curso Editor de texto (`Resources/editor/js/vimcases.ts`). `tools/vim/cases.py` gera os casos, e
 também sorteia outros: `VIM_CASES=sorteio.json swift test --filter Vim`.
 

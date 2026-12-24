@@ -46,7 +46,7 @@ Each checkpoint has the statement with the contract, a TypeScript editor with sy
 
 ![Reassembler checkpoint with its tests passing and the byte tape above the steps](../../screenshots/courses/tcp/checkpoint.png)
 
-In the Reassembler, the byte tape shows, step by step, what your piece wrote and buffered next to what the reference piece would. The inspector switches between the **Reading** (why the piece exists, and its rules) and the **Spec**. Hints open one at a time, and the solution sits behind a confirmation. Once every test passes, **Compare** shows the reference piece, ready to copy or load into the editor.
+In the Reassembler, the byte tape shows, step by step, what your piece wrote and buffered next to what the reference piece would. The inspector switches between the **Reading** (why the piece exists, and its rules) and the **Prompt**. Hints open one at a time, and the solution sits behind a confirmation. Once every test passes, **See the Solution** shows the reference piece, ready to copy or load into the editor.
 
 | # | Piece | What it teaches |
 | --- | --- | --- |

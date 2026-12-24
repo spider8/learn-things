@@ -7,6 +7,8 @@ import SwiftUI
 struct RailroadView: View {
     @Environment(CourseModel.self) private var app
     let diagram: RailroadDiagram
+    /// O que o desenho diz, em EBNF, para o leitor de tela.
+    let ebnf: String
     var zoom: CGFloat = 1
     var onRule: ((String) -> Void)?
 
@@ -41,24 +43,29 @@ struct RailroadView: View {
                 ctx.draw(text, at: CGPoint(x: rect.midX, y: rect.midY))
             }
         }
+        .accessibilityElement()
+        .accessibilityLabel(app.t("Syntax diagram", "Diagrama de sintaxe"))
+        .accessibilityValue(ebnf)
         .frame(width: diagram.size.width * zoom, height: diagram.size.height * zoom)
         .overlay(alignment: .topLeading) {
             if let onRule {
                 ForEach(Array(diagram.boxes.enumerated()), id: \.offset) { _, box in
                     if box.kind == .nonterminal {
                         let rect = box.rect.applying(grow)
-                        Color.clear
-                            .frame(width: rect.width, height: rect.height)
-                            .contentShape(Rectangle())
-                            .onTapGesture { onRule(box.label) }
-                            .help(app.t("Go to rule \(box.label)", "Ir para a regra \(box.label)"))
+                        let name = app.t("Go to rule \(box.label)", "Ir para a regra \(box.label)")
+                        Button { onRule(box.label) } label: {
+                            Color.clear
+                                .frame(width: rect.width, height: rect.height)
+                                .contentShape(Rectangle())
+                        }
+                            .buttonStyle(.plain)
+                            .help(name)
+                            .accessibilityLabel(name)
                             .offset(x: rect.minX, y: rect.minY)
                     }
                 }
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel(app.t("Syntax diagram", "Diagrama de sintaxe"))
     }
 
     private func path(_ steps: [RailroadStep]) -> Path {
@@ -77,12 +84,13 @@ struct RailroadView: View {
 /// Um diagrama do tamanho que a largura deixa, alinhado à esquerda e ampliado até `limit`.
 struct FittedRailroad: View {
     let diagram: RailroadDiagram
+    let ebnf: String
     let limit: CGFloat
     var onRule: ((String) -> Void)?
 
     var body: some View {
         FitDiagram(natural: diagram.size, readable: RailroadView.readable, upTo: limit) { zoom in
-            RailroadView(diagram: diagram, zoom: zoom, onRule: onRule)
+            RailroadView(diagram: diagram, ebnf: ebnf, zoom: zoom, onRule: onRule)
         }
         .frame(maxWidth: diagram.size.width * max(limit, RailroadView.readable))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -131,7 +139,7 @@ struct GrammarPanel: View {
             let cell = grid.columnWidth(in: width) - 2 * Self.inset
             // Encolher um pouco vem antes de quebrar em mais linhas.
             let smallest = 0.88 * base
-            let drawn = rules.map { (name: $0.name, diagram: Railroad.diagram(for: $0.expr, maxWidth: cell / smallest)) }
+            let drawn = rules.map { (name: $0.name, ebnf: "\($0.name) = \($0.expr.ebnf)", diagram: Railroad.diagram(for: $0.expr, maxWidth: cell / smallest)) }
             // Uma ampliação só para todas as regras: a que a mais larga aceita.
             let zoom = max(smallest, min(limit * base, cell / (drawn.map(\.diagram.size.width).max() ?? cell)))
             ScrollViewReader { proxy in
@@ -142,7 +150,7 @@ struct GrammarPanel: View {
                             Text(rule.name)
                                 .font(Theme.scaled(12 * limit, scale: scale, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(highlighted == rule.name ? Theme.text : TokenPalette.keyword)
-                            FittedRailroad(diagram: rule.diagram, limit: zoom) { target in
+                            FittedRailroad(diagram: rule.diagram, ebnf: rule.ebnf, limit: zoom) { target in
                                 highlighted = target
                                 if reduceMotion {
                                     proxy.scrollTo(target, anchor: .top)

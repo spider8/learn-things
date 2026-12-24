@@ -10,7 +10,7 @@
   "forbidden": [
     {
       "word": "mut",
-      "reason": "Use o valor da última expressão do bloco."
+      "reason": "Calcule tudo numa expressão só, sem uma variável que muda de valor depois."
     },
     {
       "word": "return",

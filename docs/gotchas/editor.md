@@ -107,3 +107,5 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   VoiceOver. As teclas sobem dele até o `#editor`; o CSS do foco usa `:focus-within`.
 - **Teste ou texto se muda em `tools/editor/content`, nunca em `Resources/editor`.** O `split.mjs` grava por cima.
   Rode `split.mjs --check` antes de editar: ele acusa quem mexeu no gerado.
+- **As mensagens da linha de status moram em `Editor.say`**, em inglês como no Vim, e o `page.ts` as troca no app em
+  português. Mensagem nova do núcleo entra ali, e não solta no meio do comando.

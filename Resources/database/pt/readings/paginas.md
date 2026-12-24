@@ -22,7 +22,7 @@ Uma página da árvore tem quatro áreas, e duas delas crescem uma em direção 
 Uma folha do byte 0 ao byte 4095, fora de escala: o cabeçalho, os ponteiros, que crescem a partir do começo, o espaço livre e as células, que crescem a partir do fim. Cada ponteiro guarda a posição da célula dele.
 ```
 
-O **cabeçalho** tem 8 bytes numa folha e 12 numa página interna. O primeiro byte é o tipo da página: 13 para folha de tabela, 5 para página interna de tabela, 10 e 2 para as folhas e páginas internas de um índice. Depois vêm o número de células e a posição onde as células começam e, nas páginas internas, o número da página do filho mais à direita.
+O **cabeçalho** tem 8 bytes numa folha e 12 numa página interna. O primeiro byte é o tipo da página: 13 para folha de tabela, 5 para página interna de tabela, 10 e 2 para as folhas e páginas internas de um índice. Depois vêm o número de células e a posição onde as células começam e, nas páginas internas, o número da página do filho mais à direita. Outros dois campos cuidam dos buracos que as células apagadas deixam: a posição do primeiro bloco livre (bytes 1 e 2) e quantos bytes livres sobraram em pedaços pequenos demais para um bloco (byte 7). As peças deste curso deixam os dois em 0.
 
 As **células** são as linhas, escritas do fim da página para trás, cada uma onde havia lugar. Os **ponteiros** são posições de 2 bytes até elas, um por célula, mantidos na ordem da chave. Inserir uma linha no meio de uma página move alguns ponteiros de 2 bytes e nunca as próprias linhas. E, como os ponteiros estão em ordem, o SQLite acha uma linha na página com uma busca binária neles; as peças do curso olham um por um, que é mais simples e dá a mesma resposta.
 

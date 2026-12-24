@@ -95,6 +95,7 @@ private struct CodeRoot: View {
         ContentView()
             .environment(app)
             .environment(\.codeLanguage, app.engine)
+            .environment(\.joinsShortCode, app.spec.joinsShortCode)
     }
 }
 
@@ -136,7 +137,7 @@ struct ContentView: View {
         } message: {
             Text(app.t(
                 "Deletes \(app.spec.resetWhat(.en)) you wrote in the exercises and the Playground, in English, and, in both languages, the passed tests, the hints you saw and the chapters you read. What you wrote in Portuguese stays. This cannot be undone.",
-                "Apaga \(app.spec.resetWhat(.pt)) que você escreveu nos exercícios e o Rascunho, em português, e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O que você escreveu em inglês fica. Não dá para desfazer."))
+                "Apaga \(app.spec.resetWhat(.pt)) que você escreveu nos exercícios e o Rascunho, em português, e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O que você escreveu em inglês fica. Não dá para desfazer.") + app.language.resetInAppPages)
         }
     }
 
@@ -180,18 +181,20 @@ struct ContentView: View {
                 .disabled(prev == nil)
                 .help(prev.map { app.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
                       ?? app.t("This is the first exercise", "Este é o primeiro exercício"))
+                // A barra guarda o rótulo e a dica do botão até o `id` mudar.
+                .id("previous-\(app.route.key)-\(app.language.rawValue)")
                 Button { if let next { app.route = .exercise(next.id) } } label: {
                     Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.down")
                 }
                 .disabled(next == nil)
                 .help(next.map { app.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
                       ?? app.t("This is the last exercise", "Este é o último exercício"))
+                .id("next-\(app.route.key)-\(app.language.rawValue)")
             }
         }
     }
 
     private var breadcrumb: some View {
-        let compactExercise: Bool = if case .exercise = app.route { detailWidth < 820 } else { false }
         let (section, title, counter): (String, String, String?) = switch app.route {
         case .overview:
             (app.spec.name, app.t("Overview", "Visão geral"), nil)
@@ -206,30 +209,29 @@ struct ContentView: View {
              app.currentExercise?.title ?? "",
              nil)
         }
+        let limit = breadcrumbLimit
+        let fit = PathFit(sections: [section], title: title, counter: counter, limit: limit)
         return HStack(spacing: 6) {
-            if compactExercise {
-                // O título completo já aparece em destaque logo abaixo no cabeçalho do exercício;
-                // em janelas menores, mostrar só o capítulo evita reticências e libera espaço para Testar.
-                Text(section).fontWeight(.medium).foregroundStyle(Theme.secondary).fixedSize()
-            } else {
+            if fit != .titleOnly {
                 Text(section).foregroundStyle(Theme.secondary).fixedSize()
                 Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
-                Text(title).fontWeight(.semibold).truncationMode(.tail)
-                if let counter {
-                    Text(counter)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.secondary)
-                        .monospacedDigit()
-                        .fixedSize()
-                        .padding(.leading, 4)
-                }
+            }
+            Text(title).fontWeight(.semibold).truncationMode(.tail)
+            if fit == .whole, let counter {
+                Text(counter)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+                    .monospacedDigit()
+                    .fixedSize()
+                    .padding(.leading, 4)
             }
         }
         .font(.body)
         .lineLimit(1)
         .padding(.horizontal, 6)
-        .modifier(WidthCap(limit: breadcrumbLimit))
-        .id(breadcrumbLimit)
+        .modifier(WidthCap(limit: limit))
+        .help("\(section) › \(title)")
+        .id("\(limit)-\(app.route.key)-\(app.language.rawValue)")
     }
 
     /// O teto do caminho varia conforme a rota e a largura útil, em degraus de 20 pt: na leitura
@@ -318,7 +320,7 @@ struct Sidebar: View {
                         .id(Route.exercise(exercise.id))
                     }
                 } header: {
-                    Text(chapter.part == .course ? "\(chapter.number). \(chapter.title)" : app.t("Guide \(chapter.number) · ", "Guia \(chapter.number) · ") + chapter.title)
+                    Text(Chapter.listName(chapter.part, number: chapter.number, title: chapter.title, language: app.language))
                         .foregroundStyle(Theme.secondary)
                 }
             }
@@ -336,7 +338,7 @@ private struct ExerciseRow: View {
     var body: some View {
         Label {
             HStack(spacing: 6) {
-                Text(exercise.title).lineLimit(1)
+                Text(exercise.title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 SidebarBookmark(route: Route.exercise(exercise.id).key)
                 if progress.solved {

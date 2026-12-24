@@ -11,7 +11,7 @@
     "options": [
       {
         "id": "erro",
-        "label": "Does not compile: `inner` does not live long enough (E0597)"
+        "label": "Does not compile"
       },
       {
         "id": "fora",

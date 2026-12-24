@@ -1,7 +1,7 @@
 {
   "number": 11,
   "title": "Two projections",
-  "concept": "Does the distant box fit behind the other one?",
+  "concept": "How big is the more distant box on screen?",
   "role": "takes a point from camera space to the screen, with or without depth",
   "chapter": "see-perspective",
   "pieces": [

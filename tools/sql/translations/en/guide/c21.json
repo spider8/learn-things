@@ -3,6 +3,10 @@
   "src": "23ee2c25b1f7",
   "en": "The path of a query"
  },
+ "c21:lede": {
+  "src": "b388186b9099",
+  "en": "Between the text the application sends and the rows that come back there are a parser, an analyzer, a rewriter, a planner and an executor. This chapter follows a query through those stages and shows in which of them each error happens."
+ },
  "c21-1:title": {
   "src": "a8f722d5976b",
   "en": "From socket to result: the big picture"
@@ -2064,6 +2068,10 @@
  "c21-12/4:task": {
   "src": "1623d98bca0e",
   "en": "<p>For each statement, say at which stage it fails (or whether it does not fail) and with which SQLSTATE. Then run each one to check.</p>\n    <ol>\n      <li><code>SELECT nome FROM produtos ORDER BY preco DESC LIMT 3;</code></li>\n      <li><code>SELECT nome FROM produto;</code></li>\n      <li><code>SELECT nome FROM produtos WHERE preco &gt; 'caro';</code></li>\n      <li><code>SELECT nome, 1000 / estoque FROM produtos WHERE id = 7;</code></li>\n      <li><code>SELECT nome FROM produtos WHERE id = 7 AND 1000 / 0 &gt; 1;</code></li>\n      <li><code>SELECT nome FROM produtos WHERE estoque IS NULL AND 1000 / estoque &gt; 1;</code></li>\n    </ol>"
+ },
+ "c21-12/4:solution": {
+  "src": "d020be11d4b3",
+  "en": "-- Run one at a time: a script stops at the first error.\n-- 1. Parser, 42601\nSELECT nome FROM produtos ORDER BY preco DESC LIMT 3;\n-- 2. Analyzer, 42P01\nSELECT nome FROM produto;\n-- 3. Analyzer, 22P02\nSELECT nome FROM produtos WHERE preco > 'caro';\n-- 4. Executor, 22012\nSELECT nome, 1000 / estoque FROM produtos WHERE id = 7;\n-- 5. Planner, 22012\nSELECT nome FROM produtos WHERE id = 7 AND 1000 / 0 > 1;\n-- 6. Doesn't fail\nSELECT nome FROM produtos WHERE estoque IS NULL AND 1000 / estoque > 1;"
  },
  "c21-12/4/x0:html": {
   "src": "8c1bcaaba488",

@@ -285,16 +285,18 @@ extension CourseModel: PieceCourse {
     }
 
     private func partEnd(_ part: BrowserPart) -> String {
-        let first = book(part).checkpoints.first?.title ?? ""
+        // No meio da frase o título perde a maiúscula, e a sigla fica: "parser de CSS".
+        let first = (book(part).checkpoints.first?.title ?? "").split(separator: " ")
+            .map { $0 == $0.uppercased() ? String($0) : $0.lowercased() }.joined(separator: " ")
         return switch part {
-        case .markup: t("End of the chapters on markup. Now write the pieces, starting with the \(first.lowercased()).",
-                        "Fim dos capítulos sobre a marcação. Agora é escrever as peças, começando pelo \(first.lowercased()).")
-        case .style: t("End of the chapters on style. Now write the pieces, starting with the \(first.lowercased()).",
-                       "Fim dos capítulos sobre o estilo. Agora é escrever as peças, começando pelo \(first.lowercased()).")
-        case .layout: t("End of the chapters on layout. Now write the pieces, starting with the \(first.lowercased()).",
-                        "Fim dos capítulos sobre o layout. Agora é escrever as peças, começando pelas \(first.lowercased()).")
-        case .pixels: t("End of the chapters on painting. Now write the pieces, starting with \(first.lowercased()).",
-                        "Fim dos capítulos sobre a pintura. Agora é escrever as peças, começando pela \(first.lowercased()).")
+        case .markup: t("End of the chapters on markup. Now write the pieces, starting with the \(first).",
+                        "Fim dos capítulos sobre a marcação. Agora é escrever as peças, começando pelo \(first).")
+        case .style: t("End of the chapters on style. Now write the pieces, starting with the \(first).",
+                       "Fim dos capítulos sobre o estilo. Agora é escrever as peças, começando pelo \(first).")
+        case .layout: t("End of the chapters on layout. Now write the pieces, starting with the \(first).",
+                        "Fim dos capítulos sobre o layout. Agora é escrever as peças, começando pelas \(first).")
+        case .pixels: t("End of the chapters on painting. Now write the pieces, starting with \(first).",
+                        "Fim dos capítulos sobre a pintura. Agora é escrever as peças, começando pela \(first).")
         }
     }
 

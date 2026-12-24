@@ -51,7 +51,7 @@ With 256 instead of 128, the same arithmetic takes out and puts in a whole byte.
 
 One byte goes up to 255. A larger number takes several, and each byte is worth 256 times the next one, just as each decimal digit is worth 10 times the next. 4,096 is 16 × 256 + 0, the bytes `10 00`. 70,000 in 4 bytes is `00 01 11 70`, because 1 × 65,536 + 17 × 256 + 112 = 70,000.
 
-What is left to decide is the order the bytes go into the file. With the byte worth the most first, the way a number is written on paper, the order is called **big-endian**. With the one worth the least first, **little-endian**. The SQLite format is big-endian throughout. The memory of a Mac is little-endian, which is why a number cannot be copied from memory into the file as it stands.
+What is left to decide is the order the bytes go into the file. With the byte worth the most first, the way a number is written on paper, the order is called **big-endian**. With the one worth the least first, **little-endian**. In the database file, SQLite writes everything big-endian. Only the log and its index, in part 4 and at the end of the course, have numbers in the other order. The memory of a Mac is little-endian, which is why a number cannot be copied from memory into the file as it stands.
 
 ```figure byte-order
 4,096 and 70,000 in both orders, with the weight of each byte under it: in big-endian, `10 00` and `00 01 11 70`; in little-endian, `00 10` and `70 11 01 00`. The strongest color is the byte worth the most.

@@ -1,3 +1,4 @@
+import LearnCore
 import LearnUI
 import SwiftUI
 
@@ -7,14 +8,17 @@ package struct RunButton: View {
     let running: Bool
     let stopped: Bool
     let disabled: Bool
+    /// O que falta para rodar: a dica diz isso no lugar do que o botão faz.
+    let missing: String?
     let help: String
     let run: () -> Void
     let stop: () -> Void
 
-    package init(running: Bool, stopped: Bool, disabled: Bool, help: String, run: @escaping () -> Void, stop: @escaping () -> Void) {
+    package init(running: Bool, stopped: Bool, disabled: Bool, missing: String?, help: String, run: @escaping () -> Void, stop: @escaping () -> Void) {
         self.running = running
         self.stopped = stopped
         self.disabled = disabled
+        self.missing = missing
         self.help = help
         self.run = run
         self.stop = stop
@@ -32,7 +36,8 @@ package struct RunButton: View {
         .tint(running ? Theme.fail : Theme.accent)
         .disabled(disabled)
         .accessibilityLabel(title)
-        .help(running ? lang.t("Stop the program (⌘.)", "Parar o programa (⌘.)") : help + " (⌘↩)")
+        .help(running ? lang.t("Stop the program (⌘.)", "Parar o programa (⌘.)") : missing ?? help + " (⌘↩)")
+        .id(missing)
         .onChange(of: stopped) { _, stopped in
             if stopped { AccessibilityNotification.Announcement(lang.t("Stopped.", "Parado.")).post() }
         }

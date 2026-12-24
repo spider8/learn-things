@@ -68,7 +68,7 @@ struct TestPanel: View {
                     let key = session.explainScope + "/compile"
                     HStack(spacing: 14) {
                         if let line = error.line {
-                            Button(lang.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
+                            Button(lang.t("Go to Line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
                         }
                         ExplainButton(key: key) { session.compileReport(error) }
                     }
@@ -94,14 +94,14 @@ struct TestPanel: View {
             EmptyState(
                 symbol: "circle.dashed",
                 title: session.names[index],
-                text: lang.t("This test hasn't run yet. Click Test or press ⌘↩.", "Este teste ainda não rodou. Use Testar (⌘↩).")
+                text: lang.t("This test hasn't run yet. Use Run Tests (⌘↩).", "Este teste ainda não rodou. Use Testar (⌘↩).")
             )
         } else {
             EmptyState(
                 symbol: "play.circle",
                 title: lang.t("Write the piece and run the tests", "Escreva a peça e rode os testes"),
                 text: lang.t(
-                    "Click Test or press ⌘↩. Each test shows, step by step, what your piece did and what was expected.",
+                    "Use Run Tests (⌘↩). Each test shows, step by step, what your piece did and what was expected.",
                     "Use Testar (⌘↩). Cada teste mostra, passo a passo, o que a sua peça fez e o que se esperava dela."
                 )
             )
@@ -143,8 +143,8 @@ private struct RunSummary: View {
     @ViewBuilder private var actions: some View {
         if session.allPassed {
             HStack(spacing: 8) {
-                Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
-                    .help(lang.t("Compare with the reference piece", "Comparar com a peça de referência"))
+                Button { session.requestSolution() } label: { Label(lang.t("See the Solution", "Ver a solução"), systemImage: "eye") }
+                    .help(lang.t("Show the reference piece", "Mostrar a peça de referência"))
                 if let next = session.nextStep?.button {
                     Button(action: next.perform) { Label(next.title, systemImage: next.symbol) }
                         .buttonStyle(.borderedProminent)
@@ -164,6 +164,14 @@ private struct RunSummary: View {
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.secondary)
         }
+    }
+
+    private var notRunYet: String {
+        guard let saved = session.savedRun else {
+            return lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar.")
+        }
+        return lang.t("Last time, \(saved.passed) of \(saved.total) tests passed.",
+                      "Na última vez, \(saved.passed) de \(saved.total) testes passaram.")
     }
 
     @ViewBuilder private var status: some View {
@@ -204,7 +212,7 @@ private struct RunSummary: View {
             .accessibilityElement(children: .combine)
         } else if session.total > 0 {
             VStack(alignment: .leading, spacing: 1) {
-                Text(lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar."))
+                Text(notRunYet)
                     .foregroundStyle(Theme.secondary)
                 labNote
             }
@@ -241,6 +249,8 @@ private struct TestList: View {
 private struct TestRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    /// Increased on the selected row while the list has the focus: its background is the accent color.
+    @Environment(\.backgroundProminence) private var prominence
     let name: String
     let outcome: TestResult.Outcome?
     let dimmed: Bool
@@ -285,7 +295,7 @@ private struct TestRow: View {
         case .timedOut: Theme.warn
         case nil: Theme.tertiary
         }
-        return Image(systemName: Self.symbolName(outcome)).foregroundStyle(color)
+        return Image(systemName: Self.symbolName(outcome)).foregroundStyle(prominence == .increased ? .white : color)
     }
 }
 
@@ -467,12 +477,12 @@ private struct StepRow: View {
                             value(actual, color: Theme.secondary).fixedSize()
                         }
                         VStack(alignment: .leading, spacing: 3) {
-                            label.lineLimit(2)
-                            value(actual, color: Theme.secondary).lineLimit(2).truncationMode(.middle)
+                            label
+                            value(actual, color: Theme.secondary)
                         }
                     }
                 } else {
-                    label.lineLimit(2)
+                    label
                 }
                 Spacer(minLength: 0)
             }
@@ -487,7 +497,7 @@ private struct StepRow: View {
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityActions {
             if let at = step.at {
-                Button(lang.t("Go to line \(at.line)", "Ir para a linha \(at.line)")) { onReveal(at.line) }
+                Button(lang.t("Go to Line \(at.line)", "Ir para a linha \(at.line)")) { onReveal(at.line) }
             }
         }
     }
@@ -496,6 +506,7 @@ private struct StepRow: View {
         Text(step.label)
             .font(.system(size: size, design: .monospaced))
             .foregroundStyle(step.kind == .action ? Theme.text : Theme.prose)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var spokenState: String {
@@ -532,7 +543,7 @@ private struct StepRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(error).font(.system(size: size, design: .monospaced)).foregroundStyle(Theme.fail).textSelection(.enabled)
                 if let at = step.at {
-                    Button(lang.t("Go to line \(at.line) of \(at.file).ts", "Ir para a linha \(at.line) de \(at.file).ts")) { onReveal(at.line) }
+                    Button(lang.t("Go to Line \(at.line) of \(at.file).ts", "Ir para a linha \(at.line) de \(at.file).ts")) { onReveal(at.line) }
                         .buttonStyle(.link)
                         .font(.callout)
                 }
@@ -548,10 +559,10 @@ private struct StepRow: View {
                 lines(difference.actual, of: difference, color: Theme.fail)
             }
         } else {
-            let expected = value(step.expected ?? "", color: Theme.pass).fixedSize(horizontal: false, vertical: true)
-            let actual = value(step.actual ?? "", color: Theme.fail).fixedSize(horizontal: false, vertical: true)
+            let expected = value(step.expected ?? "", color: Theme.pass)
+            let actual = value(step.actual ?? "", color: Theme.fail)
             ViewThatFits(in: .horizontal) {
-                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 4) {
                     GridRow { LabelText(lang.t("expected", "esperado")); expected }
                     GridRow { LabelText(lang.t("actual", "obtido")); actual }
                 }
@@ -594,6 +605,7 @@ private struct StepRow: View {
             .font(.system(size: size, design: .monospaced))
             .foregroundStyle(color)
             .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

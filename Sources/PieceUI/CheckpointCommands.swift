@@ -10,7 +10,7 @@ extension CheckpointSession {
         let language = app.language
         var items: [MenuContent.Item] = [
             .init(language.t("Run Tests", "Testar"), shortcut: .run) { self.runTests() },
-            .init(language.t("Reset Starter Code…", "Restaurar o código inicial…"), enabled: canReset, startsGroup: true) { self.requestReset() },
+            .init(language.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: canReset, startsGroup: true) { self.requestReset() },
             .init(language.t("Show Solution", "Mostrar a solução")) { self.requestSolution() },
         ]
         if let action = extraAction {

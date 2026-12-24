@@ -29,7 +29,7 @@ Open it in the Playground. Change `<` to `<=` and run it again. Only `full` shou
 
 ## What an assertion observes
 
-`assert!` takes a condition. `assert_eq!` compares two values and shows both when they differ. We put the actual value on the left and the expected value on the right, just like the exercise panel. `assert_ne!` checks that values differ.
+`assert!` takes a condition. `assert_eq!` compares two values and shows both when they differ. We put the actual value on the left and the expected value on the right. In the failure message, `left` is what the code produced and `right` is what was expected. `assert_ne!` checks that values differ.
 
 An operation can return the right answer while leaving the object in the wrong state. When removing the last item, check both the return value and what remains.
 

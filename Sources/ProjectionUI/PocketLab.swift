@@ -116,6 +116,12 @@ final class PocketLab {
         }
     }
 
+    /// Refazer a aposta esconde a resposta outra vez, no cartão e no desenho.
+    func guessAgain(_ card: String) {
+        answers[card] = nil
+        hideAnswer()
+    }
+
     /// Três etapas começam com a cena que responde a pergunta do cartão. Até a aposta, elas
     /// começam noutro lugar.
     private func hideAnswer() {

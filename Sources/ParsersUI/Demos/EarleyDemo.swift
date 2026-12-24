@@ -49,10 +49,7 @@ struct EarleyDemo: View {
             let items = run.sets.indices.contains(position) ? run.sets[position] : []
             VStack(alignment: .leading, spacing: 4) {
                 if items.isEmpty {
-                    Text(app.t(
-                        "Empty set. No hypothesis survived this far: the previous token is a syntax error.",
-                        "Conjunto vazio. Nenhuma hipótese sobreviveu até aqui: o token anterior é um erro de sintaxe."
-                    ))
+                    Text(emptySet(run, position: position))
                         .font(.system(size: 12.5 * scale, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -71,6 +68,20 @@ struct EarleyDemo: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .motionSafeAnimation(.easeOut(duration: 0.15), value: position)
+    }
+
+    /// O erro está no token antes do primeiro conjunto vazio; os seguintes são vazios por causa dele.
+    private func emptySet(_ run: EarleyRun, position: Int) -> String {
+        guard let first = run.firstEmptySet, first < position else {
+            return app.t(
+                "Empty set. No hypothesis survived this far: the previous token is a syntax error.",
+                "Conjunto vazio. Nenhuma hipótese sobreviveu até aqui: o token anterior é um erro de sintaxe."
+            )
+        }
+        return app.t(
+            "Empty set. The reading had already stopped at set \(first), and no hypothesis was left to continue.",
+            "Conjunto vazio. A leitura já tinha parado no conjunto \(first), e não sobrou hipótese para continuar."
+        )
     }
 
     private func verdict(_ run: EarleyRun, position: Int) -> AttributedString {

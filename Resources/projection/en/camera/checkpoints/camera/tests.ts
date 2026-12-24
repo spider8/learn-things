@@ -18,12 +18,14 @@ test("The isometric view", (t, P) => {
 });
 
 test("Three directions of length 1, perpendicular to each other", (t, P) => {
+  t.do("const basis = cameraBasis(20, 50)", () => {});
   const basis = P.cameraBasis(20, 50);
   t.expect("[lengthOf(basis.right), lengthOf(basis.up), lengthOf(basis.forward)]", () => near([P.lengthOf(basis.right), P.lengthOf(basis.up), P.lengthOf(basis.forward)], [1, 1, 1]), [1, 1, 1]);
   t.expect("[dot(basis.right, basis.up), dot(basis.up, basis.forward), dot(basis.forward, basis.right)]", () => near([P.dot(basis.right, basis.up), P.dot(basis.up, basis.forward), P.dot(basis.forward, basis.right)], [0, 0, 0]), [0, 0, 0]);
 });
 
 test("A point seen from the camera", (t, P) => {
+  t.do("const basis = cameraBasis(0, 0)", () => {});
   const basis = P.cameraBasis(0, 0);
   t.expect("3 to the right, 5 up, 6 ahead: toCamera([3, 4, 5], [0, 10, 0], basis)", () => near(P.toCamera([3, 4, 5], [0, 10, 0], basis), [3, 5, 6]), [3, 5, 6]);
   t.expect("behind the camera the depth is negative: toCamera([0, 20, 0], [0, 10, 0], basis)", () => near(P.toCamera([0, 20, 0], [0, 10, 0], basis), [0, 0, -10]), [0, 0, -10]);
@@ -31,6 +33,7 @@ test("A point seen from the camera", (t, P) => {
 });
 
 test("The camera recovers the isometric drawing", (t, P) => {
+  t.do("const k = Math.sqrt(1.5)", () => {});
   const k = Math.sqrt(1.5);
   const seen = point => { const [x, y] = P.toCamera(point, [0, 0, 0], P.cameraBasis(45, 35.26439)); return [k * x, -k * y]; };
   t.expect("√1.5 × (x, −y) is projectIso: seen([40, 40, 15])", () => near(seen([40, 40, 15]), [0, 25]), [0, 25]);

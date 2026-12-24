@@ -12,7 +12,7 @@ The drawing you had is called the **orthographic** projection. It multiplies cam
 The orthographic projection seen from above: the point moves away and reaches the same place on the screen.
 ```
 
-Nine times as far, the same place. The 190 comes from 200 − 2 × 5: camera y grows upward and screen v grows downward, and the minus sign makes the swap.
+Take the slider from 100 to 900: the point is nine times as far away and reaches the same place on the screen. The 190 comes from 200 − 2 × 5: camera y grows upward and screen v grows downward, and the minus sign makes the swap.
 
 This is not a flaw. It is what you want in a floor plan, a technical drawing or a diagram, where two equal parts should measure the same on the sheet. The isometric view is an orthographic one seen from an agreed angle. It just is not what an eye sees.
 

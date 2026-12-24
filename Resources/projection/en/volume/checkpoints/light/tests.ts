@@ -39,9 +39,12 @@ test("Longer vectors, the same tone", (t, P) => {
 });
 
 test("The vector stays as it was", (t, P) => {
+  t.do("const v = [3, 0, 4]", () => {});
   const v = [3, 0, 4];
+  t.do("normalize(v)", () => {});
   P.normalize(v);
   t.expect("v after the call: v", () => near(v, [3, 0, 4]), [3, 0, 4]);
+  t.do("const zero = [0, 0, 0]", () => {});
   const zero = [0, 0, 0];
   t.expect("a copy, not the same list: normalize(zero) === zero", () => near(P.normalize(zero) === zero, false), false);
   t.expect("all ambient: every face at full brightness: shade([0, 0, 1], [0, 0, -1], 1)", () => near(P.shade([0, 0, 1], [0, 0, -1], 1), 1), 1);

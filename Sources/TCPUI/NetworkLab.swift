@@ -78,6 +78,9 @@ final class NetworkLab {
     private(set) var traces: [String: SenderTrace] = [:]
     private var playTask: Task<Void, Never>?
 
+    /// Counts completed runs: the event list scrolls to the current step when the events change.
+    private(set) var runs = 0
+
     /// Cache key of the last completed simulation.
     private var loadedKey: String?
     /// Cache key of the simulation currently running.
@@ -149,6 +152,9 @@ final class NetworkLab {
     /// os testes. Mexer numa peça não a tira daqui; a versão nova entra quando passar.
     var mine: [MinePiece] { progress.minePieces(books.flatMap(\.checkpoints)) }
 
+    /// As peças de `mine` que são da pilha TCP: as únicas que rodam nos Desafios, sem HTTP.
+    var mineInTCP: [MinePiece] { progress.minePieces(books.flatMap(\.checkpoints).filter { $0.part == Part.tcp.rawValue }) }
+
     /// Os checkpoints de `mine`, para dizer na tela quais são.
     var passing: [Checkpoint] {
         books.flatMap(\.checkpoints).filter { $0.minePiece(progress.progress($0.id)) != nil }
@@ -213,11 +219,11 @@ final class NetworkLab {
                 lang.t("\(error.file).ts, line \($0)", "\(error.file).ts, linha \($0)")
             } ?? "\(error.file).ts"
             problem = "\(place): \(error.message)"
-        case .timeout:
+        case .timeout(let piece):
             playback = nil
-            problem = lang.t(
-                "Simulation exceeded \(Int(NetworkRunner.timeLimit)) s. Probable infinite loop in one of your pieces.",
-                "A simulação passou de \(Int(NetworkRunner.timeLimit)) s. Provável laço infinito numa peça."
+            problem = NetworkRunner.timeoutMessage(piece: piece, language: lang) + " " + lang.t(
+                "Switch to Reference to see the network run without your pieces.",
+                "Troque para Referência para ver a rede rodar sem as suas peças."
             )
         case .failed(let message):
             playback = nil
@@ -229,6 +235,7 @@ final class NetworkLab {
             go(launchStep)
             self.launchStep = nil
         }
+        runs += 1
     }
 
     func choose(_ next: Scenario) {

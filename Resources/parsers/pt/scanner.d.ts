@@ -77,11 +77,11 @@ declare class Scanner {
     /**
      * Como `match`, mas obrigatório: se `p` não casar, lança ParseError na posição atual.
      * Use em todo símbolo OBRIGATÓRIO da gramática: o ")" que fecha, o ":" da hora, o ";" final.
-     * @param what descrição para a mensagem de erro, por exemplo 'um dígito'
+     * @param nome descrição para a mensagem de erro, por exemplo 'um dígito'
      * @returns o texto consumido
      * @example const n = Number(s.expect(/[0-9]+/, 'um número'));
      */
-    expect(p: Pattern, what?: string): string;
+    expect(p: Pattern, nome?: string): string;
     /** Pula espaços, tabs e quebras de linha. */
     skipWs(): void;
     /**

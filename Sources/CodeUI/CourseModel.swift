@@ -75,9 +75,12 @@ package final class CourseModel {
     @ObservationIgnored private let resources: URL?
 
     package private(set) var toolchainState = ToolchainState.searching
+    private(set) var lookingAgain = false
+    /// Quando o último Procurar de novo terminou sem achar.
+    private(set) var stillMissingAt: Date?
 
     /// O que falta para rodar código, numa frase; nil com a ferramenta pronta ou ainda na procura.
-    var missingTool: String? {
+    package var missingTool: String? {
         switch toolchainState {
         case .searching, .found: nil
         case .missing(nil): spec.missing(language)
@@ -169,7 +172,6 @@ package final class CourseModel {
     /// Procura a ferramenta. `-toolchain missing` finge que ela não existe, para ver as telas de
     /// instalação sem desinstalar nada; cada curso pode fingir outros estados (`spec.pretend`).
     package func findToolchain() async {
-        toolchainState = .searching
         var search = launch.toolchain == "missing"
             ? ToolchainSearch.missing(outdated: nil) : await engine.findToolchain()
         if case .found(let found) = search, let pretended = spec.pretend(found, launch) {
@@ -195,6 +197,17 @@ package final class CourseModel {
         if let test = launch.test {
             runAtLaunch(test)
         }
+    }
+
+    /// O botão Procurar de novo. O estado de antes vale até a resposta, para o cartão que tem o botão
+    /// não sumir, e a procura dura o bastante para se ver que ela aconteceu.
+    func lookAgain() async {
+        guard !lookingAgain else { return }
+        lookingAgain = true
+        try? await Task.sleep(for: .milliseconds(500))
+        await findToolchain()
+        lookingAgain = false
+        stillMissingAt = toolchainState.isMissing ? Date() : nil
     }
 
     /// `-test starter`, `-test solution` ou `-test <arquivo>`: num exercício, roda os testes com
@@ -286,6 +299,14 @@ package final class CourseModel {
     /// O próximo exercício a fazer: o primeiro que ainda não passou em tudo.
     var nextExercise: Exercise? {
         course.exercises.first { !progress.progress($0.id).solved }
+    }
+
+    /// O capítulo a ler antes do próximo exercício: um anterior que ficou sem leitura ou o dele. Quem
+    /// já mexeu no exercício continua nele.
+    var nextReading: Chapter? {
+        guard let next = nextExercise, progress.progress(next.id).code == nil,
+              let end = course.chapters.firstIndex(where: { $0.id == next.chapter }) else { return nil }
+        return course.chapters[...end].first { !progress.isRead($0.id) }
     }
 
     /// "Capítulo 3 de 11" ou "Guia a fundo 2 de 8", no alto da página e nos cartões.

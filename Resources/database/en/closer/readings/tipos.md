@@ -47,7 +47,7 @@ A REAL column takes integers, and `ANY` takes anything, without converting it: i
 
 ## What the pocket database leaves out
 
-- **Blobs.** The pocket database's values are only NULL, numbers and text, and the record checkpoint refuses the serial type of a blob. A BLOB column in a STRICT table refuses everything it is given.
+- **Blobs.** The pocket database's values are only NULL, numbers and text, and the record checkpoint refuses the serial type of a blob. A BLOB column in a STRICT table refuses every value other than NULL.
 - **Integers and reals.** JavaScript has one kind of number, so 3 and 3.0 are the same value. The pocket database stores a whole real as an integer, and a TEXT column gets `'3'` where SQLite writes `'3.0'`. The console shows numbers from REAL columns with their point, as `sqlite3` does.
 - **`typeof()` and `CAST`.** Both would need the evaluator to know the storage class of every value.
 - **Collations.** Text is compared byte by byte. SQLite also has `NOCASE`, which ignores the case of ASCII letters, and `RTRIM`, which ignores trailing spaces, declared on a column or written in a comparison.

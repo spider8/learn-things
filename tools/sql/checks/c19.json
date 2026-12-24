@@ -1,4 +1,19 @@
 {
+ "c19-e14": {
+  "cases": [
+   {
+    "pt": "com a leitura 11 marcada por outro DELETE, que foi desfeito",
+    "en": "with reading 11 marked by another DELETE, which was rolled back",
+    "setup": "DO $$ BEGIN DELETE FROM leituras WHERE id = 11; RAISE EXCEPTION 'desfeito'; EXCEPTION WHEN raise_exception THEN NULL; END $$;"
+   }
+  ],
+  "rejects": [
+   "DELETE FROM leituras WHERE id BETWEEN 1 AND 10;\nSELECT lp FROM heap_page_items(get_raw_page('leituras', 0)) WHERE t_xmax <> 0;"
+  ],
+  "accepts": [
+   "DELETE FROM leituras WHERE id <= 10;\nSELECT lp FROM heap_page_items(get_raw_page('leituras', 0)) WHERE t_xmax::text = pg_current_xact_id()::text;"
+  ]
+ },
  "c19-e7": {
   "cases": [
    {

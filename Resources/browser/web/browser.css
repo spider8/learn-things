@@ -2,6 +2,8 @@
 :root { color-scheme: light dark; --bg: #f2f2f0; --gap: 16px; --line: rgba(0, 0, 0, 0.14); --label: rgba(60, 60, 67, 0.75); }
 @media (prefers-color-scheme: dark) { :root { --bg: #1c1c1e; --line: rgba(255, 255, 255, 0.16); --label: rgba(235, 235, 245, 0.7); } }
 html, body { margin: 0; background: var(--bg); font: 12px -apple-system, system-ui, sans-serif; }
+/* A barra de rolagem tem o lugar dela desde o começo: aparecendo depois do layout, cortava a página. */
+html { overflow-y: scroll; }
 #panes { display: flex; gap: var(--gap); padding: 0 var(--gap) var(--gap); align-items: flex-start; }
 .pane { flex: 1 1 0; min-width: 0; }
 .pane header {
@@ -10,10 +12,14 @@ html, body { margin: 0; background: var(--bg); font: 12px -apple-system, system-
 }
 .pane header span { white-space: nowrap; }
 #verdict { font-weight: 500; }
-/* Onde o título e o resultado não cabem na mesma linha, um embaixo do outro. O lado do WebKit reserva
-   as mesmas duas linhas, para as duas páginas começarem na mesma altura. */
-@media (max-width: 500px) {
-  .pane header { flex-direction: column; justify-content: flex-start; min-height: 2lh; line-height: 1.3; }
+.swap { display: none; }
+/* Onde os dois lados ficariam estreitos demais, um de cada vez, na largura toda. O outro só fica
+   invisível: a comparação mede o iframe, que não tem medidas com display: none. */
+@media (max-width: 520px) {
+  .swap { display: inline-block; font: inherit; }
+  #panes[data-side="mine"] .pane:last-child, #panes[data-side="webkit"] .pane:first-child {
+    position: absolute; top: 0; left: var(--gap); right: var(--gap); visibility: hidden;
+  }
 }
 #verdict.same { color: #248a3d; }
 #verdict.differ { color: #c93400; }

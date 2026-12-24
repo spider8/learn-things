@@ -7,24 +7,15 @@ import SwiftUI
 /// solução. Executar roda na loja e desfaz ao final; Verificar corrige numa cópia dela.
 struct GuideExerciseCard: View {
     @Environment(CourseModel.self) private var app
+    @Environment(ChapterCards.self) private var cards
     @Environment(\.textScale) private var scale
     let exercise: GuideExercise
     let chapter: Chapter
 
-    @State private var output: ScriptRun?
-    @State private var verdict: GuideVerdict?
-    @State private var attempt = 0
-    /// O código da última verificação, que é o que o Explicar manda ao modelo.
-    @State private var checkedCode: String?
-    @State private var failure: PGError?
-    @State private var busy: Busy?
-    @State private var ticket: QueryTicket?
-    @State private var marks: [LineMark] = []
     @State private var revealLine: LineReveal?
-    @State private var showSolution = false
     @State private var confirmSolution = false
 
-    private enum Busy { case running, checking }
+    private var last: GuideAttempt { cards.attempt(exercise.id) }
 
     var body: some View {
         TitledCard {
@@ -39,7 +30,7 @@ struct GuideExerciseCard: View {
                 GuideText(html: exercise.task, size: 15)
                     .asksNoWidth()
                 CardEditor(text: codeBinding, original: exercise.starter, language: exercise.check == .none ? .sqlOrProse : .sql,
-                           marks: marks, revealLine: revealLine, minimumLines: 4, spareLines: 1, onRun: primaryAction)
+                           marks: last.marks, revealLine: revealLine, minimumLines: 4, spareLines: 1, onRun: primaryAction)
                 if exercise.check == .none {
                     Text(app.language.t("A scratchpad for your answer, in plain text or SQL. Run only works with SQL.",
                                         "Rascunho para a sua resposta, em texto ou em SQL. Executar só funciona com SQL."))
@@ -50,23 +41,22 @@ struct GuideExerciseCard: View {
                 }
                 actions
                     .asksNoWidth()
-                GuideExerciseOutcome(exercise: exercise, verdict: verdict, failure: failure, output: output, attempt: attempt) {
-                    .sql($0, exercise: exercise, code: checkedCode ?? code, line: marks.first?.line, language: app.language)
+                GuideExerciseOutcome(exercise: exercise, verdict: last.verdict, failure: last.failure, output: last.output, attempt: last.count) {
+                    .sql($0, exercise: exercise, code: last.checkedCode ?? code, line: last.marks.first?.line, language: app.language)
                 } hints: {
                     if hintsShown > 0 { hints.asksNoWidth() }
                 }
-                if showSolution || verdict?.ok == true { reveal.asksNoWidth() }
+                if last.showSolution || last.verdict?.ok == true { reveal.asksNoWidth() }
             }
         }
         .motionSafeAnimation(.smooth, value: hintsShown)
-        .motionSafeAnimation(.smooth, value: showSolution)
-        .motionSafeAnimation(.smooth, value: attempt)
-        .onChange(of: review == nil) { clearAttempt() }
+        .motionSafeAnimation(.smooth, value: last.showSolution)
+        .motionSafeAnimation(.smooth, value: last.count)
         .confirmationDialog(app.language.t("View solution before solving?", "Ver a solução antes de resolver?"), isPresented: $confirmSolution) {
             Button(app.language.t("Show solution", "Ver a solução")) { openSolution() }
             Button(app.language.t("Keep trying", "Continuar tentando"), role: .cancel) {}
         } message: {
-            Text(exercise.hints.isEmpty
+            Text(review != nil ? app.language.solutionInReview : exercise.hints.isEmpty
                  ? app.language.t("It will still be here later.", "Ela continua aqui depois.")
                  : app.language.t("It will still be here later. A single hint is usually enough to get unstuck.", "Ela continua aqui depois. Uma dica costuma bastar para destravar."))
         }
@@ -100,14 +90,14 @@ struct GuideExerciseCard: View {
         } else {
             app.progress.update(exercise.id) { $0.code = new == exercise.starter ? nil : new }
         }
-        marks = []
+        last.marks = []
     }
 
     private var header: some View {
         let lang = app.language
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             LabelText(exercise.num, color: Catalog.color(ofPart: chapter.part))
-            Text(exercise.title)
+            HighlightedText(exercise.title)
                 .font(Theme.cardTitle(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -146,20 +136,24 @@ struct GuideExerciseCard: View {
         let lang = app.language
         return HStack(spacing: 10) {
             HStack(spacing: 8) {
-                if busy == .running {
-                    Button { app.db.cancel(ticket) } label: { Label(lang.t("Stop", "Parar"), systemImage: "stop.fill") }
+                if last.busy == .running {
+                    Button { app.db.cancel(last.ticket) } label: { Label(lang.t("Stop", "Parar"), systemImage: "stop.fill") }
                         .buttonStyle(.bordered)
                 } else {
                     Button(action: execute) { Label(lang.t("Run", "Executar"), systemImage: "play.fill") }
                         .buttonStyle(.bordered)
                         .help(lang.t("Runs only, without grading; rolled back at the end", "Só executa, sem corrigir; tudo é desfeito ao final"))
-                        .disabled(busy != nil || !app.db.isReady || isProse)
+                        .disabled(last.busy != nil || !app.db.isReady || isProse)
                 }
                 if exercise.check == .none {
-                    Button(action: markDone) { Label(lang.t("Mark as done", "Marcar como feito"), systemImage: "checkmark") }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
-                        .disabled(progress.solved)
+                    if progress.solved {
+                        Button(action: toggleDone) { Label(lang.t("Unmark", "Desmarcar"), systemImage: "arrow.uturn.backward") }
+                            .buttonStyle(.bordered)
+                    } else {
+                        Button(action: toggleDone) { Label(lang.t("Mark as done", "Marcar como feito"), systemImage: "checkmark") }
+                            .buttonStyle(.borderedProminent)
+                            .tint(Theme.accent)
+                    }
                 } else {
                     Button(action: check) {
                         HStack(spacing: 6) {
@@ -170,13 +164,13 @@ struct GuideExerciseCard: View {
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.accent)
                     .help(lang.t("Grade your answer (⌘↩ in editor)", "Corrigir a resposta (⌘↩ no editor)"))
-                    .disabled(busy != nil || !app.db.isReady)
+                    .disabled(last.busy != nil || !app.db.isReady)
                 }
             }
             // O lugar do indicador fica guardado, para os botões não mudarem de linha ao rodar.
             Color.clear.frame(width: 16, height: 16)
-                .overlay { if busy != nil { ProgressView().controlSize(.small) } }
-            if busy == .running, ticket?.waiting == true { WaitingTurn() }
+                .overlay { if last.busy != nil { ProgressView().controlSize(.small) } }
+            if last.busy == .running, last.ticket?.waiting == true { WaitingTurn() }
         }
     }
 
@@ -189,27 +183,27 @@ struct GuideExerciseCard: View {
             }
             .disabled(hintsShown >= exercise.hints.count)
             Button {
-                if showSolution {
-                    showSolution = false
+                if last.showSolution {
+                    last.showSolution = false
                 } else if progress.solved || progress.sawSolution {
                     openSolution()
                 } else {
                     confirmSolution = true
                 }
             } label: {
-                Label(solutionTitle, systemImage: showSolution ? "eye.slash" : "eye")
+                Label(solutionTitle, systemImage: last.showSolution ? "eye.slash" : "eye")
             }
             .disabled(exercise.solution.isEmpty && exercise.explain.isEmpty)
             Button(action: reset) { Label(lang.t("Reset", "Limpar"), systemImage: "arrow.counterclockwise") }
                 .help(lang.t("Reset to starter code", "Voltar ao código inicial"))
-                .disabled(code == exercise.starter && output == nil && verdict == nil)
+                .disabled(code == exercise.starter && last.output == nil && last.verdict == nil)
         }
         .buttonStyle(.bordered)
     }
 
     private var solutionTitle: String {
         let lang = app.language
-        if showSolution { return lang.t("Hide solution", "Ocultar solução") }
+        if last.showSolution { return lang.t("Hide solution", "Ocultar solução") }
         return exercise.check == .none
             ? lang.t("Show annotated solution", "Ver solução comentada")
             : lang.t("Show solution", "Ver solução")
@@ -239,7 +233,12 @@ struct GuideExerciseCard: View {
                 HStack {
                     LabelText(lang.t("Reference solution", "Solução de referência"))
                     Spacer()
-                    Button { setCode(exercise.solution) } label: {
+                    Button {
+                        // O veredito e a saída eram do código anterior; a solução continua aberta.
+                        last.clear()
+                        last.showSolution = true
+                        setCode(exercise.solution)
+                    } label: {
                         Label(lang.t("Copy to editor", "Copiar para o editor"), systemImage: "arrow.up.doc")
                     }
                     .buttonStyle(.borderless)
@@ -265,16 +264,16 @@ struct GuideExerciseCard: View {
     private var isProse: Bool { exercise.check == .none && !SQLText.looksLikeSQL(code) }
 
     private func execute() {
-        guard busy == nil, app.db.isReady, !isProse else { return }
+        guard last.busy == nil, app.db.isReady, !isProse else { return }
         let source = code
         let sql = exercise.check == .error || exercise.controlsTransaction ? source : SQLText.stripTxControl(source)
         let path = app.searchPath(forChapter: chapter.id)
         let ticket = QueryTicket()
-        self.ticket = ticket
-        busy = .running
-        verdict = nil
+        last.ticket = ticket
+        last.busy = .running
+        last.verdict = nil
         Task {
-            defer { busy = nil }
+            defer { last.busy = nil }
             do {
                 let run = try await app.db.run(ticket) { c in
                     try ScriptRunner.run(c, sql, searchPath: path, mode: .rollback, timeoutMs: 20_000)
@@ -287,21 +286,21 @@ struct GuideExerciseCard: View {
     }
 
     private func check() {
-        guard exercise.check != .none, busy == nil, app.db.isReady else { return }
+        guard exercise.check != .none, last.busy == nil, app.db.isReady else { return }
         let source = code
         let ex = exercise
         let graded = ex.check == .error ? source : SQLText.stripTxControl(source)
         let path = app.searchPath(forChapter: chapter.id)
-        busy = .checking
+        last.busy = .checking
         Task {
-            defer { busy = nil }
+            defer { last.busy = nil }
             do {
                 let lang = app.language
                 let v = try await app.db.grade { c in try GuideGrader.check(c, ex, code: source, searchPath: path, language: lang) }
-                verdict = v
-                checkedCode = source
-                attempt += 1
-                if let user = v.user { show(user, sql: graded, source: source) } else { output = nil; failure = nil }
+                last.verdict = v
+                last.checkedCode = source
+                last.count += 1
+                if let user = v.user { show(user, sql: graded, source: source) } else { last.output = nil; last.failure = nil }
                 if v.ok, let review {
                     review.run.passed()
                 } else if v.ok {
@@ -309,9 +308,9 @@ struct GuideExerciseCard: View {
                     app.study.record(.solved, ex.id)
                 }
             } catch {
-                verdict = nil
+                last.verdict = nil
                 fail(error)
-                attempt += 1
+                last.count += 1
             }
         }
     }
@@ -319,21 +318,21 @@ struct GuideExerciseCard: View {
     /// Mostra a saída e marca no editor a linha do erro, quando ele cai no código do aluno (o
     /// corretor roda a verificação depois dele, e BEGIN/COMMIT retirados mudam as posições).
     private func show(_ run: ScriptRun, sql: String, source: String) {
-        output = run
-        failure = nil
-        guard sql.hasPrefix(source), let st = run.errorStatement, st.start < source.utf16.count,
+        last.output = run
+        last.failure = nil
+        guard !(exercise.check == .error && last.verdict?.ok == true), sql.hasPrefix(source), let st = run.errorStatement, st.start < source.utf16.count,
               let mark = run.errorLine(in: source) else {
-            marks = []
+            last.marks = []
             return
         }
-        marks = [mark]
+        last.marks = [mark]
         revealLine = LineReveal(line: mark.line)
     }
 
     private func fail(_ error: any Error) {
-        output = nil
-        marks = []
-        failure = error as? PGError ?? PGError(message: error.localizedDescription)
+        last.output = nil
+        last.marks = []
+        last.failure = error as? PGError ?? PGError(message: error.localizedDescription)
     }
 
     private func showNextHint() {
@@ -353,29 +352,18 @@ struct GuideExerciseCard: View {
             if !progress.solved { app.progress.update(exercise.id) { $0.sawSolution = true } }
             app.study.record(.solution, exercise.id)
         }
-        showSolution = true
+        last.showSolution = true
     }
 
-    private func markDone() {
-        app.progress.update(exercise.id) { $0.solved = true }
-        showSolution = true
+    private func toggleDone() {
+        let done = !progress.solved
+        app.progress.update(exercise.id) { $0.solved = done }
+        last.showSolution = done
     }
 
     private func reset() {
         setCode(exercise.starter)
-        output = nil
-        verdict = nil
-        failure = nil
-        marks = []
-    }
-
-    /// Entrar ou sair da revisão começa o cartão de novo, sem a solução aberta.
-    private func clearAttempt() {
-        output = nil
-        verdict = nil
-        failure = nil
-        marks = []
-        showSolution = false
+        last.clear()
     }
 }
 
@@ -407,7 +395,8 @@ struct GuideExerciseOutcome<Hints: View>: View {
             if failure == nil, let output {
                 // Só a correção sabe se o erro é o pedido: o mesmo código pode vir de outro comando.
                 RunOutputView(run: output, expectError: exercise.check == .error && verdict?.ok == true ? exercise.expectError : nil,
-                              tail: verdict?.tail, inCase: verdict?.inCase == true, inExercise: true)
+                              tail: verdict?.tail, inCase: verdict?.inCase == true, inExercise: true,
+                              errorShown: verdict?.ok == false)
             }
         }
         .onChange(of: attempt) { showVerdict() }

@@ -233,8 +233,8 @@ private struct PieceMap: View {
             arrow
             HStack(spacing: 8) {
                 Image(systemName: "internaldrive").foregroundStyle(Theme.tertiary)
-                Text(app.t("4096-byte pages and a -wal on disk, readable by /usr/bin/sqlite3",
-                           "páginas de 4096 bytes e um -wal no disco, legíveis pelo /usr/bin/sqlite3"))
+                Text(app.t("4,096-byte pages and a -wal on disk, readable by /usr/bin/sqlite3",
+                           "páginas de 4.096 bytes e um -wal no disco, legíveis pelo /usr/bin/sqlite3"))
                     .foregroundStyle(Theme.secondary)
             }
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
@@ -296,7 +296,9 @@ private struct PieceButton: View {
                 Text(checkpoint.role ?? checkpoint.concept)
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                     .foregroundStyle(Theme.secondary)
-                    .lineLimit(2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
                 StatusBadge(status: status)
             }
             .padding(.horizontal, 12)
@@ -414,7 +416,7 @@ struct OverviewInspector: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func firstParagraph(_ checkpoint: Checkpoint) -> String {

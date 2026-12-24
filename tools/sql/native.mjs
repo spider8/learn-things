@@ -2158,6 +2158,267 @@ ALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;
     find: '<p>Sem ordenar e sem filtrar, use <code>ctid</code> para descobrir qual o maior <code>LIMIT</code> com que <code>SELECT id, 100 / estoque FROM produtos LIMIT n</code> roda sem erro: devolva',
     replace: '<p>A consulta <code>SELECT id, 100 / estoque FROM produtos LIMIT n</code> não ordena nem filtra: ela lê as linhas na ordem física e para com erro no primeiro produto de estoque zero. Para descobrir o maior <code>LIMIT</code> com que ela roda sem erro, escreva outra consulta, que pode filtrar e ordenar, usando <code>ctid</code>: devolva',
   },
+  // ---- textos que confundiam: c08-e24, c13-e4, c18, c20-e12 ----
+  {
+    find: 'calcula uma média móvel sobre todas as leituras de meia hora, em ordem de tempo e sensor.',
+    replace: 'calcula uma média móvel sobre as leituras de um intervalo de meia hora, em ordem de tempo e sensor.',
+  },
+  {
+    find: '<p><code>tableoid</code> é uma coluna de sistema que diz de qual tabela física veio cada linha: num particionamento, mostra a partição.',
+    replace: '<p>Para conferir a carga, a correção roda <code>SELECT tableoid::regclass, count(*), sum(valor) FROM vendas_todas GROUP BY 1</code>. <code>tableoid</code> é uma coluna de sistema que diz de qual tabela física veio cada linha: num particionamento, mostra a partição.',
+  },
+  {
+    find: 'Rode <code>SELECT * FROM contas</code> num exemplo vazio para confirmar',
+    replace: 'Rode <code>SELECT * FROM c18.contas</code> no Editor de consultas para confirmar',
+  },
+  {
+    find: '<code>FOR UPDATE</code> travaria as tabelas inteiras para um relatório.',
+    replace: '<code>FOR UPDATE</code> não serve: o PostgreSQL o recusa numa consulta com <code>sum</code>, e, sem a agregação, ele travaria todas as linhas lidas até o fim do relatório.',
+  },
+  {
+    find: 'o painel do passo 4 mostra três linhas para a sessão C? Duas? Quais modos e <code>granted</code> aparecem para A, B e C nesse momento, e qual o valor de <code>bloqueado_por</code> de cada uma?',
+    replace: 'quantas linhas o painel do passo 4 mostra? Quais modos e <code>granted</code> aparecem para A, B e C nesse momento, e qual o valor de <code>bloqueado_por</code> de cada uma?',
+  },
+  // ---- "starter" é o nome interno do código inicial: c09-e2, c13-e28 e a dica do cast ----
+  { find: 'O starter ', replace: 'O código inicial ', times: 3 },
+  // ---- c21-e26: a solução trazia só o sexto comando ----
+  {
+    find: '<pre class="x-solution" hidden>SELECT nome FROM produtos WHERE estoque IS NULL AND 1000 / estoque &gt; 1;</pre>',
+    replace: `<pre class="x-solution" hidden>-- Rode um de cada vez: um script para no primeiro erro.
+-- 1. Parser, 42601
+SELECT nome FROM produtos ORDER BY preco DESC LIMT 3;
+-- 2. Analyzer, 42P01
+SELECT nome FROM produto;
+-- 3. Analyzer, 22P02
+SELECT nome FROM produtos WHERE preco &gt; 'caro';
+-- 4. Executor, 22012
+SELECT nome, 1000 / estoque FROM produtos WHERE id = 7;
+-- 5. Planner, 22012
+SELECT nome FROM produtos WHERE id = 7 AND 1000 / 0 &gt; 1;
+-- 6. Não falha
+SELECT nome FROM produtos WHERE estoque IS NULL AND 1000 / estoque &gt; 1;</pre>`,
+  },
+  // ---- Itens baixos da varredura de 23 de dezembro de 2026 ----
+  // capítulos sem parágrafo de abertura: o original só marcava que faltava um
+  {
+    find: `"title":"JOINs a fundo","lede":true`,
+    replace: `"title":"JOINs a fundo","lede":"Todo join é um produto de linhas com um filtro. Este capítulo parte dessa definição para explicar os outer joins, a explosão de linhas, os semi-joins, o LATERAL e o algoritmo que o PostgreSQL escolhe para executar cada um."`,
+  },
+  {
+    find: `"title":"Agregação","lede":true`,
+    replace: `"title":"Agregação","lede":"Agregar é resumir um grupo de linhas num valor. Aqui entram o efeito do NULL e do conjunto vazio, os pivôs com FILTER, os subtotais com ROLLUP e CUBE, os percentis e a contagem dupla que aparece depois de um join."`,
+  },
+  {
+    find: `"title":"Subqueries e CTEs","lede":true`,
+    replace: `"title":"Subqueries e CTEs","lede":"Uma consulta pode usar o resultado de outra. Este capítulo compara subconsultas, EXISTS, tabelas derivadas e CTEs, mostra quando uma CTE é materializada e usa a recursão para percorrer árvores e grafos."`,
+  },
+  {
+    find: `"title":"Operações de conjunto","lede":true`,
+    replace: `"title":"Operações de conjunto","lede":"UNION, INTERSECT e EXCEPT combinam resultados inteiros. Este capítulo mostra quanto custa tirar duplicatas, como cada operação trata o NULL e como comparar duas versões de uma tabela."`,
+  },
+  {
+    find: `"title":"SQL moderno: JSONB, arrays, busca textual e ranges","lede":true`,
+    replace: `"title":"SQL moderno: JSONB, arrays, busca textual e ranges","lede":"O PostgreSQL também guarda documentos, listas, textos e intervalos. Este capítulo mostra como consultar e indexar cada um, e quando uma coluna comum ainda é a melhor escolha."`,
+  },
+  {
+    find: `"title":"ACID e níveis de isolamento","lede":true`,
+    replace: `"title":"ACID e níveis de isolamento","lede":"Uma transação dá quatro garantias, e o isolamento é a que mais surpreende. Este capítulo mostra o mecanismo por trás de cada uma e as anomalias que cada nível de isolamento deixa passar, com laboratórios de sessões simultâneas."`,
+  },
+  {
+    find: `"title":"MVCC","lede":true`,
+    replace: `"title":"MVCC","lede":"Um UPDATE não altera a linha: escreve outra versão dela. Este capítulo mostra como cada transação escolhe a versão que enxerga, o que o VACUUM limpa e o que o impede de limpar."`,
+  },
+  {
+    find: `"title":"Locks","lede":true`,
+    replace: `"title":"Locks","lede":"O MVCC separa quem lê de quem escreve, mas duas escritas na mesma linha ainda precisam esperar uma pela outra. Este capítulo mostra os modos de lock, as filas de jobs com SKIP LOCKED, os deadlocks e por que um ALTER TABLE pode parar uma aplicação."`,
+  },
+  {
+    find: `"title":"O caminho de uma query","lede":true`,
+    replace: `"title":"O caminho de uma query","lede":"Entre o texto que a aplicação manda e as linhas que voltam há um parser, um analyzer, um rewriter, um planner e um executor. Este capítulo segue uma consulta por essas etapas e mostra em qual delas cada erro acontece."`,
+  },
+  {
+    find: `"title":"Storage: páginas, heap, TOAST e WAL","lede":true`,
+    replace: `"title":"Storage: páginas, heap, TOAST e WAL","lede":"Uma tabela é um arquivo dividido em páginas de 8 KB. Este capítulo abre essas páginas byte a byte, mostra para onde vão os valores grandes e explica como o WAL protege os dados de uma queda."`,
+  },
+  {
+    find: `"title":"Estruturas de dados: B+tree, LSM e colunar","lede":true`,
+    replace: `"title":"Estruturas de dados: B+tree, LSM e colunar","lede":"A estrutura em que os dados ficam guardados decide quantas páginas cada operação lê e escreve. Este capítulo compara a B+tree, o hash, a LSM-tree e o formato colunar, com medidas feitas no banco."`,
+  },
+  {
+    find: `"title":"Migrations sem downtime","lede":true`,
+    replace: `"title":"Migrations sem downtime","lede":"A maioria das migrations que derrubam produção funciona: o problema é o lock que elas seguram ou esperam. Este capítulo mostra como descobrir o lock e o custo de cada mudança, e como dividi-la em passos que não param a aplicação."`,
+  },
+  // c06-x2: soma_ou_zero vale 0, não NULL
+  {
+    find: 'devolve uma linha com <code>n = 0</code> e <code>NULL</code> no resto.',
+    replace: 'devolve uma linha com <code>n = 0</code>, <code>NULL</code> em <code>soma</code>, <code>media</code> e <code>maior</code>, e 0 em <code>soma_ou_zero</code>.',
+  },
+  // exercícios que mandam rodar uma consulta: ela já vem no editor
+  {
+    find: `AND i.quantidade &gt; 1 ORDER BY pr.nome;</code></p></div><pre class="x-starter" hidden></pre>`,
+    replace: `AND i.quantidade &gt; 1 ORDER BY pr.nome;</code></p></div><pre class="x-starter" hidden>SELECT pr.nome, i.quantidade
+FROM itens_pedido i
+JOIN produtos pr ON pr.id = i.produto_id
+WHERE pr.preco &gt; 1000 AND i.quantidade &gt; 1
+ORDER BY pr.nome;</pre>`,
+  },
+  {
+    find: `rank() OVER (ORDER BY criado_em) FROM pedidos ORDER BY cliente_id, criado_em;</code></p></div><pre class="x-starter" hidden></pre>`,
+    replace: `rank() OVER (ORDER BY criado_em) FROM pedidos ORDER BY cliente_id, criado_em;</code></p></div><pre class="x-starter" hidden>SELECT cliente_id, id,
+       row_number() OVER (PARTITION BY cliente_id ORDER BY criado_em),
+       count(*)     OVER (PARTITION BY cliente_id),
+       rank()       OVER (ORDER BY criado_em)
+FROM pedidos
+ORDER BY cliente_id, criado_em;</pre>`,
+  },
+  {
+    find: `antes do <code>WindowAgg</code>? Depois confira com <code>EXPLAIN</code>.</p></div><pre class="x-starter" hidden></pre>`,
+    replace: `antes do <code>WindowAgg</code>? Depois confira com <code>EXPLAIN</code>.</p></div><pre class="x-starter" hidden>CREATE VIEW v_ranking_cliente AS
+SELECT id, cliente_id, valor, vendido_em,
+       row_number() OVER (PARTITION BY cliente_id ORDER BY vendido_em DESC, id DESC) AS recencia
+FROM vendas;
+
+SELECT * FROM v_ranking_cliente WHERE recencia = 1 AND valor &gt; 400;</pre>`,
+  },
+  {
+    find: `      <li><code>WITH a AS NOT MATERIALIZED (SELECT id, clock_timestamp() AS t FROM pedidos) SELECT * FROM a WHERE id = 1;</code></li>
+    </ol></div><pre class="x-starter" hidden></pre>`,
+    replace: `      <li><code>WITH a AS NOT MATERIALIZED (SELECT id, clock_timestamp() AS t FROM pedidos) SELECT * FROM a WHERE id = 1;</code></li>
+    </ol></div><pre class="x-starter" hidden>WITH a AS (SELECT * FROM pedidos WHERE status = 'pago')
+SELECT count(*) FROM a;
+
+WITH a AS (SELECT * FROM pedidos)
+SELECT * FROM a x JOIN a y ON y.id = x.id + 1;
+
+WITH a AS (SELECT id, clock_timestamp() AS t FROM pedidos)
+SELECT * FROM a WHERE id = 1;
+
+WITH a AS NOT MATERIALIZED (
+  SELECT id, clock_timestamp() AS t FROM pedidos
+)
+SELECT * FROM a WHERE id = 1;</pre>`,
+  },
+  // c07-e16: a solução trazia duas das quatro consultas, em linhas largas
+  {
+    find: `EXPLAIN (COSTS OFF) WITH a AS (SELECT id, clock_timestamp() AS t FROM pedidos) SELECT * FROM a WHERE id = 1;
+EXPLAIN (COSTS OFF) WITH a AS NOT MATERIALIZED (SELECT id, clock_timestamp() AS t FROM pedidos) SELECT * FROM a WHERE id = 1;`,
+    replace: `EXPLAIN (COSTS OFF)
+WITH a AS (SELECT * FROM pedidos WHERE status = 'pago')
+SELECT count(*) FROM a;
+
+EXPLAIN (COSTS OFF)
+WITH a AS (SELECT * FROM pedidos)
+SELECT * FROM a x JOIN a y ON y.id = x.id + 1;
+
+EXPLAIN (COSTS OFF)
+WITH a AS (SELECT id, clock_timestamp() AS t FROM pedidos)
+SELECT * FROM a WHERE id = 1;
+
+EXPLAIN (COSTS OFF)
+WITH a AS NOT MATERIALIZED (
+  SELECT id, clock_timestamp() AS t FROM pedidos
+)
+SELECT * FROM a WHERE id = 1;`,
+  },
+  // c07-e29: o separador tem de existir no teclado
+  {
+    find: `(as cidades separadas por <code>' → '</code>,`,
+    replace: `(as cidades separadas por <code>' -&gt; '</code>,`,
+  },
+  {
+    find: `SELECT km, array_to_string(rota, ' → ') AS rota
+FROM caminhos
+WHERE destino = 'Recife'
+ORDER BY km, rota`,
+    replace: `SELECT km, array_to_string(rota, ' -&gt; ') AS rota
+FROM caminhos
+WHERE destino = 'Recife'
+ORDER BY km, rota`,
+  },
+  // c09-1: o texto falava do setup sem dizer o que é nem onde se vê
+  {
+    find: '<p>Com tabelas grandes o custo fica visível. O <code>setup</code> deste capítulo criou',
+    replace: '<p>Com tabelas grandes o custo fica visível. O setup deste capítulo é o script que prepara as tabelas dele, e o painel da direita o mostra. Ele criou',
+  },
+  // c25-lab1: o trigger que o laboratório roda não aparecia em lugar nenhum
+  {
+    find: `em <code>READ COMMITTED</code>. O laboratório mostra os dois:</p>
+`,
+    replace: `em <code>READ COMMITTED</code>. O laboratório mostra os dois, com este trigger, que reconta:</p>
+
+<figure class="x-static"><figcaption>O trigger do laboratório</figcaption><pre><code data-lang="sql">CREATE FUNCTION tg_reconta() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE posts
+  SET n_comentarios = (SELECT count(*) FROM comentarios WHERE post_id = NEW.post_id)
+  WHERE id = NEW.post_id;
+  RETURN NULL;
+END $$;
+
+CREATE TRIGGER reconta AFTER INSERT ON comentarios
+FOR EACH ROW EXECUTE FUNCTION tg_reconta();</code></pre></figure>
+`,
+  },
+  // c30: o laboratório e a alternativa usavam "chave"; a tabela do capítulo tem chave_idempotencia
+  {
+    find: 'INSERT INTO cobrancas (chave, valor)',
+    replace: 'INSERT INTO cobrancas (chave_idempotencia, valor)',
+    times: 2,
+  },
+  {
+    find: 'ON CONFLICT (chave) DO NOTHING',
+    replace: 'ON CONFLICT (chave_idempotencia) DO NOTHING',
+    times: 2,
+  },
+  {
+    find: `WHERE chave = 'req-123'`,
+    replace: `WHERE chave_idempotencia = 'req-123'`,
+  },
+  {
+    find: `{"name":"chave","dataTypeID":25}`,
+    replace: `{"name":"chave_idempotencia","dataTypeID":25}`,
+    times: 7,
+  },
+  {
+    find: 'ON CONFLICT (chave) DO UPDATE SET chave = EXCLUDED.chave RETURNING *',
+    replace: 'ON CONFLICT (chave_idempotencia) DO UPDATE SET chave_idempotencia = EXCLUDED.chave_idempotencia RETURNING *',
+  },
+  // c31-e17: a resposta certa dependia do fuso da sessão
+  {
+    find: 'Considere só pagamentos com <code>pago_em</code> preenchido.</p>',
+    replace: 'Considere só pagamentos com <code>pago_em</code> preenchido. As meias-noites são as de Brasília, qualquer que seja o <code>TimeZone</code> da sessão.</p>',
+  },
+  {
+    find: 'Subtraia as <em>datas</em> (no fuso da sessão), não os timestamps.',
+    replace: 'Subtraia as <em>datas</em> no horário de Brasília (<code>AT TIME ZONE</code>), não os timestamps.',
+  },
+  {
+    find: `SELECT pg.pago_em::date - p.criado_em::date AS dias, count(*) AS pagamentos
+FROM pedidos p
+JOIN pagamentos pg ON pg.pedido_id = p.id
+WHERE pg.pago_em IS NOT NULL
+GROUP BY 1;`,
+    replace: `SELECT (pg.pago_em AT TIME ZONE 'America/Sao_Paulo')::date
+       - (p.criado_em AT TIME ZONE 'America/Sao_Paulo')::date AS dias,
+       count(*) AS pagamentos
+FROM pedidos p
+JOIN pagamentos pg ON pg.pedido_id = p.id
+WHERE pg.pago_em IS NOT NULL
+GROUP BY 1;`,
+  },
+  {
+    find: `A conversão <code>::date</code> usa o fuso da sessão; se o servidor estivesse em UTC, as fronteiras seriam outras. Para fixar o fuso, use <code>(pago_em AT TIME ZONE 'America/Sao_Paulo')::date</code>.`,
+    replace: 'Um <code>::date</code> direto usaria o fuso da sessão, e numa conexão em UTC as fronteiras seriam outras. Por isso a solução passa cada instante para o horário de Brasília com <code>AT TIME ZONE</code> antes de tirar a data.',
+  },
+  // c32-x1: na primeira vez as páginas vêm como read
+  {
+    find: 'Repare em <code>Buffers: shared hit=…</code>: o número de páginas lidas é o número de páginas da tabela.',
+    replace: 'Repare em <code>Buffers: shared hit=… read=…</code>: <code>hit</code> conta as páginas que já estavam no cache, e <code>read</code>, as que não estavam. A soma dos dois é o número de páginas da tabela.',
+  },
+  // c33-e30: a solução já exigia que o índice que cobre não fosse parcial, e o enunciado não dizia
+  {
+    find: 'são um prefixo (ou o todo) das colunas de outro índice <code>coberto_por</code> da mesma tabela.',
+    replace: 'são um prefixo (ou o todo) das colunas de outro índice <code>coberto_por</code> da mesma tabela, também sem predicado.',
+  },
 ];
 
 // Diagramas que o original escreve em texto e o app desenha (`GuideDrawing`, no SQLUI): a figura

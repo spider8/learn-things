@@ -282,6 +282,7 @@ public actor RustRunner: CodeRunner {
     }
 
     /// Executa `cargo clippy` no projeto do Rascunho e devolve os diagnósticos e avisos idiomáticos.
+    /// O Clippy só lê o código: `process` é sempre nil, e os erros com `lint` são regras dele, não do compilador.
     public func clippy(_ workspace: PlaygroundWorkspace) async -> RunOutcome {
         let clock = ContinuousClock()
         let start = clock.now
@@ -311,12 +312,7 @@ public actor RustRunner: CodeRunner {
                     : parsed.diagnostics + [Self.appError(t("cargo clippy failed.", "O cargo clippy falhou."))]
                 return RunOutcome(diagnostics: shown, process: nil, compileTime: elapsed, panic: nil)
             }
-            let message = parsed.diagnostics.isEmpty
-                ? t("Clippy found no warnings.\n", "O Clippy não encontrou avisos.\n")
-                : t("Clippy finished with \(parsed.diagnostics.count) suggestion(s).\n",
-                    "O Clippy terminou com \(parsed.diagnostics.count) sugestão(ões).\n")
-            let summary = ProcessResult(status: 0, stdout: message, stderr: "", timedOut: false, truncated: false, duration: .zero)
-            return RunOutcome(diagnostics: parsed.diagnostics, process: summary, compileTime: elapsed, panic: nil)
+            return RunOutcome(diagnostics: parsed.diagnostics, process: nil, compileTime: elapsed, panic: nil)
         } catch {
             return RunOutcome(diagnostics: [Self.appError(t("Could not run clippy: ", "Não deu para rodar o clippy: ") + error.localizedDescription)],
                               process: nil, compileTime: clock.now - start, panic: nil)

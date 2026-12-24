@@ -147,7 +147,7 @@ private struct TwoPlacesFigure: View {
         let seen = places.map { FigureMath.equator($0.longitude, center: center) }
         VStack(spacing: 14) {
             LiveCode([lang.t("cosc = sin(φ₀) * sin(φ) + cos(φ₀) * cos(φ) * cos(λ - λ₀)", "cosc = sen(φ₀) * sen(φ) + cos(φ₀) * cos(φ) * cos(λ - λ₀)")])
-            FigureScene(424, 220, label: lang.t(
+            FigureScene(424, 232, label: lang.t(
                 "Seen from longitude \(Int(center)): A has cosc \(lang.number(seen[0].cosc, 3)) and B has cosc \(lang.number(seen[1].cosc, 3)).",
                 "Visto da longitude \(Int(center)): A tem cosc \(lang.number(seen[0].cosc, 3)) e B tem cosc \(lang.number(seen[1].cosc, 3)).")) { draw($0, seen) }
             FigureSlider(label: lang.t("view λ₀", "vista λ₀"), value: $center, range: -180...180, step: 5, text: lang.number(center) + "°")
@@ -172,8 +172,9 @@ private struct TwoPlacesFigure: View {
             return CGPoint(x: above.x + step[0] * radius, y: above.y + step[1] * radius)
         }, Theme.link.opacity(0.16))
         pen.line([CGPoint(x: above.x - radius, y: above.y), CGPoint(x: above.x + radius, y: above.y)], Theme.tertiary, width: 1, dash: [4, 4])
-        pen.arrow(CGPoint(x: above.x, y: above.y + radius + 24), CGPoint(x: above.x, y: above.y + radius + 5), Theme.link)
-        pen.text(lang.t("eye", "olho"), CGPoint(x: above.x + 8, y: above.y + radius + 18), Theme.link, anchor: .leading, strong: true)
+        // O olho fica além dos nomes A e B, que dão a volta no globo a 15 da borda.
+        pen.arrow(CGPoint(x: above.x, y: above.y + radius + 45), CGPoint(x: above.x, y: above.y + radius + 26), Theme.link)
+        pen.text(lang.t("eye", "olho"), CGPoint(x: above.x + 8, y: above.y + radius + 38), Theme.link, anchor: .leading, strong: true)
         pen.text(lang.t("on the screen", "na tela"), CGPoint(x: front.x, y: 8))
         pen.circle(front, radius: radius, Theme.tertiary, fill: Theme.link.opacity(0.16))
         pen.line([CGPoint(x: front.x - radius, y: front.y), CGPoint(x: front.x + radius, y: front.y)], Theme.tertiary, width: 1)

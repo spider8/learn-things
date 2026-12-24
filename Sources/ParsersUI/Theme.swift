@@ -146,20 +146,22 @@ struct PageOutline: View {
     let go: (String) -> Void
 
     var body: some View {
+        let current = ReadingPlace.current(of: entries.map(\.anchor)) ?? "top"
         VStack(alignment: .leading, spacing: 9 * min(scale, 1.4)) {
             LabelText(app.t("On this page", "Nesta página"))
-            entry(title, anchor: "top").fontWeight(.semibold).foregroundStyle(Theme.text)
-            ForEach(entries, id: \.anchor) { entry($0.title, anchor: $0.anchor) }
+            entry(title, anchor: "top", current: current == "top")
+            ForEach(entries, id: \.anchor) { entry($0.title, anchor: $0.anchor, current: $0.anchor == current) }
         }
     }
 
-    private func entry(_ text: String, anchor: String) -> some View {
+    private func entry(_ text: String, anchor: String, current: Bool) -> some View {
         Button { go(anchor) } label: {
             Text(text).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.plain)
-        .font(Theme.scaled(13, scale: scale))
-        .foregroundStyle(Theme.prose)
+        .font(Theme.scaled(13, scale: scale, weight: current ? .semibold : .regular))
+        .foregroundStyle(current ? Theme.text : Theme.prose)
+        .accessibilityAddTraits(current ? .isSelected : [])
     }
 }
 

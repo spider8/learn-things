@@ -312,11 +312,37 @@ var __net = (() => {
     return out;
   }
 
+  /* A peça do aluno que está rodando. Um laço infinito é interrompido por fora, sem exceção, e é
+     aqui que o Swift lê o nome da peça que não voltou. */
+  const running: { piece: string | null } = { piece: null };
+
+  function track(mine: Record<string, any>): void {
+    const tracked = (piece: string, fn: Function) => function (this: any, ...args: any[]) {
+      const before = running.piece;
+      running.piece = piece;
+      try {
+        return fn.apply(this, args);
+      } finally {
+        running.piece = before;
+      }
+    };
+    for (const [piece, value] of Object.entries(mine)) {
+      if (!/^class\b/.test(String(value))) {
+        mine[piece] = tracked(piece, value);
+        continue;
+      }
+      for (const [name, method] of Object.entries(Object.getOwnPropertyDescriptors(value.prototype))) {
+        if (name !== 'constructor' && typeof method.value === 'function') value.prototype[name] = tracked(piece, method.value);
+      }
+    }
+  }
+
   function run(scenarioName: string, exports: Record<string, any>[], language?: string, custom?: string): string {
     lang = language === 'pt' ? 'pt' : 'en';
     const scenario = makeScenarios(custom ?? undefined)[scenarioName];
     if (!scenario) throw new Error(t('Unknown scenario: ', 'Cenário desconhecido: ') + scenarioName);
     const mine = merge(exports);
+    track(mine);
     const P: Pieces = { ...REF, ...mine };
     __useHTTP(mine);
     return JSON.stringify({ ...new Simulation(scenario, P).run(), logs });
@@ -1004,7 +1030,7 @@ var __net = (() => {
       s.push();
       if (!this.reported && this.settled() && !this.flow.expectFailure) {
         this.reported = true;
-        this.app(this.client.name, t('connection closed', 'conexão encerrada'));
+        this.app(this.client.name, t('sees the connection closed', 'vê a conexão encerrada'));
       }
     }
 
@@ -1053,6 +1079,7 @@ var __net = (() => {
 
   return {
     run,
+    running,
     console,
     scenarios: () => {
       const all = makeScenarios();

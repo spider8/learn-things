@@ -71,7 +71,7 @@ struct LRDemo: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
             } else {
-                trees
+                // As tabelas primeiro, junto do passo: a floresta começa vazia e guarda o lugar da maior.
                 if room >= Self.tablesWidth + Self.itemsWidth + 14 {
                     HStack(alignment: .top, spacing: 14) {
                         items
@@ -82,6 +82,7 @@ struct LRDemo: View {
                     tables
                     items
                 }
+                trees
             }
         }
     }
@@ -96,6 +97,7 @@ struct LRDemo: View {
             TreeView(
                 roots: current.roots,
                 fresh: Set([current.fresh?.id].compactMap { $0 }),
+                name: app.t("Trees on stack", "Árvores na pilha"),
                 empty: app.t("empty stack: no stacked symbols", "pilha vazia: nenhum símbolo empilhado"),
                 reserving: forest
             )

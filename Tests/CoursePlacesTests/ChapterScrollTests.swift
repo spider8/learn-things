@@ -1,6 +1,7 @@
 import AppKit
 import LearnCore
 import LearnUI
+import ParsersCore
 import SwiftUI
 import Testing
 @testable import CodeUI
@@ -23,6 +24,19 @@ import Testing
             ParsersPage().environment(navigator).environment(app),
             sections: chapters[1].headings.map(\.anchor)
         ) { navigator.go(.chapter(chapters[$0].id), anchor: $1) }
+    }
+
+    @Test(.timeLimit(.minutes(2))) func parsersLibrary() async throws {
+        var launch = LaunchOptions(defaults: UserDefaults())
+        launch.test = "nenhum"
+        let app = try ParsersUI.CourseModel(language: .pt, launch: launch, study: .none(.parsers))
+        defer { withExtendedLifetime(app) {} }
+        let chapter = try #require(app.guide.chapters.first { $0.headings.count > 3 })
+        let navigator = ParsersUI.Navigator(start: .chapter(chapter.id))
+        try await check(
+            ParsersPage().environment(navigator).environment(app),
+            sections: LibraryPage.Section.allCases.map(\.rawValue)
+        ) { navigator.go($0 == 0 ? .chapter(chapter.id) : .library, anchor: $1) }
     }
 
     @Test(.timeLimit(.minutes(2))) func code() async throws {
@@ -122,6 +136,8 @@ private struct ParsersPage: View {
     var body: some View {
         if case .chapter(let id) = navigator.route, let chapter = app.guide.chapter(id: id) {
             ParsersUI.ChapterView(chapter: chapter, language: app.language).id(id)
+        } else if navigator.route == .library {
+            LibraryView()
         }
     }
 }

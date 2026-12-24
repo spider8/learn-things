@@ -20,7 +20,6 @@ struct CodeBlock: View {
     @Environment(CourseModel.self) private var app: CourseModel?
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
-    @Environment(\.searchHighlight) private var highlight
     @State private var running = false
     @State private var outcome: RunOutcome?
     @State private var stages: [StageResult]?
@@ -28,20 +27,17 @@ struct CodeBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            OverflowHorizontalScroll {
-                Text(highlighted.highlighting(highlight))
-                    .lineSpacing(3)
-                    .fixedSize()
-                    .textSelection(.enabled)
-                    .padding(12)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            CodeScroll(example.display, size: max(size * 0.76, Theme.minimumSize + 1), colored: colored)
             if runsExamples, example.runnable, let app {
                 Divider().overlay(Theme.hairline)
                 toolbar(app)
                 if let stages {
                     Divider().overlay(Theme.hairline)
-                    StagesView(stages: stages, brand: app.spec.brand).padding(12)
+                    VStack(alignment: .leading, spacing: 10) {
+                        if hasEarlierCommands { LabelText(lang.t("Stages of the last command", "Etapas do último comando")) }
+                        StagesView(stages: stages, brand: app.spec.brand)
+                    }
+                    .padding(12)
                 } else if let outcome {
                     Divider().overlay(Theme.hairline)
                     RunOutput(outcome: outcome, fileName: app.engine.exampleFile(in: app.language), compact: true)
@@ -58,9 +54,7 @@ struct CodeBlock: View {
         }
     }
 
-    private var codeSize: CGFloat { max(size * 0.76, Theme.minimumSize + 1) }
-
-    private var highlighted: AttributedString {
+    private func colored(_ codeSize: CGFloat) -> AttributedString {
         if let codeLanguage, example.mode != .display || codeLanguage.codeTags.contains(example.language) {
             return CodePalette.attributed(example.display, size: codeSize, language: codeLanguage)
         }
@@ -89,7 +83,7 @@ struct CodeBlock: View {
                 Text(missing)
                     .font(.callout)
                     .foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button(lang.t("How to install", "Como instalar")) { app.route = .overview }
                     .buttonStyle(.link)
                     .font(.callout)
@@ -100,7 +94,7 @@ struct CodeBlock: View {
                 Text(note)
                     .font(.callout)
                     .foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if outcome != nil || stages != nil {
@@ -130,10 +124,20 @@ struct CodeBlock: View {
         .padding(.vertical, 8)
     }
 
+    /// Na tela há outros comandos antes do pipeline que as etapas mostram.
+    private var hasEarlierCommands: Bool {
+        guard let start = example.pipeline?.sources.first?.split(separator: "\n").first?.trimmingCharacters(in: .whitespaces),
+              let pipeline = example.display.range(of: start, options: .backwards) else { return false }
+        return example.display[..<pipeline.lowerBound].split(separator: "\n").contains {
+            let line = $0.trimmingCharacters(in: .whitespaces)
+            return !line.isEmpty && !line.hasPrefix("#")
+        }
+    }
+
     /// O que esperar do exemplo, quando ele não termina bem de propósito.
     private var note: String? {
         if example.mode == .compileFail { return lang.t("This example doesn't compile, on purpose.", "Este exemplo não compila de propósito.") }
-        if example.panics { return lang.t("This example ends in a panic, on purpose.", "Este exemplo termina em pânico de propósito.") }
+        if example.panics { return lang.t("This example crashes on purpose.", "Este exemplo quebra ao rodar, de propósito.") }
         if example.fails { return lang.t("This example fails on purpose.", "Este exemplo falha de propósito.") }
         if example.expectedError != nil { return lang.t("This example writes an error on purpose.", "Este exemplo dá um erro de propósito.") }
         if example.warns, let app { return app.spec.warnsNote(lang) }
@@ -223,8 +227,8 @@ struct StagesView: View {
                 }
                 if process.stopped {
                     Label(process.truncated
-                        ? lang.t("Stopped because it printed too much: probably a loop that never ends, or a command that only stops when the next stage closes the pipe.",
-                                 "Interrompida porque imprimiu demais: provavelmente um laço que não termina, ou um comando que só para quando a etapa seguinte fecha o pipe.")
+                        ? lang.t("Stopped after printing \(process.kilobytes) KB, the most the app keeps: it may be a loop that never ends, or a command that only stops when the next stage closes the pipe.",
+                                 "Interrompida depois de imprimir \(process.kilobytes) KB, o máximo que o app guarda: pode ser um laço que não termina, ou um comando que só para quando a etapa seguinte fecha o pipe.")
                         : lang.t("Stopped: it ran out of time.", "Interrompida: passou do tempo."),
                         systemImage: process.truncated ? "scissors" : "hourglass")
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
@@ -300,17 +304,19 @@ package struct RunOutput: View {
             if stopped {
                 (lang.t("You stopped the \(app.spec.program(.en))", "Você parou o \(app.spec.program(.pt))"), Theme.secondary, "stop.circle")
             } else if process.truncated {
-                (lang.t("Stopped because it printed too much: probably a loop that never ends",
-                        "Interrompido porque imprimiu demais: provavelmente um laço que não termina"), Theme.warn, "scissors")
+                (lang.t("Stopped after printing \(process.kilobytes) KB, the most the app keeps: it may be a loop that never ends",
+                        "Interrompido depois de imprimir \(process.kilobytes) KB, o máximo que o app guarda: pode ser um laço que não termina"), Theme.warn, "scissors")
             } else if process.timedOut {
                 (lang.t("Stopped after \(limit) s: ", "Interrompido depois de \(limit) s: ") + app.spec.timeoutHint(lang), Theme.warn, "hourglass")
+            } else if outcome.panic?.fatal == true {
+                (lang.t("Ended in a fatal error (status \(process.status))", "Terminou em erro fatal (código \(process.status))"), Theme.fail, "exclamationmark.triangle.fill")
             } else if outcome.panic != nil {
-                (lang.t("Ended in a panic (code \(process.status))", "Terminou em pânico (código \(process.status))"), Theme.fail, "exclamationmark.triangle.fill")
+                (lang.t("Ended in a panic (status \(process.status))", "Terminou em pânico (código \(process.status))"), Theme.fail, "exclamationmark.triangle.fill")
             } else if process.status == 0 {
                 (app.spec.showsZeroStatus ? lang.t("Finished with status 0", "Terminou com código 0") : lang.t("Finished", "Terminou"),
                  Theme.pass, "checkmark.circle.fill")
             } else {
-                (lang.t("Finished with code \(process.status)", "Terminou com o código \(process.status)"), Theme.warn, "exclamationmark.circle")
+                (lang.t("Finished with status \(process.status)", "Terminou com código \(process.status)"), Theme.warn, "exclamationmark.circle")
             }
         return HStack(spacing: 6) {
             Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)

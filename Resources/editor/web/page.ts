@@ -142,6 +142,13 @@ var __page = (() => {
       ed.cursor = { row: Math.min(cursor.row, ed.doc.lineCount() - 1), col: 0 };
       ed.cursor = { row: ed.cursor.row, col: Math.max(0, Math.min(cursor.col, ed.doc.lineLength(ed.cursor.row) - 1)) };
       ed.want = ed.cursor.col;
+      if (lang === 'pt') {
+        ed.say = {
+          unknown: line => `E492: Não é um comando do editor: ${line}`,
+          written: lines => `${lines}L ${lines === 1 ? 'gravada' : 'gravadas'}`,
+          unsaved: 'E37: Alterações não gravadas (adicione ! para forçar)',
+        };
+      }
       ed.onWrite = content => {
         post({ write: content });
         return null;
@@ -279,9 +286,11 @@ var __page = (() => {
     const snap = peek === null ? null : snaps[peek];
     if (snap) {
       const keys = ed.trace.slice(-TAPE);
+      const last = keys[peek!]?.key ?? '';
+      const name = last === ' ' ? '<Space>' : last;
       write(modeBox, t('TAPE', 'FITA'));
-      write(lineBox, t(`After the key ${keys[peek!]?.key ?? ''}. Press any key to come back.`,
-                       `Depois da tecla ${keys[peek!]?.key ?? ''}. Aperte uma tecla para voltar.`));
+      write(lineBox, t(`After the key ${name}. Press any key to come back.`,
+                       `Depois da tecla ${name}. Aperte uma tecla para voltar.`));
       whereBox.textContent = `${snap.cursor.row + 1},${snap.cursor.col + 1}`;
     } else {
       write(lineBox, error ?? (ed?.mode === 'command' ? ':' + ed.cmdline : searching || notice || (ed?.message ?? '')));

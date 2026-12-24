@@ -23,3 +23,14 @@ func TestNaoMexe(t *testing.T) {
 	Pares(v)
 	confira(t, "v depois de Pares(v)", v, []int{1, 2, 3, 4})
 }
+
+// Mexer no resultado não muda a slice recebida, nem quando todos são pares
+func TestSliceNova(t *testing.T) {
+	v := []int{2, 4, 6}
+	pares := Pares(v)
+	confira(t, "Pares([2 4 6])", pares, []int{2, 4, 6})
+	for i := range pares {
+		pares[i] = 0
+	}
+	confira(t, "v depois de zerar o resultado", v, []int{2, 4, 6})
+}

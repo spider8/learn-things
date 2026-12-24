@@ -157,7 +157,7 @@ public enum ScriptRunner {
             res.internalError = language.t("Scenario setup failed: \(e.message)", "A preparação do cenário falhou: \(e.message)")
             return res
         }
-        let candidate = explain ? stmts.lastIndex { SQLText.isExplainable($0.text) } : nil
+        let candidate = explain ? SQLText.explainTarget(stmts) : nil
         var measured: String?
         for (k, s) in stmts.enumerated() {
             var entry = StatementRun(index: k, sql: s.text, start: s.start, words: SQLText.excerpt(s.text))

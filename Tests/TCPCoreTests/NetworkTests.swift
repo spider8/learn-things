@@ -255,5 +255,28 @@ class Reassembler {
     }
     """)
     let outcome = await runner.run(scenario: "handshake", files: [file])
-    #expect(outcome == .timeout)
+    #expect(outcome == .timeout(piece: "Reassembler"))
+    #expect(NetworkRunner.timeoutMessage(piece: "Reassembler", language: .pt).contains("dentro de Reassembler"))
+}
+
+/// O laço está numa função do HTTP, chamada de dentro de uma peça de referência.
+@Test func infiniteLoopInAFunctionNamesIt() async {
+    let file = SourceFile(name: "request-line", code: "function parseRequestLine(data: string) { while (true) {} }")
+    let outcome = await runner.run(scenario: "http-get", files: [file])
+    #expect(outcome == .timeout(piece: "parseRequestLine"))
+}
+
+@Test func aCrashedChallengeSaysWhere() async throws {
+    let file = SourceFile(name: "reassembler", code: """
+    class Reassembler {
+      constructor(private output: ByteStream) {}
+      insert(firstIndex: number, data: string, isLast: boolean) {
+        throw new Error('ainda não');
+      }
+      bytesPending() { return 0; }
+    }
+    """)
+    let sim = try #require(await simulate("desafio-perdas", file))
+    let challenge = try #require(try Challenge.loadAll(from: StackSources.resourceDirectory, language: .pt).first { $0.id == "desafio-perdas" })
+    #expect(challenge.verdict(sim, language: .pt).reason == "Uma peça quebrou (reassembler.ts, linha 4): ainda não")
 }

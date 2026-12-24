@@ -18,21 +18,24 @@ struct ChallengeBoardTests {
         let board: ChallengeBoard
         let progress: PieceProgressStore
         let sender: Checkpoint
+        let requestLine: Checkpoint
     }
 
     private func course() throws -> Course {
         let sources = try StackSources.load(from: resources)
         let runner = NetworkRunner(sources: sources)
         let book = try CheckpointBook.load(from: resources, sources: sources, language: .pt)
+        let http = try CheckpointBook.load(from: resources, sources: sources, part: .http, language: .pt)
         let progress = PieceProgressStore(url: file, defaults: PieceProgressStore.tcpDefaults)
         let lab = NetworkLab(
-            runner: runner, books: [book], scenarios: [:],
+            runner: runner, books: [book, http], scenarios: [:],
             challenges: try Challenge.loadAll(from: resources, language: .pt),
             progress: progress, language: .pt, launch: LaunchOptions(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         )
         return Course(
             board: ChallengeBoard(runner: runner, lab: lab, progress: progress, language: .pt),
-            progress: progress, sender: try #require(book.checkpoint(id: "sender"))
+            progress: progress, sender: try #require(book.checkpoint(id: "sender")),
+            requestLine: try #require(http.checkpoints.first)
         )
     }
 
@@ -74,6 +77,18 @@ struct ChallengeBoardTests {
 
         second.progress.update("sender") { $0.passingCode = second.sender.solution + "\n// outra" }
         #expect(!second.board.won(challenge))
+    }
+
+    /// Os desafios não passam pelo HTTP: uma peça dele não entra na rodada nem conta como vitória.
+    @Test func anHTTPPieceDoesNotCount() async throws {
+        let c = try course()
+        let challenge = try #require(c.board.challenges.first)
+        let before = c.board.piecesVersion
+        c.progress.update(c.requestLine.id) { $0.passingCode = c.requestLine.solution }
+        #expect(c.board.piecesVersion == before)
+        await c.board.run(challenge)
+        #expect(!c.board.ranWithMine.contains(challenge.id))
+        #expect(!c.board.won(challenge))
     }
 
     /// Vitória gravada antes de `challengePieces`: conta até a tela conferir com as peças de agora.

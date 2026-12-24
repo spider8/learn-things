@@ -92,7 +92,7 @@ sections, exercise and checkpoint statements, quiz questions, and the Parsers gl
 library. Each word you type matches the start of a word, ignoring case and accents, and a title
 counts more than the text. Your notes are searched as well. ↑ and ↓ move through the results, Return opens one at its section,
 Esc closes. The page it opens highlights the words you searched for, in the text and in the code,
-until you leave it. Starting with a course name and a colon (`sql: skip locked`, `rust: borrow`) searches
+until you leave it. Starting with a course name or its badge (`3d`, `db`, `vi`) and a colon (`sql: skip locked`, `rust: borrow`) searches
 that course only. The name shown in the app works too, in either language (`banco de dados: wal`),
 and symbols such as `2>&1` match exactly as typed. With the field empty, the panel shows your last five searches. Hints and
 solutions are not searched.

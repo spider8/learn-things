@@ -17,12 +17,17 @@
   {
     "id": "token-inesperado",
     "title": "Erro de sintaxe perto de um token",
-    "text": "O bash achou uma palavra-chave onde não esperava. O mais comum: falta o `then` depois do `if` (ou o `do` depois do `for`/`while`), ou falta o `;` antes dele quando estão na mesma linha: `if [ \"$x\" = a ]; then`. Um `fi`, `done` ou `esac` sem o par de abertura dá o mesmo erro."
+    "text": "O bash achou uma palavra-chave onde não esperava. O mais comum: falta o `then` depois do `if` (ou o `do` depois do `for`/`while`), ou falta o `;` antes dele quando estão na mesma linha: `if [ \"$x\" = a ]; then`. Um `fi`, `done` ou `esac` sem o par de abertura dá o mesmo erro. Um `}` ou um `done` inesperado também pode ser o contrário: algo aberto dentro do bloco ficou sem fim, e falta um `done`, um `fi` ou um `esac` antes dele."
   },
   {
     "id": "fim-inesperado",
     "title": "O arquivo acabou antes da hora",
     "text": "Algo foi aberto e não foi fechado: um `if` sem `fi`, um `for` ou `while` sem `done`, um `case` sem `esac`, uma `{` sem `}`, uma aspa sem par ou um here-document sem a linha do delimitador. `unexpected end of file` aponta para a última linha do arquivo, e o problema está antes. Se a mensagem é `looking for matching`, a linha dela é onde abriu a última aspa sem par, e a que você esqueceu pode estar antes."
+  },
+  {
+    "id": "array-vazio",
+    "title": "Array vazio com `set -u`",
+    "text": "Com `set -u`, o bash 3.2 do macOS trata um array vazio como variável não definida, e `\"${itens[@]}\"` encerra o script. Escreva `${itens[@]+\"${itens[@]}\"}`, que só expande o array quando ele tem algum item. Do bash 4.4 em diante isso não acontece. Se o array devia ter itens, confira a grafia do nome."
   },
   {
     "id": "nao-definida",
@@ -57,12 +62,17 @@
   {
     "id": "base",
     "title": "Número com zero na frente",
-    "text": "Na aritmética do bash, um número que começa com `0` é lido em base 8, e `08` e `09` não existem em base 8. Force a base 10 com `$((10#$n))`."
+    "text": "Na aritmética do bash, um número que começa com `0` é lido em base 8, e `08` e `09` não existem em base 8. Force a base 10 com `$((10#$n))`. Se o valor tem letras, como `5kg`, tire-as antes da conta."
   },
   {
     "id": "divisao-zero",
     "title": "Divisão por zero",
     "text": "A aritmética do bash é de inteiros e não tem infinito: dividir (ou tirar o resto) por zero interrompe o comando. Teste o divisor antes."
+  },
+  {
+    "id": "so-inteiros",
+    "title": "Conta com algo que não é inteiro",
+    "text": "A aritmética do bash é só de números inteiros, e um valor como `18.90` não é um. Para contas com casas decimais, use o `awk`: `awk 'BEGIN { printf \"%.2f\\n\", 18.90 * 2 }'`. O `error token` da mensagem mostra a partir de onde o bash não entendeu: se ali não há um ponto, é um caractere que não faz parte de uma conta."
   },
   {
     "id": "operando",

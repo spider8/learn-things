@@ -22,6 +22,22 @@ public indirect enum GrammarExpr: Hashable, Sendable {
         case .optional(let e), .repetition(let e): e.references
         }
     }
+
+    /// A expressão escrita de volta em EBNF, numa linha.
+    public var ebnf: String {
+        func quoted(_ s: String) -> String { s.contains("\"") ? "'\(s)'" : "\"\(s)\"" }
+        return switch self {
+        case .terminal(let s): quoted(s)
+        case .range(let a, let b): quoted(a) + ".." + quoted(b)
+        case .nonterminal(let n): n
+        case .special(let text): "? \(text) ?"
+        case .sequence(let items):
+            items.map { if case .choice = $0 { "( \($0.ebnf) )" } else { $0.ebnf } }.joined(separator: " ")
+        case .choice(let alts): alts.map(\.ebnf).joined(separator: " | ")
+        case .optional(let e): "[ \(e.ebnf) ]"
+        case .repetition(let e): "{ \(e.ebnf) }"
+        }
+    }
 }
 
 public struct GrammarRule: Hashable, Sendable {

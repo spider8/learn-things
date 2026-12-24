@@ -68,6 +68,13 @@ test('HashJoin dá as mesmas linhas, na mesma ordem', (t, P) => {
   ]);
 });
 
+test('HashJoin fecha o lado de dentro no open()', (t, P) => {
+  const inside = orders();
+  const join = new P.HashJoin(people(), inside, expr('p.id', both), expr('person', layout('o', ['id', 'person', 'total'])));
+  t.do('join.open()', () => join.open());
+  t.expect('vezes que o lado de dentro foi fechado', () => inside.closes, 1);
+});
+
 test('HashJoin lê o lado de dentro uma vez só', (t, P) => {
   const outside = people();
   const inside = orders();

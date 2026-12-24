@@ -122,14 +122,14 @@ struct ChapterView: View {
                 }
             }
             .frame(minHeight: 22)
-            Text(chapter.title)
+            HighlightedText(chapter.title)
                 .font(Theme.display(scale))
                 .tracking(-0.4)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 8 * scale)
-            Text(chapter.summary)
+            HighlightedText(chapter.summary)
                 .font(.system(size: max(18 * scale, Theme.minimumSize), design: .serif).italic())
                 .foregroundStyle(Theme.secondary)
                 .lineSpacing(7 * scale)
@@ -310,7 +310,8 @@ private struct ExerciseLink: View {
                     Text(app.engine.kindLabel(exercise.kind, in: app.language) + (saved.showsConcept ? " · " + exercise.concept : ""))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
@@ -337,6 +338,7 @@ struct ChapterInspector: View {
 
     var body: some View {
         let headings = chapter.headings
+        let current = ReadingPlace.current(of: headings)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if !headings.isEmpty {
@@ -346,7 +348,8 @@ struct ChapterInspector: View {
                         ForEach(headings, id: \.self) { heading in
                             InspectorLinkRow(
                                 text: MarkdownText.attributed(heading, size: max(13 * min(scale, 1.5), Theme.minimumSize)),
-                                done: false
+                                done: false,
+                                current: heading == current
                             ) { app.readingJump = heading }
                         }
                     }
@@ -375,7 +378,7 @@ struct ChapterInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 }
 
@@ -386,6 +389,8 @@ private struct InspectorLinkRow: View {
     let text: AttributedString
     var font: Font? = nil
     let done: Bool
+    /// A seção que o aluno está lendo.
+    var current = false
     let action: () -> Void
 
     var body: some View {
@@ -397,8 +402,8 @@ private struct InspectorLinkRow: View {
                         .foregroundStyle(Theme.prose)
                         .multilineTextAlignment(.leading)
                 } else {
-                    Text(text)
-                        .foregroundStyle(Theme.prose)
+                    Text(current ? semibold : text)
+                        .foregroundStyle(current ? Theme.text : Theme.prose)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 4)
@@ -418,7 +423,15 @@ private struct InspectorLinkRow: View {
         .buttonStyle(.plain)
         .padding(.horizontal, -8)
         .onHover { hovering = $0 }
+        .accessibilityAddTraits(current ? .isSelected : [])
         .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
+    }
+
+    /// Cada trecho do texto já traz a fonte dele, que um `bold()` de fora não muda.
+    private var semibold: AttributedString {
+        var out = text
+        for run in text.runs { out[run.range].font = run.font?.weight(.semibold) }
+        return out
     }
 }
 

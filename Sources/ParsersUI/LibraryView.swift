@@ -10,8 +10,8 @@ struct LibraryView: View {
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sourceKey: SourceKey?
+    @State private var place = ReadingPlace()
 
     /// O trecho do scanner.ts que a folha de código abre.
     struct SourceKey: Identifiable {
@@ -22,96 +22,80 @@ struct LibraryView: View {
     var body: some View {
         let lib = app.library
         let page = lib.page
-        ScrollViewReader { proxy in
-            ScrollView {
-                // Como num capítulo, a coluna e a página crescem com o texto (⌘+).
-                VStack(spacing: 20 * scale) {
-                    header(page).id("top")
+        ScrollView {
+            // Como num capítulo, a coluna e a página crescem com o texto (⌘+).
+            VStack(spacing: 20 * scale) {
+                header(page).id("top")
 
-                    heading(.ebnf)
-                    prose(page.ebnf)
-                    CardGrid(minimum: cardWidth) {
-                        ForEach(app.book.reference, id: \.name) { ReferenceCard(row: $0) }
+                heading(.ebnf)
+                prose(page.ebnf)
+                CardGrid(minimum: cardWidth) {
+                    ForEach(app.book.reference, id: \.name) { ReferenceCard(row: $0) }
+                }
+                prose(page.ebnfNote, note: true)
+
+                heading(.summary)
+                prose(page.summary)
+                LibraryTable(head: page.summaryTable.head, rows: page.summaryTable.rows)
+
+                heading(.pick)
+                prose(page.pick)
+                PickTable(rows: lib.pick)
+
+                heading(.lab)
+                prose(page.lab)
+                CursorLabView()
+                    .frame(maxWidth: Theme.wideWidth * scale)
+
+                heading(.mistakes)
+                CardGrid(minimum: 380 * min(scale, 1.5)) {
+                    ForEach(lib.mistakes, id: \.title) { MistakeCard(mistake: $0) }
+                }
+
+                heading(.scanner)
+                CardGrid(minimum: cardWidth) {
+                    ForEach(lib.methods, id: \.key) { method in
+                        MethodCard(method: method) { sourceKey = SourceKey(key: method.key) }
                     }
-                    prose(page.ebnfNote, note: true)
+                }
 
-                    heading(.summary)
-                    prose(page.summary)
-                    LibraryTable(head: page.summaryTable.head, rows: page.summaryTable.rows)
-
-                    heading(.pick)
-                    prose(page.pick)
-                    PickTable(rows: lib.pick)
-
-                    heading(.lab)
-                    prose(page.lab)
-                    CursorLabView()
-                        .frame(maxWidth: Theme.wideWidth * scale)
-
-                    heading(.mistakes)
-                    CardGrid(minimum: 380 * min(scale, 1.5)) {
-                        ForEach(lib.mistakes, id: \.title) { MistakeCard(mistake: $0) }
+                heading(.tokenStream)
+                prose(page.tokenStream)
+                LibraryTable(
+                    head: page.tokenStreamHead,
+                    rows: lib.tokenStream.map { row in
+                        ["<code>\(escape(row.scanner))</code>" + (row.scannerReturns.isEmpty ? "" : "<br>" + row.scannerReturns), "<code>\(escape(row.tokenStream))</code>", row.difference]
                     }
-
-                    heading(.scanner)
-                    CardGrid(minimum: cardWidth) {
-                        ForEach(lib.methods, id: \.key) { method in
-                            MethodCard(method: method) { sourceKey = SourceKey(key: method.key) }
-                        }
-                    }
-
-                    heading(.tokenStream)
-                    prose(page.tokenStream)
-                    LibraryTable(
-                        head: page.tokenStreamHead,
-                        rows: lib.tokenStream.map { row in
-                            ["<code>\(escape(row.scanner))</code>" + (row.scannerReturns.isEmpty ? "" : "<br>" + row.scannerReturns), "<code>\(escape(row.tokenStream))</code>", row.difference]
-                        }
-                    )
-                    CodeBlock(code: page.tokenStreamExample, language: .typeScript)
-                        .wideBlock(minimum: Theme.wideWidth * scale)
-                    Text("ParseError")
-                        .font(.system(size: 16 * scale, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-                    prose(page.parseError)
-                    HStack(spacing: 14) {
-                        Button(app.t("TokenStream source", "Código do TokenStream")) { sourceKey = SourceKey(key: "TokenStream") }
-                        Button(app.t("ParseError source", "Código do ParseError")) { sourceKey = SourceKey(key: "ParseError") }
-                    }
-                    .buttonStyle(.link)
+                )
+                CodeBlock(code: page.tokenStreamExample, language: .typeScript)
+                    .wideBlock(minimum: Theme.wideWidth * scale)
+                Text("ParseError")
+                    .font(.system(size: 16 * scale, weight: .semibold))
+                    .foregroundStyle(Theme.text)
                     .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                prose(page.parseError)
+                HStack(spacing: 14) {
+                    Button(app.t("TokenStream source", "Código do TokenStream")) { sourceKey = SourceKey(key: "TokenStream") }
+                    Button(app.t("ParseError source", "Código do ParseError")) { sourceKey = SourceKey(key: "ParseError") }
+                }
+                .buttonStyle(.link)
+                .frame(maxWidth: Theme.measure * scale, alignment: .leading)
 
-                    heading(.editor)
-                    EditorNotes(notes: page.editorNotes)
-                        .frame(maxWidth: Theme.wideWidth * scale)
-                }
-                .frame(maxWidth: Theme.wideMaxWidth * scale)
-                .padding(.horizontal, Theme.pageMargin(scale, pane))
-                .padding(.top, 30)
-                .padding(.bottom, 60)
-                .frame(maxWidth: .infinity)
+                heading(.editor)
+                EditorNotes(notes: page.editorNotes)
+                    .frame(maxWidth: Theme.wideWidth * scale)
             }
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            .onChange(of: nav.anchor) { _, anchor in
-                guard let anchor else { return }
-                if reduceMotion {
-                    proxy.scrollTo(anchor, anchor: .top)
-                } else {
-                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(anchor, anchor: .top) }
-                }
-                nav.anchor = nil
-            }
-            .task {
-                // Um pedido feito antes de a página existir (`-anchor`, a busca global vinda de
-                // outro curso): o ScrollView recém-criado ainda não tem layout, e o `scrollTo`
-                // imediato se perde. Espera o texto montar e rola.
-                guard let anchor = nav.anchor else { return }
-                try? await Task.sleep(for: .milliseconds(250))
-                proxy.scrollTo(anchor, anchor: .top)
-                nav.anchor = nil
-            }
+            .frame(maxWidth: Theme.wideMaxWidth * scale)
+            .padding(.horizontal, Theme.pageMargin(scale, pane))
+            .padding(.top, 30)
+            .padding(.bottom, 60)
+            .frame(maxWidth: .infinity)
         }
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        // Sem animação: depois de um salto animado, a primeira rolagem fora do trackpad voltava à seção.
+        .tracksReading("library-\(app.language.rawValue)", in: app.study.readingPlaces,
+                       jump: nav.route == .library ? nav.anchor : nil, jumped: { nav.anchor = nil }) {}
+        .environment(\.readingPlace, place)
         .sheet(item: $sourceKey) { item in
             LibrarySourceSheet(source: app.librarySource, selection: item.key)
                 .frame(width: min(max(pane.size.width, 860), 1100), height: pane.height(0.8, atLeast: 580, upTo: 900))
@@ -141,6 +125,7 @@ struct LibraryView: View {
             .font(.system(size: 21 * scale, weight: .bold))
             .foregroundStyle(Theme.text)
             .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+            .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 80 } action: { place.mark(section.rawValue, passed: $0) }
             .padding(.top, 18 * scale)
             .id(section.rawValue)
     }
@@ -184,7 +169,7 @@ private struct ReferenceCard: View {
     @ViewBuilder private var diagram: some View {
         // A tabela só tem EBNF válido; a mensagem de erro, em qualquer idioma, nunca aparece.
         if let rule = try? EBNF.parse("x = \(row.ebnf) ;", language: .en).first {
-            FittedRailroad(diagram: Railroad.diagram(for: rule.expr, maxWidth: 340), limit: 1.15 * min(scale, 1.5))
+            FittedRailroad(diagram: Railroad.diagram(for: rule.expr, maxWidth: 340), ebnf: row.ebnf, limit: 1.15 * min(scale, 1.5))
                 .frame(minWidth: 220 * min(scale, 1.5))
         }
     }
@@ -350,6 +335,7 @@ private struct CursorLabView: View {
             HStack(spacing: 10) {
                 LabelText(app.t("Text", "Texto"), tracking: 1).frame(width: 68, alignment: .leading)
                 TextField(app.t("Text", "Texto"), text: $lab.source)
+                    .accessibilityLabel(app.t("Text", "Texto"))
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 13, design: .monospaced))
                     .autocorrectionDisabled()
@@ -362,6 +348,7 @@ private struct CursorLabView: View {
                 }
                 .frame(width: 68, alignment: .leading)
                 TextField(app.t("Pattern", "Padrão"), text: $pattern)
+                    .accessibilityLabel(app.t("Pattern", "Padrão"))
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 13, design: .monospaced))
                     .autocorrectionDisabled()
@@ -545,6 +532,6 @@ struct LibraryInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 }

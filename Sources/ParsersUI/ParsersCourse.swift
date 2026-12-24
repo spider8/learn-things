@@ -135,7 +135,7 @@ extension ExerciseSession {
             .init(app.t("Test", "Testar"), shortcut: .run) { self.runTests() },
             .init(app.t("Show a Hint", "Mostrar uma dica"), enabled: hintsShown < exercise.hints.count, startsGroup: true) { self.showNextHint() },
             .init(app.t("View Solution…", "Ver a solução…")) { self.requestSolution() },
-            .init(app.t("Reset to Starter Code", "Recomeçar do código inicial"), enabled: code != exercise.starter, startsGroup: true) { self.resetToStarter() },
+            .init(app.t("Reset to Starter Code…", "Recomeçar do código inicial…"), enabled: canReset, startsGroup: true) { self.requestReset() },
             .init(app.t("Previous Exercise", "Exercício anterior"), shortcut: .previous, enabled: prev != nil, startsGroup: true) {
                 if let prev { navigator.go(.exercise(prev.id)) }
             },

@@ -3,6 +3,10 @@
   "src": "9028b07b21a1",
   "en": "Storage: pages, heap, TOAST and WAL"
  },
+ "c22:lede": {
+  "src": "672b09ae1ebe",
+  "en": "A table is a file divided into 8 KB pages. This chapter opens those pages byte by byte, shows where large values go, and explains how the WAL protects the data from a crash."
+ },
  "c22-1:title": {
   "src": "322719c6e3be",
   "en": "The files of a relation"
@@ -535,13 +539,13 @@
   "src": "df5f96472d82",
   "en": "7 bytes."
  },
- "c22-3/19:options/C": {
-  "src": "7402f6b6788f",
-  "en": "13 bytes: 7 after the boolean and 6 after the smallint."
- },
  "c22-3/19:options/D": {
   "src": "b664415c88cf",
   "en": "It depends on the value of <code>criado_em</code>."
+ },
+ "c22-3/19:options/C": {
+  "src": "7402f6b6788f",
+  "en": "13 bytes: 7 after the boolean and 6 after the smallint."
  },
  "c22-4:title": {
   "src": "7a720b47a236",
@@ -832,13 +836,13 @@
   "src": "fce593396489",
   "en": "<p>MVCC copies the heap tuple, but the tuple only contains the 18-byte pointer. If the value didn't change, the pointer is reused and the chunks remain valid for both versions. That is why separating large, rarely changed columns from small, frequently changed ones has less impact in PostgreSQL than people imagine. An <code>UPDATE</code> that changes a field inside the <code>jsonb</code>, on the other hand, rewrites the whole value in TOAST.</p>"
  },
- "c22-5/19:options/A": {
-  "src": "d0a38b29a203",
-  "en": "It is copied in full to the row's new version, because PostgreSQL never updates in place."
- },
  "c22-5/19:options/B": {
   "src": "a87d5c6f026c",
   "en": "The new tuple version reuses the same TOAST pointer; the chunks are not copied."
+ },
+ "c22-5/19:options/A": {
+  "src": "d0a38b29a203",
+  "en": "It is copied in full to the row's new version, because PostgreSQL never updates in place."
  },
  "c22-5/19:options/C": {
   "src": "287c398550fa",
@@ -1104,13 +1108,13 @@
   "src": "2d12537af9be",
   "en": "Empty: the seq scan brought in 200 GB and evicted everything."
  },
- "c22-7/18:options/B": {
-  "src": "08fd1fa00621",
-  "en": "Practically intact: the seq scan of a table larger than shared_buffers/4 uses a small ring buffer."
- },
  "c22-7/18:options/C": {
   "src": "c73c94cb4470",
   "en": "Intact, because seq scans never go through shared buffers."
+ },
+ "c22-7/18:options/B": {
+  "src": "08fd1fa00621",
+  "en": "Practically intact: the seq scan of a table larger than shared_buffers/4 uses a small ring buffer."
  },
  "c22-7/18:options/D": {
   "src": "c5ab66364b3e",
@@ -1310,13 +1314,13 @@
   "src": "6c61fb51d32f",
   "en": "The database may be corrupted and need a restore from backup."
  },
- "c22-8/29:options/C": {
-  "src": "dea4e0e7f7c5",
-  "en": "The whole transfer may have vanished, even though the application got a success; the database stays consistent."
- },
  "c22-8/29:options/D": {
   "src": "70399549e4af",
   "en": "Nothing: PostgreSQL always does an <code>fsync</code> before replying."
+ },
+ "c22-8/29:options/C": {
+  "src": "dea4e0e7f7c5",
+  "en": "The whole transfer may have vanished, even though the application got a success; the database stays consistent."
  },
  "c22-9:title": {
   "src": "a23b3531b919",
@@ -1471,13 +1475,13 @@
   "src": "83cd46c10555",
   "en": "<p>The checkpoint record is small, and dirty pages go to the data files, not to the WAL. The cost comes from full page writes: a hot page changed 1,000 times in 15 minutes produces one FPI with a checkpoint every 15 min, and up to 15 with a checkpoint every minute. In workloads with many hot pages, the WAL can grow several times over.</p>"
  },
- "c22-9/15:options/A": {
-  "src": "88435204eb0c",
-  "en": "Because each <code>CHECKPOINT</code> record is several megabytes."
- },
  "c22-9/15:options/B": {
   "src": "ec4507660330",
   "en": "Because the first change to each page after each checkpoint writes the whole page (FPI), and with frequent checkpoints almost every change is the first."
+ },
+ "c22-9/15:options/A": {
+  "src": "88435204eb0c",
+  "en": "Because each <code>CHECKPOINT</code> record is several megabytes."
  },
  "c22-9/15:options/C": {
   "src": "cb536905d90c",
@@ -1503,13 +1507,13 @@
   "src": "9baf9dd58622",
   "en": "At the first segment present in <code>pg_wal</code>."
  },
- "c22-9/16:options/B": {
-  "src": "1c9f9c918a48",
-  "en": "At the most recent <code>CHECKPOINT</code> record."
- },
  "c22-9/16:options/C": {
   "src": "643cf5214b6a",
   "en": "At the redo pointer of the last completed checkpoint, recorded in <code>pg_control</code>."
+ },
+ "c22-9/16:options/B": {
+  "src": "1c9f9c918a48",
+  "en": "At the most recent <code>CHECKPOINT</code> record."
  },
  "c22-9/16:options/D": {
   "src": "d185bf00049f",

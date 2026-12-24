@@ -84,13 +84,13 @@ struct UndoDotFigure: View {
         let change = EditExample.recorded[EditExample.recorded.count - 1]
         TileGrid(minimum: 280) {
             card("u", lang.t("the text before and after", "o texto antes e depois")) {
-                field("before") { EditorSnippet(lines: change.before) }
-                field("after") { EditorSnippet(lines: change.after) }
+                field(lang.t("before", "antes")) { EditorSnippet(lines: change.before) }
+                field(lang.t("after", "depois")) { EditorSnippet(lines: change.after) }
                 field("cursor") { ValueChip(name: lang.t("column", "coluna"), value: "\(change.cursor.col)") }
             }
             card(".", lang.t("the keys that made it", "as teclas que a fizeram")) {
-                field("command") { Keycaps(keys: "cw") }
-                field("typed") { Keycaps(keys: "azul<Esc>", tint: FigureInk.added) }
+                field(lang.t("command", "comando")) { Keycaps(keys: "cw") }
+                field(lang.t("typed", "digitado")) { Keycaps(keys: "azul<Esc>", tint: FigureInk.added) }
             }
         }
     }

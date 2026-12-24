@@ -5,7 +5,7 @@
   "summary": "Troque o `while` por um `for` que conte os pares entre dois limites inclusivos. Um intervalo invertido deve ficar vazio.",
   "hints": [
     "Deixe o intervalo cuidar do avanço até o limite.",
-    "Use `..=` para incluir a última posição. O zero também é par."
+    "Use `..=` para incluir a última posição. O zero também é par. Um intervalo como `4..=2` já é vazio e não pede nenhum `if`."
   ],
   "forbidden": [
     {

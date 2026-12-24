@@ -71,6 +71,8 @@ class ByteStream {
 
   constructor(private readonly capacity: number) {}
 
+  // en: Adds what fits to the end of the queue; the rest is dropped.
+  // pt: Põe no fim da fila o que cabe; o resto se perde.
   push(data: string): void {
     if (this.closed) return;
     const accepted = data.slice(0, this.availableCapacity());
@@ -78,23 +80,43 @@ class ByteStream {
     this.pushed += accepted.length;
   }
 
+  // en: The writer is done: push takes nothing more.
+  // pt: Quem escreve acabou: push não aceita mais nada.
   close(): void { this.closed = true; }
+  // en: Whether close was called, even with bytes still to read.
+  // pt: Se close já foi chamado, mesmo com bytes ainda por ler.
   isClosed(): boolean { return this.closed; }
+  // en: How many bytes push still accepts now.
+  // pt: Quantos bytes push ainda aceita agora.
   availableCapacity(): number { return this.capacity - this.buffer.length; }
+  // en: How many bytes went in since the beginning.
+  // pt: Quantos bytes entraram desde o começo.
   bytesPushed(): number { return this.pushed; }
 
+  // en: The bytes in the queue, without taking any out.
+  // pt: Os bytes que estão na fila, sem tirar nenhum.
   peek(): string { return this.buffer; }
 
+  // en: Takes up to `len` bytes from the front of the queue.
+  // pt: Tira até `len` bytes do começo da fila.
   pop(len: number): void {
     const n = Math.min(len, this.buffer.length);
     this.buffer = this.buffer.slice(n);
     this.popped += n;
   }
 
+  // en: Closed and with nothing left to read.
+  // pt: Fechada e sem mais nada para ler.
   isFinished(): boolean { return this.closed && this.buffer.length === 0; }
+  // en: How many bytes are in the queue now.
+  // pt: Quantos bytes estão na fila agora.
   bytesBuffered(): number { return this.buffer.length; }
+  // en: How many bytes came out since the beginning.
+  // pt: Quantos bytes saíram desde o começo.
   bytesPopped(): number { return this.popped; }
 
+  // en: Marks that the connection broke; the queue stays as it is.
+  // pt: Marca que a conexão quebrou; a fila fica como está.
   setError(): void { this.error = true; }
   hasError(): boolean { return this.error; }
 }

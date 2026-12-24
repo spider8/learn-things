@@ -22,10 +22,10 @@ struct GuidePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if stage == 0, scene.step == 10, lab.returned, let back = app.guide.card(Guide.back) {
-                GuideCard(card: back, chosen: lab.answers[back.id]) { lab.answer(back.id, $0) }
+                GuideCard(card: back, chosen: lab.answers[back.id]) { lab.answer(back.id, $0) } again: { lab.guessAgain(back.id) }
             }
             if let card {
-                GuideCard(card: card, chosen: lab.answers[card.id]) { lab.answer(card.id, $0) }
+                GuideCard(card: card, chosen: lab.answers[card.id]) { lab.answer(card.id, $0) } again: { lab.guessAgain(card.id) }
                 if stage > 0 || lab.answers[card.id] != nil { actions }
             }
         }
@@ -79,28 +79,22 @@ private struct GuideCard: View {
     let card: Guide.Card
     let chosen: Int?
     let choose: (Int) -> Void
+    let again: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(app.t("YOUR GUESS", "SUA APOSTA")).font(Theme.label(10)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
             Text(card.question).font(.headline).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             ForEach(card.options.indices, id: \.self) { index in
-                Button { choose(index) } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: symbol(index)).foregroundStyle(tint(index)).frame(width: 16)
-                        Text(card.options[index]).foregroundStyle(Theme.prose).multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.vertical, 6).padding(.horizontal, 10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(chosen == index ? Theme.selection : Theme.fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius))
-                    .contentShape(Rectangle())
+                // Depois da aposta a opção deixa de ser botão: um botão desligado apagaria o texto do resultado.
+                if chosen == nil {
+                    Button { choose(index) } label: { option(index) }.buttonStyle(.plain)
+                } else {
+                    option(index).accessibilityElement(children: .combine)
                 }
-                .buttonStyle(.plain)
-                .disabled(chosen != nil)
             }
             if let chosen {
-                Text(chosen == card.answer ? app.t("That is it.", "É isso.") : app.t("Not quite. Here is the math:", "Quase. Veja a conta:"))
+                Text(chosen == card.answer ? app.t("That is it.", "É isso.") : app.t("That is not it. Here is the math:", "Não é isso. Veja a conta:"))
                     .font(.callout.weight(.semibold)).foregroundStyle(chosen == card.answer ? Theme.pass : Theme.warn)
                 Text(card.why).font(.callout).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
                 Text(app.t("TRY IT", "EXPERIMENTE")).font(Theme.label(10)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
@@ -112,11 +106,32 @@ private struct GuideCard: View {
                 }
                 Text(app.t("This has a name: ", "Isto tem nome: ") + card.name)
                     .font(.callout.weight(.medium)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+                Button(app.t("Answer Again", "Responder de novo"), systemImage: "arrow.counterclockwise", action: again)
+                    .controlSize(.small)
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius))
+    }
+
+    private func option(_ index: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol(index)).foregroundStyle(tint(index)).frame(width: 16)
+                .accessibilityLabel(verdict(index))
+            Text(card.options[index]).foregroundStyle(Theme.prose).multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 6).padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(chosen == index ? Theme.selection : Theme.fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius))
+        .contentShape(Rectangle())
+    }
+
+    private func verdict(_ index: Int) -> String {
+        guard let chosen else { return "" }
+        if index == card.answer { return app.t("Right answer", "Resposta certa") }
+        return index == chosen ? app.t("Your guess, wrong", "Sua aposta, errada") : ""
     }
 
     private func symbol(_ index: Int) -> String {

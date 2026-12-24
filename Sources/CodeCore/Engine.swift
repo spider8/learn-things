@@ -74,7 +74,7 @@ public extension CodeLanguage {
     func requiring(_ exercise: Exercise, in code: String, _ outcome: SuiteOutcome) -> SuiteOutcome {
         guard !exercise.required.isEmpty, case .ran(let results, _) = outcome, results.allSatisfy(\.passed) else { return outcome }
         let missing = exercise.missing(inCleaned: withoutCommentsAndStrings(code))
-        return missing.isEmpty ? outcome : .rejected(missing)
+        return missing.isEmpty ? outcome : .rejected(missing, passed: results)
     }
 }
 

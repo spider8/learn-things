@@ -226,6 +226,7 @@ test('Depois da última vaga vem a primeira', (t, P) => {
 });
 
 test('Uma marca que mudou antes da trava quer dizer tentar de novo', (t, P) => {
+  t.expect('shmBeginRead(a, 5) sem ninguém no caminho', () => P.shmBeginRead(prepared(5, 2, [0, 5, NONE, NONE, NONE]).attach('A'), 5), 1);
   const file = prepared(5, 2, [0, 5, NONE, NONE, NONE]);
   const a = file.attach('A');
   // Outro processo entra no pior momento: logo antes de a trava dividida de A ser dada.

@@ -13,6 +13,7 @@ import Testing
 @testable import GoUI
 @testable import ParsersUI
 @testable import PieceUI
+@testable import RustUI
 @testable import SQLUI
 @testable import ShellUI
 @testable import TCPUI
@@ -44,6 +45,78 @@ import Testing
         #expect(app.progress.progress(exercise.id).solved, "continua contando no progresso")
         app.progress.update(exercise.id) { $0.solved = false }
         #expect(session.codeState == .untested)
+    }
+
+    /// Ao reabrir, o cabeçalho e o painel partem do mesmo resultado gravado.
+    @Test func reopeningShowsTheSavedRun() throws {
+        let app = try codeApp(.go)
+        defer { withExtendedLifetime(app) {} }
+        let exercise = try #require(app.course.exercises.first { $0.kind != .predict })
+        let session = ExerciseSession(exercise: exercise, app: app)
+        #expect(session.savedRun == nil)
+        session.code = exercise.starter + "\n"
+        app.progress.update(exercise.id) { $0.passed = 1; $0.total = 3 }
+        #expect(session.savedRun?.passed == 1 && session.savedRun?.total == 3)
+        session.resetToStarter()
+        #expect(session.savedRun == nil, "o código inicial não é o que rodou")
+
+        let tcp = try tcp()
+        defer { withExtendedLifetime(tcp) {} }
+        let piece = try #require(tcp.allCheckpoints.first)
+        tcp.progress.update(piece.id) { $0.code = piece.solution; $0.passingCode = nil; $0.passed = 2; $0.total = 5 }
+        #expect(CheckpointSession(checkpoint: piece, app: tcp).savedRun?.passed == 2)
+        tcp.progress.update(piece.id) { $0.passingCode = piece.solution }
+        #expect(CheckpointSession(checkpoint: piece, app: tcp).savedRun?.passed == 5, "este código já passou em tudo")
+    }
+
+    /// No último exercício, o que ficou para trás; nas Boas-vindas, o capítulo que ficou sem leitura.
+    @Test func whatWasLeftBehindIsOffered() throws {
+        let app = try codeApp(.go)
+        defer { withExtendedLifetime(app) {} }
+        let exercises = app.course.exercises
+        for exercise in exercises { app.progress.update(exercise.id) { $0.solved = true } }
+        let last = ExerciseSession(exercise: try #require(exercises.last), app: app)
+        #expect(last.nextExercise == nil && last.pendingExercise == nil)
+        app.progress.update(exercises[4].id) { $0.solved = false }
+        #expect(last.pendingExercise == exercises[4])
+
+        let chapters = app.course.chapters
+        let target = try #require(chapters[3].exercises.first)
+        app.progress.update(exercises[4].id) { $0.solved = true }
+        app.progress.update(target.id) { $0.solved = false; $0.code = nil }
+        for chapter in chapters where !app.progress.isRead(chapter.id) { app.progress.toggleRead(chapter.id) }
+        #expect(app.nextReading == nil)
+        app.progress.toggleRead(chapters[3].id)
+        #expect(app.nextReading == chapters[3])
+        app.progress.toggleRead(chapters[1].id)
+        #expect(app.nextReading == chapters[1])
+        app.progress.update(target.id) { $0.code = "x" }
+        #expect(app.nextReading == nil, "quem já mexeu no exercício continua nele")
+    }
+
+    /// Sem avisos na rodada nova, a linha deles some da lista, e o painel volta ao primeiro teste.
+    @Test func theWarningsSelectionLeavesWithTheWarnings() async throws {
+        let app = try codeApp(.rust)
+        defer { withExtendedLifetime(app) {} }
+        await app.findToolchain()
+        guard app.runner != nil else { return }
+        let session = ExerciseSession(exercise: try #require(app.course.exercise(id: "placar-fechado")), app: app)
+        func run(_ code: String) async throws {
+            session.code = code
+            session.runTests()
+            while session.running { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        try await run(session.exercise.solution + "\nfn _sobra() { let parado = 1; }\n")
+        #expect(!session.warnings.isEmpty)
+        session.selection = .warnings
+        try await run(session.exercise.solution)
+        #expect(session.warnings.isEmpty && session.selection == .test(0))
+    }
+
+    @Test func aRuleWordIsCodeUnlessItIsAPhrase() {
+        #expect("as".ruleMarkdown == "`as`" && "set -euo pipefail".ruleMarkdown == "`set -euo pipefail`")
+        #expect("a segunda chamada de enfatizar".ruleMarkdown == "a segunda chamada de enfatizar")
+        #expect("divide(…) in hours_and_minutes".ruleMarkdown == "divide(…) in hours_and_minutes")
     }
 
     @Test func aPieceChangedAfterPassingIsAnEarlierVersion() throws {
@@ -202,6 +275,35 @@ import Testing
         begin(run())
         #expect(code() == starter, "com o resultado, a próxima revisão começa do zero")
         end()
+    }
+
+    /// Quem erra uma previsão vê a resposta: acertar na nova tentativa resolve, mas não como de primeira.
+    @Test func aPredictionAnsweredAfterTheAnswerIsNotAFirstTry() throws {
+        let log = StudyLog(url: LearnResources.temporary("study-\(UUID().uuidString).json"))
+        var launch = LaunchOptions(defaults: UserDefaults())
+        launch.test = "nenhum"
+        let app = try CodeUI.CourseModel(spec: .shell, language: .pt, route: nil, launch: launch, study: CourseStudy(course: .shell, recorder: log))
+        let predictions = app.course.exercises.filter { $0.kind == .predict }
+        let first = try #require(predictions.first), second = try #require(predictions.dropFirst().first)
+        func answer(_ exercise: CodeCore.Exercise, right: Bool) throws -> CodeUI.ExerciseSession {
+            let session = app.session(exercise), prediction = try #require(exercise.prediction)
+            session.choice = right ? prediction.answer : prediction.options.first { $0.id != prediction.answer }?.id
+            session.answer()
+            return session
+        }
+
+        let missed = try answer(first, right: false)
+        #expect(!missed.progress.solved)
+        missed.answerAgain()
+        #expect(try answer(first, right: true).progress.solved)
+        #expect(missed.sawAnswer)
+        #expect(log.entry(.shell, first.id)?.help == .solution)
+
+        let known = try answer(second, right: true)
+        known.answerAgain()
+        #expect(known.progress.solved && !known.sawAnswer, "responder de novo o que já acertou não muda nada")
+        #expect(log.entry(.shell, second.id)?.help == StudyHelp.none)
+        withExtendedLifetime(app) {}
     }
 
     /// O progresso gravado antes de haver rascunho abre como antes, e o rascunho vai e volta.

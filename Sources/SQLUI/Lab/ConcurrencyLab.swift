@@ -62,6 +62,13 @@ final class ConcurrencyLab {
         var seenBy: Set<Side> = []
 
         var id: String { ctid }
+
+        /// Já estava morta quando as sessões abriram: sobra de outra execução, que o VACUUM ainda não levou.
+        func isLeftover(before first: Int64) -> Bool {
+            if xminStatus == "aborted", let created = Int64(xmin), created < first { return true }
+            guard xmaxKind == "update", xmaxStatus != "in progress", xmaxStatus != "aborted", let ended = Int64(xmax) else { return false }
+            return ended < first
+        }
     }
 
     /// O que a sessão fez desde o último BEGIN, para saber se uma leitura extra (a sonda das
@@ -134,6 +141,8 @@ final class ConcurrencyLab {
     private(set) var versions: [Version] = []
     private(set) var usesPageInspect = true
     private(set) var problem: String?
+    /// Os passos do modo livre depois dos quais o aluno saiu da tela, e as conexões fecharam.
+    private(set) var departures: Set<Int> = []
     /// Texto curto quando o roteiro terminou e os valores originais voltaram para a tabela.
     private(set) var restoredNote: String?
 
@@ -147,6 +156,8 @@ final class ConcurrencyLab {
     @ObservationIgnored private var playToken: UUID?
     /// Os valores da linha observada antes de o roteiro pôr os dele (`watch.start`), com a linha a que se referem.
     @ObservationIgnored private var originals: (watch: ConcurrencyWatch, values: [(id: Int, value: String?)])?
+    /// O primeiro xid livre quando as sessões abriram, para separar as versões desta execução.
+    @ObservationIgnored private var firstXID: Int64?
     @ObservationIgnored private var tx: [Side: TxTrack] = [:]
     @ObservationIgnored private var lastRead: [Side: String] = [:]
     /// Sobe a cada recomeço: respostas de comandos antigos são descartadas.
@@ -243,6 +254,25 @@ final class ConcurrencyLab {
     /// Desfaz as duas transações, devolve os valores originais da linha observada e fecha as
     /// conexões. O próximo passo abre conexões novas.
     func reset(restore: Bool = true) {
+        disconnect(restore: restore)
+        departures = []
+        entries = mode == .scenario ? scenario.entries(isolation) : []
+        cursor = 0
+    }
+
+    /// Ao sair da tela. No modo livre a linha do tempo fica, com a marca de onde as conexões fecharam;
+    /// o roteiro recomeça.
+    func leave() {
+        guard mode == .free, let last = entries.indices.last else { return reset() }
+        for i in running.values {
+            entries[i].state = .failed(PGError(code: PGError.canceledCode, message: language.t(
+                "Canceled when you left this screen.", "Interrompido quando você saiu desta tela.")))
+        }
+        disconnect(restore: true)
+        departures.insert(last)
+    }
+
+    private func disconnect(restore: Bool) {
         epoch += 1
         stopPlaying()
         pollTask?.cancel()
@@ -260,12 +290,11 @@ final class ConcurrencyLab {
         states = [:]
         tx = [:]
         lastRead = [:]
-        cursor = 0
+        firstXID = nil
         waitingLocks = 0
         versions = []
         problem = nil
         restoredNote = nil
-        entries = mode == .scenario ? scenario.entries(isolation) : []
         let previous = resetting
         resetting = Task {
             await previous?.value
@@ -435,13 +464,18 @@ final class ConcurrencyLab {
         self.observer = observer
         pids = opened.mapValues(\.backendPID)
         usesPageInspect = pageinspect
-        guard capture else { return }
-        // Guardar antes de mudar: um Recomeçar no meio disto já sabe o que devolver.
-        originals = (watch, values)
-        if let start = watch.start {
-            let sql = Self.restoreSQL(watch, zip(watch.ids, start).map { (id: $0, value: $1) })
-            _ = try await observer.perform { try $0.execNow(sql) }
+        if capture {
+            // Guardar antes de mudar: um Recomeçar no meio disto já sabe o que devolver.
+            originals = (watch, values)
+            if let start = watch.start {
+                let sql = Self.restoreSQL(watch, zip(watch.ids, start).map { (id: $0, value: $1) })
+                _ = try await observer.perform { try $0.execNow(sql) }
+            }
         }
+        guard firstXID == nil else { return }
+        let next = try await observer.perform { try $0.execNow("SELECT pg_snapshot_xmax(pg_current_snapshot())::text").result.rows.first?.first ?? nil }
+        guard epoch == self.epoch else { throw CancellationError() }
+        firstXID = next.flatMap { Int64($0) }
     }
 
     private func startPolling() {
@@ -509,7 +543,7 @@ final class ConcurrencyLab {
                 rows[i].seenBy.insert(side)
             }
         }
-        versions = rows
+        versions = firstXID.map { first in rows.filter { !$0.isLeftover(before: first) } } ?? rows
     }
 
     /// O roteiro chegou ao fim com as duas sessões fora de transação: os valores alterados
@@ -561,7 +595,7 @@ final class ConcurrencyLab {
                         ELSE txid_status(t_xmax::text::bigint) END
             FROM d
             WHERE id IN (\(ids))
-            ORDER BY blk, lp
+            ORDER BY id, age(t_xmin) DESC, blk, lp
             """
     }
 

@@ -33,7 +33,7 @@ struct PocketInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func modeSection(_ state: PageState) -> some View {
@@ -396,9 +396,10 @@ private struct KeyTape: View {
             }
             ForEach(Array(keys.indices.suffix(14).reversed()), id: \.self) { index in
                 let key = keys[index]
+                let name = key.key == " " ? "<Space>" : key.key
                 Button { lab.peek(peek == index ? nil : index) } label: {
                     HStack(spacing: 8) {
-                        Text(key.key)
+                        Text(name)
                             .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
@@ -413,7 +414,7 @@ private struct KeyTape: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(lang.t("Key \(key.key), \(describe(key))", "Tecla \(key.key), \(describe(key))"))
+                .accessibilityLabel(lang.t("Key \(name), \(describe(key))", "Tecla \(name), \(describe(key))"))
                 .accessibilityAddTraits(peek == index ? .isSelected : [])
             }
         }

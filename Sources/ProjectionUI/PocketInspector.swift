@@ -33,6 +33,7 @@ struct PocketInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
         }
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func heading(_ text: String) -> some View {

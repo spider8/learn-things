@@ -175,6 +175,21 @@ import Testing
         #expect(b.editor.selectedRange() == NSRange(location: 2, length: 0))
     }
 
+    /// A barra de rolagem fica escondida: meia linha à mostra diz que a lista continua.
+    @Test func aLongListShowsThatItGoesOn() {
+        func rows(_ count: Int) -> CGFloat {
+            let view = CompletionView { _ in }
+            view.show((0..<count).map { CompletionItem(name: "a\($0)", kind: .property, signature: "a\($0)") },
+                      pointSize: 13, keepingWidth: false, language: .en)
+            view.frame.size = view.fittingSize(maxHeight: 600)
+            view.layoutSubtreeIfNeeded()
+            return view.table.visibleRect.height / view.table.rowHeight
+        }
+        #expect(rows(3) == 3)
+        #expect(rows(8) == 8)
+        #expect(rows(9) == 8.5)
+    }
+
     @Test(arguments: ["⇥", "⏎"]) func tabAndReturnAccept(_ key: String) throws {
         let b = try bench()
         try b.type("s.ma" + key)

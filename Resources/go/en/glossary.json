@@ -10,6 +10,11 @@
     "text": "Every `import` has to be used in the file. Delete the line, or use the package. Editors with `goimports` do this on their own when you save."
   },
   {
+    "id": "import-inexistente",
+    "title": "A package that isn't here",
+    "text": "The `import` path isn't a package from the standard library. Check the spelling: it is `math/rand`, not `rand`. If it is an outside package, such as the ones on `github.com`, it doesn't work in this app: there is only the standard library here, with no internet, and the `go get` the message suggests is only for a project of your own, in Terminal."
+  },
+  {
     "id": "sem-retorno",
     "title": "Missing return",
     "text": "The function declares a result type, but some path reaches the end of the body without a `return`. The compiler won't guess a value: add a `return` at the end, or in an `else` that covers the missing case."
@@ -47,7 +52,7 @@
   {
     "id": "restricao-operador",
     "title": "An operator the constraint doesn't guarantee",
-    "text": "Inside a generic function, only the operations that **every** type in the constraint supports are allowed. With `any`, neither `>` nor `+` is guaranteed. Use a constraint that includes them: `cmp.Ordered` to compare, or an interface such as `~int | ~float64` to add."
+    "text": "Inside a generic function, only the operations that **every** type in the constraint supports are allowed. `any` guarantees no operator at all, and `comparable` guarantees only `==` and `!=`. Use a constraint that includes them: `cmp.Ordered` to compare, or an interface such as `~int | ~float64` to add."
   },
   {
     "id": "sem-inferencia",
@@ -192,7 +197,7 @@
   {
     "id": "vet-trava-copiada",
     "title": "Mutex copied",
-    "text": "A `sync.Mutex` must not be copied after use: each copy has its own lock, and the protection is gone. Pass the struct by pointer (`*Counter`) and use pointer receivers on its methods."
+    "text": "A `sync.Mutex` must not be copied after use: each copy has its own lock, and the protection is gone. Pass the struct by pointer, with `*` before the type and `&` in the call, and use pointer receivers on its methods."
   },
   {
     "id": "vet-inalcancavel",

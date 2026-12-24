@@ -25,10 +25,10 @@ fi
 
 Para comparar valores, existe um comando feito só para responder com o código de saída: o `test`, que também se chama `[`. O `]` do fim é o último argumento dele, e por isso os colchetes precisam de espaço dos dois lados, como qualquer argumento.
 
-Ele sabe perguntar sobre arquivos: `-e` (existe), `-f` (é um arquivo comum), `-d` (é uma pasta) e `-s` (existe e não está vazio). Aqui, `vazio.txt` é um arquivo sem nada dentro, criado para o exemplo:
+Ele sabe perguntar sobre arquivos: `-e` (existe), `-f` (é um arquivo comum), `-d` (é uma pasta) e `-s` (existe e não está vazio). Aqui, `vazio.txt` é um arquivo sem nada dentro, que o `touch` da primeira linha cria:
 
 ```bash
-#| touch vazio.txt
+touch vazio.txt
 arquivo=notas.txt
 if [ -f "$arquivo" ]; then echo "$arquivo é um arquivo"; fi
 if [ -d /tmp ]; then echo "/tmp é uma pasta"; fi

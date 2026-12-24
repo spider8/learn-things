@@ -2,7 +2,7 @@
   "title": "Projeto · Calculadora",
   "concept": "parser recursivo, precedência e Result",
   "kind": "write",
-  "summary": "Implemente `avaliar(expr: &str) -> Result<f64, ErroCalc>` para expressões com números decimais, `+`, `-`, `*`, `/`, parênteses e sinal negativo unário (`-3`, `-(2 + 1)`). Respeite a precedência (`*` e `/` antes de `+` e `-`) e agrupe da esquerda para a direita quando ela empata: `10 - 3 - 2` é 5. Devolva `DivisaoPorZero` ao dividir por `0.0` e `SintaxeInvalida` para entrada vazia, caractere inválido ou parêntese sem fechar.",
+  "summary": "Implemente `avaliar(expr: &str) -> Result<f64, ErroCalc>` para expressões com números decimais, `+`, `-`, `*`, `/`, parênteses e sinal negativo unário (`-3`, `-(2 + 1)`). Respeite a precedência (`*` e `/` antes de `+` e `-`) e agrupe da esquerda para a direita quando ela empata: `10 - 3 - 2` é 5. Devolva `DivisaoPorZero` ao dividir por `0.0` e `SintaxeInvalida` para entrada vazia, caractere inválido, parêntese sem fechar, número malformado (`1.2.3`) ou sobra depois da expressão (`2 3`, `2 + 3)`).",
   "hints": [
     "Divida em dois passos: primeiro transforme o texto em uma lista de tokens; depois avalie com funções recursivas `expr` (+, -), `termo` (*, /) e `fator` (número, unário `-`, parênteses).",
     "Ao terminar de avaliar `expr`, confira se todos os tokens foram consumidos; sobras como `\"1 2\"` ou `\")\"` devem devolver erro de sintaxe."

@@ -38,8 +38,9 @@ public struct StackSources: Sendable {
 public enum SimulationOutcome: Hashable, Sendable {
     case finished(Simulation)
     case compileFailed(CompileError)
-    /// O JavaScript passou do prazo: provável laço infinito numa peça do aluno.
-    case timeout
+    /// O JavaScript passou do prazo: provável laço infinito numa peça do aluno, a que rodava na hora
+    /// (nil quando o laço está fora dos métodos dela).
+    case timeout(piece: String?)
     /// O motor falhou fora da simulação. É defeito do app, não do aluno.
     case failed(String)
 }
@@ -71,6 +72,20 @@ public final class NetworkRunner: Sendable {
         await pieces.perform { self.execute(scenario: scenario, files: files, language: language, request: request) }
     }
 
+    /// O que a tela diz de uma execução que passou do prazo.
+    public static func timeoutMessage(piece: String?, language: AppLanguage) -> String {
+        guard let piece else {
+            return language.t(
+                "The simulation ran past \(Int(timeLimit)) s. One of your pieces is probably in an infinite loop.",
+                "A simulação passou de \(Int(timeLimit)) s. Provável laço infinito numa peça sua."
+            )
+        }
+        return language.t(
+            "The simulation ran past \(Int(timeLimit)) s and stopped inside \(piece). It is probably in an infinite loop.",
+            "A simulação passou de \(Int(timeLimit)) s e parou dentro de \(piece). Provável laço infinito."
+        )
+    }
+
     private func execute(scenario: String, files: [SourceFile], language: AppLanguage, request: String?) -> SimulationOutcome {
         var programs: [(name: String, js: String)] = []
         for file in files {
@@ -100,16 +115,20 @@ public final class NetworkRunner: Sendable {
 
         for program in programs {
             context.evaluateScript(PieceRunner.wrap(program.js, names: names, console: "__net.console"), withSourceURL: URL(string: "user/\(program.name).ts"))
-            if watchdog.fired { return .timeout }
+            if watchdog.fired { return .timeout(piece: nil) }
             if let e = context.exception {
                 context.exception = nil
                 return .compileFailed(PieceRunner.compileError(e, file: program.name, language: language))
             }
         }
 
-        let run = context.objectForKeyedSubscript("__net").objectForKeyedSubscript("run")!
+        let net = context.objectForKeyedSubscript("__net")!
+        let run = net.objectForKeyedSubscript("run")!
         let result = run.call(withArguments: [scenario, context.objectForKeyedSubscript("__user") as Any, language.rawValue, request ?? NSNull()])
-        if watchdog.fired { return .timeout }
+        if watchdog.fired {
+            let piece = net.objectForKeyedSubscript("running")?.objectForKeyedSubscript("piece")
+            return .timeout(piece: piece.flatMap { $0.isString ? $0.toString() : nil })
+        }
         if let e = context.exception {
             return .failed(language.t("the engine failed outside the simulation: \(e)", "o motor falhou fora da simulação: \(e)"))
         }

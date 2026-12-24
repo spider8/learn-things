@@ -73,6 +73,15 @@ final class EditorTextView: NSTextView {
         completion.typed(dot: insertString as? String == ".")
     }
 
+    /// Os códigos curtos do texto do curso levam espaços que não quebram (`MarkdownText.joined`), e
+    /// nenhum compilador os aceita: colados aqui, voltam a ser espaços.
+    override func paste(_ sender: Any?) {
+        guard isEditable, let text = NSPasteboard.general.string(forType: .string), text.contains("\u{00A0}") else {
+            return super.paste(sender)
+        }
+        insertText(text.replacingOccurrences(of: "\u{00A0}", with: " "), replacementRange: selectedRange())
+    }
+
     /// ⌥Esc e F5, os atalhos do macOS para completar: com dois teclados, o ⌃Espaço pode ser do
     /// sistema, que troca de um para o outro. As palavras do dicionário não servem para código.
     override func complete(_ sender: Any?) { completion.request() }
@@ -236,7 +245,8 @@ final class PassthroughScrollView: NSScrollView {
 
 /// Números de linha na margem, com as linhas marcadas na cor da marca e um ponto ao lado, e a
 /// linha em foco na cor de destaque. Com o modo vim, cada linha pode mostrar a distância até a do
-/// cursor, que é a contagem de um `5j`; a do cursor continua com o próprio número.
+/// cursor, que é a contagem de um `5j`; a do cursor continua com o próprio número, e as marcadas
+/// também, porque o erro ao lado do editor diz "linha 7".
 final class LineNumberGutter: NSView {
     weak var textView: EditorTextView?
     let palette: EditorPalette
@@ -295,6 +305,11 @@ final class LineNumberGutter: NSView {
     // Mesma orientação do NSTextView, para as posições das linhas valerem direto.
     override var isFlipped: Bool { true }
 
+    func number(of line: Int, caretLine: Int?) -> Int {
+        guard let caretLine, line != caretLine, line != focusLine, marks[line] == nil else { return line }
+        return abs(line - caretLine)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
         if let fill = palette.gutter {
@@ -319,8 +334,7 @@ final class LineNumberGutter: NSView {
         func draw(_ n: Int, at rectY: CGFloat, height: CGFloat) {
             let markColor = marks[n].map(palette.color)
             let color = markColor ?? (n == focusLine ? palette.accent : n == caretLine ? palette.text : palette.lineNumber)
-            let number = caretLine.map { $0 == n ? n : abs(n - $0) } ?? n
-            let label = NSAttributedString(string: "\(number)", attributes: [.font: font, .foregroundColor: color])
+            let label = NSAttributedString(string: "\(number(of: n, caretLine: caretLine))", attributes: [.font: font, .foregroundColor: color])
             let size = label.size()
             label.draw(at: NSPoint(x: bounds.width - size.width - 8, y: y0 + rectY + (height - size.height) / 2))
             if let markColor {

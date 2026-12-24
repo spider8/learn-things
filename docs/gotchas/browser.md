@@ -257,6 +257,10 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
 - **Candidata da cascata é só a declaração cujo seletor casa.** O texto contava quatro e excluía uma.
 - **As árvores das abas DOM e Caixas saem estruturadas de `page.ts`.** O que vem de uma peça do aluno vai como
   texto (`String(...)`): um `NaN` vira `null` no JSON, e o painel inteiro deixa de atualizar.
+- **O lado escondido na janela estreita usa `visibility: hidden`, não `display: none`.** A foto do WebKit mede os
+  retângulos do iframe, e sem layout todos dariam zero. A largura do corte (520px) está no `browser.css` e no
+  `page.ts`, e as duas mudam juntas.
+- **A barra chama `__page.open`, e os links `go`.** Só na barra `exemplo.com` é um site; num link é uma página ao lado.
 - **As linhas das árvores do painel têm id próprio (`TreeRowID`).** O painel rola até o elemento escolhido
   pelo id, e um `Int` solto se confundiria com o índice das diferenças, que estão na mesma rolagem.
 - **O testkit mostra o objeto quando a resposta não tem a forma esperada.** Um `shown…` que lê o campo de um

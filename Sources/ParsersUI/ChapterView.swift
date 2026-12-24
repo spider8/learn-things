@@ -63,7 +63,7 @@ struct ChapterView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10 * scale) {
             Eyebrow(chapter.eyebrow, color: Catalog.item(for: .chapter(chapter.id), language: app.language)?.section.color ?? Theme.link)
-            Text(chapter.title)
+            HighlightedText(chapter.title)
                 .font(Theme.display(scale))
                 .tracking(-0.4)
                 .foregroundStyle(Theme.text)
@@ -118,7 +118,12 @@ struct ChapterBlockView: View {
                     .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 80 } action: { readingPlace?.mark(anchor, passed: $0) }
                     .padding(.top, 20 * scale)
             } else {
-                LabelText(text, color: Theme.text).padding(.top, 8 * scale)
+                // Sem caixa alta: vários títulos trazem nomes do código, como parseExpr e nud.
+                Text(AttributedString(text).highlighting(highlight))
+                    .font(.system(size: 15 * scale, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8 * scale)
             }
         case .uses(let label, let html):
             HStack(alignment: .top, spacing: 14) {
@@ -378,7 +383,7 @@ private struct GlossaryList: View {
         VStack(alignment: .leading, spacing: 14 * scale) {
             ForEach(items, id: \.self) { item in
                 layout {
-                    Text(item.term)
+                    HighlightedText(item.term)
                         .font(.system(size: 13 * scale, weight: .semibold, design: .monospaced))
                         .foregroundStyle(TokenPalette.nonterminal)
                         .frame(width: 170 * scale, alignment: .leading)
@@ -566,6 +571,7 @@ private struct ColumnsView: View {
                                 Link(link[0], destination: url)
                                     .font(.system(size: 12 * scale, design: .monospaced))
                                     .foregroundStyle(Theme.link)
+                                    .multilineTextAlignment(.leading)
                             }
                         }
                     }
@@ -627,7 +633,7 @@ private struct ReferencesView: View {
                     if let url = URL(string: ref.url) {
                         Link(destination: url) {
                             HStack(spacing: 4) {
-                                Text(ref.title)
+                                Text(ref.title).multilineTextAlignment(.leading)
                                 Image(systemName: "arrow.up.right").font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .semibold))
                             }
                         }
@@ -695,13 +701,14 @@ struct ChapterInspector: View {
 
                 PageOutline(title: chapter.title, entries: chapter.headings.map { ($0.text, $0.anchor) }) { nav.anchor = $0 }
 
-                let demos = chapter.blocks.compactMap { if case .demo(let d) = $0 { d } else { nil } }
+                let demos = chapter.blocks.compactMap { if case .demo(let d) = $0, DemoView.isInteractive(d) { d } else { nil } }
                 if !demos.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         LabelText(app.t("Interactive", "Para mexer"))
                         ForEach(demos, id: \.id) { demo in
                             Button { nav.anchor = demo.id } label: {
                                 Label(DemoView.name(of: demo, language: app.language), systemImage: "hand.tap")
+                                    .multilineTextAlignment(.leading)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .contentShape(Rectangle())
                             }
@@ -722,7 +729,7 @@ struct ChapterInspector: View {
                                     Image(systemName: app.progress.progress(ex.id).solved ? "checkmark.circle.fill" : "circle")
                                         .foregroundStyle(app.progress.progress(ex.id).solved ? Theme.pass : Theme.secondary)
                                         .accessibilityHidden(true)
-                                    Text(ex.title).foregroundStyle(Theme.prose)
+                                    Text(ex.title).foregroundStyle(Theme.prose).multilineTextAlignment(.leading)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(Rectangle())
@@ -737,6 +744,6 @@ struct ChapterInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 }

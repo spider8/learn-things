@@ -21,5 +21,11 @@
       "word": "collect",
       "reason": "Filter in place without cloning or building another vector."
     }
+  ],
+  "required": [
+    {
+      "word": "retain",
+      "reason": "The exercise replaces the loop with `retain`, which walks the vector and removes in place."
+    }
   ]
 }

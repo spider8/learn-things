@@ -85,12 +85,19 @@ extension EnvironmentValues {
 /// `Theme.text` (>= 10:1 nos dois temas) com o ícone ou ponto levando a cor semântica.
 package struct Pill: View {
     @Environment(\.textScale) private var scale
-    let text: String
+    let text: AttributedString
     var color: Color = Theme.secondary
     var symbol: String?
 
     package init(text: String, color: Color = Theme.secondary, symbol: String? = nil) {
-        self.text = text
+        self.text = AttributedString(text)
+        self.color = color
+        self.symbol = symbol
+    }
+
+    /// Com um trecho de código entre crases.
+    init(markdown: String, color: Color, symbol: String) {
+        text = markdown.inlineMarkdown
         self.color = color
         self.symbol = symbol
     }
@@ -177,6 +184,15 @@ package struct EmptyState: View {
     }
 
     package var body: some View {
+        // Num painel baixo ou estreito a explicação não cabe: rola, em vez de sair com reticências.
+        ViewThatFits(in: .vertical) {
+            content.frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScrollView { content.frame(maxWidth: .infinity) }.verticalScrollFade()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var content: some View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: max(26 * min(scale, 1.35), 24)))
@@ -193,9 +209,8 @@ package struct EmptyState: View {
                 .lineSpacing(2)
                 .frame(maxWidth: min(340 * min(scale, 1.3), 460))
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -206,6 +221,7 @@ package struct EmptyState: View {
 package struct AdaptiveSplit<First: View, Second: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.textScale) private var scale
+    @Environment(\.appLanguage) private var lang
     let sideBySideFrom: CGFloat
     let stacked: Share
     let sideBySide: Share
@@ -322,7 +338,14 @@ package struct AdaptiveSplit<First: View, Second: View>: View {
                 if side { customSide = nil } else { customStacked = nil }
             }
         }
-        .accessibilityHidden(true)
+        .accessibilityElement()
+        .accessibilityLabel(lang.t("Divider between the editor and the results", "Divisória entre o editor e os resultados"))
+        .accessibilityValue(Double(current / available).formatted(FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0)).locale(lang.locale)))
+        .accessibilityAdjustableAction { direction in
+            let step: CGFloat = direction == .increment ? 0.05 : -0.05
+            let fraction = share.first(of: available, custom: current / available + step) / available
+            if side { customSide = fraction } else { customStacked = fraction }
+        }
     }
 
     private func setResizeCursor(_ cursor: NSCursor?) {
@@ -336,35 +359,14 @@ package struct AdaptiveSplit<First: View, Second: View>: View {
     }
 }
 
-/// Rolagem horizontal que respeita o indicador do sistema e mostra esmaecimento na borda direita
-/// apenas quando o conteúdo realmente ultrapassa a largura visível.
+/// Rolagem horizontal com a borda esmaecida enquanto há mais conteúdo para lá.
 struct OverflowHorizontalScroll<Content: View>: View {
-    let content: Content
-    @State private var viewportWidth: CGFloat = 0
-    @State private var contentWidth: CGFloat = 0
-
-    init(@ViewBuilder content: () -> Content) {
-        self.content = content()
-    }
-
-    private var overflows: Bool {
-        viewportWidth > 0 && contentWidth > viewportWidth + 2
-    }
+    @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: true) {
-            content
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewportWidth = $0 }
-        .overlay(alignment: .trailing) {
-            if overflows {
-                Color.clear
-                    .frame(width: 22)
-                    .horizontalScrollCue(width: 22)
-                    .allowsHitTesting(false)
-            }
-        }
+        ScrollView(.horizontal) { content }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .horizontalScrollFade()
     }
 }
 
@@ -426,5 +428,20 @@ struct MarkdownExample: View {
                 CodeBlock(example: example, size: size)
             }
         }
+    }
+}
+
+extension String {
+    /// A palavra de uma regra como código. Algumas são frases ("a segunda chamada de enfatizar"), que
+    /// ficam como texto.
+    var ruleMarkdown: String { contains(/\s(a|de|em|com|of|in|with|to)\s/) ? self : "`\(self)`" }
+
+    /// Só os trechos entre crases mudam: o tamanho e a cor são os do `Text`.
+    var inlineMarkdown: AttributedString {
+        guard var out = try? AttributedString(markdown: self, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) else {
+            return AttributedString(self)
+        }
+        for run in out.runs where run.inlinePresentationIntent?.contains(.code) == true { out[run.range].backgroundColor = Theme.inlineCode }
+        return out
     }
 }

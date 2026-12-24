@@ -52,11 +52,9 @@ struct AmbiguityDemo: View {
             }
             if readings.count == 2 {
                 DuoPanels {
-                    ReadingView(reading: readings[0], chosen: example.leftWins)
-                        .accessibilityLabel(app.t("Left-grouped reading", "Leitura agrupando à esquerda"))
+                    ReadingView(reading: readings[0], name: app.t("Left-grouped reading", "Leitura agrupando à esquerda"), chosen: example.leftWins)
                 } trailing: {
-                    ReadingView(reading: readings[1], chosen: !example.leftWins)
-                        .accessibilityLabel(app.t("Right-grouped reading", "Leitura agrupando à direita"))
+                    ReadingView(reading: readings[1], name: app.t("Right-grouped reading", "Leitura agrupando à direita"), chosen: !example.leftWins)
                 }
             }
             // O original põe esta nota na legenda da figura, que muda com o exemplo.
@@ -72,11 +70,12 @@ private struct ReadingView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let reading: AmbiguousReading
+    let name: String
     let chosen: Bool
 
     var body: some View {
         VStack(spacing: 10) {
-            TreeView(roots: [reading.tree])
+            TreeView(roots: [reading.tree], name: name)
             HStack(spacing: 6) {
                 let value = Text(reading.value).fontWeight(.bold).foregroundStyle(Theme.text)
                 Text("\(Text(reading.text + " = ").foregroundStyle(Theme.prose))\(value)")

@@ -59,7 +59,7 @@ struct ExerciseInspector: View {
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .onChange(of: session.progress.hintsShown) { _, shown in
                 guard shown > 0 else { return }
                 if reduceMotion {
@@ -71,15 +71,24 @@ struct ExerciseInspector: View {
         }
     }
 
+    static func grouped(_ rules: [Exercise.WordRule]) -> [(words: [String], reason: String)] {
+        var groups: [(words: [String], reason: String)] = []
+        for rule in rules {
+            if let i = groups.firstIndex(where: { $0.reason == rule.reason }) { groups[i].words.append(rule.word) } else { groups.append(([rule.word], rule.reason)) }
+        }
+        return groups
+    }
+
     private func rules(_ rules: [Exercise.WordRule], title: String, symbol: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             LabelText(title)
-            ForEach(rules, id: \.word) { rule in
+            // As palavras proibidas pelo mesmo motivo ficam juntas, e ele aparece uma vez.
+            ForEach(Self.grouped(rules), id: \.reason) { rule in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
                     // O motivo é uma frase inteira, que também aparece sozinha no resultado dos testes.
                     VStack(alignment: .leading, spacing: 2) {
-                        ForEach(["`\(rule.word)`", rule.reason], id: \.self) { text in
+                        ForEach([rule.words.map(\.ruleMarkdown).joined(separator: ", "), rule.reason], id: \.self) { text in
                             Text(MarkdownText.attributed(text, size: max(13 * min(scale, 1.5), Theme.minimumSize)))
                                 .fixedSize(horizontal: false, vertical: true)
                         }

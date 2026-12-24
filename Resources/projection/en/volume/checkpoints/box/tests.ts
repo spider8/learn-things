@@ -6,12 +6,14 @@ test("Eight corners: the base and the base lifted", (t, P) => {
 });
 
 test("Height zero: top and base coincide", (t, P) => {
+  t.do("const flat = box(4, 4, 0).vertices", () => {});
   const flat = P.box(4, 4, 0).vertices;
   t.expect("flat.slice(4)", () => near(flat.slice(4), [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]]), [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]]);
   t.expect("the eight corners are still there: flat.length", () => near(flat.length, 8), 8);
 });
 
 test("Lifting changes z and nothing else", (t, P) => {
+  t.do("const corners = box(2, 3, 5).vertices", () => {});
   const corners = P.box(2, 3, 5).vertices;
   t.expect("[0, 1, 2, 3].map(i => subtract(corners[i + 4] ?? [], corners[i] ?? []))", () => near([0, 1, 2, 3].map(i => P.subtract(corners[i + 4] ?? [], corners[i] ?? [])), [[0, 0, 5], [0, 0, 5], [0, 0, 5], [0, 0, 5]]), [[0, 0, 5], [0, 0, 5], [0, 0, 5], [0, 0, 5]]);
 });
@@ -26,12 +28,14 @@ test("The four walls", (t, P) => {
 });
 
 test("Each corner belongs to three faces", (t, P) => {
+  t.do("const shape = box(1, 1, 1)", () => {});
   const shape = P.box(1, 1, 1);
   t.expect("shape.faces.length", () => near(shape.faces.length, 6), 6);
   t.expect("[0, 1, 2, 3, 4, 5, 6, 7].map(corner => shape.faces.filter(face => face.includes(corner)).length)", () => near([0, 1, 2, 3, 4, 5, 6, 7].map(corner => shape.faces.filter(face => face.includes(corner)).length), [3, 3, 3, 3, 3, 3, 3, 3]), [3, 3, 3, 3, 3, 3, 3, 3]);
 });
 
 test("Every face looks outward", (t, P) => {
+  t.do("const shape = box(2, 3, 5), middle = [1, 1.5, 2.5]", () => {});
   const shape = P.box(2, 3, 5), middle = [1, 1.5, 2.5];
   const outward = face => { const [a, b, c] = face.map(i => shape.vertices[i]); return P.dot(P.faceNormal(a, b, c), P.subtract(a, middle)) > 0; };
   t.expect("the normal of each face points away from the middle: shape.faces.map(outward)", () => near(shape.faces.map(outward), [true, true, true, true, true, true]), [true, true, true, true, true, true]);

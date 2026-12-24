@@ -769,9 +769,8 @@
   "en": "A CTE with <code>INSERT … ON CONFLICT DO NOTHING RETURNING</code>, and a <code>UNION ALL</code> with the lookup of the existing row when the CTE is empty."
  },
  "c30-5/18/x0:html": {
-  "src": "7ed76594b572",
-  "en": "<p>A popular alternative is <code>ON CONFLICT (key) DO UPDATE SET key = EXCLUDED.key RETURNING *</code>, which always returns the row, new or old. It works, but every retry becomes a real <code>UPDATE</code>: a new row version, WAL, update triggers firing, a row lock. The <code>DO NOTHING</code> + lookup version only writes the first time. And validate that the repeated request is <em>the same</em> one: if the key matches but the amount is different, the right answer is an error (the client reused the key by mistake).</p>",
-  "allow": "code"
+  "src": "6220dd37c537",
+  "en": "<p>A popular alternative is <code>ON CONFLICT (chave_idempotencia) DO UPDATE SET chave_idempotencia = EXCLUDED.chave_idempotencia RETURNING *</code>, which always returns the row, new or old. It works, but every retry becomes a real <code>UPDATE</code>: a new row version, WAL, update triggers firing, a row lock. The <code>DO NOTHING</code> + lookup version only writes the first time. And validate that the repeated request is <em>the same</em> one: if the key matches but the amount is different, the right answer is an error (the client reused the key by mistake).</p>"
  },
  "c30-5/19:num": {
   "src": "31d774355b16",

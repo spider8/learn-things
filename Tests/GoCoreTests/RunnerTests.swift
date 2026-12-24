@@ -319,7 +319,7 @@ func TestZero(t *testing.T) {
             return
         }
         for result in results {
-            #expect(result.outcome == .failed && result.panicked, "\(result.test.title): \(result.outcome)")
+            #expect(result.outcome == .failed && result.panicked && result.fatal, "\(result.test.title): \(result.outcome)")
             #expect(ErrorGlossary.match(result.message ?? "", in: language)?.id == "panico-deadlock-mutex", "\(result.message ?? "")")
         }
         // Com uma goroutine só, quem espera é o `Lock` do Saldo, chamado de dentro do Sacar.
@@ -430,6 +430,7 @@ func TestZero(t *testing.T) {
             return
         }
         #expect(warnings.contains { $0.message.contains("passes lock by value") && $0.level == .warning }, "\(warnings.map(\.message))")
+        #expect(!warnings.contains { $0.message.contains(GoRunner.module) }, "o nome do módulo do app apareceu: \(warnings.map(\.message))")
         guard case .ran(_, let none) = await runner.test(exercise, code: exercise.solution, course: course) else {
             Issue.record("não rodou")
             return
@@ -623,6 +624,8 @@ func TestZero(t *testing.T) {
         #expect(ErrorGlossary.match("cannot use 0 (constant of type int) as error value in return statement: int does not implement error (missing method Error)", in: .pt)?.id == "valor-no-lugar-do-erro")
         #expect(ErrorGlossary.match("syntax error: unexpected ++ at end of statement", in: .pt)?.id == "incremento")
         #expect(ErrorGlossary.match("result parameter total not in scope at return\n./main.go:2:36: inner declaration of var total int", in: .pt)?.id == "resultado-escondido")
+        #expect(ErrorGlossary.match("no required module provides package github.com/foo/bar; to add it:\ngo get github.com/foo/bar", in: .pt)?.id == "import-inexistente")
+        #expect(ErrorGlossary.match("package naotem is not in std (/opt/homebrew/Cellar/go/1.27.5/libexec/src/naotem)", in: .pt)?.id == "import-inexistente")
         #expect(ErrorGlossary.match("errors.AsType requires go1.26 or later (module is go1.25)", in: .pt)?.id == "versao-do-modulo")
     }
 }

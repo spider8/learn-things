@@ -159,6 +159,8 @@ struct ContentView: View {
                     .disabled(nav.previousTitle == nil)
                     .help(nav.previousHelp)
                     .accessibilityLabel(nav.previousLabel)
+                    // The toolbar keeps a button's label and help until its id changes.
+                    .id("previous-\(nav.previousHelp)")
 
                     Button(action: nav.goNext) {
                         Label(nav.nextLabel, systemImage: "chevron.down")
@@ -166,6 +168,7 @@ struct ContentView: View {
                     .disabled(nav.nextTitle == nil)
                     .help(nav.nextHelp)
                     .accessibilityLabel(nav.nextLabel)
+                    .id("next-\(nav.nextHelp)")
                 }
             }
             ToolbarItem(placement: .navigation) { breadcrumb }
@@ -179,7 +182,7 @@ struct ContentView: View {
             Text(app.t(
                 "Deletes the code you wrote in the checkpoints in English and, in both languages, passed tests, revealed hints and read chapters. The code you wrote in Portuguese stays. This cannot be undone.",
                 "Apaga o código que você escreveu nos checkpoints em português e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O código que você escreveu em inglês fica. Não dá para desfazer."
-            ))
+            ) + app.language.resetInAppPages)
         }
     }
 
@@ -386,7 +389,7 @@ struct Sidebar: View {
             NavigationLink(value: Route.reading(reading.id)) {
                 Label {
                     HStack(spacing: 6) {
-                        Text(reading.title).lineLimit(1)
+                        Text(reading.title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)
                         SidebarBookmark(route: Route.reading(reading.id).key)
                         if app.progress.isRead(reading.id) {
@@ -413,7 +416,7 @@ private struct CheckpointRow: View {
     var body: some View {
         Label {
             HStack(spacing: 6) {
-                Text(checkpoint.title).lineLimit(1)
+                Text(checkpoint.title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 SidebarBookmark(route: Route.checkpoint(checkpoint.id).key)
                 if progress.solved {
@@ -455,8 +458,8 @@ private struct FileHeader: View {
             }
             Spacer(minLength: 0)
         }
-        .help(app.t("The Pocket Database file: one page of 4096 bytes per square on the map",
-                    "O arquivo do Banco de bolso: uma página de 4096 bytes por quadrado no mapa"))
+        .help(app.t("The Pocket Database file: one page of 4,096 bytes per square on the map",
+                    "O arquivo do Banco de bolso: uma página de 4.096 bytes por quadrado no mapa"))
         .accessibilityElement(children: .combine)
         .padding(.horizontal, 18)
         .padding(.vertical, 6)

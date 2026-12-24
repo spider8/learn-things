@@ -61,6 +61,8 @@ Toda trava aqui é tentada, nunca esperada. Um segundo escritor não consegue tr
 
 A tela Dois processos abre um arquivo de banco duas vezes. Um processo é o app, rodando o motor deste curso com o `-shm` mapeado do arquivo de verdade e travas POSIX nos bytes dele. O outro é o `/usr/bin/sqlite3`, o do macOS. Eles não combinam nada antes além do formato do SQLite: o motor lê quadros que o `sqlite3` gravou, o `sqlite3` lê quadros que o motor gravou, o checkpoint de um para na marca do outro, e o `PRAGMA integrity_check` diz `ok` no fim de cada roteiro.
 
+Depois de um `ALTER TABLE` feito por este banco, o primeiro `SELECT *` do `sqlite3` ainda sai com as colunas antigas, e o segundo já traz a nova. É assim também entre dois `sqlite3`: ele prepara o comando com o esquema que tem na memória, e só ao rodá-lo vê que a versão do esquema mudou e lê o esquema de novo.
+
 As suas peças deste checkpoint podem entrar. Com Minhas peças ligado, o motor acha páginas, grava o cabeçalho e pega marcas de leitura com o seu código, contra um SQLite de verdade do outro lado.
 
 ## O que ainda fica de fora

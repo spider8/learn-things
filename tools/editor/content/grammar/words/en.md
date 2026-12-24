@@ -26,7 +26,7 @@ What comes ready for this piece:
 
 ## Hints
 - `charClass`: `''`, `' '`, `'\t'` are 0; with `big` everything else is 1; otherwise test the character code for `0-9`, `A-Z`, `a-z`, `_` and anything from `0xC0` up (the accented letters), which are 2.
-- Each walk keeps the class it started on: `const start = cls()`. "Skip the run" is `while (cls() === start) w.inc()`; "skip blanks" is `while (cls() === 0)`.
+- With `const cls = () => charClass(w.char(), big)` at the top of each walk, `const start = cls()` keeps the class it started on. "Skip the run" is `while (cls() === start) w.inc()`; "skip blanks" is `while (cls() === 0)`.
 - An empty line is `w.col === 0 && w.doc.isEmptyLine(w.row)`. `forwardWord` and `backWord` stop on it; `endWord` only with `empty`.
 - In `forwardWord`, look at the first `inc()` of each turn of the count: if it returns -1, or returns 1 or 2 with the walker on the last line of the text, there is no next word, and the answer is `false`. In the `inc()` calls after it, a -1 only ends the walk, with `true`. With `eol`, any jump to the next line while on the last count ends the walk with `true`.
 - In `wordMotion`, `cw` becomes `ce` only when the cursor is on a non-blank. Then, if the walker moved forward and stands where `w.char()` is `''`, take one column back and make the motion inclusive.

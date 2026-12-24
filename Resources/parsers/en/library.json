@@ -176,7 +176,7 @@
    "scanner": "next()",
    "scannerReturns": "the character",
    "tokenStream": "ts.next(): Token",
-   "difference": "Consumes one token."
+   "difference": "Consumes a whole token, not a character."
   },
   {
    "scanner": "check(p)",
@@ -188,13 +188,13 @@
    "scanner": "match(p)",
    "scannerReturns": "text or <code>null</code>",
    "tokenStream": "ts.match(type, value?): Token | null",
-   "difference": "Same role: optional tokens and separators."
+   "difference": "Compares like <code>ts.check</code> and, on a match, consumes. Use it for optional tokens and separators, as in Scanner."
   },
   {
    "scanner": "expect(p, what?)",
    "scannerReturns": "text",
    "tokenStream": "ts.expect(type, value?): Token",
-   "difference": "Same role: required tokens."
+   "difference": "Compares like <code>ts.check</code> and consumes; with no match, throws <code>ParseError</code>. Use it for required tokens, as in Scanner."
   },
   {
    "scanner": "skipWs()",
@@ -206,7 +206,7 @@
    "scanner": "eof(), expectEnd()",
    "scannerReturns": "",
    "tokenStream": "ts.eof(), ts.expectEnd()",
-   "difference": "Identical."
+   "difference": "They do the same as in Scanner: tell whether the input has ended, and require that it has."
   },
   {
    "scanner": "error(msg, pos?)",

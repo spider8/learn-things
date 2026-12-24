@@ -104,13 +104,13 @@ struct LabStepRow: View {
         }
     }
 
-    /// O estado já gravado (COMMIT) que uma terceira conexão vê depois deste passo, e quem espera quem.
+    /// O que uma conexão fora das sessões vê depois deste passo, e quem espera quem.
     @ViewBuilder private var observed: some View {
         let waits = step.waiting
         if step.observe?.fields.isEmpty == false || !waits.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    LabelText(lang.t("Committed state seen by a third connection", "Estado confirmado visto por uma terceira conexão"))
+                    LabelText(observedTitle)
                     Spacer(minLength: 0)
                     ForEach(waits, id: \.who) { w in
                         Pill(
@@ -127,6 +127,18 @@ struct LabStepRow: View {
             .well()
             .transition(.opacity)
         }
+    }
+
+    /// Só as tabelas mostram o estado confirmado: locks, sessões e páginas aparecem antes do COMMIT.
+    private var observedTitle: String {
+        let columns = Set(step.observe?.fields.map(\.name) ?? [])
+        if !columns.isDisjoint(with: ["granted", "concedido"]) {
+            return lang.t("Locks seen by another connection", "Locks vistos por outra conexão")
+        }
+        if columns.isEmpty || !columns.isDisjoint(with: ["lp", "state", "versoes_no_heap"]) {
+            return lang.t("Seen by another connection", "Visto por outra conexão")
+        }
+        return lang.t("Committed state seen by another connection", "Estado confirmado visto por outra conexão")
     }
 }
 

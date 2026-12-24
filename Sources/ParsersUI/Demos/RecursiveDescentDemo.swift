@@ -52,6 +52,7 @@ struct RecursiveDescentDemo: View {
                     TreeView(
                         roots: current.roots,
                         fresh: Set([current.fresh?.id].compactMap { $0 }),
+                        name: app.t("Trees built so far", "Árvores já montadas"),
                         empty: app.t("no nodes yet: the tree only grows as calls return", "nenhum nó ainda: a árvore só nasce na volta das chamadas"),
                         reserving: forest
                     )

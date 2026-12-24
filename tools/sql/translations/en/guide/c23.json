@@ -3,6 +3,10 @@
   "src": "29264072318a",
   "en": "Data structures: B+tree, LSM and columnar"
  },
+ "c23:lede": {
+  "src": "cbed74ec9458",
+  "en": "The structure that holds the data decides how many pages each operation reads and writes. This chapter compares the B+tree, the hash index, the LSM-tree and the columnar format, with measurements taken in the database."
+ },
  "c23-1:title": {
   "src": "a02359f14897",
   "en": "Pages, I/O and what a data structure promises"

@@ -26,6 +26,6 @@
     "expect": {
       "output": "B 8\n"
     },
-    "explanation": "The argument `backup()` runs before the call to `unwrap_or`. The method receives 5 and returns 8. Try `unwrap_or_else(backup)` to delay the call."
+    "explanation": "The argument `backup()` runs before the call to `unwrap_or`. The method receives 5 and returns 8. With `unwrap_or_else(backup)`, the function is called only when the value is `None`."
   }
 }

@@ -11,7 +11,7 @@ struct LibPQ: @unchecked Sendable {
     typealias Conn = OpaquePointer
     typealias Result = OpaquePointer
     typealias Cancel = OpaquePointer
-    typealias NoticeProcessor = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void
+    typealias NoticeReceiver = @convention(c) (UnsafeMutableRawPointer?, Result?) -> Void
 
     // ConnStatusType e ExecStatusType: enums de C, do tamanho de um int.
     static let connectionOK: UInt32 = 0
@@ -31,7 +31,7 @@ struct LibPQ: @unchecked Sendable {
     let getCancel: @convention(c) (Conn) -> Cancel?
     let freeCancel: @convention(c) (Cancel) -> Void
     let cancel: @convention(c) (Cancel, UnsafeMutablePointer<CChar>, Int32) -> Int32
-    let setNoticeProcessor: @convention(c) (Conn, NoticeProcessor?, UnsafeMutableRawPointer?) -> NoticeProcessor?
+    let setNoticeReceiver: @convention(c) (Conn, NoticeReceiver?, UnsafeMutableRawPointer?) -> NoticeReceiver?
     let exec: @convention(c) (Conn, UnsafePointer<CChar>) -> Result?
     let clear: @convention(c) (Result) -> Void
     let resultStatus: @convention(c) (Result) -> UInt32
@@ -90,7 +90,7 @@ struct LibPQ: @unchecked Sendable {
         getCancel = try symbol("PQgetCancel")
         freeCancel = try symbol("PQfreeCancel")
         cancel = try symbol("PQcancel")
-        setNoticeProcessor = try symbol("PQsetNoticeProcessor")
+        setNoticeReceiver = try symbol("PQsetNoticeReceiver")
         exec = try symbol("PQexec")
         clear = try symbol("PQclear")
         resultStatus = try symbol("PQresultStatus")

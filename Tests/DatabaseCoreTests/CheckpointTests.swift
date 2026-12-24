@@ -56,7 +56,7 @@ func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
         let checkpoint = try #require(checkpoint(id, language))
         let runs = try #require(await results(checkpoint, checkpoint.starter, language: language), "\(id) [\(language.rawValue)] não rodou")
         let failed = runs.filter { !$0.passed }
-        #expect(failed.count >= runs.count - 1, "\(id) [\(language.rawValue)]: o código inicial passa em testes demais")
+        #expect(failed.count == runs.count, "\(id) [\(language.rawValue)]: o código inicial passa em algum teste")
         for run in failed {
             #expect(run.outcome == .failed, "\(id) [\(language.rawValue)]: \(run.name)")
             let step = try #require(run.firstFailure)

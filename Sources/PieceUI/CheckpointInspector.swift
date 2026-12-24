@@ -3,20 +3,22 @@ import LearnUI
 import PieceCore
 import SwiftUI
 
-/// Right inspector in a checkpoint: reading (why the piece exists) or specification (contract),
+/// Right inspector in a checkpoint: prompt (the contract) or reading (why the piece exists),
 /// symbols exported by the file, and progressive hints.
 package struct CheckpointInspector: View {
     let session: CheckpointSession
-    @AppStorage("checkpointPanel") private var panel = Panel.reading
+    /// What to do comes first; once the piece is solved, the reading is what is left to see.
+    @State private var panel: Panel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
 
     package init(session: CheckpointSession) {
         self.session = session
+        _panel = State(initialValue: session.progress.solved ? .reading : .contract)
     }
 
-    enum Panel: String {
+    enum Panel {
         case reading, contract
     }
 
@@ -28,8 +30,8 @@ package struct CheckpointInspector: View {
                     VStack(alignment: .leading, spacing: 14) {
                         if let reading = checkpoint.reading {
                             Picker(lang.t("Panel", "Painel"), selection: $panel) {
+                                Text(lang.t("Prompt", "Enunciado")).tag(Panel.contract)
                                 Text(lang.t("Reading", "Leitura")).tag(Panel.reading)
-                                Text(lang.t("Spec", "Enunciado")).tag(Panel.contract)
                             }
                             .pickerStyle(.segmented)
                             .labelsHidden()
@@ -54,7 +56,7 @@ package struct CheckpointInspector: View {
                     .padding(20)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .scrollEdgeEffectStyle(.hard, for: .top)
                 .onChange(of: session.progress.hintsShown) { _, shown in
                     guard shown > 0 else { return }
                     withAnimation(motion) { proxy.scrollTo(hintID(shown - 1), anchor: .bottom) }
@@ -70,7 +72,7 @@ package struct CheckpointInspector: View {
     private func contract(_ checkpoint: Checkpoint) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                LabelText(lang.t("Specification", "Enunciado"))
+                LabelText(lang.t("Prompt", "Enunciado"))
                 MarkdownText(text: checkpoint.summary, size: 13.5)
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -113,7 +115,7 @@ package struct CheckpointInspector: View {
             if shown < hints.count {
                 Button { withAnimation(motion) { session.showNextHint() } } label: {
                     Label(
-                        shown == 0 ? lang.t("Show a hint", "Mostrar uma dica") : lang.t("Another hint", "Mais uma dica"),
+                        shown == 0 ? lang.t("Show a Hint", "Mostrar uma dica") : lang.t("Another Hint", "Mais uma dica"),
                         systemImage: "lightbulb"
                     )
                 }
@@ -122,12 +124,12 @@ package struct CheckpointInspector: View {
                     .foregroundStyle(Theme.secondary)
             } else {
                 Button { session.requestSolution() } label: {
-                    Label(lang.t("View solution", "Ver a solução"), systemImage: "eye")
+                    Label(lang.t("See the Solution", "Ver a solução"), systemImage: "eye")
                 }
             }
             Spacer(minLength: 4)
             if shown > 0 {
-                Button(lang.t("Hide hints", "Esconder as dicas")) { withAnimation(motion) { session.hideHints() } }
+                Button(lang.t("Hide Hints", "Esconder as dicas")) { withAnimation(motion) { session.hideHints() } }
                     .buttonStyle(.link)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
             }

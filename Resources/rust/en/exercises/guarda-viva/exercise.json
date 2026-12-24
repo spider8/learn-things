@@ -26,6 +26,6 @@
     "expect": {
       "panics": true
     },
-    "explanation": "`guard` is only dropped at the end of `main`, and its borrow lasts until then: `borrow_mut` finds an active reader and panics. A plain reference would give `4`, because an `&` borrow ends at its last use. A guard is different: it has a `Drop` that tells the `RefCell`, and `Drop` runs at the end of the scope. And the program compiles, because `RefCell` only checks the rule at run time. Add `drop(guard)` after the assertion and try again."
+    "explanation": "`guard` is only dropped at the end of `main`, and its borrow lasts until then: `borrow_mut` finds an active reader and panics. A plain reference would give `4`, because an `&` borrow ends at its last use. A guard is different: it has a `Drop` that tells the `RefCell`, and `Drop` runs at the end of the scope. And the program compiles, because `RefCell` only checks the rule at run time. To check, copy the program to the Playground, add `drop(guard);` after the assertion and run it: it prints `4`."
   }
 }

@@ -77,12 +77,12 @@
    }
   ],
   "rejects": [
-   "WITH RECURSIVE c AS (SELECT destino, km, ARRAY[origem, destino] AS rota FROM rotas WHERE origem = 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || r.destino FROM c JOIN rotas r ON r.origem = c.destino WHERE r.destino <> ALL (c.rota)) SELECT km, array_to_string(rota, ' → ') AS rota FROM c WHERE destino = 'Recife' ORDER BY array_length(rota, 1), km LIMIT 1;",
-   "WITH RECURSIVE c AS (SELECT destino, km, ARRAY[origem, destino] AS rota FROM rotas WHERE origem = 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || r.destino FROM c JOIN rotas r ON r.origem = c.destino WHERE r.destino <> ALL (c.rota)) SELECT km, array_to_string(rota, ' → ') AS rota FROM c WHERE destino = 'Recife' ORDER BY array_length(rota, 1), rota LIMIT 1;",
-   "WITH RECURSIVE c AS (SELECT destino, km, ARRAY[origem, destino] AS rota FROM rotas WHERE origem = 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || r.destino FROM c JOIN rotas r ON r.origem = c.destino WHERE r.destino <> ALL (c.rota)) SELECT km, array_to_string(rota, ' → ') AS rota FROM c WHERE destino = 'Recife' ORDER BY km DESC LIMIT 1;"
+   "WITH RECURSIVE c AS (SELECT destino, km, ARRAY[origem, destino] AS rota FROM rotas WHERE origem = 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || r.destino FROM c JOIN rotas r ON r.origem = c.destino WHERE r.destino <> ALL (c.rota)) SELECT km, array_to_string(rota, ' -> ') AS rota FROM c WHERE destino = 'Recife' ORDER BY array_length(rota, 1), km LIMIT 1;",
+   "WITH RECURSIVE c AS (SELECT destino, km, ARRAY[origem, destino] AS rota FROM rotas WHERE origem = 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || r.destino FROM c JOIN rotas r ON r.origem = c.destino WHERE r.destino <> ALL (c.rota)) SELECT km, array_to_string(rota, ' -> ') AS rota FROM c WHERE destino = 'Recife' ORDER BY array_length(rota, 1), rota LIMIT 1;",
+   "WITH RECURSIVE c AS (SELECT destino, km, ARRAY[origem, destino] AS rota FROM rotas WHERE origem = 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || r.destino FROM c JOIN rotas r ON r.origem = c.destino WHERE r.destino <> ALL (c.rota)) SELECT km, array_to_string(rota, ' -> ') AS rota FROM c WHERE destino = 'Recife' ORDER BY km DESC LIMIT 1;"
   ],
   "accepts": [
-   "WITH RECURSIVE c(cidade, km, rota) AS (SELECT 'Porto Alegre', 0, 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || ' → ' || r.destino FROM c JOIN rotas r ON r.origem = c.cidade WHERE c.cidade <> 'Recife' AND position(r.destino IN c.rota) = 0) SELECT km, rota FROM c WHERE cidade = 'Recife' AND km = (SELECT min(km) FROM c WHERE cidade = 'Recife');"
+   "WITH RECURSIVE c(cidade, km, rota) AS (SELECT 'Porto Alegre', 0, 'Porto Alegre' UNION ALL SELECT r.destino, c.km + r.km, c.rota || ' -> ' || r.destino FROM c JOIN rotas r ON r.origem = c.cidade WHERE c.cidade <> 'Recife' AND position(r.destino IN c.rota) = 0) SELECT km, rota FROM c WHERE cidade = 'Recife' AND km = (SELECT min(km) FROM c WHERE cidade = 'Recife');"
   ]
  },
  "c07-e11": {

@@ -153,8 +153,8 @@ struct StudyItemRow: View, @MainActor Identifiable {
                     Text(title)
                         .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .medium))
                         .foregroundStyle(opens ? Theme.text : Theme.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                     if let place {
                         Text(place)
                             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
@@ -182,7 +182,7 @@ struct StudyItemRow: View, @MainActor Identifiable {
         .buttonStyle(.plain)
         .disabled(!opens)
         .onHover { hovered = $0 }
-        .help(opens ? lang.t("Opens it in the \(course.title(lang)) course", "Abre no curso de \(course.title(lang))") : "")
+        .help(opens ? title + "\n" + lang.t("Opens it in the \(course.title(lang)) course", "Abre no curso de \(course.title(lang))") : title)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(opens ? .isButton : [])
     }

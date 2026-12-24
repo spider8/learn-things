@@ -51,12 +51,10 @@ private extension RichInline {
 /// texto) saem sem cor.
 struct CodeBlock: View {
     @Environment(\.textScale) private var scale
-    @Environment(\.searchHighlight) private var searchHighlight
     let code: String
     var highlight = true
     /// Na escala 1.
     var size: CGFloat = 12
-    @State private var overflows = false
 
     init(code: String, language: String = "sql", size: CGFloat = 12) {
         self.code = code
@@ -66,17 +64,9 @@ struct CodeBlock: View {
 
     var body: some View {
         let fontSize = max(size * scale, Theme.minimumSize)
-        ScrollView(.horizontal) {
-            Text((highlight ? CodePalette.attributed(code, size: fontSize) : plain(fontSize)).highlighting(searchHighlight))
-                .textSelection(.enabled)
-                .fixedSize()
-                .padding(12)
-        }
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width + 1 } action: { overflows = $1 }
-        .horizontalScrollCue(width: overflows ? 18 : 0)
-        .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
+        CodeScroll(code, size: fontSize) { highlight ? CodePalette.attributed(code, size: $0) : plain($0) }
+            .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
     }
 
     private func plain(_ fontSize: CGFloat) -> AttributedString {

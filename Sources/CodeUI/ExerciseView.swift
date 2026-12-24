@@ -65,20 +65,27 @@ struct ExerciseView: View {
         .toolbar { actions }
         .focusedSceneValue(\.exerciseMenu, session.menu)
         .onChange(of: session.resultText) { _, text in
-            if let text { AccessibilityNotification.Announcement(text).post() }
+            if let text { AccessibilityNotification.Announcement(text.replacingOccurrences(of: "`", with: "")).post() }
         }
         .confirmationDialog(app.t("See the solution before you finish?", "Ver a solução antes de terminar?"),
                             isPresented: $session.confirmingSolution) {
             Button(app.t("See the Solution", "Ver a solução")) { session.openSolution() }
             Button(app.t("Keep Trying", "Continuar tentando"), role: .cancel) {}
         } message: {
-            Text(app.spec.solutionNudge(app.language))
+            Text(session.reviewing == nil ? app.spec.solutionNudge(app.language) : app.language.solutionInReview)
         }
         .confirmationDialog(app.t("Restore the starter code?", "Restaurar o código inicial?"), isPresented: $session.confirmingReset) {
             Button(app.t("Restore", "Restaurar"), role: .destructive) { session.resetToStarter() }
             Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
         } message: {
             Text(app.t("Your code is replaced by the code the exercise started with.", "O seu código dá lugar ao do começo do exercício."))
+        }
+        .confirmationDialog(app.t("Replace the Playground code?", "Trocar o código do Rascunho?"), isPresented: $session.confirmingPlayground) {
+            Button(app.t("Replace", "Trocar"), role: .destructive) { session.openPlayground() }
+            Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
+        } message: {
+            Text(app.t("Everything you have in the Playground gives way to a copy of this code, and Undo doesn't bring it back.",
+                       "Tudo o que está no Rascunho dá lugar a uma cópia deste código, e o Desfazer não traz de volta."))
         }
         .sheet(isPresented: $session.showingSolution) {
             SolutionSheet(session: session, room: pane.size)
@@ -145,6 +152,14 @@ struct ExerciseView: View {
             }
             .accessibilityLabel(app.t("Show Solution", "Mostrar a solução"))
             .help(app.t("Show the reference solution", "Mostrar a solução de referência"))
+            if session.opensInPlayground {
+                Button { session.requestPlayground() } label: {
+                    Label(app.t("Open in Playground", "Abrir no Rascunho"), systemImage: "square.and.pencil")
+                }
+                .accessibilityLabel(app.t("Open in Playground", "Abrir no Rascunho"))
+                .help(app.t("Copy this code to the Playground to run it and see what it prints",
+                            "Copiar este código para o Rascunho, para executar e ver o que ele imprime"))
+            }
         }
     }
 
@@ -161,7 +176,8 @@ struct ExerciseView: View {
                 .tint(Theme.accent)
                 .disabled(session.choice == nil || session.answered != nil)
                 .accessibilityLabel(app.t("Answer", "Responder"))
-                .help(app.t("Answer and see what \(app.spec.tool) does (⌘↩)", "Responder e ver o que o \(app.spec.tool) faz (⌘↩)"))
+                .help(answerHelp)
+                .id(answerHelp)
             } else {
                 Button { session.runTests() } label: {
                     HStack(spacing: 6) {
@@ -173,9 +189,19 @@ struct ExerciseView: View {
                 .tint(Theme.accent)
                 .disabled(app.runner == nil)
                 .accessibilityLabel(app.t("Run Tests", "Testar"))
-                .help(app.spec.runTestsHelp(app.language) + " (⌘↩)")
+                .help(app.missingTool ?? app.spec.runTestsHelp(app.language) + " (⌘↩)")
+                .id(app.missingTool)
             }
         }
+    }
+
+    /// Desligado, o botão diz o que falta. A barra só lê a dica de novo quando o `id` muda.
+    private var answerHelp: String {
+        if session.answered != nil {
+            return app.t("You have already answered. Answer Again clears your answer.", "Você já respondeu. O Responder de novo apaga a sua resposta.")
+        }
+        if session.choice == nil { return app.t("Pick an answer first", "Escolha uma resposta primeiro") }
+        return app.t("Answer and see what \(app.spec.tool) does (⌘↩)", "Responder e ver o que o \(app.spec.tool) faz (⌘↩)")
     }
 }
 
@@ -189,6 +215,15 @@ private struct PromptBanner: View {
     @State private var textHeight: CGFloat = 0
     let summary: String
     let onShowInspector: () -> Void
+
+    private var full: some View {
+        MarkdownText(text: summary, size: 13)
+            .frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Com altura de sobra na tela, o enunciado inteiro aparece sem pedir.
+    private var fits: Bool { textHeight > 0 && textHeight <= pane.height(0.25, atLeast: 60) }
 
     /// O primeiro parágrafo. Um que termina em dois-pontos anuncia o que vem depois: se é um bloco
     /// curto, ele aparece junto; senão, as reticências dizem que há mais.
@@ -208,13 +243,15 @@ private struct PromptBanner: View {
             HStack(alignment: .center, spacing: 10) {
                 LabelText(app.t("Prompt", "Enunciado"), color: app.spec.id.accessibleColor)
                 Spacer(minLength: 8)
-                Button {
-                    expanded.toggle()
-                } label: {
-                    Text(expanded ? app.t("Less", "Recolher") : app.t("Read all", "Ler tudo"))
-                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, weight: .medium))
+                if !fits {
+                    Button {
+                        expanded.toggle()
+                    } label: {
+                        Text(expanded ? app.t("Less", "Recolher") : app.t("Read all", "Ler tudo"))
+                            .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, weight: .medium))
+                    }
+                    .buttonStyle(.link)
                 }
-                .buttonStyle(.link)
                 Button(action: onShowInspector) {
                     Label(app.t("Show Inspector", "Mostrar enunciado"), systemImage: "sidebar.right")
                 }
@@ -223,16 +260,12 @@ private struct PromptBanner: View {
                 .help(app.t("Open the right panel with the full prompt and hints (⌥⌘0)",
                             "Abrir o painel da direita com o enunciado completo e as dicas (⌥⌘0)"))
             }
-            if expanded {
-                ScrollView {
-                    MarkdownText(text: summary, size: 13)
-                        .frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
-                }
-                .verticalScrollFade()
-                // Só um teto: a altura mínima da janela não depende dele.
-                .frame(maxHeight: min(textHeight, pane.height(0.35, atLeast: 160)))
+            if expanded || fits {
+                ScrollView { full }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .verticalScrollFade()
+                    // Só um teto: a altura mínima da janela não depende dele.
+                    .frame(maxHeight: min(textHeight, pane.height(0.35, atLeast: 160)))
             } else {
                 let preview = preview
                 Text(MarkdownText.attributed(preview.text, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
@@ -241,6 +274,11 @@ private struct PromptBanner: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if let block = preview.block { MarkdownText(text: block, size: 13) }
             }
+        }
+        .background(alignment: .top) {
+            full.fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
+                .hidden()
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
@@ -310,17 +348,22 @@ private struct ExerciseHeader: View {
         let saved = session.progress
         if session.exercise.kind == .predict {
             if session.answered == nil {
-                Pill(text: saved.solved ? app.t("Solved", "Resolvido") : app.t("Not answered", "Sem resposta"), color: saved.solved ? Theme.pass : Theme.secondary,
-                     symbol: saved.solved ? "checkmark" : nil)
+                if saved.solved {
+                    Pill(text: session.sawAnswer ? app.t("Solved on a retry", "Resolvido na nova tentativa") : app.t("Solved", "Resolvido"),
+                         color: session.sawAnswer ? Theme.secondary : Theme.pass, symbol: "checkmark")
+                } else {
+                    Pill(text: app.t("Not answered", "Sem resposta"), color: Theme.secondary)
+                }
             } else if session.answeredRight {
-                Pill(text: app.t("Right", "Acertou"), color: Theme.pass, symbol: "checkmark")
+                Pill(text: session.sawAnswer ? app.t("Right on a retry", "Acertou na nova tentativa") : app.t("Right", "Acertou"),
+                     color: session.sawAnswer ? Theme.secondary : Theme.pass, symbol: "checkmark")
             } else {
                 Pill(text: app.t("Wrong", "Errou"), color: Theme.fail, symbol: "xmark")
             }
         } else if session.running {
             Pill(text: app.spec.runningPill(app.language), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.finishedOnce, let violations = session.violations {
-            Pill(text: (violations[0].line == nil ? app.t("Missing ", "Falta ") : app.t("Uses ", "Usa ")) + violations[0].word,
+            Pill(markdown: (violations[0].line == nil ? app.t("Missing ", "Falta ") : app.t("Uses ", "Usa ")) + violations[0].word.ruleMarkdown,
                  color: Theme.fail, symbol: "nosign")
         } else if session.emptyFile {
             Pill(text: app.t("Empty file", "Arquivo vazio"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
@@ -336,10 +379,12 @@ private struct ExerciseHeader: View {
                                 "Você já resolveu este exercício. O código que está no editor ainda não foi testado."))
             case .tested:
                 Pill(text: app.language.tests(session.passedCount, of: session.total), color: Theme.warn)
-            case .untested where saved.total > 0 && session.canReset:
-                Pill(text: app.language.tests(saved.passed, of: saved.total), color: Theme.warn)
             case .untested:
-                Pill(text: session.total == 1 ? app.t("1 test", "1 teste") : app.t("\(session.total) tests", "\(session.total) testes"), color: Theme.secondary)
+                if let saved = session.savedRun {
+                    Pill(text: app.language.tests(saved.passed, of: saved.total), color: Theme.warn)
+                } else {
+                    Pill(text: session.total == 1 ? app.t("1 test", "1 teste") : app.t("\(session.total) tests", "\(session.total) testes"), color: Theme.secondary)
+                }
             }
         }
     }
@@ -368,10 +413,7 @@ private struct SolutionSheet: View {
             .card(radius: Theme.innerRadius, fill: Theme.panel)
             .frame(height: codeSize.height)
             HStack {
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(session.exercise.solution, forType: .string)
-                } label: { Label(app.t("Copy", "Copiar"), systemImage: "doc.on.doc") }
+                CopyButton(app.t("Copy", "Copiar"), text: session.exercise.solution)
                 Spacer()
                 Button(app.t("Close", "Fechar")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -406,6 +448,7 @@ extension ExerciseSession {
             .init(predicts ? lang.t("Answer", "Responder") : lang.t("Run Tests", "Testar"), shortcut: .run) { self.runTests() },
             .init(lang.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: canReset && !predicts, startsGroup: true) { self.requestReset() },
             .init(lang.t("Show Solution", "Mostrar a solução"), enabled: !predicts) { self.requestSolution() },
+            .init(lang.t("Open in Playground", "Abrir no Rascunho"), enabled: opensInPlayground) { self.requestPlayground() },
             .init(fromGuide ? lang.t("Read the Guide", "Ler o guia") : lang.t("Read the Chapter", "Ler o capítulo")) { self.showChapter() },
             .init(lang.t("Previous Exercise", "Exercício anterior"), shortcut: .previous, enabled: previousExercise != nil, startsGroup: true) { self.showPrevious() },
             .init(lang.t("Next Exercise", "Próximo exercício"), shortcut: .next, enabled: nextExercise != nil) { self.showNext() },

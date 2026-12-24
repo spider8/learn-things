@@ -22,7 +22,7 @@ struct PocketInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 }
 
@@ -41,10 +41,10 @@ private struct FileDetail: View {
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-                row(lang.t("Pages", "Páginas"), "\(o.pageCount)", lang.t("offset 28", "byte 28"))
-                row(lang.t("Free pages", "Páginas livres"), "\(o.freeCount)", lang.t("offset 36", "byte 36"))
-                row(lang.t("Change counter", "Contador de mudanças"), "\(o.changeCounter)", lang.t("offset 24", "byte 24"))
-                row(lang.t("Schema cookie", "Versão do esquema"), "\(o.schemaCookie)", lang.t("offset 40", "byte 40"))
+                row(lang.t("Pages", "Páginas"), lang.number(o.pageCount), lang.t("offset 28", "byte 28"))
+                row(lang.t("Free pages", "Páginas livres"), lang.number(o.freeCount), lang.t("offset 36", "byte 36"))
+                row(lang.t("Change counter", "Contador de mudanças"), lang.number(o.changeCounter), lang.t("offset 24", "byte 24"))
+                row(lang.t("Schema cookie", "Versão do esquema"), lang.number(o.schemaCookie), lang.t("offset 40", "byte 40"))
             }
             .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4).monospacedDigit())
             if !o.schema.isEmpty {
@@ -124,9 +124,9 @@ private struct PageDetailView: View {
             } else {
                 PageLayoutBar(layout: PageLayout(page))
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-                    row(lang.t("Cells", "Células"), "\(page.cellCount)")
-                    row(lang.t("Content starts at", "Conteúdo começa em"), "\(page.contentStart)")
-                    row(lang.t("Free bytes", "Bytes livres"), "\(page.free)")
+                    row(lang.t("Cells", "Células"), lang.number(page.cellCount))
+                    row(lang.t("Content starts at", "Conteúdo começa em"), lang.number(page.contentStart))
+                    row(lang.t("Free bytes", "Bytes livres"), lang.number(page.free))
                     if let right = page.rightChild {
                         GridRow {
                             Text(lang.t("Right child", "Filho da direita")).foregroundStyle(Theme.secondary)
@@ -161,7 +161,7 @@ private struct PageDetailView: View {
                         .lineLimit(2)
                         .textSelection(.enabled)
                     Spacer(minLength: 4)
-                    Text(lang.t("@\(cell.offset) · \(cell.size) B", "@\(cell.offset) · \(cell.size) B"))
+                    Text("@\(lang.number(cell.offset)) · \(lang.number(cell.size)) B")
                         .foregroundStyle(Theme.tertiary)
                         .fixedSize()
                 }
@@ -199,7 +199,7 @@ private struct HexDump: View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, start in
                 if !everything, index > 0, start - rows[index - 1] > 8 {
-                    Text(lang.t("… \(start - rows[index - 1] - 8) free bytes …", "… \(start - rows[index - 1] - 8) bytes livres …"))
+                    Text(lang.t("… \(lang.number(start - rows[index - 1] - 8)) free bytes …", "… \(lang.number(start - rows[index - 1] - 8)) bytes livres …"))
                         .foregroundStyle(Theme.tertiary)
                         .padding(.vertical, 2)
                 }
@@ -212,7 +212,7 @@ private struct HexDump: View {
                     }
                 }
             }
-            Button(everything ? lang.t("Show less", "Mostrar menos") : lang.t("Show all 4096 bytes", "Mostrar os 4096 bytes")) {
+            Button(everything ? lang.t("Show less", "Mostrar menos") : lang.t("Show all 4,096 bytes", "Mostrar os 4.096 bytes")) {
                 everything.toggle()
             }
             .buttonStyle(.link)

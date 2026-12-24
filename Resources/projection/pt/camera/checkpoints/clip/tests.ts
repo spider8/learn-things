@@ -44,6 +44,7 @@ test("Uma face contra outro plano próximo", (t, P) => {
 });
 
 test("Recortar primeiro, dividir depois", (t, P) => {
+  t.do("const visible = clipSegment([0, 0, -1], [6, 3, 2], 1) ?? []", () => {});
   const visible = P.clipSegment([0, 0, -1], [6, 3, 2], 1) ?? [];
   t.expect("toda profundidade vale pelo menos 1 na hora da divisão: visible.map(point => projectPerspective(point, 200, [320, 200]))", () => near(visible.map(point => P.projectPerspective(point, 200, [320, 200])), [[1120, -200], [920, -100]]), [[1120, -200], [920, -100]]);
 });

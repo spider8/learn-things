@@ -166,8 +166,8 @@ function isoLens(scale: number, turn: number): Lens {
       const [u, v] = projectIso(p);
       const rows = sketch.section(sketch.t('Isometric', 'Isométrica'));
       if (turn !== 0) rows.push({ label: sketch.t('turned by ', 'girado ') + sketch.n(turn, 0) + '°', value: sketch.v(p, 1) });
-      rows.push({ label: 'u', value: `(${sketch.n(p[0], 1)} − ${sketch.n(p[1], 1)}) × √3/2 = ${sketch.n(u, 2)}` });
-      rows.push({ label: 'v', value: `(${sketch.n(p[0], 1)} + ${sketch.n(p[1], 1)}) / 2 − ${sketch.n(p[2], 1)} = ${sketch.n(v, 2)}` });
+      rows.push({ label: 'u', value: `(${sketch.n(p[0], 1)} − ${sketch.after(p[1], 1)}) × √3/2 = ${sketch.n(u, 2)}` });
+      rows.push({ label: 'v', value: `(${sketch.n(p[0], 1)} + ${sketch.after(p[1], 1)}) / 2 − ${sketch.after(p[2], 1)} = ${sketch.n(v, 2)}` });
       const screen = sketch.section(sketch.t('Screen', 'Tela'));
       screen.push({ label: sketch.t('center', 'centro'), value: sketch.v(SCREEN_CENTER, 0) });
       screen.push({ label: sketch.t('scale', 'escala'), value: sketch.n(scale, 2) });
@@ -232,8 +232,8 @@ function cameraLens(camera: CameraState, clips: boolean): Lens {
       const screen = sketch.section(sketch.t('Screen', 'Tela'));
       if (!camera.perspective) {
         projection.push({ label: sketch.t('scale', 'escala'), value: sketch.n(scale) });
-        projection.push({ label: 'u', value: `${cx} + ${sketch.n(scale)} × ${sketch.n(p[0], 2)} = ${sketch.n(cx + scale * p[0], 1)}` });
-        projection.push({ label: 'v', value: `${cy} − ${sketch.n(scale)} × ${sketch.n(p[1], 2)} = ${sketch.n(cy - scale * p[1], 1)}` });
+        projection.push({ label: 'u', value: `${cx} + ${sketch.n(scale)} × ${sketch.after(p[0], 2)} = ${sketch.n(cx + scale * p[0], 1)}` });
+        projection.push({ label: 'v', value: `${cy} − ${sketch.n(scale)} × ${sketch.after(p[1], 2)} = ${sketch.n(cy - scale * p[1], 1)}` });
         screen.push({ label: 'P', value: sketch.v(project(p), 1), focus: true });
         return;
       }
@@ -246,8 +246,8 @@ function cameraLens(camera: CameraState, clips: boolean): Lens {
         });
         return;
       }
-      projection.push({ label: 'u', value: `${cx} + ${sketch.n(focal, 1)} × ${sketch.n(p[0], 2)} / ${sketch.n(p[2], 2)} = ${sketch.n(cx + (focal * p[0]) / p[2], 1)}` });
-      projection.push({ label: 'v', value: `${cy} − ${sketch.n(focal, 1)} × ${sketch.n(p[1], 2)} / ${sketch.n(p[2], 2)} = ${sketch.n(cy - (focal * p[1]) / p[2], 1)}` });
+      projection.push({ label: 'u', value: `${cx} + ${sketch.n(focal, 1)} × ${sketch.after(p[0], 2)} / ${sketch.n(p[2], 2)} = ${sketch.n(cx + (focal * p[0]) / p[2], 1)}` });
+      projection.push({ label: 'v', value: `${cy} − ${sketch.n(focal, 1)} × ${sketch.after(p[1], 2)} / ${sketch.n(p[2], 2)} = ${sketch.n(cy - (focal * p[1]) / p[2], 1)}` });
       screen.push({ label: 'P', value: sketch.v(project(p), 1), focus: true });
     },
   };
@@ -410,8 +410,8 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
   });
   const names = step === 13 && layers.labels ? nameLines(lens, parts) : [];
   if (step === 8 && volume.pair && style > 0) taken.push(...drawPaintOrder(sketch, parts, lens));
-  // Nas duas peças os números se repetem: só a escolhida mostra os dela.
-  const labeled = parts.map((_, index) => layers.labels && (step !== 8 || pick.part === index));
+  // Os números se repetem de uma peça para a outra: com mais de uma, só a escolhida mostra os dela.
+  const labeled = parts.map((_, index) => layers.labels && (parts.length === 1 || pick.part === index));
   if (layers.vertices) drawVertices(sketch, lens, world, solids, visible, shown, pick, labeled, names, taken);
   drawPartNames(sketch, names);
   if (step === 10) {
@@ -544,14 +544,22 @@ function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[]
       directions.push(screenAngle(place.at, V.sub(place.at, [0, 1])));
     }
     const name = place.names.join('/');
-    const spots = gapsBetween(directions).map(angle => {
+    const gaps = gapsBetween(directions);
+    const beside = (angle: number): Vec2 => {
       const [dx, dy] = V.polar(angle);
       const reach = (place.chosen ? 18 : 13) + Math.abs(dx) * (name.length - 1) * 3.6;
       return V.add(place.at, [dx * reach, dy * reach]);
-    });
+    };
+    const fits = (spot: Vec2) => {
+      const [left, top, right, bottom] = textRect(spot, name);
+      return left >= 0 && top >= 0 && right <= VIEW.width && bottom <= VIEW.height;
+    };
+    // Perto da borda do desenho o maior vão pode cair fora dele: o número vai para um dos lados do canto.
+    const sides = fits(beside(gaps[0])) ? [] : [10, 170, -10, -170];
+    const spots = [...sides, ...gaps].map(beside).filter(fits);
     const dots = places.filter(other => other !== place).map(other => around(other.at, 3, 3));
     const free = spots.find(spot => [...occupied, ...dots].every(rect => sharedArea(rect, textRect(spot, name)) === 0));
-    const at = free ?? (place.chosen ? spots[0] : null);
+    const at = free ?? (place.chosen ? spots[0] ?? beside(gaps[0]) : null);
     if (!at) continue;
     sketch.text(at, name, c.ink, 1);
     occupied.push(textRect(at, name));

@@ -9,7 +9,7 @@ public final class TypeScriptCompleter: Sendable {
         let text: String
         let showsDocs: Bool
 
-        /// `showsDocs` é falso para os scripts do curso, com os comentários só em português.
+        /// `showsDocs` leva os comentários de `text` ao completar. Só quando eles estão no idioma do aluno.
         public init(_ text: String, showsDocs: Bool = false) {
             self.text = text
             self.showsDocs = showsDocs

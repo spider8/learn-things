@@ -1,3 +1,4 @@
+import LearnCore
 import SwiftUI
 
 /// "Carregar no editor", na folha da solução. Pergunta antes de trocar um código escrito pelo aluno,

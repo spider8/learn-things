@@ -62,6 +62,14 @@ public enum ResultCompare {
             )
             return out
         }
+        if source == .answer, un != en, Set(un).count == un.count, un.sorted() == en.sorted(), names || !sameRows(user, expected) {
+            out.kind = .cols
+            out.reason = language.t(
+                "The columns are in a different order. The expected order is \(en.joined(separator: ", ")).",
+                "As colunas estão em outra ordem. A ordem esperada é \(en.joined(separator: ", "))."
+            )
+            return out
+        }
         if names, let bad = en.indices.first(where: { en[$0] != un[$0] }) {
             out.kind = .names
             out.reason = language.t(
@@ -70,7 +78,6 @@ public enum ResultCompare {
             )
             return out
         }
-        let key = { (row: [String?]) in row.map(canon).joined(separator: "\u{1}") }
         let uk = user.rows.map(key), ek = expected.rows.map(key)
         var pool: [String: [Int]] = [:]
         for (i, k) in ek.enumerated() { pool[k, default: []].append(i) }
@@ -93,27 +100,36 @@ public enum ResultCompare {
                     : language.t("Your result has \(rows); expected \(ek.count).",
                                  "Seu resultado tem \(rows); \(wanted)."))
             }
-            if !out.missing.isEmpty {
-                parts.append(language.t(
-                    plural(out.missing.count, "expected row is missing", "expected rows are missing") + ".",
-                    plural(out.missing.count, "linha esperada não aparece", "linhas esperadas não aparecem") + "."
-                ))
-            }
-            if !out.extra.isEmpty {
-                parts.append(language.t(
-                    plural(out.extra.count, "row is extra (or has different values).", "rows are extra (or have different values)."),
-                    plural(out.extra.count, "linha sobra (ou tem valores diferentes).", "linhas sobram (ou têm valores diferentes).")
-                ))
-            }
-            if pairs.count > 0, !pairs.columns.isEmpty, pairs.columns.count <= 2 {
-                let cn = pairs.columns.map { "\"\(en[$0])\"" }.joined(separator: language.t(" and ", " e "))
+            // Cada linha entra numa frase só: a que difere em uma ou duas colunas não é contada também
+            // como a que falta e a que sobra.
+            let near = (1...2).contains(pairs.columns.count) ? pairs.count : 0
+            let capped = near > 0 && max(out.extra.count, out.missing.count) > pairLimit
+            if near > 0 {
+                let columns = pairs.columns.map { "\"\(en[$0])\"" }.joined(separator: language.t(" and ", " e "))
                     + (source == .verification ? language.t(" of the verification query", " da consulta de verificação") : "")
-                if language == .en {
-                    parts.append((pairs.count == 1 ? "One row almost matches: it only differs in " : "\(pairs.count) rows almost match: they only differ in ")
-                        + (pairs.columns.count == 1 ? "column " : "columns ") + cn + ".")
-                } else {
-                    parts.append((pairs.count == 1 ? "Uma linha quase bate: só difere " : "\(pairs.count) linhas quase batem: só diferem ")
-                        + (pairs.columns.count == 1 ? "na coluna " : "nas colunas ") + cn + ".")
+                let one = pairs.columns.count == 1
+                parts.append(language.t(
+                    (capped ? "At least " : "") + plural(near, "row differs", "rows differ") + " only in \(one ? "column" : "columns") \(columns).",
+                    (capped ? "Pelo menos " : "") + plural(near, "linha difere", "linhas diferem") + " só \(one ? "na coluna" : "nas colunas") \(columns)."
+                ))
+            }
+            let missing = out.missing.count - near, extra = out.extra.count - near
+            // Acima do teto nem todas foram comparadas, e as que restam podem ser do mesmo tipo.
+            if !capped, missing == extra, missing > 0 {
+                parts.append(language.t(
+                    plural(missing, near > 0 ? "other row has different values." : "row has different values.",
+                           near > 0 ? "other rows have different values." : "rows have different values."),
+                    plural(missing, near > 0 ? "outra linha tem valores diferentes." : "linha tem valores diferentes.",
+                           near > 0 ? "outras linhas têm valores diferentes." : "linhas têm valores diferentes.")
+                ))
+            } else if !capped {
+                if missing > 0 {
+                    parts.append(language.t(plural(missing, "expected row is missing.", "expected rows are missing."),
+                                            plural(missing, "linha esperada não aparece.", "linhas esperadas não aparecem.")))
+                }
+                if extra > 0 {
+                    parts.append(language.t(plural(extra, "row is extra.", "rows are extra."),
+                                            plural(extra, "linha sobra.", "linhas sobram.")))
                 }
             }
             out.reason = parts.joined(separator: " ")
@@ -134,12 +150,19 @@ public enum ResultCompare {
         return out
     }
 
+    private static func key(_ row: [String?]) -> String { row.map(canon).joined(separator: "\u{1}") }
+
+    private static func sameRows(_ a: PGResult, _ b: PGResult) -> Bool { a.rows.map(key).sorted() == b.rows.map(key).sorted() }
+
+    /// Quantas linhas de cada lado entram na busca de pares, que compara todas com todas.
+    static let pairLimit = 500
+
     /// Casa cada linha que sobra com a esperada mais parecida (pelo menos metade das células
     /// iguais) e anota quais células diferem.
     static func pairRows(user: PGResult, expected: PGResult, extra: [Int], missing: [Int]) -> (user: [Int: [Int]], expected: [Int: [Int]], count: Int, columns: [Int]) {
         let nc = expected.fields.count
         guard nc >= 2, !extra.isEmpty, !missing.isEmpty else { return ([:], [:], 0, []) }
-        let E = Array(extra.prefix(150)), M = Array(missing.prefix(150))
+        let E = Array(extra.prefix(pairLimit)), M = Array(missing.prefix(pairLimit))
         let cu = E.map { user.rows[$0].map(canon) }, ce = M.map { expected.rows[$0].map(canon) }
         let need = max(1, (nc + 1) / 2)
         var cand: [(score: Int, a: Int, b: Int)] = []

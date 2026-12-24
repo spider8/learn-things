@@ -47,7 +47,7 @@
         {
           "who": "sqlite3",
           "sql": "PRAGMA wal_checkpoint",
-          "note": "sqlite3 tries to copy the log into the database file. Busy 0, log frames, frames copied: it stopped at this database's read mark, because READ 1 is locked.",
+          "note": "sqlite3 tries to copy the log into the database file. The columns are: busy (0), frames in the log (2) and frames copied (1). It stopped at this database's read mark, because READ 1 is locked.",
           "expect": [
             "0|2|1"
           ]

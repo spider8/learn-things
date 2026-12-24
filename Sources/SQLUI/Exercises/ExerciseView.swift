@@ -82,7 +82,8 @@ struct ExerciseView: View {
             Button(lang.t("Show solution", "Ver a solução")) { openSolution() }
             Button(lang.t("Keep trying", "Continuar tentando"), role: .cancel) {}
         } message: {
-            Text(lang.t("It will still be here later. A single hint is usually enough to get unstuck.", "Ela continua aqui depois. Uma dica costuma bastar para destravar."))
+            Text(session.reviewing != nil ? lang.solutionInReview
+                 : lang.t("It will still be here later. A single hint is usually enough to get unstuck.", "Ela continua aqui depois. Uma dica costuma bastar para destravar."))
         }
         .confirmationDialog(lang.t("Reset to starter code?", "Restaurar o código inicial?"), isPresented: $confirmReset) {
             Button(lang.t("Reset", "Restaurar"), role: .destructive) { session.resetToStarter() }
@@ -462,7 +463,7 @@ private struct SolvedBar: View {
 
     private var buttons: some View {
         HStack(spacing: 10) {
-            Button { onSolution() } label: { Label(lang.t("Compare with solution", "Comparar com a solução"), systemImage: "eye") }
+            Button { onSolution() } label: { Label(lang.t("See the Solution", "Ver a solução"), systemImage: "eye") }
                 .buttonStyle(.bordered)
             if let next = session.nextExercise {
                 Button { onGo(next) } label: { Label(lang.t("Next exercise", "Próximo exercício"), systemImage: "arrow.right") }

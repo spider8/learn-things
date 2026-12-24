@@ -1,3 +1,4 @@
+import LearnCore
 import SwiftUI
 
 /// A lista de testes numa linha só, para um painel estreito ou com letra grande: a lista ao lado

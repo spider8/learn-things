@@ -3,4 +3,4 @@
 nome=${1:-mundo}
 echo "Olá, $nome!"
 arquivos=(*)
-echo "Esta pasta tem ${#arquivos[@]} arquivos."
+echo "Esta pasta tem ${#arquivos[@]} arquivos, contando este script."

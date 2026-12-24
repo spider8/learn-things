@@ -8,5 +8,12 @@
     "Destructure the tuples right at the start: `let (x1, y1) = a;`, or read the fields with `a.0` and `a.1`.",
     "`hours_and_minutes` can be a single line: `divide(minutes, 60)`."
   ],
+  "required": [
+    {
+      "word": "divide(…) in hours_and_minutes",
+      "pattern": "\\bfn\\s+hours_and_minutes\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\bdivide\\b",
+      "reason": "`hours_and_minutes` should reuse `divide` instead of repeating the calculation."
+    }
+  ],
   "file": "tuples"
 }

@@ -1259,116 +1259,124 @@
   "en": "A counter maintained by a trigger"
  },
  "c25-10/15:html": {
-  "src": "cd192bb054e8",
-  "en": "<p>It works, and it has two problems that only show up under concurrency. First, <strong>the hot row</strong>: every comment on a post updates the same <code>posts</code> row, so concurrent inserts on the same post queue up waiting for that row's lock until the previous transaction finishes. Second, the temptation to “recompute to be sure” (<code>SET n = (SELECT count(*) …)</code>) produces <strong>wrong</strong> counts under <code>READ COMMITTED</code>. The lab shows both:</p>"
+  "src": "1110a766569b",
+  "en": "<p>It works, and it has two problems that only show up under concurrency. First, <strong>the hot row</strong>: every comment on a post updates the same <code>posts</code> row, so concurrent inserts on the same post queue up waiting for that row's lock until the previous transaction finishes. Second, the temptation to “recompute to be sure” (<code>SET n = (SELECT count(*) …)</code>) produces <strong>wrong</strong> counts under <code>READ COMMITTED</code>. The lab shows both, with this trigger, which recounts:</p>"
  },
- "c25-10/16:title": {
+ "c25-10/16:lang": {
+  "src": "db1dfd45b163",
+  "en": "sql"
+ },
+ "c25-10/16:caption": {
+  "src": "3b0da66d4530",
+  "en": "The lab's trigger"
+ },
+ "c25-10/17:title": {
   "src": "ec1e1139cb58",
   "en": "A recount-based counter loses comments"
  },
- "c25-10/17:html": {
+ "c25-10/18:html": {
   "src": "ddb9e278ac89",
   "en": "<p><code>n_comentarios = n_comentarios + 1</code> is correct because, when B's <code>UPDATE</code> waits and the row changes, PostgreSQL re-evaluates the expression on the new version (the <em>EvalPlanQual</em> mechanism, from the isolation chapter). A subquery in the <code>SET</code> is not rerun with a fresh snapshot. Even when correct, the increment serializes every writer on the same post. For heavily contended counters (likes, views), the ways out are: <strong>partitioned counters</strong> (N rows per post, each writer increments one picked by hash, and reads sum them), <strong>asynchronous aggregation</strong> (insert events and consolidate periodically) or simply <code>count(*)</code> with a suitable index.</p>"
  },
- "c25-10/18:text": {
+ "c25-10/19:text": {
   "src": "fd0c804c9790",
   "en": "Recursion and pg_trigger_depth()"
  },
- "c25-10/19:html": {
+ "c25-10/20:html": {
   "src": "7a902d90af59",
   "en": "<p>A trigger that modifies its own table fires itself. The infinite recursion ends with <code>54001</code> (<em>stack depth limit exceeded</em>):</p>"
  },
- "c25-10/20:lang": {
+ "c25-10/21:lang": {
   "src": "519968cbed98",
   "en": "postgresql"
  },
- "c25-10/20:caption": {
+ "c25-10/21:caption": {
   "src": "24fd6c2d1150",
   "en": "PostgreSQL"
  },
- "c25-10/20:text": {
+ "c25-10/21:text": {
   "src": "052a4bf49f9f",
   "en": "CREATE FUNCTION tg_toca() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  UPDATE contas SET atualizado_em = now() WHERE id = NEW.id;  -- fires its own trigger\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER toca AFTER UPDATE ON contas FOR EACH ROW EXECUTE FUNCTION tg_toca();\nUPDATE contas SET saldo = saldo WHERE id = 1;\n-- ERROR:  stack depth limit exceeded"
  },
- "c25-10/21:html": {
+ "c25-10/22:html": {
   "src": "d06e0311e1fb",
   "en": "<p><code>pg_trigger_depth()</code> returns the trigger nesting level (0 outside any trigger). Used in <code>WHEN</code>, it cuts the recursion before the call. In this example, the guard is in place and it's safe to run:</p>"
  },
- "c25-10/22:title": {
+ "c25-10/23:title": {
   "src": "abc0f42127d7",
   "en": "Depth guard"
  },
- "c25-10/22:sql": {
+ "c25-10/23:sql": {
   "src": "014a092e9da2",
   "en": "CREATE FUNCTION tg_toca() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  RAISE NOTICE 'tg_toca at depth %', pg_trigger_depth();\n  UPDATE contas SET atualizado_em = now() WHERE id = NEW.id;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER toca AFTER UPDATE ON contas\nFOR EACH ROW WHEN (pg_trigger_depth() < 1)      -- only fires from \"outside\" SQL\nEXECUTE FUNCTION tg_toca();\n\nUPDATE contas SET saldo = saldo + 1 WHERE id = 1;\nSELECT id, saldo, atualizado_em IS NOT NULL AS tocada FROM contas WHERE id = 1;",
   "allow": "literals"
  },
- "c25-10/23:html": {
+ "c25-10/24:html": {
   "src": "999d93c5544f",
   "en": "<p>The guard has a side effect: the trigger also stops firing when the change comes from <em>another</em> trigger (for example, a trigger on <code>movimentos</code> that updates <code>contas</code>). Intentional recursion, such as propagating totals up a tree, works without a guard as long as it terminates (at the root, there's no parent to update).</p>"
  },
- "c25-10/24:text": {
+ "c25-10/25:text": {
   "src": "232b8e65460a",
   "en": "Constraint triggers: validating at COMMIT"
  },
- "c25-10/25:html": {
+ "c25-10/26:html": {
   "src": "908206132772",
   "en": "<p>Some rules only make sense at the end of the transaction: in double-entry bookkeeping, the sum of an operation's entries must be zero, but each individual <code>INSERT</code> leaves the sum nonzero. A <code>CREATE CONSTRAINT TRIGGER … DEFERRABLE INITIALLY DEFERRED</code> is an <code>AFTER ROW</code> trigger whose firing is held until <code>COMMIT</code>. Since the guide's examples end in <code>ROLLBACK</code>, we use <code>SET CONSTRAINTS ALL IMMEDIATE</code> to force the check right away:</p>"
  },
- "c25-10/26:title": {
+ "c25-10/27:title": {
   "src": "62ae5ab5b93f",
   "en": "Double entries checked at the end"
  },
- "c25-10/26:sql": {
+ "c25-10/27:sql": {
   "src": "fa69f7664ca9",
   "en": "CREATE TABLE lancamentos (operacao int NOT NULL, conta_id int NOT NULL, valor numeric NOT NULL);\n\nCREATE FUNCTION tg_operacao_fecha() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_soma numeric;\nBEGIN\n  SELECT sum(valor) INTO v_soma FROM lancamentos WHERE operacao = NEW.operacao;\n  IF v_soma <> 0 THEN\n    RAISE EXCEPTION 'operation % does not balance: sum %', NEW.operacao, v_soma USING ERRCODE = '23514';\n  END IF;\n  RETURN NULL;\nEND $$;\n\nCREATE CONSTRAINT TRIGGER operacao_fecha AFTER INSERT OR UPDATE ON lancamentos\nDEFERRABLE INITIALLY DEFERRED\nFOR EACH ROW EXECUTE FUNCTION tg_operacao_fecha();\n\nINSERT INTO lancamentos VALUES (1, 1, -300);   -- sum -300, but not checked yet\nINSERT INTO lancamentos VALUES (1, 4,  300);   -- sum 0\nINSERT INTO lancamentos VALUES (2, 1,  -50);   -- operation 2 incomplete\nSELECT operacao, sum(valor) FROM lancamentos GROUP BY operacao ORDER BY operacao;\nSET CONSTRAINTS ALL IMMEDIATE;                 -- same as what COMMIT would do",
   "allow": "literals"
  },
- "c25-10/27:html": {
+ "c25-10/28:html": {
   "src": "867348aa1720",
   "en": "<p>The three inserts go through and the query shows the sums. The error only appears when the pending checks run, and it points to operation 2. In production, this error would come out of the <code>COMMIT</code>, and the application has to be ready to receive a constraint error there, not only at the <code>INSERT</code>. The constraint trigger shows up in <code>pg_constraint</code> with <code>contype = 't'</code>.</p>"
  },
- "c25-10/28:num": {
+ "c25-10/29:num": {
   "src": "4f752f8ee69c",
   "en": "Exercise 15"
  },
- "c25-10/28:title": {
+ "c25-10/29:title": {
   "src": "de11a778c43a",
   "en": "A movement counter per account"
  },
- "c25-10/28:task": {
+ "c25-10/29:task": {
   "src": "412103217806",
   "en": "<p>Add the column <code>n_movimentos int NOT NULL DEFAULT 0</code> to <code>contas</code>, initialize it with the real count of <code>movimentos</code>, and create a trigger that maintains it on <code>INSERT</code> and <code>DELETE</code> of movements (with increment/decrement, not a recount). Then insert two movements on account 3 (values 10 and 20, description <code>'x'</code>) and delete the movement whose description is <code>'tarifa'</code>.</p>"
  },
- "c25-10/28:hints/0": {
+ "c25-10/29:hints/0": {
   "src": "32429ff53407",
   "en": "Initialization: <code>UPDATE contas c SET n_movimentos = (SELECT count(*) FROM movimentos m WHERE m.conta_id = c.id);</code>"
  },
- "c25-10/28:hints/1": {
+ "c25-10/29:hints/1": {
   "src": "f487a744249c",
   "en": "In the trigger, use <code>TG_OP</code> to choose between <code>NEW.conta_id</code> (+1) and <code>OLD.conta_id</code> (-1)."
  },
- "c25-10/28/x0:html": {
+ "c25-10/29/x0:html": {
   "src": "a8dfc89d8d3d",
   "en": "<p>The check compares the counter with the real count on every account. In production, the initialization and the trigger creation have to happen atomically: if the application inserts a movement between the initial <code>UPDATE</code> and the <code>CREATE TRIGGER</code>, the counter starts out wrong. In a migration, do both in the same transaction (<code>CREATE TRIGGER</code> takes a <code>SHARE ROW EXCLUSIVE</code> lock on the table, which blocks writes until <code>COMMIT</code>). And remember <code>TRUNCATE</code>: it doesn't fire row-level triggers, so the counter goes wrong if someone truncates <code>movimentos</code>.</p>"
  },
- "c25-10/29:num": {
+ "c25-10/30:num": {
   "src": "97ca0730c880",
   "en": "Exercise 16"
  },
- "c25-10/29:title": {
+ "c25-10/30:title": {
   "src": "773d93f3e093",
   "en": "A rule across rows"
  },
- "c25-10/29:task": {
+ "c25-10/30:task": {
   "src": "2739f3e16fb5",
   "en": "<p>Create a <code>BEFORE INSERT</code> trigger on <code>movimentos</code> that prevents an account from having more than 3 movements with the same <code>descricao</code>, raising <code>ERRCODE = 'LJ003'</code>. Then insert four <code>'pix'</code> movements on account 2, one per statement, to trigger the error.</p>"
  },
- "c25-10/29:hints/0": {
+ "c25-10/30:hints/0": {
   "src": "73d9a2ae0040",
   "en": "In the trigger: <code>IF (SELECT count(*) FROM movimentos WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) &gt;= 3 THEN RAISE EXCEPTION … USING ERRCODE = 'LJ003'; END IF;</code>"
  },
- "c25-10/29/x0:html": {
+ "c25-10/30/x0:html": {
   "src": "fba26366927c",
   "en": "<p>Also try inserting all four in a single <code>INSERT … VALUES (…), (…), (…), (…)</code>: the error appears just the same, because each <code>BEFORE ROW</code> trigger sees the rows the same statement already inserted before it. But the rule doesn't survive concurrency: two transactions with two movements each read “2” and pass. For cardinality rules under concurrency, lock the parent row (<code>SELECT … FROM contas WHERE id = NEW.conta_id FOR UPDATE</code>) before counting, or run under <code>SERIALIZABLE</code>.</p>"
  },

@@ -1,6 +1,6 @@
 import LearnCore
 
-/// O começo de uma saída, do tamanho que a tela desenha sem travar, e quanto ficou de fora. O teto
+/// O começo de uma saída (e, numa interrompida, também o fim), do tamanho que a tela desenha sem travar, e quanto ficou de fora. O teto
 /// do `ProcessRunner` protege a memória, mas 64 KB de `oi` ainda são mais de 20 mil linhas, e o
 /// SwiftUI leva segundos para medir tantas.
 public struct OutputHead: Sendable, Hashable {
@@ -11,7 +11,7 @@ public struct OutputHead: Sendable, Hashable {
         case compared
         /// Uma etapa de um pipeline.
         case stage
-        /// Uma saída sem fim: basta ver o que se repetia.
+        /// Uma saída interrompida por ser grande demais: o começo e as últimas linhas que vieram.
         case endless
 
         var limits: (lines: Int, bytes: Int) {
@@ -24,10 +24,14 @@ public struct OutputHead: Sendable, Hashable {
         }
     }
 
+    private static let tailLines = 5
+
     /// O que aparece, sem a quebra de linha do fim.
     public let text: String
     /// Todas as linhas da saída, as de fora também.
     public let lineCount: Int
+    /// As últimas linhas de uma saída `.endless`, quando sobram linhas depois do começo.
+    public let tail: String?
     /// As linhas que não aparecem nem em parte.
     public let hiddenLines: Int
     public let clipped: Bool
@@ -50,7 +54,16 @@ public struct OutputHead: Sendable, Hashable {
         }
         text = String(output[all.startIndex..<end])
         lineCount = lines.count
-        hiddenLines = lines.count - shown
+        let last = size == .endless ? lines.dropFirst(shown).suffix(Self.tailLines) : []
+        if let first = last.first {
+            // Uma linha enorme no fim entra só com o final dela, sem partir um caractere ao meio.
+            var start = output.utf8.index(all.endIndex, offsetBy: -limits.bytes, limitedBy: first.startIndex) ?? first.startIndex
+            while start < all.endIndex, output.utf8[start] & 0xC0 == 0x80 { start = output.utf8.index(after: start) }
+            tail = String(output[start..<all.endIndex])
+        } else {
+            tail = nil
+        }
+        hiddenLines = lines.count - shown - last.count
         clipped = end < all.endIndex
     }
 }

@@ -388,7 +388,9 @@ import LearnCore
         }
         """, engine: .cargo)
         let outcome = await runner!.clippy(ws)
-        #expect(outcome.ran)
+        // O Clippy não roda o programa: não há saída nem tempo de execução para mostrar.
+        #expect(outcome.process == nil && outcome.errors.isEmpty)
+        #expect(Set(outcome.warnings.map(\.rendered)).count == outcome.warnings.count, "aviso repetido: \(outcome.warnings.map(\.message))")
         #expect(outcome.warnings.contains { $0.lint?.contains("len_zero") == true || $0.message.contains("is_empty") })
     }
 

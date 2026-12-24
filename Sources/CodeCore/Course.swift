@@ -23,6 +23,14 @@ public struct Chapter: Identifiable, Hashable, Sendable {
     /// Exemplo do capítulo disponível também na lista do Rascunho.
     public let sample: String?
     public let exercises: [Exercise]
+
+    /// Como as listas chamam um capítulo: "3. Structs", e um guia "Guia 2 · Goroutines".
+    public static func listName(_ part: Part, number: Int, title: String, language: AppLanguage) -> String {
+        switch part {
+        case .course: "\(number). \(title)"
+        case .guide: language.t("Guide \(number) · ", "Guia \(number) · ") + title
+        }
+    }
 }
 
 /// Um exercício: um arquivo para o aluno completar ou consertar até os testes passarem, ou, nos
@@ -416,11 +424,11 @@ public struct Course: Sendable {
     public static func studyItems(from resources: URL, language: AppLanguage) throws -> [StudyItem] {
         let base = resources.appendingPathComponent(language.rawValue)
         let folder = base.appendingPathComponent("exercises")
-        return try chapterIndex(in: base).flatMap { chapter in
+        return try numberedChapters(in: base, language: language).flatMap { chapter, name in
             try chapter.exercises.map { id in
                 let url = folder.appendingPathComponent(id).appendingPathComponent("exercise.json")
                 let meta = try JSONDecoder().decode(Meta.self, from: Data(contentsOf: url))
-                return StudyItem(id: id, title: meta.title, place: chapter.title, review: meta.kind == .predict ? .inline : .redo)
+                return StudyItem(id: id, title: meta.title, place: name, review: meta.kind == .predict ? .inline : .redo)
             }
         }
     }
@@ -430,9 +438,9 @@ public struct Course: Sendable {
     public static func places(from resources: URL, language: AppLanguage) throws -> [CoursePlace] {
         let base = resources.appendingPathComponent(language.rawValue)
         let folder = base.appendingPathComponent("chapters")
-        let chapters = try chapterIndex(in: base).map { chapter in
+        let chapters = try numberedChapters(in: base, language: language).map { chapter, name in
             let markdown = try String(contentsOf: folder.appendingPathComponent(chapter.id + ".md"), encoding: .utf8)
-            return CoursePlace(route: "chapter:" + chapter.id, title: chapter.title, sections: CourseSection.markdown(markdown))
+            return CoursePlace(route: "chapter:" + chapter.id, title: name, sections: CourseSection.markdown(markdown))
         }
         let exercises = try studyItems(from: resources, language: language).map {
             CoursePlace(route: "exercise:" + $0.id, title: $0.title, place: $0.place)
@@ -470,6 +478,16 @@ public struct Course: Sendable {
     private static func chapterIndex(in base: URL) throws -> [ChapterEntry] {
         let url = base.appendingPathComponent("chapters").appendingPathComponent("index.json")
         return try JSONDecoder().decode([ChapterEntry].self, from: Data(contentsOf: url))
+    }
+
+    /// Os capítulos com o nome que a barra lateral mostra (`Chapter.listName`).
+    private static func numberedChapters(in base: URL, language: AppLanguage) throws -> [(ChapterEntry, String)] {
+        var counters: [Chapter.Part: Int] = [:]
+        return try chapterIndex(in: base).map { entry in
+            let part = entry.part ?? .course
+            counters[part, default: 0] += 1
+            return (entry, Chapter.listName(part, number: counters[part]!, title: entry.title, language: language))
+        }
     }
 
     static func loadExercise(_ id: String, chapter: String, language: AppLanguage, format: CourseFormat, from folder: URL) throws -> Exercise {

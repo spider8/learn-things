@@ -21,8 +21,30 @@ struct OutputText: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let tail = head.tail {
+                if head.hiddenLines > 0 { OutputGap(lines: head.hiddenLines) }
+                Text(tail)
+                    .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
+                    .foregroundStyle(color)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             OutputRest(head: head, size: size, output: text)
         }
+    }
+}
+
+/// O meio de uma saída interrompida, entre o começo e o fim dela.
+private struct OutputGap: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let lines: Int
+
+    var body: some View {
+        Text(lines == 1 ? lang.t("… 1 line …", "… 1 linha …") : lang.t("… \(lines) lines …", "… \(lines) linhas …"))
+            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+            .foregroundStyle(Theme.secondary)
     }
 }
 

@@ -48,17 +48,17 @@ package struct CheckpointView: View {
         .onChange(of: session.resultText) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
         }
-        .confirmationDialog(lang.t("View solution before finishing?", "Ver a solução antes de terminar?"), isPresented: $session.confirmingSolution) {
-            Button(lang.t("View solution", "Ver a solução")) { session.openSolution() }
-            Button(lang.t("Keep trying", "Continuar tentando"), role: .cancel) {}
+        .confirmationDialog(lang.t("See the solution before you finish?", "Ver a solução antes de terminar?"), isPresented: $session.confirmingSolution) {
+            Button(lang.t("See the Solution", "Ver a solução")) { session.openSolution() }
+            Button(lang.t("Keep Trying", "Continuar tentando"), role: .cancel) {}
         } message: {
             Text(lang.t(
                 "It will still be here later. A single hint is usually enough to get unstuck.",
                 "Ela continua aqui depois. Uma dica costuma bastar para destravar."
             ))
         }
-        .confirmationDialog(lang.t("Reset to starter code?", "Restaurar o código inicial?"), isPresented: $session.confirmingReset) {
-            Button(lang.t("Reset", "Restaurar"), role: .destructive) { session.resetToStarter() }
+        .confirmationDialog(lang.t("Restore the starter code?", "Restaurar o código inicial?"), isPresented: $session.confirmingReset) {
+            Button(lang.t("Restore", "Restaurar"), role: .destructive) { session.resetToStarter() }
             Button(lang.t("Cancel", "Cancelar"), role: .cancel) {}
         } message: {
             Text(lang.t(
@@ -94,16 +94,16 @@ package struct CheckpointView: View {
     private var codeActions: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button { session.requestReset() } label: {
-                Label(lang.t("Reset starter code", "Restaurar o código inicial"), systemImage: "arrow.counterclockwise")
+                Label(lang.t("Restore Starter Code", "Restaurar o código inicial"), systemImage: "arrow.counterclockwise")
             }
             .disabled(!session.canReset)
-            .accessibilityLabel(lang.t("Reset starter code", "Restaurar o código inicial"))
-            .help(lang.t("Reset starter code", "Restaurar o código inicial"))
+            .accessibilityLabel(lang.t("Restore Starter Code", "Restaurar o código inicial"))
+            .help(lang.t("Restore the starter code", "Restaurar o código inicial"))
             Button { session.requestSolution() } label: {
-                Label(lang.t("Show solution", "Mostrar a solução"), systemImage: "eye")
+                Label(lang.t("Show Solution", "Mostrar a solução"), systemImage: "eye")
             }
-            .accessibilityLabel(lang.t("Show solution", "Mostrar a solução"))
-            .help(lang.t("Show reference implementation", "Mostrar a peça de referência"))
+            .accessibilityLabel(lang.t("Show Solution", "Mostrar a solução"))
+            .help(lang.t("Show the reference piece", "Mostrar a peça de referência"))
             if let action = session.extraAction {
                 Button(action: action.perform) {
                     Label(action.title, systemImage: action.symbol)
@@ -118,7 +118,7 @@ package struct CheckpointView: View {
         ToolbarItem(placement: .primaryAction) {
             Button { session.runTests() } label: {
                 HStack(spacing: 6) {
-                    Label(lang.t("Test", "Testar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
+                    Label(lang.t("Run Tests", "Testar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
                     KeyHint(keys: "⌘↩")
                 }
             }
@@ -148,10 +148,10 @@ private struct InlineSpecBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                LabelText(lang.t("Specification", "Enunciado"), color: Theme.link)
+                LabelText(lang.t("Prompt", "Enunciado"), color: Theme.link)
                 Spacer()
                 Button(action: onOpenInspector) {
-                    Label(lang.t("Reading & hints", "Leitura e dicas"), systemImage: "sidebar.right")
+                    Label(lang.t("Reading & Hints", "Leitura e dicas"), systemImage: "sidebar.right")
                 }
                 .buttonStyle(.link)
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
@@ -246,7 +246,6 @@ private struct CheckpointHeader: View {
     }
 
     @ViewBuilder private var status: some View {
-        let saved = session.progress
         if session.running {
             Pill(text: app.t("Testing", "Testando"), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.compileError != nil {
@@ -259,7 +258,7 @@ private struct CheckpointHeader: View {
                             "Você já resolveu este checkpoint. O código que está no editor ainda não foi testado."))
         } else if session.codeState == .tested, session.total > 0 {
             Pill(text: app.t("\(session.passedCount) of \(session.total) tests", "\(session.passedCount) de \(session.total) testes"), color: Theme.warn)
-        } else if saved.total > 0, session.canReset {
+        } else if let saved = session.savedRun {
             Pill(text: app.t("\(saved.passed) of \(saved.total) tests", "\(saved.passed) de \(saved.total) testes"), color: Theme.warn)
         } else if session.total > 0 {
             Pill(text: app.t("\(session.total) tests", "\(session.total) testes"), color: Theme.secondary)
@@ -290,10 +289,7 @@ private struct SolutionSheet: View {
             .card(radius: Theme.innerRadius, fill: Theme.panel)
             .frame(minHeight: 280)
             HStack {
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(session.checkpoint.solution, forType: .string)
-                } label: { Label(lang.t("Copy", "Copiar"), systemImage: "doc.on.doc") }
+                CopyButton(lang.t("Copy", "Copiar"), text: session.checkpoint.solution)
                 Spacer()
                 Button(lang.t("Close", "Fechar")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -304,6 +300,6 @@ private struct SolutionSheet: View {
             }
         }
         .padding(20)
-        .frame(width: min(680 * scale, max(pane.size.width, 680)), height: pane.height(0.85, atLeast: 560, upTo: 900))
+        .frame(width: min(860 * scale, max(pane.size.width, 680)), height: pane.height(0.85, atLeast: 560, upTo: 900))
     }
 }

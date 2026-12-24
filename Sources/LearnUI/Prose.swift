@@ -1,5 +1,11 @@
 import SwiftUI
 
+public extension EnvironmentValues {
+    /// Os códigos curtos do texto não quebram nos espaços (`MarkdownText.joined`). O Shell desliga: lá o
+    /// código do texto é o que se copia para o Terminal, e ele não aceita esse espaço.
+    @Entry var joinsShortCode = true
+}
+
 /// O que o `MarkdownText` e o `RichTextView` desenham do mesmo jeito: o `código` no meio do
 /// texto, o parágrafo e a lista com marcadores.
 extension AttributeContainer {

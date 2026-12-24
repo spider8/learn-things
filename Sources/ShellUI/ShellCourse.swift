@@ -16,8 +16,11 @@ extension CourseSpec {
     @MainActor static var shell: CourseSpec {
         var spec = CourseSpec(
             language: ShellLanguage(), name: "Shell", tool: "bash",
-            // O bash vem com o macOS: o curso nunca fica sem ele.
-            install: Install(explanation: { _ in Words("", "") }, command: nil, lookedIn: { [ShellToolchain.bash] }),
+            // O bash vem com o macOS: a falta dele só aparece com `-toolchain missing`.
+            install: Install(explanation: { _ in
+                Words("bash comes with macOS, at that path, and there is no separate installer. Without it, the chapters can still be read, but examples and exercises don't run. If the file is really gone, reinstalling macOS brings it back.",
+                      "O bash vem com o macOS, nesse caminho, e não tem instalador à parte. Sem ele, dá para ler os capítulos, mas os exemplos e os exercícios não rodam. Se o arquivo sumiu mesmo, reinstalar o macOS o traz de volta.")
+            }, command: nil, lookedIn: { [ShellToolchain.bash] }),
             tagline: Words("Shell scripting with bash at your side: every example runs, every exercise runs your script against its tests",
                            "Shell script com o bash ao lado: cada exemplo roda, cada exercício roda o seu script contra os testes"),
             playgroundBlurb: Words("A script of your own, with standard input, arguments and the sample files, to try ideas and read bash's errors calmly.",
@@ -45,6 +48,7 @@ extension CourseSpec {
         spec.guidesSubtitle = Words("One tool at a time, for searching, cutting, sorting and rewriting text: to read after the course, or to look things up.",
                                     "Uma ferramenta de cada vez, para buscar, recortar, ordenar e reescrever texto: para ler depois do curso, ou para consultar.")
         spec.toolTitle = Words("The shell", "O shell")
+        spec.missing = Words("/bin/bash was not found", "O /bin/bash não foi encontrado")
         spec.searching = Words("Looking at bash…", "Olhando o bash…")
         spec.toolchainExtra = { toolchain in AnyView(ShellCheckStatus(toolchain: toolchain as? ShellToolchain)) }
         spec.pretend = { found, launch in
@@ -77,8 +81,8 @@ extension CourseSpec {
         }
         spec.testTimeoutHint = Words("Probably an endless loop, or a `read` (or a `cat`, `grep`, `sort` with no file) waiting for input that never comes: when the test sends nothing, standard input is empty only if the script reads it until the end.",
                                      "Provável laço sem fim, ou um `read` (ou um `cat`, `grep`, `sort` sem arquivo) esperando uma entrada que não vem: quando o teste não manda nada, a entrada padrão só fica vazia se o script a ler até o fim.")
-        spec.expectedLabel = Words("want", "esperado")
-        spec.obtainedLabel = Words("got", "obtido")
+        spec.joinsShortCode = false
+        spec.isProgram = { _ in true }
         spec.solutionNudge = Words("It will still be here later. A hint, or comparing what was expected with what came out, is usually enough.",
                                    "Ela continua aqui depois. Uma dica, ou comparar o que era esperado com o que saiu, costuma bastar.")
         spec.predictQuestion = Words("What happens when bash runs this script?", "O que acontece quando o bash roda este script?")
@@ -107,8 +111,8 @@ extension PlaygroundSpec {
                 let install = ShellToolchain.shellcheckInstallCommand
                 let checkEN = shell?.shellcheckVersion.map { "ShellCheck \($0) runs alongside, and what it flags shows up as a warning." }
                     ?? "With ShellCheck installed (`\(install)`), its warnings show up too."
-                let checkPT = shell?.shellcheckVersion.map { "O ShellCheck \($0) roda junto, e o que ele aponta aparece como aviso." }
-                    ?? "Com o ShellCheck instalado (`\(install)`), os avisos dele aparecem também."
+                let checkPT = shell?.shellcheckVersion.map { "O ShellCheck \($0) roda junto, e o que ele aponta aparece como aviso, em inglês, a única língua dele." }
+                    ?? "Com o ShellCheck instalado (`\(install)`), os avisos dele aparecem também, em inglês."
                 return Words("""
                     - With `/bin/bash` \(version), the one that comes with macOS, and the BSD tools in `/bin` and `/usr/bin`.
                     - In a new temporary folder each time, which is also `HOME`: `rm` there touches nothing of yours.

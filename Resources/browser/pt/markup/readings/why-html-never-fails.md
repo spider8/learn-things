@@ -20,7 +20,7 @@ A ideia que venceu é que **toda sequência de caracteres é uma página.** A es
 
 ## Duas máquinas
 
-O parser são duas máquinas, uma alimentando a outra. O tokenizador que você escreveu é a primeira. A segunda é o **construtor da árvore**, e ela guarda duas coisas:
+O parser são duas máquinas, uma alimentando a outra. O tokenizador, a primeira peça que você vai escrever, é a primeira. A segunda é o **construtor da árvore**, e ela guarda duas coisas:
 
 - **A pilha de elementos abertos.** Uma tag de início cria um elemento, acrescenta-o como filho do elemento do topo da pilha e o empilha. Uma tag de fim desempilha elementos até tirar o que tem o nome dela. O texto vai para o que estiver no topo.
 - **O modo de inserção**, que diz onde o parser está na página: antes do `html`, no `head`, depois do `head`, no `body`, depois do `body`. O mesmo token quer dizer coisas diferentes em modos diferentes. Um `<title>` antes do body vai para o head; uma letra antes do body o abre.

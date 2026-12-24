@@ -20,7 +20,7 @@ Dotted, dashed, double and rounded borders need much more than four rectangles. 
 
 ## Text in the list
 
-A text item carries the text, the point on its baseline where it starts, its font and its color. It has no box of its own: the glyphs hang from the baseline, above it by the font's ascent and below by its descent. The canvas draws it with `fillText`, on the alphabetic baseline. The canvas is WebKit's too, so the same text code draws the letters on both sides of the Pocket Browser, and they land in the same place: when `tools/browser/paint.swift` compares the two pictures, what differs is a few pixels at the edges of glyphs and at the corners of borders.
+A text item carries the text, the point on its baseline where it starts, its font and its color. It has no box of its own: the glyphs hang from the baseline, above it by the font's ascent and below by its descent. The canvas draws it with `fillText`, on the alphabetic baseline. The canvas is WebKit's too, so the same text code draws the letters on both sides of the Pocket Browser, and they land in the same place: when the two pictures were compared pixel by pixel to check the course, what differed was a few pixels at the edges of glyphs and at the corners of borders.
 
 ## Layers
 

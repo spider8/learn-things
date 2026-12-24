@@ -31,8 +31,8 @@
   },
   {
     "id": "E0106",
-    "title": "Falta o tempo de vida",
-    "text": "Uma função devolve (ou uma struct guarda) uma referência, e o compilador não tem como saber de qual entrada ela vem. Anote com um tempo de vida (`fn f<'a>(x: &'a str) -> &'a str`) ou devolva um valor com dono, como `String`."
+    "title": "Falta o lifetime",
+    "text": "Uma função devolve (ou uma struct guarda) uma referência, e o compilador não tem como saber de qual entrada ela vem. Anote com um lifetime (`fn f<'a>(x: &'a str) -> &'a str`) ou devolva um valor com dono, como `String`."
   },
   {
     "id": "E0133",
@@ -52,12 +52,17 @@
   {
     "id": "E0308",
     "title": "Tipos incompatíveis",
-    "text": "O valor tem um tipo e o lugar espera outro. Causas comuns: um `;` no fim da última expressão de uma função (ela passa a devolver `()`), um `if` sem `else` usado como valor, ou `i32` onde se espera `u32`. Rust não converte números sozinho: use `as`."
+    "text": "O valor tem um tipo e o lugar espera outro. Causas comuns: um `;` no fim da última expressão de uma função (ela passa a devolver `()`), um `if` sem `else` usado como valor, um texto entre aspas (`&str`) onde se pede `String`, ou `i32` onde se espera `u32`. Rust não converte sozinho: use `.to_string()` para ter um `String`, e `as` entre números. Já um `&str` não vira `&String`: declare o parâmetro como `&str`, que aceita os dois."
+  },
+  {
+    "id": "E0368",
+    "title": "Operador com atribuição sem implementação para o tipo",
+    "text": "Um operador como `+=` ou `*=` foi usado num tipo que não o aceita. Um `&str` não cresce: para acrescentar texto com `+=`, a variável precisa ser um `String`, como em `let mut s = String::from(\"a\");`. Se ela é uma referência `&mut` a um número, falta o asterisco: `*n += 1`."
   },
   {
     "id": "E0369",
     "title": "Operador sem implementação para o tipo",
-    "text": "Um operador como `+` ou `==` foi usado com tipos que não o definem. Duas `String` não se somam direto: `s1 + &s2` (a primeira é consumida) ou `format!(\"{s1}{s2}\")`."
+    "text": "Um operador como `+` ou `==` foi usado com tipos que não o definem. Para comparar com `==` uma struct ou um enum seu, ponha `#[derive(PartialEq)]` em cima da declaração; para `<` e `>`, `#[derive(PartialEq, PartialOrd)]`. Para juntar textos, o da esquerda precisa ser um `String`: `s1 + &s2` (o `s1` é consumido) ou `format!(\"{s1}{s2}\")`."
   },
   {
     "id": "E0373",
@@ -133,6 +138,11 @@
     "id": "E0616",
     "title": "Campo privado",
     "text": "O campo da struct é privado, mesmo que a struct seja `pub`: de fora do módulo, ele não pode ser lido nem escrito. Use um método do tipo (muitas vezes com o mesmo nome, como `saldo()`), ou marque o campo com `pub` se ele pode mesmo ser mexido de fora."
+  },
+  {
+    "id": "E0621",
+    "title": "Falta o lifetime num parâmetro",
+    "text": "A função devolve, ou guarda, uma referência que veio de um parâmetro sem lifetime, e a assinatura promete outra coisa. Ponha o mesmo lifetime no parâmetro que a mensagem cita: `y: &'a str` em vez de `y: &str`. Se o resultado nunca devia vir dele, o engano está no corpo da função."
   },
   {
     "id": "E0624",

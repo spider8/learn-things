@@ -33,8 +33,8 @@ struct TestPanel: View {
                             .foregroundStyle(Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         ForEach(violations, id: \.self) { violation in
-                            Notice(symbol: "nosign", color: Theme.fail, title: violation.line.map { lang.t("Line \($0) uses \(violation.word)", "A linha \($0) usa \(violation.word)") }
-                                       ?? lang.t("Missing \(violation.word)", "Falta \(violation.word)")) {
+                            Notice(symbol: "nosign", color: Theme.fail, title: violation.line.map { lang.t("Line \($0) uses \(violation.word.ruleMarkdown)", "A linha \($0) usa \(violation.word.ruleMarkdown)") }
+                                       ?? lang.t("Missing \(violation.word.ruleMarkdown)", "Falta \(violation.word.ruleMarkdown)"), markdown: true) {
                                 VStack(alignment: .leading, spacing: 6) {
                                     MarkdownText(text: violation.reason, size: 13)
                                     if let line = violation.line {
@@ -43,6 +43,15 @@ struct TestPanel: View {
                                             .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                                     }
                                 }
+                            }
+                        }
+                        if !session.results.isEmpty {
+                            LabelText(lang.t("Tests", "Testes")).padding(.top, 6)
+                            ForEach(session.results, id: \.index) { run in
+                                Label(run.test.title, systemImage: TestRow.symbolName(run.outcome))
+                                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
+                                    .foregroundStyle(Theme.pass)
+                                    .accessibilityLabel("\(run.test.title), \(TestRow.state(run.outcome, lang))")
                             }
                         }
                     }
@@ -150,17 +159,9 @@ private struct RunSummary: View {
             status
         } actions: {
             if session.allPassed {
-                Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
-                    .help(lang.t("Compare with the reference solution", "Comparar com a solução de referência"))
-                if let next = session.nextReading {
-                    Button { session.app.route = .chapter(next.id) } label: { Label(lang.t("Next Chapter", "Próximo capítulo"), systemImage: "book") }
-                        .buttonStyle(.borderedProminent)
-                        .help(lang.t("Read \(next.title)", "Ler \(next.title)"))
-                } else if let next = session.nextExercise {
-                    Button { session.showNext() } label: { Label(lang.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }
-                        .buttonStyle(.borderedProminent)
-                        .help(lang.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
-                }
+                Button { session.requestSolution() } label: { Label(lang.t("See the Solution", "Ver a solução"), systemImage: "eye") }
+                    .help(lang.t("Show the reference solution", "Mostrar a solução de referência"))
+                NextStepButton(session: session)
             }
         }
         .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
@@ -169,6 +170,14 @@ private struct RunSummary: View {
         .frame(minHeight: 46)
         .background(session.allPassed ? Theme.pass.opacity(0.1) : .clear)
         .motionSafeAnimation(.smooth(duration: 0.25), value: session.allPassed)
+    }
+
+    private var notRunYet: String {
+        if let saved = session.savedRun {
+            return lang.t("Last time: ", "Na última vez: ") + lang.tests(saved.passed, of: saved.total) + "."
+        }
+        return session.total == 1 ? lang.t("1 test, not run yet.", "1 teste, ainda sem rodar.")
+            : lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar.")
     }
 
     @ViewBuilder private var status: some View {
@@ -200,11 +209,10 @@ private struct RunSummary: View {
                         .frame(width: 80)
                         .accessibilityHidden(true)
                 }
-                Text(text).foregroundStyle(Theme.text).monospacedDigit().contentTransition(.numericText())
+                Text(session.violations == nil ? AttributedString(text) : text.inlineMarkdown).foregroundStyle(Theme.text).monospacedDigit().contentTransition(.numericText())
             }
         } else {
-            Text(session.total == 1 ? lang.t("1 test, not run yet.", "1 teste, ainda sem rodar.")
-                 : lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar."))
+            Text(notRunYet)
                 .foregroundStyle(Theme.secondary)
                 .monospacedDigit()
         }
@@ -227,13 +235,7 @@ private struct TestList: View {
                     .tag(ExerciseSession.TestSelection.test(i))
             }
             if !session.warnings.isEmpty {
-                Label {
-                    Text(warningCount(session.warnings.count, lang))
-                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn)
-                }
-                .padding(.leading, 6)
+                WarningsRow(text: warningCount(session.warnings.count, lang))
                 .tag(ExerciseSession.TestSelection.warnings)
             }
         }
@@ -243,9 +245,26 @@ private struct TestList: View {
     }
 }
 
+private struct WarningsRow: View {
+    @Environment(\.textScale) private var scale
+    @Environment(\.backgroundProminence) private var prominence
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(text).font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(prominence == .increased ? .white : Theme.warn)
+        }
+        .padding(.leading, 6)
+    }
+}
+
 private struct TestRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    /// Aumentado na linha escolhida com o foco na lista: o fundo é a cor de destaque.
+    @Environment(\.backgroundProminence) private var prominence
     let name: String
     let outcome: TestResult.Outcome?
     let dimmed: Bool
@@ -294,7 +313,7 @@ private struct TestRow: View {
         case .timedOut, .printedTooMuch: Theme.warn
         case nil: Theme.secondary
         }
-        return Image(systemName: Self.symbolName(outcome)).foregroundStyle(color)
+        return Image(systemName: Self.symbolName(outcome)).foregroundStyle(prominence == .increased ? .white : color)
     }
 }
 
@@ -325,10 +344,12 @@ private struct TestDetail: View {
                     }
                 case .printedTooMuch:
                     Notice(symbol: "scissors", color: Theme.warn,
-                           title: lang.t("The \(spec.program(.en)) was stopped because it printed too much.",
+                           title: run.process.map { lang.t("The \(spec.program(.en)) was stopped after printing \($0.kilobytes) KB, the most the app keeps.",
+                                                           "O \(spec.program(.pt)) foi interrompido depois de imprimir \($0.kilobytes) KB, o máximo que o app guarda.") }
+                               ?? lang.t("The \(spec.program(.en)) was stopped because it printed too much.",
                                          "O \(spec.program(.pt)) foi interrompido porque imprimiu demais.")) {
-                        MarkdownText(text: lang.t("Probably a loop that never ends: check the condition that should stop it. Below is how the output starts.",
-                                                  "Provavelmente um laço que não termina: confira a condição que devia fazê-lo parar. Abaixo, como a saída começa."), size: 13)
+                        MarkdownText(text: lang.t("It may be a loop that never ends: check the condition that should stop it. Below are the start of the output and its last lines.",
+                                                  "Pode ser um laço que não termina: confira a condição que devia fazê-lo parar. Abaixo, o começo da saída e as últimas linhas."), size: 13)
                     }
                 case .failed:
                     failure
@@ -377,7 +398,7 @@ private struct TestDetail: View {
             }
         }
         ForEach(Array(run.mismatches.enumerated()), id: \.offset) { _, mismatch in
-            MismatchView(mismatch: mismatch)
+            MismatchView(mismatch: mismatch, usesGrep: (session.testedCode ?? session.code).contains(/\bgrep\b/))
         }
         ForEach(Array(run.comparisons.enumerated()), id: \.offset) { _, comparison in
             VStack(alignment: .leading, spacing: 8) {
@@ -388,7 +409,7 @@ private struct TestDetail: View {
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
                     GridRow {
                         LabelText(spec.expectedLabel(lang)).fixedSize()
                         value(comparison.expected, color: Theme.pass)
@@ -432,7 +453,7 @@ private struct TestDetail: View {
     }
 
     private var complaint: some View {
-        LabelText(run.panicked ? lang.t("panic", "pânico") : lang.t("the test complained", "o teste reclamou"), color: Theme.fail)
+        LabelText(run.fatal ? lang.t("fatal error", "erro fatal") : run.panicked ? lang.t("panic", "pânico") : lang.t("the test complained", "o teste reclamou"), color: Theme.fail)
             .fixedSize()
     }
 
@@ -578,12 +599,17 @@ private struct FilesLeft: View {
         ForEach(program.filesAfter.keys.sorted(), id: \.self) { name in
             Block(label: lang.t("file at the end", "arquivo no fim"), name: name, text: program.filesAfter[name] ?? "")
         }
-        if !program.absent.isEmpty {
-            Text(lang.t("Not in the folder at the end: ", "Fora da pasta no fim: ") + program.absent.joined(separator: ", "))
-                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
-                .foregroundStyle(Theme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        let gone = program.absent.filter { program.files[$0] != nil }
+        let never = program.absent.filter { program.files[$0] == nil }
+        if !gone.isEmpty { note(lang.t("No longer there at the end: ", "Não existem mais no fim: ") + gone.joined(separator: ", ")) }
+        if !never.isEmpty { note(lang.t("Not created: ", "Não foram criados: ") + never.joined(separator: ", ")) }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -592,6 +618,7 @@ private struct MismatchView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let mismatch: Mismatch
+    let usesGrep: Bool
 
     var body: some View {
         switch mismatch {
@@ -624,7 +651,8 @@ private struct MismatchView: View {
         case .leftover(let name, let existed):
             Notice(symbol: "trash", color: Theme.fail,
                    title: existed ? lang.t("\(name) is still there", "\(name) continua lá") : lang.t("\(name) should not exist", "\(name) não devia existir")) {
-                note(existed ? lang.t("The script should have removed it before finishing.", "O script devia apagá-lo antes de terminar.")
+                note(existed ? lang.t("The script should have removed or renamed it before finishing.",
+                                    "O script devia tê-lo apagado ou trocado o nome dele antes de terminar.")
                      : lang.t("The script created it, and in this test it should not be left in the folder.", "O script o criou, e neste teste ele não devia ficar na pasta."))
             }
         }
@@ -645,7 +673,7 @@ private struct MismatchView: View {
             return lang.t("A script's status is that of its last command, or the number given to `exit`. Something at the end failed, or an `exit` with a number other than 0 ran.",
                           "O código de um script é o do último comando, ou o número dado ao `exit`. Algo no fim falhou, ou rodou um `exit` com número diferente de 0.")
         }
-        if expected == 1 {
+        if expected == 1, usesGrep {
             return lang.t("A script's status is that of its last command, or the number given to `exit`. The 1 this test expects can come from a command (`grep` ends with 1 when it finds nothing) or from an `exit 1` at the right point.",
                           "O código de um script é o do último comando, ou o número dado ao `exit`. O 1 que este teste espera pode vir de um comando (o `grep` termina com 1 quando não acha nada) ou de um `exit 1` no ponto certo.")
         }
@@ -654,7 +682,7 @@ private struct MismatchView: View {
     }
 }
 
-/// Esperado e obtido, com as linhas que diferem marcadas no obtido: lado a lado quando são várias
+/// Esperado e obtido alinhados, com as linhas que faltam marcadas num e as que sobram no outro: lado a lado quando são várias
 /// linhas e elas cabem inteiras, um embaixo do outro no resto.
 private struct Comparison: View {
     @Environment(\.appLanguage) private var lang
@@ -671,26 +699,27 @@ private struct Comparison: View {
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
                     .foregroundStyle(Theme.text)
             }
+            let diff = LineDiff(expected: Self.split(OutputHead(expected, size: .compared).text), got: Self.split(OutputHead(got, size: .compared).text))
             ViewThatFits(in: .horizontal) {
                 // Com uma ou duas linhas, uma embaixo da outra é mais fácil de comparar.
                 if max(Self.split(expected).count, Self.split(got).count) > 3 {
                     HStack(alignment: .top, spacing: 12) {
                         // Na largura do próprio texto: em duas metades iguais, um lado quebrava as
                         // linhas com o outro sobrando.
-                        column(lang.t("want", "esperado")) { lines(expected, against: nil) }.fixedSize(horizontal: true, vertical: false)
+                        column(lang.t("expected", "esperado")) { lines(expected, marked: diff.missing, color: Theme.pass) }.fixedSize(horizontal: true, vertical: false)
                         Theme.hairline.frame(width: 1)
-                        column(lang.t("got", "obtido")) { obtained }.fixedSize(horizontal: true, vertical: false)
+                        column(lang.t("actual", "obtido")) { lines(got, marked: diff.extra, color: Theme.fail) }.fixedSize(horizontal: true, vertical: false)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
                     GridRow {
-                        LabelText(lang.t("want", "esperado")).fixedSize()
-                        lines(expected, against: nil)
+                        LabelText(lang.t("expected", "esperado")).fixedSize()
+                        lines(expected, marked: diff.missing, color: Theme.pass)
                     }
                     GridRow {
-                        LabelText(lang.t("got", "obtido")).fixedSize()
-                        obtained
+                        LabelText(lang.t("actual", "obtido")).fixedSize()
+                        lines(got, marked: diff.extra, color: Theme.fail)
                     }
                 }
             }
@@ -713,14 +742,14 @@ private struct Comparison: View {
         }
     }
 
-    @ViewBuilder private var obtained: some View {
-        if got.isEmpty {
+    @ViewBuilder private func lines(_ text: String, marked: Set<Int>, color: Color) -> some View {
+        if text.isEmpty {
             Text(lang.t("(nothing)", "(nada)"))
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                 .foregroundStyle(Theme.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            lines(got, against: expected)
+            rows(text, marked: marked, color: color)
         }
     }
 
@@ -742,19 +771,18 @@ private struct Comparison: View {
         return lines
     }
 
-    private func lines(_ text: String, against reference: String?) -> some View {
+    private func rows(_ text: String, marked: Set<Int>, color: Color) -> some View {
         // Cada linha é um texto à parte, e o `ViewThatFits` mede tudo duas vezes.
         let head = OutputHead(text, size: .compared)
         let rows = head.lineCount == 0 ? [] : head.text.components(separatedBy: "\n")
-        let other = reference.map(Self.split)
         return VStack(alignment: .leading, spacing: 1) {
             ForEach(Array(rows.enumerated()), id: \.offset) { i, line in
-                let differs = other.map { i >= $0.count || $0[i] != line } ?? false
+                let differs = marked.contains(i)
                 Text(Self.visible(line))
                     .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
-                    .foregroundStyle(differs ? Theme.fail : Theme.text)
+                    .foregroundStyle(differs ? color : Theme.text)
                     .padding(.horizontal, 3)
-                    .background(differs ? Theme.fail.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 3))
+                    .background(differs ? color.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 3))
                     .fixedSize(horizontal: false, vertical: true)
             }
             OutputRest(head: head, size: .compared, output: text)
@@ -777,13 +805,15 @@ struct Notice<Content: View>: View {
     let symbol: String
     let color: Color
     let title: String
+    /// O título traz código entre crases.
+    var markdown = false
     @ViewBuilder let content: Content
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
-                Text(title)
+                Text(markdown ? title.inlineMarkdown : AttributedString(title))
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
                     .foregroundStyle(Theme.text)
                 content

@@ -63,11 +63,11 @@ public struct SearchQuery: Sendable, Equatable {
 
     public var isEmpty: Bool { terms.isEmpty && literals.isEmpty }
 
-    /// O curso pelo id ou pelo nome da tela, em qualquer dos dois idiomas.
+    /// O curso pelo id, pelas letras do selo ou pelo nome da tela, em qualquer dos dois idiomas.
     private static func course(named raw: String) -> CourseID? {
         let name = SearchIndex.fold(raw.trimmingCharacters(in: .whitespaces))
         return CourseID.allCases.first { id in
-            name == id.rawValue || AppLanguage.allCases.contains { SearchIndex.fold(id.title($0)) == name }
+            name == id.rawValue || name == SearchIndex.fold(id.monogram) || AppLanguage.allCases.contains { SearchIndex.fold(id.title($0)) == name }
         }
     }
 

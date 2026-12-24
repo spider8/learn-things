@@ -263,7 +263,9 @@ struct GapBufferFigure: View {
                     .disabled(!acted)
             }
             .controlSize(.small)
-            FigureNote(status).monospacedDigit()
+            FigureNote(canType ? status : status + " " + lang.t("The example text is over: Restart to type again.",
+                                                               "O texto de exemplo acabou: use Recomeçar para digitar de novo."))
+                .monospacedDigit()
         }
         .motionSafeAnimation(.snappy, value: sketch.cells)
     }
@@ -484,7 +486,7 @@ struct CostsFigure: View {
         VStack(alignment: .leading, spacing: 14) {
             FlexTable(
                 header: ["", lang.t("Type a letter", "Digitar letra"), lang.t("Move the edit point", "Mover o ponto"),
-                         lang.t("Where line k starts", "Onde começa a linha k")].map(header),
+                         lang.t("Find line k", "Achar a linha k")].map(header),
                 rows: rows.map { name, costs in [title(name)] + costs.map(cell) },
                 insets: EdgeInsets(top: 7, leading: 6, bottom: 7, trailing: 6)
             ) { $0.isMultiple(of: 2) ? Theme.fill : .clear }

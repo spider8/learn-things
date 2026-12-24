@@ -131,6 +131,8 @@ for nota in notas {
 println!();
 ```
 
+Um intervalo só anda para a frente. Com o começo maior que o fim, como em `for i in 5..=1`, ele é vazio e o corpo não roda nenhuma vez, sem erro. Para descer, use `.rev()`, como no terceiro laço.
+
 Dá para percorrer um array com um `while` e um índice, mas o `for` é melhor por dois motivos. Primeiro, não há índice para errar: com `while i <= notas.len()` em vez de `<`, a última volta lê fora do array e o programa entra em pânico. Segundo, o `for` não precisa conferir o limite a cada acesso, porque ele mesmo produz só posições válidas.
 
 ```rust,should_panic

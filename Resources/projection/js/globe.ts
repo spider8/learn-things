@@ -216,14 +216,14 @@ function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
   traceSite(sketch, chosen);
   const flat = sketch.section(sketch.t('On the map', 'No mapa'));
   const [u, v] = onMap(center, scale, chosen);
-  flat.push({ label: 'u', value: `${center[0]} + ${scale} × ${sketch.n(chosen.longitude, 4)} = ${sketch.n(u, 1)}` });
-  flat.push({ label: 'v', value: `${center[1]} − ${scale} × ${sketch.n(chosen.latitude, 4)} = ${sketch.n(v, 1)}` });
+  flat.push({ label: 'u', value: `${center[0]} + ${scale} × ${sketch.after(chosen.longitude, 4)} = ${sketch.n(u, 1)}` });
+  flat.push({ label: 'v', value: `${center[1]} − ${scale} × ${sketch.after(chosen.latitude, 4)} = ${sketch.n(v, 1)}` });
   const lifted = sketch.section(sketch.t('From the side', 'De lado'));
   lifted.push({ label: sketch.t('height = sin φ', 'altura = sen φ'), value: sketch.n(height) });
   lifted.push({ label: sketch.t('radius of the parallel = cos φ', 'raio do paralelo = cos φ'), value: sketch.n(ring) });
   const turned = sketch.section(sketch.t('From above', 'De cima'));
-  turned.push({ label: 'cos φ × cos λ', value: `${sketch.n(ring)} × ${sketch.n(Math.cos(chosen.longitude))} = ${sketch.n(ring * Math.cos(chosen.longitude))}` });
-  turned.push({ label: `cos φ × ${sin} λ`, value: `${sketch.n(ring)} × ${sketch.n(Math.sin(chosen.longitude))} = ${sketch.n(ring * Math.sin(chosen.longitude))}` });
+  turned.push({ label: 'cos φ × cos λ', value: `${sketch.n(ring)} × ${sketch.after(Math.cos(chosen.longitude))} = ${sketch.n(ring * Math.cos(chosen.longitude))}` });
+  turned.push({ label: `cos φ × ${sin} λ`, value: `${sketch.n(ring)} × ${sketch.after(Math.sin(chosen.longitude))} = ${sketch.n(ring * Math.sin(chosen.longitude))}` });
   const unit = sketch.section(sketch.t('On the sphere', 'Na esfera'));
   unit.push({ label: 'p = sphere(λ, φ)', value: sketch.v(chosen.p), focus: true });
   unit.push({ label: sketch.t('length', 'comprimento'), value: sketch.n(V.size(chosen.p)) });
@@ -277,7 +277,7 @@ function drawGlobeView(sketch: Sketch, state: GlobeState, sites: Site[], chosen:
 
   const [cx, cy] = view.center;
   const sin = sketch.t('sin', 'sen');
-  const names = { right: sketch.t('right', 'direita'), up: sketch.t('up', 'cima'), toEye: sketch.t('toObserver', 'paraObservador') };
+  const names = { right: sketch.t('right', 'direita'), up: sketch.t('up', 'cima'), toEye: sketch.t('to the observer', 'para o observador') };
   const lookingFrom = sketch.section(sketch.t('The view', 'A vista'));
   lookingFrom.push({ label: sketch.t('center', 'centro') + ' (λ₀, φ₀)', value: `${sketch.n(state.longitude, 1)}°, ${sketch.n(state.latitude, 1)}°` });
   lookingFrom.push({ label: names.right, value: sketch.v(view.right) });
@@ -290,8 +290,8 @@ function drawGlobeView(sketch: Sketch, state: GlobeState, sites: Site[], chosen:
   const [u, v] = onGlobe(view, p);
   const projected = sketch.section(sketch.t('On screen', 'Na tela'));
   projected.push({ label: 'p', value: sketch.v(p) });
-  projected.push({ label: `u = cx + R × p · ${names.right}`, value: `${cx} + ${sketch.n(view.radius, 1)} × ${sketch.n(dot(p, view.right))} = ${sketch.n(u, 1)}` });
-  projected.push({ label: `v = cy − R × p · ${names.up}`, value: `${cy} − ${sketch.n(view.radius, 1)} × ${sketch.n(dot(p, view.up))} = ${sketch.n(v, 1)}` });
+  projected.push({ label: `u = cx + R × p · ${names.right}`, value: `${cx} + ${sketch.n(view.radius, 1)} × ${sketch.after(dot(p, view.right))} = ${sketch.n(u, 1)}` });
+  projected.push({ label: `v = cy − R × p · ${names.up}`, value: `${cy} − ${sketch.n(view.radius, 1)} × ${sketch.after(dot(p, view.up))} = ${sketch.n(v, 1)}` });
   projected.push({ label: `cosc = p · ${names.toEye}`, value: sketch.n(cosc), focus: true });
 
   const lambda0 = (state.longitude * Math.PI) / 180;
@@ -394,6 +394,7 @@ function drawGlobeMorph(sketch: Sketch, state: GlobeState, sites: Site[], chosen
   const each = sketch.section(panels[1][0]);
   const deadline = 1 + cosc;
   each.push({ label: sketch.t('deadline = 1 + cosc', 'prazo = 1 + cosc'), value: sketch.n(deadline) });
-  if (deadline > 0) each.push({ label: sketch.t('fraction = t / deadline', 'fração = t / prazo'), value: sketch.n(Math.min(1, t / deadline)) });
+  // Vencido o prazo o ponto já sumiu, e não há fração do caminho a mostrar.
+  if (t < deadline) each.push({ label: sketch.t('fraction = t / deadline', 'fração = t / prazo'), value: `${sketch.n(t)} / ${sketch.n(deadline)} = ${sketch.n(t / deadline)}` });
   each.push({ label: sketch.t('position', 'posição'), value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
 }

@@ -11,7 +11,7 @@
   "forbidden": [
     {
       "word": "mut",
-      "reason": "Use the value of the last expression in the block."
+      "reason": "Compute everything in a single expression, without a variable that changes value later."
     },
     {
       "word": "return",

@@ -52,7 +52,7 @@ public struct CodeEditor: NSViewRepresentable {
     var focusLine: Int?
     var revealLine: LineReveal?
     /// O arquivo à mostra, quando o mesmo editor passa por vários: trocar de arquivo não entra
-    /// no desfazer.
+    /// no desfazer, e cada um guarda o seu.
     var document: AnyHashable?
     /// Margem com números de linha; editores pequenos dentro do texto podem dispensar.
     var lineNumbers: Bool
@@ -208,8 +208,7 @@ public struct CodeEditor: NSViewRepresentable {
         tv.completion.complete = language.complete
         if !editable || language.complete == nil { tv.completion.close() }
         if c.document != document {
-            c.document = document
-            c.load(text)
+            c.load(text, as: document)
         } else if tv.string != text {
             c.replace(with: text)
         }
@@ -252,7 +251,9 @@ public struct CodeEditor: NSViewRepresentable {
 
         /// O desfazer deste editor. Sem ele valeria o da janela, um só para todos: numa página com
         /// vários cartões, o ⌘Z de um desfazia o que foi digitado em outro.
-        private let undoManager = UndoManager()
+        private var undoManager = UndoManager()
+        /// O desfazer dos outros arquivos que passaram por aqui, com o texto em que cada um ficou.
+        private var parked: [AnyHashable?: (undo: UndoManager, text: String)] = [:]
 
         init(_ parent: CodeEditor) { self.parent = parent }
 
@@ -289,12 +290,17 @@ public struct CodeEditor: NSViewRepresentable {
             tv.setSelectedRange(NSRange(location: min(caret, (text as NSString).length), length: 0))
         }
 
-        /// Outro arquivo no mesmo editor: o desfazer não pode trazer de volta o texto do anterior.
-        func load(_ text: String) {
+        /// Outro arquivo no mesmo editor, com o desfazer dele. Se o texto mudou enquanto o arquivo
+        /// estava fora, os passos guardados não servem mais.
+        func load(_ text: String, as next: AnyHashable?) {
             guard let tv = textView else { return }
             tv.completion.close()
+            tv.breakUndoCoalescing()
+            parked[document] = (undoManager, tv.string)
+            document = next
+            let saved = parked.removeValue(forKey: next)
+            undoManager = saved?.text == text ? saved!.undo : UndoManager()
             tv.string = text
-            tv.undoManager?.removeAllActions()
             tv.setSelectedRange(NSRange(location: 0, length: 0))
             tv.scrollRangeToVisible(NSRange(location: 0, length: 0))
             rehighlight()

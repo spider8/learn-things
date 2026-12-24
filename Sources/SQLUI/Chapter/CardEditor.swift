@@ -4,8 +4,8 @@ import LearnUI
 import SwiftUI
 
 /// O editor de um cartão do capítulo (exemplo ou exercício). Mostra o código inteiro, contando as
-/// linhas que quebram na largura que tem, e só rola por dentro quando o código passa de boa parte
-/// da altura da tela.
+/// linhas que quebram na largura que tem. O código como veio no guia aparece sempre inteiro; só o que
+/// o aluno acrescenta rola por dentro, quando passa de boa parte da altura da tela.
 struct CardEditor: View {
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
@@ -44,10 +44,13 @@ struct CardEditor: View {
 
     private func height(font: NSFont, advance: CGFloat) -> CGFloat {
         let perLine = width > 0 ? max(Int((width - Self.chrome) / advance), 20) : Int.max
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-            .reduce(spareLines) { $0 + CodeWrap.rows(of: $1, width: perLine) }
+        func rows(_ code: String) -> Int {
+            code.split(separator: "\n", omittingEmptySubsequences: false)
+                .reduce(spareLines) { $0 + CodeWrap.rows(of: $1, width: perLine) }
+        }
+        let lines = rows(text)
         let line = Self.lineHeight(font)
-        let limit = pane.height(0.6, atLeast: 18 * line)
+        let limit = max(pane.height(0.6, atLeast: 18 * line), CGFloat(rows(original)) * line)
         let vimBar = vimMode ? CodeEditor.vimBarHeight(fontSize: fontSize * scale) : 0
         return min(CGFloat(max(lines, minimumLines)) * line, limit) + 26 + vimBar
     }

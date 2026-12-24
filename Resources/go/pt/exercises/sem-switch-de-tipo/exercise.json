@@ -5,6 +5,7 @@
   "summary": "`Area` recebe um `any` e descobre, com um switch de tipos, como calcular a área de cada forma. Funciona, mas cada forma nova obriga a mexer nesse `switch`, e um tipo esquecido cai no `return 0` sem nenhum aviso do compilador.\n\nReescreva sem `switch` e sem `any`: declare uma interface `Forma` com o método `Area() float64`, dê esse método a `Retangulo` e a `Circulo`, e faça `Area` receber uma `Forma`. Os testes continuam chamando `Area(Retangulo{...})` e `Area(Circulo{...})`.",
   "forbidden": [
     { "word": "switch", "reason": "Cada forma calcula a própria área num método." },
+    { "word": ".(T)", "pattern": "\\.\\s*\\(", "reason": "Perguntar qual é o tipo com uma asserção é o mesmo switch, escrito com `if`." },
     { "word": "any", "reason": "O parâmetro de Area deve ser uma interface que diz do que a função precisa." },
     { "word": "interface{}", "reason": "O parâmetro de Area deve ser uma interface que diz do que a função precisa." }
   ],

@@ -10,6 +10,11 @@
     "text": "Todo `import` precisa ser usado no arquivo. Apague a linha, ou use o pacote. Os editores com `goimports` fazem isso sozinhos ao salvar."
   },
   {
+    "id": "import-inexistente",
+    "title": "Pacote que não está aqui",
+    "text": "O caminho do `import` não é de um pacote da biblioteca padrão. Confira a grafia: é `math/rand`, não `rand`. Se é um pacote de fora, como os de `github.com`, ele não funciona neste app: aqui só há a biblioteca padrão, sem internet, e o `go get` que a mensagem sugere só serve num projeto seu, no Terminal."
+  },
+  {
     "id": "sem-retorno",
     "title": "Falta o return",
     "text": "A função declara um tipo de retorno, mas algum caminho chega ao fim do corpo sem `return`. O compilador não adivinha um valor: acrescente um `return` no fim, ou num `else` que cubra o caso que falta."
@@ -47,7 +52,7 @@
   {
     "id": "restricao-operador",
     "title": "Operador que a restrição não garante",
-    "text": "Dentro de uma função genérica, só valem as operações que **todos** os tipos da restrição aceitam. Com `any`, nem `>` nem `+` estão garantidos. Use uma restrição que os inclua: `cmp.Ordered` para comparar, ou uma interface como `~int | ~float64` para somar."
+    "text": "Dentro de uma função genérica, só valem as operações que **todos** os tipos da restrição aceitam. O `any` não garante operador nenhum, e o `comparable` garante só `==` e `!=`. Use uma restrição que os inclua: `cmp.Ordered` para comparar, ou uma interface como `~int | ~float64` para somar."
   },
   {
     "id": "sem-inferencia",
@@ -192,7 +197,7 @@
   {
     "id": "vet-trava-copiada",
     "title": "Mutex copiado",
-    "text": "Um `sync.Mutex` não pode ser copiado depois de usado: cada cópia tem a sua trava, e a proteção some. Passe a struct por ponteiro (`*Contador`) e use receptor de ponteiro nos métodos."
+    "text": "Um `sync.Mutex` não pode ser copiado depois de usado: cada cópia tem a sua trava, e a proteção some. Passe a struct por ponteiro, com `*` antes do tipo e `&` na chamada, e use receptor de ponteiro nos métodos."
   },
   {
     "id": "vet-inalcancavel",

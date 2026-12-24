@@ -9,9 +9,9 @@
 </style>
 </head>
 <body>
-<div id="panes">
+<div id="panes" data-side="mine">
   <section class="pane">
-    <header><span class="who" id="mine-title"></span><span id="verdict"></span></header>
+    <header><span class="who" id="mine-title"></span><span id="verdict"></span><button class="swap" id="see-webkit"></button></header>
     <div class="sheet" id="mine-sheet">
       <canvas id="canvas"></canvas>
       <div class="diffs" id="mine-diffs"></div>
@@ -20,7 +20,7 @@
     </div>
   </section>
   <section class="pane">
-    <header><span class="who">WebKit</span></header>
+    <header><span class="who">WebKit</span><button class="swap" id="see-mine"></button></header>
     <div class="sheet" id="truth-sheet">
       <iframe id="frame" scrolling="no" title="WebKit"></iframe>
       <div class="diffs" id="truth-diffs"></div>

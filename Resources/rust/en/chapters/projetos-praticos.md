@@ -2,7 +2,7 @@
 
 Practicing syntax in isolated drills is the first step. Building complete programs means combining type design, error modeling, collections, modules and tests in one place.
 
-In this chapter you build the testable core of five practical projects. In the **Playground**, the **Practical projects** category includes each one as a complete multi-file Cargo project with `lib.rs`, `main.rs`, unit tests and pre-filled `stdin` — ready to run, modify and export to your terminal.
+In this chapter you build the testable core of five practical projects. In the **Playground**, the **Practical projects** category includes each one as a complete multi-file Cargo project with `lib.rs`, `main.rs` and unit tests, ready to run, modify and export to your terminal. Four of them come with data in the **Input (stdin)** tab; the Parallel file processor doesn't read input, because it creates its own files.
 
 ## 1. Terminal calculator
 

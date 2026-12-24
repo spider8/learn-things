@@ -65,10 +65,10 @@ struct ContentView: View {
             Text(lang.t(
                 "This deletes your SQL progress in both Portuguese and English: the code you wrote in exercises and examples, passed tests, viewed hints, quiz answers, read chapters, recent screens, and editor text. The loja database stays intact. This cannot be undone.",
                 "Isso apaga o progresso de SQL em português e inglês: o código que você escreveu nos exercícios e exemplos, os testes passados, as dicas vistas, as respostas das perguntas, os capítulos lidos, as telas recentes e o texto do editor. O banco loja permanece intacto. Não dá para desfazer."
-            ))
+            ) + lang.resetInAppPages)
         }
         .confirmationDialog(lang.t("Reset the loja database?", "Restaurar o banco loja?"), isPresented: Bindable(app).confirmingStoreReset) {
-            Button(lang.t("Reset", "Restaurar"), role: .destructive) { Task { try? await app.db.resetStore() } }
+            Button(lang.t("Reset", "Restaurar"), role: .destructive) { Task { await app.resetStore() } }
         } message: {
             Text(lang.t(
                 "Everything committed to the loja database will be discarded and restored to its original state. Your progress in the guide stays intact.",
@@ -151,6 +151,43 @@ private struct Breadcrumb: View {
     }
 }
 
+/// O andamento e o fim de uma restauração do banco loja, na mesma faixa.
+private struct StoreResetNotice: View {
+    @Environment(CourseModel.self) private var app
+    let reset: CourseModel.StoreReset
+
+    var body: some View {
+        let lang = app.language
+        VStack(spacing: 0) {
+            Divider().overlay(Theme.hairline)
+            HStack(spacing: 10) {
+                switch reset {
+                case .running:
+                    ProgressView().controlSize(.small)
+                    Text(lang.t("Resetting the loja database…", "Restaurando o banco loja…"))
+                case .done:
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass).accessibilityHidden(true)
+                    Text(lang.t("The loja database is back to its original state.", "O banco loja voltou ao estado original."))
+                case .failed(let message):
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
+                    Text(lang.t("Could not reset the loja database: \(message)", "Não foi possível restaurar o banco loja: \(message)"))
+                        .textSelection(.enabled)
+                }
+                Spacer(minLength: 0)
+                if case .failed = reset {
+                    Button(lang.t("Close", "Fechar")) { app.dismissStoreReset() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+            }
+            .font(.callout)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
+    }
+}
+
 /// Faixa encaixada no rodapé enquanto o banco sobe pela primeira vez ou quando falha, reservando
 /// espaço sem cobrir botões nem texto do conteúdo.
 private struct DatabaseBanner: View {
@@ -160,7 +197,7 @@ private struct DatabaseBanner: View {
         let lang = app.language
         switch app.db.status {
         case .ready:
-            EmptyView()
+            if let reset = app.storeReset { StoreResetNotice(reset: reset) }
         case .starting(let step, let fraction):
             VStack(spacing: 0) {
                 Divider().overlay(Theme.hairline)
@@ -224,6 +261,7 @@ private struct DatabaseBanner: View {
 
 struct DetailView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(Navigator.self) private var nav
     let route: Route
 
     var body: some View {
@@ -232,7 +270,7 @@ struct DetailView: View {
             OverviewView()
         case .chapter(let id):
             if let chapter = app.guide.chapter(id: id) {
-                ChapterView(chapter: chapter, language: app.language, places: app.study.readingPlaces).id("\(app.language.rawValue):\(id)")
+                ChapterView(chapter: chapter, language: app.language, places: app.study.readingPlaces, anchor: nav.anchor).id("\(app.language.rawValue):\(id)")
             }
         case .exercise(let id):
             if let ex = app.book.exercise(id: id) {

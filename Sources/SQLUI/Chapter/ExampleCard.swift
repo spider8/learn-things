@@ -7,19 +7,12 @@ import SwiftUI
 /// editado fica salvo; Restaurar volta ao original.
 struct ExampleCard: View {
     @Environment(CourseModel.self) private var app
+    @Environment(ChapterCards.self) private var cards
     @Environment(\.textScale) private var scale
     let example: GuideExample
     let chapter: Chapter
 
-    @State private var output: Output?
-    @State private var running = false
-    @State private var ticket: QueryTicket?
-
-    private enum Output {
-        case run(ScriptRun, source: String)
-        case plan(ScriptRun, source: String)
-        case failure(PGError)
-    }
+    private var last: ExampleRun { cards.example(example.id) }
 
     var body: some View {
         let code = app.progress.exampleCode(example.id) ?? example.sql
@@ -31,19 +24,18 @@ struct ExampleCard: View {
                 CardEditor(text: codeBinding, original: example.sql, marks: marks(for: code), fontSize: 12.5) {
                     execute(explain: false)
                 }
-                actions(edited: code != example.sql, explainable: statements.contains { SQLText.isExplainable($0.text) })
+                actions(edited: code != example.sql, explainable: SQLText.explainTarget(statements) != nil)
                     .asksNoWidth()
-                if let output {
+                if let output = last.output {
                     outputView(output)
                         .transition(.opacity)
                 }
             }
         }
-        .motionSafeAnimation(.smooth(duration: 0.2), value: running)
+        .motionSafeAnimation(.smooth(duration: 0.2), value: last.running)
         .task(id: app.db.isReady) {
-            if example.autorun, app.db.isReady, output == nil { execute(explain: false) }
+            if example.autorun, app.db.isReady, last.output == nil { execute(explain: false) }
         }
-        .onChange(of: app.db.generation) { output = nil }
     }
 
     private var codeBinding: Binding<String> {
@@ -56,7 +48,7 @@ struct ExampleCard: View {
     private func header(mode: RunMode) -> some View {
         let lang = app.language
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(example.title)
+            HighlightedText(example.title)
                 .font(Theme.cardTitle(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -124,15 +116,15 @@ struct ExampleCard: View {
                 .help(lang.t("Runs the example rolled back at the end and shows EXPLAIN ANALYZE for the last query.", "Roda o exemplo desfeito ao final e mostra o EXPLAIN ANALYZE da última consulta."))
             }
         }
-        .disabled(!app.db.isReady || running)
+        .disabled(!app.db.isReady || last.running)
     }
 
     @ViewBuilder private var cancelButton: some View {
-        if running {
+        if last.running {
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
-                if ticket?.waiting == true { WaitingTurn() }
-                Button(app.language.t("Cancel", "Interromper")) { app.db.cancel(ticket) }
+                if last.ticket?.waiting == true { WaitingTurn() }
+                Button(app.language.t("Cancel", "Interromper")) { app.db.cancel(last.ticket) }
                     .buttonStyle(.borderless)
             }
         }
@@ -140,15 +132,18 @@ struct ExampleCard: View {
 
     private var resetButton: some View {
         let lang = app.language
-        return Button { app.progress.setExampleCode(example.id, example.sql, original: example.sql) } label: {
+        return Button {
+            app.progress.setExampleCode(example.id, example.sql, original: example.sql)
+            last.output = nil
+        } label: {
             Label(lang.t("Reset", "Restaurar"), systemImage: "arrow.counterclockwise")
         }
         .buttonStyle(.bordered)
         .help(lang.t("Restores the original example code.", "Volta ao código original do exemplo."))
-        .disabled(running)
+        .disabled(last.running)
     }
 
-    @ViewBuilder private func outputView(_ output: Output) -> some View {
+    @ViewBuilder private func outputView(_ output: ExampleRun.Output) -> some View {
         let lang = app.language
         switch output {
         case .run(let run, let source):
@@ -177,7 +172,7 @@ struct ExampleCard: View {
 
     /// Linha do erro no editor, enquanto o código ainda é o que rodou.
     private func marks(for code: String) -> [LineMark] {
-        switch output {
+        switch last.output {
         case .run(let run, let source), .plan(let run, let source):
             guard source == code, run.error?.code != example.expectError, !(example.continueOnError && source == example.sql), let mark = run.errorLine(in: source) else { return [] }
             return [mark]
@@ -192,16 +187,17 @@ struct ExampleCard: View {
     }
 
     private func execute(explain: Bool) {
-        guard app.db.isReady, !running else { return }
+        guard app.db.isReady, !last.running else { return }
         let sql = app.progress.exampleCode(example.id) ?? example.sql
         let searchPath = app.searchPath(forChapter: chapter.id)
         let mode = example.mode
         let alwaysUndo = example.alwaysUndo
         let continueOnError = example.continueOnError
         let timeout = ScriptRunner.exampleTimeout(sql)
+        let last = last
         let ticket = QueryTicket()
-        self.ticket = ticket
-        running = true
+        last.ticket = ticket
+        last.running = true
         Task {
             do {
                 if explain {
@@ -209,19 +205,19 @@ struct ExampleCard: View {
                     let run = try await app.db.run(ticket) { c in
                         try ScriptRunner.tryRun(c, sql, searchPath: searchPath, explain: true, timeoutMs: timeout, language: lang)
                     }
-                    output = .plan(run, source: sql)
+                    last.output = .plan(run, source: sql)
                 } else {
                     let run = try await app.db.run(ticket) { c in
                         try ScriptRunner.run(c, sql, searchPath: searchPath, mode: mode, alwaysUndo: alwaysUndo, continueOnError: continueOnError, timeoutMs: timeout)
                     }
-                    output = .run(run, source: sql)
+                    last.output = .run(run, source: sql)
                 }
             } catch let error as PGError {
-                output = .failure(error)
+                last.output = .failure(error)
             } catch {
-                output = .failure(PGError(message: error.localizedDescription))
+                last.output = .failure(PGError(message: error.localizedDescription))
             }
-            running = false
+            last.running = false
         }
     }
 }

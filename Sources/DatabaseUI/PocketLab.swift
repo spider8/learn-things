@@ -224,6 +224,11 @@ final class PocketLab {
         check = nil
         selectedPage = nil
         treeRoot = nil
+        // O arquivo antigo não fica na tela enquanto o novo abre.
+        overview = .empty
+        wal = .empty
+        tree = nil
+        if view == .wal { view = .map }
         await open(nil)
         await save()
     }

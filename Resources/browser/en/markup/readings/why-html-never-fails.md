@@ -20,7 +20,7 @@ The idea that won is that **every sequence of characters is a page.** The specif
 
 ## Two machines
 
-The parser is two machines, one feeding the other. The tokenizer you wrote is the first. The second is the **tree builder**, and it keeps two things:
+The parser is two machines, one feeding the other. The tokenizer, the first piece you will write, is the first. The second is the **tree builder**, and it keeps two things:
 
 - **The stack of open elements.** A start tag creates an element, adds it as a child of the element on top of the stack and pushes it. An end tag pops elements until it pops the one with its name. Text goes into whatever is on top.
 - **The insertion mode**, which says where the parser is in the page: before `html`, in the `head`, after the `head`, in the `body`, after the `body`. The same token means different things in different modes. A `<title>` before the body goes into the head; a letter before the body opens it.

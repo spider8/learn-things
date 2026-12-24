@@ -8,6 +8,7 @@ test("The length of the route", (t, P) => {
 });
 
 test("The distance picks the stretch", (t, P) => {
+  t.do("const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]]", () => {});
   const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
   t.expect("pointAt(route, 15)", () => near(P.pointAt(route, 15), [15, 0, 0]), [15, 0, 0]);
   t.expect("exactly at the corner: pointAt(route, 30)", () => near(P.pointAt(route, 30), [30, 0, 0]), [30, 0, 0]);
@@ -15,6 +16,7 @@ test("The distance picks the stretch", (t, P) => {
 });
 
 test("Before the start and past the end", (t, P) => {
+  t.do("const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]]", () => {});
   const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
   t.expect("pointAt(route, 70)", () => near(P.pointAt(route, 70), [30, 40, 0]), [30, 40, 0]);
   t.expect("pointAt(route, 999)", () => near(P.pointAt(route, 999), [30, 40, 0]), [30, 40, 0]);
@@ -22,12 +24,14 @@ test("Before the start and past the end", (t, P) => {
 });
 
 test("A route up in the air, away from the origin", (t, P) => {
+  t.do("const route = [[5, 5, 10], [5, 5, 30]]", () => {});
   const route = [[5, 5, 10], [5, 5, 30]];
   t.expect("a quarter of the way up: pointAt(route, 5)", () => near(P.pointAt(route, 5), [5, 5, 15]), [5, 5, 15]);
   t.expect("the first point of the route, not of the world: pointAt(route, -5)", () => near(P.pointAt(route, -5), [5, 5, 10]), [5, 5, 10]);
 });
 
 test("Constant speed, around the corner too", (t, P) => {
+  t.do("const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]]", () => {});
   const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
   t.expect("signal(route, 10, 1.5).position", () => near(P.signal(route, 10, 1.5).position, [15, 0, 0]), [15, 0, 0]);
   t.expect("signal(route, 10, 2.5).position", () => near(P.signal(route, 10, 2.5).position, [25, 0, 0]), [25, 0, 0]);
@@ -35,12 +39,14 @@ test("Constant speed, around the corner too", (t, P) => {
 });
 
 test("Arriving lights the destination", (t, P) => {
+  t.do("const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]]", () => {});
   const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
   t.expect("signal(route, 10, 6.9).lit", () => near(P.signal(route, 10, 6.9).lit, 0), 0);
   t.expect("70 units at 10 per second: signal(route, 10, 7)", () => near(P.signal(route, 10, 7), { position: [30, 40, 0], lit: 1 }), { position: [30, 40, 0], lit: 1 });
 });
 
 test("The way back, and around again", (t, P) => {
+  t.do("const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]]", () => {});
   const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
   t.expect("signal(route, 10, 9)", () => near(P.signal(route, 10, 9), { position: [30, 20, 0], lit: 1 }), { position: [30, 20, 0], lit: 1 });
   t.expect("back at the start, which lights up in turn: signal(route, 10, 14)", () => near(P.signal(route, 10, 14), { position: [0, 0, 0], lit: 0 }), { position: [0, 0, 0], lit: 0 });
@@ -49,12 +55,14 @@ test("The way back, and around again", (t, P) => {
 });
 
 test("Negative seconds count as zero", (t, P) => {
+  t.do("const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]]", () => {});
   const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
   t.expect("signal(route, 10, -3)", () => near(P.signal(route, 10, -3), { position: [0, 0, 0], lit: 0 }), { position: [0, 0, 0], lit: 0 });
   t.expect("signal(route, 10, -9)", () => near(P.signal(route, 10, -9), { position: [0, 0, 0], lit: 0 }), { position: [0, 0, 0], lit: 0 });
 });
 
 test("The same second, the same answer", (t, P) => {
+  t.do("const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]]", () => {});
   const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
   t.expect("signal(route, 10, 9).position", () => near(P.signal(route, 10, 9).position, [30, 20, 0]), [30, 20, 0]);
   t.expect("an earlier second, asked afterwards: signal(route, 10, 3).position", () => near(P.signal(route, 10, 3).position, [30, 0, 0]), [30, 0, 0]);

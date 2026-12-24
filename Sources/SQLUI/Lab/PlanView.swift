@@ -264,6 +264,8 @@ struct PlanInspector: View {
                                     get: { lab.settings.randomPageCost },
                                     set: { lab.settings.randomPageCost = ($0 * 10).rounded() / 10 }
                                 ), in: 1...8)
+                                .accessibilityLabel("random_page_cost")
+                                .accessibilityValue(String(format: "%.1f", lab.settings.randomPageCost))
                                 .controlSize(.small)
                                 .frame(width: 96)
                                 Text(String(format: "%.1f", lab.settings.randomPageCost))
@@ -301,7 +303,7 @@ struct PlanInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .motionSafeAnimation(.smooth, value: lab.indexes)
     }
 

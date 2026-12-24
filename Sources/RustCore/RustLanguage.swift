@@ -10,7 +10,7 @@ public struct RustLanguage: CodeLanguage {
     public var format: CourseFormat {
         CourseFormat(course: .rust, fileExtension: "rs", testsFile: "tests.rs", testsAreCode: true,
                      parseTests: Self.parseTests,
-                     sample: { text in RustLanguage().examples(in: text).first { $0.info == "rust,playground" }?.source })
+                     sample: { text in RustLanguage().examples(in: text).first { $0.info == "rust,playground" }?.editable })
     }
 
     public var editing: EditingStyle {
@@ -126,11 +126,24 @@ public struct RustLanguage: CodeLanguage {
             language: language,
             display: lines.filter { !Self.isHidden($0) }.joined(separator: "\n"),
             source: complete ? code + "\n" : "fn main() {\n" + code + "\n}\n",
+            editable: complete ? nil : "fn main() {\n" + indented(code) + "\n}\n",
             panics: tags.contains("should_panic"),
             warns: tags.contains("aviso"),
             expectedError: tags.first { $0.hasPrefix("e0") }?.uppercased(),
             shownLine: complete ? shown : [nil] + shown + [nil]
         )
+    }
+
+    /// O corpo de um exemplo recuado como dentro de um `fn main`. A continuação de um texto entre
+    /// aspas de várias linhas fica onde está: os espaços entrariam no texto.
+    private func indented(_ code: String) -> String {
+        let texts = highlight(code).filter { $0.kind == .string }.map(\.range)
+        var start = 0
+        return code.components(separatedBy: "\n").map { line in
+            defer { start += line.utf16.count + 1 }
+            let insideText = texts.contains { $0.location < start && start < NSMaxRange($0) }
+            return line.isEmpty || insideText ? line : editing.indent + line
+        }.joined(separator: "\n")
     }
 
     /// Os erros e o pânico de um exemplo vistos como estão no bloco: a linha conta só as linhas

@@ -35,6 +35,7 @@ public enum ErrorGlossary {
         // Compilador
         "nao-usada": ["declared and not used"],
         "import-nao-usado": ["imported and not used"],
+        "import-inexistente": ["no required module provides package", "is not in std"],
         "sem-retorno": ["missing return"],
         "sem-variavel-nova": ["no new variables on left side of :="],
         "quantidade-valores": ["assignment mismatch"],

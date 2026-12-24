@@ -14,15 +14,15 @@
   "forbidden": [
     {
       "word": "while",
-      "reason": "O `grep -c` conta as linhas que casam, sem laço."
+      "reason": "Um comando sozinho conta as linhas, sem laço."
     },
     {
       "word": "until",
-      "reason": "O `grep -c` conta as linhas que casam, sem laço."
+      "reason": "Um comando sozinho conta as linhas, sem laço."
     },
     {
       "word": "for",
-      "reason": "O `grep -c` conta as linhas que casam, sem laço."
+      "reason": "Um comando sozinho conta as linhas, sem laço."
     }
   ]
 }

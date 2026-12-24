@@ -51,16 +51,13 @@ struct ErrorRecoveryDemo: View {
                 PanelLabel(app.t("Produced tree", "Árvore produzida"))
                 TreeView(
                     roots: strategy.tree.map { [$0] } ?? [],
+                    name: app.t("Tree produced by the selected strategy", "Árvore produzida pela estratégia selecionada"),
                     empty: app.t(
                         "No tree: parsing stopped at the first error.",
                         "Nenhuma árvore: a análise foi interrompida no primeiro erro."
                     ),
                     reserving: TreeView.size(of: strategies.compactMap { $0.tree.map { [$0] } })
                 )
-                .accessibilityLabel(app.t(
-                    "Tree produced by the selected strategy",
-                    "Árvore produzida pela estratégia selecionada"
-                ))
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {

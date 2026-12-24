@@ -118,3 +118,13 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   70,35. Um texto novo na cena entra em `taken` antes de `drawVertices`.
 - **Teste de que a entrada não muda confere a entrada antes de tudo.** Com o resultado conferido
   primeiro, uma conta errada reprovava o teste sem que o valor do ponto aparecesse.
+- **O título da etapa e a aposta fazem a mesma pergunta.** O título é o `concept` do `checkpoint.json` e a
+  aposta mora em `guide.json`: ao mudar um, releia o outro, nos dois idiomas.
+- **O preparo de um teste aparece como passo.** `tests.mjs` escreve um `t.do` para cada linha de preparo
+  de `cases.mjs`. Sem ele o aluno lia `flat.slice(4)` sem saber o que era `flat`.
+- **Número depois de sinal passa por `sketch.after`,** que põe o negativo entre parênteses. E número de
+  controle usa `AppLanguage.number`: o `formatted()` escreve o menos com hífen, diferente do das contas.
+- **Comentário de `pieces.ts` tem até 78 colunas, sem contar o `en: `.** A folha da solução quebra o
+  que passa disso, e a sobra fica sem o `//`.
+- **As fotos das etapas 5, 7 e 10 com `-test starter` saem antes da aposta,** com a cena que esconde a
+  resposta. A legenda do README tem de descrever essa cena, ou a foto é tirada depois de apostar.

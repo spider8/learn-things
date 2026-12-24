@@ -306,3 +306,18 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   e termina nela mesma); a ausência do aviso não promete nada, e a tela não diz que promete.
 - **Rolagem que abre no centro esconde a raiz de uma árvore torta.** Numa soma comprida ela fica numa
   ponta. A bancada abre em `TreeLayout.scrollAnchor`, que centra a raiz.
+- **O resumo conta os avisos que a tela mostra.** O `problemCount` somava nomes de regra, e "2 avisos"
+  aparecia em cima de um cartão só. Conta-se um por tipo de problema.
+- **O conserto sugerido sai da gramática do aluno.** `GrammarAnalysis.withRepetition` reescreve a regra
+  dele com `GrammarExpr.ebnf`; o exemplo fixo só aparece quando a troca simples não resolve (recursão
+  indireta, regra ambígua, cauda que pode ser vazia).
+- **Toda regra usada na gramática de um exercício está definida nela.** O `panico` usava `nome` e `numero`
+  sem dizer o que eram, e o lexer aceitava `_`. `courseGrammarsRaiseNoFalseWarning` confere.
+- **`accessibilityLabel` solto em cima de uma árvore não a resume.** O leitor de tela continua lendo nó por
+  nó. A `TreeView` é um elemento só: recebe `name` e lê a árvore por `GuideTree.outline`.
+- **Título com nome de código não vai em `LabelText`.** Ele sempre põe em caixa alta, e `parseExpr` vira
+  `PARSEEXPR`.
+- **Um salto animado precisa de um salto seco no fim.** Depois da animação, a primeira rolagem que não vem do
+  trackpad voltava à seção, mesmo segundos depois: o SwiftUI refaz a animação até o alvo que o `ReadingTracker`
+  já tinha soltado. Ele agora repete o salto sem animação antes de soltar, se o aluno não rolou nesse meio
+  tempo. `parsersLibrary` confere. Repetir o movimento no teste até ele ficar esconde o defeito.

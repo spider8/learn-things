@@ -71,7 +71,9 @@ struct PredictPanel: View {
                     .foregroundStyle(session.answeredRight ? Theme.pass : Theme.fail)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(session.answeredRight ? app.t("Right.", "Acertou.") : app.t("Not this time.", "Não foi dessa vez."))
+                    Text(!session.answeredRight ? app.t("Not this time.", "Não foi dessa vez.")
+                         : session.sawAnswer ? app.t("Right, after seeing the answer.", "Acertou, depois de ver a resposta.")
+                         : app.t("Right.", "Acertou."))
                         .font(Theme.scaled(14, scale: scale, maxFactor: 1.45, weight: .semibold))
                         .foregroundStyle(Theme.text)
                     if !session.answeredRight, let right = prediction.correctOption {
@@ -83,15 +85,7 @@ struct PredictPanel: View {
             }
         } actions: {
             Button(app.t("Answer Again", "Responder de novo")) { session.answerAgain() }
-            if let next = session.nextReading {
-                Button { app.route = .chapter(next.id) } label: { Label(app.t("Next Chapter", "Próximo capítulo"), systemImage: "book") }
-                    .buttonStyle(.borderedProminent)
-                    .help(app.t("Read \(next.title)", "Ler \(next.title)"))
-            } else if let next = session.nextExercise {
-                Button { session.showNext() } label: { Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }
-                    .buttonStyle(.borderedProminent)
-                    .help(app.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
-            }
+            NextStepButton(session: session)
         }
         .padding(12)
         .card(radius: Theme.innerRadius, fill: (session.answeredRight ? Theme.pass : Theme.fail).opacity(0.08))
@@ -118,10 +112,14 @@ struct PredictPanel: View {
                         .foregroundStyle(Theme.secondary)
                 }
             } else if app.toolchainState.isMissing {
-                Text(app.t("Without \(app.spec.name) installed, there is only the explanation. See the course Overview for how to install it.",
-                           "Sem o \(app.spec.name) instalado, fica só a explicação. Veja na Visão geral do curso como instalar."))
+                Text(app.t("\(app.missingTool ?? ""). Without it, there is only the explanation.",
+                           "\(app.missingTool ?? ""). Sem isso, fica só a explicação."))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(app.t("How to install", "Como instalar")) { app.route = .overview }
+                    .buttonStyle(.link)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
             }
         }
     }

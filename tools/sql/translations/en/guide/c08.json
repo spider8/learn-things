@@ -1337,8 +1337,8 @@
   "en": "An index for the moving average"
  },
  "c08-8/14:task": {
-  "src": "0d4de3059ed9",
-  "en": "<p>The query below computes a moving average over all readings in a half-hour span, in order of time and sensor. Today the plan has a <code>Sort</code> under the <code>WindowAgg</code>. Create an index that delivers the rows already in the window's order, so that the plan uses an <code>Index Scan</code> and no sort node (not even <code>Incremental Sort</code>).</p>\n    <p><code>SELECT sensor_id, lido_em, valor, avg(valor) OVER (ORDER BY lido_em, sensor_id ROWS 49 PRECEDING) FROM leituras WHERE lido_em &gt;= '2025-01-03' AND lido_em &lt; '2025-01-03 00:30'</code></p>"
+  "src": "e8a2510c5489",
+  "en": "<p>The query below computes a moving average over the readings of one half-hour span, in order of time and sensor. Today the plan has a <code>Sort</code> under the <code>WindowAgg</code>. Create an index that delivers the rows already in the window's order, so that the plan uses an <code>Index Scan</code> and no sort node (not even <code>Incremental Sort</code>).</p>\n    <p><code>SELECT sensor_id, lido_em, valor, avg(valor) OVER (ORDER BY lido_em, sensor_id ROWS 49 PRECEDING) FROM leituras WHERE lido_em &gt;= '2025-01-03' AND lido_em &lt; '2025-01-03 00:30'</code></p>"
  },
  "c08-8/14:hints/0": {
   "src": "3d15b89074b3",

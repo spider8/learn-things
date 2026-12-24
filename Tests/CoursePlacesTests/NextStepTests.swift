@@ -65,11 +65,7 @@ struct NextStepTests {
         let piece = try #require(model.allCheckpoints.first)
         let session = CheckpointSession(checkpoint: piece, app: model)
         session.runTests()
-        let deadline = Date().addingTimeInterval(60)
-        while session.running {
-            try #require(Date() < deadline)
-            try await Task.sleep(for: .milliseconds(50))
-        }
+        while session.running { try await Task.sleep(for: .milliseconds(50)) }
         #expect(session.allPassed)
         session.resetToStarter()
         #expect(!session.allPassed && !session.finishedOnce && session.results.isEmpty)

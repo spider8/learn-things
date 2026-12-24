@@ -62,25 +62,21 @@ extension Frame {
 
     public var phraseName: String { phraseName(language: .en) }
 
-    /// Short frame type for the event list: "ARP", "SYN+ACK", "data" / "dados".
+    /// Short frame type for the event list: "ARP", "SYN+ACK", "DATA", as in `label`.
     /// A data segment also carries the ACK flag, but what matters in it is the data.
-    public func kindName(language: AppLanguage = .en) -> String {
+    public var kindName: String {
         if arp != nil { return "ARP" }
         guard let tcp else { return type }
         switch tcp.kind {
         case .syn: return "SYN"
         case .synack: return "SYN+ACK"
         case .data:
-            return tcp.flags.contains("FIN")
-                ? language.t("data+FIN", "dados+FIN")
-                : language.t("data", "dados")
+            return tcp.flags.contains("FIN") ? "DATA+FIN" : "DATA"
         case .ack: return "ACK"
         case .fin: return "FIN"
         case .rst: return "RST"
         }
     }
-
-    public var kindName: String { kindName(language: .en) }
 }
 
 extension Simulation {

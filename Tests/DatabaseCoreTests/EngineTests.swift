@@ -155,13 +155,39 @@ private func exercise(_ engine: PocketEngine) async throws {
 
     let duplicate = try await run(engine, "INSERT INTO t VALUES (2, 'b'), (1, 'c')", language: .pt)
     #expect(!duplicate.ok)
-    #expect(duplicate.error?.contains("UNIQUE") == true)
+    #expect(duplicate.error == "já existe uma linha com o rowid 1 (UNIQUE constraint failed)")
+    #expect(duplicate.sqlError == true)
+    let large = try await run(engine, "INSERT INTO t VALUES (3, '\(String(repeating: "x", count: 5000))')", language: .pt)
+    #expect(large.error == "a linha não cabe numa página")
     #expect(await engine.bytes() == before, "o comando que falhou no meio não deixa a linha 2")
     #expect(await engine.counts() == ["t": 1])
 
     let missing = try await run(engine, "SELECT * FROM nada", language: .pt)
     #expect(missing.sqlError == true)
     #expect(missing.error?.contains("tabela") == true, "\(missing.error ?? "")")
+}
+
+/// SQL que o SQLite aceita e este banco não é recusado pelo nome, e não como erro de sintaxe. Um
+/// `LEFT JOIN` já rodou como junção comum, com `LEFT` de apelido.
+@Test(arguments: [
+    ("DROP TABLE t", "DROP"), ("VACUUM", "VACUUM"), ("CREATE VIEW v AS SELECT * FROM t", "VIEW"),
+    ("SELECT DISTINCT v FROM t", "DISTINCT"), ("SELECT * FROM t LEFT JOIN u ON t.id = u.id", "LEFT"),
+    ("SELECT * FROM t WHERE v LIKE 'a'", "LIKE"), ("SELECT id FROM t UNION SELECT id FROM u", "UNION"),
+])
+func unsupportedSQLSaysSo(sql: String, word: String) async throws {
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: nil, mine: [], language: .pt)
+    #expect(try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)", language: .pt).ok)
+    #expect(try await run(engine, "CREATE TABLE u (id INTEGER PRIMARY KEY, v TEXT)", language: .pt).ok)
+    #expect(try await run(engine, sql, language: .pt).error == "o Banco de bolso não aceita \(word)")
+    #expect(try await run(engine, sql, language: .en).error == "the Pocket Database does not support \(word)")
+}
+
+@Test func anOpenQuoteSaysSo() async throws {
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: nil, mine: [], language: .pt)
+    #expect(try await run(engine, "SELECT 'ana", language: .pt).error == "falta a aspa que fecha o texto que começa em 'ana")
+    #expect(try await run(engine, "SELEC 1", language: .pt).error == "perto de \"SELEC\": erro de sintaxe")
 }
 
 /// Sem STRICT, a coluna converte o que dá e guarda o resto; com STRICT, o que não cabe é recusado,

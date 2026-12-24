@@ -12,6 +12,7 @@ test("O lado muda o tamanho, não a ordem", (t, P) => {
 });
 
 test("Cada canto fica a um lado do seguinte", (t, P) => {
+  t.do("const corners = square(2)", () => {});
   const corners = P.square(2);
   t.expect("uma diagonal mediria 2,83: [0, 1, 2, 3].map(i => lengthOf(subtract(corners[(i + 1) % 4] ?? [], corners[i] ?? [])))", () => near([0, 1, 2, 3].map(i => P.lengthOf(P.subtract(corners[(i + 1) % 4] ?? [], corners[i] ?? []))), [2, 2, 2, 2]), [2, 2, 2, 2]);
 });

@@ -3,6 +3,7 @@ import LearnCore
 import LearnUI
 import Observation
 import SQLCore
+import SwiftUI
 
 /// O que o curso carrega uma vez: guia, exercícios, gravações dos laboratórios e o banco.
 @MainActor
@@ -27,6 +28,8 @@ final class CourseModel {
     let schemaBrowser: SchemaBrowser
     /// Pedido de confirmação para restaurar o banco loja, vindo do menu ou da barra lateral.
     var confirmingStoreReset = false
+    /// Em que pé está a última restauração do banco loja, para a faixa embaixo da janela.
+    private(set) var storeReset: StoreReset?
     /// Pedido de confirmação para zerar o progresso, vindo do menu do app.
     var confirmingProgressReset = false
     private var sessions: [String: ExerciseSession] = [:]
@@ -169,6 +172,30 @@ final class CourseModel {
         progress.flush()
         study.progressWasReset()
     }
+
+    enum StoreReset: Equatable {
+        case running, done
+        case failed(String)
+    }
+
+    func resetStore() async {
+        guard storeReset != .running else { return }
+        storeReset = .running
+        do {
+            try await db.resetStore()
+        } catch {
+            storeReset = .failed((error as? PGError)?.message ?? error.localizedDescription)
+            return
+        }
+        queryEditor.clearOutput()
+        concurrencyLab.reset(restore: false)
+        storeReset = .done
+        AccessibilityNotification.Announcement(language.t("The loja database was reset.", "O banco loja foi restaurado.")).post()
+        try? await Task.sleep(for: .seconds(5))
+        if storeReset == .done { storeReset = nil }
+    }
+
+    func dismissStoreReset() { storeReset = nil }
 
     /// Um exercício do guia refeito na revisão do dia. O cartão dele fica no capítulo e guarda o
     /// estado na própria view, então o código da revisão mora aqui, à parte do progresso.

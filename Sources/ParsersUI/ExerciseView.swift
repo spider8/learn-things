@@ -58,7 +58,14 @@ struct ExerciseView: View {
             Button(app.t("View solution", "Ver a solução")) { session.openSolution() }
             Button(app.t("Keep trying", "Continuar tentando"), role: .cancel) {}
         } message: {
-            Text(app.t("It'll still be here later. A single hint is usually enough to get unstuck.", "Ela continua aqui depois. Uma dica costuma bastar para destravar."))
+            Text(session.reviewing != nil ? app.language.solutionInReview
+                 : app.t("It'll still be here later. A single hint is usually enough to get unstuck.", "Ela continua aqui depois. Uma dica costuma bastar para destravar."))
+        }
+        .confirmationDialog(app.t("Restore the starter code?", "Restaurar o código inicial?"), isPresented: $session.confirmingReset) {
+            Button(app.t("Restore", "Restaurar"), role: .destructive) { session.resetToStarter() }
+            Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
+        } message: {
+            Text(app.t("Your code is replaced by the code the exercise started with.", "O seu código dá lugar ao do começo do exercício."))
         }
         .sheet(isPresented: $session.showingSolution) {
             // A largura do código, até a da coluna do meio; a altura acompanha a janela.
@@ -131,11 +138,11 @@ struct ExerciseView: View {
 
     private var codeActions: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            Button { session.resetToStarter() } label: {
+            Button { session.requestReset() } label: {
                 Label(app.t("Reset", "Recomeçar"), systemImage: "arrow.counterclockwise")
             }
             .labelStyle(.iconOnly)
-            .disabled(session.code == session.exercise.starter)
+            .disabled(!session.canReset)
             .accessibilityLabel(app.t("Reset", "Recomeçar"))
             .help(app.t("Restore starter code (⌘Z in the editor undoes)", "Voltar ao código inicial (⌘Z no editor desfaz)"))
             Button { session.requestSolution() } label: {

@@ -1,26 +1,18 @@
 import LearnUI
 import SwiftUI
 
-/// O caminho na barra: a seção e o título da tela. Numa janela estreita a seção sai, e depois o
-/// título encurta, para os botões da tela não irem para o menu de sobra (»).
+/// O caminho na barra: a seção e o título da tela. Numa janela estreita sai o contador, depois a
+/// seção, e só então o título encurta (`PathFit`), para os botões da tela não irem para o menu de
+/// sobra (»).
 package struct CourseBreadcrumb: View {
     /// O que divide a barra com o caminho.
     package enum Screen {
         case checkpoint, reading, other
 
-        /// Abaixo desta largura a seção sai.
-        var hidesSectionBelow: CGFloat {
-            switch self {
-            case .checkpoint: 840
-            case .reading: 720
-            case .other: 0
-            }
-        }
-
         /// O que os botões da barra ocupam ao lado do caminho, com o Voltar e o Avançar do app.
         var reserved: CGFloat {
             switch self {
-            case .checkpoint: 550
+            case .checkpoint: 580
             case .reading: 330
             case .other: 280
             }
@@ -50,17 +42,17 @@ package struct CourseBreadcrumb: View {
     }
 
     package var body: some View {
-        let hidesSection = width < screen.hidesSectionBelow
         let limit = max(120, width - screen.reserved)
-        let title = hidesSection ? [shortSection, title].compactMap { $0 }.joined(separator: " · ") : title
+        let fit = PathFit(sections: [section], title: title, counter: counter, limit: limit)
+        let shown = fit == .titleOnly ? [shortSection, title].compactMap { $0 }.joined(separator: " · ") : title
         CappedWidth(limit: limit) {
             HStack(spacing: 6) {
-                if !hidesSection {
+                if fit != .titleOnly {
                     Text(section).foregroundStyle(Theme.secondary)
                     Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
                 }
-                Text(title).fontWeight(.semibold).truncationMode(.tail).layoutPriority(1)
-                if let counter {
+                Text(shown).fontWeight(.semibold).truncationMode(.tail).layoutPriority(1)
+                if fit == .whole, let counter {
                     Text(counter)
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(Theme.secondary)
@@ -72,8 +64,8 @@ package struct CourseBreadcrumb: View {
             .lineLimit(1)
             .padding(.horizontal, 6)
         }
-        .help(title)
-        .id("\(hidesSection)-\(Int(limit))-\(key)")
+        .help("\(section) › \(title)")
+        .id("\(Int(limit))-\(key)-\(title)")
     }
 }
 

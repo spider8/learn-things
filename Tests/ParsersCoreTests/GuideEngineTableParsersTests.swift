@@ -110,3 +110,21 @@ func lrTraceReportsWhatFitsInTheState(_ language: AppLanguage) throws {
     #expect(error.cell == ParseTableCell(row: 6, column: "*"))
     #expect(error.msg.contains(language.t("Only <code>(</code>, <code>num</code> are valid here", "Aqui só cabem <code>(</code>, <code>num</code>")))
 }
+
+/// A tabela não tem coluna para um token de fora da gramática: não há célula vazia a apontar.
+@MainActor
+@Test(arguments: AppLanguage.allCases)
+func ll1TraceSaysWhenTheTokenIsNotInTheGrammar(_ language: AppLanguage) throws {
+    let trace = try GuideEngine(language: language).ll1Trace("1 - 2")
+    let error = try #require(trace.steps.last)
+    #expect(!trace.ok && error.type == .error)
+    #expect(error.cell == nil)
+    #expect(error.msg.contains(language.t("<code>-</code> is not a token of this grammar", "<code>-</code> não é um token desta gramática")))
+}
+
+@Test func aTreeReadsAsItsNodesInOrder() {
+    let tree = GuideTree(id: 1, label: "+", kind: "op", children: [
+        GuideTree(id: 2, label: "1", kind: "num", tag: "NUM"), GuideTree(id: 3, label: "x", kind: "id"),
+    ])
+    #expect(tree.outline == "+ (NUM 1, x)")
+}

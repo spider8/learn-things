@@ -580,3 +580,9 @@ está em `docs/explique-meu-erro.md`.
   depois do salto, nas telas de verdade; numa tela de imitação o erro não aparecia.
 - **`cacheDisplay` não desenha o efeito de borda da rolagem.** Uma foto fora da tela mostra o texto por baixo
   da barra mesmo com `.hard`; o fundo do `heroUnderToolbar`, que é uma view comum, aparece.
+- **A barra só relê o rótulo, a dica e o tamanho de um item quando o `.id` dele muda.** Um botão desligado que
+  diz o que falta, ou um caminho que encolhe, precisa de um `.id` feito do texto que muda.
+- **Código comprido usa o `CodeScroll`, e um título na barra usa o `PathFit`.** O primeiro encolhe a letra até um
+  piso e depois rola de lado; o segundo tira o contador, depois o capítulo, e só então corta o título.
+- **O selo do cabeçalho e o painel de testes leem o mesmo `savedRun`.** Sem rodada nesta sessão, os dois falam do
+  resultado gravado; cada um com a sua conta, eles se contradiziam ao reabrir ou ao trocar o idioma.

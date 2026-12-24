@@ -45,7 +45,7 @@ Cada exercício é um arquivo `.rs`, com o enunciado, as dicas e um link para o 
 
 ![O exercício Tempo de forno rodado com o código inicial: o teste da torta que passou do tempo entra em pânico porque a subtração em u32 estoura](../../screenshots/pt-BR/courses/rust/failing-test.png)
 
-As dicas abrem uma de cada vez. **Ver a solução** pede confirmação na primeira vez e depois mostra a solução de referência, que dá para **Carregar no editor** ou **Comparar** com o seu código. **Restaurar o código inicial** devolve o arquivo ao começo. Num Mac com Apple Intelligence, **Explicar**, ao lado de um erro do compilador ou de um teste que falhou, pede ao modelo do próprio Mac que explique o que deu errado, sem mostrar a solução a ele.
+As dicas abrem uma de cada vez. **Ver a solução** pede confirmação na primeira vez e depois mostra a solução de referência, que dá para **Carregar no editor** ou conferir com o seu código. **Restaurar o código inicial** devolve o arquivo ao começo, e **Abrir no Rascunho** leva uma cópia do código para lá, onde dá para executar o `main` e ver o que ele imprime. Num Mac com Apple Intelligence, **Explicar**, ao lado de um erro do compilador ou de um teste que falhou, pede ao modelo do próprio Mac que explique o que deu errado, sem mostrar a solução a ele.
 
 | # | Capítulo | Faça compilar | Implemente | Preveja | Refatore | Desenhos |
 | --- | --- | --- | --- | --- | --- | --- |

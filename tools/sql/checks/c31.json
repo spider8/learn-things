@@ -128,5 +128,36 @@
   "accepts": [
    "SELECT c.nome, coalesce(c.cidade, 'N/D') AS cidade, count(p.id) AS pedidos FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND extract(year FROM p.criado_em) = 2025 AND extract(quarter FROM p.criado_em) = 4 GROUP BY c.id ORDER BY count(p.id) DESC, c.id FETCH FIRST 5 ROWS ONLY;"
   ]
+ },
+ "c31-e17": {
+  "cases": [
+   {
+    "pt": "numa conexão em UTC",
+    "en": "on a connection in UTC",
+    "setup": "SET LOCAL TimeZone = 'UTC';"
+   }
+  ],
+  "rejects": [
+   "SELECT pg.pago_em::date - p.criado_em::date AS dias, count(*) AS pagamentos FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id WHERE pg.pago_em IS NOT NULL GROUP BY 1;",
+   "SELECT extract(day FROM pg.pago_em - p.criado_em) AS dias, count(*) AS pagamentos FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id WHERE pg.pago_em IS NOT NULL GROUP BY 1;"
+  ],
+  "accepts": [
+   "SELECT timezone('America/Sao_Paulo', pg.pago_em)::date - timezone('America/Sao_Paulo', p.criado_em)::date AS dias, count(*) AS pagamentos FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id WHERE pg.pago_em IS NOT NULL GROUP BY 1;"
+  ]
+ },
+ "c31-e18": {
+  "cases": [
+   {
+    "pt": "numa conexão em UTC",
+    "en": "on a connection in UTC",
+    "setup": "SET LOCAL TimeZone = 'UTC';"
+   }
+  ],
+  "rejects": [
+   "SELECT count(*) AS pedidos FROM pedidos WHERE (criado_em AT TIME ZONE 'UTC')::date <> criado_em::date;"
+  ],
+  "accepts": [
+   "SELECT count(*) AS pedidos FROM pedidos WHERE extract(hour FROM criado_em AT TIME ZONE 'America/Sao_Paulo') >= 21;"
+  ]
  }
 }

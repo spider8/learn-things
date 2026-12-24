@@ -46,7 +46,7 @@ Cada checkpoint traz o enunciado com o contrato, um editor com destaque de TypeS
 
 ![Checkpoint do Reassembler com os testes passando e a fita de bytes acima dos passos](../../screenshots/pt-BR/courses/tcp/checkpoint.png)
 
-No Reassembler, a fita mostra passo a passo o que a sua peça escreveu e guardou ao lado do que a referência faria. O painel da direita alterna entre a **Leitura** (por que a peça existe e as regras dela) e o **Enunciado**. As dicas abrem uma de cada vez, e a solução fica atrás de uma confirmação. Quando todos os testes passam, **Comparar** mostra a peça de referência, pronta para copiar ou carregar no editor.
+No Reassembler, a fita mostra passo a passo o que a sua peça escreveu e guardou ao lado do que a referência faria. O painel da direita alterna entre a **Leitura** (por que a peça existe e as regras dela) e o **Enunciado**. As dicas abrem uma de cada vez, e a solução fica atrás de uma confirmação. Quando todos os testes passam, **Ver a solução** mostra a peça de referência, pronta para copiar ou carregar no editor.
 
 | # | Peça | O que ensina |
 | --- | --- | --- |

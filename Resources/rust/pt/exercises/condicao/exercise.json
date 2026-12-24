@@ -18,7 +18,7 @@
       },
       {
         "id": "e0308",
-        "label": "Não compila: E0308, a condição precisa ser `bool`"
+        "label": "Não compila"
       },
       {
         "id": "panic",

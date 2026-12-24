@@ -19,7 +19,7 @@
       },
       {
         "id": "e0308",
-        "label": "Doesn't compile: E0308, the condition must be a `bool`"
+        "label": "Doesn't compile"
       },
       {
         "id": "panic",

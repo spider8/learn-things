@@ -176,6 +176,8 @@ public enum SQLText {
     private static let queryish = try! NSRegularExpression(pattern: #"^(WITH|SELECT|VALUES|TABLE|\()"#, options: .caseInsensitive)
     private static let explainable = try! NSRegularExpression(pattern: #"^((WITH|SELECT|VALUES|TABLE|INSERT|UPDATE|DELETE|MERGE)\b|\()"#, options: .caseInsensitive)
 
+    private static let showsRows = try! NSRegularExpression(pattern: #"^(SHOW|EXPLAIN|EXECUTE|FETCH)\b"#, options: .caseInsensitive)
+
     private static func matches(_ re: NSRegularExpression, _ text: String) -> Bool {
         let t = String(text.drop { $0.isWhitespace })
         return re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
@@ -185,6 +187,13 @@ public enum SQLText {
     public static func needsNoTx(_ text: String) -> Bool { noTx.contains { matches($0, text) } }
     public static func isQueryish(_ text: String) -> Bool { matches(queryish, text) }
     public static func isExplainable(_ text: String) -> Bool { matches(explainable, text) }
+
+    /// O comando que o Explicar mede: a última consulta ou escrita, se depois dela só vêm comandos que
+    /// mostram algo (SHOW, EXPLAIN…) ou controlam a transação. Um DDL no fim ficaria sem medir.
+    public static func explainTarget(_ statements: [Statement]) -> Int? {
+        guard let i = statements.lastIndex(where: { isExplainable($0.text) }) else { return nil }
+        return statements[(i + 1)...].allSatisfy { isTxControl($0.text) || matches(showsRows, $0.text) } ? i : nil
+    }
 
     /// O script controla a própria transação, ou tem um comando que não roda dentro de uma.
     public static func runsAsWritten(_ statements: [Statement]) -> Bool {
@@ -202,6 +211,20 @@ public enum SQLText {
     public static func stripComments(_ s: String) -> String {
         s.replacingOccurrences(of: #"--[^\n]*"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"/\*[\s\S]*?\*/"#, with: "", options: .regularExpression)
+    }
+
+    /// Tira os comentários `--` e deixa as outras linhas como estão. Um `--` dentro de aspas fica.
+    public static func withoutLineComments(_ sql: String) -> String {
+        sql.components(separatedBy: "\n").compactMap { line -> String? in
+            var quoted = false
+            for i in line.indices {
+                if line[i] == "'" { quoted.toggle() }
+                guard !quoted, line[i...].hasPrefix("--") else { continue }
+                let kept = line[..<i].replacing(/\s+$/, with: "")
+                return kept.isEmpty ? nil : String(kept)
+            }
+            return line
+        }.joined(separator: "\n")
     }
 
     /// As expressões de `banned` que o SQL usa, fora de comentários e de textos entre aspas simples.

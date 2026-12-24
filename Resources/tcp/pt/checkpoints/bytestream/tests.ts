@@ -101,9 +101,10 @@ test('Fechar com bytes guardados', (t, P) => {
 
 test('Escrever depois de fechar', (t, P) => {
   const s = open(t, P, 15);
+  push(t, s, 'ab');
   t.do('close()', () => s.close());
   push(t, s, 'x');
-  check(t, s, { bytesPushed: 0, bytesBuffered: 0, peek: '' });
+  check(t, s, { bytesPushed: 2, bytesBuffered: 2, peek: 'ab' });
 });
 
 test('Erro', (t, P) => {

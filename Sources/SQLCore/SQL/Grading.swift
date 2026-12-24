@@ -471,10 +471,10 @@ public enum GuideGrader {
             if !missing.isEmpty || !forbidden.isEmpty {
                 var parts: [String] = []
                 if !missing.isEmpty {
-                    parts.append(language.t("the plan should contain ", "o plano deveria conter ") + missing.map { "\"\($0)\"" }.joined(separator: ", "))
+                    parts.append(language.t("the plan should contain ", "o plano deveria conter ") + missing.map { planTerm($0, language) }.joined(separator: ", "))
                 }
                 if !forbidden.isEmpty {
-                    parts.append(language.t("the plan should not contain ", "o plano não deveria conter ") + forbidden.map { "\"\($0)\"" }.joined(separator: ", "))
+                    parts.append(language.t("the plan should not contain ", "o plano não deveria conter ") + forbidden.map { planTerm($0, language) }.joined(separator: ", "))
                 }
                 let reason = language.t("Not yet: ", "Ainda não: ")
                     + parts.joined(separator: language.t(" and ", " e "))
@@ -491,6 +491,20 @@ public enum GuideGrader {
             }
             return GuideVerdict(ok: true, reason: "", user: u, plan: plan, tail: .plan)
         }
+    }
+
+    /// Um trecho procurado no plano, dito como o aluno o vê: "on lojas" e o índice entre colchetes só
+    /// existem nas linhas de `guideLines`.
+    static func planTerm(_ term: String, _ language: AppLanguage) -> String {
+        if term.hasPrefix("on ") {
+            let table = term.dropFirst(3)
+            return language.t("a read of the table \"\(table)\"", "a leitura da tabela \"\(table)\"")
+        }
+        if term.hasSuffix("]"), let bracket = term.range(of: " [") {
+            let node = term[..<bracket.lowerBound], index = term[bracket.upperBound...].dropLast()
+            return language.t("\"\(node)\" on the index \"\(index)\"", "\"\(node)\" no índice \"\(index)\"")
+        }
+        return "\"\(term)\""
     }
 
     private static func compare(_ u: ScriptRun, _ s: ScriptRun, _ ex: GuideExercise, prefix: String, names: Bool,

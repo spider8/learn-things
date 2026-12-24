@@ -196,8 +196,8 @@
   "en": "Loading: <code>INSERT INTO vendas_todas SELECT 2023, * FROM vendas_2023 UNION ALL …</code>."
  },
  "c13-1/23/x0:html": {
-  "src": "df874beb2533",
-  "en": "<p><code>tableoid</code> is a system column that tells which physical table each row came from: with partitioning, it shows the partition. This version keeps the old ids (key <code>(ano, id)</code>), which eases the migration when other systems store those ids. Notice one risk: with <code>LIST (ano)</code> and <code>ano</code> supplied by the application, nothing guarantees that <code>vendido_em</code> falls in the right year; a <code>CHECK (extract(year FROM vendido_em) = ano)</code> closes that gap. Partitioning by <code>RANGE (vendido_em)</code>, as in the example, eliminates the redundant column.</p>"
+  "src": "b5733d05531b",
+  "en": "<p>To check the load, the grader runs <code>SELECT tableoid::regclass, count(*), sum(valor) FROM vendas_todas GROUP BY 1</code>. <code>tableoid</code> is a system column that tells which physical table each row came from: with partitioning, it shows the partition. This version keeps the old ids (key <code>(ano, id)</code>), which eases the migration when other systems store those ids. Notice one risk: with <code>LIST (ano)</code> and <code>ano</code> supplied by the application, nothing guarantees that <code>vendido_em</code> falls in the right year; a <code>CHECK (extract(year FROM vendido_em) = ano)</code> closes that gap. Partitioning by <code>RANGE (vendido_em)</code>, as in the example, eliminates the redundant column.</p>"
  },
  "c13-2:title": {
   "src": "df1d2c1427de",
@@ -1264,8 +1264,8 @@
   "allow": "portuguese"
  },
  "c13-6/27:hints/0": {
-  "src": "47fe7e655612",
-  "en": "Replace the cast with a half-open range. (The starter also has the wrong day.)"
+  "src": "e0b8a90ab5b7",
+  "en": "Replace the cast with a half-open range. (The starter code also has the wrong day.)"
  },
  "c13-6/27/x0:html": {
   "src": "e793abf692ba",
@@ -1422,8 +1422,8 @@
   "en": "The three: <code>NOT IN</code> with NULL (the starting result is empty), a <code>BETWEEN</code> that misses the 31st, and two <code>max()</code> that don't belong to the same row."
  },
  "c13-8/1/x0:html": {
-  "src": "bd626ada94be",
-  "en": "<p>The starter returns zero rows, and a report query that returns nothing rarely triggers an alert: the report just comes out blank. The other two mistakes would be even quieter: plausible numbers, plausible names, wrongly combined. That's the argument for testing report queries with hand-built data, where you know the answer, before trusting them.</p>"
+  "src": "2995c1b30220",
+  "en": "<p>The starter code returns zero rows, and a report query that returns nothing rarely triggers an alert: the report just comes out blank. The other two mistakes would be even quieter: plausible numbers, plausible names, wrongly combined. That's the argument for testing report queries with hand-built data, where you know the answer, before trusting them.</p>"
  },
  "c13-8/2:num": {
   "src": "8c0688772ff6",

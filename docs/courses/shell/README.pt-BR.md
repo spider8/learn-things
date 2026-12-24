@@ -28,7 +28,7 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num 
 - **259 exemplos que rodam na página**, 27 deles feitos para falhar ou para imprimir um erro, porque é disso que o parágrafo trata. Quando um bloco termina num pipeline, **Etapas** mostra o que sai depois de cada comando.
 - **76 exercícios**, quatro por capítulo e por guia, de quatro tipos: 30 **Escreva**, 19 **Conserte**, 18 **Preveja** e 9 **Refatore**. Os 249 testes deles rodam o seu script com argumentos, entrada padrão e arquivos próprios.
 - **7 arquivos de exemplo** por idioma (o log de um servidor web, o log de um app, notas, um poema, um CSV de vendas, um arquivo de configuração e uma lista de usuários no formato do `passwd`), os mesmos dados nos capítulos, nos exercícios e no Rascunho.
-- **24 explicações de erro** para as mensagens que o bash e as ferramentas BSD mais imprimem: `command not found`, `unbound variable`, `bad substitution`, um recurso do bash 4 no bash 3.2, fim de linha do Windows, erros de sintaxe do `sed` e do `awk` e as outras. Cada uma aparece embaixo da mensagem original.
+- **26 explicações de erro** para as mensagens que o bash e as ferramentas BSD mais imprimem: `command not found`, `unbound variable`, `bad substitution`, um recurso do bash 4 no bash 3.2, fim de linha do Windows, erros de sintaxe do `sed` e do `awk` e as outras. Cada uma aparece embaixo da mensagem original.
 - **Rascunho:** um script só seu, com argumentos, entrada padrão e os arquivos de exemplo, e os avisos do ShellCheck quando ele está instalado.
 
 ## Capítulos e guias
@@ -95,7 +95,7 @@ Os testes do Learn Things conferem, em inglês e em português, que:
 
 - a solução de referência de cada um dos 58 exercícios com testes passa em todos, e não escreve nada na saída de erro onde o teste não espera nada ali;
 - cada script inicial falha: um **Conserte** pode nem passar pela sintaxe, e então o primeiro erro dele tem explicação; um **Refatore** é recusado pela palavra proibida e passa nos testes quando essa checagem está desligada;
-- 178 respostas erradas plausíveis por idioma, espalhadas pelos 58 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
+- 186 respostas erradas plausíveis por idioma, espalhadas pelos 58 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
 - a resposta certa de cada uma das 18 previsões é o que o bash imprime para aquele script, e a posição da resposta certa varia;
 - cada um dos 259 exemplos dos capítulos faz o que a linha de abertura diz (código 0 e nada na saída de erro, uma falha, ou o erro citado), e a última etapa de todo pipeline imprime o mesmo que o bloco inteiro;
 - um erro de sintaxe para a rodada na linha certa, erros durante a execução apontam a linha deles, e um script que nunca termina é interrompido junto com todo o grupo de processos;

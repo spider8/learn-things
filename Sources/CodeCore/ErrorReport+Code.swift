@@ -29,8 +29,8 @@ public extension ErrorReport {
         }
         if run.outcome == .printedTooMuch {
             facts.append(Fact(t("Output limit", "Limite de saída"),
-                              t("It printed too much and was stopped: probably a loop that never ends.",
-                                "Imprimiu demais e foi interrompido: provavelmente um laço que não termina.")))
+                              t("It printed too much and was stopped: it may be a loop that never ends.",
+                                "Imprimiu demais e foi interrompido: pode ser um laço que não termina.")))
             if let stdout = run.process?.stdout, !stdout.isEmpty {
                 facts.append(Fact(t("How the output starts", "Como a saída começa"), OutputHead(stdout, size: .endless).text))
             }
@@ -54,7 +54,7 @@ public extension ErrorReport {
                     ? t("(the script removed or renamed the file)", "(o script apagou o arquivo ou trocou o nome dele)")
                     : t("(the file was not created)", "(o arquivo não foi criado)")))
             case .leftover(let name, let existed):
-                facts.append(Fact(existed ? t("File that should have been removed", "Arquivo que devia ter sido apagado")
+                facts.append(Fact(existed ? t("File that should have been removed or renamed", "Arquivo que devia ter sido apagado ou trocado de nome")
                                       : t("File that should not have been created", "Arquivo que não devia ter sido criado"), name))
             }
         }
@@ -64,7 +64,7 @@ public extension ErrorReport {
             facts.append(Fact(t("Actual", "Obtido") + of, comparison.obtained))
         }
         if let message = run.message, !message.isEmpty {
-            var label = run.panicked ? t("Panic", "Pânico") : t("What the test said", "O que o teste disse")
+            var label = run.fatal ? t("Fatal error", "Erro fatal") : run.panicked ? t("Panic", "Pânico") : t("What the test said", "O que o teste disse")
             if let location = run.location, location.file != exercise.fileName {
                 label += t(" (\(location.file), line \(location.line), in the test file)", " (\(location.file), linha \(location.line), no arquivo de testes)")
             }

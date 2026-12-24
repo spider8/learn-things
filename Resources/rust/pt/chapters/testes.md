@@ -29,7 +29,7 @@ Abra no Rascunho. Mude `<` para `<=` e execute de novo. Só `full` deve falhar. 
 
 ## O que a asserção observa
 
-`assert!` recebe uma condição. `assert_eq!` compara dois valores e mostra ambos quando diferem. Aqui escrevemos o obtido à esquerda e o esperado à direita, a mesma ordem do painel dos exercícios. `assert_ne!` confirma que os valores diferem.
+`assert!` recebe uma condição. `assert_eq!` compara dois valores e mostra ambos quando diferem. Aqui escrevemos o obtido à esquerda e o esperado à direita. Na mensagem de falha, `left` é o que o código deu e `right`, o que se esperava. `assert_ne!` confirma que os valores diferem.
 
 Uma operação pode devolver o resultado certo e deixar o objeto no estado errado. Ao remover o último item, confira tanto o retorno quanto o que sobrou.
 

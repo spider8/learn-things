@@ -48,8 +48,9 @@ extension Diagnostic {
 
         var out: [Diagnostic] = []
         for item in pending {
-            // O vet às vezes prefixa "vet: " na mensagem.
-            let message = item.message.hasPrefix("vet: ") ? String(item.message.dropFirst(5)) : item.message
+            // O vet às vezes prefixa "vet: " na mensagem, e escreve os tipos do aluno com o nome do
+            // módulo do app: `exercicio.Placar contains sync.Mutex`.
+            let message = item.message.trimmingPrefix("vet: ").replacingOccurrences(of: GoRunner.module + ".", with: "")
             out.append(Diagnostic(
                 id: out.count,
                 level: item.vet && vetIsWarning ? .warning : .error,

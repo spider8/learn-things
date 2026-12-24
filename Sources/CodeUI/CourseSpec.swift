@@ -121,6 +121,8 @@ package struct CourseSpec {
     }
     package var testTimeoutHint = Words("Probably an endless loop: check the stopping condition of your loops.",
                                         "Provável laço sem fim: confira a condição de parada dos seus laços.")
+    /// Os códigos curtos do texto não quebram nos espaços (`MarkdownText.joined`).
+    package var joinsShortCode = true
     package var expectedLabel = Words("expected", "esperado")
     package var obtainedLabel = Words("actual", "obtido")
     package var printedLabel = Words("output", "saída")
@@ -128,6 +130,8 @@ package struct CourseSpec {
     package var functionKeyword = "fn"
     /// Como um teste de programa chama o script, na linha de comando mostrada: `bash conta.sh`.
     package var scriptRunner = "bash"
+    /// O código de um exercício roda sozinho, e pode ir para o Rascunho.
+    package var isProgram: (_ code: String) -> Bool = { $0.contains(/\b(fn|func)\s+main\s*\(/) }
     package var solutionNudge = Words("It will still be here later. A hint, or the compiler's message read carefully, is usually enough.",
                                       "Ela continua aqui depois. Uma dica, ou a mensagem do compilador lida com calma, costuma bastar.")
     package var predictQuestion: Words

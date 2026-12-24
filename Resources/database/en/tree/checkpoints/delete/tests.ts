@@ -268,6 +268,7 @@ test('Deleting a rowid that is not there changes nothing', (t, P) => {
   t.expect('dirty pages', () => range(1, pager.pageCount).filter(n => pager.isDirty(n)), []);
   t.expect('the tree did not change', () => JSON.stringify(shot(pager, root)) === before, true);
   t.expect('rowids', () => span(rowids(P, pager, root)), span(ids));
+  t.expect('deleteRow(10), which is there', () => P.deleteRow(pager, root, 10), true);
 });
 
 test('Deleting a row', (t, P) => {

@@ -85,16 +85,20 @@ enum PlanReading {
         let share = plan.executionTime.flatMap { $0 > 0 ? Int((own / $0 * 100).rounded()) : nil }
         let shareText = share.map { lang.t(", \($0)% of execution", ", \($0)% da execução") } ?? ""
         let kids = top.children.compactMap(\.actualTime)
-        let ownStr = Numbers.ms(own, language: lang)
         if kids.isEmpty {
+            let ownStr = Numbers.ms(own, language: lang)
             let place = top.relation.map { lang.t(" on \(code($0))", " em \(code($0))") } ?? ""
             return p(lang.t(
                 "Each row shows the node's time plus its children's. The most expensive node by self-time alone is \(code(top.displayName))\(place): \(ownStr)\(shareText). Hover over a node to see its exclusive share on the bar, or click to inspect details.",
                 "Cada linha mostra o tempo do nó somado ao dos filhos. O nó mais caro, contando só o trabalho dele, é o \(code(top.displayName))\(place): \(ownStr)\(shareText). Passe o mouse sobre um nó para ver a parte só dele na barra, ou clique para abrir os detalhes."
             ))
         }
-        let totalStr = Numbers.ms(total, language: lang)
-        let list = kids.map { Numbers.ms($0, language: lang) }.joined(separator: lang.t(" and ", " e "))
+        // Com as três casas do EXPLAIN, a conta fecha: arredondada, 0,31 menos 0,12 podia dar 0,20.
+        func exact(_ ms: Double) -> String {
+            ms.formatted(.number.precision(.fractionLength(3)).locale(lang.locale)) + " ms"
+        }
+        let totalStr = exact(total), ownStr = exact(own)
+        let list = kids.map(exact).joined(separator: lang.t(" and ", " e "))
         let which = kids.count == 1
             ? lang.t("its child", "o filho")
             : (kids.count == 2 ? lang.t("both children", "os dois filhos") : lang.t("its \(kids.count) children", "os \(kids.count) filhos"))

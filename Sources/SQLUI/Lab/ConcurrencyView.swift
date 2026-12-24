@@ -51,7 +51,7 @@ struct ConcurrencyView: View {
             .disabled(!app.db.isReady)
         }
         .onAppear { lab.bind(app.db) }
-        .onDisappear { lab.reset() }
+        .onDisappear { lab.leave() }
         .onChange(of: app.db.generation) { lab.reset(restore: false) }
         .motionSafeAnimation(.smooth, value: lab.mode)
     }
@@ -229,6 +229,10 @@ struct ConcurrencyLocksButton: View {
                 switch result {
                 case nil:
                     ProgressView().controlSize(.small)
+                case .success(let r) where r.rows.isEmpty:
+                    Text(lang.t("No locks: neither session has a transaction open.", "Nenhum lock: nenhuma das duas sessões tem transação aberta."))
+                        .font(.system(size: 13))
+                        .fixedSize(horizontal: false, vertical: true)
                 case .success(let r):
                     ResultGrid(result: r, maxHeight: 360)
                 case .failure(let e):
@@ -422,7 +426,7 @@ struct ConcurrencyInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .onAppear { lab.bind(app.db) }
     }
 

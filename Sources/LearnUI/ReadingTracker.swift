@@ -19,6 +19,7 @@ private struct ReadingTracker: ViewModifier {
     /// A rolagem que o app pediu e ainda não soltou a página.
     @State private var scrolling: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.readingPlace) private var place
     let key: String
     let places: ReadingPlaces
     let jump: (any Hashable & Sendable)?
@@ -31,6 +32,8 @@ private struct ReadingTracker: ViewModifier {
     @MainActor
     private final class Gliding {
         var isOn = false
+        /// O aluno rolou depois do último salto: a página já não é do app.
+        var isOver = false
     }
 
     private struct Viewport: Equatable {
@@ -63,6 +66,7 @@ private struct ReadingTracker: ViewModifier {
             }
             .onScrollPhaseChange { _, phase, context in
                 gliding.isOn = phase == .animating
+                if phase == .interacting { gliding.isOver = true }
                 guard phase == .idle else { return }
                 let g = context.geometry
                 see(Viewport(top: g.contentOffset.y + g.contentInsets.top,
@@ -70,6 +74,7 @@ private struct ReadingTracker: ViewModifier {
                              content: g.contentSize.height))
             }
             .onAppear {
+                ReadingPlace.Open.shared.place = place
                 // O pedido feito antes de a página existir espera o texto montar.
                 scrolling = Task {
                     try? await Task.sleep(for: .milliseconds(250))
@@ -85,11 +90,18 @@ private struct ReadingTracker: ViewModifier {
     private func scroll(to id: any Hashable & Sendable, animation: Animation?) {
         jumped()
         scrolling?.cancel()
+        gliding.isOver = false
         withAnimation(animation) { position.scrollTo(id: id, anchor: .top) }
         // Enquanto a posição guarda o alvo, um relayout volta a ele se a rolagem não veio do trackpad
         // (o cursor do editor, um leitor de tela).
         scrolling = Task {
             try? await Task.sleep(for: .milliseconds(animation == nil ? 100 : 700))
+            // Soltar logo depois da animação não basta: a primeira rolagem de fora do trackpad a refaria
+            // até o alvo. Um salto seco para o mesmo lugar a encerra.
+            if animation != nil, !Task.isCancelled, !gliding.isOver {
+                position.scrollTo(id: id, anchor: .top)
+                try? await Task.sleep(for: .milliseconds(100))
+            }
             if !Task.isCancelled { position = ScrollPosition() }
         }
     }

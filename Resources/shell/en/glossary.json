@@ -17,12 +17,17 @@
   {
     "id": "token-inesperado",
     "title": "Syntax error near a token",
-    "text": "Bash found a keyword where it didn't expect one. Most often the `then` after `if` (or the `do` after `for`/`while`) is missing, or the `;` before it when both are on one line: `if [ \"$x\" = a ]; then`. A `fi`, `done` or `esac` without its opening partner gives the same error."
+    "text": "Bash found a keyword where it didn't expect one. Most often the `then` after `if` (or the `do` after `for`/`while`) is missing, or the `;` before it when both are on one line: `if [ \"$x\" = a ]; then`. A `fi`, `done` or `esac` without its opening partner gives the same error. An unexpected `}` or `done` can also be the opposite: something opened inside the block was never closed, and a `done`, a `fi` or an `esac` is missing before it."
   },
   {
     "id": "fim-inesperado",
     "title": "The file ended too soon",
     "text": "Something was opened and never closed: an `if` without `fi`, a `for` or `while` without `done`, a `case` without `esac`, a `{` without `}`, an unpaired quote, or a here-document without its delimiter line. `unexpected end of file` points at the last line, and the problem is earlier. If the message says `looking for matching`, its line is where the last unpaired quote opened, and the one you forgot may be earlier."
+  },
+  {
+    "id": "array-vazio",
+    "title": "Empty array under `set -u`",
+    "text": "With `set -u`, the bash 3.2 in macOS treats an empty array as an unset variable, and `\"${items[@]}\"` ends the script. Write `${items[@]+\"${items[@]}\"}`, which expands the array only when it has at least one item. From bash 4.4 on, this no longer happens. If the array should have items, check the spelling of its name."
   },
   {
     "id": "nao-definida",
@@ -57,12 +62,17 @@
   {
     "id": "base",
     "title": "A number with a leading zero",
-    "text": "In bash arithmetic, a number starting with `0` is read in base 8, and `08` and `09` don't exist in base 8. Force base 10 with `$((10#$n))`."
+    "text": "In bash arithmetic, a number starting with `0` is read in base 8, and `08` and `09` don't exist in base 8. Force base 10 with `$((10#$n))`. If the value has letters, like `5kg`, remove them before the calculation."
   },
   {
     "id": "divisao-zero",
     "title": "Division by zero",
     "text": "Bash arithmetic is integer-only and has no infinity: dividing (or taking the remainder) by zero stops the command. Check the divisor first."
+  },
+  {
+    "id": "so-inteiros",
+    "title": "Arithmetic on something that is not an integer",
+    "text": "Bash arithmetic only takes integers, and a value like `18.90` is not one. For decimals, use `awk`: `awk 'BEGIN { printf \"%.2f\\n\", 18.90 * 2 }'`. The `error token` in the message shows where bash stopped understanding: if there is no decimal point there, it is a character that does not belong in arithmetic."
   },
   {
     "id": "operando",

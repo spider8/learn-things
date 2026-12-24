@@ -103,9 +103,16 @@ private struct StepVectorFigure: View {
                 "The step from \(codeList(from, 0)) to \(codeList(to, 0)): \(lang.number(step[0], 0)) sideways and \(lang.number(step[1], 0)) down.",
                 "O passo de \(codeList(from, 0)) até \(codeList(to, 0)): \(lang.number(step[0], 0)) para o lado e \(lang.number(step[1], 0)) para baixo."), onDrag: drag, draw: draw)
                 .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in grabbed = nil })
+            // O mesmo que arrastar, para o teclado e o VoiceOver.
+            VStack(spacing: 6) {
+                FigureSlider(label: "A x", value: $a[0], range: 0...600, step: 10, text: lang.number(a[0]))
+                FigureSlider(label: "A y", value: $a[1], range: 0...320, step: 10, text: lang.number(a[1]))
+                FigureSlider(label: "B x", value: $b[0], range: 0...600, step: 10, text: lang.number(b[0]))
+                FigureSlider(label: "B y", value: $b[1], range: 0...320, step: 10, text: lang.number(b[1]))
+            }
             LiveCode(["subtract(\(codeList(to, 0)), \(codeList(from, 0))); // \(codeList(step, 0))"],
                      reserving: [["subtract([300, 160], [300, 160]); // [-240, -100]"]])
-            FigureNote(lang.t("Drag A or B. To the left and upward the step turns negative.", "Arraste A ou B. Para a esquerda e para cima o passo fica negativo."), lines: .center)
+            FigureNote(lang.t("Drag A or B, or move the sliders. To the left and upward the step turns negative.", "Arraste A ou B, ou mova os controles. Para a esquerda e para cima o passo fica negativo."), lines: .center)
         }
     }
 

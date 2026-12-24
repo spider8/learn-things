@@ -226,6 +226,7 @@ test('After the last slot comes the first', (t, P) => {
 });
 
 test('A mark that moved before it was locked means try again', (t, P) => {
+  t.expect('shmBeginRead(a, 5) with nobody in the way', () => P.shmBeginRead(prepared(5, 2, [0, 5, NONE, NONE, NONE]).attach('A'), 5), 1);
   const file = prepared(5, 2, [0, 5, NONE, NONE, NONE]);
   const a = file.attach('A');
   // Another process gets in at the worst moment: right before A's shared lock is granted.

@@ -44,6 +44,20 @@ public final class ReviewRun {
     }
 }
 
+public extension AppLanguage {
+    /// No lugar do conselho do "Ver a solução?", com o exercício aberto pela revisão.
+    var solutionInReview: String {
+        t("In the review, seeing the solution counts as a miss: the exercise comes back tomorrow. A hint only makes it count as hard.",
+          "Na revisão, ver a solução conta como erro: o exercício volta amanhã. Uma dica só faz contar como difícil.")
+    }
+
+    /// O fim do diálogo de zerar um curso: o que acontece nas páginas do app.
+    var resetInAppPages: String {
+        t(" The course leaves Review and Weak Spots, and History keeps what you studied.",
+          " O curso sai da Revisão e dos Pontos fracos, e o Histórico guarda o que você estudou.")
+    }
+}
+
 /// A faixa no alto de um exercício refeito na revisão: avisa que o código salvo não muda e,
 /// depois do resultado, leva de volta à revisão. `leave` tira o curso do modo revisão.
 public struct ReviewBanner: View {

@@ -74,7 +74,11 @@ final class Playground: CoursePlayground {
     private(set) var running = false
     /// O aluno parou a última execução; `outcome` tem o que o programa imprimiu até ali, se chegou a rodar.
     private(set) var stopped = false
-    private(set) var lastRunWasTest = false
+    enum RunKind { case run, test, clippy }
+    private(set) var lastRun = RunKind.run
+    /// O Clippy leu o código até o fim. Ele não roda o programa, e `outcome.ran` é falso. Uma
+    /// regra que o Clippy trata como erro continua sendo uma sugestão dele: o código compila.
+    var analyzed: Bool { lastRun == .clippy && outcome?.errors.allSatisfy { $0.lint != nil } == true }
     /// Snapshot dos arquivos da última execução, para as marcas do editor valerem só enquanto não mudam.
     private var ranFiles: [PlaygroundFile]?
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -145,7 +149,7 @@ final class Playground: CoursePlayground {
 
     func runClippy() {
         guard let runner else { return }
-        start(test: false) { await runner.clippy($0) }
+        start(.clippy) { await runner.clippy($0) }
     }
 
     func formatActiveFile() async -> String? {
@@ -161,13 +165,13 @@ final class Playground: CoursePlayground {
 
     private func execute(test: Bool) {
         guard let runner else { return }
-        start(test: test) { await runner.runProject($0, test: test) }
+        start(test ? .test : .run) { await runner.runProject($0, test: test) }
     }
 
-    private func start(test: Bool, _ work: @escaping (PlaygroundWorkspace) async -> RunOutcome) {
+    private func start(_ kind: RunKind, _ work: @escaping (PlaygroundWorkspace) async -> RunOutcome) {
         forgetRun()
         running = true
-        lastRunWasTest = test
+        lastRun = kind
         runs += 1
         let id = runs
         let snapshot = workspace
@@ -344,15 +348,35 @@ struct PlaygroundView: View {
             }
         }
         .focusedSceneValue(\.exerciseMenu, playground.menu)
-        .onChange(of: playground.outcome.map { $0.ran }) { _, compiled in
+        .onChange(of: playground.outcome.map { $0.ran || playground.analyzed }) { _, compiled in
             guard let compiled, !playground.stopped else { return }
-            AccessibilityNotification.Announcement(compiled
+            AccessibilityNotification.Announcement(playground.analyzed ? clippySummary : compiled
                 ? app.t("Program ran.", "Programa executado.")
                 : app.t("Did not compile.", "Não compilou.")).post()
         }
     }
 
+    private var runningText: String {
+        switch playground.lastRun {
+        case .run: app.t("Compiling and running", "Compilando e rodando")
+        case .test: app.t("Compiling and testing", "Compilando e testando")
+        case .clippy: app.t("Analyzing", "Analisando")
+        }
+    }
+
+    private var clippySummary: String {
+        switch playground.outcome.map({ $0.errors.count + $0.warnings.count }) ?? 0 {
+        case 0: app.t("Clippy has no suggestions.", "O Clippy não tem sugestões.")
+        case 1: app.t("Clippy has 1 suggestion.", "O Clippy tem 1 sugestão.")
+        case let count: app.t("Clippy has \(count) suggestions.", "O Clippy tem \(count) sugestões.")
+        }
+    }
+
     private var cannotRun: Bool { app.runner == nil || (playground.engine == .cargo && app.rustToolchain?.cargo == nil) }
+
+    private var missing: String? {
+        app.missingTool ?? (cannotRun && app.runner != nil ? app.t("Cargo isn't installed", "O Cargo não está instalado") : nil)
+    }
 
     private var testAction: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
@@ -368,15 +392,16 @@ struct PlaygroundView: View {
             }
             .disabled(cannotRun)
             .accessibilityLabel(app.t("Run Tests", "Testar"))
-            .help(playground.engine == .cargo
+            .help(missing ?? (playground.engine == .cargo
                   ? app.t("Run cargo test (⇧⌘↩)", "Executar cargo test (⇧⌘↩)")
-                  : app.t("Compile and run tests with rustc --test (⇧⌘↩)", "Compilar e rodar testes com rustc --test (⇧⌘↩)"))
+                  : app.t("Compile and run tests with rustc --test (⇧⌘↩)", "Compilar e rodar testes com rustc --test (⇧⌘↩)")))
+            .id(missing)
         }
     }
 
     private var runAction: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            RunButton(running: playground.running, stopped: playground.stopped, disabled: cannotRun,
+            RunButton(running: playground.running, stopped: playground.stopped, disabled: cannotRun, missing: missing,
                       help: playground.engine == .cargo
                           ? app.t("Build and run with Cargo", "Compilar e executar com Cargo")
                           : app.t("Compile and run with rustc", "Compilar e executar com rustc")) {
@@ -434,11 +459,13 @@ struct PlaygroundView: View {
 
     @ViewBuilder private var statusPill: some View {
         if playground.running {
-            Pill(text: app.t("Compiling", "Compilando"), symbol: "circle.dotted")
+            Pill(text: runningText, symbol: "circle.dotted")
         } else if playground.stopped {
             Pill(text: app.t("Stopped", "Parado"), symbol: "stop.fill")
         } else if let outcome = playground.outcome {
-            if !outcome.ran {
+            if playground.analyzed {
+                Pill(text: app.t("Analyzed", "Analisado"), color: outcome.diagnostics.isEmpty ? Theme.pass : Theme.warn, symbol: "wand.and.stars")
+            } else if !outcome.ran {
                 Pill(text: app.t("Doesn't compile", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
             } else if outcome.process?.stopped == true {
                 Pill(text: app.t("Stopped", "Interrompido"), color: Theme.warn, symbol: "hourglass")
@@ -447,7 +474,7 @@ struct PlaygroundView: View {
             } else if let status = outcome.process?.status, status != 0 {
                 Pill(text: app.t("Failed", "Falhou"), color: Theme.fail, symbol: "xmark")
             } else {
-                Pill(text: playground.lastRunWasTest ? app.t("Passed", "Passou") : app.t("Ran", "Executado"),
+                Pill(text: playground.lastRun == .test ? app.t("Passed", "Passou") : app.t("Ran", "Executado"),
                      color: Theme.pass, symbol: "checkmark")
             }
         }
@@ -591,6 +618,7 @@ struct PlaygroundView: View {
             Text(app.t("New module file", "Novo arquivo de módulo"))
                 .font(.headline)
             TextField(app.t("e.g. stats.rs", "ex.: estatisticas.rs"), text: $newFileName)
+                .accessibilityLabel(app.t("File name", "Nome do arquivo"))
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 210)
                 .onSubmit { submitNewFile() }
@@ -714,6 +742,7 @@ struct PlaygroundView: View {
             .padding(.horizontal, 20)
             .padding(.top, 10)
             TextEditor(text: $playground.stdin)
+                .accessibilityLabel(app.t("Standard input", "Entrada padrão"))
                 .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
                 .scrollContentBackground(.hidden)
                 .padding(.horizontal, 16)
@@ -727,6 +756,13 @@ struct PlaygroundView: View {
             ToolchainMissing()
         } else if let outcome = playground.outcome {
             ScrollView {
+                if playground.analyzed {
+                    Label(clippySummary, systemImage: "wand.and.stars")
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                        .foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding([.horizontal, .top], 20)
+                }
                 RunOutput(
                     outcome: outcome,
                     fileName: playground.workspace.activeFile,
@@ -741,7 +777,7 @@ struct PlaygroundView: View {
                 .padding(20)
             }
         } else if playground.running {
-            ProgressView(app.t("Compiling…", "Compilando…")).frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView(runningText + "…").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if playground.stopped {
             StoppedBeforeRunning()
         } else {
@@ -843,7 +879,7 @@ struct PlaygroundInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .confirmationDialog(app.t("Replace the Playground project?", "Trocar o projeto do Rascunho?"),
                             isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
             Button(app.t("Replace", "Trocar"), role: .destructive) {

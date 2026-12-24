@@ -303,7 +303,7 @@ private struct CalloutView: View {
                 LabelText(label, color: color)
             }
             if !title.isEmpty {
-                Text(title)
+                HighlightedText(title)
                     .font(Theme.subheading(scale))
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)

@@ -254,3 +254,16 @@ func launchMistakeBreaksTheCascade(language: AppLanguage) throws {
     let site = try BrowserSources.site(from: resources, language: language)
     #expect(site[String(mistake.address.split(separator: "/").last!)] != nil)
 }
+
+/// O rodapé dos capítulos cita a primeira peça no meio da frase: a sigla continua em maiúsculas.
+@MainActor
+@Test func theEndOfTheChaptersKeepsAcronyms() throws {
+    let suite = "BrowserLab-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    defaults.set("starter", forKey: "test")
+    let model = try CourseModel(language: .pt, route: "welcome", launch: LaunchOptions(defaults: defaults), study: .none(.browser))
+    let ends = model.parts.map(\.readingsEnd)
+    #expect(ends[0].hasSuffix("começando pelo tokenizador."))
+    #expect(ends[1].hasSuffix("começando pelo parser de CSS."))
+}

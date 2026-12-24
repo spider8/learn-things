@@ -157,13 +157,13 @@ main
   data: -> a  Rc
   link: -> a  Weak
 heap
-  a: 42 · 1 Rc
---- drop(data)
+  a: 42 · 1 Rc · 1 Weak
+--- drop(data): the value was dropped
 main
   data: moved
   link: -> a  Weak
 heap
-  a: 0 Rc · None
+  a: 0 Rc · 1 Weak
 ```
 
 Try keeping `let extra = link.upgrade();` before `drop(data)`. Print `extra` at the end. Why does the second lookup now work?

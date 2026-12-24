@@ -30,6 +30,7 @@ struct GuideVerdictBanner: View {
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
+                    if !verdict.ok, let error = verdict.user?.error { ErrorFacts(error: error, statement: verdict.user?.errorStatement) }
                     if let note = verdict.note {
                         Text(note)
                             .font(.system(size: 13 * scale))
@@ -109,5 +110,25 @@ struct GuideVerdictBanner: View {
     private func source(of node: PlanNode) -> String? {
         guard node.relation != nil || node.indexName != nil else { return nil }
         return "`\(node.subtitle.replacingOccurrences(of: "_", with: "_\u{200B}"))`"
+    }
+}
+
+/// O que falta ao motivo do veredito para contar o erro inteiro: o código, o comando, o detalhe e a dica.
+private struct ErrorFacts: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let error: PGError
+    let statement: StatementRun?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            let place = [error.code, statement.map { lang.t("in \($0.words)", "em \($0.words)") }].compactMap { $0 }
+            if !place.isEmpty { Text(place.joined(separator: " ")).font(Theme.scaled(11, scale: scale, design: .monospaced)) }
+            if let detail = error.detail { Text(detail).font(Theme.scaled(12, scale: scale)) }
+            if let hint = error.hint { Text(lang.t("Hint: ", "Dica: ") + hint).font(Theme.scaled(12, scale: scale)) }
+        }
+        .foregroundStyle(Theme.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
     }
 }

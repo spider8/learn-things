@@ -118,6 +118,12 @@ struct ProjectorTests {
         let answered = lab.guided
         lab.go(to: 10)
         #expect(lab.guided == answered)
+        // Responder de novo esconde a resposta outra vez.
+        lab.guessAgain("camera")
+        #expect(lab.answers["camera"] == nil && lab.guided.camera.elevation == 20)
+        lab.go(to: 7)
+        lab.guessAgain("box")
+        #expect(lab.answers["box"] == nil && lab.guided.volume.height == 60)
     }
 
     @Test func theGlobeUsesItsOwnClock() {

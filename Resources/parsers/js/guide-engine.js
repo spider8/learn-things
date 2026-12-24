@@ -356,6 +356,12 @@ const Engine = (() => {
       const r = ll.table[top][a];
       if (r === undefined) {
         const exp = Object.keys(ll.table[top]).map((t) => `<code>${t}</code>`).join(', ');
+        if (!LL_TERMS.includes(a)) {
+          steps.push({ ...base, type: 'error', msg: isPt()
+            ? `Erro de sintaxe: <code>${a}</code> não é um token desta gramática, e a tabela não tem coluna para ele. Para ${top}, a tabela só aceita ${exp}.`
+            : `Syntax error: <code>${a}</code> is not a token of this grammar, and the table has no column for it. For ${top}, the table only accepts ${exp}.` });
+          return { steps, ok: false };
+        }
         steps.push({ ...base, type: 'error', cell: [top, a], msg: isPt()
           ? `Erro de sintaxe: a célula [${top}, ${a}] está vazia. Para ${top}, a tabela só aceita ${exp}.`
           : `Syntax error: cell [${top}, ${a}] is empty. For ${top}, the table only accepts ${exp}.` });

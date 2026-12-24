@@ -281,7 +281,7 @@ struct EventTag {
                 (text, color) = ("?", Theme.secondary)
                 return
             }
-            let name = frame.kindName(language: language)
+            let name = frame.kindName
             text = frame.tcp?.retransmit == true ? name + " ↻" : name
             color = SegmentPalette.color(for: frame)
         }
@@ -337,7 +337,7 @@ private struct EventList: View {
                 .disabled(lab.loading)
                 .onKeyPress(.upArrow) { lab.go(lab.step - 1); return .handled }
                 .onKeyPress(.downArrow) { lab.go(lab.step + 1); return .handled }
-                .task(id: lab.simulation == nil) { proxy.scrollTo(lab.step, anchor: .center) }
+                .task(id: lab.runs) { proxy.scrollTo(lab.step, anchor: .center) }
                 .onChange(of: lab.step) { _, step in
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                         proxy.scrollTo(step, anchor: lab.playing ? .center : nil)

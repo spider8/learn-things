@@ -128,7 +128,13 @@ struct PocketView: View {
     }
 
     private var question: String {
-        if stage > 0 { return t("Can two different places occupy the same pixel?", "Dois lugares diferentes podem ocupar o mesmo pixel?") }
+        switch stage {
+        case 1: return t("Can two different places occupy the same pixel?", "Dois lugares diferentes podem ocupar o mesmo pixel?")
+        case 2: return t("Which number tells the front from the back?", "Que número separa a frente do lado de trás?")
+        case 3: return t("Where does the visible side end?", "Onde termina o lado que se vê?")
+        case 4: return t("How does the map close into a globe?", "Como o mapa se fecha em globo?")
+        default: break
+        }
         if !guided { return "CPU ⇄ RAM" }
         return checkpoint?.concept ?? ""
     }
@@ -273,7 +279,7 @@ struct PocketView: View {
                 scene.camera.elevation = min(90, max(0, elevation + delta.height * 0.4))
             case .pan(let pan): scene.camera.pan = min(200, max(-200, pan - delta.width / (1.22 * scene.camera.zoom)))
             case .turn(let turn): scene.volume.turn = wrap(turn + delta.width * 0.4)
-            case .depth(let depth): scene.clip.depth = min(4, max(-2, depth + delta.width / 55))
+            case .depth(let depth): scene.clip.depth = min(4, max(-2, depth + delta.width / 40))
             case .globe(let longitude, let latitude):
                 scene.globe.longitude = wrap(longitude - delta.width * 0.45)
                 scene.globe.latitude = min(90, max(-90, latitude + delta.height * 0.45))

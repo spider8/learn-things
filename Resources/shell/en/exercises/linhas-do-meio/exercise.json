@@ -9,6 +9,16 @@
     "From line A to B there are `B - A + 1` lines; `$(( ))` does the arithmetic.",
     "`tail -n +\"$1\" \"$3\" | head -n $(( $2 - $1 + 1 ))`"
   ],
+  "required": [
+    {
+      "word": "head",
+      "reason": "The point is to combine the two: each one cuts off one end of the file."
+    },
+    {
+      "word": "tail",
+      "reason": "The point is to combine the two: each one cuts off one end of the file."
+    }
+  ],
   "data": [
     "app.log",
     "poem.txt",

@@ -131,6 +131,8 @@ for grade in grades {
 println!();
 ```
 
+A range only moves forward. When its start is greater than its end, as in `for i in 5..=1`, it is empty and the body never runs, with no error. To count down, use `.rev()`, as in the third loop.
+
 You can walk through an array with a `while` and an index, but `for` is better for two reasons. First, there is no index to get wrong: with `while i <= grades.len()` instead of `<`, the last iteration reads past the end of the array and the program panics. Second, `for` doesn't need to check the bounds on every access, because it only produces valid positions in the first place.
 
 ```rust,should_panic

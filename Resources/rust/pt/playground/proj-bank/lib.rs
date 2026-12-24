@@ -9,7 +9,7 @@ pub struct Banco {
 }
 
 pub fn formatar_reais(centavos: i64) -> String {
-    format!("R$ {}.{:02}", centavos / 100, (centavos % 100).abs())
+    format!("R$ {},{:02}", centavos / 100, (centavos % 100).abs())
 }
 
 impl Default for Banco {

@@ -22,10 +22,18 @@ struct ConcurrencyTimeline: View {
                     Spacer()
                     if lab.mode == .scenario { LabelText(lab.isolation.rawValue) }
                 }
-                HStack(alignment: .top, spacing: 12) {
-                    sessionHeader(.a)
-                    if !stacked { Color.clear.frame(width: Self.badgeWidth, height: 1) }
-                    sessionHeader(.b)
+                if stacked {
+                    // Lado a lado, os nomes pareceriam títulos de duas colunas que aqui não existem.
+                    VStack(alignment: .leading, spacing: 6) {
+                        sessionHeader(.a)
+                        sessionHeader(.b)
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: 12) {
+                        sessionHeader(.a)
+                        Color.clear.frame(width: Self.badgeWidth, height: 1)
+                        sessionHeader(.b)
+                    }
                 }
                 if lab.entries.isEmpty {
                     EmptyState(
@@ -51,6 +59,16 @@ struct ConcurrencyTimeline: View {
                             }
                         }
                         .opacity(entry.isPending ? 0.7 : 1)
+                        if lab.departures.contains(entry.id) {
+                            Label(lang.t("You left this screen here: the connections were closed, and anything without a COMMIT was rolled back.",
+                                         "Você saiu desta tela aqui: as conexões foram fechadas, e o que não tinha COMMIT foi desfeito."),
+                                  systemImage: "arrow.uturn.backward")
+                                .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
+                                .foregroundStyle(Theme.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 4)
+                        }
                     }
                 }
                 .motionSafeAnimation(.smooth, value: lab.entries.count)

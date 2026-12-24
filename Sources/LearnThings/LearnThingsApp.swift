@@ -70,9 +70,55 @@ struct LearnThingsApp: App {
                 Button(lang.t("Reset Progress in ", "Zerar o progresso de ") + course.title(lang) + "…") {
                     library.host?.requestReset()
                 }
+                .disabled(library.showsVimHelp)
             }
         }
+        // Com a folha do vim aberta, a busca ou outra tela abririam atrás dela.
         CommandMenu(lang.t("Course", "Curso")) {
+            courseItems
+        }
+        CourseCommands()
+        ExerciseCommands(language: lang)
+        CommandMenu(lang.t("Language", "Idioma")) {
+            Picker(lang.t("Language", "Idioma"), selection: Binding(get: { library.language }, set: { library.setLanguage($0) })) {
+                ForEach(AppLanguage.allCases) { language in
+                    Text(language.displayName).tag(language)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            if library.language != library.menuLanguage {
+                Divider()
+                Text(lang.t("The system menus change when the app reopens", "Os menus do sistema mudam quando o app reabrir"))
+            }
+        }
+        InspectorAndTextCommands(
+            language: lang,
+            hasCourse: library.current != nil,
+            scalesText: scalesText,
+            showInspector: $showInspector,
+            textScale: $textScale
+        )
+        CommandGroup(replacing: .help) {
+            Button(lang.t("All Courses", "Todos os cursos")) { library.open(nil) }
+                .disabled(library.showsVimHelp)
+            Button(lang.t("Vim Mode Commands", "Comandos do modo vim")) { library.showsVimHelp = true }
+            if let items = library.host?.helpItems() {
+                Divider()
+                ForEach(items) { item in
+                    if item.startsGroup { Divider() }
+                    switch item.action {
+                    case .open(let url): Link(item.title, destination: url)
+                    case .run(let run): Button(item.title) { run() }.disabled(library.showsVimHelp)
+                    }
+                }
+            }
+        }
+    }
+
+    private var courseItems: some View {
+        let lang = library.language
+        return Group {
             Button(lang.t("Back", "Voltar")) { library.goBack() }
                 .keyboardShortcut(.leftArrow, modifiers: [.command, .control])
                 .disabled(library.actions.back == nil)
@@ -107,38 +153,7 @@ struct LearnThingsApp: App {
                     .keyboardShortcut(index < 9 ? KeyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .control]) : nil)
             }
         }
-        CourseCommands()
-        ExerciseCommands(language: lang)
-        CommandMenu(lang.t("Language", "Idioma")) {
-            Picker(lang.t("Language", "Idioma"), selection: Binding(get: { library.language }, set: { library.setLanguage($0) })) {
-                ForEach(AppLanguage.allCases) { language in
-                    Text(language.displayName).tag(language)
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        }
-        InspectorAndTextCommands(
-            language: lang,
-            hasCourse: library.current != nil,
-            scalesText: scalesText,
-            showInspector: $showInspector,
-            textScale: $textScale
-        )
-        CommandGroup(replacing: .help) {
-            Button(lang.t("All Courses", "Todos os cursos")) { library.open(nil) }
-            Button(lang.t("Vim Mode Commands", "Comandos do modo vim")) { library.showsVimHelp = true }
-            if let items = library.host?.helpItems() {
-                Divider()
-                ForEach(items) { item in
-                    if item.startsGroup { Divider() }
-                    switch item.action {
-                    case .open(let url): Link(item.title, destination: url)
-                    case .run(let run): Button(item.title) { run() }
-                    }
-                }
-            }
-        }
+        .disabled(library.showsVimHelp)
     }
 }
 
@@ -295,14 +310,16 @@ private struct InspectorAndTextCommands: Commands {
 struct RootView: View {
     @Environment(Library.self) private var library
     @AppStorage(SettingsKey.textScale) private var textScale = 1.0
+    @State private var window = CGSize.zero
 
     var body: some View {
         @Bindable var library = library
         content
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
             .toolbar { historyButtons }
             .onChange(of: library.place, initial: true) { library.placeChanged() }
             .sheet(isPresented: $library.showsVimHelp) {
-                VimHelpSheet(language: library.language, scale: library.host?.scalesText ?? true ? textScale : 1)
+                VimHelpSheet(language: library.language, scale: library.host?.scalesText ?? true ? textScale : 1, window: window)
             }
             .overlay(alignment: .top) {
                 if library.search.isPresented {

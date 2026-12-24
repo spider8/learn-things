@@ -232,7 +232,7 @@ private struct NoteRow: View {
         .confirmationDialog(lang.t("Delete this note?", "Apagar esta anotação?"), isPresented: $confirmingDelete) {
             Button(lang.t("Delete Note", "Apagar anotação"), role: .destructive) { notes.setText("", page.course, page.route) }
         } message: {
-            Text(lang.t("The text can't be recovered.", "O texto não volta."))
+            Text(noteDeletionWarning(keepsBookmark: page.note.hasBookmark, lang))
         }
     }
 }

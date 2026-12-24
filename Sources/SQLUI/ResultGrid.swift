@@ -206,9 +206,24 @@ struct RunOutputView: View {
     /// Os dados são os do caso extra que recusou a resposta, não os da loja.
     var inCase = false
     var inExercise = false
+    /// O veredito logo acima já conta o erro.
+    var errorShown = false
     var maxHeight: CGFloat?
 
     var body: some View {
+        if run.statements.isEmpty, run.internalError == nil {
+            Text(lang.t("There is no SQL to run: the text is empty or has only comments.",
+                        "Não há SQL para executar: o texto está vazio ou só tem comentários."))
+                .font(Theme.scaled(12, scale: scale))
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .asksNoWidth()
+        } else {
+            blocks
+        }
+    }
+
+    private var blocks: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let failure = run.internalError {
                 ErrorBox(title: lang.t("Failed to prepare scenario", "Falha ao preparar o cenário"), message: failure)
@@ -254,7 +269,7 @@ struct RunOutputView: View {
     /// Com muitos comandos sem linhas (INSERTs de preparo), só os que devolveram colunas ou falharam.
     /// O plano em JSON que a correção leu já está desenhado no veredito.
     private var shown: [StatementRun] {
-        let all = run.statements.filter { $0.result?.hasRows == true || $0.error != nil }
+        let all = run.statements.filter { $0.result?.hasRows == true || ($0.error != nil && !errorShown) }
         return tail == .plan && run.error == nil ? all.dropLast() : all
     }
 
@@ -329,6 +344,7 @@ struct ErrorBox: View {
     var expected = false
     var inExercise = false
     var timedOut = false
+    var interrupted = false
     var statement: String?
 
     init(title: String, message: String) {
@@ -337,7 +353,8 @@ struct ErrorBox: View {
     }
 
     init(error: PGError, expected: Bool = false, inExercise: Bool = false, statement: StatementRun? = nil) {
-        code = error.code
+        interrupted = error.interrupted && !expected
+        code = interrupted ? nil : error.code
         message = error.message
         detail = error.detail
         hint = error.hint
@@ -348,11 +365,14 @@ struct ErrorBox: View {
     }
 
     var body: some View {
-        let color = expected ? Theme.warn : Theme.fail
+        let color = interrupted ? Theme.secondary : expected ? Theme.warn : Theme.fail
+        let symbol = interrupted ? "stop.circle" : expected ? "checkmark.circle" : "xmark.octagon.fill"
+        let title = title ?? (interrupted ? lang.t("Query stopped", "Consulta interrompida")
+                              : expected ? lang.t("Expected error", "Erro esperado") : lang.t("Error", "Erro"))
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
-                Image(systemName: expected ? "checkmark.circle" : "xmark.octagon.fill").foregroundStyle(color).accessibilityHidden(true)
-                Text(title ?? (expected ? lang.t("Expected error", "Erro esperado") : lang.t("Error", "Erro"))).font(Theme.scaled(12, scale: scale, weight: .semibold)).foregroundStyle(color)
+                Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
+                Text(title).font(Theme.scaled(12, scale: scale, weight: .semibold)).foregroundStyle(color)
                 if let code { Text(code).font(Theme.scaled(11, scale: scale, design: .monospaced)).foregroundStyle(Theme.secondary) }
                 if let statement { Text(lang.t("in \(statement)", "em \(statement)")).font(Theme.scaled(11, scale: scale)).foregroundStyle(Theme.secondary).lineLimit(1) }
             }
@@ -383,7 +403,7 @@ struct ErrorBox: View {
 extension ScriptRun {
     /// Linha (contando de 1) do comando que falhou, para marcar no editor.
     func errorLine(in source: String) -> LineMark? {
-        guard let st = errorStatement, let e = error else { return nil }
+        guard let st = errorStatement, let e = error, !e.interrupted else { return nil }
         let offset = st.start + max(0, (e.position ?? 1) - 1)
         let line = SQLText.lineColumn(source, offset: offset).line
         return LineMark(line: line, message: e.message)

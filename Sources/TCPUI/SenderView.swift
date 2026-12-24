@@ -30,12 +30,16 @@ struct SenderView: View {
                 } else if let trace = lab.trace {
                     Narration()
                     VStack(spacing: 0) {
+                        // Stacked, the charts are taller than the window: the controls go above them.
+                        if layout.stacked {
+                            player
+                            Divider().overlay(Stage.border)
+                        }
                         stage(trace)
-                        Divider().overlay(Stage.border)
-                        PlayerBar()
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .frame(maxWidth: .infinity)
+                        if !layout.stacked {
+                            Divider().overlay(Stage.border)
+                            player
+                        }
                     }
                     .stage()
                     SenderState(trace: trace, columns: layout.stateColumns)
@@ -52,6 +56,13 @@ struct SenderView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .task(id: lab.scenario) { await lab.loadIfStale() }
+    }
+
+    private var player: some View {
+        PlayerBar()
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
     }
 
     private var subtitle: String {
@@ -520,7 +531,7 @@ struct SenderInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private var tip: (title: String, text: String)? {

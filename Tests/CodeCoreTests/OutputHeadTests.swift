@@ -28,6 +28,19 @@ import Testing
         #expect(head.text.utf8.count < 1_000)
     }
 
+    /// Uma saída interrompida mostra também onde parou.
+    @Test func anEndlessOutputKeepsItsLastLines() {
+        let head = OutputHead((1...100).map { "\($0)\n" }.joined(), size: .endless)
+        #expect(head.text.hasPrefix("1\n2\n") && head.text.hasSuffix("\n20"))
+        #expect(head.tail == "96\n97\n98\n99\n100")
+        #expect(head.hiddenLines == 75)
+        #expect(OutputHead("1\n2\n", size: .endless).tail == nil)
+        #expect(OutputHead((1...22).map { "\($0)\n" }.joined(), size: .endless).tail == "21\n22")
+        #expect(OutputHead(String(repeating: "x\n", count: 100), size: .full).tail == nil)
+        let wide = OutputHead(String(repeating: "x\n", count: 30) + String(repeating: "ç", count: 9_000), size: .endless)
+        #expect((1_990...2_000).contains(wide.tail?.utf8.count ?? 0))
+    }
+
     /// Uma linha só, sem fim, corta no meio, mas não no meio de um caractere.
     @Test(arguments: ["x", "ç", "xç", "xxç", "😀", "x😀"]) func oneEndlessLineIsCut(_ unit: String) {
         let head = OutputHead(String(repeating: unit, count: 50_000), size: .endless)

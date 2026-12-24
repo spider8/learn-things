@@ -270,6 +270,7 @@ test('Remover um rowid que não está lá não muda nada', (t, P) => {
   t.expect('páginas sujas', () => range(1, pager.pageCount).filter(n => pager.isDirty(n)), []);
   t.expect('a árvore não mudou', () => JSON.stringify(shot(pager, root)) === before, true);
   t.expect('rowids', () => span(rowids(P, pager, root)), span(ids));
+  t.expect('deleteRow(10), que está lá', () => P.deleteRow(pager, root, 10), true);
 });
 
 test('Remover uma linha', (t, P) => {

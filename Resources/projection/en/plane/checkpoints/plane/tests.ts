@@ -30,20 +30,25 @@ test("Back from the panel to the drawing", (t, P) => {
 });
 
 test("There and back lands on the same point", (t, P) => {
+  t.do("const panel = { width: 900, height: 700 }", () => {});
   const panel = { width: 900, height: 700 };
   t.expect("toDrawing(toPanel([123, 45], VIEW, panel), VIEW, panel)", () => near(P.toDrawing(P.toPanel([123, 45], VIEW, panel), VIEW, panel), [123, 45]), [123, 45]);
   t.expect("toPanel(toDrawing([450, 350], VIEW, panel), VIEW, panel)", () => near(P.toPanel(P.toDrawing([450, 350], VIEW, panel), VIEW, panel), [450, 350]), [450, 350]);
 });
 
 test("Another viewBox", (t, P) => {
+  t.do("const view = { width: 200, height: 100 }", () => {});
   const view = { width: 200, height: 100 };
   t.expect("scale 2, 200 left over above and below: toPanel([10, 10], view, { width: 400, height: 400 })", () => near(P.toPanel([10, 10], view, { width: 400, height: 400 }), [20, 120]), [20, 120]);
   t.expect("toDrawing([20, 120], view, { width: 400, height: 400 })", () => near(P.toDrawing([20, 120], view, { width: 400, height: 400 }), [10, 10]), [10, 10]);
 });
 
 test("The points it receives stay as they were", (t, P) => {
+  t.do("const p = [100, 50], q = [500, 200]", () => {});
   const p = [100, 50], q = [500, 200];
+  t.do("toPanel(p, VIEW, { width: 1000, height: 400 })", () => {});
   P.toPanel(p, VIEW, { width: 1000, height: 400 });
+  t.do("toDrawing(q, VIEW, { width: 1000, height: 400 })", () => {});
   P.toDrawing(q, VIEW, { width: 1000, height: 400 });
   t.expect("the point after toPanel(p, …): p", () => near(p, [100, 50]), [100, 50]);
   t.expect("the point after toDrawing(q, …): q", () => near(q, [500, 200]), [500, 200]);

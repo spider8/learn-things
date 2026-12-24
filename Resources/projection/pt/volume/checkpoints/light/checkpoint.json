@@ -1,7 +1,7 @@
 {
   "number": 9,
   "title": "Luz",
-  "concept": "Qual parede clareia se a luz vier da direita?",
+  "concept": "Se só a vista girar, o tom das faces muda?",
   "role": "o tom de cada face conforme ela encara a luz",
   "chapter": "see-light",
   "pieces": [

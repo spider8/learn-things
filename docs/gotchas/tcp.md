@@ -264,3 +264,9 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   quanto falta sair.
 - **Destino que não responde não é quadro perdido.** No cenário do roteamento o r1 recebe o SYN e nenhum
   descarte aparece. Antes de desenhar o × de perda, procure o evento `drop`; sem ele, escreva "sem resposta".
+- **Um laço infinito não deixa pilha.** O Watchdog encerra o contexto e não há exceção para ler. O `net.ts` anota a
+  peça do aluno que está rodando (`running`), e a mensagem de prazo a nomeia.
+- **Os desafios de rede só usam as peças do TCP.** `NetworkLab.mineInTCP` deixa as do HTTP de fora: elas
+  apareciam na lista e mudavam o resumo que invalida uma vitória.
+- **O autocomplete explica as peças prontas com os pares `// en:` e `// pt:`.** Um par logo acima de um método
+  em `Resources/<curso>/js` vira a documentação dele, e aparece também na solução. Os outros comentários não saem.

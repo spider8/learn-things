@@ -85,6 +85,11 @@ private struct BoxCornersFigure: View {
             let center = CGPoint(x: (middle[0].x + middle[2].x) / 2, y: (middle[0].y + middle[2].y) / 2)
             let away = hypot(p.x - center.x, p.y - center.y)
             pen.dot(p, isTop ? topInk : baseInk, radius: i % 4 == corner ? 6 : 4)
+            if height == 0 {
+                // Os dois cantos ocupam o mesmo lugar e dividem o nome, como no laboratório.
+                if isTop { pen.text("\(i - 4)/\(i)", CGPoint(x: p.x + (p.x - center.x) / away * 20, y: p.y + (p.y - center.y) / away * 16), Theme.text, strong: true) }
+                continue
+            }
             // Pelos cantos de trás e da frente passa uma aresta em pé: o nome sai para o lado dela.
             let direction = i % 4 == 0 ? CGPoint(x: -0.75, y: -0.65) : i % 4 == 2 ? CGPoint(x: -0.75, y: 0.65) : CGPoint(x: (p.x - center.x) / away, y: (p.y - center.y) / away)
             pen.text("\(i)", CGPoint(x: p.x + direction.x * 15, y: p.y + direction.y * 15 + (height < 1 && i % 4 != 0 ? (isTop ? -9 : 9) : 0) + (height < 1 && i == 0 ? 22 : 0)), isTop ? topInk : baseInk, strong: true)

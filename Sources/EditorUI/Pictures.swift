@@ -63,7 +63,8 @@ struct PiecesShot: Equatable {
     }
 }
 
-/// A figura do aluno e, embaixo, a da referência quando difere.
+/// A figura do aluno e a da referência quando difere: lado a lado quando as duas cabem, para sobrar
+/// altura para o passo que falhou, e uma embaixo da outra senão.
 struct StepComparison<Shot: Equatable, Picture: View>: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -72,15 +73,26 @@ struct StepComparison<Shot: Equatable, Picture: View>: View {
     @ViewBuilder let draw: (Shot) -> Picture
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            caption(lang.t("Yours", "A sua"))
-            draw(mine)
-            if let reference, reference != mine {
-                caption(lang.t("Reference", "Referência"))
-                draw(reference)
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 12) { shots }
+            VStack(alignment: .leading, spacing: 12) { shots }
         }
         .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder private var shots: some View {
+        shot(lang.t("Yours", "A sua"), mine)
+        if let reference, reference != mine {
+            shot(lang.t("Reference", "Referência"), reference)
+        }
+    }
+
+    private func shot(_ title: String, _ shot: Shot) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            caption(title)
+            draw(shot)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func caption(_ text: String) -> some View {

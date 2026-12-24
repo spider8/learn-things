@@ -337,6 +337,7 @@ private struct OwnCommand: View {
                 .textFieldStyle(.roundedBorder)
                 .font(.body.monospaced())
                 .onSubmit { Task { await lab.runInput() } }
+                .accessibilityLabel(lang.t("SQL command", "Comando SQL"))
                 .help(lang.t("SQL for the chosen process, run after the script", "SQL para o processo escolhido, rodado depois do roteiro"))
             Button(lang.t("Run", "Rodar")) { Task { await lab.runInput() } }
                 .disabled(lab.busy || lab.input.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -592,7 +593,7 @@ private struct FrameChip: View {
 
     private var help: String {
         var parts = [lang.t("Frame \(frame.frame), page \(frame.page)", "Quadro \(frame.frame), página \(frame.page)")]
-        if frame.commit > 0 { parts.append(lang.t("ends a commit: \(frame.commit) pages", "fecha um commit: \(frame.commit) páginas")) }
+        if frame.commit > 0 { parts.append(lang.t("ends a commit: ", "fecha um commit: ") + lang.count(frame.commit, "page", "pages", "página", "páginas")) }
         if !live { parts.append(lang.t("past the end the header gives: an older log", "além do fim que o cabeçalho dá: um log mais velho")) }
         else if copied { parts.append(lang.t("already copied into the database file", "já copiado para o arquivo do banco")) }
         if let slot = frame.slot { parts.append(lang.t("hash slot \(slot) in the -shm", "vaga \(slot) do hash no -shm")) }
@@ -614,7 +615,7 @@ struct ProcessesInspector: View {
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
                     GridRow {
                         Label(ProcessActor.engine.name(lang), systemImage: ProcessActor.engine.symbol).foregroundStyle(ProcessActor.engine.color)
-                        Text("pid \(ProcessInfo.processInfo.processIdentifier)").monospacedDigit()
+                        Text(verbatim: "pid \(ProcessInfo.processInfo.processIdentifier)").monospacedDigit()
                     }
                     GridRow {
                         Label(ProcessActor.sqlite3.name(lang), systemImage: ProcessActor.sqlite3.symbol).foregroundStyle(ProcessActor.sqlite3.color)
@@ -641,6 +642,6 @@ struct ProcessesInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 }

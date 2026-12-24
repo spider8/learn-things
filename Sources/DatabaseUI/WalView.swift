@@ -85,7 +85,7 @@ private struct FrameRow: View {
                 .fixedSize()
                 .help(lang.t("See page \(frame.page) as the log has it", "Ver a página \(frame.page) como o log a tem"))
             if frame.isCommit {
-                Text(lang.t("commit · \(frame.commit) pages", "commit · \(frame.commit) páginas"))
+                Text("commit · " + lang.count(frame.commit, "page", "pages", "página", "páginas"))
                     .foregroundStyle(TokenPalette.type)
                     .fixedSize()
             }

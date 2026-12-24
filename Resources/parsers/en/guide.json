@@ -296,7 +296,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>A grammar is <strong>ambiguous</strong> when some input has more than one tree. The naive grammar <code>E → E op E | num</code> is ambiguous for any expression with two or more operators, and the possible trees can produce different results: <code>8 - 4 - 2</code> evaluates to 2 one way and 6 the other.</p>",
+     "html": "<p>A grammar is <strong>ambiguous</strong> when some input has more than one tree. The naive grammar <code>E → E op E | num</code> is ambiguous for any expression with two or more operators, and the possible trees can produce different results: <code>8 - 3 - 2</code> evaluates to 3 one way and 7 the other.</p>",
      "note": false
     },
     {
@@ -12186,7 +12186,7 @@
     },
     {
      "type": "uses",
-     "label": "Where it shows up",
+     "label": "Where it’s used",
      "html": "CPython since 3.9 (PEP 617), Peggy and PEG.js (JavaScript), pest (Rust), LPeg (Lua). CPython supplements its grammar with <code>invalid_…</code> rules whose sole purpose is producing better error messages."
     }
    ]
@@ -12786,7 +12786,7 @@
     },
     {
      "type": "uses",
-     "label": "Where it shows up",
+     "label": "Where it’s used",
      "html": "Parsec and megaparsec (Haskell), nom, winnow, and chumsky (Rust), FParsec (F#), Parsimmon and arcsecond (JavaScript)."
     }
    ]
@@ -13286,7 +13286,7 @@
     },
     {
      "type": "uses",
-     "label": "Where it shows up",
+     "label": "Where it’s used",
      "html": "Marpa (Perl), nearley (JavaScript), Lark (Python)."
     },
     {
@@ -13332,7 +13332,7 @@
     },
     {
      "type": "uses",
-     "label": "Where it shows up",
+     "label": "Where it’s used",
      "html": "tree-sitter, Lezer (CodeMirror's parser), Bison with <code>%glr-parser</code>, Elkhound. Tree-sitter and Lezer only allow branching at points explicitly declared by the grammar author."
     },
     {
@@ -14311,6 +14311,22 @@
        "A rule <code>A → α</code> stating how a nonterminal can be expanded."
       ],
       [
+       "grammar",
+       "A set of productions that says which texts are valid. In a <strong>context-free</strong> one (CFG), the left side of every production is a single nonterminal."
+      ],
+      [
+       "ambiguity",
+       "When the grammar gives the same text more than one tree."
+      ],
+      [
+       "precedence",
+       "Which operator gets the operand in the middle: in <code>1 + 2 * 3</code>, <code>*</code> takes the 2."
+      ],
+      [
+       "associativity",
+       "Which way operators of the same precedence group: <code>8 - 3 - 2</code> groups to the left, <code>2 ^ 3 ^ 2</code> to the right."
+      ],
+      [
        "lookahead",
        "Upcoming tokens that the parser inspects without consuming to decide what to do."
       ],
@@ -14323,12 +14339,36 @@
        "Concrete syntax tree, faithful to the grammar, and abstract syntax tree, keeping only the essentials."
       ],
       [
+       "top-down / bottom-up",
+       "The two directions for building the tree: from the root to the leaves, or from the leaves to the root."
+      ],
+      [
+       "recursive descent",
+       "A top-down parser where each nonterminal becomes a function that calls the ones for the symbols on its right side."
+      ],
+      [
+       "left recursion",
+       "A rule that starts with itself, such as <code>E → E \"+\" T</code>. In recursive descent, the function calls itself without consuming anything and never ends."
+      ],
+      [
+       "binding power",
+       "A number that says how strongly an operator pulls the operand next to it. It is how Pratt stores precedence and associativity."
+      ],
+      [
+       "nud / led",
+       "The two recipes a token has in Pratt: one for when it starts an expression, and one for when it continues the one already on its left."
+      ],
+      [
        "shift / reduce",
        "The two actions of an LR parser: push a token onto the stack, or complete a production."
       ],
       [
        "item",
        "A production with a dot marking progress: <code>E → E • \"+\" T</code>."
+      ],
+      [
+       "conflict",
+       "A table cell with more than one possible action, such as shift and reduce at once."
       ],
       [
        "FIRST / FOLLOW",
@@ -14339,8 +14379,16 @@
        "Trying an alternative and, if it fails, rewinding the position to try another."
       ],
       [
+       "ordered choice",
+       "The <code>/</code> of a PEG: the first alternative that matches wins, and the others are never tried."
+      ],
+      [
        "memoization (packrat)",
        "Caching the result of each rule at each position so it is never recomputed."
+      ],
+      [
+       "panic mode",
+       "After an error, discarding tokens up to a safe point, such as <code>;</code>, and carrying on from there."
       ]
      ]
     }

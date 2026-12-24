@@ -10,13 +10,15 @@ final class ReviewSession {
     private(set) var index = 0
     /// A resposta ao item à mostra, até passar ao próximo.
     private(set) var choice: String?
-    private(set) var outcomes: [(ref: ReviewRef, outcome: ReviewOutcome)] = []
+    /// As respostas do dia, com as de uma revisão de hoje que esta continua.
+    private(set) var outcomes: [(ref: ReviewRef, outcome: ReviewOutcome)]
     /// Os que o aluno deixou para depois: continuam na revisão de hoje.
     private(set) var skipped = 0
 
-    init(day: StudyDay, items: [ReviewRef]) {
+    init(day: StudyDay, items: [ReviewRef], continuing earlier: ReviewSession? = nil) {
         self.day = day
         self.items = items
+        outcomes = earlier.flatMap { $0.day == day ? $0.outcomes : nil } ?? []
     }
 
     var current: ReviewRef? { index < items.count ? items[index] : nil }

@@ -129,6 +129,24 @@ struct TypeScriptCompleterTests {
         #expect(names("let x: Shape; x.|") == ["kind", "radius", "side"])
     }
 
+    /// Com o método aberto, a classe vai até o fim do arquivo, e o que vem depois não é membro dela.
+    @Test func anOpenMethodDoesNotTurnTheRestOfTheFileIntoMembers() {
+        let open = "class S {\n  pos = 0;\n  peek() {\n    return this.|\n\n  eof() { return true; }\n}\n"
+        for rest in ["function parse(s: string) { let x = 1; return x; }", "async function parse() {}", "let a = 1;", "const a = 1;",
+                     "type Comando = string;", "interface Comando { nome: string }", "class Outra { b = 1 }", "export function parse() {}"] {
+            #expect(names(open + rest + "\nlet z = 1;\n") == ["pos", "peek"], "\(rest)")
+        }
+    }
+
+    /// `type`, `let` e as outras também são nomes de campo e de método.
+    @Test func aMemberNamedLikeADeclarationKeepsTheClassGoing() {
+        let methods = "class P { type() { return 1 } function(): void {} static class() {} fim = 1; go() { this.| } }"
+        #expect(names(methods) == ["type", "function", "fim", "go"])
+        #expect(names("class P { let = 1; const: number = 2; type?: string; fim = 1; go() { this.| } }") == ["let", "const", "type", "fim", "go"])
+        #expect(names("class P {\n  let\n  type\n  fim = 1\n  go() { this.| }\n}") == ["let", "type", "fim", "go"], "sem ponto e vírgula")
+        #expect(names("interface T { type: string; let: number; fim: number } let t: T; t.|") == ["type", "let", "fim"])
+    }
+
     /// O nome mais de dentro esconde o de fora, como no JavaScript.
     @Test func innerNamesWin() {
         #expect(names("let s: Scanner; function f(s: Token) { s.| }").contains("start"))

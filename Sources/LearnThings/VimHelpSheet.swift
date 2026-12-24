@@ -8,6 +8,9 @@ struct VimHelpSheet: View {
     @AppStorage(SettingsKey.vimMode) private var vimMode = false
     let language: AppLanguage
     let scale: CGFloat
+    let window: CGSize
+
+    private var width: CGFloat { min(760, window.width - 80) }
 
     private struct Row {
         let keys: String, meaning: String
@@ -27,13 +30,24 @@ struct VimHelpSheet: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    HStack(alignment: .top, spacing: 28) {
-                        column([motions, search])
-                        column([changes, objects, history])
+                    if width < 700 * min(scale, 1.4) {
+                        column([motions, search, changes, objects, history])
+                    } else {
+                        HStack(alignment: .top, spacing: 28) {
+                            column([motions, search])
+                            column([changes, objects, history])
+                        }
                     }
                     Text(language.t(
-                        "y also copies to the Mac clipboard; d, c and x do not, so they never replace what you copied elsewhere. To paste from another app, use \"+p or ⌘V. There are no macros, marks, named registers, visual block or :s.",
-                        "O y também copia para a área de transferência do Mac; d, c e x, não, e assim nunca trocam o que você copiou em outro lugar. Para colar de outro app, use \"+p ou ⌘V. Não há macros, marcas, registros com nome, visual em bloco nem :s."
+                        "y also copies to the Mac clipboard; d, c and x do not, so they never replace what you copied elsewhere. To paste from another app, use \"+p or ⌘V. There are no macros, marks, named registers, visual block, Replace mode (R), :s, = or gq; gu and gU work on a selection.",
+                        "O y também copia para a área de transferência do Mac; d, c e x, não, e assim nunca trocam o que você copiou em outro lugar. Para colar de outro app, use \"+p ou ⌘V. Não há macros, marcas, registros com nome, visual em bloco, modo Substituir (R), :s, = nem gq; gu e gU valem numa seleção."
+                    ))
+                    .font(Theme.scaled(12.5, scale: scale))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Text(language.t(
+                        "The numbers beside the code count from the cursor line, for commands such as 5j. A line with an error keeps its real number. To see the real number on every line, turn off Edit ▸ Relative Line Numbers.",
+                        "Os números ao lado do código contam a partir da linha do cursor, para comandos como 5j. Uma linha com erro mantém o número real. Para ver o número real em todas as linhas, desligue Editar ▸ Numeração relativa."
                     ))
                     .font(Theme.scaled(12.5, scale: scale))
                     .foregroundStyle(Theme.secondary)
@@ -43,11 +57,14 @@ struct VimHelpSheet: View {
             }
             HStack {
                 Spacer()
-                Button(language.t("Close", "Fechar")) { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(language.t("Close", "Fechar")) { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+                    // Return fecha pelo botão; Esc, por aqui.
+                    .background { Button("") { dismiss() }.keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true) }
             }
         }
         .padding(20)
-        .frame(width: 760, height: 600)
+        .frame(width: width, height: min(600, window.height - 60))
     }
 
     private func column(_ groups: [Group]) -> some View {
@@ -81,6 +98,7 @@ struct VimHelpSheet: View {
             Row(keys: "h j k l", meaning: language.t("left, down, up, right", "esquerda, baixo, cima, direita")),
             Row(keys: "w b e ge", meaning: language.t("by word; W B E count only spaces", "por palavra; W B E só contam os espaços")),
             Row(keys: "0 ^ $", meaning: language.t("start, first character and end of the line", "começo, primeiro caractere e fim da linha")),
+            Row(keys: "12|", meaning: language.t("column 12 of the line", "coluna 12 da linha")),
             Row(keys: "f t F T ; ,", meaning: language.t("to a character in the line, and again", "até um caractere da linha, e de novo")),
             Row(keys: "gg G 12G :12", meaning: language.t("first line, last line, line 12", "primeira linha, última, linha 12")),
             Row(keys: "{ } %", meaning: language.t("paragraph; matching bracket", "parágrafo; o par do parêntese")),

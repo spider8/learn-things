@@ -122,14 +122,16 @@ struct SchemaView: View {
     var body: some View {
         let lang = app.language
         @Bindable var browser = app.schemaBrowser
+        // As que o aluno criou em public entram na lista, e na conta.
+        let count = browser.tables?.count ?? app.info.storeTables.count
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ScreenHeader(
                     title: lang.t("Store schema", "Esquema da loja"),
                     subtitle: browser.schema == SchemaBrowser.store
                         ? lang.t(
-                            "The \(app.info.storeTables.count) tables in the public schema, read from the loja database catalog. Names and data are in Portuguese; the English meaning is beside each one.",
-                            "As \(app.info.storeTables.count) tabelas do schema public, lidas do catálogo do banco loja."
+                            "The \(count) tables in the public schema, read from the loja database catalog. Names and data are in Portuguese; the English meaning is beside each one.",
+                            "As \(count) tabelas do schema public, lidas do catálogo do banco loja."
                         )
                         : lang.t(
                             "The tables that belong to one chapter, in the schema \(browser.schema) of the loja database.",
@@ -157,9 +159,10 @@ struct SchemaView: View {
                             LabelText(lang.t("Entity-relationship diagram", "Diagrama entidade-relacionamento"))
                             if let image = FigureImage.image(app.info.er(lang), scheme: scheme) {
                                 // O texto do SVG tem 12 pt. A altura é a da janela menos o título da
-                                // tela e o do cartão, para o diagrama aparecer inteiro.
+                                // tela e o do cartão, para o diagrama aparecer inteiro. O piso é o que
+                                // cabe na largura da janela padrão, com a barra lateral e o painel abertos.
                                 FitDiagram(natural: image.size, maxHeight: pane.size.height - 200,
-                                           readable: 0.85 * min(scale, 1.4), upTo: 1.7 * max(1, min(scale, 1.4))) { _ in
+                                           readable: 0.79 * min(scale, 1.4), upTo: 1.7 * max(1, min(scale, 1.4))) { _ in
                                     Image(nsImage: image)
                                         .resizable()
                                         .interpolation(.high)
@@ -636,7 +639,7 @@ struct SchemaInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func fact(_ label: String, _ value: String) -> some View {

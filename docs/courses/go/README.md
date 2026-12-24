@@ -25,7 +25,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 - **17 chapters**, from *Hello, Go* to *Enums*, by way of variables, formatting, conditionals, functions, loops, structs, interfaces, errors, slices, maps, pointers, packages, goroutines and channels, mutexes and generics.
 - **192 examples that run on the page**: 148 that compile and run, 30 that fail to compile on purpose, 12 that end in a panic or a deadlock and 2 that `go vet` complains about. Another 9 blocks are drawings of the stack and the heap.
-- **76 exercises** of four kinds: 38 **Implement**, 15 **Make it compile**, 20 **Predict** and 3 **Refactor**. The 56 that you write code for carry 186 tests between them.
+- **76 exercises** of four kinds: 38 **Implement**, 15 **Make it compile**, 20 **Predict** and 3 **Refactor**. The 56 that you write code for carry 187 tests between them.
 - **35 explained errors**: the messages you meet most often from the compiler, `go vet` and the runtime come with a short explanation next to the original text.
 - **Playground**: a `main.go` of your own, with 5 sample programs to start from.
 - **English and Brazilian Portuguese**, with the same ids in both. The English side translates the code as well: function names, test names, comments and what the programs print.
@@ -58,7 +58,7 @@ In a **Predict**, the program is read-only and you choose what Go will do with i
 
 In a **Refactor**, the code already passes its tests and has to keep passing without a given word: `else` in *Shipping without else*, `break` in *The condition in the right place*, `switch` and `any` in *Each shape takes care of its own area*. The inspector lists the words under **Without**, and an answer that uses one (outside comments and strings) is rejected before compiling, with the line.
 
-**Show Solution** opens the reference solution in a sheet, after a confirmation while the exercise is unsolved; **Load in Editor** puts it in place of your code. Once every test passes, **Compare** opens the same sheet, to check it against what you wrote.
+**Show Solution** opens the reference solution in a sheet, after a confirmation while the exercise is unsolved; **Load in Editor** puts it in place of your code. Once every test passes, **See the Solution** opens the same sheet, to check it against what you wrote.
 
 | # | Chapter | Exercises |
 | --- | --- | --- |

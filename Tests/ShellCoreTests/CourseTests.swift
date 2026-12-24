@@ -138,6 +138,22 @@ extension Exercise: CustomTestStringConvertible {
         #expect(checked > 0)
     }
 
+    /// Respostas certas que não são a de referência: a contagem alinhada de outro jeito, ou sem alinhar.
+    @Test(arguments: AppLanguage.allCases, [
+        ("paginas-mais-pedidas", #"awk '{ n[$7]++ } END { for (p in n) print n[p], p }' access.log | sort -k1,1nr -k2,2 | head -n "$1""#),
+        ("contar-por-extensao", #"find "$1" -type f -name '*.*' | sed 's/.*\.//' | tr A-Z a-z | sort | uniq -c | sort -k1,1nr -k2,2 | sed 's/^ *//'"#),
+        ("linhas-do-meio", #"head -n "$2" "$3" | tail -n +"$1""#),
+    ])
+    func otherRightAnswersPass(_ language: AppLanguage, _ answer: (id: String, code: String)) async throws {
+        let course = try #require(courses[language])
+        let exercise = try #require(course.exercise(id: answer.id))
+        guard case .ran(let results, _) = await ShellRunner(language: language).test(exercise, code: answer.code, data: course.dataFiles) else {
+            Issue.record("\(exercise.tag) não rodou")
+            return
+        }
+        for result in results { #expect(result.passed, "\(exercise.tag) · \(result.test.name): \(result.mismatches)") }
+    }
+
     /// O `set -euo pipefail` que o enunciado manda manter vale escrito de qualquer jeito, desde que
     /// as três opções fiquem ligadas.
     @Test(arguments: graded.filter { $0.solution.contains("set -euo pipefail") && !$0.required.isEmpty })

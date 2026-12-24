@@ -205,6 +205,8 @@ function scan(c: Cursor, limit: number): number[] {
 }
 
 test('An empty table has no rows to stop on', (t, P) => {
+  const one = table(t, P, [1], short, 'a table of one row');
+  t.expect('first() on the table of one row', () => new P.Cursor(one.pager, one.root).first(), true);
   const { pager, root } = table(t, P, [], short, 'an empty table');
   let c!: Cursor;
   t.do('c = new Cursor(pager, root)', () => { c = new P.Cursor(pager, root); });

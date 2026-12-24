@@ -270,6 +270,15 @@ private struct RawCard: View {
                     .lineSpacing(2)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                if raw.unicodeScalars.prefix(Self.limit).contains(where: { $0.value > 126 }) {
+                    Text(lang.t(
+                        "Each \\xNN is one byte outside ASCII, in hexadecimal. In UTF-8 an accented letter takes two, such as \\xC3\\xA1.",
+                        "Cada \\xNN é um byte fora do ASCII, em hexadecimal. Em UTF-8 uma letra com acento ocupa dois, como \\xC3\\xA1."
+                    ))
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
                 let extra = raw.unicodeScalars.count - Self.limit
                 if extra > 0 {
                     Text(lang.t("… and \(Numbers.integer(extra, language: lang)) more bytes",
@@ -476,7 +485,7 @@ private struct NetworkFacts: View {
         Label {
             Text(app.t(
                 "Underneath: \(sent.count) segments from ana and web, \(fromWeb) of them carrying the response, \(lost) lost, \(retransmitted) retransmitted, \(Numbers.ms(sim.endedAt, language: app.language)) in all.",
-                "Por baixo: \(sent.count) segmentos de ana e de web, \(fromWeb) deles com a resposta, \(lost) perdidos, \(retransmitted) retransmitidos, \(Numbers.ms(sim.endedAt, language: app.language)) ao todo."
+                "Por baixo: \(sent.count) segmentos de ana e de web, \(fromWeb) deles com a resposta, \(lost) \(lost == 1 ? "perdido" : "perdidos"), \(retransmitted) \(retransmitted == 1 ? "retransmitido" : "retransmitidos"), \(Numbers.ms(sim.endedAt, language: app.language)) ao todo."
             ))
         } icon: {
             Image(systemName: "point.3.connected.trianglepath.dotted")
@@ -557,7 +566,7 @@ struct HTTPClientInspector: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

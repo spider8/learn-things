@@ -3,6 +3,10 @@
   "src": "23bdf51e59b4",
   "en": "JOINs in depth"
  },
+ "c05:lede": {
+  "src": "8c742b2df117",
+  "en": "Every join is a product of rows with a filter. This chapter starts from that definition to explain outer joins, row explosion, semi-joins, LATERAL and the algorithm PostgreSQL chooses to run each one."
+ },
  "c05-1:title": {
   "src": "00eea26d97bf",
   "en": "A join is a filtered product"

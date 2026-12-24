@@ -28,6 +28,7 @@ function summary(wal: Wal) {
 const nothing = { frames: 0, dbSize: 0, index: [] };
 
 test('An empty or short file is an empty log', (t, P) => {
+  t.expect('walOpen of a log of one frame', () => P.walOpen(copy(commits([[1]]))).frames, 1);
   t.expect('walOpen of an empty file', () => summary(P.walOpen(new WalFile())), nothing);
   const header = copy(commits([[1]])).read(0, 20);
   t.expect('walOpen of 20 bytes of a header', () => summary(P.walOpen(WalFile.fromBytes(header))), nothing);

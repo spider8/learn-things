@@ -25,6 +25,6 @@
     "expect": {
       "panics": true
     },
-    "explanation": "`guard` só é descartada no fim do `main`, e o empréstimo dela dura até lá: `borrow_mut` encontra um leitor ativo e entra em pânico. Com uma referência comum daria `4`, porque o empréstimo de um `&` acaba no último uso. A guarda é diferente: ela tem um `Drop`, que avisa o `RefCell`, e o `Drop` roda no fim do escopo. E o programa compila, porque o `RefCell` só confere a regra rodando. Insira `drop(guard)` depois da asserção e tente de novo."
+    "explanation": "`guard` só é descartada no fim do `main`, e o empréstimo dela dura até lá: `borrow_mut` encontra um leitor ativo e entra em pânico. Com uma referência comum daria `4`, porque o empréstimo de um `&` acaba no último uso. A guarda é diferente: ela tem um `Drop`, que avisa o `RefCell`, e o `Drop` roda no fim do escopo. E o programa compila, porque o `RefCell` só confere a regra rodando. Para conferir, copie o programa para o Rascunho, insira `drop(guard);` depois da asserção e execute: ele imprime `4`."
   }
 }

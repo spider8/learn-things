@@ -105,8 +105,8 @@ struct EditorStateFigure: View {
     var body: some View {
         TileGrid(minimum: 200) {
             tile("text.alignleft", lang.t("Text", "Texto"), "um↵dois", lang.t("the buffer of part 1, with the line index", "o buffer da parte 1, com o índice das linhas"), 1)
-            tile("character.cursor.ibeam", "Cursor", lang.t("line 1, column 2", "linha 1, coluna 2"), lang.t("where the next command acts", "onde o próximo comando age"), 2)
-            tile("arrow.up.and.down", "want", "7", lang.t("the wanted column, for `j` and `k`", "a coluna desejada, para `j` e `k`"), 2)
+            tile("character.cursor.ibeam", "Cursor", lang.t("line 0, column 1", "linha 0, coluna 1"), lang.t("where the next command acts", "onde o próximo comando age"), 2)
+            tile("arrow.up.and.down", "want", "3", lang.t("the column `j` and `k` aim for: the `k` came from column 3 to a shorter line", "a coluna que o `j` e o `k` buscam: o `k` veio da coluna 3 para uma linha mais curta"), 2)
             tile("switch.2", lang.t("Mode", "Modo"), "normal", lang.t("normal or insert", "normal ou inserção"), 2)
             tile("ellipsis.rectangle", lang.t("Pending", "Pendente"), "d2", lang.t("the keys of an unfinished command", "as teclas de um comando não terminado"), 3)
             tile("doc.on.clipboard", lang.t("Register", "Registrador"), "dois·", lang.t("what the last `d`, `c` or `y` took", "o que o último `d`, `c` ou `y` levou"), 3)

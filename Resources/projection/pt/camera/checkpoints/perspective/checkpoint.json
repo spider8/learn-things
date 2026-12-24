@@ -1,7 +1,7 @@
 {
   "number": 11,
   "title": "Duas projeções",
-  "concept": "A caixa distante cabe atrás da outra?",
+  "concept": "Que tamanho tem na tela a caixa mais distante?",
   "role": "leva um ponto do espaço da câmera à tela, com ou sem profundidade",
   "chapter": "see-perspective",
   "pieces": [

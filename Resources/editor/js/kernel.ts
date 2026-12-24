@@ -307,6 +307,12 @@ class Editor {
   /* Chamado por :w com o texto do arquivo; devolve uma mensagem de erro ou null. */
   onWrite: ((content: string) => string | null) | null = null;
   onQuit: (() => void) | null = null;
+  /* As mensagens da linha de status, como as do Vim em inglês. A página as troca pelas do idioma dela. */
+  say = {
+    unknown: (line: string) => `E492: Not an editor command: ${line}`,
+    written: (lines: number) => `${lines}L written`,
+    unsaved: 'E37: No write since last change (add ! to override)',
+  };
 
   private insertRun: {
     command: Command;
@@ -551,7 +557,7 @@ class Editor {
     const write = line === 'w' || line === 'wq' || line === 'x';
     const quit = line === 'q' || line === 'q!' || line === 'wq' || line === 'x';
     if (!write && !quit) {
-      this.message = `E492: Not an editor command: ${line}`;
+      this.message = this.say.unknown(line);
       return this.beep();
     }
     if (write) {
@@ -561,11 +567,11 @@ class Editor {
         return this.beep();
       }
       this.modified = false;
-      this.message = `${this.doc.lineCount()}L written`;
+      this.message = this.say.written(this.doc.lineCount());
     }
     if (quit) {
       if (line === 'q' && this.modified) {
-        this.message = 'E37: No write since last change (add ! to override)';
+        this.message = this.say.unsaved;
         return this.beep();
       }
       this.onQuit?.();

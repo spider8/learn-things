@@ -212,10 +212,16 @@
            return { steps, ok: false };
          }
          continue;
-@@ -325,14 +356,19 @@
-       const r = ll.table[top][a];
+@@ -326,17 +357,24 @@
        if (r === undefined) {
          const exp = Object.keys(ll.table[top]).map((t) => `<code>${t}</code>`).join(', ');
+         if (!LL_TERMS.includes(a)) {
+-          steps.push({ ...base, type: 'error', msg: `Erro de sintaxe: <code>${a}</code> não é um token desta gramática, e a tabela não tem coluna para ele. Para ${top}, a tabela só aceita ${exp}.` });
++          steps.push({ ...base, type: 'error', msg: isPt()
++            ? `Erro de sintaxe: <code>${a}</code> não é um token desta gramática, e a tabela não tem coluna para ele. Para ${top}, a tabela só aceita ${exp}.`
++            : `Syntax error: <code>${a}</code> is not a token of this grammar, and the table has no column for it. For ${top}, the table only accepts ${exp}.` });
+           return { steps, ok: false };
+         }
 -        steps.push({ ...base, type: 'error', cell: [top, a], msg: `Erro de sintaxe: a célula [${top}, ${a}] está vazia. Para ${top}, a tabela só aceita ${exp}.` });
 +        steps.push({ ...base, type: 'error', cell: [top, a], msg: isPt()
 +          ? `Erro de sintaxe: a célula [${top}, ${a}] está vazia. Para ${top}, a tabela só aceita ${exp}.`
@@ -235,7 +241,7 @@
        });
        stack.pop();
        for (let i = rhs.length - 1; i >= 0; i--) stack.push(rhs[i]);
-@@ -424,11 +460,15 @@
+@@ -428,11 +466,15 @@
        };
        if (!act) {
          const exp = Object.keys(lr.action[s]).map((t) => `<code>${t}</code>`).join(', ');
@@ -253,7 +259,7 @@
          fresh = { label: tok.text, kind: leafKind(tok) };
          stack.push({ state: act.to, sym: a, node: fresh });
          pos++;
-@@ -438,14 +478,19 @@
+@@ -442,14 +484,19 @@
          const to = lr.goto[under][A];
          steps.push({
            ...base, type: 'reduce', act, gotoCell: [under, A],
@@ -276,7 +282,7 @@
          return { steps, ok: true, tree: stack[stack.length - 1].node };
        }
      }
-@@ -582,6 +627,7 @@
+@@ -586,6 +633,7 @@
    }
  
    return {

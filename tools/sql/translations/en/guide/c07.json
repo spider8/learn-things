@@ -3,6 +3,10 @@
   "src": "9e09da3c1fdd",
   "en": "Subqueries and CTEs"
  },
+ "c07:lede": {
+  "src": "a954a7d6bf55",
+  "en": "A query can use the result of another one. This chapter compares subqueries, EXISTS, derived tables and CTEs, shows when a CTE is materialized, and uses recursion to walk trees and graphs."
+ },
  "c07-1:title": {
   "src": "596c29707c18",
   "en": "Scalar subqueries"
@@ -1616,8 +1620,8 @@
   "en": "From Porto Alegre to Recife"
  },
  "c07-8/18:task": {
-  "src": "449e184f473a",
-  "en": "<p>Find the shortest road path from <strong>Porto Alegre</strong> to <strong>Recife</strong> in the <code>rotas</code> table. Return one row with <code>km</code> (the total distance) and <code>rota</code> (the cities separated by <code>' → '</code>, starting at Porto Alegre and ending at Recife).</p>"
+  "src": "825fa654703c",
+  "en": "<p>Find the shortest road path from <strong>Porto Alegre</strong> to <strong>Recife</strong> in the <code>rotas</code> table. Return one row with <code>km</code> (the total distance) and <code>rota</code> (the cities separated by <code>' -&gt; '</code>, starting at Porto Alegre and ending at Recife).</p>"
  },
  "c07-8/18:hints/0": {
   "src": "0040f5c7871c",

@@ -32,7 +32,7 @@ public extension Diagnostic {
                 column: span?.columnStart,
                 code: isLint ? nil : raw.code?.code,
                 lint: isLint ? raw.code?.code : nil,
-                explanation: raw.code?.explanation,
+                explanation: raw.code?.explanation.map(resolvingLinks),
                 rendered: (raw.rendered ?? raw.message)
                     // As notas que apontam para a biblioteca padrão trazem o caminho da build do
                     // rustc, com o hash do commit; sem ele sobra library/alloc/src/macros.rs.
@@ -66,7 +66,9 @@ public extension Diagnostic {
                 if !executables.contains(url) { executables.append(url) }
             }
         }
-        var diagnostics = parseRustc(messageLines.joined(separator: "\n"))
+        // Com os testes junto, o mesmo arquivo é compilado duas vezes e cada aviso vem repetido.
+        var seen: Set<String> = []
+        var diagnostics = parseRustc(messageLines.joined(separator: "\n")).filter { seen.insert($0.rendered).inserted }
         if diagnostics.filter({ $0.level == .error }).isEmpty {
             let trimmed = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.contains("error:") {
@@ -76,6 +78,29 @@ public extension Diagnostic {
             }
         }
         return (diagnostics, executables)
+    }
+
+    /// A explicação do `rustc --explain` usa links de referência (`[shadowing]`, com o endereço no
+    /// fim do texto), que o leitor de Markdown do app mostraria com os colchetes. Aqui eles viram
+    /// `[shadowing](https://…)`, menos nos blocos de código.
+    internal static func resolvingLinks(_ text: String) -> String {
+        var addresses: [String: String] = [:]
+        var lines = text.components(separatedBy: "\n")
+        lines.removeAll { line in
+            guard let match = line.wholeMatch(of: /\[([^\]]+)\]:\s*(\S+)\s*/) else { return false }
+            addresses[match.output.1.lowercased()] = String(match.output.2)
+            return true
+        }
+        guard !addresses.isEmpty else { return text }
+        var inCode = false
+        return lines.map { line in
+            if line.hasPrefix("```") { inCode.toggle() }
+            guard !inCode else { return line }
+            return line.replacing(/\[([^\]]+)\](?:\[([^\]]*)\])?(?!\()/) { match in
+                let label = match.output.2.flatMap { $0.isEmpty ? nil : $0 } ?? match.output.1
+                return addresses[label.lowercased()].map { "[\(match.output.1)](\($0))" } ?? String(match.output.0)
+            }
+        }.joined(separator: "\n")
     }
 
     private static func level(_ raw: String) -> Level {

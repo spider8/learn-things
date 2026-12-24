@@ -57,7 +57,7 @@ final class ChallengeBoard {
     }
 
     /// Identifies the student's pieces that enter a run; stable across launches.
-    var piecesVersion: String { Self.version(of: lab.mine.map(\.file)) }
+    var piecesVersion: String { Self.version(of: lab.mineInTCP.map(\.file)) }
 
     private static func version(of files: [SourceFile]) -> String {
         let text = files.map { "\($0.name)\n\($0.code)" }.joined(separator: "\n\n")
@@ -95,18 +95,15 @@ final class ChallengeBoard {
         if reference[challenge.id] == nil, case .finished(let sim) = await runner.run(scenario: challenge.id, language: lang) {
             reference[challenge.id] = challenge.verdict(sim, language: lang)
         }
-        let files = lab.mine.map(\.file)
+        let files = lab.mineInTCP.map(\.file)
         let version = Self.version(of: files)
         let outcome: Outcome = switch await runner.run(scenario: challenge.id, files: files, language: lang) {
         case .finished(let sim):
             .verdict(challenge.verdict(sim, language: lang))
         case .compileFailed(let error):
             .problem("\(error.file).ts\(error.line.map { lang.t(", line \($0)", ", linha \($0)") } ?? ""): \(error.message)")
-        case .timeout:
-            .problem(lang.t(
-                "Simulation exceeded \(Int(NetworkRunner.timeLimit)) s. Probable infinite loop in one of your pieces.",
-                "A simulação passou de \(Int(NetworkRunner.timeLimit)) s. Provável laço infinito numa peça."
-            ))
+        case .timeout(let piece):
+            .problem(NetworkRunner.timeoutMessage(piece: piece, language: lang))
         case .failed(let message):
             .problem(message)
         }

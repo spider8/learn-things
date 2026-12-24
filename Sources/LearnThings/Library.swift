@@ -12,10 +12,14 @@ final class Library {
     private(set) var language: AppLanguage {
         didSet { AppLanguage.current = language }
     }
+    /// O idioma da abertura, que os menus do sistema mantêm até o app reabrir.
+    let menuLanguage: AppLanguage
     /// O curso na janela; `nil` é uma das páginas do app (`page`).
     private(set) var current: CourseID?
     /// O que a janela mostra quando nenhum curso está aberto.
-    private(set) var page: Page = .courses
+    private(set) var page: Page = .courses {
+        didSet { UserDefaults.standard.set(page.rawValue, forKey: Self.lastPageKey) }
+    }
     private(set) var summaries: [CourseID: CourseSummary] = [:]
     /// Os itens de cada curso no idioma, com os títulos que as páginas do diário mostram.
     private(set) var catalogs: [CourseID: [StudyItem]] = [:]
@@ -54,6 +58,7 @@ final class Library {
     @ObservationIgnored private var refreshing: Task<Void, Never>?
 
     static let lastCourseKey = "lastCourse"
+    static let lastPageKey = "lastPage"
 
     struct SearchHighlight: Equatable {
         let course: CourseID
@@ -67,7 +72,7 @@ final class Library {
         case screen(CourseID, route: String)
     }
 
-    enum Page: Hashable {
+    enum Page: String, Hashable {
         /// As Boas-vindas, com todos os cursos.
         case courses
         case review
@@ -85,14 +90,17 @@ final class Library {
         history = StudyHistory(url: historyURL)
         notes = PageNotes(url: launch.test == nil ? PageNotes.defaultURL : LearnResources.temporary("notes-\(UUID().uuidString).json"))
         study = StudyLog(url: studyURL, seeders: Dictionary(uniqueKeysWithValues: Courses.all.map { ($0.id, $0.seed) }), history: history)
-        language = AppLanguage.resolve(launch: launch.language, defaults: defaults)
+        let start = AppLanguage.resolve(launch: launch.language, defaults: defaults)
+        language = start
+        menuLanguage = start
         AppLanguage.current = language
         for course in CourseID.allCases {
             LearnResources.importLegacyProgress(for: course)
         }
         // `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas;
         // `-route review`, a revisão do dia; `-route weak`, os pontos fracos; `-route history`, o
-        // histórico; `-route notes`, os marcadores e as anotações. Sem ele, o último curso aberto.
+        // histórico; `-route notes`, os marcadores e as anotações. Sem ele, o último curso aberto
+        // ou, se o app fechou numa página dele, essa página.
         if launch.route == "weak" {
             page = .weakSpots
         } else if launch.route == "history" {
@@ -108,6 +116,7 @@ final class Library {
             pendingRoute = current != nil && parts.count > 1 ? parts[1] : nil
         } else {
             current = defaults.string(forKey: Self.lastCourseKey).flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
+            if current == nil { page = defaults.string(forKey: Self.lastPageKey).flatMap(Page.init(rawValue:)) ?? .courses }
         }
         if let query = launch.search {
             search.present(in: language)
@@ -286,16 +295,16 @@ final class Library {
     /// curso não sabe mais mostrar (um conteúdo que mudou) ficam de fora.
     func startReview() {
         if let review, !review.finished, review.day == study.today { return }
+        restartReview()
+    }
+
+    /// Uma revisão nova com o que ainda falta hoje, como os itens pulados. O resumo do fim conta
+    /// também o que já foi respondido hoje.
+    func restartReview() {
         let refs = reviewQueue.filter {
             item($0)?.review == .redo || deck($0.course)?.options(item: $0.id).isEmpty == false
         }
-        review = ReviewSession(day: study.today, items: refs)
-    }
-
-    /// Uma revisão nova com o que ainda falta hoje, como os itens pulados.
-    func restartReview() {
-        review = nil
-        startReview()
+        review = ReviewSession(day: study.today, items: refs, continuing: review)
     }
 
     func answerReview(_ choice: String) {

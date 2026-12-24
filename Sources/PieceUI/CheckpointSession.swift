@@ -80,6 +80,14 @@ package final class CheckpointSession {
         return app.t("\(passedCount) of \(total) tests passed.", "\(passedCount) de \(total) testes passaram.")
     }
 
+    /// The saved run, while this session has none: what the header and the panel say on reopening.
+    var savedRun: (passed: Int, total: Int)? {
+        guard !finishedOnce, canReset, progress.total > 0 else { return nil }
+        // The last run may have been of another version; this one passed.
+        if code == progress.passingCode { return (progress.total, progress.total) }
+        return (progress.passed, progress.total)
+    }
+
     // MARK: Toolbar & Checkpoint menu actions
 
     var nextCheckpoint: Checkpoint? { app.checkpoint(after: checkpoint) }

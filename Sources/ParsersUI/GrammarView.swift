@@ -10,6 +10,7 @@ struct GrammarView: View {
     @Environment(\.textScale) private var scale
     @AppStorage(SettingsKey.vimMode) private var vimMode = false
     @Environment(\.pane) private var pane
+    @State private var confirmingRestore = false
 
     var body: some View {
         let analysis = app.grammarAnalysis
@@ -81,8 +82,14 @@ struct GrammarView: View {
                 .clipShape(.rect(cornerRadius: Theme.insetRadius))
                 .overlay(RoundedRectangle(cornerRadius: Theme.insetRadius).strokeBorder(Theme.hairline))
             HStack(spacing: 10) {
-                Button(app.t("Restore original", "Restaurar o original")) { progress.grammar = defaultGrammar }
+                Button(app.t("Restore original…", "Restaurar o original…")) { confirmingRestore = true }
                     .disabled(progress.grammar == defaultGrammar)
+                    .confirmationDialog(app.t("Restore the original grammar?", "Restaurar a gramática original?"), isPresented: $confirmingRestore) {
+                        Button(app.t("Restore", "Restaurar"), role: .destructive) { progress.grammar = defaultGrammar }
+                        Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
+                    } message: {
+                        Text(app.t("What you wrote is replaced by the original \(CalcGrammar.fileName).", "O que você escreveu dá lugar ao \(CalcGrammar.fileName) original."))
+                    }
                 Button(app.t("Open in bench", "Abrir na bancada")) { nav.go(.bench) }
                 Spacer()
                 Text(app.t("Saved automatically.", "Salvo automaticamente.")).font(.system(size: 11)).foregroundStyle(Theme.secondary)
@@ -151,8 +158,14 @@ private struct AnalysisPanel: View {
             detail: analysis.leftRecursive.isEmpty
                 ? app.t("No function calls itself before reading a token, so recursive descent on the bench finishes.", "Nenhuma função chama a si mesma antes de ler um token, e por isso a descida recursiva da bancada termina.")
                 : app.t(
-                    "A function that calls itself before consuming any token never terminates: recursive descent loops forever. Left recursion by itself does not get in the way of Pratt or LR(1). For descent, replace <code>expr = expr \"+\" term | term</code> with <code>expr = term { \"+\" term }</code>.",
-                    "Uma função que chama a si mesma antes de consumir qualquer token nunca termina: a descida recursiva entra em laço. Pratt e LR(1) não tropeçam na recursão à esquerda em si. Para a descida, troque <code>expr = expr \"+\" termo | termo</code> por <code>expr = termo { \"+\" termo }</code>."
+                    "A function that calls itself before consuming any token never terminates: recursive descent loops forever. Left recursion by itself does not get in the way of Pratt or LR(1). "
+                        + (rewritten.isEmpty
+                            ? "For descent, use repetition. For example, <code>expr = expr \"+\" term | term</code> becomes <code>expr = term { \"+\" term }</code>."
+                            : "For descent, use repetition: \(rewritten)."),
+                    "Uma função que chama a si mesma antes de consumir qualquer token nunca termina: a descida recursiva entra em laço. Pratt e LR(1) não tropeçam na recursão à esquerda em si. "
+                        + (rewritten.isEmpty
+                            ? "Para a descida, use repetição. Por exemplo, <code>expr = expr \"+\" termo | termo</code> vira <code>expr = termo { \"+\" termo }</code>."
+                            : "Para a descida, use repetição: \(rewritten).")
                 )
         )
         if !analysis.ambiguous.isEmpty {
@@ -203,6 +216,14 @@ private struct AnalysisPanel: View {
                 )
             )
         }
+    }
+
+    /// As regras do aluno já sem a recursão.
+    private var rewritten: String {
+        analysis.withRepetition.map { rule in
+            let text = "\(rule.name) = \(rule.expr.ebnf)"
+            return "<code>" + text.replacing("&", with: "&amp;").replacing("<", with: "&lt;").replacing(">", with: "&gt;") + "</code>"
+        }.joined(separator: ", ")
     }
 
     private func names(_ list: [String]) -> String { list.joined(separator: ", ") }
@@ -268,7 +289,7 @@ struct GrammarInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func row(_ notation: String, _ meaning: String) -> some View {

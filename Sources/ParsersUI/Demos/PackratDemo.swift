@@ -196,7 +196,7 @@ private struct PackratChart: View {
         let naive = p.naive.formatted(.number.locale(app.language.locale))
         return app.t(
             "\(p.depth) \(p.depth == 1 ? "level" : "levels"): \(naive) calls without memoization, \(p.memo) with packrat",
-            "\(p.depth) níveis: \(naive) chamadas sem memoização, \(p.memo) com packrat"
+            "\(p.depth) \(p.depth == 1 ? "nível" : "níveis"): \(naive) chamadas sem memoização, \(p.memo) com packrat"
         )
     }
 

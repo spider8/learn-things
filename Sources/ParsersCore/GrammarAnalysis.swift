@@ -23,10 +23,15 @@ public struct GrammarAnalysis: Sendable {
     /// ambiguidade, porque isso nenhum programa consegue.
     public let ambiguous: [String]
 
-    /// Quantos avisos a gramática tem; uma gramática sem regras conta como um.
+    /// As regras com recursão à esquerda escritas com repetição: `e = e "+" t | t` vira
+    /// `e = t { "+" t }`. Só as que começam por si mesmas e deixam de ser recursivas com a troca.
+    public let withRepetition: [GrammarRule]
+
+    /// Quantos avisos a tela mostra: um por tipo de problema, com os nomes das regras juntos. Uma
+    /// gramática sem regras conta como um.
     public var problemCount: Int {
         if rules.isEmpty { return 1 }
-        return leftRecursive.count + undefined.count + unreachable.count + duplicated.count + emptyLoops.count + ambiguous.count
+        return [leftRecursive, undefined, unreachable, duplicated, emptyLoops, ambiguous].count { !$0.isEmpty }
     }
 
     public init(rules: [GrammarRule]) {
@@ -115,6 +120,30 @@ public struct GrammarAnalysis: Sendable {
             let own = rules.filter { $0.name == name }.map(\.expr)
             return productive.contains(name) && own.contains { Self.edge($0, is: name, last: false) } && own.contains { Self.edge($0, is: name, last: true) }
         }
+
+        let hopeless = duplicated + ambiguous
+        withRepetition = rules.filter { leftRecursive.contains($0.name) && !hopeless.contains($0.name) }
+            .compactMap { rule -> GrammarRule? in
+                let alts = if case .choice(let alts) = rule.expr { alts } else { [rule.expr] }
+                var bases: [GrammarExpr] = [], tails: [GrammarExpr] = []
+                for alt in alts {
+                    if case .sequence(let items) = alt, items.first == .nonterminal(rule.name) {
+                        let tail = items.count == 2 ? items[1] : .sequence(Array(items.dropFirst()))
+                        // Uma cauda que pode ser vazia viraria um laço que gira sem avançar.
+                        if Self.leftmost(tail, nullable).nullable { return nil }
+                        tails.append(tail)
+                    } else if Self.leftmost(alt, nullable).names.contains(where: { $0 == rule.name || reaches($0, rule.name) }) {
+                        return nil
+                    } else {
+                        bases.append(alt)
+                    }
+                }
+                guard let base = bases.first, let tail = tails.first else { return nil }
+                return GrammarRule(name: rule.name, expr: .sequence([
+                    bases.count == 1 ? base : .choice(bases),
+                    .repetition(tails.count == 1 ? tail : .choice(tails)),
+                ]))
+            }
     }
 
     public init(source: String, language: AppLanguage) throws {

@@ -3172,8 +3172,8 @@
   "en": "Pairs of redundant indexes"
  },
  "c33-10/30:task": {
-  "src": "7c627a051460",
-  "en": "<p>For the <code>c33.loja_pedido</code> table, list the pairs <code>(redundante, coberto_por)</code> where <code>redundante</code> is a non-unique index without a predicate whose columns are a prefix (or the whole) of the columns of another index <code>coberto_por</code> on the same table. Index names as text.</p>"
+  "src": "cb07ab1d5e81",
+  "en": "<p>For the <code>c33.loja_pedido</code> table, list the pairs <code>(redundante, coberto_por)</code> where <code>redundante</code> is a non-unique index without a predicate whose columns are a prefix (or the whole) of the columns of another index <code>coberto_por</code> on the same table, also without a predicate. Index names as text.</p>"
  },
  "c33-10/30:hints/0": {
   "src": "d7adfeb2bb87",

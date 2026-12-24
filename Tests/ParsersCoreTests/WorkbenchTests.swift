@@ -154,3 +154,22 @@ func malformedNumberIsAnError(_ technique: Workbench.Technique) {
     #expect((start...(start + viewport)).contains(root))
     #expect(TreeLayout.scrollAnchor(centering: 40, content: 500, viewport: viewport) == 0.5)
 }
+
+/// Num erro não há raiz, mas a tela mostra as árvores que ficaram, e a profundidade é a delas.
+@Test(arguments: Workbench.Technique.allCases)
+func aFailedRunStillHasDepth(_ technique: Workbench.Technique) throws {
+    let run = Workbench.run("1 + 2 * 3 )", options: .init(technique: technique, language: .en))
+    #expect(run.root == nil)
+    #expect(run.depth == 3)
+}
+
+@Test func hugeAndTinyValuesFitTheScreen() {
+    #expect(Workbench.format(1234.5, language: .en) == "1,234.5")
+    #expect(Workbench.format(0, language: .en) == "0")
+    #expect(Workbench.format(1e300, language: .en) == "1E300")
+    #expect(Workbench.format(-2.5e-9, language: .en) == "-2.5E-9")
+    #expect(Workbench.nodeValue(1.0 / 3, language: .en) == "≈0.33")
+    #expect(Workbench.nodeValue(12, language: .en) == "= 12")
+    #expect(Workbench.nodeValue(2e6, language: .en) == "= 2E6")
+    #expect(Workbench.nodeValue(387420489, language: .pt) == "≈3,87E8")
+}

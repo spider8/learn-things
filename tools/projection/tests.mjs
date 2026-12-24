@@ -17,7 +17,12 @@ const header = {
 function render(id, lang) {
   const tests = cases[id].map(({ steps, ...names }) => {
     const lines = steps.map(step => {
-      if (typeof step === 'string') return '  ' + step;
+      if (typeof step === 'string') {
+        // O preparo aparece na tela como um passo: sem ele o aluno lê `flat.slice(4)` sem saber o que
+        // é `flat`. Uma função de conferência é longa demais para isso, e a frase do passo a explica.
+        if (step.includes('=>')) return '  ' + step;
+        return `  t.do(${JSON.stringify(step.replaceAll('P.', '').replace(/;$/, ''))}, () => {});\n  ${step}`;
+      }
       const [expression, expected, note] = step;
       const code = expression.replaceAll('P.', '');
       const label = note ? `${note[lang === 'en' ? 0 : 1]}: ${code}` : code;

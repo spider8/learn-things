@@ -97,5 +97,28 @@
   "rejects": [
    "TRUNCATE public.clientes;"
   ]
+ },
+ "c33-e30": {
+  "cases": [
+   {
+    "pt": "com índices únicos cujas colunas também são prefixo de outro",
+    "en": "with unique indexes whose columns are also a prefix of another index",
+    "setup": "CREATE UNIQUE INDEX lp_id_criado ON c33.loja_pedido (id, criado);\nCREATE INDEX lp_id_criado_valor ON c33.loja_pedido (id, criado, valor);"
+   },
+   {
+    "pt": "com índices parciais que repetem as colunas de outros",
+    "en": "with partial indexes that repeat other indexes' columns",
+    "setup": "CREATE INDEX lp_cliente ON c33.loja_pedido (cliente_id);\nCREATE INDEX lp_cliente_caro ON c33.loja_pedido (cliente_id, valor) WHERE valor > 100;\nCREATE INDEX lp_criado_caro ON c33.loja_pedido (criado) WHERE valor > 100;"
+   }
+  ],
+  "rejects": [
+   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND r.indpred IS NULL AND c.indpred IS NULL AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];",
+   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND NOT r.indisunique AND c.indpred IS NULL AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];",
+   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND NOT r.indisunique AND r.indpred IS NULL AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];",
+   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];"
+  ],
+  "accepts": [
+   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND NOT r.indisunique AND r.indpred IS NULL AND c.indpred IS NULL\n  AND c.indkey::text || ' ' LIKE r.indkey::text || ' %';"
+  ]
  }
 }

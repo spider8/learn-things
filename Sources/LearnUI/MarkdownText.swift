@@ -9,6 +9,7 @@ public struct MarkdownText: View {
     @Environment(\.searchHighlight) private var highlight
     @Environment(\.sectionAnchors) private var sectionAnchors
     @Environment(\.readingPlace) private var readingPlace
+    @Environment(\.joinsShortCode) private var joinsShortCode
     private let blocks: [Block]
     private let baseSize: CGFloat
     private let color: Color
@@ -117,7 +118,7 @@ public struct MarkdownText: View {
 
     private func cell(_ text: String, header: Bool = false) -> FlexCell {
         let size = max(size * 0.88, Theme.minimumSize)
-        let attributed = Self.attributed(text, size: size, design: header ? .default : design)
+        let attributed = Self.attributed(text, size: size, design: header ? .default : design, joinsCode: joinsShortCode)
         let text = String(attributed.characters)
         return FlexCell(minWidth: Self.cellMinimum(text, size: size, design: header ? .default : design, header: header)) {
             Text(attributed.highlighting(highlight))
@@ -137,7 +138,7 @@ public struct MarkdownText: View {
     }
 
     private func prose(_ text: String) -> some View {
-        ProseText(text: Self.attributed(text, size: size, design: design), color: color, lineSpacing: size * leading)
+        ProseText(text: Self.attributed(text, size: size, design: design, joinsCode: joinsShortCode), color: color, lineSpacing: size * leading)
     }
 
     private nonisolated static func orderedPrefix(_ line: String) -> String? {
@@ -270,10 +271,27 @@ public struct MarkdownText: View {
         return out
     }
 
-    public static func attributed(_ markdown: String, size: CGFloat, design: Font.Design = .default) -> AttributedString {
+    /// `código` com espaços que não quebram, quando ele é curto e a quebra cairia junto de um operador
+    /// ou de uma vírgula: `a / 24` partido em duas linhas não se lê. Entre palavras a quebra não
+    /// atrapalha, e um comando (`go run main.go`) se copia para o Terminal como está.
+    nonisolated static func joined(_ code: String) -> String {
+        let parts = code.split(separator: " ")
+        guard code.count <= 18, parts.count > 1,
+              parts.contains(where: { $0.hasSuffix(",") || !$0.contains { $0.isLetter || $0.isNumber } }) else { return code }
+        return code.replacingOccurrences(of: " ", with: "\u{00A0}")
+    }
+
+    public static func attributed(_ markdown: String, size: CGFloat, design: Font.Design = .default, joinsCode: Bool = true) -> AttributedString {
         var out = (try? AttributedString(markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
             ?? AttributedString(markdown)
         out.font = .system(size: size, design: design)
+        if joinsCode {
+            // De trás para a frente: trocar o texto desloca o que vem depois.
+            for run in out.runs.reversed() where run.inlinePresentationIntent?.contains(.code) == true {
+                let code = String(out[run.range].characters), joined = joined(code)
+                if joined != code { out.replaceSubrange(run.range, with: AttributedString(joined, attributes: run.attributes)) }
+            }
+        }
         for run in out.runs {
             guard let intent = run.inlinePresentationIntent else { continue }
             if intent.contains(.code) {

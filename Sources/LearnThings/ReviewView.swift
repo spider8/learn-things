@@ -65,6 +65,7 @@ struct ReviewPage: View {
                 "What you answer and solve in the courses comes back here the next day, then at growing intervals.",
                 "O que você responde e resolve nos cursos volta aqui no dia seguinte, e depois em intervalos cada vez maiores."))
         }
+        .frame(maxWidth: .infinity)
         .padding(.top, 40)
     }
 
