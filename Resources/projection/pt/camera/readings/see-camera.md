@@ -22,11 +22,17 @@ O passo é `(3, −6, 5)`. Ao longo da direita ele vale 3. Ao longo do alto, 5. 
 
 A resposta à pergunta da etapa sai daqui. Se o olho anda 2 para a direita, o passo até o ponto perde 2 nessa direção, e o ponto aparece 2 mais à esquerda. A cena não se mexeu. Mudou o lugar de onde ela é medida.
 
+A mesma imagem sai pelo caminho contrário, com o olho parado e a cena andando 2 para a esquerda. Com giros também: dar uma volta com a câmera para um lado ou girar a cena o mesmo tanto para o outro desenha a mesma coisa. Por isso muitos motores juntam o lugar da peça e o da câmera numa conta só, a **matriz modelo-vista**.
+
 ## Órbita e elevação
 
 Dois ângulos bastam para apontar a câmera. O **azimute** diz em que ponto da volta em torno da cena ela está: zero é de frente para o eixo Y, e o ângulo cresce em direção ao eixo X. A **elevação** diz quanto ela subiu: zero é na altura do chão, 90° é bem em cima.
 
-As três direções saem dos senos e cossenos desses ângulos, com a peça `direction` da etapa 4:
+As três direções saem de dois giros, um para cada ângulo. Comece com a câmera de frente para o eixo Y: direita `(1, 0, 0)`, alto `(0, 0, 1)`, frente `(0, −1, 0)`.
+
+Primeiro suba. A câmera se inclina em torno da própria direita, que por isso não muda. O alto e a frente giram no plano YZ: o alto vira `(0, −sen e, cos e)`, e a frente, `(0, −cos e, −sen e)`. Confira com 90°: alto `(0, −1, 0)` e frente `(0, 0, −1)`, olhando para o chão.
+
+Agora dê a volta em torno do eixo Z, que não mexe no terceiro número. É o giro de **Girar um ponto** com o sinal do ângulo trocado, porque o azimute cresce de Y para X: `(x, y)` vai para `(x · cos a + y · sen a, −x · sen a + y · cos a)`. A direita vira `(cos a, −sen a, 0)`. No alto e na frente, que só tinham y, esse número se reparte entre x e y. Com a peça `direction` da etapa 4, o resultado é este:
 
 ```ts
 const [cosA, sinA] = direction(azimuth);
@@ -36,11 +42,25 @@ const up = [-sinA * sinE, -cosA * sinE, cosE];
 const forward = [-sinA * cosE, -cosA * cosE, -sinE];
 ```
 
-A direita nunca sai do chão: o terceiro número dela é sempre zero, e é isso que mantém o horizonte reto. A frente desce conforme a elevação sobe. E como nenhuma conta divide nada, olhar bem de cima não é caso especial: com elevação 90° a frente vira `(0, 0, −1)`, o alto deita no chão e a tela mostra a planta.
+```figure camera-orbit
+A câmera vista de fora e o que ela vê. Girar o trio muda as três medidas do ponto, e elas têm sempre o comprimento do passo até ele.
+```
+
+A direita nunca sai do chão: o terceiro número dela é sempre zero, e é isso que mantém o horizonte reto. Quem garante o zero é a ordem dos giros, com a volta em torno do Z do mundo por último. Com a ordem trocada, na vista isométrica, o horizonte entortaria 26,6°.
+
+A frente desce conforme a elevação sobe. E como nenhuma conta divide nada, olhar bem de cima não é caso especial: com elevação 90° a frente vira `(0, 0, −1)`, o alto deita no chão e a tela mostra a planta.
+
+Um giro não estica nem entorta nada, e as três setas continuam com comprimento 1 e em ângulo reto para qualquer par de ângulos. Duas coisas vêm daí. A primeira é que medir não muda tamanhos. Com azimute 30° e elevação 20°, o passo do olho `(94; 162,8; 68,4)` até `(40, 0, 30)` mede 175,72 no mundo, e as medidas `(34,64; 21,35; 170,95)`, tomadas como uma seta, também medem 175,72.
+
+A segunda é que dá para voltar sem conta nova: o olho + 34,64 × direita + 21,35 × alto + 170,95 × frente devolve o ponto. Escritas em três linhas, como na tabela da figura, as setas são o giro da **matriz de vista**. A tabela que o desfaz é a mesma, com linhas e colunas trocadas.
 
 ## Onde fica o olho
 
 O laboratório não pede o olho diretamente. Ele pede um **alvo**, o ponto para onde a câmera olha, uma distância e um deslocamento lateral, e monta o olho com a sua base: alvo − frente × distância + direita × deslocamento. Recuar ao longo da frente afasta a câmera do alvo. Somar um pouco da direita desliza a câmera de lado sem girá-la. A miniatura vista de cima mostra essas três coisas: o alvo, o olho e as setas da base.
+
+Muitos programas fazem o contrário: recebem o olho e o alvo e tiram a base deles, numa função que costuma se chamar `lookAt(olho, alvo, cima)`. A frente é o passo até o alvo, normalizado. A direita é o produto vetorial entre o alto do mundo, `(0, 0, 1)`, e a frente, também normalizado. O alto da câmera é o produto entre a frente e a direita. A ordem dentro de cada produto depende da mão dos eixos, assunto do fim desta leitura.
+
+Esse caminho tem um buraco. Olhando direto para baixo, a frente e o alto do mundo ficam na mesma linha, o produto vetorial dá `(0, 0, 0)` e não sobra direita nenhuma. Os dois ângulos deste curso evitam o caso.
 
 ## A isométrica, de novo
 
@@ -52,4 +72,4 @@ Falta um detalhe. Vista por essa câmera, uma unidade ao longo de X ocupa na tel
 
 ## Mão esquerda
 
-Um último aviso sobre o mundo deste curso. Aponte o polegar ao longo de X e o indicador ao longo de Y, como eles foram desenhados desde a parte 2: X descendo para a direita, Y descendo para a esquerda. O dedo médio só aponta para cima, como Z, na mão **esquerda**. Muitos livros e programas usam um trio de mão direita, e isso muda alguns sinais. Aqui tudo é coerente com o desenho que você fez, e a diferença só vai aparecer uma vez: ao abrir **Do mapa ao globo**, onde as coordenadas geográficas seguem a outra mão.
+Um último aviso sobre o mundo deste curso. Aponte o polegar ao longo de X e o indicador ao longo de Y, como eles foram desenhados desde a parte 2: X descendo para a direita, Y descendo para a esquerda. O dedo médio só aponta para cima, como Z, na mão **esquerda**. Muitos livros e programas usam um trio de mão direita, e isso muda alguns sinais. Aqui tudo é coerente com o desenho que você fez. A diferença aparece ao comparar com outros sistemas, como já aconteceu com o sentido dos cantos no OpenGL, e volta em **Do mapa ao globo**, onde as coordenadas geográficas seguem a outra mão.

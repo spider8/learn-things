@@ -16,6 +16,8 @@ struct WeightMatrix: View {
     let columns: [Column]
     /// O nome de cada linha, que se repete na das somas.
     let rows: [String]
+    /// A cor do nome de cada linha, quando as linhas são setas.
+    var rowInks: [Color] = []
     /// A coluna em que o aluno acabou de mexer.
     var lit: Int?
     /// O maior texto de uma célula e o de uma soma: a tabela nasce com a largura deles.
@@ -23,6 +25,15 @@ struct WeightMatrix: View {
     var write: ((Double) -> String)?
 
     var body: some View {
+        // Numa coluna estreita a letra encolhe antes de a tabela passar da borda.
+        ViewThatFits(in: .horizontal) {
+            table(13.5)
+            table(12)
+            table(10.5)
+        }
+    }
+
+    private func table(_ size: CGFloat) -> some View {
         Grid(horizontalSpacing: 6, verticalSpacing: 0) {
             GridRow {
                 empty
@@ -31,7 +42,7 @@ struct WeightMatrix: View {
             }
             ForEach(rows.indices, id: \.self) { row in
                 GridRow {
-                    title(rows[row])
+                    title(row)
                     ForEach(columns.indices, id: \.self) { cell(write?(columns[$0].weights[row]) ?? lang.number(columns[$0].weights[row], 2), $0, Theme.text) }
                     empty
                 }
@@ -40,7 +51,7 @@ struct WeightMatrix: View {
             GridRow {
                 empty
                 ForEach(columns.indices, id: \.self) { i in
-                    cell("× " + lang.number(columns[i].input), i, columns[i].ink, strong: true)
+                    cell("× " + lang.number(columns[i].input, 2), i, columns[i].ink, strong: true)
                         .overlay(alignment: .top) { rule(columns[i].ink) }
                         .overlay(alignment: .bottom) { rule(columns[i].ink) }
                 }
@@ -48,7 +59,7 @@ struct WeightMatrix: View {
             }
             ForEach(rows.indices, id: \.self) { row in
                 GridRow {
-                    title(rows[row])
+                    title(row)
                     ForEach(columns.indices, id: \.self) { cell(lang.number(columns[$0].weights[row] * columns[$0].input, 2), $0, Theme.text, bottom: row == rows.count - 1) }
                     ZStack(alignment: .leading) {
                         Text(widest.1).hidden()
@@ -59,13 +70,15 @@ struct WeightMatrix: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .font(Theme.scaled(13.5, scale: scale, maxFactor: 1.4, design: .monospaced))
+        .font(Theme.scaled(size, scale: scale, maxFactor: 1.4, design: .monospaced))
         .fixedSize()
     }
 
     private var empty: some View { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
 
-    private func title(_ text: String) -> some View { Text(text).fontWeight(.bold).foregroundStyle(Theme.text) }
+    private func title(_ row: Int) -> some View {
+        Text(rows[row]).fontWeight(.bold).foregroundStyle(row < rowInks.count ? rowInks[row] : Theme.text)
+    }
 
     private func rule(_ ink: Color) -> some View { Rectangle().fill(ink.opacity(0.45)).frame(height: 1) }
 

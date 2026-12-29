@@ -181,7 +181,7 @@
       "Mova o alvo e depois o deslocamento lateral, olhando a miniatura.",
       "Clique num vértice e siga os três produtos escalares que o levam ao espaço da câmera."
     ],
-    "name": "Base da câmera: direita, cima e frente"
+    "name": "Base da câmera: direita, alto e frente"
   },
   {
     "id": "perspective",

@@ -12,6 +12,6 @@
   {
     "id": "see-light",
     "title": "Um tom para cada face",
-    "summary": "Do arame à luz calculada: por que normalizar antes do produto escalar, o cosseno como quantidade de luz, a parcela ambiente e o que muda quando gira a luz ou quando gira a vista."
+    "summary": "Do arame à luz calculada: a lei do cosseno de Lambert, por que normalizar antes do produto escalar, a parcela ambiente, o que muda quando gira a luz ou a vista, e o que um tom por face deixa de fora."
   }
 ]

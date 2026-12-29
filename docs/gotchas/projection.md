@@ -137,3 +137,12 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   que se vê na tela é atan(sen a · tan e): 24,1° e 26,6° na isométrica.
 - **O marcador de uma seção é guardado pela posição do `##`.** Texto novo numa leitura que já existe entra dentro
   das seções dela; um `##` no meio leva o marcador do aluno para outro assunto.
+- **`onDrag: condição ? nil : funcao` dentro de uma cena derruba o diagnóstico do compilador.** Ele só diz "failed to
+  produce diagnostic". Tire a escolha para um `let` com o tipo escrito.
+- **Uma caixa pode ser cortada pelo plano próximo sem que nenhuma aresta dela passe por ali.** Se ela é maior que a
+  abertura, quem corta as arestas são os quatro lados. `Frustum.crosses` olha a profundidade e a largura, e não as arestas.
+- **`WeightMatrix` com três colunas não cabe em 388 pt na letra normal.** Ela tenta três tamanhos com `ViewThatFits`; uma
+  tabela mais larga precisa de uma grade própria, como a de `matrix-chain`.
+- **Uma perspectiva até `far` = 1000 não cabe em escala.** Com f = 200 o tronco tem 3200 de largura no fundo, e um ponto
+  perto do olho fica a poucos pontos do eixo. As figuras param a cena na profundidade 400.
+- **Na placa, `up` da câmera é "alto" em português.** "Cima" é direção na tela ou a vista de cima.

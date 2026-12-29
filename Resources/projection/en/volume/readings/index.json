@@ -12,6 +12,6 @@
   {
     "id": "see-light",
     "title": "One tone per face",
-    "summary": "From wireframe to computed light: why to normalize before the dot product, the cosine as an amount of light, the ambient share, and what changes when the light turns or when the view turns."
+    "summary": "From wireframe to computed light: Lambert's cosine law, why to normalize before the dot product, the ambient share, what changes when the light turns or when the view turns, and what one tone per face leaves out."
   }
 ]

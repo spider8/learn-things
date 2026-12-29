@@ -3,27 +3,23 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// A câmera: medir, projetar e recortar.
+/// A câmera: medir e projetar.
 enum ViewFigures: String, FigureGroup {
     case cameraAxes = "camera-axes"
     case orthoDepth = "ortho-depth"
     case fieldOfView = "field-of-view"
-    case clipEdge = "clip-edge"
-    case clipFace = "clip-face"
 
     var body: some View {
         switch self {
         case .cameraAxes: CameraAxesFigure()
         case .orthoDepth: OrthoDepthFigure()
         case .fieldOfView: FieldOfViewFigure()
-        case .clipEdge: ClipEdgeFigure()
-        case .clipFace: ClipFaceFigure()
         }
     }
 }
 
 /// As três medidas da câmera, na mesma cor em todas as figuras.
-private enum CameraInk {
+enum CameraInk {
     static let right = AxisPalette.x
     static let up = AxisPalette.z
     static let depth = AxisPalette.y
@@ -142,114 +138,5 @@ private struct FieldOfViewFigure: View {
         pen.text("200", CGPoint(x: x + 8, y: eye.y - half / 2), CameraInk.up, anchor: .leading, strong: true)
         pen.text(lang.t("screen", "tela"), CGPoint(x: x + 8, y: eye.y + half / 2), anchor: .leading)
         pen.text("f = " + lang.number(focal, 0), CGPoint(x: x - 6, y: eye.y + 5), TokenPalette.number, anchor: .topTrailing, strong: true)
-    }
-}
-
-private struct ClipEdgeFigure: View {
-    @Environment(\.appLanguage) private var lang
-    @State private var near = 1.0
-    private let a = [0.0, 0, -1], b = [6.0, 3, 2]
-
-    private func code(_ near: Double) -> [String] {
-        let t = (near + 1) / 3, cut = FigureMath.lerp(a, b, t)
-        return ["const t = (\(codeNumber(near)) - (-1)) / (2 - (-1)); // \(codeNumber(t, 3))",
-                "clipSegment([0, 0, -1], [6, 3, 2], \(codeNumber(near)));", "// [\(codeList(cut, 2)), [6, 3, 2]]"]
-    }
-
-    var body: some View {
-        let t = (near + 1) / 3
-        VStack(spacing: 14) {
-            FigureScene(400, 206, label: lang.t(
-                "The edge from A, behind the eye, to B. It crosses the near plane after \(lang.number(t, 2)) of the way.",
-                "A aresta de A, atrás do olho, até B. Ela fura o plano próximo depois de \(lang.number(t, 2)) do caminho.")) { draw($0, t) }
-            FigureSlider(label: "near", value: $near, range: 0.5...1.6, step: 0.1, text: lang.number(near, 1))
-            LiveCode(code(near), reserving: [code(1.3)])
-        }
-    }
-
-    private func draw(_ pen: FigurePen, _ t: Double) {
-        // A profundidade cresce para a direita, e o x da câmera, para cima.
-        func at(_ p: [Double]) -> CGPoint { CGPoint(x: 140 + p[2] * 100, y: 166 - p[0] * 22) }
-        let cut = at(FigureMath.lerp(a, b, t)), plane = 140 + near * 100
-        pen.fill([CGPoint(x: 10, y: 22), CGPoint(x: plane, y: 22), CGPoint(x: plane, y: 184), CGPoint(x: 10, y: 184)], Theme.fail.opacity(0.09))
-        pen.line([CGPoint(x: 10, y: 166), CGPoint(x: 390, y: 166)], Theme.tertiary, width: 1)
-        for depth in [-1.0, 0, 1, 2] { pen.text(lang.number(depth), CGPoint(x: 140 + depth * 100, y: 187), anchor: .top) }
-        pen.text(lang.t("depth", "profundidade"), CGPoint(x: 390, y: 171), anchor: .topTrailing)
-        pen.line([CGPoint(x: plane, y: 22), CGPoint(x: plane, y: 184)], Theme.fail, width: 2)
-        pen.text(lang.t("near plane", "plano próximo"), CGPoint(x: plane, y: 4), Theme.fail, anchor: .top, strong: true)
-        pen.line([at(a), cut], Theme.secondary, dash: [4, 4])
-        pen.line([cut, at(b)], Theme.pass, width: 4)
-        pen.dot(CGPoint(x: 140, y: 166), Theme.link, radius: 7)
-        pen.text(lang.t("eye", "olho"), CGPoint(x: 150, y: 172), Theme.link, anchor: .topLeading, strong: true)
-        pen.dot(at(a), Theme.secondary)
-        pen.text("A", CGPoint(x: at(a).x, y: at(a).y - 14), Theme.secondary, strong: true)
-        pen.dot(at(b), Theme.text)
-        pen.text("B", CGPoint(x: at(b).x + 14, y: at(b).y), Theme.text, strong: true)
-        pen.dot(cut, Theme.pass, radius: 6.5)
-        pen.text("t = " + lang.number(t, 2), CGPoint(x: cut.x - 10, y: cut.y - 8), Theme.pass, anchor: .bottomTrailing, strong: true)
-    }
-}
-
-enum ClipCase: Int, CaseIterable {
-    case none, one, two, all
-
-    /// O triângulo com esse número de cantos atrás do plano, que fica em 1.
-    var triangle: [[Double]] {
-        switch self {
-        case .none: [[0, 0, 3], [4, 0, 3], [2, 0, 1.5]]
-        case .one: [[0, 0, 3], [4, 0, 3], [2, 0, -1]]
-        case .two: [[0, 0, -1], [4, 0, -1], [2, 0, 3]]
-        case .all: [[0, 0, 0.5], [4, 0, 0.5], [2, 0, -1]]
-        }
-    }
-}
-
-private struct ClipFaceFigure: View {
-    @Environment(\.appLanguage) private var lang
-    @State private var shape = ClipCase.one
-
-    private func code(_ shape: ClipCase) -> [String] {
-        let list = { (points: [[Double]]) in "[" + points.map { codeList($0, 2) }.joined(separator: ", ") + "]" }
-        return ["clipPolygon(\(list(shape.triangle)), 1);", "// \(list(FigureMath.clipPolygon(shape.triangle, near: 1)))"]
-    }
-
-    var body: some View {
-        let kept = FigureMath.clipPolygon(shape.triangle, near: 1)
-        VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Corners behind", "Cantos atrás"), selection: $shape, options: ClipCase.allCases.map {
-                ($0, $0 == .none ? lang.t("none behind", "nenhum atrás") : $0 == .all ? lang.t("all", "todos") : lang.t("\($0.rawValue) behind", "\($0.rawValue) atrás"))
-            })
-            FigureScene(330, 220, label: lang.t("Three corners go in and \(kept.count) come out.", "Entram três cantos e saem \(kept.count).")) { draw($0, kept) }
-            FigureNote(count(kept.count), color: Theme.text, reserving: [count(0)], lines: .center)
-            LiveCode(code(shape), reserving: [code(.one)])
-        }
-    }
-
-    private func count(_ corners: Int) -> String {
-        corners == 0 ? lang.t("3 corners in, none out: nothing to draw", "3 cantos entram, nenhum sai: nada a desenhar")
-            : lang.t("3 corners in, **\(corners)** out", "3 cantos entram, **\(corners)** saem")
-    }
-
-    private func draw(_ pen: FigurePen, _ kept: [[Double]]) {
-        func at(_ p: [Double]) -> CGPoint { CGPoint(x: 85 + p[0] * 36, y: 158 - p[2] * 44) }
-        let plane = at([0, 0, 1]).y
-        pen.fill([CGPoint(x: 10, y: plane), CGPoint(x: 320, y: plane), CGPoint(x: 320, y: 216), CGPoint(x: 10, y: 216)], Theme.fail.opacity(0.09))
-        let whole = shape.triangle.map(at)
-        pen.line(whole, Theme.secondary, dash: [4, 4], closed: true)
-        for p in shape.triangle where p[2] < 1 { pen.dot(at(p), Theme.secondary, hollow: true) }
-        if !kept.isEmpty {
-            pen.fill(kept.map(at), Theme.pass.opacity(0.2))
-            pen.line(kept.map(at), Theme.pass, width: 2.5, closed: true)
-        }
-        pen.line([CGPoint(x: 10, y: plane), CGPoint(x: 320, y: plane)], Theme.fail, width: 2)
-        pen.text("near = 1", CGPoint(x: 12, y: plane - 5), Theme.fail, anchor: .bottomLeading, strong: true)
-        let center = kept.isEmpty ? .zero : CGPoint(x: kept.map { at($0).x }.reduce(0, +) / Double(kept.count), y: kept.map { at($0).y }.reduce(0, +) / Double(kept.count))
-        for (i, p) in kept.enumerated() {
-            let spot = at(p), away = hypot(spot.x - center.x, spot.y - center.y), isNew = p[2] == 1
-            pen.dot(spot, isNew ? TokenPalette.number : Theme.pass, radius: 5.5)
-            // Um canto novo fica sobre a linha do plano: o número dele vai para baixo dela.
-            pen.text("\(i)", isNew ? CGPoint(x: spot.x, y: spot.y + 15) : CGPoint(x: spot.x + (spot.x - center.x) / away * 16, y: spot.y + (spot.y - center.y) / away * 16),
-                     isNew ? TokenPalette.number : Theme.pass, strong: true)
-        }
     }
 }

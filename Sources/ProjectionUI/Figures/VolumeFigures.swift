@@ -128,38 +128,65 @@ private struct LightAngleFigure: View {
             FigurePicker(label: lang.t("Light", "Luz"), selection: $angle, options: [
                 (0, lang.t("straight on", "de frente")), (60, lang.t("at 60°", "a 60°")), (90, lang.t("grazing", "de raspão")), (120, lang.t("behind", "por trás")),
             ])
-            FigureScene(380, 226, label: lang.t(
-                "A face lit from \(Int(angle)) degrees off its normal: cosine \(lang.number(cosine, 2)).",
-                "Uma face iluminada a \(Int(angle)) graus da normal: cosseno \(lang.number(cosine, 2)).")) { draw($0, cosine) }
+            FigureScene(330, 248, label: lang.t(
+                "A beam of width 1, \(Int(angle)) degrees off the normal of the face. \(share(cosine))",
+                "Um feixe de largura 1 a \(Int(angle)) graus da normal da face. \(share(cosine))")) { draw($0, cosine) }
             FigureSlider(label: lang.t("Angle", "Ângulo"), value: $angle, range: 0...140, step: 1, text: "\(Int(angle))°")
             LiveCode(["dot([0, 0, 1], \(codeList(light))); // \(codeNumber(cosine, 4))"], reserving: [["dot([0, 0, 1], [0, 0.866025, -0.866025]); // -0.7071"]])
         }
     }
 
+    /// Quanto da face um feixe de largura 1 cobre, e o que sobra para cada ponto dela.
+    private func share(_ cosine: Double) -> String {
+        guard cosine > 0.001 else { return lang.t("The beam covers nothing.", "O feixe não cobre nada.") }
+        return lang.t("It covers \(lang.fixed(1 / cosine, 2)), and each point gets \(Int((cosine * 100).rounded()))%.",
+                      "Ele cobre \(lang.fixed(1 / cosine, 2)), e cada ponto recebe \(Int((cosine * 100).rounded()))%.")
+    }
+
     private func draw(_ pen: FigurePen, _ cosine: Double) {
-        let center = CGPoint(x: 160, y: 142), lit = max(cosine, 0)
-        let away = FigureMath.direction(angle - 90)
-        func toward(_ size: Double, from p: CGPoint = CGPoint(x: 160, y: 142)) -> CGPoint { CGPoint(x: p.x + away[0] * size, y: p.y + away[1] * size) }
-        let lamp = toward(112)
-        // O feixe tem sempre a mesma largura: inclinado, ele se espalha por mais face.
-        if cosine > 0.05 {
-            let reach = min(14 / cosine, 85)
-            pen.fill([CGPoint(x: center.x - reach, y: center.y), CGPoint(x: center.x + reach, y: center.y),
-                      CGPoint(x: lamp.x + 14 * cos(FigureMath.radians(angle)), y: lamp.y + 14 * sin(FigureMath.radians(angle))),
-                      CGPoint(x: lamp.x - 14 * cos(FigureMath.radians(angle)), y: lamp.y - 14 * sin(FigureMath.radians(angle)))], TokenPalette.number.opacity(0.2))
+        let center = CGPoint(x: 160, y: 146), half = 14.0, wide = 90.0
+        let away = FigureMath.direction(angle - 90), across = FigureMath.direction(angle)
+        func at(_ along: Double, _ side: Double = 0) -> CGPoint {
+            CGPoint(x: center.x + away[0] * along + across[0] * side, y: center.y + away[1] * along + across[1] * side)
         }
-        let face = [CGPoint(x: 70, y: 142), CGPoint(x: 250, y: 142), CGPoint(x: 250, y: 156), CGPoint(x: 70, y: 156)]
-        pen.fill(face, Color(hue: 0.63, saturation: 0.45, brightness: lit * 0.97))
+        let lamp = at(112), reach = cosine > 0.001 ? half / cosine : .infinity
+        // O feixe tem sempre a mesma largura: inclinado, o pé dele cresce até sair da face.
+        if reach.isFinite {
+            pen.inside([CGPoint(x: center.x - wide, y: 0), CGPoint(x: 330, y: 0), CGPoint(x: 330, y: center.y), CGPoint(x: center.x - wide, y: center.y)])
+                .fill([CGPoint(x: center.x - reach, y: center.y), CGPoint(x: center.x + reach, y: center.y), at(112, half), at(112, -half)], TokenPalette.number.opacity(0.2))
+        }
+        let face = [CGPoint(x: center.x - wide, y: 146), CGPoint(x: center.x + wide, y: 146), CGPoint(x: center.x + wide, y: 160), CGPoint(x: center.x - wide, y: 160)]
+        pen.fill(face, Color(hue: 0.63, saturation: 0.45, brightness: max(cosine, 0) * 0.97))
         pen.line(face, Theme.secondary, width: 1, closed: true)
-        pen.arrow(center, CGPoint(x: 160, y: 60), Theme.pass, width: 3)
-        pen.text("normal", CGPoint(x: angle < 40 ? 152 : 168, y: 66), Theme.pass, anchor: angle < 40 ? .trailing : .leading, strong: true)
-        pen.arrow(center, toward(96), TokenPalette.number, width: 3)
-        pen.dot(lamp, TokenPalette.number, radius: 9)
-        pen.text(lang.t("light", "luz"), CGPoint(x: lamp.x + 15, y: lamp.y), TokenPalette.number, anchor: .leading, strong: true)
+        pen.text(lang.t("gets", "recebe"), CGPoint(x: 62, y: 144), Theme.secondary, anchor: .trailing)
+        pen.text(cosine > 0.001 ? "\(Int((cosine * 100).rounded()))%" : "0%", CGPoint(x: 62, y: 160), Theme.text, anchor: .trailing, strong: true)
         if angle > 12 {
             pen.arc(center, radius: 30, from: -90, to: angle - 90, Theme.secondary)
+            let middle = FigureMath.direction(angle / 2 - 90)
+            pen.text("θ", CGPoint(x: center.x + middle[0] * 41, y: center.y + middle[1] * 41), Theme.secondary, strong: true)
         }
-        pen.text(lang.t("face: ", "face: ") + (lit == 0 ? lang.t("no light", "sem luz") : "\(Int((lit * 100).rounded()))%"), CGPoint(x: 72, y: 162), Theme.text, anchor: .topLeading, strong: true)
+        pen.arrow(center, CGPoint(x: 160, y: 64), Theme.pass, width: 3)
+        pen.text("normal", CGPoint(x: angle < 40 ? 142 : 168, y: 70), Theme.pass, anchor: angle < 40 ? .trailing : .leading, strong: true)
+        pen.arrow(center, at(96), TokenPalette.number, width: 3)
+        pen.dot(lamp, TokenPalette.number, radius: 9)
+        pen.text(lang.t("light", "luz"), CGPoint(x: lamp.x + 15, y: lamp.y), TokenPalette.number, anchor: .leading, strong: true)
+        guard reach.isFinite else { return }
+        span(pen, at(70, -half), at(70, half), TokenPalette.number)
+        pen.text("1", at(70, angle < 40 ? half + 9 : -half - 9), TokenPalette.number, strong: true)
+        if reach <= wide {
+            span(pen, CGPoint(x: center.x - reach, y: 170), CGPoint(x: center.x + reach, y: 170), Theme.text)
+            pen.text("1/cos θ = \(lang.fixed(1 / cosine, 2))", CGPoint(x: center.x, y: 186), Theme.text, strong: true)
+        } else {
+            pen.text(lang.t("1/cos θ = \(lang.fixed(1 / cosine, 2)): wider than the face", "1/cos θ = \(lang.fixed(1 / cosine, 2)): sai da face"), CGPoint(x: center.x, y: 186), Theme.warn, strong: true)
+        }
+        pen.text("1 / \(lang.fixed(1 / cosine, 2)) = \(Int((cosine * 100).rounded()))%", CGPoint(x: center.x, y: 204), Theme.secondary)
+    }
+
+    /// Uma cota: a medida entre dois pontos, com um traço em cada ponta.
+    private func span(_ pen: FigurePen, _ a: CGPoint, _ b: CGPoint, _ ink: Color) {
+        let length = hypot(b.x - a.x, b.y - a.y), side = CGPoint(x: -(b.y - a.y) / length * 4, y: (b.x - a.x) / length * 4)
+        pen.line([a, b], ink, width: 1.5)
+        for p in [a, b] { pen.line([CGPoint(x: p.x - side.x, y: p.y - side.y), CGPoint(x: p.x + side.x, y: p.y + side.y)], ink, width: 1.5) }
     }
 }
 
@@ -167,14 +194,15 @@ private struct UnitLengthFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureAccent) private var accent
     @State private var vector = [3.0, 0, 4]
+    @State private var grabbed = false
 
     var body: some View {
         let unit = FigureMath.normalize(vector), size = FigureMath.length(vector)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Arrow", "Seta"), selection: $vector, options: [[3, 0, 4], [1.5, 0, 2], [0, 0, 0]].map { ($0, codeList($0)) })
             FigureScene(280, 218, label: lang.t(
-                "The arrow \(codeList(vector)), length \(lang.number(size)), and its unit version \(codeList(unit)).",
-                "A seta \(codeList(vector)), de comprimento \(lang.number(size)), e a versão unitária \(codeList(unit)).")) { pen in
+                "The arrow \(codeList(vector)), length \(lang.number(size, 3)), and its unit version \(codeList(unit, 3)).",
+                "A seta \(codeList(vector)), de comprimento \(lang.number(size, 3)), e a versão unitária \(codeList(unit, 3))."), onDrag: drag, onRelease: { grabbed = false }) { pen in
                 func at(_ v: [Double]) -> CGPoint { CGPoint(x: 90 + v[0] * 38, y: 160 - v[2] * 38) }
                 pen.line([CGPoint(x: 90, y: 160), CGPoint(x: 250, y: 160)], AxisPalette.x, width: 1)
                 pen.line([CGPoint(x: 90, y: 160), CGPoint(x: 90, y: 6)], AxisPalette.z, width: 1)
@@ -184,20 +212,39 @@ private struct UnitLengthFigure: View {
                 pen.text(lang.t("length 1", "comprimento 1"), CGPoint(x: 90, y: 202), accent, anchor: .top)
                 if size > 0 {
                     pen.arrow(at([0, 0, 0]), at(vector), Theme.secondary, width: 2)
-                    pen.text(lang.number(size), CGPoint(x: at(vector).x + 8, y: at(vector).y), Theme.secondary, anchor: .leading, strong: true)
+                    let tip = at(vector), low = vector[2] < 0
+                    if vector[0] >= 0 {
+                        pen.text(lang.number(size, 3), CGPoint(x: tip.x + 9, y: tip.y), Theme.secondary, anchor: .leading, strong: true)
+                    } else if size > 1 {
+                        pen.text(lang.number(size, 3), CGPoint(x: max(tip.x, 18), y: tip.y + (low ? 8 : -9)), Theme.secondary, anchor: low ? .top : .bottom, strong: true)
+                    }
                     pen.arrow(at([0, 0, 0]), at(unit), accent, width: 4)
+                    pen.dot(at(vector), Theme.secondary, radius: 6)
+                    pen.dot(at(vector), Theme.panel, radius: 2.5)
                 } else {
                     pen.dot(at([0, 0, 0]), Theme.warn, radius: 6)
                 }
             }
-            LiveCode(["normalize(\(codeList(vector))); // \(codeList(unit))"], reserving: [["normalize([1.5, 0, 2]); // [0.6, 0, 0.8]"]])
-            FigureNote(note(size), reserving: [5, 0].map(note), lines: .center)
+            .pointerStyle(grabbed ? .grabActive : .grabIdle)
+            LiveCode(["normalize(\(codeList(vector))); // \(codeList(unit, 3))"], reserving: [["normalize([-1.5, 0, -0.5]); // [-0.949, 0, -0.316]"]])
+            FigureNote(note(size), reserving: [5.385, 0.5, 0].map(note), lines: .center).frame(maxWidth: 560)
         }
     }
 
+    /// De meio em meio, para os números da conta continuarem curtos.
+    private func drag(_ spot: CGPoint) {
+        grabbed = true
+        func snap(_ value: Double) -> Double { (value * 2).rounded() / 2 }
+        vector = [min(4, max(-2, snap((spot.x - 90) / 38))), 0, min(4, max(-1, snap((160 - spot.y) / 38)))]
+    }
+
     private func note(_ size: Double) -> String {
-        size > 0
-            ? lang.t("Each component divided by \(lang.number(size)): same direction, length 1.", "Cada componente dividido por \(lang.number(size)): mesma direção, comprimento 1.")
+        if size > 0, size < 1 {
+            return lang.t("Divided by \(lang.number(size, 3)), the arrow grows to length 1. This close to the origin, a small step turns it a lot.",
+                          "Dividida por \(lang.number(size, 3)), a seta cresce até o comprimento 1. Tão perto da origem, um passo pequeno a gira muito.")
+        }
+        return size > 0
+            ? lang.t("Each component divided by \(lang.number(size, 3)): same direction, length 1.", "Cada componente dividido por \(lang.number(size, 3)): mesma direção, comprimento 1.")
             : lang.t("No direction to keep: the arrow comes back as it was.", "Não há direção para guardar: a seta volta como veio.")
     }
 }

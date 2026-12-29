@@ -25,44 +25,75 @@ private enum TriangleInk {
 private struct SimilarTrianglesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var still
     @State private var depth = 400.0
-    private let x = 100.0, focal = 200.0
+    @State private var x = 100.0
+    @State private var grabbed = false
+    private let focal = 200.0, reach = 150.0
 
     private var offset: Double { CameraFigures.glassOffset(x: x, focal: focal, depth: depth) }
-    private func whole(_ value: Double) -> String { String(Int(value.rounded())) }
 
     var body: some View {
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Depth of the point", "Profundidade do ponto"), selection: $depth, options: [400, 800].map {
-                ($0, lang.t("depth ", "profundidade ") + whole($0))
-            })
+            HStack(spacing: 6) {
+                ForEach([400.0, 800, 100], id: \.self) { value in
+                    Toggle(value < focal ? lang.t("before the glass", "antes do vidro") : lang.t("depth ", "profundidade ") + lang.number(value),
+                           isOn: Binding(get: { depth == value }, set: { _ in
+                               withAnimation(still ? nil : .smooth(duration: 0.6)) {
+                                   depth = value
+                                   x = value < focal ? 50 : 100
+                               }
+                           }))
+                        .toggleStyle(.button)
+                        .fixedSize()
+                }
+            }
+            .controlSize(.small)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 24) { scene; ratios.fixedSize() }
                 VStack(spacing: 18) { scene; ratios }
             }
-            FigureNote(lang.t("Twice the depth gives half the offset on the glass.", "O dobro da profundidade dá metade do afastamento no vidro."), lines: .center)
+            FigureNote(note, reserving: notes, lines: .center).frame(maxWidth: 560)
         }
     }
 
+    private var notes: [String] {
+        [lang.t("Drag the point: the two fractions stay equal wherever it goes.", "Arraste o ponto: as duas frações continuam iguais onde quer que ele esteja."),
+         lang.t("Twice the depth gives half the offset on the glass.", "O dobro da profundidade dá metade do afastamento no vidro."),
+         lang.t("The point is between the eye and the glass. The line goes on to the glass, and the drawing comes out larger.",
+                "O ponto está entre o olho e o vidro. A linha segue até o vidro, e o desenho sai maior.")]
+    }
+
+    private var note: String { notes[depth < focal ? 2 : depth == 800 ? 1 : 0] }
+
     private var scene: some View {
-        let natural = CGSize(width: 356, height: 270)
-        let full = natural.width * scale.figureScale
-        return FitDiagram(natural: natural, upTo: scale.figureScale) { zoom in
-            Canvas { context, _ in draw(&context, zoom) }
+        MovingScene([x, depth]) { values in
+            FigureScene(364, 270, label: lang.t(
+                "Seen from above: the eye, the glass at 200 and a point \(lang.number(x)) off the axis, at depth \(lang.number(depth)). The line from the eye to the point pierces the glass \(lang.number(offset, 1)) off the axis.",
+                "Vista de cima: o olho, o vidro a 200 e um ponto a \(lang.number(x)) do eixo, na profundidade \(lang.number(depth)). A linha do olho até o ponto fura o vidro a \(lang.number(offset, 1)) do eixo."),
+                onDrag: drag, onRelease: { grabbed = false }) { draw($0, values[0], values[1]) }
         }
-        .frame(idealWidth: full, maxWidth: full)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t(
-            "Seen from above: the eye, the glass at 200 and a point 100 off the axis, at depth \(whole(depth)). The line from the eye to the point pierces the glass \(whole(offset)) off the axis.",
-            "Vista de cima: o olho, o vidro a 200 e um ponto a 100 do eixo, na profundidade \(whole(depth)). A linha do olho até o ponto fura o vidro a \(whole(offset)) do eixo."))
+        .pointerStyle(grabbed ? .grabActive : .grabIdle)
+    }
+
+    // Para os lados a escala é maior que para a frente, senão os triângulos virariam riscos;
+    // a proporção entre eles não muda com isso.
+    private func at(_ side: Double, _ ahead: Double) -> CGPoint { CGPoint(x: 182 + side * 1.1, y: 248 - ahead * 0.26) }
+
+    /// O ponto não vai aonde o furo sairia do desenho.
+    private func drag(_ spot: CGPoint) {
+        grabbed = true
+        depth = min(800, max(50, ((248 - spot.y) / 0.26 / 50).rounded() * 50))
+        let limit = min(reach, reach * depth / focal)
+        x = min(limit, max(-limit, ((spot.x - 182) / 1.1 / 10).rounded() * 10))
     }
 
     private var ratios: some View {
         Grid(horizontalSpacing: 10, verticalSpacing: 14) {
             GridRow {
-                heading(lang.t("small triangle", "triângulo pequeno"), TriangleInk.small)
+                heading(lang.t("triangle of the glass", "triângulo do vidro"), TriangleInk.small)
                 Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                heading(lang.t("large triangle", "triângulo grande"), TriangleInk.large)
+                heading(lang.t("triangle of the point", "triângulo do ponto"), TriangleInk.large)
             }
             GridRow {
                 Fraction(over: lang.t("offset on the glass", "afastamento no vidro"), under: "f", tint: TriangleInk.small)
@@ -70,9 +101,9 @@ private struct SimilarTrianglesFigure: View {
                 Fraction(over: "x", under: lang.t("depth", "profundidade"), tint: TriangleInk.large)
             }
             GridRow {
-                Fraction(over: whole(offset), under: whole(focal), tint: TriangleInk.small)
+                Fraction(over: lang.number(offset, 1), under: lang.number(focal), tint: TriangleInk.small)
                 equals
-                Fraction(over: whole(x), under: whole(depth), tint: TriangleInk.large)
+                Fraction(over: lang.number(x), under: lang.number(depth), tint: TriangleInk.large)
             }
         }
     }
@@ -88,52 +119,45 @@ private struct SimilarTrianglesFigure: View {
             .multilineTextAlignment(.center)
     }
 
-    private func draw(_ context: inout GraphicsContext, _ zoom: CGFloat) {
-        // Para os lados a escala é maior que para a frente, senão os triângulos virariam riscos;
-        // a proporção entre eles não muda com isso.
-        func at(_ side: Double, _ ahead: Double) -> CGPoint {
-            CGPoint(x: (174 + side * 1.3) * zoom, y: (248 - ahead * 0.26) * zoom)
-        }
-        func line(_ a: CGPoint, _ b: CGPoint, _ color: Color, _ width: CGFloat, dash: [CGFloat] = []) {
-            context.stroke(Path { $0.move(to: a); $0.addLine(to: b) }, with: .color(color),
-                           style: StrokeStyle(lineWidth: width * zoom, lineCap: .round, dash: dash.map { $0 * zoom }))
-        }
-        func label(_ text: String, _ point: CGPoint, dx: CGFloat = 0, dy: CGFloat = 0, _ anchor: UnitPoint, _ color: Color, strong: Bool = false) {
-            context.draw(Text(text).font(.system(size: 12 * zoom, weight: strong ? .semibold : .regular)).foregroundStyle(color),
-                         at: CGPoint(x: point.x + dx * zoom, y: point.y + dy * zoom), anchor: anchor)
-        }
-        func triangle(_ side: Double, _ ahead: Double, _ color: Color) {
-            context.fill(Path { $0.addLines([at(0, 0), at(0, ahead), at(side, ahead)]); $0.closeSubpath() }, with: .color(color.opacity(0.18)))
-        }
-        func measure(_ ahead: Double, left: CGFloat, _ text: String, _ color: Color) {
-            let near = CGPoint(x: at(0, 0).x - left * zoom, y: at(0, 0).y), far = CGPoint(x: near.x, y: at(0, ahead).y)
-            line(near, far, color, 1.5)
-            for end in [near, far] {
-                line(CGPoint(x: end.x - 4 * zoom, y: end.y), CGPoint(x: end.x + 4 * zoom, y: end.y), color, 1.5)
+    private func draw(_ pen: FigurePen, _ x: Double, _ depth: Double) {
+        let offset = CameraFigures.glassOffset(x: x, focal: focal, depth: depth)
+        // As medidas do eixo ficam do lado oposto ao do ponto.
+        let side = x < 0 ? -1.0 : 1.0
+        let hole = at(offset, focal), point = at(x, depth), eye = at(0, 0)
+        func triangle(_ across: Double, _ ahead: Double, _ ink: Color) { pen.fill([eye, at(0, ahead), at(across, ahead)], ink.opacity(0.18)) }
+        func measure(_ ahead: Double, away: Double, _ lines: [String], _ ink: Color) {
+            let near = CGPoint(x: eye.x - away * side, y: eye.y), far = CGPoint(x: near.x, y: at(0, ahead).y)
+            pen.line([near, far], ink)
+            for end in [near, far] { pen.line([CGPoint(x: end.x - 4, y: end.y), CGPoint(x: end.x + 4, y: end.y)], ink) }
+            // A linha do vidro passaria por dentro do texto.
+            let glass = at(0, focal).y, middle = (near.y + far.y) / 2, height = lines.count > 1 && abs(middle - glass) < 22 ? glass - 24 : middle
+            for (i, line) in lines.enumerated() {
+                pen.text(line, CGPoint(x: near.x - 7 * side, y: height + (Double(i) - Double(lines.count - 1) / 2) * 15), ink, anchor: side > 0 ? .trailing : .leading, strong: true)
             }
-            label(text, CGPoint(x: near.x, y: (near.y + far.y) / 2), dx: -7, .trailing, color, strong: true)
         }
-
-        let hole = at(offset, focal), point = at(x, depth)
         triangle(x, depth, TriangleInk.large)
         triangle(offset, focal, TriangleInk.small)
-        line(at(0, 0), at(0, 870), Theme.tertiary, 1, dash: [4, 4])
-        label(lang.t("camera axis", "eixo da câmera"), at(0, 870), dy: -4, .bottom, Theme.secondary)
-        line(at(-12, focal), at(136, focal), Theme.secondary, 2)
-        label(lang.t("glass", "vidro"), at(136, focal), dy: -4, .bottomTrailing, Theme.secondary)
-        line(at(0, 0), point, Theme.text, 1.5)
-        line(at(0, depth), point, TriangleInk.large, 3)
-        line(at(0, focal), hole, TriangleInk.small, 4)
-        for (spot, color) in [(at(0, 0), Theme.text), (hole, TriangleInk.small), (point, TriangleInk.large)] {
-            context.fill(Path(ellipseIn: CGRect(x: spot.x - 4.5 * zoom, y: spot.y - 4.5 * zoom, width: 9 * zoom, height: 9 * zoom)), with: .color(color))
-        }
-        label(lang.t("eye", "olho"), at(0, 0), dy: 6, .top, Theme.text)
-        label(lang.t("point", "ponto"), point, dx: 9, .leading, Theme.text)
-        label("x = " + whole(x), at(x / 2, depth), dy: -5, .bottom, TriangleInk.large, strong: true)
-        label(lang.t("offset", "afastamento"), hole, dx: 10, dy: 5, .topLeading, TriangleInk.small, strong: true)
-        label("= " + whole(offset), hole, dx: 10, dy: 20, .topLeading, TriangleInk.small, strong: true)
-        measure(focal, left: 14, "f = " + whole(focal), TriangleInk.small)
-        measure(depth, left: 78, lang.t("depth\n", "profundidade\n") + "= " + whole(depth), TriangleInk.large)
+        pen.line([eye, at(0, 870)], Theme.tertiary, width: 1, dash: [4, 4])
+        pen.text(lang.t("camera axis", "eixo da câmera"), CGPoint(x: eye.x, y: at(0, 870).y - 4), anchor: .bottom)
+        pen.line([at(-reach, focal), at(reach, focal)], Theme.secondary, width: 2)
+        pen.text(lang.t("glass", "vidro"), CGPoint(x: at(reach * side * (depth < focal ? -1 : 1), focal).x, y: at(0, focal).y - 4), anchor: (side > 0) == (depth < focal) ? .bottomLeading : .bottomTrailing)
+        pen.line([eye, depth < focal ? hole : point], Theme.text)
+        pen.line([at(0, depth), point], TriangleInk.large, width: 3)
+        pen.line([at(0, focal), hole], TriangleInk.small, width: 4)
+        pen.dot(eye, Theme.text)
+        pen.dot(hole, TriangleInk.small)
+        pen.dot(point, TriangleInk.large, radius: 6)
+        pen.text(lang.t("eye", "olho"), CGPoint(x: eye.x, y: eye.y + 6), Theme.text, anchor: .top)
+        pen.text(lang.t("point", "ponto"), CGPoint(x: point.x + 10 * side, y: point.y), Theme.text, anchor: side > 0 ? .leading : .trailing)
+        // No vidro as duas linhas de texto se encontrariam: ali fica só a do vidro.
+        if abs(x) >= 40, abs(depth - focal) > 60 { pen.text("x = " + lang.number(x, 0), CGPoint(x: at(x / 2, 0).x, y: point.y - 5), TriangleInk.large, anchor: .bottom, strong: true) }
+        // Com o ponto antes do vidro, embaixo dele está o triângulo: o texto sobe e corre para dentro.
+        let before = depth < focal, label = CGPoint(x: before ? hole.x : hole.x + 10 * side, y: hole.y + (before ? -36 : 5))
+        let anchor = (side > 0) == before ? UnitPoint.topTrailing : .topLeading
+        pen.text(lang.t("offset", "afastamento"), label, TriangleInk.small, anchor: anchor, strong: true)
+        pen.text("= " + lang.number(offset, 1), CGPoint(x: label.x, y: label.y + 14), TriangleInk.small, anchor: anchor, strong: true)
+        measure(focal, away: 14, ["f = 200"], TriangleInk.small)
+        measure(depth, away: 78, [lang.t("depth", "profundidade"), "= " + lang.number(depth, 0)], TriangleInk.large)
     }
 }
 

@@ -7,7 +7,7 @@
   {
     "id": "see-camera",
     "title": "Uma câmera são três direções",
-    "summary": "Da fórmula fixa à câmera: o olho, a base de três direções, os produtos escalares que medem cada ponto, a órbita e a elevação, e a diferença entre os 30° do desenho e os 35,264° da câmera isométrica."
+    "summary": "Da fórmula fixa à câmera: o olho, a base de três direções e os dois giros que a montam, os produtos escalares que medem cada ponto, o lookAt dos outros programas, e a diferença entre os 30° do desenho e os 35,264° da câmera isométrica."
   },
   {
     "id": "globe",
@@ -17,16 +17,21 @@
   {
     "id": "see-perspective",
     "title": "Dividir pela profundidade",
-    "summary": "Por que o que está longe parece menor: os triângulos semelhantes atrás da perspectiva, a distância focal a partir do campo de visão e a diferença entre chegar perto e estreitar o campo."
+    "summary": "Por que o que está longe parece menor: os triângulos semelhantes, a distância focal e o campo de visão, chegar perto contra estreitar o campo, o meio que sai do meio, os pontos de fuga e a direção do olho em cada face."
   },
   {
     "id": "see-clip",
     "title": "O que fica à frente da câmera",
-    "summary": "O que a divisão faz com um ponto atrás do olho, o plano próximo, como cortar uma aresta e uma face nele e por que o recorte vem sempre antes da projeção."
+    "summary": "O que a divisão faz com um ponto atrás do olho, o plano próximo, como cortar uma aresta e uma face nele, por que o recorte vem sempre antes da projeção, os cinco espaços por que passa um canto e os outros planos do que a câmera vê."
   },
   {
     "id": "see-depth-buffer",
     "title": "Um número por pixel",
     "summary": "Quando nenhuma ordem de pintura serve: guardar a profundidade de cada pixel, por que quem anda em linha reta na tela é 1 dividido pela profundidade, e o preço de um plano próximo pequeno demais."
+  },
+  {
+    "id": "see-homogeneous",
+    "title": "Quatro números e uma divisão",
+    "summary": "Por que as placas de vídeo guardam cada ponto com quatro números: o quarto deixa uma tabela somar um deslocamento, junta a fila inteira numa conta só e carrega a profundidade até a hora de dividir."
   }
 ]

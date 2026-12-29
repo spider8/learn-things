@@ -22,6 +22,8 @@ A esfera de lado e de cima: a latitude dá a altura e o raio do paralelo, e a lo
 
 O primeiro número aponta para onde Greenwich cruza o equador, o segundo para 90° leste e o terceiro para o polo norte. No polo o raio do paralelo é zero, e toda longitude dá o mesmo ponto.
 
+O raio do paralelo também mede o erro do mapa retangular. Ele desenha todos os paralelos com a largura do equador, e o de latitude φ sai 1/cos φ vezes mais largo do que é: 1,15 a 30°, 2 a 60° e 5,76 a 80°. A 60°, um país aparece com o dobro da largura que tem. É a conta do feixe inclinado de **Um tom para cada face**.
+
 ## B · A esfera na tela
 
 Ver o globo de frente é uma projeção ortográfica, e basta dizer quem olha. De frente para Greenwich, a direita do observador é `(0, 1, 0)`, o alto é `(0, 0, 1)` e a direção da esfera até ele é `(1, 0, 0)`:
@@ -33,6 +35,10 @@ const cosc = dot(p, toEye);
 ```
 
 Com R = 100, o produto de A com a direita é 0,5, e A cai em (cx + 50; cy). O de B também é 0,5, e B cai no mesmo lugar. Dois lugares a 120° um do outro ocupam o mesmo pixel. O que os separa é o terceiro produto: +0,866 para A e −0,866 para B. Esse número é o cosseno do ângulo entre o lugar e o centro da vista.
+
+```figure globe-orbit
+Gire o globo: A e B dividem o mesmo pixel vistos de Greenwich ou do lado oposto, se separam em qualquer outra vista, e cosc diz quem está na frente.
+```
 
 Para olhar de outro ponto, com o centro da vista em `λ₀` e `φ₀`, os três vetores saem da mesma `cameraBasis` da placa, com um cuidado. O trio geográfico, Greenwich, leste e norte, é de mão direita, e o mundo desenhado da placa é de mão esquerda. O app troca as duas primeiras componentes, pondo o leste em X e Greenwich em Y, e com isso `cameraBasis(λ₀, φ₀)` devolve a direita, o alto e a frente de quem olha o globo. A frente vai do observador para a esfera, e `toEye` é ela com os três sinais trocados. Escrito por extenso, o terceiro produto é a fórmula que os livros de cartografia trazem pronta:
 

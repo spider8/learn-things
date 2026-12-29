@@ -7,7 +7,7 @@
   {
     "id": "see-camera",
     "title": "A camera is three directions",
-    "summary": "From the fixed formula to the camera: the eye, the basis of three directions, the dot products that measure each point, orbit and elevation, and the difference between the 30° of the drawing and the 35.264° of the isometric camera."
+    "summary": "From the fixed formula to the camera: the eye, the basis of three directions and the two turns that build it, the dot products that measure each point, the lookAt of other programs, and the difference between the 30° of the drawing and the 35.264° of the isometric camera."
   },
   {
     "id": "globe",
@@ -17,16 +17,21 @@
   {
     "id": "see-perspective",
     "title": "Dividing by the depth",
-    "summary": "Why what is far looks smaller: the similar triangles behind perspective, the focal length from the field of view, and the difference between getting closer and narrowing the field."
+    "summary": "Why what is far looks smaller: similar triangles, the focal length and the field of view, getting closer versus narrowing the field, the middle that moves off the middle, vanishing points, and the direction of the eye at each face."
   },
   {
     "id": "see-clip",
     "title": "What stays in front of the camera",
-    "summary": "What the division does to a point behind the eye, the near plane, how to cut an edge and a face at it, and why clipping always comes before the projection."
+    "summary": "What the division does to a point behind the eye, the near plane, how to cut an edge and a face at it, why clipping always comes before the projection, the five spaces a corner goes through, and the other planes of what the camera sees."
   },
   {
     "id": "see-depth-buffer",
     "title": "One number per pixel",
     "summary": "When no painting order works: keeping the depth of every pixel, why what moves in a straight line on screen is 1 divided by the depth, and the price of a near plane that is too close."
+  },
+  {
+    "id": "see-homogeneous",
+    "title": "Four numbers and one division",
+    "summary": "Why graphics cards keep each point as four numbers: the fourth lets a table add a shift, folds the whole line into one calculation, and carries the depth until it is time to divide."
   }
 ]

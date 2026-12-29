@@ -11,7 +11,7 @@ private func numbers(_ value: JSONValue) -> [Double] {
 }
 
 /// O que a figura desenha é o que a peça de referência devolve.
-private func matches(_ expression: String, _ expected: [Double], _ location: SourceLocation = #_sourceLocation) async throws {
+func matches(_ expression: String, _ expected: [Double], _ location: SourceLocation = #_sourceLocation) async throws {
     let actual = numbers(try await engine.evaluate(expression))
     #expect(actual.count == expected.count && zip(actual, expected).allSatisfy { abs($0 - $1) < 1e-9 },
             "\(expression): \(actual), \(expected)", sourceLocation: location)

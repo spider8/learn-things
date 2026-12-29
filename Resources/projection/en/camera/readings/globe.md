@@ -22,6 +22,8 @@ The sphere from the side and from above: the latitude gives the height and the r
 
 The first number points to where Greenwich crosses the equator, the second to 90° east and the third to the north pole. At the pole the radius of the parallel is zero, and every longitude gives the same point.
 
+The radius of the parallel also measures the error of the rectangle map. It draws every parallel as wide as the equator, and the one at latitude φ comes out 1/cos φ times wider than it is: 1.15 at 30°, 2 at 60° and 5.76 at 80°. At 60°, a country shows up twice as wide as it really is. It is the calculation of the tilted beam in **One tone per face**.
+
 ## B · The sphere on screen
 
 Seeing the globe head-on is an orthographic projection, and all it takes is saying who is looking. Facing Greenwich, the right of the viewer is `(0, 1, 0)`, up is `(0, 0, 1)` and the direction from the sphere to the viewer is `(1, 0, 0)`:
@@ -33,6 +35,10 @@ const cosc = dot(p, toEye);
 ```
 
 With R = 100, the product of A with right is 0.5, and A lands on (cx + 50, cy). B's product is also 0.5, and B lands on the same place. Two places 120° apart take up the same pixel. What separates them is the third product: +0.866 for A and −0.866 for B. That number is the cosine of the angle between the place and the center of the view.
+
+```figure globe-orbit
+Turn the globe: A and B share one pixel seen from Greenwich or from the opposite side, separate in any other view, and cosc says who is in front.
+```
 
 To look from another point, with the center of the view at `λ₀` and `φ₀`, the three vectors come from the same `cameraBasis` as the board, with one caveat. The geographic trio, Greenwich, east and north, is right-handed, and the drawn world of the board is left-handed. The app swaps the first two components, putting east on X and Greenwich on Y, and with that `cameraBasis(λ₀, φ₀)` returns the right, the up and the forward of whoever is looking at the globe. Forward goes from the viewer to the sphere, and `toEye` is forward with its three signs flipped. Written out in full, the third product is the formula cartography books give ready-made:
 
