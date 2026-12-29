@@ -382,6 +382,15 @@ function render(html: string, width: number, P: TestPieces): Rendered {
   return { tokens, document, sheets, styles, root, display };
 }
 
+/* A cor da tela atrás da página: o fundo do html ou, quando ele não tem, o do body, que o CSS manda
+   pintar a tela inteira e não a caixa (CSS Backgrounds 3, §2.11). Fica com quem desenha a lista, e
+   não na peça paint: o retângulo que ela dá ao body cai por cima, da mesma cor. */
+function canvasColor(root: Box): Color {
+  const body = root.children.find(c => c.node?.kind === 'element' && c.node.tag === 'body');
+  const colors = [root, body].map(box => box?.style['background-color']);
+  return colors.find(c => c && c[3] > 0) ?? [255, 255, 255, 1];
+}
+
 /* As caixas de bloco com posição, para comparar com o getBoundingClientRect do WebKit. */
 function blockRects(root: Box): { label: string; x: number; y: number; width: number; height: number }[] {
   const out: { label: string; x: number; y: number; width: number; height: number }[] = [];

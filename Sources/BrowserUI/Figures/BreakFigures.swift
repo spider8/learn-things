@@ -1,0 +1,230 @@
+import LearnCore
+import LearnUI
+import SwiftUI
+
+// A quebra das linhas: a gulosa, que o aluno estica pela borda, e ela ao lado do melhor conjunto de linhas.
+
+/// Um texto quebrado numa coluna. As palavras são sempre as mesmas formas: ao mudar de linha, elas andam.
+private struct BrokenText: View {
+    @Environment(\.appLanguage) private var lang
+    let text: MeasuredText
+    let lines: [MeasuredText.Line]
+    let limit: Double
+    let zoom: CGFloat
+    /// As linhas que o desenho reserva.
+    let reserve: Int
+    /// A palavra que não coube, tracejada onde terminaria.
+    var ghosts = false
+    /// As palavras que mudam de linha entre as duas colunas.
+    var lit: Set<Int> = []
+
+    static let lineHeight: CGFloat = 20
+
+    var body: some View {
+        let step = Self.lineHeight * zoom
+        let places = spots
+        PageBoard(CGFloat(limit) * zoom, CGFloat(reserve) * step) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                let y = CGFloat(index) * step, end = CGFloat(line.width) * zoom
+                if index < lines.count - 1 {
+                    PageHatch(gap: 5).stroke(Theme.fail.opacity(ghosts ? 0 : 0.6), lineWidth: 1).background(Theme.fail.opacity(ghosts ? 0.26 : 0.14))
+                        .pinned(CGRect(x: end, y: y + 2, width: CGFloat(limit) * zoom - end, height: step - 4))
+                    // O espaço pendurado, que não conta na largura.
+                    RoundedRectangle(cornerRadius: 1).stroke(TokenPalette.string, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                        .pinned(CGRect(x: end, y: y + 4, width: CGFloat(MeasuredText.space) * zoom, height: step - 8))
+                }
+                if ghosts, index < lines.count - 1 { ghost(line, y: y, step: step) }
+            }
+            ForEach(text.words.indices, id: \.self) { index in
+                PageText(text: text.words[index].text, size: 16 * zoom, bold: false, color: lit.contains(index) ? TokenPalette.op : Theme.text)
+                    .pinned(places[index].x * zoom, places[index].y * step + 14.5 * zoom, baseline: true)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lines.map { text.words[$0.range].map(\.text).joined(separator: " ") }.joined(separator: " / "))
+    }
+
+    /// O x de cada palavra e a linha em que ela está.
+    private var spots: [CGPoint] {
+        var spots: [CGPoint] = []
+        for (row, line) in lines.enumerated() {
+            var x = 0.0
+            for index in line.range {
+                spots.append(CGPoint(x: x, y: Double(row)))
+                x += text.words[index].width
+            }
+        }
+        return spots
+    }
+
+    private func ghost(_ line: MeasuredText.Line, y: CGFloat, step: CGFloat) -> some View {
+        let next = text.words[line.range.upperBound]
+        let start = CGFloat(line.width + MeasuredText.space) * zoom
+        let last = line.range.upperBound == text.words.count - 1
+        return RoundedRectangle(cornerRadius: 3).stroke(Theme.tertiary, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            .overlay { PageText(text: next.text, size: 16 * zoom, color: Theme.tertiary) }
+            .pinned(CGRect(x: start, y: y + 1, width: CGFloat(next.width - (last ? 0 : MeasuredText.space)) * zoom, height: step - 2))
+    }
+}
+
+// MARK: - Com gula
+
+struct GreedyLinesFigure: View {
+    enum Example { case paragraph, space }
+
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var example = Example.paragraph
+    @State private var limit: Double?
+    @State private var grabbed: Double?
+
+    private var text: MeasuredText { example == .paragraph ? .paragraph(lang) : .hanging }
+    private var range: ClosedRange<Double> { example == .paragraph ? 150...320 : 36...72 }
+    private var column: Double { limit ?? (example == .space ? 43 : lang == .pt ? 202 : 223) }
+    private var step: Double { example == .paragraph ? 1 : 0.125 }
+
+    var body: some View {
+        let lines = text.greedy(column)
+        VStack(spacing: 14) {
+            FigurePicker(label: lang.t("Text", "Texto"), selection: $example, options: [
+                (.paragraph, lang.t("a paragraph", "um parágrafo")), (.space, lang.t("the space that hangs", "o espaço pendurado")),
+            ])
+            .onChange(of: example) { limit = nil }
+            PageKnob(label: lang.t("column", "coluna"), value: Binding { column } set: { limit = $0 }, range: range, step: step, text: "\(lang.pixels(column, 3)) px", tint: EngineInk.layout)
+            FigureWidth { width in drawing(lines, width: width) }
+                .animation(still ? nil : .spring(duration: 0.35, bounce: 0.18), value: lines.map(\.range))
+            PageSum(terms: sum(lines))
+            FigureNote(note, reserving: [notes.0, notes.1], lines: .center).frame(maxWidth: 560)
+        }
+    }
+
+    private func drawing(_ lines: [MeasuredText.Line], width: CGFloat) -> some View {
+        let side = 40 * scale.figureScale
+        // Cabe a maior coluna e a maior palavra que fica de fora dela.
+        let room = range.upperBound + (example == .paragraph ? 64 : 22)
+        let zoom = min((width - side) / room, example == .paragraph ? 1.5 : 3.6)
+        let reserve = text.greedy(range.lowerBound).count
+        let step = BrokenText.lineHeight * zoom, tall = CGFloat(reserve) * step
+        return PageBoard(room * zoom + side, tall + 8) {
+            Rectangle().fill(EngineInk.layout.opacity(0.07)).pinned(CGRect(x: 0, y: 0, width: column * zoom, height: tall + 8))
+            Rectangle().fill(EngineInk.layout.opacity(0.6)).pinned(CGRect(x: 0, y: 0, width: 1.5, height: tall + 8))
+            BrokenText(text: text, lines: lines, limit: column, zoom: zoom, reserve: reserve, ghosts: true).pinned(0, 4)
+            ForEach(Array(lines.dropLast().enumerated()), id: \.offset) { index, line in
+                PageLabel(lang.pixels(column - line.width, 1), color: Theme.fail, strong: true)
+                    .pinned(max(line.width + text.words[line.range.upperBound].width + 4, column) * zoom + 9, 4 + (CGFloat(index) + 0.5) * step, .leading)
+            }
+            grip(tall + 8, zoom: zoom).pinned(column * zoom, 0, .top)
+        }
+    }
+
+    /// A borda da coluna, que se arrasta.
+    private func grip(_ height: CGFloat, zoom: CGFloat) -> some View {
+        ZStack(alignment: .bottom) {
+            Rectangle().fill(EngineInk.layout).frame(width: 2)
+            Capsule().fill(EngineInk.layout).frame(width: 9, height: 30).padding(.bottom, 8)
+        }
+        .frame(width: 24, height: height)
+        .contentShape(Rectangle())
+        .pointerStyle(.columnResize)
+        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global).onChanged { drag in
+            let start = grabbed ?? column
+            grabbed = start
+            let value = start + drag.translation.width / zoom
+            limit = min(max((value / step).rounded() * step, range.lowerBound), range.upperBound)
+        }.onEnded { _ in grabbed = nil })
+        .accessibilityHidden(true)
+    }
+
+    /// A conta que decidiu a primeira linha: a palavra seguinte, com o espaço dela fora.
+    private func sum(_ lines: [MeasuredText.Line]) -> [(text: String, color: Color?)] {
+        guard example == .space else {
+            let first = lines[0]
+            guard first.range.upperBound < text.words.count else { return [(lang.pixels(first.width), Theme.text), (" ≤ ", nil), (lang.pixels(column), EngineInk.layout)] }
+            let next = text.words[first.range.upperBound]
+            let wanted = first.width + next.width
+            return [(lang.pixels(first.width), Theme.text), (" + ", nil), ("“\(next.text)” \(lang.pixels(next.width))", Theme.secondary),
+                    (" = ", nil), (lang.pixels(wanted), Theme.fail), (" > ", nil), (lang.pixels(column), EngineInk.layout)]
+        }
+        let two = 2 * text.words[0].width
+        let fits = lines[0].range.count > 1
+        return [("23,18 + 23,18".replacingOccurrences(of: ",", with: lang == .pt ? "," : "."), Theme.text), (" − ", nil), (lang.pixels(MeasuredText.space), TokenPalette.string), (" = ", nil),
+                (lang.pixels(two - MeasuredText.space), fits ? Theme.text : Theme.fail), (fits ? " ≤ " : " > ", nil), (lang.pixels(column, 3), EngineInk.layout)]
+    }
+
+    private var note: String { example == .paragraph ? notes.0 : notes.1 }
+    private var notes: (String, String) {
+        (lang.t("Dashed, the word that did not fit and went down. In red, the room each line left behind.",
+                "Tracejada, a palavra que não coube e desceu. Em vermelho, a sobra que cada linha deixou."),
+         lang.t("Each `TA` is 23.18 with its space. In green, the space at the end: it hangs outside, and only its 4 pixels come off.",
+                "Cada `TA` mede 23,18 com o espaço. Em verde, o espaço do fim: ele fica pendurado para fora, e só os 4 pixels dele saem da conta."))
+    }
+}
+
+// MARK: - Gula e o melhor conjunto
+
+struct GreedyVersusOptimalFigure: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var limit: Double?
+
+    private static let range = 140.0...240.0
+    private var column: Double { limit ?? (lang == .pt ? 202 : 223) }
+
+    var body: some View {
+        let text = MeasuredText.paragraph(lang)
+        let greedy = text.greedy(column), best = text.best(column)
+        let same = greedy.map(\.range) == best.map(\.range)
+        let moved = Set(text.words.indices.filter { word in
+            greedy.firstIndex { $0.range.contains(word) } != best.firstIndex { $0.range.contains(word) }
+        })
+        VStack(spacing: 14) {
+            PageKnob(label: lang.t("column", "coluna"), value: Binding { column } set: { limit = $0 }, range: Self.range, text: "\(Int(column)) px", tint: EngineInk.layout)
+            FigureWidth { width in
+                let zoom = min((width - 22) / 2 / Self.range.upperBound, 1.35)
+                let reserve = max(text.greedy(Self.range.lowerBound).count, text.best(Self.range.lowerBound).count)
+                HStack(alignment: .top, spacing: 22) {
+                    side(lang.t("greedy", "com gula"), text, greedy, zoom, reserve, lit: moved)
+                    side(lang.t("the best set", "o melhor conjunto"), text, best, zoom, reserve, lit: moved)
+                }
+            }
+            .animation(still ? nil : .spring(duration: 0.35, bounce: 0.15), value: column)
+            FigureNote(note(same), reserving: [note(true), note(false)], lines: .center).frame(maxWidth: 540)
+        }
+    }
+
+    private func note(_ same: Bool) -> String {
+        same ? lang.t("At this width both break the same way. Keep looking.", "Nesta largura as duas quebram igual. Continue procurando.")
+            : lang.t("The words in color change lines. The best set gives up room above to close a bigger hole below.",
+                     "As palavras coloridas mudam de linha. O melhor conjunto deixa sobra em cima para fechar um buraco maior embaixo.")
+    }
+
+    private func side(_ title: String, _ text: MeasuredText, _ lines: [MeasuredText.Line], _ zoom: CGFloat, _ reserve: Int, lit: Set<Int>) -> some View {
+        let wide = CGFloat(Self.range.upperBound) * zoom
+        return VStack(alignment: .leading, spacing: 8) {
+            FigureTitle(title).fixedSize()
+            BrokenText(text: text, lines: lines, limit: column, zoom: zoom, reserve: reserve, lit: lit)
+                .background(alignment: .leading) { Rectangle().fill(EngineInk.layout.opacity(0.07)).overlay(alignment: .trailing) { Rectangle().fill(EngineInk.layout).frame(width: 1.5) } }
+            squares(lines, zoom: zoom, wide: wide)
+            HStack(spacing: 5) {
+                PageLabel(lang.t("price", "preço"), size: 12)
+                PageLabel("\(Int(MeasuredText.price(lines, column).rounded()))", color: Theme.fail, size: 15, strong: true)
+            }
+        }
+        .frame(width: wide, alignment: .leading)
+    }
+
+    /// Cada linha paga um quadrado de lado igual à sobra dela, na escala do texto.
+    private func squares(_ lines: [MeasuredText.Line], zoom: CGFloat, wide: CGFloat) -> some View {
+        HStack(alignment: .bottom, spacing: 5) {
+            ForEach(Array(lines.dropLast().enumerated()), id: \.offset) { _, line in
+                let left = max(column - line.width, 0), side = max(CGFloat(left) * zoom, 1)
+                Rectangle().fill(Theme.fail.opacity(0.3)).overlay(Rectangle().strokeBorder(Theme.fail.opacity(0.8)))
+                    .overlay { if side > 26 { PageLabel(lang.pixels(left, 1), color: Theme.fail, size: 10.5, strong: true) } }
+                    .frame(width: side, height: side)
+            }
+        }
+        .frame(width: wide, height: 62 * zoom, alignment: .bottomLeading)
+        .accessibilityHidden(true)
+    }
+}

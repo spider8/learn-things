@@ -35,20 +35,26 @@ ctx.evaluateScript(source("tools/browser/pages.js"))
 
 // O lado do motor: a lista de pintura vira chamadas de canvas. É o que o Navegador de bolso fará.
 let canvasPage = """
-<!doctype html><html style="overflow:hidden"><body style="margin:0"><canvas id=c width=\(Int(width)) height=\(Int(height)) style="display:block"></canvas>
+<!doctype html><html style="overflow:hidden"><body style="margin:0"><canvas id=c style="display:block;width:\(Int(width))px;height:\(Int(height))px"></canvas>
 <script>
-const c = document.getElementById('c').getContext('2d');
-c.fillStyle = 'white'; c.fillRect(0, 0, \(width), \(height));
+// Numa tela de 2 pixels por ponto a foto do WebKit também sai em dobro: o canvas acompanha.
+const dpr = window.devicePixelRatio || 1;
+const canvas = document.getElementById('c');
+canvas.width = \(Int(width)) * dpr; canvas.height = \(Int(height)) * dpr;
+const c = canvas.getContext('2d');
+c.scale(dpr, dpr);
+c.fillStyle = BACKDROP; c.fillRect(0, 0, \(width), \(height));
+const snap = v => Math.round(v * dpr) / dpr;
 for (const item of DISPLAY) {
   c.fillStyle = `rgba(${item.color[0]}, ${item.color[1]}, ${item.color[2]}, ${item.color[3]})`;
   // Como o WebKit ao pintar: as bordas de um retângulo vão para o pixel inteiro mais próximo, e a
   // linha de base do texto também; na horizontal o texto fica onde está.
   if (item.type === 'rect') {
-    const x0 = Math.round(item.x), y0 = Math.round(item.y);
-    c.fillRect(x0, y0, Math.round(item.x + item.width) - x0, Math.round(item.y + item.height) - y0);
+    const x0 = snap(item.x), y0 = snap(item.y);
+    c.fillRect(x0, y0, snap(item.x + item.width) - x0, snap(item.y + item.height) - y0);
   } else {
     c.font = `${item.font.style} ${item.font.weight} ${item.font.size}px ${item.font.family}`;
-    c.fillText(item.text, item.x, Math.round(item.y));
+    c.fillText(item.text, item.x, snap(item.y));
   }
 }
 </script></body></html>
@@ -104,8 +110,10 @@ final class Judge: NSObject, WKNavigationDelegate {
                 self.webkit = image
                 self.phase = 1
                 ctx.setObject(self.page, forKeyedSubscript: "PAGE" as NSString)
-                let display = ctx.evaluateScript("JSON.stringify(render(PAGE, \(width), __reference).display)").toString()!
-                webView.loadHTMLString(canvasPage.replacingOccurrences(of: "<script>", with: "<script>const DISPLAY = \(display);"), baseURL: nil)
+                ctx.evaluateScript("var RENDERED = render(PAGE, \(width), __reference)")
+                let display = ctx.evaluateScript("JSON.stringify(RENDERED.display)").toString()!
+                let backdrop = ctx.evaluateScript("JSON.stringify(colorText(canvasColor(RENDERED.root)))").toString()!
+                webView.loadHTMLString(canvasPage.replacingOccurrences(of: "<script>", with: "<script>const DISPLAY = \(display), BACKDROP = \(backdrop);"), baseURL: nil)
             } else {
                 self.compare(self.webkit!, image)
                 self.index += 1

@@ -2,11 +2,11 @@
   {
     "id": "everything-is-a-box",
     "title": "Everything is a box",
-    "summary": "From elements to boxes, the box model, normal flow, anonymous blocks, where the spaces go, widths that go down and heights that come up, and why vertical margins collapse."
+    "summary": "From elements to boxes, the four layers, formatting contexts, anonymous blocks, where the spaces go, the width sum that has to close, heights that come up, and why vertical margins collapse and escape their parent."
   },
   {
     "id": "how-text-becomes-lines",
     "title": "How text becomes lines",
-    "summary": "Measuring a word with its advances and kerning, why WebKit measures it with the space after it, greedy breaking against TeX, the hanging space, and how tall a line is."
+    "summary": "Measuring a word with its advances and kerning, in units and in pixels, greedy breaking and TeX's best set of lines, the hanging space, and the height of a line from everything that runs through it."
   }
 ]

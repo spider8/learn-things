@@ -9,5 +9,13 @@ enum BrowserFigures {
         StyleFigures.self,
         SheetFigures.self,
         ValueFigures.self,
+        BoxTreeFigures.self,
+        BoxFigures.self,
+        MarginFigures.self,
+        LineFigures.self,
+        PaintFigures.self,
+        ChangeFigures.self,
+        AddressFigures.self,
+        ProcessFigures.self,
     ])
 }

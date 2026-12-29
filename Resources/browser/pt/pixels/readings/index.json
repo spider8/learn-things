@@ -2,11 +2,21 @@
   {
     "id": "a-list-to-paint",
     "title": "Uma lista do que pintar",
-    "summary": "Por que o layout não desenha, a lista de pintura, a ordem da pintura e por que o texto fica acima dos blocos seguintes, bordas como quatro retângulos, o texto na linha de base e as camadas que o WebKit compõe."
+    "summary": "Por que o layout não desenha, as duas passadas da pintura e a ordem completa do CSS, por que `z-index: 9999` às vezes perde, como um clique volta da tela ao elemento, o encaixe nos pixels e as camadas da GPU."
+  },
+  {
+    "id": "what-a-change-costs",
+    "title": "Quanto custa uma mudança",
+    "summary": "O orçamento de um quadro, os três caminhos de uma mudança (layout, pintura e só composição), as marcas que evitam refazer tudo, o layout forçado por um laço que lê e escreve, e por que o curso refaz a página inteira."
+  },
+  {
+    "id": "what-an-address-says",
+    "title": "O que um endereço diz",
+    "summary": "As partes de um endereço e a origem, de onde vem o que falta a um endereço relativo, os caracteres escritos em `%`, a travessia de caminho, e o histórico como uma lista e um lugar nela."
   },
   {
     "id": "what-is-missing",
     "title": "O que falta para um navegador de verdade",
-    "summary": "O que as doze peças construíram, e o que um navegador de verdade acrescenta: floats, flexbox e grid, imagens e fontes da web, a rede, o JavaScript e o laço de eventos, processos e caixas de areia, e onde ler depois."
+    "summary": "O caminho de novo, com o que um navegador de verdade acrescenta a cada etapa: a rede, o JavaScript e o laço de eventos, imagens e fontes da web, floats, flexbox e grid, processos e caixas de areia; quatro próximos passos no mesmo motor, e onde ler depois."
   }
 ]

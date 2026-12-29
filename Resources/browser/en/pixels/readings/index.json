@@ -2,11 +2,21 @@
   {
     "id": "a-list-to-paint",
     "title": "A list of things to paint",
-    "summary": "Why layout does not draw, the display list, the order things are painted in and why text stays above the blocks after it, borders as four rectangles, text on its baseline, and the layers WebKit composites."
+    "summary": "Why layout does not draw, the two passes of painting and the full CSS order, why `z-index: 9999` sometimes loses, how a click goes from the screen back to an element, snapping to pixels and the layers of the GPU."
+  },
+  {
+    "id": "what-a-change-costs",
+    "title": "What a change costs",
+    "summary": "The budget of a frame, the three paths of a change (layout, paint and compositing only), the marks that avoid redoing everything, the layout forced by a loop that reads and writes, and why the course redoes the whole page."
+  },
+  {
+    "id": "what-an-address-says",
+    "title": "What an address says",
+    "summary": "The parts of an address and the origin, where a relative address gets what it lacks, the characters written with `%`, path traversal, and history as a list and a place in it."
   },
   {
     "id": "what-is-missing",
     "title": "What a real browser still needs",
-    "summary": "What the twelve pieces built, and what a real browser adds: floats, flexbox and grid, images and web fonts, the network, JavaScript and the event loop, processes and sandboxes, and where to read next."
+    "summary": "The path again, with what a real browser adds at each stage: the network, JavaScript and the event loop, images and web fonts, floats, flexbox and grid, processes and sandboxes; four next steps on the same engine, and where to read next."
   }
 ]

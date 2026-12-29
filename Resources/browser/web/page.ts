@@ -277,7 +277,7 @@ const __page = (() => {
     canvas.style.height = height + 'px';
     const c = canvas.getContext('2d')!;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.fillStyle = 'white';
+    c.fillStyle = rendered ? colorText(canvasColor(rendered.root)) : 'white';
     c.fillRect(0, 0, width, height);
     if (!rendered) return;
     // Como o WebKit ao pintar: as bordas de um retângulo vão para o pixel inteiro (da tela) mais

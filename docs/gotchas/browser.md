@@ -287,3 +287,13 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
 - **Os números da página inicial citados nas leituras vêm de um teste**
   (`readingsCountTheHomePageRight`). Mexeu em `site/*/index.html` ou no que a pintura gera, o teste diz
   qual número da tabela mudou.
+
+## As figuras e as leituras do layout e da pintura (29 de dezembro)
+
+- **O fundo do `html` ou do `body` pinta a tela, e não a caixa.** Quem faz isso é quem desenha a lista (`canvasColor`, no
+  `kernel.ts`, chamada por `page.ts` e por `paint.swift`). Um item a mais em `paint` derrubaria a peça de quem já a resolveu.
+- **A foto do WebKit sai na escala da tela.** O `paint.swift` comparava uma foto 2x com um canvas 1x e acusava páginas
+  certas; o canvas dele agora segue o `devicePixelRatio`.
+- **O bloco de código das leituras é `ts`, nunca `js`.** A `CodePalette` não conhece `js`, e o `everyCodeFenceHasColor` falha.
+- **`ChangeData.swift` sai do motor.** Mudar `worldwideweb.html`, a cascata, o layout ou a pintura muda os dados da figura
+  `change-cost`; o teste `changeCostFigureCountsWhatTheEngineChanges` roda o mesmo script e diz o que mudou.
