@@ -11,6 +11,6 @@ package extension AppLanguage {
     }
 
     func lines(_ count: Int) -> String {
-        t("\(count) \(count == 1 ? "line" : "lines")", "\(count) \(count == 1 ? "linha" : "linhas")")
+        many(count, "line", "lines", "linha", "linhas")
     }
 }

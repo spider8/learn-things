@@ -36,7 +36,7 @@ struct DerivationFigure: View {
                 )
             }
             DuoPanels(split: 0.44, stackBelow: 560) {
-                PanelLabel(app.t("Forms so far", "Formas até aqui"), note: app.t("\(shown.moves.count) replacements", "\(shown.moves.count) trocas"))
+                PanelLabel(app.t("Forms so far", "Formas até aqui"), note: app.language.many(shown.moves.count, "replacement", "replacements", "troca", "trocas"))
                 history(shown, slots: 9)
             } trailing: {
                 PanelLabel(app.t("Tree", "Árvore"))

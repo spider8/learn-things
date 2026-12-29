@@ -110,7 +110,7 @@ private struct SmugglingFigure: View {
                 reader(lang.t("What web reads", "O que web lê"), $server, strict: strict)
             }
             Toggle(lang.t("web refuses what is ambiguous", "web recusa o que é ambíguo"), isOn: $strict)
-                .toggleStyle(.switch)
+                .toggleStyle(.namedSwitch)
                 .controlSize(.small)
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
             FigureNote(verdict(proxy, server, strict: strict), reserving: verdicts, lines: .center)
@@ -180,7 +180,7 @@ private struct SmugglingFigure: View {
         return spans.compactMap { span in
             switch span.role {
             case .head where spans.contains { $0.role == .refused }: ("xmark.octagon.fill", lang.t("`POST /`: **400**, and the connection closes", "`POST /`: **400**, e a conexão fecha"), Theme.fail)
-            case .head: ("1.circle.fill", body == 0 ? lang.t("`POST /`, no body", "`POST /`, sem corpo") : lang.t("`POST /`, a body of \(body) bytes", "`POST /`, corpo de \(body) bytes"), HTTPInk.startLine)
+            case .head: ("1.circle.fill", body == 0 ? lang.t("`POST /`, no body", "`POST /`, sem corpo") : lang.t("`POST /`, a body of \(lang.many(body, "byte", "bytes", "byte", "bytes"))", "`POST /`, corpo de \(lang.many(body, "byte", "bytes", "byte", "bytes"))"), HTTPInk.startLine)
             case .next: ("2.circle.fill", lang.t("`GET /`, the next client's request", "`GET /`, o pedido do cliente seguinte"), TokenPalette.keyword)
             case .smuggled: ("2.circle.fill", lang.t("`GET /admin`, with the next client's request inside the `X` field", "`GET /admin`, com o pedido do cliente seguinte dentro do campo `X`"), Theme.fail)
             case .body, .refused: nil
@@ -322,7 +322,7 @@ private struct BodyLengthFigure: View {
         switch verdict {
         case .noBody: lang.t("**No body.** The message ends at the empty line.", "**Sem corpo.** A mensagem acaba na linha vazia.")
         case .untilZeroChunk: lang.t("**Up to the zero-size chunk.** `Content-Length`, if any, is ignored.", "**Até o pedaço de tamanho zero.** O `Content-Length`, se houver, é ignorado.")
-        case .bytes(let count): lang.t("**Exactly \(count) bytes.**", "**Exatamente \(count) bytes.**")
+        case .bytes(let count): lang.t("**Exactly \(lang.many(count, "byte", "bytes", "byte", "bytes")).**", "**Exatamente \(lang.many(count, "byte", "bytes", "byte", "bytes")).**")
         case .untilClose: lang.t("**Until the connection closes.** Only a response can end this way.", "**Até a conexão fechar.** Só uma resposta pode acabar assim.")
         case .refuse: lang.t("**400, and close.** Nobody knows where the next request starts.", "**400, e fecha.** Ninguém sabe onde começa o próximo pedido.")
         case .broken: lang.t("**The client throws the response away** and closes.", "**O cliente joga a resposta fora** e fecha.")

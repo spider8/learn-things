@@ -112,7 +112,7 @@ private struct GrammarFigure: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(item == part ? .isSelected : [])
-            .accessibilityHint(meaning(item))
+            .accessibilityHint(MarkdownText.plain(meaning(item)))
         }
     }
 
@@ -394,7 +394,7 @@ private struct RequestFeedFigure: View {
         let news = switch step.brought {
         case 0: ""
         case 1: lang.t("Byte \(step.arrived) arrived. ", "Chegou o byte \(step.arrived). ")
-        default: lang.t("\(step.brought) bytes arrived. ", "Chegaram \(step.brought) bytes. ")
+        default: lang.t("\(step.brought) \(step.brought == 1 ? "byte" : "bytes") arrived. ", step.brought == 1 ? "Chegou 1 byte. " : "Chegaram \(step.brought) bytes. ")
         }
         guard let used = step.used else {
             return news + lang.t("The buffer holds \(left).", "O buffer tem \(left).")

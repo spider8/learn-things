@@ -83,8 +83,8 @@ private struct BottleneckFigure: View {
                 name(lang.t("acks back to ana", "acks de volta a ana"))
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(note(load))
+        .figureDescription(note(load))
+        .environment(\.figureNote, note(load))
     }
 
     private func lane(_ slots: Range<Int>, _ tint: Color, _ side: CGFloat) -> some View {
@@ -139,8 +139,8 @@ private struct BottleneckFigure: View {
                           "A fila encheu. O que chega agora é **descartado**, e só aqui o emissor tem uma perda para notar.")
         }
         if load.waiting > 0 {
-            return lang.t("The link still delivers \(path.capacity) per round trip. The \(load.waiting) extra ones only **wait** in the queue, and everyone's round trip grows.",
-                          "O enlace continua entregando \(path.capacity) por ida e volta. Os \(load.waiting) a mais só **esperam** na fila, e a ida e volta de todos cresce.")
+            return lang.t("The link still delivers \(path.capacity) per round trip. \(load.waiting == 1 ? "The extra one only **waits**" : "The \(load.waiting) extra ones only **wait**") in the queue, and everyone's round trip grows.",
+                          "O enlace continua entregando \(path.capacity) por ida e volta. \(load.waiting == 1 ? "O que passa disso só **espera**" : "Os \(load.waiting) a mais só **esperam**") na fila, e a ida e volta de todos cresce.")
         }
         if load.delivered == path.capacity {
             return lang.t("The path is exactly **full**, and the queue is empty. No window does better than this one.", "O caminho está exatamente **cheio**, e a fila, vazia. Nenhuma janela rende mais do que esta.")
@@ -230,7 +230,7 @@ private struct SawtoothFigure: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lang.t("Congestion window over 40 round trips", "Janela de congestionamento em 40 idas e voltas"))
-        .accessibilityValue(note(trace, now))
+        .accessibilityValue(MarkdownText.plain(note(trace, now)))
     }
 
     private func tag(_ text: String) -> some View {
@@ -258,8 +258,8 @@ private struct SawtoothFigure: View {
             return lang.t("**Slow start.** Each ack adds one segment, so \(round.window) become \(next) in one round trip.",
                           "**Partida lenta.** Cada ack soma um segmento, e \(round.window) viram \(next) em uma ida e volta.")
         case nil where round.load.waiting > 0:
-            return lang.t("One more per round trip. The path is already full: \(round.load.waiting) segments **wait** in the queue, and nothing has been lost yet.",
-                          "Mais um por ida e volta. O caminho já está cheio: \(round.load.waiting) segmentos **esperam** na fila, e nada se perdeu ainda.")
+            return lang.t("One more per round trip. The path is already full: \(lang.many(round.load.waiting, "segment **waits**", "segments **wait**", "segmento **espera**", "segmentos **esperam**")) in the queue, and nothing has been lost yet.",
+                          "Mais um por ida e volta. O caminho já está cheio: \(lang.many(round.load.waiting, "segment **waits**", "segments **wait**", "segmento **espera**", "segmentos **esperam**")) na fila, e nada se perdeu ainda.")
         case nil:
             return lang.t("**Congestion avoidance.** One more segment per round trip, to find out carefully how much fits.",
                           "**Prevenção de congestionamento.** Um segmento a mais por ida e volta, para descobrir com cuidado quanto cabe.")

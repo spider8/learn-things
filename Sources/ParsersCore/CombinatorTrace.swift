@@ -82,7 +82,7 @@ public struct CombinatorTrace: Sendable {
         let left = input.count - (result?.end ?? 0)
         let ending = switch (result, left) {
         case (let r?, 0): t("The whole input was read. The value of \(code("expr")) is \(code(r.value.description)).", "A entrada inteira foi lida. O valor de \(code("expr")) é \(code(r.value.description)).")
-        case (let r?, _): t("\(code("expr")) returned a value and stopped at \(r.end), with \(left) characters left. Whoever called it has to check that nothing is left over.", "\(code("expr")) devolveu um valor e parou em \(r.end), com \(left) caracteres sobrando. Quem chamou precisa conferir que não sobrou nada.")
+        case (let r?, _): t("\(code("expr")) returned a value and stopped at \(r.end), with \(language.many(left, "character", "characters", "caractere", "caracteres")) left. Whoever called it has to check that nothing is left over.", "\(code("expr")) devolveu um valor e parou em \(r.end), com \(language.many(left, "character", "characters", "caractere", "caracteres")) sobrando. Quem chamou precisa conferir que não sobrou nada.")
         default: t("\(code("expr")) returned \(code("null")): the input isn't an expression. The value doesn't say where the problem is.", "\(code("expr")) devolveu \(code("null")): a entrada não é uma expressão. O valor não diz onde está o problema.")
         }
         steps.append(Step(kind: .done, call: 0, message: ending))

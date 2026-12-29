@@ -199,8 +199,8 @@ private struct MachinesDrawing: View {
         .frame(height: title + row * CGFloat(rows.count))
         .frame(maxWidth: 620 * scale.figureScale)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("the 24 bytes are in \(["ana", "r1", "web"][stop.machine]), layer \(name(stop.layer)), inside \(stop.wraps) envelopes",
-                                   "os 24 bytes estão em \(["ana", "r1", "web"][stop.machine]), camada \(name(stop.layer)), dentro de \(stop.wraps) envelopes"))
+        .accessibilityLabel(lang.t("the 24 bytes are in \(["ana", "r1", "web"][stop.machine]), layer \(name(stop.layer)), inside \(lang.many(stop.wraps, "envelope", "envelopes", "envelope", "envelopes"))",
+                                   "os 24 bytes estão em \(["ana", "r1", "web"][stop.machine]), camada \(name(stop.layer)), dentro de \(lang.many(stop.wraps, "envelope", "envelopes", "envelope", "envelopes"))"))
     }
 
     private func x(_ machine: Int, _ column: CGFloat) -> CGFloat { CGFloat(machine) * (column + gap) + column / 2 }

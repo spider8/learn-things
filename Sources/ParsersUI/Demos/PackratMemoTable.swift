@@ -279,6 +279,6 @@ private struct MemoCell: View {
         case .stored: app.t("answer kept", "resposta guardada")
         case .recalled: app.t("answered from memory", "respondida pela memória")
         }
-        return state + app.t(", ran \(runs) times", ", rodou \(runs) vezes")
+        return state + app.t(", ran ", ", rodou ") + app.language.many(runs, "time", "times", "vez", "vezes")
     }
 }

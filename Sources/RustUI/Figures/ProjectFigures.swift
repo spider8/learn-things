@@ -459,6 +459,8 @@ private struct ChunksFigure: View {
             }
         }
         .fixedSize()
+        .accessibilityLabel(name)
+        .accessibilityValue("\(value.wrappedValue)")
     }
 
     private func row(_ index: Int, _ batch: ClosedRange<Int>?) -> some View {
@@ -485,7 +487,7 @@ private struct ChunksFigure: View {
         let (files, threads, size, used) = (plan.files, plan.threads, plan.size, plan.batches.count)
         let sum = lang.t("\(files) ÷ \(threads), rounded up, is \(size) per batch.", "\(files) ÷ \(threads), arredondado para cima, dá \(size) por lote.")
         return sum + " " + (used == threads
-            ? lang.t("That makes \(used) batches, one for each thread.", used == 1 ? "Sai 1 lote, para a única thread." : "Saem \(used) lotes, um para cada thread.")
+            ? lang.t(used == 1 ? "That makes 1 batch, for the only thread." : "That makes \(used) batches, one for each thread.", used == 1 ? "Sai 1 lote, para a única thread." : "Saem \(used) lotes, um para cada thread.")
             : lang.t("That makes only \(used), and \(threads - used) of the threads you asked for would have nothing to do.",
                      "\(used == 1 ? "Sai" : "Saem") só \(used), e \(threads - used) das threads pedidas não \(threads - used == 1 ? "teria" : "teriam") o que fazer."))
     }

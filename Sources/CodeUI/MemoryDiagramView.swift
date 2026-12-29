@@ -258,7 +258,7 @@ struct MemoryStepView: View {
 
     private var spoken: String {
         var parts: [String] = []
-        if let title = step.title { parts.append(title.replacingOccurrences(of: "`", with: "")) }
+        if let title = step.title { parts.append(MarkdownText.plain(title)) }
         for frame in step.frames {
             let slots = frame.slots.map { slot -> String in
                 switch slot.value {

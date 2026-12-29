@@ -95,7 +95,7 @@ struct MunchFigure: View {
             return app.t("Back to the mark, at position \(step.head). Out comes \(token.kind), with the text \(piece(token.range)).", "Volta à marca, na posição \(step.head). Sai \(token.kind), com o texto \(piece(token.range)).")
         case .space: return app.t("A space belongs to no token: skip it.", "Espaço não é de token nenhum: pula.")
         case .error: return app.t("No mark since position \(step.from): no rule accepts what starts there. Lexical error at position \(step.from).", "Nenhuma marca desde a posição \(step.from): regra nenhuma aceita o que começa ali. Erro léxico na posição \(step.from).")
-        case .end: return app.t("End of the input: \(step.tokens.count) tokens.", "Fim da entrada: \(step.tokens.count) tokens.")
+        case .end: return app.t("End of the input: \(app.language.many(step.tokens.count, "token", "tokens", "token", "tokens")).", "Fim da entrada: \(app.language.many(step.tokens.count, "token", "tokens", "token", "tokens")).")
         }
     }
 }

@@ -126,7 +126,7 @@ private struct CaptureFigure: View {
     }
 
     private var closure: some View {
-        NamedBox("closure", detail: "\(capture.bytes) bytes", tint: RoleInk.owner) {
+        NamedBox("closure", detail: lang.many(capture.bytes, "byte", "bytes", "byte", "bytes"), tint: RoleInk.owner) {
             ZStack(alignment: .topLeading) {
                 Color.clear.frame(width: 122 * scale.figureScale, height: 62 * scale.figureScale)
                 switch capture.field {

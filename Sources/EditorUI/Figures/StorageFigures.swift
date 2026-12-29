@@ -39,8 +39,8 @@ private struct GrowthCostFigure: View {
                 chart
                     .frame(height: 170 * scale.figureScale)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(lang.t("After \(letters) letters: \(double.copied) copies when doubling, \(fixed.copied) when adding 16 cells",
-                                               "Depois de \(letters) letras: \(double.copied) cópias dobrando, \(fixed.copied) somando 16 casas"))
+                    .accessibilityLabel(lang.t("After \(lang.many(letters, "letter", "letters", "letra", "letras")): \(lang.many(double.copied, "copy", "copies", "cópia", "cópias")) when doubling, \(lang.number(fixed.copied)) when adding 16 cells",
+                                               "Depois de \(lang.many(letters, "letter", "letters", "letra", "letras")): \(lang.many(double.copied, "copy", "copies", "cópia", "cópias")) dobrando, \(lang.number(fixed.copied)) somando 16 casas"))
             }
         }
     }
@@ -270,8 +270,8 @@ struct CostsFigure: View {
                                 .frame(width: room + value, alignment: .leading)
                             }
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(lang.t("\(name(structure)): \(lang.short(cost.find)) cells to find, \(lang.short(cost.change)) to change",
-                                                       "\(name(structure)): \(lang.short(cost.find)) casas para achar, \(lang.short(cost.change)) para mudar"))
+                            .accessibilityLabel(lang.t("\(name(structure)): \(lang.short(cost.find)) \(cost.find == 1 ? "cell" : "cells") to find, \(lang.short(cost.change)) to change",
+                                                       "\(name(structure)): \(lang.short(cost.find)) \(cost.find == 1 ? "casa" : "casas") para achar, \(lang.short(cost.change)) para mudar"))
                         }
                         axis(label: label, room: room)
                     }

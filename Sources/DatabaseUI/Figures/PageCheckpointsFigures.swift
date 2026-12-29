@@ -77,6 +77,7 @@ private struct VarintFigure: View {
         VStack(spacing: 14) {
             VStack(spacing: 8) {
                 TextField(lang.t("Number", "Número"), text: Binding(get: { "\(value)" }, set: { value = min(Int($0.filter(\.isWholeNumber).prefix(16)) ?? 0, Self.largest) }))
+                    .accessibilityLabel(lang.t("Number", "Número"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
                     .multilineTextAlignment(.center)
@@ -120,7 +121,7 @@ private struct VarintFigure: View {
     }
 
     private func note(_ groups: [Int], _ bytes: [Int]) -> String {
-        let count = lang.count(bytes.count, "byte", "bytes", "byte", "bytes")
+        let count = lang.many(bytes.count, "byte", "bytes", "byte", "bytes")
         guard groups.count > 1 else { return lang.t("**\(count)**: the number fits in 7 bits.", "**\(count)**: o número cabe em 7 bits.") }
         guard groups.count < 4 else { return lang.t("**\(count)**: \(groups.count) groups of 7 bits, the one worth the most first.", "**\(count)**: \(groups.count) grupos de 7 bits, o que vale mais primeiro.") }
         let sum = groups.enumerated().map { i, group in

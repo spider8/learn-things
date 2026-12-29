@@ -197,7 +197,7 @@ struct SequenceDiagram: View {
                     }
                     .accessibilityLabel(sent.isEmpty
                         ? lang.t("No segments yet", "Nenhum segmento ainda")
-                        : lang.t("\(sent.count) segments so far", "\(sent.count) segmentos até agora"))
+                        : lang.many(sent.count, "segment so far", "segments so far", "segmento até agora", "segmentos até agora"))
                     .accessibilityChildren {
                         ForEach(sent) { m in Text(MessageStyle.spoken(m, in: trace, step: step, language: lang)) }
                     }
@@ -446,18 +446,12 @@ private struct TimeSequenceData: AXChartDescriptorRepresentable {
         guard !sent.isEmpty else { return language.t("Nothing sent yet.", "Nada enviado ainda.") }
         let retransmitted = sent.filter(\.retransmit).count
         let lost = sent.filter { $0.fate == .lost && $0.endStep <= step }.count
-        var parts = [sent.count == 1
-            ? language.t("1 segment sent", "1 segmento enviado")
-            : language.t("\(sent.count) segments sent", "\(sent.count) segmentos enviados")]
+        var parts = [language.many(sent.count, "segment sent", "segments sent", "segmento enviado", "segmentos enviados")]
         if retransmitted > 0 {
-            parts.append(retransmitted == 1
-                ? language.t("1 retransmitted", "1 retransmitido")
-                : language.t("\(retransmitted) retransmitted", "\(retransmitted) retransmitidos"))
+            parts.append(language.many(retransmitted, "retransmitted", "retransmitted", "retransmitido", "retransmitidos"))
         }
         if lost > 0 {
-            parts.append(lost == 1
-                ? language.t("1 lost", "1 perdido")
-                : language.t("\(lost) lost", "\(lost) perdidos"))
+            parts.append(language.many(lost, "lost", "lost", "perdido", "perdidos"))
         }
         let ackStr = Numbers.integer(lastAck, language: language)
         let spanStr = Numbers.integer(trace.span, language: language)

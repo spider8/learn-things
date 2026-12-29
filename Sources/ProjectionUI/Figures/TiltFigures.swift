@@ -29,8 +29,8 @@ private struct UnitDirectionFigure: View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Axis", "Eixo"), selection: $angle, options: axes.map { ($0.angle, "\($0.name)  \(lang.number($0.angle))°") })
             FigureScene(340, 264, label: lang.t(
-                "A step of length 1 at \(Int(angle)) degrees: cosine \(lang.number(step[0], 3)), sine \(lang.number(step[1], 3)).",
-                "Um passo de comprimento 1 a \(Int(angle)) graus: cosseno \(lang.number(step[0], 3)), seno \(lang.number(step[1], 3))."), onDrag: { spot in
+                "A step of length 1 at \(Int(angle))°: cosine \(lang.number(step[0], 3)), sine \(lang.number(step[1], 3)).",
+                "Um passo de comprimento 1 a \(Int(angle))°: cosseno \(lang.number(step[0], 3)), seno \(lang.number(step[1], 3))."), onDrag: { spot in
                     angle = (atan2(spot.y - center.y, spot.x - center.x) * 180 / .pi).rounded()
                 }) { draw($0, step) }
             FigureSlider(label: lang.t("Angle", "Ângulo"), value: $angle, range: -180...180, step: 1, text: lang.number(angle) + "°")

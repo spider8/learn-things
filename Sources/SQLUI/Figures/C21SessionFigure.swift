@@ -98,8 +98,8 @@ struct IdleSessionFigure: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name.replacing("`", with: ""))
-        .accessibilityValue(held ? value! + (active ? ", " + effect.replacing("`", with: "") : "") : lang.t("nothing", "nada"))
+        .accessibilityLabel(MarkdownText.plain(name))
+        .accessibilityValue(held ? value! + (active ? ", " + MarkdownText.plain(effect) : "") : lang.t("nothing", "nada"))
     }
 
     // MARK: textos

@@ -147,7 +147,7 @@ private struct GrowthFigure: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("Vec with \(vec.count) items and room for \(vec.capacity)", "Vec com \(vec.count) itens e lugar para \(vec.capacity)"))
+        .accessibilityLabel(lang.t("Vec with \(lang.many(vec.count, "item", "items", "item", "itens")) and room for \(vec.capacity)", "Vec com \(lang.many(vec.count, "item", "items", "item", "itens")) e lugar para \(vec.capacity)"))
     }
 
     // MARK: O custo de cada push
@@ -250,6 +250,7 @@ private struct BucketsFigure: View {
             }
             HStack(spacing: 8) {
                 TextField(lang.t("another key", "outra chave"), text: Binding(get: { key }, set: { choose(String($0.prefix(12))) }))
+                    .accessibilityLabel(lang.t("another key", "outra chave"))
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 120 * scale.figureScale)
                 Button(lang.t("Insert", "Inserir")) {

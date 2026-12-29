@@ -190,7 +190,7 @@ struct SavepointStackFigure: View {
                 .frame(width: 220 * s, height: 20 * s)
                 .opacity(row?.aborted == true ? 0.5 : 1)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(row.map { "\($0.name), xmin \($0.xmin), \($0.aborted ? lang.t("aborted", "abortada") : lang.t("visible", "visível"))" } ?? "")
+                .accessibilityLabel(Text(verbatim: row.map { "\($0.name), xmin \($0.xmin), \($0.aborted ? lang.t("aborted", "abortada") : lang.t("visible", "visível"))" } ?? ""))
                 .accessibilityHidden(row == nil)
             }
         }

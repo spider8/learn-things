@@ -102,7 +102,7 @@ private struct DepthScanlineFigure: View {
 
     private var spoken: String {
         let row = line.kept(after: shown).map { $0.map { name($0.face) + " " + lang.number($0.depth, 1) } ?? lang.t("empty", "vazio") }.joined(separator: ", ")
-        return lang.t("The eight pixels after \(shown) arrivals: \(row).", "Os oito pixels depois de \(shown) chegadas: \(row).")
+        return lang.t("The eight pixels after \(lang.many(shown, "arrival", "arrivals", "chegada", "chegadas")): \(row).", "Os oito pixels depois de \(lang.many(shown, "arrival", "arrivals", "chegada", "chegadas")): \(row).")
     }
 
     private func note(_ step: Int, _ line: DepthLine) -> String {
@@ -196,8 +196,8 @@ private struct DepthPrecisionFigure: View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Bits per pixel", "Bits por pixel"), selection: $bits, options: [(16, "16 bits"), (24, "24 bits")])
             FigureScene(424, 196, label: lang.t(
-                "Sixteen equal steps of the stored number, from depth \(lang.number(near)) to 1000. Half of the values end at depth \(lang.number(StoredDepth.depth(0.5, near: near), 1)).",
-                "Dezesseis intervalos iguais do número guardado, da profundidade \(lang.number(near)) a 1000. Metade dos valores acaba na profundidade \(lang.number(StoredDepth.depth(0.5, near: near), 1))."), draw: draw)
+                "Sixteen equal steps of the stored number, from depth \(lang.number(near)) to 1,000. Half of the values end at depth \(lang.number(StoredDepth.depth(0.5, near: near), 1)).",
+                "Dezesseis intervalos iguais do número guardado, da profundidade \(lang.number(near)) a 1.000. Metade dos valores acaba na profundidade \(lang.number(StoredDepth.depth(0.5, near: near), 1))."), draw: draw)
             Grid(horizontalSpacing: 14, verticalSpacing: 6) {
                 ForEach(0..<2, id: \.self) { i in
                     GridRow {

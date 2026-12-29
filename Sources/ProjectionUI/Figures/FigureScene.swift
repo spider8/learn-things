@@ -33,8 +33,7 @@ struct FigureScene: View {
                 }.onEnded { _ in onRelease() }, isEnabled: onDrag != nil)
         }
         .frame(idealWidth: full, maxWidth: full)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
+        .figureDescription(label)
     }
 }
 

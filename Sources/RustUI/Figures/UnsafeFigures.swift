@@ -113,8 +113,8 @@ private struct SplitFigure: View {
                 line(lang.t("right", "dir"), "ptr.add(\(cut.mid))", lengths?.right)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(note(cut))
+        .figureDescription(note(cut))
+        .environment(\.figureNote, note(cut))
     }
 
     private func line(_ name: String, _ pointer: String, _ length: String?) -> some View {

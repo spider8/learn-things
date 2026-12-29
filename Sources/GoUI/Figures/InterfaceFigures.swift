@@ -33,6 +33,7 @@ private struct InterfacePairFigure: View {
         VStack(spacing: 16) {
             SnippetChoice(selection: Binding(get: { pair }, set: { chosen = $0 }), options: InterfacePair.allCases.map { ($0, $0.statement(lang)) })
             FittedSketch(sketch: sketch, size: CGSize(width: 350, height: 74), spoken: note(pair))
+                .environment(\.figureNote, note(pair))
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 7) {
                 answer("f == nil", pair.isNil ? "true" : "false", tint: Theme.text)
                 answer("fmt.Printf(\"%T\", f)", pair.type(lang) ?? "<nil>", tint: pair.type(lang) == nil ? Theme.text : GoInk.type)

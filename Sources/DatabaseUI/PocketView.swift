@@ -216,7 +216,7 @@ private struct CheckNote: View {
                         let theirs = report.counts[table] ?? -1
                         let mine = ours.counts[table] ?? -1
                         Text(theirs == mine
-                             ? "\(table): " + lang.count(theirs, "row", "rows", "linha", "linhas") + lang.t(" in both", " nos dois")
+                             ? "\(table): " + lang.many(theirs, "row", "rows", "linha", "linhas") + lang.t(" in both", " nos dois")
                              : lang.t("\(table): SQLite counts \(lang.number(theirs)) rows, your database \(lang.number(mine))", "\(table): o SQLite conta \(lang.number(theirs)) linhas, o seu banco \(lang.number(mine))"))
                             .foregroundStyle(theirs == mine ? Theme.secondary : Theme.fail)
                     }
@@ -465,11 +465,11 @@ private struct EntryView: View {
 
     private func stats(_ r: CommandResult) -> String {
         var parts = [
-            lang.count(r.touched.count, "page touched", "pages touched", "página tocada", "páginas tocadas"),
+            lang.many(r.touched.count, "page touched", "pages touched", "página tocada", "páginas tocadas"),
             lang.t("\(lang.number(r.reads)) read from disk", r.reads == 1 ? "1 lida do disco" : "\(lang.number(r.reads)) lidas do disco"),
             lang.t("\(lang.number(r.writes)) written", r.writes == 1 ? "1 gravada" : "\(lang.number(r.writes)) gravadas"),
         ]
-        if r.splits > 0 { parts.append(lang.count(r.splits, "split", "splits", "divisão", "divisões")) }
+        if r.splits > 0 { parts.append(lang.many(r.splits, "split", "splits", "divisão", "divisões")) }
         if r.mode == .wal, let frames = r.frames {
             parts.append(lang.t("\(lang.number(frames)) frames in the log", frames == 1 ? "1 quadro no log" : "\(lang.number(frames)) quadros no log"))
         }
@@ -526,7 +526,7 @@ private struct ResultTable: View {
             HStack(spacing: 8) {
                 Text(total == 0 ? lang.t("no rows", "nenhuma linha")
                      : total > visible ? lang.t("\(lang.number(total)) rows; showing \(visible)", "\(lang.number(total)) linhas; mostrando \(visible)")
-                     : lang.count(total, "row", "rows", "linha", "linhas"))
+                     : lang.many(total, "row", "rows", "linha", "linhas"))
                     .foregroundStyle(Theme.tertiary)
                 if rows.count > Self.shown {
                     Button(expanded ? lang.t("Show less", "Mostrar menos") : lang.t("Show \(rows.count) rows", "Mostrar \(rows.count) linhas")) {
@@ -588,7 +588,7 @@ private struct FilePanel: View {
                 // O resumo inteiro, ou só o número de páginas, ou nada: nunca um pedaço cortado.
                 ViewThatFits(in: .horizontal) {
                     Text(summary)
-                    Text(lang.count(lab.overview.pageCount, "page", "pages", "página", "páginas"))
+                    Text(lang.many(lab.overview.pageCount, "page", "pages", "página", "páginas"))
                     Color.clear.frame(width: 0, height: 0)
                 }
                 .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
@@ -617,11 +617,11 @@ private struct FilePanel: View {
 
     private var summary: String {
         let o = lab.overview
-        let file = lang.count(o.pageCount, "page", "pages", "página", "páginas")
+        let file = lang.many(o.pageCount, "page", "pages", "página", "páginas")
             + lang.t(" · \(lang.number(o.pageCount * 4)) KB · \(lang.number(o.freeCount)) free · change \(lang.number(o.changeCounter))",
                      " · \(lang.number(o.pageCount * 4)) KB · \(lang.number(o.freeCount)) \(o.freeCount == 1 ? "livre" : "livres") · mudança \(lang.number(o.changeCounter))")
         guard o.isWAL else { return file }
-        return file + " · " + "WAL, " + lang.count(o.frames ?? 0, "frame", "frames", "quadro", "quadros")
+        return file + " · " + "WAL, " + lang.many(o.frames ?? 0, "frame", "frames", "quadro", "quadros")
     }
 }
 
@@ -659,8 +659,8 @@ private struct PagePreview: View {
             if let page = lab.pageDetail ?? lab.stepPage {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(lang.t("Page \(page.n) · \(page.pageKind.name(lang)) · ", "Página \(page.n) · \(page.pageKind.name(lang)) · ")
-                         + lang.count(page.cellCount, "cell", "cells", "célula", "células")
-                         + " · " + lang.count(page.free, "byte free", "bytes free", "byte livre", "bytes livres"))
+                         + lang.many(page.cellCount, "cell", "cells", "célula", "células")
+                         + " · " + lang.many(page.free, "byte free", "bytes free", "byte livre", "bytes livres"))
                         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Theme.text)
                     if lab.pageDetail == nil {
@@ -757,7 +757,7 @@ private struct PageTile: View {
         }
         .buttonStyle(.plain)
         .help(lang.t("Page \(page.n): \(page.pageKind.name(lang)), ", "Página \(page.n): \(page.pageKind.name(lang)), ")
-              + lang.count(page.cells, "cell", "cells", "célula", "células")
+              + lang.many(page.cells, "cell", "cells", "célula", "células")
               + lang.t(", \(lang.number(page.used)) of 4,096 bytes used", ", \(lang.number(page.used)) de 4.096 bytes usados")
               + (inWal ? lang.t("; the newest version is in the log", "; a versão mais nova está no log") : ""))
         .accessibilityLabel(lang.t("Page \(page.n), \(page.pageKind.name(lang)), \(page.owner ?? "")", "Página \(page.n), \(page.pageKind.name(lang)), \(page.owner ?? "")"))
@@ -803,8 +803,8 @@ private struct TreeView: View {
         if let tree = lab.tree {
             let levels = tree.levels
             VStack(alignment: .leading, spacing: 12) {
-                Text(lang.count(levels.count, "level", "levels", "nível", "níveis") + " · "
-                     + lang.count(levels.last?.count ?? 0, "leaf", "leaves", "folha", "folhas")
+                Text(lang.many(levels.count, "level", "levels", "nível", "níveis") + " · "
+                     + lang.many(levels.last?.count ?? 0, "leaf", "leaves", "folha", "folhas")
                      + lang.t(" · root on page \(tree.page)", " · raiz na página \(tree.page)"))
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
                     .foregroundStyle(Theme.secondary)

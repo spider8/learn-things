@@ -165,7 +165,7 @@ private struct ClipFaceFigure: View {
             FigurePicker(label: lang.t("Corners behind", "Cantos atrás"), selection: $triangle, options: ClipCase.allCases.map {
                 ($0.triangle, $0 == .none ? lang.t("none behind", "nenhum atrás") : $0 == .all ? lang.t("all", "todos") : lang.t("\($0.rawValue) behind", "\($0.rawValue) atrás"))
             })
-            FigureScene(330, 232, label: lang.t("Three corners go in. After \(shown + 1) edges, \(kept.count) corners came out.", "Entram três cantos. Depois de \(shown + 1) arestas, saíram \(kept.count)."),
+            FigureScene(330, 232, label: lang.t("Three corners go in. After \(lang.many(shown + 1, "edge", "edges", "aresta", "arestas")), \(lang.many(kept.count, "corner", "corners", "canto", "cantos")) came out.", "Entram três cantos. Depois de \(lang.many(shown + 1, "edge", "edges", "aresta", "arestas")), \(kept.count == 1 ? "saiu" : "saíram") \(kept.count)."),
                         onDrag: drag, onRelease: { held = nil }) { draw($0, kept) }
                 .pointerStyle(held == nil ? .grabIdle : .grabActive)
             FigureNote(rule(shown), reserving: rules, lines: .center).frame(maxWidth: 560)

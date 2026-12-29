@@ -68,7 +68,7 @@ private struct PowerCutOutcomesFigure: View {
                     .labelsHidden()
                     .padding(.horizontal, -5)
                     .accessibilityLabel(lang.t("Power cut after", "Corte depois de"))
-                    .accessibilityValue(lang.count(cut, "operation", "operations", "operação", "operações"))
+                    .accessibilityValue(lang.many(cut, "operation", "operations", "operação", "operações"))
             }
             ForEach(PowerCut.Fate.allCases, id: \.self) { fate in
                 let copies = sample.disk(after: cut, fate)

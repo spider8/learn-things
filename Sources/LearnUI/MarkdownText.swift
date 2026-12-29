@@ -271,6 +271,17 @@ public struct MarkdownText: View {
         return code.replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
+    /// Um texto que o aluno digitou, como código: a crase dele pede uma cerca de duas.
+    public nonisolated static func code(_ text: String) -> String {
+        text.contains("`") ? "`` \(text) ``" : "`\(text)`"
+    }
+
+    /// O texto como ele se lê na tela, sem crases nem asteriscos: para o leitor de tela e as dicas.
+    public nonisolated static func plain(_ markdown: String) -> String {
+        (try? AttributedString(markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            .map { String($0.characters) } ?? markdown
+    }
+
     public static func attributed(_ markdown: String, size: CGFloat, design: Font.Design = .default, joinsCode: Bool = true) -> AttributedString {
         var out = (try? AttributedString(markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
             ?? AttributedString(markdown)

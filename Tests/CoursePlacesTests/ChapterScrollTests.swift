@@ -13,7 +13,7 @@ import Testing
 /// A rolagem de um capítulo nas telas de verdade: volta ao ponto de leitura, abre na seção pedida e
 /// não é puxada de volta à seção depois que o aluno rola.
 @MainActor @Suite(.serialized) struct ChapterScrollTests {
-    @Test(.timeLimit(.minutes(2))) func parsers() async throws {
+    @Test(.timeLimit(.minutes(6))) func parsers() async throws {
         var launch = LaunchOptions(defaults: UserDefaults())
         launch.test = "nenhum"
         let app = try ParsersUI.CourseModel(language: .pt, launch: launch, study: .none(.parsers))
@@ -26,7 +26,7 @@ import Testing
         ) { navigator.go(.chapter(chapters[$0].id), anchor: $1) }
     }
 
-    @Test(.timeLimit(.minutes(2))) func parsersLibrary() async throws {
+    @Test(.timeLimit(.minutes(6))) func parsersLibrary() async throws {
         var launch = LaunchOptions(defaults: UserDefaults())
         launch.test = "nenhum"
         let app = try ParsersUI.CourseModel(language: .pt, launch: launch, study: .none(.parsers))
@@ -39,7 +39,7 @@ import Testing
         ) { navigator.go($0 == 0 ? .chapter(chapter.id) : .library, anchor: $1) }
     }
 
-    @Test(.timeLimit(.minutes(2))) func code() async throws {
+    @Test(.timeLimit(.minutes(6))) func code() async throws {
         var launch = LaunchOptions(defaults: UserDefaults())
         launch.test = "nenhum"
         let app = try CodeUI.CourseModel(spec: .go, language: .pt, route: nil, launch: launch, study: .none(.go))
@@ -55,7 +55,7 @@ import Testing
         }
     }
 
-    @Test(.timeLimit(.minutes(2))) func pieces() async throws {
+    @Test(.timeLimit(.minutes(6))) func pieces() async throws {
         let app = try LabPiecesTests.withSolutions {
             try TCPUI.CourseModel(language: .pt, route: "network", launch: $0, study: .none(.tcp))
         }

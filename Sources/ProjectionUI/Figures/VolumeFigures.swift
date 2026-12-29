@@ -63,7 +63,7 @@ private struct FacingSignFigure: View {
     private var scene: some View {
         let cosine = value / FigureMath.length(face.normal) / FigureMath.length(eye)
         let angle = acos(cosine) * 180 / .pi
-        return FigureScene(270, 210, label: lang.t("The normal and the direction of the eye, \(Int(angle.rounded())) degrees apart.", "A normal e a direção do olho, a \(Int(angle.rounded())) graus uma da outra.")) { pen in
+        return FigureScene(270, 210, label: lang.t("The normal and the direction of the eye, \(Int(angle.rounded()))° apart.", "A normal e a direção do olho, a \(Int(angle.rounded()))° uma da outra.")) { pen in
             let center = CGPoint(x: 105, y: 105), eyeAngle = -20.0
             func at(_ degrees: Double, _ size: Double) -> CGPoint {
                 let step = FigureMath.direction(degrees)
@@ -129,8 +129,8 @@ private struct LightAngleFigure: View {
                 (0, lang.t("straight on", "de frente")), (60, lang.t("at 60°", "a 60°")), (90, lang.t("grazing", "de raspão")), (120, lang.t("behind", "por trás")),
             ])
             FigureScene(330, 248, label: lang.t(
-                "A beam of width 1, \(Int(angle)) degrees off the normal of the face. \(share(cosine))",
-                "Um feixe de largura 1 a \(Int(angle)) graus da normal da face. \(share(cosine))")) { draw($0, cosine) }
+                "A beam of width 1, \(Int(angle))° off the normal of the face. \(share(cosine))",
+                "Um feixe de largura 1 a \(Int(angle))° da normal da face. \(share(cosine))")) { draw($0, cosine) }
             FigureSlider(label: lang.t("Angle", "Ângulo"), value: $angle, range: 0...140, step: 1, text: "\(Int(angle))°")
             LiveCode(["dot([0, 0, 1], \(codeList(light))); // \(codeNumber(cosine, 4))"], reserving: [["dot([0, 0, 1], [0, 0.866025, -0.866025]); // -0.7071"]])
         }

@@ -74,8 +74,8 @@ private struct ResponseEndFigure: View {
         case .short(let got, let total): lang.t("The client: \"I got \(got) of \(total): incomplete\".", "O cliente: \"recebi \(got) de \(total): incompleta\".")
         case .unfinished: lang.t("The client: \"the zero chunk is missing: incomplete\". How much is missing, it cannot tell.",
                                  "O cliente: \"faltou o pedaço zero: incompleta\". Quanto falta, ele não sabe.")
-        case .deceived(let got): lang.t("The client: \"it closed, so it is complete\". It is wrong: \(12 - got) bytes are missing.",
-                                        "O cliente: \"fechou, então está completa\". Está errado: faltam \(12 - got) bytes.")
+        case .deceived(let got): lang.t("The client: \"it closed, so it is complete\". It is wrong: \(lang.many(12 - got, "byte is", "bytes are", "byte", "bytes")) missing.",
+                                        "O cliente: \"fechou, então está completa\". Está errado: \(got == 11 ? "falta" : "faltam") \(lang.many(12 - got, "byte", "bytes", "byte", "bytes")).")
         }
     }
 
@@ -118,7 +118,7 @@ private struct ChunkedFigure: View {
                 ForEach([5, 26, 255, 256, 0], id: \.self) { size in
                     Button("write(\(size))") { sizes.append(size) }
                         .disabled(ended || sizes.count >= Self.limit)
-                        .accessibilityLabel(lang.t("Write a chunk of \(size) bytes", "Escrever um pedaço de \(size) bytes"))
+                        .accessibilityLabel(lang.t("Write a chunk of \(lang.many(size, "byte", "bytes", "byte", "bytes"))", "Escrever um pedaço de \(lang.many(size, "byte", "bytes", "byte", "bytes"))"))
                 }
                 Button("end()") { ended = true }.disabled(ended)
                 Button(lang.t("Start over", "Recomeçar")) { (sizes, ended) = ([], false) }
@@ -174,7 +174,7 @@ private struct ChunkedFigure: View {
                 .frame(width: 68 * scale.figureScale, alignment: .trailing)
             if let bytes, bytes > 0 {
                 let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-                Text(lang.t("\(bytes) bytes", "\(bytes) bytes"))
+                Text(lang.many(bytes, "byte", "bytes", "byte", "bytes"))
                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .medium))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
@@ -191,7 +191,7 @@ private struct ChunkedFigure: View {
         .frame(height: 26 * scale.figureScale)
         .opacity(dead ? 0.4 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(dead ? lang.t("\(size), ignored: the body had ended", "\(size), ignorado: o corpo já tinha acabado") : "\(size) CR LF, \(bytes ?? 0) bytes, CR LF")
+        .accessibilityLabel(dead ? lang.t("\(size), ignored: the body had ended", "\(size), ignorado: o corpo já tinha acabado") : "\(size) CR LF, \(lang.many(bytes ?? 0, "byte", "bytes", "byte", "bytes")), CR LF")
     }
 }
 
@@ -277,7 +277,7 @@ private struct KeepAliveFigure: View {
     private func waterfall(_ plan: ConnectionPlan, axis: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                FigureNote(plan.connections == 1 ? lang.t("1 connection", "1 conexão") : lang.t("\(plan.connections) connections", "\(plan.connections) conexões"))
+                FigureNote(lang.many(plan.connections, "connection", "connections", "conexão", "conexões"))
                 Spacer()
                 Button { play(plan.total) } label: { Label(lang.t("Play", "Reproduzir"), systemImage: "play.fill") }.controlSize(.small)
             }

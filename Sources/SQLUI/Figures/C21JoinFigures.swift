@@ -81,7 +81,7 @@ struct JoinOrderFigure: View {
                 .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .bold).monospacedDigit())
                 .foregroundStyle(lost ? Theme.secondary : Theme.text)
                 .strikethrough(lost)
-            FigureNote(lang.t(path.rows == 1 ? "1 row" : "\(path.rows) rows", path.rows == 1 ? "1 linha" : "\(path.rows) linhas"))
+            FigureNote(lang.many(path.rows, "row", "rows", "linha", "linhas"))
         }
     }
 
@@ -202,7 +202,7 @@ struct JoinSizeFigure: View {
         }
         .frame(width: side, height: side)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("Graph of the joins: \(tables) tables, \(links.count) links", "Grafo dos joins: \(tables) tabelas, \(links.count) ligações"))
+        .accessibilityLabel(lang.t("Graph of the joins: \(tables) tables, \(lang.many(links.count, "link", "links", "ligação", "ligações"))", "Grafo dos joins: \(tables) tabelas, \(lang.many(links.count, "link", "links", "ligação", "ligações"))"))
     }
 
     private var pairs: [(Int, Int)] {

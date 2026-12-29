@@ -113,7 +113,7 @@ private struct CopiesFigure: View {
                 ForEach(copies, id: \.self) { type in
                     VStack(alignment: .leading, spacing: 2) {
                         CodeLabel("\(generic.name)::<\(type)>", color: RustInk.second, size: 12, strong: true)
-                        SmallLabel(lang.t("\(size(type))-byte items", "itens de \(size(type)) bytes"))
+                        SmallLabel(lang.t("\(size(type))-byte items", "itens de \(lang.many(size(type), "byte", "bytes", "byte", "bytes"))"))
                     }
                     .padding(.horizontal, 9)
                     .frame(width: right - 8, height: row, alignment: .leading)

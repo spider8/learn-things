@@ -134,7 +134,7 @@ struct ExerciseView: View {
 
     private func autoRun(_ title: String) -> some View {
         Toggle(title, isOn: Binding(get: { app.progress.autoRun }, set: { app.progress.autoRun = $0 }))
-            .toggleStyle(.switch)
+            .toggleStyle(.namedSwitch)
             .controlSize(.mini)
             .foregroundStyle(Theme.secondary)
             .lineLimit(1)

@@ -117,7 +117,7 @@ private struct HandshakeFigure: View {
                 (.plain, "HTTP"), (.tls12, "TLS 1.2"), (.tls13, "TLS 1.3"), (.quic, "QUIC"), (.quicZeroRTT, "QUIC 0-RTT"),
             ])
             Toggle(lang.t("r1 answers in web's place", "r1 responde no lugar de web"), isOn: $impostor)
-                .toggleStyle(.switch)
+                .toggleStyle(.namedSwitch)
                 .controlSize(.small)
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
             FigureSteps(notes: flights.indices.map { note(flights, $0) }, start: flights.count - 1, pace: .milliseconds(2000)) { step in

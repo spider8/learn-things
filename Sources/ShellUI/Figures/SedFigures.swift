@@ -168,7 +168,7 @@ private struct SedSteps: View {
         case .read: return lang.t("A new lap: line \(step.read) goes into the pattern space.", "Começa uma volta: a linha \(step.read) entra no espaço de padrão.")
         case .autoPrint: return lang.t("The end of the lap prints what is in the pattern space.", "O fim da volta imprime o que está no espaço de padrão.")
         case .quietEnd: return lang.t("The end of the lap. With `-n`, nothing is printed here.", "O fim da volta. Com `-n`, nada é impresso aqui.")
-        case .done: return lang.t("There are no more lines. \(step.output.count) came out.", "Não há mais linhas. Saíram \(step.output.count).")
+        case .done: return lang.t("There are no more lines. \(step.output.count == 0 ? "None" : "\(step.output.count)") came out.", "Não há mais linhas. \(step.output.count == 0 ? "Não saiu nenhuma" : step.output.count == 1 ? "Saiu 1" : "Saíram \(step.output.count)").")
         case .command(let index, ran: false):
             return lang.t("`\(sketch.commands[index].source)` doesn't apply to line \(step.read): `sed` skips it.", "`\(sketch.commands[index].source)` não vale para a linha \(step.read): o `sed` pula.")
         case .command(let index, ran: true):
@@ -206,6 +206,7 @@ private struct SedGroupsFigure: View {
                 FigurePicker(label: lang.t("Replacement", "Troca"), selection: Binding { GroupSwap.samples.contains(replacement) ? replacement : "" } set: { replacement = $0 },
                              options: GroupSwap.samples.map { ($0, $0) } + (GroupSwap.samples.contains(replacement) ? [] : [("", lang.t("yours", "o seu"))]))
                 TextField(lang.t("Replacement", "Troca"), text: Binding { replacement } set: { replacement = String($0.filter { $0 != "|" && !$0.isNewline }.prefix(14)) })
+                    .accessibilityLabel(lang.t("Replacement", "Troca"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
                     .autocorrectionDisabled()

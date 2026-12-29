@@ -171,7 +171,7 @@ private struct FileAfterVacuumFigure: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 FigureTitle(name, mono: name == "vac2")
-                FigureNote(lang.t("\(pages.count) pages", "\(pages.count) páginas") + (empty > 0 ? lang.t(", \(empty) empty", ", \(empty) vazias") : ""))
+                FigureNote(lang.many(pages.count, "page", "pages", "página", "páginas") + (empty > 0 ? ", " + lang.many(empty, "empty", "empty", "vazia", "vazias") : ""))
                     .contentTransition(.numericText())
             }
             PageField(cells: pages.map { .init(live: $0.live, dead: $0.dead) }, once: once)

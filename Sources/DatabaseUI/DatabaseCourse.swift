@@ -394,7 +394,7 @@ private struct FileHeader: View {
         guard lab.opened else { return app.t("SQLite format 3", "formato SQLite 3") }
         let lang = app.language
         let tables = lab.overview.schema.filter { !$0.isIndex }.count
-        return lang.count(lab.overview.pageCount, "page", "pages", "página", "páginas") + " · "
-            + lang.count(tables, "table", "tables", "tabela", "tabelas")
+        return lang.many(lab.overview.pageCount, "page", "pages", "página", "páginas") + " · "
+            + lang.many(tables, "table", "tables", "tabela", "tabelas")
     }
 }

@@ -46,8 +46,8 @@ private struct CommandToArgvFigure: View {
     }
 
     private func notes(_ sketch: LineSketch) -> [String] {
-        let first = lang.t("The line as typed: \(sketch.glyphs.count) characters in a row. A dot marks each space.",
-                           "A linha como foi digitada: \(sketch.glyphs.count) caracteres em fila. O ponto marca cada espaço.")
+        let first = lang.t("The line as typed: \(lang.many(sketch.glyphs.count, "character", "characters", "caractere", "caracteres")) in a row. A dot marks each space.",
+                           "A linha como foi digitada: \(lang.many(sketch.glyphs.count, "character", "characters", "caractere", "caracteres")) em fila. O ponto marca cada espaço.")
         switch sketch.problem {
         case .openQuote:
             let note = lang.t("A quote was opened and not closed: bash would wait for the rest on the next line. Close it to go on.",
@@ -57,8 +57,8 @@ private struct CommandToArgvFigure: View {
             let note = lang.t("There is a `;` with no command before it, and bash rejects the line.", "Há um `;` sem comando antes dele, e o bash recusa a linha.")
             return [first] + Array(repeating: note, count: 4)
         case .beyond(let char):
-            let note = lang.t("`\(char)` means something else to the shell, and this drawing only knows spaces, quotes, `\\` and `;`. The next chapters deal with it.",
-                              "O `\(char)` quer dizer outra coisa para o shell, e este desenho só conhece espaços, aspas, `\\` e `;`. Os próximos capítulos cuidam dele.")
+            let note = lang.t("\(MarkdownText.code("\(char)")) means something else to the shell, and this drawing only knows spaces, quotes, `\\` and `;`. The next chapters deal with it.",
+                              "O \(MarkdownText.code("\(char)")) quer dizer outra coisa para o shell, e este desenho só conhece espaços, aspas, `\\` e `;`. Os próximos capítulos cuidam dele.")
             return [first] + Array(repeating: note, count: 4)
         case nil: break
         }
@@ -70,12 +70,12 @@ private struct CommandToArgvFigure: View {
                          "O shell lê da esquerda para a direita, e a aspa liga e desliga a proteção. O que ganhou o fundo verde é só texto.")
                 : lang.t("The shell looks for quotes and finds none: nothing on this line is protected.", "O shell procura aspas e não acha: nada nesta linha está protegido."),
             sketch.has(.end)
-                ? lang.t("The cuts fall on the unprotected spaces, and the `;` cuts with no space at all and ends the command: \(words) words, \(commands) commands.",
-                         "Os cortes caem nos espaços sem proteção, e o `;` corta mesmo sem espaço e encerra o comando: \(words) palavras, \(commands) comandos.")
+                ? lang.t("The cuts fall on the unprotected spaces, and the `;` cuts with no space at all and ends the command: \(lang.many(words, "word", "words", "palavra", "palavras")), \(lang.many(commands, "command", "commands", "comando", "comandos")).",
+                         "Os cortes caem nos espaços sem proteção, e o `;` corta mesmo sem espaço e encerra o comando: \(lang.many(words, "word", "words", "palavra", "palavras")), \(lang.many(commands, "command", "commands", "comando", "comandos")).")
                 : sketch.has(.quote)
-                ? lang.t("The cuts fall only on the spaces outside the green: \(words) words.", "Os cortes caem só nos espaços fora do verde: \(words) palavras.")
-                : lang.t("The cuts fall on the spaces, and a run of spaces is a single cut: \(words) words.",
-                         "Os cortes caem nos espaços, e vários espaços seguidos são um corte só: \(words) palavras."),
+                ? lang.t("The cuts fall only on the spaces outside the green: \(lang.many(words, "word", "words", "palavra", "palavras")).", "Os cortes caem só nos espaços fora do verde: \(lang.many(words, "word", "words", "palavra", "palavras")).")
+                : lang.t("The cuts fall on the spaces, and a run of spaces is a single cut: \(lang.many(words, "word", "words", "palavra", "palavras")).",
+                         "Os cortes caem nos espaços, e vários espaços seguidos são um corte só: \(lang.many(words, "word", "words", "palavra", "palavras"))."),
             sketch.has(.quote)
                 ? lang.t("The quotes have done their job and disappear. The pieces they joined stay joined.", "As aspas já fizeram o trabalho delas e somem. Os pedaços que elas juntaram continuam juntos.")
                 : lang.t("There are no quotes to remove.", "Não há aspas para tirar."),

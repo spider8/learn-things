@@ -4,11 +4,6 @@ import SwiftUI
 
 // O que as figuras do curso dividem.
 
-extension AppLanguage {
-    /// Um número com o separador de milhar do idioma.
-    func number(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
-}
-
 /// A letra de uma sessão, na cor que ela tem nos laboratórios.
 struct SessionBadge: View {
     @Environment(\.textScale) private var scale
@@ -54,7 +49,7 @@ struct FigureToggle: View {
         Toggle(isOn: $isOn) {
             Text(MarkdownText.attributed(title, size: 12.5 * min(scale, 1.4))).foregroundStyle(Theme.text)
         }
-        .toggleStyle(.switch)
+        .toggleStyle(.namedSwitch)
         .controlSize(.mini)
         .fixedSize()
     }

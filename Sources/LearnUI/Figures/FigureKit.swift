@@ -9,6 +9,29 @@ extension EnvironmentValues {
     @Entry package var figureAccent: Color = TokenPalette.identifier
 }
 
+extension EnvironmentValues {
+    /// A nota escrita embaixo do desenho, em Markdown.
+    @Entry package var figureNote: String?
+}
+
+extension View {
+    /// O que o leitor de tela diz de um desenho, que para ele é uma peça só. O texto vem em Markdown, como as
+    /// notas. Se é a própria nota da figura, o desenho fica calado: ela já é lida logo abaixo.
+    package func figureDescription(_ markdown: String) -> some View { modifier(FigureDescription(markdown: markdown)) }
+}
+
+private struct FigureDescription: ViewModifier {
+    @Environment(\.figureNote) private var note
+    let markdown: String
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(MarkdownText.plain(markdown))
+            .accessibilityHidden(markdown == note)
+    }
+}
+
 extension CGFloat {
     /// Até onde as células e as fontes de uma figura acompanham o tamanho do texto.
     package var figureScale: CGFloat { Swift.min(self, 1.4) }

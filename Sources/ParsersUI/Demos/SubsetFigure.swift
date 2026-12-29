@@ -227,11 +227,11 @@ struct SubsetGrowthFigure: View {
             .controlSize(.demo(scale))
             DemoInput(text: $word, presets: ["abba", "bbab", "aaaaaaaa"], label: app.t("A word of a and b", "Uma palavra de a e b"))
             DemoPanel {
-                PanelLabel(app.t("Several at once: \(k + 1) states", "Vários ao mesmo tempo: \(k + 1) estados"))
+                PanelLabel(app.t("Several at once: \(app.language.many(k + 1, "state", "states", "estado", "estados"))", "Vários ao mesmo tempo: \(app.language.many(k + 1, "state", "states", "estado", "estados"))"))
                 chain(source, lit: now)
             }
             DemoPanel {
-                PanelLabel(app.t("One at a time: \(1 << k) states", "Um por vez: \(1 << k) estados"), note: app.t("each one remembers the last \(k) letters; the lit one is where the word ends", "cada um lembra as últimas \(k) letras; o aceso é onde a palavra termina"))
+                PanelLabel(app.t("One at a time: \(1 << k) states", "Um por vez: \(1 << k) estados"), note: app.t("each one remembers the last \(k == 1 ? "letter" : "\(k) letters"); the lit one is where the word ends", "cada um lembra \(k == 1 ? "a última letra" : "as últimas \(k) letras"); o aceso é onde a palavra termina"))
                 FlowLayout(spacing: 4) {
                     ForEach(built.states.map(memory).sorted(), id: \.self) { letters in
                         let lit = letters == memory(now), accepts = letters.first == "a"

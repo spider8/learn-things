@@ -206,7 +206,7 @@ struct InvertedIndexView: View {
         case .items:
             let names = asked.map { "`\($0.text)`" }.joined(separator: ", ")
             return asked.count == 1 ? lang.t("The condition becomes one item: \(names).", "A condição vira um item: \(names).")
-                : lang.t("The condition is broken into \(asked.count) items: \(names). Nothing in them says that one was **inside** the other.", "A condição é quebrada em \(asked.count) itens: \(names). Nada neles diz que um estava **dentro** do outro.")
+                : lang.t("The condition is broken into \(lang.many(asked.count, "item", "items", "item", "itens")): \(names). Nothing in them says that one was **inside** the other.", "A condição é quebrada em \(lang.many(asked.count, "item", "items", "item", "itens")): \(names). Nada neles diz que um estava **dentro** do outro.")
         case .lists: return asked.count == 1 ? lang.t("The index delivers one list, without reading a single document.", "O índice entrega uma lista, sem ler nenhum documento.")
             : lang.t("The index delivers \(asked.count) lists, without reading a single document.", "O índice entrega \(asked.count) listas, sem ler nenhum documento.")
         case .crossing: return lang.t("Only the documents that are in all the lists go on: \(list(sketch.candidates)).", "Só segue quem está em todas as listas: \(list(sketch.candidates)).")
@@ -393,6 +393,7 @@ private struct TrigramFigure: View {
         VStack(alignment: .leading, spacing: 3) {
             FigureNote(name, color: tint)
             TextField(name, text: Binding(get: { text.wrappedValue }, set: { new in withAnimation(.smooth) { text.wrappedValue = String(new.prefix(12)) } }))
+                .accessibilityLabel(name)
                 .textFieldStyle(.roundedBorder)
                 .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
                 .autocorrectionDisabled()
@@ -458,7 +459,11 @@ private struct ExclusionFigure: View {
             timeline(sketch)
             FlowLayout(spacing: 14) {
                 Stepper(value: Binding(get: { start }, set: { new in withAnimation(.smooth) { start = min(max(new, Sketch.day.start), end - 1) } })) { FigureNote(lang.t("starts at **\(Sketch.clock(start))**", "começa às **\(Sketch.clock(start))**"), color: Theme.text) }
+                    .accessibilityLabel(lang.t("Start", "Começo"))
+                    .accessibilityValue(Sketch.clock(start))
                 Stepper(value: Binding(get: { end }, set: { new in withAnimation(.smooth) { end = max(min(new, Sketch.day.end), start + 1) } })) { FigureNote(lang.t("ends at **\(Sketch.clock(end))**", "termina às **\(Sketch.clock(end))**"), color: Theme.text) }
+                    .accessibilityLabel(lang.t("End", "Fim"))
+                    .accessibilityValue(Sketch.clock(end))
             }
             .controlSize(.small)
             .fixedSize()

@@ -241,7 +241,7 @@ private struct CardTitle: View {
             LabelText(title)
             Spacer()
             if let bytes {
-                Text(lang.t("\(Numbers.integer(bytes, language: lang)) bytes", "\(Numbers.integer(bytes, language: lang)) bytes"))
+                Text(lang.many(bytes, "byte", "bytes", "byte", "bytes"))
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Theme.secondary)
             }
@@ -281,8 +281,8 @@ private struct RawCard: View {
                 }
                 let extra = raw.unicodeScalars.count - Self.limit
                 if extra > 0 {
-                    Text(lang.t("… and \(Numbers.integer(extra, language: lang)) more bytes",
-                                "… e mais \(Numbers.integer(extra, language: lang)) bytes"))
+                    Text(lang.t("… and \(lang.many(extra, "more byte", "more bytes", "byte", "bytes"))",
+                                "… e mais \(lang.many(extra, "more byte", "more bytes", "byte", "bytes"))"))
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
                 }
@@ -410,11 +410,11 @@ private struct ResponseCard: View {
         case .shortBody(let expected, let got):
             app.t("The body has \(got) of the \(expected) bytes in Content-Length.", "O corpo tem \(got) dos \(expected) bytes do Content-Length.")
         case .longBody(let expected, let got):
-            app.t("\(got) bytes after the headers, but Content-Length says \(expected).", "\(got) bytes depois dos cabeçalhos, mas o Content-Length diz \(expected).")
+            app.t("\(app.language.many(got, "byte", "bytes", "byte", "bytes")) after the headers, but Content-Length says \(expected).", "\(app.language.many(got, "byte", "bytes", "byte", "bytes")) depois dos cabeçalhos, mas o Content-Length diz \(expected).")
         case .badChunk: app.t("A chunk size is not a hexadecimal number.", "O tamanho de um pedaço não é um número hexadecimal.")
         case .unfinishedChunks: app.t("The chunked body stopped before the zero-size chunk.", "O corpo chunked parou antes do pedaço de tamanho zero.")
         case .bodyAfterHead(let got):
-            app.t("A response to HEAD has no body, but \(got) bytes came after the headers.", "Resposta a HEAD não tem corpo, mas vieram \(got) bytes depois dos cabeçalhos.")
+            app.t("A response to HEAD has no body, but \(app.language.many(got, "byte", "bytes", "byte", "bytes")) came after the headers.", "Resposta a HEAD não tem corpo, mas \(got == 1 ? "veio" : "vieram") \(app.language.many(got, "byte", "bytes", "byte", "bytes")) depois dos cabeçalhos.")
         }
         return Label(text, systemImage: "exclamationmark.triangle.fill")
             .font(.callout)
@@ -442,13 +442,13 @@ private struct ResponseCard: View {
             }
         } else if let chunks = response.chunks {
             VStack(alignment: .leading, spacing: 6) {
-                LabelText(app.t("\(chunks.count) chunks", "\(chunks.count) pedaços"))
+                LabelText(app.language.many(chunks.count, "chunk", "chunks", "pedaço", "pedaços"))
                 ForEach(Array(chunks.enumerated()), id: \.offset) { _, chunk in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(chunk.sizeLine)
                             .foregroundStyle(Theme.link)
                             .frame(minWidth: 28, alignment: .trailing)
-                            .help(app.t("\(chunk.data.unicodeScalars.count) bytes", "\(chunk.data.unicodeScalars.count) bytes"))
+                            .help(app.language.many(chunk.data.unicodeScalars.count, "byte", "bytes", "byte", "bytes"))
                         Text(chunk.data.trimmingCharacters(in: .newlines)).foregroundStyle(Theme.text)
                     }
                     .font(.system(size: 13 * scale, design: .monospaced))

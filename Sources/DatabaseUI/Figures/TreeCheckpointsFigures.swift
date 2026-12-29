@@ -284,7 +284,7 @@ private struct SplitCutFigure: View {
     private func side(_ name: String, _ cells: Int) -> some View {
         VStack(spacing: 1) {
             Text(name).foregroundStyle(Theme.secondary)
-            Text(lang.count(cells, "cell", "cells", "célula", "células")).fontWeight(.semibold).foregroundStyle(tint)
+            Text(lang.many(cells, "cell", "cells", "célula", "células")).fontWeight(.semibold).foregroundStyle(tint)
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
         .fixedSize()
@@ -293,7 +293,7 @@ private struct SplitCutFigure: View {
     private func sum(_ n: Int) -> some View {
         let there = Double(cut.sum(n)) >= cut.half
         return FlowLayout(spacing: 8) {
-            Text(lang.count(n, "cell", "cells", "célula", "células") + ": \(lang.number(cut.sum(n)))")
+            Text(lang.many(n, "cell", "cells", "célula", "células") + ": \(lang.number(cut.sum(n)))")
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: there ? .bold : .regular, design: .monospaced))
                 .foregroundStyle(there ? Theme.warn : Theme.text)
             FigureNote(there ? lang.t("reaches it", "chega lá") : lang.t("not yet", "ainda não"))

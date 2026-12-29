@@ -384,7 +384,7 @@ struct HashOrSortedFigure: View {
             }
             return sorted
                 ? lang.t("End of the input: the last box closes. There was **never more than one open**, whatever the number of groups.", "Fim da entrada: a última caixa se fecha. **Nunca houve mais de uma aberta**, seja qual for o número de grupos.")
-                : lang.t("Only now, at the end, do the boxes become rows: any of them could still receive a value. At most \(sketch.most) were open.", "Só agora, no fim, as caixas viram linhas: até aqui, qualquer uma ainda podia receber um valor. No máximo, \(sketch.most) ficaram abertas.")
+                : lang.t("Only now, at the end, do the boxes become rows: any of them could still receive a value. At most \(sketch.most) \(sketch.most == 1 ? "was" : "were") open.", "Só agora, no fim, as caixas viram linhas: até aqui, qualquer uma ainda podia receber um valor. No máximo, \(sketch.most) \(sketch.most == 1 ? "ficou aberta" : "ficaram abertas").")
         }
         switch now.act {
         case .opened:

@@ -75,7 +75,7 @@ struct CatalogRowsFigure: View {
         .font(.system(size: max(11.5 * k, Theme.minimumSize), weight: .medium, design: .monospaced))
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("\(CatalogRows.catalogs[catalog]): \(marks.count) rows", "\(CatalogRows.catalogs[catalog]): \(marks.count) linhas"))
+        .accessibilityLabel("\(CatalogRows.catalogs[catalog]): " + lang.many(marks.count, "row", "rows", "linha", "linhas"))
     }
 
     private var note: String {

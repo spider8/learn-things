@@ -134,7 +134,7 @@ private struct ScriptPanel: View {
             HStack(alignment: .firstTextBaseline) {
                 LabelText(lang.t("The script, operation by operation", "O roteiro, operação por operação"))
                 Spacer(minLength: 8)
-                Text(lang.count(r.ops.count, "disk operation", "disk operations", "operação de disco", "operações de disco"))
+                Text(lang.many(r.ops.count, "disk operation", "disk operations", "operação de disco", "operações de disco"))
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
                     .foregroundStyle(Theme.secondary)
             }
@@ -499,7 +499,7 @@ private struct CrashCheckNote: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     ForEach(report.counts.keys.sorted(), id: \.self) { table in
-                        Text("\(table): " + lang.count(report.counts[table] ?? 0, "row", "rows", "linha", "linhas"))
+                        Text("\(table): " + lang.many(report.counts[table] ?? 0, "row", "rows", "linha", "linhas"))
                             .foregroundStyle(Theme.secondary)
                     }
                 }

@@ -574,6 +574,23 @@ está em `docs/explique-meu-erro.md`.
 - **O que é mais estreito que o cartão fica no centro.** O cartão centraliza a figura; dentro dela, o
   seletor, o desenho e a nota ficam cada um no centro, para uma nota comprida não empurrar o desenho.
   `alignment: .leading` na raiz de uma figura é quase sempre erro.
+- **O leitor de tela não lê Markdown.** `accessibilityLabel(nota)` diz as crases e os asteriscos, e a dica do
+  mouse também. Um desenho se descreve com `.figureDescription(texto)`, que tira a marcação e se cala quando o
+  texto é a própria nota da figura; o resto passa por `MarkdownText.plain`. Fora de `FigureSteps`, a figura diz
+  qual é a nota com `.environment(\.figureNote, nota)`.
+- **`Toggle` com `.switch` e `TextField` não dizem o nome ao leitor de tela.** O macOS deixa o rótulo fora da
+  chave, e o do campo vira só o texto de fundo. Use `.toggleStyle(.namedSwitch)` e um `accessibilityLabel` no
+  campo e no `Stepper` cujo rótulo é o próprio valor.
+- **`.accessibilityLabel("xid \(n)")` põe separador de milhar no número** quando o tipo inferido é
+  `LocalizedStringKey`. Para um identificador, `Text(verbatim:)`.
+- **Contagem é `lang.many(n, "row", "rows", "linha", "linhas")`** (`LearnCore/Counts.swift`), e `lang.noun` quando o
+  número já está escrito. `"\(n) linhas"` só se `n` nunca for 1. Quantidade leva `lang.number`; posição, porta e
+  número de sequência ficam sem separador.
+- **`SpokenFigureTests` ouve as figuras de todos os cursos.** `COURSE=`, `ONLY=` e `TURNS=25` (mexe nos controles)
+  restringem ou aprofundam, e `SPOKEN=<pasta>` grava o que se ouviu. Um botão apertado pela acessibilidade fora
+  de um laço aninhado para o laço do processo, e os testes acabam com código 0 sem dizer nada.
+- **`--filter FigureTests` também roda testes do `SQLCoreTests` que sobem o PostgreSQL**, porque os arquivos de lá
+  acabam em `FigureTests`. Só o alvo das figuras é `--filter '^FigureTests\.'`.
 - **Id repetido em dois grupos some com uma figura sem ninguém acusar:** a primeira sai nos dois lugares.
 - **`photographFigures` só mostra o estado inicial.** `STEPS=0,3,7` fotografa cada passo de uma `FigureSteps`.
   Numa figura com seletor, troque o valor inicial por um momento, fotografe cada estado e desfaça.

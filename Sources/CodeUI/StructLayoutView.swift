@@ -30,7 +30,7 @@ struct StructLayoutView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(layout.name).font(.system(size: size * 0.8, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.text)
                     Spacer(minLength: 8)
-                    Text("\(layout.size) bytes").font(.system(size: size * 0.8, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text(lang.many(layout.size, "byte", "bytes", "byte", "bytes")).font(.system(size: size * 0.8, weight: .semibold)).foregroundStyle(Theme.text)
                 }
                 .padding(.leading, gutter)
                 ruler(layout, cell: cell)
@@ -85,7 +85,7 @@ struct StructLayoutView: View {
                 Hatch(gap: mono * 0.55).stroke(Theme.tertiary.opacity(0.45), lineWidth: 1).clipShape(shape)
                 shape.strokeBorder(Theme.tertiary.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                 label {
-                    Text(lang.t("\(segment.count) bytes of padding", "\(segment.count) de preenchimento"))
+                    Text(lang.many(segment.count, "byte of padding", "bytes of padding", "de preenchimento", "de preenchimento"))
                     Text("\(segment.count)")
                 }
                 .font(.system(size: max(mono * 0.92, Theme.minimumSize)))
@@ -146,10 +146,10 @@ struct StructLayoutView: View {
             if let field = segment.field {
                 lang.t("\(field.name), \(field.type), at byte \(field.offset)", "\(field.name), \(field.type), no byte \(field.offset)")
             } else {
-                lang.t("\(segment.count) bytes of padding", "\(segment.count) bytes de preenchimento")
+                lang.many(segment.count, "byte of padding", "bytes of padding", "byte de preenchimento", "bytes de preenchimento")
             }
         }
-        return "\(layout.name), \(layout.size) bytes: " + segments.joined(separator: "; ")
+        return "\(layout.name), \(lang.many(layout.size, "byte", "bytes", "byte", "bytes")): " + segments.joined(separator: "; ")
     }
 }
 

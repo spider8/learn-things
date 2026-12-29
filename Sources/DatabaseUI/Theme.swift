@@ -45,13 +45,3 @@ extension PageKind {
         }
     }
 }
-
-extension AppLanguage {
-    /// "1 table" e "2 tables": o número com a palavra no singular ou no plural, em cada idioma.
-    func count(_ n: Int, _ en: String, _ enMany: String, _ pt: String, _ ptMany: String) -> String {
-        number(n) + " " + (n == 1 ? t(en, pt) : t(enMany, ptMany))
-    }
-
-    /// "1,500" em inglês e "1.500" em português.
-    func number(_ n: Int) -> String { n.formatted(.number.locale(locale)) }
-}

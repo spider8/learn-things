@@ -9,7 +9,7 @@ extension WireScript {
         trips = exchange.packets.map { packet in
             guard packet.outbound else {
                 return Trip(from: 1, to: 0, label: packet.opening ? "SYN+ACK" : "ack \(packet.ack)",
-                            detail: windows ? lang.t("window \(packet.window)", "janela \(packet.window)") : nil,
+                            detail: windows ? lang.t("window \(lang.number(packet.window))", "janela \(lang.number(packet.window))") : nil,
                             tint: SegmentPalette.color(packet.opening ? .syn : .ack), lost: packet.lost)
             }
             let bytes = packet.length == 1 ? "byte \(packet.seq)" : "\(packet.seq)–\(packet.last)"
@@ -74,18 +74,18 @@ struct ExchangeStory {
     }
 
     private func departs(_ sent: [Exchange.Packet], _ last: Exchange.Moment) -> String {
-        let flying = number(last.next - last.acked)
+        let flying = lang.many(last.next - last.acked, "byte", "bytes", "byte", "bytes")
         if last.next >= last.acked + last.window {
             if sent.count == 1, last.acked > 1, let only = sent.first {
-                return lang.t("ana sends **\(only.seq)**, and the window is full again: \(flying) bytes in flight.",
-                              "ana manda o **\(only.seq)**, e a janela está cheia de novo: \(flying) bytes em voo.")
+                return lang.t("ana sends **\(only.seq)**, and the window is full again: \(flying) in flight.",
+                              "ana manda o **\(only.seq)**, e a janela está cheia de novo: \(flying) em voo.")
             }
-            return lang.t("ana sends until the window is full: **\(flying)** bytes in flight. Nothing else may leave before an ack.",
-                          "ana manda até a janela encher: **\(flying)** bytes em voo. Nada mais pode sair antes de um ack.")
+            return lang.t("ana sends until the window is full: **\(flying)** in flight. Nothing else may leave before an ack.",
+                          "ana manda até a janela encher: **\(flying)** em voo. Nada mais pode sair antes de um ack.")
         }
         return sent.count == 1
-            ? lang.t("ana sends one segment. **\(flying)** bytes in flight.", "ana manda um segmento. **\(flying)** bytes em voo.")
-            : lang.t("ana sends \(sent.count) segments. **\(flying)** bytes in flight, all in the outstanding list.", "ana manda \(sent.count) segmentos. **\(flying)** bytes em voo, todos na lista.")
+            ? lang.t("ana sends one segment. **\(flying)** in flight.", "ana manda um segmento. **\(flying)** em voo.")
+            : lang.t("ana sends \(sent.count) segments. **\(flying)** in flight, all in the outstanding list.", "ana manda \(sent.count) segmentos. **\(flying)** em voo, todos na lista.")
     }
 
     private func reachesWeb(_ moments: ArraySlice<Exchange.Moment>, _ last: Exchange.Moment) -> String {
@@ -99,12 +99,12 @@ struct ExchangeStory {
                 return lang.t("Byte \(exchange.packets[id].seq) finds the queue full. web drops it and acknowledges only what it already had, with window **0**.",
                               "O byte \(exchange.packets[id].seq) encontra a fila cheia. web o descarta e confirma só o que já tinha, com janela **0**.")
             }
-            return lang.t("The bytes enter web's queue. **\(number(free))** bytes are left free, and the ack announces that number.",
-                          "Os bytes entram na fila de web. Sobram **\(number(free))** livres, e é esse número que o ack anuncia.")
+            return lang.t("The bytes enter web's queue. **\(number(free))** \(free == 1 ? "byte is" : "bytes are") left free, and the ack announces that number.",
+                          "Os bytes entram na fila de web. \(free == 1 ? "Sobra **1** livre" : "Sobram **\(number(free))** livres"), e é esse número que o ack anuncia.")
         }
         guard let hole = last.pending.first else {
-            return lang.t("web has everything up to byte \(number(last.pushed)) and acknowledges it. ana does not know that yet.",
-                          "web tem tudo até o byte \(number(last.pushed)) e confirma. ana ainda não sabe disso.")
+            return lang.t("web has everything up to byte \(last.pushed) and acknowledges it. ana does not know that yet.",
+                          "web tem tudo até o byte \(last.pushed) e confirma. ana ainda não sabe disso.")
         }
         return lang.t("web is missing byte **\(last.pushed + 1)**. It keeps what arrived from \(hole.lowerBound) on, and each arrival repeats **ack \(last.pushed + 1)**.",
                       "Falta a web o byte **\(last.pushed + 1)**. Ela guarda o que chegou de \(hole.lowerBound) em diante, e cada chegada repete o **ack \(last.pushed + 1)**.")
@@ -141,12 +141,12 @@ struct ExchangeStory {
                           "Janela zero. ana não se cala: manda o **byte \(probe.seq)** como sonda, para obrigar uma resposta.")
         }
         if packet.window == 0 {
-            return lang.t("Window **zero**: ana has \(number(exchange.setup.bytes - last.next + 1)) bytes left and may send none of them.",
-                          "Janela **zero**: ana ainda tem \(number(max(exchange.setup.bytes - last.next + 1, 0))) bytes e não pode mandar nenhum.")
+            return lang.t("Window **zero**: ana has \(lang.many(max(exchange.setup.bytes - last.next + 1, 0), "byte", "bytes", "byte", "bytes")) left and may send nothing.",
+                          "Janela **zero**: ana ainda tem \(lang.many(max(exchange.setup.bytes - last.next + 1, 0), "byte", "bytes", "byte", "bytes")) e não pode mandar nada.")
         }
         if let first = fresh.first {
             return packet.update
-                ? lang.t("web announced on its own that \(number(packet.window)) bytes are free. ana sends from \(first.seq) on.", "web avisou por conta própria que há \(number(packet.window)) bytes livres. ana manda do \(first.seq) em diante.")
+                ? lang.t("web announced on its own that \(lang.many(packet.window, "byte is", "bytes are", "byte", "bytes")) free. ana sends from \(first.seq) on.", "web avisou por conta própria que há \(lang.many(packet.window, "byte", "bytes", "byte livre", "bytes livres")). ana manda do \(first.seq) em diante.")
                 : lang.t("Ack \(packet.ack) takes the front out of the window. The window moves, and byte \(first.seq) onward may leave.", "O ack \(packet.ack) tira o começo da janela. Ela anda, e do byte \(first.seq) em diante já pode sair.")
         }
         if sent.isEmpty, last.next < last.acked + last.window, last.next <= exchange.setup.bytes, before?.acked != last.acked {
@@ -170,17 +170,19 @@ struct ExchangeStory {
     }
 
     private func reads(_ count: Int, _ last: Exchange.Moment, answered: Bool) -> String {
-        let free = number(exchange.setup.capacity - (last.pushed - last.popped))
+        let read = lang.many(count, "byte", "bytes", "byte", "bytes")
+        let room = exchange.setup.capacity - (last.pushed - last.popped)
+        let free = number(room), livres = "\(free) \(room == 1 ? "livre" : "livres")"
         if last.popped == exchange.setup.bytes {
-            return lang.t("The app reads the last \(number(count)) bytes. All \(number(last.popped)) were delivered.", "A aplicação lê os últimos \(number(count)) bytes. Os \(number(last.popped)) foram entregues.")
+            return lang.t("The app reads the last \(count == 1 ? "byte" : read). All \(number(last.popped)) were delivered.", "A aplicação lê \(count == 1 ? "o último byte" : "os últimos \(read)"). Os \(number(last.popped)) foram entregues.")
         }
         if answered {
-            return lang.t("The app reads \(number(count)) bytes and web **announces** it: \(free) free.", "A aplicação lê \(number(count)) bytes e web **avisa**: \(free) livres.")
+            return lang.t("The app reads \(read) and web **announces** it: \(free) free.", "A aplicação lê \(read) e web **avisa**: \(livres).")
         }
         guard last.next > last.acked || last.next <= exchange.setup.bytes, last.window == 0 else {
-            return lang.t("The app reads \(number(count)) bytes. Now \(free) are free.", "A aplicação lê \(number(count)) bytes. Agora há \(free) livres.")
+            return lang.t("The app reads \(read). Now \(free) \(room == 1 ? "is" : "are") free.", "A aplicação lê \(read). Agora há \(livres).")
         }
-        return lang.t("The app reads \(number(count)) bytes. \(free) are free, and web **says nothing**: ana still believes the window is 0.",
-                      "A aplicação lê \(number(count)) bytes. Há \(free) livres, e web **não avisa**: ana ainda acha que a janela é 0.")
+        return lang.t("The app reads \(read). \(free) \(room == 1 ? "is" : "are") free, and web **says nothing**: ana still believes the window is 0.",
+                      "A aplicação lê \(read). Há \(livres), e web **não avisa**: ana ainda acha que a janela é 0.")
     }
 }

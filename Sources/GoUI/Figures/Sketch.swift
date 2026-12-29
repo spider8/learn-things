@@ -115,8 +115,7 @@ struct SketchView: View {
                     .transition(.opacity)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
+        .figureDescription(spoken)
     }
 
     private func box(_ box: Sketch.Box) -> some View {

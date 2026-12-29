@@ -93,7 +93,7 @@ extension ChallengeID {
 
     /// O que a mesma pergunta custa por outro caminho, para mostrar depois da rodada.
     func comparison(_ other: ChallengeResult.Other, _ lang: AppLanguage) -> String? {
-        let pages = lang.count(other.reads, "page", "pages", "página", "páginas")
+        let pages = lang.many(other.reads, "page", "pages", "página", "páginas")
         return switch self {
         case .cover: lang.t(
             "Asking for city as well costs \(pages): the difference is the descent through the table.",
@@ -298,7 +298,7 @@ private struct Meter: View {
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             } else if id != .crash, !result.correct {
-                Text(lang.count(result.rows ?? 0, "row", "rows", "linha", "linhas")
+                Text(lang.many(result.rows ?? 0, "row", "rows", "linha", "linhas")
                      + lang.t(", and the reference returns \(lang.number(result.expectedRows ?? 0)).", ", e a referência devolve \(lang.number(result.expectedRows ?? 0))."))
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                     .foregroundStyle(Theme.fail)
@@ -322,7 +322,7 @@ private struct Meter: View {
             return lang.t("\(lang.number(result.survived ?? 0)) of \(lang.number(result.total ?? 0)) cuts survived", "\(lang.number(result.survived ?? 0)) de \(lang.number(result.total ?? 0)) cortes sobreviveram")
         }
         return lang.t("\(lang.number(result.reads)) of \(lang.number(result.budget)) pages read", "\(lang.number(result.reads)) de \(lang.number(result.budget)) páginas lidas")
-            + " · " + lang.count(result.rows ?? 0, "row", "rows", "linha", "linhas")
+            + " · " + lang.many(result.rows ?? 0, "row", "rows", "linha", "linhas")
     }
 }
 

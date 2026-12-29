@@ -235,7 +235,7 @@ private struct FutureSizeFigure: View {
     var body: some View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("What crosses the pause", "O que atravessa a pausa"), selection: $kind, options: [
-                (.small, lang.t("Only `n`", "Só o `n`").replacingOccurrences(of: "`", with: "")),
+                (.small, lang.t("Only n", "Só o n")),
                 (.across, lang.t("Array used later", "Array usado depois")),
                 (.closed, lang.t("Array in a block", "Array num bloco")),
                 (.heap, lang.t("In a Vec", "Num Vec")),
@@ -269,7 +269,7 @@ private struct FutureSizeFigure: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Caption(name)
-                Mono("\(bytes) bytes", color: bytes > 0 ? tint : Theme.secondary, weight: .semibold).contentTransition(.numericText())
+                Mono(lang.many(bytes, "byte", "bytes", "byte", "bytes"), color: bytes > 0 ? tint : Theme.secondary, weight: .semibold).contentTransition(.numericText())
             }
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 4).fill(Theme.fill).overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.hairline))

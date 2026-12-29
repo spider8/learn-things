@@ -402,6 +402,7 @@ struct SpecificityFigure: View {
     private func side(_ index: Int, _ selector: SelectorSketch?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField(lang.t("a selector", "um seletor"), text: index == 0 ? $left : $right)
+                .accessibilityLabel(lang.t("a selector", "um seletor"))
                 .textFieldStyle(.roundedBorder)
                 .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
                 .autocorrectionDisabled()

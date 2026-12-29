@@ -33,6 +33,7 @@ private struct UTF8Figure: View {
         VStack(spacing: 14) {
             LabeledControl(label: lang.t("Type here", "Digite aqui")) {
                 TextField(lang.t("Text", "Texto"), text: Binding(get: { text }, set: { typed = String($0.prefix(Self.limit)) }))
+                    .accessibilityLabel(lang.t("Text", "Texto"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(14, scale: scale, maxFactor: 1.4))
                     .frame(width: 190 * scale.figureScale)

@@ -26,7 +26,7 @@ struct VimHelpSheet: View {
                 Text(language.t("Vim Mode", "Modo vim")).font(Theme.panelTitle(scale))
                 Spacer()
                 Toggle(language.t("Use in code editors", "Usar nos editores de código"), isOn: $vimMode)
-                    .toggleStyle(.switch)
+                    .toggleStyle(.namedSwitch)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {

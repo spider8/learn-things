@@ -25,7 +25,7 @@ struct FenceFigure: View {
             VStack(spacing: 6) {
                 stage(lang.t("read from `eventos`", "lido de `eventos`"), RowInk.left, part: sketch.fenced ? 1 : 0,
                       value: sketch.fenced ? rows(FenceSketch.table) : sketch.kept.map(rows).joined(separator: " + "),
-                      detail: sketch.fenced ? lang.t("the whole table, \(sketch.pages) pages", "a tabela inteira, \(sketch.pages) páginas") : lang.t("through the index, \(sketch.pages) pages", "pelo índice, \(sketch.pages) páginas"),
+                      detail: sketch.fenced ? lang.t("the whole table, \(lang.many(sketch.pages, "page", "pages", "página", "páginas"))", "a tabela inteira, \(lang.many(sketch.pages, "page", "pages", "página", "páginas"))") : lang.t("through the index, \(lang.many(sketch.pages, "page", "pages", "página", "páginas"))", "pelo índice, \(lang.many(sketch.pages, "page", "pages", "página", "páginas"))"),
                       filtered: !sketch.fenced, sketch)
                 FigureArrow(symbol: "arrow.down")
                 stage(lang.t("kept in the CTE `e`", "guardado na CTE `e`"), RowInk.work, part: sketch.fenced ? 1 : nil,

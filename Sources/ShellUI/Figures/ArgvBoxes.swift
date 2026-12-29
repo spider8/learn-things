@@ -64,7 +64,7 @@ struct ArgvBoxes: View {
     }
 
     static func count(_ count: Int, _ lang: AppLanguage) -> String {
-        count == 1 ? lang.t("1 argument", "1 argumento") : lang.t("\(count) arguments", "\(count) argumentos")
+        lang.many(count, "argument", "arguments", "argumento", "argumentos")
     }
 }
 

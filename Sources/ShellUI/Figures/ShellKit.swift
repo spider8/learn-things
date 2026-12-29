@@ -209,7 +209,7 @@ struct SmallSwitch: View {
                 .foregroundStyle(Theme.text)
                 .fixedSize()
         }
-        .toggleStyle(.switch)
+        .toggleStyle(.namedSwitch)
         .controlSize(.mini)
         .fixedSize()
     }

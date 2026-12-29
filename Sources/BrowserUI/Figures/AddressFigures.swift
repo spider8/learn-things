@@ -249,6 +249,7 @@ private struct FigureField: View {
 
     var body: some View {
         TextField(name, text: $text)
+            .accessibilityLabel(name)
             .textFieldStyle(.plain)
             .labelsHidden()
             .autocorrectionDisabled()

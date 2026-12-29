@@ -201,6 +201,7 @@ private struct GlobOrRegexFigure: View {
                 FigurePicker(label: lang.t("Pattern", "Padrão"), selection: Binding { typed.isEmpty ? pattern : "" } set: { pattern = $0; typed = "" },
                              options: PatternReading.patterns.map { ($0, $0) } + (typed.isEmpty ? [] : [("", lang.t("yours", "o seu"))]))
                 TextField(lang.t("or type one", "ou digite um"), text: Binding { typed } set: { typed = String($0.filter { $0.isLetter || $0.isNumber || ".*?[]!^+-".contains($0) }.prefix(10)) })
+                    .accessibilityLabel(lang.t("or type one", "ou digite um"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
                     .autocorrectionDisabled()

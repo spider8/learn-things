@@ -101,8 +101,8 @@ private struct SpherePlaceFigure: View {
     var body: some View {
         VStack(spacing: 14) {
             FigureScene(424, 214, label: lang.t(
-                "Seen from the side, height \(lang.number(point[2], 2)) and radius \(lang.number(cos(FigureMath.radians(place.latitude)), 2)); from above, the longitude turns \(Int(place.longitude)) degrees.",
-                "De lado, altura \(lang.number(point[2], 2)) e raio \(lang.number(cos(FigureMath.radians(place.latitude)), 2)); de cima, a longitude gira \(Int(place.longitude)) graus."), draw: draw)
+                "Seen from the side, height \(lang.number(point[2], 2)) and radius \(lang.number(cos(FigureMath.radians(place.latitude)), 2)); from above, the longitude turns \(Int(place.longitude))°.",
+                "De lado, altura \(lang.number(point[2], 2)) e raio \(lang.number(cos(FigureMath.radians(place.latitude)), 2)); de cima, a longitude gira \(Int(place.longitude))°."), draw: draw)
             PlaceControls(place: $place, third: (Place(longitude: 70, latitude: 90), lang.t("pole", "polo")))
             LiveCode(["sphere(radians(\(codeNumber(place.longitude))), radians(\(codeNumber(place.latitude)))); // \(codeList(point, 3))"],
                      reserving: [["sphere(radians(-145), radians(-45)); // [-0.866, -0.866, -0.866]"]])
@@ -201,7 +201,7 @@ struct RouteFigure: View {
     var body: some View {
         let point = FigureMath.pointAt(Self.route, distance)
         VStack(spacing: 14) {
-            FigureScene(300, 230, label: lang.t("The signal at \(codeList(point)) after \(lang.number(distance)) units.", "O sinal em \(codeList(point)) depois de \(lang.number(distance)) unidades.")) { draw($0, point) }
+            FigureScene(300, 230, label: lang.t("The signal at \(codeList(point)) after a distance of \(lang.number(distance)).", "O sinal em \(codeList(point)) depois de andar \(lang.number(distance)).")) { draw($0, point) }
             FigureSlider(label: lang.t("Distance", "Distância"), value: $distance, range: -10...80, step: 1, text: lang.number(distance))
             LiveCode(["const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];", "pathLength(route); // 70", "pointAt(route, \(codeNumber(distance))); // \(codeList(point))"])
             FigureNote(note(distance), reserving: [-1, 15, 30, 50, 71].map(note), lines: .center)

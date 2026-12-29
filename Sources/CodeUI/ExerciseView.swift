@@ -70,7 +70,7 @@ struct ExerciseView: View {
         .toolbar { actions }
         .focusedSceneValue(\.exerciseMenu, session.menu)
         .onChange(of: session.resultText) { _, text in
-            if let text { AccessibilityNotification.Announcement(text.replacingOccurrences(of: "`", with: "")).post() }
+            if let text { AccessibilityNotification.Announcement(MarkdownText.plain(text)).post() }
         }
         .confirmationDialog(app.t("See the solution before you finish?", "Ver a solução antes de terminar?"),
                             isPresented: $session.confirmingSolution) {

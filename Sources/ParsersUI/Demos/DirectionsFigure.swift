@@ -40,8 +40,12 @@ struct DirectionsFigure: View {
 
     private var controls: some View {
         FlowLayout(spacing: 16, centered: true) {
-            Stepper(value: $count, in: 1...6) { Text(count == 1 ? app.t("1 letter a", "1 letra a") : app.t("\(count) letters a", "\(count) letras a")) }.fixedSize()
+            Stepper(value: $count, in: 1...6) { Text(app.language.many(count, "letter a", "letters a", "letra a", "letras a")) }.fixedSize()
+                .accessibilityLabel(app.t("Letters a", "Letras a"))
+                .accessibilityValue("\(count)")
             Stepper(value: $window, in: 1...4) { Text("k = \(window)") }.fixedSize()
+                .accessibilityLabel("k")
+                .accessibilityValue("\(window)")
             Picker(app.t("Last letter", "Última letra"), selection: $last) { Text("c").tag("c"); Text("d").tag("d") }
                 .pickerStyle(.segmented).labelsHidden().segmentedSize(scale).fixedSize()
         }

@@ -120,6 +120,7 @@ package struct FigureSteps<Drawing: View>: View {
                 drawing(current)
             }
             .animation(still ? nil : .smooth(duration: 0.45), value: step)
+            .environment(\.figureNote, notes[current])
             FigureNote(notes[current], reserving: notes, lines: .center)
                 .frame(maxWidth: 560)
                 .accessibilityAddTraits(.updatesFrequently)

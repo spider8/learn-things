@@ -132,6 +132,7 @@ private struct GrepOptionsFigure: View {
                 FigurePicker(label: lang.t("Pattern", "Padrão"), selection: Binding { typed.isEmpty ? pattern : "" } set: { pattern = $0; typed = "" },
                              options: GrepSketch.patterns.map { ($0, $0) } + (typed.isEmpty ? [] : [("", lang.t("yours", "o seu"))]))
                 TextField(lang.t("or type a word", "ou digite um texto"), text: Binding { typed } set: { typed = String(Self.plain($0).drop { $0 == "-" }.prefix(16)) })
+                    .accessibilityLabel(lang.t("or type a word", "ou digite um texto"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
                     .autocorrectionDisabled()

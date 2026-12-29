@@ -41,8 +41,6 @@ public enum ResultCompare {
         return String(rounded)
     }
 
-    private static func plural(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
-
     public static func compare(user: PGResult?, expected: PGResult, ordered: Bool = false, names: Bool = true, source: Source = .answer, language: AppLanguage = .en) -> RowComparison {
         var out = RowComparison()
         guard let user else {
@@ -56,9 +54,10 @@ public enum ResultCompare {
         let en = expected.fields.map(\.name), un = user.fields.map(\.name)
         if un.count != en.count {
             out.kind = .cols
+            let columns = language.many(un.count, "column", "columns", "coluna", "colunas")
             out.reason = language.t(
-                "Your result has \(plural(un.count, "column", "columns")); expected \(en.count) (\(en.joined(separator: ", "))).",
-                "Seu resultado tem \(plural(un.count, "coluna", "colunas")); \(en.count == 1 ? "o esperado é" : "o esperado são") \(en.count) (\(en.joined(separator: ", ")))."
+                "Your result has \(columns); expected \(en.count) (\(en.joined(separator: ", "))).",
+                "Seu resultado tem \(columns); \(en.count == 1 ? "o esperado é" : "o esperado são") \(en.count) (\(en.joined(separator: ", ")))."
             )
             return out
         }
@@ -92,12 +91,12 @@ public enum ResultCompare {
             out.expectedCells = pairs.expected
             var parts: [String] = []
             if uk.count != ek.count {
-                let rows = language.t(plural(uk.count, "row", "rows"), plural(uk.count, "linha", "linhas"))
-                let wanted = ek.count == 1 ? "o esperado é 1" : "o esperado são \(ek.count)"
+                let rows = language.many(uk.count, "row", "rows", "linha", "linhas")
+                let wanted = ek.count == 1 ? "o esperado é 1" : "o esperado são \(language.number(ek.count))"
                 parts.append(source == .verification
-                    ? language.t("The verification query returned \(rows); expected \(ek.count).",
+                    ? language.t("The verification query returned \(rows); expected \(language.number(ek.count)).",
                                  "A consulta de verificação devolveu \(rows); \(wanted).")
-                    : language.t("Your result has \(rows); expected \(ek.count).",
+                    : language.t("Your result has \(rows); expected \(language.number(ek.count)).",
                                  "Seu resultado tem \(rows); \(wanted)."))
             }
             // Cada linha entra numa frase só: a que difere em uma ou duas colunas não é contada também
@@ -107,29 +106,25 @@ public enum ResultCompare {
             if near > 0 {
                 let columns = pairs.columns.map { "\"\(en[$0])\"" }.joined(separator: language.t(" and ", " e "))
                     + (source == .verification ? language.t(" of the verification query", " da consulta de verificação") : "")
-                let one = pairs.columns.count == 1
-                parts.append(language.t(
-                    (capped ? "At least " : "") + plural(near, "row differs", "rows differ") + " only in \(one ? "column" : "columns") \(columns).",
-                    (capped ? "Pelo menos " : "") + plural(near, "linha difere", "linhas diferem") + " só \(one ? "na coluna" : "nas colunas") \(columns)."
-                ))
+                parts.append((capped ? language.t("At least ", "Pelo menos ") : "")
+                    + language.many(near, "row differs", "rows differ", "linha difere", "linhas diferem")
+                    + " " + language.noun(pairs.columns.count, "only in column", "only in columns", "só na coluna", "só nas colunas") + " \(columns).")
             }
             let missing = out.missing.count - near, extra = out.extra.count - near
             // Acima do teto nem todas foram comparadas, e as que restam podem ser do mesmo tipo.
             if !capped, missing == extra, missing > 0 {
-                parts.append(language.t(
-                    plural(missing, near > 0 ? "other row has different values." : "row has different values.",
-                           near > 0 ? "other rows have different values." : "rows have different values."),
-                    plural(missing, near > 0 ? "outra linha tem valores diferentes." : "linha tem valores diferentes.",
-                           near > 0 ? "outras linhas têm valores diferentes." : "linhas têm valores diferentes.")
-                ))
+                parts.append(near > 0
+                    ? language.many(missing, "other row has different values.", "other rows have different values.",
+                                    "outra linha tem valores diferentes.", "outras linhas têm valores diferentes.")
+                    : language.many(missing, "row has different values.", "rows have different values.",
+                                    "linha tem valores diferentes.", "linhas têm valores diferentes."))
             } else if !capped {
                 if missing > 0 {
-                    parts.append(language.t(plural(missing, "expected row is missing.", "expected rows are missing."),
-                                            plural(missing, "linha esperada não aparece.", "linhas esperadas não aparecem.")))
+                    parts.append(language.many(missing, "expected row is missing.", "expected rows are missing.",
+                                               "linha esperada não aparece.", "linhas esperadas não aparecem."))
                 }
                 if extra > 0 {
-                    parts.append(language.t(plural(extra, "row is extra.", "rows are extra."),
-                                            plural(extra, "linha sobra.", "linhas sobram.")))
+                    parts.append(language.many(extra, "row is extra.", "rows are extra.", "linha sobra.", "linhas sobram."))
                 }
             }
             out.reason = parts.joined(separator: " ")

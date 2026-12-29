@@ -248,7 +248,7 @@ private struct ShortRecordFigure: View {
     }
 
     private func header(_ byte: String) -> ByteField {
-        ByteField([byte], name: lang.t("header", "cabeçalho"), note: "\(Int(byte, radix: 16)!) bytes")
+        ByteField([byte], name: lang.t("header", "cabeçalho"), note: lang.many(Int(byte, radix: 16)!, "byte", "bytes", "byte", "bytes"))
     }
 
     private func idType(_ byte: String) -> ByteField { ByteField([byte], name: lang.t("type of id", "tipo de id"), note: "NULL", tint: Self.id) }

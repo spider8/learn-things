@@ -100,7 +100,7 @@ struct LockTimeline: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(lang.t("Session \(item.session)", "Sessão \(item.session)") + (item.sql.isEmpty ? "" : ", \(item.sql)") + ", \(remark(index))")
+        .accessibilityLabel(lang.t("Session \(item.session)", "Sessão \(item.session)") + (item.sql.isEmpty ? "" : ", \(item.sql)") + ", " + MarkdownText.plain(remark(index)))
     }
 
     private func track(_ session: String, after index: Int) -> SessionRail.Track {

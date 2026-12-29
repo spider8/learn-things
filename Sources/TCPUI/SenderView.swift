@@ -256,9 +256,7 @@ private struct SenderState: View {
             GridRow {
                 metric(
                     lang.t("Retransmissions", "Retransmissões"),
-                    moment.retransmissions == 1
-                        ? lang.t("1 in a row", "1 seguida")
-                        : lang.t("\(moment.retransmissions) in a row", "\(moment.retransmissions) seguidas")
+                    lang.many(moment.retransmissions, "in a row", "in a row", "seguida", "seguidas")
                 )
                 metric(lang.t("Next seq", "Próximo seq"), Numbers.integer(moment.next, language: lang))
             }
@@ -390,9 +388,7 @@ private struct WindowCard: View {
             lang.t("room for ", "cabem mais ") + Numbers.integer(room, language: lang),
         ]
         if !lost.isEmpty {
-            parts.append(lost.count == 1
-                ? lang.t("1 lost segment", "1 segmento perdido")
-                : lang.t("\(lost.count) lost segments", "\(lost.count) segmentos perdidos"))
+            parts.append(lang.many(lost.count, "lost segment", "lost segments", "segmento perdido", "segmentos perdidos"))
         }
         return parts.joined(separator: ", ") + lang.t(" of ", " de ") + Numbers.integer(trace.span, language: lang)
     }

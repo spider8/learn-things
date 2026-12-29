@@ -593,7 +593,7 @@ private struct FrameChip: View {
 
     private var help: String {
         var parts = [lang.t("Frame \(frame.frame), page \(frame.page)", "Quadro \(frame.frame), página \(frame.page)")]
-        if frame.commit > 0 { parts.append(lang.t("ends a commit: ", "fecha um commit: ") + lang.count(frame.commit, "page", "pages", "página", "páginas")) }
+        if frame.commit > 0 { parts.append(lang.t("ends a commit: ", "fecha um commit: ") + lang.many(frame.commit, "page", "pages", "página", "páginas")) }
         if !live { parts.append(lang.t("past the end the header gives: an older log", "além do fim que o cabeçalho dá: um log mais velho")) }
         else if copied { parts.append(lang.t("already copied into the database file", "já copiado para o arquivo do banco")) }
         if let slot = frame.slot { parts.append(lang.t("hash slot \(slot) in the -shm", "vaga \(slot) do hash no -shm")) }

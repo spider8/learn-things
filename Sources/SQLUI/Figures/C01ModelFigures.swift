@@ -283,8 +283,8 @@ private struct AbsenceFigure: View {
         let tests = sketch.tests(id), result = sketch.result(id), nulls = tests.count { $0 == .unknown }
         let known = lang.many(nulls, "NULL", "NULLs", "NULL", "NULL")
         switch (step, way) {
-        case (0, .notIn): return lang.t("The subquery becomes a list of \(sketch.list.count) values.", "A subconsulta vira uma lista de \(sketch.list.count) valores.")
-        case (0, .notExists): return lang.t("The subquery has \(sketch.list.count) rows to try.", "A subconsulta tem \(sketch.list.count) linhas para tentar.")
+        case (0, .notIn): return lang.t("The subquery becomes a list of \(lang.many(sketch.list.count, "value", "values", "valor", "valores")).", "A subconsulta vira uma lista de \(lang.many(sketch.list.count, "value", "values", "valor", "valores")).")
+        case (0, .notExists): return lang.t("The subquery has \(lang.many(sketch.list.count, "row", "rows", "linha", "linhas")) to try.", "A subconsulta tem \(lang.many(sketch.list.count, "row", "rows", "linha", "linhas")) para tentar.")
         case (1, .notIn): return lang.t("`\(id) NOT IN (…)` is one `<>` per value of the list.", "`\(id) NOT IN (…)` é um `<>` para cada valor da lista.")
         case (1, .notExists): return lang.t("`EXISTS` looks for a row whose `indicado_por` is \(id).", "O `EXISTS` procura uma linha com `indicado_por` igual a \(id).")
         case (2, .notIn): return nulls == 0 ? lang.t("With no NULL in the list, each test gives TRUE or FALSE.", "Sem NULL na lista, cada teste dá TRUE ou FALSE.")

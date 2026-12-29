@@ -116,8 +116,8 @@ private struct FieldOfViewFigure: View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Field of view", "Campo de visão"), selection: $field, options: [90, 60, 30].map { ($0, "\(Int($0))°") })
             FigureScene(400, 190, label: lang.t(
-                "A field of \(Int(field)) degrees puts the screen, 400 tall, \(lang.number(focal, 0)) away from the eye.",
-                "Um campo de \(Int(field)) graus põe a tela, de 400 de altura, a \(lang.number(focal, 0)) do olho.")) { draw($0, focal) }
+                "A field of \(Int(field))° puts the screen, 400 tall, \(lang.number(focal, 0)) away from the eye.",
+                "Um campo de \(Int(field))° põe a tela, de 400 de altura, a \(lang.number(focal, 0)) do olho.")) { draw($0, focal) }
             FigureSlider(label: lang.t("Field of view", "Campo"), value: $field, range: 30...100, step: 1, text: "\(Int(field))°")
             LiveCode(["focalLength(400, radians(\(codeNumber(field)))); // \(codeNumber(focal, 2))"], reserving: [["focalLength(400, radians(100)); // 746.41"]])
         }

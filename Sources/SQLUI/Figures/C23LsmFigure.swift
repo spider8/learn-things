@@ -394,7 +394,7 @@ private struct LsmStage: View {
     private var spoken: String {
         frame.slots.enumerated().map { i, slot in
             let verdict = frame.verdicts.indices.contains(i) ? ", " + frame.verdicts[i].text : ""
-            return "\(slot.name(lang)): \(slot.count) \(lang.t("rows", "linhas"))\(verdict)"
+            return "\(slot.name(lang)): \(lang.many(slot.count, "row", "rows", "linha", "linhas"))\(verdict)"
         }.joined(separator: ". ")
     }
 }

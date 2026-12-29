@@ -227,8 +227,8 @@ private struct OverheadFigure: View {
 
     private func note(_ cost: WireCost) -> String {
         let share = (cost.efficiency * 100).formatted(.number.precision(.fractionLength(1)).locale(lang.locale))
-        let total = Numbers.integer(cost.total, language: lang), data = Numbers.integer(cost.payload, language: lang)
-        let filler = cost.padding > 0 ? lang.t(" Of those, \(cost.padding) are zeros that fill the frame up to its minimum.", " Desses, \(cost.padding) são zeros, só para o quadro chegar ao mínimo.") : ""
-        return lang.t("\(data) bytes of data occupy **\(total)** bytes of wire: **\(share)%** is data.", "\(data) bytes de dados ocupam **\(total)** bytes de fio: **\(share)%** é dado.") + filler
+        let total = Numbers.integer(cost.total, language: lang)
+        let filler = cost.padding > 0 ? lang.t(" Of those, \(cost.padding) \(cost.padding == 1 ? "is a zero that fills" : "are zeros that fill") the frame up to its minimum.", " Desses, \(cost.padding) \(cost.padding == 1 ? "é um zero" : "são zeros"), só para o quadro chegar ao mínimo.") : ""
+        return lang.t("\(lang.many(cost.payload, "byte of data occupies", "bytes of data occupy", "byte de dados ocupa", "bytes de dados ocupam")) **\(total)** bytes of wire: **\(share)%** is data.", "\(lang.many(cost.payload, "byte of data occupies", "bytes of data occupy", "byte de dados ocupa", "bytes de dados ocupam")) **\(total)** bytes de fio: **\(share)%** é dado.") + filler
     }
 }

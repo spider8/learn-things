@@ -206,7 +206,7 @@ private struct ExecFigure: View {
         let files = ExecWay.counts[index]
         VStack(spacing: 16) {
             VStack(spacing: 4) {
-                ToolLabel(lang.t("**\(files.formatted(.number.locale(lang.locale)))** files found", "**\(files.formatted(.number.locale(lang.locale)))** arquivos encontrados"), Theme.text)
+                ToolLabel("**\(lang.number(files))** " + lang.noun(files, "file found", "files found", "arquivo encontrado", "arquivos encontrados"), Theme.text)
                 Slider(value: Binding { Double(index) } set: { index = Int($0.rounded()) }, in: 0...Double(ExecWay.counts.count - 1), step: 1)
                     .labelsHidden()
                     .controlSize(.small)
@@ -228,7 +228,7 @@ private struct ExecFigure: View {
     private func way(_ way: ExecWay, _ code: String, _ files: Int) -> some View {
         let calls = way.calls(files), seconds = Double(calls) * ExecWay.perProcess, unit = scale.figureScale
         let time = seconds < 0.01 ? lang.t("under 0.01 s", "menos de 0,01 s") : lang.t("about ", "cerca de ") + seconds.formatted(.number.precision(.fractionLength(seconds < 0.1 ? 2 : 1)).locale(lang.locale)) + " s"
-        let count = calls == 1 ? lang.t("1 process", "1 processo") : lang.t("\(calls.formatted(.number.locale(lang.locale))) processes", "\(calls.formatted(.number.locale(lang.locale))) processos")
+        let count = lang.many(calls, "process", "processes", "processo", "processos")
         let tint = way == .each ? ToolInk.lost : way == .hundred ? ToolInk.now : ToolInk.goesOut
         return VStack(alignment: .leading, spacing: 5) {
             FlowLayout(spacing: 10) {

@@ -200,6 +200,7 @@ private struct InjectionFigure: View {
                 HStack(spacing: 8) {
                     Text(lang.t("name searched for", "nome buscado")).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary).fixedSize()
                     TextField(lang.t("name", "nome"), text: Binding { term } set: { typed = String($0.prefix(48)) })
+                        .accessibilityLabel(lang.t("name searched for", "nome buscado"))
                         .textFieldStyle(.roundedBorder).font(font).autocorrectionDisabled()
                 }
                 .frame(maxWidth: 420 * scale.figureScale)

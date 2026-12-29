@@ -462,7 +462,7 @@ private struct BlockValueFigure: View {
                 .pin(CGRect(x: 0, y: 0, width: 260 * s, height: 136 * s))
             token("()", Theme.fail).opacity(semicolon ? 1 : 0).pin(semicolon ? landed.x : inside.x, semicolon ? landed.y : inside.y, .center)
             token("9", semicolon ? Theme.tertiary : Theme.pass).pin(semicolon ? inside.x : landed.x, semicolon ? 112 * s : landed.y, .center)
-            SmallLabel(lang.t("dropped by the `;`", "descartado pelo `;`").replacing("`", with: ""), color: Theme.fail)
+            SmallLabel(lang.t("dropped by the ;", "descartado pelo ;"), color: Theme.fail)
                 .opacity(semicolon ? 1 : 0)
                 .pin(inside.x + 20 * s, 112 * s, .leading)
         }

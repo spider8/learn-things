@@ -137,7 +137,7 @@ private struct LambertOrbitFigure: View {
                 }
                 .foregroundStyle(seen ? Theme.text : Theme.secondary)
                 .background(seen ? TokenPalette.identifier.opacity(0.14) : .clear)
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(name(face)), \(lang.fixed(LitBox.cosine(face, lamp), 3)), \(lang.fixed(tone, 3)), " + (seen ? lang.t("in view", "à vista") : lang.t("out of view", "fora da vista")))
             }
         }

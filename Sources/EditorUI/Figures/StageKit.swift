@@ -115,8 +115,7 @@ struct NodeStage<Content: View>: View {
                     ZStack(alignment: .topLeading) { content(proxy.size.width / size.width) }
                 }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
+            .figureDescription(spoken)
     }
 
     /// Uma fonte que acompanha a cena sem ficar menor que o mínimo do app.
@@ -126,9 +125,6 @@ struct NodeStage<Content: View>: View {
 }
 
 extension AppLanguage {
-    /// Um número com os separadores do idioma.
-    func number(_ n: Int) -> String { n.formatted(.number.locale(locale)) }
-
     /// Um número grande por extenso: "10 bilhões".
     func short(_ n: Double) -> String {
         n < 10_000 ? number(Int(n.rounded())) : n.formatted(.number.notation(.compactName).precision(.significantDigits(1...3)).locale(locale))

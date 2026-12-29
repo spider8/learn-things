@@ -195,8 +195,8 @@ private struct LineOfSightFigure: View {
 
     private func scene(_ places: Int) -> some View {
         OrbitScene(300, 250, view: $view, scale: 2.5, target: [22, 22, 20], label: lang.t(
-            "A wire cube with five points along its diagonal, seen from azimuth \(Int(view.azimuth)), elevation \(Int(view.elevation)). They land on \(places) places.",
-            "Um cubo de arame com cinco pontos na diagonal, visto do azimute \(Int(view.azimuth)), elevação \(Int(view.elevation)). Eles caem em \(places) lugares.")) { pen, lens, _ in
+            "A wire cube with five points along its diagonal, seen from azimuth \(Int(view.azimuth)), elevation \(Int(view.elevation)). They land on \(lang.many(places, "place", "places", "lugar", "lugares")).",
+            "Um cubo de arame com cinco pontos na diagonal, visto do azimute \(Int(view.azimuth)), elevação \(Int(view.elevation)). Eles caem em \(lang.many(places, "place", "places", "lugar", "lugares")).")) { pen, lens, _ in
             let corners = FigureMath.boxVertices(40, 40, 40)
             pen.axes(lens, [58, 58, 58])
             for i in 0..<4 {

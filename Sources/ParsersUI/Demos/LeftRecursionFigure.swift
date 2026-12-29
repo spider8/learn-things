@@ -128,6 +128,6 @@ private struct CallTower: View {
         .frame(maxWidth: .infinity)
         .overlay(alignment: .top) { Rectangle().fill(overflow ? Theme.fail : Theme.hairline).frame(height: overflow ? 2 : 1).offset(y: -3) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(app.t("\(frames.count) calls on the stack", "\(frames.count) chamadas na pilha"))
+        .accessibilityLabel(app.t("\(app.language.many(frames.count, "call", "calls", "chamada", "chamadas")) on the stack", "\(app.language.many(frames.count, "call", "calls", "chamada", "chamadas")) na pilha"))
     }
 }

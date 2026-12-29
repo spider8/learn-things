@@ -70,13 +70,13 @@ private struct PersistentFigure: View {
         if step.isArrival {
             let brought = step.arrived - (index == 0 ? 0 : steps[index - 1].arrived)
             return brought == left
-                ? lang.t("`receive` with \(brought) bytes.", "`receive` com \(brought) bytes.")
-                : lang.t("`receive` with \(brought) bytes, added to what was left: \(left).", "`receive` com \(brought) bytes, somados ao que sobrou: \(left).")
+                ? lang.t("`receive` with \(lang.many(brought, "byte", "bytes", "byte", "bytes")).", "`receive` com \(lang.many(brought, "byte", "bytes", "byte", "bytes")).")
+                : lang.t("`receive` with \(lang.many(brought, "byte", "bytes", "byte", "bytes")), added to what was left: \(left).", "`receive` com \(lang.many(brought, "byte", "bytes", "byte", "bytes")), \(brought == 1 ? "somado" : "somados") ao que sobrou: \(left).")
         }
         let next = index + 1 < steps.count && !steps[index + 1].isArrival
         if left == 0 { return lang.t("The request is whole: answer it. The buffer is empty, and the connection goes on.", "O pedido está inteiro: responda. O buffer ficou vazio, e a conexão continua.") }
         return next
-            ? lang.t("The first is whole: answer it. The \(left) bytes left are another request: go around again.", "O primeiro está inteiro: responda. Os \(left) bytes que sobram são outro pedido: mais uma volta.")
+            ? lang.t("The first is whole: answer it. The \(left == 1 ? "byte left is" : "\(left) bytes left are") another request: go around again.", "O primeiro está inteiro: responda. \(left == 1 ? "O byte que sobra é" : "Os \(left) bytes que sobram são") outro pedido: mais uma volta.")
             : lang.t("The first is whole: answer it. The \(left) left over start the next one: keep them.", "O primeiro está inteiro: responda. Os \(left) que sobram são o começo do próximo: guarde.")
     }
 }

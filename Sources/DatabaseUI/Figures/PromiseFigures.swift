@@ -40,7 +40,7 @@ private struct JSONFileFigure: View {
 
     private func steps(_ notes: [String], _ scene: @escaping (Int) -> StageScene, height: CGFloat) -> some View {
         FigureSteps(notes: notes, pace: .milliseconds(2300)) { step in
-            StageView(scene: scene(step), size: CGSize(width: 360, height: height), growth: 1.3, spoken: notes[step].replacing("**", with: ""))
+            StageView(scene: scene(step), size: CGSize(width: 360, height: height), growth: 1.3, spoken: notes[step])
         }
     }
 

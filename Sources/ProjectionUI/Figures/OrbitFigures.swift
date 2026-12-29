@@ -373,8 +373,8 @@ private struct RouteOrbitFigure: View {
 
     private var scene: some View {
         OrbitScene(380, 236, view: $view, scale: 4.2, target: [15, 20, 0], middle: CGPoint(x: 236, y: 118), label: lang.t(
-            "The route at \(lang.number(time, 1)) seconds. The signal measured in the world turns at 3 seconds, and the one measured on screen, at \(lang.fixed(race.corner, 2)).",
-            "A rota aos \(lang.number(time, 1)) segundos. O sinal medido no mundo faz a curva aos 3 segundos, e o medido na tela, aos \(lang.fixed(race.corner, 2)).")) { pen, lens, _ in
+            "The route at \(lang.number(time, 1)) s. The signal measured in the world turns at 3 seconds, and the one measured on screen, at \(lang.fixed(race.corner, 2)).",
+            "A rota aos \(lang.number(time, 1)) s. O sinal medido no mundo faz a curva aos 3 segundos, e o medido na tela, aos \(lang.fixed(race.corner, 2)).")) { pen, lens, _ in
             let race = RouteRace(basis: lens.basis)
             pen.fill([[-5.0, -5], [35, -5], [35, 45], [-5, 45]].map { lens.point($0 + [0]) }, Theme.fill)
             for x in stride(from: -5.0, through: 35, by: 10) { pen.line([lens.point([x, -5, 0]), lens.point([x, 45, 0])], Theme.tertiary.opacity(0.4), width: 1) }

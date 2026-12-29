@@ -27,7 +27,7 @@ struct CommandReaderFigure: View {
         case .done:
             if key == "0" { return lang.t("With no digit before it, `0` is the motion to column 0. ", "Sem um dígito antes, o `0` é o movimento até a coluna 0. ") + whole }
             let first = Int(sketch.text(in: .count, after: typed)), second = Int(sketch.text(in: .innerCount, after: typed))
-            if let first, let second { return lang.t("The counts multiply: \(first) × \(second) = \(first * second) words. ", "As contagens se multiplicam: \(first) × \(second) = \(first * second) palavras. ") + whole }
+            if let first, let second { return lang.t("The counts multiply: \(first) × \(second) = \(lang.many(first * second, "word", "words", "palavra", "palavras")). ", "As contagens se multiplicam: \(first) × \(second) = \(lang.many(first * second, "word", "words", "palavra", "palavras")). ") + whole }
             return whole
         case .pending:
             switch sketch.slots[typed - 1] {

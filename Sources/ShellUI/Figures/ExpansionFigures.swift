@@ -274,7 +274,7 @@ private struct ExpansionOrderFigure: View {
         let side = width >= 620 * scale.figureScale
         let title = 128 * scale.figureScale, count = 66 * scale.figureScale
         let head = SmallText(name(phase), color: now ? Theme.text : Theme.secondary, strong: now)
-        let tail = SmallText(lang.t("\(words.count) words", "\(words.count) palavras"), color: now && changed ? ShellInk.now : Theme.secondary, strong: now && changed)
+        let tail = SmallText(lang.many(words.count, "word", "words", "palavra", "palavras"), color: now && changed ? ShellInk.now : Theme.secondary, strong: now && changed)
         return Button { self.step = phase.rawValue } label: {
             Group {
                 if side {
@@ -312,7 +312,7 @@ private struct ExpansionOrderFigure: View {
     private func notes(_ sketch: ExpansionSketch) -> [String] {
         if let problem = sketch.problem {
             let text: String = if case .beyond(let char) = problem {
-                lang.t("This drawing does not know what `\(char)` does here. It knows braces, `$name`, quotes, `*`, `?` and `[ ]`.", "Este desenho não sabe o que o `\(char)` faz aqui. Ele conhece chaves, `$nome`, aspas, `*`, `?` e `[ ]`.")
+                lang.t("This drawing does not know what \(MarkdownText.code("\(char)")) does here. It knows braces, `$name`, quotes, `*`, `?` and `[ ]`.", "Este desenho não sabe o que o \(MarkdownText.code("\(char)")) faz aqui. Ele conhece chaves, `$nome`, aspas, `*`, `?` e `[ ]`.")
             } else {
                 lang.t("A quote was opened and not closed.", "Uma aspa abriu e não fechou.")
             }
@@ -344,7 +344,7 @@ private struct ExpansionOrderFigure: View {
             texts[4] != texts[3]
                 ? lang.t("Each pattern outside quotes becomes the names in the folder, in alphabetical order.", "Cada padrão fora das aspas vira os nomes da pasta, em ordem alfabética.")
                 : lang.t("File names: no pattern outside quotes matches anything.", "Nomes de arquivo: nenhum padrão fora das aspas casa com nada."),
-            lang.t("The quotes go away, and this is the list the command receives: \(texts[5].count) items, counting its name.", "As aspas vão embora, e esta é a lista que o comando recebe: \(texts[5].count) itens, contando o nome dele."),
+            lang.t("The quotes go away, and this is the list the command receives: \(lang.many(texts[5].count, "item", "items", "item", "itens")), counting its name.", "As aspas vão embora, e esta é a lista que o comando recebe: \(lang.many(texts[5].count, "item", "items", "item", "itens")), contando o nome dele."),
         ]
     }
 }

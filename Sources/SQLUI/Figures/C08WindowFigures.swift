@@ -121,7 +121,7 @@ private struct WindowFrameFigure: View {
         if sample == .sales {
             let first = sketch.keys[seen[0]], day = sketch.keys[row], span = day - first + 1
             return unit == .rows
-                ? lang.t("Day \(day): the frame counts rows and goes back to day \(first). They are **\(seen.count) rows**, and they cover **\(lang.many(span, "day", "days", "dia", "dias"))** of the calendar.",
+                ? lang.t("Day \(day): the frame counts rows and goes back to day \(first). \(seen.count == 1 ? "It is **1 row**, and it covers" : "They are **\(seen.count) rows**, and they cover") **\(lang.many(span, "day", "days", "dia", "dias"))** of the calendar.",
                          "Dia \(day): a moldura conta linhas e volta até o dia \(first). São **\(lang.many(seen.count, "row", "rows", "linha", "linhas"))**, que cobrem **\(lang.many(span, "day", "days", "dia", "dias"))** do calendário.")
                 : lang.t("Day \(day): the frame goes from day \(max(day - 6, 1)) to day \(day), always 7 days of the calendar. Only **\(lang.many(seen.count, "day", "days", "dia", "dias"))** in it had sales.",
                          "Dia \(day): a moldura vai do dia \(max(day - 6, 1)) ao dia \(day), sempre 7 dias do calendário. Só **\(lang.many(seen.count, "day", "days", "dia", "dias"))** dela \(seen.count == 1 ? "teve" : "tiveram") venda.")

@@ -60,11 +60,11 @@ public struct PackratTrace: Sendable {
         ))
         accepted = end == tokens.count
         let read = accepted ? language.t("The input is recognized", "A entrada é reconhecida") : language.t("The input is rejected", "A entrada é recusada")
-        // Sem memória, com cinco parênteses, já são 1.456.
-        let all = bodies.formatted(.number.locale(language.locale))
+        let ran = language.many(bodies, "rule body", "rule bodies", "corpo de regra rodou", "corpos de regra rodaram")
+        let answered = language.many(recalls, "time", "times", "vez", "vezes")
         record(.done, Cell(.expr, 0), caller: nil, usesMemory
-            ? language.t("\(read): \(bodies) rule bodies ran, and memory answered \(recalls) times.", "\(read): \(bodies) corpos de regra rodaram, e a memória respondeu \(recalls) vezes.")
-            : language.t("\(read): \(all) rule bodies ran.", "\(read): \(all) corpos de regra rodaram."))
+            ? language.t("\(read): \(ran) ran, and memory answered \(answered).", "\(read): \(ran), e a memória respondeu \(answered).")
+            : language.t("\(read): \(ran) ran.", "\(read): \(ran)."))
     }
 
     public var bodyCount: Int { bodies }

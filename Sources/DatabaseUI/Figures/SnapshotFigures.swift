@@ -92,7 +92,7 @@ private struct SnapshotTimelineFigure: View {
                         reach(step)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(lang.count(step.frames, "frame in the log", "frames in the log", "quadro no log", "quadros no log"))
+                    .accessibilityLabel(lang.many(step.frames, "frame in the log", "frames in the log", "quadro no log", "quadros no log"))
                     HStack(spacing: 10) {
                         ForEach(0..<2, id: \.self) { reader($0, steps, i) }
                     }

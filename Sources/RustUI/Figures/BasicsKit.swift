@@ -227,7 +227,7 @@ struct FigureSwitch: View {
         Toggle(isOn: $isOn) {
             Text(MarkdownText.attributed(label, size: 12 * scale.figureScale)).foregroundStyle(Theme.text).fixedSize()
         }
-        .toggleStyle(.switch)
+        .toggleStyle(.namedSwitch)
         .controlSize(.mini)
     }
 }

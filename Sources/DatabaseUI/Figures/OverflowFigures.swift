@@ -213,7 +213,7 @@ private struct OverflowChainFigure: View {
 
     // MARK: Os textos
 
-    private func bytes(_ count: Int) -> String { lang.count(count, "byte", "bytes", "byte", "bytes") }
+    private func bytes(_ count: Int) -> String { lang.many(count, "byte", "bytes", "byte", "bytes") }
 
     private func note(_ split: OverflowSplit) -> String {
         let (size, wanted, limit) = (lang.number(split.payload), lang.number(split.wanted), lang.number(OverflowSplit.limit))
@@ -310,7 +310,7 @@ private struct VacuumFigure: View {
         .frame(maxWidth: 480)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lang.t("Map of the pages of the file", "Mapa das páginas do arquivo"))
-        .accessibilityValue(lang.t("\(map.file) pages, \(map.table.count) in the table, \(map.free) free", "\(map.file) páginas, \(map.table.count) na tabela, \(map.free) livres"))
+        .accessibilityValue(lang.t("\(lang.many(map.file, "page", "pages", "página", "páginas")), \(map.table.count) in the table, \(map.free) free", "\(lang.many(map.file, "page", "pages", "página", "páginas")), \(map.table.count) na tabela, \(map.free) \(map.free == 1 ? "livre" : "livres")"))
     }
 
     private var legend: some View {

@@ -582,15 +582,15 @@ private extension Chapter {
 
     /// "11 seções · 44 exemplos · 22 exercícios · 4 perguntas · 1 laboratório"
     func summary(language lang: AppLanguage) -> String {
-        func count(_ n: Int, _ one: String, _ many: String) -> String? {
-            n == 0 ? nil : "\(n) \(n == 1 ? one : many)"
+        func count(_ n: Int, _ en: String, _ enMany: String, _ pt: String, _ ptMany: String) -> String? {
+            n == 0 ? nil : lang.many(n, en, enMany, pt, ptMany)
         }
         return [
-            count(sections.count, lang.t("section", "seção"), lang.t("sections", "seções")),
-            count(exampleCount, lang.t("runnable example", "exemplo executável"), lang.t("runnable examples", "exemplos executáveis")),
-            count(exercises.count, lang.t("exercise", "exercício"), lang.t("exercises", "exercícios")),
-            count(quizzes.count, lang.t("question", "pergunta"), lang.t("questions", "perguntas")),
-            count(labCount, lang.t("lab", "laboratório"), lang.t("labs", "laboratórios")),
+            count(sections.count, "section", "sections", "seção", "seções"),
+            count(exampleCount, "runnable example", "runnable examples", "exemplo executável", "exemplos executáveis"),
+            count(exercises.count, "exercise", "exercises", "exercício", "exercícios"),
+            count(quizzes.count, "question", "questions", "pergunta", "perguntas"),
+            count(labCount, "lab", "labs", "laboratório", "laboratórios"),
         ].compactMap { $0 }.joined(separator: " · ")
     }
 }

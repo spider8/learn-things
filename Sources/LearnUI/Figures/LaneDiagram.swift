@@ -81,7 +81,7 @@ package struct LaneDiagram: View {
 
     private func spoken(_ event: LaneEvent) -> String {
         let route = event.from == event.to ? lanes[event.from] : "\(lanes[event.from]) → \(lanes[event.to])"
-        return [event.time, route, event.title, event.detail].compactMap { $0 }.joined(separator: ", ")
+        return [event.time, route, event.title, event.detail.map(MarkdownText.plain)].compactMap { $0 }.joined(separator: ", ")
     }
 
     private func row(_ event: LaneEvent, happened: Bool) -> some View {

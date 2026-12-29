@@ -66,8 +66,7 @@ struct StageView: View {
             .overlay {
                 GeometryReader { proxy in drawing(proxy.size.width / size.width) }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
+            .figureDescription(spoken)
     }
 
     private func drawing(_ zoom: CGFloat) -> some View {

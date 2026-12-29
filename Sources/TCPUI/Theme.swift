@@ -77,7 +77,7 @@ struct StageBackground: View {
 /// Localized number and duration formatting.
 enum Numbers {
     static func integer(_ n: Int, language: AppLanguage = .en) -> String {
-        n.formatted(.number.locale(language.locale))
+        language.number(n)
     }
 
     static func ms(_ n: Int, language: AppLanguage = .en) -> String {

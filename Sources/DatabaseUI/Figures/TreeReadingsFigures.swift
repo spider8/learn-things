@@ -261,7 +261,7 @@ private struct TreeReachFigure: View {
 
     private func note(_ tree: TreeReach) -> String {
         let count = tree.levels.count, cached = tree.cached
-        let reads = lang.count(count, "page", "pages", "página", "páginas"), disk = count == cached ? lang.t("none comes", "nenhuma vem") : lang.count(count - cached, "comes", "come", "vem", "vêm")
+        let reads = lang.many(count, "page", "pages", "página", "páginas"), disk = count == cached ? lang.t("none comes", "nenhuma vem") : lang.many(count - cached, "comes", "come", "vem", "vêm")
         return lang.t("\(tree.perLeaf) rows per leaf. A lookup reads **\(reads)**, one per level. With the solid bands in a 2 MB cache, \(disk) from the disk.",
                       "\(tree.perLeaf) linhas por folha. Uma busca lê **\(reads)**, uma por nível. Com as faixas cheias num cache de 2 MB, \(disk) do disco.")
     }

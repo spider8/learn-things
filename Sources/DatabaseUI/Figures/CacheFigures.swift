@@ -227,7 +227,7 @@ private struct ScanFigure: View {
             }
             .frame(maxWidth: 470 * scale.figureScale)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(lang.t("Requests 2 3 4 5 2 3 4 5: \(reads) reads", "Pedidos 2 3 4 5 2 3 4 5: \(reads) leituras"))
+            .accessibilityLabel(lang.t("Requests 2 3 4 5 2 3 4 5: ", "Pedidos 2 3 4 5 2 3 4 5: ") + lang.many(reads, "read", "reads", "leitura", "leituras"))
             FlowLayout(spacing: 8) {
                 ValueChip(name: lang.t("read from disk", "lidas do disco"), value: lang.t("\(reads) of 8", "\(reads) de 8"), tint: Theme.warn)
                 ValueChip(name: lang.t("found in memory", "achadas na memória"), value: "\(8 - reads)", tint: Theme.pass)

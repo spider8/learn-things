@@ -69,7 +69,7 @@ struct RankingTiesFigure: View {
         let last = RankSketch.board[n - 1].points
         let left = RankSketch.board.indices.filter { $0 >= n && RankSketch.board[$0].points == last }.count
         let split = left > 0
-            ? lang.t("`row_number` cuts through a tie: **\(left)** with \(last) points stay out, with no criterion. ", "O `row_number` corta no meio de um empate: **\(left)** com \(last) pontos \(left == 1 ? "fica" : "ficam") de fora, sem critério. ")
+            ? lang.t("`row_number` cuts through a tie: **\(left)** with \(last) points \(left == 1 ? "stays" : "stay") out, with no criterion. ", "O `row_number` corta no meio de um empate: **\(left)** com \(last) pontos \(left == 1 ? "fica" : "ficam") de fora, sem critério. ")
             : lang.t("Here `row_number` doesn't cut through a tie. ", "Aqui o `row_number` não corta nenhum empate. ")
         if n == 1 { return split + lang.t("With a cutoff of 1, the three only differ when first place is tied.", "Com o corte em 1, os três só diferem quando há empate no primeiro lugar.") }
         return split + lang.t("`rank` lets in whoever has fewer than \(n) people ahead; `dense_rank`, whoever has one of the \(n) highest scores.", "O `rank` deixa entrar quem tem menos de \(n) na frente; o `dense_rank`, quem tem uma das \(n) maiores pontuações.")

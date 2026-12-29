@@ -55,6 +55,7 @@ struct GreedyStarDemo: View {
                 TextField(app.t("Text", "Texto"), text: Binding(get: { text }, set: { new in
                     text = String(new.lowercased().filter { $0.isASCII && $0.isLetter }.prefix(Self.maxLength))
                 }))
+                    .accessibilityLabel(app.t("Text", "Texto"))
                 .textFieldStyle(.plain)
                 .font(.system(size: 14 * scale, design: .monospaced))
                 .frame(width: 90 * scale)
@@ -132,7 +133,7 @@ struct GreedyStarDemo: View {
 
     private func verdict(_ state: GreedyStar.Step) -> String {
         switch state.kind {
-        case .match: app.t("matches \(state.held + 1) characters", "casa \(state.held + 1) caracteres")
+        case .match: app.t("matches \(app.language.many(state.held + 1, "character", "characters", "caractere", "caracteres"))", "casa \(app.language.many(state.held + 1, "character", "characters", "caractere", "caracteres"))")
         case .fail: app.t("fails", "falha")
         default: app.t("reading…", "lendo…")
         }
@@ -144,13 +145,13 @@ struct GreedyStarDemo: View {
         let left = regex[min(index, regex.count - 1)], right = peg[min(index, peg.count - 1)]
         if left == right { return app.t("In both: ", "Nas duas: ") + describe(left) }
         let ended = index >= peg.count
-        return "<b>Regex</b>: " + describe(left) + " <b>PEG</b>: " + (ended ? app.t("already failed, with \(right.held) characters it won't give back.", "já falhou, com \(right.held) caracteres que não devolve.") : describe(right))
+        return "<b>Regex</b>: " + describe(left) + " <b>PEG</b>: " + (ended ? app.t("already failed, with \(app.language.many(right.held, "character", "characters", "caractere", "caracteres")) it won't give back.", "já falhou, com \(app.language.many(right.held, "character", "characters", "caractere", "caracteres")) que não devolve.") : describe(right))
     }
 
     private func describe(_ state: GreedyStar.Step) -> String {
         let seen = { (i: Int) in i < text.count ? "<code>\(Array(text)[i])</code>" : app.t("the end", "o fim") }
         switch state.kind {
-        case .take: return app.t("the repetition takes all it can, \(state.held) characters.", "a repetição leva tudo o que pode, \(state.held) caracteres.")
+        case .take: return app.t("the repetition takes all it can, \(app.language.many(state.held, "character", "characters", "caractere", "caracteres")).", "a repetição leva tudo o que pode, \(app.language.many(state.held, "character", "characters", "caractere", "caracteres")).")
         case .miss: return app.t("the last part finds \(seen(state.tried ?? 0)) and fails.", "a parte final encontra \(seen(state.tried ?? 0)) e falha.")
         case .giveBack: return app.t("the repetition gives one character back and holds \(state.held).", "a repetição devolve um caractere e fica com \(state.held).")
         case .match: return app.t("the last part matches \(seen(state.tried ?? 0)).", "a parte final casa \(seen(state.tried ?? 0)).")

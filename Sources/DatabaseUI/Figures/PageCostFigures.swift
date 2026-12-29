@@ -99,7 +99,7 @@ private struct PageSizeFigure: View {
     }
 
     private var spoken: String {
-        lang.t("\(cost.levels) pages of \(lang.number(size)) bytes from the root to the row", "\(cost.levels) páginas de \(lang.number(size)) bytes da raiz até a linha")
+        lang.t("\(lang.many(cost.levels, "page", "pages", "página", "páginas")) of \(lang.number(size)) bytes from the root to the row", "\(lang.many(cost.levels, "page", "pages", "página", "páginas")) de \(lang.number(size)) bytes da raiz até a linha")
     }
 
     private func bar(_ name: String, _ value: KeyPath<PageSizeCost, Int>, tint: Color = PagePalette.cells, text: (Int) -> String) -> some View {
@@ -400,14 +400,14 @@ private struct RecordBuilderFigure: View {
         VStack(spacing: 16) {
             controls
             VStack(alignment: .leading, spacing: 14) {
-                strip(lang.t("Header: \(record.headerSize) bytes", "Cabeçalho: \(record.headerSize) bytes"),
+                strip(lang.t("Header: \(lang.many(record.headerSize, "byte", "bytes", "byte", "bytes"))", "Cabeçalho: \(lang.many(record.headerSize, "byte", "bytes", "byte", "bytes"))"),
                       [ByteField([ByteMath.hex(record.headerSize)], name: lang.t("size", "tamanho"))]
                           + BuiltRecord.columns.indices.map { i in
                               ByteField(record.types[i].map(ByteMath.hex), name: BuiltRecord.columns[i], note: lang.t("type \(record.values[i].type)", "tipo \(record.values[i].type)"), tint: i <= column ? tints[i] : nil)
                           })
-                strip(lang.t("Values: \(record.bodySize) bytes", "Valores: \(record.bodySize) bytes"),
+                strip(lang.t("Values: \(lang.many(record.bodySize, "byte", "bytes", "byte", "bytes"))", "Valores: \(lang.many(record.bodySize, "byte", "bytes", "byte", "bytes"))"),
                       BuiltRecord.columns.indices.filter { !record.values[$0].bytes.isEmpty }.map { i in
-                          ByteField(shown(record.values[i].bytes), name: BuiltRecord.columns[i], note: lang.count(record.values[i].bytes.count, "byte", "bytes", "byte", "bytes"), tint: i <= column ? tints[i] : nil)
+                          ByteField(shown(record.values[i].bytes), name: BuiltRecord.columns[i], note: lang.many(record.values[i].bytes.count, "byte", "bytes", "byte", "bytes"), tint: i <= column ? tints[i] : nil)
                       })
             }
             .frame(maxWidth: .infinity, minHeight: 0, alignment: .leading)
@@ -439,8 +439,10 @@ private struct RecordBuilderFigure: View {
                     .frame(width: 110)
                     .accessibilityLabel(lang.t("letters in name", "letras em name"))
                 Stepper(value: $record.nameLength, in: 0...BuiltRecord.longestName) {
-                    FigureNote(lang.t("\(record.nameLength) letters", "\(record.nameLength) letras"), color: Theme.text, reserving: [lang.t("70 letters", "70 letras")]).monospacedDigit().fixedSize()
+                    FigureNote(lang.many(record.nameLength, "letter", "letters", "letra", "letras"), color: Theme.text, reserving: [lang.t("70 letters", "70 letras")]).monospacedDigit().fixedSize()
                 }
+                .accessibilityLabel(lang.t("letters in name", "letras em name"))
+                .accessibilityValue("\(record.nameLength)")
                 // 57 é o último tamanho cujo tipo cabe em 1 byte.
                 ForEach([3, 57, 58], id: \.self) { letters in
                     Button("\(letters)") { record.nameLength = letters }.disabled(record.nameLength == letters)

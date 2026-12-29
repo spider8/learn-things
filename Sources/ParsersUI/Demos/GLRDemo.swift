@@ -28,7 +28,7 @@ struct GLRDemo: View {
                         .foregroundStyle(Theme.text)
                 }
                 Toggle(app.t("declare precedence", "declarar precedência"), isOn: $precedence)
-                    .toggleStyle(.switch)
+                    .toggleStyle(.namedSwitch)
                     .controlSize(.demo(scale))
                     .font(.system(size: 12 * scale))
                     .fixedSize()

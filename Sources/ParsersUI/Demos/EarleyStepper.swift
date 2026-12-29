@@ -81,7 +81,7 @@ struct EarleyStepper: View {
             }
             if grammar == .nullable {
                 Toggle(app.t("skip empty ones when predicting", "pular vazios ao prever"), isOn: $advancesNullable)
-                    .toggleStyle(.switch)
+                    .toggleStyle(.namedSwitch)
                     .controlSize(.demo(scale))
                     .font(.system(size: 12 * scale))
                     .fixedSize()

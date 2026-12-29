@@ -264,8 +264,8 @@ private struct Driver {
         if !inserted { try scan(edit.new, of: tokens) }
         let root = try finish()
         note(.done, t(
-            "Done: \(reused.count) nodes came from the old tree and \(rebuilt.count) are new.",
-            "Pronto: \(reused.count) nós vieram da árvore antiga e \(rebuilt.count) são novos."
+            "Done: \(language.many(reused.count, "node", "nodes", "nó", "nós")) came from the old tree and \(rebuilt.count) \(rebuilt.count == 1 ? "is" : "are") new.",
+            "Pronto: \(language.many(reused.count, "node", "nodes", "nó veio", "nós vieram")) da árvore antiga e \(rebuilt.count) \(rebuilt.count == 1 ? "é novo" : "são novos")."
         ))
         return root
     }
@@ -341,8 +341,8 @@ private struct Driver {
         } else {
             let count = node.drawnIDs.count
             note(.reuse, candidate: node.id, text: .yes, state: .yes, next: .yes, t(
-                "\(name): same text, same state \(node.state), same next token. All \(count) nodes come in at once.",
-                "\(name): mesmo texto, mesmo estado \(node.state), mesmo token seguinte. Os \(count) nós entram de uma vez."
+                "\(name): same text, same state \(node.state), same next token. \(count == 1 ? "The node comes in whole" : "All \(count) nodes come in at once").",
+                "\(name): mesmo texto, mesmo estado \(node.state), mesmo token seguinte. \(count == 1 ? "O nó entra inteiro" : "Os \(count) nós entram de uma vez")."
             ))
         }
         return fits

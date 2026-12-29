@@ -71,7 +71,7 @@ private struct MultiplexingFigure: View {
         VStack(spacing: 16) {
             FlowLayout(spacing: 14) {
                 HTTPSlider(label: lang.t("the html takes", "o html demora"), value: $delay, range: 0...6,
-                           text: lang.t(delay == 1 ? "1 frame" : "\(delay) frames", delay == 1 ? "1 quadro" : "\(delay) quadros"), widest: lang.t("6 frames", "6 quadros"))
+                           text: lang.many(delay, "frame", "frames", "quadro", "quadros"), widest: lang.t("6 frames", "6 quadros"))
                     .frame(maxWidth: 330)
                 Toggle(lang.t("css is urgent", "css urgente"), isOn: $urgent)
                     .toggleStyle(.checkbox)

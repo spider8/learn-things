@@ -144,7 +144,7 @@ private struct ThreeJoinsFigure: View {
             VStack(alignment: .leading, spacing: 2) { rows() }
         }
         .accessibilityLabel(title)
-        .accessibilityValue(lang.t("read \(times) times", "lida \(times) vezes"))
+        .accessibilityValue(lang.t("read ", "lida ") + lang.many(times, "time", "times", "vez", "vezes"))
     }
 
     /// Uma linha da página: a chave e, depois da seta, para onde ela aponta.

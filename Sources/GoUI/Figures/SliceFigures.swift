@@ -66,8 +66,8 @@ private struct SliceAppendFigure: View {
         }
         let before = slice(count - 1), now = slice(count)
         if now.moves > before.moves {
-            return lang.t("It didn't fit. A new array of \(now.capacity), \(before.count) elements copied, and the header points to it. The old one waits for the collector.",
-                          "Não cabia. Um array novo de \(now.capacity), \(before.count) elementos copiados, e o cabeçalho aponta para ele. O velho espera o coletor.")
+            return lang.t("It didn't fit. A new array of \(now.capacity), \(lang.many(before.count, "element", "elements", "elemento copiado", "elementos copiados")) copied, and the header points to it. The old one waits for the collector.",
+                          "Não cabia. Um array novo de \(now.capacity), \(lang.many(before.count, "element", "elements", "elemento copiado", "elementos copiados")), e o cabeçalho aponta para ele. O velho espera o coletor.")
         }
         if count == Self.last {
             return lang.t("Full again. The next one would go to an array of \(GrowingSlice.capacity(after: now.capacity)).",
@@ -111,8 +111,8 @@ private struct SliceAppendFigure: View {
     }
 
     private func spoken(_ slice: GrowingSlice) -> String {
-        lang.t("Slice s: length \(slice.count), capacity \(slice.capacity). \(slice.moves) array swaps, \(slice.copied) elements copied.",
-               "Slice s: comprimento \(slice.count), capacidade \(slice.capacity). \(slice.moves) trocas de array, \(slice.copied) elementos copiados.")
+        lang.t("Slice s: length \(slice.count), capacity \(slice.capacity). \(lang.many(slice.moves, "array swap", "array swaps", "troca de array", "trocas de array")), \(lang.many(slice.copied, "element copied", "elements copied", "elemento copiado", "elementos copiados")).",
+               "Slice s: comprimento \(slice.count), capacidade \(slice.capacity). \(lang.many(slice.moves, "array swap", "array swaps", "troca de array", "trocas de array")), \(lang.many(slice.copied, "element copied", "elements copied", "elemento copiado", "elementos copiados")).")
     }
 }
 
@@ -221,7 +221,7 @@ private struct SliceWindowFigure: View {
             }
             GoSnippet(code: "s := \(lang.t("letters", "letras"))[\(window.start):\(window.end)\(window.limit.map { ":\($0)" } ?? "")]")
             Toggle(isOn: $capped) { Text(lang.t("cut the capacity with a third number", "cortar a capacidade com um terceiro número")) }
-                .toggleStyle(.switch)
+                .toggleStyle(.namedSwitch)
                 .controlSize(.small)
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             GoKnob(label: lang.t("slice it again, up to", "fatiar de novo, até"), value: $window.again, range: 0...8, tint: GoInk.pointer)
@@ -420,8 +420,8 @@ private struct GrowthPlot: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("Capacity in steps above the length, up to \(count) appends: \(history[count].capacity).",
-                                   "A capacidade em degraus acima do comprimento, até \(count) append: \(history[count].capacity)."))
+        .accessibilityLabel(lang.t("Capacity in steps above the length, up to \(lang.many(count, "append", "appends", "append", "appends")): \(lang.number(history[count].capacity)).",
+                                   "A capacidade em degraus acima do comprimento, até \(lang.many(count, "append", "appends", "append", "appends")): \(lang.number(history[count].capacity))."))
     }
 
     private var swaps: [Int] { history.indices.dropFirst().filter { history[$0].moves > history[$0 - 1].moves } }

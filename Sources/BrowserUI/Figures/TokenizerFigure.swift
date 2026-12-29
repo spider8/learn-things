@@ -34,6 +34,7 @@ struct SketchField: View {
 
     var body: some View {
         TextField(prompt, text: $text)
+            .accessibilityLabel(prompt)
             .textFieldStyle(.roundedBorder)
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
             .autocorrectionDisabled()

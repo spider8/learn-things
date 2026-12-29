@@ -235,7 +235,7 @@ struct NagleStory {
     init(_ run: SmallWrites, lang: AppLanguage) {
         var script = WireScript(lanes: ["ana", "web"])
         for segment in run.segments {
-            let pieces = segment.pieces == 1 ? lang.t("1 piece", "1 pedaço") : lang.t("\(segment.pieces) pieces", "\(segment.pieces) pedaços")
+            let pieces = lang.many(segment.pieces, "piece", "pieces", "pedaço", "pedaços")
             let (label, tint) = segment.outbound ? (pieces, SegmentPalette.color(.data))
                 : segment.response ? (lang.t("response", "resposta"), SegmentPalette.color(.fin)) : ("ACK", SegmentPalette.color(.ack))
             script.send(.init(from: segment.outbound ? 0 : 1, to: segment.outbound ? 1 : 0, label: label, tint: tint), sent: segment.sent, arrival: segment.arrival)
@@ -279,7 +279,7 @@ struct NagleStory {
         if group.contains(.responds) { return lang.t("web has everything and answers at once. The response carries the ack.", "web tem tudo e responde na hora. A resposta leva o ack.") }
         if let released {
             return released == 1 ? lang.t("The ack arrives, nothing is in flight, and the held piece may leave.", "O ack chega, não há mais nada em voo, e o pedaço preso pode sair.")
-                : lang.t("The ack arrives, and the \(released) held pieces leave **together**, in one segment.", "O ack chega, e os \(released) pedaços presos saem **juntos**, num segmento só.")
+                : lang.t("The ack arrives, and \(released == 1 ? "the held piece leaves" : "the \(released) held pieces leave **together**, in one segment").", "O ack chega, e \(released == 1 ? "o pedaço preso sai" : "os \(released) pedaços presos saem **juntos**, num segmento só").")
         }
         if group.contains(.acks(late: true)) {
             return lang.t("40 ms went by with nothing to say, and the ack goes alone. ana spent all of them waiting.", "Passaram 40 ms sem nada a dizer, e o ack vai sozinho. ana passou todos eles esperando.")

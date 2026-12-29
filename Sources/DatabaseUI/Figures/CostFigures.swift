@@ -271,7 +271,7 @@ private struct EstimateActiveFigure: View {
     private func share(_ rows: Int) -> CGFloat { CGFloat(rows) / CGFloat(ActiveEstimate.rows) }
 
     private func number(_ rows: Int, _ tint: Color) -> some View {
-        Text(lang.count(rows, "row", "rows", "linha", "linhas"))
+        Text(lang.many(rows, "row", "rows", "linha", "linhas"))
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
             .foregroundStyle(tint)
             .contentTransition(.numericText())

@@ -379,7 +379,7 @@ private struct LogicalVersusPhysicalFigure: View {
 
     private func note(_ sketch: PushdownSketch) -> String {
         let read = sketch.left + sketch.right
-        let work = lang.t("The join receives \(read) rows and gives out \(sketch.joined).", "O join recebe \(read) linhas e devolve \(sketch.joined).")
+        let work = lang.t("The join receives \(lang.many(read, "row", "rows", "linha", "linhas")) and gives out \(sketch.joined).", "O join recebe \(lang.many(read, "row", "rows", "linha", "linhas")) e devolve \(sketch.joined).")
         let answer = lang.t(" The three orders are always the same: 69, 92 and 115.", " Os três pedidos são sempre os mesmos: 69, 92 e 115.")
         return sketch.statusFirst && sketch.ufFirst
             ? work + lang.t(" This is the plan PostgreSQL picks.", " É o plano que o PostgreSQL escolhe.") + answer

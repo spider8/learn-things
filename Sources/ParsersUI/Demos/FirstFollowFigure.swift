@@ -67,7 +67,7 @@ struct FirstFollowFigure: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(app.t("\(follow ? "FOLLOW" : "FIRST"): \(study.sets.followPasses) passes", "\(follow ? "FOLLOW" : "FIRST"): \(study.sets.followPasses) passadas"))
+                .accessibilityLabel(app.t("\(follow ? "FOLLOW" : "FIRST"): \(app.language.many(study.sets.followPasses, "pass", "passes", "passada", "passadas"))", "\(follow ? "FOLLOW" : "FIRST"): \(app.language.many(study.sets.followPasses, "pass", "passes", "passada", "passadas"))"))
             }
         }
     }

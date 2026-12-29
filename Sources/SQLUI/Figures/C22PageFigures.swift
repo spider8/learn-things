@@ -130,21 +130,21 @@ struct HeapHeaderFigure: View {
         .frame(width: width, height: 16 * (row + gap))
         .accessibilityElement()
         .accessibilityLabel(lang.t("Page \(number) of contas", "Página \(number) de contas"))
-        .accessibilityValue(lang.t("\(page.pointers) line pointers, \(page.free) bytes free", "\(page.pointers) line pointers, \(page.free) bytes livres"))
+        .accessibilityValue(lang.t("\(lang.many(page.pointers, "line pointer", "line pointers", "line pointer", "line pointers")), \(page.free) \(lang.noun(page.free, "byte", "bytes", "byte livre", "bytes livres")) free", "\(lang.many(page.pointers, "line pointer", "line pointers", "line pointer", "line pointers")), \(page.free) \(lang.noun(page.free, "byte", "bytes", "byte livre", "bytes livres"))"))
     }
 
     private func note(_ field: Field) -> String {
         let count = page.pointers
         switch field {
         case .lower:
-            return lang.t("`lower` is where the line pointers end: 24 of header plus \(count) pointers of 4 bytes. Each row inserted pushes it 4 to the right.",
-                          "`lower` é onde os line pointers acabam: 24 do cabeçalho mais \(count) ponteiros de 4 bytes. Cada linha inserida o empurra 4 para a direita.")
+            return lang.t("`lower` is where the line pointers end: 24 of header plus \(lang.many(count, "pointer", "pointers", "ponteiro", "ponteiros")) of 4 bytes. Each row inserted pushes it 4 to the right.",
+                          "`lower` é onde os line pointers acabam: 24 do cabeçalho mais \(lang.many(count, "pointer", "pointers", "ponteiro", "ponteiros")) de 4 bytes. Cada linha inserida o empurra 4 para a direita.")
         case .upper:
             return lang.t("`upper` is where the tuples begin. The first one is at the end of the page, and each new one goes right before the previous: `upper` moves 48 to the left.",
                           "`upper` é onde as tuplas começam. A primeira fica no fim da página, e cada nova vai logo antes da anterior: `upper` anda 48 para a esquerda.")
         case .free:
             return page.fits
-                ? lang.t("\(lang.number(page.free)) free bytes. A row asks for 52 here: 48 of the tuple and 4 of its pointer.", "\(lang.number(page.free)) bytes livres. Uma linha pede 52 aqui: 48 da tupla e 4 do ponteiro dela.")
+                ? lang.t("\(page.free) free bytes. A row asks for 52 here: 48 of the tuple and 4 of its pointer.", "\(page.free) bytes livres. Uma linha pede 52 aqui: 48 da tupla e 4 do ponteiro dela.")
                 : lang.t("\(page.free) free bytes, and a row asks for 52: the page is full. The next `INSERT` goes to another one.", "\(page.free) bytes livres, e uma linha pede 52: a página está cheia. O próximo `INSERT` vai para outra.")
         case .special:
             return lang.t("`special` is the end of the page: a heap keeps nothing there. In a B-tree page it is 8176, and the last 16 bytes hold the neighbors and the level.",
@@ -258,7 +258,7 @@ struct FreeSpaceTreeFigure: View {
     }
 
     private func note(_ category: Int) -> String {
-        let need = lang.t("\(lang.number(bytes)) bytes are \(category) units of 32.", "\(lang.number(bytes)) bytes são \(category) unidades de 32.")
+        let need = lang.t("\(lang.number(bytes)) bytes are \(lang.many(category, "unit", "units", "unidade", "unidades")) of 32.", "\(lang.number(bytes)) bytes são \(lang.many(category, "unit", "units", "unidade", "unidades")) de 32.")
         guard let page = tree.page(for: category) else {
             return need + " " + lang.t("The top says \(tree.nodes[0]): no page has it. The answer comes from a single number, and the `INSERT` asks for a new page.",
                                        "O topo diz \(tree.nodes[0]): nenhuma página tem. A resposta sai de um número só, e o `INSERT` pede uma página nova.")

@@ -121,8 +121,8 @@ private struct RecursiveIterationsFigure: View {
         var note = lang.t("Round \(round) reads only the \(now.read.count == 1 ? "row" : "\(now.read.count) rows") from the previous one",
                           "A rodada \(round) lê só \(now.read.count == 1 ? "a linha" : "as \(now.read.count) linhas") da anterior")
         if now.produced.isEmpty {
-            return note + lang.t(" and finds no child. No new row: the recursion **stops**, with \(sketch.result(through: round).count) rows.",
-                                 " e não acha nenhum filho. Nenhuma linha nova: a recursão **para**, com \(sketch.result(through: round).count) linhas.")
+            return note + lang.t(" and finds no child. No new row: the recursion **stops**, with \(lang.many(sketch.result(through: round).count, "row", "rows", "linha", "linhas")).",
+                                 " e não acha nenhum filho. Nenhuma linha nova: a recursão **para**, com \(lang.many(sketch.result(through: round).count, "row", "rows", "linha", "linhas")).")
         }
         note += lang.t(" and finds \(list(now.produced)).", " e acha \(list(now.produced)).")
         if !twice.isEmpty {

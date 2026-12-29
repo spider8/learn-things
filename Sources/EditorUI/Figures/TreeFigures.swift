@@ -112,7 +112,7 @@ private struct PieceTreeFigure: View {
                 FlowLayout(spacing: 8) {
                     ValueChip(name: mode == .line ? lang.t("newline to find", "quebra procurada") : lang.t("still to find", "falta andar"), value: "\(here.looking)", tint: FigureInk.verb)
                     ValueChip(name: lang.t("nodes read", "nós lidos"), value: "\(step + 1)", tint: FigureInk.motion)
-                    ValueChip(name: lang.t("walking the list", "andando pela lista"), value: lang.t("\(path.last!.piece + 1) pieces", "\(path.last!.piece + 1) \(path.last!.piece == 0 ? "pedaço" : "pedaços")"), tint: Theme.warn)
+                    ValueChip(name: lang.t("walking the list", "andando pela lista"), value: lang.many(path.last!.piece + 1, "piece", "pieces", "pedaço", "pedaços"), tint: Theme.warn)
                 }
             }
         }
@@ -124,8 +124,8 @@ private struct PieceTreeFigure: View {
             let left = tree.leftOf(visit.piece).breaks, own = node.breaks.count
             switch visit.step {
             case .left:
-                return lang.t("In \(name): there are \(left) newlines to the left, and number \(looking) is one of them. Go down to the left, still after number \(looking).",
-                              "Em \(name): há \(left) quebras à esquerda, e a de número \(looking) é uma delas. Desce à esquerda, ainda atrás da \(looking).")
+                return lang.t("In \(name): there \(left == 1 ? "is" : "are") \(lang.many(left, "newline", "newlines", "quebra", "quebras")) to the left, and number \(looking) is \(left == 1 ? "that one" : "one of them"). Go down to the left, still after number \(looking).",
+                              "Em \(name): há \(lang.many(left, "newline", "newlines", "quebra", "quebras")) à esquerda, e a de número \(looking) é \(left == 1 ? "essa" : "uma delas"). Desce à esquerda, ainda atrás da \(looking).")
             case .right:
                 return lang.t("In \(name): \(left) to the left and \(own) in it make \(left + own), and number \(looking) comes later. Take \(left + own) off and go down to the right, after number \(looking - left - own).",
                               "Em \(name): \(left) à esquerda e \(own) nele somam \(left + own), e a de número \(looking) vem depois. Desconta \(left + own) e desce à direita, atrás da \(looking - left - own).")
@@ -138,14 +138,14 @@ private struct PieceTreeFigure: View {
         let left = tree.leftOf(visit.piece).letters
         switch visit.step {
         case .left:
-            return lang.t("In \(name): there are \(left) letters to the left, and \(looking) is less than \(left). Go down to the left, still looking for \(looking).",
-                          "Em \(name): há \(left) letras à esquerda, e \(looking) é menor que \(left). Desce à esquerda, ainda procurando \(looking).")
+            return lang.t("In \(name): there \(left == 1 ? "is" : "are") \(lang.many(left, "letter", "letters", "letra", "letras")) to the left, and \(looking) is less than \(left). Go down to the left, still looking for \(looking).",
+                          "Em \(name): há \(lang.many(left, "letter", "letters", "letra", "letras")) à esquerda, e \(looking) é menor que \(left). Desce à esquerda, ainda procurando \(looking).")
         case .right:
-            return lang.t("In \(name): \(left) letters to the left and \(node.letters) in it make \(left + node.letters), and \(looking) is not below that. Take \(left + node.letters) off and go down to the right, looking for \(looking - left - node.letters).",
-                          "Em \(name): \(left) letras à esquerda e \(node.letters) nele somam \(left + node.letters), e \(looking) não é menor que isso. Desconta \(left + node.letters) e desce à direita, procurando \(looking - left - node.letters).")
+            return lang.t("In \(name): \(lang.many(left, "letter", "letters", "letra", "letras")) to the left and \(node.letters) in it make \(left + node.letters), and \(looking) is not below that. Take \(left + node.letters) off and go down to the right, looking for \(looking - left - node.letters).",
+                          "Em \(name): \(lang.many(left, "letter", "letters", "letra", "letras")) à esquerda e \(node.letters) nele somam \(left + node.letters), e \(looking) não é menor que isso. Desconta \(left + node.letters) e desce à direita, procurando \(looking - left - node.letters).")
         case .inside:
-            return lang.t("In \(name): \(looking) falls inside it, because \(left) letters come before and it has \(node.letters). Position \(position) is cell **\(looking - left)** of **\(name)**, found in \(nodes == 1 ? "1 node" : "\(nodes) nodes").",
-                          "Em \(name): \(looking) cai dentro dele, porque \(left) letras vêm antes e ele tem \(node.letters). A posição \(position) é a casa **\(looking - left)** de **\(name)**, achada em \(nodes == 1 ? "1 nó" : "\(nodes) nós").")
+            return lang.t("In \(name): \(looking) falls inside it, because \(lang.many(left, "letter comes", "letters come", "letra vem", "letras vêm")) before and it has \(node.letters). Position \(position) is cell **\(looking - left)** of **\(name)**, found in \(nodes == 1 ? "1 node" : "\(nodes) nodes").",
+                          "Em \(name): \(looking) cai dentro dele, porque \(lang.many(left, "letter comes", "letters come", "letra vem", "letras vêm")) antes e ele tem \(node.letters). A posição \(position) é a casa **\(looking - left)** de **\(name)**, achada em \(nodes == 1 ? "1 nó" : "\(nodes) nós").")
         }
     }
 
@@ -215,8 +215,8 @@ private struct PieceTreeFigure: View {
     private func spoken(_ tree: PieceTreeSketch) -> String {
         tree.pieces.indices.map { i in
             let left = tree.leftOf(i)
-            return lang.t("\(tree.pieces[i].name): \(tree.pieces[i].letters) letters, \(left.letters) letters and \(left.breaks) newlines to the left",
-                          "\(tree.pieces[i].name): \(tree.pieces[i].letters) letras, \(left.letters) letras e \(left.breaks) quebras à esquerda")
+            return lang.t("\(tree.pieces[i].name): \(lang.many(tree.pieces[i].letters, "letter", "letters", "letra", "letras")), \(lang.many(left.letters, "letter", "letters", "letra", "letras")) and \(lang.many(left.breaks, "newline", "newlines", "quebra", "quebras")) to the left",
+                          "\(tree.pieces[i].name): \(lang.many(tree.pieces[i].letters, "letter", "letters", "letra", "letras")), \(lang.many(left.letters, "letter", "letters", "letra", "letras")) e \(lang.many(left.breaks, "newline", "newlines", "quebra", "quebras")) à esquerda")
         }.joined(separator: ". ")
     }
 
@@ -288,7 +288,7 @@ private struct TreeBalanceFigure: View {
                 FigureTitle(title)
                 ValueChip(name: lang.t("height", "altura"), value: "\(frame.height)", tint: tint).contentTransition(.numericText())
             }
-            NodeStage(size: Self.stage, spoken: lang.t("\(title): \(frame.nodes.count) pieces, height \(frame.height)", "\(title): \(frame.nodes.count) pedaços, altura \(frame.height)")) { zoom in
+            NodeStage(size: Self.stage, spoken: lang.t("\(title): \(lang.many(frame.nodes.count, "piece", "pieces", "pedaço", "pedaços")), height \(frame.height)", "\(title): \(lang.many(frame.nodes.count, "piece", "pieces", "pedaço", "pedaços")), altura \(frame.height)")) { zoom in
                 tree(frame, tint: tint, zoom: zoom)
             }
         }
@@ -331,8 +331,8 @@ private struct TreeBalanceFigure: View {
                 + (waits ? lang.t(" One side is now two levels deeper than the other.", " Um lado ficou dois níveis mais fundo que o outro.") : "")
         case .turned(let up, let down):
             let before = frame.nodes[up].before
-            return lang.t("Node **\(up + 1)** takes the place of **\(down + 1)**, which goes down to its left. The order of the text is the same, and one sum changed: \(up + 1) now has \(before) letters to its left.",
-                          "O nó **\(up + 1)** toma o lugar do **\(down + 1)**, que desce para a esquerda dele. A ordem do texto é a mesma, e uma soma mudou: o \(up + 1) agora tem \(before) letras à esquerda.")
+            return lang.t("Node **\(up + 1)** takes the place of **\(down + 1)**, which goes down to its left. The order of the text is the same, and one sum changed: \(up + 1) now has \(lang.many(before, "letter", "letters", "letra", "letras")) to its left.",
+                          "O nó **\(up + 1)** toma o lugar do **\(down + 1)**, que desce para a esquerda dele. A ordem do texto é a mesma, e uma soma mudou: o \(up + 1) agora tem \(lang.many(before, "letter", "letters", "letra", "letras")) à esquerda.")
         }
     }
 }

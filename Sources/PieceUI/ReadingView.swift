@@ -318,7 +318,7 @@ package struct ReadingInspector: View {
     }
 
     private func cleanHeading(_ markdown: String) -> String {
-        markdown.replacingOccurrences(of: "`", with: "")
+        MarkdownText.plain(markdown)
     }
 
     private func tocRow(_ heading: String, number: Int, current: Bool, action: @escaping () -> Void) -> some View {

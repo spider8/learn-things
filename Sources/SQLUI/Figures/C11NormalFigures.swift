@@ -316,7 +316,7 @@ private struct SpuriousJoinFigure: View {
     private func result(_ sketch: SplitSketch, _ step: Int) -> some View {
         let joined = step >= 2, most = max(SplitSketch(.city).joined.count + SplitSketch(.city).lost.count, SplitSketch.rows.count)
         return VStack(alignment: .leading, spacing: 5) {
-            FigureTitle(joined ? lang.t("the join: \(sketch.joined.count) rows", "o join: \(sketch.joined.count) linhas") : lang.t("the original: 4 rows", "a original: 4 linhas"))
+            FigureTitle(joined ? lang.t("the join: \(lang.many(sketch.joined.count, "row", "rows", "linha", "linhas"))", "o join: \(lang.many(sketch.joined.count, "row", "rows", "linha", "linhas"))") : lang.t("the original: 4 rows", "a original: 4 linhas"))
             ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 5) { ForEach(0..<most, id: \.self) { _ in line(4, "Rio de Janeiro", "Úrsula", .kept) } }.hidden().accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {

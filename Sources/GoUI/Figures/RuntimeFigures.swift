@@ -278,7 +278,7 @@ private struct PacingFigure: View {
         .frame(maxWidth: 560 * s)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lang.t("Heap over time", "O heap ao longo do tempo"))
-        .accessibilityValue(lang.t("rises from \(pace.live) to \(Int(pace.target.rounded())) megabytes and falls, \(pace.collections) times", "sobe de \(pace.live) a \(Int(pace.target.rounded())) megabytes e cai, \(pace.collections) vezes"))
+        .accessibilityValue(lang.t("rises from \(pace.live) to \(Int(pace.target.rounded())) megabytes and falls, \(lang.many(pace.collections, "time", "times", "vez", "vezes"))", "sobe de \(pace.live) a \(Int(pace.target.rounded())) megabytes e cai, \(lang.many(pace.collections, "time", "times", "vez", "vezes"))"))
     }
 
     private func level(_ text: String, tint: Color, y: CGFloat) -> some View {

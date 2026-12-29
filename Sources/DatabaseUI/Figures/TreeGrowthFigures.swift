@@ -197,7 +197,7 @@ private struct CopyOrPromoteFigure: View {
             FigureTitle(title, color: stage.interiorTint)
             StageView(scene: stage.scene(frame, in: size), size: size, growth: 1.2, spoken: TreeStaging.spoken(frame.tree, lang, text: stage.text))
             ValueChip(name: entries ? lang.t("entry d is stored", "a entrada d está gravada") : lang.t("key 3 is stored", "a chave 3 está gravada"),
-                      value: lang.count(times, "time", "times", "vez", "vezes"), tint: Theme.warn)
+                      value: lang.many(times, "time", "times", "vez", "vezes"), tint: Theme.warn)
         }
     }
 

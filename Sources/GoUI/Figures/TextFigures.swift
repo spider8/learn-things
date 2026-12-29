@@ -38,6 +38,7 @@ private struct UTF8BytesFigure: View {
         VStack(spacing: 14) {
             VStack(spacing: 8) {
                 TextField(lang.t("Text", "Texto"), text: Binding(get: { text }, set: { show(String($0.prefix(8))) }))
+                    .accessibilityLabel(lang.t("Text", "Texto"))
                     .textFieldStyle(.roundedBorder)
                     .labelsHidden()
                     .autocorrectionDisabled()
@@ -246,7 +247,7 @@ private struct VerbAnatomyFigure: View {
                 Toggle(lang.t("left", "à esquerda"), isOn: $built.left)
                 Toggle(lang.t("zeros", "zeros"), isOn: $built.zeros)
             }
-            .toggleStyle(.switch)
+            .toggleStyle(.namedSwitch)
             GoKnob(label: lang.t("width", "largura"), value: $built.width, range: 0...10, text: sketch.width == 0 ? lang.t("none", "sem") : nil, tint: GoInk.function)
             GoKnob(label: sketch.value == .text ? lang.t("cuts", "corta") : lang.t("places", "casas"), value: Binding(get: { built.precision ?? -1 }, set: { built.precision = $0 < 0 ? nil : $0 }), range: -1...4,
                    text: sketch.precision == nil ? lang.t("none", "sem") : nil, tint: GoInk.text)
@@ -272,11 +273,11 @@ private struct VerbAnatomyFigure: View {
         }
         if sketch.missing > 0 {
             return sketch.value == .decimal
-                ? lang.t("The value takes \(count), counting the point and the places. \(sketch.missing) more to reach \(sketch.width).", "O valor ocupa \(count), contando o ponto e as casas. Faltam \(sketch.missing) para \(sketch.width).")
-                : lang.t("The value takes \(count) runes. \(sketch.missing) more to reach \(sketch.width).", "O valor ocupa \(count) runas. Faltam \(sketch.missing) para \(sketch.width).")
+                ? lang.t("The value takes \(count), counting the point and the places. \(sketch.missing) more to reach \(sketch.width).", "O valor ocupa \(count), contando o ponto e as casas. \(sketch.missing == 1 ? "Falta" : "Faltam") \(sketch.missing) para \(sketch.width).")
+                : lang.t("The value takes \(lang.many(count, "rune", "runes", "runa", "runas")). \(sketch.missing) more to reach \(sketch.width).", "O valor ocupa \(lang.many(count, "rune", "runes", "runa", "runas")). \(sketch.missing == 1 ? "Falta" : "Faltam") \(sketch.missing) para \(sketch.width).")
         }
         if sketch.value == .text, let precision = sketch.precision, precision < 4 {
-            return lang.t("In a text, `.\(precision)` cuts: at most \(precision) runes come out.", "Num texto, o `.\(precision)` corta: saem no máximo \(precision) runas.")
+            return lang.t("In a text, `.\(precision)` cuts: at most \(lang.many(precision, "rune comes", "runes come", "runa", "runas")) out.", "Num texto, o `.\(precision)` corta: \(precision == 1 ? "sai" : "saem") no máximo \(lang.many(precision, "rune", "runes", "runa", "runas")).")
         }
         return lang.t("With no width, the value comes out with nothing around it.", "Sem largura, o valor sai sem nada em volta.")
     }

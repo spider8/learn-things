@@ -472,7 +472,7 @@ private struct SelectReadyFigure: View {
                     .foregroundStyle(ready.contains(index) ? Theme.text : Theme.secondary)
                     .fixedSize()
             }
-            .toggleStyle(.switch)
+            .toggleStyle(.namedSwitch)
             .controlSize(.mini)
             .accessibilityLabel(lang.t("Channel \(name) has a value", "O canal \(name) tem valor"))
             GeometryReader { box in
@@ -486,7 +486,7 @@ private struct SelectReadyFigure: View {
                 .foregroundStyle(Theme.text)
                 .contentTransition(.numericText())
                 .frame(width: 34 * scale.figureScale, alignment: .trailing)
-                .accessibilityLabel(lang.t("chosen \(counts[index]) times", "escolhido \(counts[index]) vezes"))
+                .accessibilityLabel(lang.t("chosen ", "escolhido ") + lang.many(counts[index], "time", "times", "vez", "vezes"))
         }
         .padding(.horizontal, 10)
         .frame(height: 30 * scale.figureScale)

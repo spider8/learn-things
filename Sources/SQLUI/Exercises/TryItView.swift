@@ -45,7 +45,7 @@ struct TryItView: View {
             .fixedSize()
             .help(lang.t("A test scenario runs its setup before your code", "O cenário de um teste roda o setup dele antes do seu código"))
             Toggle(lang.t("Plan", "Plano"), isOn: $session.tryPlan)
-                .toggleStyle(.switch)
+                .toggleStyle(.namedSwitch)
                 .controlSize(.mini)
                 .font(Theme.scaled(12, scale: scale))
                 .help(lang.t("Shows EXPLAIN (ANALYZE, BUFFERS) for the last query", "Mostra o EXPLAIN (ANALYZE, BUFFERS) da última consulta"))

@@ -174,9 +174,7 @@ private struct ChallengeCard: View {
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .medium))
                     .foregroundStyle(verdict.passed ? Theme.pass : Theme.fail)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(verdict.retransmissions == 1
-                     ? app.t("1 retransmission along the way.", "1 retransmissão no caminho.")
-                     : app.t("\(verdict.retransmissions) retransmissions along the way.", "\(verdict.retransmissions) retransmissões no caminho."))
+                Text(app.language.many(verdict.retransmissions, "retransmission along the way.", "retransmissions along the way.", "retransmissão no caminho.", "retransmissões no caminho."))
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4).monospacedDigit())
                     .foregroundStyle(Theme.secondary)
             }

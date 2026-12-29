@@ -24,10 +24,12 @@ struct ReadingsFigure: View {
         VStack(alignment: .leading, spacing: 16) {
             FlowLayout(spacing: 14, centered: true) {
                 Stepper(value: $count, in: 1...5) {
-                    Text(count == 1 ? app.t("1 operator", "1 operador") : app.t("\(count) operators", "\(count) operadores"))
+                    Text(app.language.many(count, "operator", "operators", "operador", "operadores"))
                         .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold))
                 }
                 .fixedSize()
+                .accessibilityLabel(app.t("Number of operators", "Número de operadores"))
+                .accessibilityValue("\(count)")
                 Picker(app.t("Operator", "Operador"), selection: $op) { Text("-").tag("-"); Text("+").tag("+") }
                     .pickerStyle(.segmented).labelsHidden().segmentedSize(scale).fixedSize()
                 Picker(app.t("Grammar", "Gramática"), selection: $layered) {
@@ -46,7 +48,7 @@ struct ReadingsFigure: View {
                 DemoPanel {
                     PanelLabel(app.t("Trees by number of operators", "Árvores por número de operadores"))
                     bars
-                    PanelLabel(readings.count == 1 ? app.t("1 tree", "1 árvore") : app.t("\(readings.count) trees", "\(readings.count) árvores"), note: app.t("the number is the value of each", "o número é o valor de cada uma"))
+                    PanelLabel(app.language.many(readings.count, "tree", "trees", "árvore", "árvores"), note: app.t("the number is the value of each", "o número é o valor de cada uma"))
                     FlowLayout(spacing: 6) {
                         ForEach(Array(readings.enumerated()), id: \.offset) { i, tree in
                             Button { selected = i } label: { TreeThumbnail(tree: tree, value: tree.arithmeticValue ?? 0, selected: i == chosen, small: readings.count > 14) }
@@ -87,7 +89,7 @@ struct ReadingsFigure: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(app.t("\(i + 1) operators: \(total) trees", "\(i + 1) operadores: \(total) árvores"))
+                .accessibilityLabel(app.t("\(app.language.many(i + 1, "operator", "operators", "operador", "operadores")): \(app.language.many(total, "tree", "trees", "árvore", "árvores"))", "\(app.language.many(i + 1, "operator", "operators", "operador", "operadores")): \(app.language.many(total, "tree", "trees", "árvore", "árvores"))"))
             }
         }
         .frame(maxWidth: .infinity, minHeight: 102 * min(scale, 1.4), alignment: .bottom)

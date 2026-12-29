@@ -251,7 +251,7 @@ private struct AnatomyFigure: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(text)
-        .accessibilityHint(notes[index])
+        .accessibilityHint(MarkdownText.plain(notes[index]))
         .accessibilityAddTraits(lit ? .isSelected : [])
     }
 

@@ -113,7 +113,7 @@ private struct InheritFigure: View {
                 }
             }
             Toggle(isOn: $sketch.marginInherits) { FigureNote(lang.t("What if `margin` were inherited?", "E se `margin` se herdasse?"), color: Theme.text) }
-                .toggleStyle(.switch)
+                .toggleStyle(.namedSwitch)
                 .controlSize(.small)
         }
         .motionSafeAnimation(.snappy(duration: 0.35), value: sketch)
@@ -257,7 +257,7 @@ private struct EmFigure: View {
             }
             .frame(width: 330 * s, alignment: .leading)
             Toggle(lang.t("Declare it on the div only", "Declarar só no div"), isOn: $sketch.onlyFirst)
-                .toggleStyle(.switch)
+                .toggleStyle(.namedSwitch)
                 .controlSize(.small)
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
         }

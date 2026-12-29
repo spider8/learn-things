@@ -68,8 +68,6 @@ struct CSTDemo: View {
     }
 
     private func count(_ tree: GuideTree) -> String {
-        tree.nodeCount == 1
-            ? app.t("1 node", "1 nó")
-            : app.t("\(tree.nodeCount) nodes", "\(tree.nodeCount) nós")
+        app.language.many(tree.nodeCount, "node", "nodes", "nó", "nós")
     }
 }

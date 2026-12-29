@@ -121,7 +121,7 @@ private struct CharacterRow: View {
         }
         .frame(height: 34 * scale)
         .accessibilityElement()
-        .accessibilityLabel(language.t("let total = price * (1 + rate);", "let total = preco * (1 + taxa);"))
+        .accessibilityLabel(language.t("The line, one character per box", "A linha, um caractere por caixa"))
     }
 
     private func cells(_ part: Part) -> some View {

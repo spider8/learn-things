@@ -22,8 +22,8 @@ public enum OrderedChoice {
             switch outcome {
             case .matched:
                 return head + language.t(
-                    "matches \(alternative.count) characters. The choice ends here.",
-                    "casa \(alternative.count) caracteres. A escolha termina aqui."
+                    "matches \(language.many(alternative.count, "character", "characters", "caractere", "caracteres")). The choice ends here.",
+                    "casa \(language.many(alternative.count, "character", "characters", "caractere", "caracteres")). A escolha termina aqui."
                 )
             case .failed:
                 return head + language.t(

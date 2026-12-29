@@ -20,7 +20,8 @@ struct PullFigure: View {
                     FigureSQL("SELECT id, 100 / estoque FROM produtos\(sorted ? " ORDER BY preco" : "") LIMIT \(limit)")
                 }
                 .controlSize(.small)
-                .accessibilityValue("LIMIT \(limit)")
+                .accessibilityLabel("LIMIT")
+                .accessibilityValue("\(limit)")
             }
             FigureSteps(notes: story.moments.map { note($0, story) }, pace: .milliseconds(1300)) { step in
                 let moment = story.moments[step]
@@ -182,14 +183,14 @@ struct PullFigure: View {
             lang.t("One request goes down, row \(row) comes up and goes on to the client.",
                    "Desce um pedido, sobe a linha \(row), que segue para o cliente.")
         case .satisfied:
-            lang.t("`Limit` has its \(story.limit) and says it is over, without asking anyone. Row \(story.limit + 1) stays unread.",
-                   "O `Limit` já tem as suas \(story.limit) e diz que acabou, sem pedir a ninguém. A linha \(story.limit + 1) fica sem ser lida.")
+            lang.t("`Limit` has its \(story.limit == 1 ? "row" : "\(story.limit) rows") and says it is over, without asking anyone. Row \(story.limit + 1) stays unread.",
+                   "O `Limit` já tem \(story.limit == 1 ? "a sua linha" : "as suas \(story.limit) linhas") e diz que acabou, sem pedir a ninguém. A linha \(story.limit + 1) fica sem ser lida.")
         case .failed(let row) where story.sorted:
             lang.t("Row \(row) has `estoque` 0, and `Sort` had to go through it. The error comes with any `LIMIT`, even 1.",
                    "A linha \(row) tem `estoque` 0, e o `Sort` tinha de passar por ela. O erro vem com qualquer `LIMIT`, até 1.")
         case .failed(let row):
-            lang.t("Row \(row) has `estoque` 0, and the division brings the command down. The \(row - 1) rows that had already come out don't count: the client gets an error.",
-                   "A linha \(row) tem `estoque` 0, e a divisão derruba o comando. As \(row - 1) linhas que já tinham saído não valem: o cliente fica com um erro.")
+            lang.t("Row \(row) has `estoque` 0, and the division brings the command down. \(row == 2 ? "The row that had already come out doesn't" : "The \(row - 1) rows that had already come out don't") count: the client gets an error.",
+                   "A linha \(row) tem `estoque` 0, e a divisão derruba o comando. \(row == 2 ? "A linha que já tinha saído não vale" : "As \(row - 1) linhas que já tinham saído não valem"): o cliente fica com um erro.")
         }
     }
 }

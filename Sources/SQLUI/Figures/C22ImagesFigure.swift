@@ -95,8 +95,8 @@ struct PageImagesFigure: View {
         return VStack(spacing: 6) {
             HStack(spacing: 12) {
                 FigureTitle("WAL: \(size(story.bytes))", color: Theme.secondary).contentTransition(.numericText())
-                FigureKey(swatch: .fill(Theme.warn.opacity(0.75)), text: lang.t("\(story.images) page images", "\(story.images) imagens de página"))
-                FigureKey(swatch: .fill(Theme.secondary), text: lang.t("\(story.records) records", "\(story.records) registros"))
+                FigureKey(swatch: .fill(Theme.warn.opacity(0.75)), text: lang.many(story.images, "page image", "page images", "imagem de página", "imagens de página"))
+                FigureKey(swatch: .fill(Theme.secondary), text: lang.many(story.records, "record", "records", "registro", "registros"))
             }
             HStack(spacing: 1.5) {
                 ForEach(Array(story.log.enumerated().suffix(Self.visible)), id: \.offset) { _, entry in

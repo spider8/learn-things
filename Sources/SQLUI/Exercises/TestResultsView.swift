@@ -451,10 +451,6 @@ private enum TestText {
         sqlstate[code].map { "\(code) (\($0))" } ?? code
     }
 
-    static func plural(_ n: Int, _ one: String, _ many: String, language: AppLanguage) -> String {
-        "\(Numbers.integer(n, language: language)) \(n == 1 ? one : many)"
-    }
-
     static func expected(_ t: ExerciseTest, _ r: TestOutcome?, language lang: AppLanguage) -> String {
         switch t.check {
         case .rows, .state:
@@ -463,7 +459,7 @@ private enum TestText {
                     ? lang.t("solution result", "resultado da solução")
                     : lang.t("solution state", "estado da solução")
             }
-            return plural(e.rows.count, lang.t("row", "linha"), lang.t("rows", "linhas"), language: lang)
+            return lang.many(e.rows.count, "row", "rows", "linha", "linhas")
                 + (t.ordered && e.rows.count > 1 ? lang.t(", ordered", ", em ordem") : "")
         case .probe:
             return t.expect == "ok" ? lang.t("accept", "aceitar") : lang.t("reject · ", "recusar · ") + (t.expect ?? "")
@@ -484,17 +480,17 @@ private enum TestText {
         }
         switch t.check {
         case .rows, .state:
-            if r.passed { return plural(r.gotTotal, lang.t("row", "linha"), lang.t("rows", "linhas"), language: lang) }
+            if r.passed { return lang.many(r.gotTotal, "row", "rows", "linha", "linhas") }
             guard let c = r.comparison else { return r.reason }
             switch c.kind {
             case .none: return lang.t("no result", "nenhum resultado")
             case .cols:
-                return plural(r.got?.fields.count ?? 0, lang.t("column", "coluna"), lang.t("columns", "colunas"), language: lang)
+                return lang.many(r.got?.fields.count ?? 0, "column", "columns", "coluna", "colunas")
                     + lang.t(", expected \(r.expected?.fields.count ?? 0)", ", esperado \(r.expected?.fields.count ?? 0)")
             case .names: return lang.t("different column name", "nome de coluna diferente")
             case .order: return lang.t("different order (row \((c.firstBadRow ?? 0) + 1))", "ordem diferente (linha \((c.firstBadRow ?? 0) + 1))")
             case .content, .ok:
-                var s = plural(r.gotTotal, lang.t("row", "linha"), lang.t("rows", "linhas"), language: lang)
+                var s = lang.many(r.gotTotal, "row", "rows", "linha", "linhas")
                 if !c.missing.isEmpty { s += lang.t(", \(c.missing.count) missing", ", \(c.missing.count) faltando") }
                 if !c.extra.isEmpty { s += lang.t(", \(c.extra.count) extra", ", \(c.extra.count) sobrando") }
                 return s
@@ -506,7 +502,7 @@ private enum TestText {
             if r.passed { return "ok" }
             return r.plan.map { $0.nodeNames.prefix(4).joined(separator: " › ") } ?? r.reason
         case .stmts:
-            return plural(r.statementCount, lang.t("statement", "comando"), lang.t("statements", "comandos"), language: lang)
+            return lang.many(r.statementCount, "statement", "statements", "comando", "comandos")
         }
     }
 }

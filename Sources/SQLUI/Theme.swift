@@ -253,7 +253,7 @@ struct FlowLayout: Layout {
 /// Número em pt-BR: 4.112, 0,94.
 enum Numbers {
     static func integer(_ n: Int, language: AppLanguage = .en) -> String {
-        n.formatted(.number.locale(language.locale))
+        language.number(n)
     }
 
     static func ms(_ value: Double, language: AppLanguage = .en) -> String {

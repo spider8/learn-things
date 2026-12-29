@@ -31,6 +31,8 @@ struct LadderFigure: View {
                 Stepper(value: $n, in: 1...6) { Text("n = \(n)").font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced)) }
                     .controlSize(.demo(scale))
                     .fixedSize()
+                    .accessibilityLabel("n")
+                    .accessibilityValue("\(n)")
             }
             .frame(maxWidth: .infinity)
             StepperBar(

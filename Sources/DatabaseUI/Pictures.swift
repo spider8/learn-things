@@ -27,7 +27,7 @@ struct PageLayoutBar: View {
                                 }
                             }
                             .frame(width: max(CGFloat(area.bytes) * unit, area.bytes > 0 ? 2 : 0))
-                            .help("\(area.name): \(lang.count(area.bytes, "byte", "bytes", "byte", "bytes"))")
+                            .help("\(area.name): \(lang.many(area.bytes, "byte", "bytes", "byte", "bytes"))")
                     }
                 }
             }
@@ -35,7 +35,7 @@ struct PageLayoutBar: View {
             .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Theme.hairline))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(layout.areas(lang).filter { $0.bytes > 0 }.map { "\($0.name) \(lang.count($0.bytes, "byte", "bytes", "byte", "bytes"))" }.joined(separator: ", "))
+            .accessibilityLabel(layout.areas(lang).filter { $0.bytes > 0 }.map { "\($0.name) \(lang.many($0.bytes, "byte", "bytes", "byte", "bytes"))" }.joined(separator: ", "))
             if showsLegend {
                 FlowLegend(items: layout.areas(lang).filter { $0.bytes > 0 })
             }

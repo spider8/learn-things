@@ -168,12 +168,6 @@ extension AppLanguage {
     func decimal(_ value: Double, digits: Int) -> String {
         value.formatted(.number.precision(.fractionLength(digits)).rounded(rule: .toNearestOrAwayFromZero).locale(locale))
     }
-
-    /// A quantidade com o nome no número certo.
-    func many(_ n: Int, _ en: String, _ enMany: String, _ pt: String, _ ptMany: String) -> String {
-        let number = n.formatted(.number.locale(locale))
-        return t("\(number) \(n == 1 ? en : enMany)", "\(number) \(n == 1 ? pt : ptMany)")
-    }
 }
 
 /// Uma consulta em linhas, com a cláusula da vez acesa.

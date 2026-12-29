@@ -40,7 +40,7 @@ struct WalView: View {
     }
 
     private func header(_ wal: WalOverview) -> String {
-        let bytes = lang.count(wal.size, "byte", "bytes", "byte", "bytes")
+        let bytes = lang.many(wal.size, "byte", "bytes", "byte", "bytes")
         guard let seq = wal.checkpointSeq, let s1 = wal.salt1, let s2 = wal.salt2 else { return bytes }
         let order = wal.bigEndian ? lang.t("big-endian sums", "somas big-endian") : lang.t("little-endian sums", "somas little-endian")
         return bytes + lang.t(" · checkpoint \(seq) · salts \(Self.hex(s1)) \(Self.hex(s2)) · \(order)",
@@ -85,7 +85,7 @@ private struct FrameRow: View {
                 .fixedSize()
                 .help(lang.t("See page \(frame.page) as the log has it", "Ver a página \(frame.page) como o log a tem"))
             if frame.isCommit {
-                Text("commit · " + lang.count(frame.commit, "page", "pages", "página", "páginas"))
+                Text("commit · " + lang.many(frame.commit, "page", "pages", "página", "páginas"))
                     .foregroundStyle(TokenPalette.type)
                     .fixedSize()
             }

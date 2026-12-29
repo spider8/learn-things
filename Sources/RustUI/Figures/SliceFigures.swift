@@ -290,7 +290,7 @@ private struct StringsFigure: View {
             }
             .inkBox(tint)
             SmallLabel("\(name): \(type)", color: tint, strong: true)
-            SmallLabel("\(size) bytes").padding(.top, -2)
+            SmallLabel(lang.many(size, "byte", "bytes", "byte", "bytes")).padding(.top, -2)
         }
         .frame(width: field * 3, alignment: .leading)
     }

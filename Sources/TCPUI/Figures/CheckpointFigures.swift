@@ -173,7 +173,7 @@ private struct ReassemblerFigure: View {
     }
 
     private var spoken: String {
-        lang.t("\(tape.bytesPushed) bytes in order, \(tape.popped) already read, \(tape.bytesPending) held after a hole", "\(tape.bytesPushed) bytes em ordem, \(tape.popped) já lidos, \(tape.bytesPending) guardados depois de um buraco")
+        lang.t("\(lang.many(tape.bytesPushed, "byte", "bytes", "byte", "bytes")) in order, \(tape.popped) already read, \(tape.bytesPending) held after a hole", "\(lang.many(tape.bytesPushed, "byte", "bytes", "byte", "bytes")) em ordem, \(tape.popped) já \(tape.popped == 1 ? "lido" : "lidos"), \(tape.bytesPending) \(tape.bytesPending == 1 ? "guardado" : "guardados") depois de um buraco")
     }
 
     /// Para a foto: o começo, o fim fora de hora, um pedaço que repete dois bytes, o que tapa o buraco.

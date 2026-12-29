@@ -248,7 +248,7 @@ private struct TallySteps: View {
                 : lang.t("`\(sale.region)` already has a bucket: \(sum). The line itself is thrown away.", "`\(sale.region)` já tem um balde: \(sum). A linha em si é jogada fora.")
         }
         let end = output.enumerated().map { index, item in
-            index == 0 ? lang.t("`END`: \(total) lines read, \(output.count) buckets in memory. The `for` starts with `\(item.key)`, which was not the first to arrive.", "`END`: \(total) linhas lidas, \(output.count) baldes na memória. O `for` começa por `\(item.key)`, que não foi a primeira a chegar.")
+            index == 0 ? lang.t("`END`: \(total) lines read, \(lang.many(output.count, "bucket", "buckets", "balde", "baldes")) in memory. The `for` starts with `\(item.key)`, which was not the first to arrive.", "`END`: \(total) linhas lidas, \(lang.many(output.count, "bucket", "buckets", "balde", "baldes")) na memória. O `for` começa por `\(item.key)`, que não foi a primeira a chegar.")
                 : index == output.count - 1 ? lang.t("The order depends on how `awk` stores the keys, and changes from one `awk` to another. That is why a `sort` comes next.", "A ordem depende de como o `awk` guarda as chaves, e muda de um `awk` para outro. Por isso o `sort` vem depois.")
                 : lang.t("The `for` moves on to `\(item.key)`.", "O `for` passa para `\(item.key)`.")
         }

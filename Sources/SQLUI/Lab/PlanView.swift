@@ -363,7 +363,7 @@ struct PlanInspector: View {
             Spacer(minLength: 4)
             Toggle(index.name, isOn: on)
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(.namedSwitch)
                 .controlSize(.mini)
         }
         .padding(.vertical, 5)
@@ -392,7 +392,7 @@ struct PlanInspector: View {
             setting(name, detail) {
                 Toggle(name, isOn: value)
                     .labelsHidden()
-                    .toggleStyle(.switch)
+                    .toggleStyle(.namedSwitch)
                     .controlSize(.mini)
             }
         }

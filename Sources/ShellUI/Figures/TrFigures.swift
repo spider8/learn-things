@@ -272,7 +272,7 @@ private struct LineRangeFigure: View {
                 column(cut, Set(middle))
                 column(cut, Set(out), isLast: true)
             }
-            ToolLabel(isRight ? lang.t("\(out.count) lines, the right ones", "\(out.count) linhas, as certas") : lang.t("\(out.count) lines, \(out.count - cut.wanted.count) too many", "\(out.count) linhas, \(out.count - cut.wanted.count) a mais"), isRight ? Theme.pass : Theme.fail, strong: true)
+            ToolLabel(isRight ? "\(lang.many(out.count, "line", "lines", "linha", "linhas")), " + lang.noun(out.count, "the right one", "the right ones", "a certa", "as certas") : lang.t("\(lang.many(out.count, "line", "lines", "linha", "linhas")), \(out.count - cut.wanted.count) too many", "\(lang.many(out.count, "line", "lines", "linha", "linhas")), \(out.count - cut.wanted.count) a mais"), isRight ? Theme.pass : Theme.fail, strong: true)
         }
         .padding(10)
         .frame(maxWidth: .infinity)
@@ -301,6 +301,6 @@ private struct LineRangeFigure: View {
             return lang.t("The file ends at line \(cut.count), before B. `head -n \(cut.last)` lets everything through, and `tail -n \(cut.length)` counts \(cut.length) from the real end: \(extra) \(extra == 1 ? "line" : "lines") from before A \(extra == 1 ? "comes" : "come") along.", "O arquivo acaba na linha \(cut.count), antes de B. O `head -n \(cut.last)` deixa passar tudo, e o `tail -n \(cut.length)` conta \(cut.length) a partir do fim de verdade: \(extra == 1 ? "vem 1 linha" : "vêm \(extra) linhas") de antes de A.")
         }
         if cut.last > cut.count { return lang.t("B is past the end, but the two forms still agree, because A is line 1.", "B passa do fim, mas as duas formas ainda concordam, porque A é a linha 1.") }
-        return lang.t("From \(cut.first) to \(cut.last) there are \(cut.last) - \(cut.first) + 1 = \(cut.length) lines: the subtraction leaves one of the ends out, and the + 1 brings it back.", "De \(cut.first) a \(cut.last) são \(cut.last) - \(cut.first) + 1 = \(cut.length) linhas: a subtração deixa uma das pontas de fora, e o + 1 a traz de volta.")
+        return lang.t("From \(cut.first) to \(cut.last) there are \(cut.last) - \(cut.first) + 1 = \(lang.many(cut.length, "line", "lines", "linha", "linhas")): the subtraction leaves one of the ends out, and the + 1 brings it back.", "De \(cut.first) a \(cut.last) são \(cut.last) - \(cut.first) + 1 = \(lang.many(cut.length, "line", "lines", "linha", "linhas")): a subtração deixa uma das pontas de fora, e o + 1 a traz de volta.")
     }
 }

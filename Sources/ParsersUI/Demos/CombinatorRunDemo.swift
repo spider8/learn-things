@@ -61,7 +61,7 @@ struct CombinatorRunDemo: View {
                 (true, "choice(\(number), \"(\"…)"), (false, "choice(\"(\"…, \(number))"),
             ])
             Toggle(app.t("with lazy", "com lazy"), isOn: $usesLazy)
-                .toggleStyle(.switch)
+                .toggleStyle(.namedSwitch)
                 .controlSize(.demo(scale))
                 .font(.system(size: 12 * scale))
                 .foregroundStyle(Theme.text)

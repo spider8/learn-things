@@ -74,7 +74,7 @@ struct ToastPathFigure: View {
             if path.ending == .untouched { return (question, .skipped, lang.t("Nobody even tries.", "Ninguém nem tenta.")) }
             if strategy == .external { return (question, .skipped, lang.t("`EXTERNAL` doesn't compress.", "`EXTERNAL` não comprime.")) }
             if path.ending == .compressed {
-                return (question, .yes, lang.t("The value goes from \(lang.number(path.document.body)) to \(path.stored) bytes.", "O valor vai de \(lang.number(path.document.body)) para \(path.stored) bytes."))
+                return (question, .yes, lang.t("The value goes from \(lang.number(path.document.body)) to \(lang.number(path.stored)) bytes.", "O valor vai de \(lang.number(path.document.body)) para \(lang.number(path.stored)) bytes."))
             }
             return (question, .no, lang.t("`md5` text doesn't shrink by 25%, and `pglz` gives up.", "Texto de `md5` não encolhe 25%, e o `pglz` desiste."))
         default:
@@ -83,8 +83,8 @@ struct ToastPathFigure: View {
             case .untouched, .compressed: return (question, .skipped, lang.t("It isn't necessary.", "Não é preciso."))
             case .outside:
                 return (question, .yes, strategy == .main
-                    ? lang.t("`MAIN` avoids it, but it wouldn't fit in a whole page. \(path.chunks) pieces.", "`MAIN` evita, mas ele não caberia nem numa página inteira. \(path.chunks) pedaços.")
-                    : lang.t("In \(path.chunks) pieces of up to 1,996 bytes.", "Em \(path.chunks) pedaços de até 1.996 bytes."))
+                    ? lang.t("`MAIN` avoids it, but it wouldn't fit in a whole page. \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")).", "`MAIN` evita, mas ele não caberia nem numa página inteira. \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")).")
+                    : lang.t("In \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")) of up to 1,996 bytes.", "Em \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")) de até 1.996 bytes."))
             case .inline: return (question, .no, lang.t("`MAIN` keeps it while the tuple fits in a page.", "`MAIN` o mantém enquanto a tupla couber numa página."))
             }
         }
@@ -125,7 +125,7 @@ struct ToastPathFigure: View {
     private func chunks(_ path: ToastPath, read: Int) -> some View {
         let s = scale.figureScale, side = CGSize(width: 11 * s, height: 14 * s)
         return VStack(alignment: .leading, spacing: 6) {
-            FigureTitle(path.chunks == 0 ? lang.t("TOAST table: nothing", "Tabela TOAST: nada") : lang.t("TOAST table: \(path.chunks) pieces", "Tabela TOAST: \(path.chunks) pedaços"), color: Theme.secondary)
+            FigureTitle(path.chunks == 0 ? lang.t("TOAST table: nothing", "Tabela TOAST: nada") : lang.t("TOAST table: \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços"))", "Tabela TOAST: \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços"))"), color: Theme.secondary)
             FlowLayout(spacing: 3) {
                 ForEach(0..<max(path.chunks, 1), id: \.self) { i in
                     let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
@@ -139,7 +139,7 @@ struct ToastPathFigure: View {
             .frame(height: 2 * side.height + 3, alignment: .topLeading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("TOAST table: \(path.chunks) pieces, \(read) read", "Tabela TOAST: \(path.chunks) pedaços, \(read) lidos"))
+        .accessibilityLabel(lang.t("TOAST table: \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")), \(read) read", "Tabela TOAST: \(lang.many(path.chunks, "piece", "pieces", "pedaço", "pedaços")), \(read) \(read == 1 ? "lido" : "lidos")"))
     }
 
     private var longest: String {
@@ -154,7 +154,7 @@ struct ToastPathFigure: View {
         case .title: return lang.t("Reads no piece: the column wasn't asked for, and the row that travels is the small one.", "Não lê nenhum pedaço: a coluna não foi pedida, e a linha que anda é a pequena.")
         case .start: return lang.t("Reads 1 piece of \(path.chunks): with no compression, the server knows in which piece byte 1 is. A compressed value would have to come whole.",
                                    "Lê 1 pedaço de \(path.chunks): sem compressão, o servidor sabe em que pedaço está o byte 1. Um valor comprimido teria de vir inteiro.")
-        case .everything: return lang.t("Reads the \(read) pieces, through the index of the TOAST table, and glues them together.", "Lê os \(read) pedaços, pelo índice da tabela TOAST, e os junta.")
+        case .everything: return lang.t("Reads \(read == 1 ? "the only piece, through the index of the TOAST table." : "the \(read) pieces, through the index of the TOAST table, and glues them together.")", "Lê \(read == 1 ? "o único pedaço, pelo índice da tabela TOAST." : "os \(read) pedaços, pelo índice da tabela TOAST, e os junta.")")
         }
     }
 }

@@ -195,13 +195,13 @@ extension Simulation {
         let seq = "seq \(tcp.relSeq.map(String.init) ?? "?")"
         let ack = tcp.relAck.map { "ack \($0)" }
         let window = language.t(
-            "window \(Self.integer(tcp.window, language: language))",
-            "janela \(Self.integer(tcp.window, language: language))"
+            "window \(language.number(tcp.window))",
+            "janela \(language.number(tcp.window))"
         )
         // On a data segment, ack piggybacks last.
         let dataLabel = language.t(
-            "data \(Self.integer(tcp.len, language: language)) bytes",
-            "dados \(Self.integer(tcp.len, language: language)) bytes"
+            "data \(language.number(tcp.len)) bytes",
+            "dados \(language.number(tcp.len)) bytes"
         )
         let parts = tcp.kind == .data
             ? [dataLabel, seq, window, ack]
@@ -247,9 +247,5 @@ extension Simulation {
             )
         }
         return EventText(route: route, title: arrivedTitle, detail: detail)
-    }
-
-    private static func integer(_ n: Int, language: AppLanguage) -> String {
-        n.formatted(.number.locale(language.locale))
     }
 }

@@ -69,12 +69,12 @@ nonisolated struct BufferedRead: Sendable {
                 if state.taken == state.buffer.upperBound {
                     let got = refill()
                     if got == 0 {
-                        add(asked: (capacity, 0), lang.t("The buffer is empty, and the system answers 0: the file is over. In all, \(requests.count) calls.", "O buffer está vazio, e o sistema responde 0: o arquivo acabou. Ao todo, \(requests.count) chamadas."))
+                        add(asked: (capacity, 0), lang.t("The buffer is empty, and the system answers 0: the file is over. In all, \(lang.many(requests.count, "call", "calls", "chamada", "chamadas")).", "O buffer está vazio, e o sistema responde 0: o arquivo acabou. Ao todo, \(lang.many(requests.count, "call", "calls", "chamada", "chamadas"))."))
                         break reading
                     }
                     if capacity > 1 {
                         add(asked: (capacity, got), got < capacity
-                            ? lang.t("The buffer ran out. It asks for \(capacity) bytes and gets the \(got) that were left.", "O buffer esvaziou. Ele pede \(capacity) bytes e recebe os \(got) que restavam.")
+                            ? lang.t("The buffer ran out. It asks for \(capacity) bytes and gets \(got == 1 ? "the one that was" : "the \(got) that were") left.", "O buffer esvaziou. Ele pede \(capacity) bytes e recebe \(got == 1 ? "o único que restava" : "os \(got) que restavam").")
                             : lang.t("The buffer has nothing left to give. It asks the system for \(capacity) bytes, all at once.", "O buffer não tem mais o que dar. Ele pede \(capacity) bytes ao sistema, de uma vez."))
                     }
                 }
@@ -87,11 +87,11 @@ nonisolated struct BufferedRead: Sendable {
                 if newline != nil {
                     let own = requests.count - before
                     add(asked: capacity == 1 ? (1, 1) : nil, gives: true, capacity == 1
-                        ? lang.t("Line \(number) is ready, and each of its \(own) bytes was a trip to the system.", "A linha \(number) está pronta, e cada um dos \(own) bytes dela foi uma ida ao sistema.")
+                        ? lang.t("Line \(number) is ready, and \(own == 1 ? "its only byte" : "each of its \(own) bytes") was a trip to the system.", "A linha \(number) está pronta, e \(own == 1 ? "o único byte" : "cada um dos \(own) bytes") dela foi uma ida ao sistema.")
                         : own == 0
                             ? lang.t("Line \(number) was already in memory: no call at all.", "A linha \(number) já estava na memória: nenhuma chamada.")
                             : left > 0
-                                ? lang.t("Line \(number) is ready. \(left) bytes are left over in the buffer for the next one.", "A linha \(number) está pronta. Sobram \(left) bytes no buffer para a próxima.")
+                                ? lang.t("Line \(number) is ready. \(lang.many(left, "byte is", "bytes are", "byte", "bytes")) left over in the buffer for the next one.", "A linha \(number) está pronta. \(left == 1 ? "Sobra" : "Sobram") \(lang.many(left, "byte", "bytes", "byte", "bytes")) no buffer para a próxima.")
                                 : lang.t("Line \(number) is ready, and the buffer is empty.", "A linha \(number) está pronta, e o buffer ficou vazio."))
                     break
                 }
@@ -113,7 +113,7 @@ private struct BufferedFigure: View {
         let run = BufferedRead(capacity: capacity, lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Buffer size", "Tamanho do buffer"), selection: $capacity, options: BufferedRead.sizes.map { size in
-                (size, size == 1 ? lang.t("1 byte", "1 byte") : "\(size) bytes")
+                (size, lang.many(size, "byte", "bytes", "byte", "bytes"))
             })
             FigureSteps(notes: run.steps.map(\.note)) { BufferedStage(run: run, capacity: capacity, step: run.steps[$0]) }.id(capacity)
         }

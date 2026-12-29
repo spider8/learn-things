@@ -290,7 +290,7 @@ private struct CumulativeAckFigure: View {
             GeometryReader { proxy in
                 let x = proxy.size.width * 0.8
                 Rectangle().fill(Theme.text).frame(width: 2, height: 46 * s).position(x: x, y: -15 * s)
-                Text(lang.t("limit: \(Self.capacity) bytes", "limite: \(Self.capacity) bytes"))
+                Text(lang.t("limit: \(lang.number(Self.capacity)) bytes", "limite: \(lang.number(Self.capacity)) bytes"))
                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary).fixedSize()
                     .position(x: x - 4, y: 14 * s)
             }
@@ -316,8 +316,8 @@ private struct CumulativeAckFigure: View {
         }
         let jump = now.pushed - before.pushed
         return jump > 1000
-            ? lang.t("The hole closes and \(Numbers.integer(jump, language: lang)) bytes enter the stream at once. The ack **jumps** from \(before.ack) to \(now.ack).",
-                     "O buraco se fecha e \(Numbers.integer(jump, language: lang)) bytes entram no fluxo de uma vez. O ack **pula** de \(before.ack) para \(now.ack).")
+            ? lang.t("The hole closes and \(lang.many(jump, "byte enters", "bytes enter", "byte entra", "bytes entram")) the stream at once. The ack **jumps** from \(before.ack) to \(now.ack).",
+                     "O buraco se fecha e \(lang.many(jump, "byte enters", "bytes enter", "byte entra", "bytes entram")) no fluxo de uma vez. O ack **pula** de \(before.ack) para \(now.ack).")
             : lang.t("\(seq) was exactly what was missing. It enters the stream, the ack goes to **\(now.ack)**, and the window shrinks because nobody has read it yet.",
                      "O \(seq) era justamente o que faltava. Ele entra no fluxo, o ack vai a **\(now.ack)**, e a janela encolhe porque ninguém leu ainda.")
     }
@@ -447,7 +447,7 @@ private struct LapChooser: View {
         .frame(maxWidth: 560 * s)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lang.t("Checkpoint for seqno 501", "Referência para o seqno 501"))
-        .accessibilityValue(note(chosen))
+        .accessibilityValue(MarkdownText.plain(note(chosen)))
         .accessibilityAdjustableAction { direction in
             checkpoint = min(max(checkpoint + (direction == .increment ? 0.1 : -0.1), 0), laps)
         }

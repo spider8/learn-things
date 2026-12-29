@@ -159,7 +159,7 @@ private struct BorrowFlagFigure: View {
                 .background((tint ?? .clear).opacity(0.14), in: shape)
                 .overlay(shape.strokeBorder((tint ?? Theme.tertiary).opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: tint == nil ? [4, 3] : [])))
             Caption(name)
-            Caption("\(bytes) bytes", size: 10, color: Theme.tertiary)
+            Caption(lang.many(bytes, "byte", "bytes", "byte", "bytes"), size: 10, color: Theme.tertiary)
         }
         .accessibilityElement(children: .combine)
     }
