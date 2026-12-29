@@ -318,7 +318,8 @@ extension CourseModel: PieceCourse {
         let done = t("Your engine draws the page, follows its links and goes back and forward on its own.",
                      "O seu motor desenha a página, segue os links e volta e avança sozinho.")
         let next = switch missing {
-        case 0: t("Open the Pocket Browser and choose My pieces: every page of the site is drawn by your pieces from the first byte to the last pixel.",
+        // O código é de cada idioma: as peças feitas no outro não entram em Minhas peças daqui.
+        case 0: LabPieces.solved(all: all.count, elsewhere: ownership(of: all).elsewhere, language) ?? t("Open the Pocket Browser and choose My pieces: every page of the site is drawn by your pieces from the first byte to the last pixel.",
                   "Abra o Navegador de bolso e escolha Minhas peças: cada página do site é desenhada pelas suas peças, do primeiro byte ao último pixel.")
         case 1: t("One of the \(all.count) pieces is still the reference. Write it, and every page in the Pocket Browser will be drawn by your code alone.",
                   "Uma das \(all.count) peças ainda é a de referência. Escreva essa peça, e cada página do Navegador de bolso será desenhada só pelo seu código.")

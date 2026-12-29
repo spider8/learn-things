@@ -8,12 +8,12 @@ import LearnCore
 
 /// O texto dos glossários de erros fica em `Resources/<curso>/<idioma>/glossary.json`. Os trechos
 /// que escolhem a explicação de uma mensagem do Go e do bash, e a ordem deles, ficam no Swift; o
-/// Rust procura pelo código do erro, que é o id da explicação no arquivo.
+/// Rust procura primeiro pelo código do erro, que é o id da explicação no arquivo.
 @Suite struct GlossaryFiles {
     struct Glossary: Sendable, CustomTestStringConvertible {
         let course: CourseID
-        /// Os ids que o Swift casa, na ordem. Nil no Rust, que não tem lista no Swift.
-        let known: [String]?
+        /// Os ids que o Swift casa, na ordem. No arquivo do Rust eles vêm depois dos códigos de erro.
+        let known: [String]
         let loaded: @Sendable (AppLanguage) -> Int
 
         var testDescription: String { course.title(.en) }
@@ -21,7 +21,7 @@ import LearnCore
     }
 
     static let all: [Glossary] = [
-        Glossary(course: .rust, known: nil, loaded: { RustCore.ErrorGlossary.all(in: $0).count }),
+        Glossary(course: .rust, known: RustCore.ErrorGlossary.patterns.map(\.key), loaded: { RustCore.ErrorGlossary.all(in: $0).count }),
         Glossary(course: .go, known: GoCore.ErrorGlossary.patterns.map(\.key), loaded: { GoCore.ErrorGlossary.all(in: $0).count }),
         Glossary(course: .shell, known: ShellCore.ErrorGlossary.patterns.map(\.key), loaded: { ShellCore.ErrorGlossary.all(in: $0).count }),
     ]
@@ -37,11 +37,8 @@ import LearnCore
         #expect(!pt.isEmpty)
         #expect(try Self.items(glossary, .en).map(\.id) == pt)
         #expect(Set(pt).count == pt.count, "id repetido")
-        if let known = glossary.known {
-            #expect(pt == known)
-        } else {
-            #expect(pt.allSatisfy { $0.wholeMatch(of: /E\d{4}/) != nil })
-        }
+        let codes = glossary.course == .rust ? pt.prefix { $0.wholeMatch(of: /E\d{4}/) != nil } : []
+        #expect(Array(pt.dropFirst(codes.count)) == glossary.known)
     }
 
     @Test(arguments: all)

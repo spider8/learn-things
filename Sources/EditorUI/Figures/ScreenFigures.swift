@@ -140,7 +140,7 @@ private struct TabStopsFigure: View {
                 Button { retype(1) } label: { Label(lang.t("Type a letter before the tab", "Pôr uma letra antes da tabulação"), systemImage: "plus") }.disabled(letters == 5)
                 Button { retype(-1) } label: { Label(lang.t("Take one off", "Tirar uma"), systemImage: "minus") }.disabled(letters == 0)
             }
-            .controlSize(.small)
+            .figureControls()
             Measured { width in drawing(sketch, here: here, unit: min(width / CGFloat(Self.columns), 46 * scale.figureScale)) }
             FigureNote(note(sketch, here), reserving: [longest], lines: .center).frame(maxWidth: 560)
         }
@@ -243,7 +243,7 @@ private struct RepaintDiffFigure: View {
                     editor = Self.start
                     key = nil
                 } label: { Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise") }
-                    .controlSize(.small)
+                    .figureControls()
                     .disabled(key == nil)
             }
             HStack(alignment: .top, spacing: 14) {

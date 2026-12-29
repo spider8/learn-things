@@ -64,7 +64,7 @@ private struct PowerCutOutcomesFigure: View {
                 }
                 strip { i in asked(i) }
                 Slider(value: Binding(get: { Double(cut) }, set: { chosen = Int($0.rounded()) }), in: 0...Double(sample.ops.count), step: 1)
-                    .controlSize(.small)
+                    .figureControls()
                     .labelsHidden()
                     .padding(.horizontal, -5)
                     .accessibilityLabel(lang.t("Power cut after", "Corte depois de"))

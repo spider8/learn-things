@@ -155,7 +155,7 @@ private struct JSONFieldsFigure: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .controlSize(.small)
+        .figureControls()
         .fixedSize()
     }
 

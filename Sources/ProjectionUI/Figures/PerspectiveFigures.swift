@@ -48,7 +48,7 @@ private struct NearOrNarrowFigure: View {
                 preset(lang.t("200 closer", "200 mais perto"), TwoBoxes(advance: 200))
                 preset("f = 400", TwoBoxes(focal: 400))
             }
-            .controlSize(.small)
+            .figureControls()
             MovingScene([boxes.advance, boxes.focal]) { values in
                 FigureScene(424, 232, label: lang.t(
                     "On screen the front box measures \(lang.number(boxes.width(0), 1)) and the back one \(lang.number(boxes.width(1), 1)), a ratio of \(lang.number(boxes.ratio, 2)).",
@@ -64,7 +64,7 @@ private struct NearOrNarrowFigure: View {
                 FigureSlider(label: "f", value: $boxes.focal, range: 75...400, step: 5, text: lang.number(boxes.focal)).disabled(held)
                 Toggle(lang.t("Keep the front one at 50", "Manter a da frente em 50"), isOn: Binding(get: { held }, set: { held = $0; move(to: boxes.advance) }))
                     .toggleStyle(.checkbox)
-                    .controlSize(.small)
+                    .figureControls()
             }
         }
     }

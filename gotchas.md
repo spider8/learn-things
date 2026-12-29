@@ -70,8 +70,12 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   o mesmo atalho de outra tela.
 - **O `NSMenu` do SwiftUI só refaz os itens quando o menu abre, e com o app em segundo plano o atalho
   dispara o item velho.** Medido num app de teste: o item do ⌘] guardava a página em que o menu tinha
-  sido montado. Por isso a ação de um item procura o item de agora (`MenuContent.current`), e um atalho
-  de botão da tela mora no próprio botão, que a janela consulta antes da barra de menus.
+  sido montado. Por isso a ação de um item procura o item de agora (`MenuContent.current`).
+- **⌘[ e ⌘] têm um dono só: dois itens fixos do menu da tela, sempre ligados, que perguntam a vizinha ao
+  curso na hora da tecla** (`CourseHost.step`). O atalho já morou também no botão da barra, e a barra demora
+  a trocar o botão: medido num app de teste, logo depois de mudar de tela a tecla caía no botão da tela
+  anterior (abria a vizinha dela, ou a própria tela aberta, e parecia morta) ou em nenhum. Um item que
+  desliga na última página, muda de atalho ou só existe em algumas telas fica velho do mesmo jeito.
 - **Um bloco de `Commands` aceita dez itens.** O décimo primeiro dá "extra argument in call", que não
   fala em limite. Agrupe os novos num `Commands` próprio (`EditorCommands`).
 

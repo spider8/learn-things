@@ -55,6 +55,10 @@ final class PocketLab {
     private(set) var history: [Entry] = []
     private(set) var overview = FileOverview.empty
     private(set) var running = false
+    /// Desde quando roda o comando que já passou de um segundo. Os outros acabam antes de dar para
+    /// ler quanto tempo levaram.
+    private(set) var slowSince: Date?
+    @ObservationIgnored private var stopSignal: StopSignal?
     private(set) var opened = false
     /// O motor não abriu: defeito do app, e não do aluno.
     private(set) var failure: String?
@@ -245,7 +249,17 @@ final class PocketLab {
         guard !text.isEmpty, !running else { return }
         if !opened { await loadIfNeeded() }
         running = true
-        let outcome = await engine.exec(text, connection: connection, language: language)
+        let start = Date.now, signal = StopSignal()
+        stopSignal = signal
+        let clock = Task {
+            try await Task.sleep(for: .seconds(1))
+            // O comando pode ter acabado entre o fim da espera e a volta para cá.
+            if stopSignal === signal { slowSince = start }
+        }
+        let outcome = await engine.exec(text, connection: connection, language: language, stop: signal)
+        clock.cancel()
+        stopSignal = nil
+        slowSince = nil
         if case .result(let result) = outcome, result.writes > 0 { await save() }
         running = false
         history.append(Entry(id: nextID, sql: text, outcome: outcome, mine: myPieces && refused == nil, connection: connection))
@@ -260,12 +274,16 @@ final class PocketLab {
         }
     }
 
+    /// Para o comando que está rodando. O arquivo volta ao que era antes dele.
+    func stop() { stopSignal?.set() }
+
     /// Duas conexões somam ao mesmo saldo: a segunda leu antes do commit da primeira e é recusada.
     func playLostUpdate() async {
         if !opened { await loadIfNeeded() }
         for (sql, name) in Self.lostUpdateScript(language, existing: overview.schema.map(\.name)) {
             connection = name
             await run(sql)
+            if history.last?.outcome == .stopped { return }
         }
     }
 

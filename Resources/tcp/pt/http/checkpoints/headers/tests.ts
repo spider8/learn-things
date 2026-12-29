@@ -61,6 +61,7 @@ test('Linha sem dois-pontos', (t, P) => {
 test('Caractere inválido no nome', (t, P) => {
   parse(t, open(t, P), 'User@Agent: ana/1.0\r\n\r\n', ERRO);
   parse(t, open(t, P), 'User Agent: curl\r\n\r\n', ERRO);
+  parse(t, open(t, P), 'Host,Accept: web\r\n\r\n', ERRO);
   parse(t, open(t, P), ': sem nome\r\n\r\n', ERRO);
 });
 
@@ -106,6 +107,9 @@ test('Valor vazio e valor com dois-pontos', (t, P) => {
   const h = open(t, P);
   parse(t, h, 'X-Vazio:\r\n', { n: 10, done: false });
   get(t, h, 'x-vazio', '');
+  /* O espaço depois dos dois-pontos é opcional. */
+  parse(t, h, 'Accept:*/*\r\n', { n: 12, done: false });
+  get(t, h, 'accept', '*/*');
   parse(t, h, 'Referer: http://web:8080/a\r\n', { n: 28, done: false });
   get(t, h, 'referer', 'http://web:8080/a');
 });

@@ -379,6 +379,15 @@ test('O SYN também dobra o RTO', (t, P) => {
   inFlight(t, c, 0);
 });
 
+test('O temporizador só conta depois do primeiro envio', (t, P) => {
+  const c = open(t, P, 700);
+  tick(t, c, 99, []);
+  push(t, c, ['SYN 0']);
+  /* Os 99 ms de antes do SYN não contam: ele tem o RTO inteiro. */
+  tick(t, c, 99, []);
+  tick(t, c, 1, ['SYN 0']);
+});
+
 test('push não reinicia o temporizador que já corre', (t, P) => {
   const c = open(t, P, 5150);
   connect(t, c, 100);

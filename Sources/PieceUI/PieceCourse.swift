@@ -147,8 +147,7 @@ extension PieceCourse {
     /// O menu do checkpoint ou da leitura na tela; nas outras telas, nenhum.
     package var screenMenu: MenuContent? {
         if let checkpoint = currentCheckpoint { return session(checkpoint).menu }
-        guard let reading = currentReading else { return nil }
-        return CourseSteps.chapterMenu(CourseSteps(path, at: Reading.route(reading.id)), language) { self.open(step: $0) }
+        return currentReading == nil ? nil : .chapter(language)
     }
 
     /// O que fazer depois de resolver um checkpoint. A última peça da parte só a fecha quando as

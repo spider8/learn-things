@@ -340,7 +340,7 @@ private struct ContextFigure: View {
             ToolText("\(flag) \(value.wrappedValue)", ToolInk.argument, size: 13, weight: .semibold)
             Slider(value: Binding { Double(value.wrappedValue) } set: { value.wrappedValue = Int($0.rounded()) }, in: 0...4, step: 1)
                 .labelsHidden()
-                .controlSize(.small)
+                .figureControls()
                 .frame(width: 110)
                 .accessibilityLabel("\(flag), \(name)")
                 .accessibilityValue("\(value.wrappedValue)")

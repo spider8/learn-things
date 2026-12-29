@@ -520,7 +520,7 @@ private struct JobFigure: View {
                 }
                 Button { self.session = JobSession() } label: { Label(lang.t("Start over", "Recomeçar"), systemImage: "arrow.counterclockwise") }
             }
-            .controlSize(.small)
+            .figureControls()
             transcript(session)
             FigureNote(note(session), reserving: [String(repeating: "a", count: 150)], lines: .center)
         }

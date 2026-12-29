@@ -44,7 +44,7 @@ public extension ErrorReport {
                 facts.append(Fact(t("Expected output", "Saída esperada"), expected))
                 facts.append(Fact(t("Actual output", "Saída obtida"), got.isEmpty ? t("(nothing)", "(nada)") : got))
             case .status(let expected, let got):
-                facts.append(Fact(t("Exit status", "Código de saída"), t("expected \(expected), got \(got)", "esperado \(expected), veio \(got)")))
+                facts.append(Fact(t("Exit status", "Código de saída"), t("expected \(expected.text(in: lang)), got \(got)", "esperado \(expected.text(in: lang)), veio \(got)")))
             case .stderr(let expected, _):
                 facts.append(Fact(t("Standard error should mention", "A saída de erro devia citar"), expected))
             case .file(let name, let expected, let got):

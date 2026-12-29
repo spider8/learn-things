@@ -245,7 +245,7 @@ private struct VisibilityMapFigure: View {
                     withAnimation(still ? nil : .smooth(duration: 0.35)) { map.vacuum() }
                     (touched, vacuumed) = (nil, true)
                 }
-                .controlSize(.small)
+                .figureControls()
                 FigureCheck(lang.t("end with `ROLLBACK`", "terminar com `ROLLBACK`"), isOn: $undone)
             }
             VStack(spacing: 5) {

@@ -34,7 +34,7 @@ struct PageImagesFigure: View {
                     .disabled(story.log.count == 1 && story.accident == nil)
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .figureControls()
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
         }
     }

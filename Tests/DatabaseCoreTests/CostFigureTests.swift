@@ -103,6 +103,10 @@ private struct JoinShot: Decodable, Sendable { let leaves: [Int], visits: [Int],
 }
 
 /// O VoiceOver pede um valor maior ou menor na escala da tela, e o deslizante anda um passo do expoente.
+@Test func theSpokenFractionIsTheOneOnScreen() {
+    #expect([50.11872336272722, 12.4, 3.16, 0.1].map(AccessCost.shown) == [50, 12, 3.2, 0.1])
+}
+
 @Test func aLogSliderMovesByItsOwnStep() {
     #expect(LogSlider.moved(7, up: true, by: 1, in: 3...10) == 8)
     #expect(LogSlider.moved(3, up: false, by: 1, in: 3...10) == 3)

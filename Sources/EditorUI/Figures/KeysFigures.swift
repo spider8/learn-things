@@ -68,7 +68,7 @@ struct EditorLoopFigure: View {
                 Button { step = closing ? 0 : step + 1 } label: {
                     closing ? Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise") : Label(lang.t("Next step", "Próximo passo"), systemImage: "arrow.right")
                 }
-                .controlSize(.small)
+                .figureControls()
                 FigureNote(phase == 2 ? stale : "", reserving: [stale])
             }
         }
@@ -126,7 +126,7 @@ struct CursorModesFigure: View {
                 FigureNote(lang.t("column **\(column)**", "coluna **\(column)**")).monospacedDigit()
             }
             .labelStyle(.iconOnly)
-            .controlSize(.small)
+            .figureControls()
         }
         .motionSafeAnimation(.easeOut(duration: 0.15), value: column)
     }

@@ -185,3 +185,16 @@ func aFailedRunStillHasDepth(_ technique: Workbench.Technique) throws {
         #expect(zip(ticks, ticks.dropFirst()).allSatisfy { $0 < $1 }, "\(total)")
     }
 }
+
+/// A leitura da árvore para na conta que não dá número, com as palavras do laboratório de precedência.
+@Test func theReadingNamesWhatStoppedTheSum() {
+    func reading(_ source: String) -> (text: String, result: String?) {
+        let run = Workbench.run(source, options: .init(technique: .pratt, language: .pt))
+        return (run.reading(.pt), run.result(.pt))
+    }
+    #expect(reading("2 * (3 + 4)").text == "Avaliar é subir das folhas para a raiz: 3 + 4 dá 7, 2 * 7 dá 14. O resultado é 14.")
+    #expect(reading("7") == ("A árvore é uma folha só: o valor é 7.", "7"))
+    #expect(reading("2 ^ 3 ^ 4 ^ 5") == ("Avaliar é subir das folhas para a raiz: 4 ^ 5 dá 1024, 3 ^ 1024 interrompe a conta: grande demais para mostrar.", "grande demais para mostrar"))
+    #expect(reading("1 / 0 - 1") == ("Avaliar é subir das folhas para a raiz: 1 / 0 interrompe a conta: divisão por zero.", "divisão por zero"))
+    #expect(!reading("1 / (1 / 0)").text.contains("∞"))
+}

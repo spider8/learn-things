@@ -61,6 +61,7 @@ test('Line without a colon', (t, P) => {
 test('Invalid character in the name', (t, P) => {
   parse(t, open(t, P), 'User@Agent: ana/1.0\r\n\r\n', ERROR);
   parse(t, open(t, P), 'User Agent: curl\r\n\r\n', ERROR);
+  parse(t, open(t, P), 'Host,Accept: web\r\n\r\n', ERROR);
   parse(t, open(t, P), ': no name\r\n\r\n', ERROR);
 });
 
@@ -106,6 +107,9 @@ test('Empty value and a value with a colon', (t, P) => {
   const h = open(t, P);
   parse(t, h, 'X-Empty:\r\n', { n: 10, done: false });
   get(t, h, 'x-empty', '');
+  /* The space after the colon is optional. */
+  parse(t, h, 'Accept:*/*\r\n', { n: 12, done: false });
+  get(t, h, 'accept', '*/*');
   parse(t, h, 'Referer: http://web:8080/a\r\n', { n: 28, done: false });
   get(t, h, 'referer', 'http://web:8080/a');
 });

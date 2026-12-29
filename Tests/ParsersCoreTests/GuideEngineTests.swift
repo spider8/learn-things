@@ -80,3 +80,15 @@ func anOverflowIsNotAnInfiniteResult(_ language: AppLanguage) throws {
     #expect(runs.map(\.valueNote) == [big, zero, zero, nil])
     #expect(runs.map(\.value) == [nil, nil, nil, "2"])
 }
+
+/// O laboratório de precedência e a bancada escrevem o mesmo número: com ponto, que os dois sabem ler de volta.
+@MainActor
+@Test(arguments: AppLanguage.allCases)
+func theLabWritesNumbersLikeTheBench(_ language: AppLanguage) throws {
+    let engine = try GuideEngine(language: language)
+    for source in ["2 ^ (0 - 1)", "10 / 3", "1000 * 1000", "2 ^ 60", "2 ^ (0 - 40)", "0 / 5", "0 - 7 / 2"] {
+        let bench = try #require(Workbench.run(source, options: .init(technique: .pratt, language: language)).value)
+        #expect(engine.pratt(source).value == Workbench.format(bench, language: language), "\(source)")
+    }
+    #expect(engine.pratt("2 ^ (0 - 1)").value == "0.5")
+}

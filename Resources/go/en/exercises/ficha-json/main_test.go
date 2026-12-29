@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func read(t *testing.T, card string) (Book, string) {
 	t.Helper()
@@ -43,5 +46,5 @@ func TestWrongType(t *testing.T) {
 // A JSON without the colon
 func TestColon(t *testing.T) {
 	_, failure := read(t, `{"title" "Dune"}`)
-	check(t, "the error", failure, `invalid character '"' after object key`)
+	check(t, "the encoding/json error arrived: "+failure, strings.Contains(failure, "invalid character"), true)
 }

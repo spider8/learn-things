@@ -38,3 +38,10 @@ test("From field of view to screen", (t, P) => {
   t.expect("projectPerspective([100, 0, 400], focal, [320, 200])", () => near(P.projectPerspective([100, 0, 400], focal, [320, 200]), [370, 200]), [370, 200]);
   t.expect("projectPerspective([100, 200, 400], focal, [320, 200])", () => near(P.projectPerspective([100, 200, 400], focal, [320, 200]), [370, 100]), [370, 100]);
 });
+
+test("Fractions and negatives", (t, P) => {
+  t.expect("focalLength(401, Math.PI / 2)", () => near(P.focalLength(401, Math.PI / 2), 200.5), 200.5);
+  t.expect("projectOrtho([-10, -5.5, 100], 0.5, [-3.5, 0.25])", () => near(P.projectOrtho([-10, -5.5, 100], 0.5, [-3.5, 0.25]), [-8.5, 3]), [-8.5, 3]);
+  t.expect("100.5 × 0.5 / 2 is 25.125: projectPerspective([-0.5, 0.25, 2], 100.5, [10.5, -4])", () => near(P.projectPerspective([-0.5, 0.25, 2], 100.5, [10.5, -4]), [-14.625, -16.5625]), [-14.625, -16.5625]);
+  t.expect("depth below 1 makes it larger: projectPerspective([1, 0, 0.5], 600, [0, 0])", () => near(P.projectPerspective([1, 0, 0.5], 600, [0, 0]), [1200, 0]), [1200, 0]);
+});

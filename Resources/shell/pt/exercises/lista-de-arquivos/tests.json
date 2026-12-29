@@ -36,6 +36,7 @@
       "resumo.txt": "bash\n",
       "outro.md": "bash\n"
     },
-    "stdout": "encontrados: 0\n"
+    "stdout": "encontrados: 0\n",
+    "status": "any"
   }
 ]

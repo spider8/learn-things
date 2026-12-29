@@ -49,3 +49,9 @@ test("O vetor fica como estava", (t, P) => {
   t.expect("uma cópia, não a mesma lista: normalize(zero) === zero", () => near(P.normalize(zero) === zero, false), false);
   t.expect("tudo ambiente: toda face com o brilho máximo: shade([0, 0, 1], [0, 0, -1], 1)", () => near(P.shade([0, 0, 1], [0, 0, -1], 1), 1), 1);
 });
+
+test("Vetores que apontam para baixo ou no meio", (t, P) => {
+  t.expect("normalize([1, 2, 2])", () => near(P.normalize([1, 2, 2]), [0.333333, 0.666667, 0.666667]), [0.333333, 0.666667, 0.666667]);
+  t.expect("uma base iluminada por baixo: shade([0, 0, -1], [0, 0, -1], 0.2)", () => near(P.shade([0, 0, -1], [0, 0, -1], 0.2), 1), 1);
+  t.expect("0,2 + 0,8 × 0,64: shade([0.6, 0, 0.8], [0, -0.6, 0.8], 0.2)", () => near(P.shade([0.6, 0, 0.8], [0, -0.6, 0.8], 0.2), 0.712), 0.712);
+});

@@ -124,7 +124,7 @@ private struct ChunkedFigure: View {
                 Button(lang.t("Start over", "Recomeçar")) { (sizes, ended) = ([], false) }
                     .disabled(sizes.isEmpty && !ended)
             }
-            .controlSize(.small)
+            .figureControls()
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(tape.chunks) { chunk in
                     row(size: chunk.hex, bytes: chunk.size, dead: chunk.orphan)
@@ -279,7 +279,7 @@ private struct KeepAliveFigure: View {
             HStack {
                 FigureNote(lang.many(plan.connections, "connection", "connections", "conexão", "conexões"))
                 Spacer()
-                Button { play(plan.total) } label: { Label(lang.t("Play", "Reproduzir"), systemImage: "play.fill") }.controlSize(.small)
+                Button { play(plan.total) } label: { Label(lang.t("Play", "Reproduzir"), systemImage: "play.fill") }.figureControls()
             }
             ForEach(plan.rows) { row in
                 HStack(spacing: 8) {

@@ -76,7 +76,7 @@ private struct StateMachineFigure: View {
                 }
                 .disabled(history.count == 1)
             }
-            .controlSize(.small)
+            .figureControls()
         }
     }
 

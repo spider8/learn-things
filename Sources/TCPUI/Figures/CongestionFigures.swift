@@ -189,7 +189,7 @@ private struct SawtoothFigure: View {
                 Button(lang.t("Timeout here", "Timeout aqui")) { forced[now] = .timeout }
                 Button(lang.t("Undo mine", "Desfazer as minhas")) { forced = [:] }.disabled(forced.isEmpty)
             }
-            .controlSize(.small)
+            .figureControls()
             VStack(spacing: 6) {
                 FigureDial(label: lang.t("path", "caminho"), value: $capacity, range: 10...40, step: 1, text: lang.t("\(Int(capacity)) per RTT", "\(Int(capacity)) por RTT"))
                 FigureDial(label: lang.t("queue", "fila"), value: $queue, range: 0...30, step: 1, text: "\(Int(queue))")

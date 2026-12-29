@@ -376,7 +376,7 @@ extension ExerciseSession {
             .init(lang.t("Show Solution", "Mostrar a solução"), enabled: !predicts) { self.requestSolution() },
             .init(lang.t("Open in Playground", "Abrir no Rascunho"), enabled: opensInPlayground) { self.requestPlayground() },
             .init(fromGuide ? lang.t("Read the Guide", "Ler o guia") : lang.t("Read the Chapter", "Ler o capítulo")) { self.showChapter() },
-        ] + CourseSteps.menuItems(CourseSteps(app.path, at: Route.exercise(exercise.id).key), lang) { self.app.open(step: $0) })
+        ])
     }
 }
 

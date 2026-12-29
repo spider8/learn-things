@@ -248,7 +248,7 @@ func everyExerciseHasWrongAnswers(_ language: AppLanguage) {
     #expect(Set(levelWrongAnswers.filter { $0.language == language }.map(\.id)) == covered)
 }
 
-@Test(.timeLimit(.minutes(1)), arguments: wrongAnswers + levelWrongAnswers)
+@Test(.timeLimit(.minutes(1)), arguments: wrongAnswers + levelWrongAnswers + neighbourWrongAnswers)
 func wrongAnswerIsRefused(_ answer: WrongAnswer) async {
     let book = answer.language == .en ? enBook : ptBook
     let runner = answer.language == .en ? enRunner : ptRunner

@@ -16,7 +16,6 @@ extension CheckpointSession {
         if let action = extraAction {
             items.append(.init(action.menuTitle, action: action.perform))
         }
-        items += CourseSteps.menuItems(CourseSteps(app.path, at: Checkpoint.route(checkpoint.id)), language) { self.app.open(step: $0) }
         return MenuContent(title: "Checkpoint", items: items)
     }
 }

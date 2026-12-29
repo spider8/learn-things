@@ -9,6 +9,8 @@ struct DataRace: Equatable {
         let line: Int
         let writes: Bool
         let locked: Bool
+        /// O acesso está na função anônima que uma goroutine criada em `function` roda, e não em `function`.
+        var inGoroutine = false
     }
 
     /// Os acessos que caem no arquivo do aluno, na ordem do relatório e sem repetir.
@@ -18,7 +20,7 @@ struct DataRace: Equatable {
 
     /// Os mesmos acessos com as linhas de um exemplo de capítulo, onde o app mudou algumas de lugar.
     func renumbered(_ line: (Int) -> Int?) -> DataRace {
-        DataRace(accesses: accesses.map { Access(function: $0.function, line: line($0.line) ?? $0.line, writes: $0.writes, locked: $0.locked) },
+        DataRace(accesses: accesses.map { Access(function: $0.function, line: line($0.line) ?? $0.line, writes: $0.writes, locked: $0.locked, inGoroutine: $0.inGoroutine) },
                  complete: complete)
     }
 
@@ -57,7 +59,8 @@ struct DataRace: Equatable {
             sides += 1
             // A trava pode ter sido pega por quem chamou.
             let locked = frames.contains { locks.covers(line: $0.line, writing: writes) }
-            let access = Access(function: top.function, line: top.line, writes: writes, locked: locked)
+            let access = Access(function: top.function, line: top.line, writes: writes, locked: locked,
+                                inGoroutine: Self.startsAnonymousGoroutine(stack, file: file))
             if !accesses.contains(access) { accesses.append(access) }
         }
         self.accesses = accesses
@@ -73,13 +76,31 @@ struct DataRace: Equatable {
                                  "Corrida de dados: duas goroutines mexeram na mesma variável ao mesmo tempo, e pelo menos uma escrevia.")
         // Com os dois acessos travados, o problema é outro (duas travas diferentes): só os lugares.
         let tellsLocks = accesses.contains { !$0.locked }
-        let places = accesses.map { access in
+        let places = accesses.enumerated().map { i, access in
+            let again = accesses[..<i].contains { $0.inGoroutine && $0.function == access.function }
+            let who = !access.inGoroutine ? access.function
+                : again ? language.t("another anonymous goroutine created in ", "outra goroutine anônima criada em ") + access.function
+                : language.t("an anonymous goroutine created in ", "uma goroutine anônima criada em ") + access.function
             let action = access.writes ? language.t("writes", "escreve") : language.t("reads", "lê")
             let lock = access.locked ? language.t(" with the lock held", " com a trava") : language.t(" without a lock", " sem trava")
-            return language.t("Line \(access.line): \(access.function) \(action)", "Linha \(access.line): \(access.function) \(action)")
+            return language.t("Line \(access.line): \(who) \(action)", "Linha \(access.line): \(who) \(action)")
                 + (tellsLocks ? lock : "") + "."
         }
         return ([summary] + places).joined(separator: "\n")
+    }
+
+    /// O acesso está numa função anônima (`main.main.func1`) e a goroutine começou nela: abaixo na pilha
+    /// só há o embrulho do `go` (`gowrap1`). Uma anônima chamada por outra função continua com o nome de quem a contém.
+    private static func startsAnonymousGoroutine(_ stack: [String], file: String) -> Bool {
+        guard let header = stack.first, !header.contains("main goroutine") else { return false }
+        // As funções têm dois espaços na frente; os arquivos, seis.
+        let names = stack.dropFirst().filter { $0.hasPrefix("  ") && !$0.hasPrefix("   ") }
+        let places = stack.dropFirst().filter { $0.hasPrefix("   ") }
+        guard names.count == places.count,
+              let top = places.firstIndex(where: { !TestOutput.frames(in: $0, file: file).isEmpty }) else { return false }
+        let start = Array(names)[places.distance(from: places.startIndex, to: top)...]
+        return start.first?.contains(/\.func\d+(?:\.\d+)*\(\)$/) == true
+            && start.dropFirst().allSatisfy { $0.contains(/\.gowrap\d+\(\)$/) || $0.contains(" sync.") }
     }
 
     /// `exercicio.(*Contador).Valor()` e `exercicio.Somar.func1()` viram `Valor` e `Somar`.

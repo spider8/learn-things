@@ -139,7 +139,7 @@ struct FigureSlider: View {
                 .frame(width: 52 * scale.figureScale, alignment: .leading)
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-        .controlSize(.small)
+        .figureControls()
     }
 }
 

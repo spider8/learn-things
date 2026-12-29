@@ -14,8 +14,10 @@ import Testing
         return entry.open(.pt, "welcome", launch, .none(entry.id))
     }
 
-    static func press(_ shortcut: KeyboardShortcut, in host: any CourseHost) {
-        host.screenMenu?.items.first { $0.shortcut == shortcut && $0.enabled }?.action()
+    static let noHistory = LibraryActions(open: { _ in })
+
+    static func press(_ direction: CourseSteps.Direction, in host: any CourseHost, library: LibraryActions = noHistory) {
+        host.step(direction, library)
     }
 
     @Test(arguments: 0..<CoursePlacesTests.courses.count)
@@ -23,10 +25,20 @@ import Testing
         let host = Self.host(index)
         defer { withExtendedLifetime(host) {} }
         host.open(route: "welcome", anchor: nil)
+        let start = host.location
         #expect(host.screenMenu == nil, "\(host.course): a Visão geral não tem exercício")
 
         let isPage: (String) -> Bool = { $0.hasPrefix("chapter:") || $0.hasPrefix("reading:") }
         let isExercise: (String) -> Bool = { $0.hasPrefix("exercise:") || $0.hasPrefix("checkpoint:") }
+        // Fora do caminho, ⌘[ volta no histórico só nos cursos que já faziam isso.
+        final class Count { var went = 0 }
+        let count = Count()
+        let library = LibraryActions(open: { _ in }, back: .init(title: "") { MainActor.assumeIsolated { count.went += 1 } })
+        Self.press(.previous, in: host, library: library)
+        Self.press(.next, in: host, library: library)
+        #expect(count.went == (host.stepsThroughHistory ? 1 : 0))
+        #expect(host.location == start, "\(host.course): a seta saiu da Visão geral")
+
         let routes = CoursePlacesTests.courses[index].entry.places(.pt).map(\.route)
         let pages = routes.filter(isPage), exercises = routes.filter(isExercise)
         // Quatro páginas longe umas das outras, duas vezes cada: o ⌘] não pode lembrar a anterior.
@@ -40,11 +52,16 @@ import Testing
             #expect(next != route, "\(host.course): ⌘] não saiu de \(route)")
             Self.press(.previous, in: host)
             #expect(host.location == route, "\(host.course): ⌘[ depois de ⌘] em \(route)")
-            // O item da tela de antes, apertado agora, faz o que o de agora faz.
-            host.open(route: next, anchor: nil)
-            let old = try #require(menu.items.first { $0.shortcut == .previous })
-            host.screenMenu?.current(old)?.action()
-            #expect(host.location == route, "\(host.course): o item guardado de \(route)")
+            // O ⌘[ e o ⌘] são dois itens fixos do app: um segundo dono da tecla traria de volta o item velho.
+            let menus = [menu] + host.courseMenus(Self.noHistory)
+            #expect(!menus.flatMap(\.items).contains { $0.shortcut == .previous || $0.shortcut == .next }, "\(host.course): \(route)")
+        }
+        // Nas pontas, a tecla não faz nada.
+        for (end, direction) in [(host.path.first, CourseSteps.Direction.previous), (host.path.last, .next)] {
+            let end = try #require(end)
+            host.open(step: end.key)
+            Self.press(direction, in: host)
+            #expect(host.location == end.key)
         }
     }
 

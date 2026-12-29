@@ -122,7 +122,7 @@ struct SavepointStackFigure: View {
                 }
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .figureControls()
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             .frame(maxWidth: 420 * s)
         }
@@ -161,7 +161,7 @@ struct SavepointStackFigure: View {
             }
         }
         .buttonStyle(.bordered)
-        .controlSize(.mini)
+        .figureControls(from: .mini)
         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
         .padding(.horizontal, 10)
         .frame(height: 32 * s)

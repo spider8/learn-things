@@ -114,7 +114,7 @@ private struct AwkFieldsFigure: View {
                     ToolLabel(lang.t("field number: ", "número do campo: ") + "`\(number)`")
                     Slider(value: Binding { Double(number) } set: { number = Int($0.rounded()) }, in: 0...7, step: 1)
                         .labelsHidden()
-                        .controlSize(.small)
+                        .figureControls()
                         .frame(width: 150)
                         .disabled(action == .rebuild)
                         .accessibilityLabel(lang.t("Field number", "Número do campo"))

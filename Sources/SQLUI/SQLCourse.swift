@@ -144,13 +144,16 @@ final class SQLHost: CourseHost {
     }
 
     var location: String? { navigator.route.key }
+    var path: [CourseStep] { app.path }
+    func open(step key: String) { navigator.open(step: key) }
+    var stepsThroughHistory: Bool { true }
 
     var screenMenu: MenuContent? {
         switch navigator.route {
         case .exercise(let id):
-            app.book.exercises.first { $0.id == id }.map { app.session(for: $0).menu(app, navigator) }
+            app.book.exercises.first { $0.id == id }.map { app.session(for: $0).menu(app) }
         case .chapter(let id) where app.guide.chapter(id: id) != nil:
-            CourseSteps.chapterMenu(CourseSteps(app.path, at: navigator.route.key), app.language) { [navigator] in navigator.open(step: $0) }
+            .chapter(app.language)
         default: nil
         }
     }
@@ -160,11 +163,9 @@ final class SQLHost: CourseHost {
     }
 
     private func navigateMenu(_ lang: AppLanguage, _ library: LibraryActions) -> MenuContent {
-        // Numa leitura ou num exercício, ⌘[ e ⌘] são do anterior e do próximo, como nos outros cursos.
-        let hasSteps = CourseSteps(app.path, at: navigator.route.key) != nil
         var items: [MenuContent.Item] = [
-            .init(lang.t("Back", "Voltar"), shortcut: hasSteps ? nil : .previous, enabled: library.back != nil) { library.back?.go() },
-            .init(lang.t("Forward", "Avançar"), shortcut: hasSteps ? nil : .next, enabled: library.forward != nil) { library.forward?.go() },
+            .init(lang.t("Back", "Voltar"), enabled: library.back != nil) { library.back?.go() },
+            .init(lang.t("Forward", "Avançar"), enabled: library.forward != nil) { library.forward?.go() },
             .init(lang.t("Previous", "Anterior"), shortcut: KeyboardShortcut(.leftArrow, modifiers: [.command, .option]),
                   enabled: neighbor(-1) != nil, startsGroup: true) { [self] in step(-1) },
             .init(lang.t("Next", "Próximo"), shortcut: KeyboardShortcut(.rightArrow, modifiers: [.command, .option]),

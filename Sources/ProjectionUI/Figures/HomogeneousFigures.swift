@@ -121,7 +121,7 @@ private struct MatrixChainFigure: View {
                 .fixedSize()
             }
         }
-        .controlSize(.small)
+        .figureControls()
     }
 
     private func change(_ edit: (inout MatrixChain) -> Void) {
@@ -282,7 +282,7 @@ private struct ClipToPanelFigure: View {
                         .fixedSize()
                 }
             }
-            .controlSize(.small)
+            .figureControls()
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) { ForEach(0..<4, id: \.self) { chip($0) } }
                 Grid(horizontalSpacing: 6, verticalSpacing: 6) {

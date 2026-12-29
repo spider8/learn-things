@@ -76,7 +76,7 @@ private struct ProcessControls: View {
                 scenario($lab.scenarioID)
             }
         }
-        .controlSize(stacked ? .small : .regular)
+        .figureControls(from: stacked ? .small : .regular, rebuilt: true)
         .disabled(lab.busy)
     }
 
@@ -370,7 +370,7 @@ private struct OwnCommand: View {
             Button(lang.t("Run", "Rodar")) { Task { await lab.runInput() } }
                 .disabled(lab.busy || lab.input.trimmingCharacters(in: .whitespaces).isEmpty)
         }
-        .controlSize(.small)
+        .figureControls()
         .disabled(lab.failure != nil)
     }
 }

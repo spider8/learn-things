@@ -17,8 +17,8 @@ struct PocketInspector: View {
         VStack(alignment: .leading, spacing: 0) {
             // As cinco abas não cabem no painel estreito no tamanho normal, e alargavam o painel todo.
             ViewThatFits(in: .horizontal) {
-                stages($lab.tab).pickerStyle(.segmented)
-                stages($lab.tab).pickerStyle(.segmented).controlSize(.small)
+                stages($lab.tab).pickerStyle(.segmented).figureControls(from: .regular, rebuilt: true)
+                stages($lab.tab).pickerStyle(.segmented).figureControls(rebuilt: true)
                 stages($lab.tab).pickerStyle(.menu)
             }
             .frame(maxWidth: .infinity)
@@ -30,7 +30,12 @@ struct PocketInspector: View {
                     VStack(alignment: .leading, spacing: 18) {
                         if let state = lab.state {
                             if let diffs = state.diffs, !diffs.isEmpty { Differences(diffs: diffs, focus: state.focus) }
-                            content(state)
+                            if state.isUnbuilt {
+                                hint(lang.t("The engine stopped before it finished this page, so there is nothing to show here. The notice above the page says where it stopped.",
+                                            "O motor parou antes de terminar esta página, e não há o que mostrar aqui. O aviso acima da página diz onde ele parou."))
+                            } else {
+                                content(state)
+                            }
                         } else {
                             hint(lang.t("The page is loading.", "A página está carregando."))
                         }

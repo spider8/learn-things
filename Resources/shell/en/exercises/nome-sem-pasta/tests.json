@@ -19,6 +19,7 @@
   },
   {
     "name": "No arguments: prints nothing",
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

@@ -259,6 +259,45 @@ public struct TestCode: Hashable, Sendable {
     }
 }
 
+/// O código de saída que um teste aceita. No `tests.json`: um número, `"nonzero"` ou `"any"`.
+/// O número só entra quando o enunciado o diz.
+public enum ExitRule: Hashable, Sendable, Decodable, ExpressibleByIntegerLiteral {
+    case code(Int32)
+    /// Qualquer um, menos o 0: o enunciado só pede que o programa avise a falha.
+    case nonzero
+    /// O enunciado não fala do código: não achar nada é 0 no `awk` e 1 no `grep`.
+    case any
+
+    public init(integerLiteral value: Int32) { self = .code(value) }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let code = try? c.decode(Int32.self) { self = .code(code); return }
+        switch try c.decode(String.self) {
+        case "nonzero": self = .nonzero
+        case "any": self = .any
+        case let other: throw DecodingError.dataCorruptedError(in: c, debugDescription: "status: \(other)")
+        }
+    }
+
+    public func accepts(_ status: Int32) -> Bool {
+        switch self {
+        case .code(let code): status == code
+        case .nonzero: status != 0
+        case .any: true
+        }
+    }
+
+    /// Como a tela o escreve depois de "esperado".
+    public func text(in lang: AppLanguage) -> String {
+        switch self {
+        case .code(let code): String(code)
+        case .nonzero: lang.t("anything but 0", "qualquer um diferente de 0")
+        case .any: lang.t("any", "qualquer um")
+        }
+    }
+}
+
 /// Uma execução do programa do aluno, com argumentos, entrada e arquivos, e o que ela precisa
 /// produzir.
 public struct ProgramTest: Hashable, Sendable, Decodable {
@@ -271,7 +310,7 @@ public struct ProgramTest: Hashable, Sendable, Decodable {
     /// A saída exata. Uma quebra de linha a mais ou a menos no fim não conta.
     public let stdout: String?
     /// O código de saída esperado; sem ele, 0.
-    public let status: Int32
+    public let status: ExitRule
     /// Um trecho que precisa aparecer na saída de erro.
     public let stderr: String?
     /// Arquivos que precisam existir depois, com este conteúdo exato.
@@ -280,7 +319,7 @@ public struct ProgramTest: Hashable, Sendable, Decodable {
     public let absent: [String]
 
     public init(args: [String] = [], stdin: String? = nil, files: [String: String] = [:], stdout: String? = nil,
-                status: Int32 = 0, stderr: String? = nil, filesAfter: [String: String] = [:], absent: [String] = []) {
+                status: ExitRule = 0, stderr: String? = nil, filesAfter: [String: String] = [:], absent: [String] = []) {
         self.args = args
         self.stdin = stdin
         self.files = files
@@ -299,7 +338,7 @@ public struct ProgramTest: Hashable, Sendable, Decodable {
         stdin = try c.decodeIfPresent(String.self, forKey: .stdin)
         files = try c.decodeIfPresent([String: String].self, forKey: .files) ?? [:]
         stdout = try c.decodeIfPresent(String.self, forKey: .stdout)
-        status = try c.decodeIfPresent(Int32.self, forKey: .status) ?? 0
+        status = try c.decodeIfPresent(ExitRule.self, forKey: .status) ?? 0
         stderr = try c.decodeIfPresent(String.self, forKey: .stderr)
         filesAfter = try c.decodeIfPresent([String: String].self, forKey: .filesAfter) ?? [:]
         absent = try c.decodeIfPresent([String].self, forKey: .absent) ?? []

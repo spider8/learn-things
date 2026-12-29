@@ -120,7 +120,7 @@ private struct PiecesSwitch: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .controlSize(stacked ? .small : .regular)
+        .figureControls(from: stacked ? .small : .regular, rebuilt: true)
         .help(app.t(
             "Run web and the network with the reference pieces or with the ones you wrote",
             "Rodar web e a rede com as peças de referência ou com as que você escreveu"

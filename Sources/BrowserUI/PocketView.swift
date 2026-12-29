@@ -61,7 +61,7 @@ private struct PiecesPicker: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .controlSize(stacked ? .small : .regular)
+        .figureControls(from: stacked ? .small : .regular, rebuilt: true)
         .help(lang.t("Run the browser with the reference pieces or with the ones you wrote",
                      "Rodar o navegador com as peças de referência ou com as que você escreveu"))
     }

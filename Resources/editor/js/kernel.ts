@@ -303,6 +303,8 @@ class Editor {
   message = '';
   beeped = false;
   modified = false;
+  /* O texto do último :w, ou o da abertura: voltar a ele com u ou Ctrl-R apaga o [+], como no Vim. */
+  savedText: string;
   trace: TraceEntry[] = [];
   /* Chamado por :w com o texto do arquivo; devolve uma mensagem de erro ou null. */
   onWrite: ((content: string) => string | null) | null = null;
@@ -328,6 +330,7 @@ class Editor {
     const opened = P.openText(content);
     this.doc = new Doc(opened.text, P, kind);
     this.finalNewline = opened.finalNewline;
+    this.savedText = opened.text;
     this.history = new P.History();
   }
 
@@ -496,7 +499,7 @@ class Editor {
           this.doc.replaceAll(a === 'u' ? edit.before : edit.after);
           this.cursor = this.clampNormal(undoCursor(from, this.lines(), edit.cursor, this.cursor));
           this.want = this.cursor.col;
-          this.modified = true;
+          this.modified = this.doc.text() !== this.savedText;
         }
         return;
       case '.':
@@ -577,6 +580,7 @@ class Editor {
         return this.beep();
       }
       this.modified = false;
+      this.savedText = this.doc.text();
       this.message = this.say.written(this.doc.lineCount());
     }
     if (quit) {

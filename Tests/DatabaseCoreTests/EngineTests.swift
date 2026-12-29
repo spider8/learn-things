@@ -242,6 +242,66 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     #expect(try await run(engine, "SELECT * FROM t").total == 0)
 }
 
+/// O botão Parar: o comando acaba no meio, o arquivo fica como estava, e o próximo roda.
+@Test func stoppingACommandLeavesTheFileAsItWas() async throws {
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: nil, mine: [], language: .pt)
+    _ = try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT)")
+    _ = try await run(engine, ".fill t 200")
+    let before = await engine.bytes()
+    let stop = StopSignal()
+    async let outcome = engine.exec(".fill t 100.000", language: .pt, stop: stop)
+    try await Task.sleep(for: .milliseconds(500))
+    let asked = ContinuousClock.now
+    stop.set()
+    #expect(await outcome == .stopped)
+    #expect(ContinuousClock.now - asked < .seconds(5))
+    #expect(await engine.bytes() == before)
+    #expect(await engine.exec("SELECT * FROM t", language: .pt, stop: stop) == .stopped, "parado antes de começar")
+    #expect(try await run(engine, "SELECT * FROM t").total == 200)
+    #expect(try await run(engine, ".fill t 20").ok)
+}
+
+/// Fatiado para ouvir o Parar, o prazo continua valendo.
+@Test func aStoppableCommandStillHasATimeLimit() async throws {
+    let engine = PocketEngine(sources: sources, timeLimit: 1)
+    let looping = minePieces(.en) {
+        $0.id == "insert" ? $0.solution.replacingOccurrences(of: "function insertRow(", with: "function insertRow(pager: any, root: number, ...a: any[]): any { if (root !== 1) while (true) {} return unusedInsertRow(pager, root, ...a); }\nfunction unusedInsertRow(") : $0.solution
+    }
+    #expect(await engine.open(bytes: nil, mine: looping, language: .en) == .opened)
+    #expect(try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY)").ok)
+    #expect(await engine.exec("INSERT INTO t VALUES (1)", language: .en, stop: StopSignal()) == .timeout)
+}
+
+/// Um comando que muda a linha precisa dela inteira: nenhum índice cobre. Os planos são os do sqlite3.
+@Test func updateAndDeleteNeverUseACoveringIndex() async throws {
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: nil, mine: [], language: .en)
+    let setup = ["CREATE TABLE t (id INTEGER PRIMARY KEY, n INTEGER) STRICT", "CREATE INDEX t_n ON t(n)"]
+    for sql in setup { _ = try await run(engine, sql) }
+    _ = try await run(engine, ".fill t 50")
+    for sql in ["UPDATE t SET n = 1", "UPDATE t SET n = 2 WHERE n = 1", "DELETE FROM t WHERE n > 5", "DELETE FROM t WHERE n + 1 = 4"] {
+        let plan = try #require(try await run(engine, sql).plan)
+        #expect(!plan[0].contains("COVERING"), "\(sql)")
+        #expect(try sqlite3("\(setup.joined(separator: ";")); EXPLAIN QUERY PLAN \(sql);").contains("`--\(plan[0])"), "\(sql): \(plan)")
+    }
+    // O sqlite3 esvazia a tabela sem ler as linhas e não mostra plano; aqui o banco as lê.
+    #expect(try await run(engine, "DELETE FROM t").plan == ["SCAN t"])
+}
+
+@Test func countsCarryTheThousandsSeparator() async throws {
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: nil, mine: [], language: .pt)
+    _ = try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY, n INTEGER, a TEXT)")
+    #expect(try await run(engine, ".fill t 1.500", language: .pt).message == "1.500 linhas inseridas.")
+    #expect(try await run(engine, ".fill t 1,000;", language: .en).message == "1,000 rows inserted.")
+    #expect(try await run(engine, ".fill t 1,500", language: .pt).error != nil)
+    #expect(try await run(engine, "ALTER TABLE t DROP COLUMN n", language: .pt).message == "Coluna n removida: 2.500 linhas regravadas.")
+    #expect(try await run(engine, "DELETE FROM t WHERE id > 1").ok)
+    #expect(try await run(engine, "ALTER TABLE t ADD COLUMN b INTEGER").ok)
+    #expect(try await run(engine, "ALTER TABLE t DROP COLUMN a", language: .en).message == "Column a dropped: 1 row rewritten.")
+}
+
 @Test func sqliteCheckReadsItsOutput() {
     let report = SQLiteCheck.parse("version\t3.51.0\nok\ncount\tt\t12\ncount\tu\t0\n")
     #expect(report.version == "3.51.0")
@@ -267,6 +327,7 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
 /// Medido com a máquina ocupada: 34 segundos no maior `.fill`, e 67 no ALTER que regrava as 676 páginas dele.
 @Test func theTimeLimitGrowsWithTheWork() {
     #expect(PocketEngine.extraTime(for: ".fill s 100000", pages: 2) == 100)
+    #expect(PocketEngine.extraTime(for: ".fill s 100.000", pages: 2) == 100)
     #expect(PocketEngine.extraTime(for: "alter TABLE s DROP COLUMN n", pages: 676) == 169)
     #expect(PocketEngine.extraTime(for: "UPDATE s SET n = 1", pages: 1_000_000) == 240)
     #expect(PocketEngine.extraTime(for: "SELECT * FROM s", pages: 676) == 0)

@@ -172,6 +172,12 @@ final class Library {
         if highlightTerms.isEmpty { highlight = nil }
     }
 
+    /// ⌘[ e ⌘]. Com a folha do vim aberta, a tela mudaria atrás dela.
+    func step(_ direction: CourseSteps.Direction) {
+        guard !showsVimHelp else { return }
+        host?.step(direction, actions)
+    }
+
     func goBack() { visits?.goBack().map(reopen) }
     func goForward() { visits?.goForward().map(reopen) }
 

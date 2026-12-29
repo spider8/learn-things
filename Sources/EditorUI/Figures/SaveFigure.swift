@@ -22,7 +22,7 @@ struct SafeSaveFigure: View {
             }
             Toggle(isOn: $synced) { FigureNote(lang.t("`fsync` after each `write`", "`fsync` depois de cada `write`"), color: Theme.text) }
                 .toggleStyle(.checkbox)
-                .controlSize(.small)
+                .figureControls()
         }
         .motionSafeAnimation(.easeOut(duration: 0.12), value: time)
         .motionSafeAnimation(.easeOut(duration: 0.18), value: synced)

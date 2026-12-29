@@ -254,7 +254,7 @@ private struct WarningsRow: View {
         Label {
             Text(text).font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
         } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(prominence == .increased ? .white : Theme.warn)
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(prominence == .increased ? .white : Theme.warn).accessibilityHidden(true)
         }
         .padding(.leading, 6)
     }
@@ -626,7 +626,7 @@ private struct MismatchView: View {
         case .stdout(let expected, let got):
             Comparison(title: lang.t("The output is different", "A saída é diferente"), expected: expected, got: got)
         case .status(let expected, let got):
-            Notice(symbol: "number.circle", color: Theme.fail, title: lang.t("Exit status \(got), expected \(expected)", "Código de saída \(got), esperado \(expected)")) {
+            Notice(symbol: "number.circle", color: Theme.fail, title: lang.t("Exit status \(got), expected \(expected.text(in: lang))", "Código de saída \(got), esperado \(expected.text(in: lang))")) {
                 MarkdownText(text: TestAdvice.status(expected: expected, got: got, test: test, usesGrep: usesGrep, in: lang), size: 13)
             }
         case .stderr(let expected, _):

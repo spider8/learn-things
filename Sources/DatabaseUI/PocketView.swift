@@ -75,7 +75,7 @@ struct PocketControls: View {
             HStack(spacing: 8) { content($lab.myPieces) }
             VStack(alignment: stacked ? .leading : .trailing, spacing: 6) { content($lab.myPieces) }
         }
-        .controlSize(stacked ? .small : .regular)
+        .figureControls(from: stacked ? .small : .regular, rebuilt: true)
     }
 
     @ViewBuilder private func content(_ mine: Binding<Bool>) -> some View {
@@ -324,23 +324,15 @@ private struct Console: View {
             .fillsHeight(atLeast: Theme.consoleHistoryMin * min(scale, 1.4))
             Divider().overlay(Theme.hairline)
             VStack(alignment: .leading, spacing: 8) {
-                // Numa linha só que rola: sete sugestões empilhadas tomavam o lugar dos resultados.
-                ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
-                        ForEach(lab.suggestions(), id: \.self) { sql in
-                            Button(sql) { Task { await lab.run(sql) } }
-                                .buttonStyle(.plain)
-                                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())
-                                .foregroundStyle(Theme.link)
-                                .lineLimit(1)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
-                                .help(lang.t("Run this command", "Rodar este comando"))
-                        }
-                    }
+                // Enquanto um comando demora, não dá para rodar outro: o tempo dele fica no lugar das
+                // sugestões, e nada muda de posição.
+                ZStack(alignment: .leading) {
+                    suggestions
+                        .opacity(lab.slowSince == nil ? 1 : 0)
+                        .accessibilityHidden(lab.slowSince != nil)
+                        .allowsHitTesting(lab.slowSince == nil)
+                    if let start = lab.slowSince { SlowCommandRow(start: start) }
                 }
-                .scrollIndicators(.hidden)
                 HStack(spacing: 8) {
                     if lab.overview.isWAL {
                         Picker(lang.t("Connection", "Conexão"), selection: $lab.connection) {
@@ -385,6 +377,26 @@ private struct Console: View {
         .onAppear { focused = true }
     }
 
+    /// Numa linha só que rola: sete sugestões empilhadas tomavam o lugar dos resultados.
+    private var suggestions: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                ForEach(lab.suggestions(), id: \.self) { sql in
+                    Button(sql) { Task { await lab.run(sql) } }
+                        .buttonStyle(.plain)
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())
+                        .foregroundStyle(Theme.link)
+                        .lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
+                        .help(lang.t("Run this command", "Rodar este comando"))
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(lab.hasData
@@ -401,6 +413,30 @@ private struct Console: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+    }
+}
+
+/// O comando que passou de um segundo: há quanto tempo roda, e o botão que o para.
+private struct SlowCommandRow: View {
+    @Environment(PocketLab.self) private var lab
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let start: Date
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            TimelineView(.periodic(from: start, by: 1)) { context in
+                let seconds = max(Int(context.date.timeIntervalSince(start).rounded()), 1)
+                Text(lang.t("Running for \(seconds) s", "Rodando há \(seconds) s"))
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4).monospacedDigit())
+                    .foregroundStyle(Theme.secondary)
+            }
+            Button { lab.stop() } label: { Label(lang.t("Stop", "Parar"), systemImage: "stop.fill") }
+                .controlSize(.small)
+                .keyboardShortcut(".", modifiers: .command)
+                .help(lang.t("Stop the command and leave the file as it was (⌘.)", "Parar o comando e deixar o arquivo como estava (⌘.)"))
+        }
     }
 }
 
@@ -443,6 +479,9 @@ private struct EntryView: View {
                          "O comando passou do prazo e foi interrompido: provável laço infinito numa peça. Nada mudou no arquivo.")
                 : lang.t("The command took too long and was stopped: it touches too many rows for this database. Try fewer rows. Nothing changed in the file.",
                          "O comando passou do prazo e foi interrompido: ele mexe em linhas demais para este banco. Tente com menos linhas. Nada mudou no arquivo."))
+        case .stopped:
+            Text(lang.t("You stopped the command. Nothing changed in the file.", "Você parou o comando. Nada mudou no arquivo."))
+                .foregroundStyle(Theme.secondary)
         case .failed(let message):
             problem(message)
         case .result(let result):
@@ -860,10 +899,10 @@ private struct StepBar: View {
                     Spacer(minLength: 0)
                     if lab.step != nil {
                         Button { lab.step = nil } label: { Text(lang.t("Whole command", "Comando inteiro")).clickTarget() }
-                            .controlSize(.small)
+                            .figureControls()
                     } else {
                         Button { lab.step = 0 } label: { Text(lang.t("From the start", "Do começo")).clickTarget() }
-                            .controlSize(.small)
+                            .figureControls()
                     }
                 }
                 .buttonStyle(.borderless)

@@ -51,7 +51,7 @@ private struct SplitFigure: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 16) {
-                Toggle(isOn: $cut.asserts) { Mono("assert!(\(lang.t("mid", "meio")) <= len)") }.controlSize(.small)
+                Toggle(isOn: $cut.asserts) { Mono("assert!(\(lang.t("mid", "meio")) <= len)") }.figureControls()
                 FigurePicker(label: lang.t("Profile", "Perfil"), selection: $cut.release, options: [(false, lang.t("Debug", "Depuração")), (true, "Release")])
                     .disabled(cut.asserts)
             }
@@ -59,7 +59,7 @@ private struct SplitFigure: View {
             HStack(spacing: 8) {
                 Mono("\(lang.t("mid", "meio")) = \(cut.mid)", color: accent, weight: .bold).frame(width: 72 * scale.figureScale, alignment: .trailing)
                 Slider(value: Binding(get: { Double(cut.mid) }, set: { cut.mid = Int($0.rounded()) }), in: 0...5, step: 1)
-                    .labelsHidden().controlSize(.small).frame(width: 200)
+                    .labelsHidden().figureControls().frame(width: 200)
                     .accessibilityLabel(lang.t("Where to cut", "Onde cortar"))
             }
             FigureNote(note(cut), color: isBad ? Theme.fail : Theme.secondary, reserving: samples.map(note), lines: .center).frame(maxWidth: 560)

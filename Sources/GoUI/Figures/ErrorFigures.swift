@@ -32,7 +32,7 @@ private struct ErrorChainFigure: View {
             GoSnippet(code: ErrorChain.build(broken: broken, lang), size: 12)
             Toggle(isOn: $broken) { Text(MarkdownText.attributed(lang.t("swap the first `%w` for `%v`", "trocar o primeiro `%w` por `%v`"), size: 12 * scale.figureScale)) }
                 .toggleStyle(.namedSwitch)
-                .controlSize(.small)
+                .figureControls()
             SnippetChoice(selection: $question, options: ErrorQuestion.allCases.map { ($0, $0.code) })
             FigureSteps(notes: (0...search.looked).map { note($0, chain, search) }) { step in
                 FittedSketch(sketch: sketch(step, chain, search), size: CGSize(width: 350, height: 206), growth: 1.2, spoken: note(step, chain, search))

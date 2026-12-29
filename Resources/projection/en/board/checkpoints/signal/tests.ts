@@ -74,3 +74,19 @@ test("Routes that would divide by zero", (t, P) => {
   t.expect("pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 0)", () => near(P.pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 0), [0, 0, 0]), [0, 0, 0]);
   t.expect("a route with a single point: signal([[1, 2, 3]], 10, 4)", () => near(P.signal([[1, 2, 3]], 10, 4), { position: [1, 2, 3], lit: 0 }), { position: [1, 2, 3], lit: 0 });
 });
+
+test("Short stretches and negative coordinates", (t, P) => {
+  t.expect("pathLength([[0, 0, 0], [0.5, 0, 0], [0.5, 0.25, 0]])", () => near(P.pathLength([[0, 0, 0], [0.5, 0, 0], [0.5, 0.25, 0]]), 0.75), 0.75);
+  t.expect("inside a stretch shorter than 1: pointAt([[0, 0, 0], [0.5, 0, 0], [0.5, 10, 0]], 0.25)", () => near(P.pointAt([[0, 0, 0], [0.5, 0, 0], [0.5, 10, 0]], 0.25), [0.25, 0, 0]), [0.25, 0, 0]);
+  t.expect("pointAt([[-10, 0, 0], [10, 0, 0]], 5)", () => near(P.pointAt([[-10, 0, 0], [10, 0, 0]], 5), [-5, 0, 0]), [-5, 0, 0]);
+  t.expect("2.5 per second for 2 s: signal([[-10, 0, 0], [10, 0, 0]], 2.5, 2)", () => near(P.signal([[-10, 0, 0], [10, 0, 0]], 2.5, 2), { position: [-5, 0, 0], lit: 0 }), { position: [-5, 0, 0], lit: 0 });
+});
+
+test("A route that ends where it started", (t, P) => {
+  t.do("const loop = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 0]]", () => {});
+  const loop = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 0]];
+  t.expect("pathLength(loop)", () => near(P.pathLength(loop), 40), 40);
+  t.expect("halfway along the last stretch: pointAt(loop, 35)", () => near(P.pointAt(loop, 35), [0, 5, 0]), [0, 5, 0]);
+  t.expect("signal(loop, 10, 3.5)", () => near(P.signal(loop, 10, 3.5), { position: [0, 5, 0], lit: 0 }), { position: [0, 5, 0], lit: 0 });
+  t.expect("5 past the end, on the way back: signal(loop, 10, 4.5)", () => near(P.signal(loop, 10, 4.5), { position: [0, 5, 0], lit: 1 }), { position: [0, 5, 0], lit: 1 });
+});

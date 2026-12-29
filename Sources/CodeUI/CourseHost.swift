@@ -59,12 +59,14 @@ final class CodeHost: CourseHost {
     func review(item: String, run: ReviewRun) { app.review(item, run: run) }
 
     var location: String? { app.route.key }
+    var path: [CourseStep] { app.path }
+    func open(step key: String) { app.open(step: key) }
 
     var screenMenu: MenuContent? {
         switch app.route {
         case .overview: nil
         case .playground: app.playground.menu
-        case .chapter: CourseSteps.chapterMenu(app.steps, app.language) { [app] in app.open(step: $0) }
+        case .chapter: .chapter(app.language)
         case .exercise(let id): app.course.exercise(id: id).map { app.session($0).menu }
         }
     }

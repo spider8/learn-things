@@ -33,7 +33,7 @@ struct FigureDial: View {
                 .frame(width: valueWidth * scale.figureScale, alignment: .leading)
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-        .controlSize(.small)
+        .figureControls()
     }
 }
 
@@ -76,7 +76,7 @@ struct FigureGuess: View {
             .fixedSize()
             .accessibilityAddTraits(chosen == i ? .isSelected : [])
         }
-        .controlSize(.small)
+        .figureControls()
     }
 }
 

@@ -77,3 +77,40 @@ func TestSemDinheiroNoCaminho(t *testing.T) {
 	}
 	confira(t, "vezes em que a soma não deu 200", erradas, 0)
 }
+
+// Três contas: cada transferência segura as duas dela até o fim
+func TestTresContas(t *testing.T) {
+	contas := []*Conta{{numero: 1, saldo: 1000}, {numero: 2, saldo: 1000}, {numero: 3, saldo: 1000}}
+	var wg sync.WaitGroup
+	for i := range contas {
+		for j := range contas {
+			if i != j {
+				wg.Go(func() {
+					for range 100_000 {
+						Transferir(contas[i], contas[j], 1)
+					}
+				})
+			}
+		}
+	}
+	if !terminou(&wg) {
+		t.Fatal("as transferências ficaram presas: ninguém terminou em 2 segundos")
+	}
+	confira(t, "a soma das três contas", contas[0].saldo+contas[1].saldo+contas[2].saldo, 3000)
+}
+
+// A de menor número é travada primeiro
+func TestOrdemDasTravas(t *testing.T) {
+	a, b := &Conta{numero: 1, saldo: 100}, &Conta{numero: 2, saldo: 100}
+	a.mu.Lock()
+	var wg sync.WaitGroup
+	wg.Go(func() { Transferir(b, a, 1) })
+	time.Sleep(20 * time.Millisecond)
+	livre := b.mu.TryLock()
+	if livre {
+		b.mu.Unlock()
+	}
+	a.mu.Unlock()
+	confira(t, "a conta 2 livre enquanto Transferir(b, a, 1) espera pela conta 1", livre, true)
+	confira(t, "a transferência terminou", terminou(&wg), true)
+}

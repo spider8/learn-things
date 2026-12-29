@@ -66,6 +66,8 @@ final class EditorHost: CourseHost {
     }
 
     var location: String? { app.route.key }
+    var path: [CourseStep] { app.path }
+    func open(step key: String) { app.open(step: key) }
     var screenMenu: MenuContent? { app.screenMenu }
 
     func open(route: String, anchor: String?) {
@@ -152,7 +154,7 @@ struct ContentView: View {
     @ViewBuilder private var detail: some View {
         switch app.route {
         case .overview: OverviewView()
-        case .pocket: PocketView()
+        case .pocket: PocketView().figureControls(from: .regular)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointView(session: app.session(checkpoint))
@@ -168,7 +170,7 @@ struct ContentView: View {
     @ViewBuilder private var inspector: some View {
         switch app.route {
         case .overview: OverviewInspector()
-        case .pocket: PocketInspector()
+        case .pocket: PocketInspector().figureControls(from: .regular)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointInspector(session: app.session(checkpoint))

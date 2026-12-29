@@ -47,7 +47,7 @@ private struct ModeMachineFigure: View {
             }
             FigureNote(note, reserving: [longest], lines: .center).frame(maxWidth: 560)
             Button { machine = ModeSketch() } label: { Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise") }
-                .controlSize(.small)
+                .figureControls()
                 .disabled(machine.last == nil)
         }
         .motionSafeAnimation(.snappy, value: machine)
@@ -465,7 +465,7 @@ private struct RepaintBudgetFigure: View {
                 began = .now
                 done = false
             } label: { Label(lang.t("Paint in real time", "Pintar no tempo real"), systemImage: "play.fill") }
-                .controlSize(.small)
+                .figureControls()
             FigureNote(sum(total), reserving: [sum(64)], lines: .center).frame(maxWidth: 560)
         }
         .onChange(of: baud) { restart() }

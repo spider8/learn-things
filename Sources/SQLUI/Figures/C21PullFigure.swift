@@ -19,7 +19,7 @@ struct PullFigure: View {
                 Stepper(value: $limit, in: 1...PullStory.stock.count) {
                     FigureSQL("SELECT id, 100 / estoque FROM produtos\(sorted ? " ORDER BY preco" : "") LIMIT \(limit)")
                 }
-                .controlSize(.small)
+                .figureControls()
                 .accessibilityLabel("LIMIT")
                 .accessibilityValue("\(limit)")
             }

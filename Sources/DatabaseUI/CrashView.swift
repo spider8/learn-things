@@ -74,7 +74,7 @@ private struct CrashControls: View {
                 script($crash.scenario, $crash.mode)
             }
         }
-        .controlSize(stacked ? .small : .regular)
+        .figureControls(from: stacked ? .small : .regular, rebuilt: true)
         .disabled(crash.busy || crash.runningAll)
     }
 
@@ -377,7 +377,7 @@ private struct VerdictCard: View {
                     } label: {
                         Label(lang.t("Check with SQLite", "Conferir com o SQLite"), systemImage: "checkmark.seal")
                     }
-                    .controlSize(.small)
+                    .figureControls()
                     .disabled(crash.check == .running)
                     .help(lang.t("Open the files as they were left with /usr/bin/sqlite3 and run PRAGMA integrity_check",
                                  "Abrir os arquivos como ficaram com o /usr/bin/sqlite3 e rodar PRAGMA integrity_check"))
@@ -531,7 +531,7 @@ private struct AllPoints: View {
                         Label(lang.t("Cut at every point", "Cortar em todo ponto"), systemImage: "bolt.horizontal")
                     }
                 }
-                .controlSize(.small)
+                .figureControls()
                 .disabled(crash.runningAll || crash.busy)
                 .help(lang.t("Cut after each operation, with the cache reaching the disk, lost and torn",
                              "Cortar depois de cada operação, com o cache chegando ao disco, perdido e pela metade"))

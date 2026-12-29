@@ -29,3 +29,8 @@ func TestType(t *testing.T) {
 	var rejected *PasswordError
 	check(t, "errors.As finds the *PasswordError", errors.As(LogIn("abc"), &rejected), true)
 }
+
+// Seven characters are still too few
+func TestSeven(t *testing.T) {
+	check(t, `LogIn("1234567") == nil`, LogIn("1234567") == nil, false)
+}

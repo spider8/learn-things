@@ -142,7 +142,7 @@ struct SchemaView: View {
                         ForEach(SchemaBrowser.Tab.allCases, id: \.self) { Text($0.label(for: lang)).tag($0) }
                     }
                     .pickerStyle(.segmented)
-                    .controlSize(.small)
+                    .figureControls()
                     .labelsHidden()
                     .fixedSize()
                 }
@@ -340,7 +340,7 @@ private struct SchemaTableDetail: View {
                         Label(lang.t("View data", "Ver dados"), systemImage: "eye")
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .figureControls()
                     .disabled(browser.loadingSample || !app.db.isReady)
                 }
             }
@@ -582,7 +582,7 @@ struct SchemaInspector: View {
                             Label(copied ? lang.t("Copied", "Copiado") : lang.t("Copy SELECT", "Copiar SELECT"), systemImage: copied ? "checkmark" : "doc.on.doc")
                         }
                         .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .figureControls()
                         .task(id: copied) {
                             guard copied else { return }
                             try? await Task.sleep(for: .seconds(1.5))
@@ -594,7 +594,7 @@ struct SchemaInspector: View {
                 if let chapter = app.guide.chapter(id: browser.schema) {
                     Button(lang.t("Open chapter \(chapter.num)", "Abrir o capítulo \(chapter.num)")) { nav.go(.chapter(chapter.id)) }
                         .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .figureControls()
                 }
 
                 section(lang.t("Extensions", "Extensões")) {

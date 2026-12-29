@@ -61,6 +61,7 @@ public enum ErrorGlossary {
         "nao-implementa": ["does not implement", "does not satisfy"],
         "struct-por-outra": [], // escolhida por `swapsStructs`
         "declaracao-na-condicao": [], // escolhida por `definesInCondition`
+        "sem-while": [], // escolhida por `Diagnostic.readsWhile`
         "atribuicao-como-valor": ["cannot use assignment", "unexpected = in argument list", "unexpected = at end of statement"],
         "casas-na-constante": ["(truncated)"],
         "generico-sem-tipo": ["without instantiation"],

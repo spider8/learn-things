@@ -149,7 +149,7 @@ private struct ContextTreeFigure: View {
                     .help(lang.t("Start over", "Recomeçar"))
                     .accessibilityLabel(lang.t("Start over", "Recomeçar"))
             }
-            .controlSize(.small)
+            .figureControls()
             FigureNote(note(tree.story(at: now)), reserving: notes, lines: .center).frame(maxWidth: 560)
         }
         .animation(still ? nil : .smooth(duration: 0.4), value: Node.allCases.map { tree.reason($0, at: now) })

@@ -76,3 +76,23 @@ func TestUmFechaAntes(t *testing.T) {
 	_, ok := le(t, saida)
 	confira(t, "a saída aberta depois do fim dos dois", ok, false)
 }
+
+// O mesmo, com b fechando antes de a
+func TestOutroFechaAntes(t *testing.T) {
+	a, b := make(chan int), make(chan int)
+	saida := Juntar(a, b)
+	close(b)
+	select {
+	case v, ok := <-saida:
+		if ok {
+			t.Fatalf("b fechou vazio, e a saída entregou %d", v)
+		}
+		t.Fatal("a saída fechou com a ainda aberto")
+	case <-time.After(50 * time.Millisecond):
+	}
+	go func() { a <- 6; close(a) }()
+	v, _ := le(t, saida)
+	confira(t, "o valor de a depois do fim de b", v, 6)
+	_, ok := le(t, saida)
+	confira(t, "a saída aberta depois do fim dos dois", ok, false)
+}

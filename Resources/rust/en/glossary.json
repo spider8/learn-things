@@ -105,6 +105,11 @@
     "text": "Variables in Rust are immutable by default. To change the value, declare it with `let mut`. If you meant a new value under the same name, use another `let` (shadowing)."
   },
   {
+    "id": "E0423",
+    "title": "This name belongs to something else",
+    "text": "The name exists, but it is not that of a function or a value: it is a macro, a struct or a type. The most common case is forgetting the `!` of a macro: `println!(\"hi\")`, not `println(\"hi\")`. A value of a struct is created with braces: `Point { x: 1, y: 2 }`."
+  },
+  {
     "id": "E0425",
     "title": "Name not found",
     "text": "The name doesn't exist in this scope: a typo, a variable declared inside a `{}` block that has already closed or created inside a macro, or a function from another module without `use`."
@@ -175,6 +180,11 @@
     "text": "The type has no such method: a typo, a method of another type (`len()` exists on `String` and `Vec`, not on numbers), or a trait that defines the method is out of scope without `use`. If the message says the method exists, *but its trait bounds were not satisfied*, the name is right and the type inside is missing a trait: the key of a `HashMap` needs `Eq` and `Hash`. On a type of yours, `#[derive(PartialEq, Eq, Hash)]` solves it; an `f64` has neither, and the key has to be something else."
   },
   {
+    "id": "E0601",
+    "title": "Missing the main function",
+    "text": "The program starts at `fn main()`, and the file does not have one. Check that it exists, that its name is all in lowercase, and that it did not end up inside another block."
+  },
+  {
     "id": "E0603",
     "title": "Private item",
     "text": "The item exists, but it is private to its module: only that module and the ones inside it can see it. If it is meant to be used from outside, declare it `pub`; if not, use the public function the module offers."
@@ -208,5 +218,160 @@
     "id": "E0716",
     "title": "Temporary value dropped while borrowed",
     "text": "A reference was taken from a temporary value (the result of a call, for example) that dies at the end of the statement. Store the value in a variable with `let` before borrowing it."
+  },
+  {
+    "id": "E0758",
+    "title": "A comment was left open",
+    "text": "`/*` starts a comment that only ends at `*/`, and the file finished first. Close it. For a single line, use `//`."
+  },
+  {
+    "id": "E0765",
+    "title": "Missing the quote that closes the text",
+    "text": "A text starts and ends with `\"`, and this one lacks the second. The compiler kept reading to the end of the file, so what it marks goes a long way: the quote is missing on the line where the text starts. To write a quote inside the text, use `\\\"`."
+  },
+  {
+    "id": "falta-ponto-e-virgula",
+    "title": "Missing semicolon",
+    "text": "A statement ends with `;`, and the compiler reached the next one without finding it. The error points at the end of the line that lacks it: put the `;` there. The last expression of a block is the exception: without the `;`, it is the value of the block."
+  },
+  {
+    "id": "falta-fechar",
+    "title": "A block was left open",
+    "text": "The file ended and a `{`, a `(` or a `[` was still waiting for its pair. The compiler points at the one left open and, when the indentation helps, at the place where it suspects the closing one is missing. Check from the inside out: every `{` of an `if`, a loop or a function needs its own `}`."
+  },
+  {
+    "id": "fecho-trocado",
+    "title": "The closing symbol does not match the opening one",
+    "text": "The last one opened is the first to close, and with the same kind: `(` with `)`, `[` with `]`, `{` with `}`. The compiler shows the opening and the closing that don't match. Almost always a `)` is missing at the end of a call, as in `println!(\"hi\";`."
+  },
+  {
+    "id": "fecho-sobrando",
+    "title": "One closing symbol too many",
+    "text": "There is a `}`, a `)` or a `]` with no opening one. Either it is left over, or a block closed too early, further up. Delete the extra one, or put back the opening that is missing."
+  },
+  {
+    "id": "aspas-simples",
+    "title": "Single quotes hold a single character",
+    "text": "`'a'` is a `char`, one single character. Text goes in double quotes: `\"abc\"`. Empty single quotes, `''`, are nothing at all: empty text is `\"\"`. And an `'a` without the second quote becomes a loop label or a lifetime."
+  },
+  {
+    "id": "aspas-curvas",
+    "title": "Quotes from a word processor",
+    "text": "Curly quotes, “ and ”, come from a word processor, a page or a chat. Rust only knows the straight ones: `\"` for text and `'` for a character. Delete the curly ones and type the quotes here."
+  },
+  {
+    "id": "campos-com-virgula",
+    "title": "Fields are separated by commas",
+    "text": "The fields of a struct are not statements: each one is followed by a `,`, not a `;`. `struct Point { x: i32, y: i32 }`. The comma after the last one is optional."
+  },
+  {
+    "id": "for-de-outra-linguagem",
+    "title": "Rust's for walks through a sequence",
+    "text": "The form is `for i in 0..3 { … }`: the variable, the word `in` and the sequence. The `for (i = 0; i < 3; i++)` of other languages does not exist. `0..3` goes from 0 to 2, and `0..=3` includes the 3."
+  },
+  {
+    "id": "falta-virgula",
+    "title": "Missing comma",
+    "text": "The items of a list are separated by `,`: the arguments of a call or of `println!`, the parameters of a function, the fields of a struct, the items of an array, and the arms of a `match` that don't end in a `}`. The error points at the item that arrived without a comma before it."
+  },
+  {
+    "id": "parametro-sem-tipo",
+    "title": "Parameter without a type",
+    "text": "Every function parameter has its type written down: `fn double(n: i32)`. The compiler works out the type of a `let`, but never that of a parameter."
+  },
+  {
+    "id": "seta-do-retorno",
+    "title": "The return type comes after ->",
+    "text": "The type a function returns is written with an arrow: `fn double(n: i32) -> i32`. The colon belongs to the type of a parameter or a variable."
+  },
+  {
+    "id": "seta-do-match",
+    "title": "In a match, the arrow is =>",
+    "text": "Each arm of a `match` ties the pattern to the result with `=>`: `1 => \"one\",`. The `->` arrow only appears before the type a function returns."
+  },
+  {
+    "id": "palavra-de-outra-linguagem",
+    "title": "A word Rust does not have",
+    "text": "Outside functions, Rust expects one of its own words: `fn`, `struct`, `enum`, `impl`, `use`, `const`. `function`, `func`, `def` and `class` belong to other languages. A function starts with `fn`, and in place of a class you write a `struct` and an `impl` block."
+  },
+  {
+    "id": "fora-de-funcao",
+    "title": "This cannot be outside a function",
+    "text": "At file level only declarations fit: `fn`, `struct`, `enum`, `impl`, `use`, `const`, `static`. A `let` and the other statements go inside a function, such as `main`. For a value the whole file uses, write `const LIMIT: i32 = 5;`. If the code seems to be inside a function, an extra `}` closed it earlier."
+  },
+  {
+    "id": "variavel-sem-let",
+    "title": "A variable is born with let",
+    "text": "To create a variable, write `let x = 5;`, or `let mut x = 5;` if it is going to change. `var x`, `auto x` and `mut x` without `let` create nothing."
+  },
+  {
+    "id": "let-incompleto",
+    "title": "A let with pieces out of place",
+    "text": "The form is `let name: Type = value;`. The name comes first, and the type, which is optional, after the colon: `let x: i32 = 5;`, not `let i32 x = 5;`. An `=` goes between the name (or the type) and the value."
+  },
+  {
+    "id": "nome-invalido",
+    "title": "A name should come here",
+    "text": "The compiler expected a name. A name starts with a letter or `_`, never with a digit, and it cannot be a word of Rust: instead of `type`, write `kind`. In a function, the name comes right after `fn`."
+  },
+  {
+    "id": "falta-valor",
+    "title": "A value should come here",
+    "text": "The compiler expected an expression (a number, a text, a variable, a call) and found something else. See whether the value is missing after an `=`, an operator or a comma. The `do … while` of other languages lands here too: in Rust it is a `loop` with a `break`."
+  },
+  {
+    "id": "falta-abrir-chave",
+    "title": "Missing the brace that opens the block",
+    "text": "The body of an `if`, an `else` or a loop always goes in braces, even with a single line: `if x > 0 { println!(\"hi\"); }`. The condition needs no parentheses."
+  },
+  {
+    "id": "sem-incremento",
+    "title": "Rust has no ++ or --",
+    "text": "To add one, write `x += 1;`, and to take one away, `x -= 1;`. The variable has to be `mut`."
+  },
+  {
+    "id": "operadores-logicos",
+    "title": "And, or and not are symbols",
+    "text": "Rust writes `&&` for and, `||` for or and `!` for not: `if ready && !empty { … }`. The words `and`, `or` and `not` belong to other languages."
+  },
+  {
+    "id": "operador-inexistente",
+    "title": "This operator does not exist",
+    "text": "To compare, Rust has `==`, `!=`, `<`, `>`, `<=` and `>=`. The types on both sides already have to be the same, so there is no `===`."
+  },
+  {
+    "id": "sem-ternario",
+    "title": "Rust has no ? :",
+    "text": "`if` already gives back a value: `let x = if ready { 1 } else { 2 };`. Both sides need to have the same type."
+  },
+  {
+    "id": "comparacao-em-cadeia",
+    "title": "One comparison at a time",
+    "text": "`1 < x < 5` is not valid: write `1 < x && x < 5`. The same error shows up when the `::` before the type is missing: `Vec<i32>::new()` is written `Vec::<i32>::new()`, because without it the `<` is read as less than."
+  },
+  {
+    "id": "const-sem-tipo",
+    "title": "A const needs its type",
+    "text": "In a `const` or a `static` the type is mandatory: `const LIMIT: i32 = 5;`. Only `let` lets the compiler work it out."
+  },
+  {
+    "id": "println-sem-modelo",
+    "title": "println! starts with text in quotes",
+    "text": "The first argument is the template, written right there, and the value takes the place of the braces: `println!(\"{x}\")` or `println!(\"{}\", x)`. `println!(x)` is not valid."
+  },
+  {
+    "id": "println-contagem",
+    "title": "The number of {} does not match the values",
+    "text": "Each `{}` in the template asks for a value after the comma, in the same order: `println!(\"{} and {}\", a, b)`. Add the missing value or `{}`, or remove the extra one."
+  },
+  {
+    "id": "println-chaves",
+    "title": "A loose brace in the template",
+    "text": "In the template of `println!` and `format!`, `{` and `}` mark the place of a value. To print the brace itself, write it twice: `{{` and `}}`."
+  },
+  {
+    "id": "esperava-outra-coisa",
+    "title": "The compiler expected something else here",
+    "text": "The list in the message is what could come at this point, and `found` is what came. The cause is usually right before it: a missing symbol, or two words in a row, such as `elseif` instead of `else if`. Read the end of the previous piece before changing what was pointed at."
   }
 ]

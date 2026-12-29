@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func leia(t *testing.T, ficha string) (Livro, string) {
 	t.Helper()
@@ -43,5 +46,5 @@ func TestTipoErrado(t *testing.T) {
 // Um JSON sem os dois-pontos
 func TestDoisPontos(t *testing.T) {
 	_, erro := leia(t, `{"titulo" "Duna"}`)
-	confira(t, "o erro", erro, `invalid character '"' after object key`)
+	confira(t, "o erro do encoding/json chegou: "+erro, strings.Contains(erro, "invalid character"), true)
 }

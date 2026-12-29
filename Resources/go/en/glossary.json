@@ -105,6 +105,11 @@
     "text": "`:=` creates a variable and answers neither yes nor no, and `if` and `for` need a `bool`. To compare, use `==`. To create the variable and test it on the same line, separate the two parts with `;`: `if n := len(s); n > 2`."
   },
   {
+    "id": "sem-while",
+    "title": "Go has no while",
+    "text": "Go's only loop is `for`. With just a condition it does the job of `while`: `for x < 3 { x++ }`, without parentheses. An endless loop is `for { }`. Instead of `do { … } while (x < 3)`, write a `for { }` that ends with `if x >= 3 { break }`."
+  },
+  {
     "id": "atribuicao-como-valor",
     "title": "= stores, == compares",
     "text": "A single `=` stores a value in the variable; comparing takes two, `if x == 2`. In Go, an assignment is a statement and has no value: it doesn't fit in a condition, in an argument, or on the right of another one, as in `a = b = 1`."

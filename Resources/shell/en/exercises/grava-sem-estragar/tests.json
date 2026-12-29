@@ -44,7 +44,7 @@
       "gone.txt"
     ],
     "stdout": "",
-    "status": 2,
+    "status": "nonzero",
     "absent": [
       "gone.txt"
     ]

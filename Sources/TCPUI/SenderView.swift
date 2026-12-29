@@ -129,7 +129,7 @@ struct SenderView: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .controlSize(.small)
+        .figureControls()
     }
 
     private var legend: some View {

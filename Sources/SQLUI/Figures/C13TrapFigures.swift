@@ -207,7 +207,7 @@ private struct InjectionFigure: View {
                 FlowLayout(spacing: 6) {
                     ForEach(Self.terms, id: \.self) { example in
                         Button { typed = example } label: { Text(example).font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, design: .monospaced)) }
-                            .buttonStyle(.bordered).controlSize(.small)
+                            .buttonStyle(.bordered).figureControls()
                     }
                 }
             }

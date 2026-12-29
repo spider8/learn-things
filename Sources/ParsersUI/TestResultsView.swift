@@ -145,7 +145,7 @@ private struct CompileErrorRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.fail)
+                Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(app.t("Code doesn't compile", "O código não compila")).fontWeight(.semibold)
                     Text(error.message).font(Theme.mono(scale)).foregroundStyle(Theme.prose).textSelection(.enabled)

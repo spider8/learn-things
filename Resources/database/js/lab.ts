@@ -586,8 +586,8 @@ var __lab = (() => {
         }
         if (n !== rows.get(index.table.toLowerCase())) {
           const total = rows.get(index.table.toLowerCase()) ?? 0;
-          return tr(`Index ${index.name} has ${n} ${n === 1 ? 'entry' : 'entries'} for ${total} ${total === 1 ? 'row' : 'rows'}.`,
-            `O índice ${index.name} tem ${n} ${n === 1 ? 'entrada' : 'entradas'} para ${total} ${total === 1 ? 'linha' : 'linhas'}.`);
+          return tr(`Index ${index.name} has ${numbered(n)} ${n === 1 ? 'entry' : 'entries'} for ${numbered(total)} ${total === 1 ? 'row' : 'rows'}.`,
+            `O índice ${index.name} tem ${numbered(n)} ${n === 1 ? 'entrada' : 'entradas'} para ${numbered(total)} ${total === 1 ? 'linha' : 'linhas'}.`);
         }
       }
       return null;

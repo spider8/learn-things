@@ -46,7 +46,7 @@ private struct BucketStage: View {
             magnified(cut)
             HStack(spacing: 10) {
                 Slider(value: Binding { value } set: { value = $0.rounded() }, in: 2...1000)
-                    .controlSize(.small).labelsHidden()
+                    .figureControls().labelsHidden()
                     .frame(maxWidth: 320 * s)
                     .accessibilityLabel(lang.t("Value of the condition", "Valor da condição"))
                 Text(verbatim: lang.number(Int(value))).font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit()).foregroundStyle(AccessInk.now)
@@ -149,7 +149,7 @@ private struct CommonValuesStage: View {
             }
             HStack(spacing: 10) {
                 Slider(value: Binding { client } set: { client = $0.rounded() }, in: 1...600)
-                    .controlSize(.small).labelsHidden()
+                    .figureControls().labelsHidden()
                     .frame(maxWidth: 320 * s)
                     .accessibilityLabel(lang.t("Customer", "Cliente"))
                 Text(verbatim: "\(id)").font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit()).foregroundStyle(AccessInk.now)

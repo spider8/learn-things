@@ -39,3 +39,11 @@ test("The points stay where they were", (t, P) => {
   t.expect("subtract(b, a)", () => near(P.subtract(b, a), [4, 3]), [4, 3]);
   t.expect("a and b after the call: [a, b]", () => near([a, b], [[3, 3], [7, 6]]), [[3, 3], [7, 6]]);
 });
+
+test("Fractions, negatives and longer lists", (t, P) => {
+  t.expect("subtract([0.5, -2.25, 1200], [1.25, -4, 200])", () => near(P.subtract([0.5, -2.25, 1200], [1.25, -4, 200]), [-0.75, 1.75, 1000]), [-0.75, 1.75, 1000]);
+  t.expect("any number of components: subtract([5, 6, 7, 8, 9], [1, 1, 1, 1, 1])", () => near(P.subtract([5, 6, 7, 8, 9], [1, 1, 1, 1, 1]), [4, 5, 6, 7, 8]), [4, 5, 6, 7, 8]);
+  t.expect("lengthOf([0.3, 0.4])", () => near(P.lengthOf([0.3, 0.4]), 0.5), 0.5);
+  t.expect("lengthOf([600, 800])", () => near(P.lengthOf([600, 800]), 1000), 1000);
+  t.expect("the root of nine ones: lengthOf([1, 1, 1, 1, 1, 1, 1, 1, 1])", () => near(P.lengthOf([1, 1, 1, 1, 1, 1, 1, 1, 1]), 3), 3);
+});

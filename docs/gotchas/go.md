@@ -251,3 +251,12 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **Numa VM sem Homebrew nem senha de administrador à mão, o Go entra pelo tarball oficial** em
   `~/sdk/go1.27.5`. `GoToolchain.candidates()` procura em `~/sdk/go1.*`, do mais novo para o
   mais velho.
+- **O teste não cobra o que o enunciado cala.** Quantas vezes uma função é chamada, percorrer o iterador de
+  novo e o texto exato de um erro da biblioteca precisam estar no enunciado, ou sair do teste.
+
+## Testes dos exercícios
+
+- **Com duas contas, uma trava só já protege as duas.** Soltar um dos mutexes na hora só aparece com três contas e
+  100.000 voltas: com 20.000, um teste em dez passava.
+- **Travar na ordem errada nem sempre prende.** A ordem se confere sem sorte: o teste segura a conta 1, chama
+  `Transferir(b, a, 1)` e vê com `TryLock` se a conta 2 ficou livre.

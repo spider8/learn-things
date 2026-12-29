@@ -21,6 +21,11 @@ enum IsoFigures: String, FigureGroup {
         ("x", 3.0.squareRoot() / 2, 0.5), ("y", -3.0.squareRoot() / 2, 0.5), ("z", 0, -1),
     ]
 
+    /// De quem é a ponta apanhada quando várias estão no mesmo lugar: do eixo mais próximo da direção do arrasto.
+    nonisolated static func axis(among candidates: [Int], along move: CGVector) -> Int? {
+        candidates.max { abs(columns[$0].u * move.dx + columns[$0].v * move.dy) < abs(columns[$1].u * move.dx + columns[$1].v * move.dy) }
+    }
+
     /// As três parcelas de cada linha da matriz, na ordem x, y, z.
     nonisolated static func shares(_ p: [Double]) -> (u: [Double], v: [Double]) {
         (columns.enumerated().map { $1.u * p[$0] }, columns.enumerated().map { $1.v * p[$0] })
@@ -35,6 +40,8 @@ private struct IsoWeightsFigure: View {
     @State private var point = [40.0, 40, 15]
     @State private var touched: Int?
     @State private var grabbed: Int?
+    /// Onde o arrasto começou, enquanto não se sabe qual das pontas juntas ele puxa.
+    @State private var pressed: CGPoint?
     private let inks = [AxisPalette.x, AxisPalette.y, AxisPalette.z]
     private let origin = CGPoint(x: 140, y: 156), unit = 1.2
     private let samples: [[Double]] = [[40, 40, 15], [1, 0, 0], [15, 15, 15]]
@@ -51,7 +58,7 @@ private struct IsoWeightsFigure: View {
                     .toggleStyle(.button)
                 }
             }
-            .controlSize(.small)
+            .figureControls()
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 26) { scene(total).frame(width: 280 * scale.figureScale); matrix }
                 VStack(spacing: 16) { scene(total); matrix }
@@ -77,7 +84,7 @@ private struct IsoWeightsFigure: View {
             FigureScene(280, 312, label: lang.t(
                 "Three arrows, one after the other: \(lang.number(point[0])) along x, \(lang.number(point[1])) along y, \(lang.number(point[2])) along z. They end at \(lang.point(total)).",
                 "Três setas em fila: \(lang.number(point[0])) em x, \(lang.number(point[1])) em y, \(lang.number(point[2])) em z. Elas terminam em \(lang.point(total))."),
-                onDrag: drag, onRelease: { grabbed = nil }) { draw($0, drawn) }
+                onDrag: drag, onRelease: { grabbed = nil; pressed = nil }) { draw($0, drawn) }
         }
         .pointerStyle(grabbed == nil ? .grabIdle : .grabActive)
     }
@@ -97,9 +104,14 @@ private struct IsoWeightsFigure: View {
     private func drag(_ spot: CGPoint) {
         let tips = tips(point.map { $0 * zoom })
         if grabbed == nil {
-            let away = tips.map { hypot($0.x - spot.x, $0.y - spot.y) }
-            guard let near = away.indices.min(by: { away[$0] < away[$1] || (away[$0] == away[$1] && $0 > $1) }), away[near] < 26 else { return }
-            grabbed = near
+            let start = pressed ?? spot
+            pressed = start
+            let away = tips.map { hypot($0.x - start.x, $0.y - start.y) }, nearest = away.min()!
+            guard nearest < 26 else { return }
+            let together = tips.indices.filter { away[$0] < nearest + 1 }
+            let move = CGVector(dx: spot.x - start.x, dy: spot.y - start.y)
+            guard together.count == 1 || hypot(move.dx, move.dy) >= 4 else { return }
+            grabbed = IsoFigures.axis(among: together, along: move)
         }
         guard let axis = grabbed else { return }
         let from = axis == 0 ? origin : tips[axis - 1], column = IsoFigures.columns[axis]
@@ -366,7 +378,7 @@ private struct RingOrderFigure: View {
                 Button(lang.t("Reverse the list", "Inverter a lista")) { change { $0.order.reverse() } }
                 Button(lang.t("Reset", "Restaurar")) { change { $0 = RingOrder() } }.disabled(ring == RingOrder())
             }
-            .controlSize(.small)
+            .figureControls()
         }
         .fixedSize()
     }

@@ -33,6 +33,7 @@
   },
   {
     "name": "No arguments",
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

@@ -173,7 +173,7 @@ private struct BoxCornersFigure: View {
                     }
                 }
             }
-            Toggle(lang.t("Reverse the list", "Inverter a lista"), isOn: $reversed).toggleStyle(.button).controlSize(.small)
+            Toggle(lang.t("Reverse the list", "Inverter a lista"), isOn: $reversed).toggleStyle(.button).figureControls()
         }
         .fixedSize()
     }

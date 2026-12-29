@@ -50,6 +50,8 @@ type Session = {
   lastFind: { key: string; ch: string } | null;
   lastChange: Change | null;
   modified: boolean;
+  /* O texto gravado, em `texts`. */
+  saved: number;
   texts: string[];
   done: [number, number, Pos][];
   undone: [number, number, Pos][];
@@ -494,9 +496,10 @@ var __page = (() => {
     };
     const done = pack(ed.history.done);
     const undone = pack(ed.history.undone);
+    const saved = at(ed.savedText);
     return {
       text: ed.content(), cursor: ed.cursor, want: Number.isFinite(ed.want) ? ed.want : -1, register: ed.register,
-      lastFind: ed.lastFind, lastChange: ed.lastChange, modified: ed.modified, texts, done, undone,
+      lastFind: ed.lastFind, lastChange: ed.lastChange, modified: ed.modified, saved, texts, done, undone,
     };
   }
 
@@ -509,6 +512,7 @@ var __page = (() => {
     ed.lastFind = s.lastFind;
     ed.lastChange = s.lastChange;
     ed.modified = s.modified;
+    ed.savedText = s.texts[s.saved];
     ed.history.done = unpack(s.done);
     ed.history.undone = unpack(s.undone);
     render();

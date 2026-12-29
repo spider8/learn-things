@@ -465,7 +465,7 @@ private struct ExclusionFigure: View {
                     .accessibilityLabel(lang.t("End", "Fim"))
                     .accessibilityValue(Sketch.clock(end))
             }
-            .controlSize(.small)
+            .figureControls()
             .fixedSize()
             table(sketch)
             FigureNote(verdict(sketch), color: Theme.text, reserving: reserving, lines: .center).frame(maxWidth: 560 * scale.figureScale)

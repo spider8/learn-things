@@ -105,6 +105,11 @@
     "text": "O `:=` cria uma variável e não diz sim nem não, e o `if` e o `for` precisam de um `bool`. Para comparar, use `==`. Para criar a variável e testá-la na mesma linha, separe as duas partes com `;`: `if n := len(s); n > 2`."
   },
   {
+    "id": "sem-while",
+    "title": "O Go não tem while",
+    "text": "O único laço do Go é o `for`. Com só uma condição ele faz o papel do `while`: `for x < 3 { x++ }`, sem parênteses. O laço sem fim é `for { }`. No lugar de `do { … } while (x < 3)`, escreva um `for { }` que acaba com `if x >= 3 { break }`."
+  },
+  {
     "id": "atribuicao-como-valor",
     "title": "= guarda, == compara",
     "text": "Um `=` sozinho grava um valor na variável; para comparar são dois, `if x == 2`. No Go, a atribuição é um comando e não tem valor: não cabe numa condição, num argumento, nem à direita de outra, como em `a = b = 1`."

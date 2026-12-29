@@ -223,7 +223,7 @@ private struct GroupCountFigure: View {
         let lines = NeighborCount.sample(lang), sketch = NeighborCount(lines, sorted: sorted, mode: mode)
         VStack(spacing: 14) {
             FlowLayout(spacing: 12) {
-                Toggle(lang.t("sort first", "sort antes"), isOn: $sorted).toggleStyle(.namedSwitch).controlSize(.small)
+                Toggle(lang.t("sort first", "sort antes"), isOn: $sorted).toggleStyle(.namedSwitch).figureControls()
                 FigurePicker(label: "uniq", selection: $mode, options: NeighborCount.Mode.allCases.map { ($0, ["uniq", "-c", "-d", "-u"][$0.rawValue]) })
             }
             ToolCommand((sorted ? "sort | " : "") + NeighborCount.commands[mode.rawValue])

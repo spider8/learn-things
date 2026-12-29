@@ -118,7 +118,7 @@ private struct HandshakeFigure: View {
             ])
             Toggle(lang.t("r1 answers in web's place", "r1 responde no lugar de web"), isOn: $impostor)
                 .toggleStyle(.namedSwitch)
-                .controlSize(.small)
+                .figureControls()
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
             FigureSteps(notes: flights.indices.map { note(flights, $0) }, start: flights.count - 1, pace: .milliseconds(2000)) { step in
                 VStack(spacing: 12) {

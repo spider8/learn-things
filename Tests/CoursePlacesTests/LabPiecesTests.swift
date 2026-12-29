@@ -113,4 +113,19 @@ struct LabPiecesTests {
         #expect(model.progress.progress(fails.id).solved, "a peça continua resolvida no progresso")
         #expect(await model.confirmSolvedPieces() == false, "a que passou não roda de novo")
     }
+
+    /// Resolver em português e abrir os Desafios em inglês: a tela dizia que nenhuma peça tinha passado.
+    @Test func challengesSayWhereThePiecesSolvedInTheOtherLanguageAre() throws {
+        let model = try Self.withSolutions {
+            try TCPUI.CourseModel(language: .en, route: "challenges", launch: $0, study: .none(.tcp))
+        }
+        let pieces = model.allCheckpoints.filter { $0.part == "tcp" }
+        for piece in pieces { model.progress.update(piece.id) { $0 = CheckpointProgress() } }
+        for piece in pieces.suffix(2) { model.progress.update(piece.id) { $0.solved = true } }
+        #expect(model.ownership(of: pieces) == (0, 2))
+        #expect(ChallengesView.note(mine: [], elsewhere: 2, .en).hasPrefix("The 2 pieces you solved are saved in Portuguese"))
+        #expect(ChallengesView.note(mine: [], elsewhere: 1, .pt).hasPrefix("A peça que você resolveu está guardada em inglês"))
+        #expect(ChallengesView.note(mine: [], elsewhere: 0, .en).hasPrefix("None of your pieces passes"))
+        #expect(ChallengesView.note(mine: ["TCPSender"], elsewhere: 1, .en).hasSuffix("One more is saved in Portuguese: switch the app back to use it."))
+    }
 }

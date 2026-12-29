@@ -111,7 +111,7 @@ private struct SmugglingFigure: View {
             }
             Toggle(lang.t("web refuses what is ambiguous", "web recusa o que é ambíguo"), isOn: $strict)
                 .toggleStyle(.namedSwitch)
-                .controlSize(.small)
+                .figureControls()
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
             FigureNote(verdict(proxy, server, strict: strict), reserving: verdicts, lines: .center)
                 .frame(maxWidth: 580)
@@ -263,7 +263,7 @@ private struct BodyLengthFigure: View {
                 .labelsHidden()
                 .pickerStyle(.menu)
                 .fixedSize()
-                .controlSize(.small)
+                .figureControls()
         }
     }
 

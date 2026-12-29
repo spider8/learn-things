@@ -379,6 +379,15 @@ test('SYN also doubles RTO', (t, P) => {
   inFlight(t, c, 0);
 });
 
+test('The timer only counts after the first send', (t, P) => {
+  const c = open(t, P, 700);
+  tick(t, c, 99, []);
+  push(t, c, ['SYN 0']);
+  /* The 99 ms before the SYN do not count: it has the whole RTO. */
+  tick(t, c, 99, []);
+  tick(t, c, 1, ['SYN 0']);
+});
+
 test('push does not restart a running timer', (t, P) => {
   const c = open(t, P, 5150);
   connect(t, c, 100);

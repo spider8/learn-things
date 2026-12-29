@@ -38,7 +38,7 @@ struct HeapHeaderFigure: View {
                 Button(lang.t("Insert 10", "Inserir 10")) { for _ in 0..<10 { page.insert() } }
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .figureControls()
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             .disabled(!page.fits)
         }
@@ -182,7 +182,7 @@ struct FreeSpaceTreeFigure: View {
             drawing(category)
             FigureNote(note(category), reserving: [longest], lines: .center).frame(maxWidth: 560)
             Button(lang.t("Back to the values of vis_demo", "Voltar aos valores de vis_demo")) { change { tree = .demo } }
-                .controlSize(.small)
+                .figureControls()
                 .disabled(tree == .demo)
         }
     }

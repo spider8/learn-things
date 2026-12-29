@@ -112,7 +112,7 @@ private struct SwitchWalkFigure: View {
         VStack(spacing: 14) {
             HStack(spacing: 18) {
                 GoKnob(label: "t", value: Binding(get: { t }, set: { temperature = $0 }), range: 0...40, tint: GoInk.function)
-                Button(lang.t("Swap the first two", "Trocar os dois primeiros")) { self.swapped.toggle() }.controlSize(.small)
+                Button(lang.t("Swap the first two", "Trocar os dois primeiros")) { self.swapped.toggle() }.figureControls()
             }
             .frame(maxWidth: 440 * scale.figureScale)
             VStack(alignment: .leading, spacing: 6) {

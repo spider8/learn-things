@@ -168,7 +168,7 @@ struct OrbitControls: View {
             preset(lang.t("From above", "De cima"), .above)
             preset(lang.t("From the front", "De frente"), .front)
         }
-        .controlSize(.small)
+        .figureControls()
     }
 
     private func preset(_ title: String, _ target: OrbitView) -> some View {

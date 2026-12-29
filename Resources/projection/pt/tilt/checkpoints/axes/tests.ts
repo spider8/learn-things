@@ -37,3 +37,11 @@ test("Todo passo tem comprimento 1", (t, P) => {
   t.expect("lengthOf(direction(73))", () => near(P.lengthOf(P.direction(73)), 1), 1);
   t.expect("lengthOf(direction(200))", () => near(P.lengthOf(P.direction(200)), 1), 1);
 });
+
+test("Qualquer ângulo, não só os inteiros", (t, P) => {
+  t.expect("radians(22.5)", () => near(P.radians(22.5), 0.392699), 0.392699);
+  t.expect("radians(1)", () => near(P.radians(1), 0.017453), 0.017453);
+  t.expect("duas voltas são 4π: radians(720)", () => near(P.radians(720), 12.566371), 12.566371);
+  t.expect("direction(22.5)", () => near(P.direction(22.5), [0.92388, 0.382683]), [0.92388, 0.382683]);
+  t.expect("uma volta e mais 45°: direction(405)", () => near(P.direction(405), [0.707107, 0.707107]), [0.707107, 0.707107]);
+});

@@ -50,7 +50,7 @@ struct LockConflictsFigure: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            .controlSize(.small)
+            .figureControls()
             .fixedSize()
         }
     }

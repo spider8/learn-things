@@ -41,7 +41,8 @@ public struct GoLanguage: CodeLanguage {
     }
 
     public func glossary(for diagnostic: Diagnostic, in language: AppLanguage) -> GlossaryEntry? {
-        glossary(forPanic: diagnostic.message, in: language)
+        if diagnostic.readsWhile { return ErrorGlossary.entry(id: "sem-while", in: language) }
+        return glossary(forPanic: diagnostic.message, in: language)
     }
 
     public func glossary(forPanic message: String, in language: AppLanguage) -> GlossaryEntry? {

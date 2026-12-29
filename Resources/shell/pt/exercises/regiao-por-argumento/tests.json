@@ -25,20 +25,23 @@
     "args": [
       "Antártida"
     ],
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   },
   {
     "name": "Só o começo do nome",
     "args": [
       "Nor"
     ],
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   },
   {
     "name": "Só o fim do nome",
     "args": [
       "este"
     ],
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

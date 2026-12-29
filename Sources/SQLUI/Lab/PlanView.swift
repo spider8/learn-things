@@ -207,7 +207,7 @@ struct PlanView: View {
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!app.db.isReady)
             }
-            .controlSize(.small)
+            .figureControls()
             .padding(.horizontal, 28)
             .padding(.vertical, 10)
             .frame(maxWidth: Theme.labMaxWidth)
@@ -266,7 +266,7 @@ struct PlanInspector: View {
                                 ), in: 1...8)
                                 .accessibilityLabel("random_page_cost")
                                 .accessibilityValue(String(format: "%.1f", lab.settings.randomPageCost))
-                                .controlSize(.small)
+                                .figureControls()
                                 .frame(width: 96)
                                 Text(String(format: "%.1f", lab.settings.randomPageCost))
                                     .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
@@ -286,7 +286,7 @@ struct PlanInspector: View {
                 }
                 Button { lab.restoreDefaults() } label: { Label(lang.t("Restore defaults", "Restaurar padrões"), systemImage: "arrow.counterclockwise") }
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .figureControls()
                     .disabled(lab.isDefault)
                 if !lab.prep.isEmpty {
                     section(lang.t("Before the query", "Antes da consulta")) {
@@ -364,7 +364,7 @@ struct PlanInspector: View {
             Toggle(index.name, isOn: on)
                 .labelsHidden()
                 .toggleStyle(.namedSwitch)
-                .controlSize(.mini)
+                .figureControls(from: .mini)
         }
         .padding(.vertical, 5)
     }
@@ -393,7 +393,7 @@ struct PlanInspector: View {
                 Toggle(name, isOn: value)
                     .labelsHidden()
                     .toggleStyle(.namedSwitch)
-                    .controlSize(.mini)
+                    .figureControls(from: .mini)
             }
         }
     }

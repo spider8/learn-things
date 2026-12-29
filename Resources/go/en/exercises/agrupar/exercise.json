@@ -2,7 +2,7 @@
   "title": "Grouping by a key",
   "concept": "two type parameters",
   "kind": "write",
-  "summary": "Implement `Group`, which splits the items of a list into groups. The `key` function says which group each item belongs to, and the result is a map from the key to its items, in the order they had in the list.\n\n```go\nGroup([]string{\"ana\", \"alex\", \"bia\"}, func(s string) int { return len(s) })\n// map[3:[ana bia] 4:[alex]]\n```\n\nThe signature is ready: `T` is the type of the items, and `K`, the type of the keys.",
+  "summary": "Implement `Group`, which splits the items of a list into groups. The `key` function says which group each item belongs to, and the result is a map from the key to its items, in the order they had in the list. Call `key` only once per item: it may be expensive.\n\n```go\nGroup([]string{\"ana\", \"alex\", \"bia\"}, func(s string) int { return len(s) })\n// map[3:[ana bia] 4:[alex]]\n```\n\nThe signature is ready: `T` is the type of the items, and `K`, the type of the keys.",
   "hints": [
     "The result starts as `map[K][]T{}`. Type parameters work inside the function like any other type.",
     "For each item, compute `k := key(v)` just once.",

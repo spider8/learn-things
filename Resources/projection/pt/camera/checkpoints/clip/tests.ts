@@ -48,3 +48,13 @@ test("Recortar primeiro, dividir depois", (t, P) => {
   const visible = P.clipSegment([0, 0, -1], [6, 3, 2], 1) ?? [];
   t.expect("toda profundidade vale pelo menos 1 na hora da divisão: visible.map(point => projectPerspective(point, 200, [320, 200]))", () => near(visible.map(point => P.projectPerspective(point, 200, [320, 200])), [[1120, -200], [920, -100]]), [[1120, -200], [920, -100]]);
 });
+
+test("Um plano próximo em 0,5", (t, P) => {
+  t.expect("clipSegment([0, 0, 0.25], [1, 0, 0.75], 0.5)", () => near(P.clipSegment([0, 0, 0.25], [1, 0, 0.75], 0.5), [[0.5, 0, 0.5], [1, 0, 0.75]]), [[0.5, 0, 0.5], [1, 0, 0.75]]);
+  t.expect("clipPolygon([[0, 0, 0.75], [1, 0, 0.75], [0.5, 0, 0.25]], 0.5)", () => near(P.clipPolygon([[0, 0, 0.75], [1, 0, 0.75], [0.5, 0, 0.25]], 0.5), [[0, 0, 0.75], [1, 0, 0.75], [0.75, 0, 0.5], [0.25, 0, 0.5]]), [[0, 0, 0.75], [1, 0, 0.75], [0.75, 0, 0.5], [0.25, 0, 0.5]]);
+});
+
+test("O canto 0 atrás, e uma face de seis cantos", (t, P) => {
+  t.expect("a aresta 0 → 1 vem primeiro, e o canto dela também: clipPolygon([[2, 0, -1], [0, 0, 3], [4, 0, 3]], 1)", () => near(P.clipPolygon([[2, 0, -1], [0, 0, 3], [4, 0, 3]], 1), [[1, 0, 1], [0, 0, 3], [4, 0, 3], [3, 0, 1]]), [[1, 0, 1], [0, 0, 3], [4, 0, 3], [3, 0, 1]]);
+  t.expect("clipPolygon([[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]], 1)", () => near(P.clipPolygon([[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]], 1), [[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]]), [[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]]);
+});

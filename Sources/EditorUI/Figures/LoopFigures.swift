@@ -29,7 +29,7 @@ private struct ControlBitsFigure: View {
         VStack(spacing: 16) {
             FlowLayout(spacing: 10) {
                 FigurePicker(label: lang.t("Letter", "Letra"), selection: $letter, options: ControlSketch.all.map { ($0.letter, String($0.letter)) })
-                Toggle(lang.t("Control pressed", "Control apertada"), isOn: $held).toggleStyle(.checkbox).controlSize(.small)
+                Toggle(lang.t("Control pressed", "Control apertada"), isOn: $held).toggleStyle(.checkbox).figureControls()
             }
             Measured { width in
                 let side = min((width - 150 * scale.figureScale) / 7, 40 * scale.figureScale)

@@ -67,7 +67,7 @@ struct PocketControls: View {
             HStack(spacing: 8) { content($lab.myPieces, $lab.buffer) }
             VStack(alignment: stacked ? .leading : .trailing, spacing: 6) { content($lab.myPieces, $lab.buffer) }
         }
-        .controlSize(stacked ? .small : .regular)
+        .figureControls(from: stacked ? .small : .regular, rebuilt: true)
     }
 
     @ViewBuilder private func content(_ mine: Binding<Bool>, _ buffer: Binding<PocketLab.Buffer>) -> some View {

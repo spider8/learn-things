@@ -135,7 +135,7 @@ struct ValueSlider: View {
             FigureNote(label).fixedSize()
             Slider(value: Binding { logarithmic ? log10(value) : value } set: { value = logarithmic ? pow(10, $0) : $0 },
                    in: logarithmic ? log10(range.lowerBound)...log10(range.upperBound) : range)
-                .controlSize(.small)
+                .figureControls()
                 .labelsHidden()
                 .frame(minWidth: 90, maxWidth: 260 * scale.figureScale)
                 .accessibilityLabel(label)

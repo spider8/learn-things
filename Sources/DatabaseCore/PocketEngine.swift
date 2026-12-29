@@ -8,6 +8,8 @@ public enum PocketOutcome: Sendable, Hashable {
     /// O comando passou do prazo, provável laço infinito numa peça do aluno. O banco volta ao
     /// estado de antes do comando.
     case timeout
+    /// A pessoa mandou parar. O banco também volta ao estado de antes.
+    case stopped
     /// O motor falhou fora do comando: defeito do app, ou uma peça do aluno que nem carrega.
     case failed(String)
 }
@@ -134,22 +136,24 @@ public final class PocketEngine: @unchecked Sendable {
     }
 
     /// Roda um comando pela conexão `connection` ("A" ou "B"; a B só existe no modo WAL).
-    public func exec(_ sql: String, connection: String = "A", language: AppLanguage) async -> PocketOutcome {
-        await pieces.perform { self.run(sql, connection: connection, language: language) }
+    /// O `stop` interrompe o comando no meio, ou antes de ele chegar à fila.
+    public func exec(_ sql: String, connection: String = "A", language: AppLanguage, stop: StopSignal? = nil) async -> PocketOutcome {
+        await pieces.perform { self.run(sql, connection: connection, language: language, stop: stop) }
     }
 
-    private func run(_ sql: String, connection: String, language: AppLanguage) -> PocketOutcome {
+    private func run(_ sql: String, connection: String, language: AppLanguage, stop: StopSignal?) -> PocketOutcome {
         guard let ctx = context, let watchdog else {
             return .failed(language.t("the database is not open", "o banco não está aberto"))
         }
+        if stop?.isSet == true { return .stopped }
         let pages = Int(call("pageCount", in: ctx)?.toInt32() ?? 0)
-        watchdog.arm(seconds: timeLimit + Self.extraTime(for: sql, pages: pages))
+        watchdog.arm(seconds: timeLimit + Self.extraTime(for: sql, pages: pages), stop: stop)
         let value = call("exec", in: ctx, [sql, language.rawValue, connection])
         watchdog.disarm()
-        if watchdog.fired {
+        if watchdog.fired || watchdog.stopped {
             ctx.exception = nil
             _ = call("rollback", in: ctx)
-            return .timeout
+            return watchdog.stopped ? .stopped : .timeout
         }
         if let e = ctx.exception {
             ctx.exception = nil
@@ -167,7 +171,7 @@ public final class PocketEngine: @unchecked Sendable {
     /// lento sem laço nenhum. O prazo cresce com as linhas pedidas, a 1 ms cada, e, nos comandos que
     /// podem regravar uma tabela inteira, com as páginas do arquivo, a 250 ms cada.
     static func extraTime(for sql: String, pages: Int) -> TimeInterval {
-        if let fill = sql.firstMatch(of: /^\s*\.fill\s+\S+\s+(\d+)/) { return min(Double(fill.1) ?? 0, 100_000) / 1000 }
+        if let fill = sql.firstMatch(of: /^\s*\.fill\s+\S+\s+(\d[\d.,]*)/) { return min(Double(fill.1.filter(\.isNumber)) ?? 0, 100_000) / 1000 }
         guard sql.firstMatch(of: /^\s*(alter|create|update|delete)\b/.ignoresCase()) != nil else { return 0 }
         return min(Double(pages) / 4, 240)
     }

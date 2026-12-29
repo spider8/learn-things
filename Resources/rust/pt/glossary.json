@@ -105,6 +105,11 @@
     "text": "Variáveis em Rust são imutáveis por padrão. Para mudar o valor, declare com `let mut`. Se a ideia era um valor novo com o mesmo nome, use outro `let` (sombreamento)."
   },
   {
+    "id": "E0423",
+    "title": "Este nome é de outra coisa",
+    "text": "O nome existe, mas não é o de uma função nem o de um valor: é uma macro, uma struct ou um tipo. O caso mais comum é esquecer o `!` de uma macro: `println!(\"oi\")`, e não `println(\"oi\")`. Um valor de uma struct se cria com chaves: `Ponto { x: 1, y: 2 }`."
+  },
+  {
     "id": "E0425",
     "title": "Nome não encontrado",
     "text": "O nome não existe neste escopo: erro de digitação, variável declarada dentro de um bloco `{}` que já fechou ou criada dentro de uma macro, ou função de outro módulo sem `use`."
@@ -175,6 +180,11 @@
     "text": "O tipo não tem esse método: erro de digitação, método de outro tipo (`len()` existe em `String` e `Vec`, não em números), ou trait que define o método fora de escopo sem `use`. Se a mensagem diz que o método existe, *but its trait bounds were not satisfied*, o nome está certo e falta uma trait ao tipo de dentro: a chave de um `HashMap` precisa de `Eq` e `Hash`. Num tipo seu, `#[derive(PartialEq, Eq, Hash)]` resolve; um `f64` não tem as duas, e a chave precisa ser outra."
   },
   {
+    "id": "E0601",
+    "title": "Falta a função main",
+    "text": "O programa começa pela `fn main()`, e o arquivo não tem uma. Confira se ela existe, se o nome está todo em minúsculas e se ela não ficou dentro de outro bloco."
+  },
+  {
     "id": "E0603",
     "title": "Item privado",
     "text": "O item existe, mas é privado no módulo dele: só o próprio módulo e os de dentro o enxergam. Se ele deve ser usado de fora, declare-o com `pub`; se não, use a função pública que o módulo oferece."
@@ -208,5 +218,160 @@
     "id": "E0716",
     "title": "Valor temporário destruído enquanto emprestado",
     "text": "Uma referência foi tirada de um valor temporário (o resultado de uma chamada, por exemplo) que morre no fim da instrução. Guarde o valor numa variável com `let` antes de emprestar."
+  },
+  {
+    "id": "E0758",
+    "title": "Um comentário ficou aberto",
+    "text": "O `/*` começa um comentário que só acaba no `*/`, e o arquivo terminou antes. Feche-o. Para uma linha só, use `//`."
+  },
+  {
+    "id": "E0765",
+    "title": "Falta a aspa que fecha o texto",
+    "text": "Um texto começa e acaba com `\"`, e este ficou sem a segunda. O compilador seguiu lendo até o fim do arquivo, e por isso aponta para bem longe: a aspa falta na linha em que o texto começa. Para escrever uma aspa dentro do texto, use `\\\"`."
+  },
+  {
+    "id": "falta-ponto-e-virgula",
+    "title": "Falta um ponto e vírgula",
+    "text": "Uma instrução acaba com `;`, e o compilador chegou à seguinte sem encontrar um. O erro aponta o fim da linha que ficou sem ele: ponha o `;` ali. A última expressão de um bloco é a exceção: sem o `;`, ela é o valor do bloco."
+  },
+  {
+    "id": "falta-fechar",
+    "title": "Um bloco ficou aberto",
+    "text": "O arquivo acabou e uma `{`, um `(` ou um `[` ainda esperava o par. O compilador aponta o que ficou aberto e, quando a indentação ajuda, onde ele desconfia que faltou fechar. Confira de dentro para fora: cada `{` de um `if`, de um laço e de uma função pede a sua `}`."
+  },
+  {
+    "id": "fecho-trocado",
+    "title": "O fecho não combina com a abertura",
+    "text": "Quem abriu por último fecha primeiro, e com o mesmo tipo: `(` com `)`, `[` com `]`, `{` com `}`. O compilador mostra a abertura e o fecho que não combinam. Quase sempre falta um `)` no fim de uma chamada, como em `println!(\"oi\";`."
+  },
+  {
+    "id": "fecho-sobrando",
+    "title": "Um fecho a mais",
+    "text": "Há uma `}`, um `)` ou um `]` sem abertura. Ou ele sobrou, ou um bloco fechou antes da hora, mais acima. Apague o que sobra, ou ponha de volta a abertura que falta."
+  },
+  {
+    "id": "aspas-simples",
+    "title": "Aspas simples são de um caractere só",
+    "text": "`'a'` é um `char`, um único caractere. Um texto vai entre aspas duplas: `\"abc\"`. As aspas simples vazias, `''`, não valem nada: o texto vazio é `\"\"`. E um `'a` sem a segunda aspa vira um rótulo de laço ou um lifetime."
+  },
+  {
+    "id": "aspas-curvas",
+    "title": "Aspas de editor de texto",
+    "text": "As aspas curvas, “ e ”, vêm de um editor de texto, de uma página ou de uma conversa. O Rust só conhece as retas: `\"` para texto e `'` para um caractere. Apague as curvas e digite as aspas aqui."
+  },
+  {
+    "id": "campos-com-virgula",
+    "title": "Os campos se separam com vírgula",
+    "text": "Os campos de uma struct não são instruções: depois de cada um vai uma `,`, e não um `;`. `struct Ponto { x: i32, y: i32 }`. A vírgula depois do último é opcional."
+  },
+  {
+    "id": "for-de-outra-linguagem",
+    "title": "O for do Rust percorre uma sequência",
+    "text": "A forma é `for i in 0..3 { … }`: a variável, a palavra `in` e a sequência. O `for (i = 0; i < 3; i++)` de outras linguagens não existe. O `0..3` vai de 0 a 2, e o `0..=3` inclui o 3."
+  },
+  {
+    "id": "falta-virgula",
+    "title": "Falta uma vírgula",
+    "text": "Os itens de uma lista se separam com `,`: os argumentos de uma chamada ou do `println!`, os parâmetros de uma função, os campos de uma struct, os itens de um array e os braços de um `match` que não terminam numa `}`. O erro aponta o item que chegou sem a vírgula antes dele."
+  },
+  {
+    "id": "parametro-sem-tipo",
+    "title": "Parâmetro sem tipo",
+    "text": "Todo parâmetro de função leva o tipo escrito: `fn dobro(n: i32)`. O compilador deduz o tipo de um `let`, mas nunca o de um parâmetro."
+  },
+  {
+    "id": "seta-do-retorno",
+    "title": "O tipo do retorno vem depois de ->",
+    "text": "O tipo que a função devolve se escreve com uma seta: `fn dobro(n: i32) -> i32`. Os dois-pontos são do tipo de um parâmetro ou de uma variável."
+  },
+  {
+    "id": "seta-do-match",
+    "title": "Num match, a seta é =>",
+    "text": "Cada braço do `match` liga o padrão ao resultado com `=>`: `1 => \"um\",`. A seta `->` só aparece antes do tipo que uma função devolve."
+  },
+  {
+    "id": "palavra-de-outra-linguagem",
+    "title": "Uma palavra que o Rust não tem",
+    "text": "Fora das funções, o Rust espera uma palavra dele: `fn`, `struct`, `enum`, `impl`, `use`, `const`. `function`, `func`, `def` e `class` são de outras linguagens. Uma função começa com `fn`, e no lugar de uma classe vão uma `struct` e um bloco `impl`."
+  },
+  {
+    "id": "fora-de-funcao",
+    "title": "Isto não pode ficar fora de uma função",
+    "text": "No nível do arquivo só cabem declarações: `fn`, `struct`, `enum`, `impl`, `use`, `const`, `static`. Um `let` e as outras instruções vão dentro de uma função, como a `main`. Para um valor que o arquivo todo usa, escreva `const LIMITE: i32 = 5;`. Se o código parece estar dentro de uma função, uma `}` a mais a fechou antes."
+  },
+  {
+    "id": "variavel-sem-let",
+    "title": "Uma variável nasce com let",
+    "text": "Para criar uma variável, escreva `let x = 5;`, ou `let mut x = 5;` se ela vai mudar. `var x`, `auto x` e `mut x` sem o `let` não criam nada."
+  },
+  {
+    "id": "let-incompleto",
+    "title": "Um let mal montado",
+    "text": "A forma é `let nome: Tipo = valor;`. O nome vem primeiro, e o tipo, que é opcional, depois dos dois-pontos: `let x: i32 = 5;`, e não `let i32 x = 5;`. Entre o nome (ou o tipo) e o valor vai um `=`."
+  },
+  {
+    "id": "nome-invalido",
+    "title": "Aqui devia vir um nome",
+    "text": "O compilador esperava um nome. Um nome começa com letra ou `_`, nunca com um número, e não pode ser uma palavra do Rust: em vez de `type`, escreva `tipo` ou `kind`. Numa função, o nome vem logo depois do `fn`."
+  },
+  {
+    "id": "falta-valor",
+    "title": "Aqui devia vir um valor",
+    "text": "O compilador esperava uma expressão (um número, um texto, uma variável, uma chamada) e encontrou outra coisa. Veja se o valor ficou faltando depois de um `=`, de um operador ou de uma vírgula. O `do … while` de outras linguagens também cai aqui: em Rust ele é um `loop` com um `break`."
+  },
+  {
+    "id": "falta-abrir-chave",
+    "title": "Falta a chave que abre o bloco",
+    "text": "O corpo de um `if`, de um `else` e de um laço vai sempre entre chaves, mesmo com uma linha só: `if x > 0 { println!(\"oi\"); }`. A condição não precisa de parênteses."
+  },
+  {
+    "id": "sem-incremento",
+    "title": "O Rust não tem ++ nem --",
+    "text": "Para somar um, escreva `x += 1;`, e para tirar um, `x -= 1;`. A variável precisa ser `mut`."
+  },
+  {
+    "id": "operadores-logicos",
+    "title": "E, ou e não são símbolos",
+    "text": "O Rust escreve `&&` para e, `||` para ou e `!` para não: `if pronto && !vazio { … }`. As palavras `and`, `or` e `not` são de outras linguagens."
+  },
+  {
+    "id": "operador-inexistente",
+    "title": "Este operador não existe",
+    "text": "Para comparar, o Rust tem `==`, `!=`, `<`, `>`, `<=` e `>=`. Os tipos dos dois lados já precisam ser iguais, e por isso não há um `===`."
+  },
+  {
+    "id": "sem-ternario",
+    "title": "O Rust não tem ? :",
+    "text": "O `if` já devolve um valor: `let x = if pronto { 1 } else { 2 };`. Os dois lados precisam ter o mesmo tipo."
+  },
+  {
+    "id": "comparacao-em-cadeia",
+    "title": "Uma comparação de cada vez",
+    "text": "`1 < x < 5` não vale: escreva `1 < x && x < 5`. O mesmo erro aparece quando faltam os `::` antes do tipo: `Vec<i32>::new()` se escreve `Vec::<i32>::new()`, porque sem eles o `<` é lido como menor que."
+  },
+  {
+    "id": "const-sem-tipo",
+    "title": "Uma const precisa do tipo",
+    "text": "Numa `const` ou numa `static` o tipo é obrigatório: `const LIMITE: i32 = 5;`. Só o `let` deixa o compilador deduzir."
+  },
+  {
+    "id": "println-sem-modelo",
+    "title": "O println! começa com um texto entre aspas",
+    "text": "O primeiro argumento é o modelo, escrito ali mesmo, e o valor entra no lugar das chaves: `println!(\"{x}\")` ou `println!(\"{}\", x)`. `println!(x)` não vale."
+  },
+  {
+    "id": "println-contagem",
+    "title": "O número de {} não bate com o de valores",
+    "text": "Cada `{}` do modelo pede um valor depois da vírgula, na mesma ordem: `println!(\"{} e {}\", a, b)`. Ponha o valor ou o `{}` que falta, ou tire o que sobra."
+  },
+  {
+    "id": "println-chaves",
+    "title": "Uma chave solta no modelo",
+    "text": "No modelo do `println!` e do `format!`, `{` e `}` marcam o lugar de um valor. Para imprimir a própria chave, escreva-a dobrada: `{{` e `}}`."
+  },
+  {
+    "id": "esperava-outra-coisa",
+    "title": "O compilador esperava outra coisa aqui",
+    "text": "A lista da mensagem é o que podia vir neste ponto, e o `found` é o que veio. A causa costuma estar logo antes: um símbolo que faltou, ou duas palavras seguidas, como `elseif` no lugar de `else if`. Leia o fim do trecho anterior antes de mexer no que foi apontado."
   }
 ]

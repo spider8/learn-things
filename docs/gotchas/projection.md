@@ -155,3 +155,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Uma perspectiva até `far` = 1000 não cabe em escala.** Com f = 200 o tronco tem 3200 de largura no fundo, e um ponto
   perto do olho fica a poucos pontos do eixo. As figuras param a cena na profundidade 400.
 - **Na placa, `up` da câmera é "alto" em português.** "Cima" é direção na tela ou a vista de cima.
+- **O olho de um teste de câmera precisa das três coordenadas diferentes de zero.** Com o olho em `(0, 10, 0)`, só a frente
+  o enxerga: quem esquecia de tirá-lo na direita e no alto passava em tudo. O mesmo vale para ângulos só positivos e
+  números só inteiros: cada etapa tem agora um caso com fração, um com negativo e um além da volta inteira.
+- **Uma rota de teste não pode seguir em linha reta.** Com os trechos alinhados, pular o primeiro dá o mesmo ponto.

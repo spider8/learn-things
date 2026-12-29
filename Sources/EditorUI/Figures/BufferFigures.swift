@@ -37,7 +37,7 @@ struct GapBufferFigure: View {
                 } label: { Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise") }
                     .disabled(action == .none)
             }
-            .controlSize(.small)
+            .figureControls()
             FlowLayout(spacing: 3) {
                 ForEach(Array(sketch.cells.enumerated()), id: \.element.id) { index, cell in
                     slot(index) { self.cell(cell, at: index) }
@@ -153,7 +153,7 @@ struct PieceTableFigure: View {
                         Button(action: erase) { Label(lang.t("Delete", "Apagar"), systemImage: "delete.left") }
                             .disabled(cursor == 0)
                     }
-                    .controlSize(.small)
+                    .figureControls()
                     .padding(.top, 4)
                 }
                 VStack(alignment: .leading, spacing: 6) {

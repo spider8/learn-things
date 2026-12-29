@@ -33,7 +33,7 @@ struct StageGuessFigure: View {
                     .disabled(guess == nil)
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .figureControls()
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             VStack(spacing: 6) {
                 verdict(guess).opacity(guess == nil ? 0 : 1)

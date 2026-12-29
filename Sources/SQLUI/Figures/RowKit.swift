@@ -78,7 +78,7 @@ struct FigureMenu<Value: Hashable>: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            .controlSize(.small)
+            .figureControls()
             .fixedSize()
         }
     }
@@ -97,7 +97,7 @@ struct FigureCheck: View {
     var body: some View {
         Toggle(isOn: $isOn) { FigureNote(title, color: Theme.text) }
             .toggleStyle(.checkbox)
-            .controlSize(.small)
+            .figureControls()
     }
 }
 

@@ -12,6 +12,7 @@ func TestNoWeight(t *testing.T) {
 func TestLight(t *testing.T) {
 	check(t, `Shipping(2, "Recife")`, Shipping(2, "Recife"), 10)
 	check(t, `Shipping(2, "Natal")`, Shipping(2, "Natal"), 25)
+	check(t, `Shipping(1, "Recife")`, Shipping(1, "Recife"), 10)
 }
 
 // Above 20 kg adds 15
@@ -23,4 +24,5 @@ func TestHeavy(t *testing.T) {
 // Exactly 20 kg is still light
 func TestEdge(t *testing.T) {
 	check(t, `Shipping(20, "Natal")`, Shipping(20, "Natal"), 25)
+	check(t, `Shipping(21, "Natal")`, Shipping(21, "Natal"), 40)
 }

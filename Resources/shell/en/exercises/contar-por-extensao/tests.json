@@ -39,7 +39,8 @@
       "empty/README": "",
       "empty/Makefile": ""
     },
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   },
   {
     "name": "More than one dot in the name",

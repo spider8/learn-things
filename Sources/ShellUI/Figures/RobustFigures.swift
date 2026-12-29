@@ -78,7 +78,7 @@ private struct ErrexitFigure: View {
                 SmallSwitch(label: "pipefail", isOn: $pipefail)
                 Button(lang.t("Start over", "Recomeçar")) { self.bets = [:]; self.index = 0 }.disabled(bets.isEmpty)
             }
-            .controlSize(.small)
+            .figureControls()
         }
         // Mudar o `pipefail` muda a resposta da terceira: a aposta dela volta a ficar aberta.
         .onChange(of: pipefail) { self.bets[2] = nil }

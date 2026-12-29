@@ -76,14 +76,22 @@ private struct ReaderSlots: View {
                 ForEach(sketch.keys.indices.filter { $0 >= typed || sketch.slots[$0] == nil }, id: \.self) { key($0, tint: $0 < typed ? Theme.fail : nil) }
             }
             .frame(minHeight: 32 * scale.figureScale)
-            FittingCells(widths: [116, 64]) { width in
-                HStack(spacing: 5) {
-                    ForEach(ReaderSketch.Slot.allCases, id: \.self) { slot($0, width: width) }
+            // Com o texto grande numa coluna estreita, as casas quebram em duas linhas: o nome da casa inteiro vale
+            // mais que as cinco lado a lado.
+            let s = scale.figureScale
+            ViewThatFits(in: .horizontal) {
+                ForEach([116, 96, 82, 66], id: \.self) { row(ReaderSketch.Slot.allCases, width: ($0 * s).rounded()) }
+                VStack(spacing: 5) {
+                    row(Array(ReaderSketch.Slot.allCases.prefix(3)), width: (82 * s).rounded())
+                    row(Array(ReaderSketch.Slot.allCases.dropFirst(3)), width: (82 * s).rounded())
                 }
-                .fixedSize()
             }
             answer
         }
+    }
+
+    private func row(_ slots: [ReaderSketch.Slot], width: CGFloat) -> some View {
+        HStack(spacing: 5) { ForEach(slots, id: \.self) { slot($0, width: width) } }.fixedSize()
     }
 
     private func slot(_ slot: ReaderSketch.Slot, width: CGFloat) -> some View {

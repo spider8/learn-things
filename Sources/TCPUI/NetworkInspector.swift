@@ -49,7 +49,7 @@ private struct FrameSection: View {
                 Spacer()
                 if lab.pickedFrame != nil {
                     Button(lang.t("Back to step", "Voltar ao passo")) { lab.pickedFrame = nil }
-                        .controlSize(.small)
+                        .figureControls()
                 }
             }
             FrameChip(text: frame.label, color: SegmentPalette.color(for: frame), fontSize: 15)
@@ -95,7 +95,7 @@ private struct FrameSection: View {
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
-                        .controlSize(.small)
+                        .figureControls()
                         .fixedSize()
                         .help(lang.t(
                             "Relative to each side's ISN, or raw values as they appear on the wire",

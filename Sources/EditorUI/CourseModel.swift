@@ -57,7 +57,7 @@ extension EditorPart {
         switch self {
         case .text: "text.alignleft"
         case .keys: "keyboard"
-        case .grammar: "textformat.abc"
+        case .grammar: "textformat"
         case .history: "arrow.uturn.backward"
         }
     }
@@ -290,11 +290,7 @@ extension CourseModel: PieceCourse {
         let missing = all.filter { !own.contains($0.id) && !progress.progress($0.id).solved }
         guard let first = missing.first else {
             // O código é de cada idioma: as peças feitas no outro não entram em Minhas peças daqui.
-            let elsewhere = ownership(of: all).elsewhere
-            if elsewhere > 0 {
-                return t("You solved all \(all.count) pieces, \(elsewhere) of them in Portuguese. They are saved in that language: switch the app back to use them.",
-                         "Você resolveu as \(all.count) peças, \(elsewhere) delas em inglês. Elas estão guardadas naquele idioma: volte o idioma do app para usá-las.")
-            }
+            if let elsewhere = LabPieces.solved(all: all.count, elsewhere: ownership(of: all).elsewhere, language) { return elsewhere }
             return t("The editor is yours. Turn on My pieces in the Pocket Editor and export the page.",
                      "O editor é seu. Ligue Minhas peças no Editor de bolso e exporte a página.")
         }

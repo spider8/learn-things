@@ -43,15 +43,14 @@ public struct SearchDocument: Sendable, Equatable {
 }
 
 extension SearchDocument {
-    /// O curso e as ferramentas dele, a partir das telas que ele declara nos dois idiomas. O que é
+    /// O curso e as telas dele (a Visão geral, o Rascunho, os laboratórios), a partir das telas que ele declara nos dois idiomas. O que é
     /// de ler ou de resolver tem dois-pontos na rota ("chapter:c20") e chega por `CourseEntry.search`.
     public static func screens(of course: CourseID, places: [CoursePlace], otherPlaces: [CoursePlace], language: AppLanguage) -> [SearchDocument] {
         let other = language == .en ? AppLanguage.pt : .en
         let names = Dictionary(otherPlaces.map { ($0.route, $0.title) }, uniquingKeysWith: { first, _ in first })
-        let overview = ProgressTally.overviewRoute
         let home = SearchDocument(kind: .course, title: course.title(language), alias: course.title(other),
-                                  text: course.tagline(language), target: SearchTarget(route: overview))
-        return [home] + places.filter { !$0.route.contains(":") && $0.route != overview }.map {
+                                  text: course.tagline(language), target: SearchTarget(route: ProgressTally.overviewRoute))
+        return [home] + places.filter { !$0.route.contains(":") }.map {
             SearchDocument(kind: .tool, title: $0.title, alias: names[$0.route], place: $0.place, text: "", target: SearchTarget(route: $0.route))
         }
     }
@@ -350,11 +349,26 @@ public struct SearchIndex: Sendable {
         return ranges(marked(terms), in: text, wholeUpTo: terms.count > 1 ? 3 : 2)
     }
 
-    /// Sem as palavras de uma ou duas letras ("o", "de"), a não ser que a busca só tenha delas.
+    /// Sem as palavras de uma ou duas letras e as que só ligam as outras ("que", "com"), a não ser que
+    /// a busca só tenha delas. Quem busca o título de um capítulo veria todo "que" da página aceso.
     private static func marked(_ terms: [String]) -> [String] {
-        let long = terms.filter { !isShortWord($0) }
-        return long.isEmpty ? terms : long
+        let telling = terms.filter { !isShortWord($0) && !fillers.contains(fold($0)) }
+        return telling.isEmpty ? terms : telling
     }
+
+    /// Dobradas como os textos do índice, com três letras ou mais, nos dois idiomas: um título em
+    /// português cita palavras em inglês. "for", "from" e "where" também são código, mas numa busca
+    /// com outra palavra quem acende é a frase ou a outra ("for range").
+    private static let fillers: Set<String> = Set("""
+        ainda algo antes ate cada com como das dela dele deles depois dos ela elas ele eles entre era essa \
+        esse esta estao este foi isso isto mais mas mesma mesmo muito nao nas nem nos num numa para pela pelas \
+        pelo pelos pode por porque qual quando quanto que quem sao sem ser seu seus sob sobre sua suas tambem \
+        tem ter toda todas todo todos uma umas uns voce \
+        about after all and any are before but can could did does each every for from had has have how \
+        into its more most not off one only onto our out over own same should some such than that the their \
+        them then there these they this those through until very was were what when where which while who why \
+        will with without would you your
+        """.split(whereSeparator: \.isWhitespace).map(String.init))
 
     private static func isShortWord(_ term: String) -> Bool {
         term.count < 3 && term.allSatisfy(isWordCharacter)

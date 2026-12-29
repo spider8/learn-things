@@ -203,7 +203,7 @@ private struct TreeReachFigure: View {
                     LogSlider(label: $0, value: Double(tree.rows), text: $1, exponent: $power, range: 3...10, step: 1)
                 }
                 control(lang.t("Bytes per row", "Bytes por linha"), "\(tree.rowBytes)") {
-                    Slider(value: $rowBytes, in: 50...1000, step: 50).labelsHidden().controlSize(.small).accessibilityLabel($0).accessibilityValue($1)
+                    Slider(value: $rowBytes, in: 50...1000, step: 50).labelsHidden().figureControls().accessibilityLabel($0).accessibilityValue($1)
                 }
             }
             .frame(maxWidth: 460 * scale.figureScale)

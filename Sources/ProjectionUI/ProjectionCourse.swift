@@ -72,6 +72,8 @@ final class ProjectionHost: CourseHost {
     }
 
     var location: String? { app.route.key }
+    var path: [CourseStep] { app.path }
+    func open(step key: String) { app.open(step: key) }
     var screenMenu: MenuContent? { app.screenMenu }
 
     func open(route: String, anchor: String?) {
@@ -144,8 +146,8 @@ struct ContentView: View {
     @ViewBuilder private var detail: some View {
         switch app.route {
         case .overview: OverviewView()
-        case .guide: PocketView(guided: true)
-        case .pocket: PocketView(guided: false)
+        case .guide: PocketView(guided: true).figureControls(from: .regular)
+        case .pocket: PocketView(guided: false).figureControls(from: .regular)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointView(session: app.session(checkpoint))
@@ -161,8 +163,8 @@ struct ContentView: View {
     @ViewBuilder private var inspector: some View {
         switch app.route {
         case .overview: OverviewInspector()
-        case .guide: PocketInspector(guided: true)
-        case .pocket: PocketInspector(guided: false)
+        case .guide: PocketInspector(guided: true).figureControls(from: .regular)
+        case .pocket: PocketInspector(guided: false).figureControls(from: .regular)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointInspector(session: app.session(checkpoint))

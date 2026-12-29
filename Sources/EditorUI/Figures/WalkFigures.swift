@@ -72,7 +72,7 @@ struct WalkerStepsFigure: View {
                 Button { taken = [] } label: { Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise") }
                     .disabled(taken.isEmpty)
             }
-            .controlSize(.small)
+            .figureControls()
         }
         .motionSafeAnimation(.smooth(duration: 0.3), value: steps)
     }
@@ -245,7 +245,7 @@ struct WordStopsFigure: View {
                 Button { played.place(TextPos(0, 0)) } label: { Label(lang.t("To the start", "Para o começo"), systemImage: "backward.end.fill") }
                 Button { played.place(TextPos(2, 4)) } label: { Label(lang.t("To the end", "Para o fim"), systemImage: "forward.end.fill") }
             }
-            .controlSize(.small)
+            .figureControls()
         }
         .motionSafeAnimation(.easeOut(duration: 0.2), value: run)
     }

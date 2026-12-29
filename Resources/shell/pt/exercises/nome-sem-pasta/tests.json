@@ -19,6 +19,7 @@
   },
   {
     "name": "Sem argumentos, não imprime nada",
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

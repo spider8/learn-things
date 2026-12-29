@@ -446,7 +446,7 @@ private struct ExecutorState: View {
         let s = scale.figureScale
         HStack(alignment: .top, spacing: 22) {
             VStack(alignment: .leading, spacing: 5) {
-                LabelText(lang.t("Ready to poll", "Prontas para consultar"))
+                LabelText(lang.t("Ready queue", "Fila de prontas"))
                 HStack(spacing: 5) {
                     ForEach(queue, id: \.self) { FieldChip($0, tint: RoleInk.shared, lit: true, width: 26).transition(.scale.combined(with: .opacity)) }
                     if queue.isEmpty { Caption(lang.t("empty", "vazia"), size: 12) }
@@ -561,7 +561,7 @@ private struct JoinFigure: View {
         HStack(spacing: 6) {
             Mono(name, color: tint, weight: .semibold)
             Slider(value: Binding(get: { Double(value.wrappedValue) }, set: { value.wrappedValue = Int($0.rounded()) }), in: 40...200, step: 20)
-                .labelsHidden().controlSize(.small).frame(width: 110)
+                .labelsHidden().figureControls().frame(width: 110)
                 .accessibilityLabel(lang.t("Time of \(name)", "Tempo de \(name)"))
         }
     }

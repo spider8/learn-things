@@ -31,7 +31,7 @@ private struct ConditionalFigure: View {
                 Button(lang.t("+30 seconds", "+30 segundos")) { walk.wait(30) }
                 Button(lang.t("Publish a new version", "Publicar versão nova")) { walk.publish() }
             }
-            .controlSize(.small)
+            .figureControls()
             HStack(alignment: .top, spacing: 10) {
                 cache
                 server

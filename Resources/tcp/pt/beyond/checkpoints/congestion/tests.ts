@@ -153,6 +153,11 @@ test('Um timeout zera a contagem de repetidos', (t, P) => {
   duplicates(t, c, 1, 1);
   window(t, c, 1);
   threshold(t, c, 10);
+  /* A conta recomeça do zero: só o terceiro depois do timeout é perda. */
+  duplicates(t, c, 1, 1);
+  threshold(t, c, 10);
+  duplicates(t, c, 1, 1);
+  threshold(t, c, 2);
 });
 
 test('A serra do capítulo, em 24 idas e voltas', (t, P) => {

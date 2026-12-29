@@ -110,6 +110,8 @@ struct PageState: Decodable, Equatable {
     /// Se a página está desenhando as diferenças sobre os dois lados.
     let overlay: Bool
     let selected: Selected?
+    /// O motor parou antes de montar a página: sem árvore, as abas não têm o que mostrar.
+    var isUnbuilt: Bool { crash != nil && dom.isEmpty }
     /// A linha do elemento escolhido em `dom` e em `boxes`.
     let domRow: Int?
     let boxRow: Int?

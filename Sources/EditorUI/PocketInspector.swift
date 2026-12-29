@@ -383,7 +383,7 @@ private struct KeyTape: View {
                 Spacer()
                 if peek != nil {
                     Button(lang.t("Back to Now", "Voltar para agora")) { lab.peek(nil) }
-                        .controlSize(.small)
+                        .figureControls()
                 }
             }
             if keys.isEmpty {

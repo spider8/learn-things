@@ -126,6 +126,10 @@ test('Body shorter than Content-Length', (t, P) => {
 test('Body longer than Content-Length', (t, P) => {
   const p = open(t, P);
   t.expect(`push(${JSON.stringify(post('ping from ana\n', 5))})`, () => attempt(() => p.push(post('ping from ana\n', 5))), ERROR);
+  /* The extra bytes may also come in a piece after the start of the body. */
+  const late = open(t, P);
+  feed(t, late, post('pin', 5));
+  t.expect('push("g from ana\\n")', () => attempt(() => late.push('g from ana\n')), ERROR);
 });
 
 test('Content-Length 0', (t, P) => {
@@ -142,6 +146,10 @@ test('Content-Length that is not a number', (t, P) => {
     const data = 'POST /echo HTTP/1.1\r\nContent-Length: ' + field + '\r\n\r\nhello';
     const p = open(t, P);
     t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERROR);
+    /* The body need not arrive to tell. */
+    const early = data.slice(0, -'hello'.length);
+    const q = open(t, P);
+    t.expect(`push(${JSON.stringify(early)})`, () => attempt(() => q.push(early)), ERROR);
   }
 });
 

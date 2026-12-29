@@ -24,7 +24,8 @@
     "files": {
       "rede.conf": "# Rede\nporta = 80\nhost = 0.0.0.0\n"
     },
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   },
   {
     "name": "Só o título exato abre o bloco",

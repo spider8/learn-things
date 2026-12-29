@@ -32,7 +32,8 @@ private struct TrimEndsFigure: View {
 
     var body: some View {
         let values = Self.values(lang)
-        let pattern = typed ?? (op.fromStart ? "*" + (slash ? "/" : ".") : (slash ? "/" : ".") + "*")
+        let sample = op.fromStart ? "*" + (slash ? "/" : ".") : (slash ? "/" : ".") + "*"
+        let pattern = typed ?? sample
         let unknown = pattern.first { TrimSketch.unknown.contains($0) }
         // Sem saber ler o padrão, a figura não corta nada.
         let sketch = TrimSketch(values[value], op, unknown == nil ? pattern : "")
@@ -48,7 +49,7 @@ private struct TrimEndsFigure: View {
             HStack(spacing: 2) {
                 Mono("${" + lang.t("name", "nome"), color: Theme.secondary, size: 14)
                 Mono(op.rawValue, color: TokenPalette.keyword, size: 14, weight: .bold)
-                SketchField(label: lang.t("Pattern", "Padrão"), text: Binding { pattern } set: { typed = $0 }, limit: 12, width: 110)
+                SketchField(label: lang.t("Pattern", "Padrão"), text: Binding { pattern } set: { typed = $0 == sample ? nil : $0 }, limit: 12, width: 110)
                 Mono("}", color: Theme.secondary, size: 14)
             }
             WithWidth { width in TrimBoard(sketch: sketch, op: op, width: width) }

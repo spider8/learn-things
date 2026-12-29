@@ -48,7 +48,10 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
 }
 
 @Test func theVarintFieldRefusesWhatThePieceRefuses() {
-    #expect(["0", "300", " 16384 ", "9007199254740991", "1e3", "2.0"].map { VarintInput($0).number } == [0, 300, 16384, 9_007_199_254_740_991, 1000, 2])
-    for refused in ["-1", "1.5", "1,5", "9007199254740992", "99999999999999999999"] { #expect(VarintInput(refused) == .refused(refused)) }
-    for text in ["", "abc", "12a", "nan", "inf"] { #expect(VarintInput(text) == .notANumber, "\(text)") }
+    #expect(["0", "300", " 16384 ", "9007199254740991", "1e3", "2.0"].map { VarintInput($0, in: .en).number } == [0, 300, 16384, 9_007_199_254_740_991, 1000, 2])
+    for refused in ["-1", "1.5", "1,5", "9007199254740992", "99999999999999999999"] { #expect(VarintInput(refused, in: .pt) == .refused(refused)) }
+    for text in ["", "abc", "12a", "nan", "inf"] { #expect(VarintInput(text, in: .pt) == .notANumber, "\(text)") }
+    #expect(["16.383", "50.000", "9.007.199.254.740.991"].map { VarintInput($0, in: .pt).number } == [16383, 50_000, 9_007_199_254_740_991])
+    #expect(["16,383", "50,000"].map { VarintInput($0, in: .en).number } == [16383, 50_000])
+    #expect(VarintInput("16.383", in: .en) == .refused("16.383"))
 }

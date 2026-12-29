@@ -48,7 +48,7 @@ private struct SimilarTrianglesFigure: View {
                         .fixedSize()
                 }
             }
-            .controlSize(.small)
+            .figureControls()
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 24) { scene; ratios.fixedSize() }
                 VStack(spacing: 18) { scene; ratios }

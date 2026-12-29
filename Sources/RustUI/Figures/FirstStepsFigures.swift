@@ -83,7 +83,7 @@ private struct PipelineFigure: View {
                     .disabled(version == versions.count - 1)
                 Button(lang.t("Start over", "Recomeçar")) { version = 0 }.disabled(version == 0)
             }
-            .controlSize(.small)
+            .figureControls()
         }
         .task(id: version) { await travel() }
     }

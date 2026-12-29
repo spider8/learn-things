@@ -39,6 +39,10 @@ nonisolated struct AccessCost: Sendable {
     static func covering(_ percent: Double) -> Double { covering(wanted: rows * percent / 100) }
     static func index(_ percent: Double) -> Double { index(wanted: rows * percent / 100) }
 
+    /// A fração como a tela a escreve: inteira a partir de 10%, com uma casa antes disso. O leitor de tela
+    /// recebe este número, e não os 50,11872336272722 do deslizante.
+    static func shown(_ percent: Double) -> Double { percent < 10 ? (percent * 10).rounded() / 10 : percent.rounded() }
+
     /// A fração, em %, em que o índice passa a ler mais que a varredura.
     var turning: Double { (scan - 2) / (Self.rows * (1 + 1 / Self.entriesPerLeaf)) * 100 }
 }
@@ -135,7 +139,7 @@ private struct AccessCostFigure: View {
     private var slider: some View {
         HStack(spacing: 10) {
             FigureNote(lang.t("rows wanted", "linhas que a consulta quer"))
-            LogSlider(label: lang.t("Rows wanted", "Linhas que a consulta quer"), value: percent, text: share(percent), exponent: $position, range: Self.range)
+            LogSlider(label: lang.t("Rows wanted", "Linhas que a consulta quer"), value: AccessCost.shown(percent), text: share(percent), exponent: $position, range: Self.range)
                 .frame(minWidth: 90, maxWidth: 260)
             Text(share(percent))
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())

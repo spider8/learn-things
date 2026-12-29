@@ -472,5 +472,89 @@
     "mistake": "só desconta uma volta",
     "find": "const travelled = (Math.max(0, seconds) * speed) % (2 * total);",
     "replace": "const gone = Math.max(0, seconds) * speed;\n  const travelled = gone >= 2 * total ? gone - 2 * total : gone;"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "tira o olho só da profundidade",
+    "find": "[dot(relative, basis.right), dot(relative, basis.up), dot(relative, basis.forward)]",
+    "replace": "[dot(point, basis.right), dot(point, basis.up), dot(relative, basis.forward)]"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "o deslocamento lateral do olho não entra",
+    "find": "dot(relative, basis.right)",
+    "replace": "dot(point, basis.right)"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "a altura do olho não entra",
+    "find": "dot(relative, basis.up)",
+    "replace": "dot(point, basis.up)"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "a esfera não tem oeste",
+    "find": "ring * Math.sin(longitude)",
+    "replace": "ring * Math.abs(Math.sin(longitude))"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "a esfera não tem sul",
+    "find": "Math.sin(latitude)]",
+    "replace": "Math.abs(Math.sin(latitude))]"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "a câmera não desce do chão",
+    "find": "direction(elevation)",
+    "replace": "direction(Math.max(0, elevation))"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "o azimute para em 90°",
+    "find": "direction(azimuth)",
+    "replace": "direction(Math.min(azimuth, 90))"
+  },
+  {
+    "checkpoint": "light",
+    "mistake": "luz e face só valem se apontam para cima",
+    "find": "dot(normalize(normal), normalize(toLight))",
+    "replace": "dot(normalize(normal.map(n => Math.max(0, n))), normalize(toLight))"
+  },
+  {
+    "checkpoint": "visibility",
+    "mistake": "normaliza com o teto de 1 em cada componente",
+    "find": "return dot(normal, toEye) > 1e-9;",
+    "replace": "return dot(normal.map(n => Math.min(n, 1)), toEye) > 1e-9;"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "pula os trechos menores que 1",
+    "find": "stretch > 0)",
+    "replace": "stretch >= 1)"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "só recorta com o plano a 1 de distância",
+    "find": "const t = (near - a[2])",
+    "replace": "const t = (Math.max(near, 1) - a[2])"
+  },
+  {
+    "checkpoint": "motion",
+    "mistake": "o ponto para nas pontas",
+    "find": "lerp(value, q[i], t)",
+    "replace": "lerp(value, q[i], Math.min(1, Math.max(0, t)))"
+  },
+  {
+    "checkpoint": "perspective",
+    "mistake": "arredonda a posição na tela",
+    "find": "return [center[0] + (focal * p[0]) / depth, center[1] - (focal * p[1]) / depth];",
+    "replace": "return [Math.round(center[0] + (focal * p[0]) / depth), Math.round(center[1] - (focal * p[1]) / depth)];"
+  },
+  {
+    "checkpoint": "line",
+    "mistake": "só conta três componentes",
+    "find": "for (const value of v)",
+    "replace": "for (const value of v.slice(0, 3))"
   }
 ]

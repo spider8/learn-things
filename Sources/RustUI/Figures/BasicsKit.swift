@@ -208,7 +208,7 @@ struct Knob: View {
             .fixedSize()
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-        .controlSize(.small)
+        .figureControls()
     }
 }
 
@@ -228,7 +228,7 @@ struct FigureSwitch: View {
             Text(MarkdownText.attributed(label, size: 12 * scale.figureScale)).foregroundStyle(Theme.text).fixedSize()
         }
         .toggleStyle(.namedSwitch)
-        .controlSize(.mini)
+        .figureControls(from: .mini)
     }
 }
 

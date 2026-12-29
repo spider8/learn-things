@@ -39,6 +39,8 @@ public final class UnavailableCourseHost: CourseHost {
     public func review(item: String, run: ReviewRun) {}
     public func open(route: String, anchor: String?) {}
     public var location: String? { nil }
+    public var path: [CourseStep] { [] }
+    public func open(step key: String) {}
     public var scalesText: Bool { false }
     public var screenMenu: MenuContent? { nil }
 }

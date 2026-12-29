@@ -127,6 +127,29 @@ struct MarginSketch {
         return Result(bars: bars + [alone], blocks: blocks, joined: outer.map(\.1), wallY: section)
     }
 
+    /// O meio do nome de cada bloco, em px da página, para um nome não cair no outro nem na linha do bloco vazio.
+    /// `room` é a altura de um nome.
+    func nameCenters(room: Double) -> [String: Double] {
+        let blocks = result.blocks
+        guard scene != .parent, let first = blocks.first(where: { $0.id == "1" }), let second = blocks.first(where: { $0.id == "2" }) else { return [:] }
+        var centers = ["1": first.y + Self.block / 2, "2": second.y + Self.block / 2]
+        guard let line = blocks.first(where: { $0.id == "0" })?.y else {
+            // Subindo, o segundo passa pelo primeiro: os dois nomes se afastam do meio.
+            let middle = (centers["1"]! + centers["2"]!) / 2, half = max(abs(centers["1"]! - centers["2"]!), room) / 2
+            centers["1"] = middle + (second.y > first.y ? -half : half)
+            centers["2"] = middle + (second.y > first.y ? half : -half)
+            return centers
+        }
+        let end = second.y + Self.block
+        if second.y < line, line < end {
+            centers["2"] = line - second.y > end - line ? (second.y + line) / 2 : (line + end) / 2
+        }
+        // O nome da linha fica logo acima dela, e sai do segundo bloco quando ele sobe até ali.
+        let above = line - 0.5 - room / 2
+        centers["0"] = second.y >= line ? above : second.y >= first.y + Self.block + room ? second.y - 0.5 - room / 2 : max(line, end) + 0.5 + room / 2
+        return centers
+    }
+
     /// Só a parte da página que a régua muda, para o teste.
     var markup: String {
         let box = "height: 18px"
@@ -210,28 +233,39 @@ private struct MarginCollapseFigure: View {
             [true, false].flatMap { collapsed in
                 MarginSketch.Wall.allCases.map { note(MarginSketch(scene: scene, collapsed: collapsed, wall: $0)) }
             }
-        } + [note(MarginSketch(bottom: 20, top: -10)), note(MarginSketch(bottom: -20, top: -10))]
+        } + [note(MarginSketch(bottom: 20, top: -10)), note(MarginSketch(bottom: -20, top: -10)), note(MarginSketch(bottom: 0, top: -10)),
+             note(MarginSketch(scene: .parent, child: 0))]
     }
 
-    private func note(_ sketch: MarginSketch) -> String {
-        guard sketch.collapsed else {
+    private func note(_ sketch: MarginSketch) -> String { sketch.note(lang) }
+}
+
+extension MarginSketch {
+    func note(_ lang: AppLanguage) -> String {
+        guard collapsed else {
             return lang.t("One after the other, each margin gets a stretch of its own. No browser does this between blocks.",
                           "Uma depois da outra, cada margem ganha um trecho só dela. Nenhum navegador faz isso entre blocos.")
         }
-        switch sketch.scene {
+        switch scene {
         case .siblings:
-            if sketch.bottom < 0, sketch.top < 0 {
+            if bottom < 0, top < 0 {
                 return lang.t("Two negative margins: only the most negative one counts, and the second block climbs over the first.",
                               "Duas negativas: só a mais negativa conta, e o segundo bloco sobe por cima do primeiro.")
             }
-            return min(sketch.bottom, sketch.top) < 0
+            if max(bottom, top) == 0, min(bottom, top) < 0 {
+                return lang.t("Alone, the negative one pulls the second block over the first.", "Sozinha, a negativa puxa o segundo bloco para cima do primeiro.")
+            }
+            return min(bottom, top) < 0
                 ? lang.t("The negative one pulls back from where the positive one ends.", "A negativa puxa de volta a partir de onde a positiva termina.")
                 : lang.t("Side by side from the same edge: the taller one sets the gap.", "Lado a lado a partir da mesma borda: a mais alta dá o tamanho do vão.")
         case .empty:
             return lang.t("The empty block has no height, so its two margins touch, and all four become one.",
                           "O bloco vazio não tem altura: as duas margens dele se encostam, e as quatro viram uma só.")
+        case .parent where child == 0:
+            return lang.t("The child has no margin: nothing leaves the `section`, and only the 8 px of the `body` are left.",
+                          "O filho está sem margem: nada sai da `section`, e só restam os 8 px do `body`.")
         case .parent:
-            return switch sketch.wall {
+            return switch wall {
             case .none: lang.t("Nothing stands between the two: the child's margin leaves the `section` and pushes the whole page down.",
                                "Nada separa os dois: a margem do filho sai da `section` e empurra a página inteira para baixo.")
             case .border, .padding: lang.t("One pixel is a wall. The `section` goes back up, and the margin stays inside it.",
@@ -266,6 +300,7 @@ private struct MarginScene: View {
         let s = scale.figureScale
         let head = 32 * s, ruler = 48 * s, page = width - ruler - 4
         let tall = CGFloat(floor) * Self.zoom
+        let names = sketch.nameCenters(room: Double(15 * s / Self.zoom)), marks = marks(apart: 14 * s)
         VStack(spacing: 0) {
             PageBoard(width, head) {
                 ForEach(result.bars) { bar in
@@ -290,11 +325,18 @@ private struct MarginScene: View {
                 ForEach(result.blocks) { block in
                     let place = rect(block, ruler: ruler, page: page)
                     shape(block).pinned(place)
-                    PageLabel(name(block), color: Theme.text, size: 11.5, strong: true, mono: sketch.scene == .parent)
-                        .pinned(place.minX + 7, labelY(block), block.height == 0 ? .bottomLeading : .leading)
-                    if shows(block) {
-                        PageLabel("y \(lang.pixels(block.y))", size: 11, strong: true, mono: true).pinned(ruler - 5, place.minY, .trailing)
+                    if block.height == 0, let center = names[block.id] {
+                        // O nome pode ficar longe da linha: um traço liga os dois.
+                        Path { $0.move(to: CGPoint(x: place.minX + 2, y: place.midY)); $0.addLine(to: CGPoint(x: place.minX + 2, y: CGFloat(center) * Self.zoom)) }
+                            .stroke(EngineInk.layout, lineWidth: 1.2)
                     }
+                    if shows(block) {
+                        PageLabel("y \(lang.pixels(block.y))", size: 11, strong: true, mono: true).pinned(ruler - 5, marks[block.id] ?? place.minY, .trailing)
+                    }
+                }
+                ForEach(result.blocks) { block in
+                    PageLabel(name(block), color: Theme.text, size: 11.5, strong: true, mono: sketch.scene == .parent)
+                        .pinned(rect(block, ruler: ruler, page: page).minX + 7, names[block.id].map { CGFloat($0) * Self.zoom } ?? labelY(block), .leading)
                 }
                 if let wall = result.wallY, sketch.wall != .text {
                     Rectangle().fill(sketch.wall == .flowRoot ? EngineInk.layout : BoxInk.border)
@@ -341,9 +383,22 @@ private struct MarginScene: View {
         return (result.bars.map { min($0.y, $0.end) } + result.blocks.map(\.y)).min() ?? 0
     }
 
+    /// Onde fica cada `y` na coluna da esquerda. Dois quase juntos se afastam, e dois iguais viram um.
+    private func marks(apart: CGFloat) -> [String: CGFloat] {
+        let shown = result.blocks.filter(shows).sorted { $0.y < $1.y }
+        var marks = Dictionary(uniqueKeysWithValues: shown.map { ($0.id, CGFloat($0.y) * Self.zoom) })
+        for (upper, lower) in zip(shown, shown.dropFirst()) where upper.y != lower.y {
+            let gap = CGFloat(lower.y - upper.y) * Self.zoom
+            guard gap < apart else { continue }
+            marks[upper.id]! -= (apart - gap) / 2
+            marks[lower.id]! += (apart - gap) / 2
+        }
+        return marks
+    }
+
     private func labelY(_ block: MarginSketch.Block) -> CGFloat {
         let y = CGFloat(block.y) * Self.zoom
-        return block.height == 0 ? y - 1 : sketch.scene == .parent && block.depth < 2 ? y + 13 : y + CGFloat(block.height) * Self.zoom / 2
+        return sketch.scene == .parent && block.depth < 2 ? y + 13 : y + CGFloat(block.height) * Self.zoom / 2
     }
 
     private var childY: Double? { result.blocks.first { $0.id == "div" }?.y }

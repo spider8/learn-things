@@ -16,7 +16,7 @@ struct RankingTiesFigure: View {
                 FigureTitle("WHERE … <= \(n)", color: RowInk.key, mono: true).fixedSize()
                 Slider(value: $cut, in: 1...8, step: 1) { Text(lang.t("Cutoff", "Corte")) }
                     .labelsHidden()
-                    .controlSize(.small)
+                    .figureControls()
                     .frame(maxWidth: 260)
                     .accessibilityValue("\(n)")
             }

@@ -77,3 +77,40 @@ func TestNoMoneyInTransit(t *testing.T) {
 	}
 	check(t, "times the sum wasn't 200", wrong, 0)
 }
+
+// Three accounts: each transfer holds both of its own until the end
+func TestThreeAccounts(t *testing.T) {
+	accounts := []*Account{{number: 1, balance: 1000}, {number: 2, balance: 1000}, {number: 3, balance: 1000}}
+	var wg sync.WaitGroup
+	for i := range accounts {
+		for j := range accounts {
+			if i != j {
+				wg.Go(func() {
+					for range 100_000 {
+						Transfer(accounts[i], accounts[j], 1)
+					}
+				})
+			}
+		}
+	}
+	if !finished(&wg) {
+		t.Fatal("the transfers got stuck: nobody finished in 2 seconds")
+	}
+	check(t, "the sum of the three accounts", accounts[0].balance+accounts[1].balance+accounts[2].balance, 3000)
+}
+
+// The one with the smaller number is locked first
+func TestLockOrder(t *testing.T) {
+	a, b := &Account{number: 1, balance: 100}, &Account{number: 2, balance: 100}
+	a.mu.Lock()
+	var wg sync.WaitGroup
+	wg.Go(func() { Transfer(b, a, 1) })
+	time.Sleep(20 * time.Millisecond)
+	free := b.mu.TryLock()
+	if free {
+		b.mu.Unlock()
+	}
+	a.mu.Unlock()
+	check(t, "account 2 free while Transfer(b, a, 1) waits for account 1", free, true)
+	check(t, "the transfer finished", finished(&wg), true)
+}

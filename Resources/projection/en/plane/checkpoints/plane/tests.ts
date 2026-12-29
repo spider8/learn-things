@@ -53,3 +53,12 @@ test("The points it receives stay as they were", (t, P) => {
   t.expect("the point after toPanel(p, …): p", () => near(p, [100, 50]), [100, 50]);
   t.expect("the point after toDrawing(q, …): q", () => near(q, [500, 200]), [500, 200]);
 });
+
+test("Sizes and points with fractions", (t, P) => {
+  t.expect("a point outside the drawing goes to the margin: toPanel([-20.5, 410.25], VIEW, { width: 1000, height: 400 })", () => near(P.toPanel([-20.5, 410.25], VIEW, { width: 1000, height: 400 }), [159.5, 410.25]), [159.5, 410.25]);
+  t.expect("scale 0.501, 400 left over, 200 above: toPanel([100, 100], VIEW, { width: 320.64, height: 600.4 })", () => near(P.toPanel([100, 100], VIEW, { width: 320.64, height: 600.4 }), [50.1, 250.1]), [50.1, 250.1]);
+  t.expect("toDrawing([50.1, 250.1], VIEW, { width: 320.64, height: 600.4 })", () => near(P.toDrawing([50.1, 250.1], VIEW, { width: 320.64, height: 600.4 }), [100, 100]), [100, 100]);
+  t.expect("toDrawing([1250, 1.25], VIEW, { width: 1600, height: 1000 })", () => near(P.toDrawing([1250, 1.25], VIEW, { width: 1600, height: 1000 }), [500, 0.5]), [500, 0.5]);
+  t.expect("toPanel([0.5, 0.25], { width: 1.5, height: 1 }, { width: 3, height: 2 })", () => near(P.toPanel([0.5, 0.25], { width: 1.5, height: 1 }, { width: 3, height: 2 }), [1, 0.5]), [1, 0.5]);
+  t.expect("toDrawing([1, 0.5], { width: 1.5, height: 1 }, { width: 3, height: 2 })", () => near(P.toDrawing([1, 0.5], { width: 1.5, height: 1 }, { width: 3, height: 2 }), [0.5, 0.25]), [0.5, 0.25]);
+});

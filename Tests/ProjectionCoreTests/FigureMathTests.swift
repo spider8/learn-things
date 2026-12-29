@@ -316,3 +316,11 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 1e-9) -> Bool 
         #expect(StoredDepth.integer(500, near: near, bits: bits) != StoredDepth.integer(500 + 2 * gap, near: near, bits: bits))
     }
 }
+
+/// Com x = 1 e y = z = 0 as três pontas caem no mesmo lugar: puxar para a direita e para baixo é puxar X.
+@Test func theDragPicksTheArrowAmongTipsInOnePlace() {
+    for (move, axis) in [(CGVector(dx: 17, dy: 10), 0), (CGVector(dx: -17, dy: -10), 0), (CGVector(dx: -17, dy: 10), 1), (CGVector(dx: 1, dy: -8), 2)] {
+        #expect(IsoFigures.axis(among: [0, 1, 2], along: move) == axis, "\(move)")
+    }
+    #expect(IsoFigures.axis(among: [0, 1], along: CGVector(dx: 9, dy: 5)) == 0)
+}

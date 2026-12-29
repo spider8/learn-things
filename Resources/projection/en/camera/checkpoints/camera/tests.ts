@@ -52,3 +52,25 @@ test("The sphere: latitude and the pole", (t, P) => {
   t.expect("at the pole every longitude is the same point: sphere(-2, Math.PI / 2)", () => near(P.sphere(-2, Math.PI / 2), [0, 0, 1]), [0, 0, 1]);
   t.expect("lengthOf(sphere(1.1, -0.7))", () => near(P.lengthOf(P.sphere(1.1, -0.7)), 1), 1);
 });
+
+test("The eye moves, the point moves the other way", (t, P) => {
+  t.do("const basis = cameraBasis(0, 0)", () => {});
+  const basis = P.cameraBasis(0, 0);
+  t.expect("the eye 2 to the right: 3 − 2 across: toCamera([3, 4, 5], [2, 10, 0], basis)", () => near(P.toCamera([3, 4, 5], [2, 10, 0], basis), [1, 5, 6]), [1, 5, 6]);
+  t.expect("the eye 1 higher: 5 − 1 up: toCamera([3, 4, 5], [2, 10, 1], basis)", () => near(P.toCamera([3, 4, 5], [2, 10, 1], basis), [1, 4, 6]), [1, 4, 6]);
+  t.expect("the point minus the eye is (−8.5, −5, −3.5): toCamera([1.5, -2, 0.5], [10, 3, 4], cameraBasis(90, 0))", () => near(P.toCamera([1.5, -2, 0.5], [10, 3, 4], P.cameraBasis(90, 0)), [5, -3.5, 8.5]), [5, -3.5, 8.5]);
+  t.expect("an eye with negative coordinates: toCamera([0, 0, 0], [-1, -2, -3], basis)", () => near(P.toCamera([0, 0, 0], [-1, -2, -3], basis), [1, 3, -2]), [1, 3, -2]);
+});
+
+test("All the way around, and from below", (t, P) => {
+  t.expect("cameraBasis(-90, 0)", () => near(P.cameraBasis(-90, 0), { right: [0, 1, 0], up: [0, 0, 1], forward: [1, 0, 0] }), { right: [0, 1, 0], up: [0, 0, 1], forward: [1, 0, 0] });
+  t.expect("below the floor the camera looks up: cameraBasis(210, -30)", () => near(P.cameraBasis(210, -30), { right: [-0.866025, 0.5, 0], up: [-0.25, -0.433013, 0.866025], forward: [0.433013, 0.75, 0.5] }), { right: [-0.866025, 0.5, 0], up: [-0.25, -0.433013, 0.866025], forward: [0.433013, 0.75, 0.5] });
+  t.expect("cameraBasis(22.5, 0).right", () => near(P.cameraBasis(22.5, 0).right, [0.92388, -0.382683, 0]), [0.92388, -0.382683, 0]);
+  t.expect("a turn and 90°: cameraBasis(450, 0).right", () => near(P.cameraBasis(450, 0).right, [0, -1, 0]), [0, -1, 0]);
+});
+
+test("The sphere: west, south and both angles at once", (t, P) => {
+  t.expect("90° west: sphere(-Math.PI / 2, 0)", () => near(P.sphere(-Math.PI / 2, 0), [0, -1, 0]), [0, -1, 0]);
+  t.expect("30° south: sphere(0, -Math.PI / 6)", () => near(P.sphere(0, -Math.PI / 6), [0.866025, 0, -0.5]), [0.866025, 0, -0.5]);
+  t.expect("sphere(Math.PI / 3, Math.PI / 4)", () => near(P.sphere(Math.PI / 3, Math.PI / 4), [0.353553, 0.612372, 0.707107]), [0.353553, 0.612372, 0.707107]);
+});

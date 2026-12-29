@@ -22,6 +22,7 @@
     "files": {
       "empty.csv": "date,region,product,quantity,price\n"
     },
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

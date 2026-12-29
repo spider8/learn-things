@@ -89,7 +89,7 @@ struct TupleLayoutFigure: View {
                     }
                     .fixedSize()
                 }
-                .controlSize(.mini)
+                .figureControls(from: .mini)
                 .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, design: .monospaced))
                 .frame(height: 22 * s)
             }

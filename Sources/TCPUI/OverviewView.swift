@@ -118,16 +118,10 @@ struct OverviewView: View {
 
     private var continueCard: some View {
         ResumeCards(app) {
-            ShortcutCard(
-                course: .tcp,
-                symbol: "checkmark.seal.fill",
-                title: app.t("The stack and the server are yours", "A pilha e o servidor são seus"),
-                text: app.t(
-                    "All \(app.requiredPieces.count) pieces passed every test. Turn on My pieces in the HTTP Client and watch a page cross your whole stack.",
-                    "As \(app.requiredPieces.count) peças passaram em todos os testes. Ligue Minhas peças no Cliente HTTP e veja uma página atravessar a sua pilha inteira."
-                ),
-                prominent: true
-            ) { app.route = .httpClient }
+            FinishedCard(app, title: app.t("The stack and the server are yours", "A pilha e o servidor são seus"), text: app.t(
+                "All \(app.requiredPieces.count) pieces passed every test. Turn on My pieces in the HTTP Client and watch a page cross your whole stack.",
+                "As \(app.requiredPieces.count) peças passaram em todos os testes. Ligue Minhas peças no Cliente HTTP e veja uma página atravessar a sua pilha inteira."
+            )) { app.route = .httpClient }
         }
     }
 

@@ -137,17 +137,17 @@ public final class GuideEngine {
       }
     }
     function __trace(tokens, fn) { return Object.assign({ tokens }, fn(tokens)); }
-    const __fmt = (v) => {
-      const pt = Engine.getLang() === 'pt';
-      return v.toLocaleString(pt ? 'pt-BR' : 'en-US', { maximumFractionDigits: 6 });
-    };
+    // Como na fonte, com ponto e sem separar os milhares: igual a `Workbench.format`.
+    const __fmt = (v) => v === 0 || (Math.abs(v) >= 1e-6 && Math.abs(v) < 1e15)
+      ? v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 6 }).replace(/^-0$/, '0')
+      : Number(v.toPrecision(7)).toExponential().replace(/e\\+?/, 'E');
     function __pratt(src, table) {
       const tokens = Engine.lex(src), log = [];
       const r = __try(() => Engine.pratt(tokens, table, log));
       if (r.error) return { tokens, log, error: r.error };
       const v = Engine.evalAst(r.value), pt = Engine.getLang() === 'pt';
       const byZero = (a) => a.type === 'neg' ? byZero(a.arg) : a.type === 'bin' && (a.op === '/' && Engine.evalAst(a.right) === 0 || byZero(a.left) || byZero(a.right));
-      if (v != null && !Number.isFinite(v)) {
+      if (v != null && (!Number.isFinite(v) || byZero(r.value))) {
         const valueNote = byZero(r.value) ? (pt ? 'divisão por zero' : 'division by zero') : Number.isNaN(v) ? (pt ? 'indefinido' : 'undefined') : (pt ? 'grande demais para mostrar' : 'too big to show');
         return { tokens, log, tree: Engine.astToTree(r.value), parenthesized: Engine.parenthesize(r.value), valueNote };
       }
@@ -293,7 +293,7 @@ public struct PrattRun: Decodable, Sendable {
     public let log: [LogLine]
     public let tree: GuideTree?
     public let parenthesized: String?
-    /// O valor já formatado em pt-BR; nil quando a expressão tem nomes ou não dá um número finito.
+    /// O valor já formatado; nil quando a expressão tem nomes ou não dá um número finito.
     public let value: String?
     /// Por que uma expressão só de números ficou sem valor: divisão por zero ou um número grande demais.
     public let valueNote: String?

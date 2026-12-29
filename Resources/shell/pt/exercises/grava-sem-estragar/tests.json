@@ -44,7 +44,7 @@
       "sumiu.txt"
     ],
     "stdout": "",
-    "status": 2,
+    "status": "nonzero",
     "absent": [
       "sumiu.txt"
     ]

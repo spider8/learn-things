@@ -185,3 +185,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   arquivos de verdade. Não prometa o contrário num texto.
 - **Uma figura larga demais corta a página toda, e não só ela.** O `FigureCard` encolhe a letra
   até o desenho caber; no tamanho normal ele tem de caber em 382 pt, em toda escolha (`NarrowCardTests`).
+- **O teste só cobra o código de saída que o enunciado diz.** O `status` do `tests.json` aceita um número,
+  `"nonzero"` (o enunciado pede só que o script avise a falha) e `"any"` (o enunciado não fala do código: não
+  achar nada é 0 no `awk` e 1 no `grep`). Um teste sem saída nenhuma e sem `status` cobra o 0.
+- **Um `TextField` com `Binding` calculado chama o `set` ao ganhar o foco, com o texto que já estava lá.** Quem
+  marca "o seu" no `set` precisa comparar antes com o texto de agora.

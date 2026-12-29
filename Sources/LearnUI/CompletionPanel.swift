@@ -253,7 +253,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
-        CompletionCell(items[row], pointSize: pointSize, language: language)
+        CompletionCell(items[row], pointSize: pointSize)
     }
 }
 
@@ -300,7 +300,7 @@ private final class CompletionCell: NSTableCellView {
     private let icon = NSImageView()
     private let label = NSTextField(labelWithString: "")
 
-    init(_ item: CompletionItem, pointSize: CGFloat, language: AppLanguage) {
+    init(_ item: CompletionItem, pointSize: CGFloat) {
         self.item = item
         self.pointSize = pointSize
         super.init(frame: .zero)
@@ -308,11 +308,13 @@ private final class CompletionCell: NSTableCellView {
         icon.symbolConfiguration = .init(pointSize: pointSize, weight: .regular)
         addSubview(icon)
         addSubview(label)
-        // A linha é lida uma vez só: com as partes à mostra, a assinatura e o tipo vinham repetidos.
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel("\(item.signature), \(item.kind.title(language))")
-        setAccessibilityChildren([])
+        // Quem é lida é a linha (`CompletionRow`). Num NSControl o elemento de acessibilidade é a célula, e
+        // esconder só a view deixava o ícone e a assinatura à mostra.
+        for part in [icon, label] {
+            part.setAccessibilityElement(false)
+            part.cell?.setAccessibilityElement(false)
+        }
+        setAccessibilityElement(false)
         paint()
     }
 

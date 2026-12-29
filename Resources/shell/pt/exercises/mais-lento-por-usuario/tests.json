@@ -24,6 +24,7 @@
     "files": {
       "vazio.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:30:00 INFO server stopping\n"
     },
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

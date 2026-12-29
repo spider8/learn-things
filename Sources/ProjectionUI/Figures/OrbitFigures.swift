@@ -200,7 +200,7 @@ private struct GlobeOrbitFigure: View {
                 preset("180°", OrbitView(azimuth: 180, elevation: 0))
                 preset(lang.t("North pole", "Polo norte"), OrbitView(azimuth: view.azimuth, elevation: 90))
             }
-            .controlSize(.small)
+            .figureControls()
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 24) { scene(seen).frame(width: 250 * scale.figureScale); table(seen).frame(width: 330 * scale.figureScale) }
                 VStack(spacing: 14) { scene(seen); table(seen) }

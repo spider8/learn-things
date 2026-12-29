@@ -99,6 +99,29 @@ import Testing
         }
     }
 
+    /// O `while` ganha a explicação dele, e a linha certa que o compilador acusa depois não aparece.
+    @Test(.enabled(if: toolchain != nil), arguments: [
+        "x := 1\nwhile x < 3 {\n\tx++\n}\nfmt.Println(x)",
+        "x := 1\nwhile (x < 3) {\n\tx++\n}",
+        "x := 1\nwhile !(x > 3) { x++ }",
+        "while true {\n}",
+        "for i := range 3 {\n\twhile i < 2 { i++ }\n}",
+    ]) func whileHasItsOwnExplanation(_ code: String) async throws {
+        let errors = try await FigureProgramTests.run(code).errors
+        #expect(errors.count == 1, "\(errors.map(\.message))")
+        let error = try #require(errors.first)
+        for language in AppLanguage.allCases {
+            #expect(GoLanguage().glossary(for: error, in: language)?.id == "sem-while")
+        }
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func onlyWhileHidesTheSecondError() async throws {
+        let until = try await FigureProgramTests.run("x := 1\nuntil x > 3 {\n\tx++\n}\nfmt.Println(\"while x\") // while x\n").errors
+        #expect(until.count == 2 && until.allSatisfy { !$0.readsWhile })
+        let doWhile = try await FigureProgramTests.run("x := 1\ndo {\n\tx++\n} while (x < 3)").errors
+        #expect(doWhile.contains { $0.readsWhile })
+    }
+
     /// O erro de dentro do app (`SpawnError`) nunca chega ao aluno, nem no Rascunho nem num exercício.
     @Test(.enabled(if: toolchain != nil)) func anotherPackageIsExplained() async throws {
         let code = "// Contas.\n\npackage util\n\nfunc Dobro(n int) int { return n * 2 }\n"
@@ -129,7 +152,7 @@ import Testing
         let example = GoLanguage().example(info: "go,corrida", body: "n := 0\nvar wg sync.WaitGroup\nfor range 50 {\n\twg.Go(func() { n++ })\n}\nwg.Wait()\nfmt.Println(n)")
         let runner = GoRunner(toolchain: toolchain!, language: .pt)
         let shown = try #require(await runner.run(example: example, course: course).finding)
-        #expect(shown.location?.line == 4 && shown.message.contains("Linha 4"), "\(shown.message)")
+        #expect(shown.location?.line == 4 && shown.message.contains("Linha 4: uma goroutine anônima criada em main"), "\(shown.message)")
         let played = try #require(await runner.run(Program(code: example.editable, fileName: "main.go")).finding)
         #expect(played.message.hasPrefix("Corrida de dados:") && played.location?.line != 4, "\(played.message)")
         #expect(await runner.run("package main\n\nfunc main() {}\n", race: true).finding == nil)

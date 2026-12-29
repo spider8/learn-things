@@ -153,6 +153,11 @@ test('A timeout resets the duplicate count', (t, P) => {
   duplicates(t, c, 1, 1);
   window(t, c, 1);
   threshold(t, c, 10);
+  /* The count starts over: only the third one after the timeout is a loss. */
+  duplicates(t, c, 1, 1);
+  threshold(t, c, 10);
+  duplicates(t, c, 1, 1);
+  threshold(t, c, 2);
 });
 
 test("The chapter's sawtooth, over 24 round trips", (t, P) => {

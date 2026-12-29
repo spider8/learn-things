@@ -281,7 +281,7 @@ private struct ConcurrencyVersions: View {
                     Stepper(value: $lab.freeRowID, in: 1...999) {
                         Text(lang.t("product \(lab.freeRowID)", "produto \(lab.freeRowID)")).font(Theme.scaled(11, scale: scale, maxFactor: 1.35)).monospacedDigit()
                     }
-                    .controlSize(.small)
+                    .figureControls()
                     .fixedSize()
                 }
                 Text(lab.usesPageInspect ? "pageinspect" : "ctid, xmin, xmax")

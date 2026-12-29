@@ -111,7 +111,7 @@ struct HTTPSlider: View {
             }
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-        .controlSize(.small)
+        .figureControls()
     }
 
     private var name: some View { Text(label).foregroundStyle(Theme.secondary).fixedSize() }

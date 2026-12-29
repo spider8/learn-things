@@ -94,7 +94,7 @@ struct LabControls: View {
                 }
             }
         }
-        .controlSize(stacked ? .small : .regular)
+        .figureControls(from: stacked ? .small : .regular, rebuilt: true)
     }
 
     private var scenarioPicker: some View {
@@ -126,26 +126,26 @@ struct LabControls: View {
 
 /// Lists which student pieces are active in the current run.
 struct PiecesNote: View {
+    @Environment(CourseModel.self) private var app
     @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
         let mine = lab.passing
+        let elsewhere = app.ownership(of: app.allCheckpoints).elsewhere
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "person.crop.circle").foregroundStyle(Theme.link).accessibilityHidden(true)
             if mine.isEmpty {
-                Text(lang.t(
-                    "None of your pieces passes its tests yet: the network runs on the reference stack.",
-                    "Nenhuma peça sua passou nos testes ainda: a rede roda com a referência."
-                ))
+                Text(LabPieces.note(mine: [], of: app.allCheckpoints.count, elsewhere: elsewhere, lab: lang.t("the network", "a rede"), lang))
             } else {
                 let names = Text(mine.flatMap(\.pieces).joined(separator: ", "))
                     .font(.callout.monospaced())
                     .foregroundStyle(Theme.text)
+                let more = elsewhere == 0 ? "" : lang.t(" \(elsewhere) more saved in Portuguese.", " Mais \(elsewhere) em inglês.")
                 if lang == .pt {
-                    Text("Suas: \(names). O resto é a referência.").foregroundStyle(Theme.secondary)
+                    Text("Suas: \(names). O resto é a referência.\(more)").foregroundStyle(Theme.secondary)
                 } else {
-                    Text("Yours: \(names). The rest uses the reference stack.").foregroundStyle(Theme.secondary)
+                    Text("Yours: \(names). The rest uses the reference stack.\(more)").foregroundStyle(Theme.secondary)
                 }
             }
             Spacer(minLength: 0)

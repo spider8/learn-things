@@ -39,16 +39,10 @@ struct OverviewView: View {
 
     private var continueCard: some View {
         ResumeCards(app) {
-            ShortcutCard(
-                course: .browser,
-                symbol: "checkmark.seal.fill",
-                title: app.t("The engine is yours", "O motor é seu"),
-                text: app.t(
-                    "All \(app.allCheckpoints.count) pieces passed every test.",
-                    "As \(app.allCheckpoints.count) peças passaram em todos os testes."
-                ),
-                prominent: true
-            ) {
+            FinishedCard(app, title: app.t("The engine is yours", "O motor é seu"), text: app.t(
+                "All \(app.allCheckpoints.count) pieces passed every test.",
+                "As \(app.allCheckpoints.count) peças passaram em todos os testes."
+            )) {
                 if let last = app.allCheckpoints.last { app.route = .checkpoint(last.id) }
             }
         }

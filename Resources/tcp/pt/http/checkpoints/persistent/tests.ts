@@ -132,6 +132,10 @@ test('keep-alive continua, e close pode vir numa lista', (t, P) => {
   /* O valor é uma lista, e as opções não diferenciam maiúsculas (RFC 9110, seção 7.6.1). */
   receive(t, s, get('/b', 'Connection: Foo, Close\r\n'));
   check(t, s, { calls: ['GET /a', 'GET /b'], out: OK('/a') + OK('/b'), closes: 1 });
+  /* Uma opção que só contém a palavra é outra opção, e o espaço depois da vírgula é opcional. */
+  const other = open(t, P);
+  receive(t, other, get('/a', 'Connection: x-close\r\n') + get('/b', 'Connection: Foo,Close\r\n') + get('/c'));
+  check(t, other, { calls: ['GET /a', 'GET /b'], out: OK('/a') + OK('/b'), closes: 1 });
 });
 
 test('Sem Host: 400', (t, P) => {
@@ -147,6 +151,15 @@ test('Content-Length com Transfer-Encoding: 400', (t, P) => {
   check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
   receive(t, s, '0\r\n\r\nGET /admin HTTP/1.1\r\nX: ');
   check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
+});
+
+test('Content-Length malformado: 400', (t, P) => {
+  /* Só dígitos valem, e a recusa não espera o corpo. */
+  for (const length of ['5abc', '-5', '+5']) {
+    const s = open(t, P);
+    receive(t, s, 'POST /echo HTTP/1.1\r\nHost: web\r\nContent-Length: ' + length + '\r\n\r\n');
+    check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
+  }
 });
 
 test('Transfer-Encoding sozinho: 400', (t, P) => {
@@ -191,4 +204,9 @@ test('O cliente fecha no meio de um pedido', (t, P) => {
   receive(t, s, get('/a') + 'GET /b HTTP/1.1\r\nHo');
   t.do('end()', () => s.conn.end());
   check(t, s, { calls: ['GET /a'], out: OK('/a') + BAD_REQUEST, closes: 1 });
+  /* Um byte só já é um pedido pela metade. */
+  const one = open(t, P);
+  receive(t, one, 'G');
+  t.do('end()', () => one.conn.end());
+  check(t, one, { calls: [], out: BAD_REQUEST, closes: 1 });
 });

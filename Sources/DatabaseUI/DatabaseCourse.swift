@@ -74,6 +74,8 @@ final class DatabaseHost: CourseHost {
     }
 
     var location: String? { app.route.key }
+    var path: [CourseStep] { app.path }
+    func open(step key: String) { app.open(step: key) }
     var screenMenu: MenuContent? { app.screenMenu }
 
     func open(route: String, anchor: String?) {
@@ -170,10 +172,10 @@ struct ContentView: View {
     @ViewBuilder private var detail: some View {
         switch app.route {
         case .overview: OverviewView()
-        case .pocket: PocketView()
-        case .crash: CrashView()
-        case .processes: ProcessesView()
-        case .challenges: ChallengesView()
+        case .pocket: PocketView().figureControls(from: .regular)
+        case .crash: CrashView().figureControls(from: .regular)
+        case .processes: ProcessesView().figureControls(from: .regular)
+        case .challenges: ChallengesView().figureControls(from: .regular)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointView(session: app.session(checkpoint))
@@ -189,10 +191,10 @@ struct ContentView: View {
     @ViewBuilder private var inspector: some View {
         switch app.route {
         case .overview: OverviewInspector()
-        case .pocket: PocketInspector()
-        case .crash: CrashInspector()
-        case .processes: ProcessesInspector()
-        case .challenges: ChallengesInspector()
+        case .pocket: PocketInspector().figureControls(from: .regular)
+        case .crash: CrashInspector().figureControls(from: .regular)
+        case .processes: ProcessesInspector().figureControls(from: .regular)
+        case .challenges: ChallengesInspector().figureControls(from: .regular)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointInspector(session: app.session(checkpoint))

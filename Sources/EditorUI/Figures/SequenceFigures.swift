@@ -160,7 +160,7 @@ private struct OneCharacterCountsFigure: View {
                 FigureNote(lang.t("cursor on unit **\(column)**", "cursor na unidade **\(column)**")).monospacedDigit()
             }
             .labelStyle(.iconOnly)
-            .controlSize(.small)
+            .figureControls()
             FigureNote(note(counts), reserving: [longest], lines: .center).frame(maxWidth: 560)
         }
         .motionSafeAnimation(.snappy, value: sample)

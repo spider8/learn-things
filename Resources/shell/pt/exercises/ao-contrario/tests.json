@@ -33,6 +33,7 @@
   },
   {
     "name": "Sem argumentos",
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

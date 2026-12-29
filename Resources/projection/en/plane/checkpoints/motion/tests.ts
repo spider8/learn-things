@@ -38,3 +38,15 @@ test("Back in time", (t, P) => {
   t.expect("an earlier t, asked afterwards: lerpPoint(a, b, 0.25)", () => near(P.lerpPoint(a, b, 0.25), [120, 107.5]), [120, 107.5]);
   t.expect("a and b after the calls: [a, b]", () => near([a, b], [[60, 90], [300, 160]]), [[60, 90], [300, 160]]);
 });
+
+test("A point past the ends", (t, P) => {
+  t.expect("lerpPoint([0, 0], [8, 4], 1.5)", () => near(P.lerpPoint([0, 0], [8, 4], 1.5), [12, 6]), [12, 6]);
+  t.expect("lerpPoint([0, 0], [8, 4], -0.5)", () => near(P.lerpPoint([0, 0], [8, 4], -0.5), [-4, -2]), [-4, -2]);
+  t.expect("lerpPoint([3, 5], [8, 4], 0)", () => near(P.lerpPoint([3, 5], [8, 4], 0), [3, 5]), [3, 5]);
+  t.expect("lerpPoint([3, 5], [8, 4], 1)", () => near(P.lerpPoint([3, 5], [8, 4], 1), [8, 4]), [8, 4]);
+});
+
+test("Fractions and negatives", (t, P) => {
+  t.expect("0.5 − 1.6 × 0.25: lerp(0.5, -1.1, 0.25)", () => near(P.lerp(0.5, -1.1, 0.25), 0.1), 0.1);
+  t.expect("lerpPoint([-0.5, 0.25], [1.5, -0.75], 0.75)", () => near(P.lerpPoint([-0.5, 0.25], [1.5, -0.75], 0.75), [1, -0.5]), [1, -0.5]);
+});

@@ -1,3 +1,4 @@
+import LearnUI
 import SwiftUI
 
 /// Um deslizante em potências de dez. O valor de um `Slider` para o VoiceOver é o número do binding, e o
@@ -16,7 +17,7 @@ struct LogSlider: View {
     var body: some View {
         slider
             .labelsHidden()
-            .controlSize(.small)
+            .figureControls()
             .accessibilityRepresentation {
                 Slider(value: Binding(get: { value }, set: { exponent = Self.moved(exponent, up: $0 > value, by: step ?? 0.1, in: range) }),
                        in: pow(10, range.lowerBound)...pow(10, range.upperBound))

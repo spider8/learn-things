@@ -277,6 +277,15 @@ class Parser {
     return null;
   }
 
+  /* A contagem do .fill, que não é SQL: aceita o separador de milhar do idioma, como 50.000. */
+  typedCount(): number {
+    const first = this.peek().at;
+    const grouped = new RegExp(`^[1-9]\\d{0,2}(${tr(',', '\\.')}\\d{3})+(?=\\s*;?\\s*$)`).exec(this.sql.slice(first));
+    if (!grouped) return this.integer();
+    while (this.peek().at < first + grouped[0].length && this.peek().kind !== 'end') this.at++;
+    return Number(grouped[0].replace(/\D/g, ''));
+  }
+
   integer(): number {
     const negative = this.accept('-');
     const t = this.peek();
@@ -474,7 +483,7 @@ class Parser {
       const command = this.name().toLowerCase();
       if (command !== 'fill') throw new SQLError(tr(`unknown command: .${command}`, `comando desconhecido: .${command}`));
       const table = this.name();
-      s = { kind: 'fill', table, count: this.integer() };
+      s = { kind: 'fill', table, count: this.typedCount() };
     } else {
       this.fail();
     }

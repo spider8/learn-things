@@ -28,7 +28,7 @@ private struct MarkSweepFigure: View {
                 toggle(.global, "cache = nil")
                 toggle(.field, "a.next = nil")
             }
-            .controlSize(.small)
+            .figureControls()
             MarkSweepSteps(sketch: HeapSketch(cuts: cuts)).id(cuts)
         }
     }
@@ -245,7 +245,7 @@ private struct PacingFigure: View {
                 }
                 StepSlider(label: lang.t("live", "vivo"), value: $live, range: 4...24, text: "\(live) MB", widest: "24 MB")
             }
-            .controlSize(.small)
+            .figureControls()
             chart(pace)
             HStack(spacing: 28) {
                 CountLabel(value: "\(Int(pace.target.rounded())) MB", name: lang.t("heap at its peak", "heap no pico"))

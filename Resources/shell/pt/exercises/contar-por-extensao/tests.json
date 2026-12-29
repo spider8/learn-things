@@ -39,7 +39,8 @@
       "vazia/LEIAME": "",
       "vazia/Makefile": ""
     },
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   },
   {
     "name": "Mais de um ponto no nome",

@@ -91,7 +91,7 @@ private struct PieceTreeFigure: View {
                             added = true
                         }
                     }
-                    .controlSize(.small)
+                    .figureControls()
                     .onChange(of: piece) { added = false }
                 }
             }

@@ -216,6 +216,7 @@ private struct CumulativeAckFigure: View {
     static let capacity = 4000
     /// A ordem em que os segmentos chegam; começa com o buraco já aberto.
     @State private var order = [1, 2001]
+    @State private var tapeWidth: CGFloat = 0
 
     private let segments = [1, 1001, 2001, 3001, 4001]
 
@@ -253,7 +254,7 @@ private struct CumulativeAckFigure: View {
                 .init(lang.t("kept", "guardados"), Numbers.integer(end.pending.reduce(0) { $0 + $1.count }, language: lang), SegmentPalette.color(.syn)),
             ])
             FigureNote(note, reserving: reserved, lines: .center)
-            Button(lang.t("Start over", "Recomeçar")) { order = [] }.disabled(order.isEmpty).controlSize(.small)
+            Button(lang.t("Start over", "Recomeçar")) { order = [] }.disabled(order.isEmpty).figureControls()
         }
         .animation(still ? nil : .smooth(duration: 0.4), value: order)
     }
@@ -266,6 +267,10 @@ private struct CumulativeAckFigure: View {
 
     private func tape(_ end: ReceivingEnd) -> some View {
         let s = scale.figureScale
+        // O maior rótulo tem nove letras, e com o texto grande a caixa não cresce na mesma conta: a letra de
+        // todos encolhe junta até ele caber com folga.
+        let full = 10.5 * min(scale, 1.35), fits = ((tapeWidth - 8) / 5 - 8) / (9 * 0.62)
+        let size = tapeWidth > 0 ? max(Theme.minimumSize, min(full, fits)) : full
         return VStack(spacing: 4) {
             HStack(spacing: 2) {
                 ForEach(segments, id: \.self) { seq in
@@ -278,7 +283,7 @@ private struct CumulativeAckFigure: View {
                                 .transition(.asymmetric(insertion: .offset(y: -46 * s).combined(with: .opacity), removal: .opacity))
                         }
                         Text(verbatim: "\(seq)–\(seq + 999)")
-                            .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
+                            .font(.system(size: size, weight: .semibold, design: .monospaced))
                             .foregroundStyle(delivered || kept ? tint : Theme.secondary)
                             .minimumScaleFactor(0.9)
                             .lineLimit(1)
@@ -297,6 +302,7 @@ private struct CumulativeAckFigure: View {
             .frame(height: 22 * s)
         }
         .frame(maxWidth: 500 * s)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tapeWidth = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lang.t("The stream has bytes up to \(end.pushed); kept out of order: \(kept(end))", "O fluxo tem os bytes até \(end.pushed); guardado fora de ordem: \(kept(end))"))
     }

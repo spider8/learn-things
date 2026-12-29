@@ -347,7 +347,7 @@ private struct CompositeOrderFigure: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .controlSize(.small)
+                .figureControls()
                 .fixedSize()
             }
             entries

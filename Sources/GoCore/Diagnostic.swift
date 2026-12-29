@@ -63,6 +63,10 @@ extension Diagnostic {
                     ?? "\(item.file):\(item.line)\(item.column.map { ":\($0)" } ?? ""): \(message)"
             ))
         }
+        // O compilador não conhece `while`: lê uma variável solta, perde a conta das chaves e acusa também
+        // uma linha certa lá embaixo.
+        let strayed = Set(out.filter(\.readsWhile).compactMap(\.file))
+        out.removeAll { $0.file.map(strayed.contains) == true && $0.message.contains("non-declaration statement outside function body") }
         let text = loose.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         if !text.isEmpty {
             out.append(Diagnostic(id: out.count, level: .error, source: .compiler,
@@ -71,4 +75,10 @@ extension Diagnostic {
         return out
     }
 
+    /// Um erro de sintaxe na linha de um `while`, que o Go não tem. A mensagem não o cita: só o trecho mostra.
+    var readsWhile: Bool {
+        guard message.hasPrefix("syntax error"), let shown = rendered.split(separator: "\n").first,
+              let code = shown.split(separator: "│", maxSplits: 1).last else { return false }
+        return GoLanguage().withoutCommentsAndStrings(String(code)).contains(/(?:^|[;{}])\s*while\b\s*[^\s:=.,]/)
+    }
 }

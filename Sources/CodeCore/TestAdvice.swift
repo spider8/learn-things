@@ -5,7 +5,11 @@ import LearnCore
 /// comando que ele manda rodar diz de quem é o código esperado, e quanto tempo de espera ele traz.
 public enum TestAdvice {
     /// - usesGrep: o script do aluno chama o `grep`, que termina com 1 quando não acha nada.
-    public static func status(expected: Int32, got: Int32, test: ProgramTest?, usesGrep: Bool, in lang: AppLanguage) -> String {
+    public static func status(expected rule: ExitRule, got: Int32, test: ProgramTest?, usesGrep: Bool, in lang: AppLanguage) -> String {
+        guard case .code(let expected) = rule else {
+            return lang.t("In this test something goes wrong, and whoever called the script has to find out: any status other than 0 will do. Let the failure of the command stop the script, or give `exit` the number you prefer.",
+                          "Neste teste algo dá errado, e quem chamou o script precisa saber: serve qualquer código diferente de 0. Deixe a falha do comando parar o script, ou dê ao `exit` o número que preferir.")
+        }
         if let signal = signal(expected) {
             return lang.t("\(expected) is 128 + \(signal.number): the status of a script killed by \(signal.name). The script received the signal and has to stop there, but it ended with \(got).",
                           "\(expected) é 128 + \(signal.number): o código de um script encerrado pelo \(signal.name). O script recebeu o sinal e tem de parar ali, mas terminou com \(got).")

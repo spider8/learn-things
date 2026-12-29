@@ -268,3 +268,8 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   laço nenhum. O `extraTime` conta as linhas pedidas e as páginas do arquivo.
 - **Uma aspa sem fechar engole a marca do `SQLiteShell`.** O comando passa antes pelo `sqlite3_complete`; o que
   não fecha é recusado sem chegar ao processo.
+- **O JavaScriptCore não se deixa parar de outra thread.** O `Watchdog` com um `StopSignal` arma o prazo em
+  fatias de 0,1 s de CPU, e o botão Parar é atendido no fim de uma delas. Chamar `JSContextGroupSetExecutionTimeLimit`
+  de fora espera o comando acabar.
+- **UPDATE e DELETE não têm índice que cubra.** Eles mudam a linha inteira, e o plano do SQLite diz `SCAN t` ou
+  `SEARCH t USING INDEX`. O `SELECT` do mesmo WHERE pode dizer `COVERING`.

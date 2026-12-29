@@ -2,7 +2,7 @@
   "title": "A ficha do livro",
   "concept": "tags, Unmarshal e conferir o que veio",
   "kind": "write",
-  "summary": "Uma livraria manda fichas assim: `{\"titulo\": \"Duna\", \"num_paginas\": 412}`. Implemente `LerLivro`, e mude a struct no que for preciso para os dois campos chegarem.\n\n- Um JSON malformado, ou com um valor do tipo errado, devolve um `Livro` vazio e o erro.\n- Uma ficha sem título também é um erro, com o texto `livro sem título`.\n- Páginas em falta não são erro: o campo fica em zero.",
+  "summary": "Uma livraria manda fichas assim: `{\"titulo\": \"Duna\", \"num_paginas\": 412}`. Implemente `LerLivro`, e mude a struct no que for preciso para os dois campos chegarem.\n\n- Um JSON malformado, ou com um valor do tipo errado, devolve um `Livro` vazio e o erro do `encoding/json`.\n- Uma ficha sem título também é um erro, com o texto `livro sem título`.\n- Páginas em falta não são erro: o campo fica em zero.",
   "hints": [
     "O `json.Unmarshal` recebe os bytes e o endereço da struct: `&l`.",
     "`num_paginas` não se parece com `Paginas`. Quem liga os dois é a tag `` `json:\"num_paginas\"` ``.",

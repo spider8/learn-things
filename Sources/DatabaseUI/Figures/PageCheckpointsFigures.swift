@@ -71,11 +71,10 @@ nonisolated enum VarintInput: Equatable {
     case refused(String)
     case notANumber
 
-    init(_ text: String) {
+    init(_ text: String, in lang: AppLanguage) {
         let typed = text.trimmingCharacters(in: .whitespaces)
         let largest = PageCheckpointsFigures.varintExamples.last!
-        guard typed.wholeMatch(of: /[-+]?(\d+([.,]\d*)?|[.,]\d+)([eE][-+]?\d+)?/) != nil,
-              let value = Double(typed.replacing(",", with: ".")) else { self = .notANumber; return }
+        guard let value = lang.typedNumber(typed) else { self = .notANumber; return }
         // Acima de 2^53 o Double arredonda, mas ali qualquer número já é recusado.
         guard value >= 0, value <= Double(largest), value == value.rounded() else { self = .refused(typed); return }
         self = .number(Int(value))
@@ -108,10 +107,10 @@ private struct VarintFigure: View {
                 FlowLayout(spacing: 5) {
                     ForEach(PageCheckpointsFigures.varintExamples, id: \.self) { example in
                         Button(example == Self.largest ? "2^53 − 1" : lang.number(example)) { typed = "\(example)" }
-                            .disabled(example == VarintInput(text).number)
+                            .disabled(example == VarintInput(text, in: lang).number)
                     }
                 }
-                .controlSize(.small)
+                .figureControls()
             }
             ZStack {
                 ViewThatFits(in: .horizontal) {
@@ -126,14 +125,14 @@ private struct VarintFigure: View {
                 .opacity(refusal == nil ? 1 : 0)
                 .accessibilityHidden(refusal != nil)
         }
-        .onChange(of: typed) { if let number = VarintInput(text).number { value = number } }
+        .onChange(of: typed) { if let number = VarintInput(text, in: lang).number { value = number } }
         .animation(.smooth(duration: 0.25), value: bytes.count)
     }
 
     private var text: String { photographed.map { ["300", "300", "-1", "abc"][min($0, 3)] } ?? typed }
 
     private var refusal: String? {
-        switch VarintInput(text) {
+        switch VarintInput(text, in: lang) {
         case .number: nil
         case .refused(let typed): lang.t("`putVarint` refuses \(typed): it is not an integer from 0 to 2^53 − 1.", "O `putVarint` recusa \(typed): não é um inteiro de 0 a 2^53 − 1.")
         case .notANumber: lang.t("This is not a number. `putVarint` takes an integer from 0 to 2^53 − 1.", "Isto não é um número. O `putVarint` recebe um inteiro de 0 a 2^53 − 1.")

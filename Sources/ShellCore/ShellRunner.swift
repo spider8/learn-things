@@ -162,7 +162,7 @@ public actor ShellRunner: CodeRunner {
         if let expected = program.stdout, !sameOutput(expected, process.stdout, ignoringIndent: ignoresIndent) {
             mismatches.append(.stdout(expected: expected, got: process.stdout))
         }
-        if process.status != program.status {
+        if !program.status.accepts(process.status) {
             mismatches.append(.status(expected: program.status, got: process.status))
         }
         if let expected = program.stderr, !process.stderr.contains(expected) {
@@ -189,7 +189,7 @@ public actor ShellRunner: CodeRunner {
         }
         // Uma conta que quebra pode cair no ramo certo por acaso: `(( 08 >= 70 ))` dá erro, e o `else` acerta.
         // A mensagem do bash e a linha dela a tela já mostra, pelos `diagnostics`.
-        if mismatches.isEmpty, program.status == 0, program.stderr == nil, !diagnostics.isEmpty {
+        if mismatches.isEmpty, program.status == 0 || program.status == .any, program.stderr == nil, !diagnostics.isEmpty {
             return TestResult(index: index, test: test, outcome: .failed,
                               message: language.t("What came out is right, but bash reported an error while the script ran.",
                                                   "O que saiu está certo, mas o bash acusou um erro enquanto o script rodava."),

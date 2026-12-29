@@ -101,7 +101,7 @@ private struct SessionsView: View {
                 FigureNote(lang.t("new session after more than **\(sketch.limit)** days", "nova sessão depois de mais de **\(sketch.limit)** dias"))
                 Slider(value: $limit, in: 5...60, step: 1) { Text(lang.t("Limit in days", "Limite em dias")) }
                     .labelsHidden()
-                    .controlSize(.small)
+                    .figureControls()
                     .frame(maxWidth: 260)
                     .accessibilityValue(lang.t("\(sketch.limit) days", "\(sketch.limit) dias"))
             }

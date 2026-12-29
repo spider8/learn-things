@@ -76,3 +76,23 @@ func TestOneClosesFirst(t *testing.T) {
 	_, ok := read(t, out)
 	check(t, "the output open after both are done", ok, false)
 }
+
+// The same, with b closing before a
+func TestTheOtherClosesFirst(t *testing.T) {
+	a, b := make(chan int), make(chan int)
+	out := Merge(a, b)
+	close(b)
+	select {
+	case v, ok := <-out:
+		if ok {
+			t.Fatalf("b was closed empty, and the output delivered %d", v)
+		}
+		t.Fatal("the output closed with a still open")
+	case <-time.After(50 * time.Millisecond):
+	}
+	go func() { a <- 6; close(a) }()
+	v, _ := read(t, out)
+	check(t, "the value from a after b is done", v, 6)
+	_, ok := read(t, out)
+	check(t, "the output open after both are done", ok, false)
+}

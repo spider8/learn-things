@@ -91,7 +91,7 @@ private struct ReassemblerFigure: View {
                 Button { tape = ReassemblyTape() } label: { Image(systemName: "arrow.counterclockwise") }
                     .accessibilityLabel(lang.t("Start over", "Recomeçar"))
             }
-            .controlSize(.small)
+            .figureControls()
             fates
             VStack(spacing: 4) {
                 count("bytesPushed()", "\(tape.bytesPushed)")
@@ -225,7 +225,7 @@ private struct SenderFigure: View {
                 Button { (tape, event) = (SendingTape(), .start) } label: { Image(systemName: "arrow.counterclockwise") }
                     .accessibilityLabel(lang.t("Start over", "Recomeçar"))
             }
-            .controlSize(.small)
+            .figureControls()
             HStack(spacing: 8) {
                 FigureNote(lang.t("window in the ack", "janela no ack"))
                 FigurePicker(label: lang.t("Window in the ack", "Janela no ack"), selection: $window, options: [0, 1, 3, 4, 8].map { ($0, "\($0)") })
@@ -300,7 +300,7 @@ private struct PrefixFigure: View {
                 Slider(value: $length, in: 0...32, step: 1).accessibilityLabel(lang.t("Prefix length", "Tamanho do prefixo"))
                 Text("/\(n)").font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced)).frame(width: 30 * scale.figureScale, alignment: .leading)
             }
-            .controlSize(.small)
+            .figureControls()
         }
         .animation(still ? nil : .smooth(duration: 0.35), value: check)
     }

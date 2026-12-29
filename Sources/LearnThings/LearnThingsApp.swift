@@ -189,7 +189,17 @@ private struct ScreenCommands: Commands {
                     .keyboardShortcut(.run)
                     .disabled(true)
             }
+            // Fora do `if` e sempre ligados: um item que muda com a tela só é trocado quando o menu
+            // abre, e até lá o ⌘] andaria a partir da tela anterior, ou estaria desligado.
+            if menu?.items.isEmpty != true { Divider() }
+            step(.previous, library.t("Previous", "Anterior"), .previous)
+            step(.next, library.t("Next", "Próximo"), .next)
         }
+    }
+
+    private func step(_ direction: CourseSteps.Direction, _ title: String, _ shortcut: KeyboardShortcut) -> some View {
+        Button(title) { library.step(direction) }
+            .keyboardShortcut(shortcut)
     }
 }
 

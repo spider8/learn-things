@@ -50,6 +50,9 @@ func TestSemSobra(t *testing.T) {
 	produzidos = 0
 	slices.Collect(Primeiros(semFim(&produzidos), 0))
 	confira(t, "valores produzidos para entregar 0", produzidos, 0)
+	produzidos = 0
+	confira(t, "só o primeiro", fmt.Sprint(slices.Collect(Primeiros(semFim(&produzidos), 1))), "[1]")
+	confira(t, "valores produzidos para entregar 1", produzidos, 1)
 }
 
 // O iterador serve para mais de um laço

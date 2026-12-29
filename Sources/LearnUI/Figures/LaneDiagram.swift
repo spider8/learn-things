@@ -49,7 +49,10 @@ package struct LaneDiagram: View {
                 if clock { Color.clear.frame(width: clockWidth, height: 1) }
                 HStack(spacing: 0) {
                     ForEach(lanes.indices, id: \.self) { i in
+                        // Com a letra grande, um nome de uma palavra encolhe: "execut/or" não se lê.
                         FigureTitle(lanes[i], mono: true)
+                            .lineLimit(lanes[i].contains(" ") ? nil : 1)
+                            .minimumScaleFactor(0.6)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
                             .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))

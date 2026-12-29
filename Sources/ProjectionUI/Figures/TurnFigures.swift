@@ -42,7 +42,7 @@ private struct TurnPointFigure: View {
                     .toggleStyle(.button)
                 }
             }
-            .controlSize(.small)
+            .figureControls()
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 26) { scene.frame(width: 290 * scale.figureScale); matrix }
                 VStack(spacing: 14) { scene; matrix }

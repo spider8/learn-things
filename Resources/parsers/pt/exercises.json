@@ -481,6 +481,26 @@
      "in": "1e5",
      "reject": true,
      "pos": 1
+    },
+    {
+     "in": "e",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "1.x",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "0..",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1.5x",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 2,
@@ -762,6 +782,21 @@
      "in": "[1-2]",
      "reject": true,
      "pos": 2
+    },
+    {
+     "in": "[--5]",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "[-a]",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "[1a]",
+     "reject": true,
+     "pos": 2
     }
    ],
    "nivel": 2,
@@ -877,6 +912,20 @@
      "outPretty": "{ tipo: \"ref\", nome: \"v2\" }"
     },
     {
+     "in": "f(1,20,345)",
+     "out": {
+      "tipo": "chamada",
+      "nome": "f",
+      "args": [
+       1,
+       20,
+       345
+      ]
+     },
+     "outShort": "{ tipo: \"chamada\", nome: \"f\", args: [1, 20, 345] }",
+     "outPretty": "{ tipo: \"chamada\", nome: \"f\", args: [1, 20, 345] }"
+    },
+    {
      "in": "x=",
      "reject": true,
      "pos": 2
@@ -945,6 +994,31 @@
      "in": "x=1=2",
      "reject": true,
      "pos": 3
+    },
+    {
+     "in": "_",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "x_",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "xX",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "x=_",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "x=X",
+     "reject": true,
+     "pos": 2
     }
    ],
    "nivel": 2,
@@ -1021,6 +1095,12 @@
      "outPretty": "-10"
     },
     {
+     "in": "1+1",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
      "in": "1-",
      "reject": true,
      "pos": 2
@@ -1054,6 +1134,11 @@
      "in": "1 - 2",
      "reject": true,
      "pos": 1
+    },
+    {
+     "in": "1+1++",
+     "reject": true,
+     "pos": 4
     }
    ],
    "nivel": 2,
@@ -1195,6 +1280,12 @@
      "outPretty": "8"
     },
     {
+     "in": "123",
+     "out": 123,
+     "outShort": "123",
+     "outPretty": "123"
+    },
+    {
      "in": "(1+2",
      "reject": true,
      "pos": 4
@@ -1238,6 +1329,16 @@
      "in": "(1+2)(3)",
      "reject": true,
      "pos": 5
+    },
+    {
+     "in": "(1)1",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "1/(",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 2,
@@ -1418,6 +1519,24 @@
      "outPretty": "0.0625"
     },
     {
+     "in": "2^-1*4",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
+     "in": "1.125",
+     "out": 1.125,
+     "outShort": "1.125",
+     "outPretty": "1.125"
+    },
+    {
+     "in": "222",
+     "out": 222,
+     "outShort": "222",
+     "outPretty": "222"
+    },
+    {
      "in": "2^",
      "reject": true,
      "pos": 2
@@ -1475,6 +1594,16 @@
      "in": "1.2.3",
      "reject": true,
      "pos": 3
+    },
+    {
+     "in": "2++",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "2**3",
+     "reject": true,
+     "pos": 2
     }
    ],
    "nivel": 3,
@@ -1902,6 +2031,46 @@
      "outPretty": "{\n  membro: \"d\",\n  de: { membro: \"c\", de: { membro: \"b\", de: { id: \"a\" } } }\n}"
     },
     {
+     "in": "f(a,-b,c)",
+     "out": {
+      "chama": {
+       "id": "f"
+      },
+      "args": [
+       {
+        "id": "a"
+       },
+       {
+        "op": "-",
+        "arg": {
+         "id": "b"
+        }
+       },
+       {
+        "id": "c"
+       }
+      ]
+     },
+     "outShort": "{ chama: { id: \"f\" }, args: [{ id: \"a\" }, { op: \"-\", arg: { id: \"b\" } }, { id: \"c\" }] }",
+     "outPretty": "{\n  chama: { id: \"f\" },\n  args: [{ id: \"a\" }, { op: \"-\", arg: { id: \"b\" } }, { id: \"c\" }]\n}"
+    },
+    {
+     "in": "X",
+     "out": {
+      "id": "X"
+     },
+     "outShort": "{ id: \"X\" }",
+     "outPretty": "{ id: \"X\" }"
+    },
+    {
+     "in": "100",
+     "out": {
+      "num": 100
+     },
+     "outShort": "{ num: 100 }",
+     "outPretty": "{ num: 100 }"
+    },
+    {
      "in": "a.",
      "reject": true,
      "pos": 2
@@ -2005,6 +2174,21 @@
      "in": "a.b.",
      "reject": true,
      "pos": 4
+    },
+    {
+     "in": "(a",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "7_",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "7B",
+     "reject": true,
+     "pos": 1
     }
    ],
    "nivel": 2,
@@ -2149,6 +2333,18 @@
      "outPretty": "\"(* 2 (- 3 (- 4 5)))\""
     },
     {
+     "in": "7 - 5 * 3",
+     "out": "(- 7 (* 5 3))",
+     "outShort": "\"(- 7 (* 5 3))\"",
+     "outPretty": "\"(- 7 (* 5 3))\""
+    },
+    {
+     "in": "100",
+     "out": "100",
+     "outShort": "\"100\"",
+     "outPretty": "\"100\""
+    },
+    {
      "in": "1 +",
      "reject": true,
      "pos": 3
@@ -2187,6 +2383,21 @@
      "in": "1 )",
      "reject": true,
      "pos": 2
+    },
+    {
+     "in": "1a",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "1++",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 ** 2",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 2,
@@ -2345,6 +2556,24 @@
      "outPretty": "\"(+ (- 1 2) 3)\""
     },
     {
+     "in": "7 - 5 * 3 / 2",
+     "out": "(- 7 (/ (* 5 3) 2))",
+     "outShort": "\"(- 7 (/ (* 5 3) 2))\"",
+     "outPretty": "\"(- 7 (/ (* 5 3) 2))\""
+    },
+    {
+     "in": "7 + 5 + 3",
+     "out": "(+ (+ 7 5) 3)",
+     "outShort": "\"(+ (+ 7 5) 3)\"",
+     "outPretty": "\"(+ (+ 7 5) 3)\""
+    },
+    {
+     "in": "100",
+     "out": "100",
+     "outShort": "\"100\"",
+     "outPretty": "\"100\""
+    },
+    {
      "in": "-",
      "reject": true,
      "pos": 1
@@ -2373,6 +2602,21 @@
      "in": "2 ^ (3",
      "reject": true,
      "pos": 6
+    },
+    {
+     "in": "1 2",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1++",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 ** 2",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 2,
@@ -2531,6 +2775,36 @@
      "outPretty": "\"(! (^ 2 2))\""
     },
     {
+     "in": "7 - 5 ^ 3 / 2",
+     "out": "(- 7 (/ (^ 5 3) 2))",
+     "outShort": "\"(- 7 (/ (^ 5 3) 2))\"",
+     "outPretty": "\"(- 7 (/ (^ 5 3) 2))\""
+    },
+    {
+     "in": "7 + 5 + 3",
+     "out": "(+ (+ 7 5) 3)",
+     "outShort": "\"(+ (+ 7 5) 3)\"",
+     "outPretty": "\"(+ (+ 7 5) 3)\""
+    },
+    {
+     "in": "7 * 5 / 3",
+     "out": "(/ (* 7 5) 3)",
+     "outShort": "\"(/ (* 7 5) 3)\"",
+     "outPretty": "\"(/ (* 7 5) 3)\""
+    },
+    {
+     "in": "1--1",
+     "out": "(- 1 (- 1))",
+     "outShort": "\"(- 1 (- 1))\"",
+     "outPretty": "\"(- 1 (- 1))\""
+    },
+    {
+     "in": "100",
+     "out": "100",
+     "outShort": "\"100\"",
+     "outPretty": "\"100\""
+    },
+    {
      "in": "1 +",
      "reject": true,
      "pos": 3
@@ -2564,6 +2838,21 @@
      "in": "",
      "reject": true,
      "pos": 0
+    },
+    {
+     "in": "1 2",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 ^ !",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "1 ** 2",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 2,
@@ -2795,6 +3084,108 @@
      "outPretty": "\"(- (^ a b))\""
     },
     {
+     "in": "a - b * c / d",
+     "out": "(- a (/ (* b c) d))",
+     "outShort": "\"(- a (/ (* b c) d))\"",
+     "outPretty": "\"(- a (/ (* b c) d))\""
+    },
+    {
+     "in": "a + b + c * d",
+     "out": "(+ (+ a b) (* c d))",
+     "outShort": "\"(+ (+ a b) (* c d))\"",
+     "outPretty": "\"(+ (+ a b) (* c d))\""
+    },
+    {
+     "in": "a * b ^ c * d",
+     "out": "(* (* a (^ b c)) d)",
+     "outShort": "\"(* (* a (^ b c)) d)\"",
+     "outPretty": "\"(* (* a (^ b c)) d)\""
+    },
+    {
+     "in": "a / b ^ -c",
+     "out": "(/ a (^ b (- c)))",
+     "outShort": "\"(/ a (^ b (- c)))\"",
+     "outPretty": "\"(/ a (^ b (- c)))\""
+    },
+    {
+     "in": "B.C",
+     "out": "(. B C)",
+     "outShort": "\"(. B C)\"",
+     "outPretty": "\"(. B C)\""
+    },
+    {
+     "in": "aB",
+     "out": "aB",
+     "outShort": "\"aB\"",
+     "outPretty": "\"aB\""
+    },
+    {
+     "in": "a_",
+     "out": "a_",
+     "outShort": "\"a_\"",
+     "outPretty": "\"a_\""
+    },
+    {
+     "in": "a._b",
+     "out": "(. a _b)",
+     "outShort": "\"(. a _b)\"",
+     "outPretty": "\"(. a _b)\""
+    },
+    {
+     "in": "a. b",
+     "out": "(. a b)",
+     "outShort": "\"(. a b)\"",
+     "outPretty": "\"(. a b)\""
+    },
+    {
+     "in": "a-1",
+     "out": "(- a 1)",
+     "outShort": "\"(- a 1)\"",
+     "outPretty": "\"(- a 1)\""
+    },
+    {
+     "in": "--1",
+     "out": "(- (- 1))",
+     "outShort": "\"(- (- 1))\"",
+     "outPretty": "\"(- (- 1))\""
+    },
+    {
+     "in": "1--1",
+     "out": "(- 1 (- 1))",
+     "outShort": "\"(- 1 (- 1))\"",
+     "outPretty": "\"(- 1 (- 1))\""
+    },
+    {
+     "in": "100",
+     "out": "100",
+     "outShort": "\"100\"",
+     "outPretty": "\"100\""
+    },
+    {
+     "in": "a * -b",
+     "out": "(* a (- b))",
+     "outShort": "\"(* a (- b))\"",
+     "outPretty": "\"(* a (- b))\""
+    },
+    {
+     "in": "f(1, 2, 3)",
+     "out": "(call f 1 2 3)",
+     "outShort": "\"(call f 1 2 3)\"",
+     "outPretty": "\"(call f 1 2 3)\""
+    },
+    {
+     "in": "f( )",
+     "out": "(call f)",
+     "outShort": "\"(call f)\"",
+     "outPretty": "\"(call f)\""
+    },
+    {
+     "in": "AbC_1.dEf",
+     "out": "(. AbC_1 dEf)",
+     "outShort": "\"(. AbC_1 dEf)\"",
+     "outPretty": "\"(. AbC_1 dEf)\""
+    },
+    {
      "in": "a.",
      "reject": true,
      "pos": 2
@@ -2843,6 +3234,46 @@
      "in": "a b",
      "reject": true,
      "pos": 2
+    },
+    {
+     "in": "1a",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "((1)",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "f(1",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "a..",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "5.",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "a.b A",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "1 ** 2",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 3,
@@ -2994,6 +3425,84 @@
      "outPretty": "\"(+ (* (- a) b) c)\""
     },
     {
+     "in": "a > b + c - d",
+     "out": "(> a (- (+ b c) d))",
+     "outShort": "\"(> a (- (+ b c) d))\"",
+     "outPretty": "\"(> a (- (+ b c) d))\""
+    },
+    {
+     "in": "a + b * c / d",
+     "out": "(+ a (/ (* b c) d))",
+     "outShort": "\"(+ a (/ (* b c) d))\"",
+     "outPretty": "\"(+ a (/ (* b c) d))\""
+    },
+    {
+     "in": "a - b * c + d",
+     "out": "(+ (- a (* b c)) d)",
+     "outShort": "\"(+ (- a (* b c)) d)\"",
+     "outPretty": "\"(+ (- a (* b c)) d)\""
+    },
+    {
+     "in": "X_1 = 2",
+     "out": "(= X_1 2)",
+     "outShort": "\"(= X_1 2)\"",
+     "outPretty": "\"(= X_1 2)\""
+    },
+    {
+     "in": "_x = 1",
+     "out": "(= _x 1)",
+     "outShort": "\"(= _x 1)\"",
+     "outPretty": "\"(= _x 1)\""
+    },
+    {
+     "in": "aB=1",
+     "out": "(= aB 1)",
+     "outShort": "\"(= aB 1)\"",
+     "outPretty": "\"(= aB 1)\""
+    },
+    {
+     "in": "a ? b : c < d",
+     "out": "(? a b (< c d))",
+     "outShort": "\"(? a b (< c d))\"",
+     "outPretty": "\"(? a b (< c d))\""
+    },
+    {
+     "in": "a-1",
+     "out": "(- a 1)",
+     "outShort": "\"(- a 1)\"",
+     "outPretty": "\"(- a 1)\""
+    },
+    {
+     "in": "1+1",
+     "out": "(+ 1 1)",
+     "outShort": "\"(+ 1 1)\"",
+     "outPretty": "\"(+ 1 1)\""
+    },
+    {
+     "in": "--1",
+     "out": "(- (- 1))",
+     "outShort": "\"(- (- 1))\"",
+     "outPretty": "\"(- (- 1))\""
+    },
+    {
+     "in": "1--1",
+     "out": "(- 1 (- 1))",
+     "outShort": "\"(- 1 (- 1))\"",
+     "outPretty": "\"(- 1 (- 1))\""
+    },
+    {
+     "in": "100",
+     "out": "100",
+     "outShort": "\"100\"",
+     "outPretty": "\"100\""
+    },
+    {
+     "in": "a * -b",
+     "out": "(* a (- b))",
+     "outShort": "\"(* a (- b))\"",
+     "outPretty": "\"(* a (- b))\""
+    },
+    {
      "in": "1 = 2",
      "reject": true,
      "pos": 2
@@ -3052,6 +3561,41 @@
      "in": "a >= b <= c",
      "reject": true,
      "pos": 7
+    },
+    {
+     "in": "a == b != c",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "a != b >= c",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "a <= b > c",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "1a",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "(a = 1",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "1 2",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1**",
+     "reject": true,
+     "pos": 2
     }
    ],
    "nivel": 3,
@@ -3215,6 +3759,30 @@
      "outPretty": "\"(* 2 (- 3 (- 4 5)))\""
     },
     {
+     "in": "7 - 5 ^ 3 / 2",
+     "out": "(- 7 (/ (^ 5 3) 2))",
+     "outShort": "\"(- 7 (/ (^ 5 3) 2))\"",
+     "outPretty": "\"(- 7 (/ (^ 5 3) 2))\""
+    },
+    {
+     "in": "7 * 5 * 3",
+     "out": "(* (* 7 5) 3)",
+     "outShort": "\"(* (* 7 5) 3)\"",
+     "outPretty": "\"(* (* 7 5) 3)\""
+    },
+    {
+     "in": "(--2)",
+     "out": "(- (- 2))",
+     "outShort": "\"(- (- 2))\"",
+     "outPretty": "\"(- (- 2))\""
+    },
+    {
+     "in": "100",
+     "out": "100",
+     "outShort": "\"100\"",
+     "outPretty": "\"100\""
+    },
+    {
      "in": "1 +",
      "reject": true,
      "pos": 3
@@ -3251,6 +3819,21 @@
     },
     {
      "in": "(1 2)",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "1++",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "-1)",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 ** 2",
      "reject": true,
      "pos": 3
     }
@@ -3492,6 +4075,132 @@
      "outPretty": "2"
     },
     {
+     "in": "8 >= 4 + 2",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "1 <= 2 - 3",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "1 + 2 > 3",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "8 - 4 < 2",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "0 < 0 % 1",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "7 + 5 % 3",
+     "out": 9,
+     "outShort": "9",
+     "outPretty": "9"
+    },
+    {
+     "in": "1 - 2 * 3",
+     "out": -5,
+     "outShort": "-5",
+     "outPretty": "-5"
+    },
+    {
+     "in": "!0 * 3",
+     "out": 3,
+     "outShort": "3",
+     "outPretty": "3"
+    },
+    {
+     "in": "--100",
+     "out": 100,
+     "outShort": "100",
+     "outPretty": "100"
+    },
+    {
+     "in": "1 != 2 > 3",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "1 == 2 <= 3",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "3 == 3 >= 1",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "1 != 2 == 3",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "3 != 3 && 1",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "1 && 2 == 3",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "1 && 2 && 3",
+     "out": 3,
+     "outShort": "3",
+     "outPretty": "3"
+    },
+    {
+     "in": "0 && 1 || 2",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
+     "in": "1 <= 2 || 3",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "1 || 2 || 3",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "false",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "(true ? 1 : 2) + 3",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
      "in": "1 < 2 < 3",
      "reject": true
     },
@@ -3548,6 +4257,38 @@
      "in": "",
      "reject": true,
      "pos": 0
+    },
+    {
+     "in": "1 <= 2 < 3",
+     "reject": true
+    },
+    {
+     "in": "1 < 2 <= 3",
+     "reject": true
+    },
+    {
+     "in": "1 > 2 >= 3",
+     "reject": true
+    },
+    {
+     "in": "1a",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "1++",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 * -",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "1 ** 2",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 3,
@@ -3728,6 +4469,36 @@
      "outPretty": "4"
     },
     {
+     "in": "1.125",
+     "out": 1.125,
+     "outShort": "1.125",
+     "outPretty": "1.125"
+    },
+    {
+     "in": "8 * -4",
+     "out": -32,
+     "outShort": "-32",
+     "outPretty": "-32"
+    },
+    {
+     "in": "--1",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "100",
+     "out": 100,
+     "outShort": "100",
+     "outPretty": "100"
+    },
+    {
+     "in": "x-1",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
      "in": "1 + @",
      "reject": true,
      "pos": 4
@@ -3831,6 +4602,21 @@
      "in": ".5",
      "reject": true,
      "pos": 0
+    },
+    {
+     "in": "1.5.5",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "x.y",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "1._5",
+     "reject": true,
+     "pos": 1
     }
    ],
    "nivel": 3,
@@ -4060,6 +4846,26 @@
      "outPretty": "\" \""
     },
     {
+     "in": "1e100",
+     "out": 1e+100,
+     "outShort": "1e+100",
+     "outPretty": "1e+100"
+    },
+    {
+     "in": "{\"\":0,\"\":{}}",
+     "out": {
+      "": {}
+     },
+     "outShort": "{ \"\": {} }",
+     "outPretty": "{ \"\": {} }"
+    },
+    {
+     "in": "\"1.5\"",
+     "out": "1.5",
+     "outShort": "\"1.5\"",
+     "outPretty": "\"1.5\""
+    },
+    {
      "in": "{\"a\":1,}",
      "reject": true
     },
@@ -4213,6 +5019,62 @@
     },
     {
      "in": "\"a\u0001b\"",
+     "reject": true
+    },
+    {
+     "in": "1.5.5",
+     "reject": true
+    },
+    {
+     "in": "1e.5",
+     "reject": true
+    },
+    {
+     "in": "1ee2",
+     "reject": true
+    },
+    {
+     "in": "1e--1",
+     "reject": true
+    },
+    {
+     "in": "-e",
+     "reject": true
+    },
+    {
+     "in": "1E",
+     "reject": true
+    },
+    {
+     "in": "--1",
+     "reject": true
+    },
+    {
+     "in": "-.5",
+     "reject": true
+    },
+    {
+     "in": "1-1",
+     "reject": true
+    },
+    {
+     "in": "010",
+     "reject": true
+    },
+    {
+     "in": "{\"a\":1",
+     "reject": true
+    },
+    {
+     "in": "\"\\1\"",
+     "reject": true
+    },
+    {
+     "in": "\"\\-\"",
+     "reject": true
+    },
+    {
+     "in": "\"\\.\"",
      "reject": true
     }
    ],
@@ -4903,6 +5765,89 @@
      "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: {\n    op: \"AND\",\n    left: {\n      op: \"OR\",\n      left: { op: \"=\", left: { col: \"a\" }, right: { num: 1 } },\n      right: { op: \"=\", left: { col: \"b\" }, right: { num: 2 } }\n    },\n    right: { op: \"=\", left: { col: \"c\" }, right: { num: 3 } }\n  },\n  orderBy: [],\n  limit: null\n}"
     },
     {
+     "in": "SELECT * FROM t LIMIT 100",
+     "out": {
+      "select": "*",
+      "from": "t",
+      "where": null,
+      "orderBy": [],
+      "limit": 100
+     },
+     "outShort": "{ select: \"*\", from: \"t\", where: null, orderBy: [], limit: 100 }",
+     "outPretty": "{ select: \"*\", from: \"t\", where: null, orderBy: [], limit: 100 }"
+    },
+    {
+     "in": "SELECT a FROM t ORDER BY a, b, c",
+     "out": {
+      "select": [
+       "a"
+      ],
+      "from": "t",
+      "where": null,
+      "orderBy": [
+       {
+        "col": "a",
+        "dir": "ASC"
+       },
+       {
+        "col": "b",
+        "dir": "ASC"
+       },
+       {
+        "col": "c",
+        "dir": "ASC"
+       }
+      ],
+      "limit": null
+     },
+     "outShort": "{ select: [\"a\"], from: \"t\", where: null, orderBy: [{ col: \"a\", dir: \"ASC\" }, { col: \"b\", dir: \"ASC\" }, { col: \"c\", dir: \"ASC\" }], limit: null }",
+     "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: null,\n  orderBy: [\n    { col: \"a\", dir: \"ASC\" },\n    { col: \"b\", dir: \"ASC\" },\n    { col: \"c\", dir: \"ASC\" }\n  ],\n  limit: null\n}"
+    },
+    {
+     "in": "SELECT a FROM t WHERE s = 'Ana_B'",
+     "out": {
+      "select": [
+       "a"
+      ],
+      "from": "t",
+      "where": {
+       "op": "=",
+       "left": {
+        "col": "s"
+       },
+       "right": {
+        "str": "Ana_B"
+       }
+      },
+      "orderBy": [],
+      "limit": null
+     },
+     "outShort": "{ select: [\"a\"], from: \"t\", where: { op: \"=\", left: { col: \"s\" }, right: { str: \"Ana_B\" } }, orderBy: [], limit: null }",
+     "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: { op: \"=\", left: { col: \"s\" }, right: { str: \"Ana_B\" } },\n  orderBy: [],\n  limit: null\n}"
+    },
+    {
+     "in": "SELECT a FROM t WHERE s = ''''''",
+     "out": {
+      "select": [
+       "a"
+      ],
+      "from": "t",
+      "where": {
+       "op": "=",
+       "left": {
+        "col": "s"
+       },
+       "right": {
+        "str": "''"
+       }
+      },
+      "orderBy": [],
+      "limit": null
+     },
+     "outShort": "{ select: [\"a\"], from: \"t\", where: { op: \"=\", left: { col: \"s\" }, right: { str: \"''\" } }, orderBy: [], limit: null }",
+     "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: { op: \"=\", left: { col: \"s\" }, right: { str: \"''\" } },\n  orderBy: [],\n  limit: null\n}"
+    },
+    {
      "in": "SELECT FROM t",
      "reject": true,
      "pos": 7
@@ -5040,6 +5985,45 @@
      "in": "",
      "reject": true,
      "pos": 0
+    },
+    {
+     "in": "t",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "SELECT = FROM t",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "SELECT a FROM t ASC",
+     "reject": true,
+     "pos": 16
+    },
+    {
+     "in": "SELECT a FROM t WHERE a )",
+     "reject": true,
+     "pos": 24
+    },
+    {
+     "in": "SELECT a FROM t WHERE = a",
+     "reject": true,
+     "pos": 22
+    },
+    {
+     "in": "SELECT a FROM t WHERE OR a = 1",
+     "reject": true,
+     "pos": 22
+    },
+    {
+     "in": "SELECT a FROM t ORDER BY a; b",
+     "reject": true,
+     "pos": 28
+    },
+    {
+     "in": "SELECT * FROM t LIMIT 5X",
+     "reject": true
     }
    ],
    "nivel": 3,
@@ -5710,6 +6694,67 @@
      "outPretty": "{ rep: { rep: { lit: \"a\" }, quant: \"*\" }, quant: \"*\" }"
     },
     {
+     "in": "a1",
+     "out": {
+      "seq": [
+       {
+        "lit": "a"
+       },
+       {
+        "lit": "1"
+       }
+      ]
+     },
+     "outShort": "{ seq: [{ lit: \"a\" }, { lit: \"1\" }] }",
+     "outPretty": "{ seq: [{ lit: \"a\" }, { lit: \"1\" }] }"
+    },
+    {
+     "in": "a1+",
+     "out": {
+      "seq": [
+       {
+        "lit": "a"
+       },
+       {
+        "rep": {
+         "lit": "1"
+        },
+        "quant": "+"
+       }
+      ]
+     },
+     "outShort": "{ seq: [{ lit: \"a\" }, { rep: { lit: \"1\" }, quant: \"+\" }] }",
+     "outPretty": "{ seq: [{ lit: \"a\" }, { rep: { lit: \"1\" }, quant: \"+\" }] }"
+    },
+    {
+     "in": "[a-a]",
+     "out": {
+      "classe": [
+       [
+        "a",
+        "a"
+       ]
+      ],
+      "neg": false
+     },
+     "outShort": "{ classe: [[\"a\", \"a\"]], neg: false }",
+     "outPretty": "{ classe: [[\"a\", \"a\"]], neg: false }"
+    },
+    {
+     "in": "[\\\\]",
+     "out": {
+      "classe": [
+       [
+        "\\",
+        "\\"
+       ]
+      ],
+      "neg": false
+     },
+     "outShort": "{ classe: [[\"\\\\\", \"\\\\\"]], neg: false }",
+     "outPretty": "{ classe: [[\"\\\\\", \"\\\\\"]], neg: false }"
+    },
+    {
      "in": "(",
      "reject": true,
      "pos": 1
@@ -5817,6 +6862,11 @@
      "in": "a(?)",
      "reject": true,
      "pos": 2
+    },
+    {
+     "in": "+",
+     "reject": true,
+     "pos": 0
     }
    ],
    "nivel": 3,
@@ -6181,6 +7231,43 @@
      "outPretty": "[\"-\", 1, [\"-\", 2, [\"-\", 3, 4]]]"
     },
     {
+     "in": "(a, b, c) => a",
+     "out": {
+      "params": [
+       "a",
+       "b",
+       "c"
+      ],
+      "corpo": "a"
+     },
+     "outShort": "{ params: [\"a\", \"b\", \"c\"], corpo: \"a\" }",
+     "outPretty": "{ params: [\"a\", \"b\", \"c\"], corpo: \"a\" }"
+    },
+    {
+     "in": "abc1",
+     "out": "abc1",
+     "outShort": "\"abc1\"",
+     "outPretty": "\"abc1\""
+    },
+    {
+     "in": "X",
+     "out": "X",
+     "outShort": "\"X\"",
+     "outPretty": "\"X\""
+    },
+    {
+     "in": "aB",
+     "out": "aB",
+     "outShort": "\"aB\"",
+     "outPretty": "\"aB\""
+    },
+    {
+     "in": "100",
+     "out": 100,
+     "outShort": "100",
+     "outPretty": "100"
+    },
+    {
      "in": "(a, b) =>",
      "reject": true,
      "pos": 9
@@ -6261,6 +7348,46 @@
      "in": "()",
      "reject": true,
      "pos": 1
+    },
+    {
+     "in": "_",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "1a",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "1_",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "a_b",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "a 1",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "(x",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "a ++ b",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "(1) => x",
+     "reject": true,
+     "pos": 4
     }
    ],
    "nivel": 3,
@@ -6515,6 +7642,86 @@
      "outPretty": "[\"4 true 2\"]"
     },
     {
+     "in": "print 8 >= 4 + 2, 7 <= 5 + 3, 7 > 5 + 3, 7 < 5 - 3, 1 + 2 >= 3;",
+     "out": [
+      "true true false false true"
+     ],
+     "outShort": "[\"true true false false true\"]",
+     "outPretty": "[\"true true false false true\"]"
+    },
+    {
+     "in": "print 7 - 5 < 3, 7 * 5 < 3, 7 / 5 < 3, 7 % 5 < 3, 7 > 5 % 3;",
+     "out": [
+      "true false true true true"
+     ],
+     "outShort": "[\"true false true true true\"]",
+     "outPretty": "[\"true false true true true\"]"
+    },
+    {
+     "in": "print 7 != 5 == 3, 7 == 5 < 3, 7 != 5 > 3, 7 == 5 <= 3, 3 == 3 >= 1;",
+     "out": [
+      "false false true false false"
+     ],
+     "outShort": "[\"false false true false false\"]",
+     "outPretty": "[\"false false true false false\"]"
+    },
+    {
+     "in": "print 7 < 5 == 3, 7 < 5 != 3, 2 > 2, !!1, !0 * 3;",
+     "out": [
+      "false true false true 3"
+     ],
+     "outShort": "[\"false true false true 3\"]",
+     "outPretty": "[\"false true false true 3\"]"
+    },
+    {
+     "in": "print 6 % 4 / 2, 7 + 5 % 3;",
+     "out": [
+      "1 9"
+     ],
+     "outShort": "[\"1 9\"]",
+     "outPretty": "[\"1 9\"]"
+    },
+    {
+     "in": "print 0 && 1 || 2, 7 || 5 && 3, 7 && 5 && 3, 7 || 5 || 3, 7 < 5 || 3;",
+     "out": [
+      "2 7 3 7 3"
+     ],
+     "outShort": "[\"2 7 3 7 3\"]",
+     "outPretty": "[\"2 7 3 7 3\"]"
+    },
+    {
+     "in": "print 0 && 1 == 2, 3 == 3 && 1, 0 && 1 != 2, 0 || 1 > 2, (5 || 3);",
+     "out": [
+      "0 1 0 false 5"
+     ],
+     "outShort": "[\"0 1 0 false 5\"]",
+     "outPretty": "[\"0 1 0 false 5\"]"
+    },
+    {
+     "in": "let x = 1 || 2; print x;",
+     "out": [
+      "1"
+     ],
+     "outShort": "[\"1\"]",
+     "outPretty": "[\"1\"]"
+    },
+    {
+     "in": "let aB = 2; let a_b = 3; print aB, a_b;",
+     "out": [
+      "2 3"
+     ],
+     "outShort": "[\"2 3\"]",
+     "outPretty": "[\"2 3\"]"
+    },
+    {
+     "in": "if (0 || 1) { { print \"\"; } }",
+     "out": [
+      ""
+     ],
+     "outShort": "[\"\"]",
+     "outPretty": "[\"\"]"
+    },
+    {
      "in": "print 1",
      "reject": true,
      "pos": 7
@@ -6621,6 +7828,43 @@
      "in": "print 1 @ 2;",
      "reject": true,
      "pos": 8
+    },
+    {
+     "in": "print 7 <= 5 > 3;",
+     "reject": true
+    },
+    {
+     "in": "print 7 >= 5 <= 3;",
+     "reject": true
+    },
+    {
+     "in": "print 7 > 5 >= 3;",
+     "reject": true
+    },
+    {
+     "in": "x = 1 || 2;",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "let x 1;",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "print .5;",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "print 1.5.5;",
+     "reject": true,
+     "pos": 9
+    },
+    {
+     "in": "iff (true) { }",
+     "reject": true,
+     "pos": 4
     }
    ],
    "nivel": 3,
@@ -6918,6 +8162,65 @@
      },
      "outShort": "{ ok: 2, erros: [30] }",
      "outPretty": "{ ok: 2, erros: [30] }"
+    },
+    {
+     "in": "print 1 + 2 + 3;",
+     "out": {
+      "ok": 1,
+      "erros": []
+     },
+     "outShort": "{ ok: 1, erros: [] }",
+     "outPretty": "{ ok: 1, erros: [] }"
+    },
+    {
+     "in": "print 100;",
+     "out": {
+      "ok": 1,
+      "erros": []
+     },
+     "outShort": "{ ok: 1, erros: [] }",
+     "outPretty": "{ ok: 1, erros: [] }"
+    },
+    {
+     "in": "let _ = 1; let a_b = 2;",
+     "out": {
+      "ok": 2,
+      "erros": []
+     },
+     "outShort": "{ ok: 2, erros: [] }",
+     "outPretty": "{ ok: 2, erros: [] }"
+    },
+    {
+     "in": "let B = 1; print B + x1;",
+     "out": {
+      "ok": 2,
+      "erros": []
+     },
+     "outShort": "{ ok: 2, erros: [] }",
+     "outPretty": "{ ok: 2, erros: [] }"
+    },
+    {
+     "in": ";;",
+     "out": {
+      "ok": 0,
+      "erros": [
+       0,
+       1
+      ]
+     },
+     "outShort": "{ ok: 0, erros: [0, 1] }",
+     "outPretty": "{ ok: 0, erros: [0, 1] }"
+    },
+    {
+     "in": "printX;",
+     "out": {
+      "ok": 0,
+      "erros": [
+       0
+      ]
+     },
+     "outShort": "{ ok: 0, erros: [0] }",
+     "outPretty": "{ ok: 0, erros: [0] }"
     }
    ],
    "nivel": 2,
@@ -7404,6 +8707,76 @@
      },
      "outShort": "{ first: { cmd: \"id\", R: \"( =\", args: \"num\", M: \",\" }, follow: { cmd: \"$\", R: \"$\", args: \")\", M: \")\" }, anulavel: \"M R args\" }",
      "outPretty": "{\n  first: { cmd: \"id\", R: \"( =\", args: \"num\", M: \",\" },\n  follow: { cmd: \"$\", R: \"$\", args: \")\", M: \")\" },\n  anulavel: \"M R args\"\n}"
+    },
+    {
+     "in": "S: A x | B; A: B; B: |",
+     "out": {
+      "first": {
+       "S": "x",
+       "A": "",
+       "B": ""
+      },
+      "follow": {
+       "S": "$",
+       "A": "x",
+       "B": "$ x"
+      },
+      "anulavel": "A B S"
+     },
+     "outShort": "{ first: { S: \"x\", A: \"\", B: \"\" }, follow: { S: \"$\", A: \"x\", B: \"$ x\" }, anulavel: \"A B S\" }",
+     "outPretty": "{\n  first: { S: \"x\", A: \"\", B: \"\" },\n  follow: { S: \"$\", A: \"x\", B: \"$ x\" },\n  anulavel: \"A B S\"\n}"
+    },
+    {
+     "in": "S: c a; A: ; B: | S A; C: B | C c | A",
+     "out": {
+      "first": {
+       "S": "c",
+       "A": "",
+       "B": "c",
+       "C": "c"
+      },
+      "follow": {
+       "S": "$ c",
+       "A": "c",
+       "B": "c",
+       "C": "c"
+      },
+      "anulavel": "A B C"
+     },
+     "outShort": "{ first: { S: \"c\", A: \"\", B: \"c\", C: \"c\" }, follow: { S: \"$ c\", A: \"c\", B: \"c\", C: \"c\" }, anulavel: \"A B C\" }",
+     "outPretty": "{\n  first: { S: \"c\", A: \"\", B: \"c\", C: \"c\" },\n  follow: { S: \"$ c\", A: \"c\", B: \"c\", C: \"c\" },\n  anulavel: \"A B C\"\n}"
+    },
+    {
+     "in": "S: A; A: S | S b S",
+     "out": {
+      "first": {
+       "S": "",
+       "A": ""
+      },
+      "follow": {
+       "S": "$ b",
+       "A": "$ b"
+      },
+      "anulavel": ""
+     },
+     "outShort": "{ first: { S: \"\", A: \"\" }, follow: { S: \"$ b\", A: \"$ b\" }, anulavel: \"\" }",
+     "outPretty": "{\n  first: { S: \"\", A: \"\" },\n  follow: { S: \"$ b\", A: \"$ b\" },\n  anulavel: \"\"\n}"
+    },
+    {
+     "in": "S: S; A: S | A c",
+     "out": {
+      "first": {
+       "S": "",
+       "A": ""
+      },
+      "follow": {
+       "S": "$ c",
+       "A": "c"
+      },
+      "anulavel": ""
+     },
+     "outShort": "{ first: { S: \"\", A: \"\" }, follow: { S: \"$ c\", A: \"c\" }, anulavel: \"\" }",
+     "outPretty": "{\n  first: { S: \"\", A: \"\" },\n  follow: { S: \"$ c\", A: \"c\" },\n  anulavel: \"\"\n}"
     }
    ],
    "nivel": 3,

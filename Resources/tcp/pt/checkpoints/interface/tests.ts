@@ -204,6 +204,35 @@ test('O cache vale 30 s', (t, P) => {
   sent(t, w, [ASK_GW]);
 });
 
+test('Vários prazos vencem no mesmo tick', (t, P) => {
+  const w = open(t, P);
+  const askPeer = `ARP pedido de ${ME_IP}: quem tem ${PEER_IP}? → ${BROADCAST}`;
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
+  sent(t, w, [ASK_GW, askPeer]);
+  tick(t, w, 5000);
+  /* Os dois pedidos venceram, e os dois datagramas foram descartados: as respostas só ensinam. */
+  recv(t, w, arpReply(GW_MAC, GW_IP));
+  recv(t, w, arpReply(PEER_MAC, PEER_IP));
+  sent(t, w, []);
+  tick(t, w, 30000);
+  /* As duas entradas do cache também venceram juntas. */
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
+  sent(t, w, [ASK_GW, askPeer]);
+});
+
+test('O datagrama que esperava sai uma vez só', (t, P) => {
+  const w = open(t, P);
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  sent(t, w, [ASK_GW]);
+  recv(t, w, arpReply(GW_MAC, GW_IP));
+  sent(t, w, [`IPv4 ${ME_IP}→192.168.7.10 ttl=64 → ${GW_MAC}`]);
+  /* O gateway pergunta por outra máquina: a interface aprende de novo, e nada mais esperava. */
+  recv(t, w, arpRequest(GW_MAC, GW_IP, '10.0.0.9'));
+  sent(t, w, []);
+});
+
 test('Aprender de novo renova a entrada', (t, P) => {
   const w = open(t, P);
   recv(t, w, arpReply(GW_MAC, GW_IP));

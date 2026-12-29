@@ -190,6 +190,18 @@ import Testing
         #expect(rows(9) == 8.5)
     }
 
+    /// A linha era lida com a assinatura, o nome do símbolo do ícone e a assinatura outra vez.
+    @Test func aSuggestionIsReadOnce() throws {
+        let view = CompletionView { _ in }
+        view.show([CompletionItem(name: "eof", kind: .method, signature: "eof(): boolean")], pointSize: 13, keepingWidth: false, language: .pt)
+        let row = try #require(view.table.rowView(atRow: 0, makeIfNecessary: true))
+        #expect(row.accessibilityLabel() == "eof(): boolean, método")
+        let cell = try #require(view.table.view(atColumn: 0, row: 0, makeIfNecessary: true))
+        let parts = [cell] + cell.subviews
+        #expect(parts.count == 3 && parts.allSatisfy { !$0.isAccessibilityElement() })
+        #expect(cell.subviews.compactMap { ($0 as? NSControl)?.cell }.allSatisfy { !$0.isAccessibilityElement() })
+    }
+
     @Test(arguments: ["⇥", "⏎"]) func tabAndReturnAccept(_ key: String) throws {
         let b = try bench()
         try b.type("s.ma" + key)

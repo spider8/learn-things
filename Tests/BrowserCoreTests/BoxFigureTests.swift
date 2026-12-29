@@ -106,6 +106,27 @@ func widthsDownFigureMatchesTheEngine(lang: AppLanguage) async throws {
     #expect(open.map(\.y) == [8, 8, 38] && open[1].height == 48)
 }
 
+/// Com o bloco vazio em −30, os dois nomes caíam um no outro, e a linha do vazio cortava o segundo.
+@Test(arguments: [7.5, 10.5]) func marginFigureKeepsItsNamesApart(room: Double) throws {
+    for hollow in stride(from: -30.0, through: 50, by: 1) {
+        let sketch = MarginSketch(scene: .empty, hollow: hollow), centers = sketch.nameCenters(room: room)
+        let first = try #require(centers["1"]), second = try #require(centers["2"]), empty = try #require(centers["0"])
+        let line = try #require(sketch.result.blocks.first { $0.id == "0" }).y
+        #expect(abs(second - empty) >= min(room, 9), "\(hollow)")
+        #expect(abs(first - empty) >= room, "\(hollow)")
+        #expect(abs(second - line) >= 4.5, "\(hollow): a linha corta o nome")
+    }
+    for gap in stride(from: -30.0, through: 0, by: 1) {
+        let centers = MarginSketch(bottom: gap, top: 0).nameCenters(room: room)
+        #expect(abs(centers["1"]! - centers["2"]!) >= room, "\(gap)")
+    }
+}
+
+@Test(arguments: AppLanguage.allCases) func marginFigureHasNoMarginToLeaveAtZero(lang: AppLanguage) {
+    let notes = [0.0, 10].map { MarginSketch(scene: .parent, child: $0).note(lang) }
+    #expect(notes[0] != notes[1] && notes[0].contains(lang.t("has no margin", "sem margem")))
+}
+
 @Test(arguments: AppLanguage.allCases)
 func measuredTextIsMeasuredByTheEngine(lang: AppLanguage) async throws {
     let text = MeasuredText.paragraph(lang)

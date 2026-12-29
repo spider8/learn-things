@@ -73,7 +73,7 @@ private struct GrowthFigure: View {
                 Button("push × 9") { vec = vec.after(9) }.disabled(vec.count + 9 > Self.limit)
                 Button(lang.t("Start over", "Recomeçar")) { vec = VecGrowth(reserved: vec.reserved) }.disabled(vec.count == 0)
             }
-            .controlSize(.small)
+            .figureControls()
             WithWidth { board(min($0, 620 * scale.figureScale)) }
             FlowLayout(spacing: 8) {
                 ValueChip(name: lang.t("blocks requested", "blocos pedidos"), value: "\(vec.blocks.count)", tint: RustInk.tag)
@@ -276,7 +276,7 @@ private struct BucketsFigure: View {
                 Button(lang.t("Search", "Procurar")) { searching = true }.disabled(key.isEmpty)
                 Button(lang.t("Start over", "Recomeçar")) { (map, typed, searching) = (nil, nil, false) }.disabled(map == nil && typed == nil && !searching)
             }
-            .controlSize(.small)
+            .figureControls()
             WithWidth { board(min($0, 560 * scale.figureScale)) }
                 .moves(key, .smooth(duration: 0.3))
                 .moves(current)

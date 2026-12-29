@@ -18,7 +18,7 @@ struct StopSlider: View {
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             Slider(value: Binding(get: { Double(stop) }, set: { stop = Int($0.rounded()) }), in: 0...Double(max(1, count - 1)), step: 1)
                 .labelsHidden()
-                .controlSize(.small)
+                .figureControls()
                 .frame(maxWidth: 360)
                 .accessibilityLabel(name)
                 .accessibilityValue(value)

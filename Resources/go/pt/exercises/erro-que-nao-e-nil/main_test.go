@@ -29,3 +29,8 @@ func TestTipo(t *testing.T) {
 	var recusa *ErroDeSenha
 	confira(t, "errors.As acha o *ErroDeSenha", errors.As(Entrar("abc"), &recusa), true)
 }
+
+// Sete letras ainda são poucas
+func TestSete(t *testing.T) {
+	confira(t, `Entrar("1234567") == nil`, Entrar("1234567") == nil, false)
+}

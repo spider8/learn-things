@@ -46,7 +46,7 @@ struct NamedSlider: View {
             .fixedSize()
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-        .controlSize(.small)
+        .figureControls()
     }
 }
 

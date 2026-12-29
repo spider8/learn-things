@@ -59,6 +59,10 @@ import LearnCore
         #expect(failed.diagnostics.map(\.line) == [1])
         #expect(await result(octal, ProgramTest(args: ["8"], stdout: "nao\n")).passed)
         #expect(await result("nada; exit 3", ProgramTest(stdout: "", status: 3)).passed)
+        #expect(await result("nada; exit 3", ProgramTest(stdout: "", status: .nonzero)).passed)
+        #expect(await !result("true", ProgramTest(stdout: "", status: .nonzero)).passed)
+        #expect(await result("grep x /dev/null", ProgramTest(stdout: "", status: .any)).passed)
+        #expect(await !result("nada", ProgramTest(stdout: "", status: .any)).passed)
         #expect(await result("nada; true", ProgramTest(stdout: "", stderr: "not found")).passed)
         #expect(await result("echo aviso >&2", ProgramTest(stdout: "")).passed, "só o que o bash acusa conta")
     }

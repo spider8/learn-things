@@ -55,6 +55,14 @@ export const cases = {
       ['p', '[100, 50]', ['the point after toPanel(p, …)', 'o ponto depois de toPanel(p, …)']],
       ['q', '[500, 200]', ['the point after toDrawing(q, …)', 'o ponto depois de toDrawing(q, …)']],
     ]),
+    test('Sizes and points with fractions', 'Tamanhos e pontos com fração', [
+      [`P.toPanel([-20.5, 410.25], VIEW, ${WIDE})`, '[159.5, 410.25]', ['a point outside the drawing goes to the margin', 'um ponto fora do desenho vai para a margem']],
+      ['P.toPanel([100, 100], VIEW, { width: 320.64, height: 600.4 })', '[50.1, 250.1]', ['scale 0.501, 400 left over, 200 above', 'escala 0,501, sobram 400, 200 em cima']],
+      ['P.toDrawing([50.1, 250.1], VIEW, { width: 320.64, height: 600.4 })', '[100, 100]'],
+      ['P.toDrawing([1250, 1.25], VIEW, { width: 1600, height: 1000 })', '[500, 0.5]'],
+      ['P.toPanel([0.5, 0.25], { width: 1.5, height: 1 }, { width: 3, height: 2 })', '[1, 0.5]'],
+      ['P.toDrawing([1, 0.5], { width: 1.5, height: 1 }, { width: 3, height: 2 })', '[0.5, 0.25]'],
+    ]),
   ],
 
   line: [
@@ -89,6 +97,13 @@ export const cases = {
       ['P.subtract(b, a)', '[4, 3]'],
       ['[a, b]', '[[3, 3], [7, 6]]', ['a and b after the call', 'a e b depois da chamada']],
     ]),
+    test('Fractions, negatives and longer lists', 'Frações, negativos e listas mais longas', [
+      ['P.subtract([0.5, -2.25, 1200], [1.25, -4, 200])', '[-0.75, 1.75, 1000]'],
+      ['P.subtract([5, 6, 7, 8, 9], [1, 1, 1, 1, 1])', '[4, 5, 6, 7, 8]', ['any number of components', 'qualquer quantidade de componentes']],
+      ['P.lengthOf([0.3, 0.4])', '0.5'],
+      ['P.lengthOf([600, 800])', '1000'],
+      ['P.lengthOf([1, 1, 1, 1, 1, 1, 1, 1, 1])', '3', ['the root of nine ones', 'a raiz de nove vezes 1']],
+    ]),
   ],
 
   motion: [
@@ -121,6 +136,16 @@ export const cases = {
       ['P.lerpPoint(a, b, 0.75)', '[240, 142.5]'],
       ['P.lerpPoint(a, b, 0.25)', '[120, 107.5]', ['an earlier t, asked afterwards', 'um t anterior, pedido depois']],
       ['[a, b]', '[[60, 90], [300, 160]]', ['a and b after the calls', 'a e b depois das chamadas']],
+    ]),
+    test('A point past the ends', 'Um ponto além das pontas', [
+      ['P.lerpPoint([0, 0], [8, 4], 1.5)', '[12, 6]'],
+      ['P.lerpPoint([0, 0], [8, 4], -0.5)', '[-4, -2]'],
+      ['P.lerpPoint([3, 5], [8, 4], 0)', '[3, 5]'],
+      ['P.lerpPoint([3, 5], [8, 4], 1)', '[8, 4]'],
+    ]),
+    test('Fractions and negatives', 'Frações e negativos', [
+      ['P.lerp(0.5, -1.1, 0.25)', '0.1', ['0.5 − 1.6 × 0.25', '0,5 − 1,6 × 0,25']],
+      ['P.lerpPoint([-0.5, 0.25], [1.5, -0.75], 0.75)', '[1, -0.5]'],
     ]),
   ],
 
@@ -155,6 +180,13 @@ export const cases = {
       ['P.lengthOf(P.direction(73))', '1'],
       ['P.lengthOf(P.direction(200))', '1'],
     ]),
+    test('Any angle, not only the whole ones', 'Qualquer ângulo, não só os inteiros', [
+      ['P.radians(22.5)', '0.392699'],
+      ['P.radians(1)', '0.017453'],
+      ['P.radians(720)', '12.566371', ['two turns are 4π', 'duas voltas são 4π']],
+      ['P.direction(22.5)', '[0.92388, 0.382683]'],
+      ['P.direction(405)', '[0.707107, 0.707107]', ['a turn and 45°', 'uma volta e mais 45°']],
+    ]),
   ],
 
   iso: [
@@ -188,6 +220,10 @@ export const cases = {
       ['P.isoToScreen([50, 40, 0], [40, 40, 0], 4, [320, 110])', '[354.641016, 130]'],
       ['P.isoToScreen([10, 0, 0], [0, 10, 0], 2, [0, 0])', '[34.641016, 0]'],
       ['P.isoToScreen([40, 40, 15], [40, 40, 5], 4, [320, 110])', '[320, 70]', ['the center has a height too: 10 above it, times 4', 'o centro também tem altura: 10 acima dele, vezes 4']],
+    ]),
+    test('Fractions and negatives', 'Frações e negativos', [
+      ['P.projectIso([0.5, 0.25, 0.1])', '[0.216506, 0.275]'],
+      ['P.isoToScreen([-1.5, 2.5, 0.5], [0.5, -1.5, -0.25], 0.5, [-10.5, 0.25])', '[-13.098076, 0.375]', ['the point minus the center is (−2, 4, 0.75)', 'o ponto menos o centro é (−2, 4, 0,75)']],
     ]),
   ],
 
@@ -251,6 +287,10 @@ export const cases = {
       'const outward = face => { const [a, b, c] = face.map(i => shape.vertices[i]); return P.dot(P.faceNormal(a, b, c), P.subtract(a, middle)) > 0; };',
       ['shape.faces.map(outward)', '[true, true, true, true, true, true]', ['the normal of each face points away from the middle', 'a normal de cada face aponta para longe do meio']],
     ]),
+    test('Sizes with fractions', 'Tamanhos com fração', [
+      ['P.box(0.5, 1.5, 2.5).vertices.slice(1, 3)', '[[0.5, 0, 0], [0.5, 1.5, 0]]'],
+      ['P.box(0.5, 1.5, 2.5).vertices[6]', '[0.5, 1.5, 2.5]', ['the corner opposite the origin', 'o canto oposto à origem']],
+    ]),
   ],
 
   visibility: [
@@ -302,6 +342,20 @@ export const cases = {
       ['P.paintOrder(depths)', '[1, 3, 0, 2]'],
       ['depths', '[10, 20, 10, 20]', ['the list after the call', 'a lista depois da chamada']],
     ]),
+    test('Products with fractions', 'Produtos com fração', [
+      ['P.dot([0.5, 2, 1], [1, 0.25, -1.5])', '-0.5', ['0.5 + 0.5 − 1.5', '0,5 + 0,5 − 1,5']],
+      ['P.cross([0.5, 0, 2], [0, 1.5, 0])', '[-3, 0, 0.75]'],
+      ['P.faceNormal([-1, -0.5, 0], [1, -0.5, 0], [-1, 0.5, 0.5])', '[0, -1, 2]', ['the edges are (2, 0, 0) and (0, 1, 0.5)', 'as arestas são (2, 0, 0) e (0, 1, 0,5)']],
+    ]),
+    test('The lengths take part in the sign', 'Os comprimentos participam do sinal', [
+      ['P.isFacing([1, -1, 0], [4, 3, 0])', 'true', ['4 − 3 is positive', '4 − 3 é positivo']],
+      ['P.isFacing([3, -1, 0], [1, 2, 1])', 'true', ['3 − 2 is positive', '3 − 2 é positivo']],
+      ['P.isFacing([0, 0, 6], [0, 0, 0.4])', 'true', ['an eye very close to the top', 'um olho muito perto do tampo']],
+      ['P.isFacing([0, 0, 6], [3, 4, 0])', 'false', ['the eye at the height of the top sees it edge-on', 'o olho na altura do tampo o vê de perfil']],
+    ]),
+    test('Many depths, some behind the eye', 'Muitas profundidades, algumas atrás do olho', [
+      ['P.paintOrder([-1, 2.5, 2.25, 0, -3, 12, 1, 0.5, 100])', '[8, 5, 1, 2, 6, 7, 3, 0, 4]'],
+    ]),
   ],
 
   light: [
@@ -342,6 +396,11 @@ export const cases = {
       'const zero = [0, 0, 0];',
       ['P.normalize(zero) === zero', 'false', ['a copy, not the same list', 'uma cópia, não a mesma lista']],
       ['P.shade([0, 0, 1], [0, 0, -1], 1)', '1', ['all ambient: every face at full brightness', 'tudo ambiente: toda face com o brilho máximo']],
+    ]),
+    test('Vectors that point down, or in between', 'Vetores que apontam para baixo ou no meio', [
+      ['P.normalize([1, 2, 2])', '[0.333333, 0.666667, 0.666667]'],
+      ['P.shade([0, 0, -1], [0, 0, -1], 0.2)', '1', ['a base lit from below', 'uma base iluminada por baixo']],
+      ['P.shade([0.6, 0, 0.8], [0, -0.6, 0.8], 0.2)', '0.712', ['0.2 + 0.8 × 0.64', '0,2 + 0,8 × 0,64']],
     ]),
   ],
 
@@ -386,6 +445,24 @@ export const cases = {
       ['P.sphere(-2, Math.PI / 2)', '[0, 0, 1]', ['at the pole every longitude is the same point', 'no polo toda longitude é o mesmo ponto']],
       ['P.lengthOf(P.sphere(1.1, -0.7))', '1'],
     ]),
+    test('The eye moves, the point moves the other way', 'O olho anda, o ponto vai para o outro lado', [
+      'const basis = P.cameraBasis(0, 0);',
+      ['P.toCamera([3, 4, 5], [2, 10, 0], basis)', '[1, 5, 6]', ['the eye 2 to the right: 3 − 2 across', 'o olho 2 à direita: 3 − 2 para o lado']],
+      ['P.toCamera([3, 4, 5], [2, 10, 1], basis)', '[1, 4, 6]', ['the eye 1 higher: 5 − 1 up', 'o olho 1 acima: 5 − 1 de altura']],
+      ['P.toCamera([1.5, -2, 0.5], [10, 3, 4], P.cameraBasis(90, 0))', '[5, -3.5, 8.5]', ['the point minus the eye is (−8.5, −5, −3.5)', 'o ponto menos o olho é (−8,5, −5, −3,5)']],
+      ['P.toCamera([0, 0, 0], [-1, -2, -3], basis)', '[1, 3, -2]', ['an eye with negative coordinates', 'um olho com coordenadas negativas']],
+    ]),
+    test('All the way around, and from below', 'A volta inteira, e por baixo', [
+      ['P.cameraBasis(-90, 0)', '{ right: [0, 1, 0], up: [0, 0, 1], forward: [1, 0, 0] }'],
+      ['P.cameraBasis(210, -30)', '{ right: [-0.866025, 0.5, 0], up: [-0.25, -0.433013, 0.866025], forward: [0.433013, 0.75, 0.5] }', ['below the floor the camera looks up', 'abaixo do chão a câmera olha para cima']],
+      ['P.cameraBasis(22.5, 0).right', '[0.92388, -0.382683, 0]'],
+      ['P.cameraBasis(450, 0).right', '[0, -1, 0]', ['a turn and 90°', 'uma volta e mais 90°']],
+    ]),
+    test('The sphere: west, south and both angles at once', 'A esfera: oeste, sul e os dois ângulos juntos', [
+      ['P.sphere(-Math.PI / 2, 0)', '[0, -1, 0]', ['90° west', '90° oeste']],
+      ['P.sphere(0, -Math.PI / 6)', '[0.866025, 0, -0.5]', ['30° south', '30° sul']],
+      ['P.sphere(Math.PI / 3, Math.PI / 4)', '[0.353553, 0.612372, 0.707107]'],
+    ]),
   ],
 
   perspective: [
@@ -418,6 +495,12 @@ export const cases = {
       'const focal = P.focalLength(400, P.radians(90));',
       ['P.projectPerspective([100, 0, 400], focal, [320, 200])', '[370, 200]'],
       ['P.projectPerspective([100, 200, 400], focal, [320, 200])', '[370, 100]'],
+    ]),
+    test('Fractions and negatives', 'Frações e negativos', [
+      ['P.focalLength(401, Math.PI / 2)', '200.5'],
+      ['P.projectOrtho([-10, -5.5, 100], 0.5, [-3.5, 0.25])', '[-8.5, 3]'],
+      ['P.projectPerspective([-0.5, 0.25, 2], 100.5, [10.5, -4])', '[-14.625, -16.5625]', ['100.5 × 0.5 / 2 is 25.125', '100,5 × 0,5 / 2 é 25,125']],
+      ['P.projectPerspective([1, 0, 0.5], 600, [0, 0])', '[1200, 0]', ['depth below 1 makes it larger', 'profundidade abaixo de 1 aumenta']],
     ]),
   ],
 
@@ -458,6 +541,14 @@ export const cases = {
     test('Clip first, divide afterwards', 'Recortar primeiro, dividir depois', [
       'const visible = P.clipSegment([0, 0, -1], [6, 3, 2], 1) ?? [];',
       ['visible.map(point => P.projectPerspective(point, 200, [320, 200]))', '[[1120, -200], [920, -100]]', ['every depth is at least 1 when the division happens', 'toda profundidade vale pelo menos 1 na hora da divisão']],
+    ]),
+    test('A near plane at 0.5', 'Um plano próximo em 0,5', [
+      ['P.clipSegment([0, 0, 0.25], [1, 0, 0.75], 0.5)', '[[0.5, 0, 0.5], [1, 0, 0.75]]'],
+      ['P.clipPolygon([[0, 0, 0.75], [1, 0, 0.75], [0.5, 0, 0.25]], 0.5)', '[[0, 0, 0.75], [1, 0, 0.75], [0.75, 0, 0.5], [0.25, 0, 0.5]]'],
+    ]),
+    test('Corner 0 behind, and a face with six corners', 'O canto 0 atrás, e uma face de seis cantos', [
+      ['P.clipPolygon([[2, 0, -1], [0, 0, 3], [4, 0, 3]], 1)', '[[1, 0, 1], [0, 0, 3], [4, 0, 3], [3, 0, 1]]', ['the edge 0 → 1 comes first, and its corner too', 'a aresta 0 → 1 vem primeiro, e o canto dela também']],
+      ['P.clipPolygon([[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]], 1)', '[[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]]'],
     ]),
   ],
 
@@ -517,6 +608,19 @@ export const cases = {
       ['P.pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 5)', '[5, 0, 0]', ['a stretch of length zero', 'um trecho de comprimento zero']],
       ['P.pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 0)', '[0, 0, 0]'],
       ['P.signal([[1, 2, 3]], 10, 4)', '{ position: [1, 2, 3], lit: 0 }', ['a route with a single point', 'uma rota de um ponto só']],
+    ]),
+    test('Short stretches and negative coordinates', 'Trechos curtos e coordenadas negativas', [
+      ['P.pathLength([[0, 0, 0], [0.5, 0, 0], [0.5, 0.25, 0]])', '0.75'],
+      ['P.pointAt([[0, 0, 0], [0.5, 0, 0], [0.5, 10, 0]], 0.25)', '[0.25, 0, 0]', ['inside a stretch shorter than 1', 'dentro de um trecho menor que 1']],
+      ['P.pointAt([[-10, 0, 0], [10, 0, 0]], 5)', '[-5, 0, 0]'],
+      ['P.signal([[-10, 0, 0], [10, 0, 0]], 2.5, 2)', '{ position: [-5, 0, 0], lit: 0 }', ['2.5 per second for 2 s', '2,5 por segundo durante 2 s']],
+    ]),
+    test('A route that ends where it started', 'Uma rota que termina onde começou', [
+      'const loop = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 0]];',
+      ['P.pathLength(loop)', '40'],
+      ['P.pointAt(loop, 35)', '[0, 5, 0]', ['halfway along the last stretch', 'no meio do último trecho']],
+      ['P.signal(loop, 10, 3.5)', '{ position: [0, 5, 0], lit: 0 }'],
+      ['P.signal(loop, 10, 4.5)', '{ position: [0, 5, 0], lit: 1 }', ['5 past the end, on the way back', '5 depois do fim, já na volta']],
     ]),
   ],
 };

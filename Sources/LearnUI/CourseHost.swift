@@ -34,8 +34,14 @@ public protocol CourseHost: AnyObject {
     /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). Todos os cursos seguem;
     /// só a tela de um curso que não abriu não tem texto para aumentar.
     var scalesText: Bool { get }
+    /// As leituras e os exercícios na ordem da barra lateral, e como abrir um deles.
+    var path: [CourseStep] { get }
+    func open(step key: String)
+    /// Se ⌘[ e ⌘] voltam e avançam no histórico numa tela fora do caminho (a Visão geral, um laboratório).
+    var stepsThroughHistory: Bool { get }
     /// O menu da tela aberta: o exercício, o checkpoint, o rascunho ou o capítulo. `nil` nas outras,
     /// onde o menu fica desligado e o ⌘↩ passa adiante, para o editor ou o botão da tela.
+    /// O Anterior e o Próximo não entram aqui: o app os põe no fim dele, em qualquer tela.
     var screenMenu: MenuContent? { get }
     /// Os menus próprios do curso (o Navegar do Parsers, o Rede do TCP, o Navegar e o Banco do
     /// SQL). No máximo dois.
@@ -46,6 +52,16 @@ public extension CourseHost {
     var scalesText: Bool { true }
     func courseMenus(_ library: LibraryActions) -> [MenuContent] { [] }
     func prepareToQuit() async {}
+    var stepsThroughHistory: Bool { false }
+
+    /// ⌘[ e ⌘]: a vizinha da tela aberta nesta hora. Sem vizinha, nada acontece.
+    func step(_ direction: CourseSteps.Direction, _ library: LibraryActions) {
+        if let steps = CourseSteps(path, at: location) {
+            if let step = steps[direction] { open(step: step.key) }
+        } else if stepsThroughHistory {
+            (direction == .previous ? library.back : library.forward)?.go()
+        }
+    }
 }
 
 public struct HelpItem: Identifiable {

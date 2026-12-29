@@ -4,7 +4,7 @@
   "concept": "mktemp in the same folder, trap and mv",
   "kind": "fix",
   "leavesNothing": true,
-  "summary": "This script was supposed to sort a file in place:\n\n```text\n$ bash sort-in-place.sh guests.txt\n```\n\nBut `>` empties the file before `sort` opens it, and what is left is an empty file. Fix it with a temporary file in the same folder and a `mv`.\n\nIf the file does not exist, the script ends with a non-zero status (that of `sort` will do, which is 2) and creates nothing. In no case may a temporary file be left in the folder.",
+  "summary": "This script was supposed to sort a file in place:\n\n```text\n$ bash sort-in-place.sh guests.txt\n```\n\nBut `>` empties the file before `sort` opens it, and what is left is an empty file. Fix it with a temporary file in the same folder and a `mv`.\n\nIf the file does not exist, the script ends with any non-zero status (that of `sort` will do) and creates nothing. In no case may a temporary file be left in the folder.",
   "hints": [
     "`tmp=$(mktemp \"$1.XXXXXX\")` creates an empty file next to the original. `sort` writes to it, and `mv` gives it the right name.",
     "If `sort` fails, the `mv` must not happen. `set -e` takes care of it, or `sort … > … && mv …`.",

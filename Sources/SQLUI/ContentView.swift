@@ -211,11 +211,11 @@ struct DetailView: View {
         case .editor:
             QueryEditorView()
         case .plan:
-            PlanView()
+            PlanView().figureControls(from: .regular)
         case .concurrency:
-            ConcurrencyView()
+            ConcurrencyView().figureControls(from: .regular)
         case .schema:
-            SchemaView()
+            SchemaView().figureControls(from: .regular)
         }
     }
 }
@@ -235,11 +235,11 @@ struct InspectorView: View {
         case .editor:
             QueryEditorInspector()
         case .plan:
-            PlanInspector()
+            PlanInspector().figureControls(from: .regular)
         case .concurrency:
-            ConcurrencyInspector()
+            ConcurrencyInspector().figureControls(from: .regular)
         case .schema:
-            SchemaInspector()
+            SchemaInspector().figureControls(from: .regular)
         }
     }
 }

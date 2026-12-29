@@ -21,7 +21,8 @@
       "North",
       "Southeast"
     ],
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   },
   {
     "name": "The second region sold nothing",

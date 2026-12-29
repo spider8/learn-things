@@ -244,7 +244,7 @@ private struct LineRangeFigure: View {
             ToolText("\(name) = \(value.wrappedValue)", ToolInk.now, size: 13, weight: .semibold).frame(width: 58 * scale.figureScale, alignment: .leading)
             Slider(value: Binding { Double(value.wrappedValue) } set: { value.wrappedValue = Int($0.rounded()); fix() }, in: Double(range.lowerBound)...Double(range.upperBound), step: 1)
                 .labelsHidden()
-                .controlSize(.small)
+                .figureControls()
                 .frame(width: 170)
                 .accessibilityLabel(name == "A" ? lang.t("First line", "Primeira linha") : lang.t("Last line", "Última linha"))
                 .accessibilityValue("\(value.wrappedValue)")

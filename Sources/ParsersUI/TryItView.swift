@@ -116,7 +116,7 @@ private struct ResultLine: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             if let c = trace.compileError {
-                Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.fail)
+                Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.fail).accessibilityLabel(app.t("Error", "Erro"))
                 Text(c.message + (c.line.map { app.t(" (line \($0))", " (linha \($0))") } ?? "")).font(Theme.mono(scale)).foregroundStyle(Theme.fail)
             } else if trace.ok {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass).accessibilityHidden(true)

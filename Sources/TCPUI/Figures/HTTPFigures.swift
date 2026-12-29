@@ -336,7 +336,7 @@ private struct RequestFeedFigure: View {
 
     private func preset(_ title: String, _ value: Set<Int>) -> some View {
         Button(title) { cuts = value }
-            .controlSize(.small)
+            .figureControls()
             .disabled(cuts == value)
     }
 

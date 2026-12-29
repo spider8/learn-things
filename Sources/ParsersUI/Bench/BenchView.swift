@@ -202,7 +202,7 @@ private struct Blueprint: View {
                 divider
                 stat(app.t("Time", "Tempo"), microseconds(run.elapsed))
                 divider
-                stat(app.t("Value", "Valor"), run.value.map { Workbench.format($0, language: app.language) } ?? "—")
+                stat(app.t("Value", "Valor"), run.result(app.language) ?? "—")
             }
         }
         .padding(20)
@@ -584,7 +584,7 @@ struct BenchInspector: View {
                 ), size: 13.5, color: Theme.prose, design: .default)
                 LabelText(app.t("Reading the tree", "Lendo a árvore"))
                     .padding(.top, 4)
-                Text(reading)
+                Text(app.bench.run.reading(app.language))
                     .font(Theme.scaled(13.5, scale: scale))
                     .foregroundStyle(Theme.prose)
                     .lineSpacing(4 * min(scale, 1.5))
@@ -601,40 +601,5 @@ struct BenchInspector: View {
             }
             return .systemAction
         })
-    }
-
-    /// "Evaluating climbs from leaves to root: 3 + 4 gives 7, 2 * 7 gives 14, …"
-    private var reading: String {
-        let run = app.bench.run
-        let lang = app.language
-        guard let root = run.root, let total = run.value else {
-            return app.t(
-                "Once the expression is valid, the tree can be evaluated climbing from leaves to root.",
-                "Quando a expressão estiver correta, a árvore pode ser avaliada subindo das folhas para a raiz."
-            )
-        }
-        var parts: [String] = []
-        func visit(_ id: Int) {
-            let node = run.nodes[id]
-            node.children.forEach(visit)
-            guard node.isOperator, let v = run.value(of: id) else { return }
-            let args = node.children.compactMap { run.value(of: $0) }.map { Workbench.format($0, language: lang) }
-            let op = node.label == "−" ? "-" : node.label
-            let gives = app.t("gives", "dá")
-            parts.append(args.count == 1
-                ? app.t("minus applied to \(args[0]) gives", "o menos aplicado a \(args[0]) dá") + " \(Workbench.format(v, language: lang))"
-                : "\(args[0]) \(op) \(args[1]) \(gives) \(Workbench.format(v, language: lang))")
-        }
-        visit(root)
-        if parts.isEmpty {
-            return app.t(
-                "The tree is a single leaf: the value is \(Workbench.format(total, language: lang)).",
-                "A árvore é uma folha só: o valor é \(Workbench.format(total, language: lang))."
-            )
-        }
-        return app.t(
-            "Evaluating climbs from leaves to root: " + parts.joined(separator: ", ") + ". The result is \(Workbench.format(total, language: lang)).",
-            "Avaliar é subir das folhas para a raiz: " + parts.joined(separator: ", ") + ". O resultado é \(Workbench.format(total, language: lang))."
-        )
     }
 }

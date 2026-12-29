@@ -93,7 +93,7 @@ struct PocketInspector: View {
                     Spacer(minLength: 6)
                     if passing {
                         Button(mine ? t("Yours", "Sua") : t("Reference", "Referência")) { lab.toggleReference(checkpoint.id) }
-                            .controlSize(.small)
+                            .figureControls()
                             .help(mine ? t("Switch this piece to the reference", "Trocar esta peça pela de referência")
                                        : t("Switch this piece back to yours", "Voltar esta peça para a sua"))
                     } else {

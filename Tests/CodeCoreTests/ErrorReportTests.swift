@@ -109,7 +109,7 @@ struct ErrorReportTests {
 
 /// O conselho do painel de testes sai do próprio teste: quem dá o código esperado, e quanto tempo ele manda esperar.
 struct TestAdviceTests {
-    private func test(_ args: [String], status: Int32 = 0) -> ProgramTest { ProgramTest(args: args, status: status) }
+    private func test(_ args: [String], status: ExitRule = 0) -> ProgramTest { ProgramTest(args: args, status: status) }
 
     @Test(arguments: AppLanguage.allCases)
     func statusThatComesFromTheCommandIsPassedOn(_ language: AppLanguage) {
@@ -131,6 +131,18 @@ struct TestAdviceTests {
         let text = TestAdvice.status(expected: 1, got: 0, test: test(["exit 3", "exit 7"], status: 1), usesGrep: false, in: language)
         #expect(text.contains("`exit 1`"))
         #expect(TestAdvice.status(expected: 0, got: 143, test: nil, usesGrep: false, in: language).contains("(15)"))
+    }
+
+    /// Quando o enunciado aceita qualquer falha, o conselho não inventa um número.
+    @Test(arguments: AppLanguage.allCases)
+    func anyFailureNamesNoNumber(_ language: AppLanguage) throws {
+        let rules = try JSONDecoder().decode([ExitRule].self, from: Data(#"[2, "nonzero", "any"]"#.utf8))
+        #expect(rules == [2, .nonzero, .any])
+        #expect(rules.map { $0.accepts(1) } == [false, true, true])
+        #expect(rules.map { $0.accepts(0) } == [false, false, true])
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode([ExitRule].self, from: Data(#"["some"]"#.utf8)) }
+        let text = TestAdvice.status(expected: .nonzero, got: 0, test: nil, usesGrep: false, in: language)
+        #expect(!text.contains(/exit \d/))
     }
 
     @Test(arguments: AppLanguage.allCases)

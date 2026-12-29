@@ -38,3 +38,8 @@ test("The center leaves before the projection", (t, P) => {
   t.expect("isoToScreen([10, 0, 0], [0, 10, 0], 2, [0, 0])", () => near(P.isoToScreen([10, 0, 0], [0, 10, 0], 2, [0, 0]), [34.641016, 0]), [34.641016, 0]);
   t.expect("the center has a height too: 10 above it, times 4: isoToScreen([40, 40, 15], [40, 40, 5], 4, [320, 110])", () => near(P.isoToScreen([40, 40, 15], [40, 40, 5], 4, [320, 110]), [320, 70]), [320, 70]);
 });
+
+test("Fractions and negatives", (t, P) => {
+  t.expect("projectIso([0.5, 0.25, 0.1])", () => near(pictured(t, [0.5, 0.25, 0.1], P.projectIso([0.5, 0.25, 0.1])), [0.216506, 0.275]), [0.216506, 0.275]);
+  t.expect("the point minus the center is (−2, 4, 0.75): isoToScreen([-1.5, 2.5, 0.5], [0.5, -1.5, -0.25], 0.5, [-10.5, 0.25])", () => near(P.isoToScreen([-1.5, 2.5, 0.5], [0.5, -1.5, -0.25], 0.5, [-10.5, 0.25]), [-13.098076, 0.375]), [-13.098076, 0.375]);
+});

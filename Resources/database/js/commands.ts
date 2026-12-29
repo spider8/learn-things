@@ -20,9 +20,12 @@ interface Result {
 
 // "1 row inserted." e "3 rows inserted.", "1 linha inserida." e "3 linhas inseridas.".
 function rowsChanged(n: number, en: string, pt: string): string {
-  if (n === 1) return tr(`1 row ${en}.`, `1 linha ${pt}.`);
-  const count = String(n).replace(/\B(?=(\d{3})+$)/g, tr(',', '.'));
-  return tr(`${count} rows ${en}.`, `${count} linhas ${pt}s.`);
+  return tr(`${numbered(n)} ${n === 1 ? 'row' : 'rows'} ${en}.`, `${numbered(n)} ${n === 1 ? `linha ${pt}` : `linhas ${pt}s`}.`);
+}
+
+/* Uma contagem com o separador de milhar do idioma: "1,500" e "1.500". */
+function numbered(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+$)/g, tr(',', '.'));
 }
 
 /* Um erro como a tela o mostra. O do SQL já vem no idioma dela; o de uma peça que quebrou é do
@@ -311,7 +314,7 @@ class Database {
       case 'drop-column': {
         this.writeLock(c);
         const n = dropColumn(c.pager, s.table, s.column);
-        return { columns: [], rows: [], message: tr(`Column ${s.column} dropped: ${n === 1 ? '1 row' : `${n} rows`} rewritten.`, `Coluna ${s.column} removida: ${n === 1 ? '1 linha regravada' : `${n} linhas regravadas`}.`) };
+        return { columns: [], rows: [], message: tr(`Column ${s.column} dropped: `, `Coluna ${s.column} removida: `) + rowsChanged(n, 'rewritten', 'regravada') };
       }
       default:
         throw new SQLError(tr('not a statement this database runs', 'não é um comando que este banco roda'));
@@ -357,8 +360,10 @@ class Database {
     const layout = columnsOf(source);
     const affinities = affinitiesOf(withRowid);
     const bound = where && foldAffinity(bind(where, layout), affinities);
-    const all = withRowid.columns.map((_, i) => i);
-    const access = planAccess(source, conjuncts(bound), all, []);
+    // O comando muda a linha, e não só a lê: como no SQLite, nenhum índice basta sozinho. O -1 é uma
+    // coluna que nenhum deles tem.
+    const needed = [...withRowid.columns.map((_, i) => i), -1];
+    const access = planAccess(source, conjuncts(bound), needed, []);
     let op = accessOperator(c.pager, source, access);
     if (bound) op = new Filter(op, bound);
     const key = withRowid.columns.findIndex(col => col.key);

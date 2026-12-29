@@ -364,7 +364,7 @@ private struct FreelistFigure: View {
                     .disabled(list == .example)
             }
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.3, design: .monospaced))
-            .controlSize(.small)
+            .figureControls()
             ZStack(alignment: .top) {
                 chain(.full).hidden().accessibilityHidden(true)
                 chain(list)

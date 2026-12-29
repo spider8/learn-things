@@ -50,6 +50,9 @@ func TestNothingExtra(t *testing.T) {
 	produced = 0
 	slices.Collect(First(endless(&produced), 0))
 	check(t, "values produced to hand over 0", produced, 0)
+	produced = 0
+	check(t, "only the first", fmt.Sprint(slices.Collect(First(endless(&produced), 1))), "[1]")
+	check(t, "values produced to hand over 1", produced, 1)
 }
 
 // The iterator works for more than one loop

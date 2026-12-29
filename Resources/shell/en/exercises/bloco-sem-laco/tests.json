@@ -24,7 +24,8 @@
     "files": {
       "network.conf": "# Network\nport = 80\nhost = 0.0.0.0\n"
     },
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   },
   {
     "name": "Only the exact title opens the block",

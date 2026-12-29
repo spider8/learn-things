@@ -319,3 +319,5 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   cursos a 100%. Ele só vê a primeira escolha de cada controle: numa régua, o texto mais comprido vai em `widest`.
 - **O RST vem antes do ack.** Na RFC 9293 (3.10.7.4) a ordem é seq, RST, SYN, ack, e um RST encerra ali. O CS 144 só marca o
   erro e segue mandando com RST: o enunciado do `sender` diz onde os dois se separam. Em SYN_SENT, desistir não manda RST (3.10.5).
+- **O teste de um valor recusado não pode ter outro motivo para falhar.** `Content-Length: 5abc` vinha com corpo, e o erro
+  era o das sobras: quem lia 5 passava. Agora a recusa é cobrada também antes de o corpo chegar.

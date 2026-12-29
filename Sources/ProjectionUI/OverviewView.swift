@@ -18,16 +18,10 @@ struct OverviewView: View {
                 ))
                 VStack(alignment: .leading, spacing: 20) {
                     ResumeCards(app) {
-                        ShortcutCard(
-                            course: .projection,
-                            symbol: "checkmark.seal.fill",
-                            title: app.t("The projector is yours", "O projetor é seu"),
-                            text: app.t(
-                                "All \(app.allCheckpoints.count) pieces passed every test. Open the Pocket Projector: the whole board is drawn by your code.",
-                                "As \(app.allCheckpoints.count) peças passaram em todos os testes. Abra o Projetor de bolso: a placa inteira sai do seu código."
-                            ),
-                            prominent: true
-                        ) { app.route = .pocket }
+                        FinishedCard(app, title: app.t("The projector is yours", "O projetor é seu"), text: app.t(
+                            "All \(app.allCheckpoints.count) pieces passed every test. Open the Pocket Projector: the whole board is drawn by your code.",
+                            "As \(app.allCheckpoints.count) peças passaram em todos os testes. Abra o Projetor de bolso: a placa inteira sai do seu código."
+                        )) { app.route = .pocket }
                     }
                     PieceMap(app.t("Your projector", "O seu projetor"), app: app, selection: Bindable(app).mapPiece)
                     StatusLegend()

@@ -106,7 +106,7 @@ private struct LostUpdateFigure: View {
                 VStack(spacing: 8) {
                     worker(side)
                     Button(lang.t("Next step of \(name(side))", "Próximo passo de \(name(side))")) { move(side) }
-                        .controlSize(.small)
+                        .figureControls()
                         .disabled(!sketch.canMove(side))
                 }
             } middle: {
@@ -117,7 +117,7 @@ private struct LostUpdateFigure: View {
             HStack(alignment: .center, spacing: 10) {
                 OutcomeNote(kind: kind, text: note, reserving: notes).frame(maxWidth: 480)
                 Button { restart() } label: { Image(systemName: "arrow.counterclockwise") }
-                    .controlSize(.small)
+                    .figureControls()
                     .help(lang.t("Start over", "Recomeçar"))
                     .accessibilityLabel(lang.t("Start over", "Recomeçar"))
                     .disabled(sketch.order.isEmpty)

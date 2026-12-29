@@ -119,6 +119,11 @@ test('Client closes in the middle of the request: 400', (t, P) => {
   receive(t, s, 'GET /notes HTTP/1.1\r\nHo');
   t.do('end()', () => s.conn.end());
   check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
+  /* A single byte is already half a request. */
+  const one = open(t, P);
+  receive(t, one, 'G');
+  t.do('end()', () => one.conn.end());
+  check(t, one, { calls: [], out: BAD_REQUEST, closes: 1 });
 });
 
 test('Client closes without sending anything', (t, P) => {

@@ -74,7 +74,7 @@ private struct OverflowChainFigure: View {
                 HStack(spacing: 10) {
                     FigureNote(lang.t("record", "registro"))
                     Slider(value: Binding { Double(size) } set: { size = Int($0) }, in: 100...16_000)
-                        .controlSize(.small)
+                        .figureControls()
                         .labelsHidden()
                         .frame(minWidth: 90, maxWidth: 260)
                         .accessibilityLabel(lang.t("Record size", "Tamanho do registro"))

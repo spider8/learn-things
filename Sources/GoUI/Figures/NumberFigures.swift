@@ -59,7 +59,7 @@ private struct IntegerWrapFigure: View {
 
     private func button(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(verbatim: title).monospacedDigit().frame(minWidth: 30 * scale.figureScale) }
-            .controlSize(.small)
+            .figureControls()
             .buttonStyle(.bordered)
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
     }

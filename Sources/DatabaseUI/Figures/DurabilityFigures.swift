@@ -110,7 +110,7 @@ private struct WritePathFigure: View {
                         .disabled(path == WritePath())
                 }
             }
-            .controlSize(.small)
+            .figureControls()
             FigureNote(text(path), reserving: longest, lines: .center).frame(maxWidth: 540)
         }
         .frame(maxWidth: 560 * scale.figureScale)

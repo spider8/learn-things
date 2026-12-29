@@ -49,3 +49,9 @@ test("The vector stays as it was", (t, P) => {
   t.expect("a copy, not the same list: normalize(zero) === zero", () => near(P.normalize(zero) === zero, false), false);
   t.expect("all ambient: every face at full brightness: shade([0, 0, 1], [0, 0, -1], 1)", () => near(P.shade([0, 0, 1], [0, 0, -1], 1), 1), 1);
 });
+
+test("Vectors that point down, or in between", (t, P) => {
+  t.expect("normalize([1, 2, 2])", () => near(P.normalize([1, 2, 2]), [0.333333, 0.666667, 0.666667]), [0.333333, 0.666667, 0.666667]);
+  t.expect("a base lit from below: shade([0, 0, -1], [0, 0, -1], 0.2)", () => near(P.shade([0, 0, -1], [0, 0, -1], 0.2), 1), 1);
+  t.expect("0.2 + 0.8 × 0.64: shade([0.6, 0, 0.8], [0, -0.6, 0.8], 0.2)", () => near(P.shade([0.6, 0, 0.8], [0, -0.6, 0.8], 0.2), 0.712), 0.712);
+});

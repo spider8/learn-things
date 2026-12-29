@@ -218,7 +218,7 @@ private struct MachineView: View {
                 },
                 zoom: zoom, active: min(step.state, count - 1), activeColor: step.ending == .lost ? Theme.fail : Theme.link
             ) { node in
-                StateDisc(name: "\(node.id)", lit: node.id == step.state, tint: step.ending == .lost ? Theme.fail : Theme.link, zoom: zoom)
+                StateDisc(name: "\(node.id)", final: node.id == sample.accepting, lit: node.id == step.state, tint: step.ending == .lost ? Theme.fail : Theme.link, zoom: zoom)
             }
         }
     }

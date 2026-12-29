@@ -34,7 +34,8 @@ package struct ShortcutCard: View {
                 Image(systemName: symbol)
                     .font(Theme.scaled(18, scale: scale, maxFactor: 1.3, weight: .semibold))
                     .foregroundStyle(accent)
-                    .frame(width: 24, alignment: .center)
+                    // O símbolo cresce com o texto, e a coluna dele também: um mais largo encostava no título.
+                    .frame(width: 26 * min(scale, 1.3), alignment: .center)
                     .padding(.top, 1)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {

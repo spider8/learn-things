@@ -11,12 +11,12 @@ fn multiplica() {
 #[test]
 fn preco_invalido() {
     let erro = total("dois", "4").unwrap_err();
-    assert_eq!(erro.to_string(), "invalid float literal");
+    assert!(erro.to_string().contains("invalid float literal"), "{erro}");
 }
 
 /// O erro da quantidade chega com a mensagem dele
 #[test]
 fn quantidade_invalida() {
     let erro = total("2.5", "quatro").unwrap_err();
-    assert_eq!(erro.to_string(), "invalid digit found in string");
+    assert!(erro.to_string().contains("invalid digit found in string"), "{erro}");
 }

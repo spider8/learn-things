@@ -34,16 +34,42 @@ private struct FigureDescription: ViewModifier {
     }
 }
 
+/// O tamanho de um controle com o texto normal. O sistema só tem degraus, e cada um sobe com o texto do guia.
+package enum ControlStep {
+    case mini, small, regular
+
+    package func size(_ scale: CGFloat) -> ControlSize {
+        let steps: [ControlSize] = switch self {
+        case .mini: [.mini, .small, .regular]
+        case .small: [.small, .regular, .large]
+        // O cabeçalho de um laboratório já é normal, e fica do tamanho das figuras quando elas o alcançam.
+        case .regular: [.regular, .regular, .large]
+        }
+        return steps[scale < 1.2 ? 0 : scale < 1.45 ? 1 : 2]
+    }
+}
+
 extension View {
-    /// Os controles de uma figura, no tamanho que acompanha o texto em volta: os do sistema só têm degraus.
-    package func figureControls() -> some View { modifier(FigureControls()) }
+    /// Os controles de uma figura ou de um laboratório, no tamanho que acompanha o texto em volta. Num `Picker`
+    /// segmentado, `rebuilt` refaz o controle na troca de degrau: sem isso o AppKit muda a altura e deixa a letra
+    /// do tamanho anterior.
+    package func figureControls(from step: ControlStep = .small, rebuilt: Bool = false) -> some View {
+        modifier(FigureControls(step: step, rebuilt: rebuilt))
+    }
 }
 
 private struct FigureControls: ViewModifier {
     @Environment(\.textScale) private var scale
+    let step: ControlStep
+    let rebuilt: Bool
 
     func body(content: Content) -> some View {
-        content.controlSize(scale < 1.2 ? .small : scale < 1.45 ? .regular : .large)
+        let size = step.size(scale)
+        if rebuilt {
+            content.controlSize(size).id(size)
+        } else {
+            content.controlSize(size)
+        }
     }
 }
 
@@ -310,7 +336,7 @@ package struct FigurePicker<Value: Hashable>: View {
             picker.pickerStyle(.segmented).fixedSize()
             picker.pickerStyle(.menu).fixedSize()
         }
-        .figureControls()
+        .figureControls(rebuilt: true)
         .onAppear {
             if let photographed, options.indices.contains(photographed) { selection = options[photographed].0 }
         }

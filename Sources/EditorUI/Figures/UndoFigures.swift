@@ -270,7 +270,7 @@ struct DotRepeatsFigure: View {
 
     private var restart: some View {
         Button { changed = 0 } label: { Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise") }
-            .controlSize(.small)
+            .figureControls()
             .disabled(done == 0)
     }
 

@@ -68,7 +68,7 @@ struct QueryEditorView: View {
             controlsRow(editor: editor, compactPicker: false, lang: lang)
             controlsRow(editor: editor, compactPicker: true, lang: lang)
         }
-        .controlSize(.small)
+        .figureControls()
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
     }

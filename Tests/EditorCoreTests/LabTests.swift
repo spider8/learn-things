@@ -237,3 +237,12 @@ func statusMessagesSpeakPortuguese(keys: String, message: String) async throws {
     #expect(note(0, 1, .en).hasPrefix("The piece you solved is saved in Portuguese, so the editor runs on the reference."))
     #expect(!note(0, 0).contains("inglês"))
 }
+
+/// Desfazer até o texto gravado apaga o `[+]`, e o `:q` sai; refazer a partir dali volta a pôr.
+@Test(arguments: [
+    (":w<CR>ix<Esc>u", false), (":w<CR>ix<Esc>", true), (":w<CR>ix<Esc>u<C-r>", true), ("ix<Esc>u", false),
+    ("ix<Esc>:w<CR>u", true), ("ix<Esc>:w<CR>u<C-r>", false), (":w<CR>xxuu", false), (":w<CR>xxu", true),
+])
+func undoingToTheSavedTextLeavesNothingToSave(keys: String, modified: Bool) async throws {
+    #expect(try await pageState("um dois\n", keys: keys, buffer: "pieces").modified == modified, "\(keys)")
+}

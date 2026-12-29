@@ -97,7 +97,7 @@ struct GoKnob: View {
                 .frame(minWidth: 34 * scale.figureScale, alignment: .leading)
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-        .controlSize(.small)
+        .figureControls()
     }
 }
 

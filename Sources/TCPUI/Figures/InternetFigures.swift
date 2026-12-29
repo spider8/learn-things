@@ -53,7 +53,7 @@ private struct NATFigure: View {
                 Button(lang.t("Server answers", "Servidor responde")) { answer() }.disabled(router.rows.isEmpty)
                 Button(lang.t("A stranger tries", "Um estranho tenta")) { knock() }
             }
-            .controlSize(.small)
+            .figureControls()
             crossing(s).frame(maxWidth: 520 * s)
             table.frame(maxWidth: 520 * s)
             FigureNote(note(last), reserving: [note(Crossing(outward: false, from: Self.stranger, to: Self.server, after: nil))], lines: .center).frame(maxWidth: 520 * s)

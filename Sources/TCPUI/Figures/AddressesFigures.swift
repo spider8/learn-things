@@ -250,7 +250,7 @@ private struct RoutesFigure: View {
                     FigureTitle(route.name, color: on ? Theme.text : Theme.secondary, mono: true)
                 }
                 .toggleStyle(.checkbox)
-                .controlSize(.small)
+                .figureControls()
                 FigureNote(lang.t("out \(route.interface)", "sai pela \(route.interface)"))
                 Spacer(minLength: 0)
                 if !on {

@@ -499,6 +499,34 @@ func TestZero(t *testing.T) {
         #expect(found.accesses.map(\.locked) == [true, false])
     }
 
+    /// Quem lê e escreve são duas das goroutines, e não a `main`.
+    @Test func anAnonymousGoroutineIsNotTheFunctionThatCreatedIt() throws {
+        func found(_ first: String, _ second: String, by goroutine: String = "goroutine 7") throws -> String {
+            let report = """
+            ==================
+            WARNING: DATA RACE
+            Read at 0x00c000114038 by \(goroutine):
+            \(first)
+
+            Previous write at 0x00c000114038 by goroutine 56:
+            \(second)
+
+            Goroutine 56 (finished) created at:
+              main.main()
+                  /tmp/x/main.go:2 +0x70
+            ==================
+            """
+            return try #require(DataRace(in: report, file: "main.go", source: "")).message(in: .pt)
+        }
+        func frame(_ name: String, _ line: Int, _ file: String = "main.go") -> String { "  \(name)()\n      /tmp/x/\(file):\(line) +0x1" }
+        let both = try found(frame("main.main.func1", 3), frame("main.main.func1", 3) + "\n" + frame("main.main.gowrap1", 3))
+        #expect(both.contains("Linha 3: uma goroutine anônima criada em main lê sem trava.\nLinha 3: outra goroutine anônima criada em main escreve sem trava."))
+        // Chamada pela própria main, ou por outra função da goroutine: não é onde a goroutine começa.
+        let called = try found(frame("main.main.func2", 5) + "\n" + frame("slices.SortFunc", 9, "sort.go") + "\n" + frame("main.main", 6),
+                               frame("main.somar", 8) + "\n" + frame("main.main.func1", 3), by: "main goroutine")
+        #expect(called.contains("Linha 5: main lê sem trava.\nLinha 8: somar escreve sem trava."))
+    }
+
     @Test func aLockInACommentDoesNotCount() throws {
         let source = "func Somar() {\n\t// mu.Lock()\n\ttotal++\n}"
         let found = try #require(race(source, ("Write", "Somar()", 3), ("write", "Somar()", 3)))

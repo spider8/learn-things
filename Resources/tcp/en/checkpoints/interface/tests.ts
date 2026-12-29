@@ -204,6 +204,35 @@ test('Cache entries expire after 30 s', (t, P) => {
   sent(t, w, [ASK_GW]);
 });
 
+test('Several deadlines expire in the same tick', (t, P) => {
+  const w = open(t, P);
+  const askPeer = `ARP request from ${ME_IP}: who has ${PEER_IP}? → ${BROADCAST}`;
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
+  sent(t, w, [ASK_GW, askPeer]);
+  tick(t, w, 5000);
+  /* Both requests expired and both datagrams were dropped: the replies only teach. */
+  recv(t, w, arpReply(GW_MAC, GW_IP));
+  recv(t, w, arpReply(PEER_MAC, PEER_IP));
+  sent(t, w, []);
+  tick(t, w, 30000);
+  /* Both cache entries expired together too. */
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
+  sent(t, w, [ASK_GW, askPeer]);
+});
+
+test('A waiting datagram leaves only once', (t, P) => {
+  const w = open(t, P);
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  sent(t, w, [ASK_GW]);
+  recv(t, w, arpReply(GW_MAC, GW_IP));
+  sent(t, w, [`IPv4 ${ME_IP}→192.168.7.10 ttl=64 → ${GW_MAC}`]);
+  /* The gateway asks for another machine: the interface learns again, and nothing else was waiting. */
+  recv(t, w, arpRequest(GW_MAC, GW_IP, '10.0.0.9'));
+  sent(t, w, []);
+});
+
 test('Re-learning refreshes cache entry', (t, P) => {
   const w = open(t, P);
   recv(t, w, arpReply(GW_MAC, GW_IP));

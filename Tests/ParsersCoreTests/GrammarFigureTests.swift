@@ -95,6 +95,8 @@ import LearnCore
             let steps = LanguageLadder.run(sample, in: band, n: n)
             #expect(steps.last!.ending != nil && steps.dropLast().allSatisfy { $0.ending == nil }, "\(sample) \(band) \(n)")
             #expect(steps.allSatisfy { !$0.message.en.isEmpty && !$0.message.pt.isEmpty })
+            // O aro duplo do desenho e o "aceito" do último passo são o mesmo fato.
+            if band == .regular { #expect(steps.last!.ending != .accepted || steps.last!.state == sample.accepting, "\(sample) \(n)") }
         }
     }
 }

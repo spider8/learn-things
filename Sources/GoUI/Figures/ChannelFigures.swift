@@ -190,7 +190,7 @@ private struct ChannelBufferFigure: View {
                     .accessibilityLabel(lang.t("Start over", "Recomeçar"))
                     .disabled(sketch == ChannelSketch(capacity: capacity))
             }
-            .controlSize(.small)
+            .figureControls()
             OutcomeNote(kind: deadlock ? .bad : stopped ? .wait : .plain, text: note, reserving: longest)
                 .frame(maxWidth: 560)
         }
@@ -303,7 +303,7 @@ private struct ChannelCloseFigure: View {
                     .help(lang.t("Start over", "Recomeçar"))
                     .accessibilityLabel(lang.t("Start over", "Recomeçar"))
             }
-            .controlSize(.small)
+            .figureControls()
             HStack(spacing: 6) {
                 Text(verbatim: "v, ok")
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
@@ -440,7 +440,7 @@ private struct SelectReadyFigure: View {
                 Button(lang.t("Run the select", "Rodar o select")) { run() }.disabled(parked)
                 Button(lang.t("Run it 300 times", "Rodar 300 vezes")) { runMany() }.disabled(parked || ready.isEmpty)
             }
-            .controlSize(.small)
+            .figureControls()
             OutcomeNote(kind: parked ? .wait : outcome == .fallback ? .plain : outcome == nil ? .plain : .good, text: note, reserving: notes)
                 .frame(maxWidth: 560)
         }
@@ -473,7 +473,7 @@ private struct SelectReadyFigure: View {
                     .fixedSize()
             }
             .toggleStyle(.namedSwitch)
-            .controlSize(.mini)
+            .figureControls(from: .mini)
             .accessibilityLabel(lang.t("Channel \(name) has a value", "O canal \(name) tem valor"))
             GeometryReader { box in
                 Capsule().fill(TokenPalette.type.opacity(0.55))

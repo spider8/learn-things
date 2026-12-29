@@ -131,7 +131,7 @@ public struct ValueComparison: Sendable, Hashable {
 /// O que não bateu num teste que roda o programa inteiro.
 public enum Mismatch: Sendable, Hashable {
     case stdout(expected: String, got: String)
-    case status(expected: Int32, got: Int32)
+    case status(expected: ExitRule, got: Int32)
     /// A saída de erro devia conter `expected`.
     case stderr(expected: String, got: String)
     /// O arquivo devia ter este conteúdo.

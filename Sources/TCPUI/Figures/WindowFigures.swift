@@ -170,7 +170,7 @@ private struct WindowFillsFigure: View {
             Toggle(lang.t("ana probes", "ana sonda"), isOn: $probes).frame(height: row)
         }
         .toggleStyle(.checkbox)
-        .controlSize(.small)
+        .figureControls()
     }
 }
 

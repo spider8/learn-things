@@ -126,6 +126,10 @@ test('Corpo menor que o Content-Length', (t, P) => {
 test('Corpo maior que o Content-Length', (t, P) => {
   const p = open(t, P);
   t.expect(`push(${JSON.stringify(post('ping from ana\n', 5))})`, () => attempt(() => p.push(post('ping from ana\n', 5))), ERRO);
+  /* A sobra também pode chegar num pedaço depois do começo do corpo. */
+  const late = open(t, P);
+  feed(t, late, post('pin', 5));
+  t.expect('push("g from ana\\n")', () => attempt(() => late.push('g from ana\n')), ERRO);
 });
 
 test('Content-Length 0', (t, P) => {
@@ -142,6 +146,10 @@ test('Content-Length que não é número', (t, P) => {
     const data = 'POST /echo HTTP/1.1\r\nContent-Length: ' + field + '\r\n\r\nhello';
     const p = open(t, P);
     t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERRO);
+    /* Nem é preciso o corpo chegar para saber. */
+    const early = data.slice(0, -'hello'.length);
+    const q = open(t, P);
+    t.expect(`push(${JSON.stringify(early)})`, () => attempt(() => q.push(early)), ERRO);
   }
 });
 

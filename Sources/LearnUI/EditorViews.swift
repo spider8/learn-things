@@ -73,13 +73,13 @@ final class EditorTextView: NSTextView {
         completion.typed(dot: insertString as? String == ".")
     }
 
-    /// Os códigos curtos do texto do curso levam espaços que não quebram (`MarkdownText.joined`), e
-    /// nenhum compilador os aceita: colados aqui, voltam a ser espaços.
+    /// Os códigos curtos do texto do curso levam espaços que não quebram e o caractere que segura o `$`
+    /// (`MarkdownText.joined`), e nenhum compilador os aceita: colados aqui, uns voltam a ser espaços e o outro some.
     override func paste(_ sender: Any?) {
-        guard isEditable, let text = NSPasteboard.general.string(forType: .string), text.contains("\u{00A0}") else {
+        guard isEditable, let text = NSPasteboard.general.string(forType: .string), text.contains(#/[\u{00A0}\u{2060}]/#) else {
             return super.paste(sender)
         }
-        insertText(text.replacingOccurrences(of: "\u{00A0}", with: " "), replacementRange: selectedRange())
+        insertText(text.replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{2060}", with: ""), replacementRange: selectedRange())
     }
 
     /// ⌥Esc e F5, os atalhos do macOS para completar: com dois teclados, o ⌃Espaço pode ser do

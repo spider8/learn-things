@@ -40,3 +40,8 @@ test("Every face looks outward", (t, P) => {
   const outward = face => { const [a, b, c] = face.map(i => shape.vertices[i]); return P.dot(P.faceNormal(a, b, c), P.subtract(a, middle)) > 0; };
   t.expect("the normal of each face points away from the middle: shape.faces.map(outward)", () => near(shape.faces.map(outward), [true, true, true, true, true, true]), [true, true, true, true, true, true]);
 });
+
+test("Sizes with fractions", (t, P) => {
+  t.expect("box(0.5, 1.5, 2.5).vertices.slice(1, 3)", () => near(P.box(0.5, 1.5, 2.5).vertices.slice(1, 3), [[0.5, 0, 0], [0.5, 1.5, 0]]), [[0.5, 0, 0], [0.5, 1.5, 0]]);
+  t.expect("the corner opposite the origin: box(0.5, 1.5, 2.5).vertices[6]", () => near(P.box(0.5, 1.5, 2.5).vertices[6], [0.5, 1.5, 2.5]), [0.5, 1.5, 2.5]);
+});

@@ -38,15 +38,8 @@ struct OverviewView: View {
     }
 
     private var continueCard: some View {
-        let elsewhere = app.ownership(of: app.allCheckpoints).elsewhere
-        return ResumeCards(app) {
-            ShortcutCard(
-                course: .editor,
-                symbol: "checkmark.seal.fill",
-                title: elsewhere > 0 ? app.t("Every piece is solved", "Todas as peças resolvidas") : app.t("The editor is yours", "O editor é seu"),
-                text: app.editorFinished,
-                prominent: true
-            ) {
+        ResumeCards(app) {
+            FinishedCard(app, title: app.t("The editor is yours", "O editor é seu"), text: app.editorFinished) {
                 app.lab.myPieces = true
                 app.route = .pocket
             }

@@ -150,7 +150,7 @@ struct LabPlayerView: View {
                 .foregroundStyle(Theme.secondary)
                 .frame(minWidth: 74, alignment: .trailing)
         }
-        .controlSize(.small)
+        .figureControls()
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Theme.fill, in: .capsule)

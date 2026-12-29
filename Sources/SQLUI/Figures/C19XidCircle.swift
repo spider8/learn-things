@@ -39,7 +39,7 @@ struct XidCircleFigure: View {
                     // Sem `step` na régua, que desenharia 43 marcas; o valor é que anda de 50 em 50 milhões.
                     Slider(value: Binding(get: { age }, set: { age = ($0 / 50).rounded() * 50 }), in: 0...(lets ? 2600 : 2150))
                         .labelsHidden()
-                        .controlSize(.small)
+                        .figureControls()
                         .frame(maxWidth: 260)
                         .accessibilityLabel(lang.t("Age of the row", "Idade da linha"))
                         .accessibilityValue(millions(current))

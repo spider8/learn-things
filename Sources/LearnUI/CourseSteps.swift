@@ -16,6 +16,10 @@ public struct CourseStep: Equatable, Sendable {
 /// O que vem antes e depois da tela aberta. As setas da barra e os itens ⌘[ e ⌘] do menu leem daqui,
 /// para os dois levarem ao mesmo lugar e nenhum pular uma leitura.
 public struct CourseSteps: Equatable, Sendable {
+    public enum Direction: Sendable {
+        case previous, next
+    }
+
     public let previous: CourseStep?
     public let next: CourseStep?
 
@@ -26,34 +30,23 @@ public struct CourseSteps: Equatable, Sendable {
         next = i + 1 < path.count ? path[i + 1] : nil
     }
 
-    /// Os dois itens que fecham o menu da tela.
-    @MainActor
-    public static func menuItems(_ steps: CourseSteps?, _ lang: AppLanguage, open: @escaping @MainActor (String) -> Void) -> [MenuContent.Item] {
-        [
-            .init(lang.t("Previous", "Anterior"), shortcut: .previous, enabled: steps?.previous != nil, startsGroup: true) {
-                if let key = steps?.previous?.key { open(key) }
-            },
-            .init(lang.t("Next", "Próximo"), shortcut: .next, enabled: steps?.next != nil) {
-                if let key = steps?.next?.key { open(key) }
-            },
-        ]
-    }
-
-    /// O menu enquanto uma leitura está aberta. Sem um item ⌘↩, o atalho continua do código do capítulo.
-    @MainActor
-    public static func chapterMenu(_ steps: CourseSteps?, _ lang: AppLanguage, open: @escaping @MainActor (String) -> Void) -> MenuContent {
-        MenuContent(title: lang.t("Chapter", "Capítulo"), items: menuItems(steps, lang, open: open))
+    public subscript(_ direction: Direction) -> CourseStep? {
+        direction == .previous ? previous : next
     }
 }
 
 /// As setas de anterior e próximo ao lado do Voltar, iguais em todos os cursos.
 public struct StepToolbar: ToolbarContent {
     private let steps: CourseSteps?
+    /// As vizinhas na hora do clique. A barra demora a trocar o botão, e o clique dado logo depois de
+    /// mudar de tela ainda cai no da tela anterior.
+    private let now: () -> CourseSteps?
     private let language: AppLanguage
     private let open: (String) -> Void
 
-    public init(_ steps: CourseSteps?, language: AppLanguage, open: @escaping (String) -> Void) {
-        self.steps = steps
+    public init(_ steps: @autoclosure @escaping () -> CourseSteps?, language: AppLanguage, open: @escaping (String) -> Void) {
+        self.steps = steps()
+        now = steps
         self.language = language
         self.open = open
     }
@@ -61,20 +54,19 @@ public struct StepToolbar: ToolbarContent {
     public var body: some ToolbarContent {
         if let steps {
             ToolbarItemGroup(placement: .navigation) {
-                button(steps.previous, language.t("Previous", "Anterior"), symbol: "chevron.up", keys: "⌘[", shortcut: .previous,
+                button(.previous, steps, language.t("Previous", "Anterior"), symbol: "chevron.up", keys: "⌘[",
                        none: language.t("This is the first one", "Este é o primeiro"))
-                button(steps.next, language.t("Next", "Próximo"), symbol: "chevron.down", keys: "⌘]", shortcut: .next,
+                button(.next, steps, language.t("Next", "Próximo"), symbol: "chevron.down", keys: "⌘]",
                        none: language.t("This is the last one", "Este é o último"))
             }
         }
     }
 
-    private func button(_ step: CourseStep?, _ name: String, symbol: String, keys: String, shortcut: KeyboardShortcut, none: String) -> some View {
+    /// Sem o atalho: ele é só dos dois itens do menu, que nunca são trocados.
+    private func button(_ direction: CourseSteps.Direction, _ steps: CourseSteps, _ name: String, symbol: String, keys: String, none: String) -> some View {
+        let step = steps[direction]
         let help = step.map { "\(name): \($0.title) (\(keys))" } ?? none
-        return Button { if let step { open(step.key) } } label: { Label(name, systemImage: symbol) }
-            // O atalho no próprio botão, e não só no menu: a janela procura nela antes de procurar na
-            // barra de menus, que com o app em segundo plano fica com os itens da tela anterior.
-            .keyboardShortcut(shortcut)
+        return Button { if let step = now()?[direction] { open(step.key) } } label: { Label(name, systemImage: symbol) }
             .disabled(step == nil)
             .help(help)
             .accessibilityLabel(name)

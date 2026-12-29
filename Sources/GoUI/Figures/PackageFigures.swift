@@ -236,7 +236,7 @@ private struct VersionSelectionFigure: View {
                 .fixedSize()
                 Toggle(isOn: $direct) { Text(verbatim: "go get \(colors)@\(Self.version(Self.newest))").font(.system(size: 12, weight: .medium, design: .monospaced)) }
                     .toggleStyle(.button)
-                    .controlSize(.small)
+                    .figureControls()
             }
             drawing
             FigureNote(note(asks, direct: direct), reserving: [false, true].flatMap { direct in [3, 5, 7].map { note([$0, Self.other] + (direct ? [Self.newest] : []), direct: direct) } }, lines: .center)

@@ -68,7 +68,7 @@ struct ConcurrencyView: View {
                     ForEach(ConcurrencyLab.Mode.allCases, id: \.self) { Text($0.label(for: lang)).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .controlSize(.small)
+                .figureControls()
                 .labelsHidden()
                 .fixedSize()
             }
@@ -78,7 +78,7 @@ struct ConcurrencyView: View {
                 VStack(alignment: .leading, spacing: 8) { pickers(lab) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .controlSize(.small)
+            .figureControls()
         }
     }
 
@@ -141,7 +141,7 @@ struct ConcurrencyControls: View {
                 .disabled(!lab.playing && lab.cursor >= lab.entries.count)
             }
         }
-        .controlSize(.small)
+        .figureControls()
     }
 }
 
@@ -219,7 +219,7 @@ struct ConcurrencyLocksButton: View {
                         .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
+                .figureControls()
                 .help(lang.t("Locks currently requested or held by sessions A and B", "Os locks que as sessões A e B pediram ou seguram agora"))
             }
         }
@@ -308,7 +308,7 @@ private struct FreeSessionCard: View {
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.accent)
                 }
-                .controlSize(.small)
+                .figureControls()
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .disabled(lab.isBusy(side))
             }

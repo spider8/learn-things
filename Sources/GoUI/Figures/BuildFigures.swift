@@ -186,7 +186,7 @@ private struct SemicolonFigure: View {
                 ForEach(SemicolonSketch.allCases, id: \.self) { lines($0.program(fixed: false, lang).code, broken: nil).hidden().accessibilityHidden(true) }
                 lines(code, broken: fixed ? nil : sketch.broken)
             }
-            Button(fixed ? lang.t("Break it again", "Estragar de novo") : lang.t("Fix it", "Consertar")) { mended.toggle() }.controlSize(.small)
+            Button(fixed ? lang.t("Break it again", "Estragar de novo") : lang.t("Fix it", "Consertar")) { mended.toggle() }.figureControls()
             FigureNote(note(sketch, fixed), reserving: SemicolonSketch.allCases.flatMap { [note($0, false), note($0, true)] }, lines: .center).frame(maxWidth: 520)
         }
         .glides(code, over: 0.25)

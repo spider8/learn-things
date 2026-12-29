@@ -308,7 +308,7 @@ private struct TwoCopiesFigure: View {
     private func slider(_ title: String, value: Int, set: @escaping (Int) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Slider(value: Binding(get: { Double(value) }, set: { set(Int($0.rounded())) }), in: 0...4, step: 1)
-                .controlSize(.small)
+                .figureControls()
                 .labelsHidden()
                 .padding(.horizontal, -7)
                 .accessibilityLabel(title)

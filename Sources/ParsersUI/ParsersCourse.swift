@@ -71,26 +71,27 @@ final class ParsersHost: CourseHost {
     }
 
     var location: String? { navigator.route.key }
+    var path: [CourseStep] { app.path }
+    func open(step key: String) { navigator.open(step: key) }
+    var stepsThroughHistory: Bool { true }
 
     var screenMenu: MenuContent? {
         switch navigator.route {
         case .exercise(let id):
-            app.book.exercise(id: id).map { app.session(for: $0).menu(app, navigator) }
+            app.book.exercise(id: id).map { app.session(for: $0).menu(app) }
         case .chapter(let id) where app.guide.chapter(id: id) != nil:
-            CourseSteps.chapterMenu(CourseSteps(app.path, at: navigator.route.key), app.language) { [navigator] in navigator.open(step: $0) }
+            .chapter(app.language)
         default: nil
         }
     }
 
     func courseMenus(_ library: LibraryActions) -> [MenuContent] { [navigateMenu(library)] }
 
-    /// Voltar e avançar nas telas do app, e as quatro telas fixas do curso. Numa leitura ou num exercício,
-    /// ⌘[ e ⌘] são do anterior e do próximo, como nos outros cursos.
+    /// Voltar e avançar nas telas do app, e as quatro telas fixas do curso.
     private func navigateMenu(_ library: LibraryActions) -> MenuContent {
-        let hasSteps = CourseSteps(app.path, at: navigator.route.key) != nil
-        return MenuContent(title: app.t("Navigate", "Navegar"), items: [
-            .init(app.t("Back", "Voltar"), shortcut: hasSteps ? nil : .previous, enabled: library.back != nil) { library.back?.go() },
-            .init(app.t("Forward", "Avançar"), shortcut: hasSteps ? nil : .next, enabled: library.forward != nil) { library.forward?.go() },
+        MenuContent(title: app.t("Navigate", "Navegar"), items: [
+            .init(app.t("Back", "Voltar"), enabled: library.back != nil) { library.back?.go() },
+            .init(app.t("Forward", "Avançar"), enabled: library.forward != nil) { library.forward?.go() },
             .init(app.t("Overview", "Visão geral"), shortcut: KeyboardShortcut("1", modifiers: .command), startsGroup: true) { [navigator] in navigator.go(.overview) },
             .init(app.t("Grammar", "Gramática"), shortcut: KeyboardShortcut("2", modifiers: .command)) { [navigator] in navigator.go(.grammar) },
             .init(app.t("Parsing Bench", "Bancada de parsing"), shortcut: KeyboardShortcut("3", modifiers: .command)) { [navigator] in navigator.go(.bench) },
@@ -139,12 +140,12 @@ private struct ParsersRoot: View {
 extension ExerciseSession {
     /// O menu Exercício enquanto este exercício está aberto. Fora dele o ⌘↩ passa para o
     /// Analisar da bancada.
-    func menu(_ app: CourseModel, _ navigator: Navigator) -> MenuContent {
+    func menu(_ app: CourseModel) -> MenuContent {
         MenuContent(title: app.t("Exercise", "Exercício"), items: [
             .init(app.t("Run Tests", "Testar"), shortcut: .run) { self.runTests() },
             .init(app.t("Show a Hint", "Mostrar uma dica"), enabled: hintsShown < exercise.hints.count, startsGroup: true) { self.showNextHint() },
             .init(app.t("Show Solution", "Mostrar a solução")) { self.requestSolution() },
             .init(app.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: canReset, startsGroup: true) { self.requestReset() },
-        ] + CourseSteps.menuItems(CourseSteps(app.path, at: Route.exercise(exercise.id).key), app.language) { navigator.open(step: $0) })
+        ])
     }
 }

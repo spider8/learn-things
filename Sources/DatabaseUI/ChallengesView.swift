@@ -224,7 +224,7 @@ private struct ChallengeCard: View {
                         Label(result == nil ? lang.t("Run", "Rodar") : lang.t("Run Again", "Rodar de novo"), systemImage: "play")
                     }
                 }
-                .controlSize(.small)
+                .figureControls()
                 .disabled(running)
             }
         }

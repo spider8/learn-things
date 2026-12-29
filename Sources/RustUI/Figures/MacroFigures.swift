@@ -67,7 +67,7 @@ private struct ExpansionFigure: View {
                 case .pairs(let count):
                     let call = MapCall(count: count, trailing: trailing)
                     VStack(spacing: 14) {
-                        Toggle(lang.t("comma after the last pair", "vírgula depois do último par"), isOn: $trailing).controlSize(.small).disabled(count == 0)
+                        Toggle(lang.t("comma after the last pair", "vírgula depois do último par"), isOn: $trailing).figureControls().disabled(count == 0)
                         FigureSteps(notes: mapNotes(call)) { MapStage(call: call, step: $0) }.id(call)
                     }
                 case .double:

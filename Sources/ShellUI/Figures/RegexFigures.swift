@@ -218,14 +218,16 @@ private struct GlobOrRegexFigure: View {
             }
             .frame(maxWidth: 620 * scale.figureScale)
             .opacity(reading.unknown == nil ? 1 : 0.4)
+            // Sem conhecer um caractere, a conversão sairia errada: ela some, e o lugar dela fica.
             HStack(spacing: 8) {
                 ToolLabel(lang.t("the glob as a regex", "o glob como regex")).fixedSize()
                 ToolText(reading.pattern, ToolInk.hit, size: 13, weight: .semibold)
                 FigureArrow()
                 ToolText(reading.translation, ToolInk.hit, size: 13, weight: .semibold)
             }
-            .opacity(reading.unknown == nil ? 1 : 0.4)
+            .opacity(reading.unknown == nil ? 1 : 0)
             .accessibilityElement(children: .combine)
+            .accessibilityHidden(reading.unknown != nil)
             FigureNote(note(reading), reserving: [String(repeating: "a", count: 170)], lines: .center)
                 .frame(maxWidth: 560)
         }

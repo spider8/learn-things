@@ -38,7 +38,7 @@ struct Controls: View {
             }
         }
         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
-        .controlSize(.small)
+        .figureControls()
         .onChange(of: scale) { titleWidth = 86 }
     }
 

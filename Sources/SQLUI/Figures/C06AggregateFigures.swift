@@ -243,7 +243,7 @@ private struct PercentileFigure: View {
                 FigureTitle("p = \(sketch.hundredths == 100 ? "1" : "0").\(String(sketch.hundredths % 100 + 100).suffix(2))", color: RowInk.work, mono: true).fixedSize()
                 Slider(value: $fraction, in: 0...100, step: 5) { Text(lang.t("Fraction", "Fração")) }
                     .labelsHidden()
-                    .controlSize(.small)
+                    .figureControls()
                     .frame(maxWidth: 320)
                     .accessibilityValue(p(sketch))
             }

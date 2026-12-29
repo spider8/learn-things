@@ -222,7 +222,7 @@ private struct SliceWindowFigure: View {
             GoSnippet(code: "s := \(lang.t("letters", "letras"))[\(window.start):\(window.end)\(window.limit.map { ":\($0)" } ?? "")]")
             Toggle(isOn: $capped) { Text(lang.t("cut the capacity with a third number", "cortar a capacidade com um terceiro número")) }
                 .toggleStyle(.namedSwitch)
-                .controlSize(.small)
+                .figureControls()
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             GoKnob(label: lang.t("slice it again, up to", "fatiar de novo, até"), value: $window.again, range: 0...8, tint: GoInk.pointer)
             HStack(spacing: 10) {

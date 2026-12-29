@@ -209,7 +209,7 @@ private struct ExecFigure: View {
                 ToolLabel("**\(lang.number(files))** " + lang.noun(files, "file found", "files found", "arquivo encontrado", "arquivos encontrados"), Theme.text)
                 Slider(value: Binding { Double(index) } set: { index = Int($0.rounded()) }, in: 0...Double(ExecWay.counts.count - 1), step: 1)
                     .labelsHidden()
-                    .controlSize(.small)
+                    .figureControls()
                     .frame(width: 260)
                     .accessibilityLabel(lang.t("Files", "Arquivos"))
                     .accessibilityValue("\(files)")

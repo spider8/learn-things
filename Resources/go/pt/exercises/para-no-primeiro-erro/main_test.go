@@ -52,3 +52,17 @@ func TestCanceladaDeFora(t *testing.T) {
 	err := Todas(ctx, []func(context.Context) error{obediente(&paradas), obediente(&paradas)})
 	confira(t, "o erro devolvido", err, context.Canceled)
 }
+
+// Quem termina sem erro não cancela as outras
+func TestSucessoNaoCancela(t *testing.T) {
+	boa := func(context.Context) error { return nil }
+	falhaDepois := func(ctx context.Context) error {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(30 * time.Millisecond):
+			return errFalhou
+		}
+	}
+	confira(t, "o erro devolvido", Todas(context.Background(), []func(context.Context) error{boa, falhaDepois}), errFalhou)
+}

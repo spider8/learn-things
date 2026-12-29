@@ -38,6 +38,20 @@ extension PieceCourse {
 /// Que peças do aluno um laboratório está rodando. As que ele resolveu no outro idioma ficam no arquivo
 /// de lá, e a referência entra no lugar delas: sem dizer isso, pareciam perdidas.
 package enum LabPieces {
+    /// O curso acabou, e o código de `elsewhere` peças está no outro idioma: aqui nada é "seu" ainda. `nil` sem
+    /// nenhuma lá.
+    package static func solved(all total: Int, elsewhere: Int, _ lang: AppLanguage) -> String? {
+        switch elsewhere {
+        case 0: nil
+        case total: lang.t("You solved all \(total) pieces in Portuguese, and their code is saved there. Switch the app back to use it.",
+                           "Você resolveu as \(total) peças em inglês, e o código delas ficou guardado lá. Volte o idioma do app para usá-lo.")
+        case 1: lang.t("You solved all \(total) pieces, one of them in Portuguese. Its code is saved there: switch the app back to use it.",
+                       "Você resolveu as \(total) peças, uma delas em inglês. O código dela ficou guardado lá: volte o idioma do app para usá-lo.")
+        default: lang.t("You solved all \(total) pieces, \(elsewhere) of them in Portuguese. Their code is saved there: switch the app back to use it.",
+                        "Você resolveu as \(total) peças, \(elsewhere) delas em inglês. O código delas ficou guardado lá: volte o idioma do app para usá-lo.")
+        }
+    }
+
     /// `lab` é o que roda, com o artigo: "o editor", "o navegador".
     package static func note(mine: [String], of total: Int, elsewhere: Int, lab: String, _ lang: AppLanguage) -> String {
         if mine.isEmpty, elsewhere == 0 {
@@ -167,6 +181,29 @@ package struct ResumeCards<Finished: View>: View {
     private static func sentence(_ concept: String) -> String { concept.hasSuffix("?") ? concept : concept + "." }
 }
 
+/// O cartão do curso pronto. `title` e `text` valem quando todas as peças são do aluno neste idioma.
+package struct FinishedCard: View {
+    let app: any PieceCourse
+    let title: String
+    let text: String
+    let action: () -> Void
+
+    package init(_ app: any PieceCourse, title: String, text: String, action: @escaping () -> Void) {
+        self.app = app
+        self.title = title
+        self.text = text
+        self.action = action
+    }
+
+    package var body: some View {
+        let all = app.requiredPieces
+        let elsewhere = LabPieces.solved(all: all.count, elsewhere: app.ownership(of: all).elsewhere, app.language)
+        ShortcutCard(course: app.study.course, symbol: "checkmark.seal.fill",
+                     title: elsewhere == nil ? title : app.t("Every piece is solved", "Todas as peças resolvidas"),
+                     text: elsewhere ?? text, prominent: true, action: action)
+    }
+}
+
 /// O título do mapa das peças e quantas delas são do aluno neste idioma.
 package struct PieceMapHeader: View {
     @Environment(\.textScale) private var scale
@@ -229,9 +266,10 @@ package struct PieceMap: View {
     }
 }
 
-/// As peças de uma parte no mapa, duas ou quatro por linha.
+/// As peças de uma parte no mapa, quatro, duas ou uma por linha.
 package struct PieceLayer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.textScale) private var scale
     @State private var width = CGFloat.infinity
     let title: String
     let app: any PieceCourse
@@ -246,14 +284,16 @@ package struct PieceLayer: View {
     }
 
     package var body: some View {
-        let columns = width >= 700 ? 4 : 2
+        let columns = PieceTitle.columns(for: pieces.map(\.title), in: width, scale: scale)
+        let cell = (width - CGFloat(columns - 1) * 8) / CGFloat(columns)
         VStack(alignment: .leading, spacing: 6) {
             LabelText(title)
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                 ForEach(Array(stride(from: 0, to: pieces.count, by: columns)), id: \.self) { start in
                     GridRow {
                         ForEach(pieces[start..<min(start + columns, pieces.count)]) { piece in
-                            PieceButton(piece: piece, status: app.status(piece), selected: selection == piece.id) {
+                            PieceButton(piece: piece, status: app.status(piece), selected: selection == piece.id,
+                                        titleSize: PieceTitle.size(piece.title, cell: cell, scale: scale)) {
                                 withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { selection = piece.id }
                             }
                         }
@@ -266,11 +306,38 @@ package struct PieceLayer: View {
     }
 }
 
+/// O nome de uma peça no cartão do mapa. O texto do SwiftUI parte no meio a palavra que não cabe na linha
+/// ("compartilhad/o"): a letra encolhe um pouco, e, se não basta, o mapa usa menos colunas.
+package enum PieceTitle {
+    static func natural(_ scale: CGFloat) -> CGFloat { 13 * min(scale, 1.35) }
+
+    /// Quanto da letra natural cabe na maior palavra, num cartão de largura `cell`.
+    private static func fit(_ title: String, cell: CGFloat, scale: CGFloat) -> CGFloat {
+        let font = NSFont.monospacedSystemFont(ofSize: natural(scale), weight: .semibold)
+        let longest = title.split(separator: " ").map { (String($0) as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        // As margens do cartão, o número e o vão entre os dois.
+        let room = cell - 24 - 4 - 18 * min(scale, 1.3)
+        return longest > 0 ? min(1, room / (longest + 1)) : 1
+    }
+
+    package static func columns(for titles: [String], in width: CGFloat, scale: CGFloat) -> Int {
+        [4, 2].first { count in
+            (count == 2 || width >= 700)
+                && titles.allSatisfy { fit($0, cell: (width - CGFloat(count - 1) * 8) / CGFloat(count), scale: scale) >= 0.85 }
+        } ?? 1
+    }
+
+    package static func size(_ title: String, cell: CGFloat, scale: CGFloat) -> CGFloat {
+        natural(scale) * fit(title, cell: cell, scale: scale)
+    }
+}
+
 private struct PieceButton: View {
     @Environment(\.textScale) private var scale
     let piece: Checkpoint
     let status: PieceStatus
     let selected: Bool
+    let titleSize: CGFloat
     let action: () -> Void
 
     var body: some View {
@@ -279,7 +346,7 @@ private struct PieceButton: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(piece.title)
-                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
+                        .font(.system(size: titleSize, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Theme.text)
                     Spacer(minLength: 4)
                     Text("\(piece.number)")

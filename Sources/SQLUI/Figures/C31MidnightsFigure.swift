@@ -24,7 +24,7 @@ struct MidnightsFigure: View {
                 NamedPicker(label: lang.t("Paid after", "Pago depois de"), selection: $minutes, options: [(130, "2 h 10"), (1_440, "24 h"), (2_000, "33 h 20")])
             }
             ruler(now)
-            Slider(value: $start, in: 730...2_300).labelsHidden().controlSize(.small).frame(maxWidth: 420)
+            Slider(value: $start, in: 730...2_300).labelsHidden().figureControls().frame(maxWidth: 420)
                 .accessibilityLabel(lang.t("When the order was placed", "Quando o pedido foi feito")).accessibilityValue(moment(now, now.start))
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 7) {
                 answer(lang.t("midnights crossed", "meias-noites no caminho"), [("PostgreSQL", "b::date - a::date"), ("SQL Server", "DATEDIFF(day, a, b)"), ("MySQL", "DATEDIFF(b, a)")], "\(now.crossed)", AccessInk.now)

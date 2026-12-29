@@ -70,6 +70,14 @@ import Testing
         }
     }
 
+    /// "O motor é seu" aparecia com as peças todas guardadas no outro idioma.
+    @Test func aFinishedCourseInTheOtherLanguageIsNotYoursYet() {
+        #expect(LabPieces.solved(all: 12, elsewhere: 0, .en) == nil)
+        #expect(LabPieces.solved(all: 12, elsewhere: 12, .en) == "You solved all 12 pieces in Portuguese, and their code is saved there. Switch the app back to use it.")
+        #expect(LabPieces.solved(all: 12, elsewhere: 3, .pt)?.contains("3 delas em inglês") == true)
+        #expect(LabPieces.solved(all: 12, elsewhere: 1, .pt)?.contains("uma delas em inglês") == true)
+    }
+
     /// Na janela mínima com o texto grande, a legenda pedia mais largura que a página, e a página
     /// inteira saía cortada dos dois lados.
     @Test(arguments: AppLanguage.allCases)
@@ -93,4 +101,21 @@ import Testing
         try #require(app.extraAction(for: piece)).perform()
         #expect(app.route == .guide && app.lab.guided.step == piece.number)
     }
+}
+
+/// "Índice compartilhado" a 150% saía "compartilhad/o": a maior palavra cabe sempre na linha do cartão.
+@Test(arguments: [CGFloat(1), 1.25, 1.5]) @MainActor func noTitleOfTheMapBreaksInsideAWord(_ scale: CGFloat) {
+    let titles = ["Uma página", "Índice compartilhado", "Reassembler", "O índice composto"]
+    for width in stride(from: CGFloat(320), through: 1100, by: 20) {
+        let columns = PieceTitle.columns(for: titles, in: width, scale: scale)
+        let cell = (width - CGFloat(columns - 1) * 8) / CGFloat(columns)
+        for title in titles {
+            let size = PieceTitle.size(title, cell: cell, scale: scale)
+            let font = NSFont.monospacedSystemFont(ofSize: size, weight: .semibold)
+            let word = title.split(separator: " ").map { (String($0) as NSString).size(withAttributes: [.font: font]).width }.max()!
+            #expect(word <= cell - 28 - 18 * min(scale, 1.3), "\(title) em \(width) a \(scale)")
+            #expect(size >= 11, "\(title) em \(width) a \(scale): \(size)")
+        }
+    }
+    #expect(PieceTitle.columns(for: titles, in: 900, scale: 1) == 4)
 }

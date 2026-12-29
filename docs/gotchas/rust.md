@@ -282,3 +282,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **Desenho de memória usa os nomes do exemplo ao lado.** Dois deles mostravam variáveis que nenhum
   código do capítulo tinha. O teste confere a forma do bloco `memoria`, não os nomes: releia o
   exemplo ao mexer no desenho.
+- **Erro de sintaxe quase nunca tem código.** O glossário escolhe a explicação pela mensagem
+  (`ErrorGlossary.patterns`), e `RustSyntaxGlossaryTests` provoca cada uma no rustc instalado: ao atualizar o
+  Rust, uma mensagem que mudou de palavras falha ali.
+- **O enunciado diz tudo o que o teste cobra.** Uma mensagem de erro comparada com `assert_eq!` recusa quem a
+  embrulhou com contexto; `contains` cobra o que o enunciado pede.

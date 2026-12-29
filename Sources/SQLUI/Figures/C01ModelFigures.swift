@@ -346,7 +346,7 @@ private struct DivisionFigure: View {
                         })
                         .labelsHidden()
                         .toggleStyle(.checkbox)
-                        .controlSize(.small)
+                        .figureControls()
                     }
                 }
                 FigureNote("NOT\nEXISTS", color: RowInk.left, lines: .center).fixedSize()
@@ -437,7 +437,7 @@ private struct RelationAnatomyFigure: View {
                 HStack(spacing: 8) { buttons }
                 VStack(spacing: 8) { buttons }
             }
-            .controlSize(.small)
+            .figureControls()
             table
             HStack(spacing: 12) {
                 ScoreTile("\(columns.count)", lang.t("degree (attributes)", "grau (atributos)"), tint: RowInk.left, lit: said == .addColumn || said == .dropColumn || said == .none)

@@ -106,7 +106,7 @@ private struct ChecksumFigure: View {
                 Button(lang.t("Two errors that cancel", "Dois erros que se anulam")) { damage { $0.cancel() } }
                 Button(lang.t("Restore", "Restaurar")) { header = original }.disabled(header.untouched)
             }
-            .controlSize(.small)
+            .figureControls()
         }
     }
 
@@ -202,7 +202,7 @@ private struct NagleFigure: View {
                 Toggle(lang.t("delayed ack on web", "ack atrasado em web"), isOn: $delayed)
             }
             .toggleStyle(.checkbox)
-            .controlSize(.small)
+            .figureControls()
             FigureSteps(notes: story.notes, pace: .milliseconds(2200)) { step in
                 WireDrawing(script: story.script, reached: story.stops[step], unit: 2.4, patience: 90, viewport: 300)
             }
@@ -347,7 +347,7 @@ private struct EstimatorFigure: View {
                 Toggle(lang.t("Karn's rule", "regra de Karn"), isOn: $karn).toggleStyle(.checkbox)
                 Button(lang.t("Original samples", "Amostras originais")) { samples = Self.example }.disabled(samples == Self.example)
             }
-            .controlSize(.small)
+            .figureControls()
         }
         .frame(maxWidth: 560 * s)
     }

@@ -129,7 +129,7 @@ private struct LostUpdateFigure: View {
                 stepper(.a)
                 stepper(.b)
                 Button { count = SharedCount(locked: count.locked) } label: { Image(systemName: "arrow.counterclockwise") }
-                    .controlSize(.small)
+                    .figureControls()
                     .disabled(count.last == .start)
                     .help(lang.t("Start over", "Recomeçar")).accessibilityLabel(lang.t("Start over", "Recomeçar"))
             }
@@ -456,12 +456,14 @@ private struct DeadlockFigure: View {
     @State private var same = false
 
     var body: some View {
-        let run = TwoLocks(sameOrder: same, lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Order of B", "Ordem de B"), selection: $same, options: [
                 (false, lang.t("B: Y, then X", "B: Y e depois X")), (true, lang.t("B: X, then Y", "B: X e depois Y")),
             ])
-            FigureSteps(notes: run.steps.map(\.note)) { DeadlockStage(run: run, step: run.steps[$0]) }.id(same)
+            SameHeight(same, among: [false, true]) { same in
+                let run = TwoLocks(sameOrder: same, lang)
+                FigureSteps(notes: run.steps.map(\.note)) { DeadlockStage(run: run, step: run.steps[$0]) }
+            }
         }
     }
 }

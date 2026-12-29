@@ -45,7 +45,7 @@ private struct BTreeSearchFigure: View {
                 if choice == .typed {
                     HStack(spacing: 6) {
                         LiveSQL("SELECT * FROM eventos WHERE id =")
-                        TextField("id", value: $typed, format: .number.grouping(.never))
+                        TextField("id", value: $typed, format: TypedIntegerFormat(lang))
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 12.5 * min(scale, 1.4), design: .monospaced))
                             .frame(width: 78 * scale.figureScale)

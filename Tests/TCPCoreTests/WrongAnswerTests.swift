@@ -63,6 +63,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("sender", "segmento maior que o máximo", "Math.min(MAX_PAYLOAD_SIZE, room)", "room"),
     .init("sender", "o RTO nunca volta ao inicial", "this.rto = this.initialRTO;", ""),
     .init("sender", "janela que encolhe vira espaço negativo", "while (this.next < rightEdge && !this.finSent) {", "while (this.next !== rightEdge && !this.finSent) {"),
+    .init("sender", "o temporizador já corre antes do primeiro envio", "private timerRunning = false;", "private timerRunning = true;"),
 
     .init("interface", "repete o pedido ARP a cada datagrama", "if (this.requested.has(nextHop)) return;", ""),
     .init("interface", "aceita quadro de outro destino", "if (frame.dst !== this.mac && frame.dst !== BROADCAST) return;", ""),
@@ -76,6 +77,9 @@ private let wrongAnswers: [WrongAnswer] = [
           "if (this.requested.has(arp.senderIp) || arp.targetIp === this.ip) this.arpCache.set(arp.senderIp, { mac: arp.senderMac, age: 0 });"),
     .init("interface", "guarda para sempre o que ninguém respondeu", "this.waiting.delete(ip);", ""),
     .init("interface", "um pedido vencido derruba os outros", "this.requested.delete(ip);\n      this.waiting.delete(ip);", "this.requested.clear();\n      this.waiting.clear();"),
+    .init("interface", "a fila de espera nunca esvazia", "this.waiting.delete(arp.senderIp);", ""),
+    .init("interface", "só a primeira entrada do cache envelhece", "if (entry.age >= ARP_ENTRY_TTL) this.arpCache.delete(ip);", "if (entry.age >= ARP_ENTRY_TTL) this.arpCache.delete(ip);\n      break;"),
+    .init("interface", "um pedido vencido por tick", "this.requested.delete(ip);\n      this.waiting.delete(ip);", "this.requested.delete(ip);\n      this.waiting.delete(ip);\n      break;"),
 
     .init("router", "a primeira rota que casa", "hit && (!best || r.length > best.length)", "hit && !best"),
     .init("router", "não desconta o TTL", "dgram.ttl -= 1;", ""),
@@ -100,6 +104,8 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("headers", "valor sem tirar os espaços", "this.set(name, line.slice(colon + 1).trim());", "this.set(name, line.slice(colon + 1));"),
     .init("headers", "nome só com letras, dígitos e hífen", "/^[A-Za-z0-9!#$%&'*+\\-.^_`|~]+$/", "/^[A-Za-z0-9-]+$/"),
     .init("headers", "nome aceita quase qualquer caractere", "/^[A-Za-z0-9!#$%&'*+\\-.^_`|~]+$/", "/^[^\\s:@]+$/"),
+    .init("headers", "o hífen da lista vira intervalo e deixa passar a vírgula", "+\\-.^", "+-.^"),
+    .init("headers", "conta com o espaço depois dos dois-pontos", "line.slice(colon + 1)", "line.slice(colon + 2)"),
 
     .init("request", "ignora o Content-Length", "if (done) this.state = this.contentLength() > 0 ? 'body' : 'done';", "if (done) this.state = 'done';"),
     .init("request", "o corpo engole o buffer inteiro", "const take = this.buffer.slice(0, missing);", "const take = this.buffer;"),
@@ -108,6 +114,8 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("request", "Content-Length com parseInt", "if (!/^\\d+$/.test(value)) throw", "if (Number.isNaN(parseInt(value))) throw"),
     .init("request", "Content-Length com sinal", "if (!/^\\d+$/.test(value)) throw", "if (!Number.isInteger(Number(value))) throw"),
     .init("request", "o body só aparece quando chega inteiro", "const take = this.buffer.slice(0, missing);", "if (this.buffer.length < missing) return 0;\n        const take = this.buffer.slice(0, missing);"),
+    .init("request", "Content-Length só confere o começo", "/^\\d+$/", "/^\\d+/"),
+    .init("request", "o que falta do corpo ignora o que já chegou", "this.contentLength() - this.req.body.length", "this.contentLength()"),
 
     .init("response", "frase de status sempre OK", "(REASONS[code] ?? '')", "'OK'"),
     .init("response", "cabeçalhos sem a linha vazia", "this.out.push(text + CRLF);", "this.out.push(text);"),
@@ -126,6 +134,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("server", "continua depois de responder", "if (this.finished || data.length === 0) return;", "if (data.length === 0) return;"),
     .init("server", "responde antes do pedido completo", "if (!this.parser.done()) return;", ""),
     .init("server", "end sem dados não marca como fechado", "if (this.received > 0) return this.fail(400, 'Bad Request');\n    this.close();", "if (this.received > 0) return this.fail(400, 'Bad Request');\n    this.out.close();"),
+    .init("server", "um byte só não conta como pedido", "if (this.received > 0) return", "if (this.received > 1) return"),
 
     .init("persistent", "joga fora a sobra", "this.buffer = this.buffer.slice(next.consumed);", "this.buffer = '';"),
     .init("persistent", "um pedido por receive", "while (!this.finished) {", "for (let i = 0; i < 1 && !this.finished; i++) {"),
@@ -138,6 +147,10 @@ private let wrongAnswers: [WrongAnswer] = [
           "if (headers.get('transfer-encoding') !== undefined && this.buffer.length >= at + Number(headers.get('content-length') ?? '0')) throw new Error('Transfer-Encoding is not supported');\n    const length"),
     .init("persistent", "fecha calado no meio de um pedido", "if (this.buffer.length > 0) return this.fail(400, 'Bad Request');", ""),
     .init("persistent", "continua depois de meia resposta", "return wrote ? this.close() : this.fail(500, 'Internal Server Error');", "return wrote ? undefined : this.fail(500, 'Internal Server Error');"),
+    .init("persistent", "não confere o Content-Length", "if (!/^\\d+$/.test(length)) throw", "if (false) throw"),
+    .init("persistent", "um byte só não conta como pedido", "if (this.buffer.length > 0) return", "if (this.buffer.length > 1) return"),
+    .init("persistent", "procura close em qualquer lugar do valor", "option.trim() === 'close'", "option.includes('close')"),
+    .init("persistent", "separa a lista só por vírgula e espaço", ".split(',')", ".split(', ')"),
 
     .init("checksum", "um vai-um só", "while (sum > 0xffff) sum = (sum & 0xffff) + (sum >>> 16);", "sum = ((sum & 0xffff) + (sum >>> 16)) & 0xffff;"),
     .init("checksum", "joga fora o vai-um", "while (sum > 0xffff) sum = (sum & 0xffff) + (sum >>> 16);", "sum &= 0xffff;"),
@@ -165,6 +178,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("congestion", "o timeout não zera os repetidos", "this.cwnd = 1;\n    this.duplicates = 0;", "this.cwnd = 1;"),
     .init("congestion", "o corte guarda os acks contados", "this.credit = 0;\n    return this.ssthresh;", "return this.ssthresh;"),
     .init("congestion", "conta os acks sem recomeçar", "this.credit = 0;\n    this.cwnd++;", "this.cwnd++;"),
+    .init("congestion", "depois do timeout bastam dois repetidos", "this.cwnd = 1;\n    this.duplicates = 0;", "this.cwnd = 1;\n    this.duplicates = 1;"),
 ]
 
 @Test func everyCheckpointHasWrongAnswers() {

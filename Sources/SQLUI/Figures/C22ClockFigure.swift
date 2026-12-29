@@ -27,7 +27,7 @@ struct ClockSweepFigure: View {
                 Button(lang.t("Start over", "Recomeçar")) { change { restart() } }.disabled(pool == ClockSweep())
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .figureControls()
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             FigureNote(note, reserving: longest, lines: .center).frame(maxWidth: 560)
         }

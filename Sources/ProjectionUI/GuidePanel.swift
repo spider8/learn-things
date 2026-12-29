@@ -108,7 +108,7 @@ private struct GuideCard: View {
                 Text(app.t("This has a name: ", "Isto tem nome: ") + card.name)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .medium)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
                 Button(app.t("Answer Again", "Responder de novo"), systemImage: "arrow.counterclockwise", action: again)
-                    .controlSize(.small)
+                    .figureControls()
             }
         }
         .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))

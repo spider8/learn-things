@@ -32,6 +32,7 @@
     "args": [
       "ksh"
     ],
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

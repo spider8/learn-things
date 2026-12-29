@@ -17,6 +17,9 @@ struct FittingTests {
     @Test @MainActor func shortCodeWithAnOperatorDoesNotBreak() {
         #expect(MarkdownText.joined("a / 24") == "a\u{00A0}/\u{00A0}24")
         #expect(MarkdownText.joined("(x, y)") == "(x,\u{00A0}y)")
+        #expect(MarkdownText.joined("${nome##*.}") == "$\u{2060}{nome##*.}")
+        #expect(MarkdownText.joined("$1") == "$1")
+        #expect(MarkdownText.joined("echo ${nome}") == "echo ${nome}", "um comando se copia como está")
         #expect(MarkdownText.joined("go run main.go") == "go run main.go", "um comando se copia como está")
         #expect(MarkdownText.joined("let total = prices.iter().sum()") == "let total = prices.iter().sum()", "o longo quebra onde der")
         let text = MarkdownText.attributed("divide `a / 24` e **soma** `b + 1`", size: 13)

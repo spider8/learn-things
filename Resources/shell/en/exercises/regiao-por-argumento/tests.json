@@ -25,20 +25,23 @@
     "args": [
       "Antarctica"
     ],
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   },
   {
     "name": "Only the start of the name",
     "args": [
       "Nor"
     ],
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   },
   {
     "name": "Only the end of the name",
     "args": [
       "east"
     ],
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

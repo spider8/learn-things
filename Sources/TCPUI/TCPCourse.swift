@@ -76,6 +76,8 @@ final class TCPHost: CourseHost {
     }
 
     var location: String? { app.route.key }
+    var path: [CourseStep] { app.path }
+    func open(step key: String) { app.open(step: key) }
     var screenMenu: MenuContent? { app.screenMenu }
     func courseMenus(_ library: LibraryActions) -> [MenuContent] { [networkMenu] }
 
@@ -179,10 +181,10 @@ struct ContentView: View {
     @ViewBuilder private var detail: some View {
         switch app.route {
         case .overview: OverviewView()
-        case .network: NetworkView()
-        case .sender: SenderView()
-        case .challenges: ChallengesView()
-        case .httpClient: HTTPClientView()
+        case .network: NetworkView().figureControls(from: .regular)
+        case .sender: SenderView().figureControls(from: .regular)
+        case .challenges: ChallengesView().figureControls(from: .regular)
+        case .httpClient: HTTPClientView().figureControls(from: .regular)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointView(session: app.session(checkpoint))
@@ -198,10 +200,10 @@ struct ContentView: View {
     @ViewBuilder private var inspector: some View {
         switch app.route {
         case .overview: OverviewInspector()
-        case .network: NetworkInspector()
-        case .sender: SenderInspector()
-        case .challenges: ChallengesInspector()
-        case .httpClient: HTTPClientInspector()
+        case .network: NetworkInspector().figureControls(from: .regular)
+        case .sender: SenderInspector().figureControls(from: .regular)
+        case .challenges: ChallengesInspector().figureControls(from: .regular)
+        case .httpClient: HTTPClientInspector().figureControls(from: .regular)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointInspector(session: app.session(checkpoint))

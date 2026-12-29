@@ -226,7 +226,14 @@ struct SearchTests {
             SearchIndex.marks(SearchQuery(query).terms, in: text).map { String(text[$0]) }
         }
         #expect(marked("receptores por ponteiro", "Receptores por ponteiro mudam o valor, porque por trás há um endereço.") == ["Receptores por ponteiro"])
-        #expect(marked("receptores por ponteiro", "Os ponteiros, porque um receptor copia por valor.") == ["ponteiro", "por"])
+        #expect(marked("receptores por ponteiro", "Os ponteiros, porque um receptor copia por valor.") == ["ponteiro"])
+        // O título de um capítulo: a frase acende, e o "que", o "com" e o "por" soltos, não.
+        let title = "O que o runtime faz por você"
+        #expect(marked(title, "Veja o que o runtime faz por você.") == ["o que o runtime faz por você"])
+        #expect(marked(title, "O que é que o coletor, com o runtime, faz por aí?") == ["runtime", "faz"])
+        #expect(marked("What the runtime does for you", "What does the scheduler, the part of the runtime for you, do?") == ["runtime"])
+        #expect(marked("não com até", "não com até") == ["não com até"])
+        #expect(marked("com", "com o que") == ["com"])
         // Sozinha, a palavra curta continua valendo como começo.
         #expect(marked("sel", "SELECT") == ["SEL"])
     }
@@ -247,10 +254,10 @@ struct SearchTests {
     @Test func coursesAndLabsComeBeforeTheChaptersAboutThem() {
         let places = [CoursePlace(route: "welcome", title: "Visão geral"), CoursePlace(route: "playground", title: "Rascunho"),
                       CoursePlace(route: "chapter:x", title: "Capítulo")]
-        let english = [CoursePlace(route: "playground", title: "Playground")]
+        let english = [CoursePlace(route: "welcome", title: "Overview"), CoursePlace(route: "playground", title: "Playground")]
         let screens = SearchDocument.screens(of: .rust, places: places, otherPlaces: english, language: .pt)
-        #expect(screens.map(\.kind) == [.course, .tool])
-        #expect(screens.map(\.target.route) == ["welcome", "playground"])
+        #expect(screens.map(\.kind) == [.course, .tool, .tool])
+        #expect(screens.map(\.target.route) == ["welcome", "welcome", "playground"])
         let index = SearchIndex([
             (.sql, [doc("Rust"), doc("O rascunho do rascunho", text: "rust rust")]),
             (.rust, screens + [doc("Unsafe Rust"), doc("Rascunho")]),
@@ -258,6 +265,9 @@ struct SearchTests {
         #expect(index.search(SearchQuery("rust")).first?.document.kind == .course)
         #expect(index.search(SearchQuery("rascunho")).first?.document.kind == .tool)
         #expect(index.search(SearchQuery("playground")).first?.document.title == "Rascunho")
+        for query in ["visão geral", "overview", "rust: visão", "rust: visão geral"] {
+            #expect(index.search(SearchQuery(query)).first?.document.title == "Visão geral", "\(query)")
+        }
         #expect(index.search(SearchQuery("rust: rascunho")).first?.document.kind == .tool)
     }
 }

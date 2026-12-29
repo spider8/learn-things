@@ -293,7 +293,7 @@ private struct MapGrowthFigure: View {
                     .accessibilityLabel(lang.t("Start over", "Recomeçar"))
                     .disabled(count == 8)
             }
-            .controlSize(.small)
+            .figureControls()
             ZStack {
                 MapTable(sketch: table(stock.count), moving: reserved) { _ in .idle }.hidden().accessibilityHidden(true)
                 MapTable(sketch: sketch, numbered: sketch.groups.count > 1, moving: moving) { place in

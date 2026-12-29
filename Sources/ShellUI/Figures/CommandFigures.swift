@@ -449,7 +449,7 @@ private struct PermissionBitsFigure: View {
     }
 
     private func preset(_ title: String, _ change: @escaping () -> Void) -> some View {
-        Button(action: change) { Mono(title, size: 11.5) }.controlSize(.small)
+        Button(action: change) { Mono(title, size: 11.5) }.figureControls()
     }
 
     private func trio(_ who: Int) -> some View {

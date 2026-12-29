@@ -31,8 +31,14 @@ public struct MenuContent {
         self.items = items
     }
 
+    /// O menu enquanto uma leitura está aberta: só o Anterior e o Próximo, que o app põe. Sem um item
+    /// ⌘↩, o atalho continua do código do capítulo.
+    public static func chapter(_ lang: AppLanguage) -> MenuContent {
+        MenuContent(title: lang.t("Chapter", "Capítulo"), items: [])
+    }
+
     /// O item deste menu que faz o papel de `other`: o do mesmo atalho ou, sem atalho, o do mesmo nome.
-    /// O macOS só refaz os itens quando o menu abre, então o ⌘] apertado agora ainda pode ser o da
+    /// O macOS só refaz os itens quando o menu abre, então o ⌘↩ apertado agora ainda pode ser o da
     /// tela anterior: quem aperta executa o item de agora.
     public func current(_ other: Item) -> Item? {
         items.first { $0.enabled && (other.shortcut == nil ? $0.title == other.title : $0.shortcut == other.shortcut) }

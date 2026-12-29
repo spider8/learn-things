@@ -133,7 +133,7 @@ private struct FieldOrderFigure: View {
                 ForEach(Array(fields.order.enumerated()), id: \.element) { index, name in
                     if index > 0 {
                         Button { fields.order.swapAt(index - 1, index) } label: { Image(systemName: "arrow.left.arrow.right") }
-                            .controlSize(.small)
+                            .figureControls()
                             .accessibilityLabel(lang.t("Swap \(fields.order[index - 1]) and \(name)", "Trocar \(fields.order[index - 1]) e \(name)"))
                     }
                     CodeLabel("\(name): \(FieldOrder.types[name]!.0)", size: 13, strong: true)

@@ -35,15 +35,13 @@ public enum LanguageLadder {
             }
         }
 
-        /// A linguagem na escrita da área.
-        public var language: String {
+        /// O estado em que o autômato finito aceita: o da última fase, ou o da conta de volta ao zero. As outras
+        /// linguagens nenhum estado reconhece.
+        public var accepting: Int? {
             switch self {
-            case .runs: "a*b*"
-            case .matched: "aⁿbⁿ"
-            case .nested: "( )"
-            case .tripled: "aⁿbⁿcⁿ"
-            case .copied: "ww"
-            case .halting: "…"
+            case .runs: 2
+            case .matched, .nested: 0
+            case .tripled, .copied, .halting: nil
             }
         }
     }
@@ -93,7 +91,7 @@ public enum LanguageLadder {
     // MARK: Autômato finito
 
     private static func runs(_ text: [Character]) -> [Step] {
-        var steps = [Step(head: 0, message: Localized("One state per phase: first the <code>a</code>s, then the <code>b</code>s.", "Um estado por fase: primeiro os <code>a</code>, depois os <code>b</code>."))]
+        var steps = [Step(head: 0, message: Localized("The machine leaves state 0, and each phase has its own: 1 for the <code>a</code>s, 2 for the <code>b</code>s.", "A máquina sai do estado 0, e cada fase tem o seu: 1 para os <code>a</code>, 2 para os <code>b</code>."))]
         for (i, char) in text.enumerated() {
             let state = char == "a" ? 1 : 2
             steps.append(Step(head: i + 1, state: state, message: char == "a"
@@ -101,7 +99,7 @@ public enum LanguageLadder {
                 : Localized("A <code>b</code>: second phase. From here an <code>a</code> would be an error.", "Um <code>b</code>: segunda fase. Daqui em diante, um <code>a</code> seria erro.")))
         }
         steps[steps.count - 1].ending = .accepted
-        steps[steps.count - 1].message = Localized("Accepted with two states, for any length. Nothing had to be counted.", "Aceito com dois estados, em qualquer tamanho. Não foi preciso contar nada.")
+        steps[steps.count - 1].message = Localized("The text ends on a double ring: accepted. Three states are enough for any length, and nothing had to be counted.", "O texto acaba num aro duplo: aceito. Três estados bastam para qualquer tamanho, e não foi preciso contar nada.")
         return steps
     }
 

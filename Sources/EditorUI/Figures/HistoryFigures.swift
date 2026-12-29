@@ -47,7 +47,7 @@ struct ChangeRecorderFigure: View {
                 Button { pressed = 0 } label: { Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise") }
                     .disabled(pressed == 0)
             }
-            .controlSize(.small)
+            .figureControls()
         }
         .motionSafeAnimation(.easeOut(duration: 0.15), value: pressed)
     }

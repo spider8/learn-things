@@ -24,7 +24,7 @@ struct IdleSessionFigure: View {
                     .disabled(session.log.isEmpty)
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .figureControls()
             panel
             FigureNote(note(session.answer), reserving: longest, lines: .center)
                 .frame(maxWidth: 560)

@@ -51,7 +51,7 @@ private struct UTF8BytesFigure: View {
                             .disabled(example == text)
                     }
                 }
-                .controlSize(.small)
+                .figureControls()
             }
             FlowLayout(spacing: 10) {
                 ForEach(Array(letters.enumerated()), id: \.offset) { _, letter in
@@ -259,7 +259,7 @@ private struct VerbAnatomyFigure: View {
                 .disabled(sketch.value == .integer)
                 .opacity(sketch.value == .integer ? 0.4 : 1)
         }
-        .controlSize(.small)
+        .figureControls()
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
         .frame(maxWidth: 380 * scale.figureScale)
     }

@@ -22,6 +22,7 @@
     "files": {
       "vazio.csv": "data,regiao,produto,quantidade,preco\n"
     },
-    "stdout": ""
+    "stdout": "",
+    "status": "any"
   }
 ]

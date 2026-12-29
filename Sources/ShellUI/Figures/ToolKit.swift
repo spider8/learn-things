@@ -113,7 +113,7 @@ struct ToolOption: View {
                 .fixedSize()
         }
         .toggleStyle(.button)
-        .controlSize(.small)
+        .figureControls()
     }
 }
 
@@ -137,7 +137,10 @@ struct ToolField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             if isLabelled { ToolLabel(label) }
-            TextField(label, text: Binding { text } set: { text = String($0.filter { !$0.isNewline }.prefix(limit)) })
+            TextField(label, text: Binding { text } set: {
+                let new = String($0.filter { !$0.isNewline }.prefix(limit))
+                if new != text { text = new }
+            })
                 .accessibilityLabel(label)
                 .textFieldStyle(.roundedBorder)
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))

@@ -372,3 +372,9 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **Todo exercício de expressão testa dois operadores do mesmo nível, nas duas ordens.** Sem `8/4*2`, `8/4/2` e `2+8-3`,
   um parser que agrupa à direita ou que dá um nível a cada operador passava. `LevelWrongAnswers.swift` guarda as respostas
   erradas; antes de acrescentar uma, confira que o valor dela muda mesmo: `*` mais forte que `/` só aparece em `2*6/3`.
+- **Uma regra que vale para vários operadores tem um teste para cada vizinho.** As comparações que não encadeiam eram
+  testadas só com `<` e `<`, e `1 < 2 <= 3` passava; o `%` só aparecia sozinho, e `7 + 5 % 3` dava 0. Antes de dar por
+  pronto um exercício novo, gere defeitos na solução (trocar um número da tabela, tirar um operador do conjunto, `while` por
+  `if`, apagar uma linha) e veja quais passam. `NeighbourWrongAnswers.swift` guarda um de cada família.
+- **Entrada recusada sem `pos` nos testes significa que o enunciado não diz onde o erro fica.** É o caso do JSON e da faixa
+  invertida do regex: pôr a posição ali reprovaria uma solução certa.

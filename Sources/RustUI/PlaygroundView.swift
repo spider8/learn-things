@@ -123,7 +123,7 @@ final class Playground: CoursePlayground {
 
     private var runner: RustRunner? { app?.runner as? RustRunner }
 
-    var screen: AnyView { AnyView(PlaygroundView().environment(self)) }
+    var screen: AnyView { AnyView(PlaygroundView().environment(self).figureControls(from: .regular)) }
     var inspector: AnyView { AnyView(PlaygroundInspector().environment(self)) }
 
     func runAtLaunch(_ code: String?) {
@@ -460,7 +460,7 @@ struct PlaygroundView: View {
                 Text("\(engineTag) · \(profileTag)")
             }
             .menuStyle(.button)
-            .controlSize(.small)
+            .figureControls()
             .fixedSize()
             .help(app.t("Choose rustc or Cargo, and Debug (overflow checks) or Release (optimizations)",
                         "Escolha rustc ou Cargo, e Depuração (verifica estouros) ou Release (otimizações)"))
@@ -565,7 +565,7 @@ struct PlaygroundView: View {
             }
             .fixedSize()
             .buttonStyle(.borderless)
-            .controlSize(.small)
+            .figureControls()
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
             .foregroundStyle(Theme.secondary)
         }

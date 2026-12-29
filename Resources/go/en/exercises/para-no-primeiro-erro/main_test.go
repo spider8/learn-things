@@ -52,3 +52,17 @@ func TestCanceledFromOutside(t *testing.T) {
 	err := All(ctx, []func(context.Context) error{obedient(&stopped), obedient(&stopped)})
 	check(t, "the returned error", err, context.Canceled)
 }
+
+// Finishing without an error does not cancel the others
+func TestSuccessDoesNotCancel(t *testing.T) {
+	good := func(context.Context) error { return nil }
+	failsLater := func(ctx context.Context) error {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(30 * time.Millisecond):
+			return errFailed
+		}
+	}
+	check(t, "the returned error", All(context.Background(), []func(context.Context) error{good, failsLater}), errFailed)
+}

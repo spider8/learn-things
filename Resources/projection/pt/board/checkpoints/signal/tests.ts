@@ -74,3 +74,19 @@ test("Rotas que dividiriam por zero", (t, P) => {
   t.expect("pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 0)", () => near(P.pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 0), [0, 0, 0]), [0, 0, 0]);
   t.expect("uma rota de um ponto só: signal([[1, 2, 3]], 10, 4)", () => near(P.signal([[1, 2, 3]], 10, 4), { position: [1, 2, 3], lit: 0 }), { position: [1, 2, 3], lit: 0 });
 });
+
+test("Trechos curtos e coordenadas negativas", (t, P) => {
+  t.expect("pathLength([[0, 0, 0], [0.5, 0, 0], [0.5, 0.25, 0]])", () => near(P.pathLength([[0, 0, 0], [0.5, 0, 0], [0.5, 0.25, 0]]), 0.75), 0.75);
+  t.expect("dentro de um trecho menor que 1: pointAt([[0, 0, 0], [0.5, 0, 0], [0.5, 10, 0]], 0.25)", () => near(P.pointAt([[0, 0, 0], [0.5, 0, 0], [0.5, 10, 0]], 0.25), [0.25, 0, 0]), [0.25, 0, 0]);
+  t.expect("pointAt([[-10, 0, 0], [10, 0, 0]], 5)", () => near(P.pointAt([[-10, 0, 0], [10, 0, 0]], 5), [-5, 0, 0]), [-5, 0, 0]);
+  t.expect("2,5 por segundo durante 2 s: signal([[-10, 0, 0], [10, 0, 0]], 2.5, 2)", () => near(P.signal([[-10, 0, 0], [10, 0, 0]], 2.5, 2), { position: [-5, 0, 0], lit: 0 }), { position: [-5, 0, 0], lit: 0 });
+});
+
+test("Uma rota que termina onde começou", (t, P) => {
+  t.do("const loop = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 0]]", () => {});
+  const loop = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 0]];
+  t.expect("pathLength(loop)", () => near(P.pathLength(loop), 40), 40);
+  t.expect("no meio do último trecho: pointAt(loop, 35)", () => near(P.pointAt(loop, 35), [0, 5, 0]), [0, 5, 0]);
+  t.expect("signal(loop, 10, 3.5)", () => near(P.signal(loop, 10, 3.5), { position: [0, 5, 0], lit: 0 }), { position: [0, 5, 0], lit: 0 });
+  t.expect("5 depois do fim, já na volta: signal(loop, 10, 4.5)", () => near(P.signal(loop, 10, 4.5), { position: [0, 5, 0], lit: 1 }), { position: [0, 5, 0], lit: 1 });
+});

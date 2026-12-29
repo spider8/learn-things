@@ -264,7 +264,11 @@ public struct MarkdownText: View {
     /// `código` com espaços que não quebram, quando ele é curto e a quebra cairia junto de um operador
     /// ou de uma vírgula: `a / 24` partido em duas linhas não se lê. Entre palavras a quebra não
     /// atrapalha, e um comando (`go run main.go`) se copia para o Terminal como está.
+    ///
+    /// `${nome##*.}` também não se parte depois do `$`, com um caractere que não aparece. O campo de código
+    /// o tira ao colar (`EditorTextView.paste`).
     nonisolated static func joined(_ code: String) -> String {
+        if code.count <= 18, !code.contains(" ") { return code.replacing(#/\$(?=[{(])/#, with: "$\u{2060}") }
         let parts = code.split(separator: " ")
         guard code.count <= 18, parts.count > 1,
               parts.contains(where: { $0.hasSuffix(",") || !$0.contains { $0.isLetter || $0.isNumber } }) else { return code }

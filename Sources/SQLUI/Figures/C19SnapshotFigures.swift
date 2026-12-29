@@ -39,7 +39,7 @@ private struct VersionForSnapshotFigure: View {
                 ruler
                 Slider(value: Binding(get: { Double(history.next) }, set: { history.next = Int($0.rounded()) }), in: 11...13, step: 1)
                     .labelsHidden()
-                    .controlSize(.small)
+                    .figureControls()
                     .frame(width: x(12.5) - x(10.5) + 13)
                     .offset(x: (x(10.5) + x(12.5)) / 2 - Self.width * s / 2)
                     .accessibilityLabel(lang.t("Moment of the snapshot", "Momento do snapshot"))

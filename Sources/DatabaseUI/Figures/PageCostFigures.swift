@@ -450,7 +450,7 @@ private struct RecordBuilderFigure: View {
             }
             Toggle(isOn: $record.active) { FigureTitle("active", color: tints[3], mono: true) }.toggleStyle(.checkbox)
         }
-        .controlSize(.small)
+        .figureControls()
     }
 
     private func strip(_ title: String, _ fields: [ByteField]) -> some View {

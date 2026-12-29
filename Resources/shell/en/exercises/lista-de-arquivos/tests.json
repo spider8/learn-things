@@ -36,6 +36,7 @@
       "summary.txt": "bash\n",
       "other.md": "bash\n"
     },
-    "stdout": "matches: 0\n"
+    "stdout": "matches: 0\n",
+    "status": "any"
   }
 ]

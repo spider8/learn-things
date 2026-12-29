@@ -386,13 +386,13 @@ private struct SolutionSheet: View {
 extension ExerciseSession {
     /// Os botões da barra também no menu Exercício. Fora de um exercício os itens ficam desligados, e
     /// item desligado deixa o ⌘↩ passar para o editor do capítulo.
-    func menu(_ app: CourseModel, _ navigator: Navigator) -> MenuContent {
+    func menu(_ app: CourseModel) -> MenuContent {
         let lang = app.language
         return MenuContent(title: lang.t("Exercise", "Exercício"), items: [
             .init(lang.t("Run Tests", "Testar"), shortcut: .run) { self.runTests() },
             .init(lang.t("Show a Hint", "Mostrar uma dica"), enabled: progress.hintsShown < exercise.hints.count, startsGroup: true) { self.showNextHint() },
             .init(lang.t("Show Solution", "Mostrar a solução")) { self.requestSolution() },
             .init(lang.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: canReset, startsGroup: true) { self.requestReset() },
-        ] + CourseSteps.menuItems(CourseSteps(app.path, at: Route.exercise(exercise.id).key), lang) { navigator.open(step: $0) })
+        ])
     }
 }

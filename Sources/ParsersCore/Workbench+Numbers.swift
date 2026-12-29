@@ -35,3 +35,56 @@ extension Workbench {
         return (try? style.parseStrategy.parse(text)) == value ? "= " + text : "≈" + text
     }
 }
+
+extension Workbench.Run {
+    /// Por que a conta não chega a um número: divisão por zero, um número grande demais ou uma potência sem
+    /// valor real. O ∞ do ponto flutuante fica só ao lado do nó, onde a frase não cabe.
+    public func trouble(of id: Int, language: AppLanguage) -> String? {
+        let node = nodes[id]
+        guard node.isOperator, let result = value(of: id), !result.isFinite else { return nil }
+        if node.label == "/", value(of: node.children[1]) == 0 { return language.t("division by zero", "divisão por zero") }
+        return result.isNaN ? language.t("undefined", "indefinido") : language.t("too big to show", "grande demais para mostrar")
+    }
+
+    /// Os operadores na ordem em que são calculados, das folhas para a raiz.
+    private var evaluation: [Int] {
+        func visit(_ id: Int) -> [Int] { nodes[id].children.flatMap(visit) + (nodes[id].isOperator ? [id] : []) }
+        return root.map(visit) ?? []
+    }
+
+    /// O valor por extenso, ou por que não há um.
+    public func result(_ language: AppLanguage) -> String? {
+        guard let value else { return nil }
+        return evaluation.lazy.compactMap { trouble(of: $0, language: language) }.first ?? Workbench.format(value, language: language)
+    }
+
+    /// A árvore lida em voz alta: "3 + 4 dá 7, 2 * 7 dá 14, …". Para na primeira conta sem número.
+    public func reading(_ language: AppLanguage) -> String {
+        guard value != nil else {
+            return language.t(
+                "Once the expression is valid, the tree can be evaluated climbing from leaves to root.",
+                "Quando a expressão estiver correta, a árvore pode ser avaliada subindo das folhas para a raiz.")
+        }
+        var parts: [String] = []
+        for id in evaluation {
+            let node = nodes[id]
+            guard let value = value(of: id) else { continue }
+            let args = node.children.compactMap { self.value(of: $0) }.map { Workbench.format($0, language: language) }
+            let op = node.label == "−" ? "-" : node.label
+            let sum = args.count == 1 ? language.t("minus applied to \(args[0])", "o menos aplicado a \(args[0])") : "\(args[0]) \(op) \(args[1])"
+            if let trouble = trouble(of: id, language: language) {
+                return language.t(
+                    "Evaluating climbs from leaves to root: " + (parts + [sum]).joined(separator: ", ") + " stops the sum: \(trouble).",
+                    "Avaliar é subir das folhas para a raiz: " + (parts + [sum]).joined(separator: ", ") + " interrompe a conta: \(trouble).")
+            }
+            parts.append("\(sum) \(language.t("gives", "dá")) \(Workbench.format(value, language: language))")
+        }
+        let total = result(language) ?? ""
+        if parts.isEmpty {
+            return language.t("The tree is a single leaf: the value is \(total).", "A árvore é uma folha só: o valor é \(total).")
+        }
+        return language.t(
+            "Evaluating climbs from leaves to root: " + parts.joined(separator: ", ") + ". The result is \(total).",
+            "Avaliar é subir das folhas para a raiz: " + parts.joined(separator: ", ") + ". O resultado é \(total).")
+    }
+}

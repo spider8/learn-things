@@ -89,7 +89,7 @@ private struct BorrowFlagFigure: View {
                 action(cell.tries ? "try_borrow()" : "borrow()", RoleInk.shared) { cell.borrow(.shared) }
                 action(cell.tries ? "try_borrow_mut()" : "borrow_mut()", RoleInk.exclusive) { cell.borrow(.exclusive) }
                 Button { cell = BorrowFlag(tries: cell.tries) } label: { Image(systemName: "arrow.counterclockwise") }
-                    .controlSize(.small)
+                    .figureControls()
                     .disabled(cell.lines.count == 1)
                     .help(lang.t("Start over", "Recomeçar")).accessibilityLabel(lang.t("Start over", "Recomeçar"))
             }

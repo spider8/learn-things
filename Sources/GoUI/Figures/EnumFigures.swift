@@ -31,7 +31,7 @@ private struct IotaLinesFigure: View {
                 FigurePicker(label: lang.t("Expression", "Conta"), selection: $rule, options: IotaSketch.Rule.allCases.map { ($0, $0.expression) })
                 Toggle(isOn: $inserted) { Text(lang.t("insert a line in the middle", "inserir uma linha no meio")) }
                     .toggleStyle(.button)
-                    .controlSize(.small)
+                    .figureControls()
             }
             ZStack(alignment: .top) {
                 ForEach(IotaSketch.Rule.allCases, id: \.self) { table(sketch($0, inserted: true), before: nil).hidden().accessibilityHidden(true) }

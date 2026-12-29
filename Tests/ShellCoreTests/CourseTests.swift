@@ -17,7 +17,7 @@ extension TestCase {
     var stdin: String? { program?.stdin }
     var stdout: String? { program?.stdout }
     var stderr: String? { program?.stderr }
-    var status: Int32 { program?.status ?? 0 }
+    var status: ExitRule { program?.status ?? 0 }
     var files: [String: String] { program?.files ?? [:] }
 }
 let allExercises = AppLanguage.allCases.flatMap { courses[$0]!.exercises }
@@ -73,7 +73,7 @@ extension Exercise: CustomTestStringConvertible {
         for result in results where !result.passed {
             Issue.record("\(exercise.tag) · \(result.test.name): \(result.outcome) \(result.mismatches) \(result.process?.stderr ?? "")")
         }
-        for result in results where result.test.stderr == nil && result.test.status == 0 {
+        for result in results where result.test.stderr == nil && result.test.status.accepts(0) {
             #expect(result.process?.stderr.isEmpty ?? true, "\(exercise.tag) · \(result.test.name): saída de erro \(result.process?.stderr ?? "")")
         }
     }
@@ -142,6 +142,9 @@ extension Exercise: CustomTestStringConvertible {
     @Test(arguments: AppLanguage.allCases, [
         ("paginas-mais-pedidas", #"awk '{ n[$7]++ } END { for (p in n) print n[p], p }' access.log | sort -k1,1nr -k2,2 | head -n "$1""#),
         ("contar-por-extensao", #"find "$1" -type f -name '*.*' | sed 's/.*\.//' | tr A-Z a-z | sort | uniq -c | sort -k1,1nr -k2,2 | sed 's/^ *//'"#),
+        ("grava-sem-estragar", "[ -f \"$1\" ] || exit 1\nt=$(mktemp \"$1.XXXXXX\") && sort \"$1\" > \"$t\" && mv \"$t\" \"$1\""),
+        ("grava-sem-estragar", "if [ ! -f \"$1\" ]; then echo oi >&2; exit 3; fi\nt=$(mktemp \"$1.XXXXXX\")\nsort \"$1\" > \"$t\"\nmv \"$t\" \"$1\""),
+        ("regiao-por-argumento", "set -o pipefail\ngrep -h \"^[^,]*,$1,\" *.csv | cut -d, -f3,4 | tr , ' '"),
         ("linhas-do-meio", #"head -n "$2" "$3" | tail -n +"$1""#),
     ])
     func otherRightAnswersPass(_ language: AppLanguage, _ answer: (id: String, code: String)) async throws {

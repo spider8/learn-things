@@ -61,3 +61,20 @@ test("A tie keeps the original order", (t, P) => {
   t.expect("paintOrder(depths)", () => near(P.paintOrder(depths), [1, 3, 0, 2]), [1, 3, 0, 2]);
   t.expect("the list after the call: depths", () => near(depths, [10, 20, 10, 20]), [10, 20, 10, 20]);
 });
+
+test("Products with fractions", (t, P) => {
+  t.expect("0.5 + 0.5 − 1.5: dot([0.5, 2, 1], [1, 0.25, -1.5])", () => near(P.dot([0.5, 2, 1], [1, 0.25, -1.5]), -0.5), -0.5);
+  t.expect("cross([0.5, 0, 2], [0, 1.5, 0])", () => near(P.cross([0.5, 0, 2], [0, 1.5, 0]), [-3, 0, 0.75]), [-3, 0, 0.75]);
+  t.expect("the edges are (2, 0, 0) and (0, 1, 0.5): faceNormal([-1, -0.5, 0], [1, -0.5, 0], [-1, 0.5, 0.5])", () => near(P.faceNormal([-1, -0.5, 0], [1, -0.5, 0], [-1, 0.5, 0.5]), [0, -1, 2]), [0, -1, 2]);
+});
+
+test("The lengths take part in the sign", (t, P) => {
+  t.expect("4 − 3 is positive: isFacing([1, -1, 0], [4, 3, 0])", () => near(P.isFacing([1, -1, 0], [4, 3, 0]), true), true);
+  t.expect("3 − 2 is positive: isFacing([3, -1, 0], [1, 2, 1])", () => near(P.isFacing([3, -1, 0], [1, 2, 1]), true), true);
+  t.expect("an eye very close to the top: isFacing([0, 0, 6], [0, 0, 0.4])", () => near(P.isFacing([0, 0, 6], [0, 0, 0.4]), true), true);
+  t.expect("the eye at the height of the top sees it edge-on: isFacing([0, 0, 6], [3, 4, 0])", () => near(P.isFacing([0, 0, 6], [3, 4, 0]), false), false);
+});
+
+test("Many depths, some behind the eye", (t, P) => {
+  t.expect("paintOrder([-1, 2.5, 2.25, 0, -3, 12, 1, 0.5, 100])", () => near(P.paintOrder([-1, 2.5, 2.25, 0, -3, 12, 1, 0.5, 100]), [8, 5, 1, 2, 6, 7, 3, 0, 4]), [8, 5, 1, 2, 6, 7, 3, 0, 4]);
+});
