@@ -2,11 +2,16 @@
   {
     "id": "sequence",
     "title": "A file is a sequence",
-    "summary": "Bytes, characters and lines; the final newline; what JavaScript calls a character; and the one rule every buffer keeps."
+    "summary": "Bytes, characters and lines; how UTF-8 stores an accent; the final newline; what JavaScript calls a character; and the one rule every buffer keeps."
   },
   {
     "id": "structures",
     "title": "Three ways to keep text",
-    "summary": "Why a string is not enough, and what an array of lines, a gap buffer and a piece table each cost, with the line index on top."
+    "summary": "Why a string is not enough, how an array of lines, a gap buffer and a piece table work, what each one costs and when to pick each one."
+  },
+  {
+    "id": "trees",
+    "title": "When the list gets long",
+    "summary": "A tree of pieces that finds a position or a line in twenty steps, how it stays low, and the rope, which keeps every version of the text for almost nothing."
   }
 ]

@@ -24,6 +24,8 @@ Moving the cursor costs nothing, because the gap only moves when an edit happens
 
 What a gap buffer does not answer is where line 500 starts: that still takes a walk over the text, counting newlines. The fourth piece fixes that for any structure.
 
+The array of strings in this piece is easy to read and expensive to keep. Each cell spends 8 bytes just to say which letter is in it, so 1 MB of text takes some 8 MB. Emacs does the same thing with an array of bytes: the gap, the two marks and the arithmetic are identical, and each unaccented letter takes one byte.
+
 ## Rules
 - The gap is `chars[gapStart]` up to `chars[gapEnd - 1]`, and its cells hold `''`.
 - Every edit happens at the gap: move it first.

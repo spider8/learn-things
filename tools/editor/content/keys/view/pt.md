@@ -8,7 +8,7 @@ Escreva `layoutScreen(doc, view, cursor)`. Primeiro role, **só o que o cursor p
 
 As tabulações fazem a tela e a linha discordarem. Uma tabulação ocupa a tela até o próximo múltiplo de 4, então em `a\tb` o `b` fica na coluna 4 da tela, e não na 2. Escreva primeiro `screenColumn(line, col)`, que dá a coluna da tela de uma coluna da linha, e use para o cursor; em `rows`, cada tabulação vira tantos espaços quantos forem precisos. A coluna logo depois do último caractere, que o modo Inserção permite, é a coluna de tela seguinte.
 
-A página pinta exatamente o que isto devolve, e nada mais: nenhuma rolagem por conta própria e nenhuma medida de texto. É por isso que dá para testar aqui, sem navegador.
+A página pinta exatamente o que isto devolve, e não rola por conta própria. A única medida dela é a de uma letra, para saber quantas linhas e colunas cabem, e o resultado chega aqui pronto, em `view`. É por isso que dá para testar a tela sem navegador.
 
 O que vem pronto para esta peça:
 
@@ -22,7 +22,7 @@ O que vem pronto para esta peça:
 - O cursor na tela é `{ row: cursor.row - top, col: x - left }`, com o `top` e o `left` depois de rolar.
 
 ## Reading: Pintar o que foi calculado
-O laço principal do Kilo tem três linhas: redesenhar a tela, esperar uma tecla, tratar a tecla. Todo editor tem esse laço, e a parte da tela é sempre a mesma ideia: calcular o que a janela mostra a partir do estado, e depois pintar tudo.
+O laço principal do Kilo tem duas chamadas: redesenhar a tela e tratar uma tecla, e é dentro da segunda que ele espera. Todo editor tem esse laço, e a parte da tela é sempre a mesma ideia: calcular o que a janela mostra a partir do estado, e depois pintar tudo.
 
 Num terminal, pintar é escrever sequências de escape: `\x1b[H` leva o cursor ao topo, e cada linha é escrita por cima da anterior. Aqui é trocar o texto de um `<pre>` na página. O cálculo no meio é o mesmo, e é esta peça.
 

@@ -5,8 +5,13 @@
     "summary": "Key, state, screen: the loop every editor runs, how Kilo does it in a terminal, and how this course does it on a page."
   },
   {
+    "id": "screen",
+    "title": "From the state to the screen",
+    "summary": "The window that scrolls only as far as it must, the column of the text that is not the column of the screen, and why an editor writes only the rows that changed."
+  },
+  {
     "id": "modes",
     "title": "Why modes",
-    "summary": "From ed to vi on a 300-baud line, what Normal mode buys, the case against modes, and the rules of where the cursor stands."
+    "summary": "From ed to vi on a 300-baud line, what Normal mode buys, the state machine behind the modes, and the rules of where the cursor stands."
   }
 ]

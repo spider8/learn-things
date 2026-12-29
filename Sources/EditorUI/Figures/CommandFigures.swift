@@ -88,7 +88,7 @@ struct InkLegend: View {
 }
 
 /// Uma tecla que o aluno aperta.
-struct KeyButton: View {
+struct KeyChoice: View {
     let key: String
     var tint: Color?
     var size: CGFloat = 15

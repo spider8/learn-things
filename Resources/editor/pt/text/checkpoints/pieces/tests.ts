@@ -72,6 +72,21 @@ test('Digitar em sequência aumenta o último pedaço', (t, P) => {
   t.expect('o texto', () => whole(p), 'axyzb');
 });
 
+test('Uma palavra inserida logo depois da última também aumenta o pedaço', (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('um dois tres'); insert(2, ' e')", () => {
+    p = new P.PieceTable('um dois tres');
+    try { p.insert(2, ' e'); } catch (e) { if (__tests.isMistake(e)) throw e; }
+  }, () => inside(p));
+  t.do("insert(4, ' mais')", () => { try { p.insert(4, ' mais'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'original', start: 0, length: 2 },
+    { source: 'added', start: 0, length: 7 },
+    { source: 'original', start: 2, length: 10 },
+  ]);
+  t.expect('o texto', () => whole(p), 'um e mais dois tres');
+});
+
 test('Só o pedaço do fim de added cresce', (t, P) => {
   let p: any = null;
   t.do("new PieceTable('ab'); insert(1, 'x'); insert(0, 'y')", () => {

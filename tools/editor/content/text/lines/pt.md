@@ -2,9 +2,9 @@
 concept: o texto guardado como um array de linhas, a estrutura mais simples que um editor pode usar
 role: o primeiro buffer
 
-Um editor lê um arquivo para a memória, muda o texto lá, e grava de volta. Antes de qualquer tecla fazer alguma coisa, duas coisas precisam valer: gravar um arquivo que você não mudou devolve exatamente os mesmos bytes, e toda edição cai onde o cursor diz.
+Um editor lê um arquivo para a memória, muda o texto lá, e grava de volta. Antes de qualquer tecla fazer alguma coisa, duas coisas precisam valer: abrir um arquivo e gravar sem mudar nada devolve o mesmo texto, com ou sem a quebra do fim, e toda edição cai onde o cursor diz.
 
-Comece pelo arquivo. `openText` o separa em texto e num indicador que diz se ele terminava com uma quebra de linha, e `saveText` junta os dois de volta. Um arquivo vazio, um arquivo sem quebra no fim e um arquivo que é só um `\n` precisam sobreviver à ida e à volta.
+Comece pelo arquivo, que chega aqui já decodificado numa string: os bytes ficam com quem lê e grava no disco. `openText` o separa em texto e num indicador que diz se ele terminava com uma quebra de linha, e `saveText` junta os dois de volta. Um arquivo vazio, um arquivo sem quebra no fim e um arquivo que é só um `\n` precisam sobreviver à ida e à volta.
 
 Depois o buffer. `LineBuffer` guarda o texto como um array de strings, uma por linha, sem as quebras: `'um\ndois'` vira `['um', 'dois']`, e o texto vazio é `['']`, uma linha vazia. As posições contam o texto do jeito que o `slice` de uma string conta: cada quebra vale um caractere. Escreva `length`, `slice(from, to)`, `insert(at, text)` e `delete(from, to)`. Uma inserção com quebra divide a linha, e uma remoção que atravessa uma quebra junta duas linhas.
 
@@ -24,7 +24,7 @@ O custo aparece nas linhas longas e nas edições que atravessam linhas. Digitar
 As duas próximas peças guardam o texto numa sequência só, e as linhas viram uma pergunta que a quarta peça responde: onde começa a linha mil?
 
 ## Rules
-- `openText` e `saveText` desfazem um ao outro: nenhum byte some ou sobra.
+- `openText` e `saveText` desfazem um ao outro: nenhum caractere some ou sobra.
 - O texto vazio é uma linha vazia.
 - Uma quebra vale uma posição, entre duas linhas.
 - `insert` divide as linhas nas quebras dele; `delete` junta as linhas das pontas.

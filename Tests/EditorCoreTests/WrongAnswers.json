@@ -91,6 +91,12 @@
   },
   {
     "checkpoint": "pieces",
+    "mistake": "só aumenta o último pedaço quando a inserção é de uma letra",
+    "find": "piece.start + piece.length === start",
+    "replace": "piece.start + piece.length === start && text.length === 1"
+  },
+  {
+    "checkpoint": "pieces",
     "mistake": "a parte da direita começa no lugar errado",
     "find": "{ source: piece.source, start: piece.start + at, length: piece.length - at }",
     "replace": "{ source: piece.source, start: at, length: piece.length - at }"
@@ -298,6 +304,12 @@
     "mistake": "rolar para baixo põe o cursor no topo",
     "find": "if (cursor.row >= top + view.height) top = cursor.row - view.height + 1;",
     "replace": "if (cursor.row >= top + view.height) top = cursor.row;"
+  },
+  {
+    "checkpoint": "view",
+    "mistake": "um salto longo centraliza o cursor, como no Vim",
+    "find": "if (cursor.row >= top + view.height) top = cursor.row - view.height + 1;",
+    "replace": "if (cursor.row >= top + 2 * view.height) top = cursor.row - (view.height >> 1);\n  else if (cursor.row >= top + view.height) top = cursor.row - view.height + 1;"
   },
   {
     "checkpoint": "view",

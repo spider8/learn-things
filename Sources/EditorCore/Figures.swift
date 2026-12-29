@@ -141,8 +141,10 @@ public struct GapSketch: Sendable {
     public private(set) var cells: [Cell]
     public private(set) var gapStart: Int
     public private(set) var gapEnd: Int
-    /// Quantos caracteres a última ação copiou de um lugar do array para outro.
-    public private(set) var copied = 0
+    /// As células dos caracteres que a última ação copiou de um lugar do array para outro.
+    public private(set) var moved: Set<Int> = []
+    /// Quantos caracteres todas as ações copiaram até aqui.
+    public private(set) var total = 0
     private var nextID: Int
 
     public init(before: String, gap: Int, after: String) {
@@ -154,74 +156,155 @@ public struct GapSketch: Sendable {
     }
 
     public var text: String { String(cells.compactMap(\.char)) }
+    public var copied: Int { moved.count }
+    public var isFull: Bool { gapStart == gapEnd }
 
     /// Como no `insert` da peça: um buraco cheio dobra o array, e isso copia o texto inteiro.
     public mutating func type(_ char: Character) {
-        copied = 0
-        if gapStart == gapEnd {
-            copied = cells.count
+        moved = []
+        if isFull {
+            moved = Set(cells.map(\.id))
             let extra = cells.count
             cells.insert(contentsOf: (0..<extra).map { Cell(id: nextID + $0, char: nil) }, at: gapEnd)
             nextID += extra
             gapEnd += extra
         }
+        total += copied
         cells[gapStart] = Cell(id: cells[gapStart].id, char: char)
         gapStart += 1
     }
 
-    /// Leva o buraco `distance` caracteres para a direita (ou para a esquerda, se negativo).
-    public mutating func move(_ distance: Int) {
-        let target = min(max(gapStart + distance, 0), cells.count - (gapEnd - gapStart))
-        copied = abs(target - gapStart)
+    /// Apaga o caractere antes do buraco: a casa dele passa a ser do buraco, e nada se move.
+    public mutating func erase() {
+        guard gapStart > 0 else { return }
+        moved = []
+        gapStart -= 1
+        cells[gapStart] = Cell(id: cells[gapStart].id, char: nil)
+    }
+
+    /// Leva o buraco para a posição `target` do texto.
+    public mutating func move(to target: Int) {
+        moved = []
         while gapStart > target {
+            moved.insert(cells[gapStart - 1].id)
             cells.insert(cells.remove(at: gapStart - 1), at: gapEnd - 1)
             gapStart -= 1
             gapEnd -= 1
         }
         while gapStart < target {
+            moved.insert(cells[gapEnd].id)
             cells.insert(cells.remove(at: gapEnd), at: gapStart)
             gapStart += 1
             gapEnd += 1
         }
+        total += copied
     }
 }
 
-/// A piece table da figura, num dos quatro momentos que ela mostra.
+/// A piece table da figura: as duas strings, a lista de pedaços e o que a última edição fez dela.
 public struct PieceSketch: Equatable, Sendable {
-    public struct Piece: Equatable, Sendable {
+    public struct Piece: Identifiable, Equatable, Sendable {
+        /// O pedaço que cresce ou perde uma ponta continua o mesmo; o que nasce de um corte é outro.
+        public let id: Int
         public let added: Bool
         public let start: Int
         public let end: Int
+        public var length: Int { end - start }
+    }
+
+    public enum Outcome: Equatable, Sendable {
+        case opened
+        /// A inserção caiu no meio de um pedaço, numa divisa, ou onde o último texto digitado acabou.
+        case split, border, grew
+        /// Quantos pedaços a remoção cortou e quantos ela tirou da lista.
+        case removed(cut: Int, gone: Int)
     }
 
     public static let original = "um dois tres"
-    public let added: String
-    public let pieces: [Piece]
+    public private(set) var added = ""
+    public private(set) var pieces = [Piece(id: 0, added: false, start: 0, end: 12)]
+    public private(set) var outcome = Outcome.opened
+    private var nextID = 1
+
+    public init() {}
 
     public func text(of piece: Piece) -> String {
         String(Array(piece.added ? added : Self.original)[piece.start..<piece.end])
     }
 
     public var text: String { pieces.map(text(of:)).joined() }
+    public var length: Int { pieces.reduce(0) { $0 + $1.length } }
 
-    public static let opened = PieceSketch(added: "", pieces: [.init(added: false, start: 0, end: 12)])
-    /// Depois de inserir " e" na posição 2.
-    public static let inserted = PieceSketch(added: " e", pieces: [
-        .init(added: false, start: 0, end: 2), .init(added: true, start: 0, end: 2), .init(added: false, start: 2, end: 12),
-    ])
-    /// Depois de digitar " mais" em seguida, na posição 4.
-    public static let typedOn = PieceSketch(added: " e mais", pieces: [
-        .init(added: false, start: 0, end: 2), .init(added: true, start: 0, end: 7), .init(added: false, start: 2, end: 12),
-    ])
-    /// Depois de apagar "dois ", de 10 a 15.
-    public static let deleted = PieceSketch(added: " e mais", pieces: [
-        .init(added: false, start: 0, end: 2), .init(added: true, start: 0, end: 7),
-        .init(added: false, start: 2, end: 3), .init(added: false, start: 8, end: 12),
-    ])
+    private mutating func piece(_ added: Bool, _ start: Int, _ end: Int) -> Piece {
+        defer { nextID += 1 }
+        return Piece(id: nextID, added: added, start: start, end: end)
+    }
+
+    public mutating func insert(_ at: Int, _ text: String) {
+        let start = added.count
+        added += text
+        var index = 0, inside = at
+        while index < pieces.count, inside > pieces[index].length {
+            inside -= pieces[index].length
+            index += 1
+        }
+        let fresh = piece(true, start, start + text.count)
+        guard index < pieces.count else {
+            pieces.append(fresh)
+            return outcome = .border
+        }
+        let old = pieces[index]
+        if inside == 0 {
+            pieces.insert(fresh, at: index)
+            outcome = .border
+        } else if inside < old.length {
+            pieces.replaceSubrange(index...index, with: [
+                Piece(id: old.id, added: old.added, start: old.start, end: old.start + inside), fresh, piece(old.added, old.start + inside, old.end),
+            ])
+            outcome = .split
+        } else if old.added, old.end == start {
+            pieces[index] = Piece(id: old.id, added: true, start: old.start, end: old.end + text.count)
+            outcome = .grew
+        } else {
+            pieces.insert(fresh, at: index + 1)
+            outcome = .border
+        }
+    }
+
+    public mutating func delete(_ from: Int, _ to: Int) {
+        var kept: [Piece] = [], position = 0, cut = 0, gone = 0
+        for old in pieces {
+            let a = position, b = position + old.length
+            position = b
+            guard b > from, a < to else {
+                kept.append(old)
+                continue
+            }
+            if a < from { kept.append(Piece(id: old.id, added: old.added, start: old.start, end: old.start + from - a)) }
+            if b > to {
+                let start = old.start + to - a
+                kept.append(a < from ? piece(old.added, start, old.end) : Piece(id: old.id, added: old.added, start: start, end: old.end))
+            }
+            if a >= from, b <= to { gone += 1 } else { cut += 1 }
+        }
+        pieces = kept
+        outcome = .removed(cut: cut, gone: gone)
+    }
+
+    /// Os quatro momentos que a figura guarda como atalho: abrir, inserir no meio, digitar em seguida, apagar.
+    public static let moments: [PieceSketch] = {
+        var sketch = PieceSketch(), all = [sketch]
+        sketch.insert(2, " e"); all.append(sketch)
+        sketch.insert(4, " mais"); all.append(sketch)
+        sketch.delete(10, 15); all.append(sketch)
+        return all
+    }()
 }
 
 /// O índice das linhas da figura: onde cada linha começa.
 public struct LineIndexSketch: Sendable {
+    public static let example = "um\ndois\ntres"
+
     public let text: String
     public let starts: [Int]
 
@@ -238,5 +321,48 @@ public struct LineIndexSketch: Sendable {
             if starts[middle] <= position { low = middle } else { high = middle - 1 }
         }
         return low
+    }
+}
+
+/// Uma edição vista pelo índice das linhas: que começos ficam, quais são somados, quais somem e quais nascem.
+public struct LineIndexEdit: Sendable {
+    public struct Start: Equatable, Sendable {
+        /// - shifted: o quanto a edição somou. - gone: a linha perdeu a quebra que vinha antes. - born: veio de uma quebra nova.
+        public enum Fate: Equatable, Sendable { case kept, shifted(Int), gone, born }
+        public let value: Int
+        public let fate: Fate
+
+        public init(value: Int, fate: Fate) {
+            self.value = value
+            self.fate = fate
+        }
+    }
+
+    public let before: LineIndexSketch
+    public let after: LineIndexSketch
+    /// Os começos de antes, com o que acontece com cada um, e os de depois, com o que os trouxe.
+    public let old: [Start]
+    public let new: [Start]
+
+    public init(_ text: String, insert added: String, at position: Int) {
+        let chars = Array(text)
+        before = LineIndexSketch(text)
+        after = LineIndexSketch(String(chars[..<position]) + added + String(chars[position...]))
+        let row = before.row(of: position)
+        func fate(_ line: Int) -> Start.Fate { line <= row ? .kept : .shifted(added.count) }
+        old = before.starts.enumerated().map { Start(value: $0.element, fate: fate($0.offset)) }
+        let born = added.enumerated().filter { $0.element == "\n" }.map { Start(value: position + $0.offset + 1, fate: .born) }
+        let kept = before.starts.enumerated().map { line, start in Start(value: line <= row ? start : start + added.count, fate: fate(line)) }
+        new = Array(kept[...row]) + born + Array(kept[(row + 1)...])
+    }
+
+    public init(_ text: String, deleteFrom from: Int, to: Int) {
+        let chars = Array(text)
+        before = LineIndexSketch(text)
+        after = LineIndexSketch(String(chars[..<from]) + String(chars[to...]))
+        old = before.starts.map { Start(value: $0, fate: $0 <= from ? .kept : $0 <= to ? .gone : .shifted(from - to)) }
+        new = old.filter { $0.fate != .gone }.map { start in
+            if case .shifted(let by) = start.fate { Start(value: start.value + by, fate: start.fate) } else { start }
+        }
     }
 }

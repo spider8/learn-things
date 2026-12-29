@@ -2,11 +2,16 @@
   {
     "id": "sequence",
     "title": "Um arquivo é uma sequência",
-    "summary": "Bytes, caracteres e linhas; a quebra final; o que o JavaScript chama de caractere; e a regra que todo buffer segue."
+    "summary": "Bytes, caracteres e linhas; como o UTF-8 guarda um acento; a quebra final; o que o JavaScript chama de caractere; e a regra que todo buffer segue."
   },
   {
     "id": "structures",
     "title": "Três jeitos de guardar texto",
-    "summary": "Por que uma string não basta, e quanto custam um array de linhas, um gap buffer e uma piece table, com o índice das linhas por cima."
+    "summary": "Por que uma string não basta, como funcionam um array de linhas, um gap buffer e uma piece table, quanto cada um custa e quando escolher cada um."
+  },
+  {
+    "id": "trees",
+    "title": "Quando a lista fica longa",
+    "summary": "Uma árvore de pedaços que acha uma posição ou uma linha em vinte passos, como ela se mantém baixa, e a rope, que guarda cada versão do texto por quase nada."
   }
 ]

@@ -268,7 +268,7 @@ struct WordStopsFigure: View {
     private func keys(_ keys: [String], _ run: Run) -> some View {
         HStack(spacing: 5) {
             ForEach(keys, id: \.self) { key in
-                KeyButton(key: key, tint: key == run.walk?.key ? FigureInk.verb : nil) { played.press(key) }
+                KeyChoice(key: key, tint: key == run.walk?.key ? FigureInk.verb : nil) { played.press(key) }
             }
         }
     }
@@ -428,10 +428,10 @@ struct TextObjectLabFigure: View {
         VStack(spacing: 14) {
             FlowLayout(spacing: 16) {
                 HStack(spacing: 5) {
-                    ForEach(["d", "c", "y"], id: \.self) { key in KeyButton(key: key, tint: key == op ? FigureInk.verb : nil) { op = key } }
+                    ForEach(["d", "c", "y"], id: \.self) { key in KeyChoice(key: key, tint: key == op ? FigureInk.verb : nil) { op = key } }
                 }
                 HStack(spacing: 5) {
-                    ForEach(ObjectSketch.keys, id: \.self) { key in KeyButton(key: key, tint: key == object ? FigureInk.object : nil) { object = key } }
+                    ForEach(ObjectSketch.keys, id: \.self) { key in KeyChoice(key: key, tint: key == object ? FigureInk.object : nil) { object = key } }
                 }
             }
             FittingCells(widths: [28, 22, 14]) { letters(sketch, width: $0) }

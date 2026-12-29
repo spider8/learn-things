@@ -123,3 +123,9 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   Rode `split.mjs --check` antes de editar: ele acusa quem mexeu no gerado.
 - **As mensagens da linha de status moram em `Editor.say`**, em inglês como no Vim, e o `page.ts` as troca no app em
   português. Mensagem nova do núcleo entra ali, e não solta no meio do comando.
+- **Uma figura só é fotografada depois de citada numa leitura** (`split.mjs` primeiro), e as fotos rodam o binário dos
+  testes: um `swift build` sem `--build-tests` deixa o antigo, e a figura nova "não existe".
+- **Buraco numa linha se recorta com `eoFill`, e não com `.destinationOut`.** Na foto o `compositingGroup` não isolou a
+  mistura e o fundo do cartão saiu branco. A `mode-machine` corta os caminhos com uma `Shape` antes de pôr a etiqueta.
+- **Um `h` na coluna 0 e um `l` na última falham sem mexer na coluna desejada.** O `MiniEditor` das figuras copiava o
+  cursor para o `want` mesmo parado, e só a comparação com teclas sorteadas pegou.

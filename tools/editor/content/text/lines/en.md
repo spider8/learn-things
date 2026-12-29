@@ -2,9 +2,9 @@
 concept: text kept as an array of lines, the simplest structure an editor can use
 role: the first buffer
 
-An editor reads a file into memory, changes it there, and writes it back. Before any key does anything, two things must hold: saving a file you did not change gives back exactly the same bytes, and every edit lands where the cursor says.
+An editor reads a file into memory, changes it there, and writes it back. Before any key does anything, two things must hold: opening a file and saving it unchanged gives back the same text, with or without the newline at the end, and every edit lands where the cursor says.
 
-Start with the file. `openText` splits it into the text and a flag that says whether it ended with a newline, and `saveText` puts the two back together. An empty file, a file with no final newline and a file that is a single `\n` must all survive the round trip.
+Start with the file, which arrives here already decoded into a string: the bytes belong to whoever reads and writes the disk. `openText` splits it into the text and a flag that says whether it ended with a newline, and `saveText` puts the two back together. An empty file, a file with no final newline and a file that is a single `\n` must all survive the round trip.
 
 Then the buffer. `LineBuffer` keeps the text as an array of strings, one per line, without the newlines: `'um\ndois'` becomes `['um', 'dois']`, and the empty text is `['']`, one empty line. Positions are offsets into the text, the way `slice` on a string counts them: every newline counts as one character. Write `length`, `slice(from, to)`, `insert(at, text)` and `delete(from, to)`. An insert with a newline in it splits the line, and a delete that crosses a newline joins two lines.
 
@@ -24,7 +24,7 @@ The cost shows in long lines and in edits that cross lines. Typing a letter rebu
 The next two pieces keep the text in one sequence, and lines become a question the fourth piece answers: where does line 1000 start?
 
 ## Rules
-- `openText` and `saveText` are inverses: no byte is lost or added.
+- `openText` and `saveText` are inverses: no character is lost or added.
 - The empty text is one empty line.
 - A newline counts as one position, between two lines.
 - `insert` splits lines at its newlines; `delete` joins the lines at its ends.

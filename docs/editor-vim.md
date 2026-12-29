@@ -54,7 +54,7 @@ Conferido na revisão `bd08d40`:
 
 ## O curso
 
-Quatro partes, 16 peças e 8 leituras. Cada peça usa só as anteriores, e as que o aluno ainda não
+Quatro partes, 16 peças e 11 leituras. Cada peça usa só as anteriores, e as que o aluno ainda não
 fez são as de referência: o editor funciona desde o primeiro minuto, e dá para começar por
 qualquer peça.
 
@@ -262,7 +262,7 @@ usam. O que a conferência ensinou e o spec não previa:
 
 ## Estado em 19 de dezembro, à noite
 
-As quatro partes estão escritas: 16 checkpoints e 8 leituras, nos dois idiomas, com 66 respostas
+As quatro partes estão escritas: 16 checkpoints e 11 leituras, nos dois idiomas, com 66 respostas
 erradas. O que mudou em relação ao spec:
 
 - A tabulação é desenhada como espaços até a próxima coluna múltipla de 4, sem `→`.
@@ -276,7 +276,7 @@ erradas. O que mudou em relação ao spec:
   depois de um `y`, que não muda o texto; depois de `d` e `c` ele fica descrito no painel.
 - O menu "…" tem Desafio final, Abrir arquivo de texto… (uma cópia de até 512 KB em UTF-8, que o
   `:w` grava no curso), Exportar página… e Voltar ao texto de exemplo.
-- O desafio final está em `Resources/editor/lab/challenge.json`: seis passos, sem o `:w` do
+- O desafio final está em `Resources/editor/lab/challenge.json`: dez passos, sem o `:w` do
   spec, para não gravar por cima do texto do aluno. Cada resposta refaz o desafio do começo com
   as teclas até ali, e o que o aluno digitou no meio não muda a pergunta seguinte.
   `tools/editor/challenge.mjs` confere as respostas no Vim; um teste, na referência.

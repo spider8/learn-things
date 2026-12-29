@@ -21,7 +21,7 @@ struct RangeKindsFigure: View {
             FlowLayout(spacing: 5) {
                 Keycap(key: "d", tint: FigureInk.verb, size: 15).padding(.trailing, 6)
                 ForEach(RangeExample.all.indices, id: \.self) { i in
-                    KeyButton(key: RangeExample.all[i].motion, tint: i == chosen ? FigureInk.motion : nil) { picked = i }
+                    KeyChoice(key: RangeExample.all[i].motion, tint: i == chosen ? FigureInk.motion : nil) { picked = i }
                 }
             }
             FittingCells(widths: [34, 26]) { width in

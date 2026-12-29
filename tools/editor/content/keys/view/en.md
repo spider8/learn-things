@@ -8,7 +8,7 @@ Write `layoutScreen(doc, view, cursor)`. First scroll, **only as much as the cur
 
 Tabs make the screen and the line disagree. A tab takes the screen up to the next multiple of 4, so in `a\tb` the `b` is on screen column 4, not 2. Write `screenColumn(line, col)` first, which gives the screen column of a column of the line, and use it for the cursor; in `rows`, each tab becomes as many spaces as it takes. The column right after the last character, which Insert mode allows, is the next screen column.
 
-The page paints exactly what this returns, and does nothing else: no scrolling of its own and no measuring of text. That is why it can be tested here, without a browser.
+The page paints exactly what this returns, and does no scrolling of its own. The only thing it measures is one letter, to know how many rows and columns fit, and the result arrives here ready, in `view`. That is why the screen can be tested without a browser.
 
 What comes ready for this piece:
 
@@ -22,7 +22,7 @@ What comes ready for this piece:
 - The cursor on the screen is `{ row: cursor.row - top, col: x - left }`, with the `top` and `left` after scrolling.
 
 ## Reading: Paint what you computed
-Kilo's main loop is three lines: refresh the screen, wait for a key, process it. Every editor has that loop, and the screen part is always the same idea: compute what the window shows from the state, then paint it all.
+Kilo's main loop is two calls: refresh the screen and process a key, and it is inside the second that it waits. Every editor has that loop, and the screen part is always the same idea: compute what the window shows from the state, then paint it all.
 
 In a terminal, painting means writing escape sequences: `\x1b[H` takes the cursor to the top, and each row is written over the last one. Here it means replacing the text of a `<pre>` on the page. The computation in between is the same, and it is this piece.
 

@@ -4,7 +4,16 @@ import PieceUI
 import SwiftUI
 
 enum EditorFigures {
-    static let all = CourseFigures(course: .editor, groups: [EditorFigure.self, CommandFigure.self])
+    static let all = CourseFigures(course: .editor, groups: [
+        EditorFigure.self,
+        SequenceFigure.self,
+        StorageFigure.self,
+        TreeFigure.self,
+        LoopFigure.self,
+        ModeFigure.self,
+        ScreenFigure.self,
+        CommandFigure.self,
+    ])
 }
 
 extension EditorFigure: FigureGroup {

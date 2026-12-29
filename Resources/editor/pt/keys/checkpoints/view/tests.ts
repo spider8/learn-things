@@ -43,6 +43,12 @@ test('A janela rola para baixo só o que o cursor precisa', (t, P) => {
   t.expect('view.top, uma linha depois da janela', () => next.view?.top, 1);
 });
 
+test('Um salto longo também para com o cursor na última linha', (t, P) => {
+  const screen = layout(t, P, numbered(600), { top: 0, left: 0, width: 10, height: 10 }, at(500, 0));
+  t.expect('view.top', () => screen.view?.top, 491);
+  t.expect('cursor', () => screen.cursor, at(9, 0));
+});
+
 test('A janela rola para cima até o cursor', (t, P) => {
   const screen = layout(t, P, numbered(10), { top: 5, left: 0, width: 10, height: 3 }, at(2, 1));
   t.expect('view.top', () => screen.view?.top, 2);

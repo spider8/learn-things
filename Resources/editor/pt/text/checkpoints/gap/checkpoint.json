@@ -18,7 +18,7 @@
   ],
   "reading": {
     "title": "Onde você digita a seguir",
-    "text": "Um gap buffer aposta na proximidade: a próxima edição vai ser perto da última. Isso quase sempre vale quando uma pessoa digita. O Emacs guarda o texto num gap buffer desde os anos 1980, e muitos outros editores também.\n\nMover o cursor não custa nada, porque o buraco só se move quando uma edição acontece noutro lugar, e aí custa a distância. Um localizar e substituir no arquivo inteiro move o buraco de um achado ao seguinte, uma vez.\n\nO que um gap buffer não responde é onde começa a linha 500: isso ainda pede percorrer o texto contando quebras. A quarta peça resolve isso para qualquer estrutura.",
+    "text": "Um gap buffer aposta na proximidade: a próxima edição vai ser perto da última. Isso quase sempre vale quando uma pessoa digita. O Emacs guarda o texto num gap buffer desde os anos 1980, e muitos outros editores também.\n\nMover o cursor não custa nada, porque o buraco só se move quando uma edição acontece noutro lugar, e aí custa a distância. Um localizar e substituir no arquivo inteiro move o buraco de um achado ao seguinte, uma vez.\n\nO que um gap buffer não responde é onde começa a linha 500: isso ainda pede percorrer o texto contando quebras. A quarta peça resolve isso para qualquer estrutura.\n\nO array de strings desta peça é bom de ler e caro de guardar. Cada casa gasta 8 bytes só para dizer que letra está nela, então 1 MB de texto ocupa uns 8 MB. O Emacs faz a mesma coisa com um array de bytes: o buraco, as duas marcas e as contas são iguais, e cada letra sem acento ocupa um byte.",
     "rules": [
       "O buraco vai de `chars[gapStart]` até `chars[gapEnd - 1]`, e as células dele guardam `''`.",
       "Toda edição acontece no buraco: mova-o antes.",

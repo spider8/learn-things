@@ -24,6 +24,8 @@ Mover o cursor não custa nada, porque o buraco só se move quando uma edição 
 
 O que um gap buffer não responde é onde começa a linha 500: isso ainda pede percorrer o texto contando quebras. A quarta peça resolve isso para qualquer estrutura.
 
+O array de strings desta peça é bom de ler e caro de guardar. Cada casa gasta 8 bytes só para dizer que letra está nela, então 1 MB de texto ocupa uns 8 MB. O Emacs faz a mesma coisa com um array de bytes: o buraco, as duas marcas e as contas são iguais, e cada letra sem acento ocupa um byte.
+
 ## Rules
 - O buraco vai de `chars[gapStart]` até `chars[gapEnd - 1]`, e as células dele guardam `''`.
 - Toda edição acontece no buraco: mova-o antes.

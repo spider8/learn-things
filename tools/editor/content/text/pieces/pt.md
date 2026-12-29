@@ -21,6 +21,8 @@ A piece table vem do Bravo, o editor escrito no Xerox PARC nos anos 1970, e as p
 
 Em 2018 o VS Code trocou o array de linhas por uma piece table guardada numa árvore balanceada, para abrir arquivos de centenas de megabytes sem copiá-los: o original pode ficar onde foi lido. Como nada é sobrescrito, desfazer pode custar tão pouco quanto guardar a lista antiga de pedaços.
 
+Isso só vale se um pedaço nunca mudar depois de criado. O jeito mais simples de aumentar o último pedaço é somar no `length` dele, e aí quem guardou a lista de antes vê o pedaço crescer junto: depois de inserir `' e'` e digitar `' mais'`, a lista antiga leria `um e mais dois tres`. Um editor que desfaz pela lista põe um pedaço novo, mais comprido, no lugar do velho. O desfazer deste curso guarda o texto, e por isso as duas formas passam nos testes.
+
 O editor deste curso roda na sua piece table quando você termina esta peça, com o índice das linhas da próxima por cima.
 
 ## Rules

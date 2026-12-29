@@ -5,8 +5,13 @@
     "summary": "Tecla, estado, tela: o laço que todo editor roda, como o Kilo faz num terminal, e como este curso faz numa página."
   },
   {
+    "id": "screen",
+    "title": "Do estado à tela",
+    "summary": "A janela que rola só o necessário, a coluna do texto que não é a da tela, e por que um editor escreve só as linhas que mudaram."
+  },
+  {
     "id": "modes",
     "title": "Por que modos",
-    "summary": "Do ed ao vi numa linha de 300 baud, o que o modo Normal compra, o argumento contra os modos, e as regras de onde o cursor fica."
+    "summary": "Do ed ao vi numa linha de 300 baud, o que o modo Normal compra, a máquina de estados por trás dos modos, e as regras de onde o cursor fica."
   }
 ]
