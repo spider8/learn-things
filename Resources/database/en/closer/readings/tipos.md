@@ -25,13 +25,17 @@ One column is stricter than the rest. The `INTEGER PRIMARY KEY` is the rowid, th
 
 ## Before a comparison
 
-Affinity also acts when two values are compared, because a text and a number are never equal: SQLite orders every number before every text. Without a conversion, `WHERE age = '30'` would find nothing in a column of integers. So before comparing, SQLite looks at both sides. A side that is a column has that column's affinity; a value written in the query, or the result of a calculation, has none.
+Affinity also acts when two values are compared, because a text and a number are never equal. The order between the classes is fixed: NULL, then the numbers, integers and reals mixed together, then the texts, and the blobs last. It is the order `ORDER BY` and the indexes follow. Without a conversion, `WHERE age = '30'` would find nothing in a column of integers. So before comparing, SQLite looks at both sides. A side that is a column has that column's affinity; a value written in the query, or the result of a calculation, has none.
 
 - If either side has INTEGER, REAL or NUMERIC affinity, the other side is converted as a numeric column would convert it.
 - Otherwise, if one side is a TEXT column and the other has no affinity, the other side is converted to text.
 - Otherwise nothing changes.
 
 So `age = '30'` finds the 30, and `name = 42`, on a TEXT column, finds the text `'42'`. Comparisons between text follow the byte order, so `name < 9` on a TEXT column puts `'10'` before `'9'`.
+
+```figure affinity-converter
+What a column does to a value on the way in and in a comparison: only a column converts the other side.
+```
 
 The pocket database converts only the values written in the query, before it plans. That is enough for the index: `age = '30'` becomes `age = 30` and the index on `age` can be used. Real SQLite also converts between two columns and between a column and a calculation, row by row; the pocket database leaves those as they are.
 

@@ -6,9 +6,9 @@ Renomeie uma coluna numa planilha e cada célula embaixo dela guarda o valor; s�
 As duas linhas da `sqlite_schema` para `customer`: os nomes das colunas só estão escritos no `sql` de cada uma. O `RENAME COLUMN` troca `city` por `town` nos dois textos, e o `RENAME TO`, o nome da tabela nas duas linhas.
 ```
 
-Por isso `ALTER TABLE customer RENAME COLUMN city TO town` é a edição de dois textos, o da tabela e o do índice, e `RENAME TO client` a edição da linha da tabela e das linhas dos índices dela. As páginas raiz ficam, as árvores ficam, e uma tabela de um milhão de linhas é renomeada tão rápido quanto uma vazia.
+Por isso `ALTER TABLE customer RENAME COLUMN city TO town` é, neste exemplo, a edição de dois textos, o da tabela e o do índice, e `RENAME TO client` a edição da linha da tabela e das linhas dos índices dela. As páginas raiz ficam, as árvores ficam, e uma tabela de um milhão de linhas é renomeada tão rápido quanto uma vazia.
 
-A edição é feita nos tokens, os mesmos que o parser lê. Uma busca e troca de `city` mudaria também `cust_city`, uma coluna chamada `city_code` e um DEFAULT `'city'`. O SQLite quebra o comando guardado em tokens, acha o único token que é o nome, e troca exatamente aqueles bytes do texto. Renomear uma tabela também põe o nome novo entre aspas duplas, `CREATE TABLE "client"(…)`, para que qualquer nome, até um com espaço, volte a passar pelo parser.
+A edição é feita nos tokens, os mesmos que o parser lê. Uma busca e troca de `city` mudaria também `cust_city`, uma coluna chamada `city_code` e um DEFAULT `'city'`. O SQLite lê o esquema inteiro, descobre a que coluna cada nome se refere e troca todos os tokens que são ela: na tabela, nos índices, nas restrições, nas views e nos gatilhos. As peças deste curso só têm tabelas e índices, e nelas o nome aparece uma vez em cada texto. Renomear uma tabela também põe o nome novo entre aspas duplas, `CREATE TABLE "client"(…)`, para que qualquer nome, até um com espaço, volte a passar pelo parser.
 
 ## Uma linha que termina antes
 
@@ -45,7 +45,7 @@ Todo ALTER muda o esquema, e toda mudança no esquema soma um à versão no byte
 
 ## No Banco de bolso
 
-Crie uma tabela e encha, `CREATE TABLE cliente (id INTEGER PRIMARY KEY, nome TEXT, saldo REAL)` e `.fill cliente 300`, depois rode `ALTER TABLE cliente ADD COLUMN vip INTEGER DEFAULT 0` e um `INSERT` com um valor para ela. Em **Páginas**, as células das linhas antigas ainda mostram três valores e a nova quatro, enquanto um `SELECT` mostra quatro para todas. O `DROP COLUMN` diz quantas linhas regravou, e **Conferir com o SQLite** abre o resultado no `sqlite3`.
+Crie uma tabela e encha, `CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)` e `.fill customer 300`, depois rode `ALTER TABLE customer ADD COLUMN vip INTEGER DEFAULT 0` e um `INSERT` com um valor para ela. Em **Páginas**, as células das linhas antigas ainda mostram três valores e a nova quatro, enquanto um `SELECT` mostra quatro para todas. O `DROP COLUMN` diz quantas linhas regravou, e **Conferir com o SQLite** abre o resultado no `sqlite3`.
 
 ## O outro jeito: o PostgreSQL
 

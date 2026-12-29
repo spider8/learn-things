@@ -2,11 +2,11 @@
   {
     "id": "arvore",
     "title": "Why a B+tree",
-    "summary": "From reading every page to three page reads: wide interior pages, rows only in the leaves, splits that grow the tree from the top, and what deleting does here."
+    "summary": "From reading every page to three reads: wide interior pages, the rules that keep the tree balanced, rows only in the leaves, the split step by step, and what deleting does here."
   },
   {
     "id": "indice",
     "title": "An index is another tree",
-    "summary": "A key made of the value and the rowid, interior pages that hold entries, two descents per row, what an index costs on every write, and the order of NULL, numbers and text."
+    "summary": "A key made of the value and the rowid, interior pages that hold entries, two descents per row and when one is enough, indexes on two columns, what an index costs on every write, and the order between NULL, numbers and text."
   }
 ]

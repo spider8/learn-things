@@ -27,18 +27,6 @@ private func database(_ commands: [String]) async throws -> PocketEngine {
         == [4096, overview.changeCounter, overview.pageCount, 3, overview.freeCount, overview.schemaCookie, 1])
 }
 
-@Test func slottedPageFigureMatchesTheEngine() async throws {
-    let engine = try await database(["CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT)"])
-    for (index, row) in SlottedPage.inserts.enumerated() {
-        _ = await engine.exec("INSERT INTO customer VALUES (\(row.0), '\(row.1)')", language: .en)
-        let page = try #require(await engine.page(2))
-        let figure = SlottedPage(inserted: index + 1)
-        #expect(page.cells.map(\.offset) == figure.pointers.map(\.offset))
-        #expect(page.cells.map(\.text) == figure.pointers.map { "\($0.id): NULL, \"\($0.name)\"" })
-        #expect(page.contentStart - page.pointersEnd == figure.free)
-    }
-}
-
 @Test func serialTypesFigureIsARealCell() async throws {
     let values = SerialSample.columns.map(\.value).joined(separator: ", ")
     let engine = try await database([

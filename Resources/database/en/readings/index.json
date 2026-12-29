@@ -2,16 +2,21 @@
   {
     "id": "promessa",
     "title": "What a database promises",
-    "summary": "Four promises, the file as the contract, and the eight pieces that keep the first two."
+    "summary": "Three ways a JSON file fails, the four promises that answer them, the file as the contract, and the pieces that keep each one."
   },
   {
     "id": "bytes",
     "title": "Bytes, bits and hexadecimal",
-    "summary": "What a byte is, how to read hexadecimal, masks and shifts, big-endian, negative numbers, and bytes in JavaScript."
+    "summary": "What a byte is, how to read hexadecimal, masks and shifts, big-endian, negative numbers, text in UTF-8, and bytes in JavaScript."
   },
   {
     "id": "paginas",
     "title": "Pages, not rows",
-    "summary": "Why a database reads in blocks, the file header, the four areas of a page, and a row in bytes."
+    "summary": "Why a database reads in blocks and why of 4,096 bytes, the file header, the slotted page, varints, the rowid, and a row in bytes."
+  },
+  {
+    "id": "cache",
+    "title": "Pages in memory",
+    "summary": "What the pager keeps in memory and what it lets go, the dirty page, the scan that empties the cache, when to write, and the list of free pages."
   }
 ]

@@ -40,11 +40,6 @@ enum TreeReadingsFigures: String, FigureGroup {
         return [root] + path(to: rowid, from: page.children[slot], in: interiors)
     }
 
-    /// As linhas ao alcance de uma árvore, com 400 filhos por página interna e 40 linhas por folha.
-    static func reach(levels: Int) -> Int {
-        (1..<levels).reduce(40) { rows, _ in rows * 400 }
-    }
-
     struct Entry: Hashable {
         let name: String?
         let rowid: Int
@@ -159,52 +154,116 @@ private struct TableTreeFigure: View {
     }
 }
 
-/// O que uma busca lê ao lado do que ela alcança, para uma árvore de um a quatro níveis.
+/// Quantas páginas há em cada nível de uma tabela, da raiz às folhas.
+nonisolated struct TreeReach: Equatable, Sendable {
+    let rows: Int
+    let rowBytes: Int
+
+    static let fanOut = 400
+    /// O cache de 2 MB que o SQLite usa por padrão, em páginas de 4 KB.
+    static let cache = 500
+    static let rowBytesRange = 50...1000
+
+    /// As linhas que cabem numa folha, cada uma com os 2 bytes do ponteiro dela.
+    var perLeaf: Int { (4096 - 8) / (rowBytes + 2) }
+
+    var levels: [Int] {
+        var out = [up(rows, perLeaf)]
+        while out[0] > 1 { out.insert(up(out[0], Self.fanOut), at: 0) }
+        return out
+    }
+
+    /// Os níveis de cima que cabem inteiros no cache.
+    var cached: Int {
+        var room = Self.cache
+        return levels.prefix { room -= $0; return room >= 0 }.count
+    }
+
+    /// O que a tabela maior e mais larga dos controles pede: a figura reserva essa altura.
+    static let mostLevels = TreeReach(rows: 10_000_000_000, rowBytes: rowBytesRange.upperBound).levels.count
+
+    private func up(_ n: Int, _ per: Int) -> Int { (n + per - 1) / per }
+}
+
+/// A árvore de uma tabela do tamanho escolhido, um nível por faixa.
 private struct TreeReachFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    /// O número de linhas em potências de dez.
+    @State private var power = 7.0
+    @State private var rowBytes = 100.0
+
+    private var tree: TreeReach { TreeReach(rows: Int(pow(10, power).rounded()), rowBytes: Int(rowBytes)) }
 
     var body: some View {
-        VStack(spacing: 12) {
-            FlexTable(
-                header: [
-                    label(lang.t("Levels", "Níveis"), title: true),
-                    label(lang.t("One lookup reads", "Uma busca lê"), title: true),
-                    label(lang.t("Calculation", "Conta"), title: true),
-                    label(lang.t("Rows in reach", "Linhas ao alcance"), title: true),
-                ],
-                rows: (1...4).map(row),
-                trailing: [3],
-                insets: EdgeInsets(top: 8, leading: 7, bottom: 8, trailing: 7)
-            )
-            PageLegend(items: [
-                (.tableInterior, lang.t("interior page: 400 children", "página interna: 400 filhos")),
-                (.tableLeaf, lang.t("leaf: 40 rows", "folha: 40 linhas")),
-            ])
+        let tree = tree
+        VStack(spacing: 16) {
+            VStack(spacing: 8) {
+                control(lang.t("Rows", "Linhas"), lang.number(tree.rows), $power, 3...10, 1)
+                control(lang.t("Bytes per row", "Bytes por linha"), "\(tree.rowBytes)", $rowBytes, 50...1000, 50)
+            }
+            .frame(maxWidth: 460 * scale.figureScale)
+            pyramid(tree)
+            FigureNote(note(tree), reserving: [note(TreeReach(rows: 10_000_000_000, rowBytes: 1000)), note(TreeReach(rows: 1000, rowBytes: 100))], lines: .center)
+                .frame(maxWidth: 560)
         }
     }
 
-    private func row(_ levels: Int) -> [FlexCell] {
-        let sums = [lang.t("the root is a leaf", "a raiz é uma folha"), "400 × 40", "400² × 40", "400³ × 40"]
-        let side = 14 * scale.figureScale
-        return [
-            label("\(levels)"),
-            FlexCell(minWidth: 4 * side + 9) {
-                HStack(spacing: 3) {
-                    ForEach(1...levels, id: \.self) { PageGlyph(kind: $0 == levels ? .tableLeaf : .tableInterior) }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(lang.count(levels, "page", "pages", "página", "páginas"))
-            },
-            label(sums[levels - 1]),
-            label(lang.number(TreeReadingsFigures.reach(levels: levels)), title: true),
-        ]
+    private func control(_ name: String, _ value: String, _ binding: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double) -> some View {
+        HStack(spacing: 10) {
+            FigureNote(name).frame(width: 96 * scale.figureScale, alignment: .leading)
+            Slider(value: binding, in: range, step: step).labelsHidden().controlSize(.small).accessibilityLabel(name).accessibilityValue(value)
+            FigureTitle(value, mono: true).frame(width: 118 * scale.figureScale, alignment: .trailing)
+        }
     }
 
-    private func label(_ text: String, title: Bool = false) -> FlexCell {
-        FlexCell(minWidth: FlexColumns.longestWord(text, font: .systemFont(ofSize: 13 * min(scale, 1.6), weight: .bold))) {
-            if title { FigureTitle(text) } else { FigureNote(text, color: Theme.text) }
+    private func pyramid(_ tree: TreeReach) -> some View {
+        let levels = tree.levels, cached = tree.cached, most = TreeReach.mostLevels
+        return VStack(spacing: 5) {
+            HStack {
+                FigureNote(lang.t("level", "nível"))
+                Spacer()
+                FigureNote(lang.t("pages", "páginas"))
+            }
+            ForEach(Array(levels.enumerated()), id: \.offset) { i, pages in
+                band(name(i, of: levels.count), pages, leaf: i == levels.count - 1, cached: i < cached)
+            }
+            // As faixas que esta tabela não tem guardam o lugar das que outra teria.
+            ForEach(levels.count..<max(most, levels.count), id: \.self) { _ in Color.clear.frame(height: 24 * scale.figureScale) }
         }
+        .animation(.smooth(duration: 0.3), value: levels)
+        .frame(maxWidth: 560 * scale.figureScale)
+    }
+
+    private func band(_ name: String, _ pages: Int, leaf: Bool, cached: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
+        let tint = PagePalette.color(leaf ? .tableLeaf : .tableInterior)
+        // Em escala linear a raiz não apareceria: a largura cresce com o número de algarismos.
+        let share = min(0.05 + 0.95 * log10(Double(pages)) / 9.4, 1)
+        return HStack(spacing: 10) {
+            FigureNote(name).frame(width: 52 * scale.figureScale, alignment: .leading)
+            GeometryReader { proxy in
+                shape.fill(tint.opacity(cached ? 0.55 : 0.12))
+                    .overlay(shape.strokeBorder(tint.opacity(cached ? 1 : 0.55), style: StrokeStyle(lineWidth: cached ? 1.5 : 1, dash: cached ? [] : [4, 3])))
+                    .frame(width: proxy.size.width * share)
+                    .frame(maxWidth: .infinity)
+            }
+            FigureTitle(lang.number(pages), mono: true).frame(width: 104 * scale.figureScale, alignment: .trailing)
+        }
+        .frame(height: 24 * scale.figureScale)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(cached ? lang.t("in memory", "na memória") : lang.t("on disk", "no disco"))
+    }
+
+    private func name(_ level: Int, of count: Int) -> String {
+        level == count - 1 ? lang.t("leaves", "folhas") : level == 0 ? lang.t("root", "raiz") : "\(level + 1)"
+    }
+
+    private func note(_ tree: TreeReach) -> String {
+        let count = tree.levels.count, cached = tree.cached
+        let reads = lang.count(count, "page", "pages", "página", "páginas"), disk = count == cached ? lang.t("none comes", "nenhuma vem") : lang.count(count - cached, "comes", "come", "vem", "vêm")
+        return lang.t("\(tree.perLeaf) rows per leaf. A lookup reads **\(reads)**, one per level. With the solid bands in a 2 MB cache, \(disk) from the disk.",
+                      "\(tree.perLeaf) linhas por folha. Uma busca lê **\(reads)**, uma por nível. Com as faixas cheias num cache de 2 MB, \(disk) do disco.")
     }
 }
 
@@ -304,31 +363,48 @@ private struct EntryLink: Shape {
     }
 }
 
-/// A árvore do índice e, embaixo, a ordem em que o cursor passa pelas entradas dela.
+/// A árvore do índice, com a página de cada entrada acesa quando o cursor passa por ela.
 private struct IndexTreeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
 
+    private struct Stop {
+        let entry: TreeReadingsFigures.Entry
+        let page: Int
+        let kind: PageKind
+    }
+
+    private let stops = TreeReadingsFigures.indexPages.flatMap { page in page.entries.map { Stop(entry: $0, page: page.page, kind: page.kind) } }
+
     var body: some View {
-        VStack(spacing: 14) {
-            TreeLevels(levels: levels)
-            PageLegend(items: [
-                (.indexInterior, lang.t("interior page: holds entries too", "página interna: também guarda entradas")),
-                (.indexLeaf, lang.t("leaf", "folha")),
-            ])
-            Divider()
-            FigureTitle(lang.t("Walking in order", "Andando em ordem"))
-            FlowLayout(spacing: 8) {
-                ForEach(TreeReadingsFigures.indexPages, id: \.page) { stop in
-                    ForEach(stop.entries, id: \.self) { entry in
+        FigureSteps(notes: stops.indices.map(note)) { step in
+            VStack(spacing: 14) {
+                TreeLevels(levels: levels, highlighted: [stops[step].page])
+                PageLegend(items: [
+                    (.indexInterior, lang.t("interior page: holds entries too", "página interna: também guarda entradas")),
+                    (.indexLeaf, lang.t("leaf", "folha")),
+                ])
+                Divider()
+                FigureTitle(lang.t("Walking in order", "Andando em ordem"))
+                FlowLayout(spacing: 8) {
+                    ForEach(stops.indices, id: \.self) { i in
                         HStack(spacing: 8) {
-                            if entry != TreeReadingsFigures.indexPages[0].entries[0] { FigureArrow() }
-                            chip(entry, stop.page, stop.kind)
+                            if i > 0 { FigureArrow() }
+                            chip(stops[i], lit: i == step, passed: i <= step)
                         }
                     }
                 }
             }
         }
+    }
+
+    private func note(_ i: Int) -> String {
+        let stop = stops[i], key = "`\(stop.entry.key)`"
+        guard i > 0 else { return lang.t("The walk starts at the leftmost leaf, page \(stop.page), with \(key).", "O passeio começa na folha mais à esquerda, a página \(stop.page), em \(key).") }
+        if stop.page == stops[i - 1].page { return lang.t("\(key) is in the same leaf: no other page is read.", "\(key) está na mesma folha: nenhuma outra página é lida.") }
+        return stop.kind == .indexInterior
+            ? lang.t("The leaf is over. The next entry is not in another leaf but **above**, in the root: \(key).", "A folha acabou. A entrada seguinte não está noutra folha, e sim **em cima**, na raiz: \(key).")
+            : lang.t("After an interior entry comes the child to its right: down to page \(stop.page), at \(key).", "Depois de uma entrada interna vem o filho à direita dela: desce à página \(stop.page), em \(key).")
     }
 
     private var levels: [[TreeBox]] {
@@ -341,22 +417,23 @@ private struct IndexTreeFigure: View {
         }]
     }
 
-    private func chip(_ entry: TreeReadingsFigures.Entry, _ page: Int, _ kind: PageKind) -> some View {
+    private func chip(_ stop: Stop, lit: Bool, passed: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
-        let tint = PagePalette.color(kind)
+        let tint = lit ? Theme.warn : PagePalette.color(stop.kind)
         return VStack(alignment: .leading, spacing: 1) {
-            Text(entry.key)
+            Text(stop.entry.key)
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
                 .foregroundStyle(Theme.text)
-            Text(lang.t("page \(page)", "página \(page)"))
+            Text(lang.t("page \(stop.page)", "página \(stop.page)"))
                 .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(tint)
         }
         .fixedSize()
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(tint.opacity(0.14), in: shape)
-        .overlay(shape.strokeBorder(tint.opacity(0.5)))
+        .background(tint.opacity(lit ? 0.24 : 0.12), in: shape)
+        .overlay(shape.strokeBorder(tint.opacity(lit ? 1 : 0.5)))
+        .opacity(passed ? 1 : 0.45)
         .accessibilityElement(children: .combine)
     }
 }

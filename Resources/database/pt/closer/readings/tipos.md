@@ -25,13 +25,17 @@ Uma coluna é mais rígida que as outras. A `INTEGER PRIMARY KEY` é o rowid, a 
 
 ## Antes de uma comparação
 
-A afinidade também age quando dois valores são comparados, porque um texto e um número nunca são iguais: o SQLite põe todo número antes de todo texto. Sem conversão, `WHERE age = '30'` não acharia nada numa coluna de inteiros. Por isso, antes de comparar, o SQLite olha os dois lados. Um lado que é coluna tem a afinidade dela; um valor escrito na consulta, ou o resultado de uma conta, não tem nenhuma.
+A afinidade também age quando dois valores são comparados, porque um texto e um número nunca são iguais. A ordem entre as classes é fixa: NULL, depois os números, com inteiros e reais misturados, depois os textos, e por último os blobs. É ela que o `ORDER BY` e os índices seguem. Sem conversão, `WHERE age = '30'` não acharia nada numa coluna de inteiros. Por isso, antes de comparar, o SQLite olha os dois lados. Um lado que é coluna tem a afinidade dela; um valor escrito na consulta, ou o resultado de uma conta, não tem nenhuma.
 
 - Se algum lado tem afinidade INTEGER, REAL ou NUMERIC, o outro lado é convertido como uma coluna numérica o converteria.
 - Se não, quando um lado é uma coluna TEXT e o outro não tem afinidade, o outro lado vira texto.
 - Fora isso, nada muda.
 
 Assim `age = '30'` acha o 30, e `name = 42`, numa coluna TEXT, acha o texto `'42'`. Comparações entre textos seguem a ordem dos bytes, então `name < 9` numa coluna TEXT põe `'10'` antes de `'9'`.
+
+```figure affinity-converter
+O que uma coluna faz com um valor na entrada e numa comparação: só quem é coluna converte o outro lado.
+```
 
 O banco de bolso converte só os valores escritos na consulta, antes de planejar. Isso basta para o índice: `age = '30'` vira `age = 30` e o índice de `age` pode ser usado. O SQLite de verdade também converte entre duas colunas e entre uma coluna e uma conta, linha por linha; o banco de bolso deixa esses casos como estão.
 

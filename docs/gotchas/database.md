@@ -62,6 +62,11 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   passa por isso com o `ALTER TABLE` e com remoções em toda ordem.
 - **Um `BEGIN` simples não tira o snapshot no SQLite**: quem tira é a primeira leitura. O laboratório
   tira no `BEGIN`, e a leitura `leitores` diz a diferença.
+- **O `sqlite3` da Apple reserva 12 bytes no fim de cada página** (byte 20 do cabeçalho), e as
+  posições das células saem 12 abaixo das de um arquivo do curso. Os testes que leem uma página
+  pela `sqlite_dbpage` somam esse byte.
+- **Um real redondo numa coluna REAL vai para o disco como inteiro.** `typeof()` diz `real`, e o
+  tipo serial é o de um inteiro: não deduza um do outro.
 
 ## Conteúdo e testes
 
@@ -140,6 +145,12 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   `SELECT`, mesmo com um `INSERT` ou um `ALTER TABLE` depois dela, e o `sqlite3` acusava "não as
   mesmas" num arquivo certo (achado ao tirar uma coluna na VM). Hoje um comando que deu certo
   depois da consulta deixa a conferência só com as contagens; `DatabaseLabCheckTests` cobra.
+- **Uma vista com `aspectRatio` dentro de um `ViewThatFits` mede errado.** A medida vem com largura
+  nula, e a opção larga ou perde a vez ou passa por cima do que vem embaixo. Dê à opção larga um
+  `idealWidth` (`index-descents`) ou largura e altura fixas (`page-size-tradeoff`).
+- **O que muda de lugar numa `StageView` precisa do mesmo `id` nos dois passos.** Uma página que
+  sai do disco e entra no cache é o mesmo `id`; a que fica no lugar dela é outro. Uma cópia à
+  espera de partir fica por cima da original: deixe-a sem texto e sem cor, senão a cor dobra.
 
 ## Dois processos
 

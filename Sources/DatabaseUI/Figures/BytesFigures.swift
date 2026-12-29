@@ -9,6 +9,7 @@ enum BytesFigures: String, FigureGroup {
     case arithmetic = "bit-arithmetic"
     case endian = "byte-order"
     case signed = "twos-complement"
+    case text = "text-bytes"
 
     var body: some View {
         switch self {
@@ -17,6 +18,7 @@ enum BytesFigures: String, FigureGroup {
         case .arithmetic: ArithmeticFigure()
         case .endian: ByteOrderFigure()
         case .signed: SignedFigure()
+        case .text: TextBytesFigure()
         }
     }
 }
@@ -34,6 +36,41 @@ enum ByteMath {
     static func and127(_ x: Int) -> Int { Int(Int32(truncatingIfNeeded: x) & 127) }
     static func shiftRight7(_ x: Int) -> Int { Int(UInt32(truncatingIfNeeded: x) >> 7) }
     static func shiftLeft7(_ x: Int, or group: Int32) -> Int { Int(Int32(truncatingIfNeeded: x) << 7 | group) }
+}
+
+/// Uma conta com máscara ou deslocamento sobre um byte, como o JavaScript a faz.
+nonisolated enum MaskOperation: String, CaseIterable, Sendable {
+    case low = "& 127", high = "& 128", set = "| 128", right = ">>> 7", double = "<< 1"
+
+    func result(_ byte: UInt8) -> Int {
+        let x = Int(byte)
+        return switch self {
+        case .low: x & 127
+        case .high: x & 128
+        case .set: x | 128
+        case .right: x >> 7
+        case .double: x << 1
+        }
+    }
+
+    var mask: UInt8? {
+        switch self {
+        case .low: 127
+        case .high, .set: 128
+        case .right, .double: nil
+        }
+    }
+}
+
+/// Um caractere em UTF-8: os bits do code point, repartidos entre os bytes depois do começo de cada um.
+nonisolated struct EncodedCharacter: Sendable {
+    let scalar: Unicode.Scalar
+    var bytes: [UInt8] { Array(String(scalar).utf8) }
+
+    /// Os bits de cada byte que dizem o papel dele, e não o caractere.
+    func prefix(_ index: Int) -> Int { index > 0 ? 2 : bytes.count == 1 ? 1 : bytes.count + 1 }
+
+    static let samples = ["a", "é", "日", "😀"].map { EncodedCharacter(scalar: $0.unicodeScalars.first!) }
 }
 
 /// Um bit: cheio quando está ligado, só o contorno quando está desligado.
@@ -115,56 +152,150 @@ private struct ByteBitsFigure: View {
     }
 }
 
-/// As quatro contas com máscara, um bit embaixo do outro.
+/// Um byte que o aluno monta, a máscara embaixo dele e o resultado, coluna por coluna.
 private struct MasksFigure: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    @Environment(\.figureAccent) private var accent
+    @State private var byte: UInt8 = 172
+    @State private var operation = MaskOperation.low
 
     var body: some View {
-        TileGrid(minimum: 262) {
-            MaskTile(a: 172, op: "&", mask: 127, title: lang.t("Clear the high bit", "Apagar o bit alto"))
-            MaskTile(a: 44, op: "|", mask: 128, title: lang.t("Set the high bit", "Ligar o bit alto"))
-            MaskTile(a: 172, op: "&", mask: 128, title: lang.t("Not zero: the high bit is on", "Não é zero: o bit alto está ligado"))
-            MaskTile(a: 44, op: "&", mask: 128, title: lang.t("Zero: the high bit is off", "É zero: o bit alto está desligado"))
+        VStack(spacing: 14) {
+            FigurePicker(label: lang.t("Operation", "Conta"), selection: $operation, options: MaskOperation.allCases.map { ($0, "x \($0.rawValue)") })
+            ViewThatFits(in: .horizontal) {
+                sum(side: 38)
+                sum(side: 27)
+                sum(side: 21)
+            }
+            LiveCode(["\(byte) \(operation.rawValue)  // \(operation.result(byte))"], reserving: [["255 >>> 7  // 510"]])
+            FigureNote(note(operation), reserving: MaskOperation.allCases.map(note), lines: .center).frame(maxWidth: 520)
+        }
+        .animation(.smooth(duration: 0.2), value: operation)
+    }
+
+    private func sum(side: CGFloat) -> some View {
+        Grid(horizontalSpacing: 3, verticalSpacing: 5) {
+            row("x", "\(byte)", accent) { bit in
+                Button { byte ^= 1 << bit } label: { BitCell(on: byte.has(bit), tint: accent, side: side) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("bit \(bit)")
+                    .accessibilityValue(byte.has(bit) ? lang.t("on", "ligado") : lang.t("off", "desligado"))
+            }
+            if let mask = operation.mask {
+                row(String(operation.rawValue.prefix(1)), "\(mask)", TokenPalette.number) { BitCell(on: mask.has($0), tint: TokenPalette.number, side: side) }
+            } else {
+                GridRow {
+                    FigureTitle(String(operation.rawValue.prefix { $0 != " " }), color: Theme.secondary, mono: true).fixedSize().padding(.trailing, 4)
+                    FigureNote(operation == .right ? lang.t("each bit 7 places to the right", "cada bit 7 casas à direita") : lang.t("each bit 1 place to the left", "cada bit 1 casa à esquerda"), color: TokenPalette.number)
+                        .frame(height: side * 1.15 * scale.figureScale)
+                        .gridCellColumns(10)
+                }
+            }
+            Divider().gridCellUnsizedAxes(.horizontal)
+            row("=", "\(operation.result(byte))", accent) { bit in
+                let on = operation.result(byte) >> bit & 1 == 1
+                // O contorno forte é o de um bit que a conta mudou.
+                BitCell(on: on, tint: accent, side: side)
+                    .overlay { if on != byte.has(bit) { RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous).strokeBorder(Theme.warn, lineWidth: 2) } }
+            }
+        }
+    }
+
+    private func row(_ sign: String, _ value: String, _ tint: Color, @ViewBuilder cell: @escaping (Int) -> some View) -> some View {
+        GridRow {
+            FigureTitle(sign, color: Theme.secondary, mono: true).padding(.trailing, 4)
+            ForEach((4..<8).reversed(), id: \.self) { cell($0) }
+            Color.clear.frame(width: 3, height: 1)
+            ForEach((0..<4).reversed(), id: \.self) { cell($0) }
+            FigureTitle(value, color: tint, mono: true)
+                .fixedSize()
+                .frame(minWidth: 26 * scale.figureScale, alignment: .trailing)
+                .padding(.leading, 5)
+        }
+    }
+
+    private func note(_ operation: MaskOperation) -> String {
+        switch operation {
+        case .low: lang.t("The mask has a 0 only in the high bit: it **clears** that one and keeps the other 7.", "A máscara só tem 0 no bit alto: ela **apaga** esse e guarda os outros 7.")
+        case .high: lang.t("Only the high bit gets through. The result is 0 when it is off, and 128 when it is on.", "Só o bit alto passa. O resultado é 0 quando ele está desligado, e 128 quando está ligado.")
+        case .set: lang.t("The high bit comes out **on** whatever it was, and the others stay as they are.", "O bit alto sai **ligado**, esteja como estiver, e os outros ficam como estão.")
+        case .right: lang.t("The 7 low bits fall off, and the high one lands in place 0.", "Os 7 bits de baixo caem, e o alto vai parar na casa 0.")
+        case .double: lang.t("Each bit moves up one place, so the number doubles. The high bit goes to place 8, outside these eight.", "Cada bit sobe uma casa, e o número dobra. O bit alto vai para a casa 8, fora destas oito.")
         }
     }
 }
 
-private struct MaskTile: View {
-    @Environment(\.figureAccent) private var accent
-    let a: UInt8
-    let op: String
-    let mask: UInt8
-    let title: String
-
-    private var result: UInt8 { op == "&" ? a & mask : a | mask }
+/// Os bits do code point em cima e, embaixo, os mesmos bits nos bytes do arquivo.
+private struct TextBytesFigure: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    @State private var index = 1
+    private let tints = [TokenPalette.identifier, TokenPalette.string, TokenPalette.keyword, TokenPalette.number]
 
     var body: some View {
-        FigureTile {
-            VStack(alignment: .leading, spacing: 10) {
-                FigureTitle(title)
-                Grid(horizontalSpacing: 2, verticalSpacing: 4) {
-                    row("", a, accent)
-                    row(op, mask, TokenPalette.number)
-                    Divider().gridCellUnsizedAxes(.horizontal)
-                    row("=", result, accent)
+        let character = EncodedCharacter.samples[index]
+        VStack(spacing: 14) {
+            FigurePicker(label: lang.t("Character", "Caractere"), selection: $index, options: EncodedCharacter.samples.enumerated().map { ($0, String($1.scalar)) })
+            ZStack(alignment: .top) {
+                // A figura já nasce da altura do caractere de quatro bytes.
+                drawing(EncodedCharacter.samples.last!).hidden().accessibilityHidden(true)
+                drawing(character)
+            }
+            FlowLayout(spacing: 8) {
+                ValueChip(name: "'\(character.scalar)'.length", value: "\(String(character.scalar).utf16.count)", tint: Theme.secondary)
+                ValueChip(name: lang.t("bytes in the file", "bytes no arquivo"), value: "\(character.bytes.count)", tint: TokenPalette.identifier)
+            }
+        }
+    }
+
+    private func drawing(_ character: EncodedCharacter) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                FigureTitle("code point \(lang.number(Int(character.scalar.value))) = 0x\(String(character.scalar.value, radix: 16))")
+                FlowLayout(spacing: 7) {
+                    ForEach(character.bytes.indices, id: \.self) { i in
+                        HStack(spacing: 1.5) { ForEach(character.prefix(i)..<8, id: \.self) { bit(character.bytes[i], $0, tints[i]) } }
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(character.bytes.indices, id: \.self) { i in
+                    HStack(spacing: 1.5) {
+                        ForEach(0..<8, id: \.self) { place in
+                            bit(character.bytes[i], place, place < character.prefix(i) ? nil : tints[i])
+                                .padding(.trailing, place == character.prefix(i) - 1 ? 5 : 0)
+                        }
+                        FigureTitle(ByteMath.hex(character.bytes[i]), color: tints[i], mono: true).fixedSize().padding(.leading, 8)
+                        FigureNote(role(i, of: character.bytes.count)).padding(.leading, 5)
+                    }
+                }
+                // Os bytes que este caractere não gasta, para a figura ter sempre a altura de quatro.
+                ForEach(character.bytes.count..<4, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .strokeBorder(Theme.tertiary.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .frame(width: (15 * 8) * scale.figureScale + 7 * 1.5 + 5, height: 21 * scale.figureScale)
                 }
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title): \(a) \(op) \(mask) = \(result)")
+        .accessibilityLabel("\(character.scalar): code point \(character.scalar.value), " + character.bytes.map(ByteMath.hex).joined(separator: " "))
     }
 
-    private func row(_ sign: String, _ byte: UInt8, _ tint: Color) -> some View {
-        GridRow {
-            FigureTitle(sign, color: Theme.secondary, mono: true).padding(.trailing, 4)
-            ForEach((4..<8).reversed(), id: \.self) { BitCell(on: byte.has($0), tint: tint) }
-            Color.clear.frame(width: 4, height: 1)
-            ForEach((0..<4).reversed(), id: \.self) { BitCell(on: byte.has($0), tint: tint) }
-            FigureTitle("\(byte)", color: tint, mono: true)
-                .fixedSize()
-                .padding(.leading, 6)
-                .gridColumnAlignment(.trailing)
-        }
+    /// O bit da casa `place`, contada da esquerda; sem cor, é do começo do byte.
+    private func bit(_ byte: UInt8, _ place: Int, _ tint: Color?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+        return Text(byte.has(7 - place) ? "1" : "0")
+            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: tint == nil ? .regular : .semibold, design: .monospaced))
+            .foregroundStyle(tint == nil ? Theme.secondary : Theme.text)
+            .frame(width: 15 * scale.figureScale, height: 21 * scale.figureScale)
+            .background((tint ?? .clear).opacity(0.24), in: shape)
+            .overlay(shape.strokeBorder((tint ?? Theme.tertiary).opacity(tint == nil ? 0.4 : 0.6)))
+    }
+
+    private func role(_ index: Int, of count: Int) -> String {
+        if index > 0 { return lang.t("continues", "continua") }
+        return count == 1 ? lang.t("alone", "sozinho") : lang.t("first of \(count)", "primeiro de \(count)")
     }
 }
 

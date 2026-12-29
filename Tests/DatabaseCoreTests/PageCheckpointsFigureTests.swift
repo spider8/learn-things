@@ -26,7 +26,8 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
     return \(values).map(v => { const b = new Uint8Array(9); return Array.from(b.subarray(0, putVarint(b, 0, v))); });
     """, as: [[Int]].self)
     #expect(bytes == values.map(PageCheckpointsFigures.varintBytes))
-    #expect(bytes[1] == [0x82, 0x2C])
+    #expect(bytes[values.firstIndex(of: 300)!] == [0x82, 0x2C])
+    #expect(bytes.map(\.count) == [1, 2, 2, 2, 3, 8])
 }
 
 @MainActor @Test func recordFigureIsTheEncodedRecord() async throws {
@@ -44,14 +45,4 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
     return Array.from(page.data.subarray(0, page.headerSize));
     """, as: [Int].self)
     #expect(bytes == Array(PageCheckpointsFigures.interiorHeader.joined()))
-}
-
-@MainActor @Test func trunkFigureIsWhatFreeLeaves() async throws {
-    let numbers = try await evaluate("""
-    const pager = new Pager(new Disk(), 50);
-    while (pager.pageCount < 20) pager.allocate();
-    for (const n of [5, 12, 7, 20]) pager.free(n);
-    return [0, 4, 8, 12, 16].map(at => getU32(pager.page(5).data, at));
-    """, as: [Int].self)
-    #expect(numbers == PageCheckpointsFigures.trunkNumbers)
 }

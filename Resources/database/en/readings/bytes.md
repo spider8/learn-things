@@ -22,11 +22,11 @@ Three operators cover nearly everything the course asks for.
 
 `a | b` turns on the bits that are on in either one. It is how you **set** a bit: `x | 128` is `x` with the high bit on.
 
-```figure bit-masks
-Four operations, bit under bit: 172 & 127 = 44, 44 | 128 = 172, 172 & 128 = 128 (the high bit is on) and 44 & 128 = 0 (it is off).
-```
-
 `a << n` shifts the bits `n` places to the left, and `a >>> n` to the right. Each place to the left doubles the number, and each place to the right halves it and drops the remainder: `5 << 7` is 5 × 128 = 640, and `300 >>> 7` is 2, the same as `Math.floor(300 / 128)`.
+
+```figure bit-masks
+One mask at a time over the byte you set: what it clears, what it keeps, and what it turns on.
+```
 
 There is a trap, and it holds for all of them: **in JavaScript these operators work on 32 bits**. The number is cut down to 32 bits before the operation, and the result of `&`, `|` and `<<` is read as signed, from -2,147,483,648 to 2,147,483,647.
 
@@ -68,6 +68,18 @@ In 1 byte, `00` to `7f` are the numbers from 0 to 127, and `80` to `ff` the ones
 ```
 
 When reading, the first byte gives the sign: if it is 128 or more (the high bit on), the number is negative, and the value is what the bytes say minus `256 ** n`. `fe d4` is 65,236, the first byte is past 128, and 65,236 - 65,536 = -300. That is why 1 signed byte goes from -128 to 127 rather than from 0 to 255: half of the 256 values go to the negatives.
+
+## Text in bytes
+
+Text becomes bytes too, and the file's rule for it is **UTF-8**. Each character has a number in Unicode, its **code point**: `a` is 97, `é` is 233, `日` is 26,085 and `😀` is 128,512. UTF-8 writes that number in 1 byte when it goes up to 127, in 2 up to 2,047, in 3 up to 65,535, and in 4 from there on.
+
+The first byte says how many there are. It starts with `0` when it stands alone, with `110` when there are two, with `1110` when there are three, and with `11110` when there are four. The ones after it always start with `10`. The bits left over after those openings are the ones of the code point.
+
+```figure text-bytes
+From code point to bytes: each character's bits, shared out over 1 to 4 bytes.
+```
+
+Two consequences show up in the pieces. The size of a text in a record is its number of bytes, not its `length` in JavaScript: `'é'.length` is 1 and the `é` takes 2 bytes, `'😀'.length` is 2 and it takes 4. And sorting texts by their bytes gives the same order as sorting by their code points, because a larger number never starts with a smaller byte. Inside, JavaScript keeps text in UTF-16, where that does not hold for characters like `😀`, which is why its `<` is no good for comparing the keys of an index.
 
 ## Bytes in JavaScript
 

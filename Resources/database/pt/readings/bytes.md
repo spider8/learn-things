@@ -22,11 +22,11 @@ Três operadores resolvem quase tudo o que o curso pede.
 
 `a | b` liga os bits que estão ligados em qualquer um dos dois. Serve para **ligar** um bit: `x | 128` é `x` com o bit alto ligado.
 
-```figure bit-masks
-Quatro contas, bit embaixo de bit: 172 & 127 = 44, 44 | 128 = 172, 172 & 128 = 128 (o bit alto está ligado) e 44 & 128 = 0 (está desligado).
-```
-
 `a << n` desloca os bits `n` casas para a esquerda, e `a >>> n` para a direita. Cada casa para a esquerda dobra o número, e cada casa para a direita o divide por 2 e joga fora o resto: `5 << 7` é 5 × 128 = 640, e `300 >>> 7` é 2, o mesmo que `Math.floor(300 / 128)`.
+
+```figure bit-masks
+Uma máscara por vez sobre o byte que você monta: o que ela apaga, o que ela guarda e o que ela liga.
+```
 
 Há uma armadilha, e ela vale para todos eles: **em JavaScript esses operadores trabalham com 32 bits**. O número é cortado para 32 bits antes da conta, e o resultado de `&`, `|` e `<<` é lido com sinal, de -2.147.483.648 a 2.147.483.647.
 
@@ -68,6 +68,18 @@ Em 1 byte, de `00` a `7f` são os números de 0 a 127, e de `80` a `ff` os de -1
 ```
 
 Na leitura, o primeiro byte diz o sinal: se ele for 128 ou mais (o bit alto ligado), o número é negativo, e o valor é o que os bytes dizem menos `256 ** n`. `fe d4` é 65.236, o primeiro byte passa de 128, e 65.236 - 65.536 = -300. É por isso que 1 byte com sinal vai de -128 a 127, e não de 0 a 255: metade dos 256 valores fica com os negativos.
+
+## Texto em bytes
+
+Um texto também vira bytes, e a regra do arquivo é o **UTF-8**. Cada caractere tem um número no Unicode, o **code point**: `a` é 97, `é` é 233, `日` é 26.085 e `😀` é 128.512. O UTF-8 escreve esse número em 1 byte quando ele vai até 127, em 2 até 2.047, em 3 até 65.535 e em 4 daí em diante.
+
+O primeiro byte diz quantos são. Ele começa por `0` quando está sozinho, por `110` quando são dois, por `1110` quando são três e por `11110` quando são quatro. Os seguintes começam sempre por `10`. Os bits que sobram depois desses começos são os do code point.
+
+```figure text-bytes
+Do code point aos bytes: os bits de cada caractere, repartidos entre 1 e 4 bytes.
+```
+
+Duas consequências aparecem nas peças. O tamanho de um texto no registro é o número de bytes, e não o `length` do JavaScript: `'é'.length` é 1 e o `é` ocupa 2 bytes, `'😀'.length` é 2 e ele ocupa 4. E ordenar textos pelos bytes dá a mesma ordem que ordenar pelos code points, porque um número maior nunca começa por um byte menor. Por dentro, o JavaScript guarda textos em UTF-16, em que isso não vale para caracteres como `😀`, e por isso o `<` dele não serve para comparar as chaves de um índice.
 
 ## Bytes em JavaScript
 

@@ -2,11 +2,11 @@
   {
     "id": "arvore",
     "title": "Por que uma B+tree",
-    "summary": "De ler todas as páginas a três leituras: páginas internas largas, linhas só nas folhas, divisões que fazem a árvore crescer por cima, e o que remover faz aqui."
+    "summary": "De ler todas as páginas a três leituras: páginas internas largas, as regras que mantêm a árvore equilibrada, linhas só nas folhas, a divisão passo a passo, e o que remover faz aqui."
   },
   {
     "id": "indice",
     "title": "Índice é outra árvore",
-    "summary": "Uma chave feita do valor e do rowid, páginas internas que guardam entradas, duas descidas por linha, o que um índice custa a cada escrita, e a ordem entre NULL, números e texto."
+    "summary": "Uma chave feita do valor e do rowid, páginas internas que guardam entradas, duas descidas por linha e quando uma basta, índices de duas colunas, o que um índice custa a cada escrita, e a ordem entre NULL, números e texto."
   }
 ]

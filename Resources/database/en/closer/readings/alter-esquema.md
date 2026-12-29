@@ -6,9 +6,9 @@ Rename a column in a spreadsheet and every cell under it keeps its value; only t
 The two rows of `sqlite_schema` for `customer`: the column names are written only in the `sql` of each one. `RENAME COLUMN` swaps `city` for `town` in both texts, and `RENAME TO` the table's name in both rows.
 ```
 
-So `ALTER TABLE customer RENAME COLUMN city TO town` is an edit of two strings, the table's and the index's, and `RENAME TO client` an edit of the table's row and of the rows of its indexes. The root pages stay, the trees stay, and a table of a million rows is renamed as fast as an empty one.
+So `ALTER TABLE customer RENAME COLUMN city TO town` is, in this example, an edit of two texts, the table's and the index's, and `RENAME TO client` an edit of the table's row and of the rows of its indexes. The root pages stay, the trees stay, and a table of a million rows is renamed as fast as an empty one.
 
-The edit is done on tokens, the same ones the parser reads. A search and replace of `city` would also change `cust_city`, a column called `city_code` and a DEFAULT `'city'`. SQLite tokenizes the stored statement, finds the one token that is the name, and swaps exactly those bytes of the text. Renaming a table also puts the new name in double quotes, `CREATE TABLE "client"(…)`, so that any name, even one with a space, parses back.
+The edit is done on tokens, the same ones the parser reads. A search and replace of `city` would also change `cust_city`, a column called `city_code` and a DEFAULT `'city'`. SQLite reads the whole schema, works out which column each name refers to, and swaps every token that is that column: in the table, the indexes, the constraints, the views and the triggers. The pieces of this course have only tables and indexes, and there the name appears once in each text. Renaming a table also puts the new name in double quotes, `CREATE TABLE "client"(…)`, so that any name, even one with a space, parses back.
 
 ## A row that ends early
 

@@ -9,7 +9,6 @@ enum PageCheckpointsFigures: String, FigureGroup {
     case record = "record-annotated"
     case header = "page-header-bytes"
     case cells = "cell-by-page-kind"
-    case trunk = "freelist-trunk-page"
 
     var body: some View {
         switch self {
@@ -17,7 +16,6 @@ enum PageCheckpointsFigures: String, FigureGroup {
         case .record: RecordFigure()
         case .header: PageHeaderFigure()
         case .cells: CellKindsFigure()
-        case .trunk: TrunkFigure()
         }
     }
 
@@ -36,7 +34,7 @@ enum PageCheckpointsFigures: String, FigureGroup {
         return groups.enumerated().map { $0 < groups.count - 1 ? $1 + 128 : $1 }
     }
 
-    static let varintExamples = [127, 300, 16_384]
+    static let varintExamples = [127, 128, 300, 16_383, 16_384, (1 << 53) - 1]
 
     /// O registro de `[7, 'ana', null, 2.5]`: o tipo serial de cada valor e os bytes dele no corpo.
     static let recordTypes = [0x01, 0x13, 0x00, 0x07]
@@ -44,9 +42,6 @@ enum PageCheckpointsFigures: String, FigureGroup {
 
     /// O cabeçalho de uma página interna de tabela com 3 células de 5 bytes e a página 9 à direita.
     static let interiorHeader = [[0x05], [0, 0], [0, 3], [0x0F, 0xF1], [0], [0, 0, 0, 9]]
-
-    /// O tronco 5 depois de `free(5)`, `free(12)`, `free(7)` e `free(20)`: próximo, contagem e folhas.
-    static let trunkNumbers = [0, 3, 12, 7, 20]
 }
 
 /// Uma casa de memória com um texto: um bit, um byte em hexadecimal ou um número.
@@ -69,59 +64,70 @@ struct ByteSlot: View {
     }
 }
 
-/// O 300 cortado em grupos de 7 bits, com o bit alto de cada byte à parte.
+/// Um número cortado em grupos de 7 bits, um byte por linha, com o bit alto à parte.
 private struct VarintFigure: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     @State private var value = 300
 
+    private static let largest = PageCheckpointsFigures.varintExamples.last!
+
     var body: some View {
-        let groups = PageCheckpointsFigures.varintGroups(value)
-        let bytes = PageCheckpointsFigures.varintBytes(value)
+        let groups = PageCheckpointsFigures.varintGroups(value), bytes = PageCheckpointsFigures.varintBytes(value)
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Number", "Número"), selection: $value,
-                         options: PageCheckpointsFigures.varintExamples.map { ($0, lang.number($0)) })
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        FigureTitle(lang.number(value), mono: true)
-                        FigureArrow()
-                        HStack(spacing: 2) {
-                            ForEach(bytes.indices, id: \.self) { ByteSlot(text: ByteMath.hex(bytes[$0]), tint: TokenPalette.identifier, side: 28) }
-                        }
+            VStack(spacing: 8) {
+                TextField(lang.t("Number", "Número"), text: Binding(get: { "\(value)" }, set: { value = min(Int($0.filter(\.isWholeNumber).prefix(16)) ?? 0, Self.largest) }))
+                    .textFieldStyle(.roundedBorder)
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 190 * scale.figureScale)
+                FlowLayout(spacing: 5) {
+                    ForEach(PageCheckpointsFigures.varintExamples, id: \.self) { example in
+                        Button(example == Self.largest ? "2^53 − 1" : lang.number(example)) { value = example }
+                            .disabled(example == value)
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(lang.number(value)): \(bytes.map(ByteMath.hex).joined(separator: " "))")
-                    FigureNote(groups.count == 1 ? lang.t("7 bits are enough: a single group", "Bastam 7 bits: um grupo só")
-                        : "\(lang.number(value)) = \(sum(groups))")
                 }
-                ForEach(groups.indices, id: \.self) { i in
-                    byte(i, group: groups[i], byte: bytes[i], last: i == groups.count - 1)
-                }
+                .controlSize(.small)
             }
+            ViewThatFits(in: .horizontal) {
+                table(groups, bytes, side: 19)
+                table(groups, bytes, side: 15.5)
+            }
+            FigureNote(note(groups, bytes), reserving: [note([1, 0, 0], [129, 128, 0])], lines: .center)
         }
+        .animation(.smooth(duration: 0.25), value: bytes.count)
     }
 
-    private func sum(_ groups: [Int]) -> String {
-        groups.enumerated().map { i, group in
-            let power = (0..<(groups.count - 1 - i)).reduce(1) { product, _ in product * 128 }
-            return power == 1 ? "\(group)" : "\(group) × \(lang.number(power))"
-        }.joined(separator: " + ")
-    }
-
-    private func byte(_ index: Int, group: Int, byte: Int, last: Bool) -> some View {
-        let bits = (0..<7).map { group >> (6 - $0) & 1 }
-        return VStack(alignment: .leading, spacing: 5) {
-            FigureTitle(lang.t("Byte \(index + 1): group \(group)", "Byte \(index + 1): grupo \(group)"))
+    private func table(_ groups: [Int], _ bytes: [Int], side: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 2) {
-                ByteSlot(text: last ? "0" : "1", tint: last ? Theme.tertiary : TokenPalette.op, side: 19).padding(.trailing, 6)
-                ForEach(bits.indices, id: \.self) { ByteSlot(text: "\(bits[$0])", tint: TokenPalette.identifier, side: 19) }
+                FigureNote(lang.t("more?", "mais?"), color: TokenPalette.op).fixedSize().frame(width: 40 * scale.figureScale, alignment: .leading)
+                FigureNote(lang.t("7 bits of the number", "7 bits do número")).fixedSize()
             }
-            FigureNote(last ? lang.t("High bit off: the last byte.", "Bit alto desligado: o último byte.")
-                : lang.t("High bit on: another byte follows.", "Bit alto ligado: vem outro byte."),
-                color: last ? Theme.secondary : TokenPalette.op)
-            FigureNote(last ? "\(byte) = `0x\(ByteMath.hex(byte))`" : "\(group) + 128 = \(byte) = `0x\(ByteMath.hex(byte))`", color: Theme.text)
+            ForEach(bytes.indices, id: \.self) { byte($0, group: groups[$0], byte: bytes[$0], last: $0 == bytes.count - 1, side: side) }
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    private func byte(_ index: Int, group: Int, byte: Int, last: Bool, side: CGFloat) -> some View {
+        HStack(spacing: 2) {
+            ByteSlot(text: last ? "0" : "1", tint: last ? Theme.tertiary : TokenPalette.op, side: side)
+                .frame(width: 40 * scale.figureScale, alignment: .leading)
+            ForEach(0..<7, id: \.self) { ByteSlot(text: "\(group >> (6 - $0) & 1)", tint: TokenPalette.identifier, side: side) }
+            FigureTitle(ByteMath.hex(byte), mono: true).fixedSize().padding(.leading, 7)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lang.t("Byte \(index + 1): group \(group), \(last ? "the last one" : "another follows"), ", "Byte \(index + 1): grupo \(group), \(last ? "o último" : "vem outro"), ") + "0x" + ByteMath.hex(byte))
+    }
+
+    private func note(_ groups: [Int], _ bytes: [Int]) -> String {
+        let count = lang.count(bytes.count, "byte", "bytes", "byte", "bytes")
+        guard groups.count > 1 else { return lang.t("**\(count)**: the number fits in 7 bits.", "**\(count)**: o número cabe em 7 bits.") }
+        guard groups.count < 4 else { return lang.t("**\(count)**: \(groups.count) groups of 7 bits, the one worth the most first.", "**\(count)**: \(groups.count) grupos de 7 bits, o que vale mais primeiro.") }
+        let sum = groups.enumerated().map { i, group in
+            let power = 1 << (7 * (groups.count - 1 - i))
+            return power == 1 ? "\(group)" : "\(group) × \(lang.number(power))"
+        }
+        return "**\(count)**: \(sum.joined(separator: " + "))."
     }
 }
 
@@ -326,41 +332,5 @@ private struct PartBox: View {
         .padding(.vertical, 5)
         .background(tint.opacity(0.16), in: shape)
         .overlay(shape.strokeBorder(tint.opacity(0.55)))
-    }
-}
-
-/// Uma página tronco como a lista de números de 4 bytes que ela é.
-private struct TrunkFigure: View {
-    @Environment(\.appLanguage) private var lang
-    private let numbers = PageCheckpointsFigures.trunkNumbers
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            FigureNote(lang.t("Example: trunk 5, with three free pages in it. Each box is a 4-byte number.",
-                              "Exemplo: o tronco 5, com três páginas livres nele. Cada casa é um número de 4 bytes."))
-            part(lang.t("bytes 0 to 3", "bytes 0 a 3"), lang.t("the next trunk (0: none)", "o próximo tronco (0: nenhum)")) {
-                ByteSlot(text: "\(numbers[0])", tint: TokenPalette.keyword, side: 26)
-            }
-            part(lang.t("bytes 4 to 7", "bytes 4 a 7"), lang.t("how many leaves this one has", "quantas folhas este tem")) {
-                ByteSlot(text: "\(numbers[1])", tint: PagePalette.header, side: 26)
-            }
-            part(lang.t("byte 8 on", "byte 8 em diante"), lang.t("the leaf numbers, up to 1,016", "os números das folhas, até 1.016")) {
-                ForEach(numbers.dropFirst(2), id: \.self) { ByteSlot(text: "\($0)", tint: TokenPalette.identifier, side: 26) }
-                ForEach(0..<2, id: \.self) { _ in ByteSlot(text: "", tint: TokenPalette.identifier, side: 26, empty: true) }
-                ByteSlot(text: "…", tint: .clear, side: 20)
-            }
-            part(lang.t("bytes 4,072 to 4,095", "bytes 4.072 a 4.095"), lang.t("the last 6 slots, which SQLite never uses", "os 6 últimos lugares, que o SQLite nunca usa")) {
-                ForEach(0..<6, id: \.self) { _ in ByteSlot(text: "", tint: Theme.tertiary, side: 26, empty: true) }
-            }
-        }
-    }
-
-    private func part(_ range: String, _ name: String, @ViewBuilder cells: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            FigureNote(range)
-            FlowLayout(spacing: 2) { cells() }
-            FigureTitle(name)
-        }
-        .accessibilityElement(children: .combine)
     }
 }

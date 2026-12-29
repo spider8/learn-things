@@ -2,16 +2,21 @@
   {
     "id": "promessa",
     "title": "O que um banco promete",
-    "summary": "Quatro promessas, o arquivo como contrato, e as oito peças que cumprem as duas primeiras."
+    "summary": "Três jeitos de um arquivo JSON falhar, as quatro promessas que respondem a eles, o arquivo como contrato, e as peças que cumprem cada uma."
   },
   {
     "id": "bytes",
     "title": "Bytes, bits e hexadecimal",
-    "summary": "O que é um byte, como ler hexadecimal, máscaras e deslocamentos, big-endian, números negativos e os bytes no JavaScript."
+    "summary": "O que é um byte, como ler hexadecimal, máscaras e deslocamentos, big-endian, números negativos, texto em UTF-8 e os bytes no JavaScript."
   },
   {
     "id": "paginas",
     "title": "Páginas, e não linhas",
-    "summary": "Por que um banco lê em blocos, o cabeçalho do arquivo, as quatro áreas de uma página e uma linha em bytes."
+    "summary": "Por que um banco lê em blocos e por que de 4.096 bytes, o cabeçalho do arquivo, a página com ponteiros, varints, o rowid e uma linha em bytes."
+  },
+  {
+    "id": "cache",
+    "title": "Páginas na memória",
+    "summary": "O que o pager guarda na memória e o que tira dela, a página suja, a varredura que esvazia o cache, quando gravar, e a lista de páginas livres."
   }
 ]

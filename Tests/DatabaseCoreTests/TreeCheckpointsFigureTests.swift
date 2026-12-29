@@ -17,9 +17,14 @@ const read = n => {
 };
 """
 
-private struct Node: Decodable, Sendable {
+private struct Node: Decodable, Equatable, Sendable {
     let keys: [Int]
     let children: [Node]
+
+    init(_ tree: ToyTree, page: Int = ToyTree.root) {
+        keys = tree.pages[page]!.keys
+        children = tree.pages[page]!.children.map { Node(tree, page: $0) }
+    }
 }
 
 private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
@@ -49,28 +54,28 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
     deleteRow(pager, root, 35);
     return [before, read(root)];
     """, as: [Node].self)
-    let names = [10: "A", 20: "B", 30: "C", 40: "D", 50: "E", 60: "F"]
-    func drawn(_ node: Node) -> KeyTree {
-        node.children.isEmpty ? .leaf(names[node.keys[0]] ?? "?") : .interior(node.keys, node.children.map(drawn))
-    }
-    // A foto de antes ainda tem a folha do 35; a figura mostra a página depois de perdê-la.
-    guard case .interior(let rootKeys, var children) = drawn(trees[0]) else { Issue.record("a raiz é interna"); return }
-    #expect(children[1] == .interior([35], [.leaf("?"), .leaf("D")]))
-    children[1] = .interior([], [.leaf("D")])
-    #expect(KeyTree.interior(rootKeys, children) == .beforeLending)
-    #expect(drawn(trees[1]) == .afterLending)
+    let frames = TreeStory.lending
+    #expect(Node(frames[0].tree) == trees[0])
+    #expect(Node(frames.last!.tree) == trees[1])
+    guard case .lent(_, _, let up, let down, _) = frames.last!.event else { Issue.record("a última cena é a do empréstimo"); return }
+    #expect((up, down) == (20, 30))
 }
 
 @Test func cutFigureMatchesInsertRow() async throws {
-    let cut = SplitCut.example
-    struct Split: Decodable, Sendable { let cell: Int; let tree: Node }
-    let split = try await evaluate("""
-    const root = pager.allocate();
-    root.init(PageKind.TABLE_LEAF);
-    for (let id = 1; id <= \(cut.count); id++) insertRow(pager, root.number, id, ['s'.repeat(100)]);
-    return { cell: leafCell(1, encodeRecord(['s'.repeat(100)])).length + 2, tree: read(root.number) };
-    """, as: Split.self)
-    #expect(split.cell == cut.cell)
-    #expect(split.tree.children.map(\.keys.count) == [cut.left, cut.right])
-    #expect(cut.total == 4173 && cut.half == 2086.5)
+    struct Split: Decodable, Sendable { let cells: [Int]; let tree: Node }
+    for sample in SplitCut.Sample.allCases {
+        let cut = SplitCut.sample(sample)
+        let split = try await evaluate("""
+        const letters = \(SplitCut.letters[sample]!);
+        const root = pager.allocate();
+        root.init(PageKind.TABLE_LEAF);
+        letters.forEach((n, i) => insertRow(pager, root.number, i + 1, ['s'.repeat(n)]));
+        return { cells: letters.map((n, i) => leafCell(i + 1, encodeRecord(['s'.repeat(n)])).length + 2), tree: read(root.number) };
+        """, as: Split.self)
+        #expect(split.cells == cut.cells)
+        #expect(split.tree.children.map(\.keys.count) == [cut.left, cut.right], "\(sample)")
+    }
+    #expect(SplitCut.sample(.even).total == 4173)
+    let large = SplitCut.sample(.largeFirst)
+    #expect(large.total == 4148 && large.sum(11) == 3078)
 }

@@ -7,14 +7,12 @@ import SwiftUI
 enum PagesFigures: String, FigureGroup {
     case courseParts = "course-parts"
     case fileHeader = "file-header"
-    case pageInside = "page-inside"
     case serialTypes = "serial-types"
 
     var body: some View {
         switch self {
         case .courseParts: CoursePartsFigure()
         case .fileHeader: FileHeaderFigure()
-        case .pageInside: PageInsideFigure()
         case .serialTypes: SerialTypesFigure()
         }
     }
@@ -248,175 +246,6 @@ private struct FileHeaderFigure: View {
             .buttonStyle(.plain)
         } else {
             cell
-        }
-    }
-}
-
-/// Uma folha de `customer(id INTEGER PRIMARY KEY, name TEXT)` depois de algumas inserções.
-struct SlottedPage {
-    struct Cell: Identifiable {
-        let id: Int
-        let name: String
-        let offset: Int
-    }
-
-    static let inserts = [(2, "Ana"), (7, "Bia"), (4, "Caio"), (5, "Davi")]
-    /// Na ordem em que foram escritas, da última posição da página para trás.
-    private(set) var cells: [Cell] = []
-
-    init(inserted: Int) {
-        for (id, name) in Self.inserts.prefix(inserted) {
-            // Tamanho do registro, rowid, os três bytes do cabeçalho (o id vai como NULL) e o texto ASCII.
-            let size = 2 + 3 + name.utf8.count
-            cells.append(Cell(id: id, name: name, offset: (cells.last?.offset ?? PageLayout.size) - size))
-        }
-    }
-
-    var pointers: [Cell] { cells.sorted { $0.id < $1.id } }
-    var free: Int { (cells.last?.offset ?? PageLayout.size) - 8 - 2 * cells.count }
-}
-
-/// A página como uma caixa: os ponteiros enchem de cima, as células de baixo, e uma linha liga os dois.
-private struct PageInsideFigure: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    @State private var inserted = 3
-
-    var body: some View {
-        let page = SlottedPage(inserted: inserted)
-        let width = 560 * scale.figureScale
-        VStack(spacing: 14) {
-            HStack(spacing: 10) {
-                FigureNote(lang.t("After inserting row", "Depois de inserir a linha")).layoutPriority(1)
-                FigurePicker(label: lang.t("Last row inserted", "Última linha inserida"), selection: $inserted,
-                             options: SlottedPage.inserts.indices.map { ($0 + 1, "\(SlottedPage.inserts[$0].0)") })
-            }
-            drawing(page)
-                .frame(maxWidth: width)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spoken(page))
-            FigureNote(notes[inserted - 1], reserving: notes, lines: .center)
-                .frame(maxWidth: width, alignment: .leading)
-        }
-    }
-
-    private func drawing(_ page: SlottedPage) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
-        return VStack(spacing: 58 * scale.figureScale) {
-            HStack(alignment: .bottom, spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    FigureNote(lang.t("header", "cabeçalho"), color: PagePalette.header)
-                    tile("0–7", tint: PagePalette.header, width: 58)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    FigureNote(lang.t("cell pointers", "ponteiros"), color: PagePalette.pointers)
-                    HStack(spacing: 3) {
-                        ForEach(page.pointers) { cell in
-                            tile("\(cell.offset)", tint: PagePalette.pointers, width: 41, strong: cell.id == page.cells.last?.id)
-                                .anchorPreference(key: SlotAnchors.self, value: .bounds) { [.pointer(cell.id): $0] }
-                        }
-                        FigureArrow().padding(.leading, 3)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
-                    FigureNote(lang.t("free space", "espaço livre"))
-                    FigureNote("\(page.free.formatted(.number.locale(lang.locale))) bytes")
-                }
-                .fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 4) {
-                    HStack(spacing: 3) {
-                        FigureArrow(symbol: "arrow.left").padding(.trailing, 3)
-                        ForEach(page.cells.reversed()) { cell in
-                            tile("\(cell.id) \(cell.name)", detail: "\(cell.offset)", tint: PagePalette.cells, width: 52, strong: cell.id == page.cells.last?.id)
-                                .anchorPreference(key: SlotAnchors.self, value: .bounds) { [.cell(cell.id): $0] }
-                        }
-                    }
-                    FigureNote(lang.t("cells, up to byte 4095", "células, até o byte 4095"), color: PagePalette.cells)
-                }
-            }
-        }
-        .padding(10)
-        .background(Theme.fill, in: shape)
-        .overlay(shape.strokeBorder(Theme.tertiary.opacity(0.5)))
-        .overlayPreferenceValue(SlotAnchors.self) { anchors in
-            GeometryReader { proxy in
-                ForEach(page.cells) { cell in
-                    if let from = anchors[.pointer(cell.id)], let to = anchors[.cell(cell.id)] {
-                        let newest = cell.id == page.cells.last?.id
-                        SlotLink(from: proxy[from], to: proxy[to])
-                            .stroke(newest ? PagePalette.pointers : Theme.tertiary, style: StrokeStyle(lineWidth: newest ? 2 : 1.25, lineCap: .round, lineJoin: .round))
-                    }
-                }
-            }
-        }
-    }
-
-    private func tile(_ text: String, detail: String? = nil, tint: Color, width: CGFloat, strong: Bool = false) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-        return VStack(spacing: 1) {
-            Text(text)
-                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: strong ? .bold : .medium, design: .monospaced))
-                .foregroundStyle(Theme.text)
-            if let detail {
-                Text(detail)
-                    .font(Theme.scaled(10, scale: scale, maxFactor: 1.4, design: .monospaced))
-                    .foregroundStyle(Theme.secondary)
-            }
-        }
-        .fixedSize()
-        .padding(.vertical, 5)
-        .frame(width: width * scale.figureScale)
-        .background(tint.opacity(strong ? 0.32 : 0.15), in: shape)
-        .overlay(shape.strokeBorder(tint.opacity(strong ? 0.9 : 0.45)))
-    }
-
-    private var notes: [String] {
-        [
-            lang.t("Row 2 goes at the very end of the page. Its pointer goes right after the header.",
-                   "A linha 2 vai bem no fim da página. O ponteiro dela vai logo depois do cabeçalho."),
-            lang.t("Row 7 takes the bytes just before row 2, where there was room. It has the largest key, so its pointer goes last.",
-                   "A linha 7 ocupa os bytes logo antes da 2, onde havia lugar. Ela tem a maior chave, então o ponteiro dela é o último."),
-            lang.t("Row 4 takes the bytes just before row 7, where there was room. Its pointer goes between those of 2 and 7: one pointer moves 2 bytes, and no row moves.",
-                   "A linha 4 ocupa os bytes logo antes da 7, onde havia lugar. O ponteiro dela entra entre o da 2 e o da 7: um ponteiro anda 2 bytes, e nenhuma linha se mexe."),
-            lang.t("Row 5 does the same. Read the pointers from left to right and the rows come out in key order: 2, 4, 5, 7.",
-                   "A linha 5 faz o mesmo. Lidos da esquerda para a direita, os ponteiros dão as linhas na ordem da chave: 2, 4, 5, 7."),
-        ]
-    }
-
-    private func spoken(_ page: SlottedPage) -> String {
-        let pointers = page.pointers.map { "\($0.offset)" }.joined(separator: ", ")
-        let cells = page.cells.reversed().map { lang.t("row \($0.id), \($0.name), at \($0.offset)", "linha \($0.id), \($0.name), em \($0.offset)") }.joined(separator: "; ")
-        return lang.t("Header, bytes 0 to 7. Cell pointers: \(pointers). Free space: \(page.free) bytes. Cells: \(cells).",
-                      "Cabeçalho, bytes 0 a 7. Ponteiros: \(pointers). Espaço livre: \(page.free) bytes. Células: \(cells).")
-    }
-}
-
-private struct SlotAnchors: PreferenceKey {
-    enum Slot: Hashable { case pointer(Int), cell(Int) }
-    static let defaultValue: [Slot: Anchor<CGRect>] = [:]
-    static func reduce(value: inout [Slot: Anchor<CGRect>], nextValue: () -> [Slot: Anchor<CGRect>]) {
-        value.merge(nextValue()) { first, _ in first }
-    }
-}
-
-/// Da base do ponteiro ao topo da célula, com a ponta da seta.
-private struct SlotLink: Shape {
-    let from: CGRect
-    let to: CGRect
-
-    func path(in _: CGRect) -> Path {
-        let start = CGPoint(x: from.midX, y: from.maxY + 1), end = CGPoint(x: to.midX, y: to.minY - 2)
-        let middle = (start.y + end.y) / 2
-        return Path { p in
-            p.move(to: start)
-            p.addCurve(to: end, control1: CGPoint(x: start.x, y: middle), control2: CGPoint(x: end.x, y: middle))
-            p.move(to: CGPoint(x: end.x - 4, y: end.y - 5))
-            p.addLine(to: end)
-            p.addLine(to: CGPoint(x: end.x + 4, y: end.y - 5))
         }
     }
 }

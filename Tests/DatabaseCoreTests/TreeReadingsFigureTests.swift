@@ -55,7 +55,15 @@ private func root(_ name: String, _ engine: PocketEngine) async throws -> Int {
     let leaves = stride(from: 100, through: 10_000, by: 100).map { Figures.path(to: $0, from: Figures.tableRoot, in: Figures.interiors).last! }
     #expect(leaves == leaves.sorted())
     #expect(Set(leaves) == Set(6...13))
-    #expect((1...4).map { Figures.reach(levels: $0) } == [40, 16_000, 6_400_000, 2_560_000_000])
+}
+
+@Test func theReachFigureCountsPages() {
+    let million = TreeReach(rows: 1_000_000, rowBytes: 100)
+    #expect(million.perLeaf == 40)
+    #expect(million.levels == [1, 63, 25_000])
+    #expect(million.cached == 2)
+    #expect(TreeReach(rows: 1000, rowBytes: 100).levels == [1, 25])
+    #expect(TreeReach(rows: 10_000_000_000, rowBytes: 100).levels == [1, 4, 1563, 625_000, 250_000_000])
 }
 
 @MainActor
