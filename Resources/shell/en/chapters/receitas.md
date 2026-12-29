@@ -1,6 +1,34 @@
-## The five IPs with the most requests
+## How to build a pipeline
 
-Each guide showed one tool. Here they work together: every section is a real question about the course files, answered with a pipeline. Use the **Stages** button on all of them; watching the data change shape at each `|` is the quickest way to understand them and to build your own.
+Each guide showed one tool. Here they work together: every section is a real question about the course files, answered with a pipeline. None of them is written in one go. You start from the answer, not from the command: decide what **one line** of the result is, an IP, an hour, a region, and make each stage bring the data closer to that.
+
+The question in this example is which IPs get the most errors from the site, with a status of 400 or more. One line of the result is an IP and a count. The first step is to filter, so everything after it works on fewer lines. The `head` at the end is only there to check, and goes away in the next step:
+
+```bash
+awk '$9 >= 400' access.log | head -3
+```
+
+That's 10 lines out of 40. Now throw away whatever decides nothing and keep the column the answer needs. The same `awk` that filters can pick the field:
+
+```bash
+awk '$9 >= 400 { print $1 }' access.log | head -3
+```
+
+Out came one line per error, and the answer calls for one line per IP. For `uniq -c` to count, equal lines have to be neighbours, and only here does `sort` come in. Sorting early is expensive for nothing, because it reads the whole input before letting the first line go:
+
+```bash
+awk '$9 >= 400 { print $1 }' access.log | sort | uniq -c
+```
+
+The answer is on screen already, out of order. Before going on, check the sum: 1 + 2 + 2 + 1 + 4 is 10, the same 10 lines the filter let through. The last step orders by the count and cuts:
+
+```bash
+awk '$9 >= 400 { print $1 }' access.log | sort | uniq -c | sort -rn | head -3
+```
+
+Run it at every `|` before adding the next one. A mistake in the second stage still gives a result that looks right in the fifth, and by then it's much harder to find where it got in. The **Stages** button does this for the examples: it shows how many lines went into and came out of each command, and crosses out the ones left behind. Use it on every recipe from here on.
+
+## The five IPs with the most requests
 
 The first question is who hits the site most. `cut` keeps the IP, the first `sort` brings equal ones together, `uniq -c` counts each group, `sort -rn` puts the largest counts on top and `head` stops at the first five:
 

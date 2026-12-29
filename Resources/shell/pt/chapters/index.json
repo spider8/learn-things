@@ -150,6 +150,7 @@
     "exercises": [
       "acessos-do-ip",
       "ha-erro-no-log",
+      "antes-da-queda",
       "sem-wc",
       "preveja-grep-c"
     ]
@@ -158,12 +159,13 @@
     "id": "regex",
     "part": "guide",
     "title": "Expressões regulares",
-    "summary": "Básica e estendida, . * ^ $, classes e classes POSIX, + ? {n,m}, grupos e alternativas, retrovisores, bordas de palavra, gulodice e como escapar.",
+    "summary": "Básica e estendida, . * ^ $, o que muda do glob, classes e classes POSIX, + ? {n,m}, grupos e alternativas, retrovisores, bordas de palavra, como a busca escolhe o trecho e como escapar.",
     "exercises": [
       "datas-no-texto",
       "emails-no-texto",
       "ips-no-texto",
-      "preveja-gulosa"
+      "preveja-gulosa",
+      "preveja-vazio"
     ]
   },
   {
@@ -187,6 +189,7 @@
       "regioes-sem-uniq",
       "paginas-mais-pedidas",
       "ranking-da-prova",
+      "so-numa-regiao",
       "preveja-uniq"
     ]
   },
@@ -199,6 +202,7 @@
       "preveja-wc",
       "contar-registros",
       "linhas-do-meio",
+      "preveja-fim-da-faixa",
       "minusculas-sem-cat"
     ]
   },
@@ -206,7 +210,7 @@
     "id": "sed",
     "part": "guide",
     "title": "sed: editar o fluxo",
-    "summary": "O modelo do sed, s com g, número e I, outro delimitador, & e grupos, endereços e faixas, -n e p, d, ! e vários comandos, inserir e anexar linhas no macOS, sed -i e receitas para arquivos de configuração.",
+    "summary": "A volta que o sed dá em cada linha, s com g, número e I, outro delimitador, & e grupos, endereços e faixas, -n e p, d, ! e vários comandos, N e o espaço de guardar, inserir e anexar linhas no macOS, sed -i e receitas para arquivos de configuração.",
     "exercises": [
       "preveja-sed-p",
       "muda-valor",
@@ -218,7 +222,7 @@
     "id": "awk",
     "part": "guide",
     "title": "awk: colunas e contas",
-    "summary": "Padrão e ação, campos, NF e NR, -F e OFS, print e printf, filtros por regex e por condição, BEGIN e END, somas, médias e máximos, arrays para contar por grupo, -v e as funções de texto.",
+    "summary": "Padrão e ação, campos, NF e NR, -F e OFS, print e printf, filtros por regex e por condição, comparar como texto ou como número, BEGIN e END, somas, médias e máximos, arrays para contar por grupo, -v e as funções de texto.",
     "exercises": [
       "preveja-campos-awk",
       "acoes-por-usuario",
@@ -230,11 +234,12 @@
     "id": "find-xargs",
     "part": "guide",
     "title": "find e xargs: arquivos em lote",
-    "summary": "Procurar por nome, tipo, tamanho, data e profundidade, combinar testes, -path e -prune, -exec e -delete, xargs com -print0 e -0, -n, -I e -J, e laços seguros com read -d ''.",
+    "summary": "Procurar por nome, tipo, tamanho, data e profundidade, combinar testes, -path e -prune, -exec e -delete, o limite de argumentos, xargs com -print0 e -0, -n, -I e -J, os códigos de saída e laços seguros com read -d ''.",
     "exercises": [
       "preveja-xargs",
       "apagar-temporarios",
       "contar-por-extensao",
+      "sem-a-lixeira",
       "renomear-recursivo"
     ]
   },
@@ -242,9 +247,10 @@
     "id": "receitas",
     "part": "guide",
     "title": "Receitas",
-    "summary": "Doze tarefas reais com os arquivos do curso, cada uma num pipeline: os IPs que mais acessam, status por hora, páginas 404, totais por região, a maior venda, chaves repetidas, palavras frequentes, join, CSV a partir do log e um relatório em uma linha.",
+    "summary": "Como montar um pipeline, uma etapa por vez, e doze tarefas reais com os arquivos do curso: os IPs que mais acessam, status por hora, páginas 404, totais por região, a maior venda, chaves repetidas, palavras frequentes, join, CSV a partir do log e um relatório em uma linha.",
     "exercises": [
       "relatorio-de-produtos",
+      "relatorio-errado",
       "mais-lento-por-usuario",
       "log-para-csv",
       "logins-por-shell"

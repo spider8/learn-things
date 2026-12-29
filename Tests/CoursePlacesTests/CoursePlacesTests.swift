@@ -71,14 +71,14 @@ struct CoursePlacesTests {
 /// O que `-view` abre nos cursos que o aceitam, para as capturas das páginas dos cursos.
 @MainActor
 struct LaunchViewTests {
-    /// `-view stages` no capítulo de receitas do Shell: o primeiro pipeline de cada idioma é o
-    /// mesmo, de cinco etapas, e a seção dele existe para a leitura rolar até ela.
+    /// `-view stages` no capítulo de receitas do Shell: o pipeline mais longo de cada idioma é
+    /// o mesmo, de seis etapas, e a seção dele existe para a leitura rolar até ela.
     @Test(arguments: [AppLanguage.en, .pt])
-    func shellStagesFindsTheFirstPipeline(_ language: AppLanguage) throws {
+    func shellStagesFindsTheLongestPipeline(_ language: AppLanguage) throws {
         let engine = CourseSpec.shell.language
         let chapter = try #require(try engine.loadCourse(language).chapter(id: "receitas"))
-        let found = try #require(CodeUI.CourseModel.firstPipeline(in: chapter.text, engine: engine))
-        #expect(found.example.pipeline?.stages.count == 5)
+        let found = try #require(CodeUI.CourseModel.longestPipeline(in: chapter.text, engine: engine))
+        #expect(found.example.pipeline?.stages.count == 6)
         let heading = try #require(found.heading)
         #expect(CourseSection.anchors(chapter.text)[heading] != nil)
     }
@@ -91,7 +91,7 @@ struct LaunchViewTests {
         let engine = CourseSpec.shell.language
         var withPipeline = 0
         for chapter in try engine.loadCourse(language).chapters {
-            guard let found = CodeUI.CourseModel.firstPipeline(in: chapter.text, engine: engine) else { continue }
+            guard let found = CodeUI.CourseModel.longestPipeline(in: chapter.text, engine: engine) else { continue }
             let blocks = CodeUI.ChapterSegment.parse(chapter.text).compactMap { segment in
                 if case .code(let info, let body) = segment { engine.example(info: info, body: body) } else { nil }
             }

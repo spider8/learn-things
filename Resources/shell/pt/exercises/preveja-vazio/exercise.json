@@ -1,0 +1,35 @@
+{
+  "title": "O asterisco casa com nada",
+  "concept": "* aceita zero vezes, e o casamento mais à esquerda ganha",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "O `*` é \"zero ou mais vezes\". O que ele encontra na primeira posição de `xaax`?",
+    "Com `g`, o `sed` continua depois de cada troca: o `aa` do meio é um casamento só, e o fim da linha também é uma posição."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "letras",
+        "label": "`x-x`, `x-x` e `x-x`"
+      },
+      {
+        "id": "uma-por-letra",
+        "label": "`-xaax`, `-x--x-` e `x-x`"
+      },
+      {
+        "id": "nada-muda",
+        "label": "`xaax`, `xaax` e `x-x`"
+      },
+      {
+        "id": "vazio",
+        "label": "`-xaax`, `-x-x-` e `x-x`"
+      }
+    ],
+    "answer": "vazio",
+    "expect": {
+      "stdout": "-xaax\n-x-x-\nx-x\n"
+    },
+    "explanation": "`a*` aceita zero letras, e o casamento mais à esquerda ganha: antes do primeiro `x` já há um vazio que serve. Na primeira linha, o `sed` troca esse vazio e para, e saem `-xaax`. Com `g`, ele segue: copia o `x`, troca o `aa` inteiro por um hífen só, copia o outro `x` e ainda acha o vazio do fim da linha, `-x-x-`. O `x-x` que quase todo mundo espera é o da terceira linha: `a+` exige pelo menos uma letra, e a primeira posição onde ela existe é a do `aa`."
+  }
+}

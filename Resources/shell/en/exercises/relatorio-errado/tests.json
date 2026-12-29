@@ -1,0 +1,22 @@
+[
+  {
+    "name": "A few sales",
+    "args": [
+      "few.csv"
+    ],
+    "files": {
+      "few.csv": "date,region,product,quantity,price\n2026-12-01,South,notebook,12,1.00\n2026-12-02,North,pen,40,1.00\n2026-12-03,South,notebook,4,1.00\n2026-12-04,Southeast,pen,7,1.00\n2026-12-05,South,pen,150,1.00\n"
+    },
+    "stdout": "Regions, from the most sales to the fewest:\nSouth\nNorth\nSoutheast\nSales of each product, from the largest quantity to the smallest:\nnotebook,12\nnotebook,4\npen,150\npen,40\npen,7\n"
+  },
+  {
+    "name": "Eleven sales in one region",
+    "args": [
+      "many.csv"
+    ],
+    "files": {
+      "many.csv": "date,region,product,quantity,price\n2026-12-01,North,notebook,1,1.00\n2026-12-02,North,notebook,2,1.00\n2026-12-03,North,notebook,3,1.00\n2026-12-04,North,notebook,4,1.00\n2026-12-05,North,notebook,5,1.00\n2026-12-06,North,notebook,6,1.00\n2026-12-07,North,notebook,7,1.00\n2026-12-08,North,notebook,8,1.00\n2026-12-09,North,notebook,9,1.00\n2026-12-10,North,notebook,10,1.00\n2026-12-11,North,notebook,11,1.00\n2026-12-20,South,pen,9,1.00\n2026-12-21,South,pen,10,1.00\n"
+    },
+    "stdout": "Regions, from the most sales to the fewest:\nNorth\nSouth\nSales of each product, from the largest quantity to the smallest:\nnotebook,11\nnotebook,10\nnotebook,9\nnotebook,8\nnotebook,7\nnotebook,6\nnotebook,5\nnotebook,4\nnotebook,3\nnotebook,2\nnotebook,1\npen,10\npen,9\n"
+  }
+]

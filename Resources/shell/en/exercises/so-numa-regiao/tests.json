@@ -1,0 +1,45 @@
+[
+  {
+    "name": "South and not North",
+    "args": [
+      "South",
+      "North"
+    ],
+    "stdout": "backpack\npencil-case\n"
+  },
+  {
+    "name": "Southeast and not South",
+    "args": [
+      "Southeast",
+      "South"
+    ],
+    "stdout": "pencil\n"
+  },
+  {
+    "name": "Nothing only in the first",
+    "args": [
+      "North",
+      "Southeast"
+    ],
+    "stdout": ""
+  },
+  {
+    "name": "The second region sold nothing",
+    "args": [
+      "Midwest",
+      "Abroad"
+    ],
+    "stdout": "notebook\npen\npencil-case\n"
+  },
+  {
+    "name": "The region's name also shows up in a product",
+    "args": [
+      "South",
+      "North"
+    ],
+    "files": {
+      "sales.csv": "date,region,product,quantity,price\n2026-12-01,South,pen,3,2.50\n2026-12-01,Midwest,map of the South,1,9.00\n2026-12-02,South,whistle,2,4.00\n2026-12-03,North,pen,5,2.50\n2026-12-04,South,pen,1,2.50\n"
+    },
+    "stdout": "whistle\n"
+  }
+]

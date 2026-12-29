@@ -1,6 +1,34 @@
-## Os cinco IPs que mais acessam
+## Como montar um pipeline
 
-Cada guia mostrou uma ferramenta. Aqui elas trabalham juntas: cada seção é uma pergunta real sobre os arquivos do curso, respondida com um pipeline. Use o botão **Etapas** em todas; ver o dado mudando de forma a cada `|` é o jeito mais rápido de entender e de montar os seus.
+Cada guia mostrou uma ferramenta. Aqui elas trabalham juntas: cada seção é uma pergunta real sobre os arquivos do curso, respondida com um pipeline. Nenhum deles se escreve de uma vez. O caminho começa pela resposta, e não pelo comando: decida o que é **uma linha** do resultado, um IP, uma hora, uma região, e faça cada etapa levar o dado para mais perto disso.
+
+A pergunta deste exemplo é que IPs mais recebem erros do site, com código 400 ou maior. Uma linha do resultado é um IP e uma contagem. O primeiro passo é filtrar, para o resto trabalhar com menos linhas. O `head` no fim serve só para conferir, e sai no passo seguinte:
+
+```bash
+awk '$9 >= 400' access.log | head -3
+```
+
+São 10 linhas de 40. Agora jogue fora o que não decide nada e fique com a coluna da resposta. O mesmo `awk` que filtra já escolhe o campo:
+
+```bash
+awk '$9 >= 400 { print $1 }' access.log | head -3
+```
+
+Saiu uma linha por erro, e a resposta pede uma linha por IP. Para o `uniq -c` contar, os iguais precisam ser vizinhos, e é só aqui que o `sort` entra. Ordenar cedo custa caro à toa, porque ele lê a entrada inteira antes de soltar a primeira linha:
+
+```bash
+awk '$9 >= 400 { print $1 }' access.log | sort | uniq -c
+```
+
+A resposta já está na tela, fora de ordem. Antes de seguir, confira a conta: 1 + 2 + 2 + 1 + 4 são 10, as mesmas 10 linhas que o filtro deixou passar. O último passo ordena pela contagem e corta:
+
+```bash
+awk '$9 >= 400 { print $1 }' access.log | sort | uniq -c | sort -rn | head -3
+```
+
+Rode a cada `|` antes de acrescentar o próximo. Um erro na segunda etapa ainda dá um resultado com cara de certo na quinta, e aí é bem mais difícil achar onde ele entrou. O botão **Etapas** faz isso nos exemplos: mostra quantas linhas entraram e saíram de cada comando e risca as que ficaram para trás. Use em todas as receitas daqui para baixo.
+
+## Os cinco IPs que mais acessam
 
 A primeira pergunta é quem mais acessa o site. O `cut` fica com o IP, o primeiro `sort` junta os iguais, o `uniq -c` conta cada grupo, o `sort -rn` põe as maiores contagens em cima e o `head` corta nas cinco primeiras:
 

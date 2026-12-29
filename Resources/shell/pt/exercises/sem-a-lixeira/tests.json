@@ -1,0 +1,53 @@
+[
+  {
+    "name": "Uma lixeira no topo",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/praia.jpg": "",
+      "fotos/2026/natal/arvore.png": "",
+      "fotos/leia-me.txt": "",
+      "fotos/lixo/a.tmp": "",
+      "fotos/lixo/b.tmp": ""
+    },
+    "stdout": "3\n"
+  },
+  {
+    "name": "Uma lixeira mais embaixo",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/a.txt": "",
+      "docs/x/lixo/b.txt": "",
+      "docs/x/lixo/y/c.txt": "",
+      "docs/x/d.txt": ""
+    },
+    "stdout": "2\n"
+  },
+  {
+    "name": "Nomes parecidos contam",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/lixo.txt": "",
+      "docs/x/lixo": "",
+      "docs/lixo-antigo/a.txt": "",
+      "docs/y/lixo/b.txt": ""
+    },
+    "stdout": "3\n"
+  },
+  {
+    "name": "Só lixo",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/lixo/a.txt": "",
+      "docs/lixo/b.txt": ""
+    },
+    "stdout": "0\n"
+  }
+]

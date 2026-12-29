@@ -1,0 +1,45 @@
+[
+  {
+    "name": "Sul e não Norte",
+    "args": [
+      "Sul",
+      "Norte"
+    ],
+    "stdout": "estojo\nmochila\n"
+  },
+  {
+    "name": "Sudeste e não Sul",
+    "args": [
+      "Sudeste",
+      "Sul"
+    ],
+    "stdout": "lapis\n"
+  },
+  {
+    "name": "Nada só da primeira",
+    "args": [
+      "Norte",
+      "Sudeste"
+    ],
+    "stdout": ""
+  },
+  {
+    "name": "A segunda região não vendeu nada",
+    "args": [
+      "Centro-Oeste",
+      "Exterior"
+    ],
+    "stdout": "caderno\ncaneta\nestojo\n"
+  },
+  {
+    "name": "O nome da região também aparece num produto",
+    "args": [
+      "Sul",
+      "Norte"
+    ],
+    "files": {
+      "vendas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Sul,caneta,3,2.50\n2026-12-01,Nordeste,mapa do Sul,1,9.00\n2026-12-02,Sul,apito,2,4.00\n2026-12-03,Norte,caneta,5,2.50\n2026-12-04,Sul,caneta,1,2.50\n"
+    },
+    "stdout": "apito\n"
+  }
+]

@@ -6,6 +6,19 @@ O `tr` troca caracteres, um por um: o primeiro da primeira lista vira o primeiro
 head -2 poema.txt | tr 'aeiou' 'AEIOU'
 ```
 
+Por isso ele não serve para trocar uma palavra por outra. Pedir `tr casa lar` parece trocar `casa` por `lar`, e o que sai é outra coisa. Quem troca palavras é o `sed`, que tem o guia dele:
+
+```bash
+echo casa | tr casa lar
+echo casa | sed 's/casa/lar/'
+```
+
+O `c` virou `l` e o `s` virou `r`, cada um pela sua posição. O `a` está duas vezes na primeira lista, e vale a última: a quarta posição. A segunda lista só tem três letras, e nesse caso o `tr` repete a última dela, o `r`, até as duas ficarem do mesmo tamanho.
+
+```figure tr-map
+O tr troca letra por letra, pela posição nas duas listas. Se a segunda acaba antes, a última letra se repete. Mude o comando, ou o que entra.
+```
+
 Um uso de todo dia é trocar um separador por quebras de linha, para cada item ficar numa linha. O `PATH`, por exemplo, é uma lista separada por `:`:
 
 ```bash
@@ -109,7 +122,7 @@ Num servidor, você vai ver muito `tail -f app.log`: ele imprime o fim do arquiv
 
 ## Linhas do meio
 
-Para pegar as linhas de 5 a 7, combine os dois: `head -n 7` fica com as sete primeiras, e o `tail -n 3` com as três últimas delas. Ou comece pela linha 5 com `tail -n +5` e fique com três. As duas formas dão o mesmo resultado:
+Para pegar as linhas de 5 a 7, combine os dois: `head -n 7` fica com as sete primeiras, e o `tail -n 3` com as três últimas delas. Ou comece pela linha 5 com `tail -n +5` e fique com três. Enquanto a faixa couber no arquivo, as duas formas dão o mesmo resultado:
 
 ```bash
 head -n 7 app.log | tail -n 3
@@ -117,7 +130,18 @@ echo "----------"
 tail -n +5 app.log | head -n 3
 ```
 
-Para as linhas de A a B, a segunda forma é `tail -n +A | head -n $((B - A + 1))`. O `sed` faz o mesmo com `sed -n '5,7p' app.log`, como você vai ver no guia de sed.
+Quando o fim da faixa passa da última linha, elas se separam. O `app.log` tem 23 linhas. Pedindo da 5 à 25, o `head -n 25` deixa passar o arquivo inteiro, e o `tail -n 21` conta 21 linhas a partir do fim: a primeira que sai é a 3, e não a 5. Nenhuma das duas formas reclama:
+
+```bash
+echo "$(head -n 25 app.log | tail -n 21 | wc -l) linhas com o head antes"
+echo "$(tail -n +5 app.log | head -n 21 | wc -l) linhas com o tail antes"
+```
+
+```figure line-range
+O tail tira o começo, o head corta o fim. Quando B passa da última linha, as duas formas deixam de ser iguais.
+```
+
+Prefira a segunda, que começa sempre no lugar certo. Para as linhas de A a B, ela é `tail -n +A | head -n $((B - A + 1))`. O `sed` faz o mesmo com `sed -n '5,7p' app.log`, como você vai ver no guia de sed.
 
 ## As palavras mais frequentes
 
@@ -144,5 +168,5 @@ head -c 20                   os 20 primeiros bytes
 tail -n 5                    as 5 últimas linhas
 tail -n +2                   da linha 2 até o fim (pula o cabeçalho)
 tail -f                      segue o arquivo crescendo (Control-C para sair)
-head -n B | tail -n K        K linhas terminando na linha B
+tail -n +A | head -n K       K linhas começando na linha A
 ```

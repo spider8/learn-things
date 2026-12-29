@@ -1,0 +1,11 @@
+{
+  "title": "O relatório errado",
+  "concept": "os três erros que não dão mensagem",
+  "kind": "fix",
+  "summary": "Este relatório roda sem nenhum erro, tem cara de certo, e está errado. Ele recebe um CSV no formato de `vendas.csv` e devia imprimir cada região uma vez, da que tem mais vendas para a que tem menos, e depois a quantidade de cada venda, agrupada por produto, com a maior primeiro:\n\n```text\n$ bash relatorio-errado.sh poucas.csv\nRegiões, da que tem mais vendas para a que tem menos:\nSul\nNorte\nSudeste\nVendas de cada produto, da maior quantidade para a menor:\ncaderno,12\ncaderno,4\ncaneta,150\ncaneta,40\ncaneta,7\n```\n\nSão três erros, um de cada guia. Um deles só aparece quando uma região tem dez vendas ou mais. No empate, as regiões saem em ordem alfabética.",
+  "hints": [
+    "A mesma região sai mais de uma vez. O que o `uniq` precisa receber para juntar as iguais?",
+    "Na segunda parte, `-k1` sem um fim vai até o fim da linha, e a quantidade entra na comparação como texto. Onde a chave deve terminar?",
+    "O `uniq -c` alinha os números com espaços. Com dez vendas há um espaço a menos na frente, e o campo 5 do `cut` já não é a região. O `awk` não conta espaços."
+  ]
+}

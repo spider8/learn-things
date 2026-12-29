@@ -47,6 +47,12 @@ grep -n WARN app.log
 grep -o 'user=[a-z]*' app.log | sort | uniq -c
 ```
 
+Cada opção responde a uma pergunta diferente: `-i`, `-v` e `-w` mudam **quais** linhas são escolhidas; `-n`, `-o` e `-c` mudam **o que** sai delas. O código de saída só olha a primeira pergunta, se alguma linha foi escolhida:
+
+```figure grep-options
+Ligue as opções e veja o que muda: quais linhas saem, que pedaço delas, e o código no fim.
+```
+
 ## A palavra inteira e a linha inteira
 
 O padrão casa em qualquer lugar da linha, inclusive no meio de uma palavra. Procurar `Nossa` acha também `Nossas`. Com `-w`, o pedaço que casou precisa estar sozinho, com algo que não seja letra, número ou `_` dos dois lados:
@@ -104,6 +110,12 @@ echo "código: $?"
 
 Com `-cwF`, a contagem cai para 0 e o código de saída vira 1, o de "não achei". Esse código volta no fim do guia.
 
+Ainda sobra um engano possível: um IP pode aparecer no meio do endereço pedido, como em `/bloquear?ip=192.0.2.14`, e essa linha é de outra pessoa. Quando importa a coluna, e não a linha, corte a coluna antes e compare a linha inteira que sobrou:
+
+```bash
+cut -d' ' -f1 access.log | grep -cxF '192.0.2.14'
+```
+
 ## Contexto: -A, -B e -C
 
 Uma linha de erro raramente conta a história toda. `-A n` mostra também as `n` linhas depois (*after*), `-B n` as de antes (*before*) e `-C n` as dos dois lados. Quando dois trechos não são vizinhos, o `grep` separa um do outro com uma linha `--`.
@@ -114,6 +126,12 @@ O `-B` responde à pergunta "o que aconteceu logo antes?". Na segunda parte do e
 grep -A1 ERROR app.log
 echo "=========="
 grep -B3 'connection lost' app.log
+```
+
+Cada linha achada abre a sua janela. Se duas janelas se encostam ou se sobrepõem, elas viram um trecho só, sem linha repetida e sem o `--`:
+
+```figure context-window
+A janela em volta de cada linha achada. Quando duas se encostam, o separador -- desaparece.
 ```
 
 ## Vários arquivos e pastas

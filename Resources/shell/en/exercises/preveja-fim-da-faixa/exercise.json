@@ -1,0 +1,36 @@
+{
+  "title": "The range past the end",
+  "concept": "head and tail when the range doesn't fit",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints. The file has six lines, and the range asked for goes from 4 to 8.",
+  "hints": [
+    "What does `head -n 8` do with a six-line file?",
+    "`tail -n 5` counts from the end of what it received, not from line 8."
+  ],
+  "file": "predict-range.sh",
+  "prediction": {
+    "options": [
+      {
+        "id": "iguais",
+        "label": "`4 5 6` and `4 5 6`"
+      },
+      {
+        "id": "trocadas",
+        "label": "`4 5 6` and `2 3 4 5 6`"
+      },
+      {
+        "id": "head-antes",
+        "label": "`2 3 4 5 6` and `4 5 6`"
+      },
+      {
+        "id": "erro",
+        "label": "Nothing on the first line, because `head` complains, and then `4 5 6`"
+      }
+    ],
+    "answer": "head-antes",
+    "expect": {
+      "stdout": "2 3 4 5 6\n4 5 6\n"
+    },
+    "explanation": "`head -n 8` doesn't find eight lines and lets through the six there are. `tail -n 5` keeps the last five of those, 2 to 6: two lines nobody asked for, with no warning. The other way round, `tail -n +4` starts at line 4 no matter what, and `head -n 5` only cuts if there is something left over. That's why this is the form to write in a script."
+  }
+}

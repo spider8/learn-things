@@ -1,0 +1,14 @@
+{
+  "title": "Antes da queda",
+  "concept": "-B com -m1: a primeira ocorrência e o que veio antes",
+  "kind": "write",
+  "summary": "Escreva um script que recebe um número, um texto e um arquivo de log, e imprime a **primeira** linha que tem o texto, com as linhas que vieram logo antes dela, até o número pedido. Se nenhuma linha tiver o texto, ele não imprime nada e termina com 1:\n\n```text\n$ bash antes-da-queda.sh 2 'connection lost' app.log\n2026-12-12 08:45:00 WARN disk usage at 91%\n2026-12-12 08:47:33 INFO user=davi action=search took=101ms\n2026-12-12 08:52:18 ERROR database orders connection lost\n```\n\nO texto é texto, e não uma expressão regular: um ponto é um ponto. Ele também pode começar com hífen.",
+  "hints": [
+    "Uma opção do `grep` mostra as linhas de antes, e outra para na primeira linha encontrada.",
+    "São `-B` e `-m1`. Para o texto ser lido como texto, junte o `-F`.",
+    "Um texto que começa com hífen parece uma opção. O `-e` diz ao `grep` que o argumento seguinte é o padrão."
+  ],
+  "data": [
+    "app.log"
+  ]
+}

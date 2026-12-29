@@ -64,6 +64,10 @@ tr -s ' ' < regions.txt | cut -d' ' -f3
 
 `awk` does this with no arithmetic at all, because it splits fields on any run of spaces and ignores the leading ones: `awk '{print $2}' regions.txt`. For columns lined up with spaces, it's the right tool. The width `uniq -c` uses also changes between systems (GNU pads to 7 columns, macOS to 4), one more reason not to count spaces.
 
+```figure cut-fields
+For cut, two spaces in a row have an empty field between them. awk treats the whole run as one separator. Change how the line is split, the field and the line itself.
+```
+
 ## Side by side: paste
 
 `paste` does the opposite of `cut`: it joins line 1 of each file into one line, then line 2, and so on, with a tab in between. `-d` swaps the tab for another separator:
@@ -115,11 +119,26 @@ printf 'eva Austin\nana Boston\ncarla Denver\nbruno Miami\n' > cities.txt
 join grades.txt cities.txt
 ```
 
-Only `eva` came out, without any warning. `grades.txt` is in order, but `cities.txt` isn't. Sort before joining; the `-` reads the second file from standard input. GNU `join` at least warns when the input is out of order; the macOS one stays quiet.
+Only `eva` came out, without any warning. `grades.txt` is in order, but `cities.txt` isn't.
+
+`join` reads both files at once, holding one line from each, and compares the two keys. If they are equal, it prints and moves on in both. If not, it drops the smaller one and moves on in that file only: when everything is sorted, a key smaller than the one on the other side can no longer turn up there. Out of order that reasoning is wrong, and the key it dropped was just ahead.
+
+```figure join-merge
+join walks one pointer down each list and never goes back. Out of order, it goes past the keys without meeting them. Turn the sort on and compare.
+```
+
+That's what makes it cheap: it reads each file once and keeps only the lines it is comparing, however big the two are. The real work goes to the `sort` that comes before. The `-` reads the second file from standard input. GNU `join` at least warns when the input is out of order; the macOS one stays quiet.
 
 ```bash
 #| printf 'eva Austin\nana Boston\ncarla Denver\nbruno Miami\n' > cities.txt
 sort cities.txt | join grades.txt -
+```
+
+`davi` and `fabio` were left out because they have no city. `-a 1` keeps the lines of the first file that have no match, and `-v 1` shows only those. And when a key repeats on both sides, every combination comes out: two `ana` lines in each file make four.
+
+```bash
+#| printf 'eva Austin\nana Boston\ncarla Denver\nbruno Miami\n' > cities.txt
+sort cities.txt | join -v 1 grades.txt -
 ```
 
 `-t` picks the separator and `-o` picks the output columns, in `file.field` form. Here are the login, the home folder and the role of each person on the list:
@@ -153,5 +172,6 @@ column -t -s,         show a CSV aligned
 join a b              join on column 1 (a and b sorted)
 join -t: -o 1.1,2.2   separator and output columns
 join -1 2 -2 1        key in field 2 of a and field 1 of b
+join -a 1  -v 1       also, or only, the lines of a with no match
 rev | cut -f1 | rev   the last field
 ```

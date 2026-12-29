@@ -170,50 +170,111 @@ struct CodeBlock: View {
     }
 }
 
-/// Um pipeline etapa por etapa: o comando acrescentado e o que sai do cano depois dele.
+/// Um pipeline etapa por etapa: o comando acrescentado, o que ele fez com as linhas e o que sai do cano depois dele.
 struct StagesView: View {
     let stages: [StageResult]
     let brand: Color
+    /// O que mudou da etapa anterior para esta. Uma saída interrompida não dá para comparar.
+    private let changes: [StageChange?]
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
     @Environment(\.textScale) private var scale
+
+    init(stages: [StageResult], brand: Color) {
+        self.stages = stages
+        self.brand = brand
+        changes = stages.indices.map { at in
+            guard at > 0, let before = stages[at - 1].process, let after = stages[at].process, !before.stopped, !after.stopped else { return nil }
+            return StageChange(from: before.stdout, to: after.stdout)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(stages) { stage in
                 HStack(alignment: .top, spacing: 10) {
-                    VStack(spacing: 0) {
-                        Text("\(stage.index + 1)")
-                            .font(.caption.weight(.bold).monospacedDigit())
-                            .foregroundStyle(.white)
-                            .frame(width: 20, height: 20)
-                            .background(brand, in: Circle())
-                        if stage.index < stages.count - 1 {
-                            Rectangle().fill(Theme.hairline).frame(width: 2).frame(maxHeight: .infinity)
-                        }
-                    }
-                    .accessibilityHidden(true)
+                    Text("\(stage.index + 1)")
+                        .font(.caption.weight(.bold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .frame(width: 20, height: 20)
+                        .background(brand, in: Circle())
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(CodePalette.attributed((stage.index == 0 ? "" : "| ") + stage.command, size: 12 * scale, language: codeLanguage))
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
+                        if let process = stage.process, !process.stopped { summary(process, changes[stage.index]) }
                         output(stage)
                     }
                     .padding(.bottom, 14)
+                }
+                .background(alignment: .topLeading) {
+                    if stage.index < stages.count - 1 {
+                        Rectangle().fill(Theme.hairline).frame(width: 2).padding(.leading, 9).padding(.top, 20)
+                    }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Quantas linhas entraram e saíram, e o código de saída da etapa.
+    private func summary(_ process: ProcessResult, _ change: StageChange?) -> some View {
+        let count = OutputHead(process.stdout, size: .stage).lineCount
+        let lines = { (count: Int) in lang.t(count == 1 ? "1 line" : "\(count) lines", count == 1 ? "1 linha" : "\(count) linhas") }
+        let words = switch change?.kind {
+        case .same: lang.t("\(lines(count)), nothing changed", "\(lines(count)), nada mudou")
+        case .reordered: lang.t("the same \(lines(count)), in another order", count == 1 ? "a mesma linha" : "as mesmas \(lines(count)), em outra ordem")
+        case .filtered: lang.t("\(count) of \(lines(change?.entered ?? count)) got through", (count == 1 ? "passou 1" : "passaram \(count)") + " de \(lines(change?.entered ?? count))")
+        case .rewritten: lang.t("\(lines(change?.entered ?? 0)) in, \(lines(count)) out", "\(change?.entered == 1 ? "entrou" : "entraram") \(lines(change?.entered ?? 0)), \(count == 1 ? "saiu" : "saíram") \(count)")
+        case nil: lang.t("\(lines(count)) out", (count == 1 ? "saiu " : "saíram ") + lines(count))
+        }
+        let status = Text(lang.t("exit status \(process.status)", "código \(process.status)")).foregroundStyle(process.status == 0 ? Theme.secondary : Theme.warn)
+        return Text("\(words), \(status)")
+            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// As linhas que a etapa deixou passar, com as que ficaram para trás apagadas entre elas.
+    private func filtered(_ rows: [StageChange.Row]) -> AttributedString {
+        var text = AttributedString()
+        for (at, row) in rows.enumerated() {
+            if at > 0 { text += AttributedString("\n") }
+            var line = switch row {
+            case .passed(let line), .dropped(let line): AttributedString(line)
+            case .gap(let count): AttributedString(lang.t("… \(count) more left out", "… mais \(count) que não passaram"))
+            case .more(let count): AttributedString(lang.t("… and \(count) more that got through", "… e mais \(count) que \(count == 1 ? "passou" : "passaram")"))
+            }
+            switch row {
+            case .passed: line.foregroundColor = Theme.text
+            case .dropped:
+                line.foregroundColor = Theme.tertiary
+                line.strikethroughStyle = .single
+            case .gap, .more:
+                line.foregroundColor = Theme.secondary
+                line.font = Theme.scaled(12, scale: scale, maxFactor: 1.45)
+            }
+            text += line
+        }
+        return text
+    }
+
     @ViewBuilder private func output(_ stage: StageResult) -> some View {
         if let process = stage.process {
-            let head = OutputHead(process.stdout, size: .stage)
+            let head = OutputHead(process.stdout, size: .stage), rows = changes[stage.index]?.rows ?? []
             VStack(alignment: .leading, spacing: 4) {
                 if process.stdout.isEmpty {
                     Text(lang.t("(nothing comes out)", "(não sai nada)"))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
+                } else if !rows.isEmpty {
+                    Text(filtered(rows))
+                        .font(.system(size: max(12 * scale, Theme.minimumSize), design: .monospaced))
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        // O riscado não é lido em voz alta: o VoiceOver fica só com o que passou.
+                        .accessibilityLabel(head.text)
                 } else {
                     Text(head.text)
                         .font(.system(size: max(12 * scale, Theme.minimumSize), design: .monospaced))

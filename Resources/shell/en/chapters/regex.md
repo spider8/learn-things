@@ -18,6 +18,22 @@ grep -c '^$' server.conf
 
 Always write the regex in single quotes. Inside them the shell touches nothing; without them, `*` becomes a glob, `$` becomes a variable and the backslash vanishes before it reaches `grep`.
 
+You have already met the star with another meaning, in the globs of the expansions chapter, and mixing them up is common because these are two languages that share the same signs. In a glob, `*` is any text on its own. In a regex it repeats what comes before it, and alone it means nothing. A glob also always covers the whole name, while a regex is happy with a stretch of it:
+
+| In a glob | In a regex | Means |
+| --- | --- | --- |
+| `*` | `.*` | any text, including none |
+| `?` | `.` | any one character |
+| `.` | `\.` | a dot |
+| `[!a]` | `[^a]` | one character that isn't `a` |
+| `*.txt` | `^.*\.txt$` | the whole name, end to end |
+
+```figure glob-or-regex
+The same pattern read as a glob and as a regular expression. The asterisk does not mean the same thing.
+```
+
+That is why `find -name '*.txt'` and `grep '\.txt$'` find the same names with such different patterns: `find` uses globs, `grep` uses regexes.
+
 ## Character classes
 
 Brackets match **one** character from the list: `[aeiou]` is a vowel, `[0-9]` a digit, `[a-z]` a lowercase letter. A `^` right after the `[` inverts the list: `[^0-9]` is anything but a digit. Here are the 4xx and 5xx status codes, counted by code:
@@ -86,6 +102,12 @@ A group can also be repeated as a block. An IPv4 address is "digits and a dot" t
 grep -oE '^([0-9]{1,3}\.){3}[0-9]{1,3}' access.log | sort -u
 ```
 
+```figure regex-anatomy
+Each piece of the expression and the part of the IP it took, one lap of the group at a time.
+```
+
+This expression checks the **shape**, not the value: `999.1.1.1` matches too. A regex compares characters, not numbers, and "from 0 to 255" spelled out in characters is unreadable. Use the regex to find the candidates and check the value with arithmetic, in `awk` or in the shell.
+
 ## Backreferences
 
 In basic mode, the text each `\( \)` group matched is saved, and `\1` repeats that same text later in the pattern. That's how you find a doubled word:
@@ -102,11 +124,21 @@ The second line matched with no doubled word: the group took the `g` at the end 
 grep -n '\<\([[:alpha:]][[:alpha:]]*\) \1\>' sentences.txt
 ```
 
+Backreferences have a price. Without one, `grep` goes through the line once, keeping track of every possibility at the same time. With one, it has to guess a length for the group, compare, go back and guess another. On a line of 2,000 `a`s, `grep '\(a*\)\1b'` took 0.05 seconds on this Mac; on one of 20,000, it took 11. The same pattern without the `\1` took less than a hundredth on both.
+
 Backreferences belong to basic mode. The macOS and GNU `grep -E` accept `\1` too, but POSIX doesn't promise it, and in `sed` their natural home is the replacement, as the sed guide shows. Word boundaries vary as well: `grep` on both systems understands `\<`, `\>` and `\b`, but macOS `sed` only understands `[[:<:]]` and `[[:>:]]`. When the word is the whole pattern, `grep -w` does the job without any of this.
 
 ## Greedy by nature
 
-A repetition grabs as much as it can. `user=.* ` means "from `user=` to the **last** space in the line that still lets the pattern match", not to the first one:
+A pattern can almost always match in more than one place and with more than one length, and two rules decide which stretch comes out. The first: the match that **starts furthest to the left** wins. The search tries the first position in the line, and moves right only if nothing matches there. The second: among those starting at the same place, **the longest** wins. POSIX asks for that even with alternatives:
+
+```bash
+echo abcd | grep -oE 'a|ab|abc'
+```
+
+Out comes `abc`, even though the `a` was written first. In Python and JavaScript it would be `a`: there, the first alternative that works is the one that counts. An expression copied from one language to another can change its result without any error.
+
+Because of the second rule, a repetition grabs as much as it can. `user=.* ` means "from `user=` to the **last** space in the line that still lets the pattern match", not to the first one:
 
 ```bash
 grep -o 'user=.* ' app.log | head -3
@@ -118,6 +150,20 @@ The way to stop at the first space is to keep the `.` from swallowing spaces: `[
 echo '<b>one</b> and <b>two</b>' | grep -o '<b>.*</b>'
 echo '<b>one</b> and <b>two</b>' | grep -o '<b>[^<]*</b>'
 grep -o 'user=[^ ]*' app.log | head -3
+```
+
+One idea is enough to work out the result by hand: each repetition takes all it can and **gives back** one character at a time, until the rest of the pattern fits. `.*` runs to the end of the line and backs up four places so that `</b>` fits. `[^<]*` never reaches the second pair, because it stops at the first `<`. The programs take faster routes, but arrive at the same stretch:
+
+```figure greedy-walk
+The search step by step: .* runs to the end of the line and backs up only as far as it must, and [^<]* cannot get past the first <. Change the pattern and the line.
+```
+
+The same rule explains the strangest stumble with `*`. Zero times counts too, so `n*` matches the **empty string**, and there is an empty string at every position in the line. In `banana`, the search starts at the `b`, where there is no `n` at all, and that empty spot is already the leftmost match: `sed`, which replaces the matched stretch, puts the hyphen in front and leaves the `n`s alone. To require at least one, repeat the letter, `nn*`, or use the `+` of the extended grammar:
+
+```bash
+echo banana | sed 's/n*/-/'
+echo banana | sed 's/nn*/-/'
+echo banana | sed -E 's/n+/-/'
 ```
 
 Some languages have lazy repetitions, like `.*?`. Neither basic nor extended does. The macOS `grep` happens to accept `.*?`, but `sed` on the same machine refuses it with `repetition-operator operand invalid`; `[^x]*` is what works in `grep`, `sed` and `awk`, on any system.

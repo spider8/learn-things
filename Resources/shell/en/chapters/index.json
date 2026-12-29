@@ -150,6 +150,7 @@
     "exercises": [
       "acessos-do-ip",
       "ha-erro-no-log",
+      "antes-da-queda",
       "sem-wc",
       "preveja-grep-c"
     ]
@@ -158,12 +159,13 @@
     "id": "regex",
     "part": "guide",
     "title": "Regular expressions",
-    "summary": "Basic and extended, . * ^ $, classes and POSIX classes, + ? {n,m}, groups and alternatives, backreferences, word boundaries, greediness and escaping.",
+    "summary": "Basic and extended, . * ^ $, how it differs from a glob, classes and POSIX classes, + ? {n,m}, groups and alternatives, backreferences, word boundaries, how the search picks the stretch, and escaping.",
     "exercises": [
       "datas-no-texto",
       "emails-no-texto",
       "ips-no-texto",
-      "preveja-gulosa"
+      "preveja-gulosa",
+      "preveja-vazio"
     ]
   },
   {
@@ -187,6 +189,7 @@
       "regioes-sem-uniq",
       "paginas-mais-pedidas",
       "ranking-da-prova",
+      "so-numa-regiao",
       "preveja-uniq"
     ]
   },
@@ -199,6 +202,7 @@
       "preveja-wc",
       "contar-registros",
       "linhas-do-meio",
+      "preveja-fim-da-faixa",
       "minusculas-sem-cat"
     ]
   },
@@ -206,7 +210,7 @@
     "id": "sed",
     "part": "guide",
     "title": "sed: editing the stream",
-    "summary": "How sed works, s with g, a number and I, another delimiter, & and groups, addresses and ranges, -n and p, d, ! and several commands, inserting and appending lines on macOS, sed -i and recipes for config files.",
+    "summary": "The lap sed runs for each line, s with g, a number and I, another delimiter, & and groups, addresses and ranges, -n and p, d, ! and several commands, N and the hold space, inserting and appending lines on macOS, sed -i and recipes for config files.",
     "exercises": [
       "preveja-sed-p",
       "muda-valor",
@@ -218,7 +222,7 @@
     "id": "awk",
     "part": "guide",
     "title": "awk: columns and sums",
-    "summary": "Pattern and action, fields, NF and NR, -F and OFS, print and printf, filtering by regex and by condition, BEGIN and END, totals, averages and maximums, arrays to count by group, -v and the text functions.",
+    "summary": "Pattern and action, fields, NF and NR, -F and OFS, print and printf, filtering by regex and by condition, comparing as text or as numbers, BEGIN and END, totals, averages and maximums, arrays to count by group, -v and the text functions.",
     "exercises": [
       "preveja-campos-awk",
       "acoes-por-usuario",
@@ -230,11 +234,12 @@
     "id": "find-xargs",
     "part": "guide",
     "title": "find and xargs: files in bulk",
-    "summary": "Searching by name, type, size, date and depth, combining tests, -path and -prune, -exec and -delete, xargs with -print0 and -0, -n, -I and -J, and safe loops with read -d ''.",
+    "summary": "Searching by name, type, size, date and depth, combining tests, -path and -prune, -exec and -delete, the limit on arguments, xargs with -print0 and -0, -n, -I and -J, exit statuses, and safe loops with read -d ''.",
     "exercises": [
       "preveja-xargs",
       "apagar-temporarios",
       "contar-por-extensao",
+      "sem-a-lixeira",
       "renomear-recursivo"
     ]
   },
@@ -242,9 +247,10 @@
     "id": "receitas",
     "part": "guide",
     "title": "Recipes",
-    "summary": "Twelve real tasks with the course files, each one a pipeline: the busiest IPs, status codes per hour, 404 pages, totals per region, the biggest sale, duplicate keys, frequent words, join, a CSV from the log and a one-line report.",
+    "summary": "How to build a pipeline, one stage at a time, and twelve real tasks with the course files: the busiest IPs, status codes per hour, 404 pages, totals per region, the biggest sale, duplicate keys, frequent words, join, a CSV from the log and a one-line report.",
     "exercises": [
       "relatorio-de-produtos",
+      "relatorio-errado",
       "mais-lento-por-usuario",
       "log-para-csv",
       "logins-por-shell"

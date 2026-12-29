@@ -1,0 +1,12 @@
+{
+  "title": "Without counting the trash",
+  "file": "without-trash.sh",
+  "concept": "find -prune",
+  "kind": "write",
+  "summary": "Write a script that takes a folder and prints how many files there are inside it, at any depth, **without going into** the folders called `trash`, wherever they are:\n\n```text\n$ bash without-trash.sh photos\n3\n```\n\nOnly folders with that exact name stay out: a file called `trash` and a folder called `trash-old` count like any other. Print only the number, with no spaces.",
+  "hints": [
+    "Filtering the list afterwards with `grep -v` also throws away files that have `trash` in their name. The cut has to be made in `find`.",
+    "`-type d -name trash -prune` stops the descent at any folder with that name. What to do with the rest comes after a `-o`.",
+    "Without a written `-print`, the pruned folder comes out too. The macOS `wc -l` puts spaces before the number, and `tr -d ' '` removes them."
+  ]
+}

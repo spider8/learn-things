@@ -14,5 +14,13 @@ package enum ShellFigures {
         ProcessFigures.self,
         ArrayFigures.self,
         RobustFigures.self,
+        GrepFigures.self,
+        RegexFigures.self,
+        CutFigures.self,
+        SortFigures.self,
+        TrFigures.self,
+        SedFigures.self,
+        AwkFigures.self,
+        FindFigures.self,
     ])
 }

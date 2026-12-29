@@ -47,6 +47,12 @@ grep -n WARN app.log
 grep -o 'user=[a-z]*' app.log | sort | uniq -c
 ```
 
+Each option answers a different question: `-i`, `-v` and `-w` change **which** lines are chosen; `-n`, `-o` and `-c` change **what** comes out of them. The exit status only looks at the first question, whether any line was chosen:
+
+```figure grep-options
+Turn the options on and see what changes: which lines come out, which part of them, and the status at the end.
+```
+
 ## The whole word and the whole line
 
 The pattern matches anywhere in the line, including the middle of a word. Searching for `with` also finds `without`. With `-w`, the matched part has to stand alone, with something that isn't a letter, digit or `_` on both sides:
@@ -104,6 +110,12 @@ echo "status: $?"
 
 With `-cwF` the count drops to 0 and the exit status becomes 1, the "not found" one. That status comes back at the end of the guide.
 
+One mistake is still possible: an IP can show up inside the requested address, as in `/block?ip=192.0.2.14`, and that line belongs to someone else. When the column matters, and not the line, cut the column first and compare the whole line that is left:
+
+```bash
+cut -d' ' -f1 access.log | grep -cxF '192.0.2.14'
+```
+
 ## Context: -A, -B and -C
 
 An error line rarely tells the whole story. `-A n` also shows the `n` lines after it, `-B n` the ones before, and `-C n` both sides. When two stretches aren't next to each other, `grep` separates them with a `--` line.
@@ -114,6 +126,12 @@ An error line rarely tells the whole story. `-A n` also shows the `n` lines afte
 grep -A1 ERROR app.log
 echo "=========="
 grep -B3 'connection lost' app.log
+```
+
+Every match opens a window of its own. When two windows touch or overlap, they become a single stretch, with no repeated line and no `--`:
+
+```figure context-window
+The window around each match. When two of them touch, the -- separator disappears.
 ```
 
 ## Several files and folders

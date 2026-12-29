@@ -1,0 +1,66 @@
+[
+  {
+    "name": "The database goes down",
+    "args": [
+      "2",
+      "connection lost",
+      "app.log"
+    ],
+    "stdout": "2026-12-12 08:45:00 WARN disk usage at 91%\n2026-12-12 08:47:33 INFO user=davi action=search took=101ms\n2026-12-12 08:52:18 ERROR database orders connection lost\n"
+  },
+  {
+    "name": "Only the first ERROR",
+    "args": [
+      "1",
+      "ERROR",
+      "app.log"
+    ],
+    "stdout": "2026-12-12 08:05:10 INFO user=ana action=search took=95ms\n2026-12-12 08:07:42 ERROR user=carla action=checkout took=3021ms payment gateway timeout\n"
+  },
+  {
+    "name": "The text isn't there",
+    "args": [
+      "3",
+      "DEBUG",
+      "app.log"
+    ],
+    "stdout": "",
+    "status": 1
+  },
+  {
+    "name": "Dots are dots",
+    "args": [
+      "1",
+      "v1.2",
+      "versions.txt"
+    ],
+    "files": {
+      "versions.txt": "v1.0 live\nv1x2 in testing\nv1.1 live\nv1.2 live\nv1.3 live\n"
+    },
+    "stdout": "v1.1 live\nv1.2 live\n"
+  },
+  {
+    "name": "Fewer lines than requested",
+    "args": [
+      "5",
+      "second",
+      "list.txt"
+    ],
+    "files": {
+      "list.txt": "first\nsecond\nthird\n"
+    },
+    "stdout": "first\nsecond\n"
+  },
+  {
+    "name": "The text starts with a hyphen",
+    "args": [
+      "1",
+      "-9",
+      "freezer.txt"
+    ],
+    "files": {
+      "freezer.txt": "08:00 temperature -4\n09:00 temperature -6\n10:00 temperature -9\n11:00 temperature -9\n"
+    },
+    "stdout": "09:00 temperature -6\n10:00 temperature -9\n"
+  }
+]

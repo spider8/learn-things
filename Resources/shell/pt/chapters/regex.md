@@ -18,6 +18,22 @@ grep -c '^$' servidor.conf
 
 Escreva a regex sempre entre aspas simples. Dentro delas o shell não toca em nada; sem elas, o `*` vira glob, o `$` vira variável e a barra invertida some antes de chegar ao `grep`.
 
+O asterisco já apareceu neste curso com outro sentido, nos globs do capítulo de expansões, e a confusão é comum porque são duas linguagens com os mesmos sinais. No glob, `*` é um texto qualquer por conta própria. Na regex, ele repete o que vem antes, e sozinho não quer dizer nada. O glob também cobre sempre o nome inteiro, enquanto a regex se contenta com um trecho:
+
+| No glob | Na regex | Quer dizer |
+| --- | --- | --- |
+| `*` | `.*` | qualquer texto, inclusive nenhum |
+| `?` | `.` | um caractere qualquer |
+| `.` | `\.` | um ponto |
+| `[!a]` | `[^a]` | um caractere que não seja `a` |
+| `*.txt` | `^.*\.txt$` | o nome inteiro, de ponta a ponta |
+
+```figure glob-or-regex
+O mesmo padrão lido como glob e como expressão regular. O asterisco não quer dizer a mesma coisa.
+```
+
+É por isso que `find -name '*.txt'` e `grep '\.txt$'` acham os mesmos nomes com padrões tão diferentes: o `find` usa glob, o `grep` usa regex.
+
 ## Classes de caracteres
 
 Colchetes casam com **um** caractere da lista: `[aeiou]` é uma vogal, `[0-9]` um dígito, `[a-z]` uma letra minúscula. Um `^` logo depois do `[` inverte a lista: `[^0-9]` é qualquer coisa que não seja dígito. Aqui, os códigos de status 4xx e 5xx, contados por código:
@@ -86,6 +102,12 @@ Um grupo também pode ser repetido como um bloco. Um IPv4 são três vezes "díg
 grep -oE '^([0-9]{1,3}\.){3}[0-9]{1,3}' access.log | sort -u
 ```
 
+```figure regex-anatomy
+Cada peça da expressão e o pedaço do IP que ela pegou, volta por volta do grupo.
+```
+
+Essa expressão confere a **forma**, e não o valor: `999.1.1.1` também casa. Uma regex compara caracteres, não números, e "de 0 a 255" escrito com caracteres fica ilegível. Use a regex para achar os candidatos e confira o valor com conta, no `awk` ou no shell.
+
 ## Retrovisores
 
 Na básica, o texto que casou com cada grupo `\( \)` fica guardado, e `\1` repete esse mesmo texto mais adiante no padrão. É o jeito de achar uma palavra repetida:
@@ -102,11 +124,21 @@ A segunda linha casou sem ter palavra repetida: o grupo pegou o `a` do fim de `c
 grep -n '\<\([[:alpha:]][[:alpha:]]*\) \1\>' frases.txt
 ```
 
+O retrovisor tem um preço. Sem ele, o `grep` percorre a linha uma vez, acompanhando todas as possibilidades ao mesmo tempo. Com ele, precisa supor um tamanho para o grupo, comparar, voltar e supor outro. Numa linha com 2.000 letras `a`, `grep '\(a*\)\1b'` levou 0,05 segundo neste Mac; com 20.000, levou 11. O mesmo padrão sem o `\1` levou menos de um centésimo nas duas.
+
 Os retrovisores são da básica. O `grep -E` do macOS e o do GNU também aceitam `\1`, mas o POSIX não garante, e no `sed` o lugar natural deles é na troca, como você vai ver no guia de sed. As bordas também variam: o `grep` dos dois sistemas entende `\<`, `\>` e `\b`, mas o `sed` do macOS só entende `[[:<:]]` e `[[:>:]]`. Quando a palavra é o padrão inteiro, o `-w` do `grep` resolve sem nada disso.
 
 ## Gulosa por natureza
 
-Uma repetição pega o máximo que conseguir. `user=.* ` quer dizer "de `user=` até o **último** espaço da linha que ainda deixe o padrão casar", e não até o primeiro:
+Um padrão quase sempre pode casar em mais de um lugar e com mais de um tamanho, e duas regras decidem o trecho que sai. A primeira: ganha o casamento que **começa mais à esquerda**. A busca tenta na primeira posição da linha, e só anda para a direita se nada casar ali. A segunda: entre os que começam no mesmo lugar, ganha **o mais longo**. O POSIX manda assim até nas alternativas:
+
+```bash
+echo abcd | grep -oE 'a|ab|abc'
+```
+
+Sai `abc`, embora o `a` tenha sido escrito primeiro. Em Python e em JavaScript sairia `a`: lá vale a primeira alternativa que servir. Uma expressão copiada de uma linguagem para a outra pode mudar de resultado sem dar erro.
+
+Por causa da segunda regra, uma repetição pega o máximo que conseguir. `user=.* ` quer dizer "de `user=` até o **último** espaço da linha que ainda deixe o padrão casar", e não até o primeiro:
 
 ```bash
 grep -o 'user=.* ' app.log | head -3
@@ -118,6 +150,20 @@ O jeito de parar no primeiro espaço é não deixar o `.` engolir espaços: `[^ 
 echo '<b>um</b> e <b>dois</b>' | grep -o '<b>.*</b>'
 echo '<b>um</b> e <b>dois</b>' | grep -o '<b>[^<]*</b>'
 grep -o 'user=[^ ]*' app.log | head -3
+```
+
+Dá para calcular o resultado à mão com uma ideia só: cada repetição pega tudo o que consegue e **devolve** um caractere por vez, até o resto do padrão caber. O `.*` vai até o fim da linha e volta quatro casas para o `</b>` caber. O `[^<]*` nem chega ao segundo par, porque para no primeiro `<`. Os programas usam caminhos mais rápidos, mas chegam ao mesmo trecho:
+
+```figure greedy-walk
+A busca passo a passo: o .* vai até o fim da linha e volta só o necessário, e o [^<]* não consegue passar do primeiro <. Troque o padrão e a linha.
+```
+
+A mesma regra explica o tropeço mais estranho do `*`. Zero vezes também vale, então `n*` casa com o **texto vazio**, e há um texto vazio em cada posição da linha. Em `banana`, a busca começa no `b`, onde não há `n` nenhum, e o casamento mais à esquerda já é esse vazio: o `sed`, que troca o trecho casado, põe o hífen na frente e deixa os `n` quietos. Para exigir pelo menos um, repita a letra, `nn*`, ou use o `+` da estendida:
+
+```bash
+echo banana | sed 's/n*/-/'
+echo banana | sed 's/nn*/-/'
+echo banana | sed -E 's/n+/-/'
 ```
 
 Algumas linguagens têm repetições preguiçosas, como `.*?`. Nem a básica nem a estendida têm. O `grep` do macOS até aceita `.*?`, mas o `sed` da mesma máquina recusa com `repetition-operator operand invalid`; o `[^x]*` é o que funciona no `grep`, no `sed` e no `awk`, em qualquer sistema.

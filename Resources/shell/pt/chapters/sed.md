@@ -1,6 +1,8 @@
 ## Como o sed lê
 
-O `sed` (*stream editor*) lê a entrada uma linha de cada vez, aplica a essa linha os comandos que você deu e imprime o resultado. Depois passa para a próxima. O arquivo original não muda: o que sai é uma cópia editada, na saída padrão.
+O `sed` (*stream editor*) dá uma volta para cada linha da entrada. Ele copia a linha para uma área de trabalho, o **espaço de padrão**; roda ali os comandos que você deu, na ordem em que foram escritos; imprime o que sobrou no espaço de padrão; e começa a volta da próxima linha. O arquivo original não muda: o que sai é uma cópia editada, na saída padrão.
+
+Quase tudo que surpreende no `sed` sai dessa volta: por que uma linha aparece duas vezes, por que um comando não rodou, por que uma troca não enxerga a linha de baixo. Como só há uma linha na memória de cada vez, um arquivo de qualquer tamanho passa por ele com o mesmo gasto de memória.
 
 O comando mais usado é o `s`, de substituir: `s/procura/troca/`. Na primeira linha do exemplo, o `sed` tira os espaços em volta do `=` das linhas que têm `porta`; na segunda, o `grep` mostra que o arquivo continua igual:
 
@@ -49,13 +51,19 @@ sed -n '2p' vendas.csv | sed 's/^\([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)/\3
 sed -n '2p' vendas.csv | sed -E 's|^([0-9]{4})-([0-9]{2})-([0-9]{2})|\3/\2/\1|'
 ```
 
+O que a expressão casou e a troca não citou some da linha. Aqui os hifens da data casaram fora dos grupos, por isso não aparecem no resultado:
+
+```figure sed-groups
+Cada par de parênteses guarda um pedaço, e a troca diz onde ele volta. Mude a troca e siga os fios.
+```
+
 Lembre do aviso do guia de expressões regulares: o `sed` do macOS não entende `\d`, `\w` nem `\b`. Use `[0-9]`, `[[:alnum:]_]` e `[[:<:]]`.
 
 ## Escolher linhas: endereços e -n
 
 Um comando pode vir com um endereço na frente, e aí só vale para as linhas que o endereço escolhe. O endereço pode ser um número de linha, `$` (a última), uma regex entre barras ou uma faixa com vírgula: `3,5`, ou `/começo/,/fim/`.
 
-O comando `p` imprime a linha. Como o `sed` já imprime toda linha no fim, `p` sozinho duplica as escolhidas. Por isso ele quase sempre vem com `-n`, que desliga a impressão automática e deixa sair só o que você pedir:
+O comando `p` imprime a linha na hora em que roda, e o fim da volta imprime de novo: são duas impressões diferentes, e `p` sozinho duplica as linhas escolhidas. Por isso ele quase sempre vem com `-n`, que desliga a impressão do fim da volta e deixa sair só o que você pedir:
 
 ```bash
 sed -n '1p' vendas.csv
@@ -64,17 +72,37 @@ sed -n '3,5p' vendas.csv
 sed -n '/ERROR/p' app.log
 ```
 
+```figure sed-cycle
+A volta que o sed dá em cada linha. O p imprime na hora, e o fim da volta imprime de novo, a menos que haja -n. Troque o script e siga os comandos.
+```
+
 A faixa com duas regex começa na primeira linha que casa com a primeira e vai até a próxima que casa com a segunda. É o jeito de extrair um trecho entre marcadores, como o bloco do banco no arquivo de configuração, que vai do comentário até a linha vazia. As **Etapas** mostram o bloco inteiro e depois o `sed '1d;$d'` tirando as duas pontas:
 
 ```bash
 sed -n '/^# Banco/,/^$/p' servidor.conf | sed '1d;$d'
 ```
 
-Se o fim nunca aparecer, a faixa vai até a última linha do arquivo.
+A cada linha, o `sed` faz uma pergunta só: com a faixa fechada, procura o começo; com ela aberta, procura o fim. Disso saem três regras que o nome "faixa" esconde. Se o fim nunca aparecer, ela vai até a última linha do arquivo. Depois do fim, ela **reabre** no próximo começo. E o fim não é testado na linha que abriu a faixa, mesmo que esteja nela:
+
+```bash
+printf '%s\n' a INI b FIM c INI d | sed -n '/INI/,/FIM/p' | paste -sd' ' -
+printf '%s\n' a 'INI FIM' b FIM c | sed -n '/INI/,/FIM/p' | paste -sd' ' -
+```
+
+```figure sed-range
+O que a faixa procura em cada linha, e o que sai. Clique nas linhas para trocar onde ficam o começo e o fim.
+```
 
 ## Apagar, negar e combinar
 
-`d` apaga a linha: ela não sai, e o `sed` passa para a próxima. Com um endereço, apaga só as escolhidas. Vários comandos vão separados por `;` ou cada um num `-e`. As duas linhas fazem o mesmo, um arquivo de configuração sem comentários nem linhas vazias:
+`d` apaga a linha: esvazia o espaço de padrão e encerra a volta ali mesmo. Os comandos que vêm depois dele nem rodam, e a impressão do fim também não. Com um endereço, apaga só as escolhidas. A ordem conta: um `p` antes do `d` imprime a linha, e um `p` depois nunca chega a rodar:
+
+```bash
+printf 'a\nb\nc\n' | sed '2p;2d' | paste -sd' ' -
+printf 'a\nb\nc\n' | sed '2d;2p' | paste -sd' ' -
+```
+
+Vários comandos vão separados por `;` ou cada um num `-e`. As duas linhas fazem o mesmo, um arquivo de configuração sem comentários nem linhas vazias:
 
 ```bash
 sed '/^#/d; /^$/d' servidor.conf
@@ -93,6 +121,30 @@ sed '1!s/,/;/g' vendas.csv | head -3
 ```bash
 echo 'a,b,c' | sed 'y/abc,/xyz;/'
 ```
+
+## Mais de uma linha por volta
+
+Uma troca não enxerga a quebra de linha, porque ela não está no espaço de padrão: `s/\n/ /` nunca acha nada. O `N` resolve. Ele lê a próxima linha na mesma volta e a põe depois da atual, com um `\n` no meio, e então a troca pode agir sobre as duas:
+
+```bash
+head -4 notas.txt | sed 'N;s/\n/ | /'
+```
+
+Com um número ímpar de linhas, a última fica sem par, e o `N` não tem o que ler. O `sed` do macOS encerra ali e **perde a linha**, como manda o POSIX; o GNU a imprime. `$!N`, "em todas menos na última", dá o mesmo resultado nos dois:
+
+```bash
+printf 'a\nb\nc\n' | sed 'N;s/\n/+/'
+echo "=========="
+printf 'a\nb\nc\n' | sed '$!N;s/\n/+/'
+```
+
+Existe um segundo espaço, o **de guardar**, que não se esvazia entre as voltas. `h` copia o espaço de padrão para ele, `G` traz o guardado para baixo da linha atual e `x` troca os dois. Com eles, um arquivo sai de trás para a frente, porque cada volta põe a linha nova em cima das que já passaram:
+
+```bash
+sed '1!G;h;$!d' notas.txt
+```
+
+O último exemplo da figura da volta mostra esse script passo a passo. É bom saber ler um desses, que aparecem em respostas prontas pela internet. Para escrever, o `awk` do próximo guia guarda valores em variáveis com nome, e quem lê depois entende.
 
 ## Inserir, anexar e trocar linhas
 
@@ -180,9 +232,11 @@ s|/a|/b|                  outro delimitador
 -n  p                     imprime só as linhas pedidas
 3p  $p  /re/p             linha 3, última linha, linhas que casam
 3,5p  /ini/,/fim/p        faixas de linhas
-d                         apaga a linha
+d                         apaga a linha e encerra a volta
 /re/!cmd                  o comando vale onde não casa
 cmd1; cmd2  -e c1 -e c2   vários comandos
+$!N                       junta a próxima linha à atual, com \n no meio
+h  G  x                   guarda, traz de volta, troca os dois espaços
 y/abc/xyz/                troca caractere por caractere
 i\  a\  c\                insere antes, anexa depois, troca a linha
                           (no macOS, o texto vai na linha de baixo)

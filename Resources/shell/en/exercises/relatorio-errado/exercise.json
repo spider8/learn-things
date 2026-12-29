@@ -1,0 +1,12 @@
+{
+  "title": "The wrong report",
+  "file": "wrong-report.sh",
+  "concept": "the three mistakes that give no message",
+  "kind": "fix",
+  "summary": "This report runs without a single error, looks right, and is wrong. It takes a CSV in the format of `sales.csv` and should print each region once, from the most sales to the fewest, and then the quantity of each sale, grouped by product, largest first:\n\n```text\n$ bash wrong-report.sh few.csv\nRegions, from the most sales to the fewest:\nSouth\nNorth\nSoutheast\nSales of each product, from the largest quantity to the smallest:\nnotebook,12\nnotebook,4\npen,150\npen,40\npen,7\n```\n\nThere are three mistakes, one from each guide. One of them only shows when a region has ten sales or more. When regions tie, they come out in alphabetical order.",
+  "hints": [
+    "The same region comes out more than once. What does `uniq` have to receive to merge equal lines?",
+    "In the second part, `-k1` with no end runs to the end of the line, and the quantity is compared as text. Where should the key stop?",
+    "`uniq -c` lines the numbers up with spaces. With ten sales there is one space fewer in front, and field 5 of `cut` is no longer the region. `awk` doesn't count spaces."
+  ]
+}

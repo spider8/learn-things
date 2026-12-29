@@ -1,0 +1,53 @@
+[
+  {
+    "name": "A trash folder at the top",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/beach.jpg": "",
+      "photos/2026/christmas/tree.png": "",
+      "photos/readme.txt": "",
+      "photos/trash/a.tmp": "",
+      "photos/trash/b.tmp": ""
+    },
+    "stdout": "3\n"
+  },
+  {
+    "name": "A trash folder further down",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/a.txt": "",
+      "docs/x/trash/b.txt": "",
+      "docs/x/trash/y/c.txt": "",
+      "docs/x/d.txt": ""
+    },
+    "stdout": "2\n"
+  },
+  {
+    "name": "Similar names count",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/trash.txt": "",
+      "docs/x/trash": "",
+      "docs/trash-old/a.txt": "",
+      "docs/y/trash/b.txt": ""
+    },
+    "stdout": "3\n"
+  },
+  {
+    "name": "Nothing but trash",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/trash/a.txt": "",
+      "docs/trash/b.txt": ""
+    },
+    "stdout": "0\n"
+  }
+]

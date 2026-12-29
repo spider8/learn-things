@@ -64,6 +64,10 @@ tr -s ' ' < regioes.txt | cut -d' ' -f3
 
 O `awk` faz isso sem conta nenhuma, porque ele separa os campos por qualquer sequência de espaços e ignora os do começo: `awk '{print $2}' regioes.txt`. Para colunas alinhadas com espaços, ele é a ferramenta certa. A largura que o `uniq -c` usa também muda entre sistemas (o do GNU alinha em 7 colunas, o do macOS em 4), mais um motivo para não contar espaços.
 
+```figure cut-fields
+Para o cut, dois espaços seguidos têm um campo vazio no meio. O awk trata a sequência toda como um separador só. Mude o jeito de separar, o campo e a linha.
+```
+
 ## Lado a lado: paste
 
 O `paste` faz o contrário do `cut`: junta a linha 1 de cada arquivo numa linha só, depois a linha 2, e assim por diante, com um tab no meio. `-d` troca o tab por outro separador:
@@ -115,11 +119,26 @@ printf 'eva Natal\nana Recife\ncarla Belém\nbruno Manaus\n' > cidades.txt
 join notas.txt cidades.txt
 ```
 
-Só a `eva` saiu, sem nenhum aviso. O `notas.txt` está em ordem, mas o `cidades.txt` não. Ordene antes de juntar; o `-` lê o segundo arquivo da entrada padrão. O `join` do GNU pelo menos avisa quando a entrada está fora de ordem; o do macOS fica quieto.
+Só a `eva` saiu, sem nenhum aviso. O `notas.txt` está em ordem, mas o `cidades.txt` não.
+
+O `join` lê os dois arquivos ao mesmo tempo, com uma linha de cada na mão, e compara as duas chaves. Se são iguais, ele imprime e anda nos dois. Se não, ele descarta a menor e anda só naquele arquivo: em ordem, uma chave menor que a do outro lado já não tem como aparecer lá. Fora de ordem essa conta está errada, e a chave que ele descartou estava logo adiante.
+
+```figure join-merge
+O join anda com um ponteiro em cada lista e nunca volta. Fora de ordem, ele passa pelas chaves sem encontrá-las. Ligue o sort e compare.
+```
+
+É por isso que ele é barato: lê cada arquivo uma vez e guarda só as linhas que está comparando, por maiores que os dois sejam. O trabalho de verdade fica com o `sort` que vem antes. O `-` lê o segundo arquivo da entrada padrão. O `join` do GNU pelo menos avisa quando a entrada está fora de ordem; o do macOS fica quieto.
 
 ```bash
 #| printf 'eva Natal\nana Recife\ncarla Belém\nbruno Manaus\n' > cidades.txt
 sort cidades.txt | join notas.txt -
+```
+
+O `davi` e o `fabio` ficaram de fora porque não têm cidade. `-a 1` mantém as linhas do primeiro arquivo que não têm par, e `-v 1` mostra só elas. E quando uma chave se repete dos dois lados, saem todas as combinações: duas linhas de `ana` em cada arquivo dão quatro.
+
+```bash
+#| printf 'eva Natal\nana Recife\ncarla Belém\nbruno Manaus\n' > cidades.txt
+sort cidades.txt | join -v 1 notas.txt -
 ```
 
 `-t` escolhe o separador e `-o` escolhe as colunas da saída, no formato `arquivo.campo`. Aqui, o login, a pasta pessoal e o papel de cada pessoa da lista:
@@ -153,5 +172,6 @@ column -t -s,         mostra um CSV alinhado
 join a b              junta pela coluna 1 (a e b ordenados)
 join -t: -o 1.1,2.2   separador e colunas da saída
 join -1 2 -2 1        chave no campo 2 de a e 1 de b
+join -a 1  -v 1       também, ou só, as linhas de a sem par
 rev | cut -f1 | rev   o último campo
 ```

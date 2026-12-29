@@ -1,0 +1,36 @@
+{
+  "title": "The star matches nothing",
+  "concept": "* accepts zero times, and the leftmost match wins",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints.",
+  "hints": [
+    "`*` is \"zero or more times\". What does it find at the first position of `xaax`?",
+    "With `g`, `sed` goes on after each replacement: the `aa` in the middle is a single match, and the end of the line is a position too."
+  ],
+  "file": "empty.sh",
+  "prediction": {
+    "options": [
+      {
+        "id": "letras",
+        "label": "`x-x`, `x-x` and `x-x`"
+      },
+      {
+        "id": "uma-por-letra",
+        "label": "`-xaax`, `-x--x-` and `x-x`"
+      },
+      {
+        "id": "nada-muda",
+        "label": "`xaax`, `xaax` and `x-x`"
+      },
+      {
+        "id": "vazio",
+        "label": "`-xaax`, `-x-x-` and `x-x`"
+      }
+    ],
+    "answer": "vazio",
+    "expect": {
+      "stdout": "-xaax\n-x-x-\nx-x\n"
+    },
+    "explanation": "`a*` accepts zero letters, and the leftmost match wins: right before the first `x` there is already an empty spot that will do. On the first line `sed` replaces that empty spot and stops, printing `-xaax`. With `g` it goes on: it copies the `x`, replaces the whole `aa` with a single hyphen, copies the other `x` and still finds the empty spot at the end of the line, `-x-x-`. The `x-x` nearly everyone expects is the third line's: `a+` requires at least one letter, and the first position that has one is where the `aa` starts."
+  }
+}

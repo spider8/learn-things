@@ -1,0 +1,11 @@
+{
+  "title": "Sem contar a lixeira",
+  "concept": "find -prune",
+  "kind": "write",
+  "summary": "Escreva um script que recebe uma pasta e imprime quantos arquivos há dentro dela, em qualquer profundidade, **sem entrar** nas pastas chamadas `lixo`, onde quer que elas estejam:\n\n```text\n$ bash sem-a-lixeira.sh fotos\n3\n```\n\nSó as pastas com esse nome exato ficam de fora: um arquivo chamado `lixo` e uma pasta `lixo-antigo` contam como os outros. Saia só com o número, sem espaços.",
+  "hints": [
+    "Filtrar a lista depois, com `grep -v`, joga fora também os arquivos que têm `lixo` no nome. O corte tem de ser no `find`.",
+    "`-type d -name lixo -prune` corta a descida em qualquer pasta com esse nome. O que fazer com o resto vem depois de um `-o`.",
+    "Sem um `-print` escrito, a pasta cortada também sai. O `wc -l` do macOS põe espaços antes do número, e `tr -d ' '` os tira."
+  ]
+}

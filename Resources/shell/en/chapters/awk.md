@@ -45,6 +45,12 @@ awk -F, -v OFS=';' '{ print }' sales.csv | head -2
 awk -F, -v OFS=';' '{ $1 = $1; print }' sales.csv | head -2
 ```
 
+Two more rules hide in there. Reading a field that doesn't exist gives an empty text, with no error and no change to `NF`. Writing to a field past the last one creates the missing ones in between, empty, and `NF` grows:
+
+```figure awk-fields
+The line and its fields. $0 is rebuilt with OFS only when some field changes. Change the field number, and read it or write to it.
+```
+
 ## print and printf
 
 `print` is for everyday use. `printf` is the same `printf` as in the shell, with the format first and the values after it, separated by commas. It doesn't add the line break on its own: the `\n` goes in the format. With it, each student's average comes out with one decimal place, lined up:
@@ -67,13 +73,24 @@ awk '$9 >= 400 { print $9, $7 }' access.log | sort | uniq -c
 awk -F: '$NF ~ /bash$/ { print $1 }' users.txt
 ```
 
-The CSV header sets a trap. To compare as numbers, both sides have to look like numbers; `quantity` doesn't, so `awk` compares them as text, and `"quantity" >= "40"` is true because `q` sorts after `4`. The header shows up among the big sales. `NR > 1` skips the first line:
+The CSV header sets a trap. `awk` compares as numbers only when both sides are numbers; if one of them is text, it compares character by character. A field is a number if it looks like one, and `quantity` doesn't, so `"quantity" >= "40"` is true because `q` sorts after `4`. The header shows up among the big sales. `NR > 1` skips the first line:
 
 ```bash
 awk -F, '$4 >= 40' sales.csv
 echo "=========="
 awk -F, 'NR > 1 && $4 >= 40' sales.csv
 ```
+
+The "looks like a number" rule holds for what came from the input: fields, the parts of a `split`, the value of a `-v`. Text written in quotes in the program is always text, and so is whatever comes out of `substr`, even if it is all digits. Character by character, `10` comes before `9`, because `1` comes before `9`. Add 0 to turn text into a number:
+
+```bash
+printf '10\n9\n' | awk '$1 > "5"'
+echo "=========="
+printf 't=10\nt=9\n' | awk '{ t = substr($1, 3) } t > max { max = t } END { print max }'
+printf 't=10\nt=9\n' | awk '{ t = substr($1, 3) + 0 } t > max { max = t } END { print max }'
+```
+
+The first command loses the 10, and the second says the larger of the two is 9. Only the last one gets it right.
 
 ## BEGIN and END: totals, averages and maximums
 
@@ -100,6 +117,12 @@ An `awk` array is indexed by text: `total["South"]`. That makes it a counter per
 
 ```bash
 awk -F, 'NR > 1 { total[$2] += $4 * $5 } END { for (r in total) printf "%s %.2f\n", r, total[r] }' sales.csv | sort
+```
+
+A line comes in, adds to its group and is forgotten. What stays in memory is one value per key, not the file: a log of 10 million lines with 200 different IPs takes up 200 slots. That is the difference from `sort | uniq -c`, which has to sort every line before counting the first one.
+
+```figure awk-accumulate
+Each line falls into its region's bucket. By END only the buckets are left, in no order: that is why sort comes next.
 ```
 
 `for ... in` guarantees no order at all. Look at the **Stages**: before `sort`, the regions come out shuffled. That's why the result almost always goes through a `sort` at the end. The same recipe gives the bytes sent to each IP, largest first:
@@ -179,6 +202,7 @@ print a, b                          values separated by OFS
 printf "%-6s %5.1f\n", a, b         formatted output, no automatic \n
 $3 > 10  $2 == "South"  $1 ~ /re/   conditions as patterns
 NR > 1                              skip the header
+substr($1, 3) + 0                   turn text into a number
 BEGIN { }  END { }                  before the first and after the last line
 sum += $4                           variables start out empty (0)
 n[$2]++  t[$2] += $4                count and sum by group

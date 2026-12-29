@@ -102,6 +102,26 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   do fim do texto e derrubava o app. Todo avanço de dois caracteres usa `min(u.count, …)`;
   `halfTypedTextStaysInsideTheText` pinta cada começo de um script.
 
+## As ferramentas do macOS por trás das figuras
+
+- **A libc do macOS erra um casamento básico.** Em `baabca`, `a[^a]*[a-z]a*` devia casar `aa` no
+  primeiro `a`, e `grep` e `sed` pegam `abca`; o `awk` acerta. O teste do motor de expressões
+  (`anyPatternMatchesLikeSed`) desempata com ele, e aceita poucos casos assim.
+- **`N` na última linha do `sed` do macOS perde a linha**: ele termina sem imprimir, como manda o
+  POSIX. O do GNU imprime. E o `=` do macOS não aceita faixa.
+- **O `sort` em `en_US.UTF-8` põe o hífen antes da vírgula**, ao contrário do ASCII. `lapis,` e
+  `lapis-` trocam de ordem numa chave que vai até o fim da linha.
+- **`xargs -I {}` não preserva a linha.** O do macOS parte a linha em palavras e junta de novo com um
+  espaço só; aspas e barra invertida continuam valendo. Uma linha só de espaços vira um argumento vazio.
+- **O `xargs` do macOS passa no máximo 5.000 argumentos por vez.** São eles, e não o `ARG_MAX`, que
+  decidem quantas chamadas saem numa lista de nomes curtos.
+- **Um teste que compara o motor com a ferramenta roda os casos em levas de 100** (`answers`, em
+  `ToolFigureTests.swift`): um script com centenas de comandos passa dos 5 segundos do corredor.
+- **Uma legenda de figura não pode repetir uma dica de exercício.** O índice da busca recusa os textos
+  que entregam a resposta, e a falha aparece em `SearchTests`, longe da figura.
+- **Só é fotografada a figura que um capítulo cita.** Zero fotos com o id certo quer dizer que a cerca
+  ainda não está no texto.
+
 ## Dois idiomas
 
 - **O curso existe duas vezes, com os mesmos ids** (`Resources/shell/en` e

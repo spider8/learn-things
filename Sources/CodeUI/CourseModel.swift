@@ -146,27 +146,30 @@ package final class CourseModel {
         // `-anchor <título>` abre o capítulo já rolado até essa seção.
         readingJump = launch.anchor
         playground.app = self
-        if launch.view == "stages" { findFirstPipeline() }
+        if launch.view == "stages" { findLongestPipeline() }
         Task { await findToolchain() }
     }
 
-    /// `-view stages`: o primeiro pipeline do capítulo aberto, e a seção dele para a leitura rolar.
-    private func findFirstPipeline() {
-        guard let chapter = currentChapter, let found = Self.firstPipeline(in: chapter.text, engine: engine) else { return }
+    /// `-view stages`: o pipeline mais longo do capítulo aberto, e a seção dele para a leitura rolar.
+    private func findLongestPipeline() {
+        guard let chapter = currentChapter, let found = Self.longestPipeline(in: chapter.text, engine: engine) else { return }
         pendingStages = found.example
         readingJump = found.heading
     }
 
-    /// O primeiro bloco que roda e termina num pipeline, com o título da seção em que está.
-    static func firstPipeline(in text: String, engine: any CodeLanguage) -> (example: CodeExample, heading: String?)? {
+    /// O bloco que roda e termina no pipeline de mais etapas, com o título da seção em que está. Os
+    /// capítulos constroem um pipeline etapa por etapa, e o primeiro bloco costuma ter só duas.
+    static func longestPipeline(in text: String, engine: any CodeLanguage) -> (example: CodeExample, heading: String?)? {
         var heading: String?
+        var longest: (example: CodeExample, heading: String?)?
         for block in MarkdownText.blocks(text) {
             if case .heading(let text) = block { heading = text }
             guard case .code(let info, let body) = block else { continue }
             let example = engine.example(info: info, body: body)
-            if example.runnable, example.pipeline != nil { return (example, heading) }
+            guard example.runnable, let stages = example.pipeline?.stages.count else { continue }
+            if stages > longest?.example.pipeline?.stages.count ?? 0 { longest = (example, heading) }
         }
-        return nil
+        return longest
     }
 
     /// Procura a ferramenta. `-toolchain missing` finge que ela não existe, para ver as telas de

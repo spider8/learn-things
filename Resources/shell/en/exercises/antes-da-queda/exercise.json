@@ -1,0 +1,15 @@
+{
+  "title": "Before the crash",
+  "file": "before-the-crash.sh",
+  "concept": "-B with -m1: the first match and what came before it",
+  "kind": "write",
+  "summary": "Write a script that takes a number, a text and a log file, and prints the **first** line that has the text, together with the lines right before it, up to that number. If no line has the text, it prints nothing and exits with 1:\n\n```text\n$ bash before-the-crash.sh 2 'connection lost' app.log\n2026-12-12 08:45:00 WARN disk usage at 91%\n2026-12-12 08:47:33 INFO user=davi action=search took=101ms\n2026-12-12 08:52:18 ERROR database orders connection lost\n```\n\nThe text is text, not a regular expression: a dot is a dot. It can also start with a hyphen.",
+  "hints": [
+    "One `grep` option shows the lines before a match, and another stops at the first matching line.",
+    "They are `-B` and `-m1`. To have the text read as text, add `-F`.",
+    "A text that starts with a hyphen looks like an option. `-e` tells `grep` that the next argument is the pattern."
+  ],
+  "data": [
+    "app.log"
+  ]
+}

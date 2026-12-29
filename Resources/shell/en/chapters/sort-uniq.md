@@ -47,6 +47,20 @@ tail -n +2 sales.csv | sort -t, -k2 -k4,4nr | head -3
 
 In the first, the Midwest sales come out from the largest quantity to the smallest. In the second, the first key runs from the region to the price, so two sales only tie if they're equal from field 2 on, and the quantity is never consulted: they came out in product order. Always give the end of the key.
 
+```figure sort-keys
+The painted part is what sort compares, and beside it is what decided each pair of neighbours. Without the ,2 the first key runs to the end of the line, and the second is never used.
+```
+
+Without `-t` there is another trap: the spaces that come before a field **are part of it**. In output lined up in columns, with extra spaces on some lines, the key starts with those spaces, and the line that has more of them comes first. The letter `b` in the key tells `sort` to ignore them:
+
+```bash
+printf 'x  bruno\ny ana\n' | sort -k2,2
+echo "----------"
+printf 'x  bruno\ny ana\n' | sort -k2b,2
+```
+
+With `n` this doesn't happen, because the number is read after the spaces.
+
 ## No repeats, no case: -u and -f
 
 `-u` prints each line only once. Here are the regions in the file, without the header:
@@ -89,7 +103,13 @@ sort -c users.txt
 cut -d' ' -f1 access.log | head -6 | uniq
 ```
 
-That's why `uniq` almost always comes after a `sort`, which puts equal lines side by side. `-c` puts in front of each line how many times it appeared:
+That's why `uniq` almost always comes after a `sort`, which puts equal lines side by side:
+
+```figure group-count
+For uniq, only the previous line exists. It is sort that puts equal lines side by side. Turn sort on and follow the same eight lines.
+```
+
+`-c` puts in front of each line how many times it appeared:
 
 ```bash
 cut -d' ' -f1 access.log | sort | uniq -c
@@ -117,6 +137,8 @@ Put the two together and you get the most used recipe on the command line: `sort
 cut -d' ' -f7 access.log | sort | uniq -c | sort -rn | head -5
 ```
 
+The `sort` in the middle has a cost the others don't. `cut` and `uniq` work on one line at a time, but `sort` can only print the first line after reading the last one, because that one may be the smallest. It keeps everything in memory, and what doesn't fit goes to temporary files. On a file with 3 million lines and only 7 different values, `sort` took up 148 MB on this Mac; the `awk '{ n[$1]++ }'` from the `awk` guide, which keeps one count per value, took up 1.4 MB. For ordinary files it makes no difference. For a log that never stops growing, it does.
+
 On ties, `sort -rn` falls back to the whole line, reversed too: `4 South` comes before `4 Northeast`. To break ties alphabetically, use two keys, the count as a reversed number and then the name:
 
 ```bash
@@ -143,6 +165,12 @@ echo "----------"
 comm -23 post.txt got404.txt
 ```
 
+```figure comm-columns
+Each line falls into one of three columns. The options -1, -2 and -3 hide, they do not pick. Put names in the two lists and take them out.
+```
+
+`comm` goes through both lists just once, side by side, and that's why it needs them in order. Out of order, it goes past a name without noticing it is in both, and puts it in the wrong column with no warning. The previous guide shows this step by step with `join`, which walks the same way.
+
 ## Cheat sheet
 
 ```cola
@@ -153,6 +181,7 @@ LC_ALL=C sort                      byte order, the same on every machine
 -h                                 sizes with K, M, G
 -t, -k2,2                          key: field 2 only, comma-separated fields
 -k4,4nr                            field 4, numeric, largest first
+-k2b,2                             ignore the spaces before field 2
 -k2,2 -k4,4nr                      two keys: the second breaks ties in the first
 -u                                 one of each line (with -k, one per key)
 -f                                 ignore case

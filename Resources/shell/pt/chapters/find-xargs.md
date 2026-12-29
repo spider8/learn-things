@@ -94,7 +94,7 @@ find fotos -name '*.jpg' -o -name '*.jpeg' -print
 
 ## O caminho inteiro: -path e -prune
 
-`-name` só vê o nome do arquivo. `-path` compara o caminho inteiro, e no glob dele o `*` atravessa barras. Para não entrar numa pasta, `-prune` corta a descida ali: "se o caminho é `fotos/lixo`, pare; senão, se é arquivo, imprima". Com o `-prune`, o `-print` no fim é obrigatório, senão a pasta cortada também sai:
+`-name` só vê o nome do arquivo. `-path` compara o caminho inteiro, e no glob dele o `*` atravessa barras. Para não entrar numa pasta, `-prune` corta a descida ali: "se o caminho é `fotos/lixo`, pare; senão, se é arquivo, imprima". Com o `-prune`, o `-print` no fim é obrigatório. O `find` só imprime por conta própria quando não há ação nenhuma escrita, e aí imprime tudo o que deu verdadeiro, inclusive a pasta cortada:
 
 ```bash
 #| mkdir -p fotos/2025 fotos/2026/natal fotos/lixo
@@ -106,11 +106,15 @@ echo "=========="
 find fotos -path fotos/lixo -prune -o -type f -print | sort
 ```
 
-É o que se usa para pular `node_modules` ou `.git` numa busca pelo projeto.
+```figure find-walk
+A pasta dos exemplos e o caminho do find. Um teste decide o que sai; o -prune decide onde ele nem entra. Troque o comando e volte os passos.
+```
+
+A diferença não é só no que sai, é no trabalho. Com `! -path 'fotos/lixo/*'` a lista seria a mesma, mas o `find` leria a pasta inteira para jogar tudo fora. O `-prune` nem abre a pasta. É o que se usa para pular `node_modules` ou `.git`, que têm milhares de arquivos, numa busca pelo projeto. Para cortar a pasta onde quer que ela esteja, troque o caminho pelo nome: `-type d -name node_modules -prune`.
 
 ## Agir sobre o que achou: -exec e -delete
 
-`-exec comando {} \;` roda o comando uma vez para cada arquivo, com `{}` trocado pelo caminho; o `\;` marca o fim do comando. Com `{} +` no fim, o `find` junta vários caminhos e roda o comando uma vez só para todos, como o `xargs` logo abaixo. É bem mais rápido com muitos arquivos. Na segunda linha, um `ls` recebe as quatro fotos de uma vez e as imprime em ordem:
+`-exec comando {} \;` roda o comando uma vez para cada arquivo, com `{}` trocado pelo caminho; o `\;` marca o fim do comando. Com `{} +` no fim, o `find` junta vários caminhos e roda o comando uma vez só para todos, como o `xargs` logo abaixo. Na segunda linha, um `ls` recebe as quatro fotos de uma vez e as imprime em ordem:
 
 ```bash
 #| mkdir -p fotos/2025 fotos/2026/natal fotos/lixo
@@ -120,6 +124,14 @@ find fotos -path fotos/lixo -prune -o -type f -print | sort
 find fotos -name '*.tmp' -exec echo vou apagar {} \; | sort
 find fotos -iname '*.jp*g' -exec ls {} +
 ```
+
+Cada chamada é um processo criado do zero, e com muitos arquivos isso custa mais que o trabalho em si. Com 2.000 arquivos e um comando que não faz nada, `\;` levou cerca de 3 segundos neste Mac, e `+`, menos de um centésimo:
+
+```figure exec-one-or-many
+Um processo por arquivo ou um para todos. Mude a quantidade de arquivos.
+```
+
+Use `\;` quando o comando só aceita um arquivo por vez, ou quando o `{}` precisa aparecer no meio; `+` nos outros casos.
 
 `-delete` apaga o que achou. Rode primeiro sem ele, veja a lista, e só então acrescente o `-delete` no fim, depois de todos os testes. No começo da linha, ele apagaria tudo antes de testar qualquer coisa:
 
@@ -144,6 +156,21 @@ Muitos comandos não leem nomes de arquivo da entrada; querem os nomes como argu
 find fotos -type f -size +10k | xargs wc -c
 ```
 
+Ele existe também por outro motivo. O sistema limita o tamanho dos argumentos de um programa: no macOS, 1 MiB, contando as variáveis de ambiente. Um `rm $(...)` ou um `ls *` com arquivos demais passa do limite, e o programa nem começa:
+
+```bash,falha,erro:Argument list too long
+getconf ARG_MAX
+/bin/echo $(seq 1 300000)
+```
+
+O `xargs` reparte a lista em quantas chamadas forem precisas. O do macOS põe no máximo 5.000 argumentos em cada uma, e os 300.000 números viram 60 chamadas, sem erro:
+
+```bash
+seq 1 300000 | xargs /bin/echo | wc -l
+```
+
+Por isso um comando que soma ou conta no fim, como `xargs wc -l`, pode imprimir mais de um `total` numa lista grande: é um por chamada.
+
 O problema é como ele separa a entrada: em qualquer espaço ou quebra de linha, e ainda dá sentido especial a aspas, apóstrofos e barras invertidas. Um nome como `copo d'água.jpg` para tudo com `unterminated quote`. Um nome com espaço vira vários argumentos, e o comando procura arquivos que não existem:
 
 ```bash,falha,erro:No such file or directory
@@ -164,9 +191,13 @@ A saída é separar os nomes por um caractere que nenhum nome de arquivo pode te
 find fotos -name '*.jpg' -print0 | xargs -0 ls
 ```
 
+```figure xargs-batches
+Onde o xargs corta a entrada e quantas vezes ele chama o comando. Só o byte nulo não aparece em caminho nenhum. Troque o nome do meio.
+```
+
 Quando a lista vem vazia, o `xargs` do macOS não chama o comando, e o do Linux (GNU) chama uma vez, sem argumento nenhum. Num script que roda nos dois, `xargs -r` pede o comportamento do macOS.
 
-`-n 2` passa no máximo dois argumentos por chamada. `-I {}` chama o comando uma vez por linha, com `{}` trocado pela linha inteira, em qualquer posição. `-J %`, que só existe no BSD, põe todos os argumentos de uma vez no lugar do `%`, útil quando eles não vão no fim, como no `mv`. `-P 4` roda até quatro chamadas ao mesmo tempo:
+`-n 2` passa no máximo dois argumentos por chamada. `-I {}` chama o comando uma vez por linha, com `{}` trocado pela linha, em qualquer posição; o do macOS junta as palavras dela com um espaço só, então um nome com dois espaços seguidos se perde. `-J %`, que só existe no BSD, põe todos os argumentos de uma vez no lugar do `%`, útil quando eles não vão no fim, como no `mv`. `-P 4` roda até quatro chamadas ao mesmo tempo:
 
 ```bash
 #| mkdir -p fotos/2025 fotos/2026/natal fotos/lixo
@@ -177,6 +208,25 @@ echo a b c d e | xargs -n 2 echo
 find fotos -name '*.tmp' | sort | xargs -I {} echo cp {} {}.bak
 find fotos -name '*.tmp' | sort | xargs -J % echo mv % fotos/2026
 ```
+
+## O código de saída
+
+Quando o comando falha em algum arquivo, cada forma conta uma história diferente. `-exec ... \;` usa o resultado como um teste, e o `find` termina com 0 mesmo que todas as chamadas tenham falhado. `-exec ... +` e `xargs` terminam com 1 (o `xargs` do GNU, no Linux, usa 123):
+
+```bash
+#| mkdir -p fotos/2025 fotos/2026/natal fotos/lixo
+#| touch fotos/2025/praia.jpg fotos/2025/IMG_0042.JPG 'fotos/2026/festa de ano.jpg' fotos/2026/natal/arvore.png fotos/2026/natal/ceia.jpeg fotos/lixo/a.tmp fotos/lixo/b.tmp fotos/leia-me.txt
+#| touch -t 202501150900 fotos/2025/praia.jpg fotos/2025/IMG_0042.JPG
+#| head -c 30000 /dev/zero > fotos/2026/video.mov
+find fotos -name '*.tmp' -exec false {} \;
+echo "com \\; o código é $?"
+find fotos -name '*.tmp' -exec false {} +
+echo "com + o código é $?"
+find fotos -name '*.tmp' -print0 | xargs -0 false
+echo "com xargs o código é $?"
+```
+
+Num script que precisa perceber a falha, com `set -e` ou com `||`, só as duas últimas servem. O `xargs` continua com as outras chamadas depois de uma que falhou, com uma exceção: se o comando sair com 255, ele para ali, e o resto da lista fica sem ser processado. O `ssh` sai com 255 quando não consegue conectar, e um laço de servidores com `xargs` acaba no primeiro que estiver fora do ar.
 
 ## Um laço para cada arquivo
 
@@ -225,8 +275,8 @@ a -o b                          um ou outro (ou)
 \( a -o b \)                    agrupar
 -path '*/x/*'                   pelo caminho inteiro
 -path p -prune -o ... -print    pula a pasta p
--exec cmd {} \;                 uma chamada por arquivo
--exec cmd {} +                  uma chamada para vários
+-exec cmd {} \;                 uma chamada por arquivo (esconde a falha)
+-exec cmd {} +                  uma chamada para vários (código 1 se falhar)
 -delete                         apaga (sempre no fim)
 -print0 | xargs -0 cmd          nomes com espaço, sem susto
 xargs -n 2  -I {}  -J %  -P 4   por vez, por linha, no meio, paralelo

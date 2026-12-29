@@ -1,6 +1,8 @@
 ## How sed reads
 
-`sed` (*stream editor*) reads its input one line at a time, runs the commands you gave it on that line and prints the result. Then it moves on to the next one. The original file doesn't change: what comes out is an edited copy, on standard output.
+`sed` (*stream editor*) runs one lap for each line of its input. It copies the line into a work area, the **pattern space**; runs the commands you gave it there, in the order they were written; prints whatever is left in the pattern space; and starts the next line's lap. The original file doesn't change: what comes out is an edited copy, on standard output.
+
+Nearly everything surprising about `sed` comes from that lap: why a line shows up twice, why a command didn't run, why a substitution can't see the line below. And since there is only one line in memory at a time, a file of any size goes through it at the same cost in memory.
 
 The command you'll use most is `s`, for substitute: `s/find/replace/`. On the first line of the example, `sed` removes the spaces around the `=` on the lines with `port`; on the second, `grep` shows the file is still the same:
 
@@ -49,13 +51,19 @@ sed -n '2p' sales.csv | sed 's/^\([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)/\3\
 sed -n '2p' sales.csv | sed -E 's|^([0-9]{4})-([0-9]{2})-([0-9]{2})|\3/\2/\1|'
 ```
 
+Whatever the expression matched and the replacement doesn't mention disappears from the line. Here the hyphens of the date matched outside the groups, so they don't show up in the result:
+
+```figure sed-groups
+Each pair of parentheses saves a piece, and the replacement says where it comes back. Change the replacement and follow the wires.
+```
+
 Remember the warning from the regular expressions guide: macOS `sed` doesn't understand `\d`, `\w` or `\b`. Use `[0-9]`, `[[:alnum:]_]` and `[[:<:]]`.
 
 ## Picking lines: addresses and -n
 
 A command can have an address in front, and then it only applies to the lines the address picks. The address can be a line number, `$` (the last line), a regex between slashes or a range with a comma: `3,5`, or `/start/,/end/`.
 
-The `p` command prints the line. Since `sed` already prints every line at the end, `p` on its own doubles the lines it picks. That's why it almost always comes with `-n`, which turns off the automatic printing and lets out only what you ask for:
+The `p` command prints the line the moment it runs, and the end of the lap prints it again: those are two different printings, and `p` on its own doubles the lines it picks. That's why it almost always comes with `-n`, which turns off the printing at the end of the lap and lets out only what you ask for:
 
 ```bash
 sed -n '1p' sales.csv
@@ -64,17 +72,37 @@ sed -n '3,5p' sales.csv
 sed -n '/ERROR/p' app.log
 ```
 
+```figure sed-cycle
+The lap sed runs for each line. p prints on the spot, and the end of the lap prints again, unless -n is on. Change the script and follow the commands.
+```
+
 A range with two regexes starts at the first line matching the first one and runs until the next line matching the second. It's how you pull out a section between markers, like the database block in the config file, which runs from its comment to the blank line. **Stages** shows the whole block and then `sed '1d;$d'` trimming off both ends:
 
 ```bash
 sed -n '/^# Database/,/^$/p' server.conf | sed '1d;$d'
 ```
 
-If the end never shows up, the range runs to the last line of the file.
+On each line `sed` asks a single question: with the range closed, it looks for the start; with it open, it looks for the end. Three rules follow that the word "range" hides. If the end never shows up, it runs to the last line of the file. After the end, it **reopens** at the next start. And the end isn't tested on the line that opened the range, even if it is right there:
+
+```bash
+printf '%s\n' a START b END c START d | sed -n '/START/,/END/p' | paste -sd' ' -
+printf '%s\n' a 'START END' b END c | sed -n '/START/,/END/p' | paste -sd' ' -
+```
+
+```figure sed-range
+What the range is looking for on each line, and what comes out. Click the lines to move the start and the end.
+```
 
 ## Deleting, negating and combining
 
-`d` deletes the line: it isn't printed, and `sed` moves on to the next one. With an address, it deletes only the lines picked. Several commands go separated by `;` or each in its own `-e`. Both lines do the same thing, a config file without comments or blank lines:
+`d` deletes the line: it empties the pattern space and ends the lap right there. The commands after it don't run, and neither does the printing at the end. With an address, it deletes only the lines picked. Order matters: a `p` before the `d` prints the line, and a `p` after it never gets to run:
+
+```bash
+printf 'a\nb\nc\n' | sed '2p;2d' | paste -sd' ' -
+printf 'a\nb\nc\n' | sed '2d;2p' | paste -sd' ' -
+```
+
+Several commands go separated by `;` or each in its own `-e`. Both lines do the same thing, a config file without comments or blank lines:
 
 ```bash
 sed '/^#/d; /^$/d' server.conf
@@ -93,6 +121,30 @@ sed '1!s/,/;/g' sales.csv | head -3
 ```bash
 echo 'a,b,c' | sed 'y/abc,/xyz;/'
 ```
+
+## More than one line per lap
+
+A substitution can't see the line break, because it isn't in the pattern space: `s/\n/ /` never finds anything. `N` solves that. It reads the next line in the same lap and puts it after the current one, with a `\n` in between, and then the substitution can work on both:
+
+```bash
+head -4 grades.txt | sed 'N;s/\n/ | /'
+```
+
+With an odd number of lines, the last one has no partner and `N` has nothing to read. The macOS `sed` ends right there and **loses the line**, as POSIX says it should; GNU prints it. `$!N`, "on every line but the last", gives the same result on both:
+
+```bash
+printf 'a\nb\nc\n' | sed 'N;s/\n/+/'
+echo "=========="
+printf 'a\nb\nc\n' | sed '$!N;s/\n/+/'
+```
+
+There is a second space, the **hold space**, which isn't emptied between laps. `h` copies the pattern space into it, `G` brings what was held in under the current line, and `x` swaps the two. With them a file comes out backwards, because each lap puts the new line on top of the ones that already went by:
+
+```bash
+sed '1!G;h;$!d' grades.txt
+```
+
+The last example in the lap figure goes through this script step by step. It's worth being able to read one of these, since they turn up in ready-made answers online. For writing your own, `awk`, in the next guide, keeps values in variables with names, and whoever reads it later will understand.
 
 ## Inserting, appending and changing lines
 
@@ -180,9 +232,11 @@ s|/a|/b|                  another delimiter
 -n  p                     print only the lines asked for
 3p  $p  /re/p             line 3, the last line, lines that match
 3,5p  /start/,/end/p      ranges of lines
-d                         delete the line
+d                         delete the line and end the lap
 /re/!cmd                  run the command where it doesn't match
 cmd1; cmd2  -e c1 -e c2   several commands
+$!N                       join the next line to this one, with \n in between
+h  G  x                   hold, bring back, swap the two spaces
 y/abc/xyz/                swap character for character
 i\  a\  c\                insert before, append after, change the line
                           (on macOS, the text goes on the next line)

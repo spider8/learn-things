@@ -6,6 +6,19 @@
 head -2 poem.txt | tr 'aeiou' 'AEIOU'
 ```
 
+That's why it can't turn one word into another. `tr house car` looks like it swaps `house` for `car`, and something else comes out. The tool that swaps words is `sed`, which has its own guide:
+
+```bash
+echo house | tr house car
+echo house | sed 's/house/car/'
+```
+
+The `h` became `c` and the `o` became `a`, each by its position. The second list only has three letters, and when that happens `tr` repeats its last one, the `r`, until both are the same length: `u`, `s` and `e` all became `r`. If a letter shows up twice in the first list, the last position counts.
+
+```figure tr-map
+tr swaps letter by letter, by position in the two lists. When the second runs out, its last letter repeats. Change the command, or what comes in.
+```
+
 An everyday use is turning a separator into line breaks, so each item lands on its own line. `PATH`, for example, is a list separated by `:`:
 
 ```bash
@@ -109,7 +122,7 @@ On a server you'll see a lot of `tail -f app.log`: it prints the end of the file
 
 ## Lines in the middle
 
-To get lines 5 to 7, combine the two: `head -n 7` keeps the first seven, and `tail -n 3` keeps the last three of those. Or start at line 5 with `tail -n +5` and keep three. Both ways give the same result:
+To get lines 5 to 7, combine the two: `head -n 7` keeps the first seven, and `tail -n 3` keeps the last three of those. Or start at line 5 with `tail -n +5` and keep three. As long as the range fits in the file, both ways give the same result:
 
 ```bash
 head -n 7 app.log | tail -n 3
@@ -117,7 +130,18 @@ echo "----------"
 tail -n +5 app.log | head -n 3
 ```
 
-For lines A to B, the second form is `tail -n +A | head -n $((B - A + 1))`. `sed` does the same with `sed -n '5,7p' app.log`, as the sed guide shows.
+When the end of the range goes past the last line, they part ways. `app.log` has 23 lines. Ask for 5 to 25, and `head -n 25` lets the whole file through, while `tail -n 21` counts 21 lines from the end: the first one out is line 3, not line 5. Neither form complains:
+
+```bash
+echo "$(head -n 25 app.log | tail -n 21 | wc -l) lines with head first"
+echo "$(tail -n +5 app.log | head -n 21 | wc -l) lines with tail first"
+```
+
+```figure line-range
+tail drops the start, head cuts the end. When B goes past the last line, the two forms stop being the same.
+```
+
+Prefer the second one, which always starts in the right place. For lines A to B, it is `tail -n +A | head -n $((B - A + 1))`. `sed` does the same with `sed -n '5,7p' app.log`, as the sed guide shows.
 
 ## The most frequent words
 
@@ -144,5 +168,5 @@ head -c 20                   the first 20 bytes
 tail -n 5                    the last 5 lines
 tail -n +2                   from line 2 to the end (skips the header)
 tail -f                      follow a growing file (Control-C to stop)
-head -n B | tail -n K        K lines ending at line B
+tail -n +A | head -n K       K lines starting at line A
 ```

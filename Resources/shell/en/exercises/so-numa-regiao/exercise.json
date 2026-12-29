@@ -1,0 +1,15 @@
+{
+  "title": "Only in one region",
+  "file": "only-in-one-region.sh",
+  "concept": "comm -23 with two sorted lists and no repeats",
+  "kind": "write",
+  "summary": "Write a script that takes two regions and prints, in alphabetical order and without repeats, the products in `sales.csv` that were sold in the first and were **not** sold in the second:\n\n```text\n$ bash only-in-one-region.sh South North\nbackpack\npencil-case\n$ bash only-in-one-region.sh Southeast South\npencil\n```\n\nIf the first region has nothing of its own, nothing comes out.",
+  "hints": [
+    "The problem is two lists of products, one for each region. Which command compares two lists?",
+    "`comm` needs both of them sorted and without repeats: `grep` for the region, `cut` the product and `sort -u`, once for each. A function saves you from writing it twice.",
+    "`comm -23 <(products \"$1\") <(products \"$2\")` leaves only the first column. In `grep`, put the commas around the region: `South` on its own also matches `Southeast`."
+  ],
+  "data": [
+    "sales.csv"
+  ]
+}

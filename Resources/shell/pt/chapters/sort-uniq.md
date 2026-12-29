@@ -47,6 +47,20 @@ tail -n +2 vendas.csv | sort -t, -k2 -k4,4nr | head -3
 
 Na primeira, as vendas do Centro-Oeste saem da maior para a menor quantidade. Na segunda, a primeira chave vai da região até o preço, então duas vendas só empatam se forem iguais do campo 2 em diante, e a quantidade nunca é consultada: elas saíram em ordem de produto. Dê sempre o fim da chave.
 
+```figure sort-keys
+A parte pintada é o que o sort compara, e ao lado está quem decidiu cada vizinhança. Sem o ,2 a primeira chave vai até o fim da linha, e a segunda não chega a ser usada.
+```
+
+Sem o `-t` há outra armadilha: os espaços que vêm antes de um campo **fazem parte dele**. Numa saída alinhada em colunas, com espaços a mais em algumas linhas, a chave começa por esses espaços, e a linha que tem mais deles vem primeiro. A letra `b` na chave manda ignorá-los:
+
+```bash
+printf 'x  bruno\ny ana\n' | sort -k2,2
+echo "----------"
+printf 'x  bruno\ny ana\n' | sort -k2b,2
+```
+
+Com `n` isso não acontece, porque o número é lido depois dos espaços.
+
 ## Sem repetir e sem caixa: -u e -f
 
 `-u` imprime cada linha uma vez só. As regiões do arquivo, sem o cabeçalho:
@@ -89,7 +103,13 @@ O `uniq` junta linhas iguais **vizinhas** numa só. Ele não guarda o que já vi
 cut -d' ' -f1 access.log | head -6 | uniq
 ```
 
-Por isso o `uniq` quase sempre vem depois de um `sort`, que põe as linhas iguais lado a lado. `-c` põe na frente de cada linha quantas vezes ela apareceu:
+Por isso o `uniq` quase sempre vem depois de um `sort`, que põe as linhas iguais lado a lado:
+
+```figure group-count
+Para o uniq, só existe a linha anterior. É o sort que põe as iguais lado a lado. Ligue o sort e siga as mesmas oito linhas.
+```
+
+`-c` põe na frente de cada linha quantas vezes ela apareceu:
 
 ```bash
 cut -d' ' -f1 access.log | sort | uniq -c
@@ -117,6 +137,8 @@ Juntando os dois, sai a receita mais usada da linha de comando: `sort | uniq -c 
 cut -d' ' -f7 access.log | sort | uniq -c | sort -rn | head -5
 ```
 
+O `sort` do meio tem um custo que os outros não têm. O `cut` e o `uniq` trabalham com uma linha de cada vez, mas o `sort` só pode imprimir a primeira linha depois de ler a última, porque a menor pode ser ela. Ele guarda tudo na memória, e o que não cabe vai para arquivos temporários. Num arquivo com 3 milhões de linhas e só 7 valores diferentes, o `sort` ocupou 148 MB neste Mac; o `awk '{ n[$1]++ }'` do guia de `awk`, que guarda uma conta por valor, ocupou 1,4 MB. Para arquivos comuns não faz diferença. Para um log que não para de crescer, faz.
+
 Nos empates, o `sort -rn` desempata pela linha inteira, também invertida: `4 Sul` vem antes de `4 Nordeste`. Para desempatar em ordem alfabética, use duas chaves, a contagem numérica e invertida e depois o nome:
 
 ```bash
@@ -143,6 +165,12 @@ echo "----------"
 comm -23 post.txt erro404.txt
 ```
 
+```figure comm-columns
+Cada linha cai em uma de três colunas. As opções -1, -2 e -3 escondem, não escolhem. Ponha e tire nomes das duas listas.
+```
+
+O `comm` percorre as duas listas uma vez só, lado a lado, e por isso exige que estejam em ordem. Fora de ordem, ele passa por um nome sem ver que está nas duas, e o põe na coluna errada sem avisar. O guia anterior mostra esse passo a passo no `join`, que anda do mesmo jeito.
+
 ## Cola
 
 ```cola
@@ -153,6 +181,7 @@ LC_ALL=C sort                      ordem dos bytes, igual em toda máquina
 -h                                 tamanhos com K, M, G
 -t, -k2,2                          chave: só o campo 2, campos separados por vírgula
 -k4,4nr                            campo 4, numérico, do maior para o menor
+-k2b,2                             ignora os espaços antes do campo 2
 -k2,2 -k4,4nr                      duas chaves: a segunda desempata a primeira
 -u                                 uma linha de cada (com -k, uma por chave)
 -f                                 ignora maiúsculas

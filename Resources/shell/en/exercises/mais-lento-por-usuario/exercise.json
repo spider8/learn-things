@@ -7,7 +7,8 @@
   "hints": [
     "Pull the user and the time out of each line: `sed -n 's/.*user=\\([a-z]*\\) .*took=\\([0-9]*\\)ms.*/\\1 \\2/p'`. Or use `awk`.",
     "Sort by user and, within each user, by time as a number, descending: `sort -k1,1 -k2,2nr`.",
-    "Now the longest time is each user's first line. `awk '!seen[$1]++'` prints only the first time each user shows up."
+    "Now the longest time is each user's first line. `awk '!seen[$1]++'` prints only the first time each user shows up.",
+    "If you went with `awk` alone: what comes out of `substr` is text, and character by character `\"95\"` is greater than `\"120\"`. Add 0 to compare as numbers."
   ],
   "data": [
     "app.log"

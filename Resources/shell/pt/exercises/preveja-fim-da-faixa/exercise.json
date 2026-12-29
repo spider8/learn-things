@@ -1,0 +1,35 @@
+{
+  "title": "A faixa que passa do fim",
+  "concept": "head e tail quando a faixa não cabe",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime. O arquivo tem seis linhas, e a faixa pedida vai da 4 à 8.",
+  "hints": [
+    "O que o `head -n 8` faz com um arquivo de seis linhas?",
+    "O `tail -n 5` conta a partir do fim do que ele recebeu, e não a partir da linha 8."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "iguais",
+        "label": "`4 5 6` e `4 5 6`"
+      },
+      {
+        "id": "trocadas",
+        "label": "`4 5 6` e `2 3 4 5 6`"
+      },
+      {
+        "id": "head-antes",
+        "label": "`2 3 4 5 6` e `4 5 6`"
+      },
+      {
+        "id": "erro",
+        "label": "Nada na primeira linha, porque o `head` reclama, e depois `4 5 6`"
+      }
+    ],
+    "answer": "head-antes",
+    "expect": {
+      "stdout": "2 3 4 5 6\n4 5 6\n"
+    },
+    "explanation": "O `head -n 8` não acha oito linhas e deixa passar as seis que existem. O `tail -n 5` fica com as cinco últimas delas, de 2 a 6: duas linhas que ninguém pediu, sem nenhum aviso. Na outra ordem, o `tail -n +4` começa na linha 4 aconteça o que acontecer, e o `head -n 5` só corta se sobrar. Por isso essa é a forma para escrever num script."
+  }
+}

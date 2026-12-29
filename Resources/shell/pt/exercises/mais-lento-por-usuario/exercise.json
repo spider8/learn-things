@@ -6,7 +6,8 @@
   "hints": [
     "Extraia o usuário e o tempo de cada linha: `sed -n 's/.*user=\\([a-z]*\\) .*took=\\([0-9]*\\)ms.*/\\1 \\2/p'`. Ou use o `awk`.",
     "Ordene pelo usuário e, dentro de cada usuário, pelo tempo como número, decrescente: `sort -k1,1 -k2,2nr`.",
-    "Agora o maior tempo é a primeira linha de cada usuário. `awk '!visto[$1]++'` imprime só a primeira vez que cada usuário aparece."
+    "Agora o maior tempo é a primeira linha de cada usuário. `awk '!visto[$1]++'` imprime só a primeira vez que cada usuário aparece.",
+    "Se você foi só de `awk`: o que sai do `substr` é texto, e `\"95\"` é maior que `\"120\"` letra a letra. Some 0 para comparar como número."
   ],
   "data": [
     "app.log"
