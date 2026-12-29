@@ -67,6 +67,8 @@ package struct CourseSpec {
     /// Quem roda o código, como aparece nas frases: "rustc", "Go", "bash".
     package let tool: String
     package let makePlayground: @MainActor (ProgressStore, AppLanguage) -> any CoursePlayground
+    /// Os desenhos dos blocos ```` ```figure <id> ```` dos capítulos.
+    package var figures: CourseFigures?
     package var install: Install
 
     // Visão geral e barra lateral.

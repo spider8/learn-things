@@ -7,11 +7,14 @@ import Testing
 @testable import BrowserUI
 @testable import DatabaseUI
 @testable import EditorUI
+@testable import GoUI
 @testable import PieceUI
 @testable import ProjectionUI
+@testable import RustUI
+@testable import ShellUI
 @testable import TCPUI
 
-/// As figuras dos cursos de peças: todo bloco `figure` do texto tem desenho, e nenhum bloco de texto
+/// As figuras dos cursos de peças e de programação: todo bloco `figure` do texto tem desenho, e nenhum bloco de texto
 /// é um diagrama digitado. Se o que a figura mostra é o que a peça faz, quem cobra é o teste do curso.
 
 private struct Fence: Sendable {
@@ -24,9 +27,13 @@ private struct Fence: Sendable {
     var figure: String? { info.hasPrefix("figure ") ? String(info.dropFirst("figure ".count)) : nil }
 }
 
-private let courses: [(id: String, figures: PieceFigures)] = [
+private let courses: [(id: String, figures: CourseFigures)] = [
     ("tcp", TCPFigures.all), ("database", DatabaseFigures.all), ("editor", EditorFigures.all),
     ("browser", BrowserFigures.all), ("projection", ProjectionFigures.all),
+]
+/// Nos de programação, o código dos capítulos é conferido em `CodeCoursesTests`.
+private let codeCourses: [(id: String, figures: CourseFigures)] = [
+    ("rust", RustFigures.all), ("go", GoFigures.all), ("shell", ShellFigures.all),
 ]
 
 /// Todos os blocos cercados dos arquivos de um curso num idioma, na ordem dos arquivos: os do
@@ -55,9 +62,9 @@ private func strings(_ json: Any) -> [String] {
     }
 }
 
-@Test(arguments: courses.map(\.id))
+@Test(arguments: (courses + codeCourses).map(\.id))
 func everyFigureIsUsedOnceInTheSameOrder(course: String) throws {
-    let figures = try #require(courses.first { $0.id == course }?.figures)
+    let figures = try #require((courses + codeCourses).first { $0.id == course }?.figures)
     // Um id repetido em dois grupos passaria: a segunda figura nunca apareceria.
     #expect(Set(figures.ids).count == figures.ids.count, "\(figures.ids.sorted())")
     var orders: [[String]] = []
@@ -99,15 +106,17 @@ func everyCodeFenceHasColor(course: String) throws {
 }
 
 /// Com `FIGURES=<pasta>`, grava uma foto de cada figura, nas larguras de um capítulo ou do painel.
-/// `ONLY=<ids separados por vírgula>` fotografa só essas.
+/// `ONLY=<ids separados por vírgula>` fotografa só essas, e `COURSE=<curso>`, só as de um curso.
+/// `STEPS=<n,n>` mostra as figuras de passos (`FigureSteps`) em cada um deles, a contar de 0.
 @MainActor
 @Test(.enabled(if: ProcessInfo.processInfo.environment["FIGURES"] != nil))
 func photographFigures() async throws {
     let environment = ProcessInfo.processInfo.environment
     let folder = URL(fileURLWithPath: environment["FIGURES"]!)
     let only = environment["ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+    let steps = environment["STEPS"].map { $0.split(separator: ",").map { Int($0) } } ?? [nil]
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    for (course, figures) in courses {
+    for (course, figures) in courses + codeCourses where environment["COURSE"].map({ $0 == course }) ?? true {
         for language in AppLanguage.allCases {
             for block in try fences(course, language) {
                 guard let name = block.figure, only?.contains(name) ?? true else { continue }
@@ -115,12 +124,15 @@ func photographFigures() async throws {
                     ? [(290, true, 1), (240, false, 1), (290, false, 1.5)]
                     : [(780, true, 1), (388, language == .pt, 1), (780, false, 1.5)]
                 for shot in shots {
-                    let view = MarkdownText(text: "```\(block.info)\n\(block.body)\n```", size: block.panel ? 13.5 : 17)
-                        .environment(\.pieceFigures, figures)
-                        .environment(\.appLanguage, language)
-                        .environment(\.textScale, shot.scale)
-                    let file = "\(name)-\(language.rawValue)-\(Int(shot.width))\(shot.scale > 1 ? "-big" : "")\(shot.dark ? "" : "-light").png"
-                    try await photograph(view, width: shot.width, dark: shot.dark).write(to: folder.appending(path: file))
+                    for step in steps {
+                        let view = FigureCard(try #require(figures.draw(name)), caption: block.body, size: block.panel ? 13.5 : 17)
+                            .environment(\.courseFigures, figures)
+                            .environment(\.appLanguage, language)
+                            .environment(\.textScale, shot.scale)
+                            .environment(\.figureStep, step)
+                        let file = "\(name)-\(language.rawValue)-\(Int(shot.width))\(shot.scale > 1 ? "-big" : "")\(shot.dark ? "" : "-light")\(step.map { "-s\($0)" } ?? "").png"
+                        try await photograph(view, width: shot.width, dark: shot.dark).write(to: folder.appending(path: file))
+                    }
                 }
             }
         }

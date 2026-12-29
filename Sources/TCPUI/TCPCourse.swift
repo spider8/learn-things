@@ -116,7 +116,7 @@ private struct TCPRoot: View {
     var body: some View {
         ContentView()
             .environment(app)
-            .environment(\.pieceFigures, TCPFigures.all)
+            .environment(\.courseFigures, TCPFigures.all)
             .environment(app.lab)
             .focusedSceneValue(\.courseMenus, [networkMenu])
     }

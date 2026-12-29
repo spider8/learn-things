@@ -7,6 +7,8 @@
 // `find` precisa aparecer exatamente `times` vezes (1 se omitido): se o HTML de origem mudar, o
 // extrator para em vez de deixar uma adaptação para trás.
 
+import { readdirSync } from 'node:fs';
+
 export const adaptations = [
   // ---- "<setup>" era o nome do elemento do artefato; aqui é só o setup do capítulo ----
   { find: '<code>&lt;setup&gt;</code>', replace: 'setup', times: 9 },
@@ -2421,7 +2423,7 @@ GROUP BY 1;`,
   },
 ];
 
-// Diagramas que o original escreve em texto e o app desenha (`GuideDrawing`, no SQLUI): a figura
+// Diagramas que o original escreve em texto e o app desenha (`SQLFigures`, no SQLUI): a figura
 // leva o id do desenho, e a legenda diz em palavras o que se vê, para a busca e o VoiceOver.
 export const drawings = [
   // c21-2: a troca de mensagens de uma consulta com parâmetro
@@ -2436,11 +2438,23 @@ Servidor ← ParseComplete, BindComplete, RowDescription, DataRow, CommandComple
   },
 ];
 
+// O que cada capítulo ganhou depois: teoria nova, figuras e correções, num arquivo por capítulo
+// (`chapters/c14.mjs`, que exporta `edits`, na mesma forma das listas daqui). Vêm por último, na ordem
+// dos capítulos, e veem o texto já corrigido.
+const folder = new URL('./chapters/', import.meta.url);
+const chapters = await Promise.all(
+  readdirSync(folder).filter((name) => /^c\d\d\.mjs$/.test(name)).sort()
+    .map(async (name) => ({ name, edits: (await import(new URL(name, folder))).edits })),
+);
+
 export function adapt(html) {
-  for (const { find, replace, times = 1 } of [...adaptations, ...corrections, ...drawings]) {
-    const found = html.split(find).length - 1;
-    if (found !== times) throw new Error(`adaptação: esperava ${times} ocorrência(s), achei ${found}: ${find.slice(0, 90)}`);
-    html = html.replaceAll(find, () => replace);
+  const lists = [{ name: 'native.mjs', edits: [...adaptations, ...corrections, ...drawings] }, ...chapters];
+  for (const { name, edits } of lists) {
+    for (const { find, replace, times = 1 } of edits) {
+      const found = html.split(find).length - 1;
+      if (found !== times) throw new Error(`${name}: esperava ${times} ocorrência(s), achei ${found}: ${find.slice(0, 90)}`);
+      html = html.replaceAll(find, () => replace);
+    }
   }
   return html;
 }

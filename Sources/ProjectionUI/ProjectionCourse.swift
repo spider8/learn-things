@@ -390,7 +390,7 @@ private struct ProjectionRoot: View {
     var body: some View {
         ContentView()
             .environment(app)
-            .environment(\.pieceFigures, ProjectionFigures.all)
+            .environment(\.courseFigures, ProjectionFigures.all)
             .environment(app.lab)
     }
 }

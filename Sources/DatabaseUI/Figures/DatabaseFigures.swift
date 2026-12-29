@@ -1,8 +1,9 @@
+import LearnUI
 import PieceUI
 
 /// As figuras do curso, um grupo por arquivo desta pasta.
 enum DatabaseFigures {
-    static let all = PieceFigures(course: .database, groups: [
+    static let all = CourseFigures(course: .database, groups: [
         BytesFigures.self,
         PagesFigures.self,
         PageCheckpointsFigures.self,

@@ -191,7 +191,7 @@ public indirect enum GuideBlock: Decodable, Sendable, Hashable {
     case code(lang: String, caption: String?, text: String)
     case table(GuideTable)
     case figure(svg: String, label: String?, caption: String?)
-    /// Uma figura que o app desenha; o `id` é o de um `GuideDrawing`, no SQLUI.
+    /// Uma figura que o app desenha; o `id` é o de um caso de `SQLFigures`, no SQLUI.
     case drawing(id: String, title: String, caption: String)
     case callout(kind: String, label: String, title: String, blocks: [GuideBlock])
     case example(GuideExample)

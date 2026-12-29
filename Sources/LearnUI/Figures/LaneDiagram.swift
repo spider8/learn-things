@@ -28,18 +28,22 @@ package struct LaneDiagram: View {
     let lanes: [String]
     let events: [LaneEvent]
     let selected: Int?
+    let reached: Int?
 
     /// - selected: o acontecimento aceso; os de depois ficam apagados. Nulo acende todos.
-    package init(lanes: [String], events: [LaneEvent], selected: Int? = nil) {
+    /// - reached: o índice do último que já aconteceu. Os de depois guardam o lugar sem aparecer, e a
+    ///   seta do que chega se desenha de uma raia à outra.
+    package init(lanes: [String], events: [LaneEvent], selected: Int? = nil, reached: Int? = nil) {
         self.lanes = lanes
         self.events = events
         self.selected = selected
+        self.reached = reached
     }
 
     package var body: some View {
         let clock = events.contains { $0.time != nil }
         let clockWidth = 58 * scale.figureScale
-        let reached = selected.flatMap { id in events.firstIndex { $0.id == id } } ?? events.count
+        let lit = selected.flatMap { id in events.firstIndex { $0.id == id } } ?? events.count
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 if clock { Color.clear.frame(width: clockWidth, height: 1) }
@@ -56,18 +60,21 @@ package struct LaneDiagram: View {
             }
             ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
                 HStack(alignment: .top, spacing: 6) {
+                    let happened = index <= reached ?? events.count
                     if clock {
                         Text(event.time ?? "")
                             .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, design: .monospaced))
                             .foregroundStyle(Theme.secondary)
                             .frame(width: clockWidth, alignment: .trailing)
                             .padding(.top, 9)
+                            .opacity(happened ? 1 : 0)
                     }
-                    row(event)
+                    row(event, happened: happened)
                 }
-                .opacity(index <= reached ? 1 : 0.42)
+                .opacity(index <= lit ? 1 : 0.42)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spoken(event))
+                .accessibilityHidden(index > reached ?? events.count)
             }
         }
     }
@@ -77,7 +84,7 @@ package struct LaneDiagram: View {
         return [event.time, route, event.title, event.detail].compactMap { $0 }.joined(separator: ", ")
     }
 
-    private func row(_ event: LaneEvent) -> some View {
+    private func row(_ event: LaneEvent, happened: Bool) -> some View {
         let tint = event.tint ?? accent
         return LaneRow(lanes: lanes.count, from: event.from, to: event.to) {
             VStack(spacing: 1) {
@@ -87,7 +94,9 @@ package struct LaneDiagram: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 5)
             .padding(.vertical, event.from == event.to ? 3 : 0)
+            .opacity(happened ? 1 : 0)
             LaneArrow(leftwards: event.to < event.from, lost: event.lost)
+                .trim(from: 0, to: happened ? 1 : 0)
                 .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
                 .opacity(event.from == event.to ? 0 : 1)
             ForEach(lanes.indices, id: \.self) { _ in Theme.hairline }

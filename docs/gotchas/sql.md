@@ -273,8 +273,9 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   "SQLCore.PGError erro 1".
 - **A Visão geral não tem caminho na barra, de propósito.** Ali o texto rola por baixo da barra sem
   fundo, e o caminho ficaria por cima dele. Vale para o SQL e o Parsers: se mudar, mude os dois.
-- **Um desenho nativo no guia é um bloco `drawing`.** O protocolo estendido (c21-2) é o primeiro: a lista
-  `drawings` do `tools/sql/native.mjs` troca o trecho do `guide.html` pela marca, e o `SQLUI` desenha.
+- **Um desenho nativo no guia é um bloco `drawing`.** Uma edição de `tools/sql/native.mjs`, ou do arquivo do
+  capítulo em `tools/sql/chapters`, põe a marca `<figure class="x-drawing" data-drawing="id" data-title="…">` no
+  lugar do trecho do `guide.html`, e o `SQLUI/Figures` desenha. Teoria nova de um capítulo entra pelo mesmo arquivo.
 - **"Desfazer ao final" é uma promessa, não um padrão.** O executor passava sozinho para o modo sem
   transação quando via um `COMMIT`, e o editor gravava um `DELETE` com o Desfazer ligado. Regra: quem
   mostra "desfeito" chama o `ScriptRunner.run` com `alwaysUndo`. O modo como veio é só para o que já

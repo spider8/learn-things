@@ -545,11 +545,17 @@ está em `docs/explique-meu-erro.md`.
 
 ## Figuras dos cursos
 
-- **Um diagrama é um desenho nativo, não caracteres alinhados.** Nos cursos de peças é um bloco
-  ```` ```figure <id> ```` com a legenda numa linha dentro (a busca a lê). O id é um caso de um enum
+- **Um diagrama é um desenho nativo, não caracteres alinhados.** Nos cursos de peças e em Rust, Go e Shell é
+  um bloco ```` ```figure <id> ```` com a legenda numa linha dentro (a busca a lê). O id é um caso de um enum
   `FigureGroup` em `<Curso>UI/Figures`, listado em `<Curso>Figures.swift`. As peças de desenho são as de
-  `LearnUI/Figures`. Rust, Go e Shell têm as cercas `memoria`, `cola`, `pastas` e `alinhamento`. O
-  `FigureTests` recusa cerca sem linguagem, traço de desenho, id repetido e figura citada em um idioma só.
+  `LearnUI/Figures`. No SQL a marca é um `<figure class="x-drawing">` nas edições de `tools/sql/chapters`, e o
+  desenho mora em `SQLUI/Figures`. Rust, Go e Shell têm ainda as cercas `memoria`, `cola`, `pastas` e
+  `alinhamento`. O `FigureTests` recusa cerca sem linguagem, traço de desenho, id repetido e figura citada em
+  um idioma só.
+- **Processo é figura que anda.** `FigureSteps` desenha o passo, guarda a altura da maior nota e traz o
+  transporte (reproduzir, voltar, avançar, régua); `LanePlayer` faz o mesmo para uma troca de mensagens. Trocar o
+  exemplo de uma figura de passos pede `.id(exemplo)`, ou ela continua no passo em que estava. Se o desenho
+  muda de altura, os passos mais altos vão em `tallest`.
 - **Chamada seguida do resultado em comentário também é diagrama digitado.** `direction(30); // [0.866, 0.5]`
   tem linguagem e nenhum traço de desenho: passava no `FigureTests` e no `diagramas-de-texto.py`, e saía
   como uma lista de números. Se o bloco mostra valores, é figura com controle, e a chamada colorida vai
@@ -561,8 +567,9 @@ está em `docs/explique-meu-erro.md`.
   seletor, o desenho e a nota ficam cada um no centro, para uma nota comprida não empurrar o desenho.
   `alignment: .leading` na raiz de uma figura é quase sempre erro.
 - **Id repetido em dois grupos some com uma figura sem ninguém acusar:** a primeira sai nos dois lugares.
-- **`photographFigures` só mostra o estado inicial.** Numa figura com seletor, troque o valor inicial por
-  um momento, fotografe cada estado e desfaça. `FIGURES=<pasta>` e `ONLY=<ids>` escolhem.
+- **`photographFigures` só mostra o estado inicial.** `STEPS=0,3,7` fotografa cada passo de uma `FigureSteps`.
+  Numa figura com seletor, troque o valor inicial por um momento, fotografe cada estado e desfaça.
+  `FIGURES=<pasta>`, `COURSE=<curso>` e `ONLY=<ids>` escolhem.
 - **Não pinte um retângulo atrás de um texto para tapar uma linha.** A cor do cartão muda com o fundo e a
   aparência, e `.blendMode(.destinationOut)` sai claro na foto. Pare a linha antes do texto (`LaneDiagram`).
 - **O enum de um `FigureGroup` é uma `View`, preso ao `MainActor`.** O dado que um teste lê vai numa

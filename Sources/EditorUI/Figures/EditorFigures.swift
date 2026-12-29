@@ -1,9 +1,10 @@
 import EditorCore
+import LearnUI
 import PieceUI
 import SwiftUI
 
 enum EditorFigures {
-    static let all = PieceFigures(course: .editor, groups: [EditorFigure.self])
+    static let all = CourseFigures(course: .editor, groups: [EditorFigure.self])
 }
 
 extension EditorFigure: FigureGroup {

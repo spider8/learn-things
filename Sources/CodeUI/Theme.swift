@@ -323,7 +323,7 @@ struct OverflowHorizontalScroll<Content: View>: View {
 }
 
 /// O Markdown dos cursos de programação: cada bloco de código vira um exemplo da linguagem do
-/// curso, e os blocos `memoria`, `cola`, `pastas` e `alinhamento` viram desenhos.
+/// curso, e os blocos `figure`, `memoria`, `cola`, `pastas` e `alinhamento` viram desenhos.
 extension MarkdownText {
     package init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
         self.init(text: text, size: size, color: color, design: design, leading: leading) { info, body, size in
@@ -336,6 +336,7 @@ extension MarkdownText {
 struct MarkdownExample: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
+    @Environment(\.courseFigures) private var figures
     let info: String
     let source: String
     let size: CGFloat
@@ -344,6 +345,14 @@ struct MarkdownExample: View {
     var minimumWidth: CGFloat?
 
     var body: some View {
+        if let id = CourseFigures.id(fence: info), let drawing = figures?.draw(id) {
+            wide(FigureCard(drawing, caption: source, size: size))
+        } else {
+            block
+        }
+    }
+
+    @ViewBuilder private var block: some View {
         let example = codeLanguage?.example(info: info, body: source)
             ?? .displayOnly(info: info, language: CodeExample.tags(info).first ?? "", body: source)
         switch example.language {

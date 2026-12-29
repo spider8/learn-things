@@ -105,7 +105,7 @@ private struct EditorRoot: View {
         ContentView()
             .environment(app)
             .environment(app.lab)
-            .environment(\.pieceFigures, EditorFigures.all)
+            .environment(\.courseFigures, EditorFigures.all)
     }
 }
 

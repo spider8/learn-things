@@ -90,6 +90,7 @@ extension CourseSpec {
             (Words("Language Specification", "Especificação da linguagem"), "https://go.dev/ref/spec"),
             (Words("Standard Library Documentation", "Documentação da biblioteca padrão"), "https://pkg.go.dev/std"),
         ]
+        spec.figures = GoFigures.all
         return spec
     }
 }

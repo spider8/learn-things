@@ -95,6 +95,7 @@ private struct CodeRoot: View {
         ContentView()
             .environment(app)
             .environment(\.codeLanguage, app.engine)
+            .environment(\.courseFigures, app.spec.figures)
             .environment(\.joinsShortCode, app.spec.joinsShortCode)
     }
 }

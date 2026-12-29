@@ -87,6 +87,7 @@ extension CourseSpec {
                                    "Ela continua aqui depois. Uma dica, ou comparar o que era esperado com o que saiu, costuma bastar.")
         spec.predictQuestion = Words("What happens when bash runs this script?", "O que acontece quando o bash roda este script?")
         spec.predictFirst = Words("Answer before you run it: the point is to predict.", "Responda antes de rodar: o ponto é prever.")
+        spec.figures = ShellFigures.all
         return spec
     }
 }

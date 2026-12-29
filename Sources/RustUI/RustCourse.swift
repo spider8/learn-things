@@ -64,6 +64,7 @@ extension CourseSpec {
             (Words("Standard Library Documentation", "Documentação da biblioteca padrão"), "https://doc.rust-lang.org/std/"),
             (Words("Compiler Error Index", "Índice de erros do compilador"), "https://doc.rust-lang.org/error_codes/error-index.html"),
         ]
+        spec.figures = RustFigures.all
         return spec
     }
 }

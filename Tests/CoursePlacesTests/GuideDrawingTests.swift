@@ -15,13 +15,16 @@ import Testing
         let ids = guide.chapters.flatMap(\.sections).flatMap(\.blocks).compactMap { block -> String? in
             if case .drawing(let id, _, _) = block { id } else { nil }
         }
-        #expect(ids.sorted() == GuideDrawing.allCases.map(\.rawValue).sorted())
+        #expect(ids.sorted() == SQLFigures.all.ids.sorted())
     }
 
-    /// Com `FIGURES=<pasta>`, grava as fotos.
+    /// Com `FIGURES=<pasta>`, grava as fotos. `ONLY=<ids>` escolhe os desenhos, e `STEPS=<n,n>`, os passos.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["FIGURES"] != nil))
     func photographDrawings() async throws {
-        let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["FIGURES"]!)
+        let environment = ProcessInfo.processInfo.environment
+        let folder = URL(fileURLWithPath: environment["FIGURES"]!)
+        let only = environment["ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
+        let steps = environment["STEPS"].map { $0.split(separator: ",").map { Int($0) } } ?? [nil]
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for language in AppLanguage.allCases {
             let guide = try Guide.load(from: ResourceLocator.content(language))
@@ -40,11 +43,13 @@ import Testing
                 guard case .drawing(let id, let title, let caption) = block else { continue }
                 views.append((id, AnyView(GuideDrawingView(id: id, number: 2, title: title, caption: caption))))
             }
-            for (name, view) in views {
+            for (name, view) in views where only?.contains(name) ?? true {
                 for (width, dark, scale) in [(780, true, 1), (388, language == .pt, 1), (780, false, 1.5)] as [(CGFloat, Bool, CGFloat)] {
-                    let file = "\(name)-\(language.rawValue)-\(Int(width))\(scale > 1 ? "-big" : "")\(dark ? "" : "-light").png"
-                    let shot = view.environment(\.appLanguage, language).environment(\.textScale, scale)
-                    try await Self.photograph(shot, width: width, dark: dark).write(to: folder.appending(path: file))
+                    for step in steps {
+                        let file = "\(name)-\(language.rawValue)-\(Int(width))\(scale > 1 ? "-big" : "")\(dark ? "" : "-light")\(step.map { "-s\($0)" } ?? "").png"
+                        let shot = view.environment(\.appLanguage, language).environment(\.textScale, scale).environment(\.figureStep, step)
+                        try await Self.photograph(shot, width: width, dark: dark).write(to: folder.appending(path: file))
+                    }
                 }
             }
         }

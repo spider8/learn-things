@@ -53,7 +53,7 @@ package struct ReadingView: View {
                     case .code(_, let info, let body):
                         FencedBlock(info: info, text: body, size: 17 * scale, padding: 14)
                             .wideBlock(minimum: Theme.wideWidth * scale)
-                            .frame(maxWidth: (FencedBlock.figureID(info) == nil ? Theme.wideMaxWidth : Theme.wideWidth) * scale)
+                            .frame(maxWidth: (CourseFigures.id(fence: info) == nil ? Theme.wideMaxWidth : Theme.wideWidth) * scale)
                             .padding(.top, idx == 0 ? 0 : 18 * scale)
                     }
                 }

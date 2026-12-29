@@ -63,7 +63,7 @@ import Testing
         let readings = app.parts.flatMap(\.readings).filter { CourseSection.markdown($0.text).count > 3 }
         app.openReading(readings[0].id)
         try await check(
-            PiecePage(app: app).environment(app).environment(\.pieceFigures, TCPFigures.all).environment(app.lab),
+            PiecePage(app: app).environment(app).environment(\.courseFigures, TCPFigures.all).environment(app.lab),
             sections: CourseSection.markdown(readings[1].text).map(\.jump)
         ) {
             app.openReading(readings[$0].id)

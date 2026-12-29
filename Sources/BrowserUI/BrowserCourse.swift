@@ -390,7 +390,7 @@ private struct BrowserRoot: View {
     var body: some View {
         ContentView()
             .environment(app)
-            .environment(\.pieceFigures, BrowserFigures.all)
+            .environment(\.courseFigures, BrowserFigures.all)
             .environment(app.lab)
     }
 }
