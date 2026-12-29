@@ -39,22 +39,6 @@ struct FigureSQL: View {
     }
 }
 
-/// Um interruptor pequeno com o rótulo ao lado, para ligar uma condição da figura.
-struct FigureToggle: View {
-    @Environment(\.textScale) private var scale
-    let title: String
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Toggle(isOn: $isOn) {
-            Text(MarkdownText.attributed(title, size: 12.5 * min(scale, 1.4))).foregroundStyle(Theme.text)
-        }
-        .toggleStyle(.namedSwitch)
-        .controlSize(.mini)
-        .fixedSize()
-    }
-}
-
 /// A raia de uma sessão numa linha do tempo que desce: um traço cheio enquanto a transação está
 /// aberta, listrado enquanto ela espera, e um ponto no comando.
 struct SessionRail: View {

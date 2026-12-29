@@ -250,8 +250,8 @@
   "en": "text, varchar(n) and char(n)"
  },
  "c02-3/1:html": {
-  "src": "21b6ac40773e",
-  "en": "<p>In PostgreSQL, <code>text</code> and <code>varchar</code> are the same storage type (variable length, up to 1 GB, with <em>TOAST</em> for large values). <code>varchar(n)</code> only adds a length check; there is no performance gain. <code>char(n)</code> is different: it pads with spaces up to <em>n</em> and has its own comparison rules. The practical recommendation is <code>text</code>, with <code>CHECK (length(col) &lt;= n)</code> when the limit is a business rule (a CHECK is easier to change than the type).</p>"
+  "src": "3f8dfaee5fcb",
+  "en": "<p>In PostgreSQL, <code>text</code> and <code>varchar</code> are the same storage type (variable length, up to 1 GB, with large values kept outside the row, in <a href=\"#c22-5\">TOAST</a>). <code>varchar(n)</code> only adds a length check; there is no performance gain. <code>char(n)</code> is different: it pads with spaces up to <em>n</em> and has its own comparison rules. The practical recommendation is <code>text</code>, with <code>CHECK (length(col) &lt;= n)</code> when the limit is a business rule (a CHECK is easier to change than the type).</p>"
  },
  "c02-3/2:title": {
   "src": "e9439e89648b",
@@ -567,8 +567,8 @@
   "en": "uuid: v4 and v7"
  },
  "c02-5/1:html": {
-  "src": "6f644a52cc48",
-  "en": "<p><code>uuid</code> takes 16 bytes. <code>gen_random_uuid()</code> generates version 4 (122 random bits). PostgreSQL 18 added <code>uuidv7()</code>, which puts a millisecond timestamp in the first 48 bits. The difference matters for indexes: v4 scatters insertions across the whole B-tree (each insertion touches a random page, which hurts cache and WAL), while v7 is roughly increasing, like a sequential <code>bigint</code>, and always inserts at the end of the index.</p>"
+  "src": "423d97163651",
+  "en": "<p><code>uuid</code> takes 16 bytes. <code>gen_random_uuid()</code> generates version 4 (122 random bits). PostgreSQL 18 added <code>uuidv7()</code>, which puts a millisecond timestamp in the first 48 bits. The difference matters for indexes: v4 scatters insertions across the whole B-tree (each insertion touches a random page, which hurts the cache and grows the WAL, the write log of <a href=\"#c18-4\">chapter 18</a>), while v7 is roughly increasing, like a sequential <code>bigint</code>, and always inserts at the end of the index.</p>"
  },
  "c02-5/2:title": {
   "src": "5f2328816737",
@@ -843,8 +843,8 @@
   "en": "CREATE TABLE item_calc (\n  quantidade int     NOT NULL,\n  preco      numeric NOT NULL,\n  total_v    numeric GENERATED ALWAYS AS (quantidade * preco),          -- VIRTUAL\n  total_s    numeric GENERATED ALWAYS AS (quantidade * preco) STORED\n);\nINSERT INTO item_calc (quantidade, preco) VALUES (3, 10.5);\nSELECT * FROM item_calc;\nSELECT attname, attgenerated FROM pg_attribute\nWHERE attrelid = 'item_calc'::regclass AND attnum > 0 ORDER BY attnum;"
  },
  "c02-6/16:html": {
-  "src": "e3e314f1c839",
-  "en": "<p>To see that the virtual column takes no space, look at the stored tuple with <code>pageinspect</code>. The tuple has bytes for the three stored columns (<code>quantidade</code>, <code>preco</code>, <code>total_s</code>); <code>total_v</code> is not there:</p>"
+  "src": "b4b965adf291",
+  "en": "<p>To see that the virtual column takes no space, look at the stored tuple with <code>pageinspect</code>, the extension that reads the bytes of a page. The tuple has bytes for the three stored columns (<code>quantidade</code>, <code>preco</code>, <code>total_s</code>); <code>total_v</code> is not there:</p>"
  },
  "c02-6/17:title": {
   "src": "42dcbe7d1c76",
@@ -1313,8 +1313,8 @@
   "en": "EXCLUDE"
  },
  "c02-9/15:html": {
-  "src": "41bcc2a5b305",
-  "en": "<p><code>UNIQUE</code> forbids two rows with <em>equal</em> values. <code>EXCLUDE</code> generalizes it: it forbids two rows for which <em>all</em> the listed operators return true. The classic use is preventing overlapping ranges: the same room (<code>=</code>) and periods that overlap (<code>&amp;&amp;</code>). It uses a GiST index; the <code>btree_gist</code> extension (installed in this database) lets you use <code>=</code> with scalar types in the same index.</p>"
+  "src": "8037beddf710",
+  "en": "<p><code>UNIQUE</code> forbids two rows with <em>equal</em> values. <code>EXCLUDE</code> generalizes it: it forbids two rows for which <em>all</em> the listed operators return true. The classic use is preventing overlapping ranges: the same room (<code>=</code>) and periods that overlap (<code>&amp;&amp;</code>). It uses a <a href=\"#c14-8\">GiST</a> index; the <code>btree_gist</code> extension (installed in this database) lets you use <code>=</code> with scalar types in the same index.</p>"
  },
  "c02-9/16:title": {
   "src": "e1a677d2cfb7",
@@ -1622,8 +1622,8 @@
   "en": "The queue behind the lock"
  },
  "c02-11/21/0:html": {
-  "src": "0cba4140cf3b",
-  "en": "<p>Even an instant <code>ALTER TABLE</code> can take an application down. If a long query is reading the table, the <code>ALTER</code> waits for <code>ACCESS EXCLUSIVE</code>; while it waits, <strong>every new query</strong> on the table queues up behind it. A “10 ms” migration turns into a minutes-long outage. The defense is <code>SET lock_timeout = '2s'</code> in the migration's session (and retrying on failure).</p>"
+  "src": "fa95cdcea76e",
+  "en": "<p>Even an instant <code>ALTER TABLE</code> can take an application down. If a long query is reading the table, the <code>ALTER</code> waits for <code>ACCESS EXCLUSIVE</code>; while it waits, <strong>every new query</strong> on the table queues up behind it. A “10 ms” migration turns into a minutes-long outage. The defense is <code>SET lock_timeout = '2s'</code> in the migration's session (and retrying on failure). The <a href=\"#c20-8\">figure in chapter 20</a> walks through this queue step by step, with four commands and with the limit on or off.</p>"
  },
  "c02-11/22:label": {
   "src": "50c498779dda",
@@ -1742,8 +1742,8 @@
   "en": "Temporary tables"
  },
  "c02-12/6:html": {
-  "src": "ffdb56dd41c3",
-  "en": "<p><code>CREATE TEMP TABLE</code> creates a table visible only to the session, in its own temporary schema (<code>pg_temp_N</code>), which implicitly comes <em>before</em> all the others in the <code>search_path</code> for tables. It disappears at the end of the session, or at the end of the transaction with <code>ON COMMIT DROP</code>. The data doesn't go to the WAL or to <em>shared buffers</em> (it uses <code>temp_buffers</code>, session memory), which makes these tables cheap for intermediate results. With connection pools in transaction mode (PgBouncer), session temporary tables are a trap: the next transaction may be on another connection.</p>"
+  "src": "63f1175bdbe1",
+  "en": "<p><code>CREATE TEMP TABLE</code> creates a table visible only to the session, in its own temporary schema (<code>pg_temp_N</code>), which implicitly comes <em>before</em> all the others in the <code>search_path</code> for tables. It disappears at the end of the session, or at the end of the transaction with <code>ON COMMIT DROP</code>. The data doesn't go to the WAL or to <em>shared buffers</em>, the server's page cache (it uses <code>temp_buffers</code>, session memory), which makes these tables cheap for intermediate results. With connection pools in transaction mode (<a href=\"#c30-4\">PgBouncer</a>), session temporary tables are a trap: the next transaction may be on another connection.</p>"
  },
  "c02-12/7:title": {
   "src": "b773e8576391",

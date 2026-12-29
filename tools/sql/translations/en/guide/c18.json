@@ -92,8 +92,8 @@
   "en": "Transaction ID: only writers get one"
  },
  "c18-1/6:html": {
-  "src": "f8ec8d033a1f",
-  "en": "<p>Every transaction has a <em>virtual</em> identifier (<code>virtualxid</code>, local to the process, cheap). The real <em>transaction ID</em> (<code>xid</code>, a global 32-bit counter) is assigned only on the first write. Read-only transactions never consume an xid. This matters for two reasons: xids are a finite resource (the MVCC chapter covers <em>wraparound</em>) and assigning one requires a lock on the global counter.</p>"
+  "src": "be38458d78dd",
+  "en": "<p>Every transaction has a <em>virtual</em> identifier (<code>virtualxid</code>, local to the process, cheap). The real <em>transaction ID</em> (<code>xid</code>, a global 32-bit counter) is assigned only on the first write. Read-only transactions never consume an xid. This matters for two reasons: xids are a finite resource (<a href=\"#c19-8\">chapter 19</a> covers <em>wraparound</em>) and assigning one requires a lock on the global counter.</p>"
  },
  "c18-1/7:title": {
   "src": "4367aacceaa6",
@@ -108,8 +108,8 @@
   "en": "The virtual identifier shows up in pg_locks"
  },
  "c18-1/10:html": {
-  "src": "b52121975674",
-  "en": "<p>Every transaction holds an exclusive lock on its own <code>virtualxid</code>; writers also hold a lock on their own <code>transactionid</code>. That lock is where other sessions “wait for your transaction” when they want a row you changed: they request <code>ShareLock</code> on your <code>transactionid</code> and queue until you finish. We'll come back to this in the locks chapter.</p>"
+  "src": "2369f17e1718",
+  "en": "<p>Every transaction holds an exclusive lock on its own <code>virtualxid</code>; writers also hold a lock on their own <code>transactionid</code>. That lock is where other sessions “wait for your transaction” when they want a row you changed: they request <code>ShareLock</code> on your <code>transactionid</code> and queue until you finish. We'll come back to this in <a href=\"#c20-4\">chapter 20</a>.</p>"
  },
  "c18-1/11:num": {
   "src": "f5b9babc8778",
@@ -1070,24 +1070,24 @@
   "en": "Fix 2: SELECT … FOR UPDATE"
  },
  "c18-6/10:html": {
-  "src": "ed2a8bcbf0e1",
-  "en": "<p>When the decision is too complex to fit in an <code>UPDATE</code> (rules in code, calls to other services), lock the row when you read it. <code>SELECT … FOR UPDATE</code> takes a row lock that conflicts with that of any <code>UPDATE</code> or <code>DELETE</code> (it is the strongest mode; an <code>UPDATE</code> that doesn't touch key columns takes <code>FOR NO KEY UPDATE</code>, slightly weaker, as the locks chapter details), and whoever comes later to read with <code>FOR UPDATE</code> waits. When the wait ends, the <code>SELECT</code> returns the <strong>most recent committed</strong> version, not the one in your snapshot.</p>"
+  "src": "22c2187814df",
+  "en": "<p>When the decision is too complex to fit in an <code>UPDATE</code> (rules in code, calls to other services), lock the row when you read it. <code>SELECT … FOR UPDATE</code> takes a row lock that conflicts with that of any <code>UPDATE</code> or <code>DELETE</code> (it is the strongest mode; an <code>UPDATE</code> that doesn't touch key columns takes <code>FOR NO KEY UPDATE</code>, slightly weaker, as <a href=\"#c20-4\">chapter 20</a> details), and whoever comes later to read with <code>FOR UPDATE</code> waits. When the wait ends, the <code>SELECT</code> returns the <strong>most recent committed</strong> version, not the one in your snapshot.</p>"
  },
  "c18-6/11:title": {
   "src": "81884e4da227",
   "en": "SELECT ... FOR UPDATE serializes the read-modify-write"
  },
  "c18-6/12:html": {
-  "src": "1cecd2814a44",
-  "en": "<p>Three cautions with <code>FOR UPDATE</code>. It only protects against others who also lock: a plain <code>SELECT</code> from another session keeps reading without waiting. It holds the lock until the end of the transaction, so never make an HTTP call or wait for user input with the row locked. And if the locking order varies between transactions, it produces deadlocks (locks chapter).</p>"
+  "src": "f4dd98ac116c",
+  "en": "<p>Three cautions with <code>FOR UPDATE</code>. It only protects against others who also lock: a plain <code>SELECT</code> from another session keeps reading without waiting. It holds the lock until the end of the transaction, so never make an HTTP call or wait for user input with the row locked. And if the locking order varies between transactions, it produces deadlocks (<a href=\"#c20-7\">chapter 20</a>).</p>"
  },
  "c18-6/13:title": {
   "src": "6cefe28c099f",
   "en": "FOR UPDATE in one session: the lock is written on the row itself"
  },
  "c18-6/14:html": {
-  "src": "9b3b2ea0a37d",
-  "en": "<p>The locked row's <code>xmax</code> became your transaction's xid, even without any change. PostgreSQL doesn't keep an in-memory table of row locks: the lock is written into the tuple header, with bits that say “this is just a lock”. That is why you can lock millions of rows without running out of memory, and why <code>pg_locks</code> doesn't list row locks (it only shows who is <em>waiting</em> for one). The locks chapter opens up that header with <code>pageinspect</code>.</p>"
+  "src": "d756182c3eec",
+  "en": "<p>The locked row's <code>xmax</code> became your transaction's xid, even without any change. PostgreSQL doesn't keep an in-memory table of row locks: the lock is written into the tuple header, with bits that say “this is just a lock”. That is why you can lock millions of rows without running out of memory, and why <code>pg_locks</code> doesn't list row locks (it only shows who is <em>waiting</em> for one). <a href=\"#c20-4\">Chapter 20</a> opens up that header with <code>pageinspect</code>.</p>"
  },
  "c18-6/15:text": {
   "src": "181a687e95ff",
@@ -1498,8 +1498,8 @@
   "en": "When re-evaluation matters"
  },
  "c18-8/7:html": {
-  "src": "9e604291727c",
-  "en": "<ul>\n  <li><strong>Guards on the row itself work.</strong> <code>WHERE saldo &gt;= 80</code>, <code>WHERE versao = 3</code>, <code>WHERE status = 'pendente'</code>: the condition is checked again on the version that is about to be changed. That is why job queues with <code>UPDATE … WHERE status = 'pendente'</code> don't run the same job twice.</li>\n  <li><strong>Conditions that depend on <em>other</em> rows are not fully rechecked.</strong> In an <code>UPDATE … FROM outra_tabela</code> or with a subquery, the unlocked rows from the other tables are reused as they were read in the original snapshot. <code>UPDATE produtos SET preco = preco * 1.1 WHERE categoria_id IN (SELECT id FROM categorias WHERE ativa)</code> doesn't notice a category deactivated in the meantime.</li>\n  <li><strong>Rows that start satisfying the <code>WHERE</code> are missed</strong>, as in the lab. A bulk update running concurrently with another bulk update can leave rows behind.</li>\n  <li><strong>Subqueries are not rerun.</strong> In <code>UPDATE jobs … WHERE id = (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 1)</code>, the subquery picks an id in the original snapshot; if another transaction took that job, the recheck only looks at the chosen row, and the statement updates zero rows (or, without the status condition in the outer <code>WHERE</code>, processes the job again). The locks chapter records this on a job queue.</li>\n</ul>"
+  "src": "05cb42139038",
+  "en": "<ul>\n  <li><strong>Guards on the row itself work.</strong> <code>WHERE saldo &gt;= 80</code>, <code>WHERE versao = 3</code>, <code>WHERE status = 'pendente'</code>: the condition is checked again on the version that is about to be changed. That is why job queues with <code>UPDATE … WHERE status = 'pendente'</code> don't run the same job twice.</li>\n  <li><strong>Conditions that depend on <em>other</em> rows are not fully rechecked.</strong> In an <code>UPDATE … FROM outra_tabela</code> or with a subquery, the unlocked rows from the other tables are reused as they were read in the original snapshot. <code>UPDATE produtos SET preco = preco * 1.1 WHERE categoria_id IN (SELECT id FROM categorias WHERE ativa)</code> doesn't notice a category deactivated in the meantime.</li>\n  <li><strong>Rows that start satisfying the <code>WHERE</code> are missed</strong>, as in the lab. A bulk update running concurrently with another bulk update can leave rows behind.</li>\n  <li><strong>Subqueries are not rerun.</strong> In <code>UPDATE jobs … WHERE id = (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 1)</code>, the subquery picks an id in the original snapshot; if another transaction took that job, the recheck only looks at the chosen row, and the statement updates zero rows (or, without the status condition in the outer <code>WHERE</code>, processes the job again). <a href=\"#c20-5\">Chapter 20</a> records this on a job queue.</li>\n</ul>"
  },
  "c18-8/8:label": {
   "src": "23ff506b610f",

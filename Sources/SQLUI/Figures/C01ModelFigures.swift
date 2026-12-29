@@ -328,8 +328,8 @@ private struct DivisionFigure: View {
             }
             .id(Choice(required: required, buyer: buyer))
             HStack(spacing: 12) {
-                FigureCount(value: "\(DivisionSketch.buyers.count { sketch.lacksNone($0.bought) })", label: lang.t("by double `NOT EXISTS`", "pelo `NOT EXISTS` duplo"), tint: RowInk.left)
-                FigureCount(value: "\(DivisionSketch.buyers.count { sketch.countMatches($0.bought) })", label: lang.t("by counting", "pela contagem"), tint: RowInk.right)
+                ScoreTile("\(DivisionSketch.buyers.count { sketch.lacksNone($0.bought) })", lang.t("by double `NOT EXISTS`", "pelo `NOT EXISTS` duplo"), tint: RowInk.left)
+                ScoreTile("\(DivisionSketch.buyers.count { sketch.countMatches($0.bought) })", lang.t("by counting", "pela contagem"), tint: RowInk.right)
             }
         }
     }
@@ -440,8 +440,8 @@ private struct RelationAnatomyFigure: View {
             .controlSize(.small)
             table
             HStack(spacing: 12) {
-                FigureCount(value: "\(columns.count)", label: lang.t("degree (attributes)", "grau (atributos)"), tint: RowInk.left, lit: said == .addColumn || said == .dropColumn || said == .none)
-                FigureCount(value: "\(rows.count)", label: lang.t("cardinality (tuples)", "cardinalidade (tuplas)"), tint: RowInk.right, lit: said == .insert || said == .delete || said == .none)
+                ScoreTile("\(columns.count)", lang.t("degree (attributes)", "grau (atributos)"), tint: RowInk.left, lit: said == .addColumn || said == .dropColumn || said == .none)
+                ScoreTile("\(rows.count)", lang.t("cardinality (tuples)", "cardinalidade (tuplas)"), tint: RowInk.right, lit: said == .insert || said == .delete || said == .none)
             }
             FigureNote(note, color: Theme.text, reserving: [lang.t("The **body** changed: a different relation value, same header. `INSERT` and `DELETE` change the cardinality.", "O **corpo** mudou: outro valor de relação, mesmo cabeçalho. `INSERT` e `DELETE` mudam a cardinalidade.")], lines: .center)
                 .frame(maxWidth: 480 * scale.figureScale)

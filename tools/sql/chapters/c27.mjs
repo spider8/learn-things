@@ -116,4 +116,8 @@ SELECT current_setting('t.le') AS leitura, current_setting('t.seu') AS altera_o_
     find: `está obsoleto desde o 18.`,
     replace: `está obsoleto desde o 18, que avisa ao criar a senha; o 19 avisa também a cada entrada com ela.`,
   },
+  {
+    find: `Num <code>EXECUTE</code> simples, sem <code>RETURN QUERY</code>, o mesmo texto rodaria as duas instruções.</p>`,
+    replace: `Num <code>EXECUTE</code> simples, sem <code>RETURN QUERY</code>, o mesmo texto rodaria as duas instruções. Na <a href="#c13-7">figura do capítulo 13</a> dá para digitar o termo e ver em que momento ele deixa de ser um valor.</p>`,
+  },
 ];

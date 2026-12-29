@@ -308,50 +308,58 @@
   "en": "<p>When an updatable view is built on top of another, <code>WITH LOCAL CHECK OPTION</code> checks only the view's own condition; <code>WITH CASCADED CHECK OPTION</code> (the default when you write just <code>WITH CHECK OPTION</code>) also checks the conditions of all the views below, even if they have no check option.</p>"
  },
  "c26-3/13:title": {
+  "src": "0ef8a9069d9c",
+  "en": "Who checks the row being written"
+ },
+ "c26-3/13:caption": {
+  "src": "db35961e0587",
+  "en": "<code>LOCAL</code> checks only this floor's sieve. <code>CASCADED</code> checks the ones below too."
+ },
+ "c26-3/14:title": {
   "src": "7622ab86a9e8",
   "en": "LOCAL versus CASCADED"
  },
- "c26-3/13:sql": {
+ "c26-3/14:sql": {
   "src": "f2befd657406",
   "en": "CREATE VIEW v_caros AS SELECT * FROM produtos WHERE preco > 100;   -- no check option\nCREATE VIEW v_caros_com_estoque_local AS\n  SELECT * FROM v_caros WHERE estoque > 0 WITH LOCAL CHECK OPTION;\nCREATE VIEW v_caros_com_estoque_cascaded AS\n  SELECT * FROM v_caros WHERE estoque > 0 WITH CASCADED CHECK OPTION;\n\n-- LOCAL only checks estoque > 0: the price of 50 passes, and the row disappears from v_caros\nUPDATE v_caros_com_estoque_local SET preco = 50 WHERE id = 1 RETURNING id, preco;\n-- CASCADED also checks preco > 100 from the view below\nUPDATE v_caros_com_estoque_cascaded SET preco = 50 WHERE id = 2 RETURNING id, preco;"
  },
- "c26-3/14:html": {
+ "c26-3/15:html": {
   "src": "be23b8b058bf",
   "en": "<p>The second <code>UPDATE</code> fails with <code>44000</code> and the message names <code>v_caros</code>, the view below whose condition was violated. (The example continues after the error only to show the message; the transaction is already aborted.)</p>"
  },
- "c26-3/15:num": {
+ "c26-3/16:num": {
   "src": "84b7cbb05181",
   "en": "Exercise 4"
  },
- "c26-3/15:title": {
+ "c26-3/16:title": {
   "src": "3f772dbadb16",
   "en": "Registering through the view"
  },
- "c26-3/15:task": {
+ "c26-3/16:task": {
   "src": "887c04cfb5dc",
   "en": "<p>Create the view <code>v_clientes_sp</code> with <code>id</code>, <code>nome</code>, <code>email</code>, <code>cidade</code>, <code>uf</code> and <code>criado_em</code> of the customers with <code>uf = 'SP'</code>, using <code>WITH CHECK OPTION</code>. Then insert the customer <code>(100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01')</code> through it and, through it, change customer 4's city to <code>'Guarulhos'</code>.</p>"
  },
- "c26-3/15:hints/0": {
+ "c26-3/16:hints/0": {
   "src": "b3cc1f35627b",
   "en": "The view is over a single table, with no aggregation: it is automatically updatable. The <code>indicado_por</code> column, which the view does not expose, gets the default (<code>NULL</code>)."
  },
- "c26-3/15/x0:html": {
+ "c26-3/16/x0:html": {
   "src": "1dc635ef1688",
   "en": "<p>Notice that the <code>UPDATE … WHERE id = 4</code> through the view only reaches rows visible in the view: <code>UPDATE v_clientes_sp … WHERE id = 2</code> (a customer from RJ) would affect zero rows, with no error. The view's conditions are added to the statement's <code>WHERE</code>, and the <code>CHECK OPTION</code> checks the new row. Together, they make the view behave like “the table of SP customers”.</p>"
  },
- "c26-3/16:num": {
+ "c26-3/17:num": {
   "src": "846513e669a2",
   "en": "Exercise 5"
  },
- "c26-3/16:title": {
+ "c26-3/17:title": {
   "src": "243353026f40",
   "en": "Moving the customer to another state"
  },
- "c26-3/16:task": {
+ "c26-3/17:task": {
   "src": "ef4919aa6694",
   "en": "<p>Create the same <code>v_clientes_sp</code> with <code>WITH CHECK OPTION</code> and try, through it, to change customer 1's <code>uf</code> to <code>'RJ'</code>.</p>"
  },
- "c26-3/16/x0:html": {
+ "c26-3/17/x0:html": {
   "src": "cfad1144abff",
   "en": "<p><code>44000</code> is <code>with_check_option_violation</code>. The old row was in the view; the new one would not be. The <code>DETAIL</code> shows the failing row, with every column of the base table (including those the view hides), because whoever is running it has <code>SELECT</code> on the table. For a user who only has privileges on the view, PostgreSQL shows only the columns that user supplied, so the message is not a leakage channel.</p>"
  },
@@ -750,86 +758,94 @@
   "en": "<ul>\n  <li><strong><code>REFRESH MATERIALIZED VIEW mv</code></strong> runs the query, writes the result to a new heap and swaps the file (the <code>relfilenode</code> changes). It takes an <code>ACCESS EXCLUSIVE</code> lock: no one reads the MV until the end of the transaction.</li>\n  <li><strong><code>REFRESH MATERIALIZED VIEW CONCURRENTLY mv</code></strong> runs the query into a temporary result, compares it with the current content through a full join and applies only the difference with <code>DELETE</code> and <code>INSERT</code>. It takes an <code>EXCLUSIVE</code> lock (it blocks other refreshes and writes, but not reads). It requires a unique index, without <code>WHERE</code>, on columns (not expressions) of the MV, and an MV that is already populated.</li>\n</ul>"
  },
  "c26-8/10:title": {
+  "src": "fae81e643476",
+  "en": "Swap the file or patch it"
+ },
+ "c26-8/10:caption": {
+  "src": "05ca132a2d8b",
+  "en": "A plain refresh writes a new file and shuts the door meanwhile. A concurrent one compares, writes only the difference and lets people read."
+ },
+ "c26-8/11:title": {
   "src": "964b6de868d0",
   "en": "A plain refresh swaps the file; a concurrent one applies the difference"
  },
- "c26-8/10:sql": {
+ "c26-8/11:sql": {
   "src": "d2e27f928625",
   "en": "SELECT relfilenode AS antes FROM pg_class WHERE relname = 'mv_vendas_dia';\nREFRESH MATERIALIZED VIEW mv_vendas_dia;\nSELECT relfilenode AS depois_refresh FROM pg_class WHERE relname = 'mv_vendas_dia';\n\nUPDATE vendas SET valor = valor + 1 WHERE id <= 100;     -- changes a few days\nREFRESH MATERIALIZED VIEW CONCURRENTLY mv_vendas_dia;\nSELECT relfilenode AS depois_concurrently FROM pg_class WHERE relname = 'mv_vendas_dia';\n\n-- this transaction's statistics: what CONCURRENTLY wrote to the MV\nSELECT n_tup_ins, n_tup_upd, n_tup_del\nFROM pg_stat_xact_user_tables WHERE relname = 'mv_vendas_dia';"
  },
- "c26-8/11:html": {
+ "c26-8/12:html": {
   "src": "0cc8cd6243a0",
   "en": "<p>The numbers in the last query add up both operations: the plain refresh inserted the whole MV into the new heap; the concurrent one deleted and reinserted only the rows whose values changed (the days and stores touched by the <code>UPDATE</code>). Notice that both refreshes ran <strong>inside</strong> the example's transaction: unlike <code>CREATE INDEX CONCURRENTLY</code>, <code>REFRESH … CONCURRENTLY</code> accepts a transaction block.</p>"
  },
- "c26-8/12:title": {
+ "c26-8/13:title": {
   "src": "dc40b6e89b06",
   "en": "No unique index, no CONCURRENTLY"
  },
- "c26-8/13:title": {
+ "c26-8/14:title": {
   "src": "fed7472f1d7a",
   "en": "WITH NO DATA: the MV exists but cannot be read"
  },
- "c26-8/14:html": {
+ "c26-8/15:html": {
   "src": "a393400d29a4",
   "en": "<p><code>WITH NO DATA</code> is useful in migrations: create the structure quickly and populate it later, outside the critical window. Until the first refresh (which cannot be <code>CONCURRENTLY</code>), any read fails with <code>55000</code>.</p>"
  },
- "c26-8/15:html": {
+ "c26-8/16:html": {
   "src": "ad95a85636d6",
   "en": "<p>The lab shows the difference in locks, recorded with two real sessions:</p>"
  },
- "c26-8/16:title": {
+ "c26-8/17:title": {
   "src": "837a1de0a3c4",
   "en": "REFRESH blocks readers; CONCURRENTLY does not"
  },
- "c26-8/17:label": {
+ "c26-8/18:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c26-8/17:title": {
+ "c26-8/18:title": {
   "src": "673f95c3e1a7",
   "en": "CONCURRENTLY is not free"
  },
- "c26-8/17/0:html": {
+ "c26-8/18/0:html": {
   "src": "61bdd8b2754a",
   "en": "<p>The concurrent refresh does all the work of the plain refresh (running the whole query) plus a <code>FULL OUTER JOIN</code> between the new result and the old one, and it produces dead tuples in the MV on every run (it is <code>DELETE</code> + <code>INSERT</code>), which autovacuum has to clean up. For MVs that are small or that change almost entirely on every refresh, it is slower than the plain one. Use it when readers cannot wait and the changed fraction is small. And two refreshes of the same MV never run in parallel: the second one waits.</p>"
  },
- "c26-8/18:num": {
+ "c26-8/19:num": {
   "src": "2d52d196a987",
   "en": "Exercise 12"
  },
- "c26-8/18:title": {
+ "c26-8/19:title": {
   "src": "ccbf50fafe8f",
   "en": "An MV ready for concurrent refresh"
  },
- "c26-8/18:task": {
+ "c26-8/19:task": {
   "src": "432be4faed47",
   "en": "<p>Create the materialized view <code>mv_cliente_resumo</code> with <code>cliente_id</code>, <code>compras</code> (a count) and <code>gasto</code> (the sum of <code>valor</code>) per customer, from <code>vendas</code>, and create the index needed for <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> to work. Run the concurrent refresh once at the end of the script.</p>"
  },
- "c26-8/18:hints/0": {
+ "c26-8/19:hints/0": {
   "src": "676e102e4343",
   "en": "The index must be <code>UNIQUE</code>, without <code>WHERE</code>, on column(s) of the MV."
  },
- "c26-8/18/x0:html": {
+ "c26-8/19/x0:html": {
   "src": "6a202ea0cc77",
   "en": "<p>The unique index is what lets the concurrent refresh match each new row with the old one. A unique index with <code>WHERE</code> (partial) or on an expression does not work. Having the unique key also protects against a silent bug: if the MV's query produces duplicate keys, the concurrent refresh fails with an error, whereas the plain one would accept and write the duplicates (or fail when creating the unique index).</p>"
  },
- "c26-8/19:num": {
+ "c26-8/20:num": {
   "src": "644f4852b1bb",
   "en": "Exercise 13"
  },
- "c26-8/19:title": {
+ "c26-8/20:title": {
   "src": "8ad6d34c4e94",
   "en": "The stale MV"
  },
- "c26-8/19:task": {
+ "c26-8/20:task": {
   "src": "3d6122dfd0f4",
   "en": "<p>In a script: insert into <code>vendas</code> a sale <code>(80001, 1, 1, 1, 1000, '2025-06-15 12:00-03')</code>. Then return <code>dia</code>, <code>loja</code>, <code>vendas</code> and <code>receita</code> from <code>mv_vendas_dia</code> for the day <code>2025-06-15</code> and store 1 <strong>after</strong> a refresh (the refresh must be in your script).</p>"
  },
- "c26-8/19:hints/0": {
+ "c26-8/20:hints/0": {
   "src": "bc037a9641bb",
   "en": "Without a refresh, the MV shows the old number. Either refresh mode works."
  },
- "c26-8/19/x0:html": {
+ "c26-8/20/x0:html": {
   "src": "f3f460b32b81",
   "en": "<p>Run the same script without the <code>REFRESH</code> and compare: the MV keeps the old count, and nothing in the database warns you that it is stale. If you need to show “data as of HH:MM”, record the time of the last refresh yourself (a control table updated in the same transaction as the refresh), because PostgreSQL does not record it anywhere.</p>"
  },

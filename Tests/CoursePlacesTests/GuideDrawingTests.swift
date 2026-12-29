@@ -16,6 +16,8 @@ import Testing
             if case .drawing(let id, _, _) = block { id } else { nil }
         }
         #expect(ids.sorted() == SQLFigures.all.ids.sorted())
+        // Duas figuras com o mesmo id: a primeira aparece nos dois capítulos, e a outra em nenhum.
+        #expect(Set(ids).count == ids.count)
     }
 
     /// Com `FIGURES=<pasta>`, grava as fotos. `ONLY=<ids>` escolhe os desenhos, e `STEPS=<n,n>`, os passos.

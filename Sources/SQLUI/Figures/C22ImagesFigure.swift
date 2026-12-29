@@ -13,7 +13,7 @@ struct PageImagesFigure: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            FigureToggle(title: "`full_page_writes`", isOn: Binding { story.enabled } set: { on in
+            FigureCheck("`full_page_writes`", isOn: Binding { story.enabled } set: { on in
                 story = PageImages(enabled: on)
             })
             pages

@@ -1,4 +1,4 @@
-import { drawing } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c13-5: quem esconde o fan-out é o DISTINCT, não as duplicatas
@@ -67,5 +67,33 @@ ${drawing('injection-parse', 'O mesmo termo, colado no texto ou mandado à parte
   {
     find: `15 dígitos significativos (0.1 vira 0.1)`,
     replace: `15 dígitos significativos (<code>0.30000000000000004</code>, que é quanto dá 0,1 + 0,2 em <code>float8</code>, vira <code>0.3</code>)`,
+  },
+  {
+    find: svgFigure('Fan-out: um pagamento repetido por item', 1),
+    replace: ``,
+  },
+  {
+    find: `(o <em>fan-out</em>). O <code>count(DISTINCT p.id)</code>`,
+    replace: `(o <em>fan-out</em>, que a <a href="#c05-5">figura do capítulo 5</a> deixa ver linha a linha). O <code>count(DISTINCT p.id)</code>`,
+  },
+  {
+    find: `(o capítulo de normalização discute o critério)`,
+    replace: `(o <a href="#c11-3">capítulo 11</a> discute o critério)`,
+  },
+  {
+    find: `o truque do capítulo de normalização)`,
+    replace: `o truque do <a href="#c11-6">capítulo 11</a>)`,
+  },
+  {
+    find: `como o capítulo de padrões de modelagem detalha`,
+    replace: `como o <a href="#c12-1">capítulo 12</a> detalha`,
+  },
+  {
+    find: `assunto do capítulo de busca textual.`,
+    replace: `assunto do <a href="#c10-7">capítulo 10</a>.`,
+  },
+  {
+    find: `páginas que o visibility map ainda`,
+    replace: `páginas que o <a href="#c14-5">visibility map</a> ainda`,
   },
 ];

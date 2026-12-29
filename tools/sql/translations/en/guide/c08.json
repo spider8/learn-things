@@ -852,8 +852,8 @@
   "en": "Top-N per group"
  },
  "c08-6/5:html": {
-  "src": "04a9ee37ec6e",
-  "en": "<p>The pattern is always: number within the partition in one layer, filter in the outer one. The numbering function determines what happens on ties (section 2). For N = 1, PostgreSQL also offers <code>DISTINCT ON</code>; for a small N with a suitable index, <code>LATERAL … LIMIT N</code> (<a href=\"#c07-4\">chapter 7</a>) can be faster, because it reads only N rows per group.</p>"
+  "src": "bca50c288b72",
+  "en": "<p>The pattern is always: number within the partition in one layer, filter in the outer one. The numbering function determines what happens on ties (section 2). For N = 1, PostgreSQL also offers <code>DISTINCT ON</code>; for a small N with a suitable index, <code>LATERAL … LIMIT N</code> (<a href=\"#c05-8\">chapter 5</a>) can be faster, because it reads only N rows per group.</p>"
  },
  "c08-6/6:title": {
   "src": "322603fb9f13",
@@ -1121,8 +1121,8 @@
   "en": "-- 1. Correlated subquery over the interval\nSELECT v.dia, v.receita,\n       (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY v2.receita)\n        FROM vendas_diarias v2\n        WHERE v2.dia BETWEEN v.dia - 6 AND v.dia)::numeric(12,2) AS mediana_7d\nFROM vendas_diarias v\nWHERE v.dia < date '2025-01-20'\nORDER BY v.dia;\n\n-- 2. The frame in an array, with the median computed over it\nSELECT dia, receita,\n       (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY x) FROM unnest(janela) AS x)::numeric(12,2) AS mediana_7d\nFROM (\n  SELECT dia, receita,\n         array_agg(receita) OVER (ORDER BY dia RANGE BETWEEN interval '6 days' PRECEDING AND CURRENT ROW) AS janela\n  FROM vendas_diarias\n) t\nWHERE dia < date '2025-01-20'\nORDER BY dia;"
  },
  "c08-7/23:html": {
-  "src": "fc07182fd280",
-  "en": "<p>In the second form, the date filter stays outside, for the reason given in section 4: inside, it would cut off the frame of the first days. For large series, form 1 with an index on <code>dia</code> scales better; form 2 materializes one array per row.</p>"
+  "src": "3f8364788e65",
+  "en": "<p>In the second form, the date filter stays outside, for the reason given in section 1: inside, it would cut off the frame of the first days. For large series, form 1 with an index on <code>dia</code> scales better; form 2 materializes one array per row.</p>"
  },
  "c08-7/24:num": {
   "src": "52ca9178491f",

@@ -1,4 +1,4 @@
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c14-1: a árvore parada vira uma busca que anda
@@ -71,5 +71,13 @@ export const edits = [
   {
     find: `<code>'%rust 12%'</code> gera vários trigramas, o GIN intersecta as listas e o <code>Recheck</code> confirma o padrão.`,
     replace: `<code>'%rust 12%'</code> gera vários trigramas, o GIN intersecta as listas e o <code>Recheck</code> confirma o padrão. O trigrama do fim da palavra, <code>"12 "</code>, fica de fora: com o <code>%</code> colado no 12, o título pode continuar, como em “Guia de Rust 126”.`,
+  },
+  {
+    find: `e por isso precisaram do heap.</p>`,
+    replace: `e por isso precisaram do heap. O bit apaga e acende na <a href="#c19-7">figura do capítulo 19</a>, com a mesma consulta antes e depois de um <code>UPDATE</code> e de um <code>VACUUM</code>.</p>`,
+  },
+  {
+    find: `É a estrutura de um mecanismo de busca.`,
+    replace: `É a estrutura de um mecanismo de busca, e a <a href="#c10-5">figura do capítulo 10</a> percorre as listas de uma consulta.`,
   },
 ];

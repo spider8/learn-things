@@ -78,5 +78,93 @@
   "rejects": [
    "ALTER TYPE status_fatura ADD VALUE 'outra';\nSELECT 'outra'::status_fatura;"
   ]
+ },
+ "c28-e13": {
+  "set": {
+   "verify": "SELECT i.indisvalid AS valido, i.indisready AS pronto, pg_get_indexdef(i.indexrelid) AS definicao\nFROM pg_index i\nWHERE i.indexrelid = to_regclass('faturas_status_idx');"
+  },
+  "cases": [
+   {
+    "pt": "com o índice inválido que sobrou de uma tentativa interrompida",
+    "en": "with the invalid index left over from an interrupted attempt",
+    "setup": "DROP INDEX IF EXISTS faturas_status_idx;\nCREATE INDEX faturas_status_idx ON faturas (status);\nUPDATE pg_index SET indisvalid = false WHERE indexrelid = 'faturas_status_idx'::regclass;"
+   },
+   {
+    "pt": "que olha como o índice foi construído",
+    "en": "that looks at how the index was built",
+    "setup": "DROP INDEX IF EXISTS faturas_status_idx;",
+    "verify": "SELECT i.xmin <> a.xmin AS sem_travar\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indexrelid AND a.attnum = 1\nWHERE i.indexrelid = to_regclass('faturas_status_idx');",
+    "says": [
+     {
+      "pt": "O índice fica certo, inclusive depois de uma falha, mas foi construído de uma vez só: enquanto isso, nenhuma escrita entra em faturas. Falta o CONCURRENTLY.",
+      "en": "The index comes out right, even after a failure, but it was built in one go: meanwhile, no write gets into faturas. CONCURRENTLY is missing."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY faturas_status_idx ON faturas (status);",
+   "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY IF NOT EXISTS faturas_status_idx ON faturas (status);",
+   "SET lock_timeout = '5s';\nDROP INDEX IF EXISTS faturas_status_idx;\nCREATE INDEX faturas_status_idx ON faturas (status);",
+   "SET lock_timeout = '5s';\nDROP INDEX CONCURRENTLY IF EXISTS faturas_status_idx;\nCREATE INDEX faturas_status_idx ON faturas (status);",
+   "SET lock_timeout = '5s';\nDROP INDEX CONCURRENTLY IF EXISTS faturas_status_idx;\nCREATE INDEX CONCURRENTLY faturas_status_idx ON faturas (conta_id);"
+  ],
+  "accepts": [
+   "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY IF NOT EXISTS faturas_status_idx ON faturas (status);\nREINDEX INDEX CONCURRENTLY faturas_status_idx;",
+   "SET lock_timeout TO '2s';\nDROP INDEX CONCURRENTLY IF EXISTS c28.faturas_status_idx;\nCREATE INDEX CONCURRENTLY faturas_status_idx ON c28.faturas USING btree (status);"
+  ]
+ },
+ "c28-e19": {
+  "set": {
+   "verify": "DROP TABLE IF EXISTS conferencia;\nCREATE TEMP TABLE conferencia AS\nSELECT (SELECT format_type(atttypid, atttypmod) FROM pg_attribute WHERE attrelid = 'faturas'::regclass AND attname = 'pago_em' AND NOT attisdropped) AS coluna,\n       (SELECT count(*) FROM faturas f WHERE status = 'paga' AND (to_jsonb(f) ->> 'pago_em')::timestamptz IS DISTINCT FROM vence_em::timestamptz) AS pagas_por_preencher,\n       (SELECT count(*) FROM faturas f WHERE status <> 'paga' AND to_jsonb(f) ->> 'pago_em' IS NOT NULL) AS outras_preenchidas,\n       (SELECT bool_and(convalidated) FROM pg_constraint WHERE conrelid = 'faturas'::regclass AND conname = 'pago_ck') AS regra_validada,\n       NULL::boolean AS recusa_paga_sem_data,\n       EXISTS (SELECT FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]\n               WHERE i.indrelid = 'faturas'::regclass AND a.attname = 'pago_em' AND i.indisvalid AND i.indpred IS NULL) AS indice_valido;\nDO $$ BEGIN\n  INSERT INTO faturas (id, conta_id, valor, vence_em, status) VALUES (900019, 1, 10, '2025-12-01', 'paga');\n  RAISE EXCEPTION 'entrou';\nEXCEPTION\n  WHEN check_violation THEN UPDATE conferencia SET recusa_paga_sem_data = true;\n  WHEN OTHERS THEN UPDATE conferencia SET recusa_paga_sem_data = false;\nEND $$;\nALTER TABLE faturas DROP COLUMN IF EXISTS pago_em CASCADE;\nSELECT * FROM conferencia;"
+  },
+  "cases": [
+   {
+    "pt": "que olha em quantas transações cada passo ficou",
+    "en": "that looks at how many transactions each step took",
+    "verify": "DROP TABLE IF EXISTS conferencia;\nCREATE TEMP TABLE conferencia AS\nSELECT NOT EXISTS (SELECT FROM faturas f JOIN pg_attribute a ON a.attrelid = f.tableoid AND a.attname = 'pago_em' WHERE f.status = 'paga' AND f.xmin = a.xmin) AS backfill_a_parte,\n       (SELECT count(DISTINCT f.xmin::text) > 1 FROM faturas f WHERE f.status = 'paga') AS em_lotes,\n       (SELECT max(age(d.xmin)) < min(f.menor) FROM pg_constraint c JOIN pg_depend d ON d.classid = 'pg_constraint'::regclass AND d.objid = c.oid,\n               (SELECT min(age(xmin)) AS menor FROM faturas WHERE status = 'paga') f\n        WHERE c.conrelid = 'faturas'::regclass AND c.conname = 'pago_ck') AS regra_depois_do_backfill,\n       (SELECT c.xmin <> min(d.xmin::text)::xid FROM pg_constraint c JOIN pg_depend d ON d.classid = 'pg_constraint'::regclass AND d.objid = c.oid\n        WHERE c.conrelid = 'faturas'::regclass AND c.conname = 'pago_ck' GROUP BY c.xmin::text::xid, c.xmin) AS validada_a_parte,\n       (SELECT bool_or(i.xmin <> ia.xmin) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]\n        JOIN pg_attribute ia ON ia.attrelid = i.indexrelid AND ia.attnum = 1\n        WHERE i.indrelid = 'faturas'::regclass AND a.attname = 'pago_em') AS indice_sem_travar;\nALTER TABLE faturas DROP COLUMN IF EXISTS pago_em CASCADE;\nSELECT * FROM conferencia;",
+    "says": [
+     {
+      "column": "backfill_a_parte",
+      "pt": "O estado final está certo, mas o backfill ficou na mesma transação do ADD COLUMN: o ACCESS EXCLUSIVE da coluna dura até a última linha atualizada.",
+      "en": "The final state is right, but the backfill is in the same transaction as the ADD COLUMN: the column's ACCESS EXCLUSIVE lasts until the last row is updated."
+     },
+     {
+      "column": "em_lotes",
+      "pt": "O estado final está certo, mas o backfill inteiro ficou numa transação só, com todas as faturas pagas travadas até o fim. Divida por faixas de id.",
+      "en": "The final state is right, but the whole backfill is in a single transaction, with every paid invoice locked until the end. Split it by id ranges."
+     },
+     {
+      "column": "regra_depois_do_backfill",
+      "pt": "O estado final está certo, mas a regra entrou antes de o backfill terminar. Nesse intervalo, qualquer UPDATE numa fatura paga antiga falharia.",
+      "en": "The final state is right, but the rule went in before the backfill finished. In between, any UPDATE to an old paid invoice would fail."
+     },
+     {
+      "column": "validada_a_parte",
+      "pt": "O estado final está certo, mas a regra foi criada e conferida no mesmo passo: a tabela inteira é lida com ACCESS EXCLUSIVE. Separe em NOT VALID e VALIDATE.",
+      "en": "The final state is right, but the rule was created and checked in the same step: the whole table is read under ACCESS EXCLUSIVE. Split it into NOT VALID and VALIDATE."
+     },
+     {
+      "column": "indice_sem_travar",
+      "pt": "O estado final está certo, mas o índice foi construído sem CONCURRENTLY, e as escritas em faturas esperam até ele ficar pronto.",
+      "en": "The final state is right, but the index was built without CONCURRENTLY, and writes to faturas wait until it is ready."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "BEGIN;\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga';\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL);\nCREATE INDEX ON faturas (pago_em);\nCOMMIT;",
+   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga';\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
+   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
+   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL);\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
+   "SET lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nDO $$\nDECLARE\n  ultimo int := 0;\nBEGIN\n  WHILE ultimo < (SELECT max(id) FROM faturas) LOOP\n    UPDATE faturas SET pago_em = vence_em\n    WHERE id > ultimo AND id <= ultimo + 5000 AND status = 'paga' AND pago_em IS NULL;\n    COMMIT;\n    ultimo := ultimo + 5000;\n  END LOOP;\nEND $$;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX faturas_pago_em_idx ON faturas (pago_em);\nRESET lock_timeout;",
+   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
+   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\n",
+   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);"
+  ],
+  "accepts": [
+   "BEGIN;\nSET LOCAL lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nCOMMIT;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nBEGIN;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\nCOMMIT;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);",
+   "ALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id <= 40000;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga' AND id > 40000;\nCREATE INDEX CONCURRENTLY ON faturas (pago_em);\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (NOT (status = 'paga' AND pago_em IS NULL)) NOT VALID;\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\n"
+  ]
  }
 }

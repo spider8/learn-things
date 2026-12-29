@@ -33,13 +33,13 @@ private struct DeepPageFigure: View {
             FigurePicker(label: lang.t("Form of the query", "Forma da consulta"), selection: $form, options: [
                 (.offset, "OFFSET"), (.keyset, lang.t("row comparison", "comparação de linhas")), (.expandedOr, lang.t("expanded OR", "OR expandido")),
             ])
-            QueryText(query(form, page), reserving: DeepPage.Form.allCases.map { query($0, DeepPage.all.last!) })
+            LiveSQL(query(form, page), reserving: DeepPage.Form.allCases.map { query($0, DeepPage.all.last!) })
             strip(page)
-            ValueSlider(label: lang.t("page asked for", "página pedida"), value: Binding { Double(index) } set: { place = $0 }, range: 0...Double(DeepPage.all.count - 1), text: lang.grouped(page.number))
+            ValueSlider(label: lang.t("page asked for", "página pedida"), value: Binding { Double(index) } set: { place = $0 }, range: 0...Double(DeepPage.all.count - 1), text: lang.number(page.number))
             ScoreRow {
-                ScoreTile(lang.grouped(page.rows(form)), lang.t("rows read", "linhas lidas"), tint: form == .keyset ? AccessInk.kept : AccessInk.wasted)
-                ScoreTile(lang.grouped(DeepPage.size), lang.t("rows returned", "linhas devolvidas"), tint: AccessInk.kept)
-                ScoreTile(lang.grouped(page.pages(form)), lang.t("8 KB pages", "páginas de 8 KB"), tint: form == .keyset ? AccessInk.kept : AccessInk.wasted)
+                ScoreTile(lang.number(page.rows(form)), lang.t("rows read", "linhas lidas"), tint: form == .keyset ? AccessInk.kept : AccessInk.wasted)
+                ScoreTile(lang.number(DeepPage.size), lang.t("rows returned", "linhas devolvidas"), tint: AccessInk.kept)
+                ScoreTile(lang.number(page.pages(form)), lang.t("8 KB pages", "páginas de 8 KB"), tint: form == .keyset ? AccessInk.kept : AccessInk.wasted)
             }
             FigureNote(note(form), reserving: DeepPage.Form.allCases.map(note), lines: .center)
                 .frame(maxWidth: 580 * scale.figureScale)
@@ -69,7 +69,7 @@ private struct DeepPageFigure: View {
             .font(font)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("Read and thrown away before the page: \(lang.grouped(page.rows(form) - DeepPage.size)) entries", "Lidas e jogadas fora antes da página: \(lang.grouped(page.rows(form) - DeepPage.size)) entradas"))
+        .accessibilityLabel(lang.t("Read and thrown away before the page: \(lang.number(page.rows(form) - DeepPage.size)) entries", "Lidas e jogadas fora antes da página: \(lang.number(page.rows(form) - DeepPage.size)) entradas"))
     }
 
     private func legend(_ symbol: String, _ tint: Color, _ text: String) -> some View {
@@ -117,7 +117,7 @@ private struct PageTurnFigure: View {
             ])
             FigureSteps(notes: notes(turn), tallest: [2]) { step in
                 VStack(spacing: 12) {
-                    QueryText(step < 2 ? Self.first : query(cursor), reserving: PageTurn.Cursor.allCases.map(query))
+                    LiveSQL(step < 2 ? Self.first : query(cursor), reserving: PageTurn.Cursor.allCases.map(query))
                     PageTurnRows(turn: turn, step: step)
                 }
             }

@@ -45,8 +45,8 @@ struct XidCircleFigure: View {
                         .accessibilityValue(millions(current))
                 }
                 FlowLayout(spacing: 14) {
-                    FigureToggle(title: lang.t("`VACUUM FREEZE` on the row", "`VACUUM FREEZE` na linha"), isOn: $frozen)
-                    FigureToggle(title: lang.t("without the stop at the end", "sem a parada do fim"), isOn: $lets)
+                    FigureCheck(lang.t("`VACUUM FREEZE` on the row", "`VACUUM FREEZE` na linha"), isOn: $frozen)
+                    FigureCheck(lang.t("without the stop at the end", "sem a parada do fim"), isOn: $lets)
                 }
             }
             FigureNote(note, reserving: notes, lines: .center).frame(maxWidth: 560)

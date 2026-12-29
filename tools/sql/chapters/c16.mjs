@@ -1,4 +1,4 @@
-import { drawing, quiz, svgFigure } from './svg.mjs';
+import { drawing, quiz, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c16-2: a conta e o tipo do parâmetro, desenhados
@@ -147,5 +147,9 @@ ${quiz({
     })}
 </section>
 <section class="sec" id="c16-12">`,
+  },
+  {
+    find: `<code>EXPLAIN ANALYZE DELETE …</code> apaga as linhas. <code>EXPLAIN ANALYZE</code> de um <code>UPDATE</code> dispara triggers, escreve WAL e segura locks. Em produção, meça DML dentro de <code>BEGIN; EXPLAIN ANALYZE …; ROLLBACK;</code>.`,
+    replace: `<code>EXPLAIN ANALYZE DELETE …</code> apaga as linhas, como o <a href="#c15-3">capítulo 15</a> mostrou. Em produção, meça DML dentro de <code>BEGIN; EXPLAIN ANALYZE …; ROLLBACK;</code>, sabendo que os triggers disparam, o WAL é escrito e os locks ficam até o <code>ROLLBACK</code>.`,
   },
 ];

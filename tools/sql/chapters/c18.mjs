@@ -1,5 +1,5 @@
 // Capítulo 18, transações e isolamento: de quando é a foto que cada comando lê, e quem escreve por baixo dela.
-import { drawing, exercise, svgFigure } from './svg.mjs';
+import { drawing, exercise, svgFigure } from './marks.mjs';
 
 const problems = [
   'ler um valor que a outra transação ainda não confirmou',
@@ -150,5 +150,29 @@ ${exercise({
       solution: levels(['READ COMMITTED', 'SERIALIZABLE', 'REPEATABLE READ', 'REPEATABLE READ', 'REPEATABLE READ', 'SERIALIZABLE']),
       explain: '<p>O caso 1 é o <em>dirty read</em>, que nenhum nível do PostgreSQL deixa acontecer. Os casos 3 e 5 (<em>read skew</em> e <em>phantom</em>) somem com uma foto só para a transação inteira. No 4, o <em>lost update</em>, a foto única também resolve, mas com um erro: a linha mudou depois dela, e o <code>UPDATE</code> cai com <code>40001</code>.</p><p>Os casos 2 e 6 são <em>write skew</em>. Cada transação leu uma foto correta e escreveu onde a outra não escreveu, então não há o que o <code>REPEATABLE READ</code> possa recusar. No 6 as escritas são <code>INSERT</code>s, e o que denuncia o conflito é a marca deixada pela leitura que contou zero.</p>',
     })}`,
+  },
+  {
+    find: `(o capítulo de MVCC fala de`,
+    replace: `(o <a href="#c19-8">capítulo 19</a> fala de`,
+  },
+  {
+    find: `Voltaremos a isso no capítulo de locks.`,
+    replace: `Voltaremos a isso no <a href="#c20-4">capítulo 20</a>.`,
+  },
+  {
+    find: `como o capítulo de locks detalha`,
+    replace: `como o <a href="#c20-4">capítulo 20</a> detalha`,
+  },
+  {
+    find: `ele produz deadlocks (capítulo de locks)`,
+    replace: `ele produz deadlocks (<a href="#c20-7">capítulo 20</a>)`,
+  },
+  {
+    find: `O capítulo de locks abre esse`,
+    replace: `O <a href="#c20-4">capítulo 20</a> abre esse`,
+  },
+  {
+    find: `O capítulo de locks grava isso`,
+    replace: `O <a href="#c20-5">capítulo 20</a> grava isso`,
   },
 ];

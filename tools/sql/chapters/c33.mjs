@@ -3,9 +3,9 @@ import { drawing, quiz, svgFigure } from './marks.mjs';
 
 export const edits = [
   {
-    find: `<p>O <code>xmin</code> da linha é exatamente o número da transação corrente.`,
-    replace: `<p>Só que o catálogo não usa a foto da sua transação. O servidor lê <code>pg_class</code> e <code>pg_attribute</code> com uma foto do momento. Uma sessão em <code>REPEATABLE READ</code>, com uma foto de dez minutos atrás, enxerga uma coluna que outra acabou de confirmar, porque não daria para ler as linhas com a definição velha. O preço aparece nos comandos que trocam o arquivo da tabela: depois de um <code>TRUNCATE</code> confirmado por outra sessão, aquela transação antiga encontra a tabela <strong>vazia</strong>, e não como ela era. A documentação chama esses comandos de não seguros para MVCC.</p>
-<p>O <code>xmin</code> da linha é exatamente o número da transação corrente.`,
+    find: `(veremos na seção sobre os outros bancos).</p>`,
+    replace: `(seção 9).</p>
+<p>Só que o catálogo não usa a foto da sua transação. O servidor lê <code>pg_class</code> e <code>pg_attribute</code> com uma foto do momento. Uma sessão em <code>REPEATABLE READ</code>, com uma foto de dez minutos atrás, enxerga uma coluna que outra acabou de confirmar, porque não daria para ler as linhas com a definição velha. O preço aparece nos comandos que trocam o arquivo da tabela: depois de um <code>TRUNCATE</code> confirmado por outra sessão, aquela transação antiga encontra a tabela <strong>vazia</strong>, e não como ela era. A documentação chama esses comandos de não seguros para MVCC.</p>`,
   },
   {
     find: `        WHERE i.indrelid = c.conrelid
@@ -86,5 +86,17 @@ export const edits = [
       why: `<p>As triggers são de cada chave, e não de cada par de tabelas. Uma chave grava duas na filha, para conferir <code>INSERT</code> e <code>UPDATE</code>, e duas na mãe, para reagir a <code>DELETE</code> e <code>UPDATE</code>. Duas chaves gravam o dobro, e apagar um cliente passa a disparar duas buscas em <code>troca</code>, uma por coluna. Confira contando <code>pg_trigger</code> por <code>tgrelid</code>.</p>`,
     })}
 <div class="x-ex" id="c33-e8"`,
+  },
+  {
+    find: `troca os arquivos e descarta o temporário. Durante tudo isso, a tabela fica sob <code>ACCESS EXCLUSIVE</code>.</p>`,
+    replace: `troca os arquivos e descarta o temporário. Durante tudo isso, a tabela fica sob <code>ACCESS EXCLUSIVE</code>. A <a href="#c02-11">figura do capítulo 2</a> compara os três preços: só o catálogo, a leitura e a reescrita.</p>`,
+  },
+  {
+    find: `(o capítulo de locks e o de migrations tratam disso)`,
+    replace: `(o <a href="#c20-8">capítulo 20</a> e o <a href="#c28-1">capítulo 29</a> tratam disso)`,
+  },
+  {
+    find: `é um erro conhecido de quem usa pools que preparam statements`,
+    replace: `é o erro que o <a href="#c21-10">capítulo 21</a> provocou, e em produção ele aparece em pools que preparam statements`,
   },
 ];

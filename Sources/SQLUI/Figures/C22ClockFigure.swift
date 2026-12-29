@@ -16,7 +16,7 @@ struct ClockSweepFigure: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            FigureToggle(title: lang.t("The scan uses a ring of 2 buffers", "A varredura usa um anel de 2 buffers"), isOn: Binding { ring } set: { on in
+            FigureCheck(lang.t("The scan uses a ring of 2 buffers", "A varredura usa um anel de 2 buffers"), isOn: Binding { ring } set: { on in
                 ring = on
                 restart()
             })

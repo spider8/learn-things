@@ -188,8 +188,8 @@
   "en": "// classic N+1: looks innocent\nconst clientes = await prisma.cliente.findMany({ where: { uf: \"SP\" } });          // 1 query\nfor (const c of clientes) {\n  c.pedidos = await prisma.pedido.findMany({ where: { clienteId: c.id } });       // N queries\n}\n\n// also N+1, hidden in a GraphQL resolver or a TypeORM lazy getter\nconst resolvers = { Cliente: { pedidos: (c) => db.pedidos.findByCliente(c.id) } };"
  },
  "c30-2/2:html": {
-  "src": "c6eb3bc01707",
-  "en": "<p>The solutions, in order of preference: (1) one query with a join or <code>LATERAL</code>, as in the previous section; (2) two queries, the second with all the ids at once (<code>= ANY($1)</code>), which is what Prisma's <code>include</code> and DataLoader do; (3) caching, which only disguises it.</p>"
+  "src": "06a628c7eaee",
+  "en": "<p>The solutions, in order of preference: (1) one query with a join or <code>LATERAL</code>, as in the previous section; (2) two queries, the second with all the ids at once (<code>= ANY($1)</code>), which is what Prisma's <code>include</code> and DataLoader do; (3) caching, which only disguises it. The round trips of each option, with the latency you choose, are in the <a href=\"#c16-4\">figure in chapter 16</a>.</p>"
  },
  "c30-2/3:title": {
   "src": "ea1b8dda6f7d",
@@ -300,8 +300,8 @@
   "en": "Custom and generic"
  },
  "c30-3/4:html": {
-  "src": "39fd92390896",
-  "en": "<p>For each execution, PostgreSQL chooses between a <em>custom</em> plan (replanned with the concrete values, optimal for them, but paying for planning every time) and a <em>generic</em> plan (planned once without the values, with average estimates, and reused). The first five executions are always custom. After that, it compares the estimated cost of the generic plan with the average of the custom ones and switches to the generic plan when it does not look more expensive. With uniform data, that is great. With skewed data, it is a trap: in <code>lancamentos</code>, account 1 has 90% of the rows and the others a few dozen each.</p>"
+  "src": "bbf07d2e12dc",
+  "en": "<p>For each execution, PostgreSQL chooses between a <em>custom</em> plan (replanned with the concrete values, optimal for them, but paying for planning every time) and a <em>generic</em> plan (planned once without the values, with average estimates, and reused). The first five executions are always custom (in the <a href=\"#c15-10\">figure in chapter 15</a>, you pick the five and watch the sixth decide). After that, it compares the estimated cost of the generic plan with the average of the custom ones and switches to the generic plan when it does not look more expensive. With uniform data, that is great. With skewed data, it is a trap: in <code>lancamentos</code>, account 1 has 90% of the rows and the others a few dozen each.</p>"
  },
  "c30-3/5:title": {
   "src": "2cd18e418257",
@@ -548,83 +548,91 @@
   "en": "<p>A classic starting point (from the PostgreSQL wiki and HikariCP) for the number of <strong>active</strong> connections: <code>connections ≈ cores × 2 + effective disks</code>. On a 16-vCPU server with an SSD (count it as 1), that gives ~33. The intuition: a connection only uses CPU when it is not waiting on I/O; beyond a few per core, they just get in each other's way. By Little's law, what fits through those ~33 connections is throughput ≈ connections ÷ average transaction duration: with 5 ms transactions, ~6,600 transactions per second. If a transaction stays open 200 ms waiting on an HTTP call in the middle of it, the same pool serves 165 per second. A short transaction is worth more than a large pool.</p>",
   "allow": "code"
  },
- "c30-4/17:label": {
+ "c30-4/17:title": {
+  "src": "29048de8df1c",
+  "en": "What fills the pool"
+ },
+ "c30-4/17:caption": {
+  "src": "0ffa0351ab69",
+  "en": "The connection is held for the whole transaction, including the time you spend waiting on others. The arithmetic assumes 5 ms of database work per transaction, on a 16-core server."
+ },
+ "c30-4/18:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c30-4/17:title": {
+ "c30-4/18:title": {
   "src": "6041da77ff7c",
   "en": "A transaction left open waiting on the network"
  },
- "c30-4/17/0:html": {
+ "c30-4/18/0:html": {
   "src": "11677acc6793",
   "en": "<p>The antipattern that exhausts pools most often: <code>BEGIN</code>, a <code>SELECT … FOR UPDATE</code>, a call to the payment gateway (300 ms), <code>UPDATE</code>, <code>COMMIT</code>. During the external call, the connection is busy, the row locks are held and the transaction's <em>xmin</em> holds back VACUUM. Make the external call outside the transaction (before it, or after it with an outbox, section 6), and set <code>idle_in_transaction_session_timeout</code> so that a bug like this kills the session instead of jamming the database.</p>"
  },
- "c30-4/18:label": {
+ "c30-4/19:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c30-4/18:question": {
+ "c30-4/19:question": {
   "src": "4075ac4253b6",
   "en": "Behind a PgBouncer in transaction mode, a reporting endpoint runs <code>SET statement_timeout = '10min'</code> before its heavy query. What happens to the rest of the system?"
  },
- "c30-4/18:why": {
+ "c30-4/19:why": {
   "src": "4e549818e3e4",
   "en": "<p>In transaction mode PgBouncer runs no reset between clients (<code>server_reset_query</code> only applies in session mode, by default). The <code>SET</code> stays on the server connection. The right way is <code>BEGIN; SET LOCAL statement_timeout = '10min'; …; COMMIT;</code>, or a dedicated role for reports with <code>ALTER ROLE relatorios SET statement_timeout = '10min'</code>.</p>"
  },
- "c30-4/18:options/A": {
+ "c30-4/19:options/A": {
   "src": "323829a5a73b",
   "en": "Nothing: PgBouncer discards settings at the end of each transaction."
  },
- "c30-4/18:options/C": {
+ "c30-4/19:options/C": {
   "src": "fd87e5bbd4ca",
   "en": "The <code>SET</code> fails, because PgBouncer in transaction mode blocks <code>SET</code>."
  },
- "c30-4/18:options/B": {
+ "c30-4/19:options/B": {
   "src": "1045eb4c7cdd",
   "en": "The real connection goes back to the pool with <code>statement_timeout = 10min</code>, and requests from other clients that get it inherit the value."
  },
- "c30-4/18:options/D": {
+ "c30-4/19:options/D": {
   "src": "3984e6664243",
   "en": "It applies only to the report, because PgBouncer keeps one connection per client."
  },
- "c30-4/19:num": {
+ "c30-4/20:num": {
   "src": "846513e669a2",
   "en": "Exercise 5"
  },
- "c30-4/19:title": {
+ "c30-4/20:title": {
   "src": "34042adeef0e",
   "en": "Size the pool"
  },
- "c30-4/19:task": {
+ "c30-4/20:task": {
   "src": "137aa2524fda",
   "en": "<p>A server has 32 vCPUs and an SSD volume (count it as 1 effective disk). The application runs in 12 pods. Compute <code>conexoes_banco</code> with the starting-point formula and <code>por_pod</code> (the split among the pods, rounded down) for a pool without PgBouncer.</p>"
  },
- "c30-4/19:hints/0": {
+ "c30-4/20:hints/0": {
   "src": "e0e4ef9c8468",
   "en": "<code>32 * 2 + 1</code>; to divide rounding down, use integer division or <code>floor</code>."
  },
- "c30-4/19/x0:html": {
+ "c30-4/20/x0:html": {
   "src": "40443aa095f0",
   "en": "<p>65 connections and 5 per pod. It looks like little, and that is intentional: if each pod opened 20, there would be 240 connections competing for 32 cores. When the number of pods varies (autoscaling), a central pooler is the way to keep the real connections constant. The formula is a starting point; the real tuning is done by measuring latency and throughput while varying the pool size, and by reserving connections for migrations, jobs and for you to be able to get in during an incident (<code>superuser_reserved_connections</code>, <code>reserved_connections</code> in PG 16+).</p>"
  },
- "c30-4/20:num": {
+ "c30-4/21:num": {
   "src": "a986db88d593",
   "en": "Exercise 6"
  },
- "c30-4/20:title": {
+ "c30-4/21:title": {
   "src": "4ad2f32b961a",
   "en": "What breaks in transaction mode"
  },
- "c30-4/20:task": {
+ "c30-4/21:task": {
   "src": "58f0f159a317",
   "en": "<p>A service is about to start connecting through a PgBouncer with <code>pool_mode = transaction</code>. It uses: <code>SET search_path TO tenant_42</code> at the start of each request; a job that takes <code>pg_advisory_lock(1)</code> so it does not run twice; <code>LISTEN pedidos_novos</code> in a worker; and Prisma with the default pool. For each one, say whether it breaks and how to fix it.</p>"
  },
- "c30-4/20:solution": {
+ "c30-4/21:solution": {
   "src": "894e85b89182",
   "en": "-- search_path per request\nBEGIN; SET LOCAL search_path TO tenant_42, public; ...; COMMIT;\n-- exclusive job\nBEGIN; SELECT pg_try_advisory_xact_lock(1); ...; COMMIT;\n-- LISTEN: a dedicated direct connection to PostgreSQL (no pooler)\n-- Prisma: ?pgbouncer=true in the URL (turns off named statements) or PgBouncer 1.21+ with max_prepared_statements"
  },
- "c30-4/20/x0:html": {
+ "c30-4/21/x0:html": {
   "src": "a6560e3824bb",
   "en": "<p>Up to PgBouncer 1.25, <code>SET search_path</code> without <code>LOCAL</code> leaks between tenants: a data leak, not just a bug. Version 1.26 started tracking that parameter with PostgreSQL 18, but don't bet tenant isolation on the version of the pooler. With <code>SET LOCAL</code> inside the transaction, the value goes away at <code>COMMIT</code> in any of them. The session advisory lock gets stuck on a real connection; the <code>_xact_</code> version lasts for the transaction, which forces the job to run inside a transaction (or use a direct connection). <code>LISTEN</code> needs a long-lived connection of its own: connect directly to the database, without a pooler. Prisma historically needed <code>pgbouncer=true</code> to avoid named statements; with PgBouncer 1.21+ and <code>max_prepared_statements</code>, that is no longer necessary.</p>"
  },
@@ -977,8 +985,8 @@
   "en": "API pagination: keyset with an opaque cursor"
  },
  "c30-7/0:html": {
-  "src": "300a3640dc3c",
-  "en": "<p><code>LIMIT 20 OFFSET 4000</code> has two problems in an API. Performance: the database produces and discards 4,000 rows to return 20, and the cost grows with the page number. Consistency: if new items come in at the top while the user is paging, everything shifts by one position and they see repeated items (or miss items, if something is deleted). Paging by key (<em>keyset</em> or <em>seek</em> pagination) solves both: instead of \"skip N\", the next page asks for \"the 20 after the last one you saw\".</p>"
+  "src": "42848960a55d",
+  "en": "<p><code>LIMIT 20 OFFSET 4000</code> has two problems in an API. Performance: the database produces and discards 4,000 rows to return 20, and the cost grows with the page number. Consistency: if new items come in at the top while the user is paging, everything shifts by one position and they see repeated items (or miss items, if something is deleted). Paging by key (<em>keyset</em> pagination, measured in <a href=\"#c16-5\">chapter 16</a>) solves both: instead of \"skip N\", the next page asks for \"the 20 after the last one you saw\".</p>"
  },
  "c30-7/1:html": {
   "src": "baed5017446a",

@@ -78,22 +78,7 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulo 24: os quatro caminhos dão os mesmos pares, e as páginas são as que o servidor conta.
-struct JoinFigureTests {
-    @Test(arguments: [false, true]) func everyWayFindsTheSamePairs(repeated: Bool) {
-        let paths = JoinPath.Way.allCases.map { JoinPath($0, repeated: repeated) }
-        let pairs = paths.map { path in Set(path.steps.flatMap(\.pairs)) }
-        #expect(Set(pairs).count == 1 && pairs[0].count == (repeated ? 11 : 8))
-        let reads = Dictionary(uniqueKeysWithValues: paths.map { ($0.way, $0.reads(through: $0.steps.count - 1)) })
-        #expect(reads[.loop] == (repeated ? 48 : 40))
-        #expect(reads[.hash] == 8)
-        // Só a conta repetida faz o merge voltar.
-        #expect(reads[.merge] == (repeated ? 11 : 8))
-        #expect(paths[3].steps.contains { $0.rewound } == repeated)
-        #expect((1...5).map(JoinPath.bucket) == [2, 2, 3, 3, 0])
-    }
-}
-
+/// Capítulo 24: as páginas são as que o servidor conta.
 extension DatabaseTests {
     @Test func theJoinTouchesThePagesInTheChart() async throws {
         let c = try Self.grader(fresh: true)
@@ -110,7 +95,7 @@ extension DatabaseTests {
         }
         for row in JoinPages.measured {
             // A tabela do capítulo é sorteada com semente; o índice pode mudar uma página ou outra.
-            for (way, off, name) in [(JoinPath.Way.index, ["hashjoin", "mergejoin"], "Nested Loop"), (.hash, ["nestloop", "mergejoin"], "Hash Join"), (.merge, ["nestloop", "hashjoin"], "Merge Join")] {
+            for (way, off, name) in [(JoinPages.Way.index, ["hashjoin", "mergejoin"], "Nested Loop"), (.hash, ["nestloop", "mergejoin"], "Hash Join"), (.merge, ["nestloop", "hashjoin"], "Merge Join")] {
                 let (count, join) = try await pages(row.clients, off: off)
                 #expect(join == name)
                 #expect(abs(count - row.pages(way)) <= max(3, row.pages(way) / 50), "\(row.clients) clientes, \(way): \(count)")

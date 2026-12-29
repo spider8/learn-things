@@ -1141,8 +1141,8 @@
   "en": "The column that isn't in the GROUP BY"
  },
  "c31-7/1:html": {
-  "src": "2ab3703aacb1",
-  "en": "<p>In the chapter on logical order we saw PostgreSQL refuse with <code>42803</code> a column that is neither grouped nor aggregated, except when it depends functionally on the grouped PK. MySQL, up to 5.7.5, accepted it and picked “any” value from the group (in practice, the one from the first row read, which changes with the plan). The <code>ONLY_FULL_GROUP_BY</code> mode, the default since then, refuses it like PostgreSQL, and MySQL also recognizes functional dependency (through the PK and through <code>UNIQUE NOT NULL</code>).</p>"
+  "src": "d6fc00967b79",
+  "en": "<p>In <a href=\"#c04-4\">chapter 4</a> we saw PostgreSQL refuse with <code>42803</code> a column that is neither grouped nor aggregated, except when it depends functionally on the grouped PK. MySQL, up to 5.7.5, accepted it and picked “any” value from the group (in practice, the one from the first row read, which changes with the plan). The <code>ONLY_FULL_GROUP_BY</code> mode, the default since then, refuses it like PostgreSQL, and MySQL also recognizes functional dependency (through the PK and through <code>UNIQUE NOT NULL</code>).</p>"
  },
  "c31-7/2:lang": {
   "src": "f460c882a18c",
@@ -1390,60 +1390,72 @@
   "src": "ec461783230e",
   "en": "SELECT DATEADD(month, 1, '2025-01-31');          -- 2025-02-28\nSELECT DATEDIFF(year, '2025-12-31', '2026-01-01');   -- 1: counts BOUNDARIES crossed, not complete years\nSELECT DATEDIFF(day, '2025-03-01 23:59', '2025-03-02 00:01');  -- 1, with 2 minutes between them\n-- datetime rounds to .000/.003/.007: '2025-03-01 23:59:59.999' becomes 2025-03-02 00:00:00.000\n-- and a BETWEEN '2025-03-01' AND '2025-03-01 23:59:59.999' includes the next day's midnight.\nSELECT SYSDATETIMEOFFSET() AT TIME ZONE 'E. South America Standard Time';  -- Windows time zone names"
  },
- "c31-8/12:label": {
+ "c31-8/12:html": {
+  "src": "8446d015933c",
+  "en": "<p>The store's order 215 was placed at 21:55 on November 8, Brasilia time, and paid 2 hours and 10 minutes later. How many days went by?</p>"
+ },
+ "c31-8/13:title": {
+  "src": "2c7f0c62fa6d",
+  "en": "Days, or midnights"
+ },
+ "c31-8/13:caption": {
+  "src": "84377795391a",
+  "en": "There is only one duration. How many midnights it crosses depends on where midnight is. Drag the order and change the time zone."
+ },
+ "c31-8/14:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c31-8/12:title": {
+ "c31-8/14:title": {
   "src": "480be4149b02",
   "en": "DATEDIFF is never the same function anywhere"
  },
- "c31-8/12/0:html": {
+ "c31-8/14/0:html": {
   "src": "da89ccea0c7d",
   "en": "<p>MySQL: <code>DATEDIFF(end, start)</code>, in days only, ignoring the time. SQL Server: <code>DATEDIFF(unit, start, end)</code>, counting unit boundaries crossed. Snowflake and Redshift follow SQL Server; BigQuery has <code>DATE_DIFF(end, start, unit)</code>. PostgreSQL has no <code>DATEDIFF</code>: subtracting <code>date</code>s gives an integer number of days, subtracting <code>timestamp</code>s gives an <code>interval</code>, and <code>age()</code> gives symbolic years/months/days. When translating, decide which semantics the business rule wants, because each gives different numbers near the boundaries.</p>",
   "allow": "code"
  },
- "c31-8/13:num": {
+ "c31-8/15:num": {
   "src": "7b2ad5d56360",
   "en": "Exercise 17"
  },
- "c31-8/13:title": {
+ "c31-8/15:title": {
   "src": "08d8542949a1",
   "en": "Translate SQL Server's DATEDIFF"
  },
- "c31-8/13:task": {
+ "c31-8/15:task": {
   "src": "99dc66948ccd",
   "en": "<p>In SQL Server, with dates in Brasília time, a report computes <code>DATEDIFF(day, p.criado_em, pg.pago_em)</code> for each completed payment and counts how many payments there are for each value. Reproduce it in PostgreSQL. Columns: <code>dias</code>, <code>pagamentos</code>. Consider only payments with <code>pago_em</code> filled in. The midnights are the ones in Brasília, whatever the session's <code>TimeZone</code>.</p>",
   "allow": "portuguese"
  },
- "c31-8/13:hints/0": {
+ "c31-8/15:hints/0": {
   "src": "e7e937463a30",
   "en": "<code>DATEDIFF(day, …)</code> counts how many midnights were crossed. How many are there between two instants?"
  },
- "c31-8/13:hints/1": {
+ "c31-8/15:hints/1": {
   "src": "175b7dbaa231",
   "en": "Subtract the <em>dates</em> in Brasília time (<code>AT TIME ZONE</code>), not the timestamps.",
   "allow": "portuguese"
  },
- "c31-8/13/x0:html": {
+ "c31-8/15/x0:html": {
   "src": "3c9c20769b62",
   "en": "<p>The tempting translation, <code>extract(day FROM pg.pago_em - p.criado_em)</code>, gives 0 for all of them: no payment takes 24 hours. But order 215, placed at 9:55 p.m. and paid at 12:05 a.m., crossed a midnight, and SQL Server's <code>DATEDIFF</code> counts 1. A plain <code>::date</code> would use the session's time zone, and on a connection in UTC the boundaries would be different. That is why the solution moves each instant to Brasília time with <code>AT TIME ZONE</code> before taking the date.</p>",
   "allow": "portuguese"
  },
- "c31-8/14:num": {
+ "c31-8/16:num": {
   "src": "2418af01c72c",
   "en": "Exercise 18"
  },
- "c31-8/14:title": {
+ "c31-8/16:title": {
   "src": "1bedd8dec022",
   "en": "The report that runs in UTC"
  },
- "c31-8/14:task": {
+ "c31-8/16:task": {
   "src": "1cc934c16aae",
   "en": "<p>How many orders fall on a <strong>different day</strong> when the date is computed in UTC instead of Brasília time? One row, one column (<code>pedidos</code>). Don't change the session's <code>TimeZone</code>: use <code>AT TIME ZONE</code>.</p>",
   "allow": "portuguese"
  },
- "c31-8/14/x0:html": {
+ "c31-8/16/x0:html": {
   "src": "a4f591d457f3",
   "en": "<p>They are the orders placed between 9 p.m. and midnight Brasília time (UTC−3, with no daylight saving time since 2019). This is the typical discrepancy between a dashboard that computes in the database and another that computes in a service configured for UTC. In MySQL, the same problem shows up with <code>TIMESTAMP</code> (which converts using the session's <code>time_zone</code>) and doesn't show up with <code>DATETIME</code> (which doesn't even know the time zone, which is worse).</p>",
   "allow": "portuguese"
@@ -1593,77 +1605,9 @@
   "src": "1b2401409bdc",
   "en": "<p>In PostgreSQL, the table is a <em>heap</em>: rows sit in pages in whatever order they fit, and every index (including the PK's) is a separate structure whose entries point to the row's physical position, the <code>ctid</code> (page, item). In InnoDB, the table <em>is</em> the primary key's B-tree: the leaves of the PK index hold the entire rows, sorted by PK. Secondary indexes store the PK value, not a physical position.</p>"
  },
- "c31-10/3:label": {
-  "src": "e3869d0d170d",
-  "en": "Heap with indexes versus clustered index"
- },
- "c31-10/3:caption": {
-  "src": "34595653bb82",
-  "en": "Two storage designs. SQLite resembles InnoDB (table = B-tree by <code>rowid</code>); SQL Server lets you choose (a table with a clustered index, the default when you create a PK, or a heap)."
- },
- "c31-10/3:svg/0": {
-  "src": "0492a6ddaa11",
-  "en": "PostgreSQL: heap + indexes pointing to ctid"
- },
- "c31-10/3:svg/1": {
-  "src": "71185f89e26f",
-  "en": "PK index (id)"
- },
- "c31-10/3:svg/2": {
-  "src": "2df7d54ce981",
-  "en": "index (email)"
- },
- "c31-10/3:svg/3": {
-  "src": "ee8a7a7a8c63",
-  "en": "heap"
- },
- "c31-10/3:svg/4": {
-  "src": "77e573bd04b3",
-  "en": "(0,1) id=1910"
- },
- "c31-10/3:svg/5": {
-  "src": "389089dd6ef6",
-  "en": "(0,2) id=1817"
- },
- "c31-10/3:svg/6": {
-  "src": "e9db4cb9081e",
-  "en": "arrival order"
- },
- "c31-10/3:svg/7": {
-  "src": "1b246b7fa45d",
-  "en": "InnoDB: the table is the PK B-tree"
- },
- "c31-10/3:svg/8": {
-  "src": "aefdef8077a5",
-  "en": "PK B-tree"
- },
- "c31-10/3:svg/9": {
-  "src": "fcc395dfb602",
-  "en": "leaves = whole rows"
- },
- "c31-10/3:svg/10": {
-  "src": "1e82955fc8b8",
-  "en": "sorted by id"
- },
- "c31-10/3:svg/11": {
-  "src": "2df7d54ce981",
-  "en": "index (email)"
- },
- "c31-10/3:svg/12": {
-  "src": "7dc9c017b14d",
-  "en": "stores the id"
- },
- "c31-10/3:svg/13": {
-  "src": "a590094e403f",
-  "en": "PG: an UPDATE creates a new heap version (new ctid) and, without HOT, new entries in every index."
- },
- "c31-10/3:svg/14": {
-  "src": "2c841486480f",
-  "en": "InnoDB: UPDATE changes the row in place and keeps the old version in the undo log; secondaries change only"
- },
- "c31-10/3:svg/15": {
-  "src": "f59206e10b03",
-  "en": "if the indexed column changes. In exchange, a secondary index lookup walks two B-trees."
+ "c31-10/3:html": {
+  "src": "51c3918ca959",
+  "en": "<p>Both organizations, with the same five rows and the steps of each search, are in the <a href=\"#c23-6\">figure in chapter 23</a>. SQLite looks like InnoDB: the table is a B-tree by <code>rowid</code>. SQL Server lets you choose between a table with a clustered index, the default when you create the primary key, and a heap.</p>"
  },
  "c31-10/4:html": {
   "src": "278956602425",
@@ -1706,86 +1650,98 @@
   "en": "<ul>\n  <li><strong>PostgreSQL REPEATABLE READ</strong> is <em>snapshot isolation</em>: every read sees the snapshot from the first statement. If you try to update a row that another transaction modified after your snapshot, you get <code>40001</code> and have to retry the transaction. There are no <em>gap locks</em>: <code>SELECT … FOR UPDATE</code> locks the rows read, not the ranges between them.</li>\n  <li><strong>InnoDB REPEATABLE READ</strong> (MySQL's default): plain reads use a snapshot, but locking reads (<code>FOR UPDATE</code>, <code>UPDATE</code>, <code>DELETE</code>) read the <em>latest</em> version and lock with <em>next-key locks</em>: the row and the gap before it. That prevents phantoms in locking reads, at the cost of blocking INSERTs into whole ranges (and of many deadlocks in queues and tables with concurrent INSERTs). An <code>UPDATE</code> can affect rows that your earlier <code>SELECT</code>, in the same transaction, didn't see.</li>\n  <li><strong>SQL Server READ COMMITTED</strong> (the default in on-premises installations) uses <em>shared locks</em> for reading: readers wait for writers. With <code>READ_COMMITTED_SNAPSHOT ON</code> (the default in Azure SQL Database), reads use old row versions, as in PostgreSQL: kept in tempdb by default on an installed SQL Server, or in the database itself when Accelerated Database Recovery is on, as it always is in Azure SQL. The separate <code>SNAPSHOT</code> level behaves like PostgreSQL's REPEATABLE READ (error 3960 on an update conflict).</li>\n  <li><strong>SQLite</strong>: one writer at a time for the whole database. In the default mode (a <em>rollback journal</em>, <code>DELETE</code> in <code>PRAGMA journal_mode</code>), the writer blocks readers during the commit; with <code>PRAGMA journal_mode = WAL</code>, readers and the writer coexist, but it is still one writer at a time. Write concurrency turns into <code>SQLITE_BUSY</code>, handled with <code>busy_timeout</code> and with <code>BEGIN IMMEDIATE</code> to take the write lock at the start.</li>\n</ul>"
  },
  "c31-10/14:html": {
+  "src": "98caea1d02d8",
+  "en": "<p>The <em>next-key lock</em> is the difference that shows up most in a migration. Room 1 is booked at 9:00, 11:00 and 14:00, and session A reads the three bookings with <code>FOR UPDATE</code>:</p>"
+ },
+ "c31-10/15:title": {
+  "src": "2fb1b62ab7fe",
+  "en": "What a locking read holds"
+ },
+ "c31-10/15:caption": {
+  "src": "4c85d4dd5e32",
+  "en": "One database locks the bookings; the other, the bookings and the empty spaces. The second prevents phantoms and gets in the neighbors' way. What InnoDB locks beyond 9:00 and 14:00 depends on the version, and the figure does not show it."
+ },
+ "c31-10/16:html": {
   "src": "ab7bf6a54588",
   "en": "<p>The lab below was recorded on a real PostgreSQL 18 with two sessions. The comments say what InnoDB would do in the same steps.</p>"
  },
- "c31-10/15:title": {
+ "c31-10/17:title": {
   "src": "a538c9f8eb8f",
   "en": "REPEATABLE READ in PostgreSQL: no gap locks, with a serialization error"
  },
- "c31-10/16:html": {
+ "c31-10/18:html": {
   "src": "5e7c8b187443",
   "en": "<p>Notice the two differences. B's insert into the range locked by A goes straight through: PostgreSQL protects rows, not ranges (to protect ranges, use <code>SERIALIZABLE</code>, which detects the conflict with predicate locks without blocking, or an exclusion constraint). And in the second block, PostgreSQL's REPEATABLE READ would rather abort than let A overwrite data it didn't see. MySQL's InnoDB would do the update “successfully” and lose B's change. MariaDB's did the same up to 11.6.1; from 11.6.2 on, <code>innodb_snapshot_isolation</code> is on by default, and the update fails with error 1020 and rolls the transaction back. Code written for MySQL that uses REPEATABLE READ rarely handles <code>40001</code>; when migrating to PostgreSQL, either you add retries or you use READ COMMITTED (PostgreSQL's default).</p>"
  },
- "c31-10/17:lang": {
+ "c31-10/19:lang": {
   "src": "7bfc3c21d7e7",
   "en": "sql server"
  },
- "c31-10/17:caption": {
+ "c31-10/19:caption": {
   "src": "725d4af7c0a6",
   "en": "SQL Server"
  },
- "c31-10/17:text": {
+ "c31-10/19:text": {
   "src": "f5936dc025d5",
   "en": "-- Read without waiting for writers: turn on versioning in the database (requires little activity at the time)\nALTER DATABASE loja SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;\nALTER DATABASE loja SET ALLOW_SNAPSHOT_ISOLATION ON;\n-- The dangerous shortcut, still common in legacy code: read with no lock and no consistency\nSELECT * FROM pedidos WITH (NOLOCK);   -- can read rows twice, skip rows, read uncommitted data"
  },
- "c31-10/18:lang": {
+ "c31-10/20:lang": {
   "src": "6d64a5ee3d48",
   "en": "sqlite"
  },
- "c31-10/18:caption": {
+ "c31-10/20:caption": {
   "src": "9f09ccbd1cfb",
   "en": "SQLite"
  },
- "c31-10/18:text": {
+ "c31-10/20:text": {
   "src": "c91ca6ba4b28",
   "en": "PRAGMA journal_mode = WAL;      -- readers don't block the writer (persisted in the file)\nPRAGMA busy_timeout = 5000;     -- wait up to 5 s for the lock instead of failing with SQLITE_BUSY\nPRAGMA synchronous = NORMAL;    -- common with WAL: durable up to the last checkpoint on power loss\nBEGIN IMMEDIATE;                -- takes the write lock right at BEGIN (avoids an upgrade deadlock)\nUPDATE contas SET saldo = saldo - 10 WHERE id = 1;\nCOMMIT;"
  },
- "c31-10/19:num": {
+ "c31-10/21:num": {
   "src": "52ca9178491f",
   "en": "Exercise 20"
  },
- "c31-10/19:title": {
+ "c31-10/21:title": {
   "src": "173cbf67223a",
   "en": "A job queue migrated from MySQL"
  },
- "c31-10/19:task": {
+ "c31-10/21:task": {
   "src": "d97877b118f6",
   "en": "<p>A job queue in MySQL uses REPEATABLE READ and <code>SELECT id FROM jobs WHERE status = 'novo' ORDER BY id LIMIT 1 FOR UPDATE</code>, followed by <code>UPDATE jobs SET status = 'rodando'</code>. With several workers, there are many deadlocks and much waiting. Explain why, and write the PostgreSQL version that lets several workers run without blocking each other.</p>"
  },
- "c31-10/19:solution": {
+ "c31-10/21:solution": {
   "src": "d5fa0ae3256e",
   "en": "WITH proximo AS (\n  SELECT id FROM heap_demo          -- imagine: jobs WHERE status = 'novo'\n  ORDER BY id\n  LIMIT 1\n  FOR UPDATE SKIP LOCKED\n)\nUPDATE heap_demo h SET txt = 'rodando'\nFROM proximo\nWHERE h.id = proximo.id\nRETURNING h.id;"
  },
- "c31-10/19/x0:html": {
+ "c31-10/21/x0:html": {
   "src": "bf6eb13ea7d3",
   "en": "<p>In InnoDB, the <code>FOR UPDATE</code> with <code>ORDER BY … LIMIT</code> scans the index and locks the entries and gaps it walks with next-key locks; concurrent workers fight over the same entries and gaps, and inserts of new jobs wait on the gap locks. MySQL 8 also has <code>SKIP LOCKED</code>, which solves the contention per row, but the gap locks under REPEATABLE READ remain (which is why MySQL queues usually run under READ COMMITTED). In PostgreSQL, <code>FOR UPDATE SKIP LOCKED</code> skips rows locked by other workers, there are no gap locks, and the CTE with <code>UPDATE … RETURNING</code> claims and marks the job in a single statement. Run the solution: it uses <code>heap_demo</code> only as a stand-in for the jobs table.</p>"
  },
- "c31-10/20:label": {
+ "c31-10/22:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c31-10/20:question": {
+ "c31-10/22:question": {
   "src": "741ae77f6ec0",
   "en": "An SQLite application in WAL mode has 8 threads writing at the same time and gets <code>SQLITE_BUSY</code> often. What is the most likely cause?"
  },
- "c31-10/20:why": {
+ "c31-10/22:why": {
   "src": "b266d41b42af",
   "en": "<p>WAL allows concurrent readers alongside a writer, but it is still one writer per database. With <code>busy_timeout</code>, the threads wait instead of failing; with <code>BEGIN IMMEDIATE</code>, they avoid the case where two transactions start by reading and both try to become writers (one of them gets BUSY with no chance to wait). For a lot of concurrent writing, the answer is to serialize writes in the application or to use a server.</p>"
  },
- "c31-10/20:options/A": {
+ "c31-10/22:options/A": {
   "src": "a0dbfd722bae",
   "en": "WAL mode disables locks and corrupts concurrent writes."
  },
- "c31-10/20:options/C": {
+ "c31-10/22:options/C": {
   "src": "a83b40c5ac80",
   "en": "A missing index: slow writes block each other row by row."
  },
- "c31-10/20:options/D": {
+ "c31-10/22:options/D": {
   "src": "c24c4eaae139",
   "en": "The default isolation level is SERIALIZABLE and produces serialization conflicts."
  },
- "c31-10/20:options/B": {
+ "c31-10/22:options/B": {
   "src": "bffdabe98fb4",
   "en": "SQLite allows only one writer at a time; without <code>busy_timeout</code>, whoever can't get the lock fails immediately."
  },

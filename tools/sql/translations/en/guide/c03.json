@@ -1079,8 +1079,8 @@
   "en": "Older transactions keep seeing the rows"
  },
  "c03-9/1:rows/6/2": {
-  "src": "f4545990be43",
-  "en": "Doesn't respect snapshots: an older <code>REPEATABLE READ</code> transaction sees the table empty"
+  "src": "89428eef4832",
+  "en": "Doesn't respect <em>snapshots</em>, the picture of the data each transaction sees: an older <code>REPEATABLE READ</code> transaction sees the table empty"
  },
  "c03-9/1:rows/7/0": {
   "src": "0596e8abbafb",
@@ -1203,8 +1203,8 @@
   "en": "CTEs that modify data"
  },
  "c03-10/0:html": {
-  "src": "ea9de84c45f1",
-  "en": "<p>In PostgreSQL, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> and <code>MERGE</code> with <code>RETURNING</code> can appear inside a <code>WITH</code>. The whole thing is a single statement: atomic, with a single snapshot, and with FKs checked at the end (CHECK, NOT NULL and UNIQUE are still checked row by row). The canonical use is moving rows between tables with no window for inconsistency:</p>"
+  "src": "5b68daa451d2",
+  "en": "<p>In PostgreSQL, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> and <code>MERGE</code> with <code>RETURNING</code> can appear inside a <code>WITH</code>. The whole thing is a single statement: atomic, with a single snapshot (<a href=\"#c19-2\">chapter 19</a>), and with FKs checked at the end (CHECK, NOT NULL and UNIQUE are still checked row by row). The canonical use is moving rows between tables with no window for inconsistency:</p>"
  },
  "c03-10/1:title": {
   "src": "738d9c1e0e4e",

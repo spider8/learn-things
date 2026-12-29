@@ -249,9 +249,9 @@ private struct PercentileFigure: View {
             }
             chart(sketch)
             HStack(alignment: .top, spacing: 10) {
-                FigureCount(value: money(sketch.continuous), label: "percentile_cont", tint: RowInk.work)
-                FigureCount(value: money(Double(sketch.discrete)), label: "percentile_disc", tint: RowInk.kept)
-                FigureCount(value: money(PercentileSketch.mean), label: lang.t("mean (avg)", "média (avg)"), tint: RowInk.key)
+                ScoreTile(money(sketch.continuous), "percentile_cont", tint: RowInk.work)
+                ScoreTile(money(Double(sketch.discrete)), "percentile_disc", tint: RowInk.kept)
+                ScoreTile(money(PercentileSketch.mean), lang.t("mean (avg)", "média (avg)"), tint: RowInk.key)
             }
             FigureNote(note(sketch), reserving: (0...20).map { note(PercentileSketch(hundredths: $0 * 5)) }, lines: .center).frame(maxWidth: 560)
         }

@@ -24,7 +24,7 @@ struct TupleLayoutFigure: View {
                 FigurePicker(label: lang.t("Column order", "Ordem das colunas"), selection: order, options: [
                     (Order.bad, "ruim"), (.good, "boa"), (.own, lang.t("yours", "a sua")),
                 ])
-                FigureToggle(title: lang.t("A ninth column, `i boolean`", "Uma nona coluna, `i boolean`"), isOn: extra)
+                FigureCheck(lang.t("A ninth column, `i boolean`", "Uma nona coluna, `i boolean`"), isOn: extra)
             }
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 26) { list; bytes(layout) }

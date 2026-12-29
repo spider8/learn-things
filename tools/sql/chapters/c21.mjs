@@ -1,5 +1,5 @@
 // Capítulo 21, o caminho de uma query: o que passa entre as etapas, quem puxa as linhas e o que a sessão segura.
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c21-1: a consulta que atravessa, no lugar do mapa parado
@@ -157,5 +157,21 @@ ORDER BY comando;</pre><template class="x-hints"><div class="x-hint">Comece pelo
   (6, '-',        '00000')
 ) AS r(comando, etapa, sqlstate)
 ORDER BY comando;</pre>`,
+  },
+  {
+    find: ` O pipeline é este:</p>`,
+    replace: `</p>`,
+  },
+  {
+    find: `<p>Escolha uma consulta e, antes`,
+    replace: `<p>A figura mostra as etapas em ordem. Escolha uma consulta e, antes`,
+  },
+  {
+    find: `Num servidor comum essa consulta lista <code>client backend</code>, <code>checkpointer</code>, <code>background writer</code>, <code>walwriter</code>, <code>autovacuum launcher</code> e outros. O servidor do app mostra quase todos; falta o <code>autovacuum launcher</code>, porque o autovacuum está desligado de propósito, e aparecem os <code>io worker</code> do PostgreSQL 18. O`,
+    replace: `São os vizinhos da caixa acima, um tipo por linha. O`,
+  },
+  {
+    find: `o capítulo de índices e planos aprofunda`,
+    replace: `o <a href="#c15-2">capítulo 15</a> aprofunda`,
   },
 ];

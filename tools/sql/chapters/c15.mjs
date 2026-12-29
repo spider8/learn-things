@@ -1,4 +1,4 @@
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c15-1: o plano parado vira um plano que pede linhas

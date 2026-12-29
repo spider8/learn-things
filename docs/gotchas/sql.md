@@ -378,3 +378,13 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Um `CREATE DATABASE` continua depois que o app fecha.** O servidor segue no ar, e o banco só aparece em
   `pg_database` no fim: o app reaberto tentava criar o mesmo e parava num `23505`. Quem cria ou apaga banco usa
   `StoreDatabase.administrator()`, que segura uma trava consultiva até a conexão fechar.
+- **Duas figuras com o mesmo id não dão erro.** O segundo capítulo mostra a figura do primeiro. `GuideDrawingTests`
+  agora confere; com os ids de exemplo e de exercício, procure o id antes de criar.
+- **`find` dos capítulos é texto, não regex, e conta no guia inteiro.** Uma frase que se repete em outro capítulo
+  casa duas vezes: leve mais contexto. E a legenda de `drawing` é HTML: `<code>`, não crase.
+- **Resposta com `CONCURRENTLY`, `VACUUM` ou `DO … COMMIT` persiste no banco de correção.** O app renova a cópia
+  depois. Num teste, cada resposta crua pede uma cópia nova.
+- **Para saber se um passo veio em outra transação, compare o `xmin`.** O de `pg_constraint` muda no `VALIDATE`, e o
+  de `pg_index`, a cada virada do `CONCURRENTLY`. Igual ao da criação, foi tudo num passo só.
+- **O `ANALYZE` sorteia, e o custo de uma fração pequena anda mais de 12% entre rodadas.** Teste que compara custos usa
+  `SET LOCAL default_statistics_target = 1000` antes, e a amostra vira a tabela inteira (até 300 mil linhas).

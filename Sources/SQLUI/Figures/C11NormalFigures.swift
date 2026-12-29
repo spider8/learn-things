@@ -247,10 +247,10 @@ private struct SpuriousJoinFigure: View {
                         parts(sketch, step)
                     }
                     HStack(spacing: 8) {
-                        FigureCount(value: "\(whole.original)", label: lang.t("original", "originais"), minimum: 70)
-                        FigureCount(value: "\(whole.rebuilt)", label: lang.t("rebuilt", "refeitas"), tint: whole.rebuilt == whole.original ? RowInk.kept : RowInk.dropped, minimum: 70)
-                        FigureCount(value: "\(whole.spurious)", label: lang.t("spurious", "espúrias"), tint: whole.spurious == 0 ? RowInk.kept : RowInk.dropped, minimum: 70)
-                        FigureCount(value: "\(whole.lost)", label: lang.t("lost", "perdidas"), tint: whole.lost == 0 ? RowInk.kept : RowInk.dropped, minimum: 70)
+                        ScoreTile("\(whole.original)", lang.t("original", "originais"), minimum: 70)
+                        ScoreTile("\(whole.rebuilt)", lang.t("rebuilt", "refeitas"), tint: whole.rebuilt == whole.original ? RowInk.kept : RowInk.dropped, minimum: 70)
+                        ScoreTile("\(whole.spurious)", lang.t("spurious", "espúrias"), tint: whole.spurious == 0 ? RowInk.kept : RowInk.dropped, minimum: 70)
+                        ScoreTile("\(whole.lost)", lang.t("lost", "perdidas"), tint: whole.lost == 0 ? RowInk.kept : RowInk.dropped, minimum: 70)
                     }
                     .opacity(step == 3 ? 1 : 0)
                     .accessibilityHidden(step != 3)
@@ -398,7 +398,7 @@ private struct ClosureFigure: View {
                     }
                     .frame(maxWidth: 520 * scale.figureScale)
                     HStack(spacing: 10) {
-                        FigureCount(value: lang.t("\(set.count) of 12", "\(set.count) de 12"), label: lang.t("attributes in the closure", "atributos no fecho"), tint: set.count == 12 ? RowInk.kept : RowInk.work)
+                        ScoreTile(lang.t("\(set.count) of 12", "\(set.count) de 12"), lang.t("attributes in the closure", "atributos no fecho"), tint: set.count == 12 ? RowInk.kept : RowInk.work)
                         if done && start == Set(ClosureSketch.key) { legend.transition(.opacity) }
                     }
                     TileGrid(minimum: 160) {

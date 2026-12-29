@@ -1,5 +1,5 @@
 // Capítulo 19, MVCC: a página, o snapshot, o horizonte e o círculo dos xids viram figuras.
-import { drawing, exercise, svgFigure } from './svg.mjs';
+import { drawing, exercise, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c19-1: a página parada vira a vida de uma página, com os números que o exemplo seguinte lê

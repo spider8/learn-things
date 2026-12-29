@@ -141,7 +141,7 @@ private struct HashRingFigure: View {
                 NamedPicker(label: "Shards", selection: $fifth, options: [(false, "4"), (true, "5")])
                 NamedPicker(label: lang.t("Points per shard on the ring", "Pontos por shard no anel"), selection: $spots, options: Self.choices.map { ($0, "\($0)") })
             }
-            Abreast(minimum: 640, spacing: 16, alignment: .top) {
+            SideBySide(minimum: 640, spacing: 16) {
                 panel("hash % \(grown ? 5 : 4)", .modulo, grown) { ModuloColumns(servers: grown ? 5 : 4) }
                 panel(lang.t("ring", "anel"), .ring(spots), grown) { RingDrawing(servers: grown ? 5 : 4, spots: spots) }
             }

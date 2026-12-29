@@ -34,7 +34,7 @@ private struct AccessCostFigure: View {
                 NamedPicker(label: lang.t("Column", "Coluna"), selection: $column, options: AccessCosts.Column.allCases.map { ($0, $0.rawValue) })
                 NamedPicker(label: "random_page_cost", selection: $ssd, options: [(false, "4"), (true, lang.fraction(1.1))])
             }
-            QueryText("SELECT * FROM eventos WHERE \(column.rawValue) BETWEEN 1 AND \(rows(at))", reserving: ["SELECT * FROM eventos WHERE usuario_id BETWEEN 1 AND 200000"])
+            LiveSQL("SELECT * FROM eventos WHERE \(column.rawValue) BETWEEN 1 AND \(rows(at))", reserving: ["SELECT * FROM eventos WHERE usuario_id BETWEEN 1 AND 200000"])
             CurveChart(
                 curves: AccessCosts.Path.allCases.map { path in
                     .init(name: path.rawValue, tint: Self.tint[path]!, points: costs.points.map { ($0.share, costs.cost(path, share: $0.share)) }, labelAt: label(path).at, side: label(path).side)
@@ -43,7 +43,7 @@ private struct AccessCostFigure: View {
                 cursor: Binding { at } set: { share = $0 },
                 cursorName: lang.t("share of the table", "fração da tabela"),
                 x: 0.1...100, y: 0...11_500, ticks: ([20, 40, 60, 80, 100], [0, 2000, 4000, 6000, 8000, 10_000]),
-                format: ({ lang.percent($0) }, { lang.grouped(Int($0)) }),
+                format: ({ lang.percent($0) }, { lang.number(Int($0)) }),
                 titles: (lang.t("share of the table that the query asks for", "fração da tabela que a consulta pede"), lang.t("cost, in the planner's units", "custo, na unidade do planner")),
                 logarithmic: (false, false),
                 summary: lang.t("The cost of the three paths as the query asks for more of the table. The Seq Scan always costs 4,525 and wins from \(lang.percent(crossing)) on.",
@@ -51,9 +51,9 @@ private struct AccessCostFigure: View {
             ValueSlider(label: lang.t("rows asked for", "linhas pedidas"), value: Binding { at } set: { share = $0 }, range: 0.1...100, text: lang.percent(at, digits: at < 10 ? 1 : 0))
             ScoreRow {
                 ForEach(AccessCosts.Path.allCases, id: \.self) { path in
-                    ScoreTile(lang.grouped(Int(costs.cost(path, share: at).rounded())), path.rawValue, tint: Self.tint[path]!, lit: path == choice, minimum: 84)
+                    ScoreTile(lang.number(Int(costs.cost(path, share: at).rounded())), path.rawValue, tint: Self.tint[path]!, lit: path == choice, minimum: 84)
                 }
-                ScoreTile(lang.grouped(AccessCosts.pages(column, share: at)), lang.t("pages with a row", "páginas com linhas"), tint: AccessInk.table, minimum: 84)
+                ScoreTile(lang.number(AccessCosts.pages(column, share: at)), lang.t("pages with a row", "páginas com linhas"), tint: AccessInk.table, minimum: 84)
             }
             FigureNote(note(column, ssd), reserving: AccessCosts.Column.allCases.flatMap { [note($0, false), note($0, true)] }, lines: .center)
                 .frame(maxWidth: 580 * scale.figureScale)

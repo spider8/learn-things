@@ -246,7 +246,7 @@ private struct VisibilityMapFigure: View {
                     (touched, vacuumed) = (nil, true)
                 }
                 .controlSize(.small)
-                FigureToggle(title: lang.t("end with `ROLLBACK`", "terminar com `ROLLBACK`"), isOn: $undone)
+                FigureCheck(lang.t("end with `ROLLBACK`", "terminar com `ROLLBACK`"), isOn: $undone)
             }
             VStack(spacing: 5) {
                 FigureTitle("Heap Fetches: \(lang.number(map.heapFetches))", color: map.heapFetches == 0 ? Theme.pass : Theme.warn, mono: true)

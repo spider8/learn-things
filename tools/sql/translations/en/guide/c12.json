@@ -36,8 +36,8 @@
   "en": "Adjacency: writing is trivial, reading requires recursion"
  },
  "c12-1/5:html": {
-  "src": "ffdc58e284b2",
-  "en": "<p>The adjacency list is the normalized representation: each fact (“the parent of Notebooks is Computadores”) appears once. Inserting, moving and deleting are one-row operations. The price is in reading: “all descendants” has arbitrary depth, and SQL without recursion can only do a fixed number of joins. The standard answer is <code>WITH RECURSIVE</code>:</p>"
+  "src": "bd59e23dafeb",
+  "en": "<p>The adjacency list is the normalized representation: each fact (“the parent of Notebooks is Computadores”) appears once. Inserting, moving and deleting are one-row operations. The price is in reading: “all descendants” has arbitrary depth, and SQL without recursion can only do a fixed number of joins. The standard answer is <code>WITH RECURSIVE</code>, from <a href=\"#c07-6\">chapter 7</a>:</p>"
  },
  "c12-1/6:title": {
   "src": "9cac4189fc2c",
@@ -57,8 +57,8 @@
   "en": "Cycles"
  },
  "c12-1/10:html": {
-  "src": "d6a318f6310c",
-  "en": "<p>Nothing in the schema prevents a cycle: all it takes is an <code>UPDATE</code> that makes a category a descendant of itself. With a cycle, the recursive CTE never ends (without a <code>statement_timeout</code>, it consumes memory and disk until someone cancels it). PostgreSQL 14 brought the <code>CYCLE</code> clause, from the SQL standard, which marks and stops paths that revisit a node:</p>"
+  "src": "729933275268",
+  "en": "<p>Nothing in the schema prevents a cycle: all it takes is an <code>UPDATE</code> that makes a category a descendant of itself. With a cycle, the recursive CTE never ends (without a <code>statement_timeout</code>, it consumes memory and disk until someone cancels it). The <code>CYCLE</code> clause, also from <a href=\"#c07-7\">chapter 7</a>, marks and stops paths that revisit a node:</p>"
  },
  "c12-1/11:title": {
   "src": "7626b8139d4c",
@@ -782,8 +782,8 @@
   "en": "Table per type (class table inheritance)"
  },
  "c12-4/17:html": {
-  "src": "68f0dfc78067",
-  "en": "<p>The same pattern solves another polymorphism problem: entities with subtypes that have different attributes. Marketplace partners are individuals (CPF, date of birth) or companies (CNPJ, legal name). <code>parceiros</code> holds the common attributes and the type; <code>parceiros_pf</code> and <code>parceiros_pj</code> hold the specific ones. The composite FK trick, which we saw in the normalization chapter, ties down the subtype:</p>"
+  "src": "e0323189f68a",
+  "en": "<p>The same pattern solves another polymorphism problem: entities with subtypes that have different attributes. Marketplace partners are individuals (CPF, date of birth) or companies (CNPJ, legal name). <code>parceiros</code> holds the common attributes and the type; <code>parceiros_pf</code> and <code>parceiros_pj</code> hold the specific ones. The composite FK trick, which we saw in <a href=\"#c11-6\">chapter 11</a>, ties down the subtype:</p>"
  },
  "c12-4/18:title": {
   "src": "135e9b5a49f9",
@@ -1114,8 +1114,8 @@
   "en": "SELECT * FROM contas_ativas ORDER BY id;\n\n-- simple views are updatable: the UPDATE goes through to the table\nUPDATE contas_ativas SET nome = 'Bruno L.' WHERE id = 2;\n-- ... but it only sees active rows: account 3 (deleted) is not updated\nUPDATE contas_ativas SET nome = 'fantasma' WHERE id = 3;\nSELECT id, nome, excluido_em FROM contas_usuario WHERE id IN (2, 3) ORDER BY id;"
  },
  "c12-6/9:html": {
-  "src": "23a3203f320f",
-  "en": "<p>The view is <em>automatically updatable</em> (one table, no aggregation): <code>UPDATE</code> and <code>DELETE</code> on it become operations on the table, restricted to the visible rows. With <code>WITH CHECK OPTION</code>, an <code>INSERT</code> or <code>UPDATE</code> through the view that would produce an invisible row is rejected. You can go further: rename the table to <code>contas_usuario_todas</code>, create the view with the old name and an <code>INSTEAD OF DELETE</code> rule/trigger that does the soft delete. The application does not even notice. The more robust alternative, which does not depend on every query using the right view, is Row Level Security, the subject of the security chapter.</p>"
+  "src": "2b54cbbb95d2",
+  "en": "<p>The view is <em>automatically updatable</em> (one table, no aggregation): <code>UPDATE</code> and <code>DELETE</code> on it become operations on the table, restricted to the visible rows. With <code>WITH CHECK OPTION</code>, an <code>INSERT</code> or <code>UPDATE</code> through the view that would produce an invisible row is rejected. You can go further: rename the table to <code>contas_usuario_todas</code>, create the view with the old name and an <code>INSTEAD OF DELETE</code> rule/trigger that does the soft delete. The application does not even notice. The more robust alternative, which does not depend on every query using the right view, is Row Level Security, the subject of <a href=\"#c27-5\">chapter 28</a>.</p>"
  },
  "c12-6/10:text": {
   "src": "d78b4611397c",
@@ -1703,8 +1703,8 @@
   "en": "Filtering by tenant in every query"
  },
  "c12-8/10/0:html": {
-  "src": "2ef4bf91cab0",
-  "en": "<p>The composite FK prevents mixed data, but it does not prevent mixed <em>reads</em>: a <code>SELECT * FROM mt_pedidos WHERE id = 100</code> without the tenant returns order 100 from every store. Defense in depth is Row Level Security, with the tenant in a session variable (<code>current_setting('app.tenant_id')</code>) and policies on every table. The security chapter goes deeper into RLS, including the pitfalls with connection pools and with the table owner.</p>"
+  "src": "855225f6c952",
+  "en": "<p>The composite FK prevents mixed data, but it does not prevent mixed <em>reads</em>: a <code>SELECT * FROM mt_pedidos WHERE id = 100</code> without the tenant returns order 100 from every store. Defense in depth is Row Level Security, with the tenant in a session variable (<code>current_setting('app.tenant_id')</code>) and policies on every table. <a href=\"#c27-5\">Chapter 28</a> goes deeper into RLS, including the pitfalls with connection pools and with the table owner.</p>"
  },
  "c12-8/11:text": {
   "src": "5080ad6bcbf3",
@@ -2051,8 +2051,8 @@
   "en": "Installments that add up to the total"
  },
  "c12-10/10:html": {
-  "src": "9cb73e3c84b3",
-  "en": "<p>For proportional allocation (a discount distributed among items according to each one's amount), the fair rule is the <em>largest remainder</em> method: each item gets the floor of its exact share in cents, and the missing cents go to the items with the largest discarded fractional part. Exercise 30 implements this with window functions.</p>"
+  "src": "b1d5528d9415",
+  "en": "<p>For proportional allocation (a discount distributed among items according to each one's amount), the fair rule is the <em>largest remainder</em> method: each item gets the floor of its exact share in cents, and the missing cents go to the items with the largest discarded fractional part. Exercise 33 implements this with window functions.</p>"
  },
  "c12-10/11:text": {
   "src": "9a737d090b59",
@@ -2288,8 +2288,8 @@
   "en": "The associative table"
  },
  "c12-12/1:html": {
-  "src": "51550fcad933",
-  "en": "<p>Customers wish for products; one customer wishes for several products, one product is wished for by several customers. The associative table <code>lista_desejos</code> (wish list) has the two FKs, and their combination is the natural key. It also carries attributes <em>of the association</em>: when the product was added and with what priority. These attributes belong neither to the customer nor to the product, by the same logic as <code>preco_unitario</code> in the normalization chapter.</p>"
+  "src": "0d76c983add2",
+  "en": "<p>Customers wish for products; one customer wishes for several products, one product is wished for by several customers. The associative table <code>lista_desejos</code> (wish list) has the two FKs, and their combination is the natural key. It also carries attributes <em>of the association</em>: when the product was added and with what priority. These attributes belong neither to the customer nor to the product, by the same logic as <code>preco_unitario</code> in <a href=\"#c11-8\">chapter 11</a>.</p>"
  },
  "c12-12/2:title": {
   "src": "a52194d1c73c",

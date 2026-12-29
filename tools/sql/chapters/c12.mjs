@@ -1,4 +1,4 @@
-import { drawing, exercise, svgFigure } from './svg.mjs';
+import { drawing, exercise, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c12-1: o que decide a escolha é quantas linhas cada operação toca
@@ -142,5 +142,33 @@ FROM (VALUES (2), (6)) AS v(id);`,
     replace: `${drawing('uuid-btree-locality', 'Onde caem as últimas 100 chaves', 'As folhas do índice da chave primária, da menor chave à maior, para as mesmas 50.000 linhas. Cada folha tocada precisa estar na memória, e depois de um checkpoint vai inteira para o WAL (<a href="#c22-9">capítulo 22</a>).')}
 
 <div class="x-example" id="c12-x54" data-mode="rollback">`,
+  },
+  {
+    find: `que vimos no capítulo de normalização, amarra`,
+    replace: `que vimos no <a href="#c11-6">capítulo 11</a>, amarra`,
+  },
+  {
+    find: `do <code>preco_unitario</code> no capítulo de normalização`,
+    replace: `do <code>preco_unitario</code> no <a href="#c11-8">capítulo 11</a>`,
+  },
+  {
+    find: `assunto do capítulo de segurança.`,
+    replace: `assunto do <a href="#c27-5">capítulo 28</a>.`,
+  },
+  {
+    find: `O capítulo de segurança aprofunda`,
+    replace: `O <a href="#c27-5">capítulo 28</a> aprofunda`,
+  },
+  {
+    find: `O exercício 30 implementa isso`,
+    replace: `O exercício 33 implementa isso`,
+  },
+  {
+    find: `A resposta padrão é <code>WITH RECURSIVE</code>:`,
+    replace: `A resposta padrão é o <code>WITH RECURSIVE</code> do <a href="#c07-6">capítulo 7</a>:`,
+  },
+  {
+    find: `O PostgreSQL 14 trouxe a cláusula <code>CYCLE</code>, do padrão SQL, que marca`,
+    replace: `A cláusula <code>CYCLE</code>, também do <a href="#c07-7">capítulo 7</a>, marca`,
   },
 ];

@@ -124,4 +124,28 @@ WHERE c.id = 2 AND h.t_ctid = c.ctid AND h.lp = (c.ctid::text::point)[1];`,
     })}
 <div class="x-ex" id="c25-e17"`,
   },
+  {
+    find: `e capturar o erro faz <code>ROLLBACK TO SAVEPOINT</code>.`,
+    replace: `e capturar o erro faz <code>ROLLBACK TO SAVEPOINT</code> (a pilha de savepoints está desenhada no <a href="#c18-2">capítulo 18</a>).`,
+  },
+  {
+    find: `com dependências registradas em <code>pg_depend</code>: o banco`,
+    replace: `com dependências registradas em <code>pg_depend</code>, como o <a href="#c33-4">capítulo 25</a> mostrou: o banco`,
+  },
+  {
+    find: `problema de segurança no capítulo de views`,
+    replace: `problema de segurança no <a href="#c26-5">capítulo 27</a>`,
+  },
+  {
+    find: `do capítulo de isolamento)`,
+    replace: `do <a href="#c18-8">capítulo 18</a>)`,
+  },
+  {
+    find: `Cada backend guarda no seu <code>PGPROC</code> um cache de até 64 subxids ativos (<code>PGPROC_MAX_CACHED_SUBXIDS</code>). Passou disso, o cache “transborda” e qualquer sessão que precise verificar visibilidade de uma tupla daquela transação tem de consultar o SLRU <code>pg_subtrans</code>, que é protegido por locks leves.`,
+    replace: `O <a href="#c18-2">capítulo 18</a> mostrou o limite de 64 subxids: passou disso, as outras sessões têm de consultar o SLRU <code>pg_subtrans</code>, que é protegido por locks leves.`,
+  },
+  {
+    find: ` Até o PostgreSQL 16, a área de memória desse SLRU era fixa, de 32 páginas. Desde o 17 ela se ajusta com <code>subtransaction_buffers</code>, o que empurra o limite para mais longe e não o tira.`,
+    replace: ``,
+  },
 ];

@@ -136,10 +136,10 @@ private struct PlanTreeStage: View {
             }
             Divider()
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 3) {
-                line(lang.t("expected rows", "linhas esperadas"), lang.grouped(guess), Theme.secondary)
-                line("loops", loops == 0 ? "—" : lang.grouped(loops), loops > 1 ? AccessInk.now : Theme.text)
+                line(lang.t("expected rows", "linhas esperadas"), lang.number(guess), Theme.secondary)
+                line("loops", loops == 0 ? "—" : lang.number(loops), loops > 1 ? AccessInk.now : Theme.text)
                 line(lang.t("rows per loop", "linhas por loop"), loops == 0 ? "—" : average(rows, loops), Theme.text)
-                line(lang.t("total rows", "linhas no total"), loops == 0 ? "—" : lang.grouped(rows), AccessInk.kept)
+                line(lang.t("total rows", "linhas no total"), loops == 0 ? "—" : lang.number(rows), AccessInk.kept)
             }
         }
         .padding(10)
@@ -151,7 +151,7 @@ private struct PlanTreeStage: View {
     }
 
     private func average(_ rows: Int, _ loops: Int) -> String {
-        rows % loops == 0 ? lang.grouped(rows / loops) : lang.fraction(Double(rows) / Double(loops), digits: 2)
+        rows % loops == 0 ? lang.number(rows / loops) : lang.fraction(Double(rows) / Double(loops), digits: 2)
     }
 
     private func line(_ label: String, _ value: String, _ tint: Color) -> some View {
@@ -214,11 +214,11 @@ private struct JoinChoiceFigure: View {
                 cursor: Binding { estimate } set: { guess = $0 },
                 cursorName: lang.t("customers the planner expects", "clientes que o planner espera"),
                 x: 20...20_000, y: 0...22_000, ticks: ([20, 100, 1000, 10_000], [0, 5000, 10_000, 15_000, 20_000]),
-                format: ({ lang.grouped(Int($0.rounded())) }, { lang.grouped(Int($0)) }),
+                format: ({ lang.number(Int($0.rounded())) }, { lang.number(Int($0)) }),
                 titles: (lang.t("customers that pass the filter", "clientes que passam no filtro"), lang.t("cost, in the planner's units", "custo, na unidade do planner")),
                 summary: lang.t("The cost of a Nested Loop and of a Hash Join as the outer side grows. They cross at about 270 customers.",
                                 "O custo de um Nested Loop e de um Hash Join conforme o lado externo cresce. Eles se cruzam perto de 270 clientes."))
-            ValueSlider(label: lang.t("the planner expects", "o planner espera"), value: Binding { estimate } set: { guess = $0 }, range: 20...20_000, text: lang.grouped(Int(estimate.rounded())), logarithmic: true)
+            ValueSlider(label: lang.t("the planner expects", "o planner espera"), value: Binding { estimate } set: { guess = $0 }, range: 20...20_000, text: lang.number(Int(estimate.rounded())), logarithmic: true)
             HStack(spacing: 8) {
                 FigureNote(lang.t("it picks", "ele escolhe"))
                 Text(method.rawValue)
@@ -227,9 +227,9 @@ private struct JoinChoiceFigure: View {
                     .contentTransition(.opacity)
             }
             ScoreRow {
-                ScoreTile(lang.grouped(JoinCosts.innerRuns(method)), lang.t("runs of the inner side", "execuções do lado interno"), tint: tint)
-                ScoreTile(lang.grouped(JoinCosts.pages(method)), lang.t("pages read", "páginas lidas"), tint: tint)
-                ScoreTile(lang.grouped(Int(JoinCosts.cost(method, rows: Double(JoinCosts.realRows)).rounded())), lang.t("cost at the real size", "custo no tamanho real"), tint: tint)
+                ScoreTile(lang.number(JoinCosts.innerRuns(method)), lang.t("runs of the inner side", "execuções do lado interno"), tint: tint)
+                ScoreTile(lang.number(JoinCosts.pages(method)), lang.t("pages read", "páginas lidas"), tint: tint)
+                ScoreTile(lang.number(Int(JoinCosts.cost(method, rows: Double(JoinCosts.realRows)).rounded())), lang.t("cost at the real size", "custo no tamanho real"), tint: tint)
             }
             FigureNote(note(method), reserving: JoinCosts.Method.allCases.map(note) + [notes.wrong, notes.right], lines: .center)
                 .frame(maxWidth: 560 * scale.figureScale)
@@ -266,11 +266,11 @@ private struct IndependenceGridFigure: View {
                 (.columns, lang.t("each column", "cada coluna")), (.dependencies, "dependencies"), (.mcv, "mcv"), (.table, lang.t("the table", "a tabela")),
             ])
             grid
-            QueryText("WHERE cidade = '\(CityStateGrid.name(city))' AND uf = '\(CityStateGrid.states[state])'")
+            LiveSQL("WHERE cidade = '\(CityStateGrid.name(city))' AND uf = '\(CityStateGrid.states[state])'")
             ScoreRow {
                 let real = CityStateGrid.count(.table, city: city, state: state), guess = CityStateGrid.count(knowledge, city: city, state: state)
-                ScoreTile(knowledge == .table ? "—" : lang.grouped(guess), lang.t("the planner expects", "o planner espera"), tint: AccessInk.now, minimum: 130)
-                ScoreTile(lang.grouped(real), lang.t("rows in the table", "linhas na tabela"), tint: AccessInk.kept, minimum: 130)
+                ScoreTile(knowledge == .table ? "—" : lang.number(guess), lang.t("the planner expects", "o planner espera"), tint: AccessInk.now, minimum: 130)
+                ScoreTile(lang.number(real), lang.t("rows in the table", "linhas na tabela"), tint: AccessInk.kept, minimum: 130)
             }
             FigureNote(note(knowledge), reserving: CityStateGrid.Knowledge.allCases.map(note), lines: .center).frame(maxWidth: 560 * scale.figureScale)
         }
@@ -324,7 +324,7 @@ private struct IndependenceGridFigure: View {
         .buttonStyle(.plain)
         .accessibilityLabel("\(CityStateGrid.name(row)), \(CityStateGrid.states[column])")
         .accessibilityValue(lang.t("\(count) rows", "\(count) linhas"))
-        .help(lang.t("\(lang.grouped(count)) rows", "\(lang.grouped(count)) linhas"))
+        .help(lang.t("\(lang.number(count)) rows", "\(lang.number(count)) linhas"))
     }
 
     private func note(_ knowledge: CityStateGrid.Knowledge) -> String {
@@ -385,7 +385,7 @@ private struct PlanCacheFigure: View {
                     ForEach(0..<5, id: \.self) { i in
                         let cost = rule.runs[i].cost
                         VStack(spacing: 3) {
-                            Text(lang.grouped(Int(cost))).font(Theme.scaled(11, scale: scale, maxFactor: 1.4).monospacedDigit()).foregroundStyle(Theme.secondary).fixedSize()
+                            Text(lang.number(Int(cost))).font(Theme.scaled(11, scale: scale, maxFactor: 1.4).monospacedDigit()).foregroundStyle(Theme.secondary).fixedSize()
                             RoundedRectangle(cornerRadius: 4, style: .continuous).fill(AccessInk.table.opacity(0.45)).frame(height: max(cost / Self.top * height, 3))
                         }
                         .frame(maxWidth: .infinity)
@@ -422,7 +422,7 @@ private struct PlanCacheFigure: View {
             }
             FlowLayout(spacing: 16) {
                 key(lang.t("generic plan: 2,970", "plano genérico: 2.970"), AccessInk.bitmapScan, dash: [])
-                key(lang.t("average of the five: \(lang.grouped(Int(rule.average.rounded())))", "média das cinco: \(lang.grouped(Int(rule.average.rounded())))"), AccessInk.now, dash: [5, 4])
+                key(lang.t("average of the five: \(lang.number(Int(rule.average.rounded())))", "média das cinco: \(lang.number(Int(rule.average.rounded())))"), AccessInk.now, dash: [5, 4])
             }
         }
         .frame(maxWidth: 520 * s)
@@ -449,7 +449,7 @@ private struct PlanCacheFigure: View {
                 .font(Theme.scaled(13.5, scale: scale, maxFactor: 1.4, weight: .bold, design: .monospaced)).foregroundStyle(tint)
             FlowLayout(spacing: 14) {
                 fact(generic ? PlanCacheRule.genericNode : Status.estornado.node, Theme.text)
-                fact(lang.t("expects \(lang.grouped(generic ? PlanCacheRule.genericRows : Status.estornado.expected))", "espera \(lang.grouped(generic ? PlanCacheRule.genericRows : Status.estornado.expected))"), generic ? AccessInk.wasted : Theme.text)
+                fact(lang.t("expects \(lang.number(generic ? PlanCacheRule.genericRows : Status.estornado.expected))", "espera \(lang.number(generic ? PlanCacheRule.genericRows : Status.estornado.expected))"), generic ? AccessInk.wasted : Theme.text)
                 fact(lang.t("200 real rows", "200 linhas reais"), AccessInk.kept)
             }
         }

@@ -134,33 +134,6 @@ struct ValueBox: View {
     }
 }
 
-/// Um número com o nome embaixo; `lit` destaca o que a figura está comparando.
-struct FigureCount: View {
-    @Environment(\.textScale) private var scale
-    let value: String
-    let label: String
-    var tint = Theme.text
-    var lit = true
-    var minimum: CGFloat = 96
-
-    var body: some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(Theme.scaled(19, scale: scale, maxFactor: 1.4, weight: .bold).monospacedDigit())
-                .foregroundStyle(lit ? tint : Theme.secondary)
-                .contentTransition(.numericText())
-                .fixedSize()
-            FigureNote(label, color: lit ? Theme.text : Theme.secondary, lines: .center)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(minWidth: minimum * scale.figureScale)
-        .background(tint.opacity(lit ? 0.13 : 0), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(lit ? tint.opacity(0.55) : Theme.hairline))
-        .accessibilityElement(children: .combine)
-    }
-}
-
 extension AppLanguage {
     /// Centavos como dinheiro da loja: `1.836,21` ou `1,836.21`. Arredonda antes de dividir, como o `round` do servidor.
     func cents(_ value: Double) -> String { decimal(value.rounded() / 100, digits: 2) }

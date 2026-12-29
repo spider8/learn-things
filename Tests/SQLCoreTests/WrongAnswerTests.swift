@@ -1444,7 +1444,7 @@ extension DatabaseTests {
                 guard let example = examples[ex.id] else { continue }
                 for (list, wanted) in [(example.rejects ?? [], false), (example.accepts ?? [], true)] {
                     for (n, code) in (lang == .pt ? list : Array(list.prefix(1))).enumerated() {
-                        let c = try Self.grader(fresh: ex.check == .plan)
+                        let c = try Self.grader(fresh: ex.check == .plan || SQLText.runsAsWritten(SQLText.split(code)))
                         let v = try await c.perform { c in
                             try GuideGrader.check(c, ex, code: code, searchPath: Self.searchPath(forChapter: ch.id), language: lang)
                         }
@@ -1492,7 +1492,7 @@ extension DatabaseTests {
                 guard !says.isEmpty else { continue }
                 var reasons: [String] = []
                 for code in examples[ex.id]?.rejects ?? [] {
-                    let c = try DatabaseTests.grader(fresh: ex.check == .plan)
+                    let c = try DatabaseTests.grader(fresh: ex.check == .plan || SQLText.runsAsWritten(SQLText.split(code)))
                     reasons.append(try await c.perform { c in
                         try GuideGrader.check(c, ex, code: code, searchPath: DatabaseTests.searchPath(forChapter: ch.id), language: .pt).reason
                     })

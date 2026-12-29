@@ -408,8 +408,8 @@
   "en": "<p>The violations that cause real damage come in two forms:</p>"
  },
  "c11-3/2:html": {
-  "src": "bdca9b9adaec",
-  "en": "<ul>\n  <li><strong>A list encoded in a string</strong>: <code>'(11) 98888-0001, (11) 3333-0001'</code>. The database sees one text; you see two phone numbers.</li>\n  <li><strong>Repeating groups in columns</strong>: <code>telefone1</code>, <code>telefone2</code>, <code>telefone3</code>. Technically each cell is atomic, but the same attribute appears in several columns (the antipatterns chapter comes back to this).</li>\n</ul>"
+  "src": "f6d80db83757",
+  "en": "<ul>\n  <li><strong>A list encoded in a string</strong>: <code>'(11) 98888-0001, (11) 3333-0001'</code>. The database sees one text; you see two phone numbers.</li>\n  <li><strong>Repeating groups in columns</strong>: <code>telefone1</code>, <code>telefone2</code>, <code>telefone3</code>. Technically each cell is atomic, but the same attribute appears in several columns (<a href=\"#c13-1\">chapter 13</a> comes back to this).</li>\n</ul>"
  },
  "c11-3/3:title": {
   "src": "70c0e7029745",
@@ -548,8 +548,8 @@
   "en": "jsonb: flexible, but with no guaranteed type"
  },
  "c11-3/20:html": {
-  "src": "68d52660aa93",
-  "en": "<p>It works because every <code>ram_gb</code> was stored as a number. Nothing guarantees that: a <code>{\"ram_gb\": \"16GB\"}</code> tomorrow makes the <code>::int</code> cast fail for the whole query. If a <code>jsonb</code> field is queried like this all the time, either promote it to a column or protect it with a <code>CHECK (jsonb_typeof(atributos-&gt;'ram_gb') IN ('number') OR NOT atributos ? 'ram_gb')</code>. The modeling patterns chapter compares EAV, <code>jsonb</code>, and columns in detail.</p>"
+  "src": "973dac73935d",
+  "en": "<p>It works because every <code>ram_gb</code> was stored as a number. Nothing guarantees that: a <code>{\"ram_gb\": \"16GB\"}</code> tomorrow makes the <code>::int</code> cast fail for the whole query. If a <code>jsonb</code> field is queried like this all the time, either promote it to a column or protect it with a <code>CHECK (jsonb_typeof(atributos-&gt;'ram_gb') IN ('number') OR NOT atributos ? 'ram_gb')</code>. <a href=\"#c12-5\">Chapter 12</a> compares EAV, <code>jsonb</code>, and columns in detail.</p>"
  },
  "c11-3/21:num": {
   "src": "a986db88d593",
@@ -640,8 +640,8 @@
   "en": "A surrogate key normalizes nothing"
  },
  "c11-4/7/0:html": {
-  "src": "34adda8b7991",
-  "en": "<p>A common shortcut: “the big spreadsheet has a composite key? Add an <code>id bigint GENERATED ALWAYS AS IDENTITY</code> and you’re done, single-column key, 2NF guaranteed.” Wrong. The normal forms are defined over <strong>all</strong> candidate keys, and <code>(pedido_id, sku)</code> is still one (if it isn’t, you just allowed the same product twice in the same order, which is worse). The partial dependency is still there, and so are the anomalies. A surrogate key is an identification decision (see the modeling patterns chapter); it doesn’t change which facts depend on which.</p>"
+  "src": "62c7bbe98f29",
+  "en": "<p>A common shortcut: “the big spreadsheet has a composite key? Add an <code>id bigint GENERATED ALWAYS AS IDENTITY</code> and you’re done, single-column key, 2NF guaranteed.” Wrong. The normal forms are defined over <strong>all</strong> candidate keys, and <code>(pedido_id, sku)</code> is still one (if it isn’t, you just allowed the same product twice in the same order, which is worse). The partial dependency is still there, and so are the anomalies. A surrogate key is an identification decision (see <a href=\"#c12-11\">chapter 12</a>); it doesn’t change which facts depend on which.</p>"
  },
  "c11-4/8:text": {
   "src": "6b26f54e1f78",
@@ -1007,8 +1007,8 @@
   "en": "SELECT pg_get_constraintdef(oid) AS constraint_def\nFROM pg_constraint WHERE conrelid = 'atendimentos'::regclass AND contype IN ('p','f');\n\nSAVEPOINT s;\n-- Luana with the wrong area: the FK (analista, area) doesn't find the pair\nINSERT INTO atendimentos VALUES ('Elisa', 'hardware', 'Luana');\nROLLBACK TO SAVEPOINT s;\n-- a second hardware analyst for Ana: the PK (cliente, area) rejects it\nINSERT INTO atendimentos VALUES ('Ana', 'hardware', 'Bianca');\nROLLBACK TO SAVEPOINT s;\n-- the valid case goes through\nINSERT INTO atendimentos VALUES ('Elisa', 'software', 'Luana');\nSELECT * FROM atendimentos WHERE cliente = 'Elisa';"
  },
  "c11-6/11:html": {
-  "src": "e78c324fd2d6",
-  "en": "<p>The first insert fails with <code>23503</code> (FK violation) and the second with <code>23505</code> (duplicate key). The <code>area</code> column in <code>atendimentos</code> is a copy of <code>analistas.area</code>, but a copy that can’t diverge: the FK guarantees it. And what if Luana changes area? With <code>ON UPDATE CASCADE</code> on the FK, an <code>UPDATE analistas SET area = …</code> would propagate to the assignments (and the PK <code>(cliente, area)</code> would check that nobody ended up with two analysts in the same area). This pattern (redundancy + composite FK) comes back in the modeling patterns chapter, to guarantee that an order and its items belong to the same tenant.</p>"
+  "src": "92f7cca96652",
+  "en": "<p>The first insert fails with <code>23503</code> (FK violation) and the second with <code>23505</code> (duplicate key). The <code>area</code> column in <code>atendimentos</code> is a copy of <code>analistas.area</code>, but a copy that can’t diverge: the FK guarantees it. And what if Luana changes area? With <code>ON UPDATE CASCADE</code> on the FK, an <code>UPDATE analistas SET area = …</code> would propagate to the assignments (and the PK <code>(cliente, area)</code> would check that nobody ended up with two analysts in the same area). This pattern (redundancy + composite FK) comes back in <a href=\"#c12-8\">chapter 12</a>, to guarantee that an order and its items belong to the same tenant.</p>"
  },
  "c11-6/12:title": {
   "src": "c9f6a1ac5da6",
@@ -1371,8 +1371,8 @@
   "en": "Generated columns"
  },
  "c11-8/15:html": {
-  "src": "91c3ce28f56a",
-  "en": "<p>When the derived value depends only on columns of the same row, PostgreSQL maintains the redundancy for you, with no trigger and no risk of diverging: <code>GENERATED ALWAYS AS (expr)</code>. In PostgreSQL 18 there are two flavors. <code>VIRTUAL</code> (the default as of 18) computes on read and takes no space. <code>STORED</code> computes on write and stores it on disk, and it is the only one that can be indexed.</p>"
+  "src": "fcd5c3150be6",
+  "en": "<p>When the derived value depends only on columns of the same row, PostgreSQL maintains the redundancy for you, with no trigger and no risk of diverging: <code>GENERATED ALWAYS AS (expr)</code>, in the two flavors of <a href=\"#c10-10\">chapter 10</a>. <code>VIRTUAL</code> computes on read; <code>STORED</code> writes to disk, and it is the only one that can be indexed.</p>"
  },
  "c11-8/16:title": {
   "src": "d79f982dc8a3",

@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../sources/guide.html', import.meta.url), 'utf8');
 
-// A figura inteira pelo rótulo dela (`aria-label`).
-export function svgFigure(label) {
-  const at = source.indexOf(`aria-label="${label}"`);
+// A figura inteira pelo rótulo dela (`aria-label`); `nth` escolhe entre duas com o mesmo rótulo.
+export function svgFigure(label, nth = 0) {
+  let at = -1;
+  for (let i = 0; i <= nth; i++) at = source.indexOf(`aria-label="${label}"`, at + 1);
   if (at < 0) throw new Error(`não há figura com o rótulo “${label}”`);
   return source.slice(source.lastIndexOf('<figure', at), source.indexOf('</figure>', at) + '</figure>'.length);
 }

@@ -1,4 +1,4 @@
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c06-1: a exceção não é só o count(*), e as três regras saem de uma ideia
@@ -124,5 +124,13 @@ ORDER BY pg.metodo;</pre></div>
   {
     find: '<li>Agregados ignoram <code>NULL</code>; <code>count(*)</code> conta linhas,',
     replace: '<li>Um agregado é um estado que muda a cada linha. <code>sum</code>, <code>avg</code>, <code>min</code>, <code>max</code> e <code>string_agg</code> ignoram <code>NULL</code>; <code>array_agg</code> e <code>json_agg</code> o guardam. <code>count(*)</code> conta linhas,',
+  },
+  {
+    find: `Veja na última seção.`,
+    replace: `Veja na seção 12.`,
+  },
+  {
+    find: `(ou o visibility map)`,
+    replace: `(ou o <a href="#c19-7">visibility map</a>, que marca as páginas onde tudo é visível)`,
   },
 ];

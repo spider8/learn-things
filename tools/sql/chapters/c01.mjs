@@ -1,4 +1,4 @@
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c01-1: o problema antes da definição, e a relação que o leitor muda
@@ -58,7 +58,7 @@ ${drawing('three-valued-logic', 'AND, OR e NOT com NULL', 'Troque cada NULL pelo
   },
   {
     find: '<div class="x-example" id="c01-x37"',
-    replace: `<div class="x-example" id="c01-x44" data-mode="rollback"><div class="x-title">Uma coleção guarda o NULL</div><pre class="x-src">SELECT count(*)                       AS linhas,
+    replace: `<div class="x-example" id="c01-x50" data-mode="rollback"><div class="x-title">Uma coleção guarda o NULL</div><pre class="x-src">SELECT count(*)                       AS linhas,
        count(cidade)                  AS com_cidade,
        string_agg(cidade, ', ' ORDER BY id) AS texto,
        array_agg(cidade ORDER BY id)  AS lista,
@@ -76,5 +76,33 @@ WHERE id IN (20, 21, 22);</pre></div>
     find: '<aside class="callout callout-warn"><div class="callout-title"><span class="callout-kind">Armadilha</span><span class="callout-name">NOT IN também é pior para o planner</span></div>',
     replace: `${drawing('not-in-with-null', 'Quem nunca indicou ninguém', '<code>NOT IN</code> é uma fila de comparações ligadas por <code>AND</code>, e um NULL na lista impede que ela chegue a TRUE. <code>NOT EXISTS</code> pergunta se alguma linha casou, e NULL não casa. São os cinco primeiros clientes da loja.')}
 <aside class="callout callout-warn"><div class="callout-title"><span class="callout-kind">Armadilha</span><span class="callout-name">NOT IN também é pior para o planner</span></div>`,
+  },
+  {
+    find: `Ele é tratado no capítulo de DDL.`,
+    replace: `Ele é tratado no <a href="#c02-10">capítulo 2</a>.`,
+  },
+  {
+    find: `assunto do capítulo de DDL; o padrão`,
+    replace: `assunto do <a href="#c02-8">capítulo 2</a>; o padrão`,
+  },
+  {
+    find: `(o capítulo de MVCC explica por quê)`,
+    replace: `(o <a href="#c19-1">capítulo 19</a> explica por quê)`,
+  },
+  {
+    find: `o capítulo de modelagem trata delas`,
+    replace: `o <a href="#c11-1">capítulo 11</a> trata delas`,
+  },
+  {
+    find: `que precisa caber em <code>work_mem</code> × <code>hash_mem_multiplier</code>; se não couber`,
+    replace: `que precisa caber na memória que uma operação pode usar (<code>work_mem</code> × <code>hash_mem_multiplier</code>, 8 MB por padrão); se não couber`,
+  },
+  {
+    find: `o lock <code>FOR KEY SHARE</code> no pai é o que impede`,
+    replace: `o lock <code>FOR KEY SHARE</code> no pai (o mais fraco dos locks de linha, <a href="#c20-4">capítulo 20</a>) é o que impede`,
+  },
+  {
+    find: `atualizada por <code>ANALYZE</code> e <code>VACUUM</code>: é`,
+    replace: `atualizada por <code>ANALYZE</code> e <code>VACUUM</code>, os dois comandos de manutenção de uma tabela: é`,
   },
 ];

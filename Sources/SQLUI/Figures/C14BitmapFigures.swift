@@ -31,7 +31,7 @@ private struct BitmapFigure: View {
     var body: some View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Path", "Caminho"), selection: $path, options: HeapPath.allCases.map { ($0, name($0)) })
-            QueryText("SELECT * FROM eventos\nWHERE \(path.condition)", reserving: HeapPath.allCases.map { "SELECT * FROM eventos\nWHERE \($0.condition)" })
+            LiveSQL("SELECT * FROM eventos\nWHERE \(path.condition)", reserving: HeapPath.allCases.map { "SELECT * FROM eventos\nWHERE \($0.condition)" })
             FigureSteps(notes: notes) { HeapStage(path: path, step: $0) }.id(path)
         }
     }
@@ -109,18 +109,18 @@ private struct HeapStage: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Abreast(minimum: 620, spacing: 22) {
+            SideBySide(minimum: 620, spacing: 22, alignment: .center) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(lang.t("the table, \(lang.grouped(Self.pages)) pages, in the order of the file", "a tabela, \(lang.grouped(Self.pages)) páginas, na ordem do arquivo"))
+                    Text(lang.t("the table, \(lang.number(Self.pages)) pages, in the order of the file", "a tabela, \(lang.number(Self.pages)) páginas, na ordem do arquivo"))
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(AccessInk.table).fixedSize(horizontal: false, vertical: true)
                     grid
                 }
                 sheet
             }
             ScoreRow {
-                ScoreTile(lang.grouped(visits), lang.t("visits to the table", "visitas à tabela"), tint: visits > Self.pages ? AccessInk.wasted : AccessInk.table, lit: visits > 0, minimum: 88)
-                ScoreTile(lang.grouped(kept), lang.t("rows that match", "linhas que servem"), tint: AccessInk.kept, lit: kept > 0, minimum: 88)
-                ScoreTile(lang.grouped(thrown), lang.t("rows thrown away", "linhas descartadas"), tint: AccessInk.wasted, lit: thrown > 0, minimum: 88)
+                ScoreTile(lang.number(visits), lang.t("visits to the table", "visitas à tabela"), tint: visits > Self.pages ? AccessInk.wasted : AccessInk.table, lit: visits > 0, minimum: 88)
+                ScoreTile(lang.number(kept), lang.t("rows that match", "linhas que servem"), tint: AccessInk.kept, lit: kept > 0, minimum: 88)
+                ScoreTile(lang.number(thrown), lang.t("rows thrown away", "linhas descartadas"), tint: AccessInk.wasted, lit: thrown > 0, minimum: 88)
             }
         }
     }
@@ -261,15 +261,15 @@ private struct BrinFigure: View {
         let summary = Self.summaries[column]!, reading = summary.reading(asked)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Column", "Coluna"), selection: $column, options: BrinSummary.Column.allCases.map { ($0, $0.rawValue) })
-            QueryText(command, reserving: ["WHERE criado_em >= '2025-00-00'\n  AND criado_em < '2025-00-00'"])
+            LiveSQL(command, reserving: ["WHERE criado_em >= '2025-00-00'\n  AND criado_em < '2025-00-00'"])
             ranges(summary, reading)
             ValueSlider(label: column == .created ? lang.t("week starting", "semana de") : lang.t("users from", "usuários de"), value: column == .created ? $day : $user,
-                        range: column == .created ? 0...270 : 0...19_500, text: column == .created ? lang.shortDay(firstDay) : lang.grouped(firstUser))
+                        range: column == .created ? 0...270 : 0...19_500, text: column == .created ? lang.shortDay(firstDay) : lang.number(firstUser))
             ScoreRow {
                 ScoreTile("\(reading.blocks.count)/\(summary.blocks.count)", lang.t("ranges read", "faixas lidas"), tint: reading.blocks.count == summary.blocks.count ? AccessInk.wasted : AccessInk.kept, minimum: 72)
-                ScoreTile(lang.grouped(reading.pages), lang.t("pages", "páginas"), tint: AccessInk.table, minimum: 72)
-                ScoreTile(lang.grouped(reading.rows), lang.t("rows found", "linhas achadas"), tint: AccessInk.kept, minimum: 72)
-                ScoreTile(lang.grouped(reading.discarded), lang.t("thrown away", "jogadas fora"), tint: AccessInk.wasted, minimum: 72)
+                ScoreTile(lang.number(reading.pages), lang.t("pages", "páginas"), tint: AccessInk.table, minimum: 72)
+                ScoreTile(lang.number(reading.rows), lang.t("rows found", "linhas achadas"), tint: AccessInk.kept, minimum: 72)
+                ScoreTile(lang.number(reading.discarded), lang.t("thrown away", "jogadas fora"), tint: AccessInk.wasted, minimum: 72)
             }
             FigureNote(note(column), reserving: BrinSummary.Column.allCases.map(note), lines: .center).frame(maxWidth: 580 * scale.figureScale)
         }
@@ -324,7 +324,7 @@ private struct BrinFigure: View {
                 Spacer()
                 Text(lang.t("what the query asks for", "o que a consulta pede")).foregroundStyle(AccessInk.now)
                 Spacer()
-                Text(column == .created ? lang.shortDay(277) : lang.grouped(EventosTable.users))
+                Text(column == .created ? lang.shortDay(277) : lang.number(EventosTable.users))
             }
             .font(font).foregroundStyle(Theme.secondary)
             .padding(.leading, 66 * s)

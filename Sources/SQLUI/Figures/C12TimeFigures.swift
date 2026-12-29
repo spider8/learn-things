@@ -61,11 +61,11 @@ private struct BitemporalFigure: View {
             } set: { point = CGPoint(x: 45, y: $0 == .today ? Self.days : 50.5) }, options: [
                 (.then, lang.t("Feb 15, seen on Feb 20", "15/02, visto em 20/02")), (.today, lang.t("Feb 15, seen today", "15/02, visto hoje")),
             ])
-            Abreast(minimum: 640, spacing: 22) {
+            SideBySide(minimum: 640, spacing: 22, alignment: .center) {
                 plane(found)
                 VStack(spacing: 12) {
-                    QueryText(query, reserving: ["WHERE valido @> date '2025-02-15'\n  AND registrado @>\n      timestamptz '2025-02-20 12:00-03'"])
-                    ScoreTile(found.map { lang.grouped($0.salary) } ?? "—", found == nil ? lang.t("no row: nothing was known yet", "nenhuma linha: nada se sabia ainda") : lang.t("the salary in the answer", "o salário da resposta"),
+                    LiveSQL(query, reserving: ["WHERE valido @> date '2025-02-15'\n  AND registrado @>\n      timestamptz '2025-02-20 12:00-03'"])
+                    ScoreTile(found.map { lang.number($0.salary) } ?? "—", found == nil ? lang.t("no row: nothing was known yet", "nenhuma linha: nada se sabia ainda") : lang.t("the salary in the answer", "o salário da resposta"),
                               tint: found.map(tint) ?? Theme.secondary, minimum: 200)
                         .fixedSize(horizontal: false, vertical: true)
                     table(found)
@@ -105,7 +105,7 @@ private struct BitemporalFigure: View {
                 let lit = row == found
                 HStack(spacing: 8) {
                     RoundedRectangle(cornerRadius: 3).fill(tint(row).opacity(lit ? 0.6 : 0.25)).overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(tint(row))).frame(width: 13, height: 13)
-                    Text(lang.grouped(row.salary)).fontWeight(.semibold)
+                    Text(lang.number(row.salary)).fontWeight(.semibold)
                     Spacer(minLength: 4)
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(lang.t("in force ", "vale ") + lang.span(row.valid))
@@ -166,7 +166,7 @@ private struct BitemporalFigure: View {
                 let lit = row == found, left = x(row.valid.start), right = x(row.valid.end ?? 1000), top = y(row.known.end ?? 1000), bottom = y(row.known.start)
                 Rectangle().fill(tint(row).opacity(lit ? 0.42 : 0.16)).overlay(Rectangle().strokeBorder(tint(row).opacity(lit ? 1 : 0.6), lineWidth: lit ? 2 : 1))
                     .overlay {
-                        Text(lang.grouped(row.salary)).font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .bold).monospacedDigit()).foregroundStyle(tint(row)).fixedSize()
+                        Text(lang.number(row.salary)).font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .bold).monospacedDigit()).foregroundStyle(tint(row)).fixedSize()
                             .offset(x: row.valid.end == nil ? size.width * 0.08 : 0, y: row.valid.end == nil ? -size.height * 0.09 : 0)
                     }
                     .frame(width: right - left, height: bottom - top).offset(x: left, y: top)
@@ -217,7 +217,7 @@ private struct PriceTimelineFigure: View {
                 FigurePicker(label: lang.t("Request", "Pedido"), selection: $chosen, options: Request.allCases.map { ($0, name($0)) })
                 NamedPicker(label: lang.t("Product", "Produto"), selection: $product, options: PriceHistory.all.indices.map { ($0, "\(PriceHistory.all[$0].product)") })
             }
-            QueryText(command(history), reserving: ["INSERT INTO precos_hist VALUES (1, 8499.00,\n  '[2025-05-01 00:00-03, 2025-06-01 00:00-03)')"])
+            LiveSQL(command(history), reserving: ["INSERT INTO precos_hist VALUES (1, 8499.00,\n  '[2025-05-01 00:00-03, 2025-06-01 00:00-03)')"])
             strips(history, price, good: good, bad: request == .price ? conflicts : request == .shelf ? [hole].compactMap { $0 } : [])
             ValueSlider(label: request == .day ? lang.t("day", "dia") : lang.t("starts on", "começa em"), value: Binding { start } set: { starts[request] = $0 }, range: Self.axis.lowerBound...(request == .shelf ? 180 : 330), text: lang.shortDay(Int(start)))
             HStack(alignment: .firstTextBaseline, spacing: 7) {

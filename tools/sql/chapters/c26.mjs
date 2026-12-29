@@ -28,4 +28,15 @@ FROM pg_class WHERE relname = 'v_equipe_tecnologia';`,
 ${drawing('barrier-leak', 'Quem vê a linha primeiro',
   'O planner põe o filtro mais barato na frente. Se o mais barato é o do atacante, ele vê as linhas antes de a view as esconder.')}`,
   },
+  {
+    find: `<div class="x-example" id="c26-x27"`,
+    replace: `${drawing('refresh-modes', 'Trocar o arquivo ou remendá-lo',
+  'O refresh comum grava um arquivo novo e fecha a porta enquanto isso. O concorrente compara, grava só a diferença e deixa ler.')}
+<div class="x-example" id="c26-x27"`,
+  },
+  {
+    find: `<div class="x-example" id="c26-x12"`,
+    replace: `${drawing('check-option-ladder', 'Quem confere a linha gravada', '<code>LOCAL</code> confere só a peneira deste andar. <code>CASCADED</code> confere também as de baixo.')}
+<div class="x-example" id="c26-x12"`,
+  },
 ];

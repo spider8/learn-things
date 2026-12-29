@@ -129,8 +129,8 @@
   "en": "count(*) reads no columns"
  },
  "c06-1/13/0:html": {
-  "src": "55982d659ab8",
-  "en": "<p><code>count(*)</code> and <code>count(1)</code> are equivalent in PostgreSQL: neither examines any column, both just count rows. <code>count(col)</code> has to read the column and test it for null, which costs a little more (and changes the result). The myth that <code>count(1)</code> is faster comes from other databases. The real cost of <code>count(*)</code> on a large table lies elsewhere: because of MVCC, PostgreSQL has to visit the rows (or the visibility map) to know which ones are visible to your transaction. There is no magic per-table counter.</p>"
+  "src": "d5105885ea82",
+  "en": "<p><code>count(*)</code> and <code>count(1)</code> are equivalent in PostgreSQL: neither examines any column, both just count rows. <code>count(col)</code> has to read the column and test it for null, which costs a little more (and changes the result). The myth that <code>count(1)</code> is faster comes from other databases. The real cost of <code>count(*)</code> on a large table lies elsewhere: because of MVCC, PostgreSQL has to visit the rows (or the <a href=\"#c19-7\">visibility map</a>, which marks the pages where everything is visible) to know which ones are visible to your transaction. There is no magic per-table counter.</p>"
  },
  "c06-1/14:title": {
   "src": "6e00d632ead6",
@@ -548,8 +548,8 @@
   "en": "One pass, several groupings"
  },
  "c06-4/17/0:html": {
-  "src": "cd71ac05ce7f",
-  "en": "<p>PostgreSQL executes grouping sets with the <code>MixedAggregate</code> node (or <code>GroupAggregate</code> with several keys), maintaining several hash tables or sorts at the same time over a single read of the input. The alternative with a <code>UNION ALL</code> of several queries reads the input once per set. See the last section.</p>"
+  "src": "34ecf86118bf",
+  "en": "<p>PostgreSQL executes grouping sets with the <code>MixedAggregate</code> node (or <code>GroupAggregate</code> with several keys), maintaining several hash tables or sorts at the same time over a single read of the input. The alternative with a <code>UNION ALL</code> of several queries reads the input once per set. See section 12.</p>"
  },
  "c06-4/18:num": {
   "src": "8d6060ede114",

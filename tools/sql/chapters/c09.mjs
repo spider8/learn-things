@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 const html = readFileSync(new URL('../sources/guide.html', import.meta.url), 'utf8');
 const name = html.indexOf('NOT IN com subconsulta que pode ter NULL', html.indexOf('id="c09-5"'));
@@ -27,5 +27,9 @@ export const edits = [
     find: '<p>Repare nos ids 14 (removido) e 36 (inserido): os dois se chamam “Fone com fio”.',
     replace: drawing('table-diff', 'O que cada método enxerga', 'O <code>EXCEPT</code> compara linhas inteiras; o <code>FULL JOIN</code> compara pela chave e sabe dizer o que mudou.')
       + '\n\n<p>Repare nos ids 14 (removido) e 36 (inserido): os dois se chamam “Fone com fio”.',
+  },
+  {
+    find: `(voltaremos a ele na última seção)`,
+    replace: `(voltaremos a ele na seção 7)`,
   },
 ];

@@ -121,4 +121,17 @@ ${drawing('index-after-delete', 'Para onde vai o espaço apagado',
     find: `vai para o TOAST, comprimido com <code>pglz</code>:</p>`,
     replace: `vai para o TOAST, comprimido com <code>pglz</code>, o padrão até o 18 (o 19 passou a <code>lz4</code>):</p>`,
   },
+  {
+    find: `A eficácia dos dois depende da mesma coisa, a ordem física acompanhar a coluna.</p>`,
+    replace: `A eficácia dos dois depende da mesma coisa, a ordem física acompanhar a coluna: na <a href="#c14-8">figura do BRIN</a>, escolher uma coluna fora da ordem do arquivo acende todas as faixas.</p>`,
+  },
+  {
+    find: svgFigure('Heap mais índices secundários versus tabela organizada por índice'),
+    replace: `${drawing('heap-vs-clustered-lookup', 'O que está escrito na folha', 'A folha do índice secundário guarda um endereço, ou guarda a chave. Quase toda diferença entre os dois vem daí.')}`,
+  },
+  {
+    find: `<div class="x-example" id="c23-x34"`,
+    replace: `${drawing('bloom-bits', 'Três bits por chave', 'Um bit apagado prova que a chave não está. Todos acesos só dizem talvez: outras chaves podem tê-los acendido. São o filtro e o hash da <code>sstable_2</code> do setup.')}
+<div class="x-example" id="c23-x34"`,
+  },
 ];

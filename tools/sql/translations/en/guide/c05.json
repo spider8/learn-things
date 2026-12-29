@@ -489,8 +489,8 @@
   "en": "Employee, manager and director"
  },
  "c05-4/9:html": {
-  "src": "7c49f656747f",
-  "en": "<p>Notice the chain of <code>LEFT JOIN</code>s: the CEO has no manager, so <code>g</code> comes back null, and so does the second join (which depends on <code>g.gerente_id</code>). If the second join were <code>INNER</code>, the directors and the CEO would disappear, for the same reason as the <code>LEFT + INNER</code> in the previous section.</p>"
+  "src": "ad42c80addad",
+  "en": "<p>Notice the chain of <code>LEFT JOIN</code>s: the CEO has no manager, so <code>g</code> comes back null, and so does the second join (which depends on <code>g.gerente_id</code>). If the second join were <code>INNER</code>, the directors and the CEO would disappear, for the same reason as the <code>LEFT + INNER</code> in section 2.</p>"
  },
  "c05-4/10:text": {
   "src": "5ccc8d152685",

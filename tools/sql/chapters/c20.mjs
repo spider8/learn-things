@@ -1,5 +1,5 @@
 // Capítulo 20, locks: o quadro de travas (`LockBoard`, no SQLUI) e o que ele deixa ver.
-import { drawing, quiz, svgFigure } from './svg.mjs';
+import { drawing, quiz, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c20-2: a matriz lida a partir de dois comandos
@@ -71,5 +71,9 @@ ALTER TABLE pedidos DROP CONSTRAINT canal_nn;`,
 ALTER TABLE pedidos ADD CONSTRAINT canal_nn NOT NULL canal NOT VALID;
 ALTER TABLE pedidos VALIDATE CONSTRAINT canal_nn;
 --    Antes do 18: CHECK (canal IS NOT NULL) NOT VALID, VALIDATE, SET NOT NULL (que reaproveita o CHECK e não varre) e DROP do CHECK.`,
+  },
+  {
+    find: `As esperas são por <code>virtualxid</code>, não por lock de tabela, e é isso que o laboratório mostra.</p>`,
+    replace: `As esperas são por <code>virtualxid</code>, não por lock de tabela, e é isso que o laboratório mostra. Por que são duas passadas e três esperas, a <a href="#c28-6">figura do capítulo 29</a> conta linha por linha.</p>`,
   },
 ];

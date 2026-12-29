@@ -85,7 +85,7 @@ struct SkipLockedFigure: View {
                 FigurePicker(label: lang.t("Subquery", "Subconsulta"), selection: $pick, options: [
                     (.plain, lang.t("No lock", "Sem trava")), (.forUpdate, "FOR UPDATE"), (.skipLocked, "FOR UPDATE SKIP LOCKED"),
                 ])
-                FigureToggle(title: lang.t("worker A crashes halfway", "o worker A cai no meio"), isOn: $falls)
+                FigureCheck(lang.t("worker A crashes halfway", "o worker A cai no meio"), isOn: $falls)
             }
             FigureSteps(notes: story.moments.indices.map { note(story, $0) }, pace: .milliseconds(2200)) { step in
                 VStack(spacing: 12) {

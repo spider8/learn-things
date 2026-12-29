@@ -257,8 +257,8 @@
   "en": "With <code>ALL</code>, copies cancel one by one. Without <code>ALL</code>, a single copy in B removes every copy in A."
  },
  "c09-2/3:html": {
-  "src": "dd5b7b6db0c5",
-  "en": "<p><code>VALUES</code> is the quickest way to try out these rules: it creates a literal table in the middle of the query (we will come back to it in the last section). Run it and check each result against the figure:</p>"
+  "src": "5ecf3ab3ef2b",
+  "en": "<p><code>VALUES</code> is the quickest way to try out these rules: it creates a literal table in the middle of the query (we will come back to it in section 7). Run it and check each result against the figure:</p>"
  },
  "c09-2/4:title": {
   "src": "49b271ebc1ed",

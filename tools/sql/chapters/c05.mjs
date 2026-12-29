@@ -1,4 +1,4 @@
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c05-1: o produto, e o ON que apaga pares
@@ -73,5 +73,9 @@ FROM clientes WHERE id NOT IN (SELECT indicado_por FROM clientes WHERE indicado_
     replace: '<td>Só igualdades (com operador mergejoinable).</td></tr>\n</tbody>\n</table>\n\n'
       + drawing('join-algorithms', 'Os três algoritmos, passo a passo', 'Os três dão os mesmos pares. O Nested Loop repete o lado de dentro, o Hash Join lê cada lado uma vez, o Merge Join desce as duas listas ordenadas. Os dados são de brinquedo: cinco contas e oito eventos.')
       + '\n\n<p>Experimente deixar uma conta só do lado de fora. O Nested Loop com índice lê dois eventos, e os outros algoritmos continuam lendo os oito. Com as cinco contas ele também lê oito, mas saltando de um ponto a outro do arquivo, enquanto o Hash Join os lê em ordem, de uma vez. É essa troca que o planner calcula, e por isso a estimativa de linhas do lado de fora decide tanto.</p>\n',
+  },
+  {
+    find: `do <code>LEFT + INNER</code> da seção anterior`,
+    replace: `do <code>LEFT + INNER</code> da seção 2`,
   },
 ];

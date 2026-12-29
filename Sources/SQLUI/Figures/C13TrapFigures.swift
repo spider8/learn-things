@@ -30,7 +30,7 @@ private struct MonthEdgeFigure: View {
             FigurePicker(label: lang.t("End of the period", "Fim do período"), selection: $form, options: [
                 (.lastDay, "'03-31'"), (.lastSecond, "'03-31 23:59:59'"), (.nextMonth, "'04-01'"), (.halfOpen, "< '04-01'"),
             ])
-            QueryText("WHERE " + MonthEdge.condition(form), reserving: MonthEdge.Form.allCases.map { "WHERE " + MonthEdge.condition($0) })
+            LiveSQL("WHERE " + MonthEdge.condition(form), reserving: MonthEdge.Form.allCases.map { "WHERE " + MonthEdge.condition($0) })
             VStack(spacing: 4) {
                 header
                 ForEach(MonthEdge.orders) { row($0) }
@@ -125,7 +125,7 @@ private struct TableSampleFigure: View {
                 FigurePicker(label: lang.t("Method", "Método"), selection: $method, options: TableSample.Method.allCases.map { ($0, $0.rawValue) })
                 NamedPicker(label: lang.t("Sample", "Amostra"), selection: $percent, options: [(0.5, lang.percent(0.5, digits: 1)), (1, lang.percent(1)), (5, lang.percent(5))])
             }
-            QueryText("FROM acessos TABLESAMPLE \(method.rawValue) (\(percent == 0.5 ? "0.5" : "\(Int(percent))")) REPEATABLE (\(seed))", reserving: ["FROM acessos TABLESAMPLE BERNOULLI (0.5) REPEATABLE (99)"])
+            LiveSQL("FROM acessos TABLESAMPLE \(method.rawValue) (\(percent == 0.5 ? "0.5" : "\(Int(percent))")) REPEATABLE (\(seed))", reserving: ["FROM acessos TABLESAMPLE BERNOULLI (0.5) REPEATABLE (99)"])
             grid(sample)
             FlowLayout(spacing: 14) {
                 key(AccessInk.table.opacity(0.3), lang.t("a page of the table", "uma página da tabela"))
@@ -134,8 +134,8 @@ private struct TableSampleFigure: View {
             }
             ValueSlider(label: lang.t("seed", "semente"), value: Binding { Double(seed) } set: { chosenSeed = $0 }, range: 1...99, text: "\(seed)")
             ScoreRow {
-                ScoreTile(lang.grouped(read), lang.t("pages read", "páginas lidas"), tint: method == .system ? AccessInk.kept : AccessInk.wasted, minimum: 84)
-                ScoreTile(lang.grouped(sample.rows), lang.t("rows", "linhas"), tint: AccessInk.table, minimum: 84)
+                ScoreTile(lang.number(read), lang.t("pages read", "páginas lidas"), tint: method == .system ? AccessInk.kept : AccessInk.wasted, minimum: 84)
+                ScoreTile(lang.number(sample.rows), lang.t("rows", "linhas"), tint: AccessInk.table, minimum: 84)
                 ScoreTile(sample.estimate.map { lang.percent($0, digits: 1) } ?? "?", lang.t("errors, from the sample", "erros, pela amostra"), tint: AccessInk.now, minimum: 84)
                 ScoreTile(lang.percent(TableSample.truth, digits: 1), lang.t("errors, in the table", "erros, na tabela"), tint: AccessInk.now, lit: false, minimum: 84)
             }
@@ -161,7 +161,7 @@ private struct TableSampleFigure: View {
         }
         .frame(height: CGFloat(lines) * side)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .accessibilityLabel(lang.t("\(sample.pagesWithRows) of the \(lang.grouped(TableSample.pages)) pages have rows in the sample", "\(sample.pagesWithRows) das \(lang.grouped(TableSample.pages)) páginas têm linhas na amostra"))
+        .accessibilityLabel(lang.t("\(sample.pagesWithRows) of the \(lang.number(TableSample.pages)) pages have rows in the sample", "\(sample.pagesWithRows) das \(lang.number(TableSample.pages)) páginas têm linhas na amostra"))
     }
 
     private func key(_ tint: Color, _ text: String) -> some View {
@@ -211,7 +211,7 @@ private struct InjectionFigure: View {
                     }
                 }
             }
-            Abreast(minimum: 620, spacing: 14, alignment: .top) {
+            SideBySide(minimum: 620, spacing: 14) {
                 panel(lang.t("glued into the text", "colado no texto")) {
                     text([(InjectedQuery.before, false), (term, true), (InjectedQuery.after, false)])
                     tree(query)

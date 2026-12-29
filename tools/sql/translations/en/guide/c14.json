@@ -807,8 +807,8 @@
   "en": "CREATE INDEX ix_usuario_data ON eventos (usuario_id, criado_em);\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT usuario_id, criado_em FROM eventos WHERE usuario_id = 4242;\n\n-- asking for a column that isn't in the index brings the heap back\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT usuario_id, criado_em, tipo FROM eventos WHERE usuario_id = 4242;"
  },
  "c14-5/5:html": {
-  "src": "c2104b2be820",
-  "en": "<p>In the first plan, <code>Heap Fetches: 0</code>: no visits to the heap. In the second, <code>tipo</code> isn't in the index and the plan becomes an ordinary <code>Bitmap Heap Scan</code> (or <code>Index Scan</code>). The <code>Heap Fetches</code> line is the most important one in an index-only scan: it counts how many entries landed on pages that weren't all-visible and therefore needed the heap.</p>"
+  "src": "402cca4bdf09",
+  "en": "<p>In the first plan, <code>Heap Fetches: 0</code>: no visits to the heap. In the second, <code>tipo</code> isn't in the index and the plan becomes an ordinary <code>Bitmap Heap Scan</code> (or <code>Index Scan</code>). The <code>Heap Fetches</code> line is the most important one in an index-only scan: it counts how many entries landed on pages that weren't all-visible and therefore needed the heap. The bit goes off and on in the <a href=\"#c19-7\">figure in chapter 19</a>, with the same query before and after an <code>UPDATE</code> and a <code>VACUUM</code>.</p>"
  },
  "c14-5/6:text": {
   "src": "46419aa4a005",
@@ -1199,8 +1199,8 @@
   "en": "GIN: one value, many keys"
  },
  "c14-8/7:html": {
-  "src": "a09db898398f",
-  "en": "<p>GIN (<em>Generalized Inverted Index</em>) is an inverted index: each row is broken into several keys (the elements of an array, the keys and values of a <code>jsonb</code>, the trigrams of a text) and the index stores, for each key, the list of rows that contain it. It's the structure of a search engine. “Contains” queries become lookups by key and intersections of lists.</p>"
+  "src": "a515bf9c3efd",
+  "en": "<p>GIN (<em>Generalized Inverted Index</em>) is an inverted index: each row is broken into several keys (the elements of an array, the keys and values of a <code>jsonb</code>, the trigrams of a text) and the index stores, for each key, the list of rows that contain it. It's the structure of a search engine, and the <a href=\"#c10-5\">figure in chapter 10</a> walks through the lists of one query. “Contains” queries become lookups by key and intersections of lists.</p>"
  },
  "c14-8/8:title": {
   "src": "f4746b895c8b",

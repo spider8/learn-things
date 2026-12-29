@@ -1,5 +1,5 @@
 // Capítulo 22, storage: os bytes da página e da tupla, quem sai do buffer pool, e o que o WAL refaz depois de uma queda.
-import { drawing, exercise, quiz, svgFigure } from './svg.mjs';
+import { drawing, exercise, quiz, svgFigure } from './marks.mjs';
 
 export const edits = [
   // O setup: `grande` era UNLOGGED, e uma queda do servidor a deixava vazia para sempre, também no modelo. Agora ela é
@@ -190,5 +190,17 @@ ORDER BY registro;`,
   explain: '<p>Só o 2 e o 5. A página 1 é a mais velha, e o registro 2 é a mudança que falta nela. A página 0 foi gravada depois do registro 3: o 1 e o 3 já estão lá, e o 5 veio depois. O registro 4 termina exatamente no <code>pd_lsn</code> da página 2, ou seja, foi ele que a deixou assim. Com <code>&gt;=</code>, ele seria aplicado de novo sobre a própria mudança.</p><p>Com <code>full_page_writes</code> ligado, o primeiro registro de cada página traria a imagem dela, e o redo começaria dali sem comparar nada.</p>',
 })}
 <div class="x-quiz" id="c22-q6"`,
+  },
+  {
+    find: `o PostgreSQL faz um <em>HOT update</em> (heap-only tuple): a nova versão não ganha entrada nos índices, a cadeia antiga aponta para a nova pelo <code>t_ctid</code>, e o pruning pode depois limpar a versão antiga sem <code>VACUUM</code>.`,
+    replace: `o PostgreSQL faz o <em>HOT update</em> do <a href="#c19-4">capítulo 19</a>, que não toca nos índices. Aqui interessa o lado do espaço: quanto deixar livre.`,
+  },
+  {
+    find: `O VM guarda <strong>dois bits por página</strong>:`,
+    replace: `O VM, que o <a href="#c19-7">capítulo 19</a> mostrou em uso, guarda <strong>dois bits por página</strong>:`,
+  },
+  {
+    find: `o walwriter grava em até 3 × <code>wal_writer_delay</code> (600 ms). Um crash pode perder as últimas transações confirmadas, mas nunca corrompe o banco nem deixa uma transação pela metade. Pode ser definido por transação, o que é ótimo para dados que podem ser perdidos (logs, métricas, sessões).`,
+    replace: `o walwriter grava em até 3 × <code>wal_writer_delay</code> (600 ms). O <a href="#c18-4">capítulo 18</a> mostra o que se perde num crash.`,
   },
 ];

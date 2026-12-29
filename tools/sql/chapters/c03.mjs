@@ -1,4 +1,4 @@
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c03-4: o contrário de `old IS NULL` não é `old IS NOT NULL`
@@ -39,5 +39,13 @@ export const edits = [
   {
     find: 'pula linhas com erro de conversão de tipo (não de constraint) e informa quantas pulou.</li>',
     replace: 'pula linhas com erro de conversão de tipo (não de constraint) e informa quantas pulou. Sozinha, a opção é perigosa: um arquivo no formato errado “carrega” zero linhas com sucesso. O PostgreSQL 18 acrescentou <code>REJECT_LIMIT n</code>, que aborta quando as recusadas passam de <em>n</em>.</li>',
+  },
+  {
+    find: `Não respeita snapshots: uma`,
+    replace: `Não respeita <em>snapshots</em>, a foto dos dados que cada transação enxerga: uma`,
+  },
+  {
+    find: `com um único snapshot, e`,
+    replace: `com um único snapshot (<a href="#c19-2">capítulo 19</a>), e`,
   },
 ];

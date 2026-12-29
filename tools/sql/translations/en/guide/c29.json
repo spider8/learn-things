@@ -404,8 +404,8 @@
   "en": "synchronous_standby_names = 'ANY 1 (standby_sp, standby_rj)'   # quorum: either of the two\nsynchronous_commit = on"
  },
  "c29-3/4:html": {
-  "src": "f3fbcbc2e6b3",
-  "en": "<p>The most useful part in practice: <code>synchronous_commit</code> can change <strong>per transaction</strong>. The database can be synchronous for payments and asynchronous (or even <code>off</code>) for telemetry, on the same instance:</p>"
+  "src": "6f1ad9aa3b89",
+  "en": "<p>The most useful part in practice: <code>synchronous_commit</code> can change <strong>per transaction</strong>. The database can be synchronous for payments and asynchronous (or even <code>off</code>) for telemetry, on the same instance. The <a href=\"#c18-4\">figure in chapter 18</a> shows how far the WAL has gone when <code>COMMIT</code> returns, at each level, and what is left if everything goes down right there.</p>"
  },
  "c29-3/5:title": {
   "src": "954ff25031a0",
@@ -804,8 +804,8 @@
   "en": "An exportable snapshot, like pg_dump -j's"
  },
  "c29-6/5:html": {
-  "src": "690a069802fb",
-  "en": "<p>The price of consistency is locks and the horizon. <code>pg_dump</code> takes <code>ACCESS SHARE</code> on <strong>every</strong> table it will export, at the start, and holds it until the end. Reads and writes carry on normally. DDL that needs <code>ACCESS EXCLUSIVE</code> doesn't: most <code>ALTER TABLE</code> forms (<code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>ALTER COLUMN TYPE</code>) join the queue (and, remember chapter 29, put the traffic behind them). And the long transaction holds back the database's <em>xmin horizon</em>: VACUUM removes nothing newer than the start of the dump.</p>"
+  "src": "53f57f7f7300",
+  "en": "<p>The price of consistency is locks and the horizon. <code>pg_dump</code> takes <code>ACCESS SHARE</code> on <strong>every</strong> table it will export, at the start, and holds it until the end. Reads and writes carry on normally. DDL that needs <code>ACCESS EXCLUSIVE</code> doesn't: most <code>ALTER TABLE</code> forms (<code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>ALTER COLUMN TYPE</code>) join the queue (and, remember chapter 29, put the traffic behind them). And the long transaction holds back the database's <a href=\"#c19-9\">xmin horizon</a>: VACUUM removes nothing newer than the start of the dump.</p>"
  },
  "c29-6/6:title": {
   "src": "603470fa24f0",

@@ -603,8 +603,8 @@
   "en": "-- Run it and watch the order. The script runs in a rolled-back transaction.\nSELECT id, nome FROM categorias LIMIT 3;\nUPDATE categorias SET nome = nome WHERE id = 1;  -- creates a new version of row 1 at the end of the table\nSELECT id, nome FROM categorias LIMIT 3;"
  },
  "c04-6/7:html": {
-  "src": "e8c3b0e66d37",
-  "en": "<p>The <code>UPDATE</code> did not change any data, but in PostgreSQL it creates a new physical version of the row (we will see why in the MVCC chapter). The second sequential read finds category 1 somewhere else. If your pagination depends on “the order the rows come in”, it will duplicate and lose items.</p>"
+  "src": "7cdbfb78b290",
+  "en": "<p>The <code>UPDATE</code> did not change any data, but in PostgreSQL it creates a new physical version of the row (we will see why in <a href=\"#c19-1\">chapter 19</a>). The second sequential read finds category 1 somewhere else. If your pagination depends on “the order the rows come in”, it will duplicate and lose items.</p>"
  },
  "c04-6/8:text": {
   "src": "4975fb9fe69f",
@@ -623,8 +623,8 @@
   "en": "OFFSET still reads the rows it skips"
  },
  "c04-6/12:html": {
-  "src": "3949f1c7803a",
-  "en": "<p><code>OFFSET 10000 LIMIT 20</code> produces and discards 10,000 rows before returning 20. Logically the result is right; physically, the cost grows with the page number. In the optimization chapter we will see key-based (<em>keyset</em>) pagination, which solves this.</p>"
+  "src": "0f3d98f4cf30",
+  "en": "<p><code>OFFSET 10000 LIMIT 20</code> produces and discards 10,000 rows before returning 20. Logically the result is right; physically, the cost grows with the page number. In <a href=\"#c16-5\">chapter 16</a> we will see key-based (<em>keyset</em>) pagination, which solves this.</p>"
  },
  "c04-6/13:title": {
   "src": "a38ff5691f00",

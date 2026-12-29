@@ -19,9 +19,6 @@ enum AccessInk {
 }
 
 extension AppLanguage {
-    /// Um número com o separador de milhar do idioma.
-    func grouped(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
-
     func fraction(_ value: Double, digits: Int = 1) -> String {
         value.formatted(.number.precision(.fractionLength(digits)).locale(locale))
     }
@@ -31,44 +28,10 @@ extension AppLanguage {
     }
 }
 
-/// O comando que a figura está mostrando, colorido, num bloco que já nasce do tamanho do maior.
-struct QueryText: View {
-    @Environment(\.textScale) private var scale
-    let code: String
-    var reserving: [String] = []
-
-    init(_ code: String, reserving: [String] = []) {
-        self.code = code
-        self.reserving = reserving
-    }
-
-    var body: some View {
-        let full = 12.5 * min(scale, 1.4)
-        ViewThatFits(in: .horizontal) {
-            block(full).fixedSize()
-            block(max(full * 0.86, Theme.minimumSize)).fixedSize()
-            block(max(full * 0.86, Theme.minimumSize))
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
-    }
-
-    private func block(_ size: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(reserving, id: \.self) { line($0, size).hidden().accessibilityHidden(true) }
-            line(code, size).textSelection(.enabled)
-        }
-    }
-
-    private func line(_ code: String, _ size: CGFloat) -> some View {
-        Text(CodePalette.attributed(code, size: size)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 /// Um número grande com o que ele conta embaixo.
 struct ScoreTile: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.fillsScoreRow) private var fills
     let value: String
     let label: String
     var tint = Theme.text
@@ -92,15 +55,11 @@ struct ScoreTile: View {
                 .foregroundStyle(lit ? tint : Theme.secondary)
                 .contentTransition(.numericText())
                 .fixedSize()
-            Text(label)
-                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
-                .foregroundStyle(Theme.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            FigureNote(label, lines: .center)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .frame(minWidth: minimum * scale.figureScale, maxHeight: .infinity)
+        .frame(minWidth: minimum * scale.figureScale, maxHeight: fills ? .infinity : nil)
         .background(tint.opacity(lit ? 0.12 : 0), in: shape)
         .overlay(shape.strokeBorder(lit ? tint.opacity(0.5) : Theme.hairline))
         .accessibilityElement(children: .combine)
@@ -110,7 +69,11 @@ struct ScoreTile: View {
 /// Os placares lado a lado, da mesma altura.
 struct ScoreRow<Content: View>: View {
     @ViewBuilder let content: Content
-    var body: some View { HStack(spacing: 10) { content }.fixedSize(horizontal: false, vertical: true) }
+    var body: some View { HStack(spacing: 10) { content }.environment(\.fillsScoreRow, true).fixedSize(horizontal: false, vertical: true) }
+}
+
+extension EnvironmentValues {
+    @Entry var fillsScoreRow = false
 }
 
 /// Um valor curto numa ficha: uma chave do índice, um ponteiro, uma linha.
@@ -210,26 +173,6 @@ struct RowSheet: View {
             .padding(5)
             .background(tint.opacity(0.07), in: shape)
             .overlay(shape.strokeBorder(active ? AccessInk.now : tint.opacity(0.5), lineWidth: active ? 1.75 : 1))
-        }
-    }
-}
-
-/// Lado a lado quando cabe, senão um em cima do outro.
-struct Abreast<Content: View>: View {
-    @Environment(\.textScale) private var scale
-    /// A largura em que as colunas ainda se leem, no tamanho normal do texto.
-    var minimum: CGFloat = 560
-    var spacing: CGFloat = 16
-    var alignment = VerticalAlignment.center
-    @ViewBuilder let content: Content
-    @State private var width: CGFloat = 0
-
-    var body: some View {
-        let across = width >= minimum * scale.figureScale
-        let layout = across ? AnyLayout(HStackLayout(alignment: alignment, spacing: spacing)) : AnyLayout(VStackLayout(spacing: spacing))
-        VStack(spacing: 0) {
-            Color.clear.frame(height: 0).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            layout { content }
         }
     }
 }

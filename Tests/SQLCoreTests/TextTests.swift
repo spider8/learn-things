@@ -31,6 +31,8 @@ import LearnCore
         #expect(SQLText.isTxControl("  commit"))
         #expect(!SQLText.isTxControl("ROLLBACK TO SAVEPOINT a"))
         #expect(SQLText.needsNoTx("VACUUM ANALYZE t"))
+        #expect(SQLText.needsNoTx("DO $$ BEGIN UPDATE t SET a = 1; COMMIT; END $$"))
+        #expect(!SQLText.needsNoTx("DO $$ BEGIN UPDATE t SET a = 1; END $$"))
         #expect(SQLText.stripTxControl("BEGIN; SELECT 1; COMMIT;") == "SELECT 1")
     }
 }
@@ -85,7 +87,7 @@ import LearnCore
         let g = try Guide.load(from: dir)
         #expect(g.chapters.count == 33)
         #expect(g.parts.count == 8)
-        #expect(g.chapters.reduce(0) { $0 + $1.exercises.count } == 754)
+        #expect(g.chapters.reduce(0) { $0 + $1.exercises.count } == 755)
         #expect(g.section(id: "c04-3")?.section.title.hasPrefix("WHERE") == true)
     }
 

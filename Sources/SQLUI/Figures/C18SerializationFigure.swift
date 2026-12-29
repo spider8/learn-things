@@ -20,7 +20,7 @@ struct RwDependenciesFigure: View {
                 FigurePicker(label: lang.t("Case", "Caso"), selection: $chosen, options: [
                     (.bothLeave, lang.t("Both leave", "Os dois saem")), (.onlyOne, lang.t("Only B writes", "Só B escreve")), (.otherShifts, lang.t("Different shifts", "Turnos diferentes")),
                 ])
-                if chosen == .otherShifts { FigureToggle(title: lang.t("index on `turno`", "índice em `turno`"), isOn: $indexed) }
+                if chosen == .otherShifts { FigureCheck(lang.t("index on `turno`", "índice em `turno`"), isOn: $indexed) }
             }
             FigureSteps(notes: story.steps.indices.map { note(story, $0) }, pace: .milliseconds(2400)) { step in
                 VStack(spacing: 10) {

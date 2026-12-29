@@ -33,7 +33,7 @@ private struct PruningFigure: View {
         let shown = EventPartitions.prunings[chosen]
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("The value comes from", "O valor vem de"), selection: $chosen, options: EventPartitions.prunings.indices.map { ($0, name(EventPartitions.prunings[$0].id)) })
-            QueryText(command(shown), reserving: EventPartitions.prunings.map(command))
+            LiveSQL(command(shown), reserving: EventPartitions.prunings.map(command))
             FigureSteps(notes: notes(shown)) { PruningStage(shown: shown, step: $0) }.id(shown.id)
         }
     }
@@ -53,7 +53,7 @@ private struct PruningFigure: View {
     }
 
     private func notes(_ item: EventPartitions.Pruning) -> [String] {
-        let pages = lang.grouped(item.pages)
+        let pages = lang.number(item.pages)
         return switch item.id {
         case "constant": [
             lang.t("Both dates are written in the command. The planner compares them with the bounds of each partition and discards **11** on the spot.",
@@ -134,7 +134,7 @@ private struct PruningStage: View {
                 score(left(after: .planning), lang.t("in the plan", "no plano"), at: 0)
                 score(left(after: .startup), lang.t("opened", "abertas"), at: 1)
                 score(read.count, lang.t("read", "lidas"), at: 2)
-                ScoreTile(last ? lang.grouped(shown.pages) : "—", lang.t("pages", "páginas"), tint: shown.known == nil ? AccessInk.wasted : AccessInk.kept, lit: last, minimum: 66)
+                ScoreTile(last ? lang.number(shown.pages) : "—", lang.t("pages", "páginas"), tint: shown.known == nil ? AccessInk.wasted : AccessInk.kept, lit: last, minimum: 66)
             }
         }
     }
@@ -198,7 +198,7 @@ private struct PruningStage: View {
         return VStack(spacing: 1) {
             Text(lang.month(i)).font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold))
                 .foregroundStyle(out ? Theme.tertiary : Theme.text)
-            Text(lang.grouped(EventPartitions.rows[i])).font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4).monospacedDigit())
+            Text(lang.number(EventPartitions.rows[i])).font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4).monospacedDigit())
                 .foregroundStyle(out ? Theme.tertiary : Theme.secondary)
             Text(note).font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(tint)
         }
@@ -231,7 +231,7 @@ private struct RetentionFigure: View {
         case 1_000_000: lang.t("1 million", "1 milhão")
         case 100_000_000: lang.t("100 million", "100 milhões")
         case 1_000_000_000: lang.t("1 billion", "1 bilhão")
-        default: lang.grouped(rows)
+        default: lang.number(rows)
         }
     }
 
@@ -253,7 +253,7 @@ private struct RetentionStage: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Abreast(minimum: 600, spacing: 14, alignment: .top) {
+            SideBySide(minimum: 600, spacing: 14) {
                 FigureTile {
                     side("DELETE", lang.t("plain table, one file", "tabela comum, um arquivo só")) {
                         Ribbon(count: MonthRetention.pages, tint: AccessInk.table, marks: [.init(range: 0..<MonthRetention.januaryPages, tint: [AccessInk.now, AccessInk.wasted, AccessInk.kept.opacity(0.55)][step])], height: 30)

@@ -77,8 +77,8 @@
   "en": "String body versus BEGIN ATOMIC"
  },
  "c25-1/12/0:html": {
-  "src": "603971d0046d",
-  "en": "<p>Since PostgreSQL 14, SQL functions and procedures can have a body in the SQL-standard style, <code>BEGIN ATOMIC … END</code>. It is analyzed at creation and stored already parsed (in <code>pg_proc.prosqlbody</code>), with dependencies recorded in <code>pg_depend</code>: the database won't let you drop a column the function uses, just as it does with views. A string body creates no dependency at all; renaming a column silently breaks the function, and you only find out on the next call. The example below is read-only:</p>"
+  "src": "558a44aedbe1",
+  "en": "<p>Since PostgreSQL 14, SQL functions and procedures can have a body in the SQL-standard style, <code>BEGIN ATOMIC … END</code>. It is analyzed at creation and stored already parsed (in <code>pg_proc.prosqlbody</code>), with dependencies recorded in <code>pg_depend</code>, as <a href=\"#c33-4\">chapter 25</a> showed: the database won't let you drop a column the function uses, just as it does with views. A string body creates no dependency at all; renaming a column silently breaks the function, and you only find out on the next call. The example below is read-only:</p>"
  },
  "c25-1/13:lang": {
   "src": "fdce27873251",
@@ -280,8 +280,8 @@
   "en": "<p>Three attributes the planner uses and almost nobody declares:</p>"
  },
  "c25-2/24:html": {
-  "src": "5b88feb394b6",
-  "en": "<ul>\n  <li><strong><code>PARALLEL SAFE | RESTRICTED | UNSAFE</code></strong>: whether the function can run inside a parallel worker. The default is <code>UNSAFE</code>, and a single <code>UNSAFE</code> function in the query prevents the entire parallel plan. Functions that only compute (or only read) should be <code>PARALLEL SAFE</code>; the ones that write, touch the transaction or use sequences stay <code>UNSAFE</code>; the ones that use cursors, temporary tables or other session state are <code>RESTRICTED</code>: the query can still be parallel, but the function runs only in the leader process. This database runs without parallel workers, so there is no way to see a <code>Gather</code> here, but the attribute is the same in production.</li>\n  <li><strong><code>COST n</code></strong>: cost per call, in units of <code>cpu_operator_cost</code> (default 1 for internal and C functions, 100 for the rest, including SQL and PL/pgSQL; check <code>procost</code> in the previous section's example). The planner orders the conditions of a single <code>Filter</code> by cost: the cheap ones first. This comes back as a security problem in the views chapter.</li>\n  <li><strong><code>ROWS n</code></strong>: row estimate for set-returning functions (default 1000). A function that always returns 3 rows, estimated at 1000, leads to bad joins.</li>\n</ul>"
+  "src": "7dae6177a60d",
+  "en": "<ul>\n  <li><strong><code>PARALLEL SAFE | RESTRICTED | UNSAFE</code></strong>: whether the function can run inside a parallel worker. The default is <code>UNSAFE</code>, and a single <code>UNSAFE</code> function in the query prevents the entire parallel plan. Functions that only compute (or only read) should be <code>PARALLEL SAFE</code>; the ones that write, touch the transaction or use sequences stay <code>UNSAFE</code>; the ones that use cursors, temporary tables or other session state are <code>RESTRICTED</code>: the query can still be parallel, but the function runs only in the leader process. This database runs without parallel workers, so there is no way to see a <code>Gather</code> here, but the attribute is the same in production.</li>\n  <li><strong><code>COST n</code></strong>: cost per call, in units of <code>cpu_operator_cost</code> (default 1 for internal and C functions, 100 for the rest, including SQL and PL/pgSQL; check <code>procost</code> in the previous section's example). The planner orders the conditions of a single <code>Filter</code> by cost: the cheap ones first. This comes back as a security problem in <a href=\"#c26-5\">chapter 27</a>.</li>\n  <li><strong><code>ROWS n</code></strong>: row estimate for set-returning functions (default 1000). A function that always returns 3 rows, estimated at 1000, leads to bad joins.</li>\n</ul>"
  },
  "c25-2/25:label": {
   "src": "86e48f9205c0",
@@ -765,8 +765,8 @@
   "allow": "literals"
  },
  "c25-6/9:html": {
-  "src": "27821f1cd663",
-  "en": "<p>The final result only has the <code>'fica'</code> row. The insert of <code>'some com o erro'</code> succeeded, but it was undone along with the block: entering a <code>BEGIN … EXCEPTION</code> opens an implicit <strong>savepoint</strong>, and catching the error does a <code>ROLLBACK TO SAVEPOINT</code>. PL/pgSQL variables, on the other hand, keep the values they had at the moment of the error.</p>"
+  "src": "205118beadff",
+  "en": "<p>The final result only has the <code>'fica'</code> row. The insert of <code>'some com o erro'</code> succeeded, but it was undone along with the block: entering a <code>BEGIN … EXCEPTION</code> opens an implicit <strong>savepoint</strong>, and catching the error does a <code>ROLLBACK TO SAVEPOINT</code> (the stack of savepoints is drawn in <a href=\"#c18-2\">chapter 18</a>). PL/pgSQL variables, on the other hand, keep the values they had at the moment of the error.</p>"
  },
  "c25-6/10:text": {
   "src": "ef3ae0ca877b",
@@ -797,8 +797,8 @@
   "en": "Why subtransactions bring down large databases"
  },
  "c25-6/14/0:html": {
-  "src": "59da8ea43663",
-  "en": "<p>Each backend keeps in its <code>PGPROC</code> a cache of up to 64 active subxids (<code>PGPROC_MAX_CACHED_SUBXIDS</code>). Past that, the cache “overflows” and any session that needs to check the visibility of a tuple from that transaction has to consult the <code>pg_subtrans</code> SLRU, which is protected by lightweight locks. On busy replicas, a single long transaction with hundreds of subtransactions causes contention on <code>SubtransSLRU</code> and drags down everyone's throughput. GitLab documented an incident like this (<em>“Why we spent the last month eliminating PostgreSQL subtransactions”</em>). On top of that, subxids speed up xid consumption and bring the database closer to <em>wraparound</em>. Up to PostgreSQL 16, the memory for this SLRU was a fixed 32 pages. Since 17 you can adjust it with <code>subtransaction_buffers</code>, which moves the limit further away without removing it. Rule of thumb: no <code>EXCEPTION</code> inside hot loops; validate first (<code>IF EXISTS</code>, <code>ON CONFLICT DO NOTHING</code>) and catch once, outside the loop. The same goes for ORMs and drivers that wrap every statement in a <code>SAVEPOINT</code>.</p>"
+  "src": "e25216a1d11f",
+  "en": "<p><a href=\"#c18-2\">Chapter 18</a> showed the limit of 64 subxids: past that, the other sessions have to consult the <code>pg_subtrans</code> SLRU, which is protected by lightweight locks. On busy replicas, a single long transaction with hundreds of subtransactions causes contention on <code>SubtransSLRU</code> and drags down everyone's throughput. GitLab documented an incident like this (<em>“Why we spent the last month eliminating PostgreSQL subtransactions”</em>). On top of that, subxids speed up xid consumption and bring the database closer to <em>wraparound</em>. Rule of thumb: no <code>EXCEPTION</code> inside hot loops; validate first (<code>IF EXISTS</code>, <code>ON CONFLICT DO NOTHING</code>) and catch once, outside the loop. The same goes for ORMs and drivers that wrap every statement in a <code>SAVEPOINT</code>.</p>"
  },
  "c25-6/15:num": {
   "src": "31d774355b16",
@@ -1281,8 +1281,8 @@
   "en": "A recount-based counter loses comments"
  },
  "c25-10/18:html": {
-  "src": "ddb9e278ac89",
-  "en": "<p><code>n_comentarios = n_comentarios + 1</code> is correct because, when B's <code>UPDATE</code> waits and the row changes, PostgreSQL re-evaluates the expression on the new version (the <em>EvalPlanQual</em> mechanism, from the isolation chapter). A subquery in the <code>SET</code> is not rerun with a fresh snapshot. Even when correct, the increment serializes every writer on the same post. For heavily contended counters (likes, views), the ways out are: <strong>partitioned counters</strong> (N rows per post, each writer increments one picked by hash, and reads sum them), <strong>asynchronous aggregation</strong> (insert events and consolidate periodically) or simply <code>count(*)</code> with a suitable index.</p>"
+  "src": "a54231ddd55d",
+  "en": "<p><code>n_comentarios = n_comentarios + 1</code> is correct because, when B's <code>UPDATE</code> waits and the row changes, PostgreSQL re-evaluates the expression on the new version (the <em>EvalPlanQual</em> mechanism, from <a href=\"#c18-8\">chapter 18</a>). A subquery in the <code>SET</code> is not rerun with a fresh snapshot. Even when correct, the increment serializes every writer on the same post. For heavily contended counters (likes, views), the ways out are: <strong>partitioned counters</strong> (N rows per post, each writer increments one picked by hash, and reads sum them), <strong>asynchronous aggregation</strong> (insert events and consolidate periodically) or simply <code>count(*)</code> with a suitable index.</p>"
  },
  "c25-10/19:text": {
   "src": "fd0c804c9790",

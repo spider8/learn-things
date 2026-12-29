@@ -20,7 +20,7 @@ struct CrashRecoveryFigure: View {
                     (.first, "T1"), (.second, "T2"), (.open, lang.t("T3, still open", "T3, ainda aberta")),
                     (.asynchronous, lang.t("T3, asynchronous commit", "T3, commit assíncrono")),
                 ])
-                FigureToggle(title: lang.t("The page had already been written", "A página já tinha sido gravada"), isOn: $written)
+                FigureCheck(lang.t("The page had already been written", "A página já tinha sido gravada"), isOn: $written)
             }
             FigureSteps(notes: story.moments.map { note($0, story) }, start: min(story.moments.count - 1, 3), pace: .milliseconds(2200)) { step in
                 let moment = story.moments[step]

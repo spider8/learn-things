@@ -25,7 +25,7 @@ private struct SargableFigure: View {
         let shown = cases[chosen]
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Condition", "Condição"), selection: $chosen, options: cases.indices.map { ($0, name(cases[$0])) })
-            QueryText(shown.sql, reserving: cases.map(\.sql))
+            LiveSQL(shown.sql, reserving: cases.map(\.sql))
             FigureSteps(notes: notes(shown)) { SargableStage(shown: shown, step: $0) }.id(shown.id)
         }
     }
@@ -44,7 +44,7 @@ private struct SargableFigure: View {
     }
 
     private func notes(_ item: SargableCase) -> [String] {
-        let computed = lang.grouped(item.computed), pages = lang.grouped(item.pages), kept = lang.grouped(item.kept)
+        let computed = lang.number(item.computed), pages = lang.number(item.pages), kept = lang.number(item.kept)
         let done = item.kept == 1
             ? lang.t("**\(pages) pages** for the one row that was wanted.", "**\(pages) páginas** para a única linha pedida.")
             : lang.t("**\(kept) rows, \(pages) pages**.", "**\(kept) linhas, \(pages) páginas**.")
@@ -92,15 +92,15 @@ private struct SargableStage: View {
                 strip(lang.t("index on \(shown.indexed), in order", "índice em \(shown.indexed), em ordem"), tint: AccessInk.index, used: shown.usesIndex) {
                     Ribbon(count: 1000, tint: AccessInk.index, marks: indexMarks, height: 18)
                 }
-                strip(lang.t("table, \(lang.grouped(shown.tablePages)) pages", "tabela, \(lang.grouped(shown.tablePages)) páginas"), tint: AccessInk.table, used: !shown.usesIndex || (ended && !shown.hits.isEmpty)) {
+                strip(lang.t("table, \(lang.number(shown.tablePages)) pages", "tabela, \(lang.number(shown.tablePages)) páginas"), tint: AccessInk.table, used: !shown.usesIndex || (ended && !shown.hits.isEmpty)) {
                     Ribbon(count: shown.tablePages, tint: AccessInk.table, marks: tableMarks, height: 18, least: 2)
                 }
             }
             keys
             ScoreRow {
-                ScoreTile(lang.grouped(shown.usesIndex ? 0 : Int(swept * Double(shown.computed))), lang.t("computations", "contas feitas"), tint: shown.usesIndex ? AccessInk.kept : AccessInk.wasted)
-                ScoreTile(ended ? lang.grouped(shown.pages) : shown.usesIndex ? (step == 0 ? "0" : "3") : lang.grouped(Int(swept * Double(shown.pages))), lang.t("pages read", "páginas lidas"), tint: shown.usesIndex ? AccessInk.kept : AccessInk.wasted)
-                ScoreTile(ended ? lang.grouped(shown.kept) : "—", lang.t("rows kept", "linhas que servem"), tint: AccessInk.kept)
+                ScoreTile(lang.number(shown.usesIndex ? 0 : Int(swept * Double(shown.computed))), lang.t("computations", "contas feitas"), tint: shown.usesIndex ? AccessInk.kept : AccessInk.wasted)
+                ScoreTile(ended ? lang.number(shown.pages) : shown.usesIndex ? (step == 0 ? "0" : "3") : lang.number(Int(swept * Double(shown.pages))), lang.t("pages read", "páginas lidas"), tint: shown.usesIndex ? AccessInk.kept : AccessInk.wasted)
+                ScoreTile(ended ? lang.number(shown.kept) : "—", lang.t("rows kept", "linhas que servem"), tint: AccessInk.kept)
             }
             HStack(spacing: 6) {
                 KeyChip(shown.node, tint: shown.usesIndex ? AccessInk.indexScan : AccessInk.seqScan, look: .lit)

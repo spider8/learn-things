@@ -27,6 +27,9 @@ extension DatabaseTests {
 
     @Test func theAccessCostsAreTheServers() async throws {
         try await Self.with("figura_usuario ON eventos (usuario_id)") { rows in
+            // Amostra do tamanho da tabela: com a de sempre, a estimativa muda a cada rodada.
+            _ = try await rows("SET LOCAL default_statistics_target = 1000")
+            _ = try await rows("ANALYZE eventos")
             for ssd in [false, true] {
                 _ = try await rows("SET LOCAL random_page_cost = \(ssd ? "1.1" : "4")")
                 for column in AccessCosts.Column.allCases {
@@ -40,7 +43,7 @@ extension DatabaseTests {
                             let node = try await Self.plan(rows, condition, analyze: false)
                             let found = try #require(node["Total Cost"] as? Double), expected = costs.cost(path, share: point.share)
                             #expect(node["Node Type"] as? String == path.rawValue)
-                            // A amostra do `ANALYZE` muda a estimativa, mais nas frações pequenas.
+                            // A figura foi medida com a amostra comum, que erra mais nas frações pequenas.
                             #expect(abs(found - expected) <= expected * (point.share < 5 ? 0.12 : 0.05), "\(column) \(path) \(point.share)%: \(found), e a figura diz \(expected)")
                         }
                     }

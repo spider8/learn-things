@@ -1678,8 +1678,8 @@
   "en": "<p>The plan has the same shape as the tree plan with <code>UNION ALL</code> (section 6): the deduplication does not show up as a separate node, it happens inside the <code>Recursive Union</code> itself. The recursive join's <code>loops</code> is the number of iterations: the recursion stopped when an iteration produced only nodes already seen, even with the <code>util</code> ↔ <code>log</code> cycle in the graph.</p>"
  },
  "c07-9/15:text": {
-  "src": "60bfef1a4527",
-  "en": "Data-modifying CTEs (preview)"
+  "src": "835c5ba8e64a",
+  "en": "Data-modifying CTEs"
  },
  "c07-9/16:html": {
   "src": "cb9cd1f57047",

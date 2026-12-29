@@ -26,8 +26,8 @@ struct CorrelatedFigure: View {
                         panel(inside(now), RowInk.work) { inner(now) }
                     }
                     HStack(spacing: 24) {
-                        FigureCount(value: "\(now.runs)", label: lang.t("times the inner one ran", "vezes que a de dentro rodou"), tint: RowInk.work, minimum: 150)
-                        FigureCount(value: "\(now.read)", label: lang.t("rows it read", "linhas lidas por ela"), tint: RowInk.work, minimum: 110)
+                        ScoreTile("\(now.runs)", lang.t("times the inner one ran", "vezes que a de dentro rodou"), tint: RowInk.work, minimum: 150)
+                        ScoreTile("\(now.read)", lang.t("rows it read", "linhas lidas por ela"), tint: RowInk.work, minimum: 110)
                     }
                 }
             }

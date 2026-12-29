@@ -30,8 +30,8 @@ struct OneSnapshotFigure: View {
                     .fixedSize(horizontal: false, vertical: true)
                     HStack(alignment: .top, spacing: 10) {
                         let labels = after ? [example == .insert ? "count(*)" : "total"] : ["visita", "novo"]
-                        if now.read.isEmpty { FigureCount(value: " ", label: " ").hidden().accessibilityHidden(true) }
-                        ForEach(now.read.indices, id: \.self) { FigureCount(value: "\(now.read[$0])", label: labels[$0], tint: after ? RowInk.key : $0 == 0 ? RowInk.work : RowInk.right) }
+                        if now.read.isEmpty { ScoreTile(" ", " ").hidden().accessibilityHidden(true) }
+                        ForEach(now.read.indices, id: \.self) { ScoreTile("\(now.read[$0])", labels[$0], tint: after ? RowInk.key : $0 == 0 ? RowInk.work : RowInk.right) }
                     }
                 }
             }

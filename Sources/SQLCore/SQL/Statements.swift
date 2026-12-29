@@ -172,6 +172,7 @@ public enum SQLText {
     private static let noTx: [NSRegularExpression] = [
         #"^VACUUM\b"#, #"^CREATE\s+(UNIQUE\s+)?INDEX\s+CONCURRENTLY\b"#, #"^DROP\s+INDEX\s+CONCURRENTLY\b"#,
         #"^REINDEX\b[\s\S]*\bCONCURRENTLY\b"#, #"^(CREATE|DROP)\s+DATABASE\b"#, #"^ALTER\s+SYSTEM\b"#, #"^CALL\b"#,
+        #"^DO\b[\s\S]*\b(COMMIT|ROLLBACK)(\s+AND\s+(NO\s+)?CHAIN)?\s*;"#,
     ].map { try! NSRegularExpression(pattern: $0, options: .caseInsensitive) }
     private static let queryish = try! NSRegularExpression(pattern: #"^(WITH|SELECT|VALUES|TABLE|\()"#, options: .caseInsensitive)
     private static let explainable = try! NSRegularExpression(pattern: #"^((WITH|SELECT|VALUES|TABLE|INSERT|UPDATE|DELETE|MERGE)\b|\()"#, options: .caseInsensitive)

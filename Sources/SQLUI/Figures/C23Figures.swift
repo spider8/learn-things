@@ -9,6 +9,8 @@ enum C23Figures: String, FigureGroup {
     case lsm = "lsm-walk"
     case compaction = "compaction-cost"
     case layout = "row-vs-column-pages"
+    case placement = "heap-vs-clustered-lookup"
+    case bloom = "bloom-bits"
 
     var body: some View {
         switch self {
@@ -18,6 +20,8 @@ enum C23Figures: String, FigureGroup {
         case .lsm: LsmFigure()
         case .compaction: CompactionFigure()
         case .layout: LayoutFigure()
+        case .placement: RowPlacementFigure()
+        case .bloom: BloomFigure()
         }
     }
 }

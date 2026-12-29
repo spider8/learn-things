@@ -1,4 +1,4 @@
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c04-1: a ordem lógica, com a tabela de cada etapa
@@ -64,5 +64,13 @@ FROM (
   {
     find: '<li>Ordem lógica: <code>FROM/JOIN → WHERE → GROUP BY → HAVING → window functions → SELECT → DISTINCT → UNION/INTERSECT/EXCEPT → ORDER BY → OFFSET/LIMIT</code>.</li>',
     replace: '<li>A ordem lógica é a da figura da seção 1: <code>FROM</code> e <code>JOIN</code>, <code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code>, window functions, <code>SELECT</code>, <code>DISTINCT</code>, <code>UNION</code>/<code>INTERSECT</code>/<code>EXCEPT</code>, <code>ORDER BY</code> e, por fim, <code>OFFSET</code> e <code>LIMIT</code>.</li>',
+  },
+  {
+    find: `(veremos o porquê no capítulo de MVCC)`,
+    replace: `(veremos o porquê no <a href="#c19-1">capítulo 19</a>)`,
+  },
+  {
+    find: `No capítulo de otimização veremos`,
+    replace: `No <a href="#c16-5">capítulo 16</a> veremos`,
   },
 ];

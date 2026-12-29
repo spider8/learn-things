@@ -31,7 +31,7 @@ private struct TreeStoreFigure: View {
             }
             FigureSteps(notes: notes(shape, operation)) { step in
                 VStack(spacing: 12) {
-                    QueryText(step == 0 ? "-- " + wish(operation) : store.stages[step].sql, reserving: ["INSERT INTO cat_closure\nVALUES (1, 16, 2), (2, 16, 1), (16, 16, 0)"])
+                    LiveSQL(step == 0 ? "-- " + wish(operation) : store.stages[step].sql, reserving: ["INSERT INTO cat_closure\nVALUES (1, 16, 2), (2, 16, 1), (16, 16, 0)"])
                     StoredTree(shape: shape, stage: store.stages[step])
                 }
             }

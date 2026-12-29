@@ -1,4 +1,4 @@
-import { drawing } from './svg.mjs';
+import { drawing } from './marks.mjs';
 
 export const edits = [
   // c10-1 e c10-5: ler uma chave só é barato enquanto o documento cabe na linha
@@ -65,5 +65,13 @@ export const edits = [
   {
     find: '  <li>Não pode referenciar outra coluna gerada nem fazer parte da chave de partição.</li>',
     replace: '  <li>Não pode referenciar outra coluna gerada nem fazer parte da chave de partição.</li>\n  <li>Se a coluna é virtual, não pode usar função nem tipo criados por você (<code>0A000</code> no PostgreSQL 18). Para isso, declare <code>STORED</code>.</li>',
+  },
+  {
+    find: `(veja a última seção)`,
+    replace: `(veja a seção 10)`,
+  },
+  {
+    find: `É o fan-out do capítulo de joins.`,
+    replace: `É o fan-out do <a href="#c05-5">capítulo 5</a>.`,
   },
 ];

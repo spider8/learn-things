@@ -62,9 +62,9 @@ struct JoinAlgorithmsFigure: View {
     private func counts(_ sketch: JoinAlgorithmSketch, _ step: Int) -> some View {
         let loops = method == .nestedLoop || method == .indexed ? step + 1 : 1
         return HStack(alignment: .top, spacing: 10) {
-            FigureCount(value: "\(loops)", label: lang.t("loops inside", "loops dentro"), tint: RowInk.work)
-            FigureCount(value: "\(sketch.reads(through: step))", label: lang.t("events read", "eventos lidos"), tint: RowInk.right)
-            FigureCount(value: "\(sketch.pairs(through: step))", label: lang.t("pairs out", "pares na saída"), tint: RowInk.kept)
+            ScoreTile("\(loops)", lang.t("loops inside", "loops dentro"), tint: RowInk.work)
+            ScoreTile("\(sketch.reads(through: step))", lang.t("events read", "eventos lidos"), tint: RowInk.right)
+            ScoreTile("\(sketch.pairs(through: step))", lang.t("pairs out", "pares na saída"), tint: RowInk.kept)
         }
     }
 

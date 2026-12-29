@@ -408,8 +408,8 @@
   "en": "fillfactor, HOT and free space"
  },
  "c22-4/0:html": {
-  "src": "337f9fbe7411",
-  "en": "<p><code>fillfactor</code> says how much of each page an <code>INSERT</code> may fill. The default for tables is 100 (fill it all); for B-tree indexes, 90. Less than 100 leaves room in each page so that an <code>UPDATE</code> can write the row's new version <strong>on the same page</strong>. When that happens and no indexed column changed, PostgreSQL does a <em>HOT update</em> (heap-only tuple): the new version gets no index entries, the old version points to the new one through <code>t_ctid</code>, and pruning can later clean up the old version without <code>VACUUM</code>.</p>"
+  "src": "b3c7ef8de839",
+  "en": "<p><code>fillfactor</code> says how much of each page an <code>INSERT</code> may fill. The default for tables is 100 (fill it all); for B-tree indexes, 90. Less than 100 leaves room in each page so that an <code>UPDATE</code> can write the row's new version <strong>on the same page</strong>. When that happens and no indexed column changed, PostgreSQL does the <em>HOT update</em> of <a href=\"#c19-4\">chapter 19</a>, which doesn't touch the indexes. What matters here is the space: how much to leave free.</p>"
  },
  "c22-4/1:title": {
   "src": "1e9246480cba",
@@ -769,8 +769,8 @@
   "en": "Visibility map: does this page need to be visited?"
  },
  "c22-6/10:html": {
-  "src": "0d10ef098a36",
-  "en": "<p>The VM stores <strong>two bits per page</strong>: <em>all-visible</em> (every tuple on the page is visible to every transaction, present and future) and <em>all-frozen</em> (all of them are already frozen, immune to wraparound). One VM page covers 32,672 heap pages, some 255 MB of table. The table in the listing of section 1, with 301,056 pages, needs 10 VM pages (81,920 bytes); in the FSM, where each leaf covers 4,069 pages, that is 74 leaves plus the two levels above (76 pages, 622,592 bytes). Check the math with <code>grande</code>: 5,200 pages, 4 of FSM and 1 of VM. The bits are set by <code>VACUUM</code> and cleared by any modification to the page. Two consumers:</p>"
+  "src": "d5306d60cc1f",
+  "en": "<p>The VM, which <a href=\"#c19-7\">chapter 19</a> showed in use, stores <strong>two bits per page</strong>: <em>all-visible</em> (every tuple on the page is visible to every transaction, present and future) and <em>all-frozen</em> (all of them are already frozen, immune to wraparound). One VM page covers 32,672 heap pages, some 255 MB of table. The table in the listing of section 1, with 301,056 pages, needs 10 VM pages (81,920 bytes); in the FSM, where each leaf covers 4,069 pages, that is 74 leaves plus the two levels above (76 pages, 622,592 bytes). Check the math with <code>grande</code>: 5,200 pages, 4 of FSM and 1 of VM. The bits are set by <code>VACUUM</code> and cleared by any modification to the page. Two consumers:</p>"
  },
  "c22-6/11:html": {
   "src": "1812a96e0479",
@@ -1143,8 +1143,8 @@
   "en": "<p>With <code>synchronous_commit = on</code> (the default), <code>COMMIT</code> only returns after the WAL has been <code>fsync</code>ed up to the commit record. An <code>fsync</code> costs from tens of microseconds (NVMe with a protected cache) to several milliseconds (a cloud disk), and it is the ceiling on commits per second for one session. Two optimizations:</p>"
  },
  "c22-8/21:html": {
-  "src": "ba1572a61d49",
-  "en": "<ul>\n  <li><strong>Group commit</strong>: when several backends are waiting for a flush at the same time, one of them does the <code>fsync</code> for all; the others wake up already served. It is automatic. <code>commit_delay</code> (microseconds, 0 by default) makes the leader wait a little for company when there are at least <code>commit_siblings</code> active transactions.</li>\n  <li><strong><code>synchronous_commit = off</code></strong>: <code>COMMIT</code> returns without waiting for the flush; the walwriter writes within 3 × <code>wal_writer_delay</code> (600 ms). A crash can lose the last committed transactions, but it never corrupts the database or leaves a transaction half done. It can be set per transaction, which is great for data you can afford to lose (logs, metrics, sessions).</li>\n</ul>"
+  "src": "0a027eb7a789",
+  "en": "<ul>\n  <li><strong>Group commit</strong>: when several backends are waiting for a flush at the same time, one of them does the <code>fsync</code> for all; the others wake up already served. It is automatic. <code>commit_delay</code> (microseconds, 0 by default) makes the leader wait a little for company when there are at least <code>commit_siblings</code> active transactions.</li>\n  <li><strong><code>synchronous_commit = off</code></strong>: <code>COMMIT</code> returns without waiting for the flush; the walwriter writes within 3 × <code>wal_writer_delay</code> (600 ms). <a href=\"#c18-4\">Chapter 18</a> shows what a crash loses.</li>\n</ul>"
  },
  "c22-8/22:title": {
   "src": "ed6befa21896",

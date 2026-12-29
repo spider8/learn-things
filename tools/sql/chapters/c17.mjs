@@ -1,4 +1,4 @@
-import { drawing, exercise, svgFigure } from './svg.mjs';
+import { drawing, exercise, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c17-1: as caixas paradas saem; a poda ganhou uma figura na seção 3
@@ -101,5 +101,13 @@ export const edits = [
     replace: `${drawing('hash-ring', 'Entra o quinto shard', 'Com o resto da divisão, um shard a mais muda quase tudo de lugar. No anel, ele só toma os arcos logo antes dos seus pontos; com poucos pontos, os arcos saem desiguais. O desenho mostra 48 chaves; as porcentagens são de 5.000, com o mesmo <code>hashtext</code> do exemplo abaixo.')}
 
 <div class="x-example" id="c17-x34"`,
+  },
+  {
+    find: `Tudo o que o capítulo de otimização disse`,
+    replace: `Tudo o que o <a href="#c16-2">capítulo 16</a> disse`,
+  },
+  {
+    find: `<code>Finalize</code> da seção anterior faz`,
+    replace: `<code>Finalize</code> da seção 6 faz`,
   },
 ];

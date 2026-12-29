@@ -5,13 +5,15 @@ import SwiftUI
 enum C24Figures: String, FigureGroup {
     case firstRow = "first-row-cost"
     case batches = "hash-join-batches"
-    case joins = "join-algorithms"
+    case joinPages = "join-pages"
+    case sortRuns = "sort-runs"
 
     var body: some View {
         switch self {
         case .firstRow: FirstRowFigure()
         case .batches: HashBatchesFigure()
-        case .joins: JoinPathFigure()
+        case .joinPages: JoinPagesFigure()
+        case .sortRuns: SortRunsFigure()
         }
     }
 }

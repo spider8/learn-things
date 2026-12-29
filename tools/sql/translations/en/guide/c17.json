@@ -275,8 +275,8 @@
   "en": "A function on the key: no pruning"
  },
  "c17-3/5:html": {
-  "src": "a9dd9286912e",
-  "en": "<p>All 12 partitions show up under an <code>Append</code>, each with the same <code>Filter</code>. The planner doesn’t know how to invert <code>date_trunc</code> to work out which ranges the expression holds for. Everything the optimization chapter said about functions on the column applies doubly here.</p>"
+  "src": "07eab141a356",
+  "en": "<p>All 12 partitions show up under an <code>Append</code>, each with the same <code>Filter</code>. The planner doesn’t know how to invert <code>date_trunc</code> to work out which ranges the expression holds for. Everything <a href=\"#c16-2\">chapter 16</a> said about functions on the column applies doubly here.</p>"
  },
  "c17-3/6:text": {
   "src": "ee64bf15a3fe",
@@ -1130,8 +1130,8 @@
   "en": "WITH parcial AS (               -- what each shard would return\n  SELECT tableoid::regclass AS shard,\n         count(*) AS n, sum(total) AS soma, avg(total) AS media,\n         min(total) AS minimo, max(total) AS maximo\n  FROM pedidos_h\n  GROUP BY tableoid\n)\nSELECT sum(n)                         AS n,\n       sum(soma)                      AS soma,\n       round(sum(soma) / sum(n), 4)   AS media_correta,       -- sum of the sums / sum of the counts\n       round(avg(media), 4)           AS media_das_medias,    -- wrong: ignores each shard's size\n       min(minimo) AS minimo, max(maximo) AS maximo,\n       (SELECT round(avg(total), 4) FROM pedidos_h) AS media_real\nFROM parcial;"
  },
  "c17-8/3:html": {
-  "src": "6793de794333",
-  "en": "<p><code>count</code>, <code>sum</code>, <code>min</code>, and <code>max</code> combine directly; <code>avg</code> has to be carried as <code>(soma, contagem)</code>. The average of the averages only matches the real average when every shard has the same number of rows; here the difference shows up only in the fourth decimal place, because the partitions are similar. Now put next to three shards with 25,000 orders averaging 459.57 a new shard with 100 orders averaging 900. The right calculation gives 460.16; the average of the averages gives 569.68, because the nearly empty shard weighed as much as the full ones. This is exactly what the previous section’s <code>Partial HashAggregate</code> / <code>Finalize</code> does: the partial state of <code>avg</code> is the pair (sum, count). <code>count(DISTINCT …)</code> and percentiles are worse:</p>"
+  "src": "d1ca3e02d08c",
+  "en": "<p><code>count</code>, <code>sum</code>, <code>min</code>, and <code>max</code> combine directly; <code>avg</code> has to be carried as <code>(soma, contagem)</code>. The average of the averages only matches the real average when every shard has the same number of rows; here the difference shows up only in the fourth decimal place, because the partitions are similar. Now put next to three shards with 25,000 orders averaging 459.57 a new shard with 100 orders averaging 900. The right calculation gives 460.16; the average of the averages gives 569.68, because the nearly empty shard weighed as much as the full ones. This is exactly what the <code>Partial HashAggregate</code> / <code>Finalize</code> of section 6 does: the partial state of <code>avg</code> is the pair (sum, count). <code>count(DISTINCT …)</code> and percentiles are worse:</p>"
  },
  "c17-8/4:title": {
   "src": "d1393c86e104",

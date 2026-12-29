@@ -52,8 +52,8 @@
   "en": "CREATE TABLE tags (nome text PRIMARY KEY);\nCREATE TABLE produto_tags (\n  produto_id int  NOT NULL REFERENCES produtos_csv (id),\n  tag        text NOT NULL REFERENCES tags (nome) ON UPDATE CASCADE,\n  PRIMARY KEY (produto_id, tag)\n);\nCREATE INDEX ON produto_tags (tag);\n\nINSERT INTO tags SELECT DISTINCT trim(t) FROM produtos_csv, unnest(string_to_array(tags, ',')) t WHERE trim(t) <> '';\nINSERT INTO produto_tags SELECT DISTINCT id, trim(t) FROM produtos_csv, unnest(string_to_array(tags, ',')) t WHERE trim(t) <> '';\n\nSELECT p.id, p.nome FROM produtos_csv p JOIN produto_tags pt ON pt.produto_id = p.id WHERE pt.tag = 'gamer' ORDER BY p.id;\nUPDATE tags SET nome = 'jogos' WHERE nome = 'gamer';   -- renames it on every product, via ON UPDATE CASCADE\nSELECT tag, count(*) FROM produto_tags WHERE tag IN ('jogos', 'gamer-pro') GROUP BY tag;"
  },
  "c13-1/8:html": {
-  "src": "a32f254518bc",
-  "en": "<p>The search for <code>gamer</code> is an equality, with an index, and no false positives. Renaming a tag is a one-row <code>UPDATE</code> that the FK propagates. In PostgreSQL, a <code>text[]</code> with a GIN index is an acceptable middle ground when you need neither an FK nor per-tag attributes (the normalization chapter discusses the criteria); the comma-separated string is not acceptable in any case.</p>"
+  "src": "833b490cc2ee",
+  "en": "<p>The search for <code>gamer</code> is an equality, with an index, and no false positives. Renaming a tag is a one-row <code>UPDATE</code> that the FK propagates. In PostgreSQL, a <code>text[]</code> with a GIN index is an acceptable middle ground when you need neither an FK nor per-tag attributes (<a href=\"#c11-3\">chapter 11</a> discusses the criteria); the comma-separated string is not acceptable in any case.</p>"
  },
  "c13-1/9:label": {
   "src": "f270bd9cc0b8",
@@ -309,8 +309,8 @@
   "en": "Two levels of LEFT JOIN"
  },
  "c13-2/14:html": {
-  "src": "a02569826abc",
-  "en": "<p>The thread of comment 1 has five levels of replies, and comments 5, 6 and 7 simply don't show up. The naive “fix” is to add more joins, and the depth becomes a limit of the code again. The fix is a recursive CTE (or another tree model), as the modeling patterns chapter details.</p>"
+  "src": "563038cae6b3",
+  "en": "<p>The thread of comment 1 has five levels of replies, and comments 5, 6 and 7 simply don't show up. The naive “fix” is to add more joins, and the depth becomes a limit of the code again. The fix is a recursive CTE (or another tree model), as <a href=\"#c12-1\">chapter 12</a> details.</p>"
  },
  "c13-2/15:num": {
   "src": "f2a01a932e34",
@@ -991,83 +991,39 @@
   "src": "582feef62a75",
   "en": "One join, three aggregates, one of them inflated"
  },
- "c13-5/24:label": {
-  "src": "451673cd1d3e",
-  "en": "Fan-out: one payment repeated per item"
+ "c13-5/24:html": {
+  "src": "867166c90f54",
+  "en": "<p>The first query's <code>total_pago</code> is much larger than the real amount: each payment was repeated once per item in the order, because the join with <code>itens_pedido</code> multiplied the rows before the sum (the <em>fan-out</em>, which the <a href=\"#c05-5\">figure in chapter 5</a> lets you see row by row). The <code>count(DISTINCT p.id)</code> “worked”, which gives false confidence: someone saw that the order count matched and assumed the rest did too. The rule: <strong>aggregate each 1:N relation separately, at its own grain, and only then join</strong>. Each subquery (or CTE, or <code>LATERAL</code>) produces one row per customer, and the final join is 1:1:</p>"
  },
- "c13-5/24:caption": {
-  "src": "7bc4c67d6344",
-  "en": "A join with a 1:N relation (items) repeats the rows of the other one (payments). Any sum over the repeated table is multiplied by the number of items."
- },
- "c13-5/24:svg/0": {
-  "src": "b80395320719",
-  "en": "order 10"
- },
- "c13-5/24:svg/1": {
-  "src": "41c3555dab58",
-  "en": "3 items, 1 payment"
- },
- "c13-5/24:svg/2": {
-  "src": "f176cbd9abea",
-  "en": "JOIN itens"
- },
- "c13-5/24:svg/3": {
-  "src": "037cd42e1522",
-  "en": "item A · payment R$ 100"
- },
- "c13-5/24:svg/4": {
-  "src": "fb3866f93306",
-  "en": "item B · payment R$ 100"
- },
- "c13-5/24:svg/5": {
-  "src": "0e062d226eb1",
-  "en": "item C · payment R$ 100"
- },
- "c13-5/24:svg/6": {
-  "src": "eeaa1bae96bb",
-  "en": "sum(pg.valor)"
- },
- "c13-5/24:svg/7": {
-  "src": "f01105f1f95e",
-  "en": "R$ 300"
- },
- "c13-5/24:svg/8": {
-  "src": "48cb6d5b1ef9",
-  "en": "the real one is R$ 100"
- },
- "c13-5/25:html": {
-  "src": "d68579a5d29e",
-  "en": "<p>The first query's <code>total_pago</code> is much larger than the real amount: each payment was repeated once per item in the order, because the join with <code>itens_pedido</code> multiplied the rows before the sum (the <em>fan-out</em>). The <code>count(DISTINCT p.id)</code> “worked”, which gives false confidence: someone saw that the order count matched and assumed the rest did too. The rule: <strong>aggregate each 1:N relation separately, at its own grain, and only then join</strong>. Each subquery (or CTE, or <code>LATERAL</code>) produces one row per customer, and the final join is 1:1:</p>"
- },
- "c13-5/26:title": {
+ "c13-5/25:title": {
   "src": "e1ce03b57cb2",
   "en": "Aggregate before joining"
  },
- "c13-5/27:html": {
+ "c13-5/26:html": {
   "src": "2861cc16bee4",
   "en": "<p>Besides being correct, the decomposed version is testable: each CTE answers a question that can be checked on its own. PostgreSQL 12+ doesn't materialize CTEs used once (they're expanded into the plan as subqueries), so the filter <code>c.id IN (1, 2)</code> can be pushed down into them when the planner is able to. The spaghetti query has other symptoms besides fan-out: a <code>DISTINCT</code> at the top “to remove the duplicates” (which hides precisely the fan-out), giant <code>CASE</code> expressions that produce five reports in one query, and repeated scalar subqueries. Decomposing is almost always the first step to understanding, fixing and optimizing.</p>"
  },
- "c13-5/28:num": {
+ "c13-5/27:num": {
   "src": "25266529ac63",
   "en": "Exercise 21"
  },
- "c13-5/28:title": {
+ "c13-5/27:title": {
   "src": "2695380874d0",
   "en": "Undo the fan-out"
  },
- "c13-5/28:task": {
+ "c13-5/27:task": {
   "src": "bab6a5915c5c",
   "en": "<p>For each customer, <strong>including those who never bought anything</strong>, show the <code>id</code>, the number of orders (<code>pedidos</code>), the sum of payments with <code>pago_em</code> filled in (<code>total_pago</code>) and the number of reviews they wrote (<code>avaliacoes</code>), with 0 wherever there is nothing.</p>"
  },
- "c13-5/28:hints/0": {
+ "c13-5/27:hints/0": {
   "src": "8974328fdec7",
   "en": "Three 1:N relations from the customer: orders, payments (via orders) and reviews. Aggregate each one by <code>cliente_id</code> before joining."
  },
- "c13-5/28:hints/1": {
+ "c13-5/27:hints/1": {
   "src": "40ead9b63400",
   "en": "Start from <code>clientes</code> and use <code>LEFT JOIN</code> and <code>coalesce(…, 0)</code> for all three."
  },
- "c13-5/28/x0:html": {
+ "c13-5/27/x0:html": {
   "src": "2f4f22cb336f",
   "en": "<p>The version with everything in one join (<code>pedidos JOIN pagamentos LEFT JOIN avaliacoes</code>) would multiply each payment by the customer's number of reviews, and each review by the number of payments: a per-customer Cartesian product between two independent relations. A quick test to catch fan-out in code review: run the query with and without each join and see whether any aggregate changes when it shouldn't.</p>"
  },
@@ -1174,8 +1130,8 @@
   "en": "Trigram index"
  },
  "c13-6/16:html": {
-  "src": "2148ae125624",
-  "en": "<p>Now the plan is a <code>Bitmap Index Scan</code> on the trigram index. The trigrams with a space are for the start and the end of a word; on the side where the <code>%</code> touches the word, the database doesn't ask for its trigram (here, <code>17</code> followed by a space), because <code>/produtos/170</code> would match too. The same index serves <code>ILIKE</code>, regular expressions (<code>~</code>, <code>~*</code>) and similarity search (<code>%</code>, <code>similarity()</code>), which tolerates typos. It doesn't solve everything: patterns shorter than 3 characters don't produce useful trigrams, the index is large and expensive to maintain on heavily written columns, and “search” in the linguistic sense (plurals, accents, relevance, multiple words) is a job for full-text search (<code>tsvector</code>, <code>tsquery</code>), the subject of the text search chapter.</p>"
+  "src": "a3504d05186f",
+  "en": "<p>Now the plan is a <code>Bitmap Index Scan</code> on the trigram index. The trigrams with a space are for the start and the end of a word; on the side where the <code>%</code> touches the word, the database doesn't ask for its trigram (here, <code>17</code> followed by a space), because <code>/produtos/170</code> would match too. The same index serves <code>ILIKE</code>, regular expressions (<code>~</code>, <code>~*</code>) and similarity search (<code>%</code>, <code>similarity()</code>), which tolerates typos. It doesn't solve everything: patterns shorter than 3 characters don't produce useful trigrams, the index is large and expensive to maintain on heavily written columns, and “search” in the linguistic sense (plurals, accents, relevance, multiple words) is a job for full-text search (<code>tsvector</code>, <code>tsquery</code>), the subject of <a href=\"#c10-7\">chapter 10</a>.</p>"
  },
  "c13-6/17:label": {
   "src": "13919213daf3",
@@ -1337,8 +1293,8 @@
   "en": "SELECT * prevents index-only scans"
  },
  "c13-7/6:html": {
-  "src": "fd350bc3bf4e",
-  "en": "<p>Asking only for <code>criado_em</code>, the plan is an <code>Index Only Scan</code>: the index has everything the query needs, and the heap is visited only for pages the visibility map hasn't yet marked as all-visible (after a <code>VACUUM</code>, almost none). With <code>*</code>, it becomes an <code>Index Scan</code>, and every index entry requires a visit to the heap. List the columns the code uses.</p>"
+  "src": "f9925c7db4c4",
+  "en": "<p>Asking only for <code>criado_em</code>, the plan is an <code>Index Only Scan</code>: the index has everything the query needs, and the heap is visited only for pages the <a href=\"#c14-5\">visibility map</a> hasn't yet marked as all-visible (after a <code>VACUUM</code>, almost none). With <code>*</code>, it becomes an <code>Index Scan</code>, and every index entry requires a visit to the heap. List the columns the code uses.</p>"
  },
  "c13-7/7:num": {
   "src": "8a0f7bbbeccf",
@@ -1486,8 +1442,8 @@
   "en": "CREATE TABLE reserva_status (status text PRIMARY KEY, terminal boolean NOT NULL);\nCREATE TABLE quartos (numero int PRIMARY KEY);\nCREATE TABLE reservas (\n  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  cliente_id    bigint NOT NULL,               -- FK to clientes, instead of a loose email\n  periodo       tstzrange NOT NULL CHECK (NOT isempty(periodo)),\n  valor_total   numeric(12,2) NOT NULL CHECK (valor_total >= 0),\n  status        text NOT NULL DEFAULT 'confirmada' REFERENCES reserva_status,\n  observacao    text,\n  cancelada_em  timestamptz\n);\nCREATE TABLE reserva_quartos (\n  reserva_id bigint NOT NULL REFERENCES reservas,\n  quarto     int    NOT NULL REFERENCES quartos,\n  periodo    tstzrange NOT NULL,              -- copied from the reservation, for the exclusion below\n  ativa      boolean NOT NULL DEFAULT true,   -- becomes false when the reservation is cancelled\n  PRIMARY KEY (reserva_id, quarto),\n  EXCLUDE USING gist (quarto WITH =, periodo WITH &&) WHERE (ativa)   -- the same room can't have two overlapping active reservations\n);"
  },
  "c13-8/2/x0:html": {
-  "src": "ffb8123f51f8",
-  "en": "<p>The problems: <code>serial</code> (replace with identity); <code>cliente_email varchar(255)</code> instead of an FK to the customer; <code>quartos</code> as a comma-separated list (jaywalking, no FK, no way to prevent two guests in the same room); <code>check_in</code>/<code>check_out</code> as <code>timestamp</code> without time zone and in two loose columns (a <code>tstzrange</code> allows the exclusion constraint against overbooking); <code>valor_total float</code>; <code>status</code> with a <code>''</code> default and no list of values (magic value + a list with no integrity); <code>observacao char(200)</code>, which pads everything with spaces; and <code>cancelada_em</code> with the magic value <code>1900-01-01</code>, without time zone. The corrected version also stores the period in <code>reserva_quartos</code> so the exclusion constraint can look at a single table; keeping the two copies consistent is a job for a trigger (or for a composite FK <code>(reserva_id, periodo)</code> with <code>UNIQUE (id, periodo)</code> on <code>reservas</code> and <code>ON UPDATE CASCADE</code>, the trick from the normalization chapter).</p>"
+  "src": "5f728497faef",
+  "en": "<p>The problems: <code>serial</code> (replace with identity); <code>cliente_email varchar(255)</code> instead of an FK to the customer; <code>quartos</code> as a comma-separated list (jaywalking, no FK, no way to prevent two guests in the same room); <code>check_in</code>/<code>check_out</code> as <code>timestamp</code> without time zone and in two loose columns (a <code>tstzrange</code> allows the exclusion constraint against overbooking); <code>valor_total float</code>; <code>status</code> with a <code>''</code> default and no list of values (magic value + a list with no integrity); <code>observacao char(200)</code>, which pads everything with spaces; and <code>cancelada_em</code> with the magic value <code>1900-01-01</code>, without time zone. The corrected version also stores the period in <code>reserva_quartos</code> so the exclusion constraint can look at a single table; keeping the two copies consistent is a job for a trigger (or for a composite FK <code>(reserva_id, periodo)</code> with <code>UNIQUE (id, periodo)</code> on <code>reservas</code> and <code>ON UPDATE CASCADE</code>, the trick from <a href=\"#c11-6\">chapter 11</a>).</p>"
  },
  "c13-8/2/x1:html": {
   "src": "5273da3832db",

@@ -241,7 +241,7 @@ private struct SearchFigure: View {
             .fixedSize()
             FigureSteps(notes: (0..<5).map { note(sketch, $0) }, pace: .milliseconds(3000)) { step in
                 VStack(spacing: 14) {
-                    SideBySide(minimum: 620, spacing: 24, alignment: .top) {
+                    SideBySide(minimum: 620, spacing: 24) {
                         funnel(lang.t("the document", "o documento"), SearchSketch.words, sketch, column: step) {
                             FlowLayout(spacing: 5) { ForEach(sketch.vector, id: \.position) { RowChip(text: "\($0.lexeme):\($0.position)", tint: RowInk.left, look: .lit) } }
                         }

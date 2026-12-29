@@ -26,7 +26,7 @@ private struct CompositeIndexFigure: View {
         let index = photographed.map { $0 % Self.all.count } ?? CompositeIndex.Query.allCases.firstIndex(of: chosen)!, shown = Self.all[index]
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Condition", "Condição"), selection: $chosen, options: CompositeIndex.Query.allCases.map { ($0, name($0)) })
-            QueryText(command(shown.query), reserving: CompositeIndex.Query.allCases.map(command))
+            LiveSQL(command(shown.query), reserving: CompositeIndex.Query.allCases.map(command))
             ForEach(shown.readings.indices, id: \.self) { ReadingCard(reading: shown.readings[$0], query: shown.query) }
             FigureNote(note(shown.query), reserving: CompositeIndex.Query.allCases.map(note), lines: .center)
                 .frame(maxWidth: 600 * scale.figureScale)
@@ -99,10 +99,10 @@ private struct ReadingCard: View {
                     }
                 }
                 ScoreRow {
-                    ScoreTile(lang.grouped(reading.entries), lang.t("entries read", "entradas lidas"), tint: reading.entries == reading.kept ? AccessInk.kept : AccessInk.wasted, minimum: 74)
-                    ScoreTile(lang.grouped(reading.kept), lang.t("that match", "que servem"), tint: AccessInk.kept, minimum: 74)
-                    ScoreTile(lang.grouped(reading.searches), reading.searches == 1 ? lang.t("descent", "descida") : lang.t("descents", "descidas"), tint: AccessInk.now, lit: reading.searches > 1, minimum: 66)
-                    ScoreTile(lang.grouped(reading.pages), lang.t("index pages", "páginas do índice"), tint: AccessInk.index, minimum: 74)
+                    ScoreTile(lang.number(reading.entries), lang.t("entries read", "entradas lidas"), tint: reading.entries == reading.kept ? AccessInk.kept : AccessInk.wasted, minimum: 74)
+                    ScoreTile(lang.number(reading.kept), lang.t("that match", "que servem"), tint: AccessInk.kept, minimum: 74)
+                    ScoreTile(lang.number(reading.searches), reading.searches == 1 ? lang.t("descent", "descida") : lang.t("descents", "descidas"), tint: AccessInk.now, lit: reading.searches > 1, minimum: 66)
+                    ScoreTile(lang.number(reading.pages), lang.t("index pages", "páginas do índice"), tint: AccessInk.index, minimum: 74)
                 }
                 .frame(maxWidth: .infinity)
             }

@@ -410,8 +410,8 @@
   "en": "The versions of a customer"
  },
  "c32-4/5:html": {
-  "src": "3fdd3e384f7d",
-  "en": "<p>Conventions that show up here: the current version's <code>valid_to</code> is an “infinite” date (<code>9999-12-31</code>) instead of <code>NULL</code>, so that <code>BETWEEN</code> works without special cases; <code>atual</code> is redundant with <code>valid_to</code>, but makes the “current version” filter trivial and indexable. PostgreSQL would offer more precise alternatives (a <code>daterange</code> with an exclusion constraint preventing overlapping versions, as in the constraints chapter), but the two-date format is the one every ETL process and every tool understands.</p>"
+  "src": "cc73ca4a9bc6",
+  "en": "<p>Conventions that show up here: the current version's <code>valid_to</code> is an “infinite” date (<code>9999-12-31</code>) instead of <code>NULL</code>, so that <code>BETWEEN</code> works without special cases; <code>atual</code> is redundant with <code>valid_to</code>, but makes the “current version” filter trivial and indexable. PostgreSQL would offer more precise alternatives (a <code>daterange</code> with an exclusion constraint preventing overlapping versions, as in <a href=\"#c02-9\">chapter 2</a>), but the two-date format is the one every ETL process and every tool understands.</p>"
  },
  "c32-4/6:html": {
   "src": "045c98c14135",
@@ -508,8 +508,8 @@
   "en": "ROLLUP, CUBE and GROUPING SETS"
  },
  "c32-5/0:html": {
-  "src": "01dd9f973c20",
-  "en": "<p>Analytical reports almost always want subtotals. <code>GROUPING SETS</code> computes several <code>GROUP BY</code>s in a single pass; <code>ROLLUP</code> and <code>CUBE</code> are shortcuts for common sets:</p>"
+  "src": "ff62815f8529",
+  "en": "<p>Analytical reports almost always want subtotals. <code>GROUPING SETS</code> computes several <code>GROUP BY</code>s in a single pass; <code>ROLLUP</code> and <code>CUBE</code> are shortcuts for common sets, which the <a href=\"#c06-4\">figure in chapter 6</a> paints on the margins of a table:</p>"
  },
  "c32-5/1:html": {
   "src": "3a42b304e3f6",
@@ -893,8 +893,8 @@
   "en": "BRIN and partitioning for time series"
  },
  "c32-8/18:html": {
-  "src": "9de5688ca3af",
-  "en": "<p>Event data arrives in time order, and that is a valuable physical property. A <strong>BRIN</strong> index (<em>block range index</em>) stores only the minimum and maximum of each range of pages: tiny, and effective when the column is correlated with the physical order (see the chapter on index types). The setup created one on <code>eventos(ts)</code> with 16-page ranges:</p>"
+  "src": "38509041b720",
+  "en": "<p>Event data arrives in time order, and that is a valuable physical property. A <strong>BRIN</strong> index (<em>block range index</em>) stores only the minimum and maximum of each range of pages: tiny, and effective when the column is correlated with the physical order (see <a href=\"#c14-8\">chapter 14</a>). The setup created one on <code>eventos(ts)</code> with 16-page ranges:</p>"
  },
  "c32-8/19:title": {
   "src": "716c250dc92b",
@@ -905,8 +905,8 @@
   "en": "<p>BRIN returns candidate page ranges (<code>Heap Blocks: lossy=…</code>), and the <code>Recheck</code> discards the rows outside the interval within those pages. The whole index is a few dozen KB, against megabytes for a B-tree. It is the same principle as the <em>zone maps</em> in Redshift and Snowflake, and ClickHouse's sparse index.</p>"
  },
  "c32-8/21:html": {
-  "src": "4eb0c89a04a3",
-  "en": "<p>For retention and maintenance of time series, the complement is <strong>partitioning</strong> by time range (partitioning chapter): deleting an old month becomes a <code>DROP TABLE</code> of a partition instead of a <code>DELETE</code> of millions of rows followed by VACUUM, and the planner prunes the partitions outside the filter.</p>"
+  "src": "5129a713fe2f",
+  "en": "<p>For retention and maintenance of time series, the complement is <strong>partitioning</strong> by time range (<a href=\"#c17-5\">chapter 17</a>): deleting an old month becomes a <code>DROP TABLE</code> of a partition instead of a <code>DELETE</code> of millions of rows followed by VACUUM, and the planner prunes the partitions outside the filter.</p>"
  },
  "c32-8/22:title": {
   "src": "a6c973328cbc",
@@ -1148,119 +1148,127 @@
   "src": "96b1c17f996f",
   "en": "<p><strong>Apache Iceberg</strong>, <strong>Delta Lake</strong> and <strong>Apache Hudi</strong> are table formats on top of Parquet: a metadata log (manifests, snapshots) records which files make up each version of the table, with atomic commits, schema evolution, <em>time travel</em> and deletes (by rewriting or by delete files). It is, in essence, MVCC implemented with immutable files and an atomic pointer to the current snapshot. The result, called a <em>lakehouse</em>, lets several engines read and write the same table in cheap object storage.</p>"
  },
- "c32-10/6:text": {
+ "c32-10/6:title": {
+  "src": "71fdb019aa3c",
+  "en": "A table that is a list of files"
+ },
+ "c32-10/6:caption": {
+  "src": "5c79b4633cc4",
+  "en": "The files never change. Committing is moving one pointer."
+ },
+ "c32-10/7:text": {
   "src": "121839f9a4d0",
   "en": "ELT and dbt"
  },
- "c32-10/7:html": {
+ "c32-10/8:html": {
   "src": "cc607660d080",
   "en": "<p>In classic ETL, data was transformed before entering the warehouse. With cheap, powerful warehouses, the pattern became <strong>ELT</strong>: extract and load raw (Fivetran, Airbyte, Debezium for CDC), and transform inside the warehouse, in SQL. <strong>dbt</strong> is the dominant tool for that step: each model is a <code>SELECT</code> in a file, dependencies are declared with <code>ref()</code>, and dbt generates the DDL/DML, orders the execution, runs tests and generates documentation.</p>"
  },
- "c32-10/8:lang": {
+ "c32-10/9:lang": {
   "src": "61fc69d914a1",
   "en": "dbt (sql + jinja)"
  },
- "c32-10/8:caption": {
+ "c32-10/9:caption": {
   "src": "99c5d7cde534",
   "en": "dbt (SQL + Jinja)"
  },
- "c32-10/8:text": {
+ "c32-10/9:text": {
   "src": "50a72ced9a37",
   "en": "-- models/marts/fato_vendas.sql\n{{ config(materialized='incremental', unique_key=['pedido_id', 'produto_key'],\n          incremental_strategy='merge') }}\n\nSELECT to_char(p.criado_em, 'YYYYMMDD')::int AS data_key,\n       dp.produto_key, dc.cliente_key, p.id AS pedido_id, p.status,\n       i.quantidade, i.preco_unitario, i.quantidade * i.preco_unitario AS receita,\n       p.atualizado_em\nFROM {{ ref('stg_itens_pedido') }} i\nJOIN {{ ref('stg_pedidos') }} p   ON p.id = i.pedido_id\nJOIN {{ ref('dim_produto') }} dp  ON dp.produto_id = i.produto_id\nJOIN {{ ref('dim_cliente') }} dc  ON dc.cliente_id = p.cliente_id\n                                 AND p.criado_em::date BETWEEN dc.valid_from AND dc.valid_to\n{% if is_incremental() %}\n-- only what changed since the last load (the \"watermark\")\nWHERE p.atualizado_em > (SELECT max(atualizado_em) FROM {{ this }})\n{% endif %}\n-- canceled orders come in too, with their status: that's how the merge reaches what was already loaded\n\n-- models/marts/vendas_validas.sql: reports read from here\nSELECT * FROM {{ ref('fato_vendas') }} WHERE status <> 'cancelado'\n\n-- models/marts/schema.yml (tests)\n-- columns:\n--   - name: pedido_id\n--     tests: [not_null]\n--   - name: cliente_key\n--     tests: [relationships: {to: ref('dim_cliente'), field: cliente_key}]"
  },
- "c32-10/9:html": {
+ "c32-10/10:html": {
   "src": "d74b3e7b45d4",
   "en": "<p>dbt's materializations map to objects you already know: <code>view</code>, <code>table</code> (recreated in full with <code>CREATE TABLE AS</code>), <code>incremental</code> (inserts or merges only the new rows) and <code>ephemeral</code> (becomes a CTE inside the models that use it). In PostgreSQL, the <code>merge</code> strategy generates a <code>MERGE</code>, and <code>delete+insert</code> generates a <code>DELETE</code> of the new keys followed by an <code>INSERT</code>.</p>"
  },
- "c32-10/10:html": {
-  "src": "431835a82740",
-  "en": "<p>The version that comes to mind first filters the canceled orders in the model itself, and loses money in a way that is hard to see. An order enters the fact table as paid and is canceled the following week. It changed, so it passes the <em>watermark</em>, but the filter stops it, the <code>merge</code> never hears about it, and the old row stays there. In this chapter's database, canceling order 189 after the load would leave the fact table with 573 items and R$ 892,861.55, when the right answer is 571 and R$ 887,302.84. Every incremental load also has to carry the news of what stopped being true.</p>"
+ "c32-10/11:html": {
+  "src": "447728e421a9",
+  "en": "<p>The version that comes to mind first filters the canceled orders in the model itself, and loses money in a way that is hard to see. An order enters the fact table as paid and is canceled the following week. It changed, so it passes the <em>watermark</em>, the mark of how far the last load got, but the filter stops it, the <code>merge</code> never hears about it, and the old row stays there. In this chapter's database, canceling order 189 after the load would leave the fact table with 573 items and R$ 892,861.55, when the right answer is 571 and R$ 887,302.84. Every incremental load also has to carry the news of what stopped being true.</p>"
  },
- "c32-10/11:num": {
+ "c32-10/12:num": {
   "src": "1a5d98ccd399",
   "en": "Exercise 23"
  },
- "c32-10/11:title": {
+ "c32-10/12:title": {
   "src": "0111df2ca552",
   "en": "The order canceled after the load"
  },
- "c32-10/11:task": {
+ "c32-10/12:task": {
   "src": "b47cca909223",
   "en": "<p><code>fato_vendas</code> was loaded with only the orders that weren't canceled. After the load, order 189 was canceled at the source, and the starter code does that: keep that line. Write the statement that carries the cancellation to the fact table, so it matches what a full load would give today. It has to work for any canceled order, not just this one.</p>"
  },
- "c32-10/11:hints/0": {
+ "c32-10/12:hints/0": {
   "src": "84e298700605",
   "en": "The fact table keeps <code>pedido_id</code>. The current status is in <code>pedidos</code>."
  },
- "c32-10/11:hints/1": {
+ "c32-10/12:hints/1": {
   "src": "401f0feeef17",
   "en": "A <code>DELETE … USING pedidos</code>, or a <code>MERGE</code> with <code>WHEN MATCHED AND p.status = 'cancelado' THEN DELETE</code>."
  },
- "c32-10/11:starter": {
+ "c32-10/12:starter": {
   "src": "4691193f6de6",
   "en": "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;\n-- carry the cancellation to fato_vendas"
  },
- "c32-10/11/x0:html": {
+ "c32-10/12/x0:html": {
   "src": "29507f17a3b0",
   "en": "<p>That leaves 571 items and R$ 887,302.84. Updating just the <code>status</code> column of the fact table would also be a way out, as long as every report started filtering by it; here the agreement was that the fact table only holds valid sales, so the row goes. Filtering on <code>f.status = 'cancelado'</code> deletes nothing: the fact table's status is a copy taken on the day of the load, and it still says what the order was then.</p>"
  },
- "c32-10/12:text": {
+ "c32-10/13:text": {
   "src": "e961b90f9c5d",
   "en": "Incremental loading in PostgreSQL, by hand"
  },
- "c32-10/13:html": {
+ "c32-10/14:html": {
   "src": "cf6b632ed2cc",
   "en": "<p>A daily aggregate maintained incrementally: instead of recomputing the whole year, each run processes only the days from a <em>watermark</em> onward and upserts. It is what dbt's incremental models do for you, and what ClickHouse's materialized view does continuously.</p>"
  },
- "c32-10/14:title": {
+ "c32-10/15:title": {
   "src": "f4e7327fad9e",
   "en": "Aggregate table with watermark and upsert"
  },
- "c32-10/14:sql": {
+ "c32-10/15:sql": {
   "src": "033b5f496798",
   "en": "CREATE TABLE agg_vendas_dia (\n  data_key int PRIMARY KEY,\n  itens    int NOT NULL,\n  receita  numeric(14,2) NOT NULL\n);\n-- Initial load: up to November\nINSERT INTO agg_vendas_dia\nSELECT data_key, count(*), sum(receita) FROM fato_vendas WHERE data_key < 20251201 GROUP BY data_key;\n\n-- Incremental run: reprocesses from the last loaded day (which may be incomplete)\nINSERT INTO agg_vendas_dia\nSELECT data_key, count(*), sum(receita)\nFROM fato_vendas\nWHERE data_key >= (SELECT max(data_key) FROM agg_vendas_dia)\nGROUP BY data_key\nON CONFLICT (data_key) DO UPDATE SET itens = EXCLUDED.itens, receita = EXCLUDED.receita;\n\nSELECT count(*) AS dias, sum(receita) AS receita_total,\n       (SELECT sum(receita) FROM fato_vendas) AS confere\nFROM agg_vendas_dia;"
  },
- "c32-10/15:html": {
+ "c32-10/16:html": {
   "src": "f3fb09ce8561",
   "en": "<p>Reprocessing from the last day (and not from the next day) is intentional: the last loaded day may have been loaded only partially. The upsert makes the operation idempotent: running it twice gives the same result. For a fact with late-arriving data (yesterday's order that shows up today), the watermark has to be by arrival date (<code>atualizado_em</code>, <code>_loaded_at</code>), not by business date, or use a reprocessing window (“the last 3 days”).</p>"
  },
- "c32-10/16:title": {
+ "c32-10/17:title": {
   "src": "3ae950ac4e0f",
   "en": "Materialized view: the full recomputation"
  },
- "c32-10/16:sql": {
+ "c32-10/17:sql": {
   "src": "df3a0099e55b",
   "en": "CREATE MATERIALIZED VIEW mv_receita_mensal AS\nSELECT d.ano_mes, p.categoria_raiz, sum(f.receita) AS receita\nFROM fato_vendas f\nJOIN dim_data d    ON d.data_key = f.data_key\nJOIN dim_produto p ON p.produto_key = f.produto_key\nGROUP BY 1, 2;\nCREATE UNIQUE INDEX ON mv_receita_mensal (ano_mes, categoria_raiz);\nREFRESH MATERIALIZED VIEW mv_receita_mensal;   -- recomputes everything; CONCURRENTLY requires the unique index\nSELECT * FROM mv_receita_mensal WHERE ano_mes = '2025-12' ORDER BY receita DESC;"
  },
- "c32-10/17:label": {
+ "c32-10/18:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c32-10/17:title": {
+ "c32-10/18:title": {
   "src": "2d238d00d169",
   "en": "PostgreSQL materialized views are not incremental"
  },
- "c32-10/17/0:html": {
+ "c32-10/18/0:html": {
   "src": "de301aef6d80",
   "en": "<p><code>REFRESH MATERIALIZED VIEW</code> runs the whole query again. <code>CONCURRENTLY</code> avoids blocking readers (it computes the new result and applies the difference), but does not avoid the recomputation. For incremental maintenance there is the <code>pg_ivm</code> extension, or the aggregate-table-with-upsert pattern above, triggered by cron (<code>pg_cron</code>) or by the orchestrator.</p>"
  },
- "c32-10/18:num": {
+ "c32-10/19:num": {
   "src": "6f36d4169f5c",
   "en": "Exercise 24"
  },
- "c32-10/18:title": {
+ "c32-10/19:title": {
   "src": "a7daded283d3",
   "en": "Idempotent incremental load"
  },
- "c32-10/18:task": {
+ "c32-10/19:task": {
   "src": "f958792e8f20",
   "en": "<p>Create the table <code>agg_categoria_mes (ano_mes text, categoria_raiz text, receita numeric(14,2) NOT NULL, PRIMARY KEY (ano_mes, categoria_raiz))</code>. Load the months up to <code>'2025-10'</code> (inclusive). Then, in a second statement, run the incremental load from the largest <code>ano_mes</code> already loaded (inclusive) with <code>ON CONFLICT … DO UPDATE</code>, so that in the end the table has every month of 2025. The checker also looks at which rows the second load wrote: October, November and December.</p>"
  },
- "c32-10/18:hints/0": {
+ "c32-10/19:hints/0": {
   "src": "fea7d21c7758",
   "en": "Initial load: <code>WHERE d.ano_mes &lt;= '2025-10'</code>. Incremental: <code>WHERE d.ano_mes &gt;= (SELECT max(ano_mes) FROM agg_categoria_mes)</code>."
  },
- "c32-10/18/x0:html": {
+ "c32-10/19/x0:html": {
   "src": "d265a26929be",
   "en": "<p>The subquery <code>(SELECT max(ano_mes) …)</code> is evaluated once, before the insert, so seeing its own inserted rows is not a problem. The upsert with <code>DO UPDATE SET receita = EXCLUDED.receita</code> (replace, not add) is what makes the load idempotent; adding would double October. One catch: if a category sold nothing in November, it simply has no row for that month, and a month that <em>lost</em> all its sales (orders canceled later) would leave the old row in place. Upsert-based incremental loads do not delete; for that, use <code>delete+insert</code> on the reprocessed window or a <code>MERGE</code> with <code>WHEN NOT MATCHED BY SOURCE</code> restricted to the window.</p>"
  },

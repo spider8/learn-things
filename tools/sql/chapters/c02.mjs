@@ -1,4 +1,4 @@
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c02-4: o erro está na entrada sem fuso, e não na saída
@@ -87,5 +87,33 @@ FROM cadastro c ORDER BY c.id;</pre><template class="x-explain"><p>Trocar os doi
   {
     find: '<code>ADD COLUMN</code> com default constante é instantâneo; com default volátil, reescreve.',
     replace: '<code>ADD COLUMN</code> com default constante ou <code>now()</code> é instantâneo; com default volátil, reescreve.',
+  },
+  {
+    find: `A defesa é <code>SET lock_timeout = '2s'</code> na sessão da migração (e tentar de novo em caso de falha).</p>`,
+    replace: `A defesa é <code>SET lock_timeout = '2s'</code> na sessão da migração (e tentar de novo em caso de falha). A <a href="#c20-8">figura do capítulo 20</a> mostra essa fila passo a passo, com quatro comandos e com o limite ligado ou não.</p>`,
+  },
+  {
+    find: `com <em>TOAST</em> para valores grandes`,
+    replace: `com os valores grandes guardados fora da linha, no <a href="#c22-5">TOAST</a>`,
+  },
+  {
+    find: `o que piora cache e WAL)`,
+    replace: `o que piora o cache e aumenta o WAL, o log de escrita do <a href="#c18-4">capítulo 18</a>)`,
+  },
+  {
+    find: `a tupla gravada com <code>pageinspect</code>. A`,
+    replace: `a tupla gravada com <code>pageinspect</code>, a extensão que lê os bytes de uma página. A`,
+  },
+  {
+    find: `Ele usa um índice GiST;`,
+    replace: `Ele usa um índice <a href="#c14-8">GiST</a>;`,
+  },
+  {
+    find: `nem para os <em>shared buffers</em> (usam <code>temp_buffers</code>, memória da sessão)`,
+    replace: `nem para os <em>shared buffers</em>, o cache de páginas do servidor (usam <code>temp_buffers</code>, memória da sessão)`,
+  },
+  {
+    find: `no modo transação (PgBouncer)`,
+    replace: `no modo transação (<a href="#c30-4">PgBouncer</a>)`,
   },
 ];

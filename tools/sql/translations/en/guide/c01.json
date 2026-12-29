@@ -64,8 +64,8 @@
   "en": "The domain of nota: type + CHECK"
  },
  "c01-1/12:html": {
-  "src": "a770a449130e",
-  "en": "<p>PostgreSQL also has <code>CREATE DOMAIN</code>, which names a type with constraints and lets you reuse it across tables. It is covered in the DDL chapter. One practical consequence of the concept: comparing values from different domains is usually a modeling error, even when the physical type is the same. <code>produtos.estoque = clientes.id</code> compiles (both are <code>int</code>), but it means nothing.</p>"
+  "src": "d13ec0ba1a0f",
+  "en": "<p>PostgreSQL also has <code>CREATE DOMAIN</code>, which names a type with constraints and lets you reuse it across tables. It is covered in <a href=\"#c02-10\">chapter 2</a>. One practical consequence of the concept: comparing values from different domains is usually a modeling error, even when the physical type is the same. <code>produtos.estoque = clientes.id</code> compiles (both are <code>int</code>), but it means nothing.</p>"
  },
  "c01-1/13:title": {
   "src": "c158492fb8b9",
@@ -116,8 +116,8 @@
   "en": "The kind of each relation is in <code>information_schema.tables.table_type</code>: join the two views on <code>(table_schema, table_name)</code>."
  },
  "c01-1/15/x0:html": {
-  "src": "7f212bed01ba",
-  "en": "<p>Doing the same for cardinality requires dynamic SQL (one <code>count(*)</code> per table). The catalog has a cheap estimate in <code>pg_class.reltuples</code>, updated by <code>ANALYZE</code> and <code>VACUUM</code>: it is the number the planner uses. On large tables, <code>reltuples</code> is how you find out “roughly how many rows” without scanning the table.</p>"
+  "src": "fde627d1e863",
+  "en": "<p>Doing the same for cardinality requires dynamic SQL (one <code>count(*)</code> per table). The catalog has a cheap estimate in <code>pg_class.reltuples</code>, updated by <code>ANALYZE</code> and <code>VACUUM</code>, the two maintenance commands of a table: it is the number the planner uses. On large tables, <code>reltuples</code> is how you find out “roughly how many rows” without scanning the table.</p>"
  },
  "c01-2:title": {
   "src": "9a1513b1098a",
@@ -149,8 +149,8 @@
   "en": "SELECT ctid, id, nome FROM categorias WHERE id IN (1, 2, 3) ORDER BY id;\nUPDATE categorias SET nome = nome WHERE id = 2;   -- changes no value\nSELECT ctid, id, nome FROM categorias WHERE id IN (1, 2, 3) ORDER BY id;"
  },
  "c01-2/5:html": {
-  "src": "9747eabe6533",
-  "en": "<p>The <code>UPDATE</code> changed no data, yet category 2 got a new <code>ctid</code>: PostgreSQL never updates in place, it writes a new version of the tuple (the MVCC chapter explains why). The category's identity is the value <code>id = 2</code>, not the place where it is stored. That is Codd's idea: <em>access by value</em>, independent of the physical representation.</p>"
+  "src": "b0289eacefcd",
+  "en": "<p>The <code>UPDATE</code> changed no data, yet category 2 got a new <code>ctid</code>: PostgreSQL never updates in place, it writes a new version of the tuple (<a href=\"#c19-1\">chapter 19</a> explains why). The category's identity is the value <code>id = 2</code>, not the place where it is stored. That is Codd's idea: <em>access by value</em>, independent of the physical representation.</p>"
  },
  "c01-2/6:text": {
   "src": "243e81309dad",
@@ -193,8 +193,8 @@
   "en": "The imported spreadsheet"
  },
  "c01-2/13/0:html": {
-  "src": "582e7d795500",
-  "en": "<p>The most common way to violate the model is to import a spreadsheet “as is”: a wide table with <code>cliente_nome</code>, <code>cliente_cidade</code>, <code>produto_nome</code> and <code>preco</code> repeated on every order row. It works until the first <code>UPDATE</code>: changing a customer's city means updating all of that customer's rows, and any row you miss creates two truths. Normal forms exist to prevent this update anomaly; the modeling chapter covers them.</p>"
+  "src": "b4abcaec9ad7",
+  "en": "<p>The most common way to violate the model is to import a spreadsheet “as is”: a wide table with <code>cliente_nome</code>, <code>cliente_cidade</code>, <code>produto_nome</code> and <code>preco</code> repeated on every order row. It works until the first <code>UPDATE</code>: changing a customer's city means updating all of that customer's rows, and any row you miss creates two truths. Normal forms exist to prevent this update anomaly; <a href=\"#c11-1\">chapter 11</a> covers them.</p>"
  },
  "c01-2/14:label": {
   "src": "50c498779dda",
@@ -1239,8 +1239,8 @@
   "en": "NOT IN is also worse for the planner"
  },
  "c01-8/29/0:html": {
-  "src": "4676c374070d",
-  "en": "<p>Besides the wrong result, PostgreSQL (through version 18) does not turn <code>NOT IN (subquery)</code> into an <code>Anti Join</code>, not even when both columns are <code>NOT NULL</code>: because of NULL semantics, the rewrite is not equivalent in the general case. The plan becomes a filter with a <code>hashed SubPlan</code>, which has to fit in <code>work_mem</code> × <code>hash_mem_multiplier</code>; if it does not, the subquery is re-executed for every row, at quadratic cost. <code>NOT EXISTS</code> becomes an <code>Anti Join</code> and has every join algorithm at its disposal. Run <code>EXPLAIN (COSTS OFF)</code> on both forms above and compare. Rule of thumb: for anti-joins, always use <code>NOT EXISTS</code>.</p>",
+  "src": "a8f2761691dd",
+  "en": "<p>Besides the wrong result, PostgreSQL (through version 18) does not turn <code>NOT IN (subquery)</code> into an <code>Anti Join</code>, not even when both columns are <code>NOT NULL</code>: because of NULL semantics, the rewrite is not equivalent in the general case. The plan becomes a filter with a <code>hashed SubPlan</code>, which has to fit in the memory one operation may use (<code>work_mem</code> × <code>hash_mem_multiplier</code>, 8 MB by default); if it does not, the subquery is re-executed for every row, at quadratic cost. <code>NOT EXISTS</code> becomes an <code>Anti Join</code> and has every join algorithm at its disposal. Run <code>EXPLAIN (COSTS OFF)</code> on both forms above and compare. Rule of thumb: for anti-joins, always use <code>NOT EXISTS</code>.</p>",
   "allow": "code"
  },
  "c01-8/30:text": {
@@ -1521,8 +1521,8 @@
   "en": "Referential integrity in both directions"
  },
  "c01-9/8:html": {
-  "src": "8e3c75f58a70",
-  "en": "<p>An FK can be violated from either side. From the child side, by inserting or updating a value that does not exist in the parent. From the parent side, by deleting or changing the key of a row that still has children (what happens in that case is configurable with <code>ON DELETE</code>/<code>ON UPDATE</code>, a topic for the DDL chapter; the default is to refuse).</p>"
+  "src": "b200fe65f2ea",
+  "en": "<p>An FK can be violated from either side. From the child side, by inserting or updating a value that does not exist in the parent. From the parent side, by deleting or changing the key of a row that still has children (what happens in that case is configurable with <code>ON DELETE</code>/<code>ON UPDATE</code>, a topic for <a href=\"#c02-8\">chapter 2</a>; the default is to refuse).</p>"
  },
  "c01-9/9:title": {
   "src": "7707a04d3794",
@@ -1549,8 +1549,8 @@
   "en": "The internal triggers of an FK"
  },
  "c01-9/15:html": {
-  "src": "ab186a0c3629",
-  "en": "<p>Two practical consequences. First: the parent-side check searches the child by <code>cliente_id</code>. Without an index on that column, every customer <code>DELETE</code> becomes a Seq Scan on <code>pedidos</code>; PostgreSQL does <strong>not</strong> create that index automatically (the store has <code>pedidos(cliente_id)</code> indexed for that reason). Second: the <code>FOR KEY SHARE</code> lock on the parent is what prevents someone from deleting the customer while you insert an order for them, and it is also a source of waits in systems with heavy writes on the parent.</p>"
+  "src": "dfc71b955977",
+  "en": "<p>Two practical consequences. First: the parent-side check searches the child by <code>cliente_id</code>. Without an index on that column, every customer <code>DELETE</code> becomes a Seq Scan on <code>pedidos</code>; PostgreSQL does <strong>not</strong> create that index automatically (the store has <code>pedidos(cliente_id)</code> indexed for that reason). Second: the <code>FOR KEY SHARE</code> lock on the parent (the weakest of the row locks, <a href=\"#c20-4\">chapter 20</a>) is what prevents someone from deleting the customer while you insert an order for them, and it is also a source of waits in systems with heavy writes on the parent.</p>"
  },
  "c01-9/16:label": {
   "src": "23ff506b610f",

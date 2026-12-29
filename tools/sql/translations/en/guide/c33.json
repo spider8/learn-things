@@ -68,12 +68,12 @@
   "en": "CREATE TABLE and ROLLBACK: the row is born and dies with the transaction"
  },
  "c33-1/13:html": {
-  "src": "b2036f2a0a20",
-  "en": "<p>But the catalog doesn't use your transaction's snapshot. The server reads <code>pg_class</code> and <code>pg_attribute</code> with a snapshot of the moment. A session in <code>REPEATABLE READ</code>, with a snapshot from ten minutes ago, sees a column another one has just committed, because the rows couldn't be read with the old definition. The price shows up in the commands that swap the table's file: after a <code>TRUNCATE</code> committed by another session, that old transaction finds the table <strong>empty</strong>, not as it was. The documentation calls these commands not MVCC-safe.</p>"
+  "src": "7bc645444533",
+  "en": "<p>The row's <code>xmin</code> is exactly the number of the current transaction. After the <code>ROLLBACK</code>, the same query finds nothing. That is the secret of transactional DDL: there is no special mechanism for undoing DDL; it is the same MVCC that undoes any <code>INSERT</code>. MySQL and Oracle, which store the dictionary differently, perform an <em>implicit commit</em> before every DDL statement (section 9).</p>"
  },
  "c33-1/14:html": {
-  "src": "e0312c800c0d",
-  "en": "<p>The row's <code>xmin</code> is exactly the number of the current transaction. After the <code>ROLLBACK</code>, the same query finds nothing. That is the secret of transactional DDL: there is no special mechanism for undoing DDL; it is the same MVCC that undoes any <code>INSERT</code>. MySQL and Oracle, which store the dictionary differently, perform an <em>implicit commit</em> before every DDL statement (we will see this in the section on other databases).</p>"
+  "src": "b2036f2a0a20",
+  "en": "<p>But the catalog doesn't use your transaction's snapshot. The server reads <code>pg_class</code> and <code>pg_attribute</code> with a snapshot of the moment. A session in <code>REPEATABLE READ</code>, with a snapshot from ten minutes ago, sees a column another one has just committed, because the rows couldn't be read with the old definition. The price shows up in the commands that swap the table's file: after a <code>TRUNCATE</code> committed by another session, that old transaction finds the table <strong>empty</strong>, not as it was. The documentation calls these commands not MVCC-safe.</p>"
  },
  "c33-1/15:label": {
   "src": "13919213daf3",
@@ -1951,8 +1951,8 @@
   "en": "Volatile default: full rewrite"
  },
  "c33-6/11:html": {
-  "src": "040542cedc17",
-  "en": "<p>The file changed, the PK index was rebuilt (its <code>pg_class</code> row was updated with the new <code>relfilenode</code>), and the transient relation <code>pg_temp_NNN</code> shows up: the rewrite creates a new heap, copies the rows while computing the default for each one, swaps the files and discards the temporary one. Throughout, the table is under <code>ACCESS EXCLUSIVE</code>.</p>"
+  "src": "d46fa5be5ca0",
+  "en": "<p>The file changed, the PK index was rebuilt (its <code>pg_class</code> row was updated with the new <code>relfilenode</code>), and the transient relation <code>pg_temp_NNN</code> shows up: the rewrite creates a new heap, copies the rows while computing the default for each one, swaps the files and discards the temporary one. Throughout, the table is under <code>ACCESS EXCLUSIVE</code>. The <a href=\"#c02-11\">figure in chapter 2</a> compares the three prices: catalog only, a read, and a rewrite.</p>"
  },
  "c33-6/12:text": {
   "src": "84b8748b730c",
@@ -2099,8 +2099,8 @@
   "en": "Data only"
  },
  "c33-6/30:html": {
-  "src": "f9aa74ca5b71",
-  "en": "<p>The lock column completes the picture (the chapters on locks and on migrations cover it): even “catalog-only” statements generally take <code>ACCESS EXCLUSIVE</code> for an instant, because no query can be using the old definition while it changes. Instant does not mean no waiting: a <code>RENAME</code> behind a long transaction sits in the queue and blocks everyone who arrives after it.</p>"
+  "src": "62eedb54c20e",
+  "en": "<p>The lock column completes the picture (<a href=\"#c20-8\">chapter 20</a> and <a href=\"#c28-1\">chapter 29</a> cover it): even “catalog-only” statements generally take <code>ACCESS EXCLUSIVE</code> for an instant, because no query can be using the old definition while it changes. Instant does not mean no waiting: a <code>RENAME</code> behind a long transaction sits in the queue and blocks everyone who arrives after it.</p>"
  },
  "c33-6/31:label": {
   "src": "50c498779dda",
@@ -2435,8 +2435,8 @@
   "en": "When the result format changes"
  },
  "c33-8/15:html": {
-  "src": "01af4eb2609d",
-  "en": "<p><code>cached plan must not change result type</code> is a well-known error for anyone using pools that prepare statements (Node drivers with <code>prepare: true</code>, PgBouncer in transaction mode with named statements): the migration adds a column and the old connections, with a prepared <code>SELECT *</code>, start failing until they are recycled. Two defenses: do not use <code>SELECT *</code> in application code, and reconnect (or run <code>DEALLOCATE ALL</code>) after migrations.</p>"
+  "src": "e8ef2d21b3de",
+  "en": "<p><code>cached plan must not change result type</code> is the error <a href=\"#c21-10\">chapter 21</a> triggered, and in production it shows up in pools that prepare statements (Node drivers with <code>prepare: true</code>, PgBouncer in transaction mode with named statements): the migration adds a column and the old connections, with a prepared <code>SELECT *</code>, start failing until they are recycled. Two defenses: do not use <code>SELECT *</code> in application code, and reconnect (or run <code>DEALLOCATE ALL</code>) after migrations.</p>"
  },
  "c33-8/16:text": {
   "src": "1a2df93e0a70",

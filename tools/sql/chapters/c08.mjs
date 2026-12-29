@@ -1,4 +1,4 @@
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 export const edits = [
   // c08-4: a moldura anda
@@ -30,5 +30,13 @@ export const edits = [
     replace: 'Essa diferença vira a chave do <code>GROUP BY</code>.</p>\n\n'
       + drawing('gaps-and-islands', 'Dias seguidos caem no mesmo lugar', 'Dias seguidos, menos números seguidos, dão sempre a mesma data. Essa data vira a chave do grupo. A outra técnica, marcar e somar, vem logo abaixo no texto.')
       + '\n\n<p>Em SQL, a chave é uma subtração:</p>\n',
+  },
+  {
+    find: `<a href="#c07-4">capítulo 7</a>) pode ser mais rápido`,
+    replace: `<a href="#c05-8">capítulo 5</a>) pode ser mais rápido`,
+  },
+  {
+    find: `pelo motivo da seção 4: dentro`,
+    replace: `pelo motivo da seção 1: dentro`,
   },
 ];

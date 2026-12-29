@@ -67,4 +67,12 @@ ${drawing('pitr-timeline', 'Voltar para um minuto antes do erro',
 </section>
 <section class="sec" id="c29-7">`,
   },
+  {
+    find: `para telemetria, na mesma instância:</p>`,
+    replace: `para telemetria, na mesma instância. A <a href="#c18-4">figura do capítulo 18</a> mostra até onde o WAL já chegou quando o <code>COMMIT</code> volta, em cada nível, e o que sobra se tudo cair ali.</p>`,
+  },
+  {
+    find: `segura o <em>xmin horizon</em> do banco`,
+    replace: `segura o <a href="#c19-9">horizonte xmin</a> do banco`,
+  },
 ];

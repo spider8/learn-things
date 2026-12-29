@@ -61,11 +61,11 @@ private struct PlanReadingFigure: View {
 
     @ViewBuilder private func time(_ plan: ReportPlan, _ question: ReportPlan.Question) -> some View {
         ScoreTile(lang.duration(plan.milliseconds), lang.t("time", "tempo"), tint: tint, lit: question == .time, minimum: 104)
-        ScoreTile(lang.grouped(plan.discarded), lang.t("discarded", "jogadas fora"), tint: tint, lit: question == .waste, minimum: 104)
+        ScoreTile(lang.number(plan.discarded), lang.t("discarded", "jogadas fora"), tint: tint, lit: question == .waste, minimum: 104)
     }
 
     @ViewBuilder private func pages(_ plan: ReportPlan, _ question: ReportPlan.Question) -> some View {
-        ScoreTile(lang.grouped(plan.pages), lang.t("pages", "páginas"), tint: tint, lit: question == .buffers, minimum: 104)
+        ScoreTile(lang.number(plan.pages), lang.t("pages", "páginas"), tint: tint, lit: question == .buffers, minimum: 104)
         ScoreTile("\(plan.estimated) / \(plan.found)", lang.t("estimated / real", "estimado / real"), tint: tint, lit: question == .estimate, minimum: 104)
     }
 
@@ -111,7 +111,7 @@ private struct RoundTripsFigure: View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("How to fetch", "Como buscar"), selection: $way, options: RoundTrips.Way.allCases.map { ($0, name($0)) })
             PickerRow {
-                NamedPicker(label: lang.t("Users", "Usuários"), selection: $users, options: RoundTrips.all.map { ($0.users, lang.grouped($0.users)) })
+                NamedPicker(label: lang.t("Users", "Usuários"), selection: $users, options: RoundTrips.all.map { ($0.users, lang.number($0.users)) })
                 NamedPicker(label: lang.t("Round trip", "Ida e volta"), selection: $trip, options: [(0.1, lang.fraction(0.1) + " ms"), (1, "1 ms"), (20, "20 ms")])
             }
             lanes(way, load).id(way)
@@ -140,13 +140,13 @@ private struct RoundTripsFigure: View {
     }
 
     private func lanes(_ way: RoundTrips.Way, _ load: RoundTrips) -> some View {
-        let count = lang.grouped(load.users), app = 0, database = 1
+        let count = lang.number(load.users), app = 0, database = 1
         let list = [LaneEvent.message(0, from: app, to: database, lang.t("the users of BA?", "os usuários da BA?")), .message(1, from: database, to: app, "\(count) ids")]
         let events: [LaneEvent] = switch way {
         case .loop:
             list + [
                 .message(2, from: app, to: database, "usuario_id = 1", tint: AccessInk.now), .message(3, from: database, to: app, lang.t("1 row", "1 linha"), tint: AccessInk.now),
-                .message(4, from: app, to: database, "usuario_id = 11", tint: AccessInk.now), .message(5, from: database, to: app, lang.t("1 row", "1 linha"), detail: lang.t("and \(lang.grouped(load.users - 2)) more like this", "e mais \(lang.grouped(load.users - 2)) assim"), tint: AccessInk.now),
+                .message(4, from: app, to: database, "usuario_id = 11", tint: AccessInk.now), .message(5, from: database, to: app, lang.t("1 row", "1 linha"), detail: lang.t("and \(lang.number(load.users - 2)) more like this", "e mais \(lang.number(load.users - 2)) assim"), tint: AccessInk.now),
             ]
         case .batch:
             list + [.message(2, from: app, to: database, "usuario_id = ANY('{1,11,…}')", tint: AccessInk.kept), .message(3, from: database, to: app, lang.t("\(count) rows", "\(count) linhas"), tint: AccessInk.kept)]
@@ -185,11 +185,11 @@ private struct RoundTripsFigure: View {
     }
 
     private func note(_ way: RoundTrips.Way, _ load: RoundTrips) -> String {
-        let work = lang.duration(load.database(way)), trips = lang.grouped(load.trips(way))
+        let work = lang.duration(load.database(way)), trips = lang.number(load.trips(way))
         return switch way {
         case .loop:
-            lang.t("The database answers all \(lang.grouped(load.users)) queries in \(work). The rest is the network: **\(trips) round trips, one after the other**.",
-                   "O banco responde às \(lang.grouped(load.users)) consultas em \(work). O resto é a rede: **\(trips) idas e voltas, uma depois da outra**.")
+            lang.t("The database answers all \(lang.number(load.users)) queries in \(work). The rest is the network: **\(trips) round trips, one after the other**.",
+                   "O banco responde às \(lang.number(load.users)) consultas em \(work). O resto é a rede: **\(trips) idas e voltas, uma depois da outra**.")
         case .batch:
             lang.t("Two round trips, for 10 users or for 2,000: one for the ids and another for everybody's sales. The database takes \(work).",
                    "Duas idas e voltas, para 10 usuários ou para 2.000: uma para os ids e outra para as vendas de todos. O banco leva \(work).")
@@ -215,12 +215,12 @@ private struct ParentDeleteFigure: View {
         let delete = ParentDelete.all[index], tint = indexed ? AccessInk.kept : AccessInk.wasted
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Index on the child", "Índice na filha"), selection: $indexed, options: [(false, lang.t("no index on usuario_id", "sem índice em usuario_id")), (true, lang.t("with the index", "com o índice"))])
-            QueryText("DELETE FROM usuarios WHERE id > \(SalesTable.users - delete.rows)", reserving: ["DELETE FROM usuarios WHERE id > 19990"])
-            Abreast(minimum: 600, spacing: 18, alignment: .top) {
+            LiveSQL("DELETE FROM usuarios WHERE id > \(SalesTable.users - delete.rows)", reserving: ["DELETE FROM usuarios WHERE id > 19990"])
+            SideBySide(minimum: 600, spacing: 18) {
                 plan(delete, tint)
                 checks(delete, tint)
             }
-            ValueSlider(label: lang.t("users deleted", "usuários apagados"), value: Binding { Double(index) } set: { place = $0 }, range: 0...Double(ParentDelete.all.count - 1), text: lang.grouped(delete.rows))
+            ValueSlider(label: lang.t("users deleted", "usuários apagados"), value: Binding { Double(index) } set: { place = $0 }, range: 0...Double(ParentDelete.all.count - 1), text: lang.number(delete.rows))
             FigureNote(note(indexed), reserving: [note(false), note(true)], lines: .center)
                 .frame(maxWidth: 580 * scale.figureScale)
         }
@@ -267,7 +267,7 @@ private struct ParentDeleteFigure: View {
                 }
                 .opacity(i < shown ? 1 : 0)
             }
-            Text(lang.t("\(lang.grouped(delete.rows)) × \(lang.grouped(each)) = \(lang.grouped(delete.rows * each)) pages", "\(lang.grouped(delete.rows)) × \(lang.grouped(each)) = \(lang.grouped(delete.rows * each)) páginas"))
+            Text(lang.t("\(lang.number(delete.rows)) × \(lang.number(each)) = \(lang.number(delete.rows * each)) pages", "\(lang.number(delete.rows)) × \(lang.number(each)) = \(lang.number(delete.rows * each)) páginas"))
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit()).foregroundStyle(tint).contentTransition(.numericText())
         }
         .accessibilityElement(children: .combine)
@@ -305,12 +305,12 @@ private struct TopNFigure: View {
             FigurePicker(label: lang.t("Example", "Exemplo"), selection: $example, options: [
                 (.rare, lang.t("rare filter", "filtro raro")), (.atTheEnd, lang.t("all at the end", "todas no fim")), (.rightIndex, lang.t("the right index", "o índice certo")),
             ])
-            QueryText(query(example, count), reserving: FilteredTopN.Case.allCases.map { query($0, 30) })
+            LiveSQL(query(example, count), reserving: FilteredTopN.Case.allCases.map { query($0, 30) })
             strip(top, walked, bet, bad)
             ValueSlider(label: "LIMIT", value: Binding { Double(count) } set: { limit = $0 }, range: 1...30, text: "\(count)")
             ScoreRow {
-                ScoreTile(lang.grouped(bet), lang.t("entries, if spread evenly", "entradas, se espalhadas por igual"), tint: AccessInk.bitmapScan)
-                ScoreTile(lang.grouped(walked), lang.t("entries walked", "entradas percorridas"), tint: bad ? AccessInk.wasted : AccessInk.kept)
+                ScoreTile(lang.number(bet), lang.t("entries, if spread evenly", "entradas, se espalhadas por igual"), tint: AccessInk.bitmapScan)
+                ScoreTile(lang.number(walked), lang.t("entries walked", "entradas percorridas"), tint: bad ? AccessInk.wasted : AccessInk.kept)
             }
             FigureNote(note(example), reserving: FilteredTopN.Case.allCases.map(note), lines: .center)
                 .frame(maxWidth: 580 * scale.figureScale)
@@ -327,7 +327,7 @@ private struct TopNFigure: View {
         case .rightIndex: lang.t("index on (canal, status, total), only the partner's canceled ones", "índice em (canal, status, total), só as canceladas do parceiro")
         }
         return VStack(alignment: .leading, spacing: 5) {
-            Text(order + ": " + lang.t("\(lang.grouped(top.entries)) entries", "\(lang.grouped(top.entries)) entradas")).font(font).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(order + ": " + lang.t("\(lang.number(top.entries)) entries", "\(lang.number(top.entries)) entradas")).font(font).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
             Canvas { context, size in
                 let unit = size.width / CGFloat(top.entries), band = CGRect(x: 0, y: 7, width: size.width, height: size.height - 14)
                 let shape = Path(roundedRect: band, cornerRadius: 3), end = max(CGFloat(walked) * unit, 2)

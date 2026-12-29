@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { drawing, svgFigure } from './svg.mjs';
+import { drawing, svgFigure } from './marks.mjs';
 
 const html = readFileSync(new URL('../sources/guide.html', import.meta.url), 'utf8');
 
@@ -168,5 +168,9 @@ WHERE em_ciclo;</pre><template class="x-explain"><p>As linhas marcadas são as q
     replace: '<li>Joe Celko, <em>Trees and Hierarchies in SQL for Smarties</em>: lista de adjacência, nested sets, materialized path e seus trade-offs.</li>\n</ul>\n\n'
       + '<h3>Revisão: o capítulo 5 outra vez</h3>\n<p>Os quatro exercícios abaixo voltam ao anti-join, ao <code>LATERAL</code> e ao calendário. Se você resolveu os do capítulo 5 há pouco, deixe estes para daqui a algumas semanas.</p>\n\n'
       + Object.values(review).join(''),
+  },
+  {
+    find: `CTEs que modificam dados (prévia)`,
+    replace: `CTEs que modificam dados`,
   },
 ];

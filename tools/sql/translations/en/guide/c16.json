@@ -100,8 +100,8 @@
   "en": "EXPLAIN ANALYZE really runs the statement"
  },
  "c16-1/17/0:html": {
-  "src": "de6963bd3e7d",
-  "en": "<p><code>EXPLAIN ANALYZE DELETE …</code> deletes the rows. <code>EXPLAIN ANALYZE</code> of an <code>UPDATE</code> fires triggers, writes WAL and holds locks. In production, measure DML inside <code>BEGIN; EXPLAIN ANALYZE …; ROLLBACK;</code>. And remember that a volatile function called in the query (one that sends email, calls <code>nextval</code>) runs too.</p>"
+  "src": "8e1b098ac849",
+  "en": "<p><code>EXPLAIN ANALYZE DELETE …</code> deletes the rows, as <a href=\"#c15-3\">chapter 15</a> showed. In production, measure DML inside <code>BEGIN; EXPLAIN ANALYZE …; ROLLBACK;</code>, knowing that triggers fire, WAL is written and the locks stay until the <code>ROLLBACK</code>. And remember that a volatile function called in the query (one that sends email, calls <code>nextval</code>) runs too.</p>"
  },
  "c16-1/18:text": {
   "src": "d40f993cb414",

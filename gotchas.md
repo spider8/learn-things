@@ -586,6 +586,9 @@ está em `docs/explique-meu-erro.md`.
 - **Contagem é `lang.many(n, "row", "rows", "linha", "linhas")`** (`LearnCore/Counts.swift`), e `lang.noun` quando o
   número já está escrito. `"\(n) linhas"` só se `n` nunca for 1. Quantidade leva `lang.number`; posição, porta e
   número de sequência ficam sem separador.
+- **Uma suíte que gira o laço de eventos mora num alvo de testes só dela.** Junto com `CoursePlacesTests`, a
+  `SpokenFigureTests` encerrava o processo com código 0 e sem a linha "Test run": a suíte parecia verde e metade não
+  rodou. Depois de rodar tudo, conte as linhas "Test run with" (uma por alvo), não só os erros.
 - **`SpokenFigureTests` ouve as figuras de todos os cursos.** `COURSE=`, `ONLY=` e `TURNS=25` (mexe nos controles)
   restringem ou aprofundam, e `SPOKEN=<pasta>` grava o que se ouviu. Um botão apertado pela acessibilidade fora
   de um laço aninhado para o laço do processo, e os testes acabam com código 0 sem dizer nada.

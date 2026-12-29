@@ -75,4 +75,21 @@ ${drawing('idempotent-retry', 'A resposta que se perdeu',
 ${drawing('outbox-crash', 'O processo morre entre dois sistemas',
   'Dois sistemas não confirmam juntos. O outbox escreve num só, e aceita entregar duas vezes.')}`,
   },
+  {
+    find: `(3) cache, que só disfarça.</p>`,
+    replace: `(3) cache, que só disfarça. As idas e voltas de cada forma, com a latência à escolha, estão na <a href="#c16-4">figura do capítulo 16</a>.</p>`,
+  },
+  {
+    find: `usar o genérico quando ele não parece mais caro.`,
+    replace: `usar o genérico quando ele não parece mais caro (na <a href="#c15-10">figura do capítulo 15</a>, você escolhe as cinco e vê a sexta decidir).`,
+  },
+  {
+    find: `o mesmo pool atende 165 por segundo. Transação curta vale mais que pool grande.</p>`,
+    replace: `o mesmo pool atende 165 por segundo. Transação curta vale mais que pool grande.</p>
+${drawing('pool-queue', 'O que ocupa o pool', 'A conexão fica presa pelo tempo da transação inteira, inclusive o que você passa esperando os outros. A conta supõe 5 ms de banco por transação, num servidor de 16 núcleos.')}`,
+  },
+  {
+    find: `A paginação por chave (<em>keyset</em>, ou <em>seek</em>) resolve`,
+    replace: `A paginação por chave (<em>keyset</em>, medida no <a href="#c16-5">capítulo 16</a>) resolve`,
+  },
 ];

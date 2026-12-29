@@ -39,12 +39,12 @@ private struct BTreeSearchFigure: View {
             ])
             // O comando e o campo ocupam o mesmo lugar: trocar de um para o outro não empurra o desenho.
             ZStack {
-                QueryText("SELECT * FROM eventos WHERE \(query.condition)", reserving: ["SELECT * FROM eventos WHERE id IN (5, 6, 900, 70000)"])
+                LiveSQL("SELECT * FROM eventos WHERE \(query.condition)", reserving: ["SELECT * FROM eventos WHERE id IN (5, 6, 900, 70000)"])
                     .opacity(choice == .typed ? 0 : 1)
                     .accessibilityHidden(choice == .typed)
                 if choice == .typed {
                     HStack(spacing: 6) {
-                        QueryText("SELECT * FROM eventos WHERE id =")
+                        LiveSQL("SELECT * FROM eventos WHERE id =")
                         TextField("id", value: $typed, format: .number.grouping(.never))
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 12.5 * min(scale, 1.4), design: .monospaced))
@@ -59,7 +59,7 @@ private struct BTreeSearchFigure: View {
     }
 
     private func note(_ step: BTreeWalk.Step, _ walk: BTreeWalk) -> String {
-        let key = lang.grouped(step.key), keys = BTreeWalk.keys(step.leaf), block = lang.grouped(BTreeWalk.block(step.leaf))
+        let key = lang.number(step.key), keys = BTreeWalk.keys(step.leaf), block = lang.number(BTreeWalk.block(step.leaf))
         switch step.level {
         case nil:
             return lang.t("200,000 rows in 1,525 pages. The index over `id` has 547 leaves, two inner pages and a root, and the search starts at the **root**.",
@@ -70,13 +70,13 @@ private struct BTreeSearchFigure: View {
                 ? lang.t("\(key) is less than 103,945, so the way is the first pointer: page 3.", "\(key) é menor que 103.945, então o caminho é o primeiro ponteiro: a página 3.")
                 : lang.t("\(key) is not less than 103,945, so the way is the second pointer: page 289.", "\(key) não é menor que 103.945, então o caminho é o segundo ponteiro: a página 289."))
         case .inner:
-            return lang.t("The right pointer is the one with the largest key that does not exceed \(key). It leads to leaf \(block), which keeps ids \(lang.grouped(keys.lowerBound)) to \(lang.grouped(keys.upperBound)).",
-                          "O ponteiro certo é o da maior chave que não passa de \(key). Ele leva à folha \(block), que guarda os ids de \(lang.grouped(keys.lowerBound)) a \(lang.grouped(keys.upperBound)).")
+            return lang.t("The right pointer is the one with the largest key that does not exceed \(key). It leads to leaf \(block), which keeps ids \(lang.number(keys.lowerBound)) to \(lang.number(keys.upperBound)).",
+                          "O ponteiro certo é o da maior chave que não passa de \(key). Ele leva à folha \(block), que guarda os ids de \(lang.number(keys.lowerBound)) a \(lang.number(keys.upperBound)).")
         case .leaf:
             guard let matches = step.matches else { return "" }
             if step.followed {
-                return lang.t("No new descent: the leaf points to its neighbour, page \(block). It hands over \(lang.grouped(matches.lowerBound)) to \(lang.grouped(matches.upperBound)) and, at \(lang.grouped(matches.upperBound + 1)), the scan stops.",
-                              "Nenhuma descida nova: a folha aponta para a vizinha, a página \(block). Ela entrega de \(lang.grouped(matches.lowerBound)) a \(lang.grouped(matches.upperBound)) e, no \(lang.grouped(matches.upperBound + 1)), a leitura para.")
+                return lang.t("No new descent: the leaf points to its neighbour, page \(block). It hands over \(lang.number(matches.lowerBound)) to \(lang.number(matches.upperBound)) and, at \(lang.number(matches.upperBound + 1)), the scan stops.",
+                              "Nenhuma descida nova: a folha aponta para a vizinha, a página \(block). Ela entrega de \(lang.number(matches.lowerBound)) a \(lang.number(matches.upperBound)) e, no \(lang.number(matches.upperBound + 1)), a leitura para.")
             }
             if case .list = walk.query, matches.count > 1 {
                 return lang.t("5 and 6 live on the same leaf, so one descent serves both. Each entry holds the key and the `ctid`: the page and the position of the row.",
@@ -165,7 +165,7 @@ private struct BTreeSearchStage: View {
                     .foregroundStyle(active ? AccessInk.now : Theme.secondary)
                     .contentTransition(.numericText())
                 if active, level != .table {
-                    KeyChip(lang.grouped(step.key), tint: AccessInk.now, look: .lit, size: 11).matchedGeometryEffect(id: "key", in: key)
+                    KeyChip(lang.number(step.key), tint: AccessInk.now, look: .lit, size: 11).matchedGeometryEffect(id: "key", in: key)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 22 * scale.figureScale, alignment: .leading)
@@ -185,7 +185,7 @@ private struct BTreeSearchStage: View {
     private var root: some View {
         box(AccessInk.index, active: step.level == .root) {
             ForEach(0..<2, id: \.self) { i in
-                pointer(i == 0 ? "−∞" : lang.grouped(BTreeWalk.firstKey(BTreeWalk.firstInnerLeaves)), page: BTreeWalk.inners[i], lit: reached(.root) && step.inner == i)
+                pointer(i == 0 ? "−∞" : lang.number(BTreeWalk.firstKey(BTreeWalk.firstInnerLeaves)), page: BTreeWalk.inners[i], lit: reached(.root) && step.inner == i)
                     .wireEnd(step.inner == i ? "root" : "root-other")
             }
         }
@@ -207,7 +207,7 @@ private struct BTreeSearchStage: View {
         box(AccessInk.index, active: step.level == .inner) {
             if window.lowerBound > first { more(window.lowerBound - first) }
             ForEach(Array(window), id: \.self) { leaf in
-                pointer(leaf == first ? "−∞" : lang.grouped(BTreeWalk.firstKey(leaf)), page: BTreeWalk.block(leaf), lit: reached(.inner) && descended == leaf)
+                pointer(leaf == first ? "−∞" : lang.number(BTreeWalk.firstKey(leaf)), page: BTreeWalk.block(leaf), lit: reached(.inner) && descended == leaf)
                     .wireEnd(descended == leaf ? "pointer" : "pointer\(leaf)")
             }
             if window.upperBound < last { more(last - window.upperBound) }
@@ -243,7 +243,7 @@ private struct BTreeSearchStage: View {
                     if let id = cell.id {
                         let on = reached && matches(id)
                         VStack(spacing: 2) {
-                            KeyChip(lang.grouped(id), tint: on ? AccessInk.kept : AccessInk.index, look: on ? .lit : .plain, size: 11.5)
+                            KeyChip(lang.number(id), tint: on ? AccessInk.kept : AccessInk.index, look: on ? .lit : .plain, size: 11.5)
                             Text(verbatim: on ? "(\(table.page(id)),\(table.position(id)))" : " ")
                                 .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, design: .monospaced))
                                 .foregroundStyle(AccessInk.table)

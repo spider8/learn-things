@@ -105,8 +105,8 @@ private struct WindowFrameFigure: View {
         HStack(spacing: 10) {
             ForEach([FrameSketch.Unit.rows, .range], id: \.self) { other in
                 let sketch = FrameSketch(keys: FrameSketch.sales.map(\.day), values: FrameSketch.sales.map(\.cents), unit: other, start: .preceding(6))
-                FigureCount(value: lang.cents(sketch.result(.avg, of: row) ?? 0),
-                            label: other == .rows ? lang.t("average of 7 rows", "média de 7 linhas") : lang.t("average of 7 days", "média de 7 dias"),
+                ScoreTile(lang.cents(sketch.result(.avg, of: row) ?? 0),
+                            other == .rows ? lang.t("average of 7 rows", "média de 7 linhas") : lang.t("average of 7 days", "média de 7 dias"),
                             tint: RowInk.work, lit: unit == other)
             }
         }

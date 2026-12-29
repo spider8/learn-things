@@ -92,7 +92,7 @@ private struct DoubleMatchFigure: View {
     /// O preço no fim, com a origem em cada ordem.
     private func outcome(_ first: Bool) -> some View {
         let sketch = DoubleMatchSketch(command, promoFirst: first)
-        return FigureCount(value: sketch.fails ? "21000" : sketch.moments.last!.price, label: first ? lang.t("promo first", "promo primeiro") : lang.t("fornecedor first", "fornecedor primeiro"), tint: sketch.fails ? RowInk.dropped : command == .updateFrom ? RowInk.work : RowInk.kept, lit: first == promoFirst, minimum: 140)
+        return ScoreTile(sketch.fails ? "21000" : sketch.moments.last!.price, first ? lang.t("promo first", "promo primeiro") : lang.t("fornecedor first", "fornecedor primeiro"), tint: sketch.fails ? RowInk.dropped : command == .updateFrom ? RowInk.work : RowInk.kept, lit: first == promoFirst, minimum: 140)
     }
 
     private func note(_ sketch: DoubleMatchSketch, _ now: DoubleMatchSketch.Moment) -> String {
@@ -227,8 +227,8 @@ private struct EmptyingFigure: View {
                     }
                     .fixedSize()
                     VStack(spacing: 10) {
-                        FigureCount(value: "\(lang.decimal(Double(now.bytes), digits: 0)) B", label: lang.t("size of the table", "tamanho da tabela"), tint: RowInk.left, minimum: 214)
-                        FigureCount(value: now.seen.map { "\($0)" } ?? " ", label: lang.t("rows the old transaction reads", "linhas que a transação antiga lê"), tint: now.seen == 0 ? RowInk.dropped : RowInk.kept, lit: now.seen != nil, minimum: 214)
+                        ScoreTile("\(lang.decimal(Double(now.bytes), digits: 0)) B", lang.t("size of the table", "tamanho da tabela"), tint: RowInk.left, minimum: 214)
+                        ScoreTile(now.seen.map { "\($0)" } ?? " ", lang.t("rows the old transaction reads", "linhas que a transação antiga lê"), tint: now.seen == 0 ? RowInk.dropped : RowInk.kept, lit: now.seen != nil, minimum: 214)
                     }
                     .fixedSize()
                 }

@@ -1137,8 +1137,8 @@
   "en": "CREATE INDEX CONCURRENTLY"
  },
  "c20-8/19:html": {
-  "src": "7d156473734c",
-  "en": "<p><code>CREATE INDEX CONCURRENTLY</code> takes <code>SHARE UPDATE EXCLUSIVE</code>, which doesn't conflict with writes, and builds the index in phases: it creates the index as invalid, waits for every transaction that might be writing to the table to finish, does a scan, waits again, does a second pass to pick up what changed, waits for the transactions with a snapshot older than that pass to finish, and only then marks the index as valid. The waits are on <code>virtualxid</code>, not on a table lock, and that's what the lab shows.</p>"
+  "src": "adb7d8fdadc9",
+  "en": "<p><code>CREATE INDEX CONCURRENTLY</code> takes <code>SHARE UPDATE EXCLUSIVE</code>, which doesn't conflict with writes, and builds the index in phases: it creates the index as invalid, waits for every transaction that might be writing to the table to finish, does a scan, waits again, does a second pass to pick up what changed, waits for the transactions with a snapshot older than that pass to finish, and only then marks the index as valid. The waits are on <code>virtualxid</code>, not on a table lock, and that's what the lab shows. Why there are two passes and three waits is told row by row in the <a href=\"#c28-6\">figure in chapter 29</a>.</p>"
  },
  "c20-8/20:title": {
   "src": "78a9fb8d48d9",

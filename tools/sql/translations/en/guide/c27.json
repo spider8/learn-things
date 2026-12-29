@@ -856,8 +856,8 @@
   "en": "Vulnerable search"
  },
  "c27-6/4:html": {
-  "src": "e7de915c1719",
-  "en": "<p>The second call closes the <code>LIKE</code> quote, appends a <code>UNION</code> with the credentials table (read with the owner's privileges, because the function is <code>SECURITY DEFINER</code>) and comments out the rest with <code>--</code>. The pinned <code>search_path</code> does not help at all here: the problem is a different one. Deleting through this path does not work, because <code>RETURN QUERY EXECUTE</code> requires every statement in the text to return rows and rejects a <code>; DELETE FROM c27.documentos; --</code>. In a plain <code>EXECUTE</code>, without <code>RETURN QUERY</code>, the same text would run both statements.</p>"
+  "src": "990557c03c43",
+  "en": "<p>The second call closes the <code>LIKE</code> quote, appends a <code>UNION</code> with the credentials table (read with the owner's privileges, because the function is <code>SECURITY DEFINER</code>) and comments out the rest with <code>--</code>. The pinned <code>search_path</code> does not help at all here: the problem is a different one. Deleting through this path does not work, because <code>RETURN QUERY EXECUTE</code> requires every statement in the text to return rows and rejects a <code>; DELETE FROM c27.documentos; --</code>. In a plain <code>EXECUTE</code>, without <code>RETURN QUERY</code>, the same text would run both statements. In the <a href=\"#c13-7\">figure in chapter 13</a> you can type the term and see the moment it stops being a value.</p>"
  },
  "c27-6/5:title": {
   "src": "c1546e242e8a",

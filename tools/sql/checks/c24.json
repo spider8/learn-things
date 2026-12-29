@@ -26,5 +26,16 @@
   "accepts": [
    "SELECT sum(n) AS pares FROM (SELECT count(*) OVER (PARTITION BY prazo) AS n FROM entregas) g;"
   ]
+ },
+ "c24-e17": {
+  "rejects": [
+   "SELECT * FROM (VALUES ('A', 1422), ('C', 1422), ('B', 6148)) v (plano, paginas) ORDER BY paginas, plano;",
+   "SELECT * FROM (VALUES ('A', 1422), ('B', 1160), ('C', 637148)) v (plano, paginas) ORDER BY paginas;",
+   "SELECT * FROM (VALUES ('C', 637148), ('B', 6148), ('A', 1422)) v (plano, paginas);",
+   "SELECT * FROM (VALUES ('A', 711148), ('B', 6148), ('C', 637148)) v (plano, paginas) ORDER BY paginas;"
+  ],
+  "accepts": [
+   "SELECT 'A' AS plano, 1422 AS paginas UNION ALL SELECT 'B', 6148 UNION ALL SELECT 'C', 637148 ORDER BY 2;"
+  ]
  }
 }

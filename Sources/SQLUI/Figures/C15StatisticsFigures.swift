@@ -41,7 +41,7 @@ private struct BucketStage: View {
     var body: some View {
         let cut = OrderStatistics.below(value), s = scale.figureScale
         VStack(spacing: 14) {
-            QueryText("WHERE valor < \(Int(value))", reserving: ["WHERE valor < 1000"])
+            LiveSQL("WHERE valor < \(Int(value))", reserving: ["WHERE valor < 1000"])
             buckets(cut).frame(height: 74 * s)
             magnified(cut)
             HStack(spacing: 10) {
@@ -49,12 +49,12 @@ private struct BucketStage: View {
                     .controlSize(.small).labelsHidden()
                     .frame(maxWidth: 320 * s)
                     .accessibilityLabel(lang.t("Value of the condition", "Valor da condição"))
-                Text(verbatim: lang.grouped(Int(value))).font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit()).foregroundStyle(AccessInk.now)
+                Text(verbatim: lang.number(Int(value))).font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit()).foregroundStyle(AccessInk.now)
                     .frame(width: 44 * s, alignment: .leading)
             }
             ScoreRow {
-                ScoreTile(lang.grouped(cut.estimate), lang.t("the planner expects", "o planner espera"), tint: AccessInk.now, minimum: 130)
-                ScoreTile(lang.grouped(OrderStatistics.realBelow(value)), lang.t("rows in the table", "linhas na tabela"), tint: AccessInk.kept, minimum: 130)
+                ScoreTile(lang.number(cut.estimate), lang.t("the planner expects", "o planner espera"), tint: AccessInk.now, minimum: 130)
+                ScoreTile(lang.number(OrderStatistics.realBelow(value)), lang.t("rows in the table", "linhas na tabela"), tint: AccessInk.kept, minimum: 130)
             }
             FigureNote(note(cut), reserving: [note(OrderStatistics.below(995))], lines: .center).frame(maxWidth: 560 * s)
         }
@@ -138,7 +138,7 @@ private struct CommonValuesStage: View {
         let id = Int(client), s = scale.figureScale
         let expected = OrderStatistics.expected(client: id, full: full), real = OrderStatistics.orders[id]
         VStack(spacing: 14) {
-            QueryText("WHERE cliente_id = \(id)", reserving: ["WHERE cliente_id = 600"])
+            LiveSQL("WHERE cliente_id = \(id)", reserving: ["WHERE cliente_id = 600"])
             FigurePicker(label: lang.t("Statistics target", "Alvo de estatística"), selection: Binding { full } set: { chosenFull = $0 }, options: [
                 (false, lang.t("STATISTICS 100, the default", "STATISTICS 100, o padrão")), (true, "STATISTICS 1000"),
             ])
@@ -156,8 +156,8 @@ private struct CommonValuesStage: View {
                     .frame(width: 44 * s, alignment: .leading)
             }
             ScoreRow {
-                ScoreTile(lang.grouped(expected), lang.t("the planner expects", "o planner espera"), tint: AccessInk.now, minimum: 130)
-                ScoreTile(lang.grouped(real), lang.t("rows in the table", "linhas na tabela"), tint: AccessInk.kept, minimum: 130)
+                ScoreTile(lang.number(expected), lang.t("the planner expects", "o planner espera"), tint: AccessInk.now, minimum: 130)
+                ScoreTile(lang.number(real), lang.t("rows in the table", "linhas na tabela"), tint: AccessInk.kept, minimum: 130)
             }
             FigureNote(note(id), reserving: [notes.listed, notes.average, notes.full], lines: .center).frame(maxWidth: 560 * s)
         }

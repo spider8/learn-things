@@ -318,7 +318,9 @@ public enum GuideGrader {
             return GuideVerdict(ok: false, reason: prefix + problem, user: u)
         }
         // Fora de uma transação a rodada na loja não foi desfeita: o que ela criou com nome ainda existe.
-        if u.mode == .raw, let code = u.error?.code, ["42P07", "42710"].contains(code) { return nil }
+        // Já o nome que o próprio cenário deixou no caminho é o que o caso quer testar.
+        if u.mode == .raw, let e = u.error, let code = e.code, ["42P07", "42710"].contains(code),
+           !e.message.split(separator: "\"").dropFirst().prefix(1).contains(where: { extra.setup.contains($0) }) { return nil }
         if let e = u.error {
             return GuideVerdict(ok: false, reason: prefix + (timeout(e, language) ?? language.t("PostgreSQL raised an error: \(e.message)", "O PostgreSQL deu um erro: \(e.message)")), user: u)
         }

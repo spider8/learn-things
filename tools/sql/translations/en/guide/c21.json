@@ -12,12 +12,12 @@
   "en": "From socket to result: the big picture"
  },
  "c21-1/0:html": {
-  "src": "b2fe6f6c75eb",
-  "en": "<p>When the application sends <code>SELECT nome FROM produtos WHERE id = 3</code>, PostgreSQL does not “run the SQL”. It turns the text into increasingly concrete structures, and each transformation is done by a different module of the source code (<code>src/backend/parser</code>, <code>rewrite</code>, <code>optimizer</code>, <code>executor</code>). This is the pipeline:</p>"
+  "src": "8f020a36a08c",
+  "en": "<p>When the application sends <code>SELECT nome FROM produtos WHERE id = 3</code>, PostgreSQL does not “run the SQL”. It turns the text into increasingly concrete structures, and each transformation is done by a different module of the source code (<code>src/backend/parser</code>, <code>rewrite</code>, <code>optimizer</code>, <code>executor</code>).</p>"
  },
  "c21-1/1:html": {
-  "src": "b955010e2456",
-  "en": "<p>Choose a query and, before moving on, say how far it goes. The same division by zero shows up in two of them, at different stages.</p>"
+  "src": "e4b40f961c2c",
+  "en": "<p>The figure shows the stages in order. Choose a query and, before moving on, say how far it goes. The same division by zero shows up in two of them, at different stages.</p>"
  },
  "c21-1/2:title": {
   "src": "9ecba44652b7",
@@ -184,8 +184,8 @@
   "en": "The visible process types"
  },
  "c21-1/12:html": {
-  "src": "524b1b5daf12",
-  "en": "<p>On an ordinary server this query lists <code>client backend</code>, <code>checkpointer</code>, <code>background writer</code>, <code>walwriter</code>, <code>autovacuum launcher</code> and others. The app's server shows almost all of them; the <code>autovacuum launcher</code> is missing, because autovacuum is turned off on purpose, and the <code>io worker</code> processes of PostgreSQL 18 show up. <code>max_connections</code> is that server's connection ceiling.</p>"
+  "src": "4cc386a43e46",
+  "en": "<p>These are the neighbors from the box above, one type per row. <code>max_connections</code> is that server's connection ceiling.</p>"
  },
  "c21-1/13:label": {
   "src": "50c498779dda",
@@ -1232,8 +1232,8 @@
   "en": "The same cost, computed from the catalog"
  },
  "c21-8/5:html": {
-  "src": "84908ae29ab4",
-  "en": "<p>The numbers match the <code>cost=0.00..4.40</code> and <code>0.00..5.00</code> from <code>EXPLAIN</code>. The <code>rows=12</code> of the second plan comes from <code>pg_stats</code>: the frequency of <code>'pago'</code> in <code>most_common_freqs</code> multiplied by <code>reltuples</code>. For indexes, the formula involves <code>random_page_cost</code>, the column's physical correlation and the size of <code>effective_cache_size</code>; the chapter on indexes and plans goes deeper.</p>"
+  "src": "c147a93008c4",
+  "en": "<p>The numbers match the <code>cost=0.00..4.40</code> and <code>0.00..5.00</code> from <code>EXPLAIN</code>. The <code>rows=12</code> of the second plan comes from <code>pg_stats</code>: the frequency of <code>'pago'</code> in <code>most_common_freqs</code> multiplied by <code>reltuples</code>. For indexes, the formula involves <code>random_page_cost</code>, the column's physical correlation and the size of <code>effective_cache_size</code>; <a href=\"#c15-2\">chapter 15</a> goes deeper.</p>"
  },
  "c21-8/6:title": {
   "src": "27c0ce5e606f",

@@ -39,7 +39,7 @@ private struct LogicalOrderFigure: View {
             FigureSteps(notes: sketch.stages.map { note(sketch, $0) }, pace: .milliseconds(2200)) { step in
                 let stage = sketch.stages[step], failed = stage == sketch.failure
                 VStack(spacing: 14) {
-                    SideBySide(spacing: 18, alignment: .top) {
+                    SideBySide(spacing: 18) {
                         QueryLines(sketch.query().map { ($0.stage.rawValue, $0.text) }, lit: [stage.rawValue], tint: failed ? RowInk.dropped : RowInk.work)
                         // A primeira tabela é a mais alta: a cópia escondida guarda o lugar dela.
                         ZStack(alignment: .top) {
@@ -287,7 +287,7 @@ private struct OnVersusWhereFigure: View {
         HStack(alignment: .top, spacing: 10) {
             ForEach(OuterFilterSketch.customers, id: \.id) { customer in
                 let count = sketch.counts.first { $0.name == customer.name }?.count
-                FigureCount(value: shown ? count.map { "\($0)" } ?? lang.t("no row", "sem linha") : " ", label: customer.name, tint: count == nil ? RowInk.dropped : RowInk.kept, lit: shown)
+                ScoreTile(shown ? count.map { "\($0)" } ?? lang.t("no row", "sem linha") : " ", customer.name, tint: count == nil ? RowInk.dropped : RowInk.kept, lit: shown)
             }
         }
     }
@@ -329,7 +329,7 @@ private struct LogicalVersusPhysicalFigure: View {
                 FigureCheck(lang.t("test `c.uf = 'SP'` before the join", "testar `c.uf = 'SP'` antes do join"), isOn: $ufFirst)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            SideBySide(spacing: 14, alignment: .top) {
+            SideBySide(spacing: 14) {
                 path(lang.t("The definition", "A definição"), tint: RowInk.work) {
                     HStack(alignment: .top, spacing: 8) { count(PushdownSketch.orders, "pedidos", RowInk.left); count(PushdownSketch.customers, "clientes", RowInk.right) }
                     down
@@ -364,7 +364,7 @@ private struct LogicalVersusPhysicalFigure: View {
     }
 
     private func count(_ n: Int, _ label: String, _ tint: Color) -> some View {
-        FigureCount(value: n.formatted(.number.locale(lang.locale)), label: label, tint: tint, minimum: 118)
+        ScoreTile(lang.number(n), label, tint: tint, minimum: 118)
     }
 
     private func path(_ title: String, tint: Color, @ViewBuilder steps: () -> some View) -> some View {

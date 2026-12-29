@@ -235,7 +235,7 @@ private struct DiffFigure: View {
                 (.byID, lang.t("FULL JOIN on id", "FULL JOIN por id")), (.byName, lang.t("FULL JOIN on name", "FULL JOIN por nome")),
             ])
             rows
-            FigureCount(value: "\(DiffSketch.count(method))", label: lang.t("rows in the result", "linhas no resultado"), tint: RowInk.kept)
+            ScoreTile("\(DiffSketch.count(method))", lang.t("rows in the result", "linhas no resultado"), tint: RowInk.kept)
             FigureNote(note(method), reserving: DiffSketch.Method.allCases.map(note), lines: .center).frame(maxWidth: 560)
         }
         .animation(.smooth(duration: 0.45), value: method)

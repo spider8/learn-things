@@ -33,7 +33,7 @@ private struct LeafGrowthFigure: View {
         let widest = Self.all.map { $0.moments.last!.fill.count }.max()!
         VStack(spacing: 14) {
             ForEach(Self.all, id: \.key) { strip($0, widest) }
-            ValueSlider(label: lang.t("rows inserted", "linhas inseridas"), value: Binding { Double(index + 1) } set: { moment = $0 }, range: 1...Double(LeafGrowth.last / LeafGrowth.step), text: lang.grouped((index + 1) * LeafGrowth.step))
+            ValueSlider(label: lang.t("rows inserted", "linhas inseridas"), value: Binding { Double(index + 1) } set: { moment = $0 }, range: 1...Double(LeafGrowth.last / LeafGrowth.step), text: lang.number((index + 1) * LeafGrowth.step))
             FigureNote(lang.t("Each bar is a leaf, as tall as it is full; in orange, the ones that received the last 100 keys. The v7 is as wide as the v4 and behaves like the `bigint`: **what costs isn't the size, it's the place**.",
                               "Cada barra é uma folha, com a altura do quanto está cheia; em laranja, as que receberam as últimas 100 chaves. O v7 tem a largura do v4 e se comporta como o `bigint`: **o que custa não é o tamanho, é o lugar**."), lines: .center)
                 .frame(maxWidth: 580 * scale.figureScale)

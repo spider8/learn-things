@@ -91,15 +91,15 @@ WHERE c.id % 2 = 0;`,
     find: `a segunda opção não custa manutenção de índice nas escritas. Esquecer`,
     replace: `a segunda opção não custa manutenção de índice nas escritas. A consulta passa de 80 mil acessos a páginas para 1.422. Esquecer`,
   },
-  // c24-8: os quatro caminhos, linha a linha e em páginas
+  // c24-8: os caminhos em páginas; linha a linha é a figura do capítulo 5
   {
     find: `<p>O algoritmo mais simples: para cada linha do lado externo, percorra o lado interno procurando pares.</p>`,
-    replace: `<p>O algoritmo mais simples: para cada linha do lado externo, percorra o lado interno procurando pares. Ele e os outros três caminhos andam linha a linha no desenho da seção <a href="#c24-8">Escolhendo o algoritmo</a>.</p>`,
+    replace: `<p>O algoritmo mais simples: para cada linha do lado externo, percorra o lado interno procurando pares. Ele e os outros três caminhos andam linha a linha na <a href="#c05-10">figura do capítulo 5</a>.</p>`,
   },
   {
     find: `<p>Forçar cada algoritmo na mesma consulta mostra onde o custo vai parar.`,
-    replace: `${drawing('join-algorithms', 'A mesma junção por quatro caminhos',
-      'Os quatro dão os mesmos pares. O Nested Loop repete o lado de dentro, o índice evita repetir quase tudo, o Hash Join lê cada lado uma vez, e o Merge Join desce as duas listas em ordem.')}
+    replace: `${drawing('join-pages', 'O preço de cada caminho, conforme o lado de fora cresce',
+      'O índice cobra por linha de fora; o hash cobra a tabela inteira uma vez. As contas são de páginas tocadas, medidas nas tabelas deste capítulo, e a faixa em que elas se cruzam é onde uma estimativa errada sai cara.')}
 <p>Forçar cada algoritmo na mesma consulta mostra onde o custo vai parar.`,
   },
   {
@@ -117,5 +117,60 @@ WHERE c.id % 2 = 0;`,
     replace: `(aparece como <code>Batches: 16 (originally 8)</code>).</p>
 ${drawing('hash-join-batches', 'Quem espera no disco',
   'Doze dos 20 mil clientes. Quem não é do lote da vez espera no disco, dos dois lados do join.')}`,
+  },
+  {
+    find: `o planner sabe que só vai consumir 5 linhas das 20 mil.</p>`,
+    replace: `o planner sabe que só vai consumir 5 linhas das 20 mil. O pedido descendo e a linha subindo, uma de cada vez, estão na <a href="#c21-9">figura do capítulo 21</a>: compare lá o <code>LIMIT</code> com e sem um <code>Sort</code> no meio.</p>`,
+  },
+  {
+    find: `emite cada grupo quando a chave muda. Nenhuma tabela hash, nenhuma ordenação.</p>`,
+    replace: `emite cada grupo quando a chave muda. Nenhuma tabela hash, nenhuma ordenação. Os dois algoritmos andam sobre as mesmas linhas na <a href="#c06-12">figura do capítulo 6</a>.</p>`,
+  },
+  {
+    find: `<div class="x-example" id="c24-x23"`,
+    replace: `${drawing('sort-runs', 'Ordenar o que não cabe na memória', 'Sem espaço para tudo, ordena-se em trechos e depois se juntam os trechos. Com memória para poucos de cada vez, a junção precisa de mais de uma passada.')}
+<div class="x-example" id="c24-x23"`,
+  },
+  // ---- três planos prontos: as páginas de cada um, antes de rodar ----
+  {
+    find: `<div class="x-quiz" id="c24-q6">`,
+    replace: `${exercise({
+      id: 'c24-e17', title: 'Quantas páginas, antes de rodar', level: 2, check: 'result', attributes: 'data-ordered="1"',
+      task: `<p>Três planos para a mesma consulta, que soma os pedidos de 500 clientes:</p>
+    <pre>SELECT sum(p.valor) FROM cli c JOIN ped p ON p.cli_id = c.id WHERE c.id % 40 = 0
+
+A  Hash Join
+     -&gt;  Seq Scan on ped p
+     -&gt;  Hash
+           -&gt;  Seq Scan on cli c   (500 linhas passam no filtro)
+
+B  Nested Loop
+     -&gt;  Seq Scan on cli c         (500 linhas passam no filtro)
+     -&gt;  Index Scan using ped_cli on ped p   (10 linhas, loops=500)
+
+C  Nested Loop
+     -&gt;  Seq Scan on cli c         (500 linhas passam no filtro)
+     -&gt;  Seq Scan on ped p         (200000 linhas, loops=500)</pre>
+    <p>Sem rodar a consulta, calcule quantas páginas cada plano toca. Conte 2 páginas por descida no índice (a raiz e a folha) e uma página de <code>ped</code> para cada linha que ele acha. Colunas <code>plano</code> (<code>'A'</code>, <code>'B'</code>, <code>'C'</code>) e <code>paginas</code>, do plano mais barato para o mais caro.</p>`,
+      hints: [
+        `O tamanho de cada tabela em páginas está em <code>pg_class.relpages</code>. Um <code>Seq Scan</code> lê todas, mesmo que o filtro descarte quase tudo.`,
+        `<code>loops=500</code> quer dizer que o nó inteiro roda 500 vezes. No hash join, cada tabela é lida uma vez só.`,
+        `Para o B: as páginas de <code>cli</code>, mais 500 × (2 + 10).`,
+      ],
+      solution: `WITH t AS (
+  SELECT (SELECT relpages FROM pg_class WHERE oid = 'cli'::regclass) AS cli,
+         (SELECT relpages FROM pg_class WHERE oid = 'ped'::regclass) AS ped
+)
+SELECT plano, paginas
+FROM t, LATERAL (VALUES
+  ('A', cli + ped),
+  ('B', cli + 500 * (2 + 10)),
+  ('C', cli + 500 * ped)
+) AS v (plano, paginas)
+ORDER BY paginas;`,
+      explain: `<p>Dá 1.422, 6.148 e 637.148. Rodando de verdade, o <code>Buffers</code> do topo mostra 1.422, 6.064 e 637.148: o B sai um pouco menor porque alguns clientes têm menos de 10 pedidos.</p>
+    <p>O número que decide é o <code>loops</code>. No C, a tabela inteira é relida para cada cliente, e é esse o plano que sobra quando falta o índice e o hash não serve, como numa condição com <code>&lt;</code> ou <code>OR</code>, ou quando o planner acha que virá um cliente só. O B depende de quantos clientes vêm: com 100, a conta dá 1.348 páginas e ele passa na frente do hash; com 10 mil, passa de 120 mil. O A não muda. Páginas também não são tempo: com tudo em memória, o B costuma ganhar do A nesta consulta, porque o A ainda precisa passar as 200 mil linhas de <code>ped</code> pelo hash.</p>`,
+    })}
+<div class="x-quiz" id="c24-q6">`,
   },
 ];

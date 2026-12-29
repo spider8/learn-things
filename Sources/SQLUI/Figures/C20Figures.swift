@@ -58,7 +58,7 @@ private struct LockQueueFigure: View {
         FigurePicker(label: lang.t("Already open", "Já aberta"), selection: $opened, options: [
             (.report, lang.t("A report has it open", "Um relatório aberto")), (.update, lang.t("An UPDATE has it open", "Um UPDATE aberto")),
         ])
-        FigureToggle(title: "`lock_timeout = '2s'`", isOn: $limited)
+        FigureCheck("`lock_timeout = '2s'`", isOn: $limited)
     }
 
     private var roles: [String: String] {

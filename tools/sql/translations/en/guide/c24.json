@@ -48,8 +48,8 @@
   "en": "LIMIT: the scan stops at the fifth row"
  },
  "c24-1/7:html": {
-  "src": "e8fe90fe2b86",
-  "en": "<p>The <code>Seq Scan</code> was estimated at about 20 thousand rows (the <code>rows</code> inside the cost: what it would produce if read to the end), but <code>actual rows</code> is 5. It read some 50 tuples (<code>Rows Removed by Filter</code>), touched 2 pages and was abandoned. The total cost of the <code>Limit</code>, less than 1, is a tiny fraction of the scan's cost: the planner knows it will only consume 5 of the 20 thousand rows.</p>"
+  "src": "fc83478c5004",
+  "en": "<p>The <code>Seq Scan</code> was estimated at about 20 thousand rows (the <code>rows</code> inside the cost: what it would produce if read to the end), but <code>actual rows</code> is 5. It read some 50 tuples (<code>Rows Removed by Filter</code>), touched 2 pages and was abandoned. The total cost of the <code>Limit</code>, less than 1, is a tiny fraction of the scan's cost: the planner knows it will only consume 5 of the 20 thousand rows. The request going down and the row coming up, one at a time, are in the <a href=\"#c21-9\">figure in chapter 21</a>: compare the <code>LIMIT</code> there with and without a <code>Sort</code> in the middle.</p>"
  },
  "c24-1/8:html": {
   "src": "d9793e05b4b7",
@@ -376,8 +376,8 @@
   "en": "Nested Loop: plain, indexed and memoized"
  },
  "c24-4/0:html": {
-  "src": "ed18f2a75289",
-  "en": "<p>The simplest algorithm: for each row on the outer side, walk the inner side looking for matches. This one and the other three routes move row by row in the drawing in <a href=\"#c24-8\">Choosing the algorithm</a>.</p>"
+  "src": "8e5926b1d7ce",
+  "en": "<p>The simplest algorithm: for each row on the outer side, walk the inner side looking for matches. This one and the other three routes move row by row in the <a href=\"#c05-10\">figure in chapter 5</a>.</p>"
  },
  "c24-4/1:lang": {
   "src": "1ec558a60b5d",
@@ -955,12 +955,12 @@
   "en": "inputs already sorted, sorted output"
  },
  "c24-8/1:title": {
-  "src": "15696a64d0b7",
-  "en": "The same join by four routes"
+  "src": "88d6657b51e4",
+  "en": "The price of each route as the outer side grows"
  },
  "c24-8/1:caption": {
-  "src": "a8bc6a28b806",
-  "en": "All four produce the same pairs. Nested Loop repeats the inner side, the index avoids nearly all of that repetition, Hash Join reads each side once, and Merge Join walks down two sorted lists."
+  "src": "4ba2217ab785",
+  "en": "The index charges per outer row; the hash charges for the whole table, once. The bills are in pages touched, measured on this chapter's tables, and the range where they cross is where a wrong estimate gets expensive."
  },
  "c24-8/2:html": {
   "src": "20a087e7b4a0",
@@ -1026,31 +1026,63 @@
   "src": "f3d9c4d0c8c0",
   "en": "<p>Both <code>CREATE INDEX ON cli ((id % 3))</code> and <code>CREATE STATISTICS ... ON (id % 3)</code> make <code>ANALYZE</code> sample the expression; the second option has no index maintenance cost on writes. The query goes from 80 thousand page accesses to 1,422. Forgetting the <code>ANALYZE</code> is the trap: a statistics object without data changes nothing until the next collection (autovacuum would do it at some point, which makes the problem intermittent in production). Rewriting the condition as <code>c.id IN (SELECT ...)</code> or with a CTE doesn't help: the estimate is still a guess.</p>"
  },
- "c24-8/13:label": {
+ "c24-8/13:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c24-8/13:title": {
+  "src": "07922afc62f4",
+  "en": "How many pages, before running"
+ },
+ "c24-8/13:task": {
+  "src": "09ef82f61aa4",
+  "en": "<p>Three plans for the same query, which adds up the orders of 500 customers:</p>\n    <pre>SELECT sum(p.valor) FROM cli c JOIN ped p ON p.cli_id = c.id WHERE c.id % 40 = 0\n\nA  Hash Join\n     -&gt;  Seq Scan on ped p\n     -&gt;  Hash\n           -&gt;  Seq Scan on cli c   (500 rows pass the filter)\n\nB  Nested Loop\n     -&gt;  Seq Scan on cli c         (500 rows pass the filter)\n     -&gt;  Index Scan using ped_cli on ped p   (10 rows, loops=500)\n\nC  Nested Loop\n     -&gt;  Seq Scan on cli c         (500 rows pass the filter)\n     -&gt;  Seq Scan on ped p         (200000 rows, loops=500)</pre>\n    <p>Without running the query, work out how many pages each plan touches. Count 2 pages per index descent (the root and the leaf) and one page of <code>ped</code> for each row it finds. Columns <code>plano</code> (<code>'A'</code>, <code>'B'</code>, <code>'C'</code>) and <code>paginas</code>, from the cheapest plan to the most expensive.</p>"
+ },
+ "c24-8/13:hints/0": {
+  "src": "7db0643a5938",
+  "en": "Each table's size in pages is in <code>pg_class.relpages</code>. A <code>Seq Scan</code> reads all of them, even if the filter discards almost everything."
+ },
+ "c24-8/13:hints/1": {
+  "src": "841ffcb67a9a",
+  "en": "<code>loops=500</code> means the whole node runs 500 times. In the hash join, each table is read only once."
+ },
+ "c24-8/13:hints/2": {
+  "src": "f042ba3aefb7",
+  "en": "For B: the pages of <code>cli</code>, plus 500 × (2 + 10)."
+ },
+ "c24-8/13/x0:html": {
+  "src": "25b4ab2a03f5",
+  "en": "<p>It comes to 1,422, 6,148 and 637,148. When you actually run them, the <code>Buffers</code> at the top shows 1,422, 6,064 and 637,148: B comes out a little lower because some customers have fewer than 10 orders.</p>"
+ },
+ "c24-8/13/x1:html": {
+  "src": "be3b6f103af1",
+  "en": "<p>The number that decides is <code>loops</code>. In C, the whole table is reread for each customer, and that is the plan left when the index is missing and the hash won't do, as with a condition using <code>&lt;</code> or <code>OR</code>, or when the planner thinks only one customer will come. B depends on how many customers come: with 100, the arithmetic gives 1,348 pages and it gets ahead of the hash; with 10 thousand, it goes past 120 thousand. A doesn't change. Pages aren't time either: with everything in memory, B usually beats A on this query, because A still has to run the 200 thousand rows of <code>ped</code> through the hash.</p>"
+ },
+ "c24-8/14:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c24-8/13:question": {
+ "c24-8/14:question": {
   "src": "706cc206d4d6",
   "en": "A plan has <code>Nested Loop (rows=12) (actual rows=480000 loops=1)</code> with an Index Scan on the inner side executed 40 thousand times. What is the most likely cause, and the first step?"
  },
- "c24-8/13:why": {
+ "c24-8/14:why": {
   "src": "119aebc03bbd",
   "en": "<p>Estimated 12, actual 480 thousand: the planner chose an algorithm that is optimal for 12 rows. Turning off nested loops globally makes thousands of OLTP queries worse where it's the right choice. The fix is in the estimate: expression statistics, <code>CREATE STATISTICS</code> for correlated columns (dependencies, multicolumn MCV), raising the column's <code>default_statistics_target</code>, or rewriting the predicate into something the planner knows how to estimate.</p>"
  },
- "c24-8/13:options/A": {
+ "c24-8/14:options/A": {
   "src": "471b1ea64d4b",
   "en": "Not enough <code>work_mem</code>; increase it so the hash fits."
  },
- "c24-8/13:options/C": {
+ "c24-8/14:options/C": {
   "src": "28bcfd3b1e8c",
   "en": "The inner side's index is bloated; run REINDEX."
  },
- "c24-8/13:options/B": {
+ "c24-8/14:options/B": {
   "src": "2ccff3d9394f",
   "en": "Cardinality underestimation on the outer side; find the lowest node where estimated and actual <code>rows</code> diverge and fix the statistics for that condition."
  },
- "c24-8/13:options/D": {
+ "c24-8/14:options/D": {
   "src": "04dc42cf5b44",
   "en": "Nested loops are always bad; turn off <code>enable_nestloop</code> on the server."
  },
@@ -1071,166 +1103,174 @@
   "en": "<ul>\n  <li><strong>quicksort</strong>: everything fits in <code>work_mem</code>; it sorts in memory.</li>\n  <li><strong>top-N heapsort</strong>: there is a <code>LIMIT n</code> above and <code>n</code> is small; it keeps a heap limited to <code>n</code> elements while reading the input: <code>O(N log n)</code> time and <code>O(n)</code> memory.</li>\n  <li><strong>external merge</strong>: it doesn't fit; it sorts chunks that fit in memory, writes each one as a sorted <em>run</em> to a temporary file, and then does a k-way merge of the runs (PG 15 started using as many simultaneous runs as memory allows, reducing passes).</li>\n</ul>"
  },
  "c24-9/3:title": {
+  "src": "499d94d5e162",
+  "en": "Sorting what doesn't fit in memory"
+ },
+ "c24-9/3:caption": {
+  "src": "79aba9ed492e",
+  "en": "With no room for everything, the sort works in runs and then merges them. With memory for only a few at a time, the merge takes more than one pass."
+ },
+ "c24-9/4:title": {
   "src": "ee7da802ddb4",
   "en": "The three sort methods"
  },
- "c24-9/4:html": {
+ "c24-9/5:html": {
   "src": "736dc17c853d",
   "en": "<p>The top-N sorts 200 thousand rows keeping only 10 (a few kB of memory). Quicksort fits for 30 thousand rows. And the full 200 thousand rows don't fit in the default 4 MB: <code>Sort Method: external merge  Disk: …kB</code> and <code>temp read/written</code> in the buffers. Sorting 200 thousand rows of ~20 bytes of data uses well over 4 MB of memory because each tuple carries a header and each entry of the sort array (<code>SortTuple</code>) has a pointer and the first key already extracted.</p>"
  },
- "c24-9/5:html": {
+ "c24-9/6:html": {
   "src": "d5cdc108c354",
   "en": "<p>An intermediate case, from PG 13: <strong>Incremental Sort</strong>. If the input already arrives sorted by a prefix of the key (from an index, for example), it only needs to sort each prefix group:</p>"
  },
- "c24-9/6:title": {
+ "c24-9/7:title": {
   "src": "637edf458bc6",
   "en": "Incremental Sort"
  },
- "c24-9/7:html": {
+ "c24-9/8:html": {
   "src": "5e225f79859c",
   "en": "<p><code>Presorted Key: cli_id</code>: the <code>ped_cli</code> index delivers the order by <code>cli_id</code>, and the node only sorts by <code>valor</code> within each customer. With the <code>LIMIT</code>, it read only the first groups.</p>"
  },
- "c24-9/8:text": {
+ "c24-9/9:text": {
   "src": "926dd47b44e6",
   "en": "Aggregation: hash or sort"
  },
- "c24-9/9:html": {
+ "c24-9/10:html": {
   "src": "cea88b3dea38",
   "en": "<ul>\n  <li><strong>HashAggregate</strong>: a hash table with one aggregation state per group; it reads the input in any order. Since PG 13, if the number of groups exceeds <code>hash_mem</code>, it spills to disk in partitions (<code>Batches</code> and <code>Disk Usage</code> in the plan), like the hash join.</li>\n  <li><strong>GroupAggregate</strong>: requires input sorted by the group key (from an index or a Sort) and keeps only the current group: minimal memory, output already sorted.</li>\n  <li><strong>MixedAggregate</strong> and multiple <code>Hash Key</code>s: for <code>GROUPING SETS</code>, <code>ROLLUP</code> and <code>CUBE</code>.</li>\n</ul>"
  },
- "c24-9/10:title": {
+ "c24-9/11:title": {
   "src": "0bc9fcdab8b7",
   "en": "HashAggregate in memory and spilling to disk"
  },
- "c24-9/11:html": {
+ "c24-9/12:html": {
   "src": "56bc770f7226",
   "en": "<p>More than 36 thousand groups. With the default <code>work_mem</code>, a single batch in memory; with 64 kB, dozens of batches and a few MB of <code>Disk Usage</code>. Now grouping by an indexed column:</p>"
  },
- "c24-9/12:title": {
+ "c24-9/13:title": {
   "src": "12b438f9cc6c",
   "en": "GroupAggregate reading a sorted index"
  },
- "c24-9/13:html": {
-  "src": "407ced05b56f",
-  "en": "<p>The <code>GroupAggregate</code> reads <code>ped_cli</code> in order with an <code>Index Only Scan</code> (the index has everything the query needs) and emits each group when the key changes. No hash table, no sorting.</p>"
+ "c24-9/14:html": {
+  "src": "ed94b5c94820",
+  "en": "<p>The <code>GroupAggregate</code> reads <code>ped_cli</code> in order with an <code>Index Only Scan</code> (the index has everything the query needs) and emits each group when the key changes. No hash table, no sorting. Both algorithms walk over the same rows in the <a href=\"#c06-12\">figure in chapter 6</a>.</p>"
  },
- "c24-9/14:text": {
+ "c24-9/15:text": {
   "src": "45b1a3f093ba",
   "en": "DISTINCT"
  },
- "c24-9/15:html": {
+ "c24-9/16:html": {
   "src": "646e58f960b6",
   "en": "<p><code>SELECT DISTINCT</code> is a grouping without aggregates, and the planner has the same two options: <code>HashAggregate</code> or <code>Unique</code> over a sorted input. <code>DISTINCT ON</code> always uses <code>Unique</code> (it needs the order to know which row is first). And <code>count(DISTINCT x)</code> is different: the aggregate sorts its input on its own (in PG 16+, the planner can put an explicit <code>Sort</code> below the <code>Aggregate</code>); there is no hash version.</p>"
  },
- "c24-9/16:title": {
+ "c24-9/17:title": {
   "src": "8f0610c35bc5",
   "en": "DISTINCT by hash, by sorting, and count(DISTINCT)"
  },
- "c24-9/17:html": {
+ "c24-9/18:html": {
   "src": "2c0b2f1c1864",
   "en": "<p>500 distinct values fit in a hash table of a few dozen kB, so <code>HashAggregate</code> wins. With hashing turned off, the plan becomes <code>Unique</code> over a <code>Sort</code> of the 200 thousand rows. And <code>count(DISTINCT)</code> sorts even with hashing turned on.</p>"
  },
- "c24-9/18:label": {
+ "c24-9/19:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c24-9/18:title": {
+ "c24-9/19:title": {
   "src": "c8ae8d231a02",
   "en": "work_mem is per node, per query, per connection"
  },
- "c24-9/18/0:html": {
+ "c24-9/19/0:html": {
   "src": "c78d8599f0c7",
   "en": "<p>A plan with two hash joins, a HashAggregate and a Sort can use <code>4 × work_mem</code>, and in fact more: each of the three hashes can go up to <code>work_mem × hash_mem_multiplier</code>, so with the default multiplier (2) the ceiling is <code>7 × work_mem</code>. With 200 connections, the “harmless 4 MB” becomes gigabytes in the worst case. That's why the default is low, and why <code>Sort Method: external merge</code> and <code>Batches</code> greater than 1 show up so often in production. Tune it per role, per reporting session or per function (<code>ALTER ROLE relatorios SET work_mem = '256MB'</code>), and monitor <code>temp_files</code> and <code>temp_bytes</code> in <code>pg_stat_database</code> (and <code>log_temp_files</code>) to find out who is spilling to disk.</p>"
- },
- "c24-9/19:num": {
-  "src": "9de7c5678468",
-  "en": "Exercise 14"
- },
- "c24-9/19:title": {
-  "src": "545d4993a228",
-  "en": "Sort in memory"
- },
- "c24-9/19:task": {
-  "src": "1bba33754345",
-  "en": "<p><code>SELECT * FROM ped ORDER BY valor</code> uses <code>external merge</code> with the default configuration. Adjust the session so the Sort node uses <code>quicksort</code>. The checker reads <code>Sort Method</code> with <code>plano()</code>.</p>"
- },
- "c24-9/19:hints/0": {
-  "src": "16edefd985eb",
-  "en": "Look at the external plan's <code>Disk:</code>; sorting in memory needs more than that."
- },
- "c24-9/19/x0:html": {
-  "src": "562fecc5fc4d",
-  "en": "<p>The on-disk size of the external merge is smaller than the memory the sort would need: on disk the tuples are written compactly, in memory each one has the <code>SortTuple</code> and the allocation overhead. That's why “Disk: 6 MB” doesn't mean 6 MB of <code>work_mem</code> will do. The next exercise finds the exact threshold.</p>"
  },
  "c24-9/20:num": {
   "src": "4f752f8ee69c",
   "en": "Exercise 15"
  },
  "c24-9/20:title": {
-  "src": "5f1952ab8098",
-  "en": "The smallest work_mem that avoids the disk"
+  "src": "545d4993a228",
+  "en": "Sort in memory"
  },
  "c24-9/20:task": {
-  "src": "d6e4b8c55acc",
-  "en": "<p>Write a function <code>menor_work_mem()</code> that tests, in order, the values <code>'1MB', '2MB', '4MB', '8MB', '16MB', '32MB', '64MB'</code> and returns (as <code>text</code>) the first one for which <code>SELECT * FROM ped ORDER BY valor</code> sorts with <code>quicksort</code>. Then call the function. One column, one row.</p>"
+  "src": "1bba33754345",
+  "en": "<p><code>SELECT * FROM ped ORDER BY valor</code> uses <code>external merge</code> with the default configuration. Adjust the session so the Sort node uses <code>quicksort</code>. The checker reads <code>Sort Method</code> with <code>plano()</code>.</p>"
  },
  "c24-9/20:hints/0": {
-  "src": "dd4768bddc54",
-  "en": "Inside the function, <code>PERFORM set_config('work_mem', w, true)</code> changes the parameter only for the current transaction."
- },
- "c24-9/20:hints/1": {
-  "src": "24f3a9aca400",
-  "en": "<code>plano('SELECT * FROM ped ORDER BY valor') -&gt;&gt; 'Sort Method'</code> returns <code>'quicksort'</code> or <code>'external merge'</code>. Use <code>FOREACH w IN ARRAY ARRAY[...] LOOP</code>."
+  "src": "16edefd985eb",
+  "en": "Look at the external plan's <code>Disk:</code>; sorting in memory needs more than that."
  },
  "c24-9/20/x0:html": {
-  "src": "9aec9099c6c7",
-  "en": "<p>Sorting 200 thousand rows needs somewhere between 8 and 16 MB of memory (about 14 MB), a little more than twice the 6.6 MB the external merge wrote to disk. The function really runs the query on each attempt (<code>EXPLAIN ANALYZE</code>), so on large tables a test like this should be done on a copy or with a sample. Note that <code>set_config(..., true)</code> is the equivalent of <code>SET LOCAL</code>: it lasts until the end of the transaction, which makes this kind of experiment safe inside a <code>BEGIN ... ROLLBACK</code>.</p>"
+  "src": "562fecc5fc4d",
+  "en": "<p>The on-disk size of the external merge is smaller than the memory the sort would need: on disk the tuples are written compactly, in memory each one has the <code>SortTuple</code> and the allocation overhead. That's why “Disk: 6 MB” doesn't mean 6 MB of <code>work_mem</code> will do. The next exercise finds the exact threshold.</p>"
  },
  "c24-9/21:num": {
   "src": "97ca0730c880",
   "en": "Exercise 16"
  },
  "c24-9/21:title": {
+  "src": "5f1952ab8098",
+  "en": "The smallest work_mem that avoids the disk"
+ },
+ "c24-9/21:task": {
+  "src": "d6e4b8c55acc",
+  "en": "<p>Write a function <code>menor_work_mem()</code> that tests, in order, the values <code>'1MB', '2MB', '4MB', '8MB', '16MB', '32MB', '64MB'</code> and returns (as <code>text</code>) the first one for which <code>SELECT * FROM ped ORDER BY valor</code> sorts with <code>quicksort</code>. Then call the function. One column, one row.</p>"
+ },
+ "c24-9/21:hints/0": {
+  "src": "dd4768bddc54",
+  "en": "Inside the function, <code>PERFORM set_config('work_mem', w, true)</code> changes the parameter only for the current transaction."
+ },
+ "c24-9/21:hints/1": {
+  "src": "24f3a9aca400",
+  "en": "<code>plano('SELECT * FROM ped ORDER BY valor') -&gt;&gt; 'Sort Method'</code> returns <code>'quicksort'</code> or <code>'external merge'</code>. Use <code>FOREACH w IN ARRAY ARRAY[...] LOOP</code>."
+ },
+ "c24-9/21/x0:html": {
+  "src": "9aec9099c6c7",
+  "en": "<p>Sorting 200 thousand rows needs somewhere between 8 and 16 MB of memory (about 14 MB), a little more than twice the 6.6 MB the external merge wrote to disk. The function really runs the query on each attempt (<code>EXPLAIN ANALYZE</code>), so on large tables a test like this should be done on a copy or with a sample. Note that <code>set_config(..., true)</code> is the equivalent of <code>SET LOCAL</code>: it lasts until the end of the transaction, which makes this kind of experiment safe inside a <code>BEGIN ... ROLLBACK</code>.</p>"
+ },
+ "c24-9/22:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c24-9/22:title": {
   "src": "24285a7243a4",
   "en": "DISTINCT ON without sorting"
  },
- "c24-9/21:task": {
+ "c24-9/22:task": {
   "src": "fa64b853db3a",
   "en": "<p><code>SELECT DISTINCT ON (cli_id) cli_id, valor FROM ped ORDER BY cli_id, valor DESC</code> returns each customer's largest value. Right now the plan reads the <code>ped_cli</code> index, goes to the heap 200 thousand times and does an <code>Incremental Sort</code>. Create an index that delivers the rows in the exact order, without going to the heap and without any sort node.</p>"
  },
- "c24-9/21:hints/0": {
+ "c24-9/22:hints/0": {
   "src": "a592158b3387",
   "en": "The index must have <code>cli_id</code> and <code>valor</code>, in the order of the <code>ORDER BY</code>, including the <code>DESC</code>."
  },
- "c24-9/21/x0:html": {
+ "c24-9/22/x0:html": {
   "src": "4a795fe051f1",
   "en": "<p>With <code>(cli_id, valor DESC)</code>, the plan is <code>Unique → Index Only Scan</code>: the first entry for each <code>cli_id</code> is the one with the largest value, and the <code>Unique</code> discards the following ones. <code>(cli_id, valor)</code> without <code>DESC</code> doesn't work directly: read backward, it would deliver <code>cli_id</code> in descending order. For “top 1 per group” with few groups and many rows per group, an even better alternative is a <code>LATERAL (... ORDER BY valor DESC LIMIT 1)</code> per customer, which does one index lookup per group instead of reading the whole index (the <em>loose index scan</em> that PostgreSQL doesn't yet do on its own).</p>"
  },
- "c24-9/22:label": {
+ "c24-9/23:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c24-9/22:question": {
+ "c24-9/23:question": {
   "src": "55bc4f514124",
   "en": "<code>SELECT status, count(*) FROM pedidos GROUP BY status</code> on a table of 500 million rows with 5 statuses, without an index on <code>status</code>. Which aggregation should the planner choose?"
  },
- "c24-9/22:why": {
+ "c24-9/23:why": {
   "src": "958ddd947d5f",
   "en": "<p>HashAggregate's memory depends on the number of <em>groups</em>, not rows. With 5 groups, it reads 500 million rows and keeps 5 aggregation states. A GroupAggregate would require sorting 500 million rows, <code>O(N log N)</code> with external merge. The case where GroupAggregate wins is when the order comes for free (an index) or when there are too many groups for memory.</p>"
  },
- "c24-9/22:options/A": {
+ "c24-9/23:options/A": {
   "src": "198d3a2de5f5",
   "en": "GroupAggregate, because it's the only one that uses no memory."
  },
- "c24-9/22:options/C": {
+ "c24-9/23:options/C": {
   "src": "19b9c143e994",
   "en": "GroupAggregate over an external Sort, because the table is too big for memory."
  },
- "c24-9/22:options/D": {
+ "c24-9/23:options/D": {
   "src": "dd6149fb27ca",
   "en": "Unique over a Sort."
  },
- "c24-9/22:options/B": {
+ "c24-9/23:options/B": {
   "src": "e057f44ac822",
   "en": "HashAggregate: 5 groups fit in a tiny hash table, and the input is read once without sorting."
  },

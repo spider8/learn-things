@@ -115,4 +115,29 @@ SELECT round((256 - 1) / max(u)) AS estimativa FROM juntos;`,
     })}
 <div class="x-ex" id="c32-e17"`,
   },
+  {
+    find: `<code>ROLLUP</code> e <code>CUBE</code> são atalhos para conjuntos comuns:</p>`,
+    replace: `<code>ROLLUP</code> e <code>CUBE</code> são atalhos para conjuntos comuns, que a <a href="#c06-4">figura do capítulo 6</a> pinta nas margens de uma tabela:</p>`,
+  },
+  {
+    find: `permite que vários motores leiam e escrevam a mesma tabela em object storage barato.</p>`,
+    replace: `permite que vários motores leiam e escrevam a mesma tabela em object storage barato.</p>
+${drawing('snapshot-pointer', 'Uma tabela que é uma lista de arquivos', 'Os arquivos nunca mudam. Confirmar é mover um ponteiro.')}`,
+  },
+  {
+    find: `como no capítulo de constraints)`,
+    replace: `como no <a href="#c02-9">capítulo 2</a>)`,
+  },
+  {
+    find: `(veja o capítulo de tipos de índice)`,
+    replace: `(veja o <a href="#c14-8">capítulo 14</a>)`,
+  },
+  {
+    find: `(capítulo de particionamento)`,
+    replace: `(<a href="#c17-5">capítulo 17</a>)`,
+  },
+  {
+    find: `então passa pelo <em>watermark</em>, mas`,
+    replace: `então passa pelo <em>watermark</em>, a marca de até onde a última carga chegou, mas`,
+  },
 ];
