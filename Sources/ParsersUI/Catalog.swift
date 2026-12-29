@@ -64,11 +64,15 @@ enum Catalog {
     /// Exercises that practice each chapter's topic.
     static let practice: [String: [String]] = [
         "conceito": ["hora", "calculadora"],
+        "lexico": ["lexer-maximo"],
         "gramaticas": ["subtracao", "precedencia", "potencia"],
         "descida-recursiva": ["literais", "binario", "numero", "parenteses", "setas"],
-        "ll1": ["comandos"],
+        "ll1": ["comandos", "first-follow", "ll1-laco"],
         "pratt": ["pratt-nucleo", "pratt-direita", "pratt-tabela", "pratt-led", "pratt-ternario", "shunting", "operadores"],
-        "peg": ["setas"],
+        "lr": ["lr-laco"],
+        "lr-automato": ["lr-fecho"],
+        "peg": ["setas", "packrat"],
+        "generalizados": ["earley"],
         "producao": ["listas", "panico"],
         "mundo-real": ["json", "sql", "mini"],
     ]

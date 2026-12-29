@@ -1854,7 +1854,7 @@ const Y = (i) => ({ in: i });
 const N = (i, pos) => (pos === undefined ? { in: i, reject: true } : { in: i, reject: true, pos });
 const J = (i) => { try { return A(i, JSON.parse(i)); } catch (e) { return N(i); } };
 
-const MODULES = ['Primeiros passos', 'Recursão e estrutura', 'Expressões', 'Pratt a fundo', 'Linguagens de verdade', 'Técnicas de produção'];
+const MODULES = ['Primeiros passos', 'Recursão e estrutura', 'Expressões', 'Pratt a fundo', 'Linguagens de verdade', 'Técnicas de produção', 'Tabelas e autômatos'];
 
 /* helpers para as ASTs do SQL */
 const Q = (o) => Object.assign({ select: '*', from: 't', where: null, orderBy: [], limit: null }, o);
@@ -1876,6 +1876,25 @@ const RX = {
   seq: (...itens) => ({ seq: itens }), alt: (...opcoes) => ({ alt: opcoes }), rep: (r, quant) => ({ rep: r, quant }),
   cl: (fs, neg = false) => ({ classe: fs.map((f) => (f.length === 3 && f[1] === '-' ? [f[0], f[2]] : [f, f])), neg }),
 };
+
+/* O lexer que os exercícios de tabela já trazem pronto. */
+const LEXICO = R`// Os tokens de src, e um $ no fim.
+function lexico(src) {
+  const s = new Scanner(src), tokens = [];
+  s.skipWs();
+  while (!s.eof()) {
+    const start = s.pos;
+    const value = s.expect(/[0-9]+|[+*()]/, 'um token');
+    const type = /[0-9]/.test(value) ? 'num' : value;
+    tokens.push({ type, value, start, end: s.pos });
+    s.skipWs();
+  }
+  const fim = src.length;
+  tokens.push({ type: '$', value: '$', start: fim, end: fim });
+  return tokens;
+}`;
+const LEXICO_DTS = R`/** Os tokens de src: num, +, *, ( e ), cada um com o texto em value, e um token $ no fim. */
+declare function lexico(src: string): Token[];`;
 
 const EXERCISES = [
 /* ------------------------------------------------------------------ 1 */
@@ -5730,6 +5749,983 @@ function termo(): void {
     A('print 1 +; let print 2; print 3;', { ok: 2, erros: [9, 15] }), A('let a = 1; let b = 2; let c = ;', { ok: 2, erros: [30] }),
   ],
 },
+/* ----------------------------------------------------------------- 26 */
+{
+  id: 'lexer-maximo', mod: 6, title: 'O maior casamento', concept: 'autômato com uma marca no último estado final',
+  tags: ['lexer', 'autômato', 'maior casamento'],
+  summary: R`Um lexer roda um autômato: enquanto há seta para o próximo caractere, ele anda. O autômato deste exercício já vem pronto, e é o mesmo da figura do capítulo do lexer. Falta o laço, que vai <b>o mais longe que puder</b>, lembra o último estado final por que passou e, quando trava, volta a ele.`,
+  grammar: R`(* espaços entre tokens são descartados *)
+entrada = { token } ;
+token   = NUM | ID | LT | LE | SET | EQ | NE ;
+NUM     = digito { digito } [ "." digito { digito } ] ;
+ID      = letra { letra | digito } ;
+LT      = "<" ;
+LE      = "<=" ;
+SET     = "=" ;
+EQ      = "==" ;
+NE      = "!=" ;
+letra   = "a".."z" ;
+digito  = "0".."9" ;`,
+  returns: R`A lista dos tokens, na ordem, cada um como <code>CLASSE:texto</code>. Se nenhuma regra aceita o que começa numa posição, lance <code>ParseError</code> na posição <b>em que o token começaria</b>: em <code>a!b</code> é a do <code>!</code>, que é 1, embora a leitura só trave no <code>b</code>.`,
+  dts: R`/** d[estado][classe]: o próximo estado, ou undefined quando não há seta. O estado inicial é 0. */
+declare const d: readonly { readonly [classe: string]: number | undefined }[];
+/** aceita[estado]: a classe do token que termina nesse estado, ou undefined se ele não é final. */
+declare const aceita: { readonly [estado: number]: string | undefined };
+/** A coluna de d em que o caractere c está. */
+declare function classe(c: string): string;`,
+  prelude: R`// d[estado][classe]: para onde ir
+const d = [
+  { letra: 4, digito: 1,    // 0: começo
+    '<': 5, '=': 7, '!': 9 },
+  { digito: 1, '.': 2 },    // 1: 12
+  { digito: 3 },            // 2: 12.
+  { digito: 3 },            // 3: 12.5
+  { letra: 4, digito: 4 },  // 4: x1
+  { '=': 6 },               // 5: <
+  {},                       // 6: <=
+  { '=': 8 },               // 7: =
+  {},                       // 8: ==
+  { '=': 10 },              // 9: !
+  {},                       // 10: !=
+];
+
+// aceita[estado]: a classe do token
+const aceita = {
+  1: 'NUM', 3: 'NUM', 4: 'ID',
+  5: 'LT', 6: 'LE', 7: 'SET',
+  8: 'EQ', 10: 'NE',
+};
+
+// A coluna de d para o caractere c
+function classe(c) {
+  if (/[a-z]/.test(c)) return 'letra';
+  if (/[0-9]/.test(c)) return 'digito';
+  return c;
+}`,
+  exemplos: [
+    ['x1<=12.5', R`["ID:x1", "LE:<=", "NUM:12.5"]`],
+    ['a===b', R`["ID:a", "EQ:==", "SET:=", "ID:b"]`],
+    ['iff<if', R`["ID:iff", "LT:<", "ID:if"]`, 'aqui if é um nome como outro qualquer'],
+  ],
+  theory: R`<p>O <code>1</code> de <code>12.5</code> já é um número completo, e mesmo assim o lexer continua: a regra é o <b>maior casamento</b>. O risco de ir longe aparece em <code>12.x</code>. O ponto podia ser o começo de uma fração, e só no <code>x</code> se descobre que não era. A leitura passou do fim do número.</p><p>A saída é guardar uma <b>marca</b>. A cada estado final, anote a classe do token e a posição logo depois dele. Quando não houver mais seta, o token é o da marca, e a leitura recomeça dali: o que foi lido depois dela fica para o próximo token. Se não há marca, nenhuma regra aceita o que começa ali.</p>`,
+  hints: [
+    R`Duas variáveis bastam: <code>estado</code>, que começa em 0, e <code>marca</code>, que começa em <code>null</code>. Ande enquanto <code>d[estado][classe(s.peek())]</code> não for <code>undefined</code>. No fim do texto, <code>s.peek()</code> devolve <code>''</code>, e não há seta para ele.`,
+    R`Não pare no primeiro estado final. A cada um, troque a marca por uma nova, com <code>aceita[estado]</code> e o <code>s.pos</code> depois do caractere, e siga andando.`,
+    R`Depois do laço, faça <code>s.pos = marca.fim</code>. Sem isso, <code>12.x</code> perde o ponto e é aceito. E o erro leva a posição do começo do token: <code>s.error('…', inicio)</code>.`,
+  ],
+  sample: 'x1<=12.5',
+  starter: R`let s: Scanner;
+
+function parse(src: string): string[] {
+  s = new Scanner(src);
+  const tokens: string[] = [];
+  s.skipWs();
+  while (!s.eof()) {
+    tokens.push(proximoToken());
+    s.skipWs();
+  }
+  return tokens;
+}
+
+// Lê um token a partir de s.pos e devolve CLASSE:texto.
+function proximoToken(): string {
+  const inicio = s.pos;
+  // Ande pelo autômato a partir do estado 0, com uma marca no último estado final.
+  // Por enquanto, cada caractere vira um token.
+  s.next();
+  return 'ID:' + s.src.slice(inicio, s.pos);
+}
+`,
+  solution: R`let s: Scanner;
+
+type Marca = { tipo: string; fim: number };
+
+function parse(src: string): string[] {
+  s = new Scanner(src);
+  const tokens: string[] = [];
+  s.skipWs();
+  while (!s.eof()) {
+    tokens.push(proximoToken());
+    s.skipWs();
+  }
+  return tokens;
+}
+
+// Lê um token a partir de s.pos e devolve CLASSE:texto.
+function proximoToken(): string {
+  const inicio = s.pos;
+  let estado = 0;
+  let marca: Marca | null = null;
+
+  for (;;) {
+    const proximo = d[estado][classe(s.peek())];
+    if (proximo === undefined) break;   // não há seta: travou
+    estado = proximo;
+    s.next();
+    if (aceita[estado]) marca = { tipo: aceita[estado], fim: s.pos };
+  }
+
+  if (!marca) s.error('nenhuma regra aceita o que começa aqui', inicio);
+  s.pos = marca.fim;   // o que foi lido depois da marca fica para o próximo token
+  return marca.tipo + ':' + s.src.slice(inicio, s.pos);
+}
+`,
+  tests: [
+    A('x1<=12.5', ['ID:x1', 'LE:<=', 'NUM:12.5']), A('a===b', ['ID:a', 'EQ:==', 'SET:=', 'ID:b']), A('iff<if', ['ID:iff', 'LT:<', 'ID:if']),
+    A('<==', ['LE:<=', 'SET:=']), A('', []), A('7', ['NUM:7']), A('  taxa  =  0.25 ', ['ID:taxa', 'SET:=', 'NUM:0.25']),
+    A('n!=100', ['ID:n', 'NE:!=', 'NUM:100']), A('====', ['EQ:==', 'EQ:==']), A('<<=', ['LT:<', 'LE:<=']), A('1a', ['NUM:1', 'ID:a']),
+    A('a1b2==3.10<z', ['ID:a1b2', 'EQ:==', 'NUM:3.10', 'LT:<', 'ID:z']), A('= = <\n=', ['SET:=', 'SET:=', 'LT:<', 'SET:=']),
+    N('12.x', 2), N('1.2.3', 3), N('a!b', 1), N('7.', 1), N('.5', 0), N('x = !', 4), N('a<=12..5', 5), N('a + b', 2),
+  ],
+},
+/* ----------------------------------------------------------------- 27 */
+{
+  id: 'first-follow', mod: 6, title: 'Até nada mudar', concept: 'FIRST e FOLLOW por ponto fixo',
+  tags: ['LL(1)', 'FIRST e FOLLOW', 'ponto fixo'],
+  summary: R`Calcule o <b>FIRST</b> e o <b>FOLLOW</b> de qualquer gramática, como o app faz na figura do capítulo de LL(1). As regras dependem umas das outras. A saída é aplicar todas em passadas, até uma passada inteira não mudar nada.<br><br>A entrada é a própria gramática, em texto. O <code>;</code> separa as regras, e o <code>|</code>, as alternativas; uma alternativa sem nada é a vazia. Quem tem regra é não-terminal, e o resto é terminal. O símbolo inicial é o da primeira regra.`,
+  grammar: R`(* a forma da entrada: S: A b; A: a | *)
+gramatica   = regra { ";" regra } ;
+regra       = simbolo ":" alternativa { "|" alternativa } ;
+alternativa = { simbolo } ;
+simbolo     = ? caracteres seguidos, sem espaço, ":", "|" nem ";" ? ;`,
+  returns: R`Um objeto com três campos. <code>first</code> e <code>follow</code> têm um texto por não-terminal, com os terminais separados por espaço; <code>anulavel</code> traz os não-terminais que podem sumir. Quem monta esse objeto a partir dos seus conjuntos, e põe tudo em ordem alfabética, é a função <code>resposta</code>, que já vem pronta.`,
+  dts: R`interface Regra {
+  /** O não-terminal que a regra define. */
+  readonly lhs: string;
+  /** Os símbolos do lado direito. A alternativa vazia é []. */
+  readonly rhs: readonly string[];
+}
+/** Um conjunto de terminais por símbolo. */
+type Conjuntos = { readonly [simbolo: string]: Set<string> };
+/** As regras da gramática, uma por alternativa, na ordem do texto. */
+declare function lerGramatica(src: string): Regra[];
+/** Os conjuntos antes da primeira passada: o FIRST de cada terminal é ele mesmo, e o $ já está no FOLLOW do símbolo inicial. Terminal não tem FOLLOW: follow[terminal] é undefined. */
+declare function comeco(regras: readonly Regra[]): { first: Conjuntos; follow: Conjuntos; anulavel: Set<string> };
+/** Põe em destino tudo o que há em origem. Devolve true se entrou alguma coisa nova. */
+declare function junta(destino: Set<string>, origem: Iterable<string>): boolean;
+/** O objeto que parse devolve, com tudo em ordem alfabética. */
+declare function resposta(first: Conjuntos, follow: Conjuntos, anulavel: Set<string>): object;`,
+  prelude: R`// Uma regra por alternativa:
+// { lhs, rhs }
+function lerGramatica(src) {
+  const s = new Scanner(src), regras = [];
+  const simbolo = () => {
+    s.skipWs();
+    return s.match(/[^\s:|;]+/);
+  };
+  do {
+    const lhs = simbolo();
+    if (!lhs) s.error('esperava uma regra');
+    s.skipWs();
+    s.expect(':');
+    do {
+      const rhs = [];
+      let x;
+      while ((x = simbolo())) rhs.push(x);
+      regras.push({ lhs, rhs });
+    } while (s.match('|'));
+  } while (s.match(';') && s.src.slice(s.pos).trim());
+  s.skipWs();
+  s.expectEnd();
+  return regras;
+}
+
+// Os conjuntos antes da primeira passada
+function comeco(regras) {
+  const first = {}, follow = {};
+  for (const { lhs } of regras) {
+    first[lhs] = new Set();
+    follow[lhs] = new Set();
+  }
+  // O FIRST de um terminal é ele mesmo.
+  for (const { rhs } of regras) {
+    for (const x of rhs) first[x] ??= new Set([x]);
+  }
+  follow[regras[0].lhs].add('$');
+  return { first, follow, anulavel: new Set() };
+}
+
+// true se entrou algo novo em destino
+function junta(destino, origem) {
+  const antes = destino.size;
+  for (const x of origem) destino.add(x);
+  return destino.size > antes;
+}
+
+function resposta(first, follow, anulavel) {
+  const texto = (c) => [...c].sort().join(' ');
+  const r = { first: {}, follow: {} };
+  for (const x of Object.keys(follow)) {
+    r.first[x] = texto(first[x]);
+    r.follow[x] = texto(follow[x]);
+  }
+  r.anulavel = texto(anulavel);
+  return r;
+}`,
+  exemplos: [
+    ['S: A B c;\nA: a |;\nB: b |', R`{ first: {
+    S: "a b c",
+    A: "a",
+    B: "b" },
+  follow: {
+    S: "$",
+    A: "b c",
+    B: "c" },
+  anulavel: "A B" }`],
+    ['L: [ I ];\nI: n M |;\nM: , n M |', R`{ first: {
+    L: "[",
+    I: "n",
+    M: "," },
+  follow: {
+    L: "$",
+    I: "]",
+    M: "]" },
+  anulavel: "I M" }`],
+  ],
+  theory: R`<p>FIRST e FOLLOW saem da mesma conta: <b>com que terminais uma sequência de símbolos pode começar?</b> Junte o FIRST do primeiro. Se ele for anulável, junte o do segundo, e assim por diante. Se todos puderem sumir, a sequência inteira pode.</p><p>Com ela, cada regra <code>A → α</code> dá quatro contas:</p><ul><li>os começos de <code>α</code> entram em FIRST(A);</li><li>se <code>α</code> pode sumir, A é anulável;</li><li>para cada não-terminal B em <code>α</code>, os começos do que vem <b>depois</b> de B entram em FOLLOW(B);</li><li>se o que vem depois de B pode sumir, FOLLOW(A) também entra em FOLLOW(B).</li></ul><p>Uma passada só não chega, porque uma regra pode usar um conjunto que ainda não está completo. Repita até nenhum crescer. O fim é certo: os conjuntos só crescem, e há um número finito de terminais.</p>`,
+  hints: [
+    R`<code>junta</code> devolve <code>true</code> quando algo novo entrou. Em <code>passada</code>, comece com <code>let mudou = false</code> e escreva <code>if (junta(…)) mudou = true</code> em cada conta. Não use <code>mudou = mudou || junta(…)</code>: depois do primeiro <code>true</code>, o <code>junta</code> deixa de ser chamado.`,
+    R`Em <code>comecos</code>, percorra os símbolos juntando <code>first[x]</code>, e pare no primeiro que não for anulável, com <code>vazio: false</code>. Se o laço chegar ao fim, a sequência toda pode sumir. Uma sequência sem símbolos já é esse caso.`,
+    R`Para o FOLLOW de <code>rhs[i]</code>, o que vem depois é <code>comecos(rhs.slice(i + 1))</code>. Junte os tokens; se <code>vazio</code>, junte também <code>follow[lhs]</code>. E em <code>parse</code>, troque a chamada solta por <code>while (passada());</code>.`,
+  ],
+  sample: 'S: A B c; A: a |; B: b |',
+  starter: R`let regras: Regra[];
+let first: Conjuntos;
+let follow: Conjuntos;
+let anulavel: Set<string>;
+
+function parse(src: string): object {
+  regras = lerGramatica(src);
+  ({ first, follow, anulavel } = comeco(regras));
+  passada();   // uma vez só não basta
+  return resposta(first, follow, anulavel);
+}
+
+// Com que terminais a sequência pode começar, e se ela inteira pode sumir.
+function comecos(simbolos: readonly string[]): { tokens: Set<string>; vazio: boolean } {
+  const tokens = new Set<string>();
+  // ...
+  return { tokens, vazio: false };
+}
+
+// Aplica as contas a cada regra, uma vez. Devolve true se algum conjunto cresceu.
+function passada(): boolean {
+  let mudou = false;
+  for (const { lhs, rhs } of regras) {
+    // FIRST(lhs) e anulavel saem de comecos(rhs).
+    // FOLLOW de cada não-terminal de rhs sai do que vem depois dele.
+  }
+  return mudou;
+}
+`,
+  solution: R`let regras: Regra[];
+let first: Conjuntos;
+let follow: Conjuntos;
+let anulavel: Set<string>;
+
+function parse(src: string): object {
+  regras = lerGramatica(src);
+  ({ first, follow, anulavel } = comeco(regras));
+  while (passada());
+  return resposta(first, follow, anulavel);
+}
+
+// Com que terminais a sequência pode começar, e se ela inteira pode sumir.
+function comecos(simbolos: readonly string[]): { tokens: Set<string>; vazio: boolean } {
+  const tokens = new Set<string>();
+  for (const x of simbolos) {
+    junta(tokens, first[x]);
+    if (!anulavel.has(x)) return { tokens, vazio: false };
+  }
+  return { tokens, vazio: true };
+}
+
+// Aplica as contas a cada regra, uma vez. Devolve true se algum conjunto cresceu.
+function passada(): boolean {
+  let mudou = false;
+  for (const { lhs, rhs } of regras) {
+    const tudo = comecos(rhs);
+    if (junta(first[lhs], tudo.tokens)) mudou = true;
+    if (tudo.vazio && junta(anulavel, [lhs])) mudou = true;
+
+    for (let i = 0; i < rhs.length; i++) {
+      const seguinte = follow[rhs[i]];
+      if (!seguinte) continue;   // terminal não tem FOLLOW
+      const resto = comecos(rhs.slice(i + 1));
+      if (junta(seguinte, resto.tokens)) mudou = true;
+      if (resto.vazio && junta(seguinte, follow[lhs])) mudou = true;
+    }
+  }
+  return mudou;
+}
+`,
+  tests: [
+    A('S: A B c; A: a |; B: b |', { first: { S: 'a b c', A: 'a', B: 'b' }, follow: { S: '$', A: 'b c', B: 'c' }, anulavel: 'A B' }),
+    A('L: [ I ]; I: n M |; M: , n M |', { first: { L: '[', I: 'n', M: ',' }, follow: { L: '$', I: ']', M: ']' }, anulavel: 'I M' }),
+    A("E: T E'; E': + T E' |; T: F T'; T': * F T' |; F: ( E ) | num", {
+      first: { E: '( num', "E'": '+', T: '( num', "T'": '*', F: '( num' },
+      follow: { E: '$ )', "E'": '$ )', T: '$ ) +', "T'": '$ ) +', F: '$ ) * +' }, anulavel: "E' T'" }),
+    A('S: if b S R | x; R: else S |', { first: { S: 'if x', R: 'else' }, follow: { S: '$ else', R: '$ else' }, anulavel: 'R' }),
+    A('S: a', { first: { S: 'a' }, follow: { S: '$' }, anulavel: '' }),
+    A('S: a S |', { first: { S: 'a' }, follow: { S: '$' }, anulavel: 'S' }),
+    A('E: E + T | T; T: num', { first: { E: 'num', T: 'num' }, follow: { E: '$ +', T: '$ +' }, anulavel: '' }),
+    A('S: A B; A: a |; B: b |', { first: { S: 'a b', A: 'a', B: 'b' }, follow: { S: '$', A: '$ b', B: '$' }, anulavel: 'A B S' }),
+    A('A: B x; B: C; C: D |; D: d', { first: { A: 'd x', B: 'd', C: 'd', D: 'd' }, follow: { A: '$', B: 'x', C: 'x', D: 'x' }, anulavel: 'B C' }),
+    A('S: A p A q; A: a |', { first: { S: 'a p', A: 'a' }, follow: { S: '$', A: 'p q' }, anulavel: 'A' }),
+    A('S: ( S ) S |', { first: { S: '(' }, follow: { S: '$ )' }, anulavel: 'S' }),
+    A('S: A B C; A: a; B: ; C: B c | B', { first: { S: 'a', A: 'a', B: '', C: 'c' }, follow: { S: '$', A: '$ c', B: '$ c', C: '$' }, anulavel: 'B C' }),
+    A('cmd: id R;\nR: = num | ( args ) |;\nargs: num M |;\nM: , num M |', {
+      first: { cmd: 'id', R: '( =', args: 'num', M: ',' }, follow: { cmd: '$', R: '$', args: ')', M: ')' }, anulavel: 'M R args' }),
+  ],
+},
+/* ----------------------------------------------------------------- 28 */
+{
+  id: 'll1-laco', mod: 6, title: 'A pilha no lugar das chamadas', concept: 'LL(1) guiado por tabela',
+  tags: ['LL(1)', 'pilha explícita', 'tabela'],
+  summary: R`Na descida recursiva, a pilha de chamadas lembra o que ainda falta ler. Aqui ela vira uma pilha sua, de símbolos, e a escolha entre as alternativas sai do código e vai para uma <b>tabela</b>, que já vem pronta. Escreva o laço que consulta as duas.`,
+  grammar: R`(* a linguagem, em EBNF; as produções estão em "O que devolver" *)
+expr  = termo { "+" termo } ;
+termo = fator { "*" fator } ;
+fator = "(" expr ")" | num ;
+num   = digito { digito } ;
+digito = "0".."9" ;`,
+  returns: R`A lista dos números das produções usadas, na ordem em que o parser as escolheu. A numeração é a da gramática do capítulo, de cima para baixo:<pre class="src">1  E  → T E'
+2  E' → "+" T E'
+3  E' → ε
+4  T  → F T'
+5  T' → "*" F T'
+6  T' → ε
+7  F  → "(" E ")"
+8  F  → num</pre>Quando o próximo token não serve, lance <code>ParseError</code> na posição dele. O <code>$</code> fica no fim do texto: em <code>1 +</code>, o erro é na posição 3.`,
+  dts: LEXICO_DTS + '\n' + R`/** ladoDireito[n]: os símbolos à direita da produção n, na ordem. O da produção vazia é []. */
+declare const ladoDireito: { readonly [producao: number]: readonly string[] };
+/** tabela[topo][token]: o número da produção, ou undefined se a célula está vazia. Terminal não tem linha: tabela[terminal] é undefined. */
+declare const tabela: { readonly [topo: string]: { readonly [token: string]: number | undefined } };`,
+  prelude: R`// O lado direito da produção n
+const ladoDireito = {
+  1: ["T", "E'"],
+  2: ["+", "T", "E'"],
+  3: [],
+  4: ["F", "T'"],
+  5: ["*", "F", "T'"],
+  6: [],
+  7: ["(", "E", ")"],
+  8: ["num"],
+};
+
+// tabela[topo][token]: a produção
+const tabela = {
+  "E":  { "num": 1, "(": 1 },
+  "E'": { "+": 2, ")": 3, "$": 3 },
+  "T":  { "num": 4, "(": 4 },
+  "T'": { "*": 5, "+": 6,
+          ")": 6, "$": 6 },
+  "F":  { "(": 7, "num": 8 },
+};
+for (const n in ladoDireito) Object.freeze(ladoDireito[n]);
+
+` + LEXICO,
+  exemplos: [
+    ['1', '[1, 4, 8, 6, 3]'],
+    ['1 + 2', '[1, 4, 8, 6, 2, 4, 8, 6, 3]'],
+    ['1 + 2 * 3', '[1, 4, 8, 6, 2, 4, 8, 5, 8, 6, 3]'],
+  ],
+  theory: R`<p>A pilha guarda o que ainda se espera ver, com o mais próximo no topo. No começo ela tem <code>E</code>, a expressão inteira, e embaixo o <code>$</code>, o fim da entrada. Cada passo tira o topo e olha o próximo token.</p><ul><li>O topo é um <b>terminal</b>: tem que ser igual ao token, e os dois saem.</li><li>O topo é um <b>não-terminal</b>: a célula da linha dele e da coluna do token diz qual produção usar. O lado direito dela entra na pilha no lugar do topo, e nenhum token é consumido.</li><li>A célula está vazia: o token não cabe ali, e é erro.</li></ul><p>A ordem de empilhar importa. Em <code>E → T E'</code>, o <code>T</code> vem primeiro no texto, então tem que ficar em cima: empilha-se <code>E'</code> e depois <code>T</code>.</p>`,
+  hints: [
+    R`Em <code>parse</code>, o laço é <code>while (pilha.length &gt; 0) passo(pilha.pop());</code>. Quando o <code>$</code> do fundo casa com o <code>$</code> do fim, a pilha esvazia e o laço acaba sozinho.`,
+    R`Para saber se o topo é não-terminal, pergunte se ele tem linha: <code>const linha = tabela[topo]</code>. Sem linha, compare <code>topo</code> com <code>ts.peek().type</code> e consuma com <code>ts.next()</code>. O <code>ts.error('…')</code> já aponta o próximo token.`,
+    R`Com linha, a produção é <code>linha[ts.peek().type]</code>. Anote o número e empilhe com <code>pilha.push(...ladoDireito[n].toReversed())</code>. O <code>toReversed()</code> devolve uma cópia ao contrário; o <code>reverse()</code> tentaria virar a própria tabela.`,
+  ],
+  sample: '1 + 2 * 3',
+  starter: R`let ts: TokenStream;
+let pilha: string[];      // o que falta ver, com o próximo no fim da lista
+let usadas: number[];     // as produções, na ordem em que foram escolhidas
+
+function parse(src: string): number[] {
+  ts = new TokenStream(lexico(src), src);
+  pilha = ['$', 'E'];
+  usadas = [];
+  // Enquanto houver símbolo na pilha, tire o topo e dê um passo.
+  return usadas;
+}
+
+function passo(topo: string): void {
+  // topo é terminal: tem que ser o próximo token.
+  // topo é não-terminal: a tabela diz a produção. Anote e empilhe o lado direito.
+}
+`,
+  solution: R`let ts: TokenStream;
+let pilha: string[];      // o que falta ver, com o próximo no fim da lista
+let usadas: number[];     // as produções, na ordem em que foram escolhidas
+
+function parse(src: string): number[] {
+  ts = new TokenStream(lexico(src), src);
+  pilha = ['$', 'E'];
+  usadas = [];
+  while (pilha.length > 0) passo(pilha.pop());
+  return usadas;
+}
+
+function passo(topo: string): void {
+  const linha = tabela[topo];
+  if (!linha) {
+    if (topo !== ts.peek().type) ts.error('esperava ' + topo);
+    ts.next();
+    return;
+  }
+  const producao = linha[ts.peek().type];
+  if (!producao) ts.error('token inesperado em ' + topo);
+  usadas.push(producao);
+  pilha.push(...ladoDireito[producao].toReversed());   // o primeiro símbolo fica no topo
+}
+`,
+  tests: [
+    A('1', [1, 4, 8, 6, 3]), A('1 + 2', [1, 4, 8, 6, 2, 4, 8, 6, 3]), A('1 + 2 * 3', [1, 4, 8, 6, 2, 4, 8, 5, 8, 6, 3]),
+    A('2 * 3', [1, 4, 8, 5, 8, 6, 3]), A('(1)', [1, 4, 7, 1, 4, 8, 6, 3, 6, 3]), A('1+2+3', [1, 4, 8, 6, 2, 4, 8, 6, 2, 4, 8, 6, 3]),
+    A('10 * 20 * 30', [1, 4, 8, 5, 8, 5, 8, 6, 3]), A('(1 + 2) * 3', [1, 4, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 5, 8, 6, 3]),
+    A('((7))', [1, 4, 7, 1, 4, 7, 1, 4, 8, 6, 3, 6, 3, 6, 3]), A(' 42 ', [1, 4, 8, 6, 3]), A('4 * (5 + 6)', [1, 4, 8, 5, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 6, 3]),
+    N('1 + )', 4), N('1 2', 2), N('1 +', 3), N('', 0), N('(1', 2), N('1)', 1), N('* 1', 0), N('()', 1), N('1 + * 2', 4), N('(1 + 2', 6), N('3 (4)', 2),
+  ],
+},
+/* ----------------------------------------------------------------- 29 */
+{
+  id: 'lr-fecho', mod: 6, title: 'Fecho e desvio', concept: 'os estados do autômato LR',
+  tags: ['LR', 'itens', 'fecho e desvio'],
+  summary: R`Cada estado do autômato LR é um conjunto de <b>itens</b>: tudo o que ainda pode estar acontecendo, dado o que já está na pilha. Escreva as duas operações que constroem todos eles, o <b>fecho</b> e o <b>desvio</b>, para a gramática de expressões do capítulo.`,
+  grammar: R`(* a entrada: o que há na pilha, símbolo por símbolo *)
+prefixo = { simbolo } ;
+simbolo = "E" | "T" | "F" | "num"
+        | "+" | "*" | "(" | ")" ;`,
+  returns: R`Os itens do estado em que o autômato está depois de ler a entrada, com um ponto onde a leitura parou. A entrada vazia dá o estado 0. Os itens podem sair em qualquer ordem: a função <code>escreve</code>, que já vem pronta, põe todos na ordem das regras, sem tirar os repetidos.<br><br>Se nenhum item espera um símbolo, a pilha não pode ter aquilo: lance <code>ParseError</code> na posição do símbolo. Em <code>E T</code> é a do <code>T</code>, que é 2.`,
+  dts: R`interface Item {
+  /** O número da regra, em regras. */
+  regra: number;
+  /** Quantos símbolos do lado direito já foram lidos. */
+  ponto: number;
+}
+/** As regras, numeradas como na tabela do capítulo. A regra 0 é a que foi acrescentada: S' → E. */
+declare const regras: readonly { readonly lhs: string; readonly rhs: readonly string[] }[];
+/** Os símbolos de src: cada um é um token, com o símbolo em type. */
+declare function simbolos(src: string): Token[];
+/** Os itens em texto, na ordem das regras. */
+declare function escreve(itens: readonly Item[]): string[];`,
+  prelude: R`// As regras, contadas do 0
+const regras = [
+  { lhs: "S'", rhs: ["E"] },
+  { lhs: "E", rhs: ["E", "+", "T"] },
+  { lhs: "E", rhs: ["T"] },
+  { lhs: "T", rhs: ["T", "*", "F"] },
+  { lhs: "T", rhs: ["F"] },
+  { lhs: "F", rhs: ["(", "E", ")"] },
+  { lhs: "F", rhs: ["num"] },
+];
+
+// Os símbolos da entrada, como tokens
+function simbolos(src) {
+  const s = new Scanner(src), tokens = [];
+  s.skipWs();
+  while (!s.eof()) {
+    const start = s.pos;
+    const type = s.expect(/num|[ETF+*()]/, 'um símbolo');
+    tokens.push({ type, value: type, start, end: s.pos });
+    s.skipWs();
+  }
+  return tokens;
+}
+
+// { regra: 1, ponto: 1 } vira "E → E • + T"
+function escreve(itens) {
+  return [...itens]
+    .sort((a, b) => a.regra - b.regra || a.ponto - b.ponto)
+    .map(({ regra, ponto }) => {
+      const { lhs, rhs } = regras[regra];
+      return [lhs, '→', ...rhs.toSpliced(ponto, 0, '•')].join(' ');
+    });
+}`,
+  exemplos: [
+    ['E + T', R`["E → E + T •",
+ "T → T • * F"]`],
+    ['( E', R`["E → E • + T",
+ "F → ( E • )"]`],
+    ['E +', R`["E → E + • T",
+ "T → • T * F",
+ "T → • F",
+ "F → • ( E )",
+ "F → • num"]`],
+  ],
+  theory: R`<p>O item <code>E → E • + T</code> diz: já vi um <code>E</code>, e agora espero um <code>+</code>. Duas operações montam os estados.</p><p><b>Fecho</b>: quando o ponto está antes de um não-terminal, ele pode começar ali. Então as produções dele entram também, com o ponto no início. As que entram podem pedir outras: <code>E → E + • T</code> chama as de <code>T</code>, que chamam as de <code>F</code>. Repita até nada entrar, e nunca ponha o mesmo item duas vezes.</p><p><b>Desvio</b>: ao ler um símbolo, ficam só os itens que esperavam por ele, com o ponto uma casa adiante. O fecho desse resultado é o próximo estado. Se não sobrou nenhum, o símbolo não cabia.</p><p>Os estados que saem daqui são os doze da figura do capítulo.</p>`,
+  hints: [
+    R`O símbolo que um item espera é <code>regras[item.regra].rhs[item.ponto]</code>. Com o ponto no fim, isso é <code>undefined</code>, que não é o lado esquerdo de regra nenhuma.`,
+    R`Em <code>fecho</code>, copie os itens para uma lista nova e percorra <b>essa lista</b> com <code>for…of</code>, acrescentando nela mesma: o laço alcança o que entrou durante a volta. Percorrer a lista original para na primeira rodada.`,
+    R`Objetos iguais não são <code>===</code>. Para saber se um item já está lá, compare os campos: <code>estado.some((i) =&gt; i.regra === n && i.ponto === 0)</code>. Em <code>desvio</code>, <code>filter</code>, depois <code>map</code>, depois <code>fecho</code>.`,
+  ],
+  sample: 'E + T',
+  starter: R`let ts: TokenStream;
+
+function parse(src: string): string[] {
+  ts = new TokenStream(simbolos(src), src);
+  let estado = fecho([{ regra: 0, ponto: 0 }]);
+  while (!ts.eof()) {
+    estado = desvio(estado, ts.peek().type);
+    if (estado.length === 0) ts.error('nenhum item espera este símbolo');
+    ts.next();
+  }
+  return escreve(estado);
+}
+
+// Os itens dados e todos os que eles chamam.
+function fecho(itens: Item[]): Item[] {
+  return itens;
+}
+
+// O estado aonde se chega ao ler simbolo.
+function desvio(itens: Item[], simbolo: string): Item[] {
+  return itens;
+}
+`,
+  solution: R`let ts: TokenStream;
+
+function parse(src: string): string[] {
+  ts = new TokenStream(simbolos(src), src);
+  let estado = fecho([{ regra: 0, ponto: 0 }]);
+  while (!ts.eof()) {
+    estado = desvio(estado, ts.peek().type);
+    if (estado.length === 0) ts.error('nenhum item espera este símbolo');
+    ts.next();
+  }
+  return escreve(estado);
+}
+
+// Os itens dados e todos os que eles chamam.
+function fecho(itens: Item[]): Item[] {
+  const estado = [...itens];
+  for (const item of estado) {   // estado cresce durante o laço
+    const esperado = regras[item.regra].rhs[item.ponto];
+    regras.forEach((regra, n) => {
+      if (regra.lhs !== esperado) return;
+      if (!estado.some((i) => i.regra === n && i.ponto === 0)) estado.push({ regra: n, ponto: 0 });
+    });
+  }
+  return estado;
+}
+
+// O estado aonde se chega ao ler simbolo.
+function desvio(itens: Item[], simbolo: string): Item[] {
+  const esperavam = itens.filter((i) => regras[i.regra].rhs[i.ponto] === simbolo);
+  return fecho(esperavam.map((i) => ({ regra: i.regra, ponto: i.ponto + 1 })));
+}
+`,
+  tests: [
+    A('E + T', ['E → E + T •', 'T → T • * F']), A('( E', ['E → E • + T', 'F → ( E • )']),
+    A('E +', ['E → E + • T', 'T → • T * F', 'T → • F', 'F → • ( E )', 'F → • num']),
+    A('', ["S' → • E", 'E → • E + T', 'E → • T', 'T → • T * F', 'T → • F', 'F → • ( E )', 'F → • num']),
+    A('E', ["S' → E •", 'E → E • + T']), A('T', ['E → T •', 'T → T • * F']), A('F', ['T → F •']), A('num', ['F → num •']),
+    A('(', ['E → • E + T', 'E → • T', 'T → • T * F', 'T → • F', 'F → • ( E )', 'F → ( • E )', 'F → • num']),
+    A('T *', ['T → T * • F', 'F → • ( E )', 'F → • num']), A('T * F', ['T → T * F •']), A('( E )', ['F → ( E ) •']),
+    A('((E+T*', ['T → T * • F', 'F → • ( E )', 'F → • num']), A('E + F', ['T → F •']), A('( ( T', ['E → T •', 'T → T • * F']),
+    N('E T', 2), N('num num', 4), N('E + + T', 4), N('( )', 2), N('E )', 2), N('T * T', 4), N('F +', 2),
+  ],
+},
+/* ----------------------------------------------------------------- 30 */
+{
+  id: 'lr-laco', mod: 6, title: 'Empilhar e reduzir', concept: 'o laço de um parser LR',
+  tags: ['LR', 'ACTION e GOTO', 'pilha explícita'],
+  summary: R`Toda a gramática está em duas tabelas, <b>ACTION</b> e <b>GOTO</b>, as mesmas da figura do capítulo de LR. Escreva o laço que as consulta: empilha tokens até ter um lado direito inteiro no topo, e só então o troca pelo não-terminal.`,
+  grammar: R`(* a recursão à esquerda não atrapalha um parser LR *)
+E = E "+" T | T ;
+T = T "*" F | F ;
+F = "(" E ")" | num ;
+num = digito { digito } ;
+digito = "0".."9" ;`,
+  returns: R`A árvore como S-expression: o operador primeiro, depois os dois lados, tudo entre parênteses. Um número sozinho é ele mesmo, e os parênteses da entrada não deixam nó. Cada regra já traz a função <code>monta</code>, que faz o nó.<br><br>Célula vazia em ACTION é erro: lance <code>ParseError</code> na posição do próximo token. O <code>$</code> fica no fim do texto: em <code>1 +</code>, o erro é na posição 3.`,
+  dts: LEXICO_DTS + '\n' + R`interface Acao {
+  readonly tipo: 'shift' | 'reduce' | 'accept';
+  /** No shift, o estado a empilhar. */
+  readonly estado?: number;
+  /** No reduce, o número da regra, em regras. */
+  readonly regra?: number;
+}
+interface Regra {
+  /** O não-terminal que entra no lugar do lado direito. */
+  readonly lhs: string;
+  /** Quantos símbolos o lado direito tem. */
+  readonly tamanho: number;
+  /** O valor da regra pronta, a partir dos valores do lado direito, da esquerda para a direita. */
+  readonly monta: (valores: string[]) => string;
+}
+/** ACTION[estado][token]: o que fazer, ou undefined se a célula está vazia. */
+declare const ACTION: readonly { readonly [token: string]: Acao | undefined }[];
+/** GOTO[estado][naoTerminal]: o estado depois de uma redução. */
+declare const GOTO: readonly { readonly [naoTerminal: string]: number }[];
+/** As regras, numeradas como na figura: a 1 é E → E "+" T, e a 6 é F → num. */
+declare const regras: readonly Regra[];`,
+  prelude: R`// s5: shift para o estado 5
+// r4: reduce pela regra 4
+const TABELA = [
+//     num +  *  (  )   $    E T F
+  '0   s5  .  .  s4 .   .    1 2 3',
+  '1   .   s6 .  .  .   acc  . . .',
+  '2   .   r2 s7 .  r2  r2   . . .',
+  '3   .   r4 r4 .  r4  r4   . . .',
+  '4   s5  .  .  s4 .   .    8 2 3',
+  '5   .   r6 r6 .  r6  r6   . . .',
+  '6   s5  .  .  s4 .   .    . 9 3',
+  '7   s5  .  .  s4 .   .    . . 10',
+  '8   .   s6 .  .  s11 .    . . .',
+  '9   .   r1 s7 .  r1  r1   . . .',
+  '10  .   r3 r3 .  r3  r3   . . .',
+  '11  .   r5 r5 .  r5  r5   . . .',
+];
+
+// O que cada regra faz com os valores
+const no = ([a, op, b]) =>
+  '(' + op + ' ' + a + ' ' + b + ')';
+const igual = ([x]) => x;
+const dentro = ([, x]) => x;
+
+// As regras, contadas do 0
+const regras = [
+  { lhs: "S'", tamanho: 1, monta: igual },
+  { lhs: 'E', tamanho: 3, monta: no },
+  { lhs: 'E', tamanho: 1, monta: igual },
+  { lhs: 'T', tamanho: 3, monta: no },
+  { lhs: 'T', tamanho: 1, monta: igual },
+  { lhs: 'F', tamanho: 3, monta: dentro },
+  { lhs: 'F', tamanho: 1, monta: igual },
+];
+
+// A tabela em objetos: ACTION[0].num é
+// { tipo: 'shift', estado: 5 }
+const ACTION = [], GOTO = [];
+for (const linha of TABELA) {
+  const celulas = linha.split(/ +/).slice(1);
+  const acoes = {}, desvios = {};
+  ['num', '+', '*', '(', ')', '$'].forEach((t, i) => {
+    const c = celulas[i], n = Number(c.slice(1));
+    if (c === 'acc') acoes[t] = { tipo: 'accept' };
+    else if (c[0] === 's') acoes[t] = { tipo: 'shift', estado: n };
+    else if (c[0] === 'r') acoes[t] = { tipo: 'reduce', regra: n };
+  });
+  ['E', 'T', 'F'].forEach((x, i) => {
+    const c = celulas[6 + i];
+    if (c !== '.') desvios[x] = Number(c);
+  });
+  ACTION.push(acoes);
+  GOTO.push(desvios);
+}
+
+` + LEXICO,
+  exemplos: [
+    ['1 + 2 * 3', '"(+ 1 (* 2 3))"'],
+    ['(1 + 2) * 3', '"(* (+ 1 2) 3)"'],
+    ['1 + 2 + 3', '"(+ (+ 1 2) 3)"'],
+  ],
+  theory: R`<p>O parser leva duas pilhas, que sobem e descem juntas: a dos <b>estados</b>, que diz por onde ele passou, e a dos <b>valores</b>, com o que já foi montado. O estado do topo e o próximo token escolhem a célula de ACTION.</p><ul><li><b>shift</b>: o token entra na pilha de valores e o estado novo, na de estados. É a única ação que consome um token.</li><li><b>reduce</b>: o lado direito de uma regra está inteiro no topo. Saem das duas pilhas tantos quantos ele tem, e entra o valor montado.</li><li><b>accept</b>: sobrou um valor só, que é a árvore.</li></ul><p>Depois de tirar o lado direito, o topo da pilha de estados é o estado em que a regra <b>começou</b>. É a ele que se pergunta GOTO, porque é dali que se avança pelo não-terminal. Perguntar antes de desempilhar é perguntar ao estado errado.</p>`,
+  hints: [
+    R`Em <code>parse</code>, repita: <code>const acao = ACTION[estados.at(-1)][ts.peek().type]</code>. Sem ação, <code>ts.error('…')</code>. Se <code>acao.tipo</code> é <code>'accept'</code>, devolva <code>valores[0]</code>; senão, chame <code>empilha</code> ou <code>reduz</code>.`,
+    R`<code>valores.splice(valores.length - tamanho)</code> tira os últimos <code>tamanho</code> valores e os devolve na ordem do texto, prontos para o <code>monta</code>. Para os estados basta <code>estados.length -= tamanho</code>.`,
+    R`A ordem em <code>reduz</code>: desempilhe dos dois lados, empilhe <code>monta(…)</code> em <code>valores</code> e só então empilhe <code>GOTO[estados.at(-1)][lhs]</code>. Não chame <code>ts.next()</code> ali: o token que provocou a redução continua à espera.`,
+  ],
+  sample: '1 + 2 * 3',
+  starter: R`let ts: TokenStream;
+let estados: number[];    // por onde o autômato passou
+let valores: string[];    // o que já foi montado
+
+function parse(src: string): string {
+  ts = new TokenStream(lexico(src), src);
+  estados = [0];
+  valores = [];
+  // Consulte ACTION até ela mandar aceitar.
+  return '';
+}
+
+// shift: consome o token e vai para o estado dado.
+function empilha(estado: number): void {
+}
+
+// reduce: troca o lado direito da regra pelo não-terminal. Devolve o valor montado.
+function reduz(n: number): string {
+  const { lhs, tamanho, monta } = regras[n];
+  return '';
+}
+`,
+  solution: R`let ts: TokenStream;
+let estados: number[];    // por onde o autômato passou
+let valores: string[];    // o que já foi montado
+
+function parse(src: string): string {
+  ts = new TokenStream(lexico(src), src);
+  estados = [0];
+  valores = [];
+  for (;;) {
+    const acao = ACTION[estados.at(-1)][ts.peek().type];
+    if (!acao) ts.error('token inesperado');
+    if (acao.tipo === 'accept') return valores[0];
+    if (acao.tipo === 'shift') empilha(acao.estado);
+    else reduz(acao.regra);
+  }
+}
+
+// shift: consome o token e vai para o estado dado.
+function empilha(estado: number): void {
+  valores.push(ts.next().value);
+  estados.push(estado);
+}
+
+// reduce: troca o lado direito da regra pelo não-terminal. Devolve o valor montado.
+function reduz(n: number): string {
+  const { lhs, tamanho, monta } = regras[n];
+  const valor = monta(valores.splice(valores.length - tamanho));
+  valores.push(valor);
+  estados.length -= tamanho;                   // volta ao estado em que a regra começou
+  estados.push(GOTO[estados.at(-1)][lhs]);     // e avança pelo não-terminal
+  return valor;
+}
+`,
+  tests: [
+    A('1 + 2 * 3', '(+ 1 (* 2 3))'), A('(1 + 2) * 3', '(* (+ 1 2) 3)'), A('1 + 2 + 3', '(+ (+ 1 2) 3)'), A('1', '1'), A('((42))', '42'),
+    A('2 * 3 * 4', '(* (* 2 3) 4)'), A('1 * 2 + 3 * 4', '(+ (* 1 2) (* 3 4))'), A('1+(2+3)', '(+ 1 (+ 2 3))'), A('7 * (8 + 9 * 10) + 11', '(+ (* 7 (+ 8 (* 9 10))) 11)'),
+    A(' (5)*6 ', '(* 5 6)'),
+    N('1 + )', 4), N('1 2', 2), N('1 +', 3), N('', 0), N('(1', 2), N('1)', 1), N('* 1', 0), N('()', 1), N('1 + * 2', 4), N('(1 + 2', 6), N('3 (4)', 2),
+  ],
+},
+/* ----------------------------------------------------------------- 31 */
+{
+  id: 'packrat', mod: 6, title: 'Perguntar uma vez só', concept: 'packrat: um backtracking com memória',
+  tags: ['PEG', 'packrat', 'memoização'],
+  summary: R`Numa PEG, cada alternativa que falha joga fora o que leu, e a seguinte faz as mesmas perguntas de novo. O <b>packrat</b> guarda cada resposta. As duas regras já vêm prontas e perguntam tudo por <code>aplicar(regra, pos)</code>: dê memória a ela.`,
+  grammar: R`(* na PEG, as alternativas são tentadas nesta ordem *)
+expr = term "+" expr | term "-" expr | term ;
+term = "(" expr ")" | num ;
+num  = digito { digito } ;
+digito = "0".."9" ;`,
+  returns: R`Um objeto com três campos, que a função <code>parse</code> já monta. <code>expr</code> e <code>term</code> dizem <b>até onde</b> cada regra casa a partir do começo do texto, ou <code>null</code> se não casa; sobrar texto depois não é erro. <code>corpos</code> é quantos corpos de regra rodaram ao todo. Nenhum corpo pode rodar duas vezes na mesma posição.`,
+  dts: R`/** O que uma regra responde: a posição em que ela terminou, ou null se não casa. */
+type Resposta = { fim: number } | null;
+interface RegraPEG {
+  /** 'expr' ou 'term'. */
+  readonly nome: string;
+  /** Tenta as alternativas da regra a partir de pos. Cada chamada conta um corpo. */
+  readonly corpo: (pos: number) => Resposta;
+}
+/** As duas regras sobre o texto de s. Os corpos fazem as perguntas deles pela função aplicar que você passa. */
+declare function gramatica(s: Scanner, aplicar: (regra: RegraPEG, pos: number) => Resposta): { readonly expr: RegraPEG; readonly term: RegraPEG; readonly corpos: () => number };`,
+  prelude: R`function gramatica(s, aplicar) {
+  let rodaram = 0;
+
+  // expr ← term "+" expr
+  //      / term "-" expr
+  //      / term
+  const expr = { nome: 'expr', corpo(pos) {
+    rodaram++;
+    return seq(pos, term, '+', expr)
+        ?? seq(pos, term, '-', expr)
+        ?? seq(pos, term);
+  } };
+
+  // term ← "(" expr ")" / num
+  const term = { nome: 'term', corpo(pos) {
+    rodaram++;
+    return seq(pos, '(', expr, ')')
+        ?? seq(pos, /[0-9]+/);
+  } };
+
+  // As partes, uma depois da outra: toda
+  // regra é perguntada por aplicar.
+  function seq(pos, ...partes) {
+    s.pos = pos;
+    for (const p of partes) {
+      if (!p.corpo) {
+        if (s.match(p) === null) return null;
+        continue;
+      }
+      const r = aplicar(p, s.pos);
+      if (!r) return null;
+      s.pos = r.fim;
+    }
+    return { fim: s.pos };
+  }
+
+  return { expr, term, corpos: () => rodaram };
+}`,
+  exemplos: [
+    ['1', '{ expr: 1, term: 1, corpos: 2 }'],
+    ['1+2', '{ expr: 3, term: 1, corpos: 4 }'],
+    ['((1))', '{ expr: 5, term: 5, corpos: 6 }'],
+    ['(1', '{ expr: null, term: null, corpos: 4 }', 'term falhou uma vez, e a resposta valeu para as três alternativas'],
+  ],
+  theory: R`<p>Para ler <code>1</code>, a regra <code>expr</code> pergunta três vezes a mesma coisa: <code>term</code> casa a partir da posição 0? A primeira alternativa não acha o <code>+</code>, a segunda não acha o <code>-</code>, e a terceira aceita. Com parênteses, cada pergunta repetida refaz tudo o que há dentro deles, e a conta triplica a cada nível.</p><p>A resposta só depende da <b>regra</b> e da <b>posição</b>. Então ela pode ser guardada com essas duas coisas como chave, e o corpo roda no máximo uma vez para cada par.</p><p>“Não casa” também é resposta. Quem guarda só os sucessos volta a pagar por toda falha.</p>`,
+  hints: [
+    R`Crie a memória no topo do código: <code>const memo = new Map&lt;string, Resposta&gt;();</code>. O código roda do zero a cada entrada, então ela sempre começa vazia.`,
+    R`A chave precisa dos dois: <code>regra.nome + '@' + pos</code>. Só com a posição, a resposta de <code>expr</code> seria devolvida a quem perguntou por <code>term</code>.`,
+    R`Para saber se a pergunta já foi feita, use <code>memo.has(chave)</code>. O <code>memo.get(chave)</code> devolve <code>null</code> quando a resposta guardada é “não casa”, e um <code>if</code> nele confunde isso com nunca ter perguntado.`,
+  ],
+  sample: '((1))',
+  starter: R`function parse(src: string) {
+  const g = gramatica(new Scanner(src), aplicar);
+  const expr = aplicar(g.expr, 0);
+  const term = aplicar(g.term, 0);   // já foi respondida: não pode custar nada
+  return { expr: expr && expr.fim, term: term && term.fim, corpos: g.corpos() };
+}
+
+// A regra casa a partir de pos? Devolve { fim } ou null.
+function aplicar(regra: RegraPEG, pos: number): Resposta {
+  return regra.corpo(pos);   // sem memória: o corpo roda a cada pergunta
+}
+`,
+  solution: R`const memo = new Map<string, Resposta>();
+
+function parse(src: string) {
+  const g = gramatica(new Scanner(src), aplicar);
+  const expr = aplicar(g.expr, 0);
+  const term = aplicar(g.term, 0);   // já foi respondida: não pode custar nada
+  return { expr: expr && expr.fim, term: term && term.fim, corpos: g.corpos() };
+}
+
+// A regra casa a partir de pos? Devolve { fim } ou null.
+function aplicar(regra: RegraPEG, pos: number): Resposta {
+  const chave = regra.nome + '@' + pos;
+  if (memo.has(chave)) return memo.get(chave);
+  const resposta = regra.corpo(pos);
+  memo.set(chave, resposta);   // a falha também é resposta
+  return resposta;
+}
+`,
+  tests: [
+    A('1', { expr: 1, term: 1, corpos: 2 }), A('1+2', { expr: 3, term: 1, corpos: 4 }), A('((1))', { expr: 5, term: 5, corpos: 6 }),
+    A('(1', { expr: null, term: null, corpos: 4 }), A('(1)', { expr: 3, term: 3, corpos: 4 }), A('1-2', { expr: 3, term: 1, corpos: 4 }),
+    A('1+(2-3)', { expr: 7, term: 1, corpos: 8 }), A('(1+2)-3', { expr: 7, term: 5, corpos: 8 }), A('', { expr: null, term: null, corpos: 2 }),
+    A('+', { expr: null, term: null, corpos: 2 }), A('12+', { expr: 2, term: 2, corpos: 4 }), A('1)', { expr: 1, term: 1, corpos: 2 }),
+    A('((1)', { expr: null, term: null, corpos: 6 }), A('(1+)', { expr: null, term: null, corpos: 6 }), A('10-20+30', { expr: 8, term: 2, corpos: 6 }),
+    A('((((((((1))))))))', { expr: 17, term: 17, corpos: 18 }),
+  ],
+},
+/* ----------------------------------------------------------------- 32 */
+{
+  id: 'earley', mod: 6, title: 'Prever, ler, completar', concept: 'as três operações de Earley',
+  tags: ['Earley', 'itens', 'gramática ambígua'],
+  summary: R`A gramática <code>S → S "+" S | n</code> é ambígua e recursiva à esquerda: a descida recursiva não termina, e LL e LR dão conflito. Earley a aceita como está. Escreva as três operações que ele aplica a cada item: <b>prever</b>, <b>ler</b> e <b>completar</b>.`,
+  grammar: R`(* a mesma linguagem, sem ambiguidade *)
+soma = "n" { "+" "n" } ;`,
+  returns: R`Quantos itens há em cada conjunto, do conjunto 0 ao último: um a mais que o número de tokens. Um item não entra duas vezes no mesmo conjunto; a função <code>junta</code>, que já vem pronta, cuida disso.<br><br>Os erros também já vêm prontos, em <code>parse</code>: se nada leu um token, o <code>ParseError</code> sai na posição dele; se o texto acaba no meio de uma regra, sai no fim.`,
+  dts: R`interface Item {
+  readonly lhs: string;
+  readonly rhs: readonly string[];
+  /** Quantos símbolos de rhs já casaram. */
+  readonly ponto: number;
+  /** O conjunto em que esta tentativa começou. */
+  readonly origem: number;
+}
+/** regras[naoTerminal]: os lados direitos dele. Terminal não tem regra: regras['+'] é undefined. */
+declare const regras: { readonly [simbolo: string]: readonly (readonly string[])[] };
+/** Os tokens de src: n e +, com o símbolo em type. */
+declare function lexico(src: string): Token[];
+/** Põe o item no fim do conjunto, se ele ainda não está lá. */
+declare function junta(conjunto: Item[], item: Item): void;`,
+  prelude: R`const regras = {
+  S: [['S', '+', 'S'], ['n']],
+};
+
+// Põe o item no conjunto, se é novo
+function junta(conjunto, item) {
+  const repetido = conjunto.some((i) =>
+    i.lhs === item.lhs && i.rhs === item.rhs &&
+    i.ponto === item.ponto &&
+    i.origem === item.origem);
+  if (!repetido) conjunto.push(item);
+}
+
+function lexico(src) {
+  const s = new Scanner(src), tokens = [];
+  s.skipWs();
+  while (!s.eof()) {
+    const start = s.pos;
+    const type = s.expect(/[n+]/, 'n ou +');
+    tokens.push({ type, value: type, start, end: s.pos });
+    s.skipWs();
+  }
+  return tokens;
+}`,
+  exemplos: [
+    ['n', '[2, 2]'],
+    ['n+n', '[2, 2, 3, 4]'],
+    ['n+n+n', '[2, 2, 3, 4, 4, 6]', 'o conjunto 5 guarda as duas árvores'],
+  ],
+  theory: R`<p>O conjunto <code>k</code> guarda todas as tentativas que sobreviveram aos primeiros <code>k</code> tokens. Cada item traz a regra, o ponto e a <b>origem</b>, o conjunto em que a tentativa começou. O símbolo depois do ponto decide o que fazer:</p><ul><li>é um não-terminal, <b>prever</b>: cada lado direito dele entra neste conjunto, com o ponto no início e origem <code>k</code>;</li><li>é o próximo token, <b>ler</b>: o item entra no conjunto <code>k + 1</code>, com o ponto uma casa adiante;</li><li>não há símbolo, <b>completar</b>: a tentativa terminou. Quem esperava por ela está no conjunto de <b>origem</b>. Cada um desses entra neste conjunto, com o ponto uma casa adiante e a origem que já tinha.</li></ul><p>Os itens que entram também são examinados, e podem trazer outros. Por isso o conjunto cresce enquanto é percorrido.</p>`,
+  hints: [
+    R`<code>const prox = item.rhs[item.ponto]</code> separa os três casos: <code>undefined</code> é completar; <code>regras[prox]</code> existe, é prever; <code>prox === ts.peek().type</code> é ler.`,
+    R`Para avançar o ponto, faça um item novo: <code>{ ...item, ponto: item.ponto + 1 }</code>. Mudar o item que já está no conjunto apagaria a tentativa original.`,
+    R`Completar percorre <code>conjuntos[item.origem]</code>, não o conjunto anterior, e procura quem tem <code>item.lhs</code> logo depois do ponto. Em <code>n+n</code>, o último <code>S</code> começou no conjunto 2, mas a soma inteira começou no 0.`,
+  ],
+  sample: 'n+n+n',
+  starter: R`let ts: TokenStream;
+let conjuntos: Item[][];
+
+function parse(src: string): number[] {
+  ts = new TokenStream(lexico(src), src);
+  conjuntos = [[]];
+  for (const rhs of regras['S']) junta(conjuntos[0], { lhs: 'S', rhs, ponto: 0, origem: 0 });
+
+  for (let k = 0; ; k++) {
+    if (!ts.eof()) conjuntos.push([]);   // onde ler põe os itens
+    processa(k);
+    if (ts.eof()) break;
+    if (conjuntos[k + 1].length === 0) ts.error('nenhum item esperava este token');
+    ts.next();
+  }
+
+  const fim = conjuntos.at(-1);
+  if (!fim.some((i) => i.ponto === i.rhs.length && i.origem === 0)) ts.error('o texto acabou no meio de uma regra');
+  return conjuntos.map((c) => c.length);
+}
+
+// Examina cada item do conjunto k, inclusive os que entram durante o laço.
+function processa(k: number): void {
+}
+`,
+  solution: R`let ts: TokenStream;
+let conjuntos: Item[][];
+
+function parse(src: string): number[] {
+  ts = new TokenStream(lexico(src), src);
+  conjuntos = [[]];
+  for (const rhs of regras['S']) junta(conjuntos[0], { lhs: 'S', rhs, ponto: 0, origem: 0 });
+
+  for (let k = 0; ; k++) {
+    if (!ts.eof()) conjuntos.push([]);   // onde ler põe os itens
+    processa(k);
+    if (ts.eof()) break;
+    if (conjuntos[k + 1].length === 0) ts.error('nenhum item esperava este token');
+    ts.next();
+  }
+
+  const fim = conjuntos.at(-1);
+  if (!fim.some((i) => i.ponto === i.rhs.length && i.origem === 0)) ts.error('o texto acabou no meio de uma regra');
+  return conjuntos.map((c) => c.length);
+}
+
+// Examina cada item do conjunto k, inclusive os que entram durante o laço.
+function processa(k: number): void {
+  for (const item of conjuntos[k]) {
+    const prox = item.rhs[item.ponto];
+    if (prox === undefined) {                      // completar
+      for (const pai of conjuntos[item.origem]) {
+        if (pai.rhs[pai.ponto] === item.lhs) junta(conjuntos[k], { ...pai, ponto: pai.ponto + 1 });
+      }
+    } else if (regras[prox]) {                     // prever
+      for (const rhs of regras[prox]) junta(conjuntos[k], { lhs: prox, rhs, ponto: 0, origem: k });
+    } else if (prox === ts.peek().type) {          // ler
+      junta(conjuntos[k + 1], { ...item, ponto: item.ponto + 1 });
+    }
+  }
+}
+`,
+  tests: [
+    A('n', [2, 2]), A('n+n', [2, 2, 3, 4]), A('n+n+n', [2, 2, 3, 4, 4, 6]), A('n + n', [2, 2, 3, 4]), A(' n ', [2, 2]),
+    A('n+n+n+n', [2, 2, 3, 4, 4, 6, 5, 8]), A('n+n+n+n+n', [2, 2, 3, 4, 4, 6, 5, 8, 6, 10]), A('n+n+n+n+n+n', [2, 2, 3, 4, 4, 6, 5, 8, 6, 10, 7, 12]),
+    N('+n', 0), N('nn', 1), N('n+', 2), N('', 0), N('n++n', 2), N('n+n n', 4), N('n + n +', 7), N('n-n', 1),
+  ],
+},
 ];
 
 /* Mapa rápido do EBNF para o código, com diagramas. */
@@ -5816,6 +6812,27 @@ const META = {
     links: [
       ['Resilient LL Parsing Tutorial', 'https://matklad.github.io/2023/05/21/resilient-ll-parsing-tutorial.html', 'Alex Kladov: como ir além do modo pânico e produzir uma árvore mesmo com erros.'],
       ['Crafting Interpreters: Parsing Expressions', 'https://craftinginterpreters.com/parsing-expressions.html', 'A seção “Syntax Errors” apresenta o modo pânico e a sincronização.'],
+    ] },
+  'lexer-maximo': { nivel: 2,
+    mundo: R`Um gerador de lexer, como o flex, escreve a tabela e este laço a partir das expressões regulares. O PostgreSQL usa o flex. O compilador do TypeScript tem o lexer escrito à mão: nele o estado não é um número, é a linha em que o programa está.` },
+  'first-follow': { nivel: 3,
+    mundo: R`Todo gerador LL(1) começa por esta conta, e as tabelas SLR(1) usam o FOLLOW para decidir em que colunas reduzir. Repetir até nada mudar também é como um compilador analisa o fluxo de dados de uma função com laços.` },
+  'll1-laco': { nivel: 2,
+    mundo: R`O CPython usou um parser LL(1), gerado a partir da gramática, até a versão 3.8. Na 3.9 entrou no lugar dele um parser PEG, em parte porque um token à frente obrigava a torcer a gramática.`,
+    links: [['PEP 617: novo parser PEG para o CPython', 'https://peps.python.org/pep-0617/', 'O que o LL(1) impedia o Python de escrever, com exemplos da gramática antiga.']] },
+  'lr-fecho': { nivel: 3,
+    mundo: R`É a conta que o Bison faz para montar o autômato. O relatório de <code>bison -v</code> mostra o miolo de cada estado, com um ponto simples no lugar do <code>•</code>, e a opção <code>--report=itemset</code> mostra o fecho inteiro.`,
+    links: [['Understanding Your Parser', 'https://www.gnu.org/software/bison/manual/html_node/Understanding.html', 'Manual do Bison: um relatório de verdade, lido estado por estado.']] },
+  'lr-laco': { nivel: 2,
+    mundo: R`O yacc e o Bison geram um arquivo em C com as tabelas e a função <code>yyparse</code>, que é este laço. Mudar a gramática muda as tabelas; o laço continua igual. É assim que o PostgreSQL lê SQL.` },
+  packrat: { nivel: 2,
+    mundo: R`O gerador de parser do CPython sabe fazer isto, mas só guarda as regras marcadas com <code>(memo)</code> e as recursivas à esquerda: reler dois tokens costuma sair mais barato que consultar uma tabela.`,
+    links: [['Packrat Parsing: Simple, Powerful, Lazy, Linear Time', 'https://bford.info/pub/lang/packrat-icfp02/', 'Bryan Ford, 2002. O artigo que apresentou o packrat.']] },
+  earley: { nivel: 3,
+    mundo: R`O Lark, uma biblioteca de parsing para Python, usa Earley por padrão, e por isso aceita qualquer gramática livre de contexto. Quem precisa de velocidade, e tem uma gramática que cabe no LALR(1), troca de algoritmo na mesma biblioteca.`,
+    links: [
+      ['Earley parser', 'https://en.wikipedia.org/wiki/Earley_parser', 'Wikipédia: o pseudocódigo e as contas de custo.'],
+      ['Practical Earley Parsing', 'https://webhome.cs.uvic.ca/~nigelh/Publications/PracticalEarleyParsing.pdf', 'Aycock e Horspool, 2002: o que falta a este laço quando uma regra pode ser vazia.'],
     ] },
 };
 for (const ex of EXERCISES) Object.assign(ex, META[ex.id]);

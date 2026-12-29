@@ -5,9 +5,9 @@
 <p align="center"><a href="README.md">English</a> · <strong>Português</strong></p>
 
 <p align="center">
-Um curso sobre como um parser funciona, num app nativo para macOS. Quinze capítulos vão das gramáticas<br>
-à descida recursiva, ao Pratt, ao LR, ao PEG e ao Earley, com 19 diagramas para mexer, a maioria rodando um parser de verdade sobre a sua entrada.<br>
-Depois você escreve 25 parsers em TypeScript, de um horário a um interpretador de mini-linguagem, e 720 testes os corrigem enquanto você digita.
+Um curso sobre como um parser funciona, num app nativo para macOS. Dezessete capítulos vão do lexer e das gramáticas<br>
+à descida recursiva, ao Pratt, ao LR, ao PEG e ao Earley, com 42 diagramas para mexer, a maioria rodando um parser de verdade sobre a sua entrada.<br>
+Depois você faz 32 exercícios em TypeScript, de um horário ao laço de um parser LR, e 851 testes os corrigem enquanto você digita.
 </p>
 
 <p align="center">
@@ -23,9 +23,9 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 ## O que tem dentro
 
-- **15 capítulos** em quatro grupos da barra lateral: Fundamentos (o que um parser faz, gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 24 termos e 22 fontes).
-- **19 diagramas para mexer** dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.
-- **25 exercícios em 6 módulos**, com 720 testes e 3 dicas cada. Você escreve o parser em TypeScript no editor do app; ele roda no JavaScriptCore, sem Node e sem servidor.
+- **17 capítulos** em quatro grupos da barra lateral: Fundamentos (o que um parser faz, o lexer, gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, a construção da tabela LR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 48 termos e 36 fontes).
+- **42 diagramas para mexer** dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.
+- **32 exercícios em 7 módulos**, com 851 testes no total e 3 dicas cada um. Você escreve o parser em TypeScript no editor do app, e no último módulo, o laço que roda sobre um autômato ou uma tabela prontos; ele roda no JavaScriptCore, sem Node e sem servidor.
 - **Gramática:** o `calc.gram`, a gramática de uma calculadora em EBNF, com seis regras, que você pode editar; o app a analisa enquanto você digita e a desenha em diagramas de sintaxe.
 - **Bancada de parsing:** uma expressão analisada por descida recursiva, Pratt ou shift-reduce, que dá para voltar passo a passo.
 - **Biblioteca do Scanner:** a referência dos objetos `Scanner`, `TokenStream` e `ParseError` que todo exercício usa, com um laboratório que aplica os métodos a um texto.
@@ -43,18 +43,21 @@ O capítulo de Pratt é o mais longo, com 45 seções: força de ligação, `nud
 
 | Capítulo | Diagramas |
 | --- | --- |
-| O que um parser faz | uma linha de código dos caracteres aos tokens e à árvore; a mesma entrada como CST e como AST |
-| Gramáticas | duas derivações de `1 + 2 * 3`; um texto, duas leituras; o mapa das classes de gramática |
-| Duas famílias | a ordem em que os nós nascem, de cima para baixo e de baixo para cima |
-| Descida recursiva | as três funções, a pilha de chamadas e as árvores montadas na volta de cada chamada |
-| LL(1) por tabela | a tabela de previsão, com a célula usada em cada passo |
-| Pratt | o laboratório de precedência; o laço, um token por vez |
-| LR e LALR | shift e reduce sobre uma tabela SLR(1) de 12 estados gerada pelo app; um conflito shift/reduce |
-| PEG e packrat | como a ordem das alternativas muda a linguagem; as chamadas de regra com e sem a tabela de memória |
-| Combinadores | o parser `expr` como composição de funções |
-| Earley e GLR | os conjuntos de Earley de uma gramática ambígua |
-| Erros e recuperação | três estratégias de recuperação no mesmo arquivo; uma edição incremental que refaz só o caminho até a folha alterada |
+| O que um parser faz | o mesmo programa em cinco formas; uma linha de código dos caracteres aos tokens e à árvore; a mesma entrada como CST e como AST |
+| O lexer | a construção por subconjuntos; o maior casamento, com a marca no último estado final; quanto a construção pode crescer |
+| Gramáticas | uma derivação feita por você; um texto, duas leituras; quantas árvores cabem numa expressão; de quem é o `else`; onde cada máquina perde a conta; o mapa das classes de gramática |
+| Duas famílias | quem precisa escolher primeiro, de cima para baixo ou de baixo para cima |
+| Descida recursiva | as três funções, a pilha de chamadas e as árvores montadas na volta de cada chamada; a recursão à esquerda, que não sai do lugar |
+| LL(1) por tabela | FIRST e FOLLOW, uma passada por vez; a tabela de previsão, com a célula usada em cada passo; onde a tabela tem conflito; a gramática sem recursão à esquerda e a árvore que ela dá |
+| Pratt | três disputas por um operando; o laboratório de precedência; o laço, um token por vez |
+| LR e LALR | shift e reduce sobre uma tabela SLR(1) de 12 estados gerada pelo app; um conflito que você decide, e o yacc também |
+| A construção da tabela LR | o autômato que nasce de um item só; o mesmo estado em LR(0), SLR, LR(1) e LALR |
+| PEG e packrat | como a ordem das alternativas muda a linguagem; a repetição que não devolve nada; a tabela de memória, uma célula por pergunta; as chamadas de regra com e sem ela |
+| Combinadores | cada combinador como uma caixa, chamada a chamada |
+| Earley e GLR | os conjuntos de Earley, um item por vez; a floresta de árvores; a pilha em grafo do GLR; a tabela do CYK |
+| Erros e recuperação | três estratégias de recuperação no mesmo arquivo; o modo pânico, token por token; a árvore verde e a vermelha; o que uma edição aproveita da árvore antiga; a pilha de níveis do Python |
 | Comparativo | a sua situação escolhe as linhas certas da tabela comparativa |
+| Quem usa o quê | uma linha do tempo de 1960 a 2024 |
 
 Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduzir, próximo passo) e uma frase que explica cada passo. A entrada tem limite de tamanho e cada execução tem limite de tempo, para que uma entrada patológica não trave a janela.
 
@@ -66,10 +69,11 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 | --- | --- | --- |
 | 1. Primeiros passos | Sequência, Alternativas, Repetição, Opcional | 58 |
 | 2. Recursão e estrutura | Recursão, Listas e erros precisos, Fatoração à esquerda | 54 |
-| 3. Expressões | Recursão à esquerda, Precedência, Associação à direita, Tabela de precedência, Cadeias pós-fixas | 148 |
-| 4. Pratt a fundo | O laço do Pratt, Direita e prefixo, nud e led em tabela, Led que não é binário, Ternário e atribuição, Shunting-yard | 151 |
+| 3. Expressões | Recursão à esquerda, Precedência, Associação à direita, Cadeias pós-fixas | 105 |
+| 4. Pratt a fundo | O laço do Pratt, Direita e prefixo, nud e led em tabela, Led que não é binário, Ternário e atribuição, Shunting-yard, Tabela de precedência | 194 |
 | 5. Linguagens de verdade | Lexer e tokens, JSON completo, SELECT de SQL, Parser de regex | 204 |
 | 6. Técnicas de produção | Tentativa e retorno, Mini-linguagem, Recuperação de erros | 105 |
+| 7. Tabelas e autômatos | O maior casamento, Até nada mudar, A pilha no lugar das chamadas, Fecho e desvio, Empilhar e reduzir, Perguntar uma vez só, “Prever, ler, completar” | 131 |
 
 ![O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 63 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe](../../screenshots/pt-BR/courses/parsers/exercise.png)
 
@@ -77,7 +81,7 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 - **Testes** mostra, para cada entrada, se o parser deve aceitá-la (e com que valor) ou rejeitá-la com um `ParseError` numa certa posição, ao lado do que o seu parser fez. **Só as falhas** filtra a lista, e um teste que falhou abre no **Experimentar** ou pula para a linha dele.
 - **Experimentar** roda o seu parser com qualquer entrada e desenha cada chamada de regra como uma caixa embaixo dos caracteres que ela consumiu, uma faixa por nível de aninhamento. O reprodutor refaz as chamadas uma a uma, e o clique numa caixa mostra a pilha de chamadas, o que ela devolveu e a linha que a chamou.
 - **Console** junta a saída de `console.log`, separada por teste e pelo Experimentar.
-- O painel traz a tarefa, a gramática em diagramas de sintaxe ou EBNF, o que `parse` devolve, a ideia por trás do exercício, onde a técnica aparece em compiladores de verdade e as **Dicas**, uma de cada vez. **Solução** pergunta antes de mostrar.
+- O painel traz a tarefa, a gramática em diagramas de sintaxe ou EBNF, o que `parse` devolve, o código que já vem pronto, a ideia por trás do exercício, onde a técnica aparece em compiladores de verdade e as **Dicas**, uma de cada vez. **Solução** pergunta antes de mostrar.
 - Um laço infinito esgota o tempo só do teste em que está, e a recursão à esquerda aparece com o nome da regra, em vez de um estouro de pilha.
 
 **Explicar**, ao lado de um erro de compilação ou de um teste que falhou, pede ao modelo do próprio Mac que explique por que falhou.
@@ -118,9 +122,10 @@ swift test --filter ParsersCoreTests
 Os testes do curso no repositório learn-things conferem, nos dois idiomas, que:
 
 - a solução de referência de cada exercício passa em todos os testes dele, e o código inicial falha;
-- 86 respostas erradas plausíveis por idioma, cobrindo os 25 exercícios, são recusadas cada uma por pelo menos um teste;
+- 102 respostas erradas plausíveis por idioma, cobrindo os 32 exercícios, são recusadas cada uma por pelo menos um teste;
 - um laço infinito no código do aluno esgota o tempo só do próprio teste, e uma regra com recursão à esquerda é detectada;
 - as três técnicas da bancada montam a mesma árvore, a associatividade do `^` a muda, os erros apontam o token, e a gramática com recursão à esquerda leva a descida recursiva ao laço;
+- o esperado de cada teste do último módulo é o que os motores das figuras dos capítulos calculam;
 - os motores dos diagramas batem com o guia: a tabela SLR de 12 estados, os rastros de LL(1) e de LR, as duas derivações que o Earley guarda para uma soma ambígua, as chamadas do packrat crescendo em linha reta, as três estratégias de recuperação e as sete formas do Pratt dando as mesmas árvores;
 - uma avaliação de diagrama que não termina é parada pelo watchdog, e uma entrada acima do limite não roda;
 - capítulos, diagramas, exercícios, testes, dicas e biblioteca têm a mesma forma nos dois idiomas, sem português sobrando no conteúdo em inglês nem inglês no português;

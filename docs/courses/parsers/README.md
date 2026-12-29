@@ -5,9 +5,9 @@
 <p align="center"><strong>English</strong> · <a href="README.pt-BR.md">Português</a></p>
 
 <p align="center">
-A course on how parsers work, in a native macOS app. Fifteen chapters go from grammars<br>
-to recursive descent, Pratt, LR, PEG and Earley, with 19 interactive diagrams, most of them running a real parser on your input.<br>
-Then you write 25 parsers in TypeScript, from a clock time to a mini-language interpreter, and 720 tests grade them as you type.
+A course on how parsers work, in a native macOS app. Seventeen chapters go from the lexer and grammars<br>
+to recursive descent, Pratt, LR, PEG and Earley, with 42 interactive diagrams, most of them running a real parser on your input.<br>
+Then you work through 32 exercises in TypeScript, from a clock time to the loop of an LR parser, and 851 tests grade them as you type.
 </p>
 
 <p align="center">
@@ -23,9 +23,9 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **15 chapters** in four sidebar groups: Fundamentals (what a parser does, grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 24 terms, and 22 sources).
-- **19 interactive diagrams** inside the chapters. Most run the technique on the guide's own engine: you pick or type an input and see what the parser does with it, step by step where there are steps.
-- **25 exercises in 6 modules**, with 720 tests and 3 hints each. You write the parser in TypeScript in the app's editor; it runs on JavaScriptCore, with no Node and no server.
+- **17 chapters** in four sidebar groups: Fundamentals (what a parser does, the lexer, grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, building the LR table, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 48 terms, and 36 sources).
+- **42 interactive diagrams** inside the chapters. Most run the technique on the guide's own engine: you pick or type an input and see what the parser does with it, step by step where there are steps.
+- **32 exercises in 7 modules**, with 851 tests in all and 3 hints each. You write the parser in TypeScript in the app's editor, and in the last module, the loop that runs on a ready-made automaton or table; it runs on JavaScriptCore, with no Node and no server.
 - **Grammar:** `calc.gram`, a six-rule calculator grammar in EBNF that you can edit, analyzed as you type and drawn as syntax diagrams.
 - **Parsing bench:** one expression parsed by recursive descent, Pratt or shift-reduce, rewound step by step.
 - **Scanner library:** the reference for the `Scanner`, `TokenStream` and `ParseError` objects every exercise uses, with a lab that runs the methods on a text.
@@ -43,18 +43,21 @@ The Pratt chapter is the longest, with 45 sections: binding power, `nud` and `le
 
 | Chapter | Diagrams |
 | --- | --- |
-| What a parser does | one line of code from characters to tokens to tree; the same input as a CST and as an AST |
-| Grammars | two derivations of `1 + 2 * 3`; one text, two readings; a map of the grammar classes |
-| Two families | the order in which nodes are created, top-down and bottom-up |
-| Recursive descent | the three functions, the call stack and the trees built as calls return |
-| Table-driven LL(1) | the prediction table, with the cell used at each step |
-| Pratt | the precedence lab; the loop, one token at a time |
-| LR and LALR | shift and reduce over a 12-state SLR(1) table the app generates; a shift/reduce conflict |
-| PEG and packrat | how the order of alternatives changes the language; rule calls with and without the memo table |
-| Combinators | the `expr` parser as function composition |
-| Earley and GLR | the Earley sets of an ambiguous grammar |
-| Errors and recovery | three recovery strategies on the same file; an incremental edit that rebuilds only the path to the changed leaf |
+| What a parser does | the same program in five forms; one line of code from characters to tokens to tree; the same input as a CST and as an AST |
+| The lexer | the subset construction; maximal munch, with a mark on the last accepting state; how large the construction can get |
+| Grammars | a derivation you carry out; one text, two readings; how many trees fit in one expression; whose `else` it is; where each machine loses count; a map of the grammar classes |
+| Two families | who has to choose first, top-down or bottom-up |
+| Recursive descent | the three functions, the call stack and the trees built as calls return; left recursion, the call that goes nowhere |
+| Table-driven LL(1) | FIRST and FOLLOW, one pass at a time; the prediction table, with the cell used at each step; where the table has a conflict; the grammar without left recursion and the tree it gives |
+| Pratt | three tugs of war over an operand; the precedence lab; the loop, one token at a time |
+| LR and LALR | shift and reduce over a 12-state SLR(1) table the app generates; a conflict you settle, and yacc does too |
+| Building the LR table | the automaton that grows from a single item; the same state in LR(0), SLR, LR(1) and LALR |
+| PEG and packrat | how the order of alternatives changes the language; the repetition that gives nothing back; the memo table, one cell per question; rule calls with and without it |
+| Combinators | each combinator as a box, call by call |
+| Earley and GLR | the Earley sets, one item at a time; the forest of trees; GLR's graph-structured stack; the CYK table |
+| Errors and recovery | three recovery strategies on the same file; panic mode, token by token; the green tree and the red one; what an edit can keep from the old tree; Python's stack of levels |
 | Comparison | your situation picks the matching rows of the comparison table |
+| Who uses what | a timeline from 1960 to 2024 |
 
 The step-by-step diagrams have a player (start, previous, play, next) and a sentence explaining each step. Inputs have a length limit and every run has a time limit, so a pathological input can't freeze the window.
 
@@ -66,10 +69,11 @@ The step-by-step diagrams have a player (start, previous, play, next) and a sent
 | --- | --- | --- |
 | 1. First steps | Sequence, Alternatives, Repetition, Optional | 58 |
 | 2. Recursion and structure | Recursion, Lists and precise errors, Left factoring | 54 |
-| 3. Expressions | Left recursion, Precedence, Right-associativity, Precedence table, Postfix chains | 148 |
-| 4. Pratt in depth | The Pratt loop, Right side and prefix, nud and led in a table, Leds that are not binary, Ternary and assignment, Shunting-yard | 151 |
+| 3. Expressions | Left recursion, Precedence, Right-associativity, Postfix chains | 105 |
+| 4. Pratt in depth | The Pratt loop, Right side and prefix, nud and led in a table, Leds that are not binary, Ternary and assignment, Shunting-yard, Precedence table | 194 |
 | 5. Real languages | Lexer and tokens, Full JSON, SQL SELECT, Regex parser | 204 |
 | 6. Production techniques | Try and backtrack, Mini-language, Error recovery | 105 |
+| 7. Tables and automata | Maximal munch, Until nothing changes, A stack instead of calls, Closure and goto, Shift and reduce, Ask only once, “Predict, scan, complete” | 131 |
 
 ![The Full JSON exercise solved: the TypeScript editor with the parser, the 63 tests passed below it, and the inspector with the task and the grammar as syntax diagrams](../../screenshots/courses/parsers/exercise.png)
 
@@ -77,7 +81,7 @@ The step-by-step diagrams have a player (start, previous, play, next) and a sent
 - **Tests** shows, for each input, whether the parser should accept it (and with what value) or reject it with a `ParseError` at a given position, next to what your parser did. **Failures only** filters the list, and a failed test opens in **Try it** or jumps to its line.
 - **Try it** runs your parser on any input and draws every rule call as a box under the characters it consumed, one row per level of nesting. The player replays the calls one by one, and clicking a box shows its call stack, what it returned and the line that called it.
 - **Console** collects `console.log` output, grouped by test and by Try it.
-- The inspector holds the task, the grammar as syntax diagrams or EBNF, what `parse` returns, the idea behind the exercise, where the technique shows up in real compilers, and the **Hints**, one at a time. **Solution** asks before showing it.
+- The inspector holds the task, the grammar as syntax diagrams or EBNF, what `parse` returns, the code that comes ready, the idea behind the exercise, where the technique shows up in real compilers, and the **Hints**, one at a time. **Solution** asks before showing it.
 - An infinite loop times out only the test it is in, and left recursion is reported by name instead of a stack overflow.
 
 **Explain**, next to a compile error or a failed test, asks the Mac's on-device model why it failed.
@@ -118,9 +122,10 @@ swift test --filter ParsersCoreTests
 The course's tests in the learn-things repository check, in both languages, that:
 
 - every exercise's reference solution passes all its tests and the starter code fails them;
-- 86 plausible wrong answers per language, covering all 25 exercises, are each refused by at least one test;
+- 102 plausible wrong answers per language, covering all 32 exercises, are each refused by at least one test;
 - an infinite loop in student code times out only its own test, and a left-recursive rule is detected;
 - the three bench techniques build the same tree, `^` associativity changes it, errors point at the token, and the left-recursive grammar sends recursive descent into its loop;
+- the expected value of every test in the last module is what the engines behind the chapters' figures compute;
 - the diagram engines match the guide: the 12-state SLR table, the LL(1) and LR traces, both derivations Earley keeps for an ambiguous sum, packrat calls growing linearly, the three recovery strategies, and the seven Pratt forms giving the same trees;
 - a runaway diagram evaluation is stopped by the watchdog, and inputs over the limit are not run;
 - the chapters, diagrams, exercises, tests, hints and library have the same shape in both languages, with no Portuguese left in the English content and no English in the Portuguese;

@@ -27,7 +27,7 @@ private let ptTrailingComma = "{ if (s.check(']')) break; itens.push(elemento())
 private let enTrailingComma = "{ if (s.check(']')) break; items.push(element()); }"
 
 private let wrongAnswers: [WrongAnswer] = [
-    // English (86 mutations across all 25 exercises)
+    // English (102 mutations across all 32 exercises)
     wrong(.en, "hora", "accepts trailing garbage", "s.expectEnd();", ""),
     wrong(.en, "hora", "digit with repetition", "s.expect(/[0-9]/, 'a digit');", "s.expect(/[0-9]+/, 'a digit');"),
     wrong(.en, "literais", "false returns true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -114,8 +114,24 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.en, "sql", "ORDER BY accepts trailing comma", "while (ts.match('op', ',')) orderBy.push(item());", "while (ts.match('op', ',')) { if (!ts.check('ident')) break; orderBy.push(item()); }"),
     wrong(.en, "sql", "the comma in ORDER BY is optional", "while (ts.match('op', ',')) orderBy.push(item());", "while (ts.match('op', ',') || ts.check('ident')) orderBy.push(item());"),
     wrong(.en, "sql", "the comma between columns is optional", "while (ts.match('op', ',')) cols.push(ts.expect('ident').value);", "while (ts.match('op', ',') || ts.check('ident')) cols.push(ts.expect('ident').value);"),
+    wrong(.en, "lexer-maximo", "stops at the first accepting state", "if (accepts[state]) mark = { type: accepts[state], end: s.pos };", "if (accepts[state]) { mark = { type: accepts[state], end: s.pos }; break; }"),
+    wrong(.en, "lexer-maximo", "doesn't go back to the mark", "s.pos = mark.end;", ""),
+    wrong(.en, "lexer-maximo", "error where it got stuck", "'no rule accepts what starts here', start", "'no rule accepts what starts here'"),
+    wrong(.en, "first-follow", "a single pass", "while (pass());", "pass();"),
+    wrong(.en, "first-follow", "a sequence stops at its first symbol", "if (!nullable.has(x)) return { tokens, empty: false };", "return { tokens, empty: false };"),
+    wrong(.en, "first-follow", "only the last symbol inherits FOLLOW", "if (rest.empty && addAll(after, follow[lhs]))", "if (i === rhs.length - 1 && addAll(after, follow[lhs]))"),
+    wrong(.en, "ll1-laco", "pushes the right side without reversing it", "rightSide[production].toReversed()", "rightSide[production]"),
+    wrong(.en, "ll1-laco", "choosing a production consumes a token", "used.push(production);", "used.push(production); ts.next();"),
+    wrong(.en, "lr-fecho", "closure does a single round", "for (const item of state) {", "for (const item of items) {"),
+    wrong(.en, "lr-fecho", "goto without the closure", "return closure(waiting", "return (waiting"),
+    wrong(.en, "lr-laco", "asks GOTO before popping", "states.length -= length; ", "const next = GOTO[states.at(-1)][lhs]; states.length -= length; states.push(next); return value; "),
+    wrong(.en, "lr-laco", "a reduction consumes the token", "values.push(value);", "values.push(value); ts.next();"),
+    wrong(.en, "packrat", "stores only the successes", "if (memo.has(key))", "if (memo.get(key))"),
+    wrong(.en, "packrat", "the key is only the position", "rule.name + '@' + pos", "String(pos)"),
+    wrong(.en, "earley", "completes from the previous set", "of sets[item.origin])", "of sets[k - 1])"),
+    wrong(.en, "earley", "skips the items that go in during the loop", "for (const item of sets[k]) {", "for (const item of [...sets[k]]) {"),
 
-    // Portuguese (86 mutations across all 25 exercises)
+    // Portuguese (102 mutations across all 32 exercises)
     wrong(.pt, "hora", "aceita lixo depois da hora", "s.expectEnd();", ""),
     wrong(.pt, "hora", "dígito com repetição", "s.expect(/[0-9]/, 'um dígito');", "s.expect(/[0-9]+/, 'um dígito');"),
     wrong(.pt, "literais", "false devolve true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -202,6 +218,22 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.pt, "sql", "ORDER BY aceita vírgula no fim", "while (ts.match('op', ',')) orderBy.push(item());", "while (ts.match('op', ',')) { if (!ts.check('ident')) break; orderBy.push(item()); }"),
     wrong(.pt, "sql", "a vírgula do ORDER BY é opcional", "while (ts.match('op', ',')) orderBy.push(item());", "while (ts.match('op', ',') || ts.check('ident')) orderBy.push(item());"),
     wrong(.pt, "sql", "a vírgula entre colunas é opcional", "while (ts.match('op', ',')) cols.push(ts.expect('ident').value);", "while (ts.match('op', ',') || ts.check('ident')) cols.push(ts.expect('ident').value);"),
+    wrong(.pt, "lexer-maximo", "para no primeiro estado final", "if (aceita[estado]) marca = { tipo: aceita[estado], fim: s.pos };", "if (aceita[estado]) { marca = { tipo: aceita[estado], fim: s.pos }; break; }"),
+    wrong(.pt, "lexer-maximo", "não volta à marca", "s.pos = marca.fim;", ""),
+    wrong(.pt, "lexer-maximo", "erro onde a leitura travou", "'nenhuma regra aceita o que começa aqui', inicio", "'nenhuma regra aceita o que começa aqui'"),
+    wrong(.pt, "first-follow", "uma passada só", "while (passada());", "passada();"),
+    wrong(.pt, "first-follow", "a sequência para no primeiro símbolo", "if (!anulavel.has(x)) return { tokens, vazio: false };", "return { tokens, vazio: false };"),
+    wrong(.pt, "first-follow", "só o último símbolo herda o FOLLOW", "if (resto.vazio && junta(seguinte, follow[lhs]))", "if (i === rhs.length - 1 && junta(seguinte, follow[lhs]))"),
+    wrong(.pt, "ll1-laco", "empilha o lado direito sem inverter", "ladoDireito[producao].toReversed()", "ladoDireito[producao]"),
+    wrong(.pt, "ll1-laco", "escolher a produção consome um token", "usadas.push(producao);", "usadas.push(producao); ts.next();"),
+    wrong(.pt, "lr-fecho", "o fecho faz uma rodada só", "for (const item of estado) {", "for (const item of itens) {"),
+    wrong(.pt, "lr-fecho", "desvio sem o fecho", "return fecho(esperavam", "return (esperavam"),
+    wrong(.pt, "lr-laco", "consulta o GOTO antes de desempilhar", "estados.length -= tamanho; ", "const destino = GOTO[estados.at(-1)][lhs]; estados.length -= tamanho; estados.push(destino); return valor; "),
+    wrong(.pt, "lr-laco", "a redução consome o token", "valores.push(valor);", "valores.push(valor); ts.next();"),
+    wrong(.pt, "packrat", "guarda só os sucessos", "if (memo.has(chave))", "if (memo.get(chave))"),
+    wrong(.pt, "packrat", "a chave é só a posição", "regra.nome + '@' + pos", "String(pos)"),
+    wrong(.pt, "earley", "completa a partir do conjunto anterior", "of conjuntos[item.origem])", "of conjuntos[k - 1])"),
+    wrong(.pt, "earley", "não examina os itens que entram durante o laço", "for (const item of conjuntos[k]) {", "for (const item of [...conjuntos[k]]) {"),
 ]
 
 @Test(arguments: AppLanguage.allCases)

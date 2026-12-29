@@ -14,7 +14,7 @@ O índice é montado no idioma do app, a partir do mesmo conteúdo que os cursos
 |---|---|---|
 | Rust, Go, Shell | uma seção de capítulo (`##`); um exercício ou previsão (título e enunciado) | ~440 seções, 273 exercícios |
 | SQL | uma seção do guia; um exercício ou pergunta do guia; um exercício da prática | 356 seções, 34 da prática, mais os itens do guia |
-| Parsers | uma seção de capítulo (o glossário do curso é um capítulo, então entra junto); um exercício; uma seção da Biblioteca do Scanner | 64 seções, 25 exercícios |
+| Parsers | uma seção de capítulo (o glossário do curso é um capítulo, então entra junto); um exercício; uma seção da Biblioteca do Scanner | 64 seções, 32 exercícios |
 | TCP | uma leitura, dividida em seções; um checkpoint (título e resumo) | 5 + 5 leituras, 6 + 6 checkpoints (TCP e HTTP) |
 
 Ficam de fora:

@@ -354,3 +354,18 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   depois de `window.orderBack(nil)`; sem isso nem os botões respondem, e o teste não prova nada. Clique primeiro num botão
   comum, como controle, e não fixe `figureStep` numa figura em que o clique muda o passo. Figura com link pede um
   `OpenURLAction` no ambiente: sem ele, o `parsers://` vai para o sistema, que abre um alerta na tela do Mac.
+
+## Exercícios com código pronto (dezembro de 2026)
+
+- **O `prelude` de um exercício roda no mesmo escopo do `scanner.js` e do corretor.** Uma função chamada `mostra`,
+  `descreve` ou `grudenta` toma o lugar da que já existe lá, e o erro aparece longe. Ele também não passa pelo Sucrase:
+  é JavaScript puro, e os tipos vão em `dts`.
+- **O que o aluno chama e não está no editor aparece no painel**, em "Já vem pronto". Nome novo no `prelude` pede linhas
+  curtas: a tabela cabe sem rolar com até 37 caracteres.
+- **A saída de `exemplos` é texto, como o playground escreve o valor**, e não a lista ou o objeto em JSON. Com outro tipo,
+  o arquivo inteiro deixa de ser lido.
+- **O esperado de um exercício que repete uma figura sai do motor da figura.** `TableExerciseTests` refaz cada teste do
+  módulo "Tabelas e autômatos" assim, e compara a tabela pronta com a dela. Mudou a numeração ou a notação da figura,
+  ele falha.
+- **Código inicial sem memória também precisa terminar.** No `packrat`, doze parênteses estouram o limite de 500 mil chamadas
+  e a falha vira tempo esgotado, que não ensina nada. O teste mais fundo tem oito.

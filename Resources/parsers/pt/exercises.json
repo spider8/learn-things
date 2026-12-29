@@ -5,7 +5,8 @@
   "Expressões",
   "Pratt a fundo",
   "Linguagens de verdade",
-  "Técnicas de produção"
+  "Técnicas de produção",
+  "Tabelas e autômatos"
  ],
  "reference": [
   [
@@ -6483,6 +6484,1580 @@
     ]
    ],
    "marksField": "erros"
+  },
+  {
+   "id": "lexer-maximo",
+   "mod": 6,
+   "title": "O maior casamento",
+   "concept": "autômato com uma marca no último estado final",
+   "tags": [
+    "lexer",
+    "autômato",
+    "maior casamento"
+   ],
+   "summary": "Um lexer roda um autômato: enquanto há seta para o próximo caractere, ele anda. O autômato deste exercício já vem pronto, e é o mesmo da figura do capítulo do lexer. Falta o laço, que vai <b>o mais longe que puder</b>, lembra o último estado final por que passou e, quando trava, volta a ele.",
+   "grammar": "(* espaços entre tokens são descartados *)\nentrada = { token } ;\ntoken   = NUM | ID | LT | LE | SET | EQ | NE ;\nNUM     = digito { digito } [ \".\" digito { digito } ] ;\nID      = letra { letra | digito } ;\nLT      = \"<\" ;\nLE      = \"<=\" ;\nSET     = \"=\" ;\nEQ      = \"==\" ;\nNE      = \"!=\" ;\nletra   = \"a\"..\"z\" ;\ndigito  = \"0\"..\"9\" ;",
+   "returns": "A lista dos tokens, na ordem, cada um como <code>CLASSE:texto</code>. Se nenhuma regra aceita o que começa numa posição, lance <code>ParseError</code> na posição <b>em que o token começaria</b>: em <code>a!b</code> é a do <code>!</code>, que é 1, embora a leitura só trave no <code>b</code>.",
+   "dts": "/** d[estado][classe]: o próximo estado, ou undefined quando não há seta. O estado inicial é 0. */\ndeclare const d: readonly { readonly [classe: string]: number | undefined }[];\n/** aceita[estado]: a classe do token que termina nesse estado, ou undefined se ele não é final. */\ndeclare const aceita: { readonly [estado: number]: string | undefined };\n/** A coluna de d em que o caractere c está. */\ndeclare function classe(c: string): string;",
+   "prelude": "// d[estado][classe]: para onde ir\nconst d = [\n  { letra: 4, digito: 1,    // 0: começo\n    '<': 5, '=': 7, '!': 9 },\n  { digito: 1, '.': 2 },    // 1: 12\n  { digito: 3 },            // 2: 12.\n  { digito: 3 },            // 3: 12.5\n  { letra: 4, digito: 4 },  // 4: x1\n  { '=': 6 },               // 5: <\n  {},                       // 6: <=\n  { '=': 8 },               // 7: =\n  {},                       // 8: ==\n  { '=': 10 },              // 9: !\n  {},                       // 10: !=\n];\n\n// aceita[estado]: a classe do token\nconst aceita = {\n  1: 'NUM', 3: 'NUM', 4: 'ID',\n  5: 'LT', 6: 'LE', 7: 'SET',\n  8: 'EQ', 10: 'NE',\n};\n\n// A coluna de d para o caractere c\nfunction classe(c) {\n  if (/[a-z]/.test(c)) return 'letra';\n  if (/[0-9]/.test(c)) return 'digito';\n  return c;\n}",
+   "exemplos": [
+    [
+     "x1<=12.5",
+     "[\"ID:x1\", \"LE:<=\", \"NUM:12.5\"]"
+    ],
+    [
+     "a===b",
+     "[\"ID:a\", \"EQ:==\", \"SET:=\", \"ID:b\"]"
+    ],
+    [
+     "iff<if",
+     "[\"ID:iff\", \"LT:<\", \"ID:if\"]",
+     "aqui if é um nome como outro qualquer"
+    ]
+   ],
+   "theory": "<p>O <code>1</code> de <code>12.5</code> já é um número completo, e mesmo assim o lexer continua: a regra é o <b>maior casamento</b>. O risco de ir longe aparece em <code>12.x</code>. O ponto podia ser o começo de uma fração, e só no <code>x</code> se descobre que não era. A leitura passou do fim do número.</p><p>A saída é guardar uma <b>marca</b>. A cada estado final, anote a classe do token e a posição logo depois dele. Quando não houver mais seta, o token é o da marca, e a leitura recomeça dali: o que foi lido depois dela fica para o próximo token. Se não há marca, nenhuma regra aceita o que começa ali.</p>",
+   "hints": [
+    "Duas variáveis bastam: <code>estado</code>, que começa em 0, e <code>marca</code>, que começa em <code>null</code>. Ande enquanto <code>d[estado][classe(s.peek())]</code> não for <code>undefined</code>. No fim do texto, <code>s.peek()</code> devolve <code>''</code>, e não há seta para ele.",
+    "Não pare no primeiro estado final. A cada um, troque a marca por uma nova, com <code>aceita[estado]</code> e o <code>s.pos</code> depois do caractere, e siga andando.",
+    "Depois do laço, faça <code>s.pos = marca.fim</code>. Sem isso, <code>12.x</code> perde o ponto e é aceito. E o erro leva a posição do começo do token: <code>s.error('…', inicio)</code>."
+   ],
+   "sample": "x1<=12.5",
+   "starter": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  s = new Scanner(src);\n  const tokens: string[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(proximoToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\n// Lê um token a partir de s.pos e devolve CLASSE:texto.\nfunction proximoToken(): string {\n  const inicio = s.pos;\n  // Ande pelo autômato a partir do estado 0, com uma marca no último estado final.\n  // Por enquanto, cada caractere vira um token.\n  s.next();\n  return 'ID:' + s.src.slice(inicio, s.pos);\n}\n",
+   "solution": "let s: Scanner;\n\ntype Marca = { tipo: string; fim: number };\n\nfunction parse(src: string): string[] {\n  s = new Scanner(src);\n  const tokens: string[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(proximoToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\n// Lê um token a partir de s.pos e devolve CLASSE:texto.\nfunction proximoToken(): string {\n  const inicio = s.pos;\n  let estado = 0;\n  let marca: Marca | null = null;\n\n  for (;;) {\n    const proximo = d[estado][classe(s.peek())];\n    if (proximo === undefined) break;   // não há seta: travou\n    estado = proximo;\n    s.next();\n    if (aceita[estado]) marca = { tipo: aceita[estado], fim: s.pos };\n  }\n\n  if (!marca) s.error('nenhuma regra aceita o que começa aqui', inicio);\n  s.pos = marca.fim;   // o que foi lido depois da marca fica para o próximo token\n  return marca.tipo + ':' + s.src.slice(inicio, s.pos);\n}\n",
+   "tests": [
+    {
+     "in": "x1<=12.5",
+     "out": [
+      "ID:x1",
+      "LE:<=",
+      "NUM:12.5"
+     ],
+     "outShort": "[\"ID:x1\", \"LE:<=\", \"NUM:12.5\"]",
+     "outPretty": "[\"ID:x1\", \"LE:<=\", \"NUM:12.5\"]"
+    },
+    {
+     "in": "a===b",
+     "out": [
+      "ID:a",
+      "EQ:==",
+      "SET:=",
+      "ID:b"
+     ],
+     "outShort": "[\"ID:a\", \"EQ:==\", \"SET:=\", \"ID:b\"]",
+     "outPretty": "[\"ID:a\", \"EQ:==\", \"SET:=\", \"ID:b\"]"
+    },
+    {
+     "in": "iff<if",
+     "out": [
+      "ID:iff",
+      "LT:<",
+      "ID:if"
+     ],
+     "outShort": "[\"ID:iff\", \"LT:<\", \"ID:if\"]",
+     "outPretty": "[\"ID:iff\", \"LT:<\", \"ID:if\"]"
+    },
+    {
+     "in": "<==",
+     "out": [
+      "LE:<=",
+      "SET:="
+     ],
+     "outShort": "[\"LE:<=\", \"SET:=\"]",
+     "outPretty": "[\"LE:<=\", \"SET:=\"]"
+    },
+    {
+     "in": "",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "7",
+     "out": [
+      "NUM:7"
+     ],
+     "outShort": "[\"NUM:7\"]",
+     "outPretty": "[\"NUM:7\"]"
+    },
+    {
+     "in": "  taxa  =  0.25 ",
+     "out": [
+      "ID:taxa",
+      "SET:=",
+      "NUM:0.25"
+     ],
+     "outShort": "[\"ID:taxa\", \"SET:=\", \"NUM:0.25\"]",
+     "outPretty": "[\"ID:taxa\", \"SET:=\", \"NUM:0.25\"]"
+    },
+    {
+     "in": "n!=100",
+     "out": [
+      "ID:n",
+      "NE:!=",
+      "NUM:100"
+     ],
+     "outShort": "[\"ID:n\", \"NE:!=\", \"NUM:100\"]",
+     "outPretty": "[\"ID:n\", \"NE:!=\", \"NUM:100\"]"
+    },
+    {
+     "in": "====",
+     "out": [
+      "EQ:==",
+      "EQ:=="
+     ],
+     "outShort": "[\"EQ:==\", \"EQ:==\"]",
+     "outPretty": "[\"EQ:==\", \"EQ:==\"]"
+    },
+    {
+     "in": "<<=",
+     "out": [
+      "LT:<",
+      "LE:<="
+     ],
+     "outShort": "[\"LT:<\", \"LE:<=\"]",
+     "outPretty": "[\"LT:<\", \"LE:<=\"]"
+    },
+    {
+     "in": "1a",
+     "out": [
+      "NUM:1",
+      "ID:a"
+     ],
+     "outShort": "[\"NUM:1\", \"ID:a\"]",
+     "outPretty": "[\"NUM:1\", \"ID:a\"]"
+    },
+    {
+     "in": "a1b2==3.10<z",
+     "out": [
+      "ID:a1b2",
+      "EQ:==",
+      "NUM:3.10",
+      "LT:<",
+      "ID:z"
+     ],
+     "outShort": "[\"ID:a1b2\", \"EQ:==\", \"NUM:3.10\", \"LT:<\", \"ID:z\"]",
+     "outPretty": "[\"ID:a1b2\", \"EQ:==\", \"NUM:3.10\", \"LT:<\", \"ID:z\"]"
+    },
+    {
+     "in": "= = <\n=",
+     "out": [
+      "SET:=",
+      "SET:=",
+      "LT:<",
+      "SET:="
+     ],
+     "outShort": "[\"SET:=\", \"SET:=\", \"LT:<\", \"SET:=\"]",
+     "outPretty": "[\"SET:=\", \"SET:=\", \"LT:<\", \"SET:=\"]"
+    },
+    {
+     "in": "12.x",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1.2.3",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "a!b",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "7.",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": ".5",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "x = !",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "a<=12..5",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "a + b",
+     "reject": true,
+     "pos": 2
+    }
+   ],
+   "nivel": 2,
+   "mundo": "Um gerador de lexer, como o flex, escreve a tabela e este laço a partir das expressões regulares. O PostgreSQL usa o flex. O compilador do TypeScript tem o lexer escrito à mão: nele o estado não é um número, é a linha em que o programa está."
+  },
+  {
+   "id": "first-follow",
+   "mod": 6,
+   "title": "Até nada mudar",
+   "concept": "FIRST e FOLLOW por ponto fixo",
+   "tags": [
+    "LL(1)",
+    "FIRST e FOLLOW",
+    "ponto fixo"
+   ],
+   "summary": "Calcule o <b>FIRST</b> e o <b>FOLLOW</b> de qualquer gramática, como o app faz na figura do capítulo de LL(1). As regras dependem umas das outras. A saída é aplicar todas em passadas, até uma passada inteira não mudar nada.<br><br>A entrada é a própria gramática, em texto. O <code>;</code> separa as regras, e o <code>|</code>, as alternativas; uma alternativa sem nada é a vazia. Quem tem regra é não-terminal, e o resto é terminal. O símbolo inicial é o da primeira regra.",
+   "grammar": "(* a forma da entrada: S: A b; A: a | *)\ngramatica   = regra { \";\" regra } ;\nregra       = simbolo \":\" alternativa { \"|\" alternativa } ;\nalternativa = { simbolo } ;\nsimbolo     = ? caracteres seguidos, sem espaço, \":\", \"|\" nem \";\" ? ;",
+   "returns": "Um objeto com três campos. <code>first</code> e <code>follow</code> têm um texto por não-terminal, com os terminais separados por espaço; <code>anulavel</code> traz os não-terminais que podem sumir. Quem monta esse objeto a partir dos seus conjuntos, e põe tudo em ordem alfabética, é a função <code>resposta</code>, que já vem pronta.",
+   "dts": "interface Regra {\n  /** O não-terminal que a regra define. */\n  readonly lhs: string;\n  /** Os símbolos do lado direito. A alternativa vazia é []. */\n  readonly rhs: readonly string[];\n}\n/** Um conjunto de terminais por símbolo. */\ntype Conjuntos = { readonly [simbolo: string]: Set<string> };\n/** As regras da gramática, uma por alternativa, na ordem do texto. */\ndeclare function lerGramatica(src: string): Regra[];\n/** Os conjuntos antes da primeira passada: o FIRST de cada terminal é ele mesmo, e o $ já está no FOLLOW do símbolo inicial. Terminal não tem FOLLOW: follow[terminal] é undefined. */\ndeclare function comeco(regras: readonly Regra[]): { first: Conjuntos; follow: Conjuntos; anulavel: Set<string> };\n/** Põe em destino tudo o que há em origem. Devolve true se entrou alguma coisa nova. */\ndeclare function junta(destino: Set<string>, origem: Iterable<string>): boolean;\n/** O objeto que parse devolve, com tudo em ordem alfabética. */\ndeclare function resposta(first: Conjuntos, follow: Conjuntos, anulavel: Set<string>): object;",
+   "prelude": "// Uma regra por alternativa:\n// { lhs, rhs }\nfunction lerGramatica(src) {\n  const s = new Scanner(src), regras = [];\n  const simbolo = () => {\n    s.skipWs();\n    return s.match(/[^\\s:|;]+/);\n  };\n  do {\n    const lhs = simbolo();\n    if (!lhs) s.error('esperava uma regra');\n    s.skipWs();\n    s.expect(':');\n    do {\n      const rhs = [];\n      let x;\n      while ((x = simbolo())) rhs.push(x);\n      regras.push({ lhs, rhs });\n    } while (s.match('|'));\n  } while (s.match(';') && s.src.slice(s.pos).trim());\n  s.skipWs();\n  s.expectEnd();\n  return regras;\n}\n\n// Os conjuntos antes da primeira passada\nfunction comeco(regras) {\n  const first = {}, follow = {};\n  for (const { lhs } of regras) {\n    first[lhs] = new Set();\n    follow[lhs] = new Set();\n  }\n  // O FIRST de um terminal é ele mesmo.\n  for (const { rhs } of regras) {\n    for (const x of rhs) first[x] ??= new Set([x]);\n  }\n  follow[regras[0].lhs].add('$');\n  return { first, follow, anulavel: new Set() };\n}\n\n// true se entrou algo novo em destino\nfunction junta(destino, origem) {\n  const antes = destino.size;\n  for (const x of origem) destino.add(x);\n  return destino.size > antes;\n}\n\nfunction resposta(first, follow, anulavel) {\n  const texto = (c) => [...c].sort().join(' ');\n  const r = { first: {}, follow: {} };\n  for (const x of Object.keys(follow)) {\n    r.first[x] = texto(first[x]);\n    r.follow[x] = texto(follow[x]);\n  }\n  r.anulavel = texto(anulavel);\n  return r;\n}",
+   "exemplos": [
+    [
+     "S: A B c;\nA: a |;\nB: b |",
+     "{ first: {\n    S: \"a b c\",\n    A: \"a\",\n    B: \"b\" },\n  follow: {\n    S: \"$\",\n    A: \"b c\",\n    B: \"c\" },\n  anulavel: \"A B\" }"
+    ],
+    [
+     "L: [ I ];\nI: n M |;\nM: , n M |",
+     "{ first: {\n    L: \"[\",\n    I: \"n\",\n    M: \",\" },\n  follow: {\n    L: \"$\",\n    I: \"]\",\n    M: \"]\" },\n  anulavel: \"I M\" }"
+    ]
+   ],
+   "theory": "<p>FIRST e FOLLOW saem da mesma conta: <b>com que terminais uma sequência de símbolos pode começar?</b> Junte o FIRST do primeiro. Se ele for anulável, junte o do segundo, e assim por diante. Se todos puderem sumir, a sequência inteira pode.</p><p>Com ela, cada regra <code>A → α</code> dá quatro contas:</p><ul><li>os começos de <code>α</code> entram em FIRST(A);</li><li>se <code>α</code> pode sumir, A é anulável;</li><li>para cada não-terminal B em <code>α</code>, os começos do que vem <b>depois</b> de B entram em FOLLOW(B);</li><li>se o que vem depois de B pode sumir, FOLLOW(A) também entra em FOLLOW(B).</li></ul><p>Uma passada só não chega, porque uma regra pode usar um conjunto que ainda não está completo. Repita até nenhum crescer. O fim é certo: os conjuntos só crescem, e há um número finito de terminais.</p>",
+   "hints": [
+    "<code>junta</code> devolve <code>true</code> quando algo novo entrou. Em <code>passada</code>, comece com <code>let mudou = false</code> e escreva <code>if (junta(…)) mudou = true</code> em cada conta. Não use <code>mudou = mudou || junta(…)</code>: depois do primeiro <code>true</code>, o <code>junta</code> deixa de ser chamado.",
+    "Em <code>comecos</code>, percorra os símbolos juntando <code>first[x]</code>, e pare no primeiro que não for anulável, com <code>vazio: false</code>. Se o laço chegar ao fim, a sequência toda pode sumir. Uma sequência sem símbolos já é esse caso.",
+    "Para o FOLLOW de <code>rhs[i]</code>, o que vem depois é <code>comecos(rhs.slice(i + 1))</code>. Junte os tokens; se <code>vazio</code>, junte também <code>follow[lhs]</code>. E em <code>parse</code>, troque a chamada solta por <code>while (passada());</code>."
+   ],
+   "sample": "S: A B c; A: a |; B: b |",
+   "starter": "let regras: Regra[];\nlet first: Conjuntos;\nlet follow: Conjuntos;\nlet anulavel: Set<string>;\n\nfunction parse(src: string): object {\n  regras = lerGramatica(src);\n  ({ first, follow, anulavel } = comeco(regras));\n  passada();   // uma vez só não basta\n  return resposta(first, follow, anulavel);\n}\n\n// Com que terminais a sequência pode começar, e se ela inteira pode sumir.\nfunction comecos(simbolos: readonly string[]): { tokens: Set<string>; vazio: boolean } {\n  const tokens = new Set<string>();\n  // ...\n  return { tokens, vazio: false };\n}\n\n// Aplica as contas a cada regra, uma vez. Devolve true se algum conjunto cresceu.\nfunction passada(): boolean {\n  let mudou = false;\n  for (const { lhs, rhs } of regras) {\n    // FIRST(lhs) e anulavel saem de comecos(rhs).\n    // FOLLOW de cada não-terminal de rhs sai do que vem depois dele.\n  }\n  return mudou;\n}\n",
+   "solution": "let regras: Regra[];\nlet first: Conjuntos;\nlet follow: Conjuntos;\nlet anulavel: Set<string>;\n\nfunction parse(src: string): object {\n  regras = lerGramatica(src);\n  ({ first, follow, anulavel } = comeco(regras));\n  while (passada());\n  return resposta(first, follow, anulavel);\n}\n\n// Com que terminais a sequência pode começar, e se ela inteira pode sumir.\nfunction comecos(simbolos: readonly string[]): { tokens: Set<string>; vazio: boolean } {\n  const tokens = new Set<string>();\n  for (const x of simbolos) {\n    junta(tokens, first[x]);\n    if (!anulavel.has(x)) return { tokens, vazio: false };\n  }\n  return { tokens, vazio: true };\n}\n\n// Aplica as contas a cada regra, uma vez. Devolve true se algum conjunto cresceu.\nfunction passada(): boolean {\n  let mudou = false;\n  for (const { lhs, rhs } of regras) {\n    const tudo = comecos(rhs);\n    if (junta(first[lhs], tudo.tokens)) mudou = true;\n    if (tudo.vazio && junta(anulavel, [lhs])) mudou = true;\n\n    for (let i = 0; i < rhs.length; i++) {\n      const seguinte = follow[rhs[i]];\n      if (!seguinte) continue;   // terminal não tem FOLLOW\n      const resto = comecos(rhs.slice(i + 1));\n      if (junta(seguinte, resto.tokens)) mudou = true;\n      if (resto.vazio && junta(seguinte, follow[lhs])) mudou = true;\n    }\n  }\n  return mudou;\n}\n",
+   "tests": [
+    {
+     "in": "S: A B c; A: a |; B: b |",
+     "out": {
+      "first": {
+       "S": "a b c",
+       "A": "a",
+       "B": "b"
+      },
+      "follow": {
+       "S": "$",
+       "A": "b c",
+       "B": "c"
+      },
+      "anulavel": "A B"
+     },
+     "outShort": "{ first: { S: \"a b c\", A: \"a\", B: \"b\" }, follow: { S: \"$\", A: \"b c\", B: \"c\" }, anulavel: \"A B\" }",
+     "outPretty": "{\n  first: { S: \"a b c\", A: \"a\", B: \"b\" },\n  follow: { S: \"$\", A: \"b c\", B: \"c\" },\n  anulavel: \"A B\"\n}"
+    },
+    {
+     "in": "L: [ I ]; I: n M |; M: , n M |",
+     "out": {
+      "first": {
+       "L": "[",
+       "I": "n",
+       "M": ","
+      },
+      "follow": {
+       "L": "$",
+       "I": "]",
+       "M": "]"
+      },
+      "anulavel": "I M"
+     },
+     "outShort": "{ first: { L: \"[\", I: \"n\", M: \",\" }, follow: { L: \"$\", I: \"]\", M: \"]\" }, anulavel: \"I M\" }",
+     "outPretty": "{\n  first: { L: \"[\", I: \"n\", M: \",\" },\n  follow: { L: \"$\", I: \"]\", M: \"]\" },\n  anulavel: \"I M\"\n}"
+    },
+    {
+     "in": "E: T E'; E': + T E' |; T: F T'; T': * F T' |; F: ( E ) | num",
+     "out": {
+      "first": {
+       "E": "( num",
+       "E'": "+",
+       "T": "( num",
+       "T'": "*",
+       "F": "( num"
+      },
+      "follow": {
+       "E": "$ )",
+       "E'": "$ )",
+       "T": "$ ) +",
+       "T'": "$ ) +",
+       "F": "$ ) * +"
+      },
+      "anulavel": "E' T'"
+     },
+     "outShort": "{ first: { E: \"( num\", \"E'\": \"+\", T: \"( num\", \"T'\": \"*\", F: \"( num\" }, follow: { E: \"$ )\", \"E'\": \"$ )\", T: \"$ ) +\", \"T'\": \"$ ) +\", F: \"$ ) * +\" }, anulavel: \"E' T'\" }",
+     "outPretty": "{\n  first: { E: \"( num\", \"E'\": \"+\", T: \"( num\", \"T'\": \"*\", F: \"( num\" },\n  follow: {\n    E: \"$ )\",\n    \"E'\": \"$ )\",\n    T: \"$ ) +\",\n    \"T'\": \"$ ) +\",\n    F: \"$ ) * +\"\n  },\n  anulavel: \"E' T'\"\n}"
+    },
+    {
+     "in": "S: if b S R | x; R: else S |",
+     "out": {
+      "first": {
+       "S": "if x",
+       "R": "else"
+      },
+      "follow": {
+       "S": "$ else",
+       "R": "$ else"
+      },
+      "anulavel": "R"
+     },
+     "outShort": "{ first: { S: \"if x\", R: \"else\" }, follow: { S: \"$ else\", R: \"$ else\" }, anulavel: \"R\" }",
+     "outPretty": "{\n  first: { S: \"if x\", R: \"else\" },\n  follow: { S: \"$ else\", R: \"$ else\" },\n  anulavel: \"R\"\n}"
+    },
+    {
+     "in": "S: a",
+     "out": {
+      "first": {
+       "S": "a"
+      },
+      "follow": {
+       "S": "$"
+      },
+      "anulavel": ""
+     },
+     "outShort": "{ first: { S: \"a\" }, follow: { S: \"$\" }, anulavel: \"\" }",
+     "outPretty": "{ first: { S: \"a\" }, follow: { S: \"$\" }, anulavel: \"\" }"
+    },
+    {
+     "in": "S: a S |",
+     "out": {
+      "first": {
+       "S": "a"
+      },
+      "follow": {
+       "S": "$"
+      },
+      "anulavel": "S"
+     },
+     "outShort": "{ first: { S: \"a\" }, follow: { S: \"$\" }, anulavel: \"S\" }",
+     "outPretty": "{ first: { S: \"a\" }, follow: { S: \"$\" }, anulavel: \"S\" }"
+    },
+    {
+     "in": "E: E + T | T; T: num",
+     "out": {
+      "first": {
+       "E": "num",
+       "T": "num"
+      },
+      "follow": {
+       "E": "$ +",
+       "T": "$ +"
+      },
+      "anulavel": ""
+     },
+     "outShort": "{ first: { E: \"num\", T: \"num\" }, follow: { E: \"$ +\", T: \"$ +\" }, anulavel: \"\" }",
+     "outPretty": "{\n  first: { E: \"num\", T: \"num\" },\n  follow: { E: \"$ +\", T: \"$ +\" },\n  anulavel: \"\"\n}"
+    },
+    {
+     "in": "S: A B; A: a |; B: b |",
+     "out": {
+      "first": {
+       "S": "a b",
+       "A": "a",
+       "B": "b"
+      },
+      "follow": {
+       "S": "$",
+       "A": "$ b",
+       "B": "$"
+      },
+      "anulavel": "A B S"
+     },
+     "outShort": "{ first: { S: \"a b\", A: \"a\", B: \"b\" }, follow: { S: \"$\", A: \"$ b\", B: \"$\" }, anulavel: \"A B S\" }",
+     "outPretty": "{\n  first: { S: \"a b\", A: \"a\", B: \"b\" },\n  follow: { S: \"$\", A: \"$ b\", B: \"$\" },\n  anulavel: \"A B S\"\n}"
+    },
+    {
+     "in": "A: B x; B: C; C: D |; D: d",
+     "out": {
+      "first": {
+       "A": "d x",
+       "B": "d",
+       "C": "d",
+       "D": "d"
+      },
+      "follow": {
+       "A": "$",
+       "B": "x",
+       "C": "x",
+       "D": "x"
+      },
+      "anulavel": "B C"
+     },
+     "outShort": "{ first: { A: \"d x\", B: \"d\", C: \"d\", D: \"d\" }, follow: { A: \"$\", B: \"x\", C: \"x\", D: \"x\" }, anulavel: \"B C\" }",
+     "outPretty": "{\n  first: { A: \"d x\", B: \"d\", C: \"d\", D: \"d\" },\n  follow: { A: \"$\", B: \"x\", C: \"x\", D: \"x\" },\n  anulavel: \"B C\"\n}"
+    },
+    {
+     "in": "S: A p A q; A: a |",
+     "out": {
+      "first": {
+       "S": "a p",
+       "A": "a"
+      },
+      "follow": {
+       "S": "$",
+       "A": "p q"
+      },
+      "anulavel": "A"
+     },
+     "outShort": "{ first: { S: \"a p\", A: \"a\" }, follow: { S: \"$\", A: \"p q\" }, anulavel: \"A\" }",
+     "outPretty": "{\n  first: { S: \"a p\", A: \"a\" },\n  follow: { S: \"$\", A: \"p q\" },\n  anulavel: \"A\"\n}"
+    },
+    {
+     "in": "S: ( S ) S |",
+     "out": {
+      "first": {
+       "S": "("
+      },
+      "follow": {
+       "S": "$ )"
+      },
+      "anulavel": "S"
+     },
+     "outShort": "{ first: { S: \"(\" }, follow: { S: \"$ )\" }, anulavel: \"S\" }",
+     "outPretty": "{ first: { S: \"(\" }, follow: { S: \"$ )\" }, anulavel: \"S\" }"
+    },
+    {
+     "in": "S: A B C; A: a; B: ; C: B c | B",
+     "out": {
+      "first": {
+       "S": "a",
+       "A": "a",
+       "B": "",
+       "C": "c"
+      },
+      "follow": {
+       "S": "$",
+       "A": "$ c",
+       "B": "$ c",
+       "C": "$"
+      },
+      "anulavel": "B C"
+     },
+     "outShort": "{ first: { S: \"a\", A: \"a\", B: \"\", C: \"c\" }, follow: { S: \"$\", A: \"$ c\", B: \"$ c\", C: \"$\" }, anulavel: \"B C\" }",
+     "outPretty": "{\n  first: { S: \"a\", A: \"a\", B: \"\", C: \"c\" },\n  follow: { S: \"$\", A: \"$ c\", B: \"$ c\", C: \"$\" },\n  anulavel: \"B C\"\n}"
+    },
+    {
+     "in": "cmd: id R;\nR: = num | ( args ) |;\nargs: num M |;\nM: , num M |",
+     "out": {
+      "first": {
+       "cmd": "id",
+       "R": "( =",
+       "args": "num",
+       "M": ","
+      },
+      "follow": {
+       "cmd": "$",
+       "R": "$",
+       "args": ")",
+       "M": ")"
+      },
+      "anulavel": "M R args"
+     },
+     "outShort": "{ first: { cmd: \"id\", R: \"( =\", args: \"num\", M: \",\" }, follow: { cmd: \"$\", R: \"$\", args: \")\", M: \")\" }, anulavel: \"M R args\" }",
+     "outPretty": "{\n  first: { cmd: \"id\", R: \"( =\", args: \"num\", M: \",\" },\n  follow: { cmd: \"$\", R: \"$\", args: \")\", M: \")\" },\n  anulavel: \"M R args\"\n}"
+    }
+   ],
+   "nivel": 3,
+   "mundo": "Todo gerador LL(1) começa por esta conta, e as tabelas SLR(1) usam o FOLLOW para decidir em que colunas reduzir. Repetir até nada mudar também é como um compilador analisa o fluxo de dados de uma função com laços."
+  },
+  {
+   "id": "ll1-laco",
+   "mod": 6,
+   "title": "A pilha no lugar das chamadas",
+   "concept": "LL(1) guiado por tabela",
+   "tags": [
+    "LL(1)",
+    "pilha explícita",
+    "tabela"
+   ],
+   "summary": "Na descida recursiva, a pilha de chamadas lembra o que ainda falta ler. Aqui ela vira uma pilha sua, de símbolos, e a escolha entre as alternativas sai do código e vai para uma <b>tabela</b>, que já vem pronta. Escreva o laço que consulta as duas.",
+   "grammar": "(* a linguagem, em EBNF; as produções estão em \"O que devolver\" *)\nexpr  = termo { \"+\" termo } ;\ntermo = fator { \"*\" fator } ;\nfator = \"(\" expr \")\" | num ;\nnum   = digito { digito } ;\ndigito = \"0\"..\"9\" ;",
+   "returns": "A lista dos números das produções usadas, na ordem em que o parser as escolheu. A numeração é a da gramática do capítulo, de cima para baixo:<pre class=\"src\">1  E  → T E'\n2  E' → \"+\" T E'\n3  E' → ε\n4  T  → F T'\n5  T' → \"*\" F T'\n6  T' → ε\n7  F  → \"(\" E \")\"\n8  F  → num</pre>Quando o próximo token não serve, lance <code>ParseError</code> na posição dele. O <code>$</code> fica no fim do texto: em <code>1 +</code>, o erro é na posição 3.",
+   "dts": "/** Os tokens de src: num, +, *, ( e ), cada um com o texto em value, e um token $ no fim. */\ndeclare function lexico(src: string): Token[];\n/** ladoDireito[n]: os símbolos à direita da produção n, na ordem. O da produção vazia é []. */\ndeclare const ladoDireito: { readonly [producao: number]: readonly string[] };\n/** tabela[topo][token]: o número da produção, ou undefined se a célula está vazia. Terminal não tem linha: tabela[terminal] é undefined. */\ndeclare const tabela: { readonly [topo: string]: { readonly [token: string]: number | undefined } };",
+   "prelude": "// O lado direito da produção n\nconst ladoDireito = {\n  1: [\"T\", \"E'\"],\n  2: [\"+\", \"T\", \"E'\"],\n  3: [],\n  4: [\"F\", \"T'\"],\n  5: [\"*\", \"F\", \"T'\"],\n  6: [],\n  7: [\"(\", \"E\", \")\"],\n  8: [\"num\"],\n};\n\n// tabela[topo][token]: a produção\nconst tabela = {\n  \"E\":  { \"num\": 1, \"(\": 1 },\n  \"E'\": { \"+\": 2, \")\": 3, \"$\": 3 },\n  \"T\":  { \"num\": 4, \"(\": 4 },\n  \"T'\": { \"*\": 5, \"+\": 6,\n          \")\": 6, \"$\": 6 },\n  \"F\":  { \"(\": 7, \"num\": 8 },\n};\nfor (const n in ladoDireito) Object.freeze(ladoDireito[n]);\n\n// Os tokens de src, e um $ no fim.\nfunction lexico(src) {\n  const s = new Scanner(src), tokens = [];\n  s.skipWs();\n  while (!s.eof()) {\n    const start = s.pos;\n    const value = s.expect(/[0-9]+|[+*()]/, 'um token');\n    const type = /[0-9]/.test(value) ? 'num' : value;\n    tokens.push({ type, value, start, end: s.pos });\n    s.skipWs();\n  }\n  const fim = src.length;\n  tokens.push({ type: '$', value: '$', start: fim, end: fim });\n  return tokens;\n}",
+   "exemplos": [
+    [
+     "1",
+     "[1, 4, 8, 6, 3]"
+    ],
+    [
+     "1 + 2",
+     "[1, 4, 8, 6, 2, 4, 8, 6, 3]"
+    ],
+    [
+     "1 + 2 * 3",
+     "[1, 4, 8, 6, 2, 4, 8, 5, 8, 6, 3]"
+    ]
+   ],
+   "theory": "<p>A pilha guarda o que ainda se espera ver, com o mais próximo no topo. No começo ela tem <code>E</code>, a expressão inteira, e embaixo o <code>$</code>, o fim da entrada. Cada passo tira o topo e olha o próximo token.</p><ul><li>O topo é um <b>terminal</b>: tem que ser igual ao token, e os dois saem.</li><li>O topo é um <b>não-terminal</b>: a célula da linha dele e da coluna do token diz qual produção usar. O lado direito dela entra na pilha no lugar do topo, e nenhum token é consumido.</li><li>A célula está vazia: o token não cabe ali, e é erro.</li></ul><p>A ordem de empilhar importa. Em <code>E → T E'</code>, o <code>T</code> vem primeiro no texto, então tem que ficar em cima: empilha-se <code>E'</code> e depois <code>T</code>.</p>",
+   "hints": [
+    "Em <code>parse</code>, o laço é <code>while (pilha.length &gt; 0) passo(pilha.pop());</code>. Quando o <code>$</code> do fundo casa com o <code>$</code> do fim, a pilha esvazia e o laço acaba sozinho.",
+    "Para saber se o topo é não-terminal, pergunte se ele tem linha: <code>const linha = tabela[topo]</code>. Sem linha, compare <code>topo</code> com <code>ts.peek().type</code> e consuma com <code>ts.next()</code>. O <code>ts.error('…')</code> já aponta o próximo token.",
+    "Com linha, a produção é <code>linha[ts.peek().type]</code>. Anote o número e empilhe com <code>pilha.push(...ladoDireito[n].toReversed())</code>. O <code>toReversed()</code> devolve uma cópia ao contrário; o <code>reverse()</code> tentaria virar a própria tabela."
+   ],
+   "sample": "1 + 2 * 3",
+   "starter": "let ts: TokenStream;\nlet pilha: string[];      // o que falta ver, com o próximo no fim da lista\nlet usadas: number[];     // as produções, na ordem em que foram escolhidas\n\nfunction parse(src: string): number[] {\n  ts = new TokenStream(lexico(src), src);\n  pilha = ['$', 'E'];\n  usadas = [];\n  // Enquanto houver símbolo na pilha, tire o topo e dê um passo.\n  return usadas;\n}\n\nfunction passo(topo: string): void {\n  // topo é terminal: tem que ser o próximo token.\n  // topo é não-terminal: a tabela diz a produção. Anote e empilhe o lado direito.\n}\n",
+   "solution": "let ts: TokenStream;\nlet pilha: string[];      // o que falta ver, com o próximo no fim da lista\nlet usadas: number[];     // as produções, na ordem em que foram escolhidas\n\nfunction parse(src: string): number[] {\n  ts = new TokenStream(lexico(src), src);\n  pilha = ['$', 'E'];\n  usadas = [];\n  while (pilha.length > 0) passo(pilha.pop());\n  return usadas;\n}\n\nfunction passo(topo: string): void {\n  const linha = tabela[topo];\n  if (!linha) {\n    if (topo !== ts.peek().type) ts.error('esperava ' + topo);\n    ts.next();\n    return;\n  }\n  const producao = linha[ts.peek().type];\n  if (!producao) ts.error('token inesperado em ' + topo);\n  usadas.push(producao);\n  pilha.push(...ladoDireito[producao].toReversed());   // o primeiro símbolo fica no topo\n}\n",
+   "tests": [
+    {
+     "in": "1",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 3]"
+    },
+    {
+     "in": "1 + 2",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 2, 4, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 2, 4, 8, 6, 3]"
+    },
+    {
+     "in": "1 + 2 * 3",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      5,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 2, 4, 8, 5, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 2, 4, 8, 5, 8, 6, 3]"
+    },
+    {
+     "in": "2 * 3",
+     "out": [
+      1,
+      4,
+      8,
+      5,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 5, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 5, 8, 6, 3]"
+    },
+    {
+     "in": "(1)",
+     "out": [
+      1,
+      4,
+      7,
+      1,
+      4,
+      8,
+      6,
+      3,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 7, 1, 4, 8, 6, 3, 6, 3]",
+     "outPretty": "[1, 4, 7, 1, 4, 8, 6, 3, 6, 3]"
+    },
+    {
+     "in": "1+2+3",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 2, 4, 8, 6, 2, 4, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 2, 4, 8, 6, 2, 4, 8, 6, 3]"
+    },
+    {
+     "in": "10 * 20 * 30",
+     "out": [
+      1,
+      4,
+      8,
+      5,
+      8,
+      5,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 5, 8, 5, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 5, 8, 5, 8, 6, 3]"
+    },
+    {
+     "in": "(1 + 2) * 3",
+     "out": [
+      1,
+      4,
+      7,
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      3,
+      5,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 5, 8, 6, 3]",
+     "outPretty": "[1, 4, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 5, 8, 6, 3]"
+    },
+    {
+     "in": "((7))",
+     "out": [
+      1,
+      4,
+      7,
+      1,
+      4,
+      7,
+      1,
+      4,
+      8,
+      6,
+      3,
+      6,
+      3,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 7, 1, 4, 7, 1, 4, 8, 6, 3, 6, 3, 6, 3]",
+     "outPretty": "[1, 4, 7, 1, 4, 7, 1, 4, 8, 6, 3, 6, 3, 6, 3]"
+    },
+    {
+     "in": " 42 ",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 3]"
+    },
+    {
+     "in": "4 * (5 + 6)",
+     "out": [
+      1,
+      4,
+      8,
+      5,
+      7,
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      3,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 5, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 6, 3]",
+     "outPretty": "[1, 4, 8, 5, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 6, 3]"
+    },
+    {
+     "in": "1 + )",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "1 2",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 +",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "(1",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1)",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "* 1",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "()",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "1 + * 2",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "(1 + 2",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "3 (4)",
+     "reject": true,
+     "pos": 2
+    }
+   ],
+   "nivel": 2,
+   "mundo": "O CPython usou um parser LL(1), gerado a partir da gramática, até a versão 3.8. Na 3.9 entrou no lugar dele um parser PEG, em parte porque um token à frente obrigava a torcer a gramática.",
+   "links": [
+    [
+     "PEP 617: novo parser PEG para o CPython",
+     "https://peps.python.org/pep-0617/",
+     "O que o LL(1) impedia o Python de escrever, com exemplos da gramática antiga."
+    ]
+   ]
+  },
+  {
+   "id": "lr-fecho",
+   "mod": 6,
+   "title": "Fecho e desvio",
+   "concept": "os estados do autômato LR",
+   "tags": [
+    "LR",
+    "itens",
+    "fecho e desvio"
+   ],
+   "summary": "Cada estado do autômato LR é um conjunto de <b>itens</b>: tudo o que ainda pode estar acontecendo, dado o que já está na pilha. Escreva as duas operações que constroem todos eles, o <b>fecho</b> e o <b>desvio</b>, para a gramática de expressões do capítulo.",
+   "grammar": "(* a entrada: o que há na pilha, símbolo por símbolo *)\nprefixo = { simbolo } ;\nsimbolo = \"E\" | \"T\" | \"F\" | \"num\"\n        | \"+\" | \"*\" | \"(\" | \")\" ;",
+   "returns": "Os itens do estado em que o autômato está depois de ler a entrada, com um ponto onde a leitura parou. A entrada vazia dá o estado 0. Os itens podem sair em qualquer ordem: a função <code>escreve</code>, que já vem pronta, põe todos na ordem das regras, sem tirar os repetidos.<br><br>Se nenhum item espera um símbolo, a pilha não pode ter aquilo: lance <code>ParseError</code> na posição do símbolo. Em <code>E T</code> é a do <code>T</code>, que é 2.",
+   "dts": "interface Item {\n  /** O número da regra, em regras. */\n  regra: number;\n  /** Quantos símbolos do lado direito já foram lidos. */\n  ponto: number;\n}\n/** As regras, numeradas como na tabela do capítulo. A regra 0 é a que foi acrescentada: S' → E. */\ndeclare const regras: readonly { readonly lhs: string; readonly rhs: readonly string[] }[];\n/** Os símbolos de src: cada um é um token, com o símbolo em type. */\ndeclare function simbolos(src: string): Token[];\n/** Os itens em texto, na ordem das regras. */\ndeclare function escreve(itens: readonly Item[]): string[];",
+   "prelude": "// As regras, contadas do 0\nconst regras = [\n  { lhs: \"S'\", rhs: [\"E\"] },\n  { lhs: \"E\", rhs: [\"E\", \"+\", \"T\"] },\n  { lhs: \"E\", rhs: [\"T\"] },\n  { lhs: \"T\", rhs: [\"T\", \"*\", \"F\"] },\n  { lhs: \"T\", rhs: [\"F\"] },\n  { lhs: \"F\", rhs: [\"(\", \"E\", \")\"] },\n  { lhs: \"F\", rhs: [\"num\"] },\n];\n\n// Os símbolos da entrada, como tokens\nfunction simbolos(src) {\n  const s = new Scanner(src), tokens = [];\n  s.skipWs();\n  while (!s.eof()) {\n    const start = s.pos;\n    const type = s.expect(/num|[ETF+*()]/, 'um símbolo');\n    tokens.push({ type, value: type, start, end: s.pos });\n    s.skipWs();\n  }\n  return tokens;\n}\n\n// { regra: 1, ponto: 1 } vira \"E → E • + T\"\nfunction escreve(itens) {\n  return [...itens]\n    .sort((a, b) => a.regra - b.regra || a.ponto - b.ponto)\n    .map(({ regra, ponto }) => {\n      const { lhs, rhs } = regras[regra];\n      return [lhs, '→', ...rhs.toSpliced(ponto, 0, '•')].join(' ');\n    });\n}",
+   "exemplos": [
+    [
+     "E + T",
+     "[\"E → E + T •\",\n \"T → T • * F\"]"
+    ],
+    [
+     "( E",
+     "[\"E → E • + T\",\n \"F → ( E • )\"]"
+    ],
+    [
+     "E +",
+     "[\"E → E + • T\",\n \"T → • T * F\",\n \"T → • F\",\n \"F → • ( E )\",\n \"F → • num\"]"
+    ]
+   ],
+   "theory": "<p>O item <code>E → E • + T</code> diz: já vi um <code>E</code>, e agora espero um <code>+</code>. Duas operações montam os estados.</p><p><b>Fecho</b>: quando o ponto está antes de um não-terminal, ele pode começar ali. Então as produções dele entram também, com o ponto no início. As que entram podem pedir outras: <code>E → E + • T</code> chama as de <code>T</code>, que chamam as de <code>F</code>. Repita até nada entrar, e nunca ponha o mesmo item duas vezes.</p><p><b>Desvio</b>: ao ler um símbolo, ficam só os itens que esperavam por ele, com o ponto uma casa adiante. O fecho desse resultado é o próximo estado. Se não sobrou nenhum, o símbolo não cabia.</p><p>Os estados que saem daqui são os doze da figura do capítulo.</p>",
+   "hints": [
+    "O símbolo que um item espera é <code>regras[item.regra].rhs[item.ponto]</code>. Com o ponto no fim, isso é <code>undefined</code>, que não é o lado esquerdo de regra nenhuma.",
+    "Em <code>fecho</code>, copie os itens para uma lista nova e percorra <b>essa lista</b> com <code>for…of</code>, acrescentando nela mesma: o laço alcança o que entrou durante a volta. Percorrer a lista original para na primeira rodada.",
+    "Objetos iguais não são <code>===</code>. Para saber se um item já está lá, compare os campos: <code>estado.some((i) =&gt; i.regra === n && i.ponto === 0)</code>. Em <code>desvio</code>, <code>filter</code>, depois <code>map</code>, depois <code>fecho</code>."
+   ],
+   "sample": "E + T",
+   "starter": "let ts: TokenStream;\n\nfunction parse(src: string): string[] {\n  ts = new TokenStream(simbolos(src), src);\n  let estado = fecho([{ regra: 0, ponto: 0 }]);\n  while (!ts.eof()) {\n    estado = desvio(estado, ts.peek().type);\n    if (estado.length === 0) ts.error('nenhum item espera este símbolo');\n    ts.next();\n  }\n  return escreve(estado);\n}\n\n// Os itens dados e todos os que eles chamam.\nfunction fecho(itens: Item[]): Item[] {\n  return itens;\n}\n\n// O estado aonde se chega ao ler simbolo.\nfunction desvio(itens: Item[], simbolo: string): Item[] {\n  return itens;\n}\n",
+   "solution": "let ts: TokenStream;\n\nfunction parse(src: string): string[] {\n  ts = new TokenStream(simbolos(src), src);\n  let estado = fecho([{ regra: 0, ponto: 0 }]);\n  while (!ts.eof()) {\n    estado = desvio(estado, ts.peek().type);\n    if (estado.length === 0) ts.error('nenhum item espera este símbolo');\n    ts.next();\n  }\n  return escreve(estado);\n}\n\n// Os itens dados e todos os que eles chamam.\nfunction fecho(itens: Item[]): Item[] {\n  const estado = [...itens];\n  for (const item of estado) {   // estado cresce durante o laço\n    const esperado = regras[item.regra].rhs[item.ponto];\n    regras.forEach((regra, n) => {\n      if (regra.lhs !== esperado) return;\n      if (!estado.some((i) => i.regra === n && i.ponto === 0)) estado.push({ regra: n, ponto: 0 });\n    });\n  }\n  return estado;\n}\n\n// O estado aonde se chega ao ler simbolo.\nfunction desvio(itens: Item[], simbolo: string): Item[] {\n  const esperavam = itens.filter((i) => regras[i.regra].rhs[i.ponto] === simbolo);\n  return fecho(esperavam.map((i) => ({ regra: i.regra, ponto: i.ponto + 1 })));\n}\n",
+   "tests": [
+    {
+     "in": "E + T",
+     "out": [
+      "E → E + T •",
+      "T → T • * F"
+     ],
+     "outShort": "[\"E → E + T •\", \"T → T • * F\"]",
+     "outPretty": "[\"E → E + T •\", \"T → T • * F\"]"
+    },
+    {
+     "in": "( E",
+     "out": [
+      "E → E • + T",
+      "F → ( E • )"
+     ],
+     "outShort": "[\"E → E • + T\", \"F → ( E • )\"]",
+     "outPretty": "[\"E → E • + T\", \"F → ( E • )\"]"
+    },
+    {
+     "in": "E +",
+     "out": [
+      "E → E + • T",
+      "T → • T * F",
+      "T → • F",
+      "F → • ( E )",
+      "F → • num"
+     ],
+     "outShort": "[\"E → E + • T\", \"T → • T * F\", \"T → • F\", \"F → • ( E )\", \"F → • num\"]",
+     "outPretty": "[\n  \"E → E + • T\",\n  \"T → • T * F\",\n  \"T → • F\",\n  \"F → • ( E )\",\n  \"F → • num\"\n]"
+    },
+    {
+     "in": "",
+     "out": [
+      "S' → • E",
+      "E → • E + T",
+      "E → • T",
+      "T → • T * F",
+      "T → • F",
+      "F → • ( E )",
+      "F → • num"
+     ],
+     "outShort": "[\"S' → • E\", \"E → • E + T\", \"E → • T\", \"T → • T * F\", \"T → • F\", \"F → • ( E )\", \"F → • num\"]",
+     "outPretty": "[\n  \"S' → • E\",\n  \"E → • E + T\",\n  \"E → • T\",\n  \"T → • T * F\",\n  \"T → • F\",\n  \"F → • ( E )\",\n  \"F → • num\"\n]"
+    },
+    {
+     "in": "E",
+     "out": [
+      "S' → E •",
+      "E → E • + T"
+     ],
+     "outShort": "[\"S' → E •\", \"E → E • + T\"]",
+     "outPretty": "[\"S' → E •\", \"E → E • + T\"]"
+    },
+    {
+     "in": "T",
+     "out": [
+      "E → T •",
+      "T → T • * F"
+     ],
+     "outShort": "[\"E → T •\", \"T → T • * F\"]",
+     "outPretty": "[\"E → T •\", \"T → T • * F\"]"
+    },
+    {
+     "in": "F",
+     "out": [
+      "T → F •"
+     ],
+     "outShort": "[\"T → F •\"]",
+     "outPretty": "[\"T → F •\"]"
+    },
+    {
+     "in": "num",
+     "out": [
+      "F → num •"
+     ],
+     "outShort": "[\"F → num •\"]",
+     "outPretty": "[\"F → num •\"]"
+    },
+    {
+     "in": "(",
+     "out": [
+      "E → • E + T",
+      "E → • T",
+      "T → • T * F",
+      "T → • F",
+      "F → • ( E )",
+      "F → ( • E )",
+      "F → • num"
+     ],
+     "outShort": "[\"E → • E + T\", \"E → • T\", \"T → • T * F\", \"T → • F\", \"F → • ( E )\", \"F → ( • E )\", \"F → • num\"]",
+     "outPretty": "[\n  \"E → • E + T\",\n  \"E → • T\",\n  \"T → • T * F\",\n  \"T → • F\",\n  \"F → • ( E )\",\n  \"F → ( • E )\",\n  \"F → • num\"\n]"
+    },
+    {
+     "in": "T *",
+     "out": [
+      "T → T * • F",
+      "F → • ( E )",
+      "F → • num"
+     ],
+     "outShort": "[\"T → T * • F\", \"F → • ( E )\", \"F → • num\"]",
+     "outPretty": "[\"T → T * • F\", \"F → • ( E )\", \"F → • num\"]"
+    },
+    {
+     "in": "T * F",
+     "out": [
+      "T → T * F •"
+     ],
+     "outShort": "[\"T → T * F •\"]",
+     "outPretty": "[\"T → T * F •\"]"
+    },
+    {
+     "in": "( E )",
+     "out": [
+      "F → ( E ) •"
+     ],
+     "outShort": "[\"F → ( E ) •\"]",
+     "outPretty": "[\"F → ( E ) •\"]"
+    },
+    {
+     "in": "((E+T*",
+     "out": [
+      "T → T * • F",
+      "F → • ( E )",
+      "F → • num"
+     ],
+     "outShort": "[\"T → T * • F\", \"F → • ( E )\", \"F → • num\"]",
+     "outPretty": "[\"T → T * • F\", \"F → • ( E )\", \"F → • num\"]"
+    },
+    {
+     "in": "E + F",
+     "out": [
+      "T → F •"
+     ],
+     "outShort": "[\"T → F •\"]",
+     "outPretty": "[\"T → F •\"]"
+    },
+    {
+     "in": "( ( T",
+     "out": [
+      "E → T •",
+      "T → T • * F"
+     ],
+     "outShort": "[\"E → T •\", \"T → T • * F\"]",
+     "outPretty": "[\"E → T •\", \"T → T • * F\"]"
+    },
+    {
+     "in": "E T",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "num num",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "E + + T",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "( )",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "E )",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "T * T",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "F +",
+     "reject": true,
+     "pos": 2
+    }
+   ],
+   "nivel": 3,
+   "mundo": "É a conta que o Bison faz para montar o autômato. O relatório de <code>bison -v</code> mostra o miolo de cada estado, com um ponto simples no lugar do <code>•</code>, e a opção <code>--report=itemset</code> mostra o fecho inteiro.",
+   "links": [
+    [
+     "Understanding Your Parser",
+     "https://www.gnu.org/software/bison/manual/html_node/Understanding.html",
+     "Manual do Bison: um relatório de verdade, lido estado por estado."
+    ]
+   ]
+  },
+  {
+   "id": "lr-laco",
+   "mod": 6,
+   "title": "Empilhar e reduzir",
+   "concept": "o laço de um parser LR",
+   "tags": [
+    "LR",
+    "ACTION e GOTO",
+    "pilha explícita"
+   ],
+   "summary": "Toda a gramática está em duas tabelas, <b>ACTION</b> e <b>GOTO</b>, as mesmas da figura do capítulo de LR. Escreva o laço que as consulta: empilha tokens até ter um lado direito inteiro no topo, e só então o troca pelo não-terminal.",
+   "grammar": "(* a recursão à esquerda não atrapalha um parser LR *)\nE = E \"+\" T | T ;\nT = T \"*\" F | F ;\nF = \"(\" E \")\" | num ;\nnum = digito { digito } ;\ndigito = \"0\"..\"9\" ;",
+   "returns": "A árvore como S-expression: o operador primeiro, depois os dois lados, tudo entre parênteses. Um número sozinho é ele mesmo, e os parênteses da entrada não deixam nó. Cada regra já traz a função <code>monta</code>, que faz o nó.<br><br>Célula vazia em ACTION é erro: lance <code>ParseError</code> na posição do próximo token. O <code>$</code> fica no fim do texto: em <code>1 +</code>, o erro é na posição 3.",
+   "dts": "/** Os tokens de src: num, +, *, ( e ), cada um com o texto em value, e um token $ no fim. */\ndeclare function lexico(src: string): Token[];\ninterface Acao {\n  readonly tipo: 'shift' | 'reduce' | 'accept';\n  /** No shift, o estado a empilhar. */\n  readonly estado?: number;\n  /** No reduce, o número da regra, em regras. */\n  readonly regra?: number;\n}\ninterface Regra {\n  /** O não-terminal que entra no lugar do lado direito. */\n  readonly lhs: string;\n  /** Quantos símbolos o lado direito tem. */\n  readonly tamanho: number;\n  /** O valor da regra pronta, a partir dos valores do lado direito, da esquerda para a direita. */\n  readonly monta: (valores: string[]) => string;\n}\n/** ACTION[estado][token]: o que fazer, ou undefined se a célula está vazia. */\ndeclare const ACTION: readonly { readonly [token: string]: Acao | undefined }[];\n/** GOTO[estado][naoTerminal]: o estado depois de uma redução. */\ndeclare const GOTO: readonly { readonly [naoTerminal: string]: number }[];\n/** As regras, numeradas como na figura: a 1 é E → E \"+\" T, e a 6 é F → num. */\ndeclare const regras: readonly Regra[];",
+   "prelude": "// s5: shift para o estado 5\n// r4: reduce pela regra 4\nconst TABELA = [\n//     num +  *  (  )   $    E T F\n  '0   s5  .  .  s4 .   .    1 2 3',\n  '1   .   s6 .  .  .   acc  . . .',\n  '2   .   r2 s7 .  r2  r2   . . .',\n  '3   .   r4 r4 .  r4  r4   . . .',\n  '4   s5  .  .  s4 .   .    8 2 3',\n  '5   .   r6 r6 .  r6  r6   . . .',\n  '6   s5  .  .  s4 .   .    . 9 3',\n  '7   s5  .  .  s4 .   .    . . 10',\n  '8   .   s6 .  .  s11 .    . . .',\n  '9   .   r1 s7 .  r1  r1   . . .',\n  '10  .   r3 r3 .  r3  r3   . . .',\n  '11  .   r5 r5 .  r5  r5   . . .',\n];\n\n// O que cada regra faz com os valores\nconst no = ([a, op, b]) =>\n  '(' + op + ' ' + a + ' ' + b + ')';\nconst igual = ([x]) => x;\nconst dentro = ([, x]) => x;\n\n// As regras, contadas do 0\nconst regras = [\n  { lhs: \"S'\", tamanho: 1, monta: igual },\n  { lhs: 'E', tamanho: 3, monta: no },\n  { lhs: 'E', tamanho: 1, monta: igual },\n  { lhs: 'T', tamanho: 3, monta: no },\n  { lhs: 'T', tamanho: 1, monta: igual },\n  { lhs: 'F', tamanho: 3, monta: dentro },\n  { lhs: 'F', tamanho: 1, monta: igual },\n];\n\n// A tabela em objetos: ACTION[0].num é\n// { tipo: 'shift', estado: 5 }\nconst ACTION = [], GOTO = [];\nfor (const linha of TABELA) {\n  const celulas = linha.split(/ +/).slice(1);\n  const acoes = {}, desvios = {};\n  ['num', '+', '*', '(', ')', '$'].forEach((t, i) => {\n    const c = celulas[i], n = Number(c.slice(1));\n    if (c === 'acc') acoes[t] = { tipo: 'accept' };\n    else if (c[0] === 's') acoes[t] = { tipo: 'shift', estado: n };\n    else if (c[0] === 'r') acoes[t] = { tipo: 'reduce', regra: n };\n  });\n  ['E', 'T', 'F'].forEach((x, i) => {\n    const c = celulas[6 + i];\n    if (c !== '.') desvios[x] = Number(c);\n  });\n  ACTION.push(acoes);\n  GOTO.push(desvios);\n}\n\n// Os tokens de src, e um $ no fim.\nfunction lexico(src) {\n  const s = new Scanner(src), tokens = [];\n  s.skipWs();\n  while (!s.eof()) {\n    const start = s.pos;\n    const value = s.expect(/[0-9]+|[+*()]/, 'um token');\n    const type = /[0-9]/.test(value) ? 'num' : value;\n    tokens.push({ type, value, start, end: s.pos });\n    s.skipWs();\n  }\n  const fim = src.length;\n  tokens.push({ type: '$', value: '$', start: fim, end: fim });\n  return tokens;\n}",
+   "exemplos": [
+    [
+     "1 + 2 * 3",
+     "\"(+ 1 (* 2 3))\""
+    ],
+    [
+     "(1 + 2) * 3",
+     "\"(* (+ 1 2) 3)\""
+    ],
+    [
+     "1 + 2 + 3",
+     "\"(+ (+ 1 2) 3)\""
+    ]
+   ],
+   "theory": "<p>O parser leva duas pilhas, que sobem e descem juntas: a dos <b>estados</b>, que diz por onde ele passou, e a dos <b>valores</b>, com o que já foi montado. O estado do topo e o próximo token escolhem a célula de ACTION.</p><ul><li><b>shift</b>: o token entra na pilha de valores e o estado novo, na de estados. É a única ação que consome um token.</li><li><b>reduce</b>: o lado direito de uma regra está inteiro no topo. Saem das duas pilhas tantos quantos ele tem, e entra o valor montado.</li><li><b>accept</b>: sobrou um valor só, que é a árvore.</li></ul><p>Depois de tirar o lado direito, o topo da pilha de estados é o estado em que a regra <b>começou</b>. É a ele que se pergunta GOTO, porque é dali que se avança pelo não-terminal. Perguntar antes de desempilhar é perguntar ao estado errado.</p>",
+   "hints": [
+    "Em <code>parse</code>, repita: <code>const acao = ACTION[estados.at(-1)][ts.peek().type]</code>. Sem ação, <code>ts.error('…')</code>. Se <code>acao.tipo</code> é <code>'accept'</code>, devolva <code>valores[0]</code>; senão, chame <code>empilha</code> ou <code>reduz</code>.",
+    "<code>valores.splice(valores.length - tamanho)</code> tira os últimos <code>tamanho</code> valores e os devolve na ordem do texto, prontos para o <code>monta</code>. Para os estados basta <code>estados.length -= tamanho</code>.",
+    "A ordem em <code>reduz</code>: desempilhe dos dois lados, empilhe <code>monta(…)</code> em <code>valores</code> e só então empilhe <code>GOTO[estados.at(-1)][lhs]</code>. Não chame <code>ts.next()</code> ali: o token que provocou a redução continua à espera."
+   ],
+   "sample": "1 + 2 * 3",
+   "starter": "let ts: TokenStream;\nlet estados: number[];    // por onde o autômato passou\nlet valores: string[];    // o que já foi montado\n\nfunction parse(src: string): string {\n  ts = new TokenStream(lexico(src), src);\n  estados = [0];\n  valores = [];\n  // Consulte ACTION até ela mandar aceitar.\n  return '';\n}\n\n// shift: consome o token e vai para o estado dado.\nfunction empilha(estado: number): void {\n}\n\n// reduce: troca o lado direito da regra pelo não-terminal. Devolve o valor montado.\nfunction reduz(n: number): string {\n  const { lhs, tamanho, monta } = regras[n];\n  return '';\n}\n",
+   "solution": "let ts: TokenStream;\nlet estados: number[];    // por onde o autômato passou\nlet valores: string[];    // o que já foi montado\n\nfunction parse(src: string): string {\n  ts = new TokenStream(lexico(src), src);\n  estados = [0];\n  valores = [];\n  for (;;) {\n    const acao = ACTION[estados.at(-1)][ts.peek().type];\n    if (!acao) ts.error('token inesperado');\n    if (acao.tipo === 'accept') return valores[0];\n    if (acao.tipo === 'shift') empilha(acao.estado);\n    else reduz(acao.regra);\n  }\n}\n\n// shift: consome o token e vai para o estado dado.\nfunction empilha(estado: number): void {\n  valores.push(ts.next().value);\n  estados.push(estado);\n}\n\n// reduce: troca o lado direito da regra pelo não-terminal. Devolve o valor montado.\nfunction reduz(n: number): string {\n  const { lhs, tamanho, monta } = regras[n];\n  const valor = monta(valores.splice(valores.length - tamanho));\n  valores.push(valor);\n  estados.length -= tamanho;                   // volta ao estado em que a regra começou\n  estados.push(GOTO[estados.at(-1)][lhs]);     // e avança pelo não-terminal\n  return valor;\n}\n",
+   "tests": [
+    {
+     "in": "1 + 2 * 3",
+     "out": "(+ 1 (* 2 3))",
+     "outShort": "\"(+ 1 (* 2 3))\"",
+     "outPretty": "\"(+ 1 (* 2 3))\""
+    },
+    {
+     "in": "(1 + 2) * 3",
+     "out": "(* (+ 1 2) 3)",
+     "outShort": "\"(* (+ 1 2) 3)\"",
+     "outPretty": "\"(* (+ 1 2) 3)\""
+    },
+    {
+     "in": "1 + 2 + 3",
+     "out": "(+ (+ 1 2) 3)",
+     "outShort": "\"(+ (+ 1 2) 3)\"",
+     "outPretty": "\"(+ (+ 1 2) 3)\""
+    },
+    {
+     "in": "1",
+     "out": "1",
+     "outShort": "\"1\"",
+     "outPretty": "\"1\""
+    },
+    {
+     "in": "((42))",
+     "out": "42",
+     "outShort": "\"42\"",
+     "outPretty": "\"42\""
+    },
+    {
+     "in": "2 * 3 * 4",
+     "out": "(* (* 2 3) 4)",
+     "outShort": "\"(* (* 2 3) 4)\"",
+     "outPretty": "\"(* (* 2 3) 4)\""
+    },
+    {
+     "in": "1 * 2 + 3 * 4",
+     "out": "(+ (* 1 2) (* 3 4))",
+     "outShort": "\"(+ (* 1 2) (* 3 4))\"",
+     "outPretty": "\"(+ (* 1 2) (* 3 4))\""
+    },
+    {
+     "in": "1+(2+3)",
+     "out": "(+ 1 (+ 2 3))",
+     "outShort": "\"(+ 1 (+ 2 3))\"",
+     "outPretty": "\"(+ 1 (+ 2 3))\""
+    },
+    {
+     "in": "7 * (8 + 9 * 10) + 11",
+     "out": "(+ (* 7 (+ 8 (* 9 10))) 11)",
+     "outShort": "\"(+ (* 7 (+ 8 (* 9 10))) 11)\"",
+     "outPretty": "\"(+ (* 7 (+ 8 (* 9 10))) 11)\""
+    },
+    {
+     "in": " (5)*6 ",
+     "out": "(* 5 6)",
+     "outShort": "\"(* 5 6)\"",
+     "outPretty": "\"(* 5 6)\""
+    },
+    {
+     "in": "1 + )",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "1 2",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 +",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "(1",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1)",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "* 1",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "()",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "1 + * 2",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "(1 + 2",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "3 (4)",
+     "reject": true,
+     "pos": 2
+    }
+   ],
+   "nivel": 2,
+   "mundo": "O yacc e o Bison geram um arquivo em C com as tabelas e a função <code>yyparse</code>, que é este laço. Mudar a gramática muda as tabelas; o laço continua igual. É assim que o PostgreSQL lê SQL."
+  },
+  {
+   "id": "packrat",
+   "mod": 6,
+   "title": "Perguntar uma vez só",
+   "concept": "packrat: um backtracking com memória",
+   "tags": [
+    "PEG",
+    "packrat",
+    "memoização"
+   ],
+   "summary": "Numa PEG, cada alternativa que falha joga fora o que leu, e a seguinte faz as mesmas perguntas de novo. O <b>packrat</b> guarda cada resposta. As duas regras já vêm prontas e perguntam tudo por <code>aplicar(regra, pos)</code>: dê memória a ela.",
+   "grammar": "(* na PEG, as alternativas são tentadas nesta ordem *)\nexpr = term \"+\" expr | term \"-\" expr | term ;\nterm = \"(\" expr \")\" | num ;\nnum  = digito { digito } ;\ndigito = \"0\"..\"9\" ;",
+   "returns": "Um objeto com três campos, que a função <code>parse</code> já monta. <code>expr</code> e <code>term</code> dizem <b>até onde</b> cada regra casa a partir do começo do texto, ou <code>null</code> se não casa; sobrar texto depois não é erro. <code>corpos</code> é quantos corpos de regra rodaram ao todo. Nenhum corpo pode rodar duas vezes na mesma posição.",
+   "dts": "/** O que uma regra responde: a posição em que ela terminou, ou null se não casa. */\ntype Resposta = { fim: number } | null;\ninterface RegraPEG {\n  /** 'expr' ou 'term'. */\n  readonly nome: string;\n  /** Tenta as alternativas da regra a partir de pos. Cada chamada conta um corpo. */\n  readonly corpo: (pos: number) => Resposta;\n}\n/** As duas regras sobre o texto de s. Os corpos fazem as perguntas deles pela função aplicar que você passa. */\ndeclare function gramatica(s: Scanner, aplicar: (regra: RegraPEG, pos: number) => Resposta): { readonly expr: RegraPEG; readonly term: RegraPEG; readonly corpos: () => number };",
+   "prelude": "function gramatica(s, aplicar) {\n  let rodaram = 0;\n\n  // expr ← term \"+\" expr\n  //      / term \"-\" expr\n  //      / term\n  const expr = { nome: 'expr', corpo(pos) {\n    rodaram++;\n    return seq(pos, term, '+', expr)\n        ?? seq(pos, term, '-', expr)\n        ?? seq(pos, term);\n  } };\n\n  // term ← \"(\" expr \")\" / num\n  const term = { nome: 'term', corpo(pos) {\n    rodaram++;\n    return seq(pos, '(', expr, ')')\n        ?? seq(pos, /[0-9]+/);\n  } };\n\n  // As partes, uma depois da outra: toda\n  // regra é perguntada por aplicar.\n  function seq(pos, ...partes) {\n    s.pos = pos;\n    for (const p of partes) {\n      if (!p.corpo) {\n        if (s.match(p) === null) return null;\n        continue;\n      }\n      const r = aplicar(p, s.pos);\n      if (!r) return null;\n      s.pos = r.fim;\n    }\n    return { fim: s.pos };\n  }\n\n  return { expr, term, corpos: () => rodaram };\n}",
+   "exemplos": [
+    [
+     "1",
+     "{ expr: 1, term: 1, corpos: 2 }"
+    ],
+    [
+     "1+2",
+     "{ expr: 3, term: 1, corpos: 4 }"
+    ],
+    [
+     "((1))",
+     "{ expr: 5, term: 5, corpos: 6 }"
+    ],
+    [
+     "(1",
+     "{ expr: null, term: null, corpos: 4 }",
+     "term falhou uma vez, e a resposta valeu para as três alternativas"
+    ]
+   ],
+   "theory": "<p>Para ler <code>1</code>, a regra <code>expr</code> pergunta três vezes a mesma coisa: <code>term</code> casa a partir da posição 0? A primeira alternativa não acha o <code>+</code>, a segunda não acha o <code>-</code>, e a terceira aceita. Com parênteses, cada pergunta repetida refaz tudo o que há dentro deles, e a conta triplica a cada nível.</p><p>A resposta só depende da <b>regra</b> e da <b>posição</b>. Então ela pode ser guardada com essas duas coisas como chave, e o corpo roda no máximo uma vez para cada par.</p><p>“Não casa” também é resposta. Quem guarda só os sucessos volta a pagar por toda falha.</p>",
+   "hints": [
+    "Crie a memória no topo do código: <code>const memo = new Map&lt;string, Resposta&gt;();</code>. O código roda do zero a cada entrada, então ela sempre começa vazia.",
+    "A chave precisa dos dois: <code>regra.nome + '@' + pos</code>. Só com a posição, a resposta de <code>expr</code> seria devolvida a quem perguntou por <code>term</code>.",
+    "Para saber se a pergunta já foi feita, use <code>memo.has(chave)</code>. O <code>memo.get(chave)</code> devolve <code>null</code> quando a resposta guardada é “não casa”, e um <code>if</code> nele confunde isso com nunca ter perguntado."
+   ],
+   "sample": "((1))",
+   "starter": "function parse(src: string) {\n  const g = gramatica(new Scanner(src), aplicar);\n  const expr = aplicar(g.expr, 0);\n  const term = aplicar(g.term, 0);   // já foi respondida: não pode custar nada\n  return { expr: expr && expr.fim, term: term && term.fim, corpos: g.corpos() };\n}\n\n// A regra casa a partir de pos? Devolve { fim } ou null.\nfunction aplicar(regra: RegraPEG, pos: number): Resposta {\n  return regra.corpo(pos);   // sem memória: o corpo roda a cada pergunta\n}\n",
+   "solution": "const memo = new Map<string, Resposta>();\n\nfunction parse(src: string) {\n  const g = gramatica(new Scanner(src), aplicar);\n  const expr = aplicar(g.expr, 0);\n  const term = aplicar(g.term, 0);   // já foi respondida: não pode custar nada\n  return { expr: expr && expr.fim, term: term && term.fim, corpos: g.corpos() };\n}\n\n// A regra casa a partir de pos? Devolve { fim } ou null.\nfunction aplicar(regra: RegraPEG, pos: number): Resposta {\n  const chave = regra.nome + '@' + pos;\n  if (memo.has(chave)) return memo.get(chave);\n  const resposta = regra.corpo(pos);\n  memo.set(chave, resposta);   // a falha também é resposta\n  return resposta;\n}\n",
+   "tests": [
+    {
+     "in": "1",
+     "out": {
+      "expr": 1,
+      "term": 1,
+      "corpos": 2
+     },
+     "outShort": "{ expr: 1, term: 1, corpos: 2 }",
+     "outPretty": "{ expr: 1, term: 1, corpos: 2 }"
+    },
+    {
+     "in": "1+2",
+     "out": {
+      "expr": 3,
+      "term": 1,
+      "corpos": 4
+     },
+     "outShort": "{ expr: 3, term: 1, corpos: 4 }",
+     "outPretty": "{ expr: 3, term: 1, corpos: 4 }"
+    },
+    {
+     "in": "((1))",
+     "out": {
+      "expr": 5,
+      "term": 5,
+      "corpos": 6
+     },
+     "outShort": "{ expr: 5, term: 5, corpos: 6 }",
+     "outPretty": "{ expr: 5, term: 5, corpos: 6 }"
+    },
+    {
+     "in": "(1",
+     "out": {
+      "expr": null,
+      "term": null,
+      "corpos": 4
+     },
+     "outShort": "{ expr: null, term: null, corpos: 4 }",
+     "outPretty": "{ expr: null, term: null, corpos: 4 }"
+    },
+    {
+     "in": "(1)",
+     "out": {
+      "expr": 3,
+      "term": 3,
+      "corpos": 4
+     },
+     "outShort": "{ expr: 3, term: 3, corpos: 4 }",
+     "outPretty": "{ expr: 3, term: 3, corpos: 4 }"
+    },
+    {
+     "in": "1-2",
+     "out": {
+      "expr": 3,
+      "term": 1,
+      "corpos": 4
+     },
+     "outShort": "{ expr: 3, term: 1, corpos: 4 }",
+     "outPretty": "{ expr: 3, term: 1, corpos: 4 }"
+    },
+    {
+     "in": "1+(2-3)",
+     "out": {
+      "expr": 7,
+      "term": 1,
+      "corpos": 8
+     },
+     "outShort": "{ expr: 7, term: 1, corpos: 8 }",
+     "outPretty": "{ expr: 7, term: 1, corpos: 8 }"
+    },
+    {
+     "in": "(1+2)-3",
+     "out": {
+      "expr": 7,
+      "term": 5,
+      "corpos": 8
+     },
+     "outShort": "{ expr: 7, term: 5, corpos: 8 }",
+     "outPretty": "{ expr: 7, term: 5, corpos: 8 }"
+    },
+    {
+     "in": "",
+     "out": {
+      "expr": null,
+      "term": null,
+      "corpos": 2
+     },
+     "outShort": "{ expr: null, term: null, corpos: 2 }",
+     "outPretty": "{ expr: null, term: null, corpos: 2 }"
+    },
+    {
+     "in": "+",
+     "out": {
+      "expr": null,
+      "term": null,
+      "corpos": 2
+     },
+     "outShort": "{ expr: null, term: null, corpos: 2 }",
+     "outPretty": "{ expr: null, term: null, corpos: 2 }"
+    },
+    {
+     "in": "12+",
+     "out": {
+      "expr": 2,
+      "term": 2,
+      "corpos": 4
+     },
+     "outShort": "{ expr: 2, term: 2, corpos: 4 }",
+     "outPretty": "{ expr: 2, term: 2, corpos: 4 }"
+    },
+    {
+     "in": "1)",
+     "out": {
+      "expr": 1,
+      "term": 1,
+      "corpos": 2
+     },
+     "outShort": "{ expr: 1, term: 1, corpos: 2 }",
+     "outPretty": "{ expr: 1, term: 1, corpos: 2 }"
+    },
+    {
+     "in": "((1)",
+     "out": {
+      "expr": null,
+      "term": null,
+      "corpos": 6
+     },
+     "outShort": "{ expr: null, term: null, corpos: 6 }",
+     "outPretty": "{ expr: null, term: null, corpos: 6 }"
+    },
+    {
+     "in": "(1+)",
+     "out": {
+      "expr": null,
+      "term": null,
+      "corpos": 6
+     },
+     "outShort": "{ expr: null, term: null, corpos: 6 }",
+     "outPretty": "{ expr: null, term: null, corpos: 6 }"
+    },
+    {
+     "in": "10-20+30",
+     "out": {
+      "expr": 8,
+      "term": 2,
+      "corpos": 6
+     },
+     "outShort": "{ expr: 8, term: 2, corpos: 6 }",
+     "outPretty": "{ expr: 8, term: 2, corpos: 6 }"
+    },
+    {
+     "in": "((((((((1))))))))",
+     "out": {
+      "expr": 17,
+      "term": 17,
+      "corpos": 18
+     },
+     "outShort": "{ expr: 17, term: 17, corpos: 18 }",
+     "outPretty": "{ expr: 17, term: 17, corpos: 18 }"
+    }
+   ],
+   "nivel": 2,
+   "mundo": "O gerador de parser do CPython sabe fazer isto, mas só guarda as regras marcadas com <code>(memo)</code> e as recursivas à esquerda: reler dois tokens costuma sair mais barato que consultar uma tabela.",
+   "links": [
+    [
+     "Packrat Parsing: Simple, Powerful, Lazy, Linear Time",
+     "https://bford.info/pub/lang/packrat-icfp02/",
+     "Bryan Ford, 2002. O artigo que apresentou o packrat."
+    ]
+   ]
+  },
+  {
+   "id": "earley",
+   "mod": 6,
+   "title": "Prever, ler, completar",
+   "concept": "as três operações de Earley",
+   "tags": [
+    "Earley",
+    "itens",
+    "gramática ambígua"
+   ],
+   "summary": "A gramática <code>S → S \"+\" S | n</code> é ambígua e recursiva à esquerda: a descida recursiva não termina, e LL e LR dão conflito. Earley a aceita como está. Escreva as três operações que ele aplica a cada item: <b>prever</b>, <b>ler</b> e <b>completar</b>.",
+   "grammar": "(* a mesma linguagem, sem ambiguidade *)\nsoma = \"n\" { \"+\" \"n\" } ;",
+   "returns": "Quantos itens há em cada conjunto, do conjunto 0 ao último: um a mais que o número de tokens. Um item não entra duas vezes no mesmo conjunto; a função <code>junta</code>, que já vem pronta, cuida disso.<br><br>Os erros também já vêm prontos, em <code>parse</code>: se nada leu um token, o <code>ParseError</code> sai na posição dele; se o texto acaba no meio de uma regra, sai no fim.",
+   "dts": "interface Item {\n  readonly lhs: string;\n  readonly rhs: readonly string[];\n  /** Quantos símbolos de rhs já casaram. */\n  readonly ponto: number;\n  /** O conjunto em que esta tentativa começou. */\n  readonly origem: number;\n}\n/** regras[naoTerminal]: os lados direitos dele. Terminal não tem regra: regras['+'] é undefined. */\ndeclare const regras: { readonly [simbolo: string]: readonly (readonly string[])[] };\n/** Os tokens de src: n e +, com o símbolo em type. */\ndeclare function lexico(src: string): Token[];\n/** Põe o item no fim do conjunto, se ele ainda não está lá. */\ndeclare function junta(conjunto: Item[], item: Item): void;",
+   "prelude": "const regras = {\n  S: [['S', '+', 'S'], ['n']],\n};\n\n// Põe o item no conjunto, se é novo\nfunction junta(conjunto, item) {\n  const repetido = conjunto.some((i) =>\n    i.lhs === item.lhs && i.rhs === item.rhs &&\n    i.ponto === item.ponto &&\n    i.origem === item.origem);\n  if (!repetido) conjunto.push(item);\n}\n\nfunction lexico(src) {\n  const s = new Scanner(src), tokens = [];\n  s.skipWs();\n  while (!s.eof()) {\n    const start = s.pos;\n    const type = s.expect(/[n+]/, 'n ou +');\n    tokens.push({ type, value: type, start, end: s.pos });\n    s.skipWs();\n  }\n  return tokens;\n}",
+   "exemplos": [
+    [
+     "n",
+     "[2, 2]"
+    ],
+    [
+     "n+n",
+     "[2, 2, 3, 4]"
+    ],
+    [
+     "n+n+n",
+     "[2, 2, 3, 4, 4, 6]",
+     "o conjunto 5 guarda as duas árvores"
+    ]
+   ],
+   "theory": "<p>O conjunto <code>k</code> guarda todas as tentativas que sobreviveram aos primeiros <code>k</code> tokens. Cada item traz a regra, o ponto e a <b>origem</b>, o conjunto em que a tentativa começou. O símbolo depois do ponto decide o que fazer:</p><ul><li>é um não-terminal, <b>prever</b>: cada lado direito dele entra neste conjunto, com o ponto no início e origem <code>k</code>;</li><li>é o próximo token, <b>ler</b>: o item entra no conjunto <code>k + 1</code>, com o ponto uma casa adiante;</li><li>não há símbolo, <b>completar</b>: a tentativa terminou. Quem esperava por ela está no conjunto de <b>origem</b>. Cada um desses entra neste conjunto, com o ponto uma casa adiante e a origem que já tinha.</li></ul><p>Os itens que entram também são examinados, e podem trazer outros. Por isso o conjunto cresce enquanto é percorrido.</p>",
+   "hints": [
+    "<code>const prox = item.rhs[item.ponto]</code> separa os três casos: <code>undefined</code> é completar; <code>regras[prox]</code> existe, é prever; <code>prox === ts.peek().type</code> é ler.",
+    "Para avançar o ponto, faça um item novo: <code>{ ...item, ponto: item.ponto + 1 }</code>. Mudar o item que já está no conjunto apagaria a tentativa original.",
+    "Completar percorre <code>conjuntos[item.origem]</code>, não o conjunto anterior, e procura quem tem <code>item.lhs</code> logo depois do ponto. Em <code>n+n</code>, o último <code>S</code> começou no conjunto 2, mas a soma inteira começou no 0."
+   ],
+   "sample": "n+n+n",
+   "starter": "let ts: TokenStream;\nlet conjuntos: Item[][];\n\nfunction parse(src: string): number[] {\n  ts = new TokenStream(lexico(src), src);\n  conjuntos = [[]];\n  for (const rhs of regras['S']) junta(conjuntos[0], { lhs: 'S', rhs, ponto: 0, origem: 0 });\n\n  for (let k = 0; ; k++) {\n    if (!ts.eof()) conjuntos.push([]);   // onde ler põe os itens\n    processa(k);\n    if (ts.eof()) break;\n    if (conjuntos[k + 1].length === 0) ts.error('nenhum item esperava este token');\n    ts.next();\n  }\n\n  const fim = conjuntos.at(-1);\n  if (!fim.some((i) => i.ponto === i.rhs.length && i.origem === 0)) ts.error('o texto acabou no meio de uma regra');\n  return conjuntos.map((c) => c.length);\n}\n\n// Examina cada item do conjunto k, inclusive os que entram durante o laço.\nfunction processa(k: number): void {\n}\n",
+   "solution": "let ts: TokenStream;\nlet conjuntos: Item[][];\n\nfunction parse(src: string): number[] {\n  ts = new TokenStream(lexico(src), src);\n  conjuntos = [[]];\n  for (const rhs of regras['S']) junta(conjuntos[0], { lhs: 'S', rhs, ponto: 0, origem: 0 });\n\n  for (let k = 0; ; k++) {\n    if (!ts.eof()) conjuntos.push([]);   // onde ler põe os itens\n    processa(k);\n    if (ts.eof()) break;\n    if (conjuntos[k + 1].length === 0) ts.error('nenhum item esperava este token');\n    ts.next();\n  }\n\n  const fim = conjuntos.at(-1);\n  if (!fim.some((i) => i.ponto === i.rhs.length && i.origem === 0)) ts.error('o texto acabou no meio de uma regra');\n  return conjuntos.map((c) => c.length);\n}\n\n// Examina cada item do conjunto k, inclusive os que entram durante o laço.\nfunction processa(k: number): void {\n  for (const item of conjuntos[k]) {\n    const prox = item.rhs[item.ponto];\n    if (prox === undefined) {                      // completar\n      for (const pai of conjuntos[item.origem]) {\n        if (pai.rhs[pai.ponto] === item.lhs) junta(conjuntos[k], { ...pai, ponto: pai.ponto + 1 });\n      }\n    } else if (regras[prox]) {                     // prever\n      for (const rhs of regras[prox]) junta(conjuntos[k], { lhs: prox, rhs, ponto: 0, origem: k });\n    } else if (prox === ts.peek().type) {          // ler\n      junta(conjuntos[k + 1], { ...item, ponto: item.ponto + 1 });\n    }\n  }\n}\n",
+   "tests": [
+    {
+     "in": "n",
+     "out": [
+      2,
+      2
+     ],
+     "outShort": "[2, 2]",
+     "outPretty": "[2, 2]"
+    },
+    {
+     "in": "n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4
+     ],
+     "outShort": "[2, 2, 3, 4]",
+     "outPretty": "[2, 2, 3, 4]"
+    },
+    {
+     "in": "n+n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4,
+      4,
+      6
+     ],
+     "outShort": "[2, 2, 3, 4, 4, 6]",
+     "outPretty": "[2, 2, 3, 4, 4, 6]"
+    },
+    {
+     "in": "n + n",
+     "out": [
+      2,
+      2,
+      3,
+      4
+     ],
+     "outShort": "[2, 2, 3, 4]",
+     "outPretty": "[2, 2, 3, 4]"
+    },
+    {
+     "in": " n ",
+     "out": [
+      2,
+      2
+     ],
+     "outShort": "[2, 2]",
+     "outPretty": "[2, 2]"
+    },
+    {
+     "in": "n+n+n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4,
+      4,
+      6,
+      5,
+      8
+     ],
+     "outShort": "[2, 2, 3, 4, 4, 6, 5, 8]",
+     "outPretty": "[2, 2, 3, 4, 4, 6, 5, 8]"
+    },
+    {
+     "in": "n+n+n+n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4,
+      4,
+      6,
+      5,
+      8,
+      6,
+      10
+     ],
+     "outShort": "[2, 2, 3, 4, 4, 6, 5, 8, 6, 10]",
+     "outPretty": "[2, 2, 3, 4, 4, 6, 5, 8, 6, 10]"
+    },
+    {
+     "in": "n+n+n+n+n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4,
+      4,
+      6,
+      5,
+      8,
+      6,
+      10,
+      7,
+      12
+     ],
+     "outShort": "[2, 2, 3, 4, 4, 6, 5, 8, 6, 10, 7, 12]",
+     "outPretty": "[2, 2, 3, 4, 4, 6, 5, 8, 6, 10, 7, 12]"
+    },
+    {
+     "in": "+n",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "nn",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "n+",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "n++n",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "n+n n",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "n + n +",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "n-n",
+     "reject": true,
+     "pos": 1
+    }
+   ],
+   "nivel": 3,
+   "mundo": "O Lark, uma biblioteca de parsing para Python, usa Earley por padrão, e por isso aceita qualquer gramática livre de contexto. Quem precisa de velocidade, e tem uma gramática que cabe no LALR(1), troca de algoritmo na mesma biblioteca.",
+   "links": [
+    [
+     "Earley parser",
+     "https://en.wikipedia.org/wiki/Earley_parser",
+     "Wikipédia: o pseudocódigo e as contas de custo."
+    ],
+    [
+     "Practical Earley Parsing",
+     "https://webhome.cs.uvic.ca/~nigelh/Publications/PracticalEarleyParsing.pdf",
+     "Aycock e Horspool, 2002: o que falta a este laço quando uma regra pode ser vazia."
+    ]
+   ]
   }
  ]
 }

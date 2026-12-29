@@ -3,10 +3,10 @@
   "standalone": true,
   "title": { "en": "Learn Parsers", "pt": "Parsers na prática" },
   "tagline": {
-    "en": "grammars and the main parsing techniques, from recursive descent to Earley, with 25 parsers to write in TypeScript",
-    "pt": "gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript"
+    "en": "grammars and the main parsing techniques, from recursive descent to Earley, with 32 exercises to solve in TypeScript",
+    "pt": "gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 32 exercícios para resolver em TypeScript"
   },
-  "description": "Learn how parsers work by writing them: recursive descent, Pratt, LR, PEG and Earley, with interactive diagrams and 25 TypeScript exercises. A macOS app.",
+  "description": "Learn how parsers work by writing them: recursive descent, Pratt, LR, PEG and Earley, with interactive diagrams and 32 TypeScript exercises. A macOS app.",
   "topics": [
     "macos",
     "swiftui",

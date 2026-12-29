@@ -5,7 +5,8 @@
   "Expressions",
   "Pratt in depth",
   "Real languages",
-  "Production techniques"
+  "Production techniques",
+  "Tables and automata"
  ],
  "reference": [
   [
@@ -6483,6 +6484,1580 @@
     ]
    ],
    "marksField": "errors"
+  },
+  {
+   "id": "lexer-maximo",
+   "mod": 6,
+   "title": "Maximal munch",
+   "concept": "an automaton with a mark on the last accepting state",
+   "tags": [
+    "lexer",
+    "automaton",
+    "maximal munch"
+   ],
+   "summary": "A lexer runs an automaton: as long as there’s an arrow for the next character, it moves. The automaton in this exercise is ready, and it’s the one in the figure of the lexer chapter. What’s missing is the loop, which goes <b>as far as it can</b>, remembers the last accepting state it passed through and, when stuck, goes back to it.",
+   "grammar": "(* spaces between tokens are discarded *)\ninput  = { token } ;\ntoken  = NUM | ID | LT | LE | SET | EQ | NE ;\nNUM    = digit { digit } [ \".\" digit { digit } ] ;\nID     = letter { letter | digit } ;\nLT     = \"<\" ;\nLE     = \"<=\" ;\nSET    = \"=\" ;\nEQ     = \"==\" ;\nNE     = \"!=\" ;\nletter = \"a\"..\"z\" ;\ndigit  = \"0\"..\"9\" ;",
+   "returns": "The list of tokens, in order, each one written as <code>CLASS:text</code>. If no rule accepts what starts at some position, throw <code>ParseError</code> at the position <b>where the token would start</b>: in <code>a!b</code> that’s the <code>!</code>, at 1, even though reading only gets stuck on the <code>b</code>.",
+   "dts": "/** d[state][class]: the next state, or undefined when there's no arrow. The start state is 0. */\ndeclare const d: readonly { readonly [charClass: string]: number | undefined }[];\n/** accepts[state]: the class of the token that ends in that state, or undefined if it isn't an accepting state. */\ndeclare const accepts: { readonly [state: number]: string | undefined };\n/** The column of d that character c belongs to. */\ndeclare function classOf(c: string): string;",
+   "prelude": "// d[state][class]: the next state\nconst d = [\n  { letter: 4, digit: 1,    // 0: start\n    '<': 5, '=': 7, '!': 9 },\n  { digit: 1, '.': 2 },     // 1: 12\n  { digit: 3 },             // 2: 12.\n  { digit: 3 },             // 3: 12.5\n  { letter: 4, digit: 4 },  // 4: x1\n  { '=': 6 },               // 5: <\n  {},                       // 6: <=\n  { '=': 8 },               // 7: =\n  {},                       // 8: ==\n  { '=': 10 },              // 9: !\n  {},                       // 10: !=\n];\n\n// accepts[state]: the token's class\nconst accepts = {\n  1: 'NUM', 3: 'NUM', 4: 'ID',\n  5: 'LT', 6: 'LE', 7: 'SET',\n  8: 'EQ', 10: 'NE',\n};\n\n// The column of d for character c\nfunction classOf(c) {\n  if (/[a-z]/.test(c)) return 'letter';\n  if (/[0-9]/.test(c)) return 'digit';\n  return c;\n}",
+   "exemplos": [
+    [
+     "x1<=12.5",
+     "[\"ID:x1\", \"LE:<=\", \"NUM:12.5\"]"
+    ],
+    [
+     "a===b",
+     "[\"ID:a\", \"EQ:==\", \"SET:=\", \"ID:b\"]"
+    ],
+    [
+     "iff<if",
+     "[\"ID:iff\", \"LT:<\", \"ID:if\"]",
+     "if is a name like any other here"
+    ]
+   ],
+   "theory": "<p>The <code>1</code> in <code>12.5</code> is already a complete number, and yet the lexer keeps going: the rule is <b>maximal munch</b>. The risk of going far shows up in <code>12.x</code>. The dot could have been the start of a fraction, and only at the <code>x</code> do you find out it wasn’t. By then, reading has gone past the end of the number.</p><p>The way out is to keep a <b>mark</b>. At each accepting state, write down the token’s class and the position right after it. When there are no more arrows, the token is the one in the mark, and reading starts again from there: whatever was read after it is left for the next token. If there’s no mark, no rule accepts what starts there.</p>",
+   "hints": [
+    "Two variables are enough: <code>state</code>, which starts at 0, and <code>mark</code>, which starts as <code>null</code>. Move while <code>d[state][classOf(s.peek())]</code> isn’t <code>undefined</code>. At the end of the text, <code>s.peek()</code> returns <code>''</code>, and there’s no arrow for that.",
+    "Don’t stop at the first accepting state. At each one, replace the mark with a new one, holding <code>accepts[state]</code> and the value of <code>s.pos</code> after the character, and keep moving.",
+    "After the loop, set <code>s.pos = mark.end</code>. Without that, <code>12.x</code> loses its dot and gets accepted. And the error takes the position where the token starts: <code>s.error('…', start)</code>."
+   ],
+   "sample": "x1<=12.5",
+   "starter": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  s = new Scanner(src);\n  const tokens: string[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\n// Reads one token starting at s.pos and returns CLASS:text.\nfunction nextToken(): string {\n  const start = s.pos;\n  // Walk the automaton from state 0, with a mark on the last accepting state.\n  // For now, each character becomes a token.\n  s.next();\n  return 'ID:' + s.src.slice(start, s.pos);\n}\n",
+   "solution": "let s: Scanner;\n\ntype Mark = { type: string; end: number };\n\nfunction parse(src: string): string[] {\n  s = new Scanner(src);\n  const tokens: string[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\n// Reads one token starting at s.pos and returns CLASS:text.\nfunction nextToken(): string {\n  const start = s.pos;\n  let state = 0;\n  let mark: Mark | null = null;\n\n  for (;;) {\n    const next = d[state][classOf(s.peek())];\n    if (next === undefined) break;   // no arrow: stuck\n    state = next;\n    s.next();\n    if (accepts[state]) mark = { type: accepts[state], end: s.pos };\n  }\n\n  if (!mark) s.error('no rule accepts what starts here', start);\n  s.pos = mark.end;   // whatever was read after the mark is left for the next token\n  return mark.type + ':' + s.src.slice(start, s.pos);\n}\n",
+   "tests": [
+    {
+     "in": "x1<=12.5",
+     "out": [
+      "ID:x1",
+      "LE:<=",
+      "NUM:12.5"
+     ],
+     "outShort": "[\"ID:x1\", \"LE:<=\", \"NUM:12.5\"]",
+     "outPretty": "[\"ID:x1\", \"LE:<=\", \"NUM:12.5\"]"
+    },
+    {
+     "in": "a===b",
+     "out": [
+      "ID:a",
+      "EQ:==",
+      "SET:=",
+      "ID:b"
+     ],
+     "outShort": "[\"ID:a\", \"EQ:==\", \"SET:=\", \"ID:b\"]",
+     "outPretty": "[\"ID:a\", \"EQ:==\", \"SET:=\", \"ID:b\"]"
+    },
+    {
+     "in": "iff<if",
+     "out": [
+      "ID:iff",
+      "LT:<",
+      "ID:if"
+     ],
+     "outShort": "[\"ID:iff\", \"LT:<\", \"ID:if\"]",
+     "outPretty": "[\"ID:iff\", \"LT:<\", \"ID:if\"]"
+    },
+    {
+     "in": "<==",
+     "out": [
+      "LE:<=",
+      "SET:="
+     ],
+     "outShort": "[\"LE:<=\", \"SET:=\"]",
+     "outPretty": "[\"LE:<=\", \"SET:=\"]"
+    },
+    {
+     "in": "",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "7",
+     "out": [
+      "NUM:7"
+     ],
+     "outShort": "[\"NUM:7\"]",
+     "outPretty": "[\"NUM:7\"]"
+    },
+    {
+     "in": "  rate  =  0.25 ",
+     "out": [
+      "ID:rate",
+      "SET:=",
+      "NUM:0.25"
+     ],
+     "outShort": "[\"ID:rate\", \"SET:=\", \"NUM:0.25\"]",
+     "outPretty": "[\"ID:rate\", \"SET:=\", \"NUM:0.25\"]"
+    },
+    {
+     "in": "n!=100",
+     "out": [
+      "ID:n",
+      "NE:!=",
+      "NUM:100"
+     ],
+     "outShort": "[\"ID:n\", \"NE:!=\", \"NUM:100\"]",
+     "outPretty": "[\"ID:n\", \"NE:!=\", \"NUM:100\"]"
+    },
+    {
+     "in": "====",
+     "out": [
+      "EQ:==",
+      "EQ:=="
+     ],
+     "outShort": "[\"EQ:==\", \"EQ:==\"]",
+     "outPretty": "[\"EQ:==\", \"EQ:==\"]"
+    },
+    {
+     "in": "<<=",
+     "out": [
+      "LT:<",
+      "LE:<="
+     ],
+     "outShort": "[\"LT:<\", \"LE:<=\"]",
+     "outPretty": "[\"LT:<\", \"LE:<=\"]"
+    },
+    {
+     "in": "1a",
+     "out": [
+      "NUM:1",
+      "ID:a"
+     ],
+     "outShort": "[\"NUM:1\", \"ID:a\"]",
+     "outPretty": "[\"NUM:1\", \"ID:a\"]"
+    },
+    {
+     "in": "a1b2==3.10<z",
+     "out": [
+      "ID:a1b2",
+      "EQ:==",
+      "NUM:3.10",
+      "LT:<",
+      "ID:z"
+     ],
+     "outShort": "[\"ID:a1b2\", \"EQ:==\", \"NUM:3.10\", \"LT:<\", \"ID:z\"]",
+     "outPretty": "[\"ID:a1b2\", \"EQ:==\", \"NUM:3.10\", \"LT:<\", \"ID:z\"]"
+    },
+    {
+     "in": "= = <\n=",
+     "out": [
+      "SET:=",
+      "SET:=",
+      "LT:<",
+      "SET:="
+     ],
+     "outShort": "[\"SET:=\", \"SET:=\", \"LT:<\", \"SET:=\"]",
+     "outPretty": "[\"SET:=\", \"SET:=\", \"LT:<\", \"SET:=\"]"
+    },
+    {
+     "in": "12.x",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1.2.3",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "a!b",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "7.",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": ".5",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "x = !",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "a<=12..5",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "a + b",
+     "reject": true,
+     "pos": 2
+    }
+   ],
+   "nivel": 2,
+   "mundo": "A lexer generator such as flex writes the table and this loop from the regular expressions. PostgreSQL uses flex. The TypeScript compiler has a hand-written lexer: there the state isn’t a number, it’s the line the program is on."
+  },
+  {
+   "id": "first-follow",
+   "mod": 6,
+   "title": "Until nothing changes",
+   "concept": "FIRST and FOLLOW as a fixed point",
+   "tags": [
+    "LL(1)",
+    "FIRST and FOLLOW",
+    "fixed point"
+   ],
+   "summary": "Compute the <b>FIRST</b> and the <b>FOLLOW</b> of any grammar, as the app does in the figure of the LL(1) chapter. The rules depend on one another. The way out is to apply them all in passes, until a whole pass changes nothing.<br><br>The input is the grammar itself, as text. A <code>;</code> separates rules, and a <code>|</code> separates alternatives; an alternative with nothing in it is the empty one. A symbol that has a rule is a nonterminal, and everything else is a terminal. The start symbol is the one the first rule defines.",
+   "grammar": "(* the shape of the input: S: A b; A: a | *)\ngrammar     = rule { \";\" rule } ;\nrule        = symbol \":\" alternative { \"|\" alternative } ;\nalternative = { symbol } ;\nsymbol      = ? a run of characters other than spaces, \":\", \"|\", and \";\" ? ;",
+   "returns": "An object with three fields. <code>first</code> and <code>follow</code> hold one string per nonterminal, with the terminals separated by spaces; <code>nullable</code> lists the nonterminals that can vanish. The <code>answer</code> function, which is ready, builds that object from your sets and puts everything in alphabetical order.",
+   "dts": "interface Rule {\n  /** The nonterminal the rule defines. */\n  readonly lhs: string;\n  /** The symbols on the right-hand side. The empty alternative is []. */\n  readonly rhs: readonly string[];\n}\n/** One set of terminals per symbol. */\ntype Sets = { readonly [symbol: string]: Set<string> };\n/** The rules of the grammar, one per alternative, in the order of the text. */\ndeclare function readGrammar(src: string): Rule[];\n/** The sets before the first pass: the FIRST of each terminal is the terminal itself, and $ is already in the FOLLOW of the start symbol. Terminals have no FOLLOW: follow[terminal] is undefined. */\ndeclare function startingSets(rules: readonly Rule[]): { first: Sets; follow: Sets; nullable: Set<string> };\n/** Puts everything in source into target. Returns true if anything new went in. */\ndeclare function addAll(target: Set<string>, source: Iterable<string>): boolean;\n/** The object parse returns, with everything in alphabetical order. */\ndeclare function answer(first: Sets, follow: Sets, nullable: Set<string>): object;",
+   "prelude": "// One rule per alternative:\n// { lhs, rhs }\nfunction readGrammar(src) {\n  const s = new Scanner(src), rules = [];\n  const symbol = () => {\n    s.skipWs();\n    return s.match(/[^\\s:|;]+/);\n  };\n  do {\n    const lhs = symbol();\n    if (!lhs) s.error('expected a rule');\n    s.skipWs();\n    s.expect(':');\n    do {\n      const rhs = [];\n      let x;\n      while ((x = symbol())) rhs.push(x);\n      rules.push({ lhs, rhs });\n    } while (s.match('|'));\n  } while (s.match(';') && s.src.slice(s.pos).trim());\n  s.skipWs();\n  s.expectEnd();\n  return rules;\n}\n\n// The sets before the first pass\nfunction startingSets(rules) {\n  const first = {}, follow = {};\n  for (const { lhs } of rules) {\n    first[lhs] = new Set();\n    follow[lhs] = new Set();\n  }\n  // The FIRST of a terminal is itself.\n  for (const { rhs } of rules) {\n    for (const x of rhs) first[x] ??= new Set([x]);\n  }\n  follow[rules[0].lhs].add('$');\n  return { first, follow, nullable: new Set() };\n}\n\n// true if anything new went into target\nfunction addAll(target, source) {\n  const before = target.size;\n  for (const x of source) target.add(x);\n  return target.size > before;\n}\n\nfunction answer(first, follow, nullable) {\n  const text = (set) => [...set].sort().join(' ');\n  const r = { first: {}, follow: {} };\n  for (const x of Object.keys(follow)) {\n    r.first[x] = text(first[x]);\n    r.follow[x] = text(follow[x]);\n  }\n  r.nullable = text(nullable);\n  return r;\n}",
+   "exemplos": [
+    [
+     "S: A B c;\nA: a |;\nB: b |",
+     "{ first: {\n    S: \"a b c\",\n    A: \"a\",\n    B: \"b\" },\n  follow: {\n    S: \"$\",\n    A: \"b c\",\n    B: \"c\" },\n  nullable: \"A B\" }"
+    ],
+    [
+     "L: [ I ];\nI: n M |;\nM: , n M |",
+     "{ first: {\n    L: \"[\",\n    I: \"n\",\n    M: \",\" },\n  follow: {\n    L: \"$\",\n    I: \"]\",\n    M: \"]\" },\n  nullable: \"I M\" }"
+    ]
+   ],
+   "theory": "<p>FIRST and FOLLOW come from the same computation: <b>which terminals can a sequence of symbols start with?</b> Take the FIRST of the first symbol. If that symbol is nullable, add the FIRST of the second, and so on. If they can all vanish, so can the whole sequence.</p><p>With it, each rule <code>A → α</code> gives four steps:</p><ul><li>whatever <code>α</code> can start with goes into FIRST(A);</li><li>if <code>α</code> can vanish, A is nullable;</li><li>for each nonterminal B in <code>α</code>, whatever the part <b>after</b> B can start with goes into FOLLOW(B);</li><li>if the part after B can vanish, FOLLOW(A) goes into FOLLOW(B) as well.</li></ul><p>One pass isn’t enough, because a rule may use a set that isn’t complete yet. Repeat until none of them grows. It’s certain to end: the sets only grow, and there’s a finite number of terminals.</p>",
+   "hints": [
+    "<code>addAll</code> returns <code>true</code> when something new went in. In <code>pass</code>, start with <code>let changed = false</code> and write <code>if (addAll(…)) changed = true</code> at each step. Don’t write <code>changed = changed || addAll(…)</code>: after the first <code>true</code>, <code>addAll</code> stops being called.",
+    "In <code>starts</code>, go through the symbols adding <code>first[x]</code>, and stop at the first one that isn’t nullable, with <code>empty: false</code>. If the loop gets to the end, the whole sequence can vanish. A sequence with no symbols is already that case.",
+    "For the FOLLOW of <code>rhs[i]</code>, what comes after it is <code>starts(rhs.slice(i + 1))</code>. Add the tokens; if <code>empty</code>, add <code>follow[lhs]</code> too. And in <code>parse</code>, replace the lone call with <code>while (pass());</code>."
+   ],
+   "sample": "S: A B c; A: a |; B: b |",
+   "starter": "let rules: Rule[];\nlet first: Sets;\nlet follow: Sets;\nlet nullable: Set<string>;\n\nfunction parse(src: string): object {\n  rules = readGrammar(src);\n  ({ first, follow, nullable } = startingSets(rules));\n  pass();   // once isn't enough\n  return answer(first, follow, nullable);\n}\n\n// Which terminals the sequence can start with, and whether all of it can vanish.\nfunction starts(symbols: readonly string[]): { tokens: Set<string>; empty: boolean } {\n  const tokens = new Set<string>();\n  // ...\n  return { tokens, empty: false };\n}\n\n// Applies the steps to each rule, once. Returns true if any set grew.\nfunction pass(): boolean {\n  let changed = false;\n  for (const { lhs, rhs } of rules) {\n    // FIRST(lhs) and nullable come from starts(rhs).\n    // The FOLLOW of each nonterminal in rhs comes from what's after it.\n  }\n  return changed;\n}\n",
+   "solution": "let rules: Rule[];\nlet first: Sets;\nlet follow: Sets;\nlet nullable: Set<string>;\n\nfunction parse(src: string): object {\n  rules = readGrammar(src);\n  ({ first, follow, nullable } = startingSets(rules));\n  while (pass());\n  return answer(first, follow, nullable);\n}\n\n// Which terminals the sequence can start with, and whether all of it can vanish.\nfunction starts(symbols: readonly string[]): { tokens: Set<string>; empty: boolean } {\n  const tokens = new Set<string>();\n  for (const x of symbols) {\n    addAll(tokens, first[x]);\n    if (!nullable.has(x)) return { tokens, empty: false };\n  }\n  return { tokens, empty: true };\n}\n\n// Applies the steps to each rule, once. Returns true if any set grew.\nfunction pass(): boolean {\n  let changed = false;\n  for (const { lhs, rhs } of rules) {\n    const whole = starts(rhs);\n    if (addAll(first[lhs], whole.tokens)) changed = true;\n    if (whole.empty && addAll(nullable, [lhs])) changed = true;\n\n    for (let i = 0; i < rhs.length; i++) {\n      const after = follow[rhs[i]];\n      if (!after) continue;   // a terminal has no FOLLOW\n      const rest = starts(rhs.slice(i + 1));\n      if (addAll(after, rest.tokens)) changed = true;\n      if (rest.empty && addAll(after, follow[lhs])) changed = true;\n    }\n  }\n  return changed;\n}\n",
+   "tests": [
+    {
+     "in": "S: A B c; A: a |; B: b |",
+     "out": {
+      "first": {
+       "S": "a b c",
+       "A": "a",
+       "B": "b"
+      },
+      "follow": {
+       "S": "$",
+       "A": "b c",
+       "B": "c"
+      },
+      "nullable": "A B"
+     },
+     "outShort": "{ first: { S: \"a b c\", A: \"a\", B: \"b\" }, follow: { S: \"$\", A: \"b c\", B: \"c\" }, nullable: \"A B\" }",
+     "outPretty": "{\n  first: { S: \"a b c\", A: \"a\", B: \"b\" },\n  follow: { S: \"$\", A: \"b c\", B: \"c\" },\n  nullable: \"A B\"\n}"
+    },
+    {
+     "in": "L: [ I ]; I: n M |; M: , n M |",
+     "out": {
+      "first": {
+       "L": "[",
+       "I": "n",
+       "M": ","
+      },
+      "follow": {
+       "L": "$",
+       "I": "]",
+       "M": "]"
+      },
+      "nullable": "I M"
+     },
+     "outShort": "{ first: { L: \"[\", I: \"n\", M: \",\" }, follow: { L: \"$\", I: \"]\", M: \"]\" }, nullable: \"I M\" }",
+     "outPretty": "{\n  first: { L: \"[\", I: \"n\", M: \",\" },\n  follow: { L: \"$\", I: \"]\", M: \"]\" },\n  nullable: \"I M\"\n}"
+    },
+    {
+     "in": "E: T E'; E': + T E' |; T: F T'; T': * F T' |; F: ( E ) | num",
+     "out": {
+      "first": {
+       "E": "( num",
+       "E'": "+",
+       "T": "( num",
+       "T'": "*",
+       "F": "( num"
+      },
+      "follow": {
+       "E": "$ )",
+       "E'": "$ )",
+       "T": "$ ) +",
+       "T'": "$ ) +",
+       "F": "$ ) * +"
+      },
+      "nullable": "E' T'"
+     },
+     "outShort": "{ first: { E: \"( num\", \"E'\": \"+\", T: \"( num\", \"T'\": \"*\", F: \"( num\" }, follow: { E: \"$ )\", \"E'\": \"$ )\", T: \"$ ) +\", \"T'\": \"$ ) +\", F: \"$ ) * +\" }, nullable: \"E' T'\" }",
+     "outPretty": "{\n  first: { E: \"( num\", \"E'\": \"+\", T: \"( num\", \"T'\": \"*\", F: \"( num\" },\n  follow: {\n    E: \"$ )\",\n    \"E'\": \"$ )\",\n    T: \"$ ) +\",\n    \"T'\": \"$ ) +\",\n    F: \"$ ) * +\"\n  },\n  nullable: \"E' T'\"\n}"
+    },
+    {
+     "in": "S: if b S R | x; R: else S |",
+     "out": {
+      "first": {
+       "S": "if x",
+       "R": "else"
+      },
+      "follow": {
+       "S": "$ else",
+       "R": "$ else"
+      },
+      "nullable": "R"
+     },
+     "outShort": "{ first: { S: \"if x\", R: \"else\" }, follow: { S: \"$ else\", R: \"$ else\" }, nullable: \"R\" }",
+     "outPretty": "{\n  first: { S: \"if x\", R: \"else\" },\n  follow: { S: \"$ else\", R: \"$ else\" },\n  nullable: \"R\"\n}"
+    },
+    {
+     "in": "S: a",
+     "out": {
+      "first": {
+       "S": "a"
+      },
+      "follow": {
+       "S": "$"
+      },
+      "nullable": ""
+     },
+     "outShort": "{ first: { S: \"a\" }, follow: { S: \"$\" }, nullable: \"\" }",
+     "outPretty": "{ first: { S: \"a\" }, follow: { S: \"$\" }, nullable: \"\" }"
+    },
+    {
+     "in": "S: a S |",
+     "out": {
+      "first": {
+       "S": "a"
+      },
+      "follow": {
+       "S": "$"
+      },
+      "nullable": "S"
+     },
+     "outShort": "{ first: { S: \"a\" }, follow: { S: \"$\" }, nullable: \"S\" }",
+     "outPretty": "{ first: { S: \"a\" }, follow: { S: \"$\" }, nullable: \"S\" }"
+    },
+    {
+     "in": "E: E + T | T; T: num",
+     "out": {
+      "first": {
+       "E": "num",
+       "T": "num"
+      },
+      "follow": {
+       "E": "$ +",
+       "T": "$ +"
+      },
+      "nullable": ""
+     },
+     "outShort": "{ first: { E: \"num\", T: \"num\" }, follow: { E: \"$ +\", T: \"$ +\" }, nullable: \"\" }",
+     "outPretty": "{\n  first: { E: \"num\", T: \"num\" },\n  follow: { E: \"$ +\", T: \"$ +\" },\n  nullable: \"\"\n}"
+    },
+    {
+     "in": "S: A B; A: a |; B: b |",
+     "out": {
+      "first": {
+       "S": "a b",
+       "A": "a",
+       "B": "b"
+      },
+      "follow": {
+       "S": "$",
+       "A": "$ b",
+       "B": "$"
+      },
+      "nullable": "A B S"
+     },
+     "outShort": "{ first: { S: \"a b\", A: \"a\", B: \"b\" }, follow: { S: \"$\", A: \"$ b\", B: \"$\" }, nullable: \"A B S\" }",
+     "outPretty": "{\n  first: { S: \"a b\", A: \"a\", B: \"b\" },\n  follow: { S: \"$\", A: \"$ b\", B: \"$\" },\n  nullable: \"A B S\"\n}"
+    },
+    {
+     "in": "A: B x; B: C; C: D |; D: d",
+     "out": {
+      "first": {
+       "A": "d x",
+       "B": "d",
+       "C": "d",
+       "D": "d"
+      },
+      "follow": {
+       "A": "$",
+       "B": "x",
+       "C": "x",
+       "D": "x"
+      },
+      "nullable": "B C"
+     },
+     "outShort": "{ first: { A: \"d x\", B: \"d\", C: \"d\", D: \"d\" }, follow: { A: \"$\", B: \"x\", C: \"x\", D: \"x\" }, nullable: \"B C\" }",
+     "outPretty": "{\n  first: { A: \"d x\", B: \"d\", C: \"d\", D: \"d\" },\n  follow: { A: \"$\", B: \"x\", C: \"x\", D: \"x\" },\n  nullable: \"B C\"\n}"
+    },
+    {
+     "in": "S: A p A q; A: a |",
+     "out": {
+      "first": {
+       "S": "a p",
+       "A": "a"
+      },
+      "follow": {
+       "S": "$",
+       "A": "p q"
+      },
+      "nullable": "A"
+     },
+     "outShort": "{ first: { S: \"a p\", A: \"a\" }, follow: { S: \"$\", A: \"p q\" }, nullable: \"A\" }",
+     "outPretty": "{\n  first: { S: \"a p\", A: \"a\" },\n  follow: { S: \"$\", A: \"p q\" },\n  nullable: \"A\"\n}"
+    },
+    {
+     "in": "S: ( S ) S |",
+     "out": {
+      "first": {
+       "S": "("
+      },
+      "follow": {
+       "S": "$ )"
+      },
+      "nullable": "S"
+     },
+     "outShort": "{ first: { S: \"(\" }, follow: { S: \"$ )\" }, nullable: \"S\" }",
+     "outPretty": "{ first: { S: \"(\" }, follow: { S: \"$ )\" }, nullable: \"S\" }"
+    },
+    {
+     "in": "S: A B C; A: a; B: ; C: B c | B",
+     "out": {
+      "first": {
+       "S": "a",
+       "A": "a",
+       "B": "",
+       "C": "c"
+      },
+      "follow": {
+       "S": "$",
+       "A": "$ c",
+       "B": "$ c",
+       "C": "$"
+      },
+      "nullable": "B C"
+     },
+     "outShort": "{ first: { S: \"a\", A: \"a\", B: \"\", C: \"c\" }, follow: { S: \"$\", A: \"$ c\", B: \"$ c\", C: \"$\" }, nullable: \"B C\" }",
+     "outPretty": "{\n  first: { S: \"a\", A: \"a\", B: \"\", C: \"c\" },\n  follow: { S: \"$\", A: \"$ c\", B: \"$ c\", C: \"$\" },\n  nullable: \"B C\"\n}"
+    },
+    {
+     "in": "cmd: id R;\nR: = num | ( args ) |;\nargs: num M |;\nM: , num M |",
+     "out": {
+      "first": {
+       "cmd": "id",
+       "R": "( =",
+       "args": "num",
+       "M": ","
+      },
+      "follow": {
+       "cmd": "$",
+       "R": "$",
+       "args": ")",
+       "M": ")"
+      },
+      "nullable": "M R args"
+     },
+     "outShort": "{ first: { cmd: \"id\", R: \"( =\", args: \"num\", M: \",\" }, follow: { cmd: \"$\", R: \"$\", args: \")\", M: \")\" }, nullable: \"M R args\" }",
+     "outPretty": "{\n  first: { cmd: \"id\", R: \"( =\", args: \"num\", M: \",\" },\n  follow: { cmd: \"$\", R: \"$\", args: \")\", M: \")\" },\n  nullable: \"M R args\"\n}"
+    }
+   ],
+   "nivel": 3,
+   "mundo": "Every LL(1) generator starts with this computation, and SLR(1) tables use FOLLOW to decide which columns to reduce in. Repeating until nothing changes is also how a compiler analyzes the data flow of a function with loops."
+  },
+  {
+   "id": "ll1-laco",
+   "mod": 6,
+   "title": "A stack instead of calls",
+   "concept": "table-driven LL(1)",
+   "tags": [
+    "LL(1)",
+    "explicit stack",
+    "table"
+   ],
+   "summary": "In recursive descent, the call stack remembers what’s left to read. Here it becomes a stack of your own, holding symbols, and the choice between alternatives moves out of the code and into a <b>table</b>, which is ready. Write the loop that consults both.",
+   "grammar": "(* the language, in EBNF; the productions are under \"What to return\" *)\nexpr   = term { \"+\" term } ;\nterm   = factor { \"*\" factor } ;\nfactor = \"(\" expr \")\" | num ;\nnum    = digit { digit } ;\ndigit  = \"0\"..\"9\" ;",
+   "returns": "The list of the numbers of the productions used, in the order the parser chose them. The numbering follows the chapter’s grammar, from top to bottom:<pre class=\"src\">1  E  → T E'\n2  E' → \"+\" T E'\n3  E' → ε\n4  T  → F T'\n5  T' → \"*\" F T'\n6  T' → ε\n7  F  → \"(\" E \")\"\n8  F  → num</pre>When the next token doesn’t fit, throw <code>ParseError</code> at its position. The <code>$</code> sits at the end of the text: in <code>1 +</code>, the error is at position 3.",
+   "dts": "/** The tokens of src: num, +, *, (, and ), each with its text in value, and a $ token at the end. */\ndeclare function lexer(src: string): Token[];\n/** rightSide[n]: the symbols on the right of production n, in order. For an empty production it's []. */\ndeclare const rightSide: { readonly [production: number]: readonly string[] };\n/** table[top][token]: the number of the production, or undefined if the cell is empty. Terminals have no row: table[terminal] is undefined. */\ndeclare const table: { readonly [top: string]: { readonly [token: string]: number | undefined } };",
+   "prelude": "// The right side of production n\nconst rightSide = {\n  1: [\"T\", \"E'\"],\n  2: [\"+\", \"T\", \"E'\"],\n  3: [],\n  4: [\"F\", \"T'\"],\n  5: [\"*\", \"F\", \"T'\"],\n  6: [],\n  7: [\"(\", \"E\", \")\"],\n  8: [\"num\"],\n};\n\n// table[top][token]: the production\nconst table = {\n  \"E\":  { \"num\": 1, \"(\": 1 },\n  \"E'\": { \"+\": 2, \")\": 3, \"$\": 3 },\n  \"T\":  { \"num\": 4, \"(\": 4 },\n  \"T'\": { \"*\": 5, \"+\": 6,\n          \")\": 6, \"$\": 6 },\n  \"F\":  { \"(\": 7, \"num\": 8 },\n};\nfor (const n in rightSide) Object.freeze(rightSide[n]);\n\n// The tokens of src, and a $ at the end.\nfunction lexer(src) {\n  const s = new Scanner(src), tokens = [];\n  s.skipWs();\n  while (!s.eof()) {\n    const start = s.pos;\n    const value = s.expect(/[0-9]+|[+*()]/, 'a token');\n    const type = /[0-9]/.test(value) ? 'num' : value;\n    tokens.push({ type, value, start, end: s.pos });\n    s.skipWs();\n  }\n  const end = src.length;\n  tokens.push({ type: '$', value: '$', start: end, end });\n  return tokens;\n}",
+   "exemplos": [
+    [
+     "1",
+     "[1, 4, 8, 6, 3]"
+    ],
+    [
+     "1 + 2",
+     "[1, 4, 8, 6, 2, 4, 8, 6, 3]"
+    ],
+    [
+     "1 + 2 * 3",
+     "[1, 4, 8, 6, 2, 4, 8, 5, 8, 6, 3]"
+    ]
+   ],
+   "theory": "<p>The stack holds what you still expect to see, with the nearest symbol on top. At the start it has <code>E</code>, the whole expression, and beneath it the <code>$</code>, the end of the input. Each step takes the top off and looks at the next token.</p><ul><li>The top is a <b>terminal</b>: it must equal the token, and both go away.</li><li>The top is a <b>nonterminal</b>: the cell in its row and in the token’s column says which production to use. Its right-hand side goes onto the stack in place of the top, and no token is consumed.</li><li>The cell is empty: the token doesn’t belong there, and it’s an error.</li></ul><p>The order you push in matters. In <code>E → T E'</code>, the <code>T</code> comes first in the text, so it has to end up on top: push <code>E'</code> and then <code>T</code>.</p>",
+   "hints": [
+    "In <code>parse</code>, the loop is <code>while (stack.length &gt; 0) step(stack.pop());</code>. When the <code>$</code> at the bottom matches the <code>$</code> at the end, the stack empties and the loop finishes on its own.",
+    "To tell whether the top is a nonterminal, ask if it has a row: <code>const row = table[top]</code>. Without a row, compare <code>top</code> with <code>ts.peek().type</code> and consume with <code>ts.next()</code>. <code>ts.error('…')</code> already points at the next token.",
+    "With a row, the production is <code>row[ts.peek().type]</code>. Record the number and push with <code>stack.push(...rightSide[n].toReversed())</code>. <code>toReversed()</code> returns a reversed copy; <code>reverse()</code> would try to flip the table itself."
+   ],
+   "sample": "1 + 2 * 3",
+   "starter": "let ts: TokenStream;\nlet stack: string[];      // what's left to see, with the next one at the end of the list\nlet used: number[];       // the productions, in the order they were chosen\n\nfunction parse(src: string): number[] {\n  ts = new TokenStream(lexer(src), src);\n  stack = ['$', 'E'];\n  used = [];\n  // While there's a symbol on the stack, take the top off and do one step.\n  return used;\n}\n\nfunction step(top: string): void {\n  // top is a terminal: it must be the next token.\n  // top is a nonterminal: the table gives the production. Record it and push its right-hand side.\n}\n",
+   "solution": "let ts: TokenStream;\nlet stack: string[];      // what's left to see, with the next one at the end of the list\nlet used: number[];       // the productions, in the order they were chosen\n\nfunction parse(src: string): number[] {\n  ts = new TokenStream(lexer(src), src);\n  stack = ['$', 'E'];\n  used = [];\n  while (stack.length > 0) step(stack.pop());\n  return used;\n}\n\nfunction step(top: string): void {\n  const row = table[top];\n  if (!row) {\n    if (top !== ts.peek().type) ts.error('expected ' + top);\n    ts.next();\n    return;\n  }\n  const production = row[ts.peek().type];\n  if (!production) ts.error('unexpected token in ' + top);\n  used.push(production);\n  stack.push(...rightSide[production].toReversed());   // the first symbol ends up on top\n}\n",
+   "tests": [
+    {
+     "in": "1",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 3]"
+    },
+    {
+     "in": "1 + 2",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 2, 4, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 2, 4, 8, 6, 3]"
+    },
+    {
+     "in": "1 + 2 * 3",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      5,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 2, 4, 8, 5, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 2, 4, 8, 5, 8, 6, 3]"
+    },
+    {
+     "in": "2 * 3",
+     "out": [
+      1,
+      4,
+      8,
+      5,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 5, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 5, 8, 6, 3]"
+    },
+    {
+     "in": "(1)",
+     "out": [
+      1,
+      4,
+      7,
+      1,
+      4,
+      8,
+      6,
+      3,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 7, 1, 4, 8, 6, 3, 6, 3]",
+     "outPretty": "[1, 4, 7, 1, 4, 8, 6, 3, 6, 3]"
+    },
+    {
+     "in": "1+2+3",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 2, 4, 8, 6, 2, 4, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 2, 4, 8, 6, 2, 4, 8, 6, 3]"
+    },
+    {
+     "in": "10 * 20 * 30",
+     "out": [
+      1,
+      4,
+      8,
+      5,
+      8,
+      5,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 5, 8, 5, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 5, 8, 5, 8, 6, 3]"
+    },
+    {
+     "in": "(1 + 2) * 3",
+     "out": [
+      1,
+      4,
+      7,
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      3,
+      5,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 5, 8, 6, 3]",
+     "outPretty": "[1, 4, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 5, 8, 6, 3]"
+    },
+    {
+     "in": "((7))",
+     "out": [
+      1,
+      4,
+      7,
+      1,
+      4,
+      7,
+      1,
+      4,
+      8,
+      6,
+      3,
+      6,
+      3,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 7, 1, 4, 7, 1, 4, 8, 6, 3, 6, 3, 6, 3]",
+     "outPretty": "[1, 4, 7, 1, 4, 7, 1, 4, 8, 6, 3, 6, 3, 6, 3]"
+    },
+    {
+     "in": " 42 ",
+     "out": [
+      1,
+      4,
+      8,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 6, 3]",
+     "outPretty": "[1, 4, 8, 6, 3]"
+    },
+    {
+     "in": "4 * (5 + 6)",
+     "out": [
+      1,
+      4,
+      8,
+      5,
+      7,
+      1,
+      4,
+      8,
+      6,
+      2,
+      4,
+      8,
+      6,
+      3,
+      6,
+      3
+     ],
+     "outShort": "[1, 4, 8, 5, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 6, 3]",
+     "outPretty": "[1, 4, 8, 5, 7, 1, 4, 8, 6, 2, 4, 8, 6, 3, 6, 3]"
+    },
+    {
+     "in": "1 + )",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "1 2",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 +",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "(1",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1)",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "* 1",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "()",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "1 + * 2",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "(1 + 2",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "3 (4)",
+     "reject": true,
+     "pos": 2
+    }
+   ],
+   "nivel": 2,
+   "mundo": "CPython used an LL(1) parser, generated from the grammar, up to version 3.8. In 3.9 a PEG parser took its place, partly because a single token of lookahead forced the grammar into contortions.",
+   "links": [
+    [
+     "PEP 617: New PEG parser for CPython",
+     "https://peps.python.org/pep-0617/",
+     "What LL(1) kept Python from writing, with examples from the old grammar."
+    ]
+   ]
+  },
+  {
+   "id": "lr-fecho",
+   "mod": 6,
+   "title": "Closure and goto",
+   "concept": "the states of the LR automaton",
+   "tags": [
+    "LR",
+    "items",
+    "closure and goto"
+   ],
+   "summary": "Each state of the LR automaton is a set of <b>items</b>: everything that may still be going on, given what’s already on the stack. Write the two operations that build all of them, <b>closure</b> and <b>goto</b>, for the chapter’s expression grammar.",
+   "grammar": "(* the input: what's on the stack, symbol by symbol *)\nprefix = { symbol } ;\nsymbol = \"E\" | \"T\" | \"F\" | \"num\"\n       | \"+\" | \"*\" | \"(\" | \")\" ;",
+   "returns": "The items of the state the automaton is in after reading the input, with a dot where reading stopped. The empty input gives state 0. You can produce the items in any order: the <code>write</code> function, which is ready, puts them in rule order, without removing duplicates.<br><br>If no item is waiting for a symbol, the stack can’t hold that: throw <code>ParseError</code> at the symbol’s position. In <code>E T</code> that’s the <code>T</code>, at 2.",
+   "dts": "interface Item {\n  /** The number of the rule, in rules. */\n  rule: number;\n  /** How many symbols of the right-hand side have been read. */\n  dot: number;\n}\n/** The rules, numbered as in the chapter's table. Rule 0 is the one that was added: S' → E. */\ndeclare const rules: readonly { readonly lhs: string; readonly rhs: readonly string[] }[];\n/** The symbols of src: each one is a token, with the symbol in type. */\ndeclare function symbols(src: string): Token[];\n/** The items as text, in rule order. */\ndeclare function write(items: readonly Item[]): string[];",
+   "prelude": "// The rules, counted from 0\nconst rules = [\n  { lhs: \"S'\", rhs: [\"E\"] },\n  { lhs: \"E\", rhs: [\"E\", \"+\", \"T\"] },\n  { lhs: \"E\", rhs: [\"T\"] },\n  { lhs: \"T\", rhs: [\"T\", \"*\", \"F\"] },\n  { lhs: \"T\", rhs: [\"F\"] },\n  { lhs: \"F\", rhs: [\"(\", \"E\", \")\"] },\n  { lhs: \"F\", rhs: [\"num\"] },\n];\n\n// The symbols of the input, as tokens\nfunction symbols(src) {\n  const s = new Scanner(src), tokens = [];\n  s.skipWs();\n  while (!s.eof()) {\n    const start = s.pos;\n    const type = s.expect(/num|[ETF+*()]/, 'a symbol');\n    tokens.push({ type, value: type, start, end: s.pos });\n    s.skipWs();\n  }\n  return tokens;\n}\n\n// { rule: 1, dot: 1 } becomes \"E → E • + T\"\nfunction write(items) {\n  return [...items]\n    .sort((a, b) => a.rule - b.rule || a.dot - b.dot)\n    .map(({ rule, dot }) => {\n      const { lhs, rhs } = rules[rule];\n      return [lhs, '→', ...rhs.toSpliced(dot, 0, '•')].join(' ');\n    });\n}",
+   "exemplos": [
+    [
+     "E + T",
+     "[\"E → E + T •\",\n \"T → T • * F\"]"
+    ],
+    [
+     "( E",
+     "[\"E → E • + T\",\n \"F → ( E • )\"]"
+    ],
+    [
+     "E +",
+     "[\"E → E + • T\",\n \"T → • T * F\",\n \"T → • F\",\n \"F → • ( E )\",\n \"F → • num\"]"
+    ]
+   ],
+   "theory": "<p>The item <code>E → E • + T</code> says: I’ve already seen an <code>E</code>, and now I expect a <code>+</code>. Two operations build the states.</p><p><b>Closure</b>: when the dot is before a nonterminal, that nonterminal may start there. So its productions go in too, with the dot at the beginning. The ones that go in may ask for others: <code>E → E + • T</code> calls in those of <code>T</code>, which call in those of <code>F</code>. Repeat until nothing goes in, and never add the same item twice.</p><p><b>Goto</b>: when a symbol is read, only the items that were waiting for it stay, with the dot moved one place. The closure of that result is the next state. If nothing is left, the symbol didn’t belong there.</p><p>The states you get this way are the twelve in the chapter’s figure.</p>",
+   "hints": [
+    "The symbol an item is waiting for is <code>rules[item.rule].rhs[item.dot]</code>. With the dot at the end that’s <code>undefined</code>, which isn’t the left-hand side of any rule.",
+    "In <code>closure</code>, copy the items into a new list and go through <b>that list</b> with <code>for…of</code>, adding to it as you go: the loop reaches whatever went in along the way. Going through the original list stops after the first round.",
+    "Two equal objects aren’t <code>===</code>. To find out whether an item is already there, compare the fields: <code>state.some((i) =&gt; i.rule === n && i.dot === 0)</code>. In <code>goTo</code>, use <code>filter</code>, then <code>map</code>, then <code>closure</code>."
+   ],
+   "sample": "E + T",
+   "starter": "let ts: TokenStream;\n\nfunction parse(src: string): string[] {\n  ts = new TokenStream(symbols(src), src);\n  let state = closure([{ rule: 0, dot: 0 }]);\n  while (!ts.eof()) {\n    state = goTo(state, ts.peek().type);\n    if (state.length === 0) ts.error('no item is waiting for this symbol');\n    ts.next();\n  }\n  return write(state);\n}\n\n// The given items and every item they call in.\nfunction closure(items: Item[]): Item[] {\n  return items;\n}\n\n// The state you reach by reading symbol.\nfunction goTo(items: Item[], symbol: string): Item[] {\n  return items;\n}\n",
+   "solution": "let ts: TokenStream;\n\nfunction parse(src: string): string[] {\n  ts = new TokenStream(symbols(src), src);\n  let state = closure([{ rule: 0, dot: 0 }]);\n  while (!ts.eof()) {\n    state = goTo(state, ts.peek().type);\n    if (state.length === 0) ts.error('no item is waiting for this symbol');\n    ts.next();\n  }\n  return write(state);\n}\n\n// The given items and every item they call in.\nfunction closure(items: Item[]): Item[] {\n  const state = [...items];\n  for (const item of state) {   // state grows during the loop\n    const expected = rules[item.rule].rhs[item.dot];\n    rules.forEach((rule, n) => {\n      if (rule.lhs !== expected) return;\n      if (!state.some((i) => i.rule === n && i.dot === 0)) state.push({ rule: n, dot: 0 });\n    });\n  }\n  return state;\n}\n\n// The state you reach by reading symbol.\nfunction goTo(items: Item[], symbol: string): Item[] {\n  const waiting = items.filter((i) => rules[i.rule].rhs[i.dot] === symbol);\n  return closure(waiting.map((i) => ({ rule: i.rule, dot: i.dot + 1 })));\n}\n",
+   "tests": [
+    {
+     "in": "E + T",
+     "out": [
+      "E → E + T •",
+      "T → T • * F"
+     ],
+     "outShort": "[\"E → E + T •\", \"T → T • * F\"]",
+     "outPretty": "[\"E → E + T •\", \"T → T • * F\"]"
+    },
+    {
+     "in": "( E",
+     "out": [
+      "E → E • + T",
+      "F → ( E • )"
+     ],
+     "outShort": "[\"E → E • + T\", \"F → ( E • )\"]",
+     "outPretty": "[\"E → E • + T\", \"F → ( E • )\"]"
+    },
+    {
+     "in": "E +",
+     "out": [
+      "E → E + • T",
+      "T → • T * F",
+      "T → • F",
+      "F → • ( E )",
+      "F → • num"
+     ],
+     "outShort": "[\"E → E + • T\", \"T → • T * F\", \"T → • F\", \"F → • ( E )\", \"F → • num\"]",
+     "outPretty": "[\n  \"E → E + • T\",\n  \"T → • T * F\",\n  \"T → • F\",\n  \"F → • ( E )\",\n  \"F → • num\"\n]"
+    },
+    {
+     "in": "",
+     "out": [
+      "S' → • E",
+      "E → • E + T",
+      "E → • T",
+      "T → • T * F",
+      "T → • F",
+      "F → • ( E )",
+      "F → • num"
+     ],
+     "outShort": "[\"S' → • E\", \"E → • E + T\", \"E → • T\", \"T → • T * F\", \"T → • F\", \"F → • ( E )\", \"F → • num\"]",
+     "outPretty": "[\n  \"S' → • E\",\n  \"E → • E + T\",\n  \"E → • T\",\n  \"T → • T * F\",\n  \"T → • F\",\n  \"F → • ( E )\",\n  \"F → • num\"\n]"
+    },
+    {
+     "in": "E",
+     "out": [
+      "S' → E •",
+      "E → E • + T"
+     ],
+     "outShort": "[\"S' → E •\", \"E → E • + T\"]",
+     "outPretty": "[\"S' → E •\", \"E → E • + T\"]"
+    },
+    {
+     "in": "T",
+     "out": [
+      "E → T •",
+      "T → T • * F"
+     ],
+     "outShort": "[\"E → T •\", \"T → T • * F\"]",
+     "outPretty": "[\"E → T •\", \"T → T • * F\"]"
+    },
+    {
+     "in": "F",
+     "out": [
+      "T → F •"
+     ],
+     "outShort": "[\"T → F •\"]",
+     "outPretty": "[\"T → F •\"]"
+    },
+    {
+     "in": "num",
+     "out": [
+      "F → num •"
+     ],
+     "outShort": "[\"F → num •\"]",
+     "outPretty": "[\"F → num •\"]"
+    },
+    {
+     "in": "(",
+     "out": [
+      "E → • E + T",
+      "E → • T",
+      "T → • T * F",
+      "T → • F",
+      "F → • ( E )",
+      "F → ( • E )",
+      "F → • num"
+     ],
+     "outShort": "[\"E → • E + T\", \"E → • T\", \"T → • T * F\", \"T → • F\", \"F → • ( E )\", \"F → ( • E )\", \"F → • num\"]",
+     "outPretty": "[\n  \"E → • E + T\",\n  \"E → • T\",\n  \"T → • T * F\",\n  \"T → • F\",\n  \"F → • ( E )\",\n  \"F → ( • E )\",\n  \"F → • num\"\n]"
+    },
+    {
+     "in": "T *",
+     "out": [
+      "T → T * • F",
+      "F → • ( E )",
+      "F → • num"
+     ],
+     "outShort": "[\"T → T * • F\", \"F → • ( E )\", \"F → • num\"]",
+     "outPretty": "[\"T → T * • F\", \"F → • ( E )\", \"F → • num\"]"
+    },
+    {
+     "in": "T * F",
+     "out": [
+      "T → T * F •"
+     ],
+     "outShort": "[\"T → T * F •\"]",
+     "outPretty": "[\"T → T * F •\"]"
+    },
+    {
+     "in": "( E )",
+     "out": [
+      "F → ( E ) •"
+     ],
+     "outShort": "[\"F → ( E ) •\"]",
+     "outPretty": "[\"F → ( E ) •\"]"
+    },
+    {
+     "in": "((E+T*",
+     "out": [
+      "T → T * • F",
+      "F → • ( E )",
+      "F → • num"
+     ],
+     "outShort": "[\"T → T * • F\", \"F → • ( E )\", \"F → • num\"]",
+     "outPretty": "[\"T → T * • F\", \"F → • ( E )\", \"F → • num\"]"
+    },
+    {
+     "in": "E + F",
+     "out": [
+      "T → F •"
+     ],
+     "outShort": "[\"T → F •\"]",
+     "outPretty": "[\"T → F •\"]"
+    },
+    {
+     "in": "( ( T",
+     "out": [
+      "E → T •",
+      "T → T • * F"
+     ],
+     "outShort": "[\"E → T •\", \"T → T • * F\"]",
+     "outPretty": "[\"E → T •\", \"T → T • * F\"]"
+    },
+    {
+     "in": "E T",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "num num",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "E + + T",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "( )",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "E )",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "T * T",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "F +",
+     "reject": true,
+     "pos": 2
+    }
+   ],
+   "nivel": 3,
+   "mundo": "This is the computation Bison does to build its automaton. The report from <code>bison -v</code> shows the kernel of each state, with a plain dot in place of <code>•</code>, and the <code>--report=itemset</code> option shows the full closure.",
+   "links": [
+    [
+     "Understanding Your Parser",
+     "https://www.gnu.org/software/bison/manual/html_node/Understanding.html",
+     "The Bison manual: a real report, read state by state."
+    ]
+   ]
+  },
+  {
+   "id": "lr-laco",
+   "mod": 6,
+   "title": "Shift and reduce",
+   "concept": "the loop of an LR parser",
+   "tags": [
+    "LR",
+    "ACTION and GOTO",
+    "explicit stack"
+   ],
+   "summary": "The entire grammar is in two tables, <b>ACTION</b> and <b>GOTO</b>, the same ones as in the figure of the LR chapter. Write the loop that consults them: it pushes tokens until a whole right-hand side is on top, and only then swaps it for its nonterminal.",
+   "grammar": "(* left recursion doesn't bother an LR parser *)\nE = E \"+\" T | T ;\nT = T \"*\" F | F ;\nF = \"(\" E \")\" | num ;\nnum = digit { digit } ;\ndigit = \"0\"..\"9\" ;",
+   "returns": "The tree as an S-expression: the operator first, then the two sides, all in parentheses. A number on its own is itself, and the parentheses in the input leave no node behind. Each rule already comes with a <code>build</code> function, which makes the node.<br><br>An empty cell in ACTION is an error: throw <code>ParseError</code> at the next token’s position. The <code>$</code> sits at the end of the text: in <code>1 +</code>, the error is at position 3.",
+   "dts": "/** The tokens of src: num, +, *, (, and ), each with its text in value, and a $ token at the end. */\ndeclare function lexer(src: string): Token[];\ninterface Action {\n  readonly type: 'shift' | 'reduce' | 'accept';\n  /** For a shift, the state to push. */\n  readonly state?: number;\n  /** For a reduce, the number of the rule, in rules. */\n  readonly rule?: number;\n}\ninterface Rule {\n  /** The nonterminal that takes the place of the right-hand side. */\n  readonly lhs: string;\n  /** How many symbols the right-hand side has. */\n  readonly length: number;\n  /** The value of the finished rule, from the values of its right-hand side, left to right. */\n  readonly build: (values: string[]) => string;\n}\n/** ACTION[state][token]: what to do, or undefined if the cell is empty. */\ndeclare const ACTION: readonly { readonly [token: string]: Action | undefined }[];\n/** GOTO[state][nonterminal]: the state after a reduction. */\ndeclare const GOTO: readonly { readonly [nonterminal: string]: number }[];\n/** The rules, numbered as in the figure: 1 is E → E \"+\" T, and 6 is F → num. */\ndeclare const rules: readonly Rule[];",
+   "prelude": "// s5: shift to state 5\n// r4: reduce by rule 4\nconst TABLE = [\n//     num +  *  (  )   $    E T F\n  '0   s5  .  .  s4 .   .    1 2 3',\n  '1   .   s6 .  .  .   acc  . . .',\n  '2   .   r2 s7 .  r2  r2   . . .',\n  '3   .   r4 r4 .  r4  r4   . . .',\n  '4   s5  .  .  s4 .   .    8 2 3',\n  '5   .   r6 r6 .  r6  r6   . . .',\n  '6   s5  .  .  s4 .   .    . 9 3',\n  '7   s5  .  .  s4 .   .    . . 10',\n  '8   .   s6 .  .  s11 .    . . .',\n  '9   .   r1 s7 .  r1  r1   . . .',\n  '10  .   r3 r3 .  r3  r3   . . .',\n  '11  .   r5 r5 .  r5  r5   . . .',\n];\n\n// What each rule does with the values\nconst node = ([a, op, b]) =>\n  '(' + op + ' ' + a + ' ' + b + ')';\nconst same = ([x]) => x;\nconst inside = ([, x]) => x;\n\n// The rules, counted from 0\nconst rules = [\n  { lhs: \"S'\", length: 1, build: same },\n  { lhs: 'E', length: 3, build: node },\n  { lhs: 'E', length: 1, build: same },\n  { lhs: 'T', length: 3, build: node },\n  { lhs: 'T', length: 1, build: same },\n  { lhs: 'F', length: 3, build: inside },\n  { lhs: 'F', length: 1, build: same },\n];\n\n// The table as objects: ACTION[0].num is\n// { type: 'shift', state: 5 }\nconst ACTION = [], GOTO = [];\nfor (const line of TABLE) {\n  const cells = line.split(/ +/).slice(1);\n  const actions = {}, gotos = {};\n  ['num', '+', '*', '(', ')', '$'].forEach((t, i) => {\n    const c = cells[i], n = Number(c.slice(1));\n    if (c === 'acc') actions[t] = { type: 'accept' };\n    else if (c[0] === 's') actions[t] = { type: 'shift', state: n };\n    else if (c[0] === 'r') actions[t] = { type: 'reduce', rule: n };\n  });\n  ['E', 'T', 'F'].forEach((x, i) => {\n    const c = cells[6 + i];\n    if (c !== '.') gotos[x] = Number(c);\n  });\n  ACTION.push(actions);\n  GOTO.push(gotos);\n}\n\n// The tokens of src, and a $ at the end.\nfunction lexer(src) {\n  const s = new Scanner(src), tokens = [];\n  s.skipWs();\n  while (!s.eof()) {\n    const start = s.pos;\n    const value = s.expect(/[0-9]+|[+*()]/, 'a token');\n    const type = /[0-9]/.test(value) ? 'num' : value;\n    tokens.push({ type, value, start, end: s.pos });\n    s.skipWs();\n  }\n  const end = src.length;\n  tokens.push({ type: '$', value: '$', start: end, end });\n  return tokens;\n}",
+   "exemplos": [
+    [
+     "1 + 2 * 3",
+     "\"(+ 1 (* 2 3))\""
+    ],
+    [
+     "(1 + 2) * 3",
+     "\"(* (+ 1 2) 3)\""
+    ],
+    [
+     "1 + 2 + 3",
+     "\"(+ (+ 1 2) 3)\""
+    ]
+   ],
+   "theory": "<p>The parser runs two stacks side by side: the <b>states</b>, which say where it has been, and the <b>values</b>, with what’s been built so far. The state on top and the next token pick the cell of ACTION.</p><ul><li><b>shift</b>: the token goes onto the value stack and the new state onto the state stack. It’s the only action that consumes a token.</li><li><b>reduce</b>: the whole right-hand side of a rule is on top. As many entries as it has come off both stacks, and the value you build goes on.</li><li><b>accept</b>: a single value is left, and it’s the tree.</li></ul><p>Once the right-hand side is off, the top of the state stack is the state where the rule <b>began</b>. That’s the one to look up in GOTO, because it’s from there that you move ahead over the nonterminal. Looking before you pop asks the wrong state.</p>",
+   "hints": [
+    "In <code>parse</code>, repeat: <code>const action = ACTION[states.at(-1)][ts.peek().type]</code>. With no action, <code>ts.error('…')</code>. If <code>action.type</code> is <code>'accept'</code>, return <code>values[0]</code>; otherwise, call <code>shift</code> or <code>reduce</code>.",
+    "<code>values.splice(values.length - length)</code> removes the last <code>length</code> values and returns them in text order, ready for <code>build</code>. For the states, <code>states.length -= length</code> is enough.",
+    "The order in <code>reduce</code>: pop both stacks, push <code>build(…)</code> onto <code>values</code>, and only then push <code>GOTO[states.at(-1)][lhs]</code>. Don’t call <code>ts.next()</code> there: the token that triggered the reduction is still waiting."
+   ],
+   "sample": "1 + 2 * 3",
+   "starter": "let ts: TokenStream;\nlet states: number[];    // where the automaton has been\nlet values: string[];    // what's been built so far\n\nfunction parse(src: string): string {\n  ts = new TokenStream(lexer(src), src);\n  states = [0];\n  values = [];\n  // Consult ACTION until it says accept.\n  return '';\n}\n\n// shift: consumes the token and goes to the given state.\nfunction shift(state: number): void {\n}\n\n// reduce: swaps the rule's right-hand side for its nonterminal. Returns the value it built.\nfunction reduce(n: number): string {\n  const { lhs, length, build } = rules[n];\n  return '';\n}\n",
+   "solution": "let ts: TokenStream;\nlet states: number[];    // where the automaton has been\nlet values: string[];    // what's been built so far\n\nfunction parse(src: string): string {\n  ts = new TokenStream(lexer(src), src);\n  states = [0];\n  values = [];\n  for (;;) {\n    const action = ACTION[states.at(-1)][ts.peek().type];\n    if (!action) ts.error('unexpected token');\n    if (action.type === 'accept') return values[0];\n    if (action.type === 'shift') shift(action.state);\n    else reduce(action.rule);\n  }\n}\n\n// shift: consumes the token and goes to the given state.\nfunction shift(state: number): void {\n  values.push(ts.next().value);\n  states.push(state);\n}\n\n// reduce: swaps the rule's right-hand side for its nonterminal. Returns the value it built.\nfunction reduce(n: number): string {\n  const { lhs, length, build } = rules[n];\n  const value = build(values.splice(values.length - length));\n  values.push(value);\n  states.length -= length;                   // back to the state where the rule began\n  states.push(GOTO[states.at(-1)][lhs]);     // and ahead over the nonterminal\n  return value;\n}\n",
+   "tests": [
+    {
+     "in": "1 + 2 * 3",
+     "out": "(+ 1 (* 2 3))",
+     "outShort": "\"(+ 1 (* 2 3))\"",
+     "outPretty": "\"(+ 1 (* 2 3))\""
+    },
+    {
+     "in": "(1 + 2) * 3",
+     "out": "(* (+ 1 2) 3)",
+     "outShort": "\"(* (+ 1 2) 3)\"",
+     "outPretty": "\"(* (+ 1 2) 3)\""
+    },
+    {
+     "in": "1 + 2 + 3",
+     "out": "(+ (+ 1 2) 3)",
+     "outShort": "\"(+ (+ 1 2) 3)\"",
+     "outPretty": "\"(+ (+ 1 2) 3)\""
+    },
+    {
+     "in": "1",
+     "out": "1",
+     "outShort": "\"1\"",
+     "outPretty": "\"1\""
+    },
+    {
+     "in": "((42))",
+     "out": "42",
+     "outShort": "\"42\"",
+     "outPretty": "\"42\""
+    },
+    {
+     "in": "2 * 3 * 4",
+     "out": "(* (* 2 3) 4)",
+     "outShort": "\"(* (* 2 3) 4)\"",
+     "outPretty": "\"(* (* 2 3) 4)\""
+    },
+    {
+     "in": "1 * 2 + 3 * 4",
+     "out": "(+ (* 1 2) (* 3 4))",
+     "outShort": "\"(+ (* 1 2) (* 3 4))\"",
+     "outPretty": "\"(+ (* 1 2) (* 3 4))\""
+    },
+    {
+     "in": "1+(2+3)",
+     "out": "(+ 1 (+ 2 3))",
+     "outShort": "\"(+ 1 (+ 2 3))\"",
+     "outPretty": "\"(+ 1 (+ 2 3))\""
+    },
+    {
+     "in": "7 * (8 + 9 * 10) + 11",
+     "out": "(+ (* 7 (+ 8 (* 9 10))) 11)",
+     "outShort": "\"(+ (* 7 (+ 8 (* 9 10))) 11)\"",
+     "outPretty": "\"(+ (* 7 (+ 8 (* 9 10))) 11)\""
+    },
+    {
+     "in": " (5)*6 ",
+     "out": "(* 5 6)",
+     "outShort": "\"(* 5 6)\"",
+     "outPretty": "\"(* 5 6)\""
+    },
+    {
+     "in": "1 + )",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "1 2",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 +",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "(1",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1)",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "* 1",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "()",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "1 + * 2",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "(1 + 2",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "3 (4)",
+     "reject": true,
+     "pos": 2
+    }
+   ],
+   "nivel": 2,
+   "mundo": "yacc and Bison generate a C file with the tables and the <code>yyparse</code> function, which is this loop. Changing the grammar changes the tables; the loop stays the same. It’s how PostgreSQL reads SQL."
+  },
+  {
+   "id": "packrat",
+   "mod": 6,
+   "title": "Ask only once",
+   "concept": "packrat: backtracking with a memory",
+   "tags": [
+    "PEG",
+    "packrat",
+    "memoization"
+   ],
+   "summary": "In a PEG, every alternative that fails throws away what it read, and the next one asks the same questions all over again. <b>Packrat</b> keeps every answer. The two rules are ready, and they ask everything through <code>apply(rule, pos)</code>: give it a memory.",
+   "grammar": "(* in a PEG, alternatives are tried in this order *)\nexpr  = term \"+\" expr | term \"-\" expr | term ;\nterm  = \"(\" expr \")\" | num ;\nnum   = digit { digit } ;\ndigit = \"0\"..\"9\" ;",
+   "returns": "An object with three fields, which <code>parse</code> already builds. <code>expr</code> and <code>term</code> say <b>how far</b> each rule matches from the start of the text, or <code>null</code> if it doesn’t match; leftover text isn’t an error. <code>bodies</code> is how many rule bodies ran in all. No body may run twice at the same position.",
+   "dts": "/** What a rule answers: the position where it ended, or null if it doesn't match. */\ntype Answer = { end: number } | null;\ninterface PEGRule {\n  /** 'expr' or 'term'. */\n  readonly name: string;\n  /** Tries the rule's alternatives starting at pos. Each call counts as one body. */\n  readonly body: (pos: number) => Answer;\n}\n/** The two rules over the text in s. Their bodies ask their questions through the apply function you pass in. */\ndeclare function grammar(s: Scanner, apply: (rule: PEGRule, pos: number) => Answer): { readonly expr: PEGRule; readonly term: PEGRule; readonly bodies: () => number };",
+   "prelude": "function grammar(s, apply) {\n  let ran = 0;\n\n  // expr ← term \"+\" expr\n  //      / term \"-\" expr\n  //      / term\n  const expr = { name: 'expr', body(pos) {\n    ran++;\n    return seq(pos, term, '+', expr)\n        ?? seq(pos, term, '-', expr)\n        ?? seq(pos, term);\n  } };\n\n  // term ← \"(\" expr \")\" / num\n  const term = { name: 'term', body(pos) {\n    ran++;\n    return seq(pos, '(', expr, ')')\n        ?? seq(pos, /[0-9]+/);\n  } };\n\n  // The parts, one after another: every\n  // rule is asked through apply.\n  function seq(pos, ...parts) {\n    s.pos = pos;\n    for (const p of parts) {\n      if (!p.body) {\n        if (s.match(p) === null) return null;\n        continue;\n      }\n      const r = apply(p, s.pos);\n      if (!r) return null;\n      s.pos = r.end;\n    }\n    return { end: s.pos };\n  }\n\n  return { expr, term, bodies: () => ran };\n}",
+   "exemplos": [
+    [
+     "1",
+     "{ expr: 1, term: 1, bodies: 2 }"
+    ],
+    [
+     "1+2",
+     "{ expr: 3, term: 1, bodies: 4 }"
+    ],
+    [
+     "((1))",
+     "{ expr: 5, term: 5, bodies: 6 }"
+    ],
+    [
+     "(1",
+     "{ expr: null, term: null, bodies: 4 }",
+     "term failed once, and the answer served all three alternatives"
+    ]
+   ],
+   "theory": "<p>To read <code>1</code>, the <code>expr</code> rule asks the same thing three times: does <code>term</code> match from position 0? The first alternative doesn’t find the <code>+</code>, the second doesn’t find the <code>-</code>, and the third accepts. With parentheses, each repeated question redoes everything inside them, and the work triples at every level.</p><p>The answer depends only on the <b>rule</b> and the <b>position</b>. So it can be stored with those two as the key, and the body runs at most once for each pair.</p><p>“No match” is an answer too. Store only the successes and you pay again for every failure.</p>",
+   "hints": [
+    "Create the memory at the top of the code: <code>const memo = new Map&lt;string, Answer&gt;();</code>. The code runs from scratch for each input, so it always starts out empty.",
+    "The key needs both: <code>rule.name + '@' + pos</code>. With the position alone, the answer for <code>expr</code> would go to whoever asked about <code>term</code>.",
+    "To find out whether the question has been asked before, use <code>memo.has(key)</code>. <code>memo.get(key)</code> returns <code>null</code> when the stored answer is “no match,” and an <code>if</code> on it confuses that with never having asked."
+   ],
+   "sample": "((1))",
+   "starter": "function parse(src: string) {\n  const g = grammar(new Scanner(src), apply);\n  const expr = apply(g.expr, 0);\n  const term = apply(g.term, 0);   // already answered: it must cost nothing\n  return { expr: expr && expr.end, term: term && term.end, bodies: g.bodies() };\n}\n\n// Does the rule match from pos? Returns { end } or null.\nfunction apply(rule: PEGRule, pos: number): Answer {\n  return rule.body(pos);   // no memory: the body runs for every question\n}\n",
+   "solution": "const memo = new Map<string, Answer>();\n\nfunction parse(src: string) {\n  const g = grammar(new Scanner(src), apply);\n  const expr = apply(g.expr, 0);\n  const term = apply(g.term, 0);   // already answered: it must cost nothing\n  return { expr: expr && expr.end, term: term && term.end, bodies: g.bodies() };\n}\n\n// Does the rule match from pos? Returns { end } or null.\nfunction apply(rule: PEGRule, pos: number): Answer {\n  const key = rule.name + '@' + pos;\n  if (memo.has(key)) return memo.get(key);\n  const result = rule.body(pos);\n  memo.set(key, result);   // failing is an answer too\n  return result;\n}\n",
+   "tests": [
+    {
+     "in": "1",
+     "out": {
+      "expr": 1,
+      "term": 1,
+      "bodies": 2
+     },
+     "outShort": "{ expr: 1, term: 1, bodies: 2 }",
+     "outPretty": "{ expr: 1, term: 1, bodies: 2 }"
+    },
+    {
+     "in": "1+2",
+     "out": {
+      "expr": 3,
+      "term": 1,
+      "bodies": 4
+     },
+     "outShort": "{ expr: 3, term: 1, bodies: 4 }",
+     "outPretty": "{ expr: 3, term: 1, bodies: 4 }"
+    },
+    {
+     "in": "((1))",
+     "out": {
+      "expr": 5,
+      "term": 5,
+      "bodies": 6
+     },
+     "outShort": "{ expr: 5, term: 5, bodies: 6 }",
+     "outPretty": "{ expr: 5, term: 5, bodies: 6 }"
+    },
+    {
+     "in": "(1",
+     "out": {
+      "expr": null,
+      "term": null,
+      "bodies": 4
+     },
+     "outShort": "{ expr: null, term: null, bodies: 4 }",
+     "outPretty": "{ expr: null, term: null, bodies: 4 }"
+    },
+    {
+     "in": "(1)",
+     "out": {
+      "expr": 3,
+      "term": 3,
+      "bodies": 4
+     },
+     "outShort": "{ expr: 3, term: 3, bodies: 4 }",
+     "outPretty": "{ expr: 3, term: 3, bodies: 4 }"
+    },
+    {
+     "in": "1-2",
+     "out": {
+      "expr": 3,
+      "term": 1,
+      "bodies": 4
+     },
+     "outShort": "{ expr: 3, term: 1, bodies: 4 }",
+     "outPretty": "{ expr: 3, term: 1, bodies: 4 }"
+    },
+    {
+     "in": "1+(2-3)",
+     "out": {
+      "expr": 7,
+      "term": 1,
+      "bodies": 8
+     },
+     "outShort": "{ expr: 7, term: 1, bodies: 8 }",
+     "outPretty": "{ expr: 7, term: 1, bodies: 8 }"
+    },
+    {
+     "in": "(1+2)-3",
+     "out": {
+      "expr": 7,
+      "term": 5,
+      "bodies": 8
+     },
+     "outShort": "{ expr: 7, term: 5, bodies: 8 }",
+     "outPretty": "{ expr: 7, term: 5, bodies: 8 }"
+    },
+    {
+     "in": "",
+     "out": {
+      "expr": null,
+      "term": null,
+      "bodies": 2
+     },
+     "outShort": "{ expr: null, term: null, bodies: 2 }",
+     "outPretty": "{ expr: null, term: null, bodies: 2 }"
+    },
+    {
+     "in": "+",
+     "out": {
+      "expr": null,
+      "term": null,
+      "bodies": 2
+     },
+     "outShort": "{ expr: null, term: null, bodies: 2 }",
+     "outPretty": "{ expr: null, term: null, bodies: 2 }"
+    },
+    {
+     "in": "12+",
+     "out": {
+      "expr": 2,
+      "term": 2,
+      "bodies": 4
+     },
+     "outShort": "{ expr: 2, term: 2, bodies: 4 }",
+     "outPretty": "{ expr: 2, term: 2, bodies: 4 }"
+    },
+    {
+     "in": "1)",
+     "out": {
+      "expr": 1,
+      "term": 1,
+      "bodies": 2
+     },
+     "outShort": "{ expr: 1, term: 1, bodies: 2 }",
+     "outPretty": "{ expr: 1, term: 1, bodies: 2 }"
+    },
+    {
+     "in": "((1)",
+     "out": {
+      "expr": null,
+      "term": null,
+      "bodies": 6
+     },
+     "outShort": "{ expr: null, term: null, bodies: 6 }",
+     "outPretty": "{ expr: null, term: null, bodies: 6 }"
+    },
+    {
+     "in": "(1+)",
+     "out": {
+      "expr": null,
+      "term": null,
+      "bodies": 6
+     },
+     "outShort": "{ expr: null, term: null, bodies: 6 }",
+     "outPretty": "{ expr: null, term: null, bodies: 6 }"
+    },
+    {
+     "in": "10-20+30",
+     "out": {
+      "expr": 8,
+      "term": 2,
+      "bodies": 6
+     },
+     "outShort": "{ expr: 8, term: 2, bodies: 6 }",
+     "outPretty": "{ expr: 8, term: 2, bodies: 6 }"
+    },
+    {
+     "in": "((((((((1))))))))",
+     "out": {
+      "expr": 17,
+      "term": 17,
+      "bodies": 18
+     },
+     "outShort": "{ expr: 17, term: 17, bodies: 18 }",
+     "outPretty": "{ expr: 17, term: 17, bodies: 18 }"
+    }
+   ],
+   "nivel": 2,
+   "mundo": "CPython’s parser generator can do this, but it only stores the rules marked <code>(memo)</code> and the left-recursive ones: rereading two tokens is usually cheaper than looking up a table.",
+   "links": [
+    [
+     "Packrat Parsing: Simple, Powerful, Lazy, Linear Time",
+     "https://bford.info/pub/lang/packrat-icfp02/",
+     "Bryan Ford, 2002. The paper that introduced packrat."
+    ]
+   ]
+  },
+  {
+   "id": "earley",
+   "mod": 6,
+   "title": "Predict, scan, complete",
+   "concept": "the three operations of Earley’s algorithm",
+   "tags": [
+    "Earley",
+    "items",
+    "ambiguous grammar"
+   ],
+   "summary": "The grammar <code>S → S \"+\" S | n</code> is ambiguous and left-recursive: recursive descent never finishes, and LL and LR report a conflict. Earley takes it as it is. Write the three operations it applies to each item: <b>predict</b>, <b>scan</b>, and <b>complete</b>.",
+   "grammar": "(* the same language, without the ambiguity *)\nsum = \"n\" { \"+\" \"n\" } ;",
+   "returns": "How many items each set holds, from set 0 to the last one: one more set than there are tokens. An item never goes into the same set twice; the <code>addTo</code> function, which is ready, takes care of that.<br><br>The errors are ready too, in <code>parse</code>: if nothing scanned a token, the <code>ParseError</code> comes out at its position; if the text ends in the middle of a rule, it comes out at the end.",
+   "dts": "interface Item {\n  readonly lhs: string;\n  readonly rhs: readonly string[];\n  /** How many symbols of rhs have matched. */\n  readonly dot: number;\n  /** The set where this attempt started. */\n  readonly origin: number;\n}\n/** rules[nonterminal]: its right-hand sides. Terminals have no rule: rules['+'] is undefined. */\ndeclare const rules: { readonly [symbol: string]: readonly (readonly string[])[] };\n/** The tokens of src: n and +, with the symbol in type. */\ndeclare function lexer(src: string): Token[];\n/** Puts the item at the end of the set, unless it's already there. */\ndeclare function addTo(set: Item[], item: Item): void;",
+   "prelude": "const rules = {\n  S: [['S', '+', 'S'], ['n']],\n};\n\n// Puts the item in the set, if it's new\nfunction addTo(set, item) {\n  const seen = set.some((i) =>\n    i.lhs === item.lhs && i.rhs === item.rhs &&\n    i.dot === item.dot &&\n    i.origin === item.origin);\n  if (!seen) set.push(item);\n}\n\nfunction lexer(src) {\n  const s = new Scanner(src), tokens = [];\n  s.skipWs();\n  while (!s.eof()) {\n    const start = s.pos;\n    const type = s.expect(/[n+]/, 'n or +');\n    tokens.push({ type, value: type, start, end: s.pos });\n    s.skipWs();\n  }\n  return tokens;\n}",
+   "exemplos": [
+    [
+     "n",
+     "[2, 2]"
+    ],
+    [
+     "n+n",
+     "[2, 2, 3, 4]"
+    ],
+    [
+     "n+n+n",
+     "[2, 2, 3, 4, 4, 6]",
+     "set 5 holds both trees"
+    ]
+   ],
+   "theory": "<p>Set <code>k</code> holds every attempt that survived the first <code>k</code> tokens. Each item carries the rule, the dot, and the <b>origin</b>, the set where the attempt started. The symbol after the dot decides what to do:</p><ul><li>it’s a nonterminal, <b>predict</b>: each of its right-hand sides goes into this set, with the dot at the beginning and origin <code>k</code>;</li><li>it’s the next token, <b>scan</b>: the item goes into set <code>k + 1</code>, with the dot moved one place;</li><li>there’s no symbol, <b>complete</b>: the attempt has finished. Whoever was waiting for it is in its <b>origin</b> set. Each of those goes into this set, with the dot moved one place and the origin it already had.</li></ul><p>The items that go in are examined too, and may bring others. That’s why the set grows while you go through it.</p>",
+   "hints": [
+    "<code>const next = item.rhs[item.dot]</code> tells the three cases apart: <code>undefined</code> means complete; if <code>rules[next]</code> exists, predict; <code>next === ts.peek().type</code> means scan.",
+    "To move the dot, make a new item: <code>{ ...item, dot: item.dot + 1 }</code>. Changing the item that’s already in the set would wipe out the original attempt.",
+    "Completing goes through <code>sets[item.origin]</code>, not the previous set, and looks for items that have <code>item.lhs</code> right after the dot. In <code>n+n</code>, the last <code>S</code> started in set 2, but the whole sum started in set 0."
+   ],
+   "sample": "n+n+n",
+   "starter": "let ts: TokenStream;\nlet sets: Item[][];\n\nfunction parse(src: string): number[] {\n  ts = new TokenStream(lexer(src), src);\n  sets = [[]];\n  for (const rhs of rules['S']) addTo(sets[0], { lhs: 'S', rhs, dot: 0, origin: 0 });\n\n  for (let k = 0; ; k++) {\n    if (!ts.eof()) sets.push([]);   // where scan puts its items\n    process(k);\n    if (ts.eof()) break;\n    if (sets[k + 1].length === 0) ts.error('no item was waiting for this token');\n    ts.next();\n  }\n\n  const last = sets.at(-1);\n  if (!last.some((i) => i.dot === i.rhs.length && i.origin === 0)) ts.error('the text ended in the middle of a rule');\n  return sets.map((set) => set.length);\n}\n\n// Examines each item of set k, including the ones that go in during the loop.\nfunction process(k: number): void {\n}\n",
+   "solution": "let ts: TokenStream;\nlet sets: Item[][];\n\nfunction parse(src: string): number[] {\n  ts = new TokenStream(lexer(src), src);\n  sets = [[]];\n  for (const rhs of rules['S']) addTo(sets[0], { lhs: 'S', rhs, dot: 0, origin: 0 });\n\n  for (let k = 0; ; k++) {\n    if (!ts.eof()) sets.push([]);   // where scan puts its items\n    process(k);\n    if (ts.eof()) break;\n    if (sets[k + 1].length === 0) ts.error('no item was waiting for this token');\n    ts.next();\n  }\n\n  const last = sets.at(-1);\n  if (!last.some((i) => i.dot === i.rhs.length && i.origin === 0)) ts.error('the text ended in the middle of a rule');\n  return sets.map((set) => set.length);\n}\n\n// Examines each item of set k, including the ones that go in during the loop.\nfunction process(k: number): void {\n  for (const item of sets[k]) {\n    const next = item.rhs[item.dot];\n    if (next === undefined) {                      // complete\n      for (const parent of sets[item.origin]) {\n        if (parent.rhs[parent.dot] === item.lhs) addTo(sets[k], { ...parent, dot: parent.dot + 1 });\n      }\n    } else if (rules[next]) {                      // predict\n      for (const rhs of rules[next]) addTo(sets[k], { lhs: next, rhs, dot: 0, origin: k });\n    } else if (next === ts.peek().type) {          // scan\n      addTo(sets[k + 1], { ...item, dot: item.dot + 1 });\n    }\n  }\n}\n",
+   "tests": [
+    {
+     "in": "n",
+     "out": [
+      2,
+      2
+     ],
+     "outShort": "[2, 2]",
+     "outPretty": "[2, 2]"
+    },
+    {
+     "in": "n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4
+     ],
+     "outShort": "[2, 2, 3, 4]",
+     "outPretty": "[2, 2, 3, 4]"
+    },
+    {
+     "in": "n+n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4,
+      4,
+      6
+     ],
+     "outShort": "[2, 2, 3, 4, 4, 6]",
+     "outPretty": "[2, 2, 3, 4, 4, 6]"
+    },
+    {
+     "in": "n + n",
+     "out": [
+      2,
+      2,
+      3,
+      4
+     ],
+     "outShort": "[2, 2, 3, 4]",
+     "outPretty": "[2, 2, 3, 4]"
+    },
+    {
+     "in": " n ",
+     "out": [
+      2,
+      2
+     ],
+     "outShort": "[2, 2]",
+     "outPretty": "[2, 2]"
+    },
+    {
+     "in": "n+n+n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4,
+      4,
+      6,
+      5,
+      8
+     ],
+     "outShort": "[2, 2, 3, 4, 4, 6, 5, 8]",
+     "outPretty": "[2, 2, 3, 4, 4, 6, 5, 8]"
+    },
+    {
+     "in": "n+n+n+n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4,
+      4,
+      6,
+      5,
+      8,
+      6,
+      10
+     ],
+     "outShort": "[2, 2, 3, 4, 4, 6, 5, 8, 6, 10]",
+     "outPretty": "[2, 2, 3, 4, 4, 6, 5, 8, 6, 10]"
+    },
+    {
+     "in": "n+n+n+n+n+n",
+     "out": [
+      2,
+      2,
+      3,
+      4,
+      4,
+      6,
+      5,
+      8,
+      6,
+      10,
+      7,
+      12
+     ],
+     "outShort": "[2, 2, 3, 4, 4, 6, 5, 8, 6, 10, 7, 12]",
+     "outPretty": "[2, 2, 3, 4, 4, 6, 5, 8, 6, 10, 7, 12]"
+    },
+    {
+     "in": "+n",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "nn",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "n+",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "n++n",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "n+n n",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "n + n +",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "n-n",
+     "reject": true,
+     "pos": 1
+    }
+   ],
+   "nivel": 3,
+   "mundo": "Lark, a parsing library for Python, uses Earley by default, which is why it accepts any context-free grammar. If you need speed and your grammar fits in LALR(1), you can switch algorithms within the same library.",
+   "links": [
+    [
+     "Earley parser",
+     "https://en.wikipedia.org/wiki/Earley_parser",
+     "Wikipedia: the pseudocode and the cost analysis."
+    ],
+    [
+     "Practical Earley Parsing",
+     "https://webhome.cs.uvic.ca/~nigelh/Publications/PracticalEarleyParsing.pdf",
+     "Aycock and Horspool, 2002: what this loop is missing when a rule can be empty."
+    ]
+   ]
   }
  ]
 }

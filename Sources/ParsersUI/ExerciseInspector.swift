@@ -42,6 +42,11 @@ struct ExerciseInspector: View {
                         GuideText(html: ex.theory, size: 13.5, color: Theme.prose, design: .default)
                     }
 
+                    // Tabelas e funções que o código do aluno chama, mas que não estão no editor.
+                    if let ready = ex.prelude {
+                        section(app.t("Already written", "Já vem pronto")) { CodeBlock(code: ready) }
+                    }
+
                     if let world = ex.world {
                         section(app.t("In the real world", "No mundo real")) {
                             GuideText(html: world, size: 13, color: Theme.secondary, design: .default)

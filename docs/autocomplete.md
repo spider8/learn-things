@@ -23,7 +23,7 @@ cada método nos dois idiomas, mas nada os liga ao editor.
 ## Como o tipo é descoberto
 
 Pelo texto, sem compilar: a anotação (`let s: Scanner`, `function f(t: Token)`), o
-`new Scanner(…)` e o retorno de um método conhecido (`ts.peek().` é um `Token`). Os 25 exercícios
+`new Scanner(…)` e o retorno de um método conhecido (`ts.peek().` é um `Token`). Os 32 exercícios
 de Parsers já declaram `s: Scanner` ou `ts: TokenStream` no código inicial, então o caso relatado
 fica coberto em todos.
 
