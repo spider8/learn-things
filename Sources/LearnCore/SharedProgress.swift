@@ -71,6 +71,9 @@ public final class BilingualProgressFile<State: BilingualProgress> {
         return state
     }
 
+    /// O arquivo do outro idioma, se já existe. Lê do disco, como `hasCodeInOtherLanguage`.
+    public var inOtherLanguage: State? { twin?.state }
+
     /// O aluno escreveu este item no outro idioma. Lê o arquivo de lá: pergunte uma vez por tela.
     public func hasCodeInOtherLanguage(_ id: String) -> Bool { twin?.state.hasCode(id) ?? false }
 

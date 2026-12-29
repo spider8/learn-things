@@ -5,7 +5,8 @@
       "South",
       "North"
     ],
-    "stdout": "backpack\npencil-case\n"
+    "stdout": "backpack\npencil-case\n",
+    "status": "any"
   },
   {
     "name": "Southeast and not South",
@@ -13,7 +14,8 @@
       "Southeast",
       "South"
     ],
-    "stdout": "pencil\n"
+    "stdout": "pencil\n",
+    "status": "any"
   },
   {
     "name": "Nothing only in the first",
@@ -30,7 +32,8 @@
       "Midwest",
       "Abroad"
     ],
-    "stdout": "notebook\npen\npencil-case\n"
+    "stdout": "notebook\npen\npencil-case\n",
+    "status": "any"
   },
   {
     "name": "The region's name also shows up in a product",
@@ -41,6 +44,7 @@
     "files": {
       "sales.csv": "date,region,product,quantity,price\n2026-12-01,South,pen,3,2.50\n2026-12-01,Midwest,map of the South,1,9.00\n2026-12-02,South,whistle,2,4.00\n2026-12-03,North,pen,5,2.50\n2026-12-04,South,pen,1,2.50\n"
     },
-    "stdout": "whistle\n"
+    "stdout": "whistle\n",
+    "status": "any"
   }
 ]

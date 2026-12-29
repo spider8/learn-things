@@ -6,7 +6,8 @@
       "b",
       "c"
     ],
-    "stdout": "c\nb\na\n"
+    "stdout": "c\nb\na\n",
+    "status": "any"
   },
   {
     "name": "A name with a space",
@@ -14,7 +15,8 @@
       "summer trip.jpg",
       "grades.txt"
     ],
-    "stdout": "grades.txt\nsummer trip.jpg\n"
+    "stdout": "grades.txt\nsummer trip.jpg\n",
+    "status": "any"
   },
   {
     "name": "An asterisk",
@@ -22,14 +24,16 @@
       "*",
       "x"
     ],
-    "stdout": "x\n*\n"
+    "stdout": "x\n*\n",
+    "status": "any"
   },
   {
     "name": "A single argument",
     "args": [
       "alone"
     ],
-    "stdout": "alone\n"
+    "stdout": "alone\n",
+    "status": "any"
   },
   {
     "name": "No arguments",

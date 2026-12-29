@@ -36,6 +36,9 @@ struct ExampleTable: View {
             }
         }
         .card()
+        // Sem o mínimo zero, a coluna da entrada crescia com a medida, e a medida com ela. Com a barra de rolagem sempre à
+        // mostra, a do painel aparecia e sumia nessa conta, e o app travava.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .motionSafeAnimation(.easeOut(duration: 0.2), value: open)
     }

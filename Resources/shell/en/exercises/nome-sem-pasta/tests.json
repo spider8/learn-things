@@ -8,14 +8,16 @@
       "photos/summer trip.jpg",
       "version.2/notes"
     ],
-    "stdout": "sales\ngrades.final\nread-me\nsummer trip\nnotes\n"
+    "stdout": "sales\ngrades.final\nread-me\nsummer trip\nnotes\n",
+    "status": "any"
   },
   {
     "name": "No folder",
     "args": [
       "notes.txt"
     ],
-    "stdout": "notes\n"
+    "stdout": "notes\n",
+    "status": "any"
   },
   {
     "name": "No arguments: prints nothing",

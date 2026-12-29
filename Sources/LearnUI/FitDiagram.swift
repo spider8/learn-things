@@ -12,6 +12,8 @@ public enum DiagramFit {
         let byHeight = space.height > 0 ? space.height / natural.height : .infinity
         // A altura freia a ampliação, mas não encolhe abaixo do tamanho natural: a página rola.
         let fit = min(space.width / natural.width, max(byHeight, 1))
+        // Por menos de 5% o desenho cede: rolar para mostrar três pontos de margem parecia esconder algo.
+        if fit < readable, fit >= readable * 0.95 { return fit }
         return min(max(fit, readable), max(limit, readable))
     }
 }

@@ -67,6 +67,17 @@ extension Diagnostic {
         // uma linha certa lá embaixo.
         let strayed = Set(out.filter(\.readsWhile).compactMap(\.file))
         out.removeAll { $0.file.map(strayed.contains) == true && $0.message.contains("non-declaration statement outside function body") }
+        // Num `do { x++ } while …`, o `do {` é lido como um literal composto, e a primeira queixa seria do `x++`,
+        // que está certo.
+        for stray in out.filter(\.readsWhile) {
+            guard let file = stray.file, let last = stray.line, let source = sources[file] else { continue }
+            let above = source.components(separatedBy: "\n").prefix(last - 1)
+            guard let opening = above.lastIndex(where: { $0.contains(/^\s*do\s*\{/) }) else { continue }
+            out.removeAll {
+                $0.file == file && $0.source == .compiler && !$0.readsWhile && $0.line.map { $0 > opening && $0 <= last } == true
+                    && ($0.message.contains("in composite literal") || $0.message.contains("expected expression"))
+            }
+        }
         let text = loose.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         if !text.isEmpty {
             out.append(Diagnostic(id: out.count, level: .error, source: .compiler,

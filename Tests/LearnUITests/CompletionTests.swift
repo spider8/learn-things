@@ -196,6 +196,7 @@ import Testing
         view.show([CompletionItem(name: "eof", kind: .method, signature: "eof(): boolean")], pointSize: 13, keepingWidth: false, language: .pt)
         let row = try #require(view.table.rowView(atRow: 0, makeIfNecessary: true))
         #expect(row.accessibilityLabel() == "eof(): boolean, método")
+        #expect(row.accessibilityChildren()?.isEmpty == true)
         let cell = try #require(view.table.view(atColumn: 0, row: 0, makeIfNecessary: true))
         let parts = [cell] + cell.subviews
         #expect(parts.count == 3 && parts.allSatisfy { !$0.isAccessibilityElement() })

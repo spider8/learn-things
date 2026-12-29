@@ -118,8 +118,9 @@ final class Library {
             current = defaults.string(forKey: Self.lastCourseKey).flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
             if current == nil { page = defaults.string(forKey: Self.lastPageKey).flatMap(Page.init(rawValue:)) ?? .courses }
         }
+        search.setLanguage(language)
         if let query = launch.search {
-            search.present(in: language)
+            search.present()
             search.query = query
         }
         // Depois da importação do progresso dos apps avulsos, que o diário lê.

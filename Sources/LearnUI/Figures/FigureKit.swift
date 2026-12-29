@@ -66,7 +66,9 @@ private struct FigureControls: ViewModifier {
     func body(content: Content) -> some View {
         let size = step.size(scale)
         if rebuilt {
-            content.controlSize(size).id(size)
+            // Dentro de uma pilha, e não solto: num `ViewThatFits`, duas opções no mesmo degrau teriam o mesmo
+            // `id`, e o SwiftUI derruba o app com "child view IDs must be unique".
+            ZStack { content.controlSize(size).id(size) }
         } else {
             content.controlSize(size)
         }

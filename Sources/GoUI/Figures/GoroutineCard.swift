@@ -214,12 +214,15 @@ struct StepSlider: View {
     let text: String
     /// O maior texto que o valor pode ter, para a régua não mudar de largura.
     let widest: String
+    /// Quantas unidades do valor fazem uma da tela: 10 quando ele conta décimos. O leitor de tela diz o número do
+    /// deslizante, e o texto só entra como descrição.
+    var unit = 1.0
 
     var body: some View {
         HStack(spacing: 10) {
             Text(label).foregroundStyle(Theme.secondary).fixedSize()
-            Slider(value: Binding(get: { Double(value) }, set: { value = min(max(Int(($0 / Double(step)).rounded()) * step, range.lowerBound), range.upperBound) }),
-                   in: Double(range.lowerBound)...Double(range.upperBound))
+            Slider(value: Binding(get: { Double(value) / unit }, set: { value = min(max(Int(($0 * unit / Double(step)).rounded()) * step, range.lowerBound), range.upperBound) }),
+                   in: Double(range.lowerBound) / unit...Double(range.upperBound) / unit)
                 .frame(minWidth: 80, idealWidth: 130, maxWidth: 220)
                 .accessibilityLabel(label)
                 .accessibilityValue(text)

@@ -16,8 +16,8 @@ public struct SearchTarget: Sendable, Hashable {
 public struct SearchDocument: Sendable, Equatable {
     public enum Kind: Sendable, Hashable {
         case section, exercise, question, glossary, reading, checkpoint
-        /// O próprio curso, e as telas dele que não são de ler nem de resolver: laboratórios, Rascunho.
-        case course, tool
+        /// O próprio curso, a Visão geral dele, e as telas que não são de ler nem de resolver: laboratórios, Rascunho.
+        case course, overview, tool
         /// Uma anotação sua, buscada à parte do índice dos cursos.
         case note
     }
@@ -51,7 +51,7 @@ extension SearchDocument {
         let home = SearchDocument(kind: .course, title: course.title(language), alias: course.title(other),
                                   text: course.tagline(language), target: SearchTarget(route: ProgressTally.overviewRoute))
         return [home] + places.filter { !$0.route.contains(":") }.map {
-            SearchDocument(kind: .tool, title: $0.title, alias: names[$0.route], place: $0.place, text: "", target: SearchTarget(route: $0.route))
+            SearchDocument(kind: $0.route == ProgressTally.overviewRoute ? .overview : .tool, title: $0.title, alias: names[$0.route], place: $0.place, text: "", target: SearchTarget(route: $0.route))
         }
     }
 }
@@ -259,7 +259,7 @@ public struct SearchIndex: Sendable {
     private func bonus(_ entry: Entry, for query: SearchQuery) -> Int {
         let weight = switch entry.document.kind {
         case .course: 60
-        case .tool: 30
+        case .overview, .tool: 30
         default: 0
         }
         guard weight > 0, query.literals.isEmpty else { return 0 }

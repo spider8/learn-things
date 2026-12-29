@@ -118,8 +118,18 @@ import Testing
     @Test(.enabled(if: toolchain != nil)) func onlyWhileHidesTheSecondError() async throws {
         let until = try await FigureProgramTests.run("x := 1\nuntil x > 3 {\n\tx++\n}\nfmt.Println(\"while x\") // while x\n").errors
         #expect(until.count == 2 && until.allSatisfy { !$0.readsWhile })
-        let doWhile = try await FigureProgramTests.run("x := 1\ndo {\n\tx++\n} while (x < 3)").errors
-        #expect(doWhile.contains { $0.readsWhile })
+    }
+
+    /// O compilador lê `do {` como um literal composto e se queixa antes do que está certo dentro dele.
+    @Test(.enabled(if: toolchain != nil), arguments: [
+        "do {\n\tx++\n} while (x < 3)", "do {\n\tx++\n} while x < 3", "do { x++ } while x < 3", "do {\n\tx += 1\n}\nwhile x < 3",
+        "do {\n\tif x > 2 { break }\n\tx++\n} while x < 3", "do {\n\tprintln(x)\n\tx++\n} while x < 3",
+    ]) func doWhileIsTheOnlyComplaint(_ loop: String) async throws {
+        let errors = try await FigureProgramTests.run("x := 1\n" + loop).errors
+        #expect(errors.count == 1 && errors.first?.readsWhile == true, "\(errors.map(\.message))")
+        // Um erro de verdade fora do laço continua na lista.
+        let other = try await FigureProgramTests.run("x := 1\nx = = 2\n" + loop).errors
+        #expect(other.contains { !$0.readsWhile && $0.message.contains("unexpected =") }, "\(other.map(\.message))")
     }
 
     /// O erro de dentro do app (`SpawnError`) nunca chega ao aluno, nem no Rascunho nem num exercício.

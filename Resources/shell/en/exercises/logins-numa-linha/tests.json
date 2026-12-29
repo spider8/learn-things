@@ -4,28 +4,32 @@
     "args": [
       "zsh"
     ],
-    "stdout": "ana,carla,eva\n"
+    "stdout": "ana,carla,eva\n",
+    "status": "any"
   },
   {
     "name": "bash",
     "args": [
       "bash"
     ],
-    "stdout": "bruno,davi,fabio\n"
+    "stdout": "bruno,davi,fabio\n",
+    "status": "any"
   },
   {
     "name": "sh is neither zsh nor bash",
     "args": [
       "sh"
     ],
-    "stdout": "root\n"
+    "stdout": "root\n",
+    "status": "any"
   },
   {
     "name": "false",
     "args": [
       "false"
     ],
-    "stdout": "daemon,backup,www\n"
+    "stdout": "daemon,backup,www\n",
+    "status": "any"
   },
   {
     "name": "Nobody uses ksh",

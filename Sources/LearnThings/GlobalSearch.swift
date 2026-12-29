@@ -42,8 +42,9 @@ final class GlobalSearch {
     /// As linhas que ↑ e ↓ percorrem.
     var rowCount: Int { query.trimmingCharacters(in: .whitespaces).isEmpty ? recents.count : hits.count }
 
-    func present(in language: AppLanguage) {
-        self.language = language
+    /// O idioma vem só de `setLanguage`. Quem chama não o diz: o item do menu guardava o de quando o menu foi
+    /// desenhado, e depois de uma troca o ⌘K buscava no idioma anterior.
+    func present() {
         isPresented = true
         selection = 0
         prepareIndex()
@@ -55,8 +56,8 @@ final class GlobalSearch {
         searching?.cancel()
     }
 
-    func toggle(in language: AppLanguage) {
-        isPresented ? dismiss() : present(in: language)
+    func toggle() {
+        isPresented ? dismiss() : present()
     }
 
     /// O idioma do app mudou: o painel aberto passa a buscar no outro índice.

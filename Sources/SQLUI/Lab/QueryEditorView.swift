@@ -62,79 +62,91 @@ struct QueryEditorView: View {
     }
 
     private var controls: some View {
-        let lang = app.language
-        @Bindable var editor = model
+        let editor = model
         return ViewThatFits(in: .horizontal) {
-            controlsRow(editor: editor, compactPicker: false, lang: lang)
-            controlsRow(editor: editor, compactPicker: true, lang: lang)
+            HStack(spacing: 10) {
+                outputPicker(editor)
+                Spacer(minLength: 8)
+                transactionPicker(editor).pickerStyle(.segmented).fixedSize()
+                actions(editor)
+            }
+            HStack(spacing: 10) {
+                outputPicker(editor)
+                Spacer(minLength: 8)
+                transactionPicker(editor).pickerStyle(.menu).fixedSize()
+                actions(editor)
+            }
+            // Com letra grande na janela mínima nem o menu cabe ao lado dos botões.
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    outputPicker(editor)
+                    Spacer(minLength: 8)
+                    transactionPicker(editor).pickerStyle(.menu).fixedSize()
+                }
+                actions(editor).frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .figureControls()
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
     }
 
-    private func controlsRow(editor: QueryEditorModel, compactPicker: Bool, lang: AppLanguage) -> some View {
+    @ViewBuilder private func outputPicker(_ editor: QueryEditorModel) -> some View {
+        let lang = app.language
         @Bindable var editor = editor
-        return HStack(spacing: 10) {
-            if editor.run?.plan != nil || editor.run?.planError != nil {
-                Picker(lang.t("Output", "Saída"), selection: $editor.output) {
-                    Text(lang.t("Result", "Resultado")).tag(QueryEditorModel.Output.result)
-                    Text(lang.t("Plan", "Plano")).tag(QueryEditorModel.Output.plan)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-            } else {
-                LabelText(lang.t("Result", "Resultado")).fixedSize()
+        if editor.run?.plan != nil || editor.run?.planError != nil {
+            Picker(lang.t("Output", "Saída"), selection: $editor.output) {
+                Text(lang.t("Result", "Resultado")).tag(QueryEditorModel.Output.result)
+                Text(lang.t("Plan", "Plano")).tag(QueryEditorModel.Output.plan)
             }
-            if editor.running { ProgressView().controlSize(.small) }
-            Spacer(minLength: 8)
-            if compactPicker {
-                Picker(lang.t("Transaction", "Transação"), selection: $editor.mode) {
-                    Text(lang.t("Roll back", "Desfazer ao final")).tag(RunMode.rollback)
-                    Text(lang.t("Commit (COMMIT)", "Gravar (COMMIT)")).tag(RunMode.commit)
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .fixedSize()
-                .help(transactionHelp(editor.mode, lang: lang))
-            } else {
-                Picker(lang.t("Transaction", "Transação"), selection: $editor.mode) {
-                    Text(lang.t("Roll back", "Desfazer ao final")).tag(RunMode.rollback)
-                    Text(lang.t("Commit (COMMIT)", "Gravar (COMMIT)")).tag(RunMode.commit)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .help(transactionHelp(editor.mode, lang: lang))
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+        } else {
+            LabelText(lang.t("Result", "Resultado")).fixedSize()
+        }
+        if editor.running { ProgressView().controlSize(.small) }
+    }
+
+    private func transactionPicker(_ editor: QueryEditorModel) -> some View {
+        let lang = app.language
+        @Bindable var editor = editor
+        return Picker(lang.t("Transaction", "Transação"), selection: $editor.mode) {
+            Text(lang.t("Roll back", "Desfazer ao final")).tag(RunMode.rollback)
+            Text(lang.t("Commit (COMMIT)", "Gravar (COMMIT)")).tag(RunMode.commit)
+        }
+        .labelsHidden()
+        .help(transactionHelp(editor.mode, lang: lang))
+    }
+
+    private func actions(_ editor: QueryEditorModel) -> some View {
+        let lang = app.language
+        return HStack(spacing: 8) {
+            Button(action: explain) {
+                Label(lang.t("Explain", "Explicar"), systemImage: "chart.bar.doc.horizontal")
+                    .fixedSize()
             }
-            HStack(spacing: 8) {
-                Button(action: explain) {
-                    Label(lang.t("Explain", "Explicar"), systemImage: "chart.bar.doc.horizontal")
+            .buttonStyle(.bordered)
+            .disabled(!app.db.isReady || editor.running)
+            .help(lang.t("Runs without saving and measures the last query's plan (EXPLAIN ANALYZE)", "Roda sem gravar e mede o plano da última consulta (EXPLAIN ANALYZE)"))
+            if editor.running {
+                Button { app.db.cancel(editor.ticket) } label: {
+                    Label(lang.t("Stop", "Interromper"), systemImage: "stop.fill")
                         .fixedSize()
                 }
                 .buttonStyle(.bordered)
-                .disabled(!app.db.isReady || editor.running)
-                .help(lang.t("Runs without saving and measures the last query's plan (EXPLAIN ANALYZE)", "Roda sem gravar e mede o plano da última consulta (EXPLAIN ANALYZE)"))
-                if editor.running {
-                    Button { app.db.cancel(editor.ticket) } label: {
-                        Label(lang.t("Stop", "Interromper"), systemImage: "stop.fill")
-                            .fixedSize()
+            } else {
+                Button(action: execute) {
+                    HStack(spacing: 6) {
+                        Label(lang.t("Run", "Executar"), systemImage: "play.fill")
+                        KeyHint(keys: "⌘↩")
                     }
-                    .buttonStyle(.bordered)
-                } else {
-                    Button(action: execute) {
-                        HStack(spacing: 6) {
-                            Label(lang.t("Run", "Executar"), systemImage: "play.fill")
-                            KeyHint(keys: "⌘↩")
-                        }
-                        .fixedSize()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(!app.db.isReady)
+                    .fixedSize()
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(!app.db.isReady)
             }
         }
     }

@@ -90,6 +90,9 @@ package final class PieceProgressStore {
     /// Um campo do curso, pelo nome.
     package func extra(_ key: String) -> JSONValue? { state.extras[key] }
 
+    /// O mesmo campo no arquivo do outro idioma.
+    package func extraInOtherLanguage(_ key: String) -> JSONValue? { file.inOtherLanguage?.extras[key] }
+
     package func setExtra(_ key: String, _ value: JSONValue) {
         guard state.extras[key] != value else { return }
         state.extras[key] = value

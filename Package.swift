@@ -66,5 +66,8 @@ let package = Package(
         .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "GoCore", "ShellCore", "SQLCore"]),
         // Um processo só para ela: ouvir as figuras gira o laço de eventos, e as outras telas terminavam sem dizer nada.
         .testTarget(name: "SpokenFigureTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "GoCore", "ShellCore", "SQLCore", "RustCore"]),
+        // As telas inteiras em cada tamanho de texto, um processo por curso: a queda de um é a falha dele.
+        .testTarget(name: "AppTests", dependencies: ["LearnThings", "LearnCore"]),
+        .testTarget(name: "ScreenTests", dependencies: ["LearnCore", "LearnUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
     ]
 )

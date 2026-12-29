@@ -66,7 +66,8 @@ struct ChallengesView: View {
     private var piecesNote: some View {
         let passing = app.lab.passing.filter { $0.part == Part.tcp.rawValue }
         let elsewhere = app.ownership(of: app.allCheckpoints.filter { $0.part == Part.tcp.rawValue }).elsewhere
-        let text = Self.note(mine: passing.map(\.title), elsewhere: elsewhere, app.language)
+        let text = Self.note(mine: passing.map(\.title), elsewhere: elsewhere,
+                             wonElsewhere: passing.isEmpty && elsewhere > 0 && app.progress.hasChallengesInOtherLanguage, app.language)
         return Label(text, systemImage: passing.isEmpty ? "info.circle" : "person.crop.circle.badge.checkmark")
             .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
             .foregroundStyle(Theme.secondary)
@@ -75,17 +76,20 @@ struct ChallengesView: View {
 
     /// Que peças entram nos desafios. O código e os desafios vencidos são de cada idioma: sem dizer onde
     /// estão as peças resolvidas no outro, o 0 de 4 parecia progresso perdido.
-    static func note(mine: [String], elsewhere: Int, _ lang: AppLanguage) -> String {
+    static func note(mine: [String], elsewhere: Int, wonElsewhere: Bool = false, _ lang: AppLanguage) -> String {
         if mine.isEmpty, elsewhere == 0 {
             return lang.t("None of your pieces passes its tests yet: challenges run with the reference stack and do not count as won.",
                           "Nenhuma peça sua passou nos testes ainda: os desafios rodam só com a referência e não contam como vencidos.")
         }
         if mine.isEmpty {
+            let wins = !wonElsewhere ? "" : elsewhere == 1
+                ? lang.t(", along with the challenges you won with it", ", com os desafios que venceu com ela")
+                : lang.t(", along with the challenges you won with them", ", com os desafios que venceu com elas")
             return elsewhere == 1
-                ? lang.t("The piece you solved is saved in Portuguese, along with the challenges you won with it. Here the challenges run with the reference stack and do not count as won. Switch the app back to use your piece.",
-                         "A peça que você resolveu está guardada em inglês, com os desafios que venceu com ela. Aqui os desafios rodam só com a referência e não contam como vencidos. Volte o idioma do app para usar a sua peça.")
-                : lang.t("The \(elsewhere) pieces you solved are saved in Portuguese, along with the challenges you won with them. Here the challenges run with the reference stack and do not count as won. Switch the app back to use your pieces.",
-                         "As \(elsewhere) peças que você resolveu estão guardadas em inglês, com os desafios que venceu com elas. Aqui os desafios rodam só com a referência e não contam como vencidos. Volte o idioma do app para usar as suas peças.")
+                ? lang.t("The piece you solved is saved in Portuguese\(wins). Here the challenges run with the reference stack and do not count as won. Switch the app back to use your piece.",
+                         "A peça que você resolveu está guardada em inglês\(wins). Aqui os desafios rodam só com a referência e não contam como vencidos. Volte o idioma do app para usar a sua peça.")
+                : lang.t("The \(elsewhere) pieces you solved are saved in Portuguese\(wins). Here the challenges run with the reference stack and do not count as won. Switch the app back to use your pieces.",
+                         "As \(elsewhere) peças que você resolveu estão guardadas em inglês\(wins). Aqui os desafios rodam só com a referência e não contam como vencidos. Volte o idioma do app para usar as suas peças.")
         }
         let used = lang.t("Using your pieces that pass their tests: \(mine.joined(separator: ", ")). The rest uses the reference stack.",
                           "Entram as suas peças que passam nos testes: \(mine.joined(separator: ", ")). O resto é a referência.")

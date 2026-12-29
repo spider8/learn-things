@@ -60,7 +60,8 @@ extension View {
     /// O `.demo` de um `Picker` segmentado. O `id` refaz o controle na troca de degrau: só com o
     /// `controlSize`, o AppKit muda a altura e deixa a letra do tamanho anterior.
     func segmentedSize(_ scale: CGFloat) -> some View {
-        controlSize(.demo(scale)).id(ControlSize.demo(scale))
+        // O `id` fica dentro da pilha: solto, ele se repetiria entre as opções de um `ViewThatFits`, que cai.
+        ZStack { controlSize(.demo(scale)).id(ControlSize.demo(scale)) }
     }
 }
 

@@ -8,14 +8,16 @@
       "fotos/minhas férias.jpg",
       "versao.2/notas"
     ],
-    "stdout": "vendas\nnotas.final\nleia-me\nminhas férias\nnotas\n"
+    "stdout": "vendas\nnotas.final\nleia-me\nminhas férias\nnotas\n",
+    "status": "any"
   },
   {
     "name": "Sem pasta",
     "args": [
       "notas.txt"
     ],
-    "stdout": "notas\n"
+    "stdout": "notas\n",
+    "status": "any"
   },
   {
     "name": "Sem argumentos, não imprime nada",

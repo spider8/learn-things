@@ -256,7 +256,7 @@ struct SearchTests {
                       CoursePlace(route: "chapter:x", title: "Capítulo")]
         let english = [CoursePlace(route: "welcome", title: "Overview"), CoursePlace(route: "playground", title: "Playground")]
         let screens = SearchDocument.screens(of: .rust, places: places, otherPlaces: english, language: .pt)
-        #expect(screens.map(\.kind) == [.course, .tool, .tool])
+        #expect(screens.map(\.kind) == [.course, .overview, .tool])
         #expect(screens.map(\.target.route) == ["welcome", "welcome", "playground"])
         let index = SearchIndex([
             (.sql, [doc("Rust"), doc("O rascunho do rascunho", text: "rust rust")]),

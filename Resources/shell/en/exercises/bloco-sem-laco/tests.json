@@ -4,7 +4,8 @@
     "args": [
       "server.conf"
     ],
-    "stdout": "# Database\ndatabase = orders\ndb_user = app\n# password = never-store-it-here\n\n"
+    "stdout": "# Database\ndatabase = orders\ndb_user = app\n# password = never-store-it-here\n\n",
+    "status": "any"
   },
   {
     "name": "The block at the end of the file",
@@ -14,7 +15,8 @@
     "files": {
       "shop.conf": "# Network\nport = 80\n\n# Database\ndatabase = shop\ndb_user = shop\ndb_password = secret\ndb_host = 10.0.0.5\ndb_port = 5432\n"
     },
-    "stdout": "# Database\ndatabase = shop\ndb_user = shop\ndb_password = secret\ndb_host = 10.0.0.5\ndb_port = 5432\n"
+    "stdout": "# Database\ndatabase = shop\ndb_user = shop\ndb_password = secret\ndb_host = 10.0.0.5\ndb_port = 5432\n",
+    "status": "any"
   },
   {
     "name": "No block",
@@ -35,6 +37,7 @@
     "files": {
       "two.conf": "# Database backup\ndatabase = old\n\n# Database\ndatabase = shop\n\nport = 80\n"
     },
-    "stdout": "# Database\ndatabase = shop\n\n"
+    "stdout": "# Database\ndatabase = shop\n\n",
+    "status": "any"
   }
 ]

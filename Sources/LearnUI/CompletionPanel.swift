@@ -284,6 +284,9 @@ private final class CompletionRow: NSTableRowView {
         set {}
     }
 
+    // A tabela põe a célula na árvore mesmo com `setAccessibilityElement(false)`: só uma linha sem filhos é lida uma vez.
+    override func accessibilityChildren() -> [Any]? { [] }
+
     override func drawSelection(in dirtyRect: NSRect) {
         NSColor.selectedContentBackgroundColor.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: Theme.rowRadius, yRadius: Theme.rowRadius).fill()

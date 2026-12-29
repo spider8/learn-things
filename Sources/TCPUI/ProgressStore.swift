@@ -16,6 +16,9 @@ extension PieceProgressStore {
         Set(extra("challenges")?.array?.compactMap(\.string) ?? [])
     }
 
+    /// Há desafio vencido no arquivo do outro idioma. Lê do disco.
+    var hasChallengesInOtherLanguage: Bool { extraInOtherLanguage("challenges")?.array?.isEmpty == false }
+
     /// Com que versão das peças cada desafio foi vencido. Falta nas vitórias gravadas antes de
     /// este campo existir.
     var challengePieces: [String: String] {

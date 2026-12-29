@@ -134,13 +134,14 @@ struct LearnThingsApp: App {
                 .keyboardShortcut("h", modifiers: [.command, .control])
             Button(lang.t("Bookmarks and Notes", "Marcadores e notas")) { library.show(.notes) }
                 .keyboardShortcut("b", modifiers: [.command, .control])
-            Button(lang.t("Search…", "Buscar…")) { library.search.toggle(in: lang) }
+            Button(lang.t("Search…", "Buscar…")) { library.search.toggle() }
                 .keyboardShortcut("k")
             Divider()
             let page = library.openPage
             Button(page.flatMap { library.notes.note($0.course, $0.route) }?.bookmarked == true
                    ? lang.t("Remove Bookmark", "Tirar marcador") : lang.t("Bookmark This Page", "Marcar esta tela")) {
-                if let page { library.notes.toggleBookmark(page.course, page.route) }
+                // A tela desta hora: o item só é redesenhado quando o menu abre, e o ⌘D marcaria a de antes.
+                if let page = library.openPage { library.notes.toggleBookmark(page.course, page.route) }
             }
             .keyboardShortcut("d")
             .disabled(page == nil)

@@ -130,13 +130,21 @@ struct PiecesNote: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
 
+    /// As contas da Visão geral, uma por parte: sem elas o total daqui não batia com o de lá.
+    private var split: String {
+        [(app.book, "in the stack", "da pilha"), (app.httpBook, "in HTTP", "do HTTP"), (app.beyondBook, "optional", nil)].compactMap { book, en, pt in
+            let count = app.ownership(of: book.checkpoints).elsewhere
+            return count == 0 ? nil : "\(count) " + lang.t(en, pt ?? (count == 1 ? "opcional" : "opcionais"))
+        }.joined(separator: ", ")
+    }
+
     var body: some View {
         let mine = lab.passing
         let elsewhere = app.ownership(of: app.allCheckpoints).elsewhere
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "person.crop.circle").foregroundStyle(Theme.link).accessibilityHidden(true)
             if mine.isEmpty {
-                Text(LabPieces.note(mine: [], of: app.allCheckpoints.count, elsewhere: elsewhere, lab: lang.t("the network", "a rede"), lang))
+                Text(LabPieces.note(mine: [], of: app.allCheckpoints.count, elsewhere: elsewhere, split: split, lab: lang.t("the network", "a rede"), lang))
             } else {
                 let names = Text(mine.flatMap(\.pieces).joined(separator: ", "))
                     .font(.callout.monospaced())

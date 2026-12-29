@@ -349,6 +349,10 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
   lados. Um irmão de largura fixa no mesmo layout faz o mesmo (os quadrados do calendário do
   Histórico, que agora usam o `pane`). Foto numa janela que já abre pequena não pega esse
   defeito: encolha a janela com o app aberto.
+- **A mesma medida sem o mínimo zero pode travar o app.** Uma coluna que é 40% da largura medida alarga a tabela, que
+  alarga a medida: ela se aproxima do fim, a barra de rolagem fixa aparece ou some, a largura volta 17 pt, e tudo
+  recomeça, com a CPU em 100%. Só acontece com "Mostrar barras de rolagem: Sempre" (ou com um mouse comum), em certas
+  larguras e com o painel aberto. Foi no exercício `pratt-ternario` dos Parsers, a 130%; o `ScreenTests` pegou.
 - **Numa tela que não rola, `pane.height` não pode ser altura mínima.** Vira a altura mínima da
   janela, que só cresce.
 - **`HSplitView` ignora a largura ideal e, no macOS 26, pôs o painel da esquerda embaixo da barra
@@ -357,6 +361,11 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
 - **`.sheet(isPresented:)` monta o conteúdo com o tamanho de janela de quando a tela abriu.**
   Passe o tamanho pelo item de `.sheet(item:)`.
 - **`Picker` segmentado mantém a fonte antiga quando o `controlSize` muda.** Um `.id` novo resolve.
+- **Um `.id` nunca fica solto numa opção de `ViewThatFits`.** Duas opções com o mesmo id derrubam o app ("child view IDs
+  must be unique"), e o id de um tamanho de controle fica igual quando a letra cresce: `.regular` e `.small` viram os
+  dois `.regular` a 130%, e o Navegador de bolso caía no segundo ⌘+. O id vai dentro de um `ZStack`, como em
+  `figureControls(rebuilt:)`. Os testes de figura não pegavam, porque nenhum montava uma tela inteira: `ScreenTests`
+  abre todas, de 100% a 200%, num processo por curso.
 - **`scrollTo` no `onAppear` roda antes de o painel ter altura.** Vai num `.task`. Nem ali a largura
   é sempre a final: num painel estreito, a rolagem parava depois do fim do conteúdo e a tela ficava
   vazia. Repita o `scrollTo` no `onChange` do tamanho (`TestDetail`).
@@ -401,6 +410,8 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
 
 ## Busca global
 
+- **Item de menu guarda os valores de quando o menu foi desenhado.** O fecho do ⌘K levava o idioma, e a busca ficava uma
+  troca atrás; o ⌘D marcaria a tela anterior. A ação lê o estado na hora de rodar (`library.openPage`).
 - **`onKeyPress` não vê ↑ e ↓ num `TextField`.** O editor de campo do AppKit gasta as setas
   (leva o cursor ao começo ou ao fim) antes de o SwiftUI as receber. O painel da busca usa um
   `NSEvent.addLocalMonitorForEvents` enquanto está aberto, e o remove no `onDisappear`.

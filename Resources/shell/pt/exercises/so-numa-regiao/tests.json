@@ -5,7 +5,8 @@
       "Sul",
       "Norte"
     ],
-    "stdout": "estojo\nmochila\n"
+    "stdout": "estojo\nmochila\n",
+    "status": "any"
   },
   {
     "name": "Sudeste e não Sul",
@@ -13,7 +14,8 @@
       "Sudeste",
       "Sul"
     ],
-    "stdout": "lapis\n"
+    "stdout": "lapis\n",
+    "status": "any"
   },
   {
     "name": "Nada só da primeira",
@@ -30,7 +32,8 @@
       "Centro-Oeste",
       "Exterior"
     ],
-    "stdout": "caderno\ncaneta\nestojo\n"
+    "stdout": "caderno\ncaneta\nestojo\n",
+    "status": "any"
   },
   {
     "name": "O nome da região também aparece num produto",
@@ -41,6 +44,7 @@
     "files": {
       "vendas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Sul,caneta,3,2.50\n2026-12-01,Nordeste,mapa do Sul,1,9.00\n2026-12-02,Sul,apito,2,4.00\n2026-12-03,Norte,caneta,5,2.50\n2026-12-04,Sul,caneta,1,2.50\n"
     },
-    "stdout": "apito\n"
+    "stdout": "apito\n",
+    "status": "any"
   }
 ]

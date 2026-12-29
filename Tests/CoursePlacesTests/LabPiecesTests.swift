@@ -125,6 +125,14 @@ struct LabPiecesTests {
         #expect(model.ownership(of: pieces) == (0, 2))
         #expect(ChallengesView.note(mine: [], elsewhere: 2, .en).hasPrefix("The 2 pieces you solved are saved in Portuguese"))
         #expect(ChallengesView.note(mine: [], elsewhere: 1, .pt).hasPrefix("A peça que você resolveu está guardada em inglês"))
+        #expect(LabPieces.note(mine: [], of: 16, elsewhere: 8, split: "2 in the stack, 5 in HTTP, 1 optional", lab: "the network", .en)
+            .hasPrefix("The 8 pieces you solved (2 in the stack, 5 in HTTP, 1 optional) are saved in Portuguese"))
+        // Os desafios vencidos lá só entram na frase quando há algum.
+        for language in AppLanguage.allCases {
+            let clause = language.t("the challenges you won", "os desafios que venceu")
+            #expect(!ChallengesView.note(mine: [], elsewhere: 2, language).contains(clause))
+            #expect(ChallengesView.note(mine: [], elsewhere: 2, wonElsewhere: true, language).contains(clause))
+        }
         #expect(ChallengesView.note(mine: [], elsewhere: 0, .en).hasPrefix("None of your pieces passes"))
         #expect(ChallengesView.note(mine: ["TCPSender"], elsewhere: 1, .en).hasSuffix("One more is saved in Portuguese: switch the app back to use it."))
     }

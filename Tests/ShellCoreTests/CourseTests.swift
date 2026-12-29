@@ -145,6 +145,10 @@ extension Exercise: CustomTestStringConvertible {
         ("grava-sem-estragar", "[ -f \"$1\" ] || exit 1\nt=$(mktemp \"$1.XXXXXX\") && sort \"$1\" > \"$t\" && mv \"$t\" \"$1\""),
         ("grava-sem-estragar", "if [ ! -f \"$1\" ]; then echo oi >&2; exit 3; fi\nt=$(mktemp \"$1.XXXXXX\")\nsort \"$1\" > \"$t\"\nmv \"$t\" \"$1\""),
         ("regiao-por-argumento", "set -o pipefail\ngrep -h \"^[^,]*,$1,\" *.csv | cut -d, -f3,4 | tr , ' '"),
+        // Laços que filtram terminam com o código da última linha lida.
+        ("regiao-por-argumento", #"while IFS=, read -r d r p q x; do [ "$r" = "$1" ] && printf '%s %s\n' "$p" "$q"; done < <(cat *.csv)"#),
+        ("logins-numa-linha", #"n=0; while IFS=: read -r u a; do [[ $a == */"$1" ]] && { [ $n -gt 0 ] && printf ,; printf %s "$u"; n=1; }; done < <(cat us*.txt); [ $n = 1 ] && echo"#),
+        ("ao-contrario", #"a=("$@"); i=$#; while [ $i -gt 0 ] && i=$((i-1)); do printf '%s\n' "${a[$i]}"; done; [ $# -gt 9 ] && echo muitos"#),
         ("linhas-do-meio", #"head -n "$2" "$3" | tail -n +"$1""#),
     ])
     func otherRightAnswersPass(_ language: AppLanguage, _ answer: (id: String, code: String)) async throws {

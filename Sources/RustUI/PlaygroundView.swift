@@ -427,47 +427,64 @@ struct PlaygroundView: View {
     }
 
     private var header: some View {
-        @Bindable var playground = self.playground
-        let engineTag = playground.engine.label(app.language)
-        let profileTag = playground.profile.label(app.language)
-        return HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                LabelText(app.t(
-                    "\(playground.workspace.activeFile) · \(engineTag) · edition \(RustToolchain.edition)",
-                    "\(playground.workspace.activeFile) · \(engineTag) · edição \(RustToolchain.edition)"),
-                          color: CourseID.rust.accessibleColor)
-                Text(app.t("Playground", "Rascunho"))
-                    .font(Theme.screenTitle(scale))
-                    .foregroundStyle(Theme.text)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 14) {
+                heading.fixedSize()
+                Spacer(minLength: 8)
+                engineMenu
+                statusPill.fixedSize()
             }
-            .layoutPriority(1)
-            Spacer(minLength: 8)
-            Menu {
-                Picker(app.t("Engine", "Motor"), selection: $playground.engine) {
-                    ForEach(PlaygroundEngine.allCases, id: \.self) { engine in
-                        Text(engine.label(app.language)).tag(engine)
-                    }
+            VStack(alignment: .leading, spacing: 10) {
+                heading
+                HStack(spacing: 14) {
+                    engineMenu
+                    Spacer(minLength: 0)
+                    statusPill.fixedSize()
                 }
-                .pickerStyle(.inline)
-                Divider()
-                Picker(app.t("Profile", "Perfil"), selection: $playground.profile) {
-                    ForEach(BuildProfile.allCases, id: \.self) { profile in
-                        Text(profile.label(app.language)).tag(profile)
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                Text("\(engineTag) · \(profileTag)")
             }
-            .menuStyle(.button)
-            .figureControls()
-            .fixedSize()
-            .help(app.t("Choose rustc or Cargo, and Debug (overflow checks) or Release (optimizations)",
-                        "Escolha rustc ou Cargo, e Depuração (verifica estouros) ou Release (otimizações)"))
-            statusPill
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
+    }
+
+    private var heading: some View {
+        let engineTag = playground.engine.label(app.language)
+        return VStack(alignment: .leading, spacing: 4) {
+            LabelText(app.t(
+                "\(playground.workspace.activeFile) · \(engineTag) · edition \(RustToolchain.edition)",
+                "\(playground.workspace.activeFile) · \(engineTag) · edição \(RustToolchain.edition)"),
+                      color: CourseID.rust.accessibleColor, lines: 2)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(app.t("Playground", "Rascunho"))
+                .font(Theme.screenTitle(scale))
+                .foregroundStyle(Theme.text)
+        }
+    }
+
+    private var engineMenu: some View {
+        @Bindable var playground = self.playground
+        return Menu {
+            Picker(app.t("Engine", "Motor"), selection: $playground.engine) {
+                ForEach(PlaygroundEngine.allCases, id: \.self) { engine in
+                    Text(engine.label(app.language)).tag(engine)
+                }
+            }
+            .pickerStyle(.inline)
+            Divider()
+            Picker(app.t("Profile", "Perfil"), selection: $playground.profile) {
+                ForEach(BuildProfile.allCases, id: \.self) { profile in
+                    Text(profile.label(app.language)).tag(profile)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Text("\(playground.engine.label(app.language)) · \(playground.profile.label(app.language))")
+        }
+        .menuStyle(.button)
+        .figureControls()
+        .fixedSize()
+        .help(app.t("Choose rustc or Cargo, and Debug (overflow checks) or Release (optimizations)",
+                    "Escolha rustc ou Cargo, e Depuração (verifica estouros) ou Release (otimizações)"))
     }
 
     @ViewBuilder private var statusPill: some View {
@@ -493,85 +510,100 @@ struct PlaygroundView: View {
         }
     }
 
+    /// Sem lugar para tudo os botões perdem o nome, que segue na dica, e só depois as abas rolam: antes disso, com
+    /// letra grande na janela mínima, a aba do arquivo aberto ficava com três letras.
     private var fileTabBar: some View {
-        HStack(spacing: 10) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    ForEach(playground.workspace.files) { file in
-                        fileTab(file)
-                    }
-                    Button {
-                        newFileName = ""
-                        newFileError = nil
-                        addingFile = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Theme.secondary)
-                            .frame(width: 24, height: 24)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(app.t("Add a Rust module file", "Adicionar um módulo Rust"))
-                    .help(app.t("Add a Rust module file (e.g. stats.rs)", "Adicionar um módulo Rust (ex.: estatisticas.rs)"))
-                    .popover(isPresented: $addingFile, arrowEdge: .bottom) {
-                        addFilePopover
-                    }
-                }
-            }
-            Spacer(minLength: 8)
-            if let status {
-                Text(status.text)
-                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3))
-                    .foregroundStyle(status.failed ? Theme.fail : Theme.pass)
-                    .lineLimit(1)
-                    .help(status.text)
-            }
-            HStack(spacing: 14) {
-                if playground.workspace.activeFile.hasSuffix(".rs"), app.rustToolchain?.rustfmt != nil {
-                    Button {
-                        Task {
-                            switch await playground.formatActiveFile() {
-                            case .done: show(app.t("Formatted", "Formatado"))
-                            case .unreadable:
-                                bottomTab = .output
-                                show(app.t("Not formatted: fix the error first", "Não formatou: corrija o erro antes"), failed: true)
-                            case .failed(let error): show(error, failed: true)
-                            case nil: break
-                            }
-                        }
-                    } label: {
-                        Label(app.t("Format", "Formatar"), systemImage: "text.alignleft")
-                    }
-                    .help(app.t("Format the active file with rustfmt", "Formatar o arquivo atual com rustfmt"))
-                }
-                if app.rustToolchain?.hasClippy == true, app.rustToolchain?.cargo != nil {
-                    Button {
-                        bottomTab = .output
-                        playground.runClippy()
-                    } label: {
-                        Label("Clippy", systemImage: "wand.and.stars")
-                    }
-                    .disabled(playground.running)
-                    .help(app.t("Lint the project with cargo clippy", "Analisar o projeto com cargo clippy"))
-                }
-                Button {
-                    exportCargoProject()
-                } label: {
-                    Label(app.t("Export Cargo…", "Exportar Cargo…"), systemImage: "square.and.arrow.up")
-                }
-                .help(app.t("Save this Playground as a standalone Cargo project folder",
-                            "Salvar este Rascunho como uma pasta de projeto Cargo independente"))
-            }
-            .fixedSize()
-            .buttonStyle(.borderless)
-            .figureControls()
-            .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
-            .foregroundStyle(Theme.secondary)
+        ViewThatFits(in: .horizontal) {
+            fileTabRow { fileTabs.fixedSize() } tools: { fileTools.labelStyle(.titleAndIcon) }
+            fileTabRow { fileTabs.fixedSize() } tools: { fileTools.labelStyle(.iconOnly) }
+            fileTabRow { ScrollView(.horizontal, showsIndicators: false) { fileTabs } } tools: { fileTools.labelStyle(.iconOnly) }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 6)
         .background(Theme.panel.opacity(0.45))
+    }
+
+    private func fileTabRow(@ViewBuilder tabs: () -> some View, @ViewBuilder tools: () -> some View) -> some View {
+        HStack(spacing: 10) {
+            tabs()
+            // O recado ocupa o que sobra: aparecer não troca o arranjo da barra.
+            Text(status?.text ?? "")
+                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3))
+                .foregroundStyle(status?.failed == true ? Theme.fail : Theme.pass)
+                .lineLimit(1)
+                .help(status?.text ?? "")
+                .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .trailing)
+            tools()
+        }
+    }
+
+    private var fileTabs: some View {
+        HStack(spacing: 4) {
+            ForEach(playground.workspace.files) { file in
+                fileTab(file)
+            }
+            Button {
+                newFileName = ""
+                newFileError = nil
+                addingFile = true
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.secondary)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(app.t("Add a Rust module file", "Adicionar um módulo Rust"))
+            .help(app.t("Add a Rust module file (e.g. stats.rs)", "Adicionar um módulo Rust (ex.: estatisticas.rs)"))
+            .popover(isPresented: $addingFile, arrowEdge: .bottom) {
+                addFilePopover
+            }
+        }
+    }
+
+    private var fileTools: some View {
+        HStack(spacing: 14) {
+            if playground.workspace.activeFile.hasSuffix(".rs"), app.rustToolchain?.rustfmt != nil {
+                Button {
+                    Task {
+                        switch await playground.formatActiveFile() {
+                        case .done: show(app.t("Formatted", "Formatado"))
+                        case .unreadable:
+                            bottomTab = .output
+                            show(app.t("Not formatted: fix the error first", "Não formatou: corrija o erro antes"), failed: true)
+                        case .failed(let error): show(error, failed: true)
+                        case nil: break
+                        }
+                    }
+                } label: {
+                    Label(app.t("Format", "Formatar"), systemImage: "text.alignleft")
+                }
+                .help(app.t("Format the active file with rustfmt", "Formatar o arquivo atual com rustfmt"))
+            }
+            if app.rustToolchain?.hasClippy == true, app.rustToolchain?.cargo != nil {
+                Button {
+                    bottomTab = .output
+                    playground.runClippy()
+                } label: {
+                    Label("Clippy", systemImage: "wand.and.stars")
+                }
+                .disabled(playground.running)
+                .help(app.t("Lint the project with cargo clippy", "Analisar o projeto com cargo clippy"))
+            }
+            Button {
+                exportCargoProject()
+            } label: {
+                Label(app.t("Export Cargo…", "Exportar Cargo…"), systemImage: "square.and.arrow.up")
+            }
+            .help(app.t("Save this Playground as a standalone Cargo project folder",
+                        "Salvar este Rascunho como uma pasta de projeto Cargo independente"))
+        }
+        .fixedSize()
+        .buttonStyle(.borderless)
+        .figureControls()
+        .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
+        .foregroundStyle(Theme.secondary)
     }
 
     private func fileTab(_ file: PlaygroundFile) -> some View {

@@ -10,7 +10,8 @@
       "summary.txt": "bash\n",
       "other.md": "bash\n"
     },
-    "stdout": "matches: 2\n  class notes.txt\n  summary.txt\n"
+    "stdout": "matches: 2\n  class notes.txt\n  summary.txt\n",
+    "status": "any"
   },
   {
     "name": "Just one file",
@@ -23,7 +24,8 @@
       "summary.txt": "bash\n",
       "other.md": "bash\n"
     },
-    "stdout": "matches: 1\n  list.txt\n"
+    "stdout": "matches: 1\n  list.txt\n",
+    "status": "any"
   },
   {
     "name": "No files",

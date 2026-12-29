@@ -2,7 +2,8 @@
   {
     "name": "vendas.csv",
     "args": [],
-    "stdout": "Centro-Oeste\nNordeste\nNorte\nSudeste\nSul\n"
+    "stdout": "Centro-Oeste\nNordeste\nNorte\nSudeste\nSul\n",
+    "status": "any"
   },
   {
     "name": "Outro arquivo",
@@ -12,7 +13,8 @@
     "files": {
       "dezembro.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Sul,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Sul,caderno,3,18.90\n2026-12-03,Norte,caneta,8,2.50\n"
     },
-    "stdout": "Norte\nSul\n"
+    "stdout": "Norte\nSul\n",
+    "status": "any"
   },
   {
     "name": "Só o cabeçalho",

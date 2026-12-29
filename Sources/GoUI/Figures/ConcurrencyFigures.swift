@@ -144,7 +144,7 @@ private struct ContextTreeFigure: View {
                 Button { running.toggle() } label: { Image(systemName: running ? "pause.fill" : "play.fill") }
                     .help(running ? lang.t("Stop the clock", "Parar o relógio") : lang.t("Run the clock", "Soltar o relógio"))
                     .accessibilityLabel(running ? lang.t("Stop the clock", "Parar o relógio") : lang.t("Run the clock", "Soltar o relógio"))
-                StepSlider(label: lang.t("clock", "relógio"), value: $now, range: 0...ContextSketch.end, text: clock(now), widest: clock(ContextSketch.end))
+                StepSlider(label: lang.t("clock", "relógio"), value: $now, range: 0...ContextSketch.end, text: clock(now), widest: clock(ContextSketch.end), unit: 10)
                 Button { restart() } label: { Image(systemName: "arrow.counterclockwise") }
                     .help(lang.t("Start over", "Recomeçar"))
                     .accessibilityLabel(lang.t("Start over", "Recomeçar"))

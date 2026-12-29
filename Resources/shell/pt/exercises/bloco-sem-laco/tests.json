@@ -4,7 +4,8 @@
     "args": [
       "servidor.conf"
     ],
-    "stdout": "# Banco de dados\nbanco = pedidos\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\n"
+    "stdout": "# Banco de dados\nbanco = pedidos\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\n",
+    "status": "any"
   },
   {
     "name": "O bloco no fim do arquivo",
@@ -14,7 +15,8 @@
     "files": {
       "loja.conf": "# Rede\nporta = 80\n\n# Banco de dados\nbanco = loja\nusuario_banco = loja\nsenha_banco = segredo\nhost_banco = 10.0.0.5\nporta_banco = 5432\n"
     },
-    "stdout": "# Banco de dados\nbanco = loja\nusuario_banco = loja\nsenha_banco = segredo\nhost_banco = 10.0.0.5\nporta_banco = 5432\n"
+    "stdout": "# Banco de dados\nbanco = loja\nusuario_banco = loja\nsenha_banco = segredo\nhost_banco = 10.0.0.5\nporta_banco = 5432\n",
+    "status": "any"
   },
   {
     "name": "Sem o bloco",
@@ -35,6 +37,7 @@
     "files": {
       "dois.conf": "# Banco de dados antigo\nbanco = velho\n\n# Banco de dados\nbanco = loja\n\nporta = 80\n"
     },
-    "stdout": "# Banco de dados\nbanco = loja\n\n"
+    "stdout": "# Banco de dados\nbanco = loja\n\n",
+    "status": "any"
   }
 ]

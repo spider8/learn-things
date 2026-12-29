@@ -278,6 +278,7 @@ extension SearchDocument.Kind {
         case .checkpoint: "flag.checkered"
         case .note: "note.text"
         case .course: "square.grid.2x2"
+        case .overview: "house"
         case .tool: "wrench.and.screwdriver"
         }
     }
@@ -292,6 +293,7 @@ extension SearchDocument.Kind {
         case .checkpoint: lang.t("Checkpoint", "Checkpoint")
         case .note: lang.t("Note", "Anotação")
         case .course: lang.t("Course", "Curso")
+        case .overview: lang.t("Screen", "Tela")
         case .tool: lang.t("Lab", "Laboratório")
         }
     }

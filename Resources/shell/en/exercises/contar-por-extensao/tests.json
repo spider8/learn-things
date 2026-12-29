@@ -13,7 +13,8 @@
       "photos/readme.txt": "",
       "photos/2026/christmas/dinner.png": ""
     },
-    "stdout": "   3 jpg\n   2 png\n   1 mov\n   1 txt\n"
+    "stdout": "   3 jpg\n   2 png\n   1 mov\n   1 txt\n",
+    "status": "any"
   },
   {
     "name": "A tie and a folder with a dot",
@@ -28,7 +29,8 @@
       "docs/index.txt": "",
       "docs/extra/end.txt": ""
     },
-    "stdout": "   2 md\n   2 txt\n   1 png\n"
+    "stdout": "   2 md\n   2 txt\n   1 png\n",
+    "status": "any"
   },
   {
     "name": "No files with an extension",
@@ -52,6 +54,7 @@
       "docs/v2.cover.png": "",
       "docs/read.txt": ""
     },
-    "stdout": "   2 txt\n   1 png\n"
+    "stdout": "   2 txt\n   1 png\n",
+    "status": "any"
   }
 ]

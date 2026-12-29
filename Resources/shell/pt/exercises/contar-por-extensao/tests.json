@@ -13,7 +13,8 @@
       "fotos/leia-me.txt": "",
       "fotos/2026/natal/ceia.png": ""
     },
-    "stdout": "   3 jpg\n   2 png\n   1 mov\n   1 txt\n"
+    "stdout": "   3 jpg\n   2 png\n   1 mov\n   1 txt\n",
+    "status": "any"
   },
   {
     "name": "Empate e pasta com ponto",
@@ -28,7 +29,8 @@
       "docs/indice.txt": "",
       "docs/extra/fim.txt": ""
     },
-    "stdout": "   2 md\n   2 txt\n   1 png\n"
+    "stdout": "   2 md\n   2 txt\n   1 png\n",
+    "status": "any"
   },
   {
     "name": "Nenhum arquivo com extensão",
@@ -52,6 +54,7 @@
       "docs/v2.capa.png": "",
       "docs/leia.txt": ""
     },
-    "stdout": "   2 txt\n   1 png\n"
+    "stdout": "   2 txt\n   1 png\n",
+    "status": "any"
   }
 ]

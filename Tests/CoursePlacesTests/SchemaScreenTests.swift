@@ -45,18 +45,21 @@ import Testing
                 app.schemaBrowser.selection = schema == "public" ? "minha" : "eventos_g"
                 for tab in SchemaBrowser.Tab.allCases {
                     app.schemaBrowser.tab = tab
-                    for (width, scale) in [(460, 1), (460, 1.5), (900, 1)] as [(CGFloat, CGFloat)] {
-                        let host = NSHostingView(rootView: SchemaView().measuresPane().environment(app)
+                    for (width, scale) in [(460, 1), (460, 1.5), (460, 2), (900, 1)] as [(CGFloat, CGFloat)] {
+                        let host = NSHostingView(rootView: SchemaView().figureControls(from: .regular).frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity).measuresPane().environment(app)
                             .environment(\.appLanguage, language).environment(\.textScale, scale))
                         let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: width, height: 900), styleMask: .borderless, backing: .buffered, defer: false)
                         window.isReleasedWhenClosed = false
                         window.contentView = host
-                        window.setContentSize(NSSize(width: width, height: 900))
                         window.orderBack(nil)
                         defer { window.contentView = nil; window.close() }
-                        for _ in 0..<5 {
-                            host.layoutSubtreeIfNeeded()
-                            try await Task.sleep(for: .milliseconds(40))
+                        // Abre larga e encolhe, como a janela de quem usa: o arranjo largo não pode ficar preso.
+                        for opened in [900, width] {
+                            window.setContentSize(NSSize(width: opened, height: 900))
+                            for _ in 0..<5 {
+                                host.layoutSubtreeIfNeeded()
+                                try await Task.sleep(for: .milliseconds(40))
+                            }
                         }
                         let page = try #require(scrolls(host).first?.documentView).frame.width
                         #expect(page <= width + 0.5, "\(schema), \(tab), \(width) pt a \(scale)×: a página pede \(page) pt")
@@ -69,6 +72,37 @@ import Testing
             }
         }
     }
+
+    /// A barra do Editor de consultas pedia mais que a coluna, e a tela inteira saía cortada dos dois lados.
+    @Test func theQueryEditorFitsTheSmallestColumn() async throws {
+        let folder = ProcessInfo.processInfo.environment["FIGURES"].map { URL(fileURLWithPath: $0) }
+        for language in AppLanguage.allCases {
+            let app = try SQLUI.CourseModel(language: language, launchTest: "nenhum", study: .none(.sql))
+            defer { withExtendedLifetime(app) {} }
+            for scale in [1, 1.3, 1.5, 2] as [CGFloat] {
+                let view = QueryEditorView().environment(app).environment(\.appLanguage, language).environment(\.textScale, scale)
+                let host = NSHostingView(rootView: view.frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity))
+                let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 460, height: 680), styleMask: .borderless, backing: .buffered, defer: false)
+                window.isReleasedWhenClosed = false
+                window.contentView = host
+                window.setContentSize(NSSize(width: 460, height: 680))
+                window.orderBack(nil)
+                defer { window.contentView = nil; window.close() }
+                for _ in 0..<5 {
+                    host.layoutSubtreeIfNeeded()
+                    try await Task.sleep(for: .milliseconds(40))
+                }
+                let split = try #require(splits(host).first)
+                #expect(split.frame.width <= 460.5, "\(language), \(scale)×: a tela pede \(split.frame.width) pt")
+                if let folder, let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                    host.cacheDisplay(in: host.bounds, to: image)
+                    try image.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "editor-\(language.rawValue)-\(scale).png"))
+                }
+            }
+        }
+    }
+
+    private func splits(_ view: NSView) -> [NSSplitView] { (view as? NSSplitView).map { [$0] } ?? view.subviews.flatMap(splits) }
 
     private func scrolls(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls) }
 }

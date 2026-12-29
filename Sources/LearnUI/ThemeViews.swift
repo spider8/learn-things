@@ -13,18 +13,8 @@ public extension View {
         modifier(MotionSafeAnimation(animation: animation, value: value))
     }
 
-    /// Pista visual discreta na borda direita indicando rolagem horizontal.
-    func horizontalScrollCue(width: CGFloat = 18) -> some View {
-        overlay(alignment: .trailing) {
-            LinearGradient(
-                colors: [.clear, Color.primary.opacity(0.08)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: width)
-            .allowsHitTesting(false)
-        }
-    }
+    /// Pista visual discreta na borda direita de uma rolagem horizontal, enquanto há mais para lá.
+    func horizontalScrollCue(width: CGFloat = 18) -> some View { modifier(HorizontalScrollCue(width: width)) }
 
     /// Esmaece a borda esquerda ou direita de uma rolagem horizontal enquanto há mais código para lá:
     /// uma linha cortada rente à borda parecia terminar ali. Vai antes do fundo da caixa.
@@ -67,6 +57,23 @@ private struct VerticalScrollFade: ViewModifier {
     private func edge(_ fades: Bool, from start: UnitPoint) -> some View {
         LinearGradient(colors: [.black.opacity(fades ? 0.1 : 1), .black], startPoint: start, endPoint: start == .top ? .bottom : .top)
             .frame(height: 22)
+    }
+}
+
+private struct HorizontalScrollCue: ViewModifier {
+    let width: CGFloat
+    /// Vale também para um `Color.clear` por cima de uma rolagem do AppKit, que não diz onde está.
+    @State private var hidesMore = true
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.maxX < $0.contentSize.width - 2 } action: { hidesMore = $1 }
+            .overlay(alignment: .trailing) {
+                LinearGradient(colors: [.clear, Color.primary.opacity(0.08)], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: width)
+                    .opacity(hidesMore ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
     }
 }
 

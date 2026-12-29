@@ -111,12 +111,16 @@ struct TitledCard<Header: View, Content: View>: View {
 /// Título e subtítulo das telas de trabalho, com um controle opcional à direita.
 struct ScreenHeader<Trailing: View>: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let title: String
     let subtitle: String
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
+        // Numa coluna estreita com letra grande o controle desce, em vez de espremer o título.
+        let stacks = pane.size.width < 620 * scale && Trailing.self != EmptyView.self
+        let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 16))
+        layout {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(Theme.screenTitle(scale))
@@ -127,7 +131,7 @@ struct ScreenHeader<Trailing: View>: View {
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             trailing
         }
     }

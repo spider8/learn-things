@@ -53,7 +53,8 @@ package enum LabPieces {
     }
 
     /// `lab` é o que roda, com o artigo: "o editor", "o navegador".
-    package static func note(mine: [String], of total: Int, elsewhere: Int, lab: String, _ lang: AppLanguage) -> String {
+    /// `split` reparte `elsewhere`, onde o curso tem mais de uma contagem: "2 da pilha, 5 do HTTP".
+    package static func note(mine: [String], of total: Int, elsewhere: Int, split: String? = nil, lab: String, _ lang: AppLanguage) -> String {
         if mine.isEmpty, elsewhere == 0 {
             return lang.t("None of your pieces passes every test yet: \(lab) runs on the reference.",
                           "Nenhuma peça sua passa em todos os testes ainda: \(lab) roda na referência.")
@@ -62,8 +63,8 @@ package enum LabPieces {
             return elsewhere == 1
                 ? lang.t("The piece you solved is saved in Portuguese, so \(lab) runs on the reference. Switch the app back to use it.",
                          "A peça que você resolveu está guardada em inglês, e \(lab) roda na referência. Volte o idioma do app para usá-la.")
-                : lang.t("The \(elsewhere) pieces you solved are saved in Portuguese, so \(lab) runs on the reference. Switch the app back to use them.",
-                         "As \(elsewhere) peças que você resolveu estão guardadas em inglês, e \(lab) roda na referência. Volte o idioma do app para usá-las.")
+                : lang.t("The \(elsewhere) pieces you solved\(split.map { " (\($0))" } ?? "") are saved in Portuguese, so \(lab) runs on the reference. Switch the app back to use them.",
+                         "As \(elsewhere) peças que você resolveu\(split.map { " (\($0))" } ?? "") estão guardadas em inglês, e \(lab) roda na referência. Volte o idioma do app para usá-las.")
         }
         if mine.count == total {
             return lang.t("All \(total) pieces are yours: \(lab) runs entirely on your code.",

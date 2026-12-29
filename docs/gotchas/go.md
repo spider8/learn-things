@@ -254,6 +254,11 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **O teste não cobra o que o enunciado cala.** Quantas vezes uma função é chamada, percorrer o iterador de
   novo e o texto exato de um erro da biblioteca precisam estar no enunciado, ou sair do teste.
 
+## Mensagens do compilador
+
+- **`do {` é um literal composto para o compilador.** A primeira queixa de um `do { x++ } while …` é do `x++`, que está certo;
+  `parseGo` a tira quando há um `while` depois. Ao escolher uma explicação, veja qual erro sai primeiro, e não só se ela aparece.
+
 ## Testes dos exercícios
 
 - **Com duas contas, uma trava só já protege as duas.** Soltar um dos mutexes na hora só aparece com três contas e

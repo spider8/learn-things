@@ -188,5 +188,7 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **O teste só cobra o código de saída que o enunciado diz.** O `status` do `tests.json` aceita um número,
   `"nonzero"` (o enunciado pede só que o script avise a falha) e `"any"` (o enunciado não fala do código: não
   achar nada é 0 no `awk` e 1 no `grep`). Um teste sem saída nenhuma e sem `status` cobra o 0.
+  Vale em todos os testes do exercício, também nos que acham: um `while … [ … ] && printf` termina com o código da
+  última linha lida, e o acerto saía reprovado.
 - **Um `TextField` com `Binding` calculado chama o `set` ao ganhar o foco, com o texto que já estava lá.** Quem
   marca "o seu" no `set` precisa comparar antes com o texto de agora.

@@ -49,6 +49,8 @@ import Testing
     @Test func stopsShrinkingWhereTextIsStillReadable() {
         #expect(DiagramFit.zoom(natural: natural, in: CGSize(width: 540, height: 0)) == 0.9)
         #expect(DiagramFit.zoom(natural: natural, in: CGSize(width: 200, height: 0)) == 0.85)
+        // Faltando poucos pontos, o desenho encolhe em vez de rolar.
+        #expect(DiagramFit.zoom(natural: CGSize(width: 424, height: 232), in: CGSize(width: 350, height: 0), readable: 10 / 12, upTo: 1) == CGFloat(350) / 424)
     }
 }
 
