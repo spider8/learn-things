@@ -17,14 +17,19 @@ package protocol PieceCourse: AnyObject {
     var parts: [PiecePart] { get }
     /// A leitura aberta agora.
     var currentReading: Reading? { get }
+    /// O checkpoint aberto agora.
+    var currentCheckpoint: Checkpoint? { get }
     /// A seção da leitura aberta para onde rolar: do índice do painel, do `-anchor` ou da busca.
     var readingJump: String? { get set }
 
+    func session(_ checkpoint: Checkpoint) -> CheckpointSession
     func openCheckpoint(_ id: String)
     func openReading(_ id: String)
 
     /// Uma ação a mais na barra e no menu do checkpoint, depois de "Mostrar a solução".
     func extraAction(for checkpoint: Checkpoint) -> PieceAction?
+    /// O atalho no painel de uma leitura: o laboratório da parte, ou a tela que o texto dela usa.
+    func practice(for reading: Reading) -> PieceAction?
     /// O desenho do curso acima dos passos de um teste (o `view` do checkpoint), no passo `step`,
     /// que é o último com uma foto até o passo escolhido.
     func picture(for checkpoint: Checkpoint, run: TestResult, step: Int, scale: CGFloat) -> StepPicture?
@@ -44,7 +49,7 @@ package struct PiecePart {
     package var startLabel: String
     /// Debaixo do resumo dos testes quando a última peça da parte passa.
     package var finished: String
-    /// "Experimente no laboratório", no painel das leituras da parte.
+    /// "Experimente", no painel das leituras da parte.
     package var lab: PieceAction?
     /// Uma parte a mais, fora do caminho do curso: acabar a parte anterior não leva a ela.
     package var isOptional: Bool
@@ -108,6 +113,8 @@ package struct StepPicture {
 extension PieceCourse {
     package func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
+    package func practice(for reading: Reading) -> PieceAction? { part(of: reading)?.lab }
+
     package var allCheckpoints: [Checkpoint] { parts.flatMap(\.book.checkpoints) }
 
     /// A parte de um checkpoint: os vizinhos dele, o "n de N" e o fim da parte.
@@ -135,6 +142,13 @@ extension PieceCourse {
     package func open(step key: String) {
         let id = String(key.drop { $0 != ":" }.dropFirst())
         if key == Reading.route(id) { openReading(id) } else { openCheckpoint(id) }
+    }
+
+    /// O menu do checkpoint ou da leitura na tela; nas outras telas, nenhum.
+    package var screenMenu: MenuContent? {
+        if let checkpoint = currentCheckpoint { return session(checkpoint).menu }
+        guard let reading = currentReading else { return nil }
+        return CourseSteps.chapterMenu(CourseSteps(path, at: Reading.route(reading.id)), language) { self.open(step: $0) }
     }
 
     /// O que fazer depois de resolver um checkpoint. A última peça da parte só a fecha quando as

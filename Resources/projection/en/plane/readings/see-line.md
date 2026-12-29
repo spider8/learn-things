@@ -1,6 +1,6 @@
 ## Two points, two paths
 
-Mark A at `(60, 90)` and B at `(300, 160)`. To go from one to the other over the grid, the simplest way to describe the route is in two legs: go across until you are right below or above B, then go vertically until you arrive. The lab shows the legs one at a time precisely so you can measure each of them before seeing the segment.
+Mark A at `(60, 90)` and B at `(300, 160)`. To go from one to the other over the grid, the simplest way to describe the route is in two legs: go across until you are right below or above B, then go vertically until you arrive. Step 2 of the guided path shows the legs one at a time precisely so you can measure each of them before seeing the segment.
 
 The leg across only touches the first number. The leg down only touches the second. That independence is what makes the arithmetic easy: each coordinate is solved on its own.
 
@@ -22,7 +22,7 @@ Adding two points means nothing: where is Paris plus Rome? The average of two po
 
 `subtract(b, a)` is the step from `a` to `b`. The destination comes first, as in "B minus A". Swapping the order gives the step back: from B to A the vector is `(−240, −70)`, the same sizes with the signs flipped.
 
-The sign carries the direction. A negative first number means "to the left", and a negative second number means "upward", because on screen y grows downward. Drag B to the left of A in the lab and watch the step across change sign with nothing else needing special treatment.
+The sign carries the direction. A negative first number means "to the left", and a negative second number means "upward", because on screen y grows downward. Drag B to the left of A in step 2 and watch the step across change sign with nothing else needing special treatment.
 
 Subtracting a point from itself gives `(0, 0)`: the step of someone who never left.
 

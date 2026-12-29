@@ -42,11 +42,11 @@ The screen is 400 units tall, so its top edge is 200 above the center. The line 
 The field of view from the side: half of it, 200 above the axis and the focal length f make a right triangle.
 ```
 
-A narrower field, a longer focal length, everything larger on screen. That is what a telephoto lens does. The field arrives in radians, and the control in the lab, which shows degrees, converts with your `radians`.
+A narrower field, a longer focal length, everything larger on screen. That is what a telephoto lens does. The field arrives in radians, and the control in step 11 of the guided path, which shows degrees, converts with your `radians`.
 
 That angle is the vertical one. The width uses the same `f`, and the horizontal field comes from it: the tangent of half that field is 320, half the width, divided by `f`. With 60° vertically, the horizontal field is 85.5°. With 90°, it is 116°. It is not 60 × 1.6 = 96, because the tangent does not grow evenly with the angle. The proportion 640 / 400 = 1.6 is called the **aspect ratio**. Many programs fix the vertical field, as this one does, so a wider window shows more of the sides without anything changing size.
 
-A wide field stretches the edges. With `f = 200`, an angle of 10° takes up 35 units at the center of the screen and 70.5 around 45° off the axis. The picture is right for an eye 200 away from the glass, and it looks stretched to anyone farther back. That is why the control in the lab stops at 100°.
+A wide field stretches the edges. With `f = 200`, an angle of 10° takes up 35 units at the center of the screen and 70.5 around 45° off the axis. The picture is right for an eye 200 away from the glass, and it looks stretched to anyone farther back. That is why the control in step 11 stops at 100°.
 
 ## Getting closer or narrowing the field
 
@@ -54,7 +54,7 @@ There are two ways to make a box grow on screen, and they do not give the same d
 
 Move 200 closer. The depths become 200 and 600, and the widths, 100 and 33. The front one doubled and the back one grew by a third: now the ratio is three to one. Getting closer exaggerates the difference between what is near and what is far.
 
-Go back and double `f` to 400 instead. The widths become 100 and 50. The front one doubled just the same, but the ratio is still two to one. Narrowing the field enlarges the whole picture, without changing the relation between its parts. Photographers use that difference on purpose, and the lab has the two controls side by side for you to compare.
+Go back and double `f` to 400 instead. The widths become 100 and 50. The front one doubled just the same, but the ratio is still two to one. Narrowing the field enlarges the whole picture, without changing the relation between its parts. Photographers use that difference on purpose, and step 11 has the two controls side by side for you to compare.
 
 ```figure near-or-narrow
 Moving in changes the ratio between the two boxes. Narrowing the field enlarges both equally and leaves the ratio as it was.
@@ -64,7 +64,7 @@ The two together give a well-known film effect, the *dolly zoom*. Move in by 200
 
 ## What the division cannot take
 
-Take the distance to its minimum in the lab and think about what happens if a corner of the box reaches depth zero. The calculation divides by zero. A little beyond, at negative depth, it returns a number with the sign flipped, and the point that was on the right shows up on the left. The pieces of this step leave that alone on purpose. They project points that are in front of the camera, and making sure of that is the job of step 12.
+Take the distance to its minimum in the Pocket Projector, with perspective on, and think about what happens if a corner of the box reaches depth zero. The calculation divides by zero. A little beyond, at negative depth, it returns a number with the sign flipped, and the point that was on the right shows up on the left. The pieces of this step leave that alone on purpose. They project points that are in front of the camera, and making sure of that is the job of step 12.
 
 ## The middle that is not in the middle
 
@@ -94,6 +94,6 @@ A line parallel to the glass has dz equal to zero, and it has no vanishing point
 
 In step 8 the direction `(1, 1, 1)` worked for the whole box, because in an orthographic projection the eye is infinitely far away. With the eye at a place in the scene, the arrow leaves a point of the face and goes to it: `subtract(eye, corner)`. Any corner of the face will do, because moving over the face does not change the product with the normal.
 
-Take the wall x = 2 of `box(2, 3, 5)`, with normal `(15, 0, 0)`. With the eye at `(3, 1, 2)`, the product is 15 × (3 − 2) = 15, and the wall faces you. With the eye at `(1, 1, 20)`, it is 15 × (1 − 2) = −15: turned away, even with the eye that high. The lab makes this switch by itself when perspective is on.
+Take the wall x = 2 of `box(2, 3, 5)`, with normal `(15, 0, 0)`. With the eye at `(3, 1, 2)`, the product is 15 × (3 − 2) = 15, and the wall faces you. With the eye at `(1, 1, 20)`, it is 15 × (1 − 2) = −15: turned away, even with the eye that high. The projector makes this switch by itself when perspective is on.
 
 The slack of `1e-9` in `isFacing` is a fixed number, and the product grows with the size of the face and with the distance. It works for boxes like ours. If you work in kilometers or in millimeters, normalize both arrows before comparing.

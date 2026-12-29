@@ -63,7 +63,8 @@ struct PocketView: View {
                     }
                 } else {
                     // O desenho usa a largura toda enquanto sobrar metade da altura para os controles.
-                    surface.frame(height: min(step == 1 ? 424 : space.size.width / 1.6 + 44, max(180, space.size.height * 0.52)))
+                    // Com o texto maior cabem menos controles por ponto, e o desenho cede a diferença.
+                    surface.frame(height: min(step == 1 ? 424 : space.size.width / 1.6 + 44, max(200, space.size.height * 0.52 / max(1, scale))))
                     side
                 }
             }
@@ -99,6 +100,7 @@ struct PocketView: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(Theme.label(11, scale: scale)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(question).font(Theme.panelTitle(scale)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
@@ -462,7 +464,7 @@ struct PocketView: View {
                 if guided { GuidePanel() }
                 Controls(guided: guided)
             }
-            .padding(.trailing, 6)
+            .padding(.trailing, 14)
         }
         .id("\(guided)-\(step)-\(stage)")
     }

@@ -73,7 +73,6 @@ package struct ReadingView: View {
             app.study.read(Reading.route(reading.id))
         }
         .toolbar { readToolbar }
-        .focusedSceneValue(\.exerciseMenu, CourseSteps.chapterMenu(CourseSteps(app.path, at: Reading.route(reading.id)), app.language) { app.open(step: $0) })
         .environment(\.readingPlace, place)
         .onDisappear {
             guard app.language != language, app.readingJump == nil else { return }
@@ -297,10 +296,10 @@ package struct ReadingInspector: View {
                         }
                     }
                 }
-                if let lab = part?.lab {
+                if let practice = app.practice(for: reading) {
                     VStack(alignment: .leading, spacing: 6) {
-                        LabelText(app.t("Try it in the lab", "Experimente no laboratório")).padding(.bottom, 2)
-                        labButton(title: lab.title, symbol: lab.symbol, action: lab.perform)
+                        LabelText(app.t("Try it", "Experimente")).padding(.bottom, 2)
+                        labButton(title: practice.title, symbol: practice.symbol, action: practice.perform)
                     }
                 }
             }

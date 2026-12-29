@@ -65,14 +65,6 @@ struct ExerciseView: View {
         }
         .toolbar { actions }
         .explainScope(session.explainScope)
-        // Os botões da barra também no menu Exercício. Fora de um exercício os itens ficam
-        // desligados, e item desligado deixa o ⌘↩ passar para o editor do capítulo.
-        .focusedSceneValue(\.exerciseMenu, MenuContent(title: lang.t("Exercise", "Exercício"), items: [
-            .init(lang.t("Run Tests", "Testar"), shortcut: .run) { session.runTests() },
-            .init(lang.t("Show a Hint", "Mostrar uma dica"), enabled: session.progress.hintsShown < session.exercise.hints.count, startsGroup: true) { session.showNextHint() },
-            .init(lang.t("Show Solution", "Mostrar a solução")) { session.requestSolution() },
-            .init(lang.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: session.canReset, startsGroup: true) { session.requestReset() },
-        ] + CourseSteps.menuItems(CourseSteps(app.path, at: Route.exercise(session.exercise.id).key), lang) { nav.open(step: $0) }))
         .motionSafeAnimation(.smooth(duration: 0.25), value: session.justSolved)
         .task(id: session.justSolved) {
             guard session.justSolved else { return }
@@ -388,5 +380,19 @@ private struct SolutionSheet: View {
         let width = CGFloat(lines.map(\.count).max() ?? 0) * advance + 64
         let height = CGFloat(lines.count) * (font.ascender - font.descender + 2) + 150 * min(scale, 1.3)
         return CGSize(width: max(640, min(width, pane.size.width * 0.95)), height: max(360, min(height, pane.size.height * 0.95)))
+    }
+}
+
+extension ExerciseSession {
+    /// Os botões da barra também no menu Exercício. Fora de um exercício os itens ficam desligados, e
+    /// item desligado deixa o ⌘↩ passar para o editor do capítulo.
+    func menu(_ app: CourseModel, _ navigator: Navigator) -> MenuContent {
+        let lang = app.language
+        return MenuContent(title: lang.t("Exercise", "Exercício"), items: [
+            .init(lang.t("Run Tests", "Testar"), shortcut: .run) { self.runTests() },
+            .init(lang.t("Show a Hint", "Mostrar uma dica"), enabled: progress.hintsShown < exercise.hints.count, startsGroup: true) { self.showNextHint() },
+            .init(lang.t("Show Solution", "Mostrar a solução")) { self.requestSolution() },
+            .init(lang.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: canReset, startsGroup: true) { self.requestReset() },
+        ] + CourseSteps.menuItems(CourseSteps(app.path, at: Route.exercise(exercise.id).key), lang) { navigator.open(step: $0) })
     }
 }

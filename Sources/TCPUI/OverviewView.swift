@@ -41,46 +41,39 @@ struct OverviewView: View {
                          detail: app.t("\(stack) in the stack, \(http) in HTTP", "\(stack) da pilha, \(http) do HTTP"))
     }
 
-    /// A `Grid` rather than `LazyVGrid` so every card in a row matches height.
     private var shortcuts: some View {
         let text = app.texts.overview.shortcuts
-        return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-            GridRow {
-                fundamentals
-                ShortcutCard(
-                    course: .tcp,
-                    symbol: "point.3.connected.trianglepath.dotted",
-                    title: app.t("Pocket Network", "Rede de bolso"),
-                    text: text.network
-                ) { app.route = .network }
-            }
-            GridRow {
-                ShortcutCard(
-                    course: .tcp,
-                    symbol: "chart.xyaxis.line",
-                    title: app.t("Sender & Retransmission", "Emissor e retransmissão"),
-                    text: text.sender
-                ) { app.route = .sender }
-                ShortcutCard(
-                    course: .tcp,
-                    symbol: "flag.checkered",
-                    title: app.t(
-                        "Challenges · \(app.challenges.wonCount) of \(app.challenges.challenges.count)",
-                        "Desafios · \(app.challenges.wonCount) de \(app.challenges.challenges.count)"
-                    ),
-                    text: text.challenges
-                ) { app.route = .challenges }
-            }
-            GridRow {
-                httpPart
-                ShortcutCard(
-                    course: .tcp,
-                    symbol: "paperplane",
-                    title: app.t("HTTP Client", "Cliente HTTP"),
-                    text: text.httpClient
-                ) { app.route = .httpClient }
-            }
-            GridRow { beyondPart.gridCellColumns(2) }
+        return ShortcutGrid {
+            fundamentals
+            ShortcutCard(
+                course: .tcp,
+                symbol: "point.3.connected.trianglepath.dotted",
+                title: app.t("Pocket Network", "Rede de bolso"),
+                text: text.network
+            ) { app.route = .network }
+            ShortcutCard(
+                course: .tcp,
+                symbol: "chart.xyaxis.line",
+                title: app.t("Sender & Retransmission", "Emissor e retransmissão"),
+                text: text.sender
+            ) { app.route = .sender }
+            ShortcutCard(
+                course: .tcp,
+                symbol: "flag.checkered",
+                title: app.t(
+                    "Challenges · \(app.challenges.wonCount) of \(app.challenges.challenges.count)",
+                    "Desafios · \(app.challenges.wonCount) de \(app.challenges.challenges.count)"
+                ),
+                text: text.challenges
+            ) { app.route = .challenges }
+            httpPart
+            ShortcutCard(
+                course: .tcp,
+                symbol: "paperplane",
+                title: app.t("HTTP Client", "Cliente HTTP"),
+                text: text.httpClient
+            ) { app.route = .httpClient }
+            beyondPart.wholeCardRow()
         }
     }
 

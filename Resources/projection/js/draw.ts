@@ -69,6 +69,11 @@ const V = {
   polar: (degrees: number) => [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)],
 };
 
+/* Um valor sem o resto do arredondamento. Graus vezes π/180 e graus sobre 360 vezes 2π diferem na última
+   casa, e na isométrica as três faces empatam em profundidade: aquela casa decidia a ordem de pintura, e
+   uma peça certa era acusada. Toda comparação e todo número escrito passam por aqui antes. */
+const settled = (value: number) => Math.round(value * 1e9) / 1e9;
+
 /* Escurece ou clareia uma cor: cada canal vezes o brilho, até 255. */
 function tint(color: number, brightness: number): number {
   const channel = (shift: number) => Math.min(255, Math.round(((color >> shift) & 255) * brightness)) << shift;
@@ -120,6 +125,41 @@ function sharedArea(a: Rect, b: Rect): number {
   return Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 }
 
+/* O melhor lugar para um nome perto de um ponto: o mais próximo que não cai em cima de outro nome, de um
+   ponto nem de um traço. `lines` são os traços, como sequências de pontos. */
+function freeSpot(at: Vec2, text: string, taken: Rect[], lines: Vec2[][]): Vec2 {
+  let best: Vec2 = at;
+  let least = Infinity;
+  for (const reach of [15, 22, 31, 42, 56]) {
+    for (let angle = 0; angle < 360; angle += 22.5) {
+      const [dx, dy] = V.polar(angle);
+      const spot: Vec2 = [at[0] + dx * (reach + text.length * 3.6), at[1] + dy * reach];
+      const rect = textRect(spot, text);
+      if (rect[0] < 4 || rect[1] < 4 || rect[2] > VIEW.width - 4 || rect[3] > VIEW.height - 4) continue;
+      const over = taken.reduce((sum, other) => sum + sharedArea(rect, other), 0);
+      const crossed = lines.filter(line => line.some((from, i) => i + 1 < line.length && crosses(from, line[i + 1], rect))).length;
+      const cost = over * 4 + crossed * 45 + reach;
+      if (cost < least - 1e-6) [best, least] = [spot, cost];
+    }
+  }
+  return best;
+}
+
+/* Se um traço passa por dentro de um retângulo. */
+function crosses(from: Vec2, to: Vec2, [left, top, right, bottom]: Rect): boolean {
+  let [enter, leave] = [0, 1];
+  for (const [start, end, low, high] of [[from[0], to[0], left, right], [from[1], to[1], top, bottom]]) {
+    const move = end - start;
+    if (Math.abs(move) < 1e-9) {
+      if (start < low || start > high) return false;
+      continue;
+    }
+    const [a, b] = [(low - start) / move, (high - start) / move];
+    [enter, leave] = [Math.max(enter, Math.min(a, b)), Math.min(leave, Math.max(a, b))];
+  }
+  return enter < leave;
+}
+
 /* Se um ponto está dentro de um contorno convexo, a mais de 1 unidade da borda. */
 function covers(outline: Vec2[], point: Vec2): boolean {
   const sides = outline.map((a, i) => {
@@ -168,7 +208,7 @@ class Sketch {
   /* Um número com até três casas, vírgula decimal em português e o sinal de menos de verdade. */
   n(value: number, digits = 3): string {
     if (!Number.isFinite(value)) return String(value);
-    const rounded = Number(value.toFixed(digits));
+    const rounded = Number(settled(value).toFixed(digits));
     const text = String(Math.abs(rounded));
     return (rounded < 0 ? '−' : '') + (this.pt ? text.replace('.', ',') : text);
   }

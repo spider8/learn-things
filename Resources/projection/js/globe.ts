@@ -79,8 +79,7 @@ function onMap(center: Vec2, scale: number, place: Sample): Vec2 {
 /* O cosseno entre o lugar e o observador, limpo: nunca fora de −1 a 1, e um resíduo de ponto
    flutuante em volta de zero vira zero, para um lugar sobre a borda não piscar. */
 function horizon(cosc: number): number {
-  const clamped = Math.max(-1, Math.min(1, cosc));
-  return Math.abs(clamped) < 1e-9 ? 0 : clamped;
+  return settled(Math.max(-1, Math.min(1, cosc)));
 }
 
 /* Onde um ponto está no instante t da passagem do mapa (t = 0) ao globo (t = 1), ou null quando

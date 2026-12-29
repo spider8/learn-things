@@ -10,7 +10,7 @@ The third number of all of them is zero: the square lies on the floor. The list 
 
 ## From square to diamond
 
-Project one corner at a time, as the lab does. The origin lands on (0, 0). The corner `(100, 0, 0)` lands on (86.6, 50), to the right and down. The corner `(100, 100, 0)` went the same amount along X and along Y, so it lands right below the origin, on (0, 100). And `(0, 100, 0)` lands on (−86.6, 50).
+Project one corner at a time, as step 6 of the guided path does. The origin lands on (0, 0). The corner `(100, 0, 0)` lands on (86.6, 50), to the right and down. The corner `(100, 100, 0)` went the same amount along X and along Y, so it lands right below the origin, on (0, 100). And `(0, 100, 0)` lands on (−86.6, 50).
 
 On screen the four sides still measure 100, because in the isometric view one unit along an axis takes one unit on screen. It is the corners that changed: in the world they all measure 90°, and on screen two measure 120° and two measure 60°. The diagonals, equal in the world, came out different: the one that goes side to side measures 173.2 on screen, and the one that goes down from the origin measures 100. A figure with four equal sides and corners like these is a **diamond**. Every square on the floor with its sides along X and Y becomes a diamond like this in the isometric view, and diamonds are how you recognize the floor in a drawing of this kind.
 
@@ -38,7 +38,7 @@ Keeping points and indices apart has a practical advantage. The projection works
 
 ## Swapping two indices
 
-The lab has a control that swaps two indices in the joining order: instead of 0 → 1 → 2 → 3, the outline becomes 0 → 2 → 1 → 3. No point moves. The drawing turns into a crossed loop, and in the numbers two edges go from 100 to 141.4, the size of the diagonal of the square.
+Step 6 has a control that swaps two indices in the joining order: instead of 0 → 1 → 2 → 3, the outline becomes 0 → 2 → 1 → 3. No point moves. The drawing turns into a crossed loop, and in the numbers two edges go from 100 to 141.4, the size of the diagonal of the square.
 
 ```figure ring-order
 The same four points in another order: swapping two indices crosses the outline, and walking the list backwards only changes the direction.

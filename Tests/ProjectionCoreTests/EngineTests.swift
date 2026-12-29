@@ -171,6 +171,39 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     }
 }
 
+/// O aviso diz qual peça quebrou, com o título dela, em cada jeito de quebrar.
+@Test(arguments: [
+    ("light", "const size = lengthOf(v);", "const size = lengthOf(v); throw new Error('boom');", "boom"),
+    ("light", "const size = lengthOf(v);", "const size = lengthOf(v); nada();", "não existe nada com o nome \"nada\""),
+    ("light", "const size = lengthOf(v);", "return undefined; const size = 1;", "undefined"),
+    ("perspective", "const depth = p[2];", "const depth = NaN;", "NaN"),
+    ("perspective", "const depth = p[2];", "const depth = 0;", "`projectPerspective`"),
+    ("light", "const size = lengthOf(v);", "while (true) {} const size = 1;", "demorou demais"),
+])
+func theWarningNamesThePiece(id: String, find: String, replace: String, reason: String) async throws {
+    let piece = try #require(checkpoint(id, .pt))
+    let code = piece.solution.replacingOccurrences(of: find, with: replace)
+    #expect(code != piece.solution)
+    // Uma peça certa antes da quebrada: o aviso não pode culpar a primeira da lista.
+    let right = try #require(checkpoint("axes", .pt))
+    let mine = [MinePiece(file: SourceFile(name: right.id, code: right.solution), names: right.pieces, title: right.title),
+                MinePiece(file: SourceFile(name: id, code: code), names: piece.pieces, title: piece.title)]
+    var scene = LabScene.board
+    scene.camera.perspective = true
+    do {
+        _ = try await engine.frame(scene, mine: mine, language: .pt)
+        Issue.record("a peça quebrou e o quadro saiu assim mesmo")
+    } catch {
+        let words = String(describing: error)
+        #expect(words.contains(piece.title), "\(words)")
+        #expect(!words.contains(right.title), "\(words)")
+        #expect(words.contains(reason.replacingOccurrences(of: "`", with: "")), "\(words)")
+    }
+    // Consertada a peça, o desenho volta.
+    let fixed = [MinePiece(file: SourceFile(name: id, code: piece.solution), names: piece.pieces, title: piece.title)]
+    #expect(try await engine.frame(scene, mine: fixed, language: .pt).isValid)
+}
+
 // MARK: Onde a primeira diferença aparece
 
 @Test func theFirstDivergencePointsAtTheTransformation() async throws {
@@ -208,7 +241,9 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
         (scene.camera.azimuth, scene.camera.elevation) = (azimuth, elevation)
         let reference = try await engine.frame(scene, mine: [], language: .en)
         let drawing = try await engine.frame(scene, mine: mine, language: .en)
-        differed = differed || drawing.shapes != reference.shapes
+        let angles = "[radians(\(azimuth)), radians(\(elevation))]"
+        let mineAngles = try await engine.evaluate(angles, mine: mine), theirs = try await engine.evaluate(angles)
+        differed = differed || mineAngles != theirs
         #expect(drawing.firstDivergence(from: reference) == nil)
         #expect(drawing.looksLike(reference))
         #expect(reference.shapes(missingFrom: drawing).isEmpty)
@@ -217,6 +252,50 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     let reference = try await engine.frame(scene, mine: [], language: .en)
     scene.camera.azimuth += 0.1
     #expect(try await !engine.frame(scene, mine: [], language: .en).looksLike(reference))
+}
+
+/// Na isométrica as três faces visíveis empatam em profundidade, e a última casa decimal decidia a
+/// ordem de pintura: uma peça certa, escrita em outra ordem, era acusada de desenhar outra coisa.
+@Test(arguments: [
+    ("axes", "(degrees * Math.PI) / 180", "degrees * (Math.PI / 180)"),
+    ("axes", "(degrees * Math.PI) / 180", "(degrees / 360) * 2 * Math.PI"),
+    ("axes", "(degrees * Math.PI) / 180", "Math.PI / (180 / degrees)"),
+    ("visibility", "a[0] * b[0] + a[1] * b[1] + a[2] * b[2]", "a[2] * b[2] + a[1] * b[1] + a[0] * b[0]"),
+])
+func anotherOrderOfTheSameMathDrawsTheSame(id: String, find: String, replace: String) async throws {
+    let mine = try mistaken(id, find, replace)
+    for step in 7...13 {
+        var scene = LabScene()
+        scene.enter(step)
+        for turn in [0.0, 30, 45, 90] {
+            scene.volume.turn = turn
+            for perspective in [false, true] where step >= 11 || !perspective {
+                scene.camera.perspective = perspective
+                let reference = try await engine.frame(scene, mine: [], language: .pt)
+                let drawing = try await engine.frame(scene, mine: mine, language: .pt)
+                #expect(drawing.looksLike(reference), "etapa \(step), giro \(turn), perspectiva \(perspective)")
+                #expect(drawing.trace == reference.trace, "etapa \(step), giro \(turn), perspectiva \(perspective)")
+            }
+        }
+    }
+}
+
+/// A folga é a do arredondamento, e não a de um erro: cada conta errada continua acusada na etapa 11.
+@Test(arguments: [
+    ("axes", "(degrees * Math.PI) / 180", "degrees"),
+    ("axes", "(degrees * Math.PI) / 180", "(degrees * Math.PI) / 360"),
+    ("axes", "(degrees * Math.PI) / 180", "(degrees * 3.14) / 180"),
+    ("axes", "(degrees * Math.PI) / 180", "-(degrees * Math.PI) / 180"),
+    ("visibility", "a[0] * b[0] + a[1] * b[1] + a[2] * b[2]", "a[0] * b[0] + a[1] * b[1] - a[2] * b[2]"),
+])
+func wrongMathStillDrawsSomethingElse(id: String, find: String, replace: String) async throws {
+    let mine = try mistaken(id, find, replace)
+    var scene = LabScene()
+    scene.enter(11)
+    let reference = try await engine.frame(scene, mine: [], language: .pt)
+    if let drawing = try? await engine.frame(scene, mine: mine, language: .pt) {
+        #expect(!drawing.looksLike(reference))
+    }
 }
 
 @Test func theSignalDependsOnlyOnSimulationTime() async throws {

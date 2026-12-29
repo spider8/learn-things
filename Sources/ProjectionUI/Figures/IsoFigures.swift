@@ -72,14 +72,18 @@ private struct IsoWeightsFigure: View {
     }
 
     private func scene(_ total: [Double]) -> some View {
-        MovingScene(point) { p in
+        // O desenho anda no tamanho da tela; os números, na descrição e no rótulo, são sempre os escolhidos.
+        MovingScene(point.map { $0 * zoom }) { drawn in
             FigureScene(280, 312, label: lang.t(
-                "Three arrows, one after the other: \(lang.number(p[0])) along x, \(lang.number(p[1])) along y, \(lang.number(p[2])) along z. They end at \(lang.point(total)).",
-                "Três setas em fila: \(lang.number(p[0])) em x, \(lang.number(p[1])) em y, \(lang.number(p[2])) em z. Elas terminam em \(lang.point(total))."),
-                onDrag: drag, onRelease: { grabbed = nil }) { draw($0, p) }
+                "Three arrows, one after the other: \(lang.number(point[0])) along x, \(lang.number(point[1])) along y, \(lang.number(point[2])) along z. They end at \(lang.point(total)).",
+                "Três setas em fila: \(lang.number(point[0])) em x, \(lang.number(point[1])) em y, \(lang.number(point[2])) em z. Elas terminam em \(lang.point(total))."),
+                onDrag: drag, onRelease: { grabbed = nil }) { draw($0, drawn) }
         }
         .pointerStyle(grabbed == nil ? .grabIdle : .grabActive)
     }
+
+    /// Um passo de comprimento 1 mede pouco mais de um ponto da tela: ele aparece ampliado.
+    private var zoom: Double { (point.map(abs).max() ?? 0) == 1 ? 40 : 1 }
 
     /// As pontas das setas, a partir da origem: a de x, a de y saindo dela, e a de z, que é o ponto.
     private func tips(_ p: [Double]) -> [CGPoint] {
@@ -91,7 +95,7 @@ private struct IsoWeightsFigure: View {
     }
 
     private func drag(_ spot: CGPoint) {
-        let tips = tips(point)
+        let tips = tips(point.map { $0 * zoom })
         if grabbed == nil {
             let away = tips.map { hypot($0.x - spot.x, $0.y - spot.y) }
             guard let near = away.indices.min(by: { away[$0] < away[$1] || (away[$0] == away[$1] && $0 > $1) }), away[near] < 26 else { return }
@@ -115,9 +119,12 @@ private struct IsoWeightsFigure: View {
             let from = i == 0 ? origin : tips[i - 1]
             pen.arrow(from, tips[i], inks[i], width: touched == i || grabbed == i ? 4.5 : 3)
         }
+        if zoom > 1 {
+            pen.text(lang.t("enlarged \(lang.number(zoom)) times", "ampliado \(lang.number(zoom)) vezes"), CGPoint(x: 140, y: 296), Theme.secondary)
+        }
         pen.dot(origin, Theme.secondary, radius: 3)
         pen.dot(tips[2], Theme.text, radius: 5)
-        let label = lang.point(FigureMath.iso(p)), end = tips[2]
+        let label = lang.point(FigureMath.iso(point)), end = tips[2]
         // A seta deitada que chega por último vem de um lado, e o número fica do outro; sem lugar, vai por cima.
         let right = p[1] < 0 || (p[1] == 0 && p[0] >= 0), room = Double(label.count) * 7 + 12
         if right ? end.x + room < 280 : end.x > room {

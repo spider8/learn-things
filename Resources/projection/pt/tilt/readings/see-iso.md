@@ -2,7 +2,7 @@
 
 Um ponto do mundo é uma receita de caminhada: ande x ao longo do eixo X, depois y ao longo de Y, depois suba z. O ponto `(40, 40, 15)` quer dizer 40 em X, 40 em Y e 15 de altura. A etapa 4 já disse para onde cada eixo aponta na tela. Falta seguir a receita.
 
-O laboratório faz isso às claras. Cada coordenada tem a sua seta, de uma cor, e cada seta começa onde a anterior terminou. Esconder uma seta mostra o que ela contribuía.
+A etapa 5 do percurso guiado faz isso às claras. Cada coordenada tem a sua seta, de uma cor, e cada seta começa onde a anterior terminou. Esconder uma seta mostra o que ela contribuía.
 
 ## Uma seta por eixo
 
@@ -47,7 +47,7 @@ Com centro zero, escala 4 e origem `(320, 110)`, o ponto `(40, 40, 15)` vai para
 
 ## Misturar não é girar
 
-A barra do laboratório vai da planta, que é o chão visto de cima com `u = x` e `v = y`, até a isométrica. Ela mostra dois caminhos entre os mesmos extremos.
+A barra da etapa 5 vai da planta, que é o chão visto de cima com `u = x` e `v = y`, até a isométrica. Ela mostra dois caminhos entre os mesmos extremos.
 
 O caminho reto mistura as duas posições prontas com um `lerp`. Para o ponto `(40, 0, 0)`, a planta dá (40; 0), a isométrica dá (34,64; 20) e o meio do caminho é (37,32; 10). O caminho tracejado é o que uma câmera faria se girasse de verdade da vista de cima até a isométrica: na metade do giro o mesmo ponto está perto de (41; 15), fora do segmento entre os dois extremos. Girar recalcula as direções com senos e cossenos, e um ponto que gira anda em arco. A mistura é útil para transições, mas não passa por nenhuma vista intermediária que exista.
 

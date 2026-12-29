@@ -41,7 +41,7 @@ Uma face é um contorno fechado, e cortá-la pode mudar o número de cantos. Per
 Um triângulo contra o plano próximo, visto de cima: percorra as três arestas e arraste os cantos para ver o que cada uma deixa na lista.
 ```
 
-O triângulo tinha um canto atrás. Esse canto saiu, e as duas arestas que chegavam nele deixaram um canto novo cada uma: três cantos viraram quatro. Com dois cantos atrás, o resultado é um triângulo menor. Com todos atrás, uma lista vazia. No laboratório, arraste o canto A através da linha e veja a contagem mudar no instante da travessia. Percorrer a borda assim, contra um plano, é o algoritmo de Sutherland–Hodgman.
+O triângulo tinha um canto atrás. Esse canto saiu, e as duas arestas que chegavam nele deixaram um canto novo cada uma: três cantos viraram quatro. Com dois cantos atrás, o resultado é um triângulo menor. Com todos atrás, uma lista vazia. Na etapa 12 do percurso guiado, arraste o canto A através da linha e veja a contagem mudar no instante da travessia. Percorrer a borda assim, contra um plano, é o algoritmo de Sutherland–Hodgman.
 
 Ele foi publicado em 1974 e tem um limite. Um contorno em L, cortado por um plano que passa pelos dois braços, deveria virar duas peças. O algoritmo devolve um contorno só, com um trecho dobrado sobre o plano. As faces deste motor não têm reentrância, e nelas isso não acontece.
 
@@ -65,7 +65,7 @@ Uma placa de vídeo recorta no mesmo momento, antes de dividir, com os quatro n�
 
 ## Três perguntas diferentes
 
-Agora o motor faz três perguntas sobre visibilidade, e vale não misturá-las. A da etapa 8, por face: ela está virada para o olho? A resposta sai do sinal de um produto escalar com a normal. Na perspectiva a outra seta desse produto já não é a mesma para todas as faces, como o `(1, 1, 1)` da isométrica: ela vai de um ponto da face até o olho, e o laboratório a refaz para cada uma. A do pintor, entre peças: qual está na frente de qual? A resposta sai da ordem das profundidades. E a desta etapa, por ponto: ele está diante da câmera? A resposta sai da comparação com `near`.
+Agora o motor faz três perguntas sobre visibilidade, e vale não misturá-las. A da etapa 8, por face: ela está virada para o olho? A resposta sai do sinal de um produto escalar com a normal. Na perspectiva a outra seta desse produto já não é a mesma para todas as faces, como o `(1, 1, 1)` da isométrica: ela vai de um ponto da face até o olho, e o projetor a refaz para cada uma. A do pintor, entre peças: qual está na frente de qual? A resposta sai da ordem das profundidades. E a desta etapa, por ponto: ele está diante da câmera? A resposta sai da comparação com `near`.
 
 Uma face pode passar numa e falhar em outra. O globo da etapa 10 tinha uma quarta pergunta com cara parecida, a do lado de trás da esfera, e ela também era do primeiro tipo: um sinal, e não uma distância até a câmera.
 

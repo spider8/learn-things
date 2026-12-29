@@ -1,6 +1,6 @@
 ## Quatro pinturas
 
-O laboratório desta etapa tem quatro jeitos de pintar a mesma caixa, e vale passar por eles em ordem.
+A etapa 9 do percurso guiado tem quatro jeitos de pintar a mesma caixa, e vale passar por eles em ordem.
 
 O **arame** é o que você já tinha: só as arestas. A **silhueta** preenche as faces visíveis com uma cor só, e o resultado decepciona: as três faces se fundem numa mancha de seis lados, e o volume some. Os **três tons fixos** resolvem com um truque de desenhista, o tampo claro, uma parede média e a outra escura. Funciona enquanto nada se mexe. Gire a luz e nada acontece, porque os tons foram escolhidos de antemão. A **luz calculada** é a pintura que responde.
 
@@ -44,9 +44,9 @@ Mesmo assim, zero é escuro demais. Num quarto de verdade a luz bate nas paredes
 const tone = ambient + (1 - ambient) * Math.max(0, cosine);
 ```
 
-Com ambiente 0,2, uma face de frente fica com 0,2 + 0,8 × 1 = 1, uma face a 60° fica com 0,2 + 0,8 × 0,5 = 0,6, e uma de costas fica com 0,2. O tom nunca sai do intervalo entre a parcela ambiente e 1. Leve o controle a 1 no laboratório e todas as faces ficam iguais: a silhueta de novo. Leve a 0 e a sombra fica preta.
+Com ambiente 0,2, uma face de frente fica com 0,2 + 0,8 × 1 = 1, uma face a 60° fica com 0,2 + 0,8 × 0,5 = 0,6, e uma de costas fica com 0,2. O tom nunca sai do intervalo entre a parcela ambiente e 1. Leve o controle a 1 na etapa 9 e todas as faces ficam iguais: a silhueta de novo. Leve a 0 e a sombra fica preta.
 
-O tom multiplica cada canal da cor da peça: `(126, 151, 242)` com tom 0,6 vira `(76, 91, 145)`. O laboratório ainda clareia o resultado em 15%, só para o desenho não ficar apagado. É um ajuste de aparência, igual para todas as faces, e não faz parte da conta da luz.
+O tom multiplica cada canal da cor da peça: `(126, 151, 242)` com tom 0,6 vira `(76, 91, 145)`. O projetor ainda clareia o resultado em 15%, só para o desenho não ficar apagado. É um ajuste de aparência, igual para todas as faces, e não faz parte da conta da luz.
 
 Multiplicar a cor assim é um atalho, porque o número dela na tela não é proporcional à luz: metade da luz se escreve perto de 188, e não de 128. Um motor que quer a luz certa converte a cor para luz, multiplica e converte de volta, e o mesmo tom 0,6 daria `(99, 119, 193)`, mais claro. Multiplicar direto deixa perto de um terço da luz. Aqui fica o atalho, porque o que interessa é a diferença entre as faces.
 
@@ -66,6 +66,6 @@ Deixar o olho de fora só está certo porque a superfície é fosca. Ela espalha
 
 Há um terceiro caso, mexer na própria peça. Se ela gira, a normal gira junto, e a conta vale sem mudança. Se ela estica num eixo só, a normal não pode esticar do mesmo jeito. Uma rampa que desce no passo `(1, 0, −1)` tem normal `(1, 0, 1)`, e o produto das duas é 0, como tem de ser. Esticada 2 vezes em X, o passo vira `(2, 0, −1)`, e a normal esticada junto, `(2, 0, 1)`, dá 3: deixou de ser perpendicular. A certa é `(0,5; 0; 1)`. O projetor não cai nisso porque tira a normal dos cantos já no lugar final.
 
-Um tom por face serve para caixas. Uma esfera feita de faces planas aparece em degraus, e há duas saídas: calcular o tom em cada canto e interpolar pela face, como Henri Gouraud propôs em 1971, ou interpolar a normal e calcular o tom em cada pixel, como Bui Tuong Phong publicou em 1975. A segunda é a que se usa hoje. E nada nesta conta sabe se há outra peça no caminho da luz: no laboratório a CPU não faz sombra na placa.
+Um tom por face serve para caixas. Uma esfera feita de faces planas aparece em degraus, e há duas saídas: calcular o tom em cada canto e interpolar pela face, como Henri Gouraud propôs em 1971, ou interpolar a normal e calcular o tom em cada pixel, como Bui Tuong Phong publicou em 1975. A segunda é a que se usa hoje. E nada nesta conta sabe se há outra peça no caminho da luz: no projetor a CPU não faz sombra na placa.
 
 A separação entre a luz e a vista organiza a próxima etapa: a cena e a luz ficam no mundo, e a câmera é só um jeito de olhar para elas.

@@ -2,7 +2,7 @@
 
 O quadrado da etapa 6 é a planta de uma caixa. Para ganhar volume ele precisa de três coisas: os cantos de baixo, os mesmos cantos erguidos e alguma coisa que diga quais cantos formam cada lado. Nada disso pede matemática nova. A projeção continua sendo a da etapa 5, um ponto por vez.
 
-O laboratório começa com a altura em zero de propósito. A caixa está lá, inteira, achatada no chão. Subir a altura mostra o que cada parte da descrição faz.
+Na etapa 7 do percurso guiado, a altura vai a zero de propósito assim que você faz a aposta. A caixa está lá, inteira, achatada no chão. Subir a altura mostra o que cada parte da descrição faz.
 
 ## Oito cantos
 
@@ -14,7 +14,7 @@ A caixa e os cantos dela: de 0 a 3 é a base e de 4 a 7 é o tampo, cada um em c
 
 A ordem da lista é uma combinação que vale para o curso inteiro: os índices 0 a 3 são a base e os índices 4 a 7 são o tampo, na mesma ordem. Com isso o canto `i + 4` fica sempre em cima do canto `i`, e a diferença entre os dois é `(0, 0, 5)`: só a altura. Na tela, pela etapa 5, mexer só em z não muda a primeira coordenada. É por isso que, ao subir a altura, os cantos de cima sobem em linha reta.
 
-A caixa nasce com um canto na origem. Essas são as coordenadas **locais** dela. Para pôr uma peça em outro lugar da cena, o laboratório soma a posição da peça a cada canto, e o resultado são as coordenadas do **mundo**. A forma não muda com isso.
+A caixa nasce com um canto na origem. Essas são as coordenadas **locais** dela. Para pôr uma peça em outro lugar da cena, o projetor soma a posição da peça a cada canto, e o resultado são as coordenadas do **mundo**. A forma não muda com isso.
 
 O canto 6 de `box(2, 3, 5)` é `(2, 3, 5)` nas coordenadas locais. Com a peça em `(10, 0, 0)`, ele está em `(12, 3, 5)` no mundo. A vantagem aparece com peças repetidas: duas CPUs iguais numa placa podem usar a mesma lista de oito cantos e guardar só duas posições. Quando a peça também gira, o giro vem antes da soma, e a leitura **Girar um ponto** mostra por quê.
 
@@ -53,4 +53,4 @@ Nenhuma conta quebra nesse caso, e esse é um bom hábito para levar adiante: um
 
 ## Onde isso volta
 
-Tudo o que a cena final mostra é feito desta peça. A placa é uma caixa larga e baixa. A CPU é uma caixa em cima dela, e os módulos da RAM são caixas em cima de outra caixa. A etapa 8 usa a ordem dos cantos de cada face para decidir quais ficam à mostra, a etapa 9 usa as mesmas faces para escolher o tom de cada uma, e o inspetor do laboratório mostra, para qualquer face que você escolher, os índices dela nesta mesma ordem.
+Tudo o que a cena final mostra é feito desta peça. A placa é uma caixa larga e baixa. A CPU é uma caixa em cima dela, e os módulos da RAM são caixas em cima de outra caixa. A etapa 8 usa a ordem dos cantos de cada face para decidir quais ficam à mostra, a etapa 9 usa as mesmas faces para escolher o tom de cada uma, e as contas do projetor mostram, para qualquer face que você escolher, os índices dela nesta mesma ordem.

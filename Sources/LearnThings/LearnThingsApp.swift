@@ -77,8 +77,8 @@ struct LearnThingsApp: App {
         CommandMenu(lang.t("Course", "Curso")) {
             courseItems
         }
-        CourseCommands()
-        ExerciseCommands(language: lang)
+        CourseCommands(library: library)
+        ScreenCommands(library: library)
         CommandMenu(lang.t("Language", "Idioma")) {
             Picker(lang.t("Language", "Idioma"), selection: Binding(get: { library.language }, set: { library.setLanguage($0) })) {
                 ForEach(AppLanguage.allCases) { language in
@@ -174,23 +174,18 @@ private struct EditorCommands: Commands {
     }
 }
 
-/// O menu do exercício, checkpoint ou rascunho aberto. Fora deles os itens ficam desligados, e
-/// um item desligado deixa o ⌘↩ passar para o editor da tela.
-private struct ExerciseCommands: Commands {
-    @FocusedValue(\.exerciseMenu) private var menu
-    let language: AppLanguage
+/// O menu do exercício, checkpoint, rascunho ou capítulo aberto. Fora deles os itens ficam desligados,
+/// e um item desligado deixa o ⌘↩ passar para o editor da tela.
+private struct ScreenCommands: Commands {
+    let library: Library
 
     var body: some Commands {
-        CommandMenu(menu?.title ?? language.t("Exercise", "Exercício")) {
+        let menu = library.host?.screenMenu
+        CommandMenu(menu?.title ?? library.t("Exercise", "Exercício")) {
             if let menu {
-                ForEach(Array(menu.items.enumerated()), id: \.offset) { _, item in
-                    if item.startsGroup { Divider() }
-                    Button(item.title) { item.action() }
-                        .keyboardShortcut(item.shortcut)
-                        .disabled(!item.enabled)
-                }
+                MenuItems(menu: menu) { library.host?.screenMenu }
             } else {
-                Button(language.t("Run Tests", "Testar")) {}
+                Button(library.t("Run Tests", "Testar")) {}
                     .keyboardShortcut(.run)
                     .disabled(true)
             }
@@ -201,25 +196,35 @@ private struct ExerciseCommands: Commands {
 /// Os menus próprios do curso aberto, se ele tiver. A barra de menus não aceita uma lista de
 /// tamanho variável, por isso dois lugares fixos.
 private struct CourseCommands: Commands {
-    @FocusedValue(\.courseMenus) private var menus
+    let library: Library
 
     var body: some Commands {
-        if let menus, menus.count > 0 { MenuCommands(menu: menus[0]) }
-        if let menus, menus.count > 1 { MenuCommands(menu: menus[1]) }
+        let menus = library.host?.courseMenus(library.actions) ?? []
+        if menus.count > 0 { menu(menus[0], at: 0) }
+        if menus.count > 1 { menu(menus[1], at: 1) }
+    }
+
+    private func menu(_ menu: MenuContent, at index: Int) -> some Commands {
+        CommandMenu(menu.title) {
+            MenuItems(menu: menu) {
+                let now = library.host?.courseMenus(library.actions) ?? []
+                return now.indices.contains(index) ? now[index] : nil
+            }
+        }
     }
 }
 
-private struct MenuCommands: Commands {
+private struct MenuItems: View {
     let menu: MenuContent
+    /// O menu na hora do clique ou do atalho (`MenuContent.current`).
+    let now: @MainActor () -> MenuContent?
 
-    var body: some Commands {
-        CommandMenu(menu.title) {
-            ForEach(Array(menu.items.enumerated()), id: \.offset) { _, item in
-                if item.startsGroup { Divider() }
-                Button(item.title) { item.action() }
-                    .keyboardShortcut(item.shortcut)
-                    .disabled(!item.enabled)
-            }
+    var body: some View {
+        ForEach(Array(menu.items.enumerated()), id: \.offset) { _, item in
+            if item.startsGroup { Divider() }
+            Button(item.title) { now()?.current(item)?.action() }
+                .keyboardShortcut(item.shortcut)
+                .disabled(!item.enabled)
         }
     }
 }
@@ -273,16 +278,11 @@ private enum LaunchWindow {
 
 /// Comandos de Visualizar: painel da direita e escala de texto.
 private struct InspectorAndTextCommands: Commands {
-    @FocusedValue(\.hasInspector) private var focusedHasInspector
     let language: AppLanguage
     let hasCourse: Bool
     let scalesText: Bool
     @Binding var showInspector: Bool
     @Binding var textScale: Double
-
-    private var inspectorAvailable: Bool {
-        hasCourse && (focusedHasInspector ?? true)
-    }
 
     var body: some Commands {
         EditorCommands(language: language)
@@ -291,7 +291,7 @@ private struct InspectorAndTextCommands: Commands {
                 showInspector.toggle()
             }
             .keyboardShortcut("0", modifiers: [.command, .option])
-            .disabled(!inspectorAvailable)
+            .disabled(!hasCourse)
             Divider()
             Button(language.t("Larger Text", "Aumentar o texto")) { textScale = TextScale.step(textScale, by: 1) }
                 .keyboardShortcut("+", modifiers: .command)

@@ -2,7 +2,7 @@
 
 The square of step 6 is the floor plan of a box. To gain volume it needs three things: the lower corners, the same corners raised, and something that says which corners make up each side. None of that asks for new math. The projection is still the one from step 5, one point at a time.
 
-The lab starts with the height at zero on purpose. The box is there, whole, flattened on the floor. Raising the height shows what each part of the description does.
+In step 7 of the guided path the height goes to zero on purpose as soon as you make your guess. The box is there, whole, flattened on the floor. Raising the height shows what each part of the description does.
 
 ## Eight corners
 
@@ -14,7 +14,7 @@ The box and its corners: 0 to 3 are the base and 4 to 7 are the top, each one ab
 
 The order of the list is a convention that holds for the whole course: indices 0 to 3 are the base and indices 4 to 7 are the top, in the same order. With that, corner `i + 4` always sits above corner `i`, and the difference between the two is `(0, 0, 5)`: height only. On screen, from step 5, changing only z leaves the first coordinate alone. That is why, as the height goes up, the upper corners rise in a straight line.
 
-The box is born with one corner at the origin. Those are its **local** coordinates. To put a part somewhere else in the scene, the lab adds the position of the part to each corner, and the result is the **world** coordinates. The shape does not change with that.
+The box is born with one corner at the origin. Those are its **local** coordinates. To put a part somewhere else in the scene, the projector adds the position of the part to each corner, and the result is the **world** coordinates. The shape does not change with that.
 
 Corner 6 of `box(2, 3, 5)` is `(2, 3, 5)` in local coordinates. With the part at `(10, 0, 0)`, it is at `(12, 3, 5)` in the world. This pays off with repeated parts: two identical CPUs on a board can use the same list of eight corners and store just two positions. When the part also turns, the turn comes before the sum, and the reading **Turning a point** shows why.
 
@@ -53,4 +53,4 @@ No calculation breaks in this case, and that is a good habit to carry forward: a
 
 ## Where this comes back
 
-Everything the final scene shows is made of this piece. The board is a wide, low box. The CPU is a box on top of it, and the RAM modules are boxes on top of another box. Step 8 uses the order of the corners of each face to decide which ones show, step 9 uses the same faces to pick the tone of each one, and the inspector of the lab shows, for any face you select, its indices in this same order.
+Everything the final scene shows is made of this piece. The board is a wide, low box. The CPU is a box on top of it, and the RAM modules are boxes on top of another box. Step 8 uses the order of the corners of each face to decide which ones show, step 9 uses the same faces to pick the tone of each one, and the math panel of the projector shows, for any face you select, its indices in this same order.

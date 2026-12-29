@@ -1,6 +1,6 @@
 ## Four paints
 
-The lab of this step has four ways to paint the same box, and it is worth going through them in order.
+Step 9 of the guided path has four ways to paint the same box, and it is worth going through them in order.
 
 The **wireframe** is what you already had: only the edges. The **silhouette** fills the visible faces with a single color, and the result disappoints: the three faces melt into a six-sided blob, and the volume is gone. The **three fixed tones** solve it with a draftsman's trick, a light top, one medium wall and one dark wall. It works as long as nothing moves. Turn the light and nothing happens, because the tones were chosen beforehand. The **computed light** is the paint that responds.
 
@@ -44,9 +44,9 @@ Even so, zero is too dark. In a real room the light hits the walls and comes bac
 const tone = ambient + (1 - ambient) * Math.max(0, cosine);
 ```
 
-With ambient 0.2, a facing face gets 0.2 + 0.8 × 1 = 1, a face at 60° gets 0.2 + 0.8 × 0.5 = 0.6, and one turned away gets 0.2. The tone never leaves the range between the ambient share and 1. Take the control to 1 in the lab and every face looks the same: the silhouette again. Take it to 0 and the shadow goes black.
+With ambient 0.2, a facing face gets 0.2 + 0.8 × 1 = 1, a face at 60° gets 0.2 + 0.8 × 0.5 = 0.6, and one turned away gets 0.2. The tone never leaves the range between the ambient share and 1. Take the control to 1 in step 9 and every face looks the same: the silhouette again. Take it to 0 and the shadow goes black.
 
-The tone multiplies each channel of the color of the part: `(126, 151, 242)` with tone 0.6 becomes `(76, 91, 145)`. The lab then brightens the result by 15%, only to keep the drawing from looking dull. It is an adjustment of appearance, the same for every face, and not part of the light calculation.
+The tone multiplies each channel of the color of the part: `(126, 151, 242)` with tone 0.6 becomes `(76, 91, 145)`. The projector then brightens the result by 15%, only to keep the drawing from looking dull. It is an adjustment of appearance, the same for every face, and not part of the light calculation.
 
 Multiplying the color like this is a shortcut, because its number on screen is not proportional to light: half the light is written as something close to 188, not 128. An engine that wants the right light converts the color to light, multiplies, and converts back, and the same tone 0.6 would give `(99, 119, 193)`, which is brighter. Multiplying directly leaves about a third of the light. The shortcut stays here because what matters is the difference between the faces.
 
@@ -66,6 +66,6 @@ Leaving the eye out is right only because the surface is matte. It scatters ligh
 
 There is a third case: changing the part itself. If it turns, the normal turns with it, and the calculation holds unchanged. If it stretches along a single axis, the normal cannot stretch the same way. A ramp that goes down by the step `(1, 0, −1)` has normal `(1, 0, 1)`, and their product is 0, as it must be. Stretched 2 times in X, the step becomes `(2, 0, −1)`, and a normal stretched along with it, `(2, 0, 1)`, gives 3: it is no longer perpendicular. The right one is `(0.5, 0, 1)`. The projector avoids this because it takes the normal from the corners already in their final place.
 
-One tone per face works for boxes. A sphere made of flat faces shows steps, and there are two ways out: calculate the tone at each corner and interpolate it across the face, as Henri Gouraud proposed in 1971, or interpolate the normal and calculate the tone at every pixel, as Bui Tuong Phong published in 1975. The second is what is used today. And nothing in this calculation knows whether another part stands in the way of the light: in the lab, the CPU casts no shadow on the board.
+One tone per face works for boxes. A sphere made of flat faces shows steps, and there are two ways out: calculate the tone at each corner and interpolate it across the face, as Henri Gouraud proposed in 1971, or interpolate the normal and calculate the tone at every pixel, as Bui Tuong Phong published in 1975. The second is what is used today. And nothing in this calculation knows whether another part stands in the way of the light: in the projector, the CPU casts no shadow on the board.
 
 The separation between the light and the view organizes the next step: the scene and the light stay in the world, and the camera is only a way of looking at them.

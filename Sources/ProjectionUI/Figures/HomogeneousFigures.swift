@@ -207,7 +207,7 @@ private struct MatrixChainFigure: View {
             "A peça depois das operações. A origem dela está em \(lang.point(Array(matrix.column(3).prefix(3)))), e o resultado é \(lang.point(Array(matrix.apply(input).prefix(3)))).")) { pen, view, moving in
             // A cena se afasta quando a peça vai longe; as marcas de 100 nos eixos dizem quanto.
             let far = moving[13], target = FigureMath.lerp([45, 50, 0], [85, 95, 0], far)
-            let lens = OrbitLens(basis: view.basis, target: target, scale: 1.5 - 0.55 * far, middle: view.middle)
+            let lens = OrbitLens(basis: view.basis, target: target, scale: 1.5 - 0.55 * far, middle: CGPoint(x: view.middle.x, y: view.middle.y + 14 * far))
             let matrix = Matrix4(rows: (0..<3).map { Array(moving[$0 * 4..<$0 * 4 + 4]) } + [[0, 0, 0, 1]]), w = moving[12]
             func at(_ p: [Double]) -> CGPoint { lens.point(Array(matrix.apply(p + [1]).prefix(3))) }
             pen.axes(lens, [150 + 90 * far, 150 + 90 * far, 32 + 8 * far])

@@ -190,6 +190,14 @@ private func area(_ mistakes: [Painter.Mistake]) -> Double { mistakes.reduce(0) 
     #expect(wrongPixels(BarCycle.cut, order: [0, 1, 2, 3], lens) == 0)
 }
 
+/// De cima e de frente uma ordem serve, e a figura não pode dizer que nenhuma serve.
+@Test(arguments: [OrbitView.above, .front]) func aFlatViewOfTheBarsHasARightOrder(_ view: OrbitView) throws {
+    let lens = plain(view), wrong = BarCycle.orders.map { Painter.mistakes(BarCycle.bars, order: $0, lens).count }
+    #expect(wrong.contains(0) && wrong.contains { $0 > 0 }, "\(wrong)")
+    let order = try #require(Painter.safeOrder(BarCycle.bars, lens))
+    #expect(Painter.mistakes(BarCycle.bars, order: order, lens).isEmpty)
+}
+
 /// Girando a cena, a barra cortada continua tendo ordem, e toda ordem sem erro previsto não erra pixel nenhum.
 @Test func theCutBarHasAnOrderFromEverySide() throws {
     for azimuth in stride(from: -180.0, to: 180, by: 15) {

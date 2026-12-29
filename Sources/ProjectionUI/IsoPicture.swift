@@ -43,7 +43,8 @@ struct IsoPicture: View {
     private func number(_ value: Double, signed: Bool = false) -> String {
         let rounded = (value * 100).rounded() / 100
         let text = abs(rounded).formatted(.number.locale(language.locale).precision(.fractionLength(0...2)))
-        return (rounded < 0 ? "− " : signed ? "+ " : "") + text
+        // Entre duas parcelas o sinal é a operação, com espaço; num valor sozinho, faz parte do número.
+        return (rounded < 0 ? (signed ? "− " : "−") : signed ? "+ " : "") + text
     }
 
     var body: some View {

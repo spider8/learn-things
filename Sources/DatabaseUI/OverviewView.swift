@@ -59,59 +59,49 @@ struct OverviewView: View {
     }
 
     private var shortcuts: some View {
-        Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-            GridRow {
-                partCard(.file)
-                partCard(.tree)
-            }
-            GridRow {
-                partCard(.query)
-                partCard(.crash)
-            }
-            GridRow {
-                partCard(.closer)
-                ShortcutCard(
-                    course: .database,
-                    symbol: "square.on.square.dashed",
-                    title: app.t("Two Processes", "Dois processos"),
-                    text: app.t(
-                        "This database and /usr/bin/sqlite3 on one file at once: locks, read marks and the -shm, step by step.",
-                        "Este banco e o /usr/bin/sqlite3 num arquivo só ao mesmo tempo: travas, marcas de leitura e o -shm, passo a passo."
-                    )
-                ) { app.route = .processes }
-            }
-            GridRow {
-                ShortcutCard(
-                    course: .database,
-                    symbol: "cylinder.split.1x2",
-                    title: app.t("Pocket Database", "Banco de bolso"),
-                    text: app.t(
-                        "Run SQL on a real file and watch which pages each command reads, writes and splits, with its plan and its log.",
-                        "Rode SQL num arquivo de verdade e veja que páginas cada comando lê, grava e divide, com o plano e o log."
-                    )
-                ) { app.route = .pocket }
-                .gridCellColumns(2)
-            }
-            GridRow {
-                ShortcutCard(
-                    course: .database,
-                    symbol: "bolt.slash",
-                    title: app.t("Power Failure", "Queda de energia"),
-                    text: app.t(
-                        "Cut the power after any write or sync, with the log off and on, and see what survives.",
-                        "Corte a energia depois de qualquer gravação ou sync, com o log desligado e ligado, e veja o que sobrevive."
-                    )
-                ) { app.route = .crash }
-                ShortcutCard(
-                    course: .database,
-                    symbol: "flag.checkered",
-                    title: app.t("Challenges", "Desafios"),
-                    text: app.t(
-                        "The whole database on 100,000 rows, against a budget of pages read.",
-                        "O banco inteiro sobre 100.000 linhas, contra um limite de páginas lidas."
-                    )
-                ) { app.route = .challenges }
-            }
+        ShortcutGrid {
+            partCard(.file)
+            partCard(.tree)
+            partCard(.query)
+            partCard(.crash)
+            partCard(.closer)
+            ShortcutCard(
+                course: .database,
+                symbol: "square.on.square.dashed",
+                title: app.t("Two Processes", "Dois processos"),
+                text: app.t(
+                    "This database and /usr/bin/sqlite3 on one file at once: locks, read marks and the -shm, step by step.",
+                    "Este banco e o /usr/bin/sqlite3 num arquivo só ao mesmo tempo: travas, marcas de leitura e o -shm, passo a passo."
+                )
+            ) { app.route = .processes }
+            ShortcutCard(
+                course: .database,
+                symbol: "cylinder.split.1x2",
+                title: app.t("Pocket Database", "Banco de bolso"),
+                text: app.t(
+                    "Run SQL on a real file and watch which pages each command reads, writes and splits, with its plan and its log.",
+                    "Rode SQL num arquivo de verdade e veja que páginas cada comando lê, grava e divide, com o plano e o log."
+                )
+            ) { app.route = .pocket }
+            .wholeCardRow()
+            ShortcutCard(
+                course: .database,
+                symbol: "bolt.slash",
+                title: app.t("Power Failure", "Queda de energia"),
+                text: app.t(
+                    "Cut the power after any write or sync, with the log off and on, and see what survives.",
+                    "Corte a energia depois de qualquer gravação ou sync, com o log desligado e ligado, e veja o que sobrevive."
+                )
+            ) { app.route = .crash }
+            ShortcutCard(
+                course: .database,
+                symbol: "flag.checkered",
+                title: app.t("Challenges", "Desafios"),
+                text: app.t(
+                    "The whole database on 100,000 rows, against a budget of pages read.",
+                    "O banco inteiro sobre 100.000 linhas, contra um limite de páginas lidas."
+                )
+            ) { app.route = .challenges }
         }
     }
 

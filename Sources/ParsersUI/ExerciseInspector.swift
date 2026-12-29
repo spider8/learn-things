@@ -58,9 +58,8 @@ struct ExerciseInspector: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 ForEach(ex.links, id: \.url) { link in
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Link(link.title, destination: link.url)
+                                        Link(destination: link.url) { Text(link.title).multilineTextAlignment(.leading) }
                                             .font(Theme.scaled(13, scale: scale, weight: .medium))
-                                            .multilineTextAlignment(.leading)
                                         Text(link.note)
                                             .font(Theme.scaled(12, scale: scale))
                                             .foregroundStyle(Theme.secondary)

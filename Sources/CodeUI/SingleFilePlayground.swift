@@ -174,7 +174,7 @@ package final class SingleFilePlayground: CoursePlayground {
         return code.isEmpty || samples.contains { $0.code == code } || app?.isChapterExample(code) == true
     }
 
-    var menu: MenuContent {
+    package var menu: MenuContent {
         MenuContent(title: language.t("Playground", "Rascunho"), items: [
             .init(language.t("Run", "Executar"), shortcut: .run) { self.run() },
             .init(language.t("Stop", "Parar"), shortcut: .stop, enabled: running) { self.stop() },
@@ -215,7 +215,6 @@ private struct PlaygroundView: View {
             ToolbarSpacer(.flexible, placement: .primaryAction)
             if #available(macOS 26.1, *) { runAction.visibilityPriority(.high) } else { runAction }
         }
-        .focusedSceneValue(\.exerciseMenu, playground.menu)
         .onChange(of: playground.outcome.map { $0.ran }) { _, ran in
             guard let ran, !playground.stopped else { return }
             AccessibilityNotification.Announcement(ran

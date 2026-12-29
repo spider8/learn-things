@@ -88,7 +88,6 @@ struct ChapterView: View {
                 }
             }
         }
-        .focusedSceneValue(\.exerciseMenu, CourseSteps.chapterMenu(app.steps, app.language) { app.open(step: $0) })
         .environment(\.readingPlace, place)
         .onDisappear {
             guard app.language != language, app.readingJump == nil, let translated = app.course.chapter(id: chapter.id) else { return }

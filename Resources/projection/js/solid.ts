@@ -157,7 +157,7 @@ function isoLens(scale: number, turn: number): Lens {
   const point = (p: Vec3) => isoToScreen(spin(p), [0, 0, 0], scale, SCREEN_CENTER);
   return {
     toEye: () => toEye,
-    depth: p => -dot(p, toEye),
+    depth: p => settled(-dot(p, toEye)),
     point,
     segment: (a, b) => [point(a), point(b)],
     polygon: points => points.map(point),
@@ -189,12 +189,12 @@ function cameraLens(camera: CameraState, clips: boolean): Lens {
   const scale = ISO_STRETCH * camera.zoom;
   const focal = focalLength(VIEW.height, radians(camera.fov));
   const inFront = (p: Vec3) => p[2] >= NEAR;
-  const seen = (point: Vec3) => toCamera(point, eye, basis);
+  const seen = (point: Vec3) => toCamera(point, eye, basis).map(settled);
   const project = (p: Vec3): Vec2 =>
     camera.perspective ? projectPerspective(p, focal, SCREEN_CENTER) : projectOrtho(p, scale, SCREEN_CENTER);
 
   return {
-    toEye: point => (camera.perspective ? V.sub(eye, point) : V.scale(basis.forward, -1)),
+    toEye: point => (camera.perspective ? V.sub(eye, point) : V.scale(basis.forward, -1)).map(settled),
     depth: point => seen(point)[2],
     point(world) {
       const p = seen(world);
@@ -794,7 +794,7 @@ function traceFace(sketch: Sketch, lens: Lens, piece: Part, ring: Vec3[], indice
   }
   const outline = lens.polygon(ring);
   if (outline.length >= 3) {
-    const points = outline.map(p => p.map(value => Number(value.toFixed(1))).join(',')).join(' ');
+    const points = outline.map(p => p.map(value => Number(settled(value).toFixed(1))).join(',')).join(' ');
     rows.push({ label: 'SVG', value: `<polygon points="${points}"/>` });
   }
 }

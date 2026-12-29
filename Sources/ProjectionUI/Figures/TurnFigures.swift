@@ -245,10 +245,20 @@ private struct TurnOrMoveFigure: View {
 
     private var notes: [String] {
         [lang.t("The part turns where it is, around the origin, and only then leaves for its place.", "A peça gira onde está, em volta da origem, e só depois vai para o lugar dela."),
-         lang.t("The part has already left the origin, and the turn swings it around: it sweeps a wide arc.", "A peça já saiu da origem, e o giro a leva junto: ela varre um arco largo.")]
+         lang.t("The part has already left the origin, and the turn swings it around: it sweeps a wide arc.", "A peça já saiu da origem, e o giro a leva junto: ela varre um arco largo."),
+         lang.t("With no shift, the two orders give the same result: the part only turns around the origin.", "Sem mover, as duas ordens dão o mesmo resultado: a peça só gira em volta da origem."),
+         lang.t("With no turn, the two orders give the same result: the part only slides along X.", "Sem girar, as duas ordens dão o mesmo resultado: a peça só anda em X."),
+         lang.t("With no turn and no shift, the part stays where it was.", "Sem girar e sem mover, a peça fica onde estava.")]
     }
 
-    private var note: String { notes[act.turnFirst ? 0 : 1] }
+    private var note: String {
+        switch (act.angle, act.shift) {
+        case (0, 0): notes[4]
+        case (_, 0): notes[2]
+        case (0, _): notes[3]
+        default: notes[act.turnFirst ? 0 : 1]
+        }
+    }
 
     /// O canto (10; 0; 0) da peça em cada momento.
     private var stages: some View {

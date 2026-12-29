@@ -40,6 +40,7 @@ public final class UnavailableCourseHost: CourseHost {
     public func open(route: String, anchor: String?) {}
     public var location: String? { nil }
     public var scalesText: Bool { false }
+    public var screenMenu: MenuContent? { nil }
 }
 
 /// O conteúdo de um curso que não carregou, e de onde ele vinha.

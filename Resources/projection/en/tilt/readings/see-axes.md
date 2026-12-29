@@ -6,7 +6,7 @@ There is no way to show three perpendicular directions on a sheet without bendin
 
 ## Why 30°
 
-Z is the height, so its arrow points up. For the floor axes there are many choices left, and the lab lets you wander through them. At 0° the two lie on the same line, and the floor becomes a stroke. At 60° they almost close up below Z. Somewhere in between there is an angle where the three arrows are equally spread.
+Z is the height, so its arrow points up. For the floor axes there are many choices left, and step 4 of the guided path lets you wander through them. At 0° the two lie on the same line, and the floor becomes a stroke. At 60° they almost close up below Z. Somewhere in between there is an angle where the three arrows are equally spread.
 
 A full turn has 360°. Three equal gaps measure 120°. Leaving Z and turning 120°, the X arrow sits 30° below the horizontal, going down to the right. Another 120° and the Y arrow sits 30° below the horizontal on the other side, going down to the left. Another 120° and you are back at Z.
 
@@ -40,7 +40,7 @@ function radians(degrees: number): number {
 }
 ```
 
-Thirty degrees are π/6, about 0.5236. Forgetting the conversion is a mistake that gives no warning: `Math.cos(30)` returns 0.154, the cosine of 30 radians, almost five turns, and the X arrow comes out pointing almost straight up. That is why one habit pays off: the controls of the lab show degrees, which is how people think, and each piece says in its statement which unit it expects. When in doubt, the name of the parameter tells you: `degrees` are degrees.
+Thirty degrees are π/6, about 0.5236. Forgetting the conversion is a mistake that gives no warning: `Math.cos(30)` returns 0.154, the cosine of 30 radians, almost five turns, and the X arrow comes out pointing almost straight up. That is why one habit pays off: the controls of the guided path show degrees, which is how people think, and each piece says in its statement which unit it expects. When in doubt, the name of the parameter tells you: `degrees` are degrees.
 
 ## Where this comes back
 

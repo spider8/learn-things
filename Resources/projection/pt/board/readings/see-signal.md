@@ -41,7 +41,7 @@ const travelled = (seconds * speed) % (2 * total);
 const returning = travelled >= total;
 ```
 
-Na primeira metade do ciclo a posição fica a `travelled` do começo. Na segunda, o sinal está voltando, e a posição fica a `2 * total - travelled` do começo. O campo `lit` guarda qual ponta ele tocou por último: vira 1 no instante exato da chegada ao fim e volta a 0 quando ele retorna à partida. O laboratório usa esse número para mudar a cor do chip.
+Na primeira metade do ciclo a posição fica a `travelled` do começo. Na segunda, o sinal está voltando, e a posição fica a `2 * total - travelled` do começo. O campo `lit` guarda qual ponta ele tocou por último: vira 1 no instante exato da chegada ao fim e volta a 0 quando ele retorna à partida. O projetor usa esse número para mudar a cor do chip.
 
 Na placa, a rota mede 137 e a velocidade é 32. A RAM acende aos 137 / 32 = 4,28125 s, e a CPU volta a acender aos 8,5625 s. Faça a conta antes de tocar a animação e confira no relógio do painel.
 
@@ -51,10 +51,10 @@ Repare no que `signal` recebe: a rota, a velocidade e os segundos. Não há câm
 
 Girar a câmera durante a viagem muda onde o sinal aparece na tela, e não muda onde ele está na placa nem quando chega. Pausar é o relógio parar de andar. Avançar quadro a quadro é somar uma fração fixa de segundo. Voltar o tempo é pedir um número menor, e o sinal reaparece onde esteve, porque a mesma pergunta dá sempre a mesma resposta. Diminuir a velocidade da simulação mexe no relógio, e não na conta.
 
-É a ideia da etapa 3, um ponto entre A e B calculado a partir de `t`, com o motor inteiro construído em volta dela. Daqui em diante o laboratório é seu: escolha um vértice e siga os números dele do espaço local até o painel, troque qualquer peça pela de referência para comparar, e exporte o quadro que estiver na tela como um SVG, com os pontos que as suas funções calcularam.
+É a ideia da etapa 3, um ponto entre A e B calculado a partir de `t`, com o motor inteiro construído em volta dela. Daqui em diante o **Projetor de bolso** é seu: escolha um vértice e siga os números dele do espaço local até o painel, troque qualquer peça pela de referência para comparar, e exporte o quadro que estiver na tela como um SVG, com os pontos que as suas funções calcularam.
 
 ## Do seu motor a uma placa de vídeo
 
-Dá para contar o trabalho de um quadro. Chegar ao espaço da câmera custa a cada canto três subtrações e três produtos escalares, que somam nove multiplicações. A perspectiva pede mais duas multiplicações e duas divisões. A placa do laboratório tem 8 caixas, ou 64 cantos, sem contar trilhas e contatos: 704 multiplicações por quadro. Uma cena de jogo pode ter milhões de cantos, 60 vezes por segundo, e é por isso que essa conta ganhou um processador só para ela.
+Dá para contar o trabalho de um quadro. Chegar ao espaço da câmera custa a cada canto três subtrações e três produtos escalares, que somam nove multiplicações. A perspectiva pede mais duas multiplicações e duas divisões. A placa do projetor tem 8 caixas, ou 64 cantos, sem contar trilhas e contatos: 704 multiplicações por quadro. Uma cena de jogo pode ter milhões de cantos, 60 vezes por segundo, e é por isso que essa conta ganhou um processador só para ela.
 
 O seu motor escolhe faces, ordena peças e escreve contornos. Uma placa de vídeo recebe os mesmos cantos e faz a mesma conta com quatro números por ponto, como na leitura **Quatro números e uma divisão**. No lugar de ordenar, ela guarda uma profundidade por pixel, como em **Um número por pixel**, e pinta os pixels ela mesma. O caminho entre a peça e a tela é o que você já escreveu.

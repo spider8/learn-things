@@ -244,7 +244,7 @@ private struct PainterCycleFigure: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            FigureNote(note(wrong.count), color: wrong.isEmpty ? Theme.secondary : Theme.fail, reserving: notes, lines: .center).frame(maxWidth: 560)
+            FigureNote(note(wrong.count, solvable: Painter.safeOrder(blocks, lens) != nil), color: wrong.isEmpty ? Theme.secondary : Theme.fail, reserving: notes, lines: .center).frame(maxWidth: 560)
             OrbitControls(view: $view)
         }
     }
@@ -325,10 +325,21 @@ private struct PainterCycleFigure: View {
                 "**Nenhum cruzamento errado** deste lado. Gire a cena: de outra vista a mesma ordem falha."),
          lang.t("Cut at x = 10, the bar becomes two parts, and an order that works exists again.", "Cortada em x = 10, a barra vira duas peças, e volta a existir uma ordem que serve."),
          lang.t("Each pixel keeps whoever is nearest at that spot. There is no order to choose.", "Cada pixel fica com quem está mais perto naquele ponto. Não há ordem para escolher.")]
+            + [1, 3].map(reachable)
     }
 
-    private func note(_ wrong: Int) -> String {
+    /// De cima ou de frente uma barra sai do ciclo, e aí existe ordem que acerta.
+    private func reachable(_ wrong: Int) -> String {
+        wrong == 1
+            ? lang.t("**1 wrong crossing**, but from this side there is an order that gets all of them right. Try the others.",
+                     "**1 cruzamento errado**, mas deste lado existe uma ordem que acerta todos. Tente as outras.")
+            : lang.t("**\(wrong) wrong crossings**, but from this side there is an order that gets all of them right. Try the others.",
+                     "**\(wrong) cruzamentos errados**, mas deste lado existe uma ordem que acerta todos. Tente as outras.")
+    }
+
+    private func note(_ wrong: Int, solvable: Bool) -> String {
         switch mode {
+        case .order where wrong > 0 && solvable: reachable(wrong)
         case .order: notes[wrong == 0 ? 2 : wrong == 1 ? 0 : 1]
         case .cut: notes[3]
         case .pixel: notes[4]

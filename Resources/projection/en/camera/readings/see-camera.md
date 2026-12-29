@@ -56,7 +56,7 @@ The second is that you can go back without any new math: the eye + 34.64 × righ
 
 ## Where the eye is
 
-The lab does not ask for the eye directly. It asks for a **target**, the point the camera looks at, a distance and a sideways offset, and builds the eye with your basis: target − forward × distance + right × offset. Backing up along forward moves the camera away from the target. Adding a little of right slides the camera sideways without turning it. The miniature seen from above shows those three things: the target, the eye and the arrows of the basis.
+Step 10 of the guided path does not ask for the eye directly. It asks for a **target**, the point the camera looks at, a distance and a sideways offset, and builds the eye with your basis: target − forward × distance + right × offset. Backing up along forward moves the camera away from the target. Adding a little of right slides the camera sideways without turning it. The miniature seen from above shows those three things: the target, the eye and the arrows of the basis.
 
 Many programs go the other way: they take the eye and the target and get the basis from them, in a function usually called `lookAt(eye, target, up)`. Forward is the step to the target, normalized. Right is the cross product of the up of the world, `(0, 0, 1)`, and forward, also normalized. The up of the camera is the product of forward and right. The order inside each product depends on the handedness of the axes, the subject at the end of this reading.
 
@@ -64,7 +64,7 @@ This route has a hole. Looking straight down, forward and the up of the world li
 
 ## The isometric view, again
 
-Look in the lab for the view in which the box fits the dashed outline. It shows up with azimuth 45° and an elevation of about 35.264°. The azimuth is the expected one: the camera sits on the diagonal between X and Y. The elevation is a surprise, because the isometric drawing is known for its 30°.
+Look in step 10 for the view in which the box fits the dashed outline. It shows up with azimuth 45° and an elevation of about 35.264°. The azimuth is the expected one: the camera sits on the diagonal between X and Y. The elevation is a surprise, because the isometric drawing is known for its 30°.
 
 They are angles of different things. The 30° measure, **on screen**, the tilt of the arrows of the floor axes. The 35.264° measure, **in the world**, how far the camera has climbed. It looks along the diagonal `(1, 1, 1)`, which rises 1 for every √3 of length, and the angle whose sine is 1/√3 is that one.
 

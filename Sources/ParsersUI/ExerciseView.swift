@@ -17,10 +17,6 @@ struct ExerciseView: View {
     enum BottomTab: Hashable { case tests, tryIt, console }
 
     var body: some View {
-        content.focusedSceneValue(\.exerciseMenu, session.menu(app, nav))
-    }
-
-    private var content: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
                 ExerciseHeader(session: session)

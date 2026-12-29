@@ -48,7 +48,7 @@ Culling removes only what certainly does not show, and does not promise that the
 
 How does the calculation know what "outside" is? From the order in which the face lists its corners. Swapping the two steps in the cross product flips the result, so walking the face the opposite way gives a normal pointing inward. That is why step 7 insisted on listing every face in the same direction, seen from outside.
 
-The lab has a control that reverses the order of one face. It vanishes, because it is now treated as if it were turned away, and it opens a hole in the box. The points are still correct. It is the same kind of mistake as the crossed diamond, now with a consequence in 3D.
+Step 8 of the guided path has a control that reverses the order of one face. It vanishes, because it is now treated as if it were turned away, and it opens a hole in the box. The points are still correct. It is the same kind of mistake as the crossed diamond, now with a consequence in 3D.
 
 Clockwise on screen and a positive product are the same test done in two places. With the corners already projected, compute `u1 * v2 - u2 * v1` for each edge of the outline, add everything and divide by 2. The result is the area of the face on screen, with a sign: positive when the list goes clockwise, negative when it goes counterclockwise. In the figure that turns, switch the column to **area on screen** and the numbers stay put.
 
@@ -62,7 +62,7 @@ With more than one part in the scene, facing faces of different parts can cover 
 
 ## Where sorting by the center fails
 
-One number per part is not much for parts of very different sizes. The scene with two parts in the lab shows it: a long bar and a small cube standing in front of one of its ends. The center of the bar is in its middle, closer to the eye than the center of the cube. The painter concludes that the cube is behind, paints the cube first and the bar over it.
+One number per part is not much for parts of very different sizes. The scene with two parts in step 8 shows it: a long bar and a small cube standing in front of one of its ends. The center of the bar is in its middle, closer to the eye than the center of the cube. The painter concludes that the cube is behind, paints the cube first and the bar over it.
 
 The dot product lets you check. The center of the bar is `(0, −7, 17)`, and its product with `(1, 1, 1)` is 10. The center of the cube is `(−77, 37, 15)`, and the product is −25. The larger the product, the closer to the eye. The panel shows the same number with the sign flipped, so that growing means moving away: depth −10 for the bar and 25 for the cube.
 
@@ -75,7 +75,7 @@ The painter sorts by center: the whole bar covers the cube standing in front of 
 Splitting helps when the mistake comes from measuring at the center. There is a case in which **no** order works: three bars where the first passes over the second, the second over the third and the third over the first. Whichever one you paint last will cover one that should be covering it. Two parts that go through each other have no order either.
 
 ```figure painter-cycle
-Three bars in a cycle: in any painting order at least one crossing comes out wrong, and only cutting one of them or comparing pixel by pixel fixes it.
+Three bars in a cycle: in the isometric view, in any painting order at least one crossing comes out wrong, and only cutting one of them or comparing pixel by pixel fixes it.
 ```
 
 In 1972 Newell, Newell and Sancha published a painter that notices these cases and cuts one of the parts until an order exists. The price is redoing the order whenever the camera turns, and sorting n parts takes close to n × log₂ n comparisons: some 10 thousand for a thousand parts, not counting the cuts.

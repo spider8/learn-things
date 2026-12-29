@@ -404,8 +404,8 @@ struct ConcurrencyInspector: View {
                         GuideText(html: lab.scenario.explanation, size: 14)
                     }
                     if let chapter = app.guide.chapter(id: lab.scenario.chapter) {
-                        Button(lang.t("Read chapter: \(chapter.title)", "Ler o capítulo \(chapter.title)")) {
-                            nav.go(.chapter(chapter.id))
+                        Button { nav.go(.chapter(chapter.id)) } label: {
+                            Text(lang.t("Read chapter: \(chapter.title)", "Ler o capítulo \(chapter.title)")).multilineTextAlignment(.leading)
                         }
                         .buttonStyle(.link)
                         .font(Theme.scaled(13, scale: scale))

@@ -28,7 +28,6 @@ struct ContentView: View {
                 }
         }
         .responsiveInspector(isPresented: $showInspector)
-        .focusedSceneValue(\.hasInspector, true)
         .toolbar {
             StepToolbar(CourseSteps(app.path, at: nav.route.key), language: app.language) { nav.open(step: $0) }
             ToolbarItem(placement: .navigation) {

@@ -2,7 +2,7 @@
 
 Step 5 ended with a warning: three numbers go in, two come out, and different points of the world can land on the same point of the screen. On a globe that becomes impossible to ignore. Mark two places on the equator, A at 30° east and B at 150° east. On the map they are well apart. On a globe seen facing Greenwich, where does each one show up? Make a prediction before opening part B.
 
-This reading follows the four parts of **From map to globe**. None of them asks for a new piece. They use `radians` and `direction` from step 4, `dot` from step 8, `sphere` and `cameraBasis` from step 10 and `lerp` from step 3.
+This reading follows the four parts of **From map to globe**, an extra scene of the guided path. The button in the panel on the right opens it, and in step 10 it shows up after you make your guess. None of the parts asks for a new piece. They use `radians` and `direction` from step 4, `dot` from step 8, `sphere` and `cameraBasis` from step 10 and `lerp` from step 3.
 
 ## A · From rectangle to sphere
 
@@ -12,7 +12,7 @@ The simplest map puts the longitude λ across and the latitude φ upward, both i
 The rectangle map: the longitude moves the place sideways and the latitude moves it up, both in radians times the scale 50.
 ```
 
-At the scale of 50 the lab uses, A sits 26.2 to the right of the center, because 30° is 0.524 radians, and B sits 130.9 away. On this map the meridians are upright lines, the same distance apart from the equator to the pole. On Earth they meet at the poles, and that is the error the globe will fix.
+At the scale of 50 that scene uses, A sits 26.2 to the right of the center, because 30° is 0.524 radians, and B sits 130.9 away. On this map the meridians are upright lines, the same distance apart from the equator to the pole. On Earth they meet at the poles, and that is the error the globe will fix.
 
 For that, each place becomes a direction from the center of the sphere. Seen from the side, the latitude gives two measures: the height, sin φ, and the radius of the parallel, cos φ. At 60° of latitude the parallel has half the radius of the equator. Seen from above, the longitude turns around that smaller circle:
 
@@ -62,7 +62,7 @@ With that, in come the parallels, the meridians and the cloud of points. The sin
 
 The bar takes `t` from 0, the map, to 1, the globe, with the camera still. For a place on the near side, the position is `lerpPoint(flat, globe, t)`. Each trajectory is a straight line, and together they look like a sheet rolling up. It is a blend of positions, as in step 5, not a turn.
 
-The far side needs a decision. The lab shows two, side by side. The simpler one, on the left, gives the whole hidden hemisphere a single deadline: at `t = 0.01` all the points on the far side vanish together. The other, on the right, gives each place a deadline and a destination. The deadline is `1 + cosc`, which is 1 at the rim and 0 at the antipode. The destination is the rim of the disc, at a distance R from the center, in the direction of the flat position.
+The far side needs a decision. The scene shows two, side by side. The simpler one, on the left, gives the whole hidden hemisphere a single deadline: at `t = 0.01` all the points on the far side vanish together. The other, on the right, gives each place a deadline and a destination. The deadline is `1 + cosc`, which is 1 at the rim and 0 at the antipode. The destination is the rim of the disc, at a distance R from the center, in the direction of the flat position.
 
 ```ts
 const deadline = 1 + cosc;

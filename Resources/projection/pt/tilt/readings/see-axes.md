@@ -6,7 +6,7 @@ Não há como mostrar três direções perpendiculares numa folha sem entortar a
 
 ## Por que 30°
 
-Z é a altura, então a seta dele aponta para cima. Para os eixos do chão sobram muitas escolhas, e o laboratório deixa você passear por elas. Com 0° os dois ficam deitados na mesma linha, e o chão vira um risco. Com 60° eles quase se fecham embaixo de Z. No meio do caminho há um ângulo em que as três setas ficam igualmente afastadas.
+Z é a altura, então a seta dele aponta para cima. Para os eixos do chão sobram muitas escolhas, e a etapa 4 do percurso guiado deixa você passear por elas. Com 0° os dois ficam deitados na mesma linha, e o chão vira um risco. Com 60° eles quase se fecham embaixo de Z. No meio do caminho há um ângulo em que as três setas ficam igualmente afastadas.
 
 Uma volta inteira tem 360°. Três vãos iguais medem 120°. Saindo de Z e girando 120°, a seta de X fica 30° abaixo da horizontal, descendo para a direita. Mais 120° e a seta de Y fica 30° abaixo da horizontal do outro lado, descendo para a esquerda. Mais 120° e você está de volta em Z.
 
@@ -40,7 +40,7 @@ function radians(degrees: number): number {
 }
 ```
 
-Trinta graus são π/6, cerca de 0,5236. Esquecer a conversão é um erro que não avisa: `Math.cos(30)` devolve 0,154, o cosseno de 30 radianos, quase cinco voltas, e a seta de X sai apontando quase reto para cima. Por isso vale um hábito: os controles do laboratório mostram graus, que é como as pessoas pensam, e cada peça diz no enunciado qual unidade espera. Na dúvida, o nome do parâmetro avisa: `degrees` são graus.
+Trinta graus são π/6, cerca de 0,5236. Esquecer a conversão é um erro que não avisa: `Math.cos(30)` devolve 0,154, o cosseno de 30 radianos, quase cinco voltas, e a seta de X sai apontando quase reto para cima. Por isso vale um hábito: os controles do percurso guiado mostram graus, que é como as pessoas pensam, e cada peça diz no enunciado qual unidade espera. Na dúvida, o nome do parâmetro avisa: `degrees` são graus.
 
 ## Onde isso volta
 

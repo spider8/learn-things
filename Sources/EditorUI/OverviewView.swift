@@ -54,27 +54,21 @@ struct OverviewView: View {
     }
 
     private var shortcuts: some View {
-        Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-            GridRow {
-                partCard(.text)
-                partCard(.keys)
-            }
-            GridRow {
-                partCard(.grammar)
-                partCard(.history)
-            }
-            GridRow {
-                ShortcutCard(
-                    course: .editor,
-                    symbol: "character.cursor.ibeam",
-                    title: app.t("Pocket Editor", "Editor de bolso"),
-                    text: app.t(
-                        "Type in the editor the pieces make, and watch the buffer, the register and the undo stack change with each key.",
-                        "Digite no editor que as peças fazem, e veja o buffer, o registrador e a pilha do desfazer mudarem a cada tecla."
-                    )
-                ) { app.route = .pocket }
-                .gridCellColumns(2)
-            }
+        ShortcutGrid {
+            partCard(.text)
+            partCard(.keys)
+            partCard(.grammar)
+            partCard(.history)
+            ShortcutCard(
+                course: .editor,
+                symbol: "character.cursor.ibeam",
+                title: app.t("Pocket Editor", "Editor de bolso"),
+                text: app.t(
+                    "Type in the editor the pieces make, and watch the buffer, the register and the undo stack change with each key.",
+                    "Digite no editor que as peças fazem, e veja o buffer, o registrador e a pilha do desfazer mudarem a cada tecla."
+                )
+            ) { app.route = .pocket }
+            .wholeCardRow()
         }
     }
 

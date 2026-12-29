@@ -64,8 +64,8 @@ struct ReviewPage: View {
             Label(library.t("Nothing to review today", "Nada para revisar hoje"), systemImage: "checkmark.circle")
         } description: {
             Text(nextReviewText ?? library.t(
-                "What you answer and solve in the courses comes back here the next day, then at growing intervals.",
-                "O que você responde e resolve nos cursos volta aqui no dia seguinte, e depois em intervalos cada vez maiores."))
+                "What you answer and solve in the courses comes back here the next day, then at growing intervals. The pieces of the TCP, Database, Editor, Browser, and 3D Projection courses do not come back in review.",
+                "O que você responde e resolve nos cursos volta aqui no dia seguinte, e depois em intervalos cada vez maiores. As peças dos cursos de TCP, Banco de dados, Editor de texto, Navegador e Projeção 3D não voltam na revisão."))
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 40)

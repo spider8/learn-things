@@ -66,6 +66,7 @@ final class BrowserHost: CourseHost {
     }
 
     var location: String? { app.route.key }
+    var screenMenu: MenuContent? { app.screenMenu }
 
     func open(route: String, anchor: String?) {
         switch Route(key: route) {
@@ -125,7 +126,6 @@ struct ContentView: View {
             ToolbarItem(placement: .navigation) { breadcrumb }
                 .sharedBackgroundVisibility(.hidden)
         }
-        .focusedSceneValue(\.hasInspector, true)
         .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
             Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
             Button(app.t("Cancel", "Cancelar"), role: .cancel) {}

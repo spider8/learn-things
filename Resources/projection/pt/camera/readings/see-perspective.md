@@ -42,11 +42,11 @@ A tela tem 400 unidades de altura, então a borda de cima fica 200 acima do cent
 O campo de visão, de lado: metade dele, os 200 acima do eixo e a distância focal f formam um triângulo retângulo.
 ```
 
-Campo mais estreito, distância focal maior, tudo maior na tela. É o que faz uma teleobjetiva. O campo chega em radianos, e o controle do laboratório, que mostra graus, converte com a sua `radians`.
+Campo mais estreito, distância focal maior, tudo maior na tela. É o que faz uma teleobjetiva. O campo chega em radianos, e o controle da etapa 11 do percurso guiado, que mostra graus, converte com a sua `radians`.
 
 Esse ângulo é o vertical. A largura usa o mesmo `f`, e dela sai o campo horizontal: a tangente de metade dele é 320, metade da largura, dividido por `f`. Com 60° na vertical, a horizontal dá 85,5°. Com 90°, dá 116°. Não é 60 × 1,6 = 96, porque a tangente não cresce por igual com o ângulo. A proporção 640 / 400 = 1,6 se chama **razão de aspecto**. Muitos programas fixam o campo vertical, como este, e numa janela mais larga aparece mais dos lados sem que nada mude de tamanho.
 
-Um campo largo estica as bordas. Com `f = 200`, um ângulo de 10° ocupa 35 unidades no centro da tela e 70,5 em volta de 45° do eixo. A imagem está certa para um olho a 200 do vidro, e parece esticada para quem a vê de mais longe. É por isso que o controle do laboratório para em 100°.
+Um campo largo estica as bordas. Com `f = 200`, um ângulo de 10° ocupa 35 unidades no centro da tela e 70,5 em volta de 45° do eixo. A imagem está certa para um olho a 200 do vidro, e parece esticada para quem a vê de mais longe. É por isso que o controle da etapa 11 para em 100°.
 
 ## Chegar perto ou estreitar o campo
 
@@ -54,7 +54,7 @@ Há dois jeitos de fazer uma caixa crescer na tela, e eles não dão o mesmo des
 
 Chegue 200 mais perto. As profundidades viram 200 e 600, e as larguras, 100 e 33. A da frente dobrou e a de trás cresceu um terço: agora a relação é de três para um. Chegar perto exagera a diferença entre o que está perto e o que está longe.
 
-Volte e, em vez disso, dobre `f` para 400. As larguras viram 100 e 50. A da frente dobrou igual, mas a relação continua de dois para um. Estreitar o campo é ampliar a imagem inteira, sem mudar a relação entre as partes. Fotógrafos usam essa diferença de propósito, e o laboratório tem os dois controles lado a lado para você comparar.
+Volte e, em vez disso, dobre `f` para 400. As larguras viram 100 e 50. A da frente dobrou igual, mas a relação continua de dois para um. Estreitar o campo é ampliar a imagem inteira, sem mudar a relação entre as partes. Fotógrafos usam essa diferença de propósito, e a etapa 11 tem os dois controles lado a lado para você comparar.
 
 ```figure near-or-narrow
 Chegar perto muda a razão entre as duas caixas. Estreitar o campo amplia as duas por igual e deixa a razão como estava.
@@ -64,7 +64,7 @@ Os dois juntos dão um efeito conhecido do cinema, o *dolly zoom*. Chegue 200 e 
 
 ## O que a divisão não aguenta
 
-Leve a distância ao mínimo no laboratório e pense no que acontece se um canto da caixa chegar à profundidade zero. A conta divide por zero. Um pouco além, com profundidade negativa, ela devolve um número com o sinal trocado, e o ponto que estava à direita aparece à esquerda. As peças desta etapa não tratam disso de propósito. Elas projetam pontos que estão diante da câmera, e garantir isso é o trabalho da etapa 12.
+Leve a distância ao mínimo no Projetor de bolso, com a perspectiva ligada, e pense no que acontece se um canto da caixa chegar à profundidade zero. A conta divide por zero. Um pouco além, com profundidade negativa, ela devolve um número com o sinal trocado, e o ponto que estava à direita aparece à esquerda. As peças desta etapa não tratam disso de propósito. Elas projetam pontos que estão diante da câmera, e garantir isso é o trabalho da etapa 12.
 
 ## O meio que não fica no meio
 
@@ -94,6 +94,6 @@ Uma reta paralela ao vidro tem dz igual a zero, e não tem ponto de fuga. Na pro
 
 Na etapa 8 a direção `(1, 1, 1)` servia para a caixa inteira, porque numa projeção ortográfica o olho está infinitamente longe. Com o olho num lugar da cena, a seta sai de um ponto da face e vai até ele: `subtract(eye, corner)`. Serve qualquer canto da face, porque andar sobre ela não muda o produto com a normal.
 
-Tome a parede x = 2 de `box(2, 3, 5)`, com normal `(15, 0, 0)`. Com o olho em `(3, 1, 2)`, o produto é 15 × (3 − 2) = 15, e a parede está de frente. Com o olho em `(1, 1, 20)`, é 15 × (1 − 2) = −15: de costas, mesmo com o olho lá no alto. O laboratório faz essa troca sozinho quando a perspectiva está ligada.
+Tome a parede x = 2 de `box(2, 3, 5)`, com normal `(15, 0, 0)`. Com o olho em `(3, 1, 2)`, o produto é 15 × (3 − 2) = 15, e a parede está de frente. Com o olho em `(1, 1, 20)`, é 15 × (1 − 2) = −15: de costas, mesmo com o olho lá no alto. O projetor faz essa troca sozinho quando a perspectiva está ligada.
 
 A folga de `1e-9` em `isFacing` é um número fixo, e o produto cresce com o tamanho da face e com a distância. Ela serve para caixas como as nossas. Quem trabalha em quilômetros ou em milímetros normaliza as duas setas antes de comparar.

@@ -145,6 +145,69 @@ final class SQLHost: CourseHost {
 
     var location: String? { navigator.route.key }
 
+    var screenMenu: MenuContent? {
+        switch navigator.route {
+        case .exercise(let id):
+            app.book.exercises.first { $0.id == id }.map { app.session(for: $0).menu(app, navigator) }
+        case .chapter(let id) where app.guide.chapter(id: id) != nil:
+            CourseSteps.chapterMenu(CourseSteps(app.path, at: navigator.route.key), app.language) { [navigator] in navigator.open(step: $0) }
+        default: nil
+        }
+    }
+
+    func courseMenus(_ library: LibraryActions) -> [MenuContent] {
+        [navigateMenu(app.language, library), databaseMenu(app.language)]
+    }
+
+    private func navigateMenu(_ lang: AppLanguage, _ library: LibraryActions) -> MenuContent {
+        // Numa leitura ou num exercício, ⌘[ e ⌘] são do anterior e do próximo, como nos outros cursos.
+        let hasSteps = CourseSteps(app.path, at: navigator.route.key) != nil
+        var items: [MenuContent.Item] = [
+            .init(lang.t("Back", "Voltar"), shortcut: hasSteps ? nil : .previous, enabled: library.back != nil) { library.back?.go() },
+            .init(lang.t("Forward", "Avançar"), shortcut: hasSteps ? nil : .next, enabled: library.forward != nil) { library.forward?.go() },
+            .init(lang.t("Previous", "Anterior"), shortcut: KeyboardShortcut(.leftArrow, modifiers: [.command, .option]),
+                  enabled: neighbor(-1) != nil, startsGroup: true) { [self] in step(-1) },
+            .init(lang.t("Next", "Próximo"), shortcut: KeyboardShortcut(.rightArrow, modifiers: [.command, .option]),
+                  enabled: neighbor(1) != nil) { [self] in step(1) },
+            .init(lang.t("Overview", "Visão geral"), startsGroup: true) { [navigator] in navigator.go(.overview) },
+        ]
+        items += app.catalog.tools.items.map { item in .init(item.title) { [navigator] in navigator.go(item.route) } }
+        if case .chapter(let id) = navigator.route {
+            let read = app.isRead(id)
+            items.append(.init(read
+                               ? lang.t("Mark Chapter as Unread", "Marcar o capítulo como não lido")
+                               : lang.t("Mark Chapter as Read", "Marcar o capítulo como lido"),
+                               shortcut: KeyboardShortcut("l", modifiers: [.command, .shift]), startsGroup: true) { [app] in
+                app.setChapterRead(id, !read)
+            })
+        }
+        return MenuContent(title: lang.t("Navigate", "Navegar"), items: items)
+    }
+
+    private func databaseMenu(_ lang: AppLanguage) -> MenuContent {
+        var items: [MenuContent.Item] = [
+            .init(lang.t("Reset the loja Database…", "Restaurar o banco loja…"), enabled: app.db.isReady) { [app] in app.confirmingStoreReset = true },
+            .init(lang.t("Cancel Running Query", "Interromper a consulta"), shortcut: KeyboardShortcut(".", modifiers: .command),
+                  enabled: app.db.busy > 0) { [app] in app.db.cancelRunning() },
+        ]
+        if case .failed = app.db.status {
+            items.append(.init(lang.t("Retry Startup", "Tentar iniciar de novo"), startsGroup: true) { [app] in Task { await app.db.start() } })
+        }
+        return MenuContent(title: lang.t("Database", "Banco"), items: items)
+    }
+
+    /// ⌥⌘← e ⌥⌘→: capítulo a capítulo no guia, exercício a exercício no playground.
+    private func step(_ delta: Int) {
+        if let next = neighbor(delta) { navigator.go(next) }
+    }
+
+    private func neighbor(_ delta: Int) -> Route? {
+        let exercises = app.book.exercises.map { Route.exercise($0.id) }
+        let sequence = exercises.contains(navigator.route) ? exercises : app.catalog.sequence
+        guard let i = sequence.firstIndex(of: navigator.route), sequence.indices.contains(i + delta) else { return nil }
+        return sequence[i + delta]
+    }
+
     func saveProgress() { app.progress.flush() }
 
     func helpItems() -> [HelpItem] {
@@ -160,15 +223,12 @@ final class SQLHost: CourseHost {
     }
 }
 
-/// O curso com o que as telas dele leem do ambiente, o servidor ligado ao abrir, e os menus
-/// Navegar e Banco enquanto ele está aberto.
+/// O curso com o que as telas dele leem do ambiente e o servidor ligado ao abrir.
 private struct SQLRoot: View {
-    @Environment(\.library) private var library
     let app: CourseModel
     let navigator: Navigator
 
     var body: some View {
-        let lang = app.language
         ContentView()
             .environment(navigator)
             .environment(app)
@@ -177,55 +237,5 @@ private struct SQLRoot: View {
                 await app.runLaunchTest(on: navigator.route)
             }
             .onChange(of: navigator.route, initial: true) { _, route in app.progress.visit(route) }
-            .focusedSceneValue(\.courseMenus, [navigateMenu(lang), databaseMenu(lang)])
-    }
-
-    private func navigateMenu(_ lang: AppLanguage) -> MenuContent {
-        // Numa leitura ou num exercício, ⌘[ e ⌘] são do anterior e do próximo, como nos outros cursos.
-        let hasSteps = CourseSteps(app.path, at: navigator.route.key) != nil
-        var items: [MenuContent.Item] = [
-            .init(lang.t("Back", "Voltar"), shortcut: hasSteps ? nil : .previous, enabled: library.back != nil) { library.back?.go() },
-            .init(lang.t("Forward", "Avançar"), shortcut: hasSteps ? nil : .next, enabled: library.forward != nil) { library.forward?.go() },
-            .init(lang.t("Previous", "Anterior"), shortcut: KeyboardShortcut(.leftArrow, modifiers: [.command, .option]),
-                  enabled: neighbor(-1) != nil, startsGroup: true) { step(-1) },
-            .init(lang.t("Next", "Próximo"), shortcut: KeyboardShortcut(.rightArrow, modifiers: [.command, .option]),
-                  enabled: neighbor(1) != nil) { step(1) },
-            .init(lang.t("Overview", "Visão geral"), startsGroup: true) { navigator.go(.overview) },
-        ]
-        items += app.catalog.tools.items.map { item in .init(item.title) { navigator.go(item.route) } }
-        if case .chapter(let id) = navigator.route {
-            let read = app.isRead(id)
-            items.append(.init(read
-                               ? lang.t("Mark Chapter as Unread", "Marcar o capítulo como não lido")
-                               : lang.t("Mark Chapter as Read", "Marcar o capítulo como lido"),
-                               shortcut: KeyboardShortcut("l", modifiers: [.command, .shift]), startsGroup: true) {
-                app.setChapterRead(id, !read)
-            })
-        }
-        return MenuContent(title: lang.t("Navigate", "Navegar"), items: items)
-    }
-
-    private func databaseMenu(_ lang: AppLanguage) -> MenuContent {
-        var items: [MenuContent.Item] = [
-            .init(lang.t("Reset the loja Database…", "Restaurar o banco loja…"), enabled: app.db.isReady) { app.confirmingStoreReset = true },
-            .init(lang.t("Cancel Running Query", "Interromper a consulta"), shortcut: KeyboardShortcut(".", modifiers: .command),
-                  enabled: app.db.busy > 0) { app.db.cancelRunning() },
-        ]
-        if case .failed = app.db.status {
-            items.append(.init(lang.t("Retry Startup", "Tentar iniciar de novo"), startsGroup: true) { Task { await app.db.start() } })
-        }
-        return MenuContent(title: lang.t("Database", "Banco"), items: items)
-    }
-
-    /// ⌥⌘← e ⌥⌘→: capítulo a capítulo no guia, exercício a exercício no playground.
-    private func step(_ delta: Int) {
-        if let next = neighbor(delta) { navigator.go(next) }
-    }
-
-    private func neighbor(_ delta: Int) -> Route? {
-        let exercises = app.book.exercises.map { Route.exercise($0.id) }
-        let sequence = exercises.contains(navigator.route) ? exercises : app.catalog.sequence
-        guard let i = sequence.firstIndex(of: navigator.route), sequence.indices.contains(i + delta) else { return nil }
-        return sequence[i + delta]
     }
 }

@@ -63,9 +63,15 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
 - **A barra de menus não aceita uma lista de menus de tamanho variável.** `CommandMenu` dentro de
   `ForEach` não compila em `Commands`. Os menus próprios de um curso (`courseMenus`) têm dois
   lugares fixos no app; um terceiro pede um terceiro `if`.
-- **Os menus de um curso chegam como valor de foco (`focusedSceneValue`).** Fora da tela que os
-  publica, o menu Exercício fica com um item desligado, para o ⌘↩ passar ao editor ou ao botão
-  da tela. Um menu desligado nunca deve ganhar um item ligado com o mesmo atalho de outra tela.
+- **Os menus de um curso saem do estado dele, e não do foco.** O app lê `CourseHost.screenMenu` e
+  `courseMenus` dentro de um `Commands`. Um `focusedSceneValue` só chega à barra com o app na frente: em
+  segundo plano o menu Exercício ficava apagado. Fora da tela do exercício o menu tem um item desligado,
+  para o ⌘↩ passar ao editor ou ao botão da tela. Um menu desligado nunca deve ganhar um item ligado com
+  o mesmo atalho de outra tela.
+- **O `NSMenu` do SwiftUI só refaz os itens quando o menu abre, e com o app em segundo plano o atalho
+  dispara o item velho.** Medido num app de teste: o item do ⌘] guardava a página em que o menu tinha
+  sido montado. Por isso a ação de um item procura o item de agora (`MenuContent.current`), e um atalho
+  de botão da tela mora no próprio botão, que a janela consulta antes da barra de menus.
 - **Um bloco de `Commands` aceita dez itens.** O décimo primeiro dá "extra argument in call", que não
   fala em limite. Agrupe os novos num `Commands` próprio (`EditorCommands`).
 
@@ -289,6 +295,8 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   lista espera 300 ms e chama `proxy.scrollTo(app.route)`; a rota é o valor de cada
   `NavigationLink`, e é por ele que o `ScrollViewReader` acha a linha. Veio do Learn Shell
   avulso.
+- **Depois da abertura a lista só rola quando a linha está fora da vista.** Com `anchor: .center` a cada troca de
+  rota, a lista andava com animação logo depois do clique e tirava a linha seguinte de baixo do ponteiro.
 - **Numa lista longa o primeiro `scrollTo` para antes de um item do fim.** A `List` estima a
   altura das linhas que ainda não desenhou; no SQL (33 capítulos e os exercícios) o
   Laboratório de concorrência e o Esquema da loja ficavam fora da vista. O `sidebarAutoScroll`
@@ -299,6 +307,10 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   cursos de peças saem do `PieceUI/PieceOverview.swift` pelo mesmo motivo.
 
 ## Tabelas e atalhos
+
+- **`Link("texto", destination:)` e `Button("texto")` com `.buttonStyle(.link)` centralizam a segunda linha,** e um
+  `.multilineTextAlignment(.leading)` por fora não muda nada: o estilo põe o dele por dentro. O alinhamento vai no `Text`
+  do rótulo. O `.plain` respeita o de fora, e um `Text` com `AttributedString.link` também.
 
 - **O fundo de um `GridRow` vai para cada célula, não para a linha.** Célula mais estreita que a
   coluna deixa a faixa da zebra (e o vermelho de um teste que falhou) em degraus. No

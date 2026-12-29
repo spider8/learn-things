@@ -133,9 +133,12 @@ public extension View {
 }
 
 /// Rola a `List` da barra lateral até o item da rota ativa na abertura e em toda mudança de rota,
-/// respeitando "Reduzir Movimento".
+/// respeitando "Reduzir Movimento". Na abertura o item fica no centro; depois, a lista só anda o que
+/// falta para ele aparecer: centrar a linha recém-clicada tirava a seguinte de baixo do ponteiro, e o
+/// clique dado durante a rolagem se perdia.
 public struct SidebarAutoScroll<Route: Hashable>: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var opened = false
     let proxy: ScrollViewProxy
     let route: Route
 
@@ -149,22 +152,24 @@ public struct SidebarAutoScroll<Route: Hashable>: ViewModifier {
             .task(id: route) {
                 try? await Task.sleep(for: .milliseconds(80))
                 guard !Task.isCancelled else { return }
-                scroll()
+                let anchor: UnitPoint? = opened ? nil : .center
+                scroll(anchor)
                 // A List estima a altura das linhas que ainda não desenhou: numa barra longa, como
                 // a do SQL, o primeiro scrollTo para antes de um item do fim. O segundo, com as
                 // linhas já medidas, acerta.
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
-                scroll()
+                scroll(anchor)
+                opened = true
             }
     }
 
-    private func scroll() {
+    private func scroll(_ anchor: UnitPoint?) {
         if reduceMotion {
-            proxy.scrollTo(route, anchor: .center)
+            proxy.scrollTo(route, anchor: anchor)
         } else {
             withAnimation(.easeInOut(duration: 0.2)) {
-                proxy.scrollTo(route, anchor: .center)
+                proxy.scrollTo(route, anchor: anchor)
             }
         }
     }

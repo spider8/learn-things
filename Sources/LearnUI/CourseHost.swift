@@ -34,10 +34,17 @@ public protocol CourseHost: AnyObject {
     /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). Todos os cursos seguem;
     /// só a tela de um curso que não abriu não tem texto para aumentar.
     var scalesText: Bool { get }
+    /// O menu da tela aberta: o exercício, o checkpoint, o rascunho ou o capítulo. `nil` nas outras,
+    /// onde o menu fica desligado e o ⌘↩ passa adiante, para o editor ou o botão da tela.
+    var screenMenu: MenuContent? { get }
+    /// Os menus próprios do curso (o Navegar do Parsers, o Rede do TCP, o Navegar e o Banco do
+    /// SQL). No máximo dois.
+    func courseMenus(_ library: LibraryActions) -> [MenuContent]
 }
 
 public extension CourseHost {
     var scalesText: Bool { true }
+    func courseMenus(_ library: LibraryActions) -> [MenuContent] { [] }
     func prepareToQuit() async {}
 }
 

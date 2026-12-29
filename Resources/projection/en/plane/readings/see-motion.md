@@ -2,7 +2,7 @@
 
 The segment from A to B has two ends and infinitely many points between them. One number is enough to pick one: what fraction of the way has been walked. Zero is the start, one is the arrival, a half is the middle. That number is usually called `t`.
 
-In the lab, the `t` bar moves the point P along the segment. The three small marks sit at a quarter, half and three quarters of the way, so you can check the arithmetic against the drawing.
+In step 3 of the guided path, the `t` bar moves the point P along the segment. The three small marks sit at a quarter, half and three quarters of the way, so you can check the arithmetic against the drawing.
 
 ## One coordinate at a time
 

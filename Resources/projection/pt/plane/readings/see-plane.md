@@ -2,7 +2,7 @@
 
 O curso termina com uma placa de computador vista de qualquer ângulo, com um sinal correndo entre a CPU e a RAM. Tudo isso vai ser feito de pontos, e todo ponto vai acabar no mesmo lugar: uma área de desenho plana. Por isso a primeira etapa não tem nada de 3D. Ela começa com a área vazia e uma pergunta só: como dizer onde um ponto está?
 
-A resposta são dois números. Escolha um canto para ser o começo de tudo, a **origem**, e diga quanto andar a partir dele em duas direções. Com a grade ligada no laboratório, cada linha fica a 40 unidades da vizinha, e dá para contar: um ponto três linhas para a direita e duas para baixo é `(120, 80)`.
+A resposta são dois números. Escolha um canto para ser o começo de tudo, a **origem**, e diga quanto andar a partir dele em duas direções. Com a grade ligada na etapa 1 do percurso guiado, cada linha fica a 40 unidades da vizinha, e dá para contar: um ponto três linhas para a direita e duas para baixo é `(120, 80)`.
 
 ## A origem e as duas direções
 
@@ -42,7 +42,7 @@ Um clique chega em unidades do painel. Para saber em que ponto do desenho ele ca
 
 A ordem importa. Dividir antes de tirar a margem dá outro número sempre que a escala não é 1. E um clique na margem dá uma coordenada fora do desenho: em `(90, 200)` o resultado é `(−90, 200)`. Isso não é um erro, é a resposta certa para um clique que não acertou o desenho.
 
-Ir e voltar tem de chegar ao mesmo ponto. O laboratório mostra essa conferência o tempo todo: o anel em volta de P é o ponto depois de passar por `toPanel` e voltar por `toDrawing`.
+Ir e voltar tem de chegar ao mesmo ponto. A etapa 1 mostra essa conferência o tempo todo: o anel em volta de P é o ponto depois de passar por `toPanel` e voltar por `toDrawing`.
 
 ## O que vem depois
 

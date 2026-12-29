@@ -41,7 +41,7 @@ A face is a closed outline, and cutting it can change the number of corners. Wal
 A triangle against the near plane, seen from above: walk the three edges and drag the corners to see what each one leaves in the list.
 ```
 
-The triangle had one corner behind. That corner left, and the two edges that reached it each left a new corner: three corners became four. With two corners behind, the result is a smaller triangle. With all of them behind, an empty list. In the lab, drag corner A across the line and watch the count change at the moment of crossing. Walking the border like this, against one plane, is the Sutherland–Hodgman algorithm.
+The triangle had one corner behind. That corner left, and the two edges that reached it each left a new corner: three corners became four. With two corners behind, the result is a smaller triangle. With all of them behind, an empty list. In step 12 of the guided path, drag corner A across the line and watch the count change at the moment of crossing. Walking the border like this, against one plane, is the Sutherland–Hodgman algorithm.
 
 It was published in 1974, and it has a limit. An L-shaped outline, cut by a plane that goes through both arms, should become two pieces. The algorithm returns a single outline, with a stretch folded over the plane. The faces of this engine have no notches, so it never happens to them.
 
@@ -65,7 +65,7 @@ A graphics card clips at the same moment, before dividing, with the four numbers
 
 ## Three different questions
 
-The engine now asks three questions about visibility, and it pays not to mix them. The one from step 8, per face: is it turned toward the eye? The answer comes from the sign of a dot product with the normal. In perspective, the other arrow in that product is no longer the same for every face, like the `(1, 1, 1)` of the isometric view: it goes from a point on the face to the eye, and the lab works it out again for each one. The painter's, between parts: which one is in front of which? The answer comes from the order of the depths. And the one from this step, per point: is it in front of the camera? The answer comes from the comparison with `near`.
+The engine now asks three questions about visibility, and it pays not to mix them. The one from step 8, per face: is it turned toward the eye? The answer comes from the sign of a dot product with the normal. In perspective, the other arrow in that product is no longer the same for every face, like the `(1, 1, 1)` of the isometric view: it goes from a point on the face to the eye, and the projector works it out again for each one. The painter's, between parts: which one is in front of which? The answer comes from the order of the depths. And the one from this step, per point: is it in front of the camera? The answer comes from the comparison with `near`.
 
 A face can pass one and fail another. The globe of step 10 had a fourth question that looked similar, the one about the far side of the sphere, and it was also of the first kind: a sign, not a distance to the camera.
 

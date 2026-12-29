@@ -2,7 +2,7 @@
 
 O segmento de A até B tem duas pontas e uma infinidade de pontos entre elas. Para escolher um deles basta um número: que fração do caminho já foi andada. Zero é a partida, um é a chegada, meio é o meio. Esse número costuma se chamar `t`.
 
-No laboratório, a barra de `t` move o ponto P sobre o segmento. As três marcas pequenas ficam em um quarto, metade e três quartos do caminho, para você conferir a conta contra o desenho.
+Na etapa 3 do percurso guiado, a barra de `t` move o ponto P sobre o segmento. As três marcas pequenas ficam em um quarto, metade e três quartos do caminho, para você conferir a conta contra o desenho.
 
 ## Uma coordenada por vez
 

@@ -2,7 +2,7 @@
 
 The course ends with a computer board seen from any angle, with a signal running between the CPU and the RAM. All of that will be made of points, and every point will end up in the same place: a flat drawing area. That is why the first step has nothing 3D in it. It starts with the area empty and a single question: how do you say where a point is?
 
-The answer is two numbers. Pick a corner to be the start of everything, the **origin**, and say how far to go from it in two directions. With the grid on in the lab, each line sits 40 units from its neighbor, and you can count: a point three lines to the right and two down is `(120, 80)`.
+The answer is two numbers. Pick a corner to be the start of everything, the **origin**, and say how far to go from it in two directions. With the grid on in step 1 of the guided path, each line sits 40 units from its neighbor, and you can count: a point three lines to the right and two down is `(120, 80)`.
 
 ## The origin and the two directions
 
@@ -42,7 +42,7 @@ A click arrives in panel units. To find out which point of the drawing it hit, u
 
 The order matters. Dividing before removing the margin gives another number whenever the scale is not 1. And a click on the margin gives a coordinate outside the drawing: at `(90, 200)` the result is `(−90, 200)`. That is not an error, it is the right answer for a click that missed the drawing.
 
-Going there and back has to land on the same point. The lab shows that check all the time: the ring around P is the point after going through `toPanel` and coming back through `toDrawing`.
+Going there and back has to land on the same point. Step 1 shows that check all the time: the ring around P is the point after going through `toPanel` and coming back through `toDrawing`.
 
 ## What comes next
 

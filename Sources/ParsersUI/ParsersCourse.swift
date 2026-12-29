@@ -72,6 +72,32 @@ final class ParsersHost: CourseHost {
 
     var location: String? { navigator.route.key }
 
+    var screenMenu: MenuContent? {
+        switch navigator.route {
+        case .exercise(let id):
+            app.book.exercise(id: id).map { app.session(for: $0).menu(app, navigator) }
+        case .chapter(let id) where app.guide.chapter(id: id) != nil:
+            CourseSteps.chapterMenu(CourseSteps(app.path, at: navigator.route.key), app.language) { [navigator] in navigator.open(step: $0) }
+        default: nil
+        }
+    }
+
+    func courseMenus(_ library: LibraryActions) -> [MenuContent] { [navigateMenu(library)] }
+
+    /// Voltar e avançar nas telas do app, e as quatro telas fixas do curso. Numa leitura ou num exercício,
+    /// ⌘[ e ⌘] são do anterior e do próximo, como nos outros cursos.
+    private func navigateMenu(_ library: LibraryActions) -> MenuContent {
+        let hasSteps = CourseSteps(app.path, at: navigator.route.key) != nil
+        return MenuContent(title: app.t("Navigate", "Navegar"), items: [
+            .init(app.t("Back", "Voltar"), shortcut: hasSteps ? nil : .previous, enabled: library.back != nil) { library.back?.go() },
+            .init(app.t("Forward", "Avançar"), shortcut: hasSteps ? nil : .next, enabled: library.forward != nil) { library.forward?.go() },
+            .init(app.t("Overview", "Visão geral"), shortcut: KeyboardShortcut("1", modifiers: .command), startsGroup: true) { [navigator] in navigator.go(.overview) },
+            .init(app.t("Grammar", "Gramática"), shortcut: KeyboardShortcut("2", modifiers: .command)) { [navigator] in navigator.go(.grammar) },
+            .init(app.t("Parsing Bench", "Bancada de parsing"), shortcut: KeyboardShortcut("3", modifiers: .command)) { [navigator] in navigator.go(.bench) },
+            .init(app.t("Scanner Library", "Biblioteca do Scanner"), shortcut: KeyboardShortcut("4", modifiers: .command)) { [navigator] in navigator.go(.library) },
+        ])
+    }
+
     func open(route: String, anchor: String?) {
         guard let next = Route(key: route) else { return }
         switch next {
@@ -97,9 +123,8 @@ final class ParsersHost: CourseHost {
     }
 }
 
-/// O curso com o que as telas dele leem do ambiente, e o menu Navegar enquanto ele está aberto.
+/// O curso com o que as telas dele leem do ambiente.
 private struct ParsersRoot: View {
-    @Environment(\.library) private var library
     let app: CourseModel
     let navigator: Navigator
 
@@ -108,21 +133,6 @@ private struct ParsersRoot: View {
             .environment(navigator)
             .environment(app)
             .onChange(of: navigator.route, initial: true) { _, route in app.progress.visit(route) }
-            .focusedSceneValue(\.courseMenus, [navigateMenu])
-    }
-
-    /// Voltar e avançar nas telas do app, e as quatro telas fixas do curso. Numa leitura ou num exercício,
-    /// ⌘[ e ⌘] são do anterior e do próximo, como nos outros cursos.
-    private var navigateMenu: MenuContent {
-        let hasSteps = CourseSteps(app.path, at: navigator.route.key) != nil
-        return MenuContent(title: app.t("Navigate", "Navegar"), items: [
-            .init(app.t("Back", "Voltar"), shortcut: hasSteps ? nil : .previous, enabled: library.back != nil) { library.back?.go() },
-            .init(app.t("Forward", "Avançar"), shortcut: hasSteps ? nil : .next, enabled: library.forward != nil) { library.forward?.go() },
-            .init(app.t("Overview", "Visão geral"), shortcut: KeyboardShortcut("1", modifiers: .command), startsGroup: true) { navigator.go(.overview) },
-            .init(app.t("Grammar", "Gramática"), shortcut: KeyboardShortcut("2", modifiers: .command)) { navigator.go(.grammar) },
-            .init(app.t("Parsing Bench", "Bancada de parsing"), shortcut: KeyboardShortcut("3", modifiers: .command)) { navigator.go(.bench) },
-            .init(app.t("Scanner Library", "Biblioteca do Scanner"), shortcut: KeyboardShortcut("4", modifiers: .command)) { navigator.go(.library) },
-        ])
     }
 }
 

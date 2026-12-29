@@ -51,7 +51,6 @@ struct ChapterView: View {
                 ReadToggle(isRead: app.isRead(chapter.id), language: app.language) { app.setChapterRead(chapter.id, $0) }
             }
         }
-        .focusedSceneValue(\.exerciseMenu, CourseSteps.chapterMenu(CourseSteps(app.path, at: Route.chapter(chapter.id).key), app.language) { nav.open(step: $0) })
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "parsers", url.host == "chapter" {
                 nav.go(.chapter(url.lastPathComponent))
@@ -570,10 +569,10 @@ private struct ColumnsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(col.links, id: \.self) { link in
                             if let url = URL(string: link[1]) {
-                                Link(link[0], destination: url)
+                                // O alinhamento vai no rótulo: por fora, o estilo do `Link` o ignora e centraliza.
+                                Link(destination: url) { Text(link[0]).multilineTextAlignment(.leading) }
                                     .font(.system(size: 12 * scale, design: .monospaced))
                                     .foregroundStyle(Theme.link)
-                                    .multilineTextAlignment(.leading)
                             }
                         }
                     }

@@ -61,17 +61,20 @@ public struct StepToolbar: ToolbarContent {
     public var body: some ToolbarContent {
         if let steps {
             ToolbarItemGroup(placement: .navigation) {
-                button(steps.previous, language.t("Previous", "Anterior"), symbol: "chevron.up", keys: "⌘[",
+                button(steps.previous, language.t("Previous", "Anterior"), symbol: "chevron.up", keys: "⌘[", shortcut: .previous,
                        none: language.t("This is the first one", "Este é o primeiro"))
-                button(steps.next, language.t("Next", "Próximo"), symbol: "chevron.down", keys: "⌘]",
+                button(steps.next, language.t("Next", "Próximo"), symbol: "chevron.down", keys: "⌘]", shortcut: .next,
                        none: language.t("This is the last one", "Este é o último"))
             }
         }
     }
 
-    private func button(_ step: CourseStep?, _ name: String, symbol: String, keys: String, none: String) -> some View {
+    private func button(_ step: CourseStep?, _ name: String, symbol: String, keys: String, shortcut: KeyboardShortcut, none: String) -> some View {
         let help = step.map { "\(name): \($0.title) (\(keys))" } ?? none
         return Button { if let step { open(step.key) } } label: { Label(name, systemImage: symbol) }
+            // O atalho no próprio botão, e não só no menu: a janela procura nela antes de procurar na
+            // barra de menus, que com o app em segundo plano fica com os itens da tela anterior.
+            .keyboardShortcut(shortcut)
             .disabled(step == nil)
             .help(help)
             .accessibilityLabel(name)

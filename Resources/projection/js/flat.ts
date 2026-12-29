@@ -273,23 +273,25 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
     const blended = V.mix(plan, end, state.blend);
     const turned = turnedView(relative, state.blend, state.scale, origin);
     sketch.dot(blended, c.ink, 5);
-    if (V.size(V.sub(plan, end)) > 40) sketch.text(V.add(plan, [9, 12]), sketch.t('plan', 'planta'), c.note);
-    // Perto das pontas os dois caminhos se encontram, e os nomes cairiam um sobre o outro.
+    // Os quatro nomes caem no meio das setas. Cada um procura o lugar livre mais perto do ponto dele.
+    const taken = [...[plan, blended, turned, end, origin].map(at => around(at, 8, 8))];
+    for (const shape of sketch.shapes) if (shape.kind === 'text') taken.push(textRect(shape.points[0], shape.text ?? ''));
+    const arrows = labels.map(([from, to]) => [from, to]);
+    const name = (at: Vec2, text: string, color: number) => {
+      const spot = freeSpot(at, text, taken, [...arrows, [plan, end], turning]);
+      taken.push(textRect(spot, text));
+      sketch.text(spot, text, color, 1);
+    };
+    name(end, 'P', c.ink);
+    if (V.size(V.sub(plan, end)) > 40) name(plan, sketch.t('plan', 'planta'), c.note);
+    // Perto das pontas os dois caminhos se encontram, e um nome basta para o lugar: o da planta ou o P.
     if (V.size(V.sub(blended, turned)) > 18) {
-      const away = V.unit(V.sub(turned, blended));
-      const name = sketch.t('blend', 'mistura');
-      const spot = V.sub(blended, V.scale(away, 15));
-      // Chegando a P, o nome para ao lado dele em vez de cobri-lo.
-      if (sharedArea(textRect(spot, name), around(end, 9, 9)) > 0) spot[0] = end[0] + (plan[0] < end[0] ? -1 : 1) * (name.length * 3.6 + 12);
-      sketch.text(spot, name, c.ink, 1);
-      sketch.text(V.add(turned, V.scale(away, 19)), sketch.t('turning camera', 'câmera girando'), c.glow, 1);
+      name(turned, sketch.t('turning camera', 'câmera girando'), c.glow);
+      name(blended, sketch.t('blend', 'mistura'), c.ink);
     }
   }
   sketch.dot(end, c.z, 6);
-  // Com a planta à vista, P vai para o lado oposto a ela: no meio passa o nome da mistura, e os dois
-  // se leriam juntos.
-  if (state.blend < 1) sketch.text(labelAway(end, plan), 'P', c.ink, 1);
-  else sketch.text(labelBeside(end), 'P', c.ink);
+  if (state.blend >= 1) sketch.text(labelBeside(end), 'P', c.ink);
 
   const world = sketch.section(sketch.t('World', 'Mundo'));
   world.push({ label: 'P', value: sketch.v(point, 1), focus: true });

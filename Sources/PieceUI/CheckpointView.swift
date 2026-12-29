@@ -45,7 +45,6 @@ package struct CheckpointView: View {
             }
         }
         .toolbar { actions }
-        .focusedSceneValue(\.exerciseMenu, session.menu)
         .task { await session.loadNames() }
         .task { await session.completer.warmUp() }
         .onChange(of: session.resultText) { _, text in

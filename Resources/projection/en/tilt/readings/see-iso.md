@@ -2,7 +2,7 @@
 
 A point of the world is a recipe for a walk: go x along the X axis, then y along Y, then climb z. The point `(40, 40, 15)` means 40 along X, 40 along Y and 15 of height. Step 4 already said where each axis points on screen. What is left is following the recipe.
 
-The lab does it in the open. Each coordinate has its own arrow, in one color, and each arrow starts where the previous one ended. Hiding an arrow shows what it was contributing.
+Step 5 of the guided path does it in the open. Each coordinate has its own arrow, in one color, and each arrow starts where the previous one ended. Hiding an arrow shows what it was contributing.
 
 ## One arrow per axis
 
@@ -47,7 +47,7 @@ With center zero, scale 4 and origin `(320, 110)`, the point `(40, 40, 15)` goes
 
 ## Blending is not turning
 
-The bar in the lab goes from the plan, which is the floor seen from above with `u = x` and `v = y`, to the isometric view. It shows two paths between the same extremes.
+The bar in step 5 goes from the plan, which is the floor seen from above with `u = x` and `v = y`, to the isometric view. It shows two paths between the same extremes.
 
 The straight path blends the two finished positions with a `lerp`. For the point `(40, 0, 0)`, the plan gives (40, 0), the isometric view gives (34.64, 20) and halfway is (37.32, 10). The dashed path is what a camera would do if it really turned from the top view to the isometric one: halfway through the turn the same point is near (41, 15), outside the segment between the two extremes. Turning recomputes the directions with sines and cosines, and a point that turns moves along an arc. The blend is useful for transitions, but it passes through no intermediate view that exists.
 

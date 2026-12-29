@@ -272,6 +272,24 @@ extension CourseModel: PieceCourse {
         }
     }
 
+    /// Cada leitura cita uma etapa do percurso guiado, e o atalho abre essa. As duas sem etapa
+    /// (o buffer de profundidade e as coordenadas homogêneas) ficam com o projetor.
+    func practice(for reading: Reading) -> PieceAction? {
+        if reading.id == "globe" {
+            return PieceAction(title: t("Open From map to globe", "Abrir Do mapa ao globo"), symbol: "globe") {
+                self.lab.go(to: 10)
+                self.lab.enterGlobe()
+                self.route = .guide
+            }
+        }
+        let step = reading.id == "see-rotation" ? 10 : allCheckpoints.first { $0.chapter == reading.id }?.number
+        guard let step else { return part(of: reading)?.lab }
+        return PieceAction(title: t("Open step \(step) of the guided path", "Abrir a etapa \(step) do percurso guiado"), symbol: "cube") {
+            self.lab.go(to: step)
+            self.route = .guide
+        }
+    }
+
     func openCheckpoint(_ id: String) { route = .checkpoint(id) }
     func openReading(_ id: String) { route = .reading(id) }
 

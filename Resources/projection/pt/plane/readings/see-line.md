@@ -1,6 +1,6 @@
 ## Dois pontos, dois caminhos
 
-Marque A em `(60, 90)` e B em `(300, 160)`. Para ir de um ao outro sobre a grade, o jeito mais simples de descrever o trajeto é em duas pernas: ande para o lado até ficar embaixo ou em cima de B, depois ande na vertical até chegar. O laboratório mostra as pernas uma por vez justamente para você medir cada uma antes de ver o segmento.
+Marque A em `(60, 90)` e B em `(300, 160)`. Para ir de um ao outro sobre a grade, o jeito mais simples de descrever o trajeto é em duas pernas: ande para o lado até ficar embaixo ou em cima de B, depois ande na vertical até chegar. A etapa 2 do percurso guiado mostra as pernas uma por vez justamente para você medir cada uma antes de ver o segmento.
 
 A perna para o lado só mexe no primeiro número. A perna para baixo só mexe no segundo. Essa independência é o que torna a conta fácil: cada coordenada é resolvida sozinha.
 
@@ -22,7 +22,7 @@ Somar dois pontos não quer dizer nada: onde fica São Paulo mais Recife? Já a 
 
 `subtract(b, a)` é o passo de `a` até `b`. O destino vem primeiro, como em "B menos A". Trocar a ordem dá o passo de volta: de B para A o vetor é `(−240, −70)`, os mesmos tamanhos com os sinais invertidos.
 
-O sinal carrega a direção. Um primeiro número negativo quer dizer "para a esquerda", e um segundo número negativo quer dizer "para cima", porque na tela y cresce para baixo. Arraste B para a esquerda de A no laboratório e veja o passo para o lado mudar de sinal sem que nada mais precise de tratamento especial.
+O sinal carrega a direção. Um primeiro número negativo quer dizer "para a esquerda", e um segundo número negativo quer dizer "para cima", porque na tela y cresce para baixo. Arraste B para a esquerda de A na etapa 2 e veja o passo para o lado mudar de sinal sem que nada mais precise de tratamento especial.
 
 Subtrair um ponto dele mesmo dá `(0, 0)`: o passo de quem não saiu do lugar.
 

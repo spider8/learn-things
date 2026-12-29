@@ -63,6 +63,15 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   de a rodada acabar derruba o processo inteiro ("unowned reference … already destroyed"), e o
   erro aparece em outro teste. Abra em `welcome` e troque a rota depois.
 
+- **Toda comparação da cena passa por `settled`.** Na isométrica as três faces visíveis empatam em profundidade, e
+  `(degrees / 360) * 2 * Math.PI` difere da referência na última casa: a ordem de pintura mudava e uma peça certa era
+  acusada na etapa 11. `anotherOrderOfTheSameMathDrawsTheSame` cobre as formas equivalentes, e
+  `wrongMathStillDrawsSomethingElse`, as erradas. Conta nova que compara números entra arredondada.
+- **Quem lança no desenho pode não ser a peça culpada.** Uma peça devolve `undefined` e a seguinte lança ao lê-lo. O
+  motor desenha de novo conferindo o que cada peça devolve e nomeia a primeira que devolveu algo que não serve.
+- **"Laboratório" não diz onde.** O texto cita a etapa N do percurso guiado ou o Projetor de bolso, e o atalho da
+  leitura (`practice(for:)`) abre a mesma tela. O globo é um extra da etapa 10.
+
 ## O conteúdo
 
 - **`tests.ts` é gerado.** A fonte dos testes dos treze checkpoints, nos dois idiomas, é

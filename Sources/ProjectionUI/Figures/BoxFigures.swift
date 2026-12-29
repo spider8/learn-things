@@ -64,7 +64,7 @@ private struct BoxCornersFigure: View {
     }
 
     private func draw(_ pen: FigurePen, _ lens: OrbitLens) {
-        let vertices = vertices, points = vertices.map(lens.point), flat = height == 0 && mode == .pairs
+        let vertices = vertices, points = vertices.map(lens.point)
         let seen = StudyBox.normals.map { lens.facing($0) > 0 }
         for face in 0..<6 where seen[face] {
             let ink = mode == .pairs ? (face == 1 ? topInk : Theme.text) : Theme.text
@@ -90,17 +90,26 @@ private struct BoxCornersFigure: View {
         for (i, p) in points.enumerated() {
             let isTop = i > 3, ink = mode == .direction ? (ring(face).contains(i) ? tint(area(face)) : Theme.secondary) : isTop ? topInk : baseInk
             pen.dot(p, ink, radius: mode == .pairs && i % 4 == corner ? 6 : 4)
-            // Com altura zero os dois cantos ocupam o mesmo lugar e dividem o nome, como no laboratório.
-            if flat, !isTop { continue }
-            let way = freeSide(i, points)
-            pen.text(flat ? "\(i - 4)/\(i)" : "\(i)", CGPoint(x: p.x + way.x * (flat ? 20 : 15), y: p.y + way.y * 15), flat ? Theme.text : ink, strong: true)
+            // Cantos que caem no mesmo lugar, na altura zero ou de cima, dividem o nome, como no projetor.
+            let together = points.indices.filter { hypot(points[$0].x - p.x, points[$0].y - p.y) < Self.apart }
+            guard together.first == i else { continue }
+            let way = freeSide(together, points), shared = together.count > 1
+            pen.text(together.map(String.init).joined(separator: "/"), CGPoint(x: p.x + way.x * (shared ? 20 : 15), y: p.y + way.y * 15), shared ? Theme.text : ink, strong: true)
         }
     }
 
-    /// O meio do maior vão entre as arestas de um canto: ali o nome dele não cai em cima de traço nenhum.
-    private func freeSide(_ i: Int, _ points: [CGPoint]) -> CGPoint {
-        let ends = [i / 4 * 4 + (i + 1) % 4, i / 4 * 4 + (i + 3) % 4, (i + 4) % 8].map { CGPoint(x: points[$0].x - points[i].x, y: points[$0].y - points[i].y) }
-        let angles = ends.filter { hypot($0.x, $0.y) > 6 }.map { atan2($0.y, $0.x) }.sorted()
+    /// Mais perto que isto, os números de dois cantos se cobririam.
+    private static let apart: CGFloat = 8
+
+    /// O meio do maior vão entre as arestas que saem dos cantos: ali o nome não cai em cima de traço nenhum.
+    private func freeSide(_ corners: [Int], _ points: [CGPoint]) -> CGPoint {
+        let ends = corners.flatMap { i -> [CGPoint] in
+            let base = i / 4 * 4
+            return [base + (i + 1) % 4, base + (i + 3) % 4, (i + 4) % 8].map { j in
+                CGPoint(x: points[j].x - points[i].x, y: points[j].y - points[i].y)
+            }
+        }
+        let angles = ends.filter { hypot($0.x, $0.y) >= Self.apart }.map { atan2($0.y, $0.x) }.sorted()
         guard let first = angles.first else { return CGPoint(x: 0, y: -1) }
         let gaps = angles.indices.map { ($0 + 1 < angles.count ? angles[$0 + 1] : first + 2 * .pi) - angles[$0] }
         let widest = gaps.indices.max { gaps[$0] < gaps[$1] - 1e-6 } ?? 0
@@ -203,8 +212,8 @@ private struct BoxCornersFigure: View {
 
     private var note: String {
         guard mode == .direction else { return notes[0] }
-        if reversed { return notes[4] }
         let area = area(face)
+        if reversed, area != 0 { return notes[4] }
         return notes[area > 0 ? 1 : area < 0 ? 2 : 3]
     }
 }

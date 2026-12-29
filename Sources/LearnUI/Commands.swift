@@ -1,12 +1,9 @@
 import LearnCore
 import SwiftUI
 
-/// Um menu que o curso aberto publica para a barra de menus do app.
-///
-/// - `exerciseMenu`: o exercício, checkpoint ou rascunho da tela aberta. Fora dela o menu fica
-///   desligado e o ⌘↩ passa adiante, para o editor ou o botão da tela.
-/// - `courseMenus`: os menus próprios do curso enquanto ele está aberto (o Navegar do Parsers,
-///   o Rede do TCP, o Navegar e o Banco do SQL). No máximo dois.
+/// Um menu do curso aberto para a barra de menus do app, que o pede ao `CourseHost`
+/// (`screenMenu` e `courseMenus`). Sai do estado do curso, e não do foco: um valor de foco só chega
+/// à barra com o app na frente.
 public struct MenuContent {
     public struct Item {
         public let title: String
@@ -33,13 +30,13 @@ public struct MenuContent {
         self.title = title
         self.items = items
     }
-}
 
-public extension FocusedValues {
-    @Entry var exerciseMenu: MenuContent?
-    @Entry var courseMenus: [MenuContent]?
-    /// `false` nas telas que não exibem o painel da direita (ex.: Visão geral de SQL/Parsers).
-    @Entry var hasInspector: Bool?
+    /// O item deste menu que faz o papel de `other`: o do mesmo atalho ou, sem atalho, o do mesmo nome.
+    /// O macOS só refaz os itens quando o menu abre, então o ⌘] apertado agora ainda pode ser o da
+    /// tela anterior: quem aperta executa o item de agora.
+    public func current(_ other: Item) -> Item? {
+        items.first { $0.enabled && (other.shortcut == nil ? $0.title == other.title : $0.shortcut == other.shortcut) }
+    }
 }
 
 public extension KeyboardShortcut {

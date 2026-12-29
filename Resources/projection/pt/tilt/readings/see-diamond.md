@@ -10,7 +10,7 @@ O terceiro número de todos é zero: o quadrado está deitado no chão. A lista 
 
 ## Do quadrado ao losango
 
-Projete um canto por vez, como o laboratório faz. A origem cai em (0; 0). O canto `(100, 0, 0)` cai em (86,6; 50), para a direita e para baixo. O canto `(100, 100, 0)` andou o mesmo tanto em X e em Y, então cai bem embaixo da origem, em (0; 100). E `(0, 100, 0)` cai em (−86,6; 50).
+Projete um canto por vez, como a etapa 6 do percurso guiado faz. A origem cai em (0; 0). O canto `(100, 0, 0)` cai em (86,6; 50), para a direita e para baixo. O canto `(100, 100, 0)` andou o mesmo tanto em X e em Y, então cai bem embaixo da origem, em (0; 100). E `(0, 100, 0)` cai em (−86,6; 50).
 
 Na tela os quatro lados continuam medindo 100, porque na isométrica uma unidade ao longo de um eixo ocupa uma unidade na tela. Os cantos é que mudaram: no mundo todos medem 90°, e na tela dois medem 120° e dois medem 60°. As diagonais, iguais no mundo, ficaram diferentes: a que vai de lado a lado mede 173,2 na tela, e a que desce da origem mede 100. Uma figura de quatro lados iguais e cantos assim é um **losango**. Todo quadrado no chão com os lados ao longo de X e de Y vira um losango assim na isométrica, e é pelos losangos que você reconhece o chão num desenho desse tipo.
 
@@ -38,7 +38,7 @@ Separar pontos e índices tem uma vantagem prática. A projeção trabalha só n
 
 ## Trocar dois índices
 
-O laboratório tem um controle que troca dois índices na ordem de ligação: em vez de 0 → 1 → 2 → 3, o contorno passa a ser 0 → 2 → 1 → 3. Nenhum ponto se mexe. O desenho vira um laço cruzado, e nas contas duas arestas passam de 100 para 141,4, o tamanho da diagonal do quadrado.
+A etapa 6 tem um controle que troca dois índices na ordem de ligação: em vez de 0 → 1 → 2 → 3, o contorno passa a ser 0 → 2 → 1 → 3. Nenhum ponto se mexe. O desenho vira um laço cruzado, e nas contas duas arestas passam de 100 para 141,4, o tamanho da diagonal do quadrado.
 
 ```figure ring-order
 Os mesmos quatro pontos em outra ordem: trocar dois índices cruza o contorno, e percorrer a lista ao contrário só muda o sentido.

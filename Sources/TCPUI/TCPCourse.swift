@@ -76,6 +76,21 @@ final class TCPHost: CourseHost {
     }
 
     var location: String? { app.route.key }
+    var screenMenu: MenuContent? { app.screenMenu }
+    func courseMenus(_ library: LibraryActions) -> [MenuContent] { [networkMenu] }
+
+    /// Playback for Pocket Network and Sender. Elsewhere its items are disabled, and ⌘↩ runs
+    /// checkpoint tests.
+    private var networkMenu: MenuContent {
+        let lab = app.lab
+        let onLab = app.route == .network || app.route == .sender
+        return MenuContent(title: app.t("Network", "Rede"), items: [
+            .init(lab.playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"), shortcut: .run, enabled: onLab) { lab.togglePlay() },
+            .init(app.t("Next Step", "Passo seguinte"), shortcut: KeyboardShortcut(.rightArrow, modifiers: .command), enabled: onLab) { lab.go(lab.step + 1) },
+            .init(app.t("Previous Step", "Passo anterior"), shortcut: KeyboardShortcut(.leftArrow, modifiers: .command), enabled: onLab) { lab.go(lab.step - 1) },
+            .init(app.t("Jump to Start", "Voltar ao início"), shortcut: KeyboardShortcut(.leftArrow, modifiers: [.command, .option]), enabled: onLab) { lab.go(0) },
+        ])
+    }
 
     func open(route: String, anchor: String?) {
         switch Route(key: route) {
@@ -110,7 +125,7 @@ final class TCPHost: CourseHost {
     }
 }
 
-/// The course with what its screens read from the environment, and the Network menu while it is open.
+/// The course with what its screens read from the environment.
 private struct TCPRoot: View {
     let app: CourseModel
 
@@ -119,20 +134,6 @@ private struct TCPRoot: View {
             .environment(app)
             .environment(\.courseFigures, TCPFigures.all)
             .environment(app.lab)
-            .focusedSceneValue(\.courseMenus, [networkMenu])
-    }
-
-    /// Playback for Pocket Network and Sender. Elsewhere its items are disabled, and ⌘↩ runs
-    /// checkpoint tests.
-    private var networkMenu: MenuContent {
-        let lab = app.lab
-        let onLab = app.route == .network || app.route == .sender
-        return MenuContent(title: app.t("Network", "Rede"), items: [
-            .init(lab.playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"), shortcut: .run, enabled: onLab) { lab.togglePlay() },
-            .init(app.t("Next Step", "Passo seguinte"), shortcut: KeyboardShortcut(.rightArrow, modifiers: .command), enabled: onLab) { lab.go(lab.step + 1) },
-            .init(app.t("Previous Step", "Passo anterior"), shortcut: KeyboardShortcut(.leftArrow, modifiers: .command), enabled: onLab) { lab.go(lab.step - 1) },
-            .init(app.t("Jump to Start", "Voltar ao início"), shortcut: KeyboardShortcut(.leftArrow, modifiers: [.command, .option]), enabled: onLab) { lab.go(0) },
-        ])
     }
 }
 
@@ -164,7 +165,6 @@ struct ContentView: View {
             ToolbarItem(placement: .navigation) { breadcrumb }
                 .sharedBackgroundVisibility(.hidden)
         }
-        .focusedSceneValue(\.hasInspector, true)
         .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
             Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
             Button(app.t("Cancel", "Cancelar"), role: .cancel) {}

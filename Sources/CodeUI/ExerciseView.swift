@@ -68,7 +68,6 @@ struct ExerciseView: View {
             }
         }
         .toolbar { actions }
-        .focusedSceneValue(\.exerciseMenu, session.menu)
         .onChange(of: session.resultText) { _, text in
             if let text { AccessibilityNotification.Announcement(MarkdownText.plain(text)).post() }
         }

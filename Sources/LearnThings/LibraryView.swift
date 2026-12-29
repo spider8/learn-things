@@ -23,7 +23,6 @@ struct LibraryView: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
-        .focusedSceneValue(\.hasInspector, false)
         .onAppear { library.refreshSummaries() }
     }
 

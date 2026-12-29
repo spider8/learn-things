@@ -2,7 +2,7 @@
 
 A etapa 5 terminou com um aviso: três números entram, dois saem, e pontos diferentes do mundo podem cair no mesmo ponto da tela. Num globo isso fica impossível de ignorar. Marque dois lugares no equador, A a 30° leste e B a 150° leste. No mapa eles ficam bem separados. Num globo visto de frente para Greenwich, onde cada um aparece? Faça a previsão antes de abrir a parte B.
 
-Esta leitura acompanha as quatro partes de **Do mapa ao globo**. Nenhuma delas pede uma peça nova: entram `radians` e `direction` da etapa 4, `dot` da etapa 8, `sphere` e `cameraBasis` da etapa 10 e `lerp` da etapa 3.
+Esta leitura acompanha as quatro partes de **Do mapa ao globo**, uma cena extra do percurso guiado. O botão do painel à direita abre a cena, e na etapa 10 ela aparece depois que você faz a aposta. Nenhuma das partes pede uma peça nova: entram `radians` e `direction` da etapa 4, `dot` da etapa 8, `sphere` e `cameraBasis` da etapa 10 e `lerp` da etapa 3.
 
 ## A · Do retângulo à esfera
 
@@ -12,7 +12,7 @@ O mapa mais simples põe a longitude λ para o lado e a latitude φ para cima, a
 O mapa retangular: a longitude leva o lugar para o lado e a latitude para cima, as duas em radianos vezes a escala 50.
 ```
 
-Com a escala 50 do laboratório, A fica 26,2 à direita do centro, porque 30° são 0,524 radiano, e B fica 130,9. Nesse mapa os meridianos são retas em pé, afastadas a mesma distância do equador até o polo. Na Terra eles se encontram nos polos, e esse é o erro que o globo vai corrigir.
+Com a escala 50 dessa cena, A fica 26,2 à direita do centro, porque 30° são 0,524 radiano, e B fica 130,9. Nesse mapa os meridianos são retas em pé, afastadas a mesma distância do equador até o polo. Na Terra eles se encontram nos polos, e esse é o erro que o globo vai corrigir.
 
 Para isso cada lugar vira uma direção a partir do centro da esfera. Vista de lado, a latitude dá duas medidas: a altura, sen φ, e o raio do paralelo, cos φ. A 60° de latitude o paralelo tem metade do raio do equador. Vista de cima, a longitude gira em volta desse círculo menor:
 
@@ -62,7 +62,7 @@ Com isso entram os paralelos, os meridianos e a nuvem de pontos. Os senos e coss
 
 A barra leva `t` de 0, o mapa, a 1, o globo, com a câmera parada. Para um lugar do lado da frente, a posição é `lerpPoint(plano, globo, t)`. Cada trajetória é uma reta, e o conjunto delas parece uma folha se enrolando. É uma mistura de posições, como na etapa 5, e não um giro.
 
-O lado de trás precisa de uma decisão. O laboratório mostra duas, lado a lado. A mais simples, à esquerda, dá um prazo só a todo o hemisfério oculto: em `t = 0,01` os pontos de trás somem juntos. A outra, à direita, dá a cada lugar um prazo e um destino. O prazo é `1 + cosc`, que vale 1 na borda e 0 no antípoda. O destino é a borda do disco, a uma distância R do centro, na direção da posição plana.
+O lado de trás precisa de uma decisão. A cena mostra duas, lado a lado. A mais simples, à esquerda, dá um prazo só a todo o hemisfério oculto: em `t = 0,01` os pontos de trás somem juntos. A outra, à direita, dá a cada lugar um prazo e um destino. O prazo é `1 + cosc`, que vale 1 na borda e 0 no antípoda. O destino é a borda do disco, a uma distância R do centro, na direção da posição plana.
 
 ```ts
 const deadline = 1 + cosc;

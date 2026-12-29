@@ -94,7 +94,6 @@ struct ChapterView: View {
                 }
             }
         }
-        .focusedSceneValue(\.exerciseMenu, CourseSteps.chapterMenu(CourseSteps(app.path, at: Route.chapter(chapter.id).key), app.language) { nav.open(step: $0) })
         .environment(\.openURL, OpenURLAction { url in follow(url) })
         .onDisappear {
             // As seções têm o mesmo id nos dois idiomas.
@@ -567,7 +566,7 @@ struct ChapterInspector: View {
             let route = sequence[i + 1]
             VStack(alignment: .leading, spacing: 6) {
                 LabelText(app.language.t("Up next", "A seguir"))
-                Button(app.title(of: route)) { nav.go(route) }
+                Button { nav.go(route) } label: { Text(app.title(of: route)).multilineTextAlignment(.leading) }
                     .buttonStyle(.link)
                     .font(Theme.scaled(13, scale: scale))
             }

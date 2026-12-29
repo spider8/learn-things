@@ -1,4 +1,5 @@
 import LearnCore
+import LearnUI
 import SwiftUI
 
 /// O Rascunho de um curso. O do Go e o do Shell são o mesmo, de um arquivo só
@@ -15,6 +16,8 @@ package protocol CoursePlayground: AnyObject {
     func reset()
     /// `-test` com a tela do Rascunho aberta: põe o código no editor, se veio um, e executa.
     func runAtLaunch(_ code: String?)
+    /// O menu Rascunho, enquanto a tela está aberta.
+    var menu: MenuContent { get }
     var screen: AnyView { get }
     var inspector: AnyView { get }
 }

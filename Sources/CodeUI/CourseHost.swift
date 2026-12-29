@@ -60,6 +60,15 @@ final class CodeHost: CourseHost {
 
     var location: String? { app.route.key }
 
+    var screenMenu: MenuContent? {
+        switch app.route {
+        case .overview: nil
+        case .playground: app.playground.menu
+        case .chapter: CourseSteps.chapterMenu(app.steps, app.language) { [app] in app.open(step: $0) }
+        case .exercise(let id): app.course.exercise(id: id).map { app.session($0).menu }
+        }
+    }
+
     func open(route: String, anchor: String?) {
         switch Route(key: route) {
         case .chapter(let id) where app.course.chapter(id: id) != nil:
@@ -125,7 +134,6 @@ struct ContentView: View {
                 }
         }
         .responsiveInspector(isPresented: $showInspector)
-        .focusedSceneValue(\.hasInspector, true)
         .toolbar {
             // ‹ › são só o histórico, e o app os põe; estas andam na ordem da barra lateral.
             StepToolbar(app.steps, language: app.language) { app.open(step: $0) }

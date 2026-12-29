@@ -360,7 +360,6 @@ struct PlaygroundView: View {
                 runAction
             }
         }
-        .focusedSceneValue(\.exerciseMenu, playground.menu)
         .onChange(of: playground.workspace) { if status?.failed == true { status = nil } }
         .onChange(of: playground.outcome.map { $0.ran || playground.analyzed }) { _, compiled in
             guard let compiled, !playground.stopped else { return }

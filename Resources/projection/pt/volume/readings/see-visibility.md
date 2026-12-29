@@ -48,7 +48,7 @@ O descarte tira só o que com certeza não aparece, e não promete que o resto a
 
 De onde a conta sabe o que é "fora"? Da ordem em que a face lista os cantos. Trocar os dois passos de lugar no produto vetorial inverte o resultado, então percorrer a face no sentido contrário dá a normal apontando para dentro. É por isso que a etapa 7 insistiu em listar todas as faces no mesmo sentido, vistas de fora.
 
-O laboratório tem um controle que inverte a ordem de uma face. Ela some, porque passa a ser tratada como se estivesse de costas, e abre um buraco na caixa. Os pontos continuam certos. É o mesmo tipo de erro do losango cruzado, agora com consequência em 3D.
+A etapa 8 do percurso guiado tem um controle que inverte a ordem de uma face. Ela some, porque passa a ser tratada como se estivesse de costas, e abre um buraco na caixa. Os pontos continuam certos. É o mesmo tipo de erro do losango cruzado, agora com consequência em 3D.
 
 Horário na tela e produto positivo são o mesmo teste feito em dois lugares. Com os cantos já projetados, calcule `u1 * v2 - u2 * v1` para cada aresta do contorno, some tudo e divida por 2. O resultado é a área da face na tela, com um sinal: positivo quando a lista anda no sentido horário, negativo no anti-horário. Na figura que gira, troque a coluna para **área na tela** e os números não mudam.
 
@@ -62,7 +62,7 @@ Com mais de uma peça na cena, faces de frente de peças diferentes podem se cob
 
 ## Onde ordenar pelo centro falha
 
-Um número por peça é pouco para peças de tamanhos muito diferentes. A cena de duas peças do laboratório mostra isso: uma barra comprida e um cubo pequeno parado na frente de uma das pontas dela. O centro da barra fica no meio dela, mais perto do olho que o centro do cubo. O pintor conclui que o cubo está atrás, pinta o cubo primeiro e a barra por cima.
+Um número por peça é pouco para peças de tamanhos muito diferentes. A cena de duas peças da etapa 8 mostra isso: uma barra comprida e um cubo pequeno parado na frente de uma das pontas dela. O centro da barra fica no meio dela, mais perto do olho que o centro do cubo. O pintor conclui que o cubo está atrás, pinta o cubo primeiro e a barra por cima.
 
 Dá para conferir com o produto escalar. O centro da barra é `(0, −7, 17)`, e o produto dele com `(1, 1, 1)` é 10. O do cubo é `(−77, 37, 15)`, e o produto é −25. Quanto maior o produto, mais perto do olho. O painel mostra o mesmo número com o sinal trocado, para que crescer queira dizer afastar: profundidade −10 para a barra e 25 para o cubo.
 
@@ -75,7 +75,7 @@ O pintor ordena pelo centro: a barra inteira cobre o cubo que está na frente de
 Dividir resolve quando o erro vem de medir pelo centro. Há um caso em que **nenhuma** ordem serve: três barras em que a primeira passa por cima da segunda, a segunda por cima da terceira e a terceira por cima da primeira. A que você pintar por último vai cobrir alguém que deveria cobri-la. Duas peças que se atravessam também não têm ordem.
 
 ```figure painter-cycle
-Três barras em ciclo: em qualquer ordem de pintura pelo menos um cruzamento sai errado, e só cortar uma delas ou comparar pixel por pixel resolve.
+Três barras em ciclo: na vista isométrica, em qualquer ordem de pintura pelo menos um cruzamento sai errado, e só cortar uma delas ou comparar pixel por pixel resolve.
 ```
 
 Newell, Newell e Sancha publicaram em 1972 um pintor que percebe esses casos e corta uma das peças até a ordem existir. O preço é refazer a ordem quando a câmera gira, e ordenar n peças custa perto de n × log₂ n comparações: umas 10 mil para mil peças, fora os cortes.
