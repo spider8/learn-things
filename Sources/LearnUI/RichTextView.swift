@@ -66,6 +66,10 @@ public struct RichTextView: View {
                                bulletFont: style.sizedBullet ? .system(size: size, design: design) : nil) {
                         prose($0, italic: false)
                     }
+                case .orderedList(let items):
+                    NumberedList(items: items, spacing: size * style.itemGap, size: size, design: design) {
+                        prose($0, italic: false)
+                    }
                 case .code(let text):
                     code(text)
                 }

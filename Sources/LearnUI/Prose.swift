@@ -55,3 +55,25 @@ struct BulletList<Item, Content: View>: View {
         if let bulletFont { Text("•").font(bulletFont) } else { Text("•") }
     }
 }
+
+struct NumberedList<Item, Content: View>: View {
+    let items: [Item]
+    let spacing: CGFloat
+    let size: CGFloat
+    let design: Font.Design
+    @ViewBuilder let content: (Item) -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "\(index + 1).")
+                        .font(.system(size: size, weight: .semibold, design: design).monospacedDigit())
+                        .foregroundStyle(Theme.secondary)
+                        .frame(minWidth: size * 1.35, alignment: .trailing)
+                    content(item)
+                }
+            }
+        }
+    }
+}

@@ -80,17 +80,7 @@ public struct MarkdownText: View {
                 prose($0)
             }
         case .orderedList(let items):
-            VStack(alignment: .leading, spacing: size * (leading + 0.2)) {
-                ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(idx + 1).")
-                            .font(.system(size: size, weight: .semibold, design: design).monospacedDigit())
-                            .foregroundStyle(Theme.secondary)
-                            .frame(minWidth: size * 1.35, alignment: .trailing)
-                        prose(item)
-                    }
-                }
-            }
+            NumberedList(items: items, spacing: size * (leading + 0.2), size: size, design: design) { prose($0) }
         case .table(let headers, let rows):
             FlexTable(
                 header: headers.map { cell($0, header: true) },

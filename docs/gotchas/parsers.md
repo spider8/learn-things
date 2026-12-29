@@ -346,8 +346,8 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   responder ao clique. Leia cada legenda com a figura aberta e faça o que ela diz.
 - **Exemplo de enunciado roda contra a solução.** `f(x, y)` ficou meses no `posfixo`, que recusa espaço. Entrada
   e saída moram em `exemplos`, no exercício, e `solutionReturnsWhatTheExamplesSay` confere cada linha.
-- **`<ol>` sai com marcador, e não com número**: o `RichText` do `LearnCore` trata `ol` como `ul`. Lista a que o
-  texto se refere pelo número ("pergunta 3") leva o número escrito, um parágrafo por item.
+- **`<ol>` saía com marcador, e não com número**, até o `RichText` do `LearnCore` ganhar `orderedList`. Bloco novo
+  no `RichBlock` entra também no `minimumWidth` do Parsers e na medida das tabelas do SQL.
 - **Célula de cabeçalho de tabela perde o `<code>`**, porque passa por `RichText.plain`. Ponha o trecho de código
   na coluna ao lado.
 - **Dá para clicar numa figura num teste.** `window.sendEvent` com `leftMouseDown` e `leftMouseUp` só chega ao SwiftUI

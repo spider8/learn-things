@@ -276,6 +276,7 @@ private extension RichText {
             switch block {
             case .paragraph(let runs), .heading(let runs, _): measure(runs)
             case .list(let items): items.forEach { measure($0, inset: size) }
+            case .orderedList(let items): items.forEach { measure($0, inset: size * 1.35 + 8) }
             case .code: break
             }
         }

@@ -25,6 +25,13 @@ struct RichTextTests {
                                 .script(.sup, [.text("a ", bold: false, italic: false), .text("b", bold: true, italic: false)])])])
     }
 
+    /// O texto fala em "passo 3": com um marcador no lugar do número, ninguém acha o passo.
+    @Test func anOrderedListKeepsItsOrder() {
+        let one: [RichInline] = [.text("um", bold: false, italic: false)], two: [RichInline] = [.text("dois", bold: false, italic: false)]
+        #expect(RichText.parse("<ol><li>um</li><li>dois</li></ol>") == [.orderedList([one, two])])
+        #expect(RichText.parse("<ul><li>um</li></ul><ol><li>dois</li></ol>") == [.list([one]), .orderedList([two])])
+    }
+
     @Test func anUnclosedScriptStopsAtItsBlock() {
         #expect(RichText.plain("<p>a<sup>2</p><p>b</p>") == "a²\n\nb")
         #expect(RichText.plain("<ul><li>10<sup>3</li><li>x</li></ul>") == "10³\nx")

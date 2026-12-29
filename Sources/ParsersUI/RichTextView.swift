@@ -26,7 +26,7 @@ struct GuideText: View {
         return RichText.parse(html).flatMap { block -> [RichInline] in
             switch block {
             case .paragraph(let runs), .heading(let runs, _): runs
-            case .list(let items): items.flatMap { $0 }
+            case .list(let items), .orderedList(let items): items.flatMap { $0 }
             case .code: []
             }
         }

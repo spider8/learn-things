@@ -55,6 +55,7 @@ public enum RichBlock: Hashable, Sendable {
     case paragraph([RichInline])
     case code(String)
     case list([[RichInline]])
+    case orderedList([[RichInline]])
     case heading([RichInline], level: Int)
 }
 
@@ -80,7 +81,7 @@ public enum RichText {
             switch block {
             case .paragraph(let runs), .heading(let runs, _): return plain(runs)
             case .code(let s): return s
-            case .list(let items): return items.map(plain).joined(separator: "\n")
+            case .list(let items), .orderedList(let items): return items.map(plain).joined(separator: "\n")
             }
         }.joined(separator: "\n\n")
     }
@@ -268,7 +269,7 @@ public enum RichText {
             case "ul", "ol":
                 if closing {
                     flushListItem()
-                    if let items = listItems, !items.isEmpty { blocks.append(.list(items)) }
+                    if let items = listItems, !items.isEmpty { blocks.append(name == "ol" ? .orderedList(items) : .list(items)) }
                     listItems = nil
                 } else {
                     flushParagraph()
