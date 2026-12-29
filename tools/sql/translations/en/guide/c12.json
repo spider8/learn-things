@@ -19,88 +19,13 @@
   "src": "631cbccb2a77",
   "en": "<ul>\n  <li><strong>Adjacency list</strong>: each node stores its parent's id (<code>pai_id</code>). This is what <code>categorias</code> and <code>funcionarios</code> do.</li>\n  <li><strong>Materialized path</strong>: each node stores the whole path from the root (<code>1.2.3</code>). In PostgreSQL, with the <code>ltree</code> type.</li>\n  <li><strong>Nested sets</strong>: each node stores an interval <code>[lft, rgt]</code> that contains the intervals of its descendants.</li>\n  <li><strong>Closure table</strong>: a separate table with one (ancestor, descendant) pair for each path in the tree.</li>\n</ul>"
  },
- "c12-1/2:label": {
-  "src": "bdc6485217f3",
-  "en": "The same subtree in the four representations"
+ "c12-1/2:title": {
+  "src": "46359b42788f",
+  "en": "The same tree stored four ways"
  },
  "c12-1/2:caption": {
-  "src": "a56a28dd7faa",
-  "en": "A subtree of the categories in the four representations. Adjacency stores only the edge to the parent; the other three materialize, in different ways, the information of “who is below whom”."
- },
- "c12-1/2:svg/0": {
-  "src": "db6ec718d059",
-  "en": "Eletrônicos (1)",
-  "allow": "portuguese"
- },
- "c12-1/2:svg/1": {
-  "src": "96a93b3ba8cf",
-  "en": "Computadores (2)"
- },
- "c12-1/2:svg/2": {
-  "src": "85406cc6e01a",
-  "en": "Celulares (5)"
- },
- "c12-1/2:svg/3": {
-  "src": "2c04ebc01aba",
-  "en": "Áudio (6)",
-  "allow": "portuguese"
- },
- "c12-1/2:svg/4": {
-  "src": "aa173b48c714",
-  "en": "Notebooks (3)"
- },
- "c12-1/2:svg/5": {
-  "src": "35ef63d5c047",
-  "en": "Periféricos (4)",
-  "allow": "portuguese"
- },
- "c12-1/2:svg/6": {
-  "src": "63b0bcccdcca",
-  "en": "on each node: ltree path · [lft, rgt]"
- },
- "c12-1/2:svg/7": {
-  "src": "8d0bf503e240",
-  "en": "Adjacency"
- },
- "c12-1/2:svg/8": {
-  "src": "aacd1f835246",
-  "en": "id  pai_id"
- },
- "c12-1/2:svg/9": {
-  "src": "0fd3bac7713e",
-  "en": "1   NULL"
- },
- "c12-1/2:svg/10": {
-  "src": "fdcf5dd0edc5",
-  "en": "Closure: pairs for Notebooks"
- },
- "c12-1/2:svg/11": {
-  "src": "9d7e7445d51b",
-  "en": "anc  desc  depth"
- },
- "c12-1/2:svg/12": {
-  "src": "cc2d54fbea10",
-  "en": "(6 nodes yield 13 pairs)"
- },
- "c12-1/2:svg/13": {
-  "src": "1a75d6dc5b36",
-  "en": "Subtree of Computadores, in each model"
- },
- "c12-1/2:svg/14": {
-  "src": "2e5f29439edb",
-  "en": "adjacency   WITH RECURSIVE … pai_id = s.id"
- },
- "c12-1/2:svg/15": {
-  "src": "e66a07d1c78e",
-  "en": "ltree       caminho &lt;@ '1.2'"
- },
- "c12-1/2:svg/16": {
-  "src": "27a478957375",
-  "en": "nested      lft BETWEEN 2 AND 7"
- },
- "c12-1/2:svg/17": {
-  "src": "e77f35949cc5",
-  "en": "closure     WHERE ancestral_id = 2"
+  "src": "51e1dc875470",
+  "en": "Switch the operation: what a representation gains when reading, it pays when writing. The searches assume an index for each condition. In the <em>closure table</em>, the second number is for the <code>categorias</code> table, where the names are."
  },
  "c12-1/3:html": {
   "src": "d625c30ea67c",
@@ -360,8 +285,8 @@
   "en": "Two sources of truth"
  },
  "c12-2/15/0:html": {
-  "src": "116a51f73563",
-  "en": "<p>If the table has <code>pai_id</code> <em>and</em> <code>caminho</code>, the two can diverge. Choose one as the source: either the path is derived (a trigger that recomputes it from the parent, and the subtree's when the parent changes), or <code>pai_id</code> is derived from the path (<code>subpath(caminho, 0, -1)</code>). And choose stable labels: with names in the labels (<code>eletronicos.computadores</code>), renaming a category rewrites the subtree, and accents and spaces are not even valid labels (<code>ltree</code> accepts letters, digits, <code>_</code> and, since PostgreSQL 16, <code>-</code>).</p>"
+  "src": "3be9bcd64a0a",
+  "en": "<p>If the table has <code>pai_id</code> <em>and</em> <code>caminho</code>, the two can diverge. Choose one as the source: either the path is derived (a trigger that recomputes it from the parent, and the subtree's when the parent changes), or <code>pai_id</code> is derived from the path (<code>subpath(caminho, 0, -1)</code>). And choose stable labels: with names in the labels (<code>eletronicos.computadores</code>), renaming a category rewrites the subtree. The characters are limited too: <code>ltree</code> accepts letters, digits, <code>_</code> and, since PostgreSQL 16, <code>-</code>. Spaces are always rejected, and accents depend on the database locale: <code>eletrônicos</code> works here and fails in a database with the <code>C</code> locale.</p>"
  },
  "c12-2/16:num": {
   "src": "84b7cbb05181",
@@ -376,6 +301,10 @@
   "en": "<p>Using <code>cat_path</code>, list <code>id</code> and <code>nome</code> of every category that descends from Casa (<code>id = 7</code>), without including Casa itself.</p>"
  },
  "c12-2/16:hints/0": {
+  "src": "fcba81bba3e7",
+  "en": "The path of a descendant starts with the path of its ancestor. Which <code>ltree</code> operator asks that, and what does it answer when the two paths are the same?"
+ },
+ "c12-2/16:hints/1": {
   "src": "ba71d5ebd1ac",
   "en": "Casa's path is <code>'7'</code>. Descendants: <code>caminho &lt;@ '7'</code>; to exclude the node itself, <code>nlevel(caminho) &gt; 1</code> or <code>caminho &lt;&gt; '7'</code>."
  },
@@ -1381,157 +1310,241 @@
   "src": "a506038cde52",
   "en": "<p>The first insert goes through, even though it spans three price rows: the rule is that the <em>union</em> of the validity periods covers the period. The second fails because December 2024 is not covered. Doing this by hand used to require a trigger with <code>range_agg</code> and care about concurrency. What PostgreSQL 18 still does not have is SQL:2011's <code>UPDATE … FOR PORTION OF</code> (updating only part of the period, splitting the row); “change the price starting tomorrow” is still two statements: close the current validity period and open the new one.</p>"
  },
- "c12-7/17:text": {
+ "c12-7/17:title": {
+  "src": "5b52886433ab",
+  "en": "The periods of a price"
+ },
+ "c12-7/17:caption": {
+  "src": "9694cb30523a",
+  "en": "One timeline per product, and three requests: read a day, write a new price and require that a period be covered. Drag the start back past January 1, and forward."
+ },
+ "c12-7/18:text": {
   "src": "49700cb392cf",
   "en": "History table"
  },
- "c12-7/18:html": {
+ "c12-7/19:html": {
   "src": "0ba99d64307b",
   "en": "<p>When the main table should stay simple (one row per entity, the current value), the past goes into a history table fed by a trigger. Each old version is written with the interval during which it was the current version:</p>"
  },
- "c12-7/19:title": {
+ "c12-7/20:title": {
   "src": "8a2deba8bd4a",
   "en": "History by trigger and the now() pitfall"
  },
- "c12-7/20:html": {
-  "src": "2e9f7d2f12df",
-  "en": "<p>The two old versions ended up with an <code>empty</code> interval. The reason: <code>now()</code> is the <strong>start of the transaction</strong>, constant throughout it, and the example runs entirely in one transaction. A half-open interval from <code>now()</code> to <code>now()</code> is empty. In production this happens every time a transaction changes the same row twice. The options: accept it (the transaction is atomic, the intermediate versions were never visible to anyone, and discarding empty ranges is correct), or use <code>clock_timestamp()</code>, which advances within the transaction but records instants that no other session saw. For <em>transaction</em> history (what the database knew), <code>now()</code> is the right one, and the empty versions can be discarded in the trigger.</p>"
+ "c12-7/21:html": {
+  "src": "b93f53a4eb0b",
+  "en": "<p>The two old versions ended up with an <code>empty</code> interval. The reason: <code>now()</code> is the <strong>start of the transaction</strong>, constant throughout it, and the example runs entirely in one transaction. A half-open interval from <code>now()</code> to <code>now()</code> is empty. In production this happens every time a transaction changes the same row twice. The options: accept it (the transaction is atomic, the intermediate versions were never visible to anyone, and discarding empty ranges is correct), or use <code>clock_timestamp()</code>, which advances within the transaction but records instants that no other session saw. For <em>transaction</em> history (what the database knew), <code>now()</code> is the usual choice, because everything a transaction writes gets the same time, and the empty versions can be discarded in the trigger.</p>"
  },
- "c12-7/21:label": {
+ "c12-7/22:html": {
+  "src": "4de52c51f3dc",
+  "en": "<p>With two sessions, another problem shows up. <code>now()</code> is the time at which the transaction <strong>started</strong>, not the order in which they commit. Session A starts; B starts later, changes the address of customer 1 and commits. When A changes the same customer, <code>OLD.desde</code> is newer than its <code>now()</code>, and the <code>UPDATE</code> fails with <code>range lower bound must be less than or equal to range upper bound</code> (<code>22000</code>). It's rare, and repeating the transaction solves it, because it starts over with a new <code>now()</code>.</p>"
+ },
+ "c12-7/23:html": {
+  "src": "5b8ade7222f9",
+  "en": "<p>If repeating isn't possible, there are two remedies, and each one has a price. Using <code>greatest(now(), OLD.desde)</code> in both places of the trigger doesn't fail, but it may write an empty interval. Using <code>clock_timestamp()</code> keeps the order within each row, but two rows of the same transaction end up with different times. And one limit remains in all three cases: a transaction that started at 9:59 and committed at 10:01 appears in the history as if it were already in force at 10:00, when no other session could see it.</p>"
+ },
+ "c12-7/24:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c12-7/21:question": {
+ "c12-7/24:question": {
   "src": "08b5199d6067",
   "en": "A history trigger writes <code>tstzrange(OLD.desde, now())</code>. A job updates the same row three times within one transaction. What ends up in the history?"
  },
- "c12-7/21:why": {
+ "c12-7/24:why": {
   "src": "f06238cd8554",
   "en": "<p><code>now()</code>, <code>current_timestamp</code> and <code>transaction_timestamp()</code> return the start of the transaction. <code>tstzrange(x, x)</code> with <code>[)</code> bounds is the empty range, valid and without error. <code>statement_timestamp()</code> changes with each statement and <code>clock_timestamp()</code> with each call.</p>"
  },
- "c12-7/21:options/A": {
+ "c12-7/24:options/A": {
   "src": "fdf144bddc88",
   "en": "Three versions with intervals of milliseconds between the <code>UPDATE</code>s."
  },
- "c12-7/21:options/C": {
+ "c12-7/24:options/C": {
   "src": "3ad0f339f36c",
   "en": "An error: <code>tstzrange</code> rejects a start equal to the end."
  },
- "c12-7/21:options/B": {
+ "c12-7/24:options/B": {
   "src": "d72477568417",
   "en": "Versions with an empty interval: <code>now()</code> is the same throughout the transaction."
  },
- "c12-7/21:options/D": {
+ "c12-7/24:options/D": {
   "src": "655baa4bd7cf",
   "en": "Only the last version, because PostgreSQL merges the UPDATEs."
  },
- "c12-7/22:text": {
+ "c12-7/25:text": {
   "src": "228c25edb0fc",
   "en": "Bitemporality"
  },
- "c12-7/23:html": {
+ "c12-7/26:html": {
   "src": "31d2f1c4e2ed",
   "en": "<p>There are two different times at play. <strong>Valid time</strong> is when the fact holds in the world: the salary of 13,200 holds since February 1. <strong>Transaction time</strong> is when the database came to believe it: the raise was only recorded on March 10, retroactively. A bitemporal table stores both, and answers questions such as “what did the February payroll say when it was closed?”, essential in accounting, payroll and regulatory auditing.</p>"
  },
- "c12-7/24:title": {
+ "c12-7/27:title": {
+  "src": "746bf8690672",
+  "en": "The salary in the two dimensions of time"
+ },
+ "c12-7/27:caption": {
+  "src": "2cd284823383",
+  "en": "Across, when the salary was in force; up, when the database knew. Each row of the table is a rectangle, and the exclusion constraint says only that they don't overlap."
+ },
+ "c12-7/28:title": {
   "src": "3e15b2b8be55",
   "en": "Two dimensions of time"
  },
- "c12-7/24:sql": {
+ "c12-7/28:sql": {
   "src": "cd334ce381d3",
   "en": "SELECT salario, valido, registrado FROM salarios_bitemporal ORDER BY lower(registrado), lower(valido);\n\n-- on Feb 20, what did the database say about the salary valid on Feb 15?\nSELECT salario AS dizia_em_20_02 FROM salarios_bitemporal\nWHERE funcionario_id = 8 AND valido @> date '2025-02-15' AND registrado @> timestamptz '2025-02-20 12:00-03';\n\n-- and today (record still open), about the same date?\nSELECT salario AS diz_hoje FROM salarios_bitemporal\nWHERE funcionario_id = 8 AND valido @> date '2025-02-15' AND upper_inf(registrado);"
  },
- "c12-7/25:html": {
+ "c12-7/29:html": {
   "src": "1f2a44376ed0",
   "en": "<p>The March 10 correction did not delete anything: it <em>closed</em> the old record (“from Jan 5 to Mar 10, we believed in 12,500 since Jan 1”) and opened two new ones. The exclusion constraint has three parts: same employee, overlapping validity and overlapping records cannot coexist. In other words, at each instant of transaction time, the valid-time timeline has no conflict. It is more work on every write; in exchange, no question about the past goes unanswered.</p>"
  },
- "c12-7/26:num": {
+ "c12-7/30:num": {
   "src": "e815d4ec5460",
   "en": "Exercise 19"
  },
- "c12-7/26:title": {
+ "c12-7/30:title": {
   "src": "452d0d8cd377",
   "en": "The mouse's price in May"
  },
- "c12-7/26:task": {
+ "c12-7/30:task": {
   "src": "cdbc15ed898f",
   "en": "<p>What was the list price of product 4 (mouse) at the instant <code>2025-05-15 12:00-03</code>, according to <code>precos_hist</code>? One column, <code>preco</code>.</p>"
  },
- "c12-7/26/x0:html": {
+ "c12-7/30/x0:html": {
   "src": "b6bec6a30e11",
   "en": "<p>It was the May promotion, 119.90. The temporal PK guarantees that this query never returns two rows. And it is served by the PK's own GiST index, which supports <code>=</code> on <code>produto_id</code> (via <code>btree_gist</code>) and <code>@&gt;</code> on the range.</p>"
  },
- "c12-7/27:num": {
+ "c12-7/31:num": {
   "src": "52ca9178491f",
   "en": "Exercise 20"
  },
- "c12-7/27:title": {
+ "c12-7/31:title": {
   "src": "c1c86e20b1bc",
   "en": "Two prices at the same time"
  },
- "c12-7/27:task": {
+ "c12-7/31:task": {
   "src": "b4875decb8f8",
   "en": "<p>Try to record for product 23 a price of 249.00 valid from <code>2025-06-15 00:00-03</code> to <code>2025-07-15 00:00-03</code>, without touching the existing validity periods. The insert must fail with <code>23P01</code>.</p>"
  },
- "c12-7/27:hints/0": {
+ "c12-7/31:hints/0": {
   "src": "2800b8a0b61f",
   "en": "The interval spans the July 1 price change."
  },
- "c12-7/27/x0:html": {
+ "c12-7/31/x0:html": {
   "src": "8f092f120803",
   "en": "<p>The new interval overlaps both validity periods of product 23. To insert a promotion “on top of” an existing price, without <code>FOR PORTION OF</code>, you split the affected validity period into pieces: shorten the previous one, insert the promotion and reinsert the remainder. It is worth wrapping this in a function, because every place that does it by hand will get an edge wrong.</p>"
  },
- "c12-7/28:num": {
+ "c12-7/32:num": {
   "src": "25266529ac63",
   "en": "Exercise 21"
  },
- "c12-7/28:title": {
+ "c12-7/32:title": {
   "src": "d06ea084420c",
   "en": "New price starting in October"
  },
- "c12-7/28:task": {
+ "c12-7/32:task": {
   "src": "c185afb44b77",
   "en": "<p>Book 23 now costs 279.00 starting at <code>2025-10-01 00:00-03</code>, indefinitely. Close the current validity period (the one with no end) at that instant and insert the new one.</p>"
  },
- "c12-7/28:hints/0": {
+ "c12-7/32:hints/0": {
   "src": "a065b6f8b3d7",
   "en": "The current validity period is the one with <code>upper_inf(vigencia)</code>. Rewrite it with <code>tstzrange(lower(vigencia), '2025-10-01 00:00-03')</code>."
  },
- "c12-7/28:hints/1": {
+ "c12-7/32:hints/1": {
   "src": "f00a1c15c6dc",
   "en": "Order matters: if you insert the new one before closing the old one, the temporal PK rejects it."
  },
- "c12-7/28/x0:html": {
+ "c12-7/32/x0:html": {
   "src": "2e587a5259fb",
   "en": "<p><code>tstzrange(a, b)</code> uses <code>[)</code> bounds by default, which is what you want for contiguous validity periods. With two transactions doing this at the same time for the same product, the temporal PK guarantees that at most one manages to insert the open-ended period; the other gets <code>23P01</code> and should retry with the updated data.</p>"
  },
- "c12-7/29:num": {
+ "c12-7/33:num": {
   "src": "fa4b000c7954",
   "en": "Exercise 22"
  },
- "c12-7/29:title": {
+ "c12-7/33:title": {
   "src": "ba06b2586068",
   "en": "The March payroll and today's"
  },
- "c12-7/29:task": {
+ "c12-7/33:task": {
   "src": "aa8f6a6f8eb5",
   "en": "<p>For the reference dates <code>2025-01-20</code> and <code>2025-02-20</code> (valid time), show employee 8's salary according to what the database recorded at <code>2025-03-01 12:00-03</code> and according to the current record (open transaction time). The starter code records the salary of a second employee: keep that line and write your query after it. Columns: <code>data_ref</code>, <code>em_marco</code>, <code>hoje</code>.</p>"
  },
- "c12-7/29:hints/0": {
+ "c12-7/33:hints/0": {
   "src": "3914360accee",
   "en": "Generate the two dates with <code>VALUES</code> and use two scalar subqueries per date."
  },
- "c12-7/29:hints/1": {
+ "c12-7/33:hints/1": {
   "src": "d518ed1cc8eb",
   "en": "“Current record”: <code>upper_inf(registrado)</code>."
  },
- "c12-7/29:starter": {
+ "c12-7/33:starter": {
   "src": "eeba3b7feb5e",
   "en": "INSERT INTO salarios_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');\n\n-- your query:\n"
  },
- "c12-7/29/x0:html": {
+ "c12-7/33/x0:html": {
   "src": "2ac51921ce43",
   "en": "<p>For Jan 20 the two views agree (12,500). For Feb 20, the payroll someone ran on March 1 showed 12,500, and the current view shows 13,200: the difference is exactly the back pay owed. Without the transaction dimension, the table could only answer the second column, and nobody could explain why the February pay stub came out with a different amount.</p>"
+ },
+ "c12-7/34:num": {
+  "src": "1a5d98ccd399",
+  "en": "Exercise 23"
+ },
+ "c12-7/34:title": {
+  "src": "a63b9b152cc7",
+  "en": "The raise was in force earlier"
+ },
+ "c12-7/34:task": {
+  "src": "3d4fe8640e13",
+  "en": "<p>At <code>2025-04-20 14:00-03</code>, HR finds out that employee 8's salary of 13,200 was in force from January 15, not from February 1. Record the correction in <code>salarios_bitemporal</code> without losing what was known before: questions about what the database said up to that instant must keep the same answers.</p>"
+ },
+ "c12-7/34:hints/0": {
+  "src": "0f63a1366bd8",
+  "en": "In the current record, which row is wrong? It's the one that says January 20 was worth 12,500. The others can stay as they are."
+ },
+ "c12-7/34:hints/1": {
+  "src": "15cdf365d1ca",
+  "en": "Don't change <code>valido</code> or <code>salario</code> in the wrong row: close its transaction time with <code>tstzrange(lower(registrado), …)</code>."
+ },
+ "c12-7/34:hints/2": {
+  "src": "11a4759318a6",
+  "en": "The period from January 1 to February 1 is left without an open record. Two new rows cover it: 12,500 until January 15, and 13,200 from there to February 1."
+ },
+ "c12-7/34/x0:html": {
+  "src": "19f332db9f74",
+  "en": "<p>An <code>UPDATE … SET valido = …</code> on the existing row would get today's answer right and change yesterday's: whoever asked what the payroll said on April 1 would find a date nobody knew. The check for this exercise asks both questions, for three days and at three moments.</p>"
+ },
+ "c12-7/34/x1:html": {
+  "src": "31fe5788b906",
+  "en": "<p>The order of the commands matters. If the new rows go in before the old one is closed, they say different things about January in the same record, and the exclusion constraint answers <code>23P01</code>. Closing the 13,200 row as well and writing it again with the whole period, from January 15 on, gives the same answers.</p>"
+ },
+ "c12-7/35:num": {
+  "src": "6f36d4169f5c",
+  "en": "Exercise 24"
+ },
+ "c12-7/35:title": {
+  "src": "8dcd1cac27d3",
+  "en": "A showcase only with a price"
+ },
+ "c12-7/35:task": {
+  "src": "de046ea5666d",
+  "en": "<p>Create the table <code>vitrine</code> with <code>produto_id int</code> and <code>periodo tstzrange</code>. The primary key must prevent the same product from having two overlapping periods, and a temporal foreign key must guarantee that the whole period has a price in <code>precos_hist</code>. Then put product 4 in the showcase from <code>2025-04-15 00:00-03</code> to <code>2025-06-15 00:00-03</code>.</p>"
+ },
+ "c12-7/35:hints/0": {
+  "src": "23dc44db60a8",
+  "en": "The primary key is temporal, like the one of <code>precos_hist</code>: the period column takes <code>WITHOUT OVERLAPS</code>."
+ },
+ "c12-7/35:hints/1": {
+  "src": "edfe23de9cef",
+  "en": "In the foreign key, the word <code>PERIOD</code> appears on both sides, before the period column of each table."
+ },
+ "c12-7/35/x0:html": {
+  "src": "08616fd50182",
+  "en": "<p>The period goes through three prices: 139.90 until May 1, 119.90 in May and 129.90 from June on. No single row of <code>precos_hist</code> covers it, and the foreign key accepts it, because it looks at the union of the periods. An ordinary foreign key, with <code>periodo</code> referencing <code>vigencia</code>, would require an interval identical to the one of some row.</p>"
+ },
+ "c12-7/35/x1:html": {
+  "src": "554c70d36b1a",
+  "en": "<p>Now try shortening the May period so that it ends on the 20th: the foreign key protects that side too, and the <code>UPDATE</code> fails with <code>23503</code>, because it would open a hole under the showcase.</p>"
  },
  "c12-8:title": {
   "src": "437ca7ee46f7",
@@ -1734,8 +1747,8 @@
   "en": "<p>It is the right choice when tenants are few and large, or when contracts and regulation demand physical isolation (a customer's data on a dedicated server, an encryption key per customer, independent restores).</p>"
  },
  "c12-8/19:num": {
-  "src": "1a5d98ccd399",
-  "en": "Exercise 23"
+  "src": "dbdf390d9e74",
+  "en": "Exercise 25"
  },
  "c12-8/19:title": {
   "src": "980484831ec2",
@@ -1754,8 +1767,8 @@
   "en": "<p>The composite FK looks for <code>(1, 3)</code> in <code>mt_clientes</code> and does not find it. Now the pitfall: do the same with Brisa's order 101, which belongs to customer 1 (Carla). The <code>UPDATE</code> goes through, and the order now belongs to <em>Ana</em>, Aurora's customer 1. With per-tenant ids, the composite FK prevents references to nothing, but it does not prevent an id from “landing” on a customer with the same id in another tenant. That is why moving data between tenants should never be an <code>UPDATE</code> of <code>tenant_id</code>, and why many systems use globally unique ids even with the composite key.</p>"
  },
  "c12-8/20:num": {
-  "src": "6f36d4169f5c",
-  "en": "Exercise 24"
+  "src": "8a0f7bbbeccf",
+  "en": "Exercise 26"
  },
  "c12-8/20:title": {
   "src": "398bed098175",
@@ -1774,8 +1787,8 @@
   "en": "<p>A separate FK <code>tenant_id → tenants(id)</code> on <code>mt_itens</code> would be redundant: the tenant is already guaranteed by the composite FK to <code>mt_pedidos</code>, which in turn references <code>tenants</code>. The PK index, which starts with <code>(tenant_id, pedido_id)</code>, also serves the FK (PostgreSQL does not create an index on the referencing side by itself, and without one every <code>DELETE</code> on <code>mt_pedidos</code> would scan <code>mt_itens</code>).</p>"
  },
  "c12-8/21:num": {
-  "src": "dbdf390d9e74",
-  "en": "Exercise 25"
+  "src": "8c62bada6284",
+  "en": "Exercise 27"
  },
  "c12-8/21:title": {
   "src": "5d05ccbbcd1d",
@@ -1849,105 +1862,149 @@
   "src": "6ff466e80737",
   "en": "<p>The trigger compares <code>OLD.status</code> with <code>NEW.status</code>, and <code>OLD</code> is the version the <code>UPDATE</code> actually locked, not the one the application read earlier. That is good. The risk is in the pattern “read the status in the application, decide, write the new status unconditionally”: two requests can read <code>pago</code> and write <code>enviado</code> and <code>cancelado</code>; the second one fails in the trigger (<code>cancelado</code> from <code>enviado</code> is invalid) or, worse, gets through if the transition exists. Write the transition as <code>UPDATE … SET status = 'cancelado' WHERE id = $1 AND status = 'pago'</code> and check the number of affected rows: zero means someone changed the state first.</p>"
  },
- "c12-9/7:text": {
+ "c12-9/7:title": {
+  "src": "a725521bd6ec",
+  "en": "Two decisions from the same reading"
+ },
+ "c12-9/7:caption": {
+  "src": "adbff04d012e",
+  "en": "The graph says what is allowed; the condition in the <code>UPDATE</code> says it still is. Order 2 is paid, and both sessions read that before writing."
+ },
+ "c12-9/8:text": {
   "src": "90d77d037489",
   "en": "State history"
  },
- "c12-9/8:html": {
+ "c12-9/9:html": {
   "src": "282bfca3d8ff",
   "en": "<p>With an events table (<code>sm_historico</code>: order, sequence, status), the current state is the last event, and auditing transitions becomes a query with <code>lag()</code>. You can even enforce the transitions fully declaratively, with no trigger, by chaining each event to the previous one with an FK:</p>"
  },
- "c12-9/9:label": {
+ "c12-9/10:label": {
   "src": "23ff506b610f",
   "en": "Deep dive"
  },
- "c12-9/9:title": {
+ "c12-9/10:title": {
   "src": "a4ad076909f8",
   "en": "Transitions enforced by constraints alone"
  },
- "c12-9/9/0:html": {
+ "c12-9/10/0:html": {
   "src": "0d6fd4252f6e",
   "en": "<p>Each event stores <code>de</code> and <code>para</code>. An FK <code>(de, para) → transicoes_status</code> guarantees that the edge exists. A second FK, <code>(pedido_id, seq - 1, de) → eventos (pedido_id, seq, para)</code>, guarantees that <code>de</code> is exactly the <code>para</code> of the previous event. Since an FK does not accept expressions, <code>seq - 1</code> becomes a generated column. On the first event, <code>de</code> is NULL and the FK (with <code>MATCH SIMPLE</code>, the default) does not apply.</p>"
  },
- "c12-9/10:title": {
+ "c12-9/11:title": {
   "src": "5501c5a703e4",
   "en": "Events chained by FK"
  },
- "c12-9/10:sql": {
+ "c12-9/11:sql": {
   "src": "c2f3c5afebeb",
   "en": "CREATE TABLE eventos_status (\n  pedido_id    int  NOT NULL,\n  seq          int  NOT NULL CHECK (seq >= 1),\n  de           text,\n  para         text NOT NULL,\n  seq_anterior int  GENERATED ALWAYS AS (seq - 1) STORED,\n  PRIMARY KEY (pedido_id, seq),\n  UNIQUE (pedido_id, seq, para),\n  FOREIGN KEY (de, para) REFERENCES transicoes_status (de, para),\n  FOREIGN KEY (pedido_id, seq_anterior, de) REFERENCES eventos_status (pedido_id, seq, para),\n  CHECK ((seq = 1) = (de IS NULL)),\n  CHECK (seq > 1 OR para = 'pendente')\n);\nINSERT INTO eventos_status (pedido_id, seq, de, para) VALUES (1, 1, NULL, 'pendente'), (1, 2, 'pendente', 'pago');\nSAVEPOINT s;\nINSERT INTO eventos_status (pedido_id, seq, de, para) VALUES (1, 3, 'pendente', 'cancelado'); -- de does not match the previous event\nROLLBACK TO SAVEPOINT s;\nINSERT INTO eventos_status (pedido_id, seq, de, para) VALUES (1, 3, 'pago', 'entregue');      -- edge does not exist\nROLLBACK TO SAVEPOINT s;\nINSERT INTO eventos_status (pedido_id, seq, de, para) VALUES (1, 3, 'pago', 'enviado');       -- ok\nSELECT pedido_id, seq, de, para FROM eventos_status ORDER BY seq;"
  },
- "c12-9/11:html": {
+ "c12-9/12:html": {
   "src": "d2d875f4975f",
   "en": "<p>The two invalid inserts fail with <code>23503</code>, each on a different FK (read the constraint name in the message). The PK <code>(pedido_id, seq)</code> also prevents two concurrent transactions from writing event 3 at the same time: the second gets <code>23505</code>. It is a demanding design, but the database enforces the whole state machine, including against writes that do not go through the application.</p>"
  },
- "c12-9/12:num": {
-  "src": "8a0f7bbbeccf",
-  "en": "Exercise 26"
- },
- "c12-9/12:title": {
-  "src": "5ba8f8672479",
-  "en": "Invalid transitions in the history"
- },
- "c12-9/12:task": {
-  "src": "3fb2fc78d23f",
-  "en": "<p>In <code>sm_historico</code> (written before any validation existed), find the transitions that are not in <code>transicoes_status</code>. Columns: <code>pedido_id</code>, <code>de</code>, <code>para</code>.</p>"
- },
- "c12-9/12:hints/0": {
-  "src": "7b9fdbb0cca6",
-  "en": "For each event, the previous state is <code>lag(status) OVER (PARTITION BY pedido_id ORDER BY seq)</code>."
- },
- "c12-9/12:hints/1": {
-  "src": "4a42d1c05a95",
-  "en": "Discard the first event of each order (<code>de IS NULL</code>) and do an anti-join with <code>transicoes_status</code>."
- },
- "c12-9/12/x0:html": {
-  "src": "ec02cf8d8724",
-  "en": "<p>Order 3 skipped payment (pendente → enviado) and order 4 was canceled after being delivered. This is the query you run before turning on validation in a system that already has history: each row here is a case the business has to decide (fix the history, or add the transition because it is legitimate, like a return).</p>"
- },
  "c12-9/13:num": {
-  "src": "8c62bada6284",
-  "en": "Exercise 27"
- },
- "c12-9/13:title": {
-  "src": "c24a6e54a0f5",
-  "en": "Canceling what has already shipped"
- },
- "c12-9/13:task": {
-  "src": "38ec4f440992",
-  "en": "<p>Order 3 in <code>sm_pedidos</code> is <code>enviado</code>. Try to cancel it. The trigger must refuse with <code>23514</code>.</p>"
- },
- "c12-9/13:hints/0": {
-  "src": "9b8a1cf92e4c",
-  "en": "An <code>UPDATE</code> of <code>status</code>."
- },
- "c12-9/13/x0:html": {
-  "src": "ed9f9aa71492",
-  "en": "<p>According to the graph, <code>cancelado</code> is only reachable from <code>pendente</code> or <code>pago</code>. If the business decides that a shipped order can be canceled (with a pickup), the fix is an <code>INSERT INTO transicoes_status VALUES ('enviado', 'cancelado')</code>, without touching the code.</p>"
- },
- "c12-9/14:num": {
   "src": "61cba2ad62bf",
   "en": "Exercise 28"
  },
+ "c12-9/13:title": {
+  "src": "5ba8f8672479",
+  "en": "Invalid transitions in the history"
+ },
+ "c12-9/13:task": {
+  "src": "3fb2fc78d23f",
+  "en": "<p>In <code>sm_historico</code> (written before any validation existed), find the transitions that are not in <code>transicoes_status</code>. Columns: <code>pedido_id</code>, <code>de</code>, <code>para</code>.</p>"
+ },
+ "c12-9/13:hints/0": {
+  "src": "7b9fdbb0cca6",
+  "en": "For each event, the previous state is <code>lag(status) OVER (PARTITION BY pedido_id ORDER BY seq)</code>."
+ },
+ "c12-9/13:hints/1": {
+  "src": "4a42d1c05a95",
+  "en": "Discard the first event of each order (<code>de IS NULL</code>) and do an anti-join with <code>transicoes_status</code>."
+ },
+ "c12-9/13/x0:html": {
+  "src": "ec02cf8d8724",
+  "en": "<p>Order 3 skipped payment (pendente → enviado) and order 4 was canceled after being delivered. This is the query you run before turning on validation in a system that already has history: each row here is a case the business has to decide (fix the history, or add the transition because it is legitimate, like a return).</p>"
+ },
+ "c12-9/14:num": {
+  "src": "8c0688772ff6",
+  "en": "Exercise 29"
+ },
  "c12-9/14:title": {
+  "src": "c24a6e54a0f5",
+  "en": "Canceling what has already shipped"
+ },
+ "c12-9/14:task": {
+  "src": "38ec4f440992",
+  "en": "<p>Order 3 in <code>sm_pedidos</code> is <code>enviado</code>. Try to cancel it. The trigger must refuse with <code>23514</code>.</p>"
+ },
+ "c12-9/14:hints/0": {
+  "src": "9b8a1cf92e4c",
+  "en": "An <code>UPDATE</code> of <code>status</code>."
+ },
+ "c12-9/14/x0:html": {
+  "src": "ed9f9aa71492",
+  "en": "<p>According to the graph, <code>cancelado</code> is only reachable from <code>pendente</code> or <code>pago</code>. If the business decides that a shipped order can be canceled (with a pickup), the fix is an <code>INSERT INTO transicoes_status VALUES ('enviado', 'cancelado')</code>, without touching the code.</p>"
+ },
+ "c12-9/15:num": {
+  "src": "b39a7b323191",
+  "en": "Exercise 30"
+ },
+ "c12-9/15:title": {
   "src": "26319dc86c42",
   "en": "Reachable states"
  },
- "c12-9/14:task": {
+ "c12-9/15:task": {
   "src": "1b9f23342174",
   "en": "<p>Using <code>transicoes_status</code>, list every state reachable from <code>'pago'</code> through one or more transitions (not including <code>'pago'</code> itself, unless there is a cycle that leads back to it). Column: <code>status</code>.</p>"
  },
- "c12-9/14:hints/0": {
+ "c12-9/15:hints/0": {
   "src": "479680066348",
   "en": "Recursive CTE over the graph: the anchor is the edges leaving <code>'pago'</code>."
  },
- "c12-9/14:hints/1": {
+ "c12-9/15:hints/1": {
   "src": "1489a17e0747",
   "en": "Use <code>UNION</code> (not <code>UNION ALL</code>) so the recursion stops even if there are cycles."
  },
- "c12-9/14/x0:html": {
+ "c12-9/15/x0:html": {
   "src": "cc92bd8c70b4",
   "en": "<p>With <code>UNION</code>, each state enters once and the recursion ends when there is no new state, even in a graph with cycles (a return transition from <code>entregue</code> to <code>pago</code>, for example). With <code>UNION ALL</code> and a cycle, the query would not end. It is the same technique for reachability search in any graph stored as an edge list.</p>"
+ },
+ "c12-9/16:num": {
+  "src": "80e8d3b6d4f0",
+  "en": "Exercise 31"
+ },
+ "c12-9/16:title": {
+  "src": "0ea8f6c69386",
+  "en": "Cancel only if you still can"
+ },
+ "c12-9/16:task": {
+  "src": "22f4f85e5b68",
+  "en": "<p>The cancellation screen showed orders 2 and 6, both paid. Between the reading and the click, another session shipped order 2 (that's what the starter code simulates: keep those lines). Write one statement that cancels both <strong>only if they are still paid</strong> and returns one row for each: <code>id</code> and <code>cancelou</code> (<code>true</code> or <code>false</code>).</p>"
+ },
+ "c12-9/16:hints/0": {
+  "src": "f42400b20851",
+  "en": "The state that the screen read goes into the condition of the <code>UPDATE</code>. The order that changed isn't found, and there is no error."
+ },
+ "c12-9/16:hints/1": {
+  "src": "846a8e0b9447",
+  "en": "<code>UPDATE … RETURNING id</code> returns only the ones that changed. Put it in a <code>WITH</code> and compare it with the list of the two ids."
+ },
+ "c12-9/16:starter": {
+  "src": "8f63d1ca6e41",
+  "en": "INSERT INTO sm_pedidos VALUES (6, 'pago');\nUPDATE sm_pedidos SET status = 'enviado' WHERE id = 2;   -- the other session\n\n-- your statement:"
+ },
+ "c12-9/16:solution": {
+  "src": "968edeea43b5",
+  "en": "INSERT INTO sm_pedidos VALUES (6, 'pago');\nUPDATE sm_pedidos SET status = 'enviado' WHERE id = 2;   -- the other session\n\nWITH cancelados AS (\n  UPDATE sm_pedidos SET status = 'cancelado'\n  WHERE id IN (2, 6) AND status = 'pago'\n  RETURNING id\n)\nSELECT v.id, v.id IN (SELECT id FROM cancelados) AS cancelou\nFROM (VALUES (2), (6)) AS v(id);"
+ },
+ "c12-9/16/x0:html": {
+  "src": "066de8b93d83",
+  "en": "<p>Without <code>status = 'pago'</code>, the trigger rejects order 2 with <code>23514</code> and the whole statement is rolled back: order 6, which could be canceled, also stays as it was. With the condition, order 2 isn't found, 6 is canceled, and the application knows which was which.</p>"
+ },
+ "c12-9/16/x1:html": {
+  "src": "3aa94528bba6",
+  "en": "<p>For a single order, just look at the number of affected rows, which the driver returns (<code>rowCount</code> in <code>pg</code>). Zero isn't a failure: it's the news that the decision was made from an old reading, and the screen needs to read again.</p>"
  },
  "c12-10:title": {
   "src": "44ef4607e59a",
@@ -2026,8 +2083,8 @@
   "en": "<p>PostgreSQL has a <code>money</code> type. Avoid it: its input and output format depends on <code>lc_monetary</code> (in this database, <code>C</code>, which shows <code>$</code> and separates thousands with a comma), so the same dump restored on a server with another locale changes meaning; it has a fixed scale defined by the locale, does not store the currency, and division and multiplication by non-integers round in unobvious ways. <code>numeric</code> with a currency column, or a <code>bigint</code> of minimal units, are the serious choices.</p>"
  },
  "c12-10/15:num": {
-  "src": "8c0688772ff6",
-  "en": "Exercise 29"
+  "src": "26fe54042220",
+  "en": "Exercise 32"
  },
  "c12-10/15:title": {
   "src": "f493244bd53b",
@@ -2046,8 +2103,8 @@
   "en": "<p>The base value is 142.85; seven times that is 999.95, 5 cents are left over, and installments 1 to 5 get 142.86. Sum the column to check. Sending the cent to the first or to the last installment is a business rule (some prefer the last, so the first installment is a “round” number in the ad); what matters is that the rule exists and is the same everywhere installments are computed.</p>"
  },
  "c12-10/16:num": {
-  "src": "b39a7b323191",
-  "en": "Exercise 30"
+  "src": "3d767332bec3",
+  "en": "Exercise 33"
  },
  "c12-10/16:title": {
   "src": "2fa8f3cf490a",
@@ -2082,8 +2139,8 @@
   "en": "<p>Every table needs a key, and most end up with a surrogate key (no business meaning). The options in PostgreSQL:</p>"
  },
  "c12-11/1:html": {
-  "src": "057a987c6096",
-  "en": "<ul>\n  <li><strong><code>bigint GENERATED … AS IDENTITY</code></strong>: sequential integer, SQL standard. 8 bytes, compact index, inserts always at the end of the index.</li>\n  <li><strong><code>serial</code>/<code>bigserial</code></strong>: the old way. It is just a <code>DEFAULT nextval(...)</code> with a sequence “owned” by the column.</li>\n  <li><strong><code>uuid</code> v4</strong> (<code>gen_random_uuid()</code>): 16 random bytes. Can be generated anywhere without coordination, reveals neither volume nor order.</li>\n  <li><strong><code>uuid</code> v7</strong> (<code>uuidv7()</code>, native in PostgreSQL 18): 48 bits of millisecond timestamp followed by random bits. Sortable by creation time.</li>\n</ul>"
+  "src": "96b6c05476b6",
+  "en": "<ul>\n  <li><strong><code>bigint GENERATED … AS IDENTITY</code></strong>: sequential integer, SQL standard. 8 bytes, compact index, inserts always at the end of the index.</li>\n  <li><strong><code>serial</code>/<code>bigserial</code></strong>: the old way. It is just a <code>DEFAULT nextval(...)</code> with a sequence “owned” by the column.</li>\n  <li><strong><code>uuid</code> v4</strong> (<code>gen_random_uuid()</code>): 16 random bytes. Can be generated anywhere without coordination, reveals neither volume nor order.</li>\n  <li><strong><code>uuid</code> v7</strong> (<code>uuidv7()</code>, native in PostgreSQL 18): 48 bits of millisecond timestamp, 12 bits that PostgreSQL uses for the fraction of the millisecond, and the rest random. Sortable by creation time, and the values of a single session come out in order even within the same millisecond.</li>\n</ul>"
  },
  "c12-11/2:text": {
   "src": "1c222aeb3e28",
@@ -2131,82 +2188,94 @@
   "en": "<p>Three numbers tell the story. The uuid v4 index is the largest, with visibly less full leaves; the v7 one comes close to the <code>bigint</code> one in fill, larger only because each key is 16 bytes instead of 8. The <code>correlacao</code> column (from <code>pg_stats</code>) measures how closely the table's physical order follows the column's order: close to 1 for <code>bigint</code> and v7, close to 0 for v4. High correlation makes scans over an id range (and over “most recent”) read few heap pages. In production, with the table larger than memory, the difference turns into I/O: each insert with v4 needs the right index page in the cache, and it could be anywhere.</p>"
  },
  "c12-11/11:title": {
+  "src": "e95569227041",
+  "en": "Where the last 100 keys land"
+ },
+ "c12-11/11:caption": {
+  "src": "7e077151384a",
+  "en": "The leaves of the primary key index, from the smallest key to the largest, for the same 50,000 rows. Each leaf touched needs to be in memory, and after a checkpoint it goes whole into the WAL (<a href=\"#c22-9\">chapter 22</a>)."
+ },
+ "c12-11/12:title": {
   "src": "0e58a208bac2",
   "en": "What a uuid v7 carries"
  },
- "c12-11/12:html": {
+ "c12-11/13:html": {
   "src": "ae38342b7ed2",
   "en": "<p>v7 carries the creation instant, and anyone who sees the id can extract it. That is useful (sorting by id is sorting by creation, and you can partition by id range) and it is a leak: a customer id exposed in a URL reveals when the account was created. If that matters, expose a v4 (or another opaque identifier) in the API and use v7 or <code>bigint</code> internally. <code>uuid_extract_timestamp</code> of a v4 is <code>NULL</code>: there is no time inside it.</p>"
  },
- "c12-11/13:text": {
+ "c12-11/14:text": {
   "src": "2a70f23207e0",
   "en": "Natural or surrogate?"
  },
- "c12-11/14:html": {
+ "c12-11/15:html": {
   "src": "70dee746b462",
   "en": "<p>Natural keys (email, CPF, SKU, IBGE code) are tempting because they already exist and are already unique. The problem is that almost all of them change: emails change, SKUs are reused, CPFs are mistyped and corrected. A natural PK that changes requires <code>ON UPDATE CASCADE</code> on every FK, and each change rewrites rows in every child table. The practical recommendation: a surrogate key as the PK, the natural key as <code>UNIQUE NOT NULL</code> (to enforce the business rule). The exceptions are small, stable natural keys (ISO country and currency codes, the state abbreviation (UF)) and associative tables, whose natural key is the combination of the FKs, as we will see in the next section.</p>"
  },
- "c12-11/15:label": {
+ "c12-11/16:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c12-11/15:question": {
+ "c12-11/16:question": {
   "src": "99f3825dd862",
   "en": "An events table receives 5 thousand inserts per second and already has 2 billion rows, much larger than memory. Why does switching the PK from uuid v4 to uuid v7 reduce write I/O?"
  },
- "c12-11/15:why": {
+ "c12-11/16:why": {
   "src": "8d39f04152ba",
   "en": "<p>Both are 16 bytes. The difference is the distribution of the keys: v7 increases over time, so the index's “hot spot” is small and stays in memory; v4 spreads inserts uniformly, and with an index larger than the cache almost every insert causes a random read, plus splits that leave pages half full and generate more WAL (full page writes after a checkpoint).</p>"
  },
- "c12-11/15:options/A": {
+ "c12-11/16:options/A": {
   "src": "cba2fea0fc78",
   "en": "Because v7 takes fewer bytes than v4."
  },
- "c12-11/15:options/C": {
+ "c12-11/16:options/C": {
   "src": "2d5691472005",
   "en": "Because PostgreSQL does not index uuid v4 with a B-tree."
  },
- "c12-11/15:options/D": {
+ "c12-11/16:options/D": {
   "src": "b6ad46db4625",
   "en": "Because v7 makes the PK index unnecessary."
  },
- "c12-11/15:options/B": {
+ "c12-11/16:options/B": {
   "src": "6a3e415e0cc0",
   "en": "Because inserts with v7 land on the rightmost pages of the index, which stay in the cache; with v4, each insert may need a cold index page."
  },
- "c12-11/16:num": {
-  "src": "80e8d3b6d4f0",
-  "en": "Exercise 31"
+ "c12-11/17:num": {
+  "src": "d46bbf9e3e61",
+  "en": "Exercise 34"
  },
- "c12-11/16:title": {
+ "c12-11/17:title": {
   "src": "1cf99d821478",
   "en": "The id belongs to the database"
  },
- "c12-11/16:task": {
+ "c12-11/17:task": {
   "src": "d719d98d9d87",
   "en": "<p>The <code>auditoria</code> table has <code>id bigint GENERATED ALWAYS AS IDENTITY</code>. Try to insert a row providing <code>id = 1</code> explicitly (with <code>tabela = 'x'</code> and <code>operacao = 'INSERT'</code>), without <code>OVERRIDING</code>. It must fail with <code>428C9</code>.</p>"
  },
- "c12-11/16/x0:html": {
+ "c12-11/17:hints/0": {
+  "src": "2489348a4410",
+  "en": "<code>INSERT INTO auditoria (id, tabela, operacao) VALUES (…)</code>."
+ },
+ "c12-11/17/x0:html": {
   "src": "b3d3696a8850",
   "en": "<p><code>428C9</code> is <code>generated_always</code>. With <code>GENERATED BY DEFAULT AS IDENTITY</code>, the insert would be accepted and you would be back to the <code>serial</code> problem. <code>ALWAYS</code> is the safe choice for tables whose ids never come from outside; <code>BY DEFAULT</code> makes sense for tables that receive replicated or migrated data with preserved ids.</p>"
  },
- "c12-11/17:num": {
-  "src": "26fe54042220",
-  "en": "Exercise 32"
+ "c12-11/18:num": {
+  "src": "62f8d9931806",
+  "en": "Exercise 35"
  },
- "c12-11/17:title": {
+ "c12-11/18:title": {
   "src": "86d33ec87cbd",
   "en": "When was this id born?"
  },
- "c12-11/17:task": {
+ "c12-11/18:task": {
   "src": "845e38c47090",
   "en": "<p>Given the identifier <code>'01936f2c-4b7a-7c3e-8f00-000000000000'</code>, show the uuid's version and the instant embedded in it. Columns: <code>versao</code> and <code>criado_em</code>.</p>"
  },
- "c12-11/17:hints/0": {
+ "c12-11/18:hints/0": {
   "src": "cbef14e0b164",
   "en": "<code>uuid_extract_version</code> and <code>uuid_extract_timestamp</code>, with the literal cast to <code>uuid</code>."
  },
- "c12-11/17/x0:html": {
+ "c12-11/18/x0:html": {
   "src": "bed86b82d967",
   "en": "<p>The first 48 bits (<code>01936f2c4b7a</code>) are milliseconds since 1970: you can do the math by hand with <code>to_timestamp(x'01936f2c4b7a'::bigint / 1000.0)</code>. The digit <code>7</code> at the start of the third group is the version. That is why sorting by a uuid v7 sorts by creation, with millisecond granularity (PostgreSQL also guarantees monotonicity within the same session using extra sub-millisecond bits).</p>"
  },
@@ -2283,8 +2352,8 @@
   "en": "<p><code>current_user</code> is the database user, which in an application with a pool is always the same. Pass the application user in a session variable (<code>SET LOCAL app.usuario = '…'</code> at the start of the transaction, read with <code>current_setting('app.usuario', true)</code>). <code>TRUNCATE</code> does not fire row triggers (there is <code>AFTER TRUNCATE … FOR EACH STATEMENT</code>). The audit table grows without end: partition it by month and define retention. And auditing that the DBA can delete is weak for regulatory purposes; for that, send the events out of the database (logical decoding of the WAL, as Debezium does) or use an extension such as <code>pgaudit</code> for the server log.</p>"
  },
  "c12-12/12:num": {
-  "src": "3d767332bec3",
-  "en": "Exercise 33"
+  "src": "52a62a0f39e1",
+  "en": "Exercise 36"
  },
  "c12-12/12:title": {
   "src": "6c8920c094dc",
@@ -2303,8 +2372,8 @@
   "en": "<p>Since the PK prevents the same customer twice for the same product, <code>count(*)</code> is already the number of distinct customers. Without that PK (in an associative table with a surrogate id and no <code>UNIQUE</code> on the pair), you would need <code>count(DISTINCT cliente_id)</code>, and the duplicate would be a silent bug in every report that forgot the <code>DISTINCT</code>.</p>"
  },
  "c12-12/13:num": {
-  "src": "d46bbf9e3e61",
-  "en": "Exercise 34"
+  "src": "8bfbb4d938f4",
+  "en": "Exercise 37"
  },
  "c12-12/13:title": {
   "src": "513f3a3d16a2",

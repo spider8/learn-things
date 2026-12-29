@@ -393,8 +393,8 @@
   "en": "The sum that doesn't add up"
  },
  "c13-3/3:html": {
-  "src": "525e6c8698c1",
-  "en": "<p>The <code>float8</code> sums have residue past the tenth decimal place, and comparing them with the expected value gives false. Worse: the result can change with the order of the sum, that is, with the plan (a parallel aggregate sums in a different order). Notice that <code>valor::numeric</code> row by row fixes it: the cast from <code>float8</code> to <code>numeric</code> rounds to 15 significant digits (0.1 becomes 0.1), which discards the binary residue, and the sum in <code>numeric</code> is exact. The migration is that conversion, done once, on the column:</p>"
+  "src": "c8631557fa17",
+  "en": "<p>The <code>float8</code> sums have residue past the tenth decimal place, and comparing them with the expected value gives false. Worse: the result can change with the order of the sum, that is, with the plan (a parallel aggregate sums in a different order). Notice that <code>valor::numeric</code> row by row fixes it: the cast from <code>float8</code> to <code>numeric</code> rounds to 15 significant digits (<code>0.30000000000000004</code>, which is what 0.1 + 0.2 gives in <code>float8</code>, becomes <code>0.3</code>), which discards the binary residue, and the sum in <code>numeric</code> is exact. The migration is that conversion, done once, on the column:</p>"
  },
  "c13-3/4:title": {
   "src": "f549cbe6553c",
@@ -517,8 +517,8 @@
   "en": "timestamp without time zone"
  },
  "c13-3/19:html": {
-  "src": "d1f3d39da827",
-  "en": "<p><code>timestamp</code> (without time zone) stores a wall-clock date and time, without saying where. <code>timestamptz</code> stores an <strong>instant</strong> (internally in UTC) and displays it in the session's time zone. The <code>eventos_utc</code> table was written by a server configured for UTC, into a <code>timestamp</code> column. Now a session in São Paulo reads it:</p>",
+  "src": "429c56fb80d7",
+  "en": "<p>A <code>timestamp</code> without time zone is a wall-clock time that doesn't say where (<a href=\"#c02-4\">chapter 2</a>). The <code>eventos_utc</code> table was written by a server configured for UTC, into a <code>timestamp</code> column. Now a session in São Paulo reads it:</p>",
   "allow": "portuguese"
  },
  "c13-3/20:title": {
@@ -760,8 +760,8 @@
   "en": "NOT IN that returns nothing"
  },
  "c13-4/12:html": {
-  "src": "ed437f8a4f27",
-  "en": "<p>Zero. Not because every customer referred someone, but because the subquery contains a <code>NULL</code>. <code>x NOT IN (a, b, NULL)</code> is <code>x &lt;&gt; a AND x &lt;&gt; b AND x &lt;&gt; NULL</code>, and <code>x &lt;&gt; NULL</code> is <code>NULL</code>: the conjunction is never true. A single NULL in the list turns <code>NOT IN</code> into “no rows”, and that can happen in production the day someone stores the first NULL in the column. <code>NOT EXISTS</code> doesn't have this problem, and PostgreSQL executes it as an anti-join (<code>NOT IN</code> with a subquery, because of these semantics, can't be converted into an anti-join and becomes a filter with a <code>hashed SubPlan</code>, or worse, a subplan per row when the subquery doesn't fit in memory):</p>"
+  "src": "d6ee84c6dbb8",
+  "en": "<p>Zero, because the subquery contains a <code>NULL</code>, and a single one is enough for no row to pass (the reason is in <a href=\"#c01-8\">chapter 1</a>). In production, the report turns empty the day someone stores the first NULL in the column. <code>NOT EXISTS</code> doesn't have this problem, and PostgreSQL executes it as an anti-join (<code>NOT IN</code> with a subquery, because of these semantics, can't be converted into an anti-join and becomes a filter with a <code>hashed SubPlan</code>, or worse, a subplan per row when the subquery doesn't fit in memory):</p>"
  },
  "c13-4/13:title": {
   "src": "559779d766cd",
@@ -837,225 +837,237 @@
   "en": "March without the 31st"
  },
  "c13-5/3:html": {
-  "src": "811fe6fe3678",
-  "en": "<p>The order placed on the morning of the 31st disappears from the March report. The usual “fixes” make it worse: <code>BETWEEN '2025-03-01' AND '2025-04-01'</code> includes orders placed exactly at midnight on April 1, which also go into the April report (counted twice); <code>BETWEEN '2025-03-01' AND '2025-03-31 23:59:59'</code> loses the last second, since <code>timestamptz</code> has microsecond precision. The half-open interval (<code>&gt;= start AND &lt; end</code>) is the only form that partitions time with no gaps and no overlap, and it's the same convention as <code>[)</code> ranges.</p>",
+  "src": "5595f4efabe8",
+  "en": "<p>Order 209, placed on the 31st at 11:13, disappears from the March report. The usual “fixes” move the mistake elsewhere: one loses the last second of the month, the other counts midnight twice.</p>"
+ },
+ "c13-5/4:title": {
+  "src": "8ab7e185463a",
+  "en": "Which month each order falls in"
+ },
+ "c13-5/4:caption": {
+  "src": "6644a0f2d0da",
+  "en": "The end of March, written in four ways, and the April report, which starts at midnight on the 1st. The two orders without a number are imagined, to test the turn of the month."
+ },
+ "c13-5/5:html": {
+  "src": "0250f606eb15",
+  "en": "<p>The half-open interval (<code>&gt;= start AND &lt; end</code>) is the only form that partitions time with no gaps and no overlap, and it's the same convention as <code>[)</code> ranges.</p>",
   "allow": "code"
  },
- "c13-5/4:label": {
+ "c13-5/6:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c13-5/4:title": {
+ "c13-5/6:title": {
   "src": "fe463c8e2065",
   "en": "The bound's time zone"
  },
- "c13-5/4/0:html": {
+ "c13-5/6/0:html": {
   "src": "cc3a0742f3c6",
   "en": "<p><code>'2025-03-01'</code> compared with a <code>timestamptz</code> is interpreted in the session's time zone: midnight in Brasília here, midnight UTC on a server running in UTC. A report that runs in a job with <code>TimeZone = UTC</code> shifts three hours of orders between months. In report code, write the bound with an explicit time zone (<code>'2025-03-01 00:00-03'</code>) or pin the session's time zone (<code>SET LOCAL TimeZone</code>).</p>",
   "allow": "portuguese"
  },
- "c13-5/5:num": {
+ "c13-5/7:num": {
   "src": "2418af01c72c",
   "en": "Exercise 18"
  },
- "c13-5/5:title": {
+ "c13-5/7:title": {
   "src": "b24952e62db8",
   "en": "All of February"
  },
- "c13-5/5:task": {
+ "c13-5/7:task": {
   "src": "3c9cfcc8f107",
   "en": "<p>How many orders were placed in February 2025 (Brasília time)? One column, <code>pedidos</code>.</p>",
   "allow": "portuguese"
  },
- "c13-5/5:hints/0": {
+ "c13-5/7:hints/0": {
   "src": "510bbc7a13f0",
   "en": "The starting code misses February 28, except for midnight."
  },
- "c13-5/5/x0:html": {
+ "c13-5/7/x0:html": {
   "src": "ac3e9989c1a5",
   "en": "<p>For recurring periods (months, quarters), compute the end from the start, <code>criado_em &lt; '2025-02-01'::timestamptz + interval '1 month'</code>, instead of writing out the last day: you don't need to remember how many days each month has. Or use a range: <code>criado_em &lt;@ tstzrange('2025-02-01', '2025-03-01')</code>.</p>"
  },
- "c13-5/6:text": {
+ "c13-5/8:text": {
   "src": "b18e3dc738c6",
   "en": "Ambiguous GROUP BY and aggregates that don't match"
  },
- "c13-5/7:html": {
+ "c13-5/9:html": {
   "src": "7326d966ac79",
   "en": "<p>In MySQL with <code>ONLY_FULL_GROUP_BY</code> turned off (the default up to version 5.6; 5.7 turned it on), a column outside the <code>GROUP BY</code> returned the value from an arbitrary row in the group:</p>"
  },
- "c13-5/8:lang": {
+ "c13-5/10:lang": {
   "src": "f460c882a18c",
   "en": "mysql"
  },
- "c13-5/8:caption": {
+ "c13-5/10:caption": {
   "src": "deaa0c393a66",
   "en": "MySQL"
  },
- "c13-5/8:text": {
+ "c13-5/10:text": {
   "src": "0767ca76594f",
   "en": "-- \"the most expensive product in each category\": the name comes from an arbitrary row\nSELECT categoria_id, nome, MAX(preco) FROM produtos GROUP BY categoria_id;"
  },
- "c13-5/9:html": {
+ "c13-5/11:html": {
   "src": "a55d7ee1ea4b",
   "en": "<p>PostgreSQL rejects it with <code>42803</code>, as we saw in the chapter on logical order. But the version that compiles hides the same bug: replacing <code>nome</code> with <code>max(nome)</code> “to make it pass”:</p>"
  },
- "c13-5/10:title": {
+ "c13-5/12:title": {
   "src": "31d3111675e6",
   "en": "Two max() from different rows"
  },
- "c13-5/11:html": {
+ "c13-5/13:html": {
   "src": "a3b4581589e7",
   "en": "<p>In category 3, the greatest name in alphabetical order is “Notebook Pro 14” and the greatest price is 10,999, which belongs to the Notebook Gamer X. Each <code>max()</code> is computed independently; nothing ties the two to the same row. The correct ways to get “the row that has the maximum”: <code>DISTINCT ON</code>, <code>row_number()</code> in a subquery, or a <code>LATERAL</code> with <code>ORDER BY … LIMIT 1</code>. And when you really don't care which value comes back (because all values in the group are the same), say so with <code>any_value(col)</code>, available since PostgreSQL 16: whoever reads it knows it was intentional.</p>"
  },
- "c13-5/12:title": {
+ "c13-5/14:title": {
   "src": "ed75a38a3542",
   "en": "Tying name and price to the same row"
  },
- "c13-5/13:num": {
+ "c13-5/15:num": {
   "src": "e815d4ec5460",
   "en": "Exercise 19"
  },
- "c13-5/13:title": {
+ "c13-5/15:title": {
   "src": "eac78f883538",
   "en": "The most expensive, for real"
  },
- "c13-5/13:task": {
+ "c13-5/15:task": {
   "src": "589ecb487c80",
   "en": "<p>For each category, show the most expensive <strong>active</strong> product, with <code>categoria_id</code>, <code>nome</code> and <code>preco</code> from the same row. Price tie: lowest <code>id</code>.</p>"
  },
- "c13-5/13:hints/0": {
+ "c13-5/15:hints/0": {
   "src": "bb16b28ca490",
   "en": "<code>DISTINCT ON (categoria_id)</code> with <code>ORDER BY categoria_id, preco DESC, id</code>."
  },
- "c13-5/13/x0:html": {
+ "c13-5/15/x0:html": {
   "src": "14c8bd6afa2b",
   "en": "<p>The portable version: <code>SELECT categoria_id, nome, preco FROM (SELECT *, row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id) AS rn FROM produtos WHERE ativo) t WHERE rn = 1</code>. A third one that sometimes shows up: joining with <code>(SELECT categoria_id, max(preco) …)</code> on the (category, price) pair; it returns <em>all</em> the tied rows, which may or may not be what you want, and needs an explicit tie-breaker if it isn't.</p>"
  },
- "c13-5/14:text": {
+ "c13-5/16:text": {
   "src": "5fba8780c49e",
   "en": "count(*) to check existence"
  },
- "c13-5/15:html": {
+ "c13-5/17:html": {
   "src": "1adc8bc96f97",
   "en": "<p>“If the customer has any canceled order, show the warning.” The common implementation counts and compares with zero, in SQL or in the application:</p>"
  },
- "c13-5/16:title": {
+ "c13-5/18:title": {
   "src": "438c1b221ea1",
   "en": "Counting everything to find out whether one exists"
  },
- "c13-5/17:html": {
+ "c13-5/19:html": {
   "src": "0012483d1da8",
   "en": "<p>The first query goes through every access with status 404 (look at the scan's <code>rows=</code>) only to throw the number away at the end. The second stops at the first row found: the plan is an <code>InitPlan</code> with a scan that returns <code>rows=1</code>. In a filter with a correlated subquery (<code>WHERE (SELECT count(*) FROM … WHERE … = c.id) &gt; 0</code>), the difference is multiplied by the number of outer rows, and the planner can't turn the count into a semi-join the way it does with <code>EXISTS</code>.</p>"
  },
- "c13-5/18:num": {
+ "c13-5/20:num": {
   "src": "52ca9178491f",
   "en": "Exercise 20"
  },
- "c13-5/18:title": {
+ "c13-5/20:title": {
   "src": "d0ee6203e4e9",
   "en": "Customers with a canceled order"
  },
- "c13-5/18:task": {
+ "c13-5/20:task": {
   "src": "74e2c7960e47",
   "en": "<p>List the <code>id</code> and <code>nome</code> of the customers who have at least one order with status <code>'cancelado'</code>, using the form that stops at the first order found.</p>"
  },
- "c13-5/18:hints/0": {
+ "c13-5/20:hints/0": {
   "src": "4e79046b96b0",
   "en": "Semi-join: <code>WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND p.status = 'cancelado')</code>."
  },
- "c13-5/18/x0:html": {
+ "c13-5/20/x0:html": {
   "src": "9210bbf7115b",
   "en": "<p>Run <code>EXPLAIN</code> on your version: with <code>EXISTS</code>, the plan shows a <code>Semi Join</code> (or a <code>Hash Join</code> over the distinct customers). A plain <code>JOIN</code> with <code>DISTINCT</code> also gives the right result, but produces one row per canceled order before deduplicating. <code>IN (SELECT cliente_id FROM pedidos WHERE status = 'cancelado')</code> is equivalent to <code>EXISTS</code> and also becomes a semi-join; the NULL problem only affects <code>NOT IN</code>.</p>"
  },
- "c13-5/19:text": {
+ "c13-5/21:text": {
   "src": "ee9898f98d94",
   "en": "The spaghetti query"
  },
- "c13-5/20:html": {
+ "c13-5/22:html": {
   "src": "0a02e19b0732",
   "en": "<p>A query tries to answer everything at once: orders, amount paid and units bought per customer, joining every table and aggregating at the end. The result looks reasonable and is wrong:</p>"
  },
- "c13-5/21:title": {
+ "c13-5/23:title": {
   "src": "582feef62a75",
   "en": "One join, three aggregates, one of them inflated"
  },
- "c13-5/22:label": {
+ "c13-5/24:label": {
   "src": "451673cd1d3e",
   "en": "Fan-out: one payment repeated per item"
  },
- "c13-5/22:caption": {
+ "c13-5/24:caption": {
   "src": "7bc4c67d6344",
   "en": "A join with a 1:N relation (items) repeats the rows of the other one (payments). Any sum over the repeated table is multiplied by the number of items."
  },
- "c13-5/22:svg/0": {
+ "c13-5/24:svg/0": {
   "src": "b80395320719",
   "en": "order 10"
  },
- "c13-5/22:svg/1": {
+ "c13-5/24:svg/1": {
   "src": "41c3555dab58",
   "en": "3 items, 1 payment"
  },
- "c13-5/22:svg/2": {
+ "c13-5/24:svg/2": {
   "src": "f176cbd9abea",
   "en": "JOIN itens"
  },
- "c13-5/22:svg/3": {
+ "c13-5/24:svg/3": {
   "src": "037cd42e1522",
   "en": "item A · payment R$ 100"
  },
- "c13-5/22:svg/4": {
+ "c13-5/24:svg/4": {
   "src": "fb3866f93306",
   "en": "item B · payment R$ 100"
  },
- "c13-5/22:svg/5": {
+ "c13-5/24:svg/5": {
   "src": "0e062d226eb1",
   "en": "item C · payment R$ 100"
  },
- "c13-5/22:svg/6": {
+ "c13-5/24:svg/6": {
   "src": "eeaa1bae96bb",
   "en": "sum(pg.valor)"
  },
- "c13-5/22:svg/7": {
+ "c13-5/24:svg/7": {
   "src": "f01105f1f95e",
   "en": "R$ 300"
  },
- "c13-5/22:svg/8": {
+ "c13-5/24:svg/8": {
   "src": "48cb6d5b1ef9",
   "en": "the real one is R$ 100"
  },
- "c13-5/23:html": {
+ "c13-5/25:html": {
   "src": "d68579a5d29e",
   "en": "<p>The first query's <code>total_pago</code> is much larger than the real amount: each payment was repeated once per item in the order, because the join with <code>itens_pedido</code> multiplied the rows before the sum (the <em>fan-out</em>). The <code>count(DISTINCT p.id)</code> “worked”, which gives false confidence: someone saw that the order count matched and assumed the rest did too. The rule: <strong>aggregate each 1:N relation separately, at its own grain, and only then join</strong>. Each subquery (or CTE, or <code>LATERAL</code>) produces one row per customer, and the final join is 1:1:</p>"
  },
- "c13-5/24:title": {
+ "c13-5/26:title": {
   "src": "e1ce03b57cb2",
   "en": "Aggregate before joining"
  },
- "c13-5/25:html": {
-  "src": "6366a6c4cd83",
-  "en": "<p>Besides being correct, the decomposed version is testable: each CTE answers a question that can be checked on its own. PostgreSQL 12+ doesn't materialize CTEs used once (they're expanded into the plan as subqueries), so the filter <code>c.id IN (1, 2)</code> can be pushed down into them when the planner is able to. The spaghetti query has other symptoms besides fan-out: a <code>DISTINCT</code> at the top “to remove the duplicates” (which hide precisely the fan-out), giant <code>CASE</code> expressions that produce five reports in one query, and repeated scalar subqueries. Decomposing is almost always the first step to understanding, fixing and optimizing.</p>"
+ "c13-5/27:html": {
+  "src": "2861cc16bee4",
+  "en": "<p>Besides being correct, the decomposed version is testable: each CTE answers a question that can be checked on its own. PostgreSQL 12+ doesn't materialize CTEs used once (they're expanded into the plan as subqueries), so the filter <code>c.id IN (1, 2)</code> can be pushed down into them when the planner is able to. The spaghetti query has other symptoms besides fan-out: a <code>DISTINCT</code> at the top “to remove the duplicates” (which hides precisely the fan-out), giant <code>CASE</code> expressions that produce five reports in one query, and repeated scalar subqueries. Decomposing is almost always the first step to understanding, fixing and optimizing.</p>"
  },
- "c13-5/26:num": {
+ "c13-5/28:num": {
   "src": "25266529ac63",
   "en": "Exercise 21"
  },
- "c13-5/26:title": {
+ "c13-5/28:title": {
   "src": "2695380874d0",
   "en": "Undo the fan-out"
  },
- "c13-5/26:task": {
+ "c13-5/28:task": {
   "src": "bab6a5915c5c",
   "en": "<p>For each customer, <strong>including those who never bought anything</strong>, show the <code>id</code>, the number of orders (<code>pedidos</code>), the sum of payments with <code>pago_em</code> filled in (<code>total_pago</code>) and the number of reviews they wrote (<code>avaliacoes</code>), with 0 wherever there is nothing.</p>"
  },
- "c13-5/26:hints/0": {
+ "c13-5/28:hints/0": {
   "src": "8974328fdec7",
   "en": "Three 1:N relations from the customer: orders, payments (via orders) and reviews. Aggregate each one by <code>cliente_id</code> before joining."
  },
- "c13-5/26:hints/1": {
+ "c13-5/28:hints/1": {
   "src": "40ead9b63400",
   "en": "Start from <code>clientes</code> and use <code>LEFT JOIN</code> and <code>coalesce(…, 0)</code> for all three."
  },
- "c13-5/26/x0:html": {
+ "c13-5/28/x0:html": {
   "src": "2f4f22cb336f",
   "en": "<p>The version with everything in one join (<code>pedidos JOIN pagamentos LEFT JOIN avaliacoes</code>) would multiply each payment by the customer's number of reviews, and each review by the number of payments: a per-customer Cartesian product between two independent relations. A quick test to catch fan-out in code review: run the query with and without each join and see whether any aggregate changes when it shouldn't.</p>"
  },
@@ -1089,185 +1101,205 @@
   "en": "TABLESAMPLE"
  },
  "c13-6/6:html": {
-  "src": "343feb8943fe",
-  "en": "<p>Both samples come close to 1% of the 120 thousand rows (the <code>SYSTEM</code> one varies more, because it picks whole pages), but the <code>SYSTEM</code> sample comes from a handful of pages, while the <code>BERNOULLI</code> one spreads its rows across hundreds of them. (<code>ctid</code> is the row's physical address, <code>(page, position)</code>; the <code>ctid::text::point</code> trick extracts the page.) Look at the <code>Buffers</code> in the <code>EXPLAIN</code>: <code>SYSTEM</code> reads very few pages. For “5 random rows”, combine them: <code>TABLESAMPLE SYSTEM</code> with a percentage that yields a few dozen rows, and <code>ORDER BY random() LIMIT 5</code> over that small sample. The <code>tsm_system_rows</code> extension (not installed here) provides <code>SYSTEM_ROWS(n)</code>, which asks for a number of rows instead of a percentage.</p>",
+  "src": "b74790aa5a76",
+  "en": "<p>Both samples come close to 1% of the 120 thousand rows (the <code>SYSTEM</code> one varies more, because it picks whole pages), but the <code>SYSTEM</code> sample comes from a handful of pages, while the <code>BERNOULLI</code> one spreads its rows across hundreds of them. (<code>ctid</code> is the row's physical address, <code>(page, position)</code>; the <code>ctid::text::point</code> trick extracts the page.) Look at the <code>Buffers</code> in the <code>EXPLAIN</code>: <code>SYSTEM</code> reads eight pages.</p>",
   "allow": "code"
  },
- "c13-6/7:label": {
+ "c13-6/7:title": {
+  "src": "6a5dbed5ae16",
+  "en": "The 1,154 pages of acessos and the draw"
+ },
+ "c13-6/7:caption": {
+  "src": "325ed996e50b",
+  "en": "Change the seed a few times in each method and compare the estimate of errors with the table's. The draw is PostgreSQL's own; the burst, in 24 neighboring pages, is imagined."
+ },
+ "c13-6/8:html": {
+  "src": "ec3d93e1cf54",
+  "en": "<p>For “5 random rows”, combine them: <code>TABLESAMPLE SYSTEM</code> with a percentage that yields a few dozen rows, and <code>ORDER BY random() LIMIT 5</code> over that small sample. The <code>tsm_system_rows</code> extension (not installed here) provides <code>SYSTEM_ROWS(n)</code>, which asks for a number of rows instead of a percentage.</p>"
+ },
+ "c13-6/9:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c13-6/7:question": {
+ "c13-6/9:question": {
   "src": "6c8906296233",
   "en": "You want to estimate the proportion of accesses with errors in a 2-billion-row table, where errors happen in bursts (several in a row, stored in neighboring pages). Which sampling gives a reliable estimate without having to sort the table?"
  },
- "c13-6/7:why": {
+ "c13-6/9:why": {
   "src": "fc515ea11e8c",
   "en": "<p><code>SYSTEM</code> picks pages: if a burst of errors occupies a few pages, the sample gets the whole burst or nothing, and the variance of the estimate explodes. <code>BERNOULLI</code> reads everything but picks row by row. <code>ORDER BY random()</code> would give an equally good sample, but it would have to assign a number to each of the 2 billion rows and sort them. <code>id % 1000</code> is systematic and may coincide with some periodic pattern in the data (as happens in the <code>acessos</code> table itself, whose status is a function of <code>id</code>).</p>"
  },
- "c13-6/7:options/A": {
+ "c13-6/9:options/A": {
   "src": "7ea7bd9a339a",
   "en": "<code>TABLESAMPLE SYSTEM (0.1)</code>, because it's the fastest."
  },
- "c13-6/7:options/B": {
+ "c13-6/9:options/B": {
   "src": "df65d70c56ea",
   "en": "<code>TABLESAMPLE BERNOULLI (0.1)</code>: each row is picked independently, so bursts don't distort the sample."
  },
- "c13-6/8:num": {
+ "c13-6/10:num": {
   "src": "fa4b000c7954",
   "en": "Exercise 22"
  },
- "c13-6/8:title": {
+ "c13-6/10:title": {
   "src": "f4b0a8da3be8",
   "en": "Estimating from a sample"
  },
- "c13-6/8:task": {
+ "c13-6/10:task": {
   "src": "f4a23c77c7dd",
   "en": "<p>Estimate the percentage of accesses with status 404 using a 5% <code>BERNOULLI</code> sample with <code>REPEATABLE (7)</code>. One row with two columns: <code>amostra</code> (rows in the sample) and <code>pct_404</code> (percentage in the sample, with 2 decimal places).</p>"
  },
- "c13-6/8/x0:html": {
+ "c13-6/10/x0:html": {
   "src": "d8cf3bb7a3e9",
   "en": "<p>Compare with the exact value (<code>SELECT round(100.0 * avg((status = 404)::int), 2) FROM acessos</code>): the estimate is off by a few tenths of a percentage point, while processing 5% of the rows. For large tables, the I/O gain comes from <code>SYSTEM</code>, which reads fewer pages; <code>BERNOULLI</code> still reads the whole table, but only the sampled rows move on to the expensive stages of the query (joins, aggregations, functions).</p>"
  },
- "c13-6/9:text": {
+ "c13-6/11:text": {
   "src": "fb2ed94e3bf5",
   "en": "LIKE '%x%' as search"
  },
- "c13-6/10:html": {
+ "c13-6/12:html": {
   "src": "68f866742a93",
   "en": "<p>A B-tree index sorts values from beginning to end. <code>LIKE 'abc%'</code> (a prefix) becomes a range in the index; <code>LIKE '%abc%'</code> has nowhere to start, and PostgreSQL reads the whole table:</p>"
  },
- "c13-6/11:title": {
+ "c13-6/13:title": {
   "src": "bccb9ed55441",
   "en": "Leading wildcard: seq scan"
  },
- "c13-6/12:html": {
+ "c13-6/14:html": {
   "src": "19ac6b20b52f",
   "en": "<p>The <code>pg_trgm</code> extension (already created here) breaks text into trigrams (3-character sequences) and indexes those pieces in a GIN index. A <code>LIKE '%abc%'</code> becomes “rows that contain all the pattern's trigrams”, followed by a recheck:</p>"
  },
- "c13-6/13:title": {
+ "c13-6/15:title": {
   "src": "0ffda54d12c8",
   "en": "Trigram index"
  },
- "c13-6/14:html": {
-  "src": "f96706470898",
-  "en": "<p>Now the plan is a <code>Bitmap Index Scan</code> on the trigram index. The same index serves <code>ILIKE</code>, regular expressions (<code>~</code>, <code>~*</code>) and similarity search (<code>%</code>, <code>similarity()</code>), which tolerates typos. It doesn't solve everything: patterns shorter than 3 characters don't produce useful trigrams, the index is large and expensive to maintain on heavily written columns, and “search” in the linguistic sense (plurals, accents, relevance, multiple words) is a job for full-text search (<code>tsvector</code>, <code>tsquery</code>), the subject of the text search chapter.</p>"
+ "c13-6/16:html": {
+  "src": "2148ae125624",
+  "en": "<p>Now the plan is a <code>Bitmap Index Scan</code> on the trigram index. The trigrams with a space are for the start and the end of a word; on the side where the <code>%</code> touches the word, the database doesn't ask for its trigram (here, <code>17</code> followed by a space), because <code>/produtos/170</code> would match too. The same index serves <code>ILIKE</code>, regular expressions (<code>~</code>, <code>~*</code>) and similarity search (<code>%</code>, <code>similarity()</code>), which tolerates typos. It doesn't solve everything: patterns shorter than 3 characters don't produce useful trigrams, the index is large and expensive to maintain on heavily written columns, and “search” in the linguistic sense (plurals, accents, relevance, multiple words) is a job for full-text search (<code>tsvector</code>, <code>tsquery</code>), the subject of the text search chapter.</p>"
  },
- "c13-6/15:label": {
+ "c13-6/17:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c13-6/15:title": {
+ "c13-6/17:title": {
   "src": "4bb07679f022",
   "en": "Prefixes and collation"
  },
- "c13-6/15/0:html": {
-  "src": "d77088aeecef",
-  "en": "<p>Even <code>LIKE 'abc%'</code> only uses a plain B-tree if the column's collation is <code>C</code> (as in this database). With linguistic collations (<code>pt_BR.UTF-8</code>, ICU), the index order isn't byte order, and the planner can't turn the prefix into a range: create the index with <code>text_pattern_ops</code> (<code>CREATE INDEX ON t (col text_pattern_ops)</code>) for prefix searches.</p>"
+ "c13-6/17/0:html": {
+  "src": "c0e0cd85fcd1",
+  "en": "<p>Even <code>LIKE 'abc%'</code> only uses a plain B-tree if the column's collation compares by bytes (like this database's <code>C.UTF-8</code>). With linguistic collations (<code>pt_BR.UTF-8</code>, ICU), the index order isn't byte order, and the planner can't turn the prefix into a range: create the index with <code>text_pattern_ops</code> (<code>CREATE INDEX ON t (col text_pattern_ops)</code>) for prefix searches.</p>"
  },
- "c13-6/16:num": {
+ "c13-6/18:num": {
   "src": "1a5d98ccd399",
   "en": "Exercise 23"
  },
- "c13-6/16:title": {
+ "c13-6/18:title": {
   "src": "efc0ebe97888",
   "en": "Indexed substring search"
  },
- "c13-6/16:task": {
+ "c13-6/18:task": {
   "src": "81f9e55fcfb5",
   "en": "<p>The query below reads the whole <code>acessos</code> table. Create an index that lets PostgreSQL serve it without a seq scan.</p>\n    <p><code>SELECT id FROM acessos WHERE path LIKE '%/produtos/17%';</code></p>"
  },
- "c13-6/16:hints/0": {
+ "c13-6/18:hints/0": {
   "src": "d2f2b510a156",
   "en": "A B-tree can't serve a leading wildcard. Which extension indexes pieces of text?"
  },
- "c13-6/16/x0:html": {
+ "c13-6/18/x0:html": {
   "src": "a978975ef886",
   "en": "<p>The operator class <code>gin_trgm_ops</code> is what connects the index to the <code>LIKE</code>/<code>ILIKE</code>/<code>~</code> operators. There's also <code>gist_trgm_ops</code>, smaller and slower to search, which supports ordering by distance (<code>ORDER BY path &lt;-&gt; 'texto' LIMIT 10</code>, “the most similar”). Notice that <code>'/produtos/1%'</code> would also match 10 through 19: the index doesn't change the pattern's semantics.</p>"
  },
- "c13-6/17:text": {
+ "c13-6/19:text": {
   "src": "ca104fb24296",
   "en": "A function on the indexed column"
  },
- "c13-6/18:html": {
+ "c13-6/20:html": {
   "src": "40f43cc93c7c",
   "en": "<p>The index on <code>acessos(email)</code> stores the emails as they were written (with uppercase letters). A search that normalizes the column in the <code>WHERE</code> can't use it, because the index doesn't have <code>lower(email)</code>:</p>"
  },
- "c13-6/19:title": {
+ "c13-6/21:title": {
   "src": "73e57fe36d55",
   "en": "lower() on the column: the index doesn't help"
  },
- "c13-6/20:html": {
+ "c13-6/22:html": {
   "src": "2fb37b28a9a5",
   "en": "<p>The first one uses the index; the second goes back to a seq scan. The general rule: the planner uses an index when the expression in the <code>WHERE</code> is the same as the index's. The ways out are creating an expression index (<code>CREATE INDEX ON acessos (lower(email))</code>), normalizing the data on write (always store lowercase, with <code>CHECK (email = lower(email))</code>), or using <code>citext</code>. The most common case with dates is even trickier:</p>"
  },
- "c13-6/21:title": {
+ "c13-6/23:title": {
   "src": "44f5fb736a7e",
   "en": "Casting to date in the WHERE"
  },
- "c13-6/22:html": {
-  "src": "a983e89de527",
-  "en": "<p>The version with the cast reads everything; the version with a range uses the index on <code>criado_em</code>. And here an expression index isn't even an option:</p>"
+ "c13-6/24:title": {
+  "src": "4d0d9650c668",
+  "en": "The function on the column and the range"
  },
- "c13-6/23:title": {
+ "c13-6/24:caption": {
+  "src": "964128d6e60a",
+  "en": "The index stores the column, not a function of it. With the function, every row has to be computed; with the range, the two ends are enough."
+ },
+ "c13-6/25:html": {
+  "src": "f8b7be40560f",
+  "en": "<p>The version with the cast reads everything; the version with the range uses the index on <code>criado_em</code>. An index helps when the question becomes one continuous stretch of its order. When it does not, there are two ways out: change the question, as with the range, or create an index in the order of the question, as with <code>lower(email)</code>. With the date, the second way does not even exist:</p>"
+ },
+ "c13-6/26:title": {
   "src": "fe4f39687be6",
   "en": "You can't index timestamptz::date"
  },
- "c13-6/24:html": {
+ "c13-6/27:html": {
   "src": "2fcd2a6dec14",
   "en": "<p><code>42P17</code>: converting <code>timestamptz</code> to <code>date</code> depends on the session's <code>TimeZone</code> (the same instant is the 10th in São Paulo and the 11th in Tokyo), so it isn't <code>IMMUTABLE</code>, and functions in indexes have to be. You can index <code>(criado_em AT TIME ZONE 'America/Sao_Paulo')::date</code>, which is immutable because it pins the time zone, but the query has to use exactly that expression. Rewriting it as a range is almost always better: a single index serves every granularity (day, hour, month).</p>",
   "allow": "portuguese"
  },
- "c13-6/25:label": {
+ "c13-6/28:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c13-6/25:title": {
+ "c13-6/28:title": {
   "src": "9d4b326983b1",
   "en": "Implicit casts count too"
  },
- "c13-6/25/0:html": {
+ "c13-6/28/0:html": {
   "src": "c258b4788f6d",
   "en": "<p>Comparing a <code>bigint</code> column with a <code>numeric</code> parameter makes PostgreSQL convert the <em>column</em> to <code>numeric</code>, and the index stops helping. Drivers that send every number as <code>numeric</code>, or ORMs that generate <code>WHERE id::text = $1</code>, produce that plan without anyone writing a cast. When an <code>EXPLAIN</code> shows <code>Filter: ((id)::numeric = …)</code>, look at the parameter's type.</p>"
  },
- "c13-6/26:num": {
+ "c13-6/29:num": {
   "src": "6f36d4169f5c",
   "en": "Exercise 24"
  },
- "c13-6/26:title": {
+ "c13-6/29:title": {
   "src": "02da5775f397",
   "en": "Case-insensitive email"
  },
- "c13-6/26:task": {
+ "c13-6/29:task": {
   "src": "6c37d9c05c69",
   "en": "<p>The application looks up accesses by email ignoring case: <code>SELECT id FROM acessos WHERE lower(email) = 'u4321@exemplo.com';</code>. Create the index that lets this query run without a seq scan, without changing the query.</p>"
  },
- "c13-6/26:hints/0": {
+ "c13-6/29:hints/0": {
   "src": "12d1649aba85",
   "en": "An expression index needs the same expression as the <code>WHERE</code>, in double parentheses."
  },
- "c13-6/26/x0:html": {
+ "c13-6/29/x0:html": {
   "src": "ef847d07d5ff",
   "en": "<p>The expression index has its own statistics (<code>ANALYZE</code> collects the distribution of <code>lower(email)</code>), which helps the planner estimate well. The cost is computing <code>lower()</code> on every write. If the rule is that emails are case-insensitive, normalizing on write is simpler: one column, one plain index, and no query has to remember the <code>lower()</code>.</p>"
  },
- "c13-6/27:num": {
+ "c13-6/30:num": {
   "src": "dbdf390d9e74",
   "en": "Exercise 25"
  },
- "c13-6/27:title": {
+ "c13-6/30:title": {
   "src": "fdea998cfb62",
   "en": "One day's accesses, with an index"
  },
- "c13-6/27:task": {
+ "c13-6/30:task": {
   "src": "e17087df0754",
   "en": "<p>Count the accesses on March 10, 2025 (Brasília time) in a way that lets the index on <code>acessos(criado_em)</code> be used. One column, <code>acessos</code>. Check with <code>EXPLAIN</code> that there's no seq scan.</p>",
   "allow": "portuguese"
  },
- "c13-6/27:hints/0": {
+ "c13-6/30:hints/0": {
   "src": "e0b8a90ab5b7",
   "en": "Replace the cast with a half-open range. (The starter code also has the wrong day.)"
  },
- "c13-6/27/x0:html": {
+ "c13-6/30/x0:html": {
   "src": "e793abf692ba",
   "en": "<p>The range is interpreted in the session's time zone, which here is Brasília's, exactly as the cast to <code>date</code> would be: the results are the same, only the plan changes. For reports that need to be independent of the session, write the time zone in the literal: <code>'2025-03-10 00:00-03'</code>.</p>",
   "allow": "portuguese"
@@ -1341,58 +1373,70 @@
   "en": "A vulnerable function"
  },
  "c13-7/11:html": {
-  "src": "99216d635445",
-  "en": "<p>The term <code>x' OR '1'='1</code> closes the quote, adds an always-true condition and reopens the quote that the function closes: the query executed is <code>WHERE nome = 'x' OR '1'='1'</code>, and every customer comes back. In this function the damage stays within reach of a <code>SELECT</code> (reading what it shouldn't, including from other tables with <code>UNION</code>), because <code>RETURN QUERY EXECUTE</code> refuses more than one statement. In an application that concatenates and sends the text straight through, a term like <code>x'; DROP TABLE clientes; --</code> executes, and the damage depends on the user's privileges. The fix inside the database: pass values as parameters (<code>EXECUTE … USING</code>) or quote them with <code>format('%L')</code>; dynamic identifiers (a column or table name) with <code>format('%I')</code>, which should never receive free text without an allowlist:</p>"
+  "src": "0fd8dadd6841",
+  "en": "<p>The term <code>x' OR '1'='1</code> closes the quote, adds an always-true condition and reopens the quote that the function closes: the query executed is <code>WHERE nome = 'x' OR '1'='1'</code>, and every customer comes back.</p>"
  },
  "c13-7/12:title": {
+  "src": "9dc3281027d0",
+  "en": "The same term, glued into the text or sent apart"
+ },
+ "c13-7/12:caption": {
+  "src": "084ea6897782",
+  "en": "Type whatever you like in place of the name. In orange, what came from outside: glued in, it goes through the parser; as a parameter, it doesn't."
+ },
+ "c13-7/13:html": {
+  "src": "4a5355cc4c05",
+  "en": "<p>In this function the damage stays within reach of a <code>SELECT</code> (reading what it shouldn't, including from other tables with <code>UNION</code>), because <code>RETURN QUERY EXECUTE</code> refuses more than one statement. In an application that concatenates and sends the text straight through, a term like <code>x'; DROP TABLE clientes; --</code> executes, and the damage depends on the user's privileges. The fix inside the database: pass values as parameters (<code>EXECUTE … USING</code>) or quote them with <code>format('%L')</code>; dynamic identifiers (a column or table name) with <code>format('%I')</code>, which should never receive free text without an allowlist:</p>"
+ },
+ "c13-7/14:title": {
   "src": "97624f7e54ee",
   "en": "The safe version"
  },
- "c13-7/13:html": {
+ "c13-7/15:html": {
   "src": "4aff2c8d5c03",
   "en": "<p>With <code>USING</code>, the value is never interpreted as SQL: it arrives as a parameter, and the malicious search looks for a customer literally named <code>x' OR '1'='1</code>. The <code>format</code> call shows what <code>%L</code> does: it doubles the inner quotes and wraps the value in quotes. In the application the rule is the same, and the drivers do the work:</p>"
  },
- "c13-7/14:lang": {
+ "c13-7/16:lang": {
   "src": "fb9da861bdb8",
   "en": "typescript"
  },
- "c13-7/14:caption": {
+ "c13-7/16:caption": {
   "src": "d4a86cb946d4",
   "en": "TypeScript"
  },
- "c13-7/14:text": {
+ "c13-7/16:text": {
   "src": "8bda2e172a59",
   "en": "// Vulnerable: the value becomes part of the SQL text\nawait db.query(`SELECT * FROM clientes WHERE nome = '${req.query.nome}'`);\n\n// Correct: the SQL text is fixed, the value goes separately (extended protocol, $1)\nawait db.query('SELECT id, nome FROM clientes WHERE nome = $1', [req.query.nome]);\n\n// Dynamic identifier (sort order chosen by the user): an allowlist, never the raw text\nconst colunas = { nome: 'nome', cidade: 'cidade', criado: 'criado_em' } as const;\nconst col = colunas[req.query.ordem as keyof typeof colunas] ?? 'nome';\nawait db.query(`SELECT id, nome FROM clientes ORDER BY ${col} LIMIT 50`);"
  },
- "c13-7/15:label": {
+ "c13-7/17:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c13-7/15:title": {
+ "c13-7/17:title": {
   "src": "d3cad4de2688",
   "en": "Parameters don't solve everything"
  },
- "c13-7/15/0:html": {
+ "c13-7/17/0:html": {
   "src": "4c581dcd50bc",
   "en": "<p>Parameters (<code>$1</code>) only replace <em>values</em>. Table names, columns, sort direction, operators and dynamically built pieces of <code>WHERE</code> need an allowlist or <code>format('%I')</code>. <code>SECURITY DEFINER</code> functions with dynamic SQL are the worst place for an injection, because they run with the owner's privileges. The security chapter comes back to this with roles, least privilege and RLS.</p>"
  },
- "c13-7/16:num": {
+ "c13-7/18:num": {
   "src": "8c62bada6284",
   "en": "Exercise 27"
  },
- "c13-7/16:title": {
+ "c13-7/18:title": {
   "src": "e400108f92ce",
   "en": "Dynamic search without injection"
  },
- "c13-7/16:task": {
+ "c13-7/18:task": {
   "src": "bdb3d3cf6474",
   "en": "<p>Create the function <code>busca_por(coluna text, valor text) RETURNS SETOF clientes</code>, which returns the customers for whom the given column equals the value. The column is dynamic (it can be <code>'cidade'</code>, <code>'uf'</code>, <code>'nome'</code>…), and the function must not be vulnerable to injection through the value. The checker calls the function with a normal value and with a malicious value.</p>"
  },
- "c13-7/16:hints/0": {
+ "c13-7/18:hints/0": {
   "src": "d04ed31cdebf",
   "en": "Identifier with <code>format('%I', coluna)</code>; value with <code>USING</code> (or <code>%L</code>)."
  },
- "c13-7/16/x0:html": {
+ "c13-7/18/x0:html": {
   "src": "2eaf57e15220",
   "en": "<p><code>%I</code> quotes the identifier with double quotes when necessary, so <code>coluna = 'cidade = cidade OR true'</code> becomes a nonexistent column and raises an error, instead of becoming SQL. Even so, accepting any column name lets the caller search by columns you didn't intend to expose; in a public function, validate against a list (<code>IF coluna NOT IN ('cidade', 'uf') THEN RAISE …</code>). With <code>%I = $1</code> and <code>USING</code>, there's an extra advantage: the value goes as a typed parameter, without the cost of quoting and reparsing.</p>"
  },

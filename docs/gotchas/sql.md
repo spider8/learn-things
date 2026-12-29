@@ -364,3 +364,10 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   todas antes de apagar o esquema.
 - **Tabela `UNLOGGED` volta vazia depois de uma queda.** Não serve para mostrar o que o WAL recupera.
 - **Página do mapa de espaço livre também ganha imagem no WAL quando há checksums.** Contar imagens sem filtrar o fork conta páginas a mais.
+- **O `native.mjs` corrige o `guide.html` antes dos capítulos.** O `find` de um `cNN.mjs` casa com o texto já
+  corrigido, e um SVG que ele trocou não está mais lá do jeito que o `guide.html` mostra.
+- **Cada figura aparece uma vez só no guia.** Outro capítulo que precise dela põe um link para a seção.
+- **Teste que cria índice ou tabela em `loja_correcao` roda dentro de uma transação desfeita.** Sem isso o que
+  sobra muda o plano dos testes seguintes. E `RESET ALL` desfaz também o `search_path`.
+- **`Text("\(número)")` agrupa os milhares na língua do Mac.** Num id ou num bloco, use `Text(verbatim:)`.
+- **`chartPlotStyle` com `padding` tira os eixos do lugar do desenho por cima.** Dê a folga no domínio da escala.

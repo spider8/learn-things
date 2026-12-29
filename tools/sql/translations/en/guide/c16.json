@@ -19,49 +19,9 @@
   "src": "c727ea72819e",
   "en": "<ol>\n  <li><strong>Measure</strong> the real query, with real parameters, using <code>EXPLAIN (ANALYZE, BUFFERS)</code>. Write down the execution time and the buffers.</li>\n  <li><strong>Form a hypothesis</strong> from the plan: “the time is in the <code>Seq Scan</code> that discards 99% of the rows”, “the join estimate is 100 times below the actual count”, “the <code>Sort</code> is spilling to disk”.</li>\n  <li><strong>Change one thing</strong>: an index, a rewrite, an <code>ANALYZE</code>, a setting. One at a time, or you won't know what worked.</li>\n  <li><strong>Measure again</strong>, the same way. If it didn't improve, undo it. A useless index costs writes, space and planning time forever.</li>\n</ol>"
  },
- "c16-1/2:label": {
-  "src": "a5b476a0b0d2",
-  "en": "Optimization loop"
- },
- "c16-1/2:caption": {
-  "src": "dd8de08a44f1",
-  "en": "The optimization loop. The step people skip most is 4: measuring afterward, with the same parameters, and undoing what didn't help."
- },
- "c16-1/2:svg/0": {
-  "src": "c0c1690e4760",
-  "en": "1. measure"
- },
- "c16-1/2:svg/1": {
-  "src": "b91a0b7667d7",
-  "en": "EXPLAIN (ANALYZE, BUFFERS)"
- },
- "c16-1/2:svg/2": {
-  "src": "45cfba34b3aa",
-  "en": "2. hypothesis"
- },
- "c16-1/2:svg/3": {
-  "src": "35ce932e7753",
-  "en": "which node, why"
- },
- "c16-1/2:svg/4": {
-  "src": "12926cf98b90",
-  "en": "3. one change"
- },
- "c16-1/2:svg/5": {
-  "src": "ceace7d97d23",
-  "en": "index, rewrite, ANALYZE"
- },
- "c16-1/2:svg/6": {
-  "src": "3dfcbaad5189",
-  "en": "4. measure again"
- },
- "c16-1/2:svg/7": {
-  "src": "a519601e3500",
-  "en": "same parameters"
- },
- "c16-1/2:svg/8": {
-  "src": "dc0f94484869",
-  "en": "no better? undo it and go back to the hypothesis"
+ "c16-1/2:html": {
+  "src": "46da76a853f7",
+  "en": "<p>The step people skip most is the last one: measuring afterward, with the same parameters, and undoing what didn't help.</p>"
  },
  "c16-1/3:html": {
   "src": "cf72cd0fdf63",
@@ -119,51 +79,59 @@
   "src": "03ecf4936a9e",
   "en": "Steps 3 and 4: change one thing and measure again"
  },
- "c16-1/15:html": {
-  "src": "b492f341b5e1",
-  "en": "<p>Compare the two plans by the number of buffers and by <code>Execution Time</code>. The new plan is a <code>Bitmap Index Scan</code> on the composite index followed by a <code>Bitmap Heap Scan</code>, which visits only the pages that contain candidate rows (<code>Heap Blocks: exact=…</code>).</p>"
+ "c16-1/15:title": {
+  "src": "7c44f16f0f14",
+  "en": "The same report, before and after the index"
  },
- "c16-1/16:label": {
+ "c16-1/15:caption": {
+  "src": "cafbf9426d4e",
+  "en": "The four questions, in order, and the line of the plan that answers each one. Switch plans without leaving the question."
+ },
+ "c16-1/16:html": {
+  "src": "acb61392df46",
+  "en": "<p>The new plan is a <code>Bitmap Index Scan</code> on the composite index followed by a <code>Bitmap Heap Scan</code>, which visits only the pages that contain candidate rows (<code>Heap Blocks: exact=…</code>).</p>"
+ },
+ "c16-1/17:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c16-1/16:title": {
+ "c16-1/17:title": {
   "src": "e4ae4b097bdd",
   "en": "EXPLAIN ANALYZE really runs the statement"
  },
- "c16-1/16/0:html": {
+ "c16-1/17/0:html": {
   "src": "de6963bd3e7d",
   "en": "<p><code>EXPLAIN ANALYZE DELETE …</code> deletes the rows. <code>EXPLAIN ANALYZE</code> of an <code>UPDATE</code> fires triggers, writes WAL and holds locks. In production, measure DML inside <code>BEGIN; EXPLAIN ANALYZE …; ROLLBACK;</code>. And remember that a volatile function called in the query (one that sends email, calls <code>nextval</code>) runs too.</p>"
  },
- "c16-1/17:text": {
+ "c16-1/18:text": {
   "src": "d40f993cb414",
   "en": "Precautions so the measurement is worth something"
  },
- "c16-1/18:html": {
+ "c16-1/19:html": {
   "src": "8edab485cec0",
   "en": "<ul>\n  <li><strong>Cold and warm cache.</strong> The first run reads from disk; the second finds everything in memory. Run two or three times and compare equivalent runs. In production, what matters is the system's normal regime, which is usually a warm cache for recent data.</li>\n  <li><strong>Real parameters.</strong> <code>WHERE status = 'cancelada'</code> (4% of the rows) and <code>WHERE status = 'entregue'</code> (93%) are different queries to the planner, with different plans. Measure the values the application actually sends, including the worst ones.</li>\n  <li><strong>The cost of observing.</strong> <code>ANALYZE</code> with <code>TIMING</code> reads the clock on every row of every node; on nodes with millions of rows that adds up. <code>EXPLAIN (ANALYZE, TIMING OFF)</code> keeps counts and buffers without that overhead.</li>\n  <li><strong>Planning costs too.</strong> A high <code>Planning Time</code> (tens of milliseconds) shows up with many tables, many indexes or many partitions. Prepared statements solve part of that.</li>\n</ul>"
  },
- "c16-1/19:num": {
+ "c16-1/20:num": {
   "src": "f5b9babc8778",
   "en": "Exercise 1"
  },
- "c16-1/19:title": {
+ "c16-1/20:title": {
   "src": "124fdf188013",
   "en": "Make the coupon report use an index"
  },
- "c16-1/19:task": {
+ "c16-1/20:task": {
   "src": "1168e45953dc",
   "en": "<p>The query below runs every minute on a dashboard. Create the index that eliminates the <code>Seq Scan</code> on <code>vendas</code>. Try to make a <strong>partial</strong> index, one that stores only the rows that have a coupon.</p>\n    <p><code>SELECT cupom, count(*), sum(total) FROM vendas WHERE cupom = 'PROMO3' GROUP BY cupom;</code></p>"
  },
- "c16-1/19:hints/0": {
+ "c16-1/20:hints/0": {
   "src": "150476a926f2",
   "en": "A partial index has a <code>WHERE</code> in its definition: <code>CREATE INDEX … ON vendas (cupom) WHERE …</code>."
  },
- "c16-1/19:hints/1": {
+ "c16-1/20:hints/1": {
   "src": "e0193301939d",
   "en": "The planner must prove that the query's predicate implies the index's: <code>cupom = 'PROMO3'</code> implies <code>cupom IS NOT NULL</code>."
  },
- "c16-1/19/x0:html": {
+ "c16-1/20/x0:html": {
   "src": "4a780ac42c04",
   "en": "<p>The partial index stores about 1% of the rows, so it is small, fits in cache and is cheap to maintain on <code>INSERT</code>s (rows without a coupon don't even go into it). The planner uses a partial index whenever it can prove that the query's <code>WHERE</code> implies the index's <code>WHERE</code>. It proves simple implications (<code>col = constant</code> implies <code>col IS NOT NULL</code>; <code>x &gt; 10</code> implies <code>x &gt; 5</code>), but proves nothing through functions or generic parameters: a prepared statement with <code>cupom = $1</code> and a generic plan cannot use an index <code>WHERE cupom = 'PROMO3'</code>.</p>",
   "allow": "code"
@@ -178,220 +146,228 @@
   "allow": "code"
  },
  "c16-2/1:html": {
-  "src": "70ff34456d24",
-  "en": "<p>The rule that settles 90% of cases: <strong>leave the column alone on one side of the operator</strong>. The index stores the values of <code>criado_em</code>, sorted. It does not store <code>criado_em::date</code>, nor <code>lower(email)</code>, nor <code>total * 1.1</code>. Any transformation of the column forces the database to compute the expression row by row, which means reading everything.</p>"
+  "src": "3a748102eb5f",
+  "en": "<p>The rule that settles 90% of cases: <strong>leave the column alone on one side of the operator</strong>. The index stores the values of <code>criado_em</code>, sorted. It does not store <code>criado_em::date</code>, nor <code>lower(email)</code>, nor <code>total * 1.1</code>. Any transformation of the column forces the database to compute the expression row by row, which means reading everything. Chapter 13 showed this with <code>::date</code> and <code>lower()</code>; arithmetic and the type of a parameter have the same effect:</p>"
  },
- "c16-2/2:text": {
+ "c16-2/2:title": {
+  "src": "54582b0ddaae",
+  "en": "The column alone on one side"
+ },
+ "c16-2/2:caption": {
+  "src": "935267bf6888",
+  "en": "Arithmetic on the constant is done once, before the search starts. Arithmetic on the column is done once per row, and the index is left out."
+ },
+ "c16-2/3:text": {
   "src": "f292b4788b3a",
   "en": "A function on the column: ::date and date_trunc"
  },
- "c16-2/3:html": {
+ "c16-2/4:html": {
   "src": "20301543e7aa",
   "en": "<p>“Sales on March 10” gets written like this with alarming frequency:</p>"
  },
- "c16-2/4:title": {
+ "c16-2/5:title": {
   "src": "fd9c6aa1e9b4",
   "en": "Before: a cast on the column"
  },
- "c16-2/5:html": {
-  "src": "bde86cbce2ee",
-  "en": "<p>There is an index on <code>criado_em</code>, but the plan is a <code>Seq Scan</code> with <code>Filter: ((criado_em)::date = …)</code>. Note the estimate too: the planner has no statistics for the expression <code>criado_em::date</code> and guesses a default selectivity (0.5% for equality). Here the guess happens to land in the same order of magnitude as the real count; with a different data distribution it misses by orders of magnitude, and the error propagates to the nodes above. The rewrite is a half-open range on the raw column:</p>"
+ "c16-2/6:html": {
+  "src": "3ead47379ad6",
+  "en": "<p>It's the case from the <a href=\"#c13-6\">section on queries that don't scale</a>: there is an index on <code>criado_em</code>, and the plan is a <code>Seq Scan</code> with <code>Filter: ((criado_em)::date = …)</code>. There is a second kind of damage, in the estimate: with no statistics for the expression, the planner assumes 0.5% of the table, 600 rows. It got 330, and the guess came close by chance; with other data it misses by a lot, and the error climbs to the nodes above. The rewrite is a half-open range:</p>"
  },
- "c16-2/6:title": {
+ "c16-2/7:title": {
   "src": "9e2032697cba",
   "en": "After: a range on the column"
  },
- "c16-2/7:html": {
+ "c16-2/8:html": {
   "src": "026a1fdc8e25",
   "en": "<p>Now the <code>Index Cond</code> has both bounds and the number of buffers drops from over a thousand to a handful. Note also that the literals were converted to <code>timestamptz</code> in the session time zone (<code>-03</code>): the conversion happens once, on the constant side, which is exactly where it belongs.</p>"
  },
- "c16-2/8:html": {
+ "c16-2/9:html": {
   "src": "85f67513fbb6",
   "en": "<p>The same goes for <code>date_trunc('month', criado_em) = '2025-03-01'</code>, <code>extract(year FROM criado_em) = 2025</code>, <code>to_char(criado_em, 'YYYY-MM') = '2025-03'</code>. They all become ranges:</p>"
  },
- "c16-2/9:title": {
+ "c16-2/10:title": {
   "src": "53c8d0da54fb",
   "en": "date_trunc versus a range, side by side"
  },
- "c16-2/10:html": {
+ "c16-2/11:html": {
   "src": "bda32f2795ae",
   "en": "<p>In the second plan, look at the upper bound: <code>date '2025-03-01' + interval '1 month'</code> produces a <code>timestamp</code> <em>without</em> time zone. Comparing <code>timestamptz</code> with <code>timestamp</code> has its own operator in the same B-tree family (it interprets the <code>timestamp</code> in the session time zone), so the index still applies. Mixing date types is safe for the index; applying a function to the column is not.</p>"
  },
- "c16-2/11:label": {
+ "c16-2/12:label": {
   "src": "86e48f9205c0",
   "en": "Note"
  },
- "c16-2/11:title": {
+ "c16-2/12:title": {
   "src": "7c21c9fe7a2f",
   "en": "Sometimes the right move is to index the expression"
  },
- "c16-2/11/0:html": {
-  "src": "ed475cabf9a6",
-  "en": "<p>If you don't control the query (an ORM, a BI tool) or if the expression is the natural form of the question, create an <em>expression index</em>: <code>CREATE INDEX ON usuarios (lower(email))</code>. The query must use <em>exactly</em> the same expression. For <code>timestamptz</code>, <code>date_trunc('day', criado_em)</code> and <code>criado_em::date</code> can't even be indexed: they depend on the session's <code>TimeZone</code>, so they are only <code>STABLE</code> (<code>CREATE INDEX</code> fails with <code>42P17</code>). The forms with an explicit time zone are <code>IMMUTABLE</code> and indexable: <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code> (the three-argument version) and <code>(criado_em AT TIME ZONE 'America/Sao_Paulo')::date</code>. Even so, to filter by day, a range on the raw column makes an extra index unnecessary.</p>"
+ "c16-2/12/0:html": {
+  "src": "b58894cb2bee",
+  "en": "<p>If you don't control the query (an ORM, a BI tool) or if the expression is the natural form of the question, create an <em>expression index</em> (<a href=\"#c14-4\">chapter 14</a>): <code>CREATE INDEX ON usuarios (lower(email))</code>. For <code>timestamptz</code>, <code>date_trunc('day', criado_em)</code> and <code>criado_em::date</code> can't even be indexed: they depend on the session's <code>TimeZone</code>, so they are only <code>STABLE</code> (<code>CREATE INDEX</code> fails with <code>42P17</code>). The forms with an explicit time zone are <code>IMMUTABLE</code> and indexable: <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code> (the three-argument version) and <code>(criado_em AT TIME ZONE 'America/Sao_Paulo')::date</code>. Even so, to filter by day, a range on the raw column makes an extra index unnecessary.</p>"
  },
- "c16-2/12:title": {
+ "c16-2/13:title": {
   "src": "24f4e14be3ea",
   "en": "A time-zone-dependent expression can't be indexed"
  },
- "c16-2/13:text": {
+ "c16-2/14:text": {
   "src": "7e25d2892350",
   "en": "Text functions: lower, upper, trim"
  },
- "c16-2/14:html": {
+ "c16-2/15:html": {
   "src": "741a4ce5182d",
   "en": "<p>Case-insensitive email lookup is the classic case. A third of the emails in this table have uppercase letters (<code>User300@Exemplo.com</code>):</p>"
  },
- "c16-2/15:title": {
+ "c16-2/16:title": {
   "src": "1b9acc97903e",
   "en": "lower() on the column ignores the index on email"
  },
- "c16-2/16:html": {
+ "c16-2/17:html": {
   "src": "99b4fd5a71ed",
   "en": "<p>Two ways out. The first is an expression index, which matches the query as it is:</p>"
  },
- "c16-2/17:title": {
+ "c16-2/18:title": {
   "src": "20abe8b84c40",
   "en": "An expression index matches the query"
  },
- "c16-2/17:sql": {
+ "c16-2/18:sql": {
   "src": "f43ea067b144",
   "en": "CREATE INDEX usuarios_lower_email_idx ON usuarios (lower(email));\nANALYZE usuarios;   -- collects statistics for the indexed expression\n\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, email FROM usuarios WHERE lower(email) = 'user300@exemplo.com';"
  },
- "c16-2/18:html": {
+ "c16-2/19:html": {
   "src": "3ed2a051be77",
   "en": "<p>The <code>ANALYZE</code> after the index is not decoration: PostgreSQL keeps statistics for index expressions (they appear in <code>pg_stats</code> with the index name as <code>tablename</code>), and without them the estimate stays the default guess. The second way out is to fix the model: normalize the email on write (always store it lowercase, with a <code>CHECK (email = lower(email))</code>) or use the <code>citext</code> type, whose equality operator already ignores case and is indexable.</p>"
  },
- "c16-2/19:text": {
+ "c16-2/20:text": {
   "src": "55c23a00d203",
   "en": "Implicit casts: when the parameter's type defeats the index"
  },
- "c16-2/20:html": {
+ "c16-2/21:html": {
   "src": "a2570ede0b1c",
   "en": "<p>This is the most treacherous one, because the query looks right. PostgreSQL resolves <code>column = value</code> by choosing an operator. If the value's type doesn't match the column's and there is no “cross-type” operator in the index's family, it converts <em>the column</em>, and the index stops being useful.</p>",
   "allow": "code"
  },
- "c16-2/21:title": {
+ "c16-2/22:title": {
   "src": "b11bd345309b",
   "en": "int compared with numeric: the column gets converted"
  },
- "c16-2/21:sql": {
+ "c16-2/22:sql": {
   "src": "803089e66ac2",
   "en": "EXPLAIN (COSTS OFF) SELECT * FROM vendas WHERE id = 1234;       -- int = int\nEXPLAIN (COSTS OFF) SELECT * FROM vendas WHERE id = 1234::bigint; -- int = bigint: integer_ops family, ok\nEXPLAIN (COSTS OFF) SELECT * FROM vendas WHERE id = 1234.0;     -- int becomes numeric: Seq Scan"
  },
- "c16-2/22:html": {
+ "c16-2/23:html": {
   "src": "c6bd86ce0a10",
   "en": "<p>The three conditions you'll see in the plans tell the story: <code>Index Cond: (id = 1234)</code>, then <code>Index Cond: (id = '1234'::bigint)</code> (there is an <code>int4 = int8</code> operator in the B-tree integer family) and finally <code>Filter: ((id)::numeric = 1234.0)</code>. In an application, this happens when the driver sends the parameter typed as <code>numeric</code> or <code>float8</code>, or when a prepared statement declares the wrong type:</p>"
  },
- "c16-2/23:title": {
+ "c16-2/24:title": {
   "src": "44cee3a8ff82",
   "en": "A prepared statement with the wrong type"
  },
- "c16-2/23:sql": {
+ "c16-2/24:sql": {
   "src": "f6a87459f73e",
   "en": "DEALLOCATE ALL;  -- PREPARE is not undone by ROLLBACK; clears earlier runs\nPREPARE busca_venda(numeric) AS SELECT * FROM vendas WHERE id = $1;\nEXPLAIN (COSTS OFF) EXECUTE busca_venda(1234);\n\nPREPARE busca_venda_ok(int) AS SELECT * FROM vendas WHERE id = $1;\nEXPLAIN (COSTS OFF) EXECUTE busca_venda_ok(1234);"
  },
- "c16-2/24:html": {
+ "c16-2/25:html": {
   "src": "eb93598c5b7d",
   "en": "<p>Another real case: <code>char(n)</code> compared with <code>text</code>. The untyped literal (<code>'00098765431'</code>) is resolved as <code>bpchar</code> and uses the index; a parameter explicitly typed <code>text</code> (which is what many drivers send for strings) forces <code>documento::text</code>:</p>"
  },
- "c16-2/25:title": {
+ "c16-2/26:title": {
   "src": "b5e58b095f7d",
   "en": "char(11) versus text"
  },
- "c16-2/26:label": {
+ "c16-2/27:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c16-2/26:title": {
+ "c16-2/27:title": {
   "src": "f4c83a6b1261",
   "en": "Column and parameter types must match"
  },
- "c16-2/26/0:html": {
+ "c16-2/27/0:html": {
   "src": "9b743c6e13e6",
   "en": "<p>Look in the plan for <code>(column)::type</code> on the left side of a <code>Filter</code>. It is almost always an implicit cast on the column. In Node, <code>pg</code> sends parameters as untyped text (the server infers the type, which usually works), but ORMs and query builders sometimes annotate types (<code>$1::numeric</code>, <code>$1::text</code>). Prefer <code>text</code> over <code>char(n)</code> in the schema: <code>char(n)</code> has odd space semantics and only creates this kind of trap.</p>",
   "allow": "code"
  },
- "c16-2/27:text": {
+ "c16-2/28:text": {
   "src": "0a4021824394",
   "en": "Arithmetic on the column"
  },
- "c16-2/28:html": {
+ "c16-2/29:html": {
   "src": "758f7038316e",
   "en": "<p>“Sales whose total with a 10% markup exceeds 549”: written the way the business rule reads, the column ends up inside the expression.</p>"
  },
- "c16-2/29:title": {
+ "c16-2/30:title": {
   "src": "d83607211499",
   "en": "Arithmetic on the column versus arithmetic on the constant"
  },
- "c16-2/29:sql": {
+ "c16-2/30:sql": {
   "src": "475d129d95a0",
   "en": "CREATE INDEX vendas_total_idx ON vendas (total);\n\nEXPLAIN (ANALYZE, BUFFERS) SELECT count(*) FROM vendas WHERE total * 1.1 > 549;\nEXPLAIN (ANALYZE, BUFFERS) SELECT count(*) FROM vendas WHERE total > 549 / 1.1;\n\n-- the rewrite must return the same set\nSELECT (SELECT count(*) FROM vendas WHERE total * 1.1 > 549) AS original,\n       (SELECT count(*) FROM vendas WHERE total > 549 / 1.1) AS reescrita;"
  },
- "c16-2/30:html": {
+ "c16-2/31:html": {
   "src": "5b4cc67df72d",
   "en": "<p>In the second form the planner folds <code>549 / 1.1</code> into a constant before planning (note the value with many decimal places in the <code>Index Cond</code>) and uses the index. Be careful with equivalence: moving the arithmetic is algebra, and algebra with rounded <code>numeric</code>, <code>integer</code> (integer division!) or <code>float</code> can change results at the edges. <code>x * 2 &gt;= 7</code> with <code>x int</code> is not the same as <code>x &gt;= 7 / 2</code> (which is <code>x &gt;= 3</code>, and lets 3 through). That's why the example ends by checking the counts.</p>"
  },
- "c16-2/31:num": {
+ "c16-2/32:num": {
   "src": "0d7c3f08e1f3",
   "en": "Exercise 2"
  },
- "c16-2/31:title": {
+ "c16-2/32:title": {
   "src": "b0ce2eaf3709",
   "en": "One day of sales, with an index"
  },
- "c16-2/31:task": {
+ "c16-2/32:task": {
   "src": "b179fd97abe2",
   "en": "<p>Rewrite the query below so it uses the index <code>vendas_criado_em_idx</code>, returning exactly the same result (columns <code>vendas</code> and <code>receita</code>). Check the plan with <code>EXPLAIN</code> before you verify.</p>\n    <p><code>SELECT count(*) AS vendas, sum(total) AS receita FROM vendas WHERE criado_em::date = '2025-08-15';</code></p>"
  },
- "c16-2/31:hints/0": {
+ "c16-2/32:hints/0": {
   "src": "79641dcfadc1",
   "en": "Replace the cast with a half-open range on <code>criado_em</code>."
  },
- "c16-2/31/x0:html": {
+ "c16-2/32/x0:html": {
   "src": "020b24ca67e6",
   "en": "<p><code>criado_em::date</code> converts in the session time zone (<code>America/Sao_Paulo</code>), and the <code>'2025-08-15'</code> literals also become midnight in that zone, which is why the two sets match. If the application runs with <code>TimeZone = UTC</code>, the cast version and the range version still agree with each other, but the “day” becomes the UTC day. Use <code>'2025-08-15 00:00-03'</code> if the business day is fixed. Avoid <code>BETWEEN '2025-08-15' AND '2025-08-15 23:59:59'</code>: it loses fractions of a second.</p>"
  },
- "c16-2/32:num": {
+ "c16-2/33:num": {
   "src": "c0e119a10855",
   "en": "Exercise 3"
  },
- "c16-2/32:title": {
+ "c16-2/33:title": {
   "src": "2787b62b3952",
   "en": "The ORM sends lower(email)"
  },
- "c16-2/32:task": {
+ "c16-2/33:task": {
   "src": "305f0626fad0",
   "en": "<p>The ORM generates the query below and you can't change it. Create the object that makes PostgreSQL stop reading the whole <code>usuarios</code> table.</p>\n    <p><code>SELECT id, nome FROM usuarios WHERE lower(email) = 'user4242@exemplo.com';</code></p>"
  },
- "c16-2/32:hints/0": {
+ "c16-2/33:hints/0": {
   "src": "741b2c3b6c68",
   "en": "The index must contain the same expression that appears in the <code>WHERE</code>."
  },
- "c16-2/32/x0:html": {
+ "c16-2/33/x0:html": {
   "src": "088b0e27e26e",
   "en": "<p>An expression index requires an <code>IMMUTABLE</code> function (<code>lower</code> is one) and a syntactic match: an index on <code>lower(email)</code> doesn't help <code>upper(email) = …</code> or <code>lower(trim(email)) = …</code>. If email uniqueness should ignore case, the same index can be <code>UNIQUE</code>: <code>CREATE UNIQUE INDEX ON usuarios (lower(email))</code> prevents <code>Ana@x.com</code> and <code>ana@x.com</code> from coexisting, something a plain <code>UNIQUE (email)</code> doesn't do.</p>"
  },
- "c16-2/33:num": {
+ "c16-2/34:num": {
   "src": "84b7cbb05181",
   "en": "Exercise 4"
  },
- "c16-2/33:title": {
+ "c16-2/34:title": {
   "src": "0c0e88e9975f",
   "en": "The driver sends text"
  },
- "c16-2/33:task": {
+ "c16-2/34:task": {
   "src": "e5296cdaa3ed",
   "en": "<p>The application looks up users by document number, and the driver types the parameter as <code>text</code>. Without changing the query or the column's type, make the plan use an index.</p>\n    <p><code>SELECT id, nome FROM usuarios WHERE documento = '00098765431'::text;</code></p>"
  },
- "c16-2/33:hints/0": {
+ "c16-2/34:hints/0": {
   "src": "fa8c1a7e7b7d",
   "en": "Look at the <code>Filter</code> in the current plan: which expression is PostgreSQL computing on every row?"
  },
- "c16-2/33:hints/1": {
+ "c16-2/34:hints/1": {
   "src": "69f6c2fc3caf",
   "en": "Index that expression: <code>((documento::text))</code>, with double parentheses."
  },
- "c16-2/33/x0:html": {
+ "c16-2/34/x0:html": {
   "src": "2459f8db5277",
   "en": "<p>The plan showed <code>Filter: ((documento)::text = …)</code>: the cast is the expression that needs to be indexed. It works, but it's a band-aid: there are now two indexes on the same data. The real fix is to align the types, either by changing the column to <code>text</code> (with <code>CHECK (length(documento) = 11)</code>) or by having the application send the parameter untyped or as <code>bpchar</code>. The double parentheses are required in expression indexes that aren't a simple function call.</p>"
  },
@@ -412,8 +388,8 @@
   "en": "A prefix uses the index, a suffix doesn't"
  },
  "c16-3/3:html": {
-  "src": "24ff52552d8a",
-  "en": "<p>In the first plan, the <code>Index Cond</code> shows the range derived from the prefix, and the original <code>LIKE</code> stays as a checking <code>Filter</code>. This only works here because the database uses the <code>C</code> collation. With a linguistic collation (<code>pt_BR.UTF-8</code>, <code>en_US.UTF-8</code>), the index order is not byte order, and the prefix only becomes a range in an index created with <code>text_pattern_ops</code> (<code>CREATE INDEX ON usuarios (email text_pattern_ops)</code>), which compares byte by byte and, in exchange, can't serve <code>ORDER BY email</code> in that collation.</p>"
+  "src": "ed4127ff88c0",
+  "en": "<p>In the first plan, the <code>Index Cond</code> shows the range derived from the prefix, and the original <code>LIKE</code> stays as a checking <code>Filter</code>. This only works here because the database's collation (<code>C.UTF-8</code>) compares by bytes. With a linguistic collation (<code>pt_BR.UTF-8</code>, <code>en_US.UTF-8</code>), the index order is not byte order, and the prefix only becomes a range in an index created with <code>text_pattern_ops</code> (<code>CREATE INDEX ON usuarios (email text_pattern_ops)</code>), which compares byte by byte and, in exchange, can't serve <code>ORDER BY email</code> in that collation.</p>"
  },
  "c16-3/4:html": {
   "src": "ade27cc2b1c8",
@@ -448,8 +424,8 @@
   "en": "OR across the join: the whole join, filtered at the end"
  },
  "c16-3/12:html": {
-  "src": "13030e2bfdcd",
-  "en": "<p>Note the <code>Join Filter</code> with the <code>OR</code> and the huge <code>Rows Removed by Join Filter</code>: all 120 thousand sales went through the join. The rewrite splits the two questions, each with its own index path, and combines them with <code>UNION ALL</code>. To avoid returning the same row twice (a sale by user 42 that also has the coupon), the second branch excludes what the first one already got:</p>"
+  "src": "996dad104618",
+  "en": "<p>Look at the <code>Join Filter</code> with the <code>OR</code> and at the huge <code>Rows Removed by Join Filter</code>: all 120,000 sales went through the join. The rewrite splits the two questions, each with its own index path, and joins them with <code>UNION ALL</code>. To avoid returning the same row twice (a sale by user 43 that also has the coupon), the second branch excludes what the first one already took:</p>"
  },
  "c16-3/13:title": {
   "src": "54790dc3f486",
@@ -620,117 +596,120 @@
   "src": "8bcb124a9bb6",
   "en": "<p>Each individual query in the loop is fast (one index scan). The problem is the sum. A round trip to the database costs the network time (from 0.1 ms within the same availability zone to several milliseconds across regions), plus parsing, planning, execution, serialization and event-loop scheduling. Multiplied by 2,000, it becomes seconds. And it holds a pool connection the whole time.</p>"
  },
- "c16-4/3:text": {
+ "c16-4/3:title": {
+  "src": "5227a6ffb7d7",
+  "en": "Where the two seconds are"
+ },
+ "c16-4/3:caption": {
+  "src": "a4b8ca5464f8",
+  "en": "The messages of each way and where the time goes. The database times were measured with these tables; the network is the one you choose."
+ },
+ "c16-4/4:text": {
   "src": "fc43962aef47",
   "en": "Simulating N+1 inside the database"
  },
- "c16-4/4:html": {
+ "c16-4/5:html": {
   "src": "db0cabe0afe5",
   "en": "<p>A PL/pgSQL loop has no network, so you can isolate the server-side cost. The example runs one query per user from Bahia and measures the time with <code>clock_timestamp()</code> (which advances during the transaction, unlike <code>now()</code>):</p>"
  },
- "c16-4/5:title": {
+ "c16-4/6:title": {
   "src": "a70e9130d0e1",
   "en": "N+1 without a network: one query per user"
  },
- "c16-4/5:sql": {
-  "src": "be4aeaa0a7cf",
-  "en": "DO $$\nDECLARE\n  u record; n int := 0; s numeric;\n  t0 timestamptz := clock_timestamp();\nBEGIN\n  FOR u IN SELECT id FROM usuarios WHERE uf = 'BA' LOOP\n    SELECT sum(total) INTO s FROM vendas WHERE usuario_id = u.id;\n    n := n + 1;\n  END LOOP;\n  RAISE NOTICE '% queries in % ms', n,\n    round(extract(epoch FROM clock_timestamp() - t0) * 1000);\nEND $$;",
-  "allow": "literals"
- },
- "c16-4/6:html": {
+ "c16-4/7:html": {
   "src": "ed0e88375732",
   "en": "<p>Now add network latency with <code>pg_sleep</code>. The request is 0.2 ms per round trip, but the timer rounds up and each real pause ends up closer to 1 ms, a common latency for a managed database in another availability zone. So the example doesn't take long, it uses only the first 500 users from Bahia:</p>"
  },
- "c16-4/7:title": {
+ "c16-4/8:title": {
   "src": "1793473864df",
   "en": "The same loop with a “network” in between"
  },
- "c16-4/7:sql": {
+ "c16-4/8:sql": {
   "src": "333c1881163c",
   "en": "DO $$\nDECLARE\n  u record; n int := 0; s numeric;\n  t0 timestamptz := clock_timestamp();\nBEGIN\n  FOR u IN SELECT id FROM usuarios WHERE uf = 'BA' AND id <= 5000 LOOP\n    PERFORM pg_sleep(0.0002);            -- simulated round trip\n    SELECT sum(total) INTO s FROM vendas WHERE usuario_id = u.id;\n    n := n + 1;\n  END LOOP;\n  RAISE NOTICE '% queries in % ms (with simulated latency)', n,\n    round(extract(epoch FROM clock_timestamp() - t0) * 1000);\nEND $$;",
   "allow": "literals"
  },
- "c16-4/8:html": {
+ "c16-4/9:html": {
   "src": "cb24cfc9efc7",
   "en": "<p>Compare with a single query that does the same work for the 2,000 users:</p>"
  },
- "c16-4/9:title": {
+ "c16-4/10:title": {
   "src": "7828b2f79bd3",
   "en": "One query instead of N"
  },
- "c16-4/10:html": {
+ "c16-4/11:html": {
   "src": "09043e4963ed",
   "en": "<p>Compare the messages from the two loops: the work in the database is the same, and the latency multiplied by N dominates the total time. An honest caveat: inside the server, the join version is not necessarily cheaper than the loop. It reads the whole <code>vendas</code> table in a <code>Hash Join</code>, while the loop does 2,000 small index lookups. The join's gain comes from eliminating the round trips, not from doing less work in the database. When the set is small relative to the table, a single query with <code>= ANY</code> does the index lookups <em>and</em> eliminates the round trips:</p>"
  },
- "c16-4/11:title": {
+ "c16-4/12:title": {
   "src": "e202e149646b",
   "en": "Batch: one query, one array of ids"
  },
- "c16-4/12:html": {
+ "c16-4/13:html": {
   "src": "caf66eeb89d8",
   "en": "<p>Note two things. The <code>Bitmap Index Scan</code> estimate is well below the actual count: the planner doesn't know the size of an array that only exists at execution time and assumes a small array. And note <code>Index Searches</code>, much smaller than the 500 ids: since PostgreSQL 17, a <code>= ANY(array)</code> on a B-tree walks the index in order, skipping between the array values and reusing the page when neighboring values sit on the same leaf, instead of descending from the root once per element.</p>"
  },
- "c16-4/13:html": {
+ "c16-4/14:html": {
   "src": "8d0846f12f00",
   "en": "<p>A correlated scalar subquery in the <code>SELECT</code> is the same pattern inside the database: the plan shows it as a <code>SubPlan</code> with <code>loops=</code> equal to the number of outer rows. The joins section compares that form with a join and with <code>LATERAL</code>.</p>"
  },
- "c16-4/14:label": {
+ "c16-4/15:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c16-4/14:title": {
+ "c16-4/15:title": {
   "src": "f352a37a6694",
   "en": "ORMs: include, don't iterate"
  },
- "c16-4/14/0:html": {
+ "c16-4/15/0:html": {
   "src": "be11aefb95c2",
   "en": "<p>In Prisma, TypeORM, Sequelize or Drizzle, N+1 shows up when you access a relation inside a loop. The antidotes are the same in all of them: load the relation along with the parent (<code>include</code>, <code>relations</code>, <code>with</code>), which generates a join or a batched <code>IN</code>, or aggregate in the database. To detect it, count queries per request (driver log, <code>pg_stat_statements</code> with <code>calls</code> much higher than the number of requests, or a tracer such as OpenTelemetry). An endpoint that runs 300 identical queries changing only the parameter is an N+1.</p>"
  },
- "c16-4/15:num": {
+ "c16-4/16:num": {
   "src": "31d774355b16",
   "en": "Exercise 8"
  },
- "c16-4/15:title": {
+ "c16-4/16:title": {
   "src": "e4ab7aee9749",
   "en": "Undo the loop"
  },
- "c16-4/15:task": {
+ "c16-4/16:task": {
   "src": "aacdccd2d275",
   "en": "<p>The application code below does an N+1. Write a single query that returns the same result: for each user with <code>uf = 'SC'</code> and <code>id</code> between 14900 and 15100, the columns <code>usuario_id</code>, <code>vendas</code> (count) and <code>receita</code> (sum of <code>total</code>, 0 if there are no sales). Users without sales must appear.</p>\n    <p><code>for (const u of await q(\"SELECT id FROM usuarios WHERE uf='SC' AND id BETWEEN 14900 AND 15100\")) { r = await q(\"SELECT count(*), coalesce(sum(total),0) FROM vendas WHERE usuario_id=$1\", [u.id]) }</code></p>"
  },
- "c16-4/15:hints/0": {
+ "c16-4/16:hints/0": {
   "src": "3bbf5c683933",
   "en": "The loop returns one row per user, even without sales: that's a <code>LEFT JOIN</code>."
  },
- "c16-4/15:hints/1": {
+ "c16-4/16:hints/1": {
   "src": "ed34d2f6e644",
   "en": "<code>count(v.id)</code> counts zero for users without sales; <code>count(*)</code> would count 1."
  },
- "c16-4/15/x0:html": {
+ "c16-4/16/x0:html": {
   "src": "850444cf4f9c",
   "en": "<p>Half of these users (id above 15000) never bought anything. With an inner <code>JOIN</code> they disappear; with <code>count(*)</code> they show up with 1 sale. These two traps are why N+1 rewrites “break” reports: the original loop had <code>LEFT JOIN</code> semantics built in. An alternative is <code>LEFT JOIN LATERAL (SELECT count(*), sum(total) FROM vendas WHERE usuario_id = u.id) x ON true</code>, which keeps the shape of the loop and uses the index per user.</p>"
  },
- "c16-4/16:num": {
+ "c16-4/17:num": {
   "src": "8d6060ede114",
   "en": "Exercise 9"
  },
- "c16-4/16:title": {
+ "c16-4/17:title": {
   "src": "ad6c2b9aa70b",
   "en": "DataLoader with ordering and missing ids"
  },
- "c16-4/16:task": {
+ "c16-4/17:task": {
   "src": "d8e0cd81359a",
   "en": "<p>A DataLoader receives the array of ids <code>'{15003, 42, 7, 1999}'</code> and must return one row per array position, <strong>in the same order</strong>, with each user's number of sales (0 if none). Columns: <code>pos</code> (position in the array, starting at 1), <code>usuario_id</code>, <code>vendas</code>. Order by <code>pos</code>.</p>"
  },
- "c16-4/16:hints/0": {
+ "c16-4/17:hints/0": {
   "src": "e879d373e14f",
   "en": "<code>unnest(array) WITH ORDINALITY AS t(usuario_id, pos)</code> returns each element with its position."
  },
- "c16-4/16:hints/1": {
+ "c16-4/17:hints/1": {
   "src": "69cafd3bd3b6",
   "en": "To count without losing the missing ones, use <code>LEFT JOIN LATERAL (SELECT count(*) …) ON true</code> or a <code>LEFT JOIN</code> with <code>GROUP BY</code>."
  },
- "c16-4/16/x0:html": {
+ "c16-4/17/x0:html": {
   "src": "06fa427d35f0",
   "en": "<p>A DataLoader's contract is to return results in the order of the keys, with an “empty” for keys without a result. <code>WITH ORDINALITY</code> handles the order in the database; the <code>LATERAL</code> with an aggregate always returns exactly one row (an aggregate without <code>GROUP BY</code> returns one row even with no input), which is why <code>CROSS JOIN</code> is enough here. In the application, the parameter becomes <code>$1::int[]</code>: a single prepared query serves any batch size.</p>"
  },
@@ -750,188 +729,208 @@
   "src": "7a5a33b8b209",
   "en": "<p>Look at the node below the <code>Limit</code>: <code>rows=100020</code>. And note the middle node: the existing index is only on <code>criado_em</code>, so the planner uses an <code>Incremental Sort</code> to order the <code>criado_em</code> ties by <code>id</code> (each instant has three sales). There is a second problem, one of correctness: if rows are inserted or deleted before the current page while the user is browsing, the <code>OFFSET</code> shifts the set and items show up twice or disappear.</p>"
  },
- "c16-5/3:text": {
+ "c16-5/3:title": {
+  "src": "e06d44787577",
+  "en": "A sale arrives between page 1 and page 2"
+ },
+ "c16-5/3:caption": {
+  "src": "3c6672f29fdd",
+  "en": "The same list, from the newest sale to the oldest, with three ways of asking for the second page."
+ },
+ "c16-5/4:text": {
   "src": "8808d6519a1d",
   "en": "Keyset (seek): continue where you left off"
  },
- "c16-5/4:html": {
+ "c16-5/5:html": {
   "src": "1d2919bca3c1",
   "en": "<p>Keyset pagination keeps the sort key of the last row seen and asks for “the next 20 after it”. With ordering by <code>(criado_em, id)</code>, a <em>row value</em> comparison expresses exactly that:</p>"
  },
- "c16-5/5:html": {
+ "c16-5/6:html": {
   "src": "e28ece509d26",
   "en": "<p>The last row of page 5,000 (position 100,000) is sale 100000, from <code>2025-10-31 05:42:18-03</code>; it's the cursor used below. <code>(criado_em, id) &gt; (x, y)</code> means <code>criado_em &gt; x OR (criado_em = x AND id &gt; y)</code>, lexicographic order. The <code>id</code> is there as a tie-breaker so the key is unique; without it, rows with the same <code>criado_em</code> would be skipped or repeated at page boundaries.</p>"
  },
- "c16-5/6:title": {
+ "c16-5/7:title": {
   "src": "689d1b17dca0",
   "en": "Keyset with the index that already exists"
  },
- "c16-5/7:html": {
+ "c16-5/8:html": {
   "src": "78e7df500407",
   "en": "<p>Even without the ideal index, the planner is clever: it extracts <code>criado_em &gt;= x</code> from the row comparison as an <code>Index Cond</code> on the single-column index, applies the full comparison as a <code>Filter</code> and sorts the ties with an <code>Incremental Sort</code>. The right index is the composite one, in the same order as the <code>ORDER BY</code>, and with it the whole row comparison becomes an index condition:</p>"
  },
- "c16-5/8:title": {
+ "c16-5/9:title": {
   "src": "141a4566abf9",
   "en": "Keyset with the composite index"
  },
- "c16-5/8:sql": {
+ "c16-5/9:sql": {
   "src": "3990f9993455",
   "en": "DROP INDEX vendas_criado_em_idx;               -- only in this example (the transaction is rolled back)\nCREATE INDEX vendas_criado_em_id_idx ON vendas (criado_em, id);\n\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, criado_em, total\nFROM vendas\nWHERE (criado_em, id) > ('2025-10-31 05:42:18-03', 100000)\nORDER BY criado_em, id\nLIMIT 20;"
  },
- "c16-5/9:html": {
+ "c16-5/10:html": {
   "src": "883f0bb8685d",
   "en": "<p>The plan becomes a <code>Limit</code> over an <code>Index Scan using vendas_criado_em_id_idx</code> with <code>Index Cond: (ROW(criado_em, id) &gt; ROW(…))</code>, with no sort node. The buffers read stay in single digits, and they don't depend on page depth.</p>"
  },
- "c16-5/10:label": {
+ "c16-5/11:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c16-5/10:title": {
+ "c16-5/11:title": {
   "src": "9f089836f691",
   "en": "Write the row comparison, not the expanded OR"
  },
- "c16-5/10/0:html": {
+ "c16-5/11/0:html": {
   "src": "5e7588b0abde",
   "en": "<p>The two forms are logically equivalent, but the planner treats the row comparison as a single range condition on the composite index. The expanded <code>OR</code> (<code>criado_em &gt; x OR (criado_em = x AND id &gt; y)</code>) doesn't become an index condition and ends up as a <code>Filter</code>, reading the index from the start. The next example shows the difference.</p>"
  },
- "c16-5/11:title": {
+ "c16-5/12:title": {
   "src": "cc36f33e591b",
   "en": "The expanded OR reads the index from the start"
  },
- "c16-5/12:text": {
+ "c16-5/13:text": {
   "src": "603b368def3f",
   "en": "Measuring depth"
  },
- "c16-5/13:html": {
+ "c16-5/14:title": {
+  "src": "2dd4d4a4aafa",
+  "en": "What page 5,001 costs"
+ },
+ "c16-5/14:caption": {
+  "src": "9ec803524141",
+  "en": "What each form reads to return 20 sales, with the composite index. Go back to page 1: there, all three cost the same."
+ },
+ "c16-5/15:html": {
   "src": "98139a85da26",
   "en": "<p>The example below measures, for several depths, the time for five consecutive pages with <code>OFFSET</code> and with keyset. The numbers vary with the machine; the shape of the curve doesn't. Note also that the time for <code>OFFSET 100000</code> here is much lower than the <code>Execution Time</code> of the <code>EXPLAIN ANALYZE</code> above: per-row instrumentation is expensive when the node processes 100 thousand rows.</p>"
  },
- "c16-5/14:title": {
+ "c16-5/16:title": {
   "src": "1709fe0ec94c",
   "en": "OFFSET versus keyset at several depths"
  },
- "c16-5/14:sql": {
+ "c16-5/16:sql": {
   "src": "73774936e237",
   "en": "CREATE INDEX vendas_criado_em_id_idx ON vendas (criado_em, id);\nDO $$\nDECLARE\n  prof int; t0 timestamptz; ms_offset numeric; ms_keyset numeric;\n  k_em timestamptz; k_id int;\nBEGIN\n  FOREACH prof IN ARRAY ARRAY[0, 1000, 10000, 50000, 100000] LOOP\n    t0 := clock_timestamp();\n    FOR rep IN 1..5 LOOP\n      PERFORM id FROM vendas ORDER BY criado_em, id OFFSET prof LIMIT 20;\n    END LOOP;\n    ms_offset := extract(epoch FROM clock_timestamp() - t0) * 1000;\n\n    -- the key of the previous page's last row (the client would already have it)\n    SELECT criado_em, id INTO k_em, k_id FROM vendas ORDER BY criado_em, id OFFSET greatest(prof - 1, 0) LIMIT 1;\n    t0 := clock_timestamp();\n    FOR rep IN 1..5 LOOP\n      PERFORM id FROM vendas WHERE (criado_em, id) > (k_em, k_id) ORDER BY criado_em, id LIMIT 20;\n    END LOOP;\n    ms_keyset := extract(epoch FROM clock_timestamp() - t0) * 1000;\n\n    RAISE NOTICE 'depth %: OFFSET % ms, keyset % ms (5 pages)', prof, round(ms_offset), round(ms_keyset);\n  END LOOP;\nEND $$;",
   "allow": "literals"
  },
- "c16-5/15:text": {
+ "c16-5/17:text": {
   "src": "76b4d5bc51f0",
   "en": "Mixed directions"
  },
- "c16-5/16:html": {
+ "c16-5/18:html": {
   "src": "15ef0f81cfca",
   "en": "<p>Row comparison only works when all columns go in the same direction. For <code>ORDER BY total DESC, id ASC</code>, there is no <code>(total, id) &lt;&gt; (x, y)</code> that expresses “lower total, or equal total and higher id”. Three ways out: write the expanded <code>OR</code> and accept a worse plan; change the tie-breaker to the same direction (<code>ORDER BY total DESC, id DESC</code>, almost always acceptable for the product); or, for numeric columns, index a negated expression.</p>"
  },
- "c16-5/17:title": {
+ "c16-5/19:title": {
   "src": "ad5bf601db1f",
   "en": "Same direction: the index is read backward"
  },
- "c16-5/18:html": {
+ "c16-5/20:html": {
   "src": "5b3858db1fe6",
   "en": "<p><code>Index Only Scan Backward</code>: a B-tree can be traversed in both directions, so <code>(total, id)</code> serves <code>ORDER BY total DESC, id DESC</code> without needing a <code>DESC</code> index. Indexes with declared directions (<code>(total DESC, id ASC)</code>) are only needed for mixed orderings.</p>"
  },
- "c16-5/19:label": {
+ "c16-5/21:label": {
   "src": "86e48f9205c0",
   "en": "Note"
  },
- "c16-5/19:title": {
+ "c16-5/21:title": {
   "src": "39d378a240c1",
   "en": "What keyset doesn't do"
  },
- "c16-5/19/0:html": {
+ "c16-5/21/0:html": {
   "src": "160d876866c2",
   "en": "<p>Keyset doesn't jump to page 37: it only goes to the next or the previous page (by reversing the comparison and the order, and reversing the result back). For “infinite scroll” UIs and cursor-based APIs, that's exactly what you want. For a UI with page numbers, a common compromise is to cap the maximum depth (nobody reads page 5,000) or to combine keyset with an index of precomputed “landmarks”. An API cursor is usually the key encoded in base64 (<code>{\"criado_em\":\"…\",\"id\":100000}</code>), opaque to the client.</p>"
  },
- "c16-5/20:label": {
+ "c16-5/22:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c16-5/20:question": {
+ "c16-5/22:question": {
   "src": "3e82b778aea7",
   "en": "An API paginates with <code>ORDER BY criado_em LIMIT 50</code> and the cursor <code>WHERE criado_em &gt; $ultimo</code>. Several rows can have the same <code>criado_em</code>. What happens?"
  },
- "c16-5/20:why": {
+ "c16-5/22:why": {
   "src": "5156ae3224d4",
   "en": "<p>With a strict <code>&gt;</code>, all rows with <code>criado_em = $ultimo</code> are discarded on the next page, including the ones that didn't fit on the previous page. With <code>&gt;=</code>, the opposite: repeats. The fix is to make the key unique with a tie-breaker and use a row comparison: <code>ORDER BY criado_em, id</code> and <code>WHERE (criado_em, id) &gt; ($ultimo_em, $ultimo_id)</code>.</p>"
  },
- "c16-5/20:options/A": {
+ "c16-5/22:options/A": {
   "src": "c683ecc7216a",
   "en": "Nothing goes wrong: the index on <code>criado_em</code> guarantees a stable order."
  },
- "c16-5/20:options/C": {
+ "c16-5/22:options/C": {
   "src": "dc4e910f4631",
   "en": "The tied rows show up duplicated on the next page."
  },
- "c16-5/20:options/B": {
+ "c16-5/22:options/B": {
   "src": "0274fcbefa2b",
   "en": "Rows that tie with the last one on the page and were left off it are never returned."
  },
- "c16-5/20:options/D": {
+ "c16-5/22:options/D": {
   "src": "c3b4de28612f",
   "en": "PostgreSQL rejects the query because the cursor is not unique."
  },
- "c16-5/21:num": {
+ "c16-5/23:num": {
   "src": "92ca2f1402eb",
   "en": "Exercise 10"
  },
- "c16-5/21:title": {
+ "c16-5/23:title": {
   "src": "e0868932918c",
   "en": "The next page"
  },
- "c16-5/21:task": {
+ "c16-5/23:task": {
   "src": "8a2941093c55",
   "en": "<p>The client is viewing sales ordered by <code>criado_em, id</code>, and the last row of the current page is the sale with <code>id = 50001</code>. Return the next 10 sales, with columns <code>id</code>, <code>criado_em</code> and <code>total</code>, in <code>criado_em, id</code> order. Use keyset, without <code>OFFSET</code>.</p>"
  },
- "c16-5/21:hints/0": {
+ "c16-5/23:hints/0": {
   "src": "d0a6fdde0584",
   "en": "The cursor key can come from a row subquery: <code>(SELECT criado_em, id FROM vendas WHERE id = 50001)</code>."
  },
- "c16-5/21/x0:html": {
+ "c16-5/23:hints/1": {
+  "src": "eee2bc0851f7",
+  "en": "<code>WHERE (criado_em, id) &gt; (SELECT criado_em, id FROM vendas WHERE id = 50001) ORDER BY criado_em, id LIMIT 10</code>"
+ },
+ "c16-5/23/x0:html": {
   "src": "93f808db7c5c",
   "en": "<p>Sale 50001 shares its <code>criado_em</code> instant with 50002 (three sales per instant). That's why the tie-breaker matters: 50002 has the same <code>criado_em</code> and must be the first row of the next page. With <code>WHERE criado_em &gt; …</code> it would disappear. In a real application the client sends both cursor values, and the subquery isn't needed.</p>"
  },
- "c16-5/22:num": {
+ "c16-5/24:num": {
   "src": "1cea257ee243",
   "en": "Exercise 11"
  },
- "c16-5/22:title": {
+ "c16-5/24:title": {
   "src": "be36e7a322c1",
   "en": "An index for the paginated ranking"
  },
- "c16-5/22:task": {
+ "c16-5/24:task": {
   "src": "7d1d60daaf5e",
   "en": "<p>The ranking of the largest sales is paginated by keyset on <code>(total DESC, id DESC)</code>. Create the index that eliminates the sort and the full table read.</p>\n    <p><code>SELECT id, total FROM vendas WHERE (total, id) &lt; (450.00, 60000) ORDER BY total DESC, id DESC LIMIT 20;</code></p>"
  },
- "c16-5/22:hints/0": {
+ "c16-5/24:hints/0": {
   "src": "55abd1ff8212",
   "en": "A B-tree can be read backward."
  },
- "c16-5/22/x0:html": {
+ "c16-5/24/x0:html": {
   "src": "66001d8ce594",
   "en": "<p>With <code>(total, id)</code> the plan is an <code>Index Only Scan Backward</code>: the row comparison becomes an <code>Index Cond</code>, the order of the index read in reverse is exactly <code>total DESC, id DESC</code> and, since both of the query's columns are in the index and the table has been vacuumed, the heap isn't even visited. <code>(total DESC, id DESC)</code> would also work (read forward). <code>(total DESC, id ASC)</code> wouldn't: the index order doesn't match the <code>ORDER BY</code> in either direction.</p>"
  },
- "c16-5/23:num": {
+ "c16-5/25:num": {
   "src": "2d52d196a987",
   "en": "Exercise 12"
  },
- "c16-5/23:title": {
+ "c16-5/25:title": {
   "src": "3878c8d05c77",
   "en": "History per user, mixed directions"
  },
- "c16-5/23:task": {
+ "c16-5/25:task": {
   "src": "9fb5773ff10d",
   "en": "<p>A screen lists sales ordered by ascending <code>usuario_id</code> and, within each user, from newest to oldest (<code>criado_em DESC, id DESC</code>). The last row displayed was the sale <code>id = 44839</code> (from user 42). Return the next 10 rows: <code>usuario_id</code>, <code>id</code>, <code>criado_em</code>, in that column order and in the screen's order.</p>"
  },
- "c16-5/23:hints/0": {
+ "c16-5/25:hints/0": {
   "src": "b38656f8a0b5",
   "en": "You can't write a single row comparison: <code>usuario_id</code> goes up and <code>(criado_em, id)</code> goes down."
  },
- "c16-5/23:hints/1": {
+ "c16-5/25:hints/1": {
   "src": "7d7a9b834847",
   "en": "“After” means: a greater <code>usuario_id</code>, or the same <code>usuario_id</code> and a <code>(criado_em, id)</code> lower than the cursor's."
  },
- "c16-5/23/x0:html": {
+ "c16-5/25/x0:html": {
   "src": "6607b548ffc1",
   "en": "<p>The result starts with user 42's two oldest sales and continues with user 43. The half with <code>(criado_em, id) &lt; …</code> works because, within a user, both columns go in the same direction. The index that serves this screen well is <code>(usuario_id, criado_em DESC, id DESC)</code>; even so, the <code>OR</code> at the top prevents a single range condition. A rewrite that usually gives a better plan is a <code>UNION ALL</code> of two branches with a <code>LIMIT</code> each (the rest of the current user; then the next users), sorted and limited on the outside.</p>"
  },
@@ -1161,94 +1160,106 @@
   "en": "An estimated count with a filter, via EXPLAIN"
  },
  "c16-7/11:html": {
-  "src": "ccbb54c63414",
-  "en": "<p>For “More than 1,000 results” in the UI, count only as far as it matters. A <code>LIMIT</code> inside the subquery makes the scan stop early:</p>"
+  "src": "698f302d1ba1",
+  "en": "<p>For “More than 1,000 results” in the UI, count only as far as it matters. A <code>LIMIT</code> inside the subquery lets the scan stop as soon as it has gathered 1,001 rows:</p>"
  },
  "c16-7/12:title": {
   "src": "d7d6bb939e50",
   "en": "A capped count"
  },
+ "c16-7/12:sql": {
+  "src": "c2b5d0e98ff7",
+  "en": "EXPLAIN (ANALYZE, BUFFERS)\nSELECT count(*) FROM (SELECT 1 FROM vendas WHERE status = 'cancelada' LIMIT 1001) t;\n\n-- the same LIMIT, with the wanted rows at the end of the file\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT count(*) FROM (SELECT 1 FROM vendas WHERE status = 'pendente' LIMIT 1001) t;"
+ },
  "c16-7/13:html": {
+  "src": "598705c1c5f1",
+  "en": "<p>Canceled sales are one in every 23, spread across the year: the scan gathers its 1,001 and stops, having read 198 of the 1,023 pages. The pending ones are all from late December, and the table is stored in date order. To find 1,001 of them the scan crosses the whole year and throws away 117,046 rows (<code>Rows Removed by Filter</code>), reading almost the entire table. A <code>LIMIT</code> only cuts what comes after the last row it needs. The planner can't see the difference: it assumes the rows are evenly spread (chapter 15), so in both plans it charges the <code>Limit</code> a fraction of the scan. If the limited count is of a status that lives at the end of the table, it needs an index on <code>status</code>.</p>"
+ },
+ "c16-7/14:html": {
   "src": "769dfe1da1bb",
   "en": "<p>If the UI shows <code>1000+</code> when the result is 1001, it never needs to count further. When the exact number is a requirement (stock balance, follower count), the answer is to maintain a counter: an aggregate table updated by a trigger or by the application, at the cost of lock contention on the counter row under concurrent writes (a common technique is to spread the counter over N rows and sum them on read).</p>"
  },
- "c16-7/14:text": {
+ "c16-7/15:text": {
   "src": "7a4cf43ce849",
   "en": "Existence: EXISTS, not count"
  },
- "c16-7/15:html": {
+ "c16-7/16:html": {
   "src": "ba0e9e5bd39a",
   "en": "<p>“Does this user have any canceled sale?” is an existence question. <code>count(*) &gt; 0</code> counts them all to answer yes or no; <code>EXISTS</code> stops at the first one:</p>"
  },
- "c16-7/16:title": {
+ "c16-7/17:title": {
   "src": "12508b17f07e",
   "en": "count(*) greater than zero versus EXISTS"
  },
- "c16-7/17:html": {
+ "c16-7/18:html": {
   "src": "a95a240e9332",
   "en": "<p>In the second plan, the <code>Seq Scan</code> inside the <code>InitPlan</code> returns one row and stops: note <code>rows=1</code> and the handful of buffers. The difference grows with the rarity of what is being counted, up to the case where there are no rows at all, where both read everything (without an index). In ORMs, <code>findFirst</code>/<code>exists</code> generate <code>LIMIT 1</code>, which has the same effect; <code>count()</code> to test existence is an anti-pattern you see a lot.</p>"
  },
- "c16-7/18:text": {
+ "c16-7/19:text": {
   "src": "224233ed5517",
   "en": "SELECT * and the lost index-only scan"
  },
- "c16-7/19:html": {
+ "c16-7/20:html": {
   "src": "025d4c159d9b",
   "en": "<p>An index can answer a query on its own (index-only scan) only when <em>all</em> the columns the query uses are in it. <code>SELECT *</code> makes that impossible, and it also pays for bytes the application doesn't use: row width, detoasted TOAST columns (large text, JSON), serialization and network. <code>EXPLAIN</code>'s <code>SERIALIZE</code> option (PostgreSQL 17+) measures that last piece:</p>"
  },
- "c16-7/20:title": {
+ "c16-7/21:title": {
   "src": "79c6894940ea",
   "en": "Bytes you don't use cost too"
  },
- "c16-7/21:html": {
+ "c16-7/22:html": {
   "src": "7982b54e1d83",
   "en": "<p>Compare the <code>Serialization: … output=…kB</code> lines of the two plans: the same number of rows, with a fraction of the bytes. With <code>INCLUDE</code>, an index carries extra columns in its leaves only, to cover the query without being part of the key:</p>"
  },
- "c16-7/22:title": {
+ "c16-7/23:title": {
   "src": "94f1667398bd",
   "en": "A covering index with INCLUDE"
  },
- "c16-7/23:html": {
+ "c16-7/24:html": {
   "src": "1e98e880f598",
   "en": "<p>Without the covering index, the plan uses the index on <code>usuario_id</code> to find the rows and then visits the heap to fetch <code>total</code> (note <code>Heap Blocks</code> and the buffer total). With it, <code>Index Only Scan</code> and <code>Heap Fetches: 0</code>. The price: one more index to maintain on every write, and the end of <em>HOT updates</em> when <code>total</code> is updated (an indexed column changed, so the new version needs a new entry in every index).</p>"
  },
- "c16-7/24:num": {
+ "c16-7/25:num": {
   "src": "97ca0730c880",
   "en": "Exercise 16"
  },
- "c16-7/24:title": {
+ "c16-7/25:title": {
   "src": "94d2c5d8c717",
   "en": "Does it exist or not"
  },
- "c16-7/24:task": {
+ "c16-7/25:task": {
   "src": "ddd69a88478b",
   "en": "<p>Answer with a boolean column <code>tem</code>: does user 42 have any sale with <code>total</code> above 480? Write the query so that it stops at the first sale found.</p>"
  },
- "c16-7/24/x0:html": {
+ "c16-7/25:hints/0": {
+  "src": "3b217d30b98f",
+  "en": "<code>SELECT EXISTS (SELECT 1 FROM … WHERE …) AS tem</code>"
+ },
+ "c16-7/25/x0:html": {
   "src": "0125a2449b74",
   "en": "<p>What goes inside the <code>EXISTS</code>'s <code>SELECT</code> is irrelevant (<code>SELECT 1</code>, <code>SELECT *</code>, <code>SELECT NULL</code> produce the same plan); the planner only checks whether there is a row. For users with thousands of sales, the difference between <code>EXISTS</code> and <code>count(*) &gt; 0</code> is the difference between reading one index entry and reading all of them.</p>"
  },
- "c16-7/25:num": {
+ "c16-7/26:num": {
   "src": "7b2ad5d56360",
   "en": "Exercise 17"
  },
- "c16-7/25:title": {
+ "c16-7/26:title": {
   "src": "f8145ffb4a21",
   "en": "Cover the dashboard query"
  },
- "c16-7/25:task": {
+ "c16-7/26:task": {
   "src": "bf700b808ab3",
   "en": "<p>Make the query below be answered entirely by an index, without visiting the heap.</p>\n    <p><code>SELECT usuario_id, count(*), max(criado_em) FROM vendas WHERE usuario_id BETWEEN 1000 AND 1100 GROUP BY usuario_id;</code></p>"
  },
- "c16-7/25:hints/0": {
+ "c16-7/26:hints/0": {
   "src": "bf7d5609cc6a",
   "en": "The query uses two columns: <code>usuario_id</code> (filter and grouping) and <code>criado_em</code>."
  },
- "c16-7/25:hints/1": {
+ "c16-7/26:hints/1": {
   "src": "9cb0ebc46ce9",
   "en": "An index on <code>(usuario_id, criado_em)</code> or <code>(usuario_id) INCLUDE (criado_em)</code> covers both."
  },
- "c16-7/25/x0:html": {
+ "c16-7/26/x0:html": {
   "src": "82c2bbbe1116",
   "en": "<p>Both options work here. The difference: with <code>criado_em</code> as the second column of the <em>key</em>, the index also serves <code>ORDER BY criado_em</code> within a user and date-range lookups per user (<code>WHERE usuario_id = $1 AND criado_em &gt;= …</code>). <code>INCLUDE</code> is only good for covering, but it lets you include columns of types without a B-tree operator and doesn't affect the uniqueness of a <code>UNIQUE</code> index. The index-only scan is efficient only because the visibility map of <code>vendas</code> is up to date; on a write-heavy table with a lagging autovacuum, <code>Heap Fetches</code> goes up and the gain disappears.</p>"
  },
@@ -1281,142 +1292,154 @@
   "en": "The same DELETE with the index"
  },
  "c16-8/5:html": {
-  "src": "981c0a5718eb",
-  "en": "<p>The plan of the <code>DELETE</code> itself is the same in both cases. The difference is in the line <code>Trigger for constraint vendas_usuario_id_fkey: time=… calls=10</code>: the FK check is an internal trigger, run once per deleted row, and without an index each call reads all 120 thousand sales. That time doesn't show up in any plan node, only in that line, which is why so many people miss it. With 10 rows deleted the difference is already large; in a purge of 100 thousand users, it's the difference between seconds and hours.</p>"
+  "src": "2be7c9bc00a2",
+  "en": "<p>The plan of the <code>DELETE</code> itself is the same in both cases. The difference is in the line <code>Trigger for constraint vendas_usuario_id_fkey: time=… calls=10</code>: the FK check is an internal trigger, run once per deleted row, and without an index each call reads all 120 thousand sales. That time doesn't show up in any plan node, only in that line, which is why so many people miss it.</p>"
  },
- "c16-8/6:html": {
+ "c16-8/6:title": {
+  "src": "72de0dc3a448",
+  "en": "One check per user deleted"
+ },
+ "c16-8/6:caption": {
+  "src": "38f0ce2b1c7a",
+  "en": "What <code>EXPLAIN ANALYZE</code> shows and what each call of the trigger reads. Increase the number of users deleted."
+ },
+ "c16-8/7:html": {
+  "src": "a3f7d3f2054a",
+  "en": "<p>Here each call without an index costs about 2.5 ms. Deleting 5,000 users takes thirteen seconds, against 17 ms with the index, and the price of each call grows with the child table: with a hundred times more sales, the same 5,000 would take more than twenty minutes.</p>"
+ },
+ "c16-8/8:html": {
   "src": "aa3c7af5b71d",
   "en": "<p>The query below lists the FKs whose columns are not the prefix of any index on the child table:</p>"
  },
- "c16-8/7:title": {
+ "c16-8/9:title": {
   "src": "5984e277aa26",
   "en": "FKs without a supporting index"
  },
- "c16-8/8:html": {
+ "c16-8/10:html": {
   "src": "1d13bf9213bc",
   "en": "<p>The test is: the first <code>n</code> columns of some index (where <code>n</code> is the number of columns in the FK) contain the FK's columns. <code>indkey</code> is an <code>int2vector</code> indexed from zero, hence the <code>[0:n-1]</code> slice. The FKs of <code>devolucoes</code> show up, along with some from the <code>loja</code> database (hierarchies such as <code>categorias.pai_id</code>), plus those from other chapters of the course, which don't matter with so few rows. Not every FK needs an index: if the parent is never deleted and nobody joins from the parent to the children, the index is cost without benefit. But that's the exception.</p>"
  },
- "c16-8/9:text": {
+ "c16-8/11:text": {
   "src": "8347df6efeec",
   "en": "Correlated subquery, join or LATERAL"
  },
- "c16-8/10:html": {
+ "c16-8/12:html": {
   "src": "058bd6a15a1e",
   "en": "<p>“For each user in Bahia, the date of the last sale, the number of sales and the revenue.” Three ways to write it:</p>"
  },
- "c16-8/11:title": {
+ "c16-8/13:title": {
   "src": "b47bebec9e62",
   "en": "Three correlated subqueries: three SubPlans"
  },
- "c16-8/12:title": {
+ "c16-8/14:title": {
   "src": "578aeb2a9903",
   "en": "A join with aggregation"
  },
- "c16-8/13:title": {
+ "c16-8/15:title": {
   "src": "95aa8bd64ac9",
   "en": "LATERAL: one visit per user, three aggregations"
  },
- "c16-8/14:html": {
+ "c16-8/16:html": {
   "src": "ad2d90f67f49",
   "en": "<p>The first form descends the index three times per user (three <code>SubPlan</code>s, each with <code>loops=2000</code>) and visits the heap in two of them; only the count is done by index-only scan. The <code>LATERAL</code> makes one visit per user and computes the three aggregates at once; the join with <code>GROUP BY</code> reads all of <code>vendas</code> in a <code>Hash Join</code>. Which one is fastest depends on the proportion: when the selected users are a small fraction, the <code>LATERAL</code>'s index lookups win; when they are almost all of them, the hash join wins. Compare the buffers of the three plans.</p>"
  },
- "c16-8/15:html": {
+ "c16-8/17:html": {
   "src": "ff3ff3776e84",
   "en": "<p>Where <code>LATERAL</code> really shines is “top-N per group”, with an index that delivers each group already sorted:</p>"
  },
- "c16-8/16:title": {
+ "c16-8/18:title": {
   "src": "eaf11b7099b2",
   "en": "The 3 most recent sales for each user"
  },
- "c16-8/17:html": {
+ "c16-8/19:html": {
   "src": "cbcc177d3970",
   "en": "<p>Each iteration is a <code>Limit</code> over an <code>Index Scan</code> that reads at most three entries. The alternative with <code>row_number() OVER (PARTITION BY usuario_id ORDER BY criado_em DESC)</code> and a <code>rn &lt;= 3</code> filter has to number every sale of every user before filtering. Use <code>LEFT JOIN LATERAL … ON true</code> if users without sales must appear.</p>"
  },
- "c16-8/18:label": {
+ "c16-8/20:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c16-8/18:question": {
+ "c16-8/20:question": {
   "src": "b3dda906142d",
   "en": "A <code>DELETE FROM clientes WHERE id = 7</code> takes 4 seconds, but <code>EXPLAIN ANALYZE</code> shows an <code>Index Scan</code> on the <code>clientes</code> PK that took 0.05 ms. Where is the time going?"
  },
- "c16-8/18:why": {
+ "c16-8/20:why": {
   "src": "602eebf860a0",
   "en": "<p>Referential integrity checks run as system triggers (<code>RI_FKey_noaction_del</code>, <code>RI_FKey_cascade_del</code>…) after each row, and <code>EXPLAIN ANALYZE</code> reports their total time on a separate line, outside the plan tree. Without an index on the child column, each run is a <code>Seq Scan</code>. <code>DELETE</code> doesn't take a whole-table lock (it takes <code>ROW EXCLUSIVE</code>) and doesn't trigger a <code>VACUUM</code>.</p>"
  },
- "c16-8/18:options/A": {
+ "c16-8/20:options/A": {
   "src": "17b3e3679b7c",
   "en": "In the <code>VACUUM</code> that the <code>DELETE</code> triggers automatically."
  },
- "c16-8/18:options/B": {
+ "c16-8/20:options/B": {
   "src": "44d85121cfbe",
   "en": "In the WAL write, which <code>EXPLAIN</code> doesn't measure."
  },
- "c16-8/18:options/D": {
+ "c16-8/20:options/D": {
   "src": "12dd9138cae6",
   "en": "In the exclusive lock the <code>DELETE</code> takes on the whole table."
  },
- "c16-8/18:options/C": {
+ "c16-8/20:options/C": {
   "src": "d7803cc8ece2",
   "en": "In the FK trigger of some child table without an index on the referencing column, which shows up as <code>Trigger for constraint …</code> at the end of the plan."
  },
- "c16-8/19:num": {
+ "c16-8/21:num": {
   "src": "2418af01c72c",
   "en": "Exercise 18"
  },
- "c16-8/19:title": {
+ "c16-8/21:title": {
   "src": "56c006fa2a6d",
   "en": "Find the unprotected FKs"
  },
- "c16-8/19:task": {
+ "c16-8/21:task": {
   "src": "cb6c20af2cba",
   "en": "<p>List the foreign keys in the <code>c16</code> schema (child table in that schema) whose first column is not the first column of any index on the child table. Columns: <code>tabela</code> (as <code>text</code>, without the schema) and <code>coluna</code> (name of the FK's first column).</p>"
  },
- "c16-8/19:hints/0": {
+ "c16-8/21:hints/0": {
   "src": "8b59b1ab2ace",
   "en": "Filter <code>pg_constraint</code> by <code>contype = 'f'</code> and <code>connamespace = 'c16'::regnamespace</code>."
  },
- "c16-8/19:hints/1": {
+ "c16-8/21:hints/1": {
   "src": "65784cdaa226",
   "en": "An index's first column is <code>pg_index.indkey[0]</code>; the FK's first is <code>conkey[1]</code> (<code>pg_constraint</code> arrays start at 1)."
  },
- "c16-8/19/x0:html": {
+ "c16-8/21/x0:html": {
   "src": "726c0bdc2fe0",
   "en": "<p>Only <code>devolucoes.venda_id</code> appears: <code>vendas.usuario_id</code> has <code>vendas_usuario_id_idx</code>. <code>conrelid::regclass::text</code> prints the name without the schema because <code>c16</code> is on the <code>search_path</code>; outside it, you'd get <code>c16.devolucoes</code>. Watch out for the array bases: <code>conkey</code> is an ordinary <code>int2[]</code> (starts at 1), while <code>indkey</code> is an <code>int2vector</code>, which starts at 0. For composite FKs, the rigorous version compares the whole prefix, as in the section's example.</p>"
  },
- "c16-8/20:num": {
+ "c16-8/22:num": {
   "src": "e815d4ec5460",
   "en": "Exercise 19"
  },
- "c16-8/20:title": {
+ "c16-8/22:title": {
   "src": "67f42765124d",
   "en": "The index the FK was missing"
  },
- "c16-8/20:task": {
+ "c16-8/22:task": {
   "src": "1296edc9ea64",
   "en": "<p>Create the index that makes the join below stop reading the whole <code>devolucoes</code> table.</p>\n    <p><code>SELECT v.id, d.motivo FROM vendas v JOIN devolucoes d ON d.venda_id = v.id WHERE v.usuario_id = 42;</code></p>"
  },
- "c16-8/20/x0:html": {
+ "c16-8/22/x0:html": {
   "src": "6c3bb0a9fb9d",
   "en": "<p>With the index, the plan becomes a <code>Nested Loop</code>: user 42's few sales come from the index on <code>usuario_id</code>, and for each one the new index finds the returns. Without it, the best the planner can do is a <code>Hash Join</code> with the whole returns table in the hash. The same index also speeds up any <code>DELETE</code> on <code>vendas</code>, through the FK check.</p>"
  },
- "c16-8/21:num": {
+ "c16-8/23:num": {
   "src": "52ca9178491f",
   "en": "Exercise 20"
  },
- "c16-8/21:title": {
+ "c16-8/23:title": {
   "src": "f43690866fe6",
   "en": "Each user's two largest sales"
  },
- "c16-8/21:task": {
+ "c16-8/23:task": {
   "src": "6b1ae7dc5d47",
   "en": "<p>For users with <code>id</code> from 1 to 5, return each one's two sales with the highest <code>total</code> (tie-breaker: lower <code>id</code>). Columns: <code>usuario_id</code>, <code>venda_id</code>, <code>total</code>. Order by <code>usuario_id</code>, then <code>total</code> descending, then <code>venda_id</code>.</p>"
  },
- "c16-8/21:hints/0": {
+ "c16-8/23:hints/0": {
   "src": "669e9761a177",
   "en": "Generate the users (from <code>usuarios</code> or with <code>generate_series</code>) and use <code>CROSS JOIN LATERAL (… ORDER BY total DESC, id LIMIT 2)</code>."
  },
- "c16-8/21/x0:html": {
+ "c16-8/23/x0:html": {
   "src": "da74ce0cc6b4",
   "en": "<p>The outer <code>ORDER BY</code> is required: the <code>LATERAL</code> sorts within each user, but the final order of the join's rows isn't guaranteed without it. The ideal index for this form is <code>(usuario_id, total DESC, id)</code>; with it, each iteration reads exactly two entries. The <code>row_number()</code> version gives the same result and is more portable, but it numbers all of those users' sales before filtering.</p>"
  },
@@ -1449,107 +1472,119 @@
   "en": "A rare filter: the sort-order index walks thousands of rows"
  },
  "c16-9/6:html": {
-  "src": "bdd85d70d544",
-  "en": "<p><code>Rows Removed by Filter</code> in the thousands, and one buffer per row read (each index entry points to a different heap page). The planner estimates how rare the filter is by assuming the columns are independent and that the matching rows are spread uniformly along the index order. When the matching rows are concentrated at the end of that order, the cost explodes. The right index starts with the equality columns and ends with the sort column:</p>"
+  "src": "8a527761bc0c",
+  "en": "<p>That's 11,381 entries walked and 11,415 pages read to return ten rows: each index entry points to a different heap page. The planner knew that the filter was rare. What it assumes, with no way to check, is that the matching rows are spread evenly along the index order. When they are all at the end, its estimate falls hundreds of times below the real cost.</p>"
  },
  "c16-9/7:title": {
+  "src": "7c15f257aab8",
+  "en": "How far the LIMIT walks"
+ },
+ "c16-9/7:caption": {
+  "src": "5d85cd17f5bb",
+  "en": "The planner bets the ten will show up soon. If they are rare, or at the end of the order, it keeps walking until it finds them."
+ },
+ "c16-9/8:html": {
+  "src": "becd5da8e4e1",
+  "en": "<p>The right index starts with the equality columns and ends with the sort column:</p>"
+ },
+ "c16-9/9:title": {
   "src": "4d8fb2a3b91e",
   "en": "Equality first, sort column last"
  },
- "c16-9/8:text": {
+ "c16-9/10:text": {
   "src": "26a4ad4c9052",
   "en": "IN, = ANY and VALUES"
  },
- "c16-9/9:html": {
+ "c16-9/11:html": {
   "src": "5290673898fb",
   "en": "<p>A literal list in <code>IN (…)</code> becomes <code>= ANY('{…}')</code> right in the parser. For the application, the difference matters: <code>IN ($1, $2, $3)</code> is a different statement for each list size (one plan and one <code>pg_stat_statements</code> entry per size), while <code>= ANY($1::int[])</code> is just one.</p>"
  },
- "c16-9/10:title": {
+ "c16-9/12:title": {
   "src": "eb6b3a973be1",
   "en": "A literal IN is = ANY"
  },
- "c16-9/11:html": {
+ "c16-9/13:html": {
   "src": "1b160eef8e4a",
   "en": "<p>For large lists (thousands of values), three forms and three plans:</p>"
  },
- "c16-9/12:title": {
+ "c16-9/14:title": {
   "src": "9d7b9f4cc279",
   "en": "A large list: = ANY(array)"
  },
- "c16-9/13:title": {
+ "c16-9/15:title": {
   "src": "5ffa83b5d1bd",
   "en": "A large list: IN (subquery), a semi-join"
  },
- "c16-9/14:html": {
+ "c16-9/16:html": {
   "src": "5aab62831c72",
   "en": "<p>The <code>= ANY</code> does an ordered traversal of the index (low <code>Index Searches</code>, a few dozen buffers). The <code>IN (subquery)</code> becomes a join: the planner deduplicates the values (<code>HashAggregate</code>) and does a <code>Nested Loop</code> with one index lookup per value, with thousands of descents and many more buffers. Note the estimates too: <code>generate_series</code> estimated at 200 distinct values after the <code>HashAggregate</code>, and the <code>ARRAY(SELECT …)</code> array estimated as small. With values coming from the application as a literal array, the estimate is exact, because the planner sees the array.</p>",
   "allow": "code"
  },
- "c16-9/15:html": {
+ "c16-9/17:html": {
   "src": "9335ef412f9c",
   "en": "<p>A join with <code>VALUES</code> is the natural form when each value comes with other data (a weight, a target, an order):</p>"
  },
- "c16-9/16:title": {
+ "c16-9/18:title": {
   "src": "813d5d3c95a2",
   "en": "VALUES carrying data along with the key"
  },
- "c16-9/17:label": {
+ "c16-9/19:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c16-9/17:title": {
+ "c16-9/19:title": {
   "src": "cc8ede1bec88",
   "en": "NOT IN with a list that may contain NULL"
  },
- "c16-9/17/0:html": {
-  "src": "ec5c5076372c",
-  "en": "<p><code>x NOT IN (1, 2, NULL)</code> is never true: <code>x &lt;&gt; NULL</code> is <code>NULL</code>, and the <code>AND</code> of everything becomes <code>NULL</code>. With a subquery (<code>NOT IN (SELECT col …)</code>) it's worse: besides the <code>NULL</code> trap, the planner can't turn it into an anti-join and falls back to a plan with a <code>SubPlan</code> (hashed, if it fits in <code>work_mem</code> × <code>hash_mem_multiplier</code>; row by row, if not). Use <code>NOT EXISTS</code>, which becomes a <code>Hash Anti Join</code> and has the semantics you expect. For arrays, <code>&lt;&gt; ALL($1)</code> has the same problem with a <code>NULL</code> inside the array.</p>"
+ "c16-9/19/0:html": {
+  "src": "96707334c148",
+  "en": "<p>A <code>NULL</code> in the list makes <code>NOT IN</code> return nothing (<a href=\"#c01-8\">chapter 1</a>). With a subquery (<code>NOT IN (SELECT col …)</code>) there is also a cost: the planner can't turn it into an anti-join and falls back to a plan with a <code>SubPlan</code> (hashed, if it fits in <code>work_mem</code> × <code>hash_mem_multiplier</code>; row by row, if not). Use <code>NOT EXISTS</code>, which becomes a <code>Hash Anti Join</code> and has the semantics you expect. For arrays, <code>&lt;&gt; ALL($1)</code> has the same problem with a <code>NULL</code> inside the array.</p>"
  },
- "c16-9/18:num": {
+ "c16-9/20:num": {
   "src": "25266529ac63",
   "en": "Exercise 21"
  },
- "c16-9/18:title": {
+ "c16-9/20:title": {
   "src": "2858d3e273ad",
   "en": "The 5 largest pending sales"
  },
- "c16-9/18:task": {
+ "c16-9/20:task": {
   "src": "a209583cbb3d",
   "en": "<p>The approval queue shows the 5 pending sales with the highest value. Create an index that delivers the result without sorting and without going through sales with other statuses.</p>\n    <p><code>SELECT id, total FROM vendas WHERE status = 'pendente' ORDER BY total DESC LIMIT 5;</code></p>"
  },
- "c16-9/18:hints/0": {
+ "c16-9/20:hints/0": {
   "src": "8e822ab2f248",
   "en": "Equality column first, sort column after."
  },
- "c16-9/18:hints/1": {
+ "c16-9/20:hints/1": {
   "src": "d85a5e0fbd64",
   "en": "Alternative: a partial index on <code>(total)</code> with <code>WHERE status = 'pendente'</code>."
  },
- "c16-9/18/x0:html": {
+ "c16-9/20/x0:html": {
   "src": "8764b3ee3782",
   "en": "<p>Within <code>status = 'pendente'</code>, the index <code>(status, total)</code> is sorted by <code>total</code>; read backward, it delivers the largest first, and the <code>Limit</code> stops at 5. The partial index <code>ON vendas (total) WHERE status = 'pendente'</code> is smaller and just as good for this query, but only for this one. If the queue is the only query by status, the partial index wins; if there are queries for several statuses, the composite one serves them all.</p>"
  },
- "c16-9/19:num": {
+ "c16-9/21:num": {
   "src": "fa4b000c7954",
   "en": "Exercise 22"
  },
- "c16-9/19:title": {
+ "c16-9/21:title": {
   "src": "bf37bab29191",
   "en": "Targets per user"
  },
- "c16-9/19:task": {
+ "c16-9/21:task": {
   "src": "027b0301d296",
   "en": "<p>Given the revenue targets (user 101: 1500; user 202: 2500; user 303: 1000; user 16000: 100), return for each user in the list the columns <code>usuario_id</code>, <code>meta</code>, <code>receita</code> (sum of <code>total</code> of the non-canceled sales, 0 if none) and <code>bateu</code> (boolean: revenue ≥ target). All four users must appear.</p>"
  },
- "c16-9/19:hints/0": {
+ "c16-9/21:hints/0": {
   "src": "f158ddb2b182",
   "en": "Build the list with <code>VALUES</code> and <code>LEFT JOIN</code> it with <code>vendas</code>."
  },
- "c16-9/19:hints/1": {
+ "c16-9/21:hints/1": {
   "src": "38a5d5e5669b",
   "en": "The status filter goes in the <code>LEFT JOIN</code>'s <code>ON</code>, or the user without sales disappears."
  },
- "c16-9/19/x0:html": {
+ "c16-9/21/x0:html": {
   "src": "a78b34bd8393",
   "en": "<p>User 16000 has no sales, and the temptation to write <code>WHERE v.status &lt;&gt; 'cancelada'</code> eliminates them (a condition on the right-hand table of a <code>LEFT JOIN</code> in the <code>WHERE</code> turns the join into an inner join). From the application, the list would come as two arrays: <code>FROM unnest($1::int[], $2::numeric[]) AS l(usuario_id, meta)</code>, a single statement for any number of targets.</p>"
  },
@@ -1778,13 +1813,57 @@
   "src": "108fd33042dd",
   "en": "<p>C first: it consumes the most time in total, and the likely fix is a product one (an exact count that isn't needed: an estimate, a capped count, a maintained counter, or a cache). A comes second: 1 row per call and 48 million calls smell like N+1; a mean of 0.9 ms for an index lookup is also high, so it's worth checking for an implicit cast (<code>usuario_id = $1::numeric</code>) or a missing index; but the biggest gain is probably reducing calls (batching with <code>= ANY</code>). B is the slowest individually and the least important in total; it spills to disk (<code>work_mem</code>, indexes for the joins), but it can wait or move to a replica.</p>"
  },
+ "c16-11/12:html": {
+  "src": "acc708f46d88",
+  "en": "<p>To close the method, three slow queries from this chapter, with the part of the plan that matters in each one:</p>"
+ },
+ "c16-11/13:lang": {
+  "src": "372ea08cab33",
+  "en": "text"
+ },
+ "c16-11/13:caption": {
+  "src": "41f89dc5cd98",
+  "en": "Three plans"
+ },
+ "c16-11/13:text": {
+  "src": "4909fd965583",
+  "en": "-- 1. SELECT count(*), sum(total) FROM vendas WHERE criado_em::date = '2025-03-10'\nSeq Scan on vendas  (rows=600) (actual rows=330 loops=1)\n  Filter: ((criado_em)::date = '2025-03-10'::date)\n  Rows Removed by Filter: 119670\n\n-- 2. SELECT … FROM importacao c JOIN vendas v ON v.usuario_id = c.usuario_id WHERE c.lote = 'novo'\nNested Loop  (rows=3) (actual rows=320000 loops=1)\n  ->  Seq Scan on importacao c  (rows=1) (actual rows=40000 loops=1)\n  ->  Bitmap Heap Scan on vendas v  (rows=8) (actual rows=8 loops=40000)\n\n-- 3. DELETE FROM usuarios WHERE id > 19900\nDelete on usuarios  (actual time=0.050 rows=0 loops=1)\n  ->  Index Scan using usuarios_pkey on usuarios  (actual rows=100 loops=1)\nTrigger for constraint vendas_usuario_id_fkey: time=306.919 calls=100"
+ },
+ "c16-11/14:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c16-11/14:question": {
+  "src": "3718ca2c92a1",
+  "en": "In which of the three is the fix to create an index?"
+ },
+ "c16-11/14:why": {
+  "src": "9fc14b60d0da",
+  "en": "<p>In 3, the tree is fast and the time is in the trigger: a hundred calls of 3 ms, each one a read of the whole of <code>vendas</code>, because the index on <code>usuario_id</code> is missing. In 1, the index on <code>criado_em</code> already exists, and it's the <code>::date</code> on the column that leaves it out. In 2, the index also exists and is used 40 thousand times: the planner expected one row from <code>importacao</code> and got 40 thousand, a sign of old statistics.</p>"
+ },
+ "c16-11/14:options/A": {
+  "src": "70e065575c69",
+  "en": "Only in 3. Number 1 asks for another form of the condition, and 2, for an <code>ANALYZE</code>."
+ },
+ "c16-11/14:options/B": {
+  "src": "b0b39fccbc6a",
+  "en": "In 1 and 3: a <code>Seq Scan</code> that discards 119,670 rows always asks for an index."
+ },
+ "c16-11/14:options/C": {
+  "src": "49d4d00bad90",
+  "en": "In 1 and 2: they are the ones that read too many rows, and 3 takes 0.05 ms."
+ },
+ "c16-11/14:options/D": {
+  "src": "15d3439fdf9c",
+  "en": "In all three: each of them repeats or wastes reads."
+ },
  "c16-12:title": {
   "src": "3c7fd301b5d3",
   "en": "Summary and pitfalls"
  },
  "c16-12/0:html": {
-  "src": "cbe0161adf0a",
-  "en": "<ul>\n  <li><strong>Method</strong>: measure with <code>EXPLAIN (ANALYZE, BUFFERS)</code> and real parameters, form a hypothesis from the plan, change one thing, measure again, undo what didn't help. Buffers are more stable than time. <code>EXPLAIN ANALYZE</code> really runs the statement: DML goes inside <code>BEGIN … ROLLBACK</code>.</li>\n  <li><strong>Sargability</strong>: the column stays alone on one side of the operator. A function (<code>lower</code>, <code>date_trunc</code>, <code>::date</code>), arithmetic, <code>coalesce</code> or an implicit cast on the column (int versus <code>numeric</code>, <code>char(n)</code> versus <code>text</code>) defeats the index and wrecks the estimate. Rewrite as a range/algebra, or create an expression index identical to the query. <code>timestamptz::date</code> isn't even indexable (it depends on the time zone).</li>\n  <li><code>LIKE 'abc%'</code> uses a B-tree under the <code>C</code> collation or with <code>text_pattern_ops</code>; <code>'%abc'</code> needs trigrams (<code>gin_trgm_ops</code>) or <code>reverse()</code>. An <code>OR</code> on one table becomes a <code>BitmapOr</code>; across the tables of a join, rewrite it with <code>UNION ALL</code> and an exclusion with <code>IS DISTINCT FROM</code>. <code>IS NOT DISTINCT FROM</code> isn't indexable.</li>\n  <li><strong>N+1</strong>: the cost is in the round trips, not in the database. A join with aggregation, <code>LATERAL</code>, or a batch with <code>= ANY($1::int[])</code> (the B-tree in 17+ walks the array in order). Preserve <code>LEFT JOIN</code> semantics and count with <code>count(col)</code>.</li>\n  <li><strong>Pagination</strong>: <code>OFFSET n</code> reads n rows; keyset with <code>(a, b) &gt; (x, y)</code>, a unique key (PK as tie-breaker) and an index in the same order. Write the row comparison, not the expanded <code>OR</code>. Mixed directions require an <code>OR</code> or a change of tie-breaker.</li>\n  <li><strong>Batches</strong>: <code>INSERT … SELECT</code>, <code>unnest</code> of arrays, <code>COPY</code>; <code>UPDATE … FROM (VALUES …)</code> with explicit casts when the type isn't obvious; <code>DELETE</code> in batches via a subquery with <code>LIMIT</code> (by PK or <code>ctid</code>), each batch with its own commit. For large loads, indexes and constraints afterward.</li>\n  <li><strong>count(*)</strong> visits everything because of MVCC. Alternatives: <code>reltuples</code>, the <code>EXPLAIN</code> estimate, a capped count with <code>LIMIT</code>, a maintained counter. Existence is <code>EXISTS</code>.</li>\n  <li><strong>An index-only scan</strong> requires all columns in the index (<code>INCLUDE</code> helps) and an up-to-date visibility map (<code>Heap Fetches</code>). <code>SELECT *</code> prevents it and also pays for serialization (<code>EXPLAIN (ANALYZE, SERIALIZE)</code>).</li>\n  <li><strong>An FK without an index</strong>: slow joins and a <code>DELETE</code> on the parent with one seq scan per row, visible only in <code>Trigger for constraint …</code>. Audit it through the catalog.</li>\n  <li>Several correlated subqueries over the same table become several <code>SubPlan</code>s; one <code>LATERAL</code> with all the aggregates makes one visit. Top-N per group: <code>LATERAL … ORDER BY … LIMIT</code> with a composite index.</li>\n  <li><strong>Top-N with a rare filter</strong> may walk thousands of entries of the sort-order index: use an index with the equality columns first.</li>\n  <li><strong>CTEs</strong>: inlined since 12 when referenced once; <code>MATERIALIZED</code> (or a double reference) is a barrier. Use it on purpose for expensive computations, volatile functions or as a documented fence.</li>\n  <li><strong>Statistics</strong>: after a bulk load, <code>ANALYZE</code> before querying (it works inside a transaction; it is undone by a rollback). A wrong estimate leads to a catastrophic <code>Nested Loop</code>.</li>\n  <li><strong>Prioritize by total</strong>: <code>pg_stat_statements</code> ordered by <code>total_exec_time</code>; <code>auto_explain</code> to capture the real plans of the slow ones.</li>\n</ul>"
+  "src": "125f833dfd19",
+  "en": "<ul>\n  <li><strong>Method</strong>: measure with <code>EXPLAIN (ANALYZE, BUFFERS)</code> and real parameters, form a hypothesis from the plan, change one thing, measure again, undo what didn't help. Buffers are more stable than time. <code>EXPLAIN ANALYZE</code> really runs the statement: DML goes inside <code>BEGIN … ROLLBACK</code>.</li>\n  <li><strong>Sargability</strong>: the column stays alone on one side of the operator. A function (<code>lower</code>, <code>date_trunc</code>, <code>::date</code>), arithmetic, <code>coalesce</code> or an implicit cast on the column (int versus <code>numeric</code>, <code>char(n)</code> versus <code>text</code>) defeats the index and wrecks the estimate. Rewrite as a range/algebra, or create an expression index identical to the query. <code>timestamptz::date</code> isn't even indexable (it depends on the time zone).</li>\n  <li><code>LIKE 'abc%'</code> uses a B-tree under a collation that compares by bytes (<code>C</code>, <code>C.UTF-8</code>) or with <code>text_pattern_ops</code>; <code>'%abc'</code> needs trigrams (<code>gin_trgm_ops</code>) or <code>reverse()</code>. An <code>OR</code> on one table becomes a <code>BitmapOr</code>; across the tables of a join, rewrite it with <code>UNION ALL</code> and an exclusion with <code>IS DISTINCT FROM</code>. <code>IS NOT DISTINCT FROM</code> isn't indexable.</li>\n  <li><strong>N+1</strong>: the cost is in the round trips, not in the database. A join with aggregation, <code>LATERAL</code>, or a batch with <code>= ANY($1::int[])</code> (the B-tree in 17+ walks the array in order). Preserve <code>LEFT JOIN</code> semantics and count with <code>count(col)</code>.</li>\n  <li><strong>Pagination</strong>: <code>OFFSET n</code> reads n rows; keyset with <code>(a, b) &gt; (x, y)</code>, a unique key (PK as tie-breaker) and an index in the same order. Write the row comparison, not the expanded <code>OR</code>. Mixed directions require an <code>OR</code> or a change of tie-breaker.</li>\n  <li><strong>Batches</strong>: <code>INSERT … SELECT</code>, <code>unnest</code> of arrays, <code>COPY</code>; <code>UPDATE … FROM (VALUES …)</code> with explicit casts when the type isn't obvious; <code>DELETE</code> in batches via a subquery with <code>LIMIT</code> (by PK or <code>ctid</code>), each batch with its own commit. For large loads, indexes and constraints afterward.</li>\n  <li><strong>count(*)</strong> visits everything because of MVCC. Alternatives: <code>reltuples</code>, the <code>EXPLAIN</code> estimate, a capped count with <code>LIMIT</code>, a maintained counter. Existence is <code>EXISTS</code>.</li>\n  <li><strong>An index-only scan</strong> requires all columns in the index (<code>INCLUDE</code> helps) and an up-to-date visibility map (<code>Heap Fetches</code>). <code>SELECT *</code> prevents it and also pays for serialization (<code>EXPLAIN (ANALYZE, SERIALIZE)</code>).</li>\n  <li><strong>An FK without an index</strong>: slow joins and a <code>DELETE</code> on the parent with one seq scan per row, visible only in <code>Trigger for constraint …</code>. Audit it through the catalog.</li>\n  <li>Several correlated subqueries over the same table become several <code>SubPlan</code>s; one <code>LATERAL</code> with all the aggregates makes one visit. Top-N per group: <code>LATERAL … ORDER BY … LIMIT</code> with a composite index.</li>\n  <li><strong>Top-N with a rare filter</strong> may walk thousands of entries of the sort-order index: use an index with the equality columns first.</li>\n  <li><strong>CTEs</strong>: inlined since 12 when referenced once; <code>MATERIALIZED</code> (or a double reference) is a barrier. Use it on purpose for expensive computations, volatile functions or as a documented fence.</li>\n  <li><strong>Statistics</strong>: after a bulk load, <code>ANALYZE</code> before querying (it works inside a transaction; it is undone by a rollback). A wrong estimate leads to a catastrophic <code>Nested Loop</code>.</li>\n  <li><strong>Prioritize by total</strong>: <code>pg_stat_statements</code> ordered by <code>total_exec_time</code>; <code>auto_explain</code> to capture the real plans of the slow ones.</li>\n</ul>"
  },
  "c16-12/1:text": {
   "src": "20845be5ae68",

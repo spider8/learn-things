@@ -163,5 +163,49 @@
   "accepts": [
    "WITH c AS (SELECT produto_id, 5000 * quantidade * preco_unitario / (SELECT sum(quantidade * preco_unitario) FROM itens_pedido WHERE pedido_id = 3) AS q FROM itens_pedido WHERE pedido_id = 3) SELECT produto_id, round((trunc(q) + (row_number() OVER (ORDER BY q - trunc(q) DESC, produto_id) <= 5000 - sum(trunc(q)) OVER ())::int) / 100, 2) AS desconto FROM c;"
   ]
+ },
+ "c12-e35": {
+  "rejects": [
+   "UPDATE salarios_bitemporal SET valido = '[2025-01-01,2025-01-15)' WHERE funcionario_id = 8 AND valido @> date '2025-01-20' AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');",
+   "UPDATE salarios_bitemporal SET registrado = tstzrange(lower(registrado), '2025-04-20 14:00-03') WHERE funcionario_id = 8 AND valido @> date '2025-01-20' AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');",
+   "INSERT INTO salarios_bitemporal VALUES (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');",
+   "DELETE FROM salarios_bitemporal WHERE funcionario_id = 8 AND valido @> date '2025-01-20' AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 12500, '[2025-01-01,2025-01-15)', '[2025-04-20 14:00-03,)'), (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');"
+  ],
+  "accepts": [
+   "UPDATE salarios_bitemporal SET registrado = tstzrange(lower(registrado), '2025-04-20 14:00-03') WHERE funcionario_id = 8 AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 12500, '[2025-01-01,2025-01-15)', '[2025-04-20 14:00-03,)'), (8, 13200, '[2025-01-15,)', '[2025-04-20 14:00-03,)');"
+  ]
+ },
+ "c12-e36": {
+  "rejects": [
+   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo), FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
+   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
+   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS), FOREIGN KEY (produto_id, periodo) REFERENCES precos_hist (produto_id, vigencia)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');"
+  ],
+  "accepts": [
+   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS)); ALTER TABLE vitrine ADD FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia); INSERT INTO vitrine VALUES (4, tstzrange('2025-04-15 00:00-03', '2025-06-15 00:00-03'));"
+  ]
+ },
+ "c12-e37": {
+  "cases": [
+   {
+    "pt": "olhando como os dois pedidos ficaram",
+    "en": "looking at how the two orders ended up",
+    "verify": "SELECT id, status FROM sm_pedidos WHERE id IN (2, 6) ORDER BY id;",
+    "says": [
+     {
+      "pt": "As duas linhas estão certas, mas a tabela não ficou como elas dizem: o pedido 6 deveria estar cancelado, e o 2, enviado.",
+      "en": "The two rows are right, but the table doesn't match them: order 6 should be canceled, and order 2 shipped."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "INSERT INTO sm_pedidos VALUES (6, 'pago'); UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2; UPDATE sm_pedidos SET status = 'cancelado' WHERE id IN (2, 6) AND status = 'pago' RETURNING id, true AS cancelou;",
+   "INSERT INTO sm_pedidos VALUES (6, 'pago'); UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2; UPDATE sm_pedidos SET status = 'cancelado' WHERE id IN (2, 6) RETURNING id, status = 'cancelado' AS cancelou;",
+   "INSERT INTO sm_pedidos VALUES (6, 'pago'); UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2; SELECT id, status = 'pago' AS cancelou FROM sm_pedidos WHERE id IN (2, 6);"
+  ],
+  "accepts": [
+   "INSERT INTO sm_pedidos VALUES (6, 'pago'); UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2; WITH c AS (UPDATE sm_pedidos SET status = 'cancelado' WHERE id IN (2, 6) AND status = 'pago' RETURNING id) SELECT p.id, c.id IS NOT NULL AS cancelou FROM sm_pedidos p LEFT JOIN c ON c.id = p.id WHERE p.id IN (2, 6);"
+  ]
  }
 }
