@@ -272,10 +272,23 @@ enum TruthTable {
     }
 }
 
+/// Quatro cidades, uma delas desconhecida, e o que cada condição responde.
+nonisolated enum CityFilter {
+    static let cities: [String?] = ["Recife", "Natal", nil, "Olinda"]
+    static let conditions = ["city = 'Recife'", "city <> 'Recife'", "NOT (city = 'Recife')", "city IS NULL"]
+
+    static func answer(_ condition: Int, _ city: String?) -> Bool? {
+        guard condition < 3 else { return city == nil }
+        return city.map { ($0 == "Recife") == (condition == 0) }
+    }
+}
+
 /// AND e OR com os três valores; as células em que um lado é NULL ficam em destaque.
 private struct NullLogicFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.figureStep) private var photographed
+    @State private var chosen = 1
 
     var body: some View {
         VStack(spacing: 12) {
@@ -283,10 +296,53 @@ private struct NullLogicFigure: View {
                 tile("AND", lang.t("One false side settles it: `false`.", "Um lado falso já decide: `false`."), TruthTable.and)
                 tile("OR", lang.t("One true side settles it: `true`.", "Um lado verdadeiro já decide: `true`."), TruthTable.or)
             }
-            FigureNote(lang.t("The highlighted cells have NULL on at least one side. `WHERE` keeps a row only on `true`.",
-                              "As células em destaque têm NULL em pelo menos um lado. O `WHERE` só fica com a linha no `true`."), lines: .center)
+            FigureNote(lang.t("The highlighted cells have NULL on at least one side.", "As células em destaque têm NULL em pelo menos um lado."), lines: .center)
+            filter
         }
     }
+
+    /// O mesmo NULL numa consulta: a linha sem cidade não passa nem numa condição nem na contrária.
+    private var filter: some View {
+        let condition = photographed.map { $0 % CityFilter.conditions.count } ?? chosen
+        return FigureTile {
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    FigureTitle("WHERE", mono: true)
+                    FigurePicker(label: lang.t("Condition", "Condição"), selection: $chosen, options: CityFilter.conditions.enumerated().map { ($0.offset, $0.element) })
+                }
+                Grid(horizontalSpacing: 12, verticalSpacing: 6) {
+                    ForEach(CityFilter.cities.indices, id: \.self) { i in
+                        let answer = CityFilter.answer(condition, CityFilter.cities[i]), stays = answer == true
+                        GridRow {
+                            FigureTag(text: CityFilter.cities[i].map { "'\($0)'" } ?? "NULL", tint: CityFilter.cities[i] == nil ? Theme.warn : nil, hollow: CityFilter.cities[i] == nil)
+                                .gridColumnAlignment(.trailing)
+                            FigureArrow()
+                            FigureTag(text: name(answer), tint: tint(answer))
+                            HStack(spacing: 5) {
+                                Image(systemName: stays ? "checkmark.circle.fill" : "minus.circle").foregroundStyle(stays ? Theme.pass : Theme.tertiary)
+                                FigureNote(stays ? lang.t("stays", "fica") : lang.t("left out", "de fora"), color: stays ? Theme.text : Theme.secondary)
+                            }
+                            .gridColumnAlignment(.leading)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                FigureNote(verdict(condition), reserving: CityFilter.conditions.indices.map(verdict), lines: .center)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func verdict(_ condition: Int) -> String {
+        switch condition {
+        case 0: lang.t("One row. `WHERE` keeps a row only when the condition is `true`.", "Uma linha. O `WHERE` só fica com a linha quando a condição é `true`.")
+        case 1: lang.t("Two rows, and not three: with no city, nobody knows if it is different from Recife.", "Duas linhas, e não três: sem cidade, não dá para saber se é diferente de Recife.")
+        case 2: lang.t("The same two. `NOT` of unknown is unknown, so denying the condition does not bring the row back.", "As mesmas duas. `NOT` de desconhecido é desconhecido, então negar a condição não traz a linha de volta.")
+        default: lang.t("The only condition that finds it, and one of the few that never answers NULL.", "A única condição que acha a linha, e uma das poucas que nunca respondem NULL.")
+        }
+    }
+
+    private func tint(_ value: Bool?) -> Color { value.map { $0 ? Theme.pass : Theme.fail } ?? Theme.warn }
 
     private func tile(_ op: String, _ rule: String, _ combine: @escaping (Bool?, Bool?) -> Bool?) -> some View {
         FigureTile {
@@ -321,7 +377,7 @@ private struct NullLogicFigure: View {
 
     private func answer(_ value: Bool?, unknown: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
-        let tint = value.map { $0 ? Theme.pass : Theme.fail } ?? Theme.warn
+        let tint = tint(value)
         return cell(name(value), color: unknown ? tint : Theme.secondary, weight: unknown ? .bold : .regular)
             .background(tint.opacity(unknown ? 0.18 : 0.05), in: shape)
             .overlay(shape.strokeBorder(tint.opacity(unknown ? 0.6 : 0.2)))
@@ -350,7 +406,8 @@ enum QuerySketch {
     static let operators = ["Project(name)", "Filter(age > 30)", "IndexRange(customer_age, low 30)"]
 }
 
-/// O texto da consulta e o que cada etapa faz dele; cada nome guarda a sua cor até o fim.
+/// O texto da consulta e o que cada etapa faz dele, uma por passo. A etapa que passou fica numa linha
+/// só, e cada nome guarda a sua cor até o fim.
 private struct QueryStagesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -359,16 +416,39 @@ private struct QueryStagesFigure: View {
                                 "customer": PagePalette.color(.tableLeaf), "customer_age": PagePalette.color(.indexLeaf)]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            code(QuerySketch.sql)
-            VStack(alignment: .leading, spacing: 0) {
-                stage(1, "Parser", lang.t("turns the text into a tree", "transforma o texto numa árvore")) { syntax }
-                stage(2, "Binder", lang.t("replaces each name with its position in the row, from 0", "troca cada nome pela posição na linha, a partir de 0")) { positions }
-                stage(3, "Planner", lang.t("decides how to read the table", "decide como ler a tabela")) { code(QuerySketch.plan) }
-                stage(4, "Executor", lang.t("pulls the rows, from the bottom up", "puxa as linhas, de baixo para cima"), last: true) { operators }
+        FigureSteps(notes: notes, tallest: [0, 3], pace: .milliseconds(2600)) { step in
+            VStack(alignment: .leading, spacing: 14) {
+                code(QuerySketch.sql)
+                VStack(alignment: .leading, spacing: 0) {
+                    stage(0, "Parser", lang.t("turns the text into a tree", "transforma o texto numa árvore"), at: step) { syntax } left: {
+                        FigureTag(text: "binary >")
+                        FigureTag(text: "column age", tint: Self.tints["age"])
+                        FigureTag(text: "literal 30", tint: Self.tints["30"])
+                    }
+                    stage(1, "Binder", lang.t("replaces each name with its position in the row", "troca cada nome pela posição na linha"), at: step) { positions } left: {
+                        ValueChip(name: "name", value: "1", tint: Self.tints["name"]!)
+                        ValueChip(name: "age", value: "3", tint: Self.tints["age"]!)
+                    }
+                    stage(2, "Planner", lang.t("decides how to read the table", "decide como ler a tabela"), at: step) { code(QuerySketch.plan) } left: {
+                        FigureTag(text: "customer_age", tint: Self.tints["customer_age"])
+                    }
+                    stage(3, "Executor", lang.t("pulls the rows, from the bottom up", "puxa as linhas, de baixo para cima"), at: step) { operators } left: { EmptyView() }
+                }
             }
+            .frame(maxWidth: 500 * scale.figureScale, alignment: .leading)
         }
     }
+
+    private var notes: [String] { [
+        lang.t("Follow `age` through the four stages. In the tree it is still a word: nobody has checked that the column exists.",
+               "Siga o `age` pelas quatro etapas. Na árvore ele ainda é uma palavra: ninguém conferiu se a coluna existe."),
+        lang.t("The binder looks the names up in the catalog. Counting from 0, `age` is the value at position 3 of each row.",
+               "O binder procura os nomes no catálogo. Contando a partir de 0, o `age` é o valor na posição 3 de cada linha."),
+        lang.t("There is a comparison on `age` and an index on it, and the planner decides to read the table through the index.",
+               "Há uma comparação em `age` e um índice nele, e o planner decide ler a tabela pelo índice."),
+        lang.t("The 30 of the question is now where the walk in the index starts, and `age` is the key of that index.",
+               "O 30 da pergunta virou o ponto onde a caminhada no índice começa, e o `age` é a chave desse índice."),
+    ] }
 
     private var syntax: some View {
         OutlineTree([
@@ -440,13 +520,18 @@ private struct QueryStagesFigure: View {
             .overlay(shape.strokeBorder(tint.opacity(0.5)))
     }
 
-    private func code(_ text: String) -> some View {
+    /// O texto com cada nome na sua cor.
+    private func colored(_ text: String) -> AttributedString {
         var out = AttributedString(text)
         for word in text.matches(of: /\w+/) {
             guard let tint = Self.tints[String(word.output)], let range = Range(word.range, in: out) else { continue }
             out[range].foregroundColor = tint
         }
-        return Text(out)
+        return out
+    }
+
+    private func code(_ text: String) -> some View {
+        Text(colored(text))
             .font(Theme.scaled(13, scale: scale, maxFactor: 1.6, weight: .semibold, design: .monospaced))
             .foregroundStyle(Theme.text)
             .fixedSize(horizontal: false, vertical: true)
@@ -455,20 +540,21 @@ private struct QueryStagesFigure: View {
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
     }
 
-    private func stage(_ number: Int, _ piece: String, _ note: String, last: Bool = false, @ViewBuilder output: () -> some View) -> some View {
+    /// Uma etapa: aberta no passo dela, resumida depois, e só anunciada antes.
+    private func stage(_ number: Int, _ piece: String, _ note: String, at step: Int, @ViewBuilder output: () -> some View, @ViewBuilder left: () -> some View) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            StageNumber(number: number)
-            VStack(alignment: .leading, spacing: 7) {
+            StageNumber(number: number + 1)
+            VStack(alignment: .leading, spacing: 8) {
                 FlowLayout(spacing: 8) {
-                    FigureTitle(piece)
-                    FigureNote(note)
+                    FigureTitle(piece).padding(.vertical, 3)
+                    if step > number { left() } else { FigureNote(note).padding(.vertical, 3) }
                 }
-                output()
+                if step == number { output().transition(.opacity) }
             }
-            .padding(.top, 3)
-            .padding(.bottom, last ? 0 : 18)
+            .padding(.bottom, number == 3 ? 0 : 12)
         }
-        .background(alignment: .topLeading) { if !last { StageLine() } }
+        .opacity(step < number ? 0.45 : 1)
+        .background(alignment: .topLeading) { if number < 3 { StageLine() } }
     }
 }
 

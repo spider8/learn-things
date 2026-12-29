@@ -17,9 +17,23 @@ The first 136 bytes of the -shm: the header twice, with the change counter, fram
 
 After that, every block is an index of its frames: the page number of each frame, in order, and a hash table of 8,192 two-byte slots that goes from a page to its positions in the list. A reader looking for page 7 hashes it, `(7 × 383) & 8191`, walks the slots from there to the first empty one, and keeps the newest frame whose list entry says 7. Two array lookups, where part 4's `walFind` walked a map built in memory.
 
+```figure shm-hash-probe
+Finding page 7 in the -shm: the sum gives the slot, the next ones hold the repeats, and the first empty one ends the search.
+```
+
+In a log where frames 1 to 4 hold pages 7, 2, 7 and 7,814, the hash of page 7 gives slot 2,681. Frame 3, with the same page, finds that slot taken and moves to 2,682. Page 7,814 hashes to exactly 2,682 and ends up in 2,683. Whoever looks for page 7 goes through all three, and only the list says that the third belongs to another page.
+
 ## A header nobody locks
 
 Every transaction begins by reading the header, to learn how far the log goes. If that took a lock, every reader would wait for every other. So nobody locks it. The writer writes copy 2 first, then copy 1. A reader reads copy 1, then copy 2, and accepts them only if they are equal and the checksum of the first 40 bytes is right. A reader that caught the writer in the middle sees two different copies, and reads again.
+
+```figure header-two-copies
+The reader checks two copies the writer fills in the opposite order: if it caught the writer halfway, they differ.
+```
+
+This assumes that the other processes see the writes in the order they were made. An ARM processor, like the ones in Macs, does not promise that: two writes to different addresses may appear swapped to another core. What imposes the order is a **memory barrier**, an instruction that makes everything written before it appear before whatever comes after. SQLite uses one between the two copies, when writing and when reading.
+
+The lab's engine puts its own around your pieces: before `shmWriteHeader` and after `shmReadHeader`. The copies are already protected by the checksum. The danger is in the rest of the index: without the barrier, a reader could see the new header before the entries it announces, not find the page in the log, and read from the database file a version that has already changed.
 
 The salts in the header are copied byte for byte from the `-wal` header, so they stay big-endian in a little-endian file. That is the only place where the two byte orders meet, and a test in this part puts the 96 bytes of a real `sqlite3` `-shm` through your `shmReadHeader`.
 
@@ -34,6 +48,10 @@ Mark 0 is special: it means the reader needs nothing from the log, because the c
 ## What the checkpoint waits for
 
 The checkpoint looks at marks 1 to 4. For each one, it tries the mark's lock exclusive. If that works, nobody reads with the mark, and it can set it aside. If it fails, someone does, and the checkpoint copies no further than that mark. This is part 4's `checkpointLimit`, made of locks.
+
+```figure read-marks
+Five marks for every reader: share one that fits, raise one nobody holds, and the checkpoint stops at the lowest one held.
+```
 
 To write into the database file it also takes mark 0's lock exclusive, because a reader with mark 0 reads only the database file. Then it copies, syncs, and writes the new backfill at byte 96.
 
@@ -51,11 +69,33 @@ The log starts over in the writer, not in the checkpoint. When everything was co
 
 The last one is the **dead man's switch**. A process that opens the database tries it exclusive. If that works, nobody else has the database open, so the `-shm` may be left over from a crash: it truncates it, and the next reader rebuilds the index from the `-wal`. Then it holds the byte shared for as long as it is open.
 
+In these nine bytes the lock matters, and the content does not. The format even keeps a number in bytes 128 to 131, the frame up to which the last checkpoint tried to copy, and the lock on byte 128 lives alongside it.
+
 The database file has locks of its own. Every connection holds a shared lock on a range of it, at byte 1,073,741,826 and after, far past any data. The last process to close the database tries an exclusive lock there; if it gets one, it checkpoints and deletes the `-wal` and the `-shm`. The lab holds its shared lock for as long as the screen is open, so `sqlite3` never takes the files from under it.
 
 ## Busy, between processes
 
-Every lock here is tried, never waited for. A second writer fails to lock byte 120 and gets `database is locked`. A writer whose snapshot is old gets the WRITE lock, sees that the header changed since it began reading, lets go, and gets the same error. A busy timeout in SQLite is a loop around these attempts, with a short sleep in between. The lab sets no timeout on either side, so every attempt answers at once and the screen shows each refusal as it happens.
+Every lock here is tried, never waited for. A second writer fails to lock byte 120 and gets `database is locked`. A writer whose snapshot is old gets the WRITE lock, sees that the header changed since it began reading, lets go, and gets the same error. A busy timeout in SQLite is a loop around the first of these attempts, with a short sleep in between; the old snapshot is refused at once, with or without it. The lab sets no timeout on either side, so every attempt answers at once and the screen shows each refusal as it happens.
+
+## And without WAL?
+
+In SQLite's default mode there is no `-shm`. The connections agree only through locks on the database file, and each one goes through up to five states:
+
+| state | what the connection does | who else may be in the file |
+|---|---|---|
+| UNLOCKED | nothing | anyone |
+| SHARED | reads | other readers and whoever is preparing a write |
+| RESERVED | prepares a write, in memory | readers, new ones included |
+| PENDING | waits for the readers to leave | only the readers already there |
+| EXCLUSIVE | writes into the database file | nobody |
+
+An `UPDATE` takes RESERVED, and the readers go on. `COMMIT` has to write over the pages they are reading, so it asks for EXCLUSIVE. While there is a reader, it answers `database is locked` and stays in PENDING, which lets no new reader in. Without that state, one reader would come in for each one that leaves, and the writer would wait forever.
+
+```figure lock-ladder
+Three connections in journal mode: B prepares the write while A reads, its `COMMIT` waits for A to leave, and C, which arrives later, stays out.
+```
+
+That is the difference between the two modes. The journal confirms by writing in place, where someone is reading, and readers and writer exclude each other. WAL confirms at the end of the log, where nobody reads yet, and both go on at the same time.
 
 ## The other process is sqlite3
 

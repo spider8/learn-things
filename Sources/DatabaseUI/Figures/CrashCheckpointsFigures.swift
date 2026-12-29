@@ -4,7 +4,6 @@ import PieceUI
 import SwiftUI
 
 enum CrashCheckpointsFigures: String, FigureGroup {
-    case snapshotReads = "snapshot-reads"
     case walFormat = "wal-format"
     case recoveredLog = "recovered-log"
     case checkpointCopies = "checkpoint-copies"
@@ -12,7 +11,6 @@ enum CrashCheckpointsFigures: String, FigureGroup {
 
     var body: some View {
         switch self {
-        case .snapshotReads: SnapshotReadsFigure()
         case .walFormat: WalFormatFigure()
         case .recoveredLog: RecoveredLogFigure()
         case .checkpointCopies: CheckpointCopiesFigure()
@@ -20,23 +18,28 @@ enum CrashCheckpointsFigures: String, FigureGroup {
         }
     }
 
-    /// Um log de exemplo: a página de cada quadro, os quadros com o commit, e quantos estão inteiros.
+    /// Um log de exemplo: a página de cada quadro e os quadros com o commit.
     nonisolated struct SampleLog: Sendable {
         var pages: [Int] = []
         var commits: Set<Int> = []
-        var whole = 0
 
         static let reads = SampleLog(pages: [2, 5, 2, 7])
         static let copies = SampleLog(pages: [2, 3, 2, 5])
-        static let crashed = SampleLog(commits: [2, 4], whole: 5)
+        static let crashed = SampleLog(commits: [2, 4, 6])
 
         /// O quadro mais novo da página até o limite; nulo quando ela vem do arquivo do banco.
         func newest(_ page: Int, upTo limit: Int) -> Int? {
             (1...limit).last { pages[$0 - 1] == page }
         }
 
-        /// O último quadro que a recuperação aceita.
-        var recovered: Int { commits.filter { $0 <= whole }.max() ?? 0 }
+        /// Como um quadro ficou no arquivo depois da queda.
+        enum Health: CaseIterable, Sendable { case whole, torn, oldSalt }
+
+        /// O último quadro que a recuperação aceita: o do último commit antes do primeiro quadro que não vale.
+        func recovered(_ frames: [Health]) -> Int {
+            let whole = frames.prefix { $0 == .whole }.count
+            return commits.filter { $0 <= whole }.max() ?? 0
+        }
     }
 
     nonisolated struct WalField: Sendable {
@@ -76,7 +79,7 @@ private typealias SampleLog = CrashCheckpointsFigures.SampleLog
 private typealias WalField = CrashCheckpointsFigures.WalField
 
 /// As cores da tela do log: verde no que vale, laranja na marca de um leitor e no que não vale.
-private enum LogInk {
+enum LogInk {
     static let newest = Theme.pass
     static let mark = Theme.warn
     static let invalid = Theme.warn
@@ -85,7 +88,7 @@ private enum LogInk {
 }
 
 /// Colunas de mesma largura, uma por quadro; cada filho ocupa o intervalo de colunas que pediu.
-private struct FrameColumns: Layout {
+struct FrameColumns: Layout {
     struct Span: LayoutValueKey { static let defaultValue = 1...1 }
 
     let count: Int
@@ -113,12 +116,12 @@ private struct FrameColumns: Layout {
     }
 }
 
-private extension View {
+extension View {
     func columns(_ span: ClosedRange<Int>) -> some View { layoutValue(key: FrameColumns.Span.self, value: span) }
 }
 
 /// Um quadro do log, ou outra casa da mesma fita.
-private struct TapeCell: Identifiable {
+struct TapeCell: Identifiable {
     let id: Int
     var heading: String?
     var small: String?
@@ -131,7 +134,7 @@ private struct TapeCell: Identifiable {
 }
 
 /// Um trecho da fita: até onde vai um leitor, um checkpoint ou uma transação.
-private struct TapeSpan: Identifiable {
+struct TapeSpan: Identifiable {
     let range: ClosedRange<Int>
     let label: String
     let tint: Color
@@ -139,7 +142,7 @@ private struct TapeSpan: Identifiable {
 }
 
 /// A fita de quadros, com uma linha de trechos por item de `spans`.
-private struct FrameTape: View {
+struct FrameTape: View {
     @Environment(\.textScale) private var scale
     let cells: [TapeCell]
     var above: [[TapeSpan]] = []
@@ -219,7 +222,7 @@ private struct FrameTape: View {
 }
 
 /// A caixa de um quadro; a do quadro rasgado acaba no meio, num corte em zigue-zague.
-private struct TornBox: Shape {
+struct TornBox: Shape {
     let torn: Bool
     /// Quanto da largura sobrou do quadro rasgado.
     static let kept: CGFloat = 0.78
@@ -236,58 +239,6 @@ private struct TornBox: Shape {
             path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
             path.closeSubpath()
         }
-    }
-}
-
-/// Dois leitores do mesmo log, cada um com a sua marca, lendo as mesmas duas páginas.
-private struct SnapshotReadsFigure: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    private let log = SampleLog.reads
-    private let pages = [2, 7]
-
-    var body: some View {
-        TileGrid(minimum: 290) {
-            reader("A", mark: 2)
-            reader("B", mark: 4)
-        }
-    }
-
-    private func reader(_ name: String, mark: Int) -> some View {
-        let found = pages.map { log.newest($0, upTo: mark) }
-        return FigureTile {
-            VStack(alignment: .leading, spacing: 12) {
-                FigureTitle(lang.t("Reader \(name)", "Leitor \(name)"))
-                FrameTape(cells: log.pages.enumerated().map { i, page in
-                    TapeCell(id: i + 1, heading: lang.t("frame \(i + 1)", "quadro \(i + 1)"), small: lang.t("page", "página"), large: "\(page)",
-                             tint: found.contains(i + 1) ? LogInk.newest : nil, outside: i + 1 > mark)
-                }, below: [[TapeSpan(range: 1...mark, label: lang.t("mark \(mark)", "marca \(mark)"), tint: LogInk.mark)]])
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(lang.t("Reader \(name) sees frames 1 to \(mark)", "O leitor \(name) vê os quadros 1 a \(mark)"))
-                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
-                    ForEach(pages.indices, id: \.self) { i in
-                        GridRow {
-                            FigureNote(lang.t("reads page \(pages[i])", "lê a página \(pages[i])"), color: Theme.text)
-                            FigureArrow()
-                            source(found[i])
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
-        }
-    }
-
-    private func source(_ frame: Int?) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: frame == nil ? "cylinder.split.1x2" : "doc")
-                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
-                .accessibilityHidden(true)
-            FigureTitle(frame.map { lang.t("frame \($0)", "quadro \($0)") } ?? lang.t("database file", "arquivo do banco"),
-                        color: frame == nil ? LogInk.database : LogInk.newest)
-                .fixedSize()
-        }
-        .foregroundStyle(frame == nil ? LogInk.database : LogInk.newest)
     }
 }
 
@@ -391,37 +342,74 @@ private struct CheckpointCopiesFigure: View {
     }
 }
 
-/// O log depois de uma queda: o que a recuperação aceita e o que fica de fora.
+/// O log depois de uma queda: um toque num quadro muda como ele ficou, e o log termina em outro lugar.
 private struct RecoveredLogFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var frames: [SampleLog.Health] = [.whole, .whole, .whole, .whole, .whole, .torn]
     private let log = SampleLog.crashed
 
     var body: some View {
-        let last = log.recovered
-        let torn = log.whole + 1
+        let last = log.recovered(frames)
+        let valid = frames.prefix { $0 == .whole }.count
         VStack(spacing: 10) {
-            line("checkmark", LogInk.newest, lang.t("**Header:** ok", "**Cabeçalho:** ok"))
-            FigureTitle(lang.t("Frames", "Quadros"))
-            FrameTape(
-                cells: (1...torn).map { k in
-                    TapeCell(id: k, large: "\(k)", tint: k <= last ? LogInk.newest : LogInk.invalid,
-                             commit: log.commits.contains(k), outside: k > last, torn: k == torn)
-                },
-                below: [[
-                    TapeSpan(range: 1...2, label: lang.t("transaction 1", "transação 1"), tint: LogInk.newest),
-                    TapeSpan(range: 3...4, label: lang.t("transaction 2", "transação 2"), tint: LogInk.newest),
-                    TapeSpan(range: (last + 1)...torn, label: lang.t("left out", "de fora"), tint: LogInk.invalid),
-                ]])
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(lang.t("Frames 1 and 2 are transaction 1, and 3 and 4 are transaction 2. Frames 5 and 6 are left out.",
-                                           "Os quadros 1 e 2 são a transação 1, e o 3 e o 4, a transação 2. Os quadros 5 e 6 ficam de fora."))
+            FigureNote(lang.t("Click a frame to change how the crash left it.", "Clique num quadro para mudar como a queda o deixou."), lines: .center)
+            FrameTape(cells: frames.indices.map { i in
+                TapeCell(id: i + 1, small: frames[i] == .oldSalt ? lang.t("salt", "sal") : nil, large: "\(i + 1)",
+                         tint: i < last ? LogInk.newest : i < valid ? LogInk.invalid : frames[i] == .whole ? nil : Theme.fail,
+                         commit: log.commits.contains(i + 1) && frames[i] == .whole, outside: i >= last, torn: frames[i] == .torn)
+            }, below: [[TapeSpan(range: 1...max(last, 1), label: lang.t("the log ends here", "o log acaba aqui"), tint: last > 0 ? LogInk.newest : .clear)]])
+            .overlay(alignment: .top) { buttons }
             VStack(alignment: .leading, spacing: 5) {
-                line("checkmark.seal.fill", LogInk.commit, lang.t("The **commit** is in frames 2 and 4.", "O **commit** está nos quadros 2 e 4."))
-                line("hourglass", LogInk.invalid, lang.t("**Frame 5** is whole, but has no commit.", "O **quadro 5** está inteiro, mas sem commit."))
-                line("scissors", LogInk.invalid, lang.t("**Frame 6** is torn: the log ends before it.", "O **quadro 6** está rasgado: o log acaba antes dele."))
+                line("checkmark.seal.fill", LogInk.newest, last == 0
+                    ? lang.t("**No transaction** is whole: the database is the one in the file.", "**Nenhuma transação** está inteira: o banco é o do arquivo.")
+                    : lang.t("**Frames 1 to \(last)** count: \(last) has the last commit.", "**Os quadros 1 a \(last)** valem: o \(last) tem o último commit."))
+                line("hourglass", LogInk.invalid, waiting(last, valid))
+                line(valid == frames.count ? "checkmark" : frames[valid] == .torn ? "scissors" : "clock.arrow.circlepath",
+                     valid == frames.count ? LogInk.newest : Theme.fail, stop(valid))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .animation(still ? nil : .smooth(duration: 0.3), value: frames)
+    }
+
+    /// Um botão transparente em cima de cada quadro, na mesma coluna.
+    private var buttons: some View {
+        FrameColumns(count: frames.count) {
+            ForEach(frames.indices, id: \.self) { i in
+                Button {
+                    let all = SampleLog.Health.allCases
+                    frames[i] = all[(all.firstIndex(of: frames[i])! + 1) % all.count]
+                } label: { Color.clear.frame(height: 46 * scale.figureScale).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(lang.t("frame \(i + 1)", "quadro \(i + 1)"))
+                    .accessibilityValue(name(frames[i]))
+                    .columns(i + 1...i + 1)
             }
         }
+    }
+
+    private func name(_ health: SampleLog.Health) -> String {
+        switch health {
+        case .whole: lang.t("whole", "inteiro")
+        case .torn: lang.t("torn", "rasgado")
+        case .oldSalt: lang.t("old salt", "sal antigo")
+        }
+    }
+
+    private func waiting(_ last: Int, _ valid: Int) -> String {
+        valid > last
+            ? lang.t("**Frame \(valid)** is whole, but has no commit after it.", "O **quadro \(valid)** está inteiro, mas sem commit depois.")
+            : lang.t("No whole frame was left without its commit.", "Nenhum quadro inteiro ficou sem o seu commit.")
+    }
+
+    private func stop(_ valid: Int) -> String {
+        guard valid < frames.count else { return lang.t("All six frames pass the checks.", "Os seis quadros passam nas conferências.") }
+        let k = valid + 1
+        return frames[valid] == .torn
+            ? lang.t("**Frame \(k)** is torn: its checksum fails, and the reading stops.", "O **quadro \(k)** está rasgado: a soma falha, e a leitura para.")
+            : lang.t("**Frame \(k)** has the salt of an older log, and the reading stops.", "O **quadro \(k)** tem o sal de um log anterior, e a leitura para.")
     }
 
     private func line(_ symbol: String, _ tint: Color, _ text: String) -> some View {

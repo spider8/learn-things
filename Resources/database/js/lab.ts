@@ -731,9 +731,12 @@ var __lab = (() => {
   }
 
   let challengeFile: Uint8Array | null = null;
+  let indexedFile: Uint8Array | null = null;
+  const SALES = 20000;
+  const PLACES = 1000;
 
-  /* Os dados dos desafios: 100 mil clientes com índice no nome, e uma tabela de visitas para a
-     junção. Feitos uma vez por laboratório. */
+  /* Os dados dos desafios: 100 mil clientes com índice no nome, uma tabela de visitas para a
+     junção e uma de vendas para o intervalo. Feitos uma vez por laboratório. */
   function challengeData(): Uint8Array {
     if (challengeFile) return challengeFile;
     challengeFile = withReference(() => {
@@ -742,6 +745,8 @@ var __lab = (() => {
       d.exec('CREATE INDEX customer_name ON customer(name)');
       d.exec('CREATE TABLE visit (id INTEGER PRIMARY KEY, city INTEGER, note TEXT)');
       d.exec('CREATE TABLE store (id INTEGER PRIMARY KEY, city INTEGER, name TEXT)');
+      d.exec('CREATE TABLE sale (id INTEGER PRIMARY KEY, place INTEGER, points INTEGER, note TEXT)');
+      d.exec('CREATE INDEX sale_place ON sale(place)');
       const pager = (d as any).connection('A').pager as Pager;
       const catalog = new Catalog(pager);
       const name = (i: number) => `client ${String((i * 7919) % 100000).padStart(5, '0')}`;
@@ -750,6 +755,9 @@ var __lab = (() => {
       bulkIndex(pager, catalog.indexes()[0].root, customers.map(c => [c.values[1], c.rowid]).sort((a, b) => compareKeys(a, b)));
       bulkTable(pager, catalog.table('visit').root, Array.from({ length: 300 }, (_, k) => ({ rowid: k + 1, values: [null, (k * 7) % 40, `visit ${k + 1}`] })));
       bulkTable(pager, catalog.table('store').root, Array.from({ length: 3000 }, (_, k) => ({ rowid: k + 1, values: [null, k % 600, `store ${k + 1} ${pad(40)}`] })));
+      const sales = Array.from({ length: SALES }, (_, k) => ({ rowid: k + 1, values: [null, (k * 7919) % PLACES, (k * 13) % 50, `sale ${k + 1} ${pad(40)}`] as Value[] }));
+      bulkTable(pager, catalog.table('sale').root, sales);
+      bulkIndex(pager, catalog.indexes()[1].root, sales.map(s => [s.values[1], s.rowid]).sort((a, b) => compareKeys(a, b)));
       pager.flush();
       return d.disk.bytes();
     });
@@ -771,20 +779,46 @@ var __lab = (() => {
     return count;
   }
 
-  const CHALLENGES = ['row', 'name', 'first', 'join', 'crash'];
+  /* O arquivo dos desafios com um índice na coluna da junção, para mostrar o que ele custaria. */
+  function indexedData(file: Uint8Array): Uint8Array {
+    indexedFile = indexedFile ?? withReference(() => {
+      const d = new Database(Disk.fromBytes(file), 64);
+      d.exec('CREATE INDEX store_city ON store(city)');
+      return d.disk.bytes();
+    });
+    return indexedFile;
+  }
+
+  /* Uma consulta com a referência e o cache frio: as páginas lidas e o plano. */
+  function measured(file: Uint8Array, sql: string): { sql: string; reads: number; plan: string[] } {
+    return withReference(() => {
+      const d = new Database(Disk.fromBytes(file), capacity);
+      const before = d.disk.reads;
+      const r = d.exec(sql);
+      return { sql, reads: d.disk.reads - before, plan: r.plan ?? [] };
+    });
+  }
+
+  const CHALLENGES = ['row', 'name', 'cover', 'first', 'join', 'range', 'crash'];
 
   function challenge(id: string, lang: string): string {
     __lang = lang === 'pt' ? 'pt' : 'en';
     if (id === 'crash') return JSON.stringify(crashChallenge());
     const file = challengeData();
-    const queries: Record<string, { sql: string; budget: () => number }> = {
+    const byName = "SELECT id, city FROM customer WHERE name = 'client 31337'";
+    const byRange = 'SELECT count(*), sum(points) FROM sale WHERE place < 200';
+    /* `other`: a mesma pergunta por outro caminho, para comparar as páginas. */
+    const queries: Record<string, { sql: string; budget: () => number; other?: () => { sql: string; reads: number; plan: string[] } }> = {
       row: { sql: 'SELECT * FROM customer WHERE id = 77777', budget: () => 4 },
-      name: { sql: "SELECT id, city FROM customer WHERE name = 'client 31337'", budget: () => 8 },
+      name: { sql: byName, budget: () => 8 },
+      cover: { sql: "SELECT id FROM customer WHERE name = 'client 31337'", budget: () => 4, other: () => measured(file, byName) },
       first: { sql: 'SELECT * FROM customer ORDER BY id LIMIT 10', budget: () => 4 },
       join: {
         sql: 'SELECT v.id, s.id FROM visit v JOIN store s ON s.city = v.city',
         budget: () => 1 + treePages(file, rootOf(file, 'visit')) + treePages(file, rootOf(file, 'store')),
+        other: () => measured(indexedData(file), 'SELECT v.id, s.id FROM visit v JOIN store s ON s.city = v.city'),
       },
+      range: { sql: byRange, budget: () => 1 + treePages(file, rootOf(file, 'sale')), other: () => measured(file, byRange) },
     };
     const q = queries[id];
     if (!q) return JSON.stringify(null);
@@ -794,17 +828,23 @@ var __lab = (() => {
     let rows: Row[] | null = null;
     let plan: string[] | null = null;
     let error: string | null = null;
+    // Só o intervalo tem estatísticas, como se um ANALYZE tivesse passado por `sale`.
+    if (id === 'range') {
+      __stats = { sale: { pages: treePages(file, rootOf(file, 'sale')), index: 'sale_place', rows: SALES, bounds: Array.from({ length: 11 }, (_, i) => Math.min(i * PLACES / 10, PLACES - 1)) } };
+    }
     try {
       const r = cold.exec(q.sql);
       rows = r.rows;
       plan = r.plan ?? null;
     } catch (e: any) {
       error = `${e?.name ?? 'Error'}: ${e?.message ?? e}`;
+    } finally {
+      __stats = {};
     }
     const reads = cold.disk.reads - before;
     const budget = q.budget();
     const correct = rows !== null && JSON.stringify(rows) === JSON.stringify(expected);
-    return JSON.stringify({ id, sql: q.sql, reads, budget, correct, passed: correct && reads <= budget, plan, error, rows: rows ? rows.length : 0, expectedRows: expected.length });
+    return JSON.stringify({ id, sql: q.sql, reads, budget, correct, passed: correct && reads <= budget, plan, error, rows: rows ? rows.length : 0, expectedRows: expected.length, other: q.other?.() ?? null });
   }
 
   function rootOf(file: Uint8Array, table: string): number {

@@ -260,6 +260,15 @@ final class PocketLab {
         }
     }
 
+    /// Duas conexões somam ao mesmo saldo: a segunda leu antes do commit da primeira e é recusada.
+    func playLostUpdate() async {
+        if !opened { await loadIfNeeded() }
+        for (sql, name) in Self.lostUpdateScript(language, existing: overview.schema.map(\.name)) {
+            connection = name
+            await run(sql)
+        }
+    }
+
     private func refresh() async {
         overview = await engine.overview() ?? .empty
         wal = await engine.wal() ?? .empty
@@ -325,7 +334,7 @@ final class PocketLab {
         let ours = Ours(counts: await engine.counts(), query: query?.sql, rows: query?.result.rows ?? [],
                         total: query?.result.total ?? 0,
                         ordered: query.map { $0.sql.uppercased().contains("ORDER BY") } ?? false,
-                        transactionOpen: overview.openA == true || overview.openB == true)
+                        transactionOpen: overview.transactionOpen)
         switch await SQLiteCheck.run(bytes: bytes, wal: walData, tables: tables, query: query?.sql) {
         case .success(let report): check = .done(report, ours: ours)
         case .failure(.missingTool): check = .failed(t("/usr/bin/sqlite3 was not found on this Mac.", "O /usr/bin/sqlite3 não foi encontrado neste Mac."))
@@ -393,6 +402,24 @@ final class PocketLab {
             if words.count >= 2, words[1].uppercased() == "TEXT" { return String(words[0]) }
         }
         return nil
+    }
+
+    static func lostUpdateScript(_ language: AppLanguage, existing: [String]) -> [(String, String)] {
+        let pt = language == .pt
+        let table = pt ? "conta_exemplo" : "sample_account"
+        let balance = pt ? "saldo" : "balance"
+        let read = "SELECT \(balance) FROM \(table) WHERE id = 1"
+        func write(_ value: Int) -> String { "UPDATE \(table) SET \(balance) = \(value) WHERE id = 1" }
+        return [
+            ("PRAGMA journal_mode = WAL", "A"),
+            (existing.contains(table) ? "DELETE FROM \(table)" : "CREATE TABLE \(table) (id INTEGER PRIMARY KEY, \(balance) INTEGER)", "A"),
+            ("INSERT INTO \(table) VALUES (1, 100)", "A"),
+            ("BEGIN", "A"), (read, "A"),
+            ("BEGIN", "B"), (read, "B"),
+            (write(110), "A"), ("COMMIT", "A"),
+            (write(120), "B"), ("ROLLBACK", "B"),
+            ("BEGIN", "B"), (read, "B"), (write(130), "B"), ("COMMIT", "B"),
+        ]
     }
 
     /// `-scenario demo`: o laboratório já aberto com uma tabela, um índice e algumas consultas,

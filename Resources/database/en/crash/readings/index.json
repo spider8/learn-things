@@ -1,5 +1,10 @@
 [
   {
+    "id": "transacao",
+    "title": "What a transaction is",
+    "summary": "A group of statements that counts whole or not at all: what each letter of ACID promises and who delivers it, the addition that vanishes when two connections read at once, and why waiting for the disk is what costs."
+  },
+  {
     "id": "disco",
     "title": "What the disk promises",
     "summary": "Write caches and fsync, pages torn in half, the rollback journal against the log, and what the Power Failure screen does to each mode at every cut point."
@@ -7,7 +12,7 @@
   {
     "id": "leitores",
     "title": "Many readers, one writer",
-    "summary": "A snapshot as a single number, why the checkpoint waits for the oldest reader, the two ways to be told the database is busy, and what the -shm file does, which part 5 builds."
+    "summary": "A snapshot as a single number, why the checkpoint waits for the oldest reader, the two ways to be told the database is busy, what a snapshot still lets through, and what the -shm file does, which part 5 builds."
   },
   {
     "id": "falta",

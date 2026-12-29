@@ -31,12 +31,6 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
     return try JSONDecoder().decode(type, from: Data(try #require(output).utf8))
 }
 
-@Test func snapshotFigureReadsLikeTheEngine() async throws {
-    let log = Figures.SampleLog.reads
-    let found = try await evaluate("append(\(log.pages), 7); return [2, 4].map(mark => [2, 5, 7].map(page => walFind(wal, page, mark)));", as: [[Int]].self)
-    #expect(found == [2, 4].map { mark in [2, 5, 7].map { log.newest($0, upTo: mark) ?? 0 } })
-}
-
 @Test(arguments: 1...4)
 func checkpointFigureCopiesLikeTheEngine(limit: Int) async throws {
     let log = Figures.SampleLog.copies
@@ -49,15 +43,26 @@ func checkpointFigureCopiesLikeTheEngine(limit: Int) async throws {
     #expect(writes == Set(log.pages).sorted().compactMap { page in log.newest(page, upTo: limit).map { [page, $0] } })
 }
 
+/// Cada quadro inteiro, rasgado ou com o sal de um log anterior, em todas as combinações.
 @Test func recoveryFigureStopsWhereTheEngineDoes() async throws {
+    typealias Health = Figures.SampleLog.Health
     let log = Figures.SampleLog.crashed
+    let all = (0..<729).map { n in (0..<6).map { i in Health.allCases[n / [1, 3, 9, 27, 81, 243][i] % 3] } }
+    let codes = all.map { $0.map { Health.allCases.firstIndex(of: $0)! } }
     let frames = try await evaluate("""
     append([2, 3], 3); append([4, 5], 5); append([6, 7], 7);
-    const torn = new WalFile();
-    torn.write(0, wal.file.read(0, Wal.offset(\(log.whole + 1)) + 1000));
-    return walOpen(torn).frames;
-    """, as: Int.self)
-    #expect(frames == log.recovered)
+    const whole = wal.file.bytes();
+    return \(codes).map(frames => {
+      const bytes = whole.slice();
+      frames.forEach((health, i) => {
+        const at = Wal.offset(i + 1);
+        if (health === 1) bytes.fill(0, at + 1000, at + 4120);
+        if (health === 2) bytes[at + 8] ^= 1;
+      });
+      return walOpen(WalFile.fromBytes(bytes)).frames;
+    });
+    """, as: [Int].self)
+    #expect(frames == all.map(log.recovered))
 }
 
 @Test func walFigureHasTheFieldsWhereTheEngineWritesThem() async throws {

@@ -89,6 +89,9 @@ struct PocketControls: View {
             .help(lang.t("Open this file (and its -wal) with /usr/bin/sqlite3, run PRAGMA integrity_check and the last query",
                          "Abrir este arquivo (e o -wal) com o /usr/bin/sqlite3, rodar PRAGMA integrity_check e a última consulta"))
             Menu {
+                Button(lang.t("Play the Addition That Almost Vanishes", "Rodar a soma que quase some")) { Task { await lab.playLostUpdate() } }
+                    .disabled(lab.overview.transactionOpen)
+                Divider()
                 Button(lang.t("Export…", "Exportar…")) { Task { await lab.export() } }
                 Divider()
                 if lab.hasData {
@@ -102,7 +105,7 @@ struct PocketControls: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel(lang.t("More", "Mais"))
-            .help(lang.t("Export the file or start an empty one", "Exportar o arquivo ou começar um vazio"))
+            .help(lang.t("Play an example, export the file or start an empty one", "Rodar um exemplo, exportar o arquivo ou começar um vazio"))
             .confirmationDialog(lang.t("Start an empty database?", "Começar um banco vazio?"), isPresented: $confirmingNew) {
                 Button(lang.t("Delete This Database", "Apagar este banco"), role: .destructive) { Task { await lab.newDatabase() } }
             } message: {

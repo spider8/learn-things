@@ -96,6 +96,24 @@ class SharedWal {
 
   sync(): void {}
 
+  /* ---------- O cabeçalho e a ordem das gravações ----------
+     Quem vê o cabeçalho novo tem de ver também os quadros que ele anuncia no índice. Sem a
+     barreira, um núcleo ARM pode mostrar a outro o cabeçalho antes das entradas, e o leitor leria
+     do arquivo do banco uma página que já mudou. O SQLite põe a sua entre as duas cópias
+     (walShmBarrier); aqui as cópias são da peça do aluno, então ela fica em volta. Entre as
+     cópias ela não faz falta: um cabeçalho pela metade tem cópias diferentes ou a soma errada. */
+
+  private readHeader(): WalIndexHeader | null {
+    const h = shmReadHeader(this.shm);
+    this.shm.barrier();
+    return h;
+  }
+
+  private publish(header: WalIndexHeader): void {
+    this.shm.barrier();
+    shmWriteHeader(this.shm, header);
+  }
+
   /* ---------- Leitura ---------- */
 
   /* Abre uma transação de leitura e diz se o banco mudou desde a anterior: aí o cache do pager
@@ -103,7 +121,7 @@ class SharedWal {
      depois de muitas o processo desiste com "database is locked". */
   beginRead(): boolean {
     for (let tries = 0; tries < 100; tries++) {
-      const h = shmReadHeader(this.shm);
+      const h = this.readHeader();
       if (!h) {
         this.recover();
         continue;
@@ -112,7 +130,8 @@ class SharedWal {
       if (slot < 0) continue;
       // Depois da trava, o cabeçalho ainda tem de ser o mesmo: senão a marca pode não proteger o
       // que este leitor vai ler.
-      const again = shmReadHeader(this.shm);
+      this.shm.barrier();
+      const again = this.readHeader();
       if (!again || !sameHeader(again, h)) {
         this.shm.locks.unlock(WAL_READ_LOCK(slot));
         continue;
@@ -137,7 +156,7 @@ class SharedWal {
      esta leitura começou, escrever passaria por cima do que ela não viu (SQLITE_BUSY_SNAPSHOT). */
   beginWrite(): void {
     if (!this.shm.locks.exclusive(WAL_WRITE_LOCK)) throw new BusyError();
-    const now = shmReadHeader(this.shm);
+    const now = this.readHeader();
     if (!now || !sameHeader(now, this.header!)) {
       this.shm.locks.unlock(WAL_WRITE_LOCK);
       throw new BusyError();
@@ -179,7 +198,7 @@ class SharedWal {
       change: (h.change + 1) >>> 0, bigEndian: wal.bigEndian, frames: wal.frames, pages: nPage,
       checksum: [wal.checksum[0], wal.checksum[1]], salt1: wal.salt1, salt2: wal.salt2,
     };
-    shmWriteHeader(this.shm, next);
+    this.publish(next);
     this.header = next;
   }
 
@@ -197,7 +216,7 @@ class SharedWal {
     if (taken.length === SHM_READERS - 1) {
       const h = this.header!;
       const restarted: WalIndexHeader = { ...h, checksum: [h.checksum[0], h.checksum[1]], frames: 0 };
-      shmWriteHeader(this.shm, restarted);
+      this.publish(restarted);
       const b = this.shm.block(0);
       putU32LE(b, ShmInfo.BACKFILL, 0);
       putU32LE(b, ShmInfo.BACKFILL_ATTEMPTED, 0);
@@ -232,7 +251,7 @@ class SharedWal {
     const locks = this.shm.locks;
     if (!locks.exclusive(WAL_CKPT_LOCK)) return [1, -1, -1];
     try {
-      const h = shmReadHeader(this.shm);
+      const h = this.readHeader();
       if (!h) return [1, -1, -1];
       const b = this.shm.block(0);
       // O limite é o leitor mais antigo: uma marca menor que o log, com a trava segura por
@@ -280,7 +299,7 @@ class SharedWal {
     if (!locks.exclusive(WAL_WRITE_LOCK)) throw new BusyError();
     const taken = [WAL_WRITE_LOCK];
     try {
-      if (shmReadHeader(this.shm)) return;
+      if (this.readHeader()) return;
       for (const lock of [WAL_CKPT_LOCK, WAL_RECOVER_LOCK]) {
         if (!locks.exclusive(lock)) throw new BusyError();
         taken.push(lock);
@@ -296,7 +315,7 @@ class SharedWal {
         putU32LE(b, ShmInfo.READ_MARK + 4 * i, i === 1 && wal.frames > 0 ? wal.frames : SHM_NOT_USED);
         locks.unlock(WAL_READ_LOCK(i));
       }
-      shmWriteHeader(this.shm, {
+      this.publish({
         change: 0, bigEndian: wal.bigEndian, frames: wal.frames, pages: wal.frames > 0 ? wal.dbSize : 0,
         checksum: [wal.checksum[0], wal.checksum[1]], salt1: wal.salt1, salt2: wal.salt2,
       });

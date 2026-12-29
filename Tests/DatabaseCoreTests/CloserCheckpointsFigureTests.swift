@@ -23,12 +23,14 @@ private func evaluate(_ script: String) async throws -> [Int] {
 @Test func shmFigureUsesTheEngineOffsets() async throws {
     let js = try await evaluate("""
     return [SHM_HEADER, SHM_HASH, SHM_BLOCK, SHM_FRAMES_FIRST, SHM_SLOTS,
-            ShmInfo.BACKFILL, ShmInfo.LOCKS, ...[0, 1, 2, 3, 4].map(i => ShmInfo.READ_MARK + 4 * i)];
+            ShmInfo.BACKFILL, ShmInfo.LOCKS, ShmInfo.BACKFILL_ATTEMPTED, ...[0, 1, 2, 3, 4].map(i => ShmInfo.READ_MARK + 4 * i)];
     """)
     func start(_ role: ShmLayout.Role) -> Int { ShmLayout.info.first { $0.role == role }?.start ?? -1 }
-    var shown = [ShmLayout.list, ShmLayout.hash, ShmLayout.block, ShmLayout.frames, ShmLayout.slots, start(.backfill), start(.lock)]
+    var shown = [ShmLayout.list, ShmLayout.hash, ShmLayout.block, ShmLayout.frames, ShmLayout.slots, start(.backfill), start(.lock), start(.attempted)]
     for i in 0..<5 { shown.append(start(.mark(i))) }
     #expect(js == shown)
+    // O byte 128 faz os dois papéis: a trava dele não toca no número.
+    #expect(start(.attempted) == SharedFiles.deadMansSwitch)
 }
 
 @Test func shmFigureLeavesNoByteOut() {

@@ -17,9 +17,23 @@ Os primeiros 136 bytes do -shm: o cabeçalho duas vezes, com contador de mudanç
 
 Depois disso, cada bloco é um índice dos seus quadros: o número da página de cada quadro, em ordem, e uma tabela de hash de 8.192 vagas de dois bytes que vai de uma página às posições dela na lista. Um leitor que procura a página 7 calcula o hash, `(7 × 383) & 8191`, anda pelas vagas dali até a primeira vazia, e fica com o quadro mais novo cuja entrada na lista diz 7. Duas consultas a um vetor, onde o `walFind` da parte 4 percorria um mapa montado na memória.
 
+```figure shm-hash-probe
+Achar a página 7 no -shm: a conta dá a vaga, as seguintes guardam as repetições, e a primeira vazia encerra.
+```
+
+Num log em que os quadros 1 a 4 guardam as páginas 7, 2, 7 e 7.814, a conta da página 7 dá a vaga 2.681. O quadro 3, com a mesma página, acha essa vaga ocupada e vai para a 2.682. A página 7.814 calcula justamente a 2.682 e acaba na 2.683. Quem procura a página 7 passa pelas três, e só a lista diz que a terceira é de outra página.
+
 ## Um cabeçalho que ninguém trava
 
 Toda transação começa lendo o cabeçalho, para saber até onde vai o log. Se isso pedisse uma trava, cada leitor esperaria os outros. Então ninguém o trava. O escritor grava a cópia 2 primeiro, depois a cópia 1. O leitor lê a cópia 1, depois a cópia 2, e só as aceita se forem iguais e a soma dos primeiros 40 bytes estiver certa. Um leitor que pegou o escritor no meio vê duas cópias diferentes, e lê de novo.
+
+```figure header-two-copies
+O leitor confere duas cópias que o escritor grava na ordem contrária: se pegou o escritor no meio, elas são diferentes.
+```
+
+Isso supõe que os outros processos veem as gravações na ordem em que foram feitas. Um processador ARM, como o dos Macs, não promete isso: duas gravações em endereços diferentes podem aparecer trocadas para outro núcleo. Quem impõe a ordem é uma **barreira de memória**, uma instrução que faz tudo o que foi gravado antes dela aparecer antes do que vier depois. O SQLite usa uma entre as duas cópias, na gravação e na leitura.
+
+O motor do laboratório põe a dele em volta das suas peças: antes do `shmWriteHeader` e depois do `shmReadHeader`. As cópias a soma já protege. O perigo está no resto do índice: sem a barreira, um leitor poderia ver o cabeçalho novo antes das entradas que ele anuncia, não achar a página no log e ler do arquivo do banco uma versão que já mudou.
 
 Os sais do cabeçalho são copiados byte a byte do cabeçalho do `-wal`, e por isso continuam big-endian num arquivo little-endian. É o único lugar onde as duas ordens de bytes se encontram, e um teste desta parte passa os 96 bytes de um `-shm` de verdade do `sqlite3` pelo seu `shmReadHeader`.
 
@@ -34,6 +48,10 @@ A marca 0 é especial: quer dizer que o leitor não precisa de nada do log, porq
 ## O que o checkpoint espera
 
 O checkpoint olha as marcas 1 a 4. Para cada uma, tenta a trava dela exclusiva. Se consegue, ninguém lê com a marca, e ele pode deixá-la de lado. Se não consegue, alguém lê, e o checkpoint não copia além daquela marca. É o `checkpointLimit` da parte 4, feito de travas.
+
+```figure read-marks
+Cinco marcas para todos os leitores: divide-se a que serve, sobe-se a que ninguém segura, e o checkpoint para na menor presa.
+```
 
 Para gravar no arquivo do banco ele também pega a trava da marca 0 exclusiva, porque um leitor com a marca 0 lê só o arquivo do banco. Aí ele copia, faz o sync, e grava o novo backfill no byte 96.
 
@@ -51,11 +69,33 @@ O log recomeça no escritor, e não no checkpoint. Quando tudo foi copiado e o e
 
 A última é o **interruptor do homem morto** (*dead man's switch*). Um processo que abre o banco a tenta exclusiva. Se consegue, ninguém mais tem o banco aberto, e o `-shm` pode ser sobra de uma queda: ele o trunca, e o próximo leitor refaz o índice a partir do `-wal`. Depois segura o byte compartilhado enquanto ficar aberto.
 
+Nesses nove bytes importa a trava, e não o conteúdo. O formato até guarda um número nos bytes 128 a 131, o quadro até onde o último checkpoint tentou copiar, e a trava do byte 128 convive com ele.
+
 O arquivo do banco tem travas próprias. Toda conexão segura uma trava compartilhada num intervalo dele, a partir do byte 1.073.741.826, muito depois de qualquer dado. O último processo a fechar o banco tenta uma trava exclusiva ali; se consegue, faz o checkpoint e apaga o `-wal` e o `-shm`. O laboratório segura a trava compartilhada enquanto a tela estiver aberta, e assim o `sqlite3` nunca tira os arquivos debaixo dele.
 
 ## Ocupado, entre processos
 
-Toda trava aqui é tentada, nunca esperada. Um segundo escritor não consegue travar o byte 120 e ouve `database is locked`. Um escritor com snapshot velho consegue a trava WRITE, vê que o cabeçalho mudou desde que começou a ler, solta, e ouve o mesmo erro. Um busy timeout no SQLite é um laço em volta dessas tentativas, com uma pausa curta entre elas. O laboratório não põe espera em nenhum dos lados, então cada tentativa responde na hora e a tela mostra cada recusa quando ela acontece.
+Toda trava aqui é tentada, nunca esperada. Um segundo escritor não consegue travar o byte 120 e ouve `database is locked`. Um escritor com snapshot velho consegue a trava WRITE, vê que o cabeçalho mudou desde que começou a ler, solta, e ouve o mesmo erro. Um busy timeout no SQLite é um laço em volta da primeira dessas tentativas, com uma pausa curta entre uma e outra; o snapshot velho é recusado na hora, com ou sem ele. O laboratório não põe espera em nenhum dos lados, então cada tentativa responde na hora e a tela mostra cada recusa quando ela acontece.
+
+## E sem o WAL?
+
+No modo padrão do SQLite não existe `-shm`. As conexões se combinam só por travas no arquivo do banco, e cada uma passa por até cinco estados:
+
+| estado | o que a conexão faz | quem mais pode estar no arquivo |
+|---|---|---|
+| UNLOCKED | nada | qualquer um |
+| SHARED | lê | outros leitores e quem prepara uma escrita |
+| RESERVED | prepara uma escrita, na memória | leitores, inclusive novos |
+| PENDING | espera os leitores saírem | só os leitores que já estavam |
+| EXCLUSIVE | grava no arquivo do banco | ninguém |
+
+Um `UPDATE` pega RESERVED, e os leitores seguem. O `COMMIT` precisa gravar por cima das páginas que eles estão lendo, e por isso pede EXCLUSIVE. Enquanto houver um leitor, ele responde `database is locked` e fica em PENDING, que não deixa entrar leitor novo. Sem esse estado, um leitor entraria a cada um que sai, e o escritor esperaria para sempre.
+
+```figure lock-ladder
+Três conexões no modo journal: B prepara a escrita enquanto A lê, o `COMMIT` espera A sair, e C, que chega depois, fica de fora.
+```
+
+É essa a diferença entre os dois modos. O journal confirma gravando no lugar, onde há gente lendo, e leitores e escritor se excluem. O WAL confirma no fim do log, onde ninguém lê ainda, e os dois seguem ao mesmo tempo.
 
 ## O outro processo é o sqlite3
 

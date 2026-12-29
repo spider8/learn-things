@@ -1,5 +1,10 @@
 [
   {
+    "id": "transacao",
+    "title": "O que é uma transação",
+    "summary": "Um grupo de comandos que vale inteiro ou não vale: o que cada letra de ACID promete e quem a entrega, a soma que some quando duas conexões leem ao mesmo tempo, e por que esperar o disco é o que custa."
+  },
+  {
     "id": "disco",
     "title": "O que o disco garante",
     "summary": "Caches de escrita e fsync, páginas rasgadas ao meio, o journal de rollback contra o log, e o que a tela Queda de energia faz com cada modo em todo ponto de corte."
@@ -7,7 +12,7 @@
   {
     "id": "leitores",
     "title": "Muitos leitores, um escritor",
-    "summary": "Um snapshot como um número só, por que o checkpoint espera o leitor mais antigo, os dois jeitos de ouvir que o banco está ocupado, e o que o arquivo -shm faz, que a parte 5 monta."
+    "summary": "Um snapshot como um número só, por que o checkpoint espera o leitor mais antigo, os dois jeitos de ouvir que o banco está ocupado, o que um snapshot ainda deixa passar, e o que o arquivo -shm faz, que a parte 5 monta."
   },
   {
     "id": "falta",

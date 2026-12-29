@@ -8,7 +8,7 @@ O arquivo que você monta abre no `sqlite3`, com o log, e os planos batem com os
 
 As conexões do laboratório moram num programa só e dividem o objeto `Wal`. As conexões do SQLite costumam ser processos diferentes que não dividem nada além dos arquivos. Elas se coordenam pelo arquivo `-shm`, mapeado na memória de cada processo, que guarda o índice dos quadros e as marcas dos leitores, e por travas em bytes isolados dele. Um processo que morre segurando uma trava a solta, porque o sistema operacional larga as travas dele. A parte 5 escreve esse índice, e a tela Dois processos divide um arquivo com o `sqlite3`.
 
-A mesma maquinaria dá ao SQLite um **tempo de espera para ocupado** (*busy timeout*): em vez de falhar na hora com `database is locked`, uma conexão pode esperar alguns milissegundos e tentar de novo. A maioria dos programas configura um.
+A mesma maquinaria dá ao SQLite um **tempo de espera para ocupado** (*busy timeout*): em vez de falhar na hora com `database is locked`, uma conexão pode esperar alguns milissegundos e tentar de novo. A maioria dos programas configura um. Ele resolve a espera por outro escritor, e não o snapshot velho, que a leitura anterior tratou com o `BEGIN IMMEDIATE`.
 
 ## O journal de rollback
 
@@ -16,15 +16,31 @@ O banco de bolso tem dois modos, sem log e WAL. O padrão do SQLite é um tercei
 
 ## Linhas maiores que uma página
 
-Aqui uma linha precisa caber numa página, e as peças recusam uma que não cabe. O SQLite guarda o começo de uma linha grande na célula e o resto em **páginas de overflow**, uma corrente em que cada página começa com o número da próxima. É assim que um texto de um megabyte cabe num banco de páginas de 4 KB. Os limites deste curso, uma célula de até 4.061 bytes numa tabela e 1.002 num índice, ficam logo abaixo do ponto em que o SQLite começaria a usar páginas de overflow.
+Aqui uma linha precisa caber numa página, e as peças recusam uma que não cabe. O SQLite guarda o começo de uma linha grande na célula e o resto em **páginas de overflow**, uma corrente em que cada página começa com o número da próxima, em 4 bytes, e a última traz 0. Sobram 4.092 bytes de dados em cada uma. É assim que um texto de um megabyte cabe num banco de páginas de 4 KB.
+
+Numa tabela, um registro de até 4.061 bytes fica inteiro na célula, e é esse o limite que o curso adota (num índice, 1.002). Acima disso, o SQLite escolhe quanto deixar na célula para que as páginas da corrente saiam cheias: 489 + (P − 489) mod 4.092, para um registro de P bytes, e só 489 quando essa conta passa de 4.061. Um registro de 10.000 bytes deixa 1.816 na célula e 8.184 em duas páginas cheias.
+
+```figure overflow-chain
+Uma linha que cresce até sair da folha: o começo fica na célula, e o resto numa corrente de páginas.
+```
+
+O preço aparece na leitura. Buscar aquela linha de 10.000 bytes lê três páginas onde uma bastaria, e uma coluna declarada depois do texto grande só é alcançada passando pela corrente inteira. Uma coluna pequena declarada antes dele sai da célula sem tocar em nenhuma página de overflow.
 
 ## Manter o arquivo arrumado
 
-Depois de muitas remoções, o banco de bolso fica cheio de folhas meio vazias e as páginas livres continuam no arquivo. O SQLite rebalanceia páginas que ficam vazias demais, movendo células entre vizinhas. O `VACUUM` reconstrói o arquivo inteiro, compactando cada tabela e índice e descartando as páginas livres, e o `auto_vacuum` pode devolver páginas ao sistema de arquivos conforme elas são liberadas.
+Uma remoção libera espaço dentro das páginas, e não no arquivo. O banco de bolso só tira uma folha da árvore quando ela fica vazia. Com 20.000 linhas e 19 de cada 20 removidas, quase toda folha fica com uma linha, e nenhuma sai: 1.000 linhas continuam em 952 folhas, e toda varredura lê todas. O SQLite move células entre vizinhas quando uma página fica vazia demais, e a mesma remoção deixa a tabela com 31 páginas.
+
+```figure vacuum-before-after
+Um arquivo de 20.000 linhas, depois de remover 19 de cada 20 e depois do `VACUUM`: cada quadrado é uma página.
+```
+
+As outras 925 vão para a lista de livres, e o arquivo continua com 3,9 MB. Isso ajuda quem vai inserir de novo, porque as páginas livres são usadas primeiro. Quem quer o espaço de volta roda o `VACUUM`, que grava cada tabela e índice num arquivo temporário, em folhas cheias, e copia o resultado por cima do original. O preço é regravar tudo, com nenhuma outra conexão escrevendo e até o dobro do tamanho do arquivo livre no disco. O `auto_vacuum` devolve as páginas livres a cada commit, sem encher melhor as folhas.
 
 ## O resto do SQL
 
-O SQL da parte 3 é um pedaço pequeno. O SQL de verdade acrescenta junções externas, subconsultas, `HAVING`, `DISTINCT`, funções de janela, restrições como `UNIQUE` e chaves estrangeiras, e centenas de funções. O planner de um motor de verdade estima custos com as estatísticas do `ANALYZE`, reordena junções, anda nos índices de trás para frente para o `DESC`, e usa índices de várias colunas. O SQLite então compila o plano num programa para a própria máquina virtual dele, que chama o mesmo tipo de cursor que você escreveu; o `EXPLAIN` sem `QUERY PLAN` mostra esse programa, uma instrução por linha.
+O SQL da parte 3 é um pedaço pequeno. O SQL de verdade acrescenta junções externas, subconsultas, `HAVING`, `DISTINCT`, funções de janela, restrições como `UNIQUE` e chaves estrangeiras, e centenas de funções. O planner de um motor de verdade estima custos com as estatísticas do `ANALYZE`, anda nos índices de trás para frente para o `DESC`, e usa índices de várias colunas.
+
+Ele também escolhe a ordem das junções, e essa é a parte difícil: dez tabelas podem ser juntadas em 3,6 milhões de ordens, uma para cada permutação. Comparar todas levaria mais tempo do que muita consulta. O SQLite monta a ordem uma tabela por vez e guarda só os melhores caminhos parciais, 12 ou 18 numa consulta de três tabelas ou mais, e por isso pode perder a ordem ótima.
 
 ## Tipos
 

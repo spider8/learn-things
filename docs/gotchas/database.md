@@ -29,7 +29,11 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **Toda mudança de esquema sobe o schema cookie (byte 40)** e toda gravação sobe o contador de
   mudanças (byte 24) e o version-valid-for (byte 92). Sem isso o `sqlite3` lê um esquema velho
   do próprio cache.
-
+- **O começo do `-journal` fica zerado até o primeiro sync.** Os 12 primeiros bytes, a assinatura e a
+  contagem, só são gravados depois que as páginas velhas estão seguras. Um teste que copia o journal
+  antes do commit para imitar uma queda precisa escrevê-los, ou o SQLite o trata como vazio.
+- **O busy timeout não espera por uma transação que já leu.** O SQLite recusa na hora, porque a visão
+  dela já vai estar velha. Para medir a espera, a segunda conexão não pode ter lido nada.
 - **Remover não pode só pular o nível que esvaziou.** A primeira versão trocava uma página interna
   sem células pelo filho único, direto no avô, e a folha ficava um nível acima das irmãs: o
   `integrity_check` diz `Child page depth differs`. A página vazia pega um filho emprestado de uma
@@ -160,6 +164,11 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **O `sqlite3` da Apple cria bancos com 12 bytes reservados por página** (é compilado com
   `SQLITE_HAS_CODEC`). O motor do curso não lida com isso: o banco de Dois processos nasce do
   nosso motor e só depois o `sqlite3` o abre.
+- **Os outros núcleos veem as gravações no `-shm` fora de ordem.** Num ARM, um leitor pode ver o
+  cabeçalho novo antes das entradas que ele anuncia. O `Shm.barrier()` fica em volta do
+  `shmWriteHeader` e do `shmReadHeader`, no motor e não na peça do aluno. Um programa em C com o mesmo
+  padrão de bytes achou a entrada velha em 3% das leituras sem a barreira; pelo JavaScriptCore isso
+  nunca apareceu, e por isso o teste cobra a ordem das chamadas, e não a corrida.
 - **`Process.waitUntilExit()` travou numa tarefa do pool cooperativo** depois de o `sqlite3` já ter
   saído, e o teste ficou parado para sempre. O `SQLiteShell` usa `posix_spawn` com
   `POSIX_SPAWN_CLOEXEC_DEFAULT` e o próprio `waitpid`: o fim é deste código, e o filho não herda
@@ -172,6 +181,16 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   segunda rodada no passo 0 que vencia a do `-step`. Troca de roteiro agora passa pelo `sync()`.
 - O `-shm` é mapeado com `mmap` e entregue ao JavaScript sem cópia; no macOS o `mmap` é coerente
   com `pread` e `pwrite`, então o que o `sqlite3` grava aparece na hora para a peça.
+
+## Figuras conferidas no SQLite
+
+- **Um arquivo criado pelo SQLite do macOS estraga as contas de página.** Para conferir um tamanho
+  (o limite de 4.061 bytes na célula, as páginas de uma tabela), comece de um arquivo do nosso motor,
+  como o `pocketFile` do `OverflowFigureTests`. A biblioteca do sistema traz a `dbstat`.
+- **`anchorPreference` num pai apaga as âncoras dos filhos.** Quando a caixa e uma parte dela mandam a
+  mesma chave, a de fora usa `transformAnchorPreference`.
+- **Numa tabela pequena o cache esconde o custo do índice.** O `accessCostFollowsSQLite` usa
+  `PRAGMA cache_size = 10`; com o padrão, cada página só seria lida uma vez.
 
 ## Verificar
 

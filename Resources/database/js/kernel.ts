@@ -344,3 +344,42 @@ class Wal {
     return getU32(this.file.read(Wal.offset(k) + 4, 4), 0);
   }
 }
+
+/* ---------- Estatísticas ----------
+   O que um ANALYZE deixaria à mão do planner. Só o desafio do intervalo as preenche: sem elas as
+   duas funções devolvem null, e o planner segue as regras do checkpoint 12. */
+interface TableStats {
+  /* Quantas páginas a tabela tem. */
+  pages: number;
+  /* O nome do índice com histograma, quantas entradas ele tem, e os limites de grupos com a mesma
+     quantidade de linhas, do menor valor ao maior. */
+  index: string;
+  rows: number;
+  bounds: number[];
+}
+
+var __stats: Record<string, TableStats> = {};
+
+/* Quantas páginas uma varredura desta tabela lê, ou null sem estatísticas. */
+function tablePages(table: { name: string }): number | null {
+  return __stats[table.name]?.pages ?? null;
+}
+
+/* Quantas linhas do índice devem cair entre os dois limites (null: sem limite), ou null sem
+   estatísticas. Dentro de um grupo do histograma, supõe os valores espalhados por igual. */
+function estimateRows(index: { name: string }, low: { value: Value } | null, high: { value: Value } | null): number | null {
+  const stats = Object.values(__stats).find(s => s.index === index.name);
+  if (!stats) return null;
+  const groups = stats.bounds.length - 1;
+  const before = (value: Value): number => {
+    if (typeof value !== 'number') return value === null ? 0 : 1;
+    for (let i = 0; i < groups; i++) {
+      const [from, to] = [stats.bounds[i], stats.bounds[i + 1]];
+      if (value <= from) return i / groups;
+      if (value < to) return (i + (value - from) / (to - from)) / groups;
+    }
+    return 1;
+  };
+  const share = (high ? before(high.value) : 1) - (low ? before(low.value) : 0);
+  return Math.round(stats.rows * Math.max(share, 0));
+}

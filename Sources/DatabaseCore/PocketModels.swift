@@ -79,6 +79,8 @@ public struct FileOverview: Decodable, Sendable, Hashable {
     public let openB: Bool?
 
     public var isWAL: Bool { mode == .wal }
+    /// Alguma conexão está no meio de um BEGIN … COMMIT.
+    public var transactionOpen: Bool { openA == true || openB == true }
 
     public static let empty = FileOverview(pageCount: 0, changeCounter: 0, schemaCookie: 0, freeCount: 0, schema: [], pages: [],
                                            mode: .off, frames: 0, openA: false, openB: false)
@@ -364,8 +366,11 @@ public struct CrashFailure: Decodable, Sendable, Hashable {
 // MARK: Desafios
 
 public enum ChallengeID: String, CaseIterable, Sendable, Hashable, Identifiable {
-    case row, name, first, join, crash
+    case row, name, cover, first, join, range, crash
     public var id: String { rawValue }
+
+    /// As peças de referência, que seguem as regras do checkpoint 12, não passam: pede estatísticas.
+    public var beyondTheCourse: Bool { self == .range }
 }
 
 public struct ChallengeResult: Decodable, Sendable, Hashable {
@@ -384,4 +389,12 @@ public struct ChallengeResult: Decodable, Sendable, Hashable {
     /// Só no desafio da queda: quantos cortes, e quantos sobreviveram.
     public let total: Int?
     public let survived: Int?
+    /// A mesma pergunta por outro caminho, com a referência.
+    public let other: Other?
+
+    public struct Other: Decodable, Sendable, Hashable {
+        public let sql: String
+        public let reads: Int
+        public let plan: [String]
+    }
 }

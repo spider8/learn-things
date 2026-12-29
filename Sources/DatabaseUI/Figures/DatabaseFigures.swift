@@ -21,5 +21,12 @@ enum DatabaseFigures {
         AffinityFigures.self,
         CloserReadingsFigures.self,
         CloserCheckpointsFigures.self,
+        JoinFigures.self,
+        CostFigures.self,
+        TransactionFigures.self,
+        DurabilityFigures.self,
+        SnapshotFigures.self,
+        SharedIndexFigures.self,
+        OverflowFigures.self,
     ])
 }

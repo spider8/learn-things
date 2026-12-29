@@ -44,6 +44,22 @@ struct PocketLabTests {
         #expect(!third.hasData, "o banco apagado não volta")
     }
 
+    /// O exemplo do checkpoint 16: B é recusada uma vez, e o saldo termina com as duas somas. Rodar de
+    /// novo usa a mesma tabela.
+    @Test func theLostUpdateExampleEndsWithBothAdditions() async throws {
+        let lab = try course().lab
+        for round in 1...2 {
+            await lab.playLostUpdate()
+            let story = lab.history.suffix(15)
+            let refused = story.filter { if case .result(let r) = $0.outcome { !r.ok } else { true } }
+            #expect(refused.map(\.sql) == ["UPDATE conta_exemplo SET saldo = 120 WHERE id = 1"], "rodada \(round)")
+            #expect(refused.first?.connection == "B")
+            await lab.run("SELECT saldo FROM conta_exemplo")
+            #expect(lab.lastResult?.rows == [[.number(130)]])
+            #expect(!lab.overview.transactionOpen)
+        }
+    }
+
     /// Uma página com lixo no cabeçalho dava 122.332 bytes de ponteiros no desenho.
     @Test func aBrokenHeaderStaysInsideThePage() {
         let broken = PageLayout(start: 0, header: 8, pointers: 122_332, free: -175_326, cells: -57_082)

@@ -20,7 +20,7 @@ enum CloserCheckpointsFigures: String, FigureGroup {
 enum ShmLayout {
     enum Role: Hashable {
         case format, unused, change, frames, pages, logSum, salts, headerSum
-        case backfill, mark(Int), lock, presence
+        case backfill, mark(Int), lock, attempted
     }
 
     struct Field: Identifiable {
@@ -55,7 +55,7 @@ enum ShmLayout {
     static let info = [Field(start: 96, count: 4, role: .backfill)]
         + (0..<5).map { Field(start: 100 + 4 * $0, count: 4, role: .mark($0)) }
         + (0..<8).map { Field(start: SharedFiles.shmLocks + $0, count: 1, role: .lock) }
-        + [Field(start: SharedFiles.deadMansSwitch, count: 1, role: .presence), Field(start: 129, count: 7, role: .unused)]
+        + [Field(start: 128, count: 4, role: .attempted), Field(start: 132, count: 4, role: .unused)]
 }
 
 private func span(_ bytes: Range<Int>) -> String {
@@ -105,14 +105,15 @@ private struct ShmHeaderMap: View {
             entry(.backfill, "96–99", lang.t("backfill: how many frames the checkpoint copied", "backfill: quantos quadros o checkpoint copiou"))
             entry(.mark(0), "100–119", lang.t("read marks 0 to 4: one frame number each", "marcas de leitura 0 a 4: um número de quadro em cada uma"))
             entry(.lock, "120–127", lang.t("lock bytes: never read or written, only locked", "bytes de trava: nunca lidos nem gravados, só travados"))
-            entry(.presence, "128", lang.t("one more lock: held by whoever has the database open", "mais uma trava: a de quem tem o banco aberto"))
+            entry(.attempted, "128–131", lang.t("how far the last checkpoint tried to copy; byte 128 is also the lock of whoever has the database open",
+                                                "até onde o último checkpoint tentou copiar; o byte 128 é também a trava de quem tem o banco aberto"))
         }
     }
 
     private func entry(_ role: ShmLayout.Role, _ bytes: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             ZStack(alignment: .leading) {
-                FigureTitle("100–119", mono: true).hidden()
+                FigureTitle("128–131", mono: true).hidden()
                 FigureTitle(bytes, color: role.tint, mono: true)
             }
             .fixedSize()
@@ -127,16 +128,16 @@ private extension ShmLayout.Role {
         switch self {
         case .format, .unused: Theme.secondary
         case .change, .frames, .pages, .logSum, .salts, .headerSum: PagePalette.header
-        case .backfill: Theme.pass
+        case .backfill, .attempted: Theme.pass
         case .mark: TokenPalette.keyword
-        case .lock, .presence: TokenPalette.op
+        case .lock: TokenPalette.op
         }
     }
 
     /// O nome escrito na célula; o que não tem nome mostra os números dos bytes.
     func name(_ lang: AppLanguage) -> String? {
         switch self {
-        case .format, .unused, .lock, .presence: nil
+        case .format, .unused, .lock: nil
         case .change: lang.t("changes", "mudanças")
         case .frames: lang.t("frames", "quadros")
         case .pages: lang.t("pages", "páginas")
@@ -144,6 +145,7 @@ private extension ShmLayout.Role {
         case .salts: lang.t("salts", "sais")
         case .headerSum: lang.t("checksum of 0–39", "soma de 0–39")
         case .backfill: "backfill"
+        case .attempted: lang.t("tried", "tentado")
         case .mark(let i): lang.t("mark \(i)", "marca \(i)")
         }
     }
@@ -184,7 +186,7 @@ private struct ByteRows: View {
         return ViewThatFits(in: .horizontal) {
             label(name ?? span(field.bytes), color: name == nil ? field.role.tint : Theme.text)
             // Um byte de trava no painel é mais estreito que o número dele.
-            if field.role == .lock || field.role == .presence {
+            if field.role == .lock {
                 Image(systemName: "lock.fill")
                     .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(field.role.tint)

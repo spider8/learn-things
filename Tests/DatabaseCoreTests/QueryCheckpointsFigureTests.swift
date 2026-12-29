@@ -45,24 +45,36 @@ import Testing
     #expect(joins == [JoinExample.joined, JoinExample.joined])
 }
 
-@Test func operatorFigureShowsTheRowsEachOneHandsOut() async throws {
-    let rows = PullExample.scan.map { "[\($0.map(String.init) ?? "null")]" }.joined(separator: ",")
-    let handed = try await evaluate("""
-        const handed = [];
-        const watch = op => {
-          const next = op.next.bind(op), out = [];
-          handed.unshift(out);
-          op.next = () => { const row = next(); if (row) out.push(row[0]); return row; };
+@Test func operatorFigureFollowsEachRequest() async throws {
+    struct Shot: Decodable { let calls: [Int], score: Int? }
+    let rows = PullRun.scores.map { "[\($0.map(String.init) ?? "null")]" }.joined(separator: ",")
+    let shots = try await evaluate("""
+        const shots = [], calls = [0, 0, 0, 0];
+        const watch = (op, at, shoot) => {
+          const next = op.next.bind(op);
+          op.next = () => {
+            calls[at]++;
+            const row = next();
+            if (shoot) shots.push({ calls: [...calls], score: row && row[0] });
+            return row;
+          };
           return op;
         };
         const score = { kind: 'column', index: 0 };
-        const scan = watch(new Rows([{ table: 'person', name: 'score' }], [\(rows)]));
-        const filter = watch(new Filter(scan, { kind: 'binary', op: '>', left: score, right: { kind: 'literal', value: 5 } }));
-        const sort = watch(new Sort(filter, [{ expr: score, desc: true }]));
-        drain(watch(new Limit(sort, 2)));
-        return handed;
-        """, as: [[Int?]].self)
-    #expect(handed == [PullExample.limit, PullExample.limit, PullExample.filter, PullExample.scan])
+        const scan = watch(new Rows([{ table: 'person', name: 'score' }], [\(rows)]), 3);
+        const filter = watch(new Filter(scan, { kind: 'binary', op: '>', left: score, right: { kind: 'literal', value: 5 } }), 2, true);
+        const sort = watch(new Sort(filter, [{ expr: score, desc: true }]), 1);
+        drain(watch(new Limit(sort, \(PullRun.count)), 0, true));
+        return shots;
+        """, as: [Shot].self)
+    let steps = PullRun.steps
+    #expect(steps.dropFirst().map(\.calls) == shots.map(\.calls))
+    // Enquanto o Sort enche, a linha que chegou é a última guardada; depois, a última que saiu.
+    let arrived = zip(steps, steps.dropFirst()).map { before, after in
+        after.held.count > before.held.count ? after.held.last : after.out.count > before.out.count ? after.out.last : nil
+    }
+    #expect(arrived.map { $0.flatMap { PullRun.scores[$0] } } == shots.map(\.score))
+    #expect(steps.last?.held.map { PullRun.scores[$0] } == [6])
 }
 
 /// Roda um JavaScript num contexto com o motor de referência e decodifica o JSON que ele devolve.

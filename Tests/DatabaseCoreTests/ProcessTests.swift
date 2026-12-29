@@ -129,3 +129,33 @@ func processScenariosRunWithMyPieces(id: String) async throws {
         await open.close()
     }
 }
+
+/// Uma memória que mostra as gravações fora de ordem, como um processador ARM pode mostrar: o
+/// cabeçalho que A grava chega a B na hora, e o resto só quando A passa por uma barreira.
+@Test func readersSeeTheIndexBeforeTheHeaderThatAnnouncesIt() async throws {
+    struct Shot: Decodable { let frames: Int, page: Int, database: Int }
+    let shot = try await engineShot("""
+    const memory = bytes => ({
+      size: () => bytes.length,
+      read: (at, n) => Uint8Array.from(bytes.slice(at, at + n)),
+      write(at, data) { while (bytes.length < at + data.length) bytes.push(0); data.forEach((b, i) => { bytes[at + i] = b; }); },
+      sync() {}, truncate(n) { bytes.length = n; },
+    });
+    const db = memory(Array(3 * PAGE_SIZE).fill(1)), wal = memory([]);
+    const real = new ShmFile(), a = real.attach('A'), b = real.attach('B');
+    const cache = new Uint8Array(SHM_BLOCK), seen = b.block(0);
+    const slow = { block: () => cache, locks: a.locks, barrier() { seen.set(cache); } };
+    const fast = () => seen.set(cache.subarray(0, 96));
+    const A = new SharedWal(db, wal, slow), B = new SharedWal(db, wal, b);
+    A.beginRead(); fast(); B.beginRead(); B.endRead();
+    A.beginWrite();
+    A.write(2, new Uint8Array(PAGE_SIZE).fill(9));
+    A.commit(3);
+    fast();
+    A.endWrite(); A.endRead();
+    B.beginRead();
+    return { frames: B.header.frames, page: B.read(2)[0], database: db.read(PAGE_SIZE, 1)[0] };
+    """, as: Shot.self)
+    #expect(shot.frames == 1 && shot.database == 1)
+    #expect(shot.page == 9, "B viu o cabeçalho com um quadro e não achou a página 2 no índice")
+}

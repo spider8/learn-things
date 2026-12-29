@@ -99,6 +99,9 @@ interface Shm {
   /* O bloco i, com 32.768 bytes; um bloco que ainda não existe nasce zerado. */
   block(i: number): Uint8Array;
   locks: ShmLocks;
+  /* Tudo o que este processo gravou antes daqui aparece para os outros antes do que ele gravar
+     depois, e o mesmo vale para o que ele lê. Num processador ARM isso não vem de graça. */
+  barrier(): void;
 }
 
 /* Um -shm na memória, dividido por processos de mentira: os testes e o modelo do laboratório.
@@ -119,6 +122,8 @@ class ShmFile {
         while (file.blocks.length <= i) file.blocks.push(new Uint8Array(SHM_BLOCK));
         return file.blocks[i];
       },
+      // Os processos de mentira rodam um de cada vez: não há o que ordenar.
+      barrier(): void {},
       locks: {
         shared(lock: number): boolean {
           const h = file.holders[lock];

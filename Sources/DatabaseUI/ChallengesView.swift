@@ -57,8 +57,10 @@ extension ChallengeID {
         switch self {
         case .row: lang.t("One row by its key", "Uma linha pela chave")
         case .name: lang.t("One row by its name", "Uma linha pelo nome")
+        case .cover: lang.t("Only what the index has", "Só o que o índice tem")
         case .first: lang.t("The first ten", "As dez primeiras")
         case .join: lang.t("Visits and stores", "Visitas e lojas")
+        case .range: lang.t("A fifth of the table", "Um quinto da tabela")
         case .crash: lang.t("Survive every cut", "Sobreviver a todo corte")
         }
     }
@@ -71,15 +73,38 @@ extension ChallengeID {
         case .name: lang.t(
             "The index on name finds the rowid, and the table gives the row: two descents, no scan.",
             "O índice no nome acha o rowid, e a tabela entrega a linha: duas descidas, nenhuma varredura.")
+        case .cover: lang.t(
+            "The same search without city: the index entry already has the name and the id, so the second descent is waste.",
+            "A mesma busca sem city: a entrada do índice já tem o nome e o id, então a segunda descida é desperdício.")
         case .first: lang.t(
             "ORDER BY id is the table's own order: no sort, and the cursor stops after ten rows.",
             "ORDER BY id é a ordem da própria tabela: nada de ordenar, e o cursor para depois de dez linhas.")
         case .join: lang.t(
             "There is no index on city: each table is read once, and one side goes into a hash table.",
             "Não há índice em city: cada tabela é lida uma vez, e um lado vai para uma tabela de hash.")
+        case .range: lang.t(
+            "There is an index on place, and using it is the mistake: 4,000 rows are one page each. The fixed rules of checkpoint 12 go over the budget here on purpose. To pass, planAccess has to compare costs.",
+            "Há um índice em place, e usá-lo é o erro: 4.000 linhas são uma página cada. As regras fixas do checkpoint 12 passam do limite aqui de propósito. Para passar, o planAccess precisa comparar custos.")
         case .crash: lang.t(
             "The three Power Failure scripts with the log on, cut after every operation, with the cache reaching the disk, lost and torn.",
             "Os três roteiros da Queda de energia com o log ligado, cortados depois de cada operação, com o cache chegando ao disco, perdido e pela metade.")
+        }
+    }
+
+    /// O que a mesma pergunta custa por outro caminho, para mostrar depois da rodada.
+    func comparison(_ other: ChallengeResult.Other, _ lang: AppLanguage) -> String? {
+        let pages = lang.count(other.reads, "page", "pages", "página", "páginas")
+        return switch self {
+        case .cover: lang.t(
+            "Asking for city as well costs \(pages): the difference is the descent through the table.",
+            "Pedir city também custa \(pages): a diferença é a descida pela tabela.")
+        case .join: lang.t(
+            "With an index on store.city, the same join reads \(pages). The 300 visits have only 40 cities, so the same few pages answer them all from the cache. When the outer rows spread over the whole table, the index loses.",
+            "Com um índice em store.city, a mesma junção lê \(pages). As 300 visitas só têm 40 cidades, então as mesmas poucas páginas respondem a todas de dentro do cache. Quando as linhas de fora se espalham pela tabela inteira, o índice perde.")
+        case .range: lang.t(
+            "Through the index, the same query reads \(pages).",
+            "Pelo índice, a mesma consulta lê \(pages).")
+        case .row, .name, .first, .crash: nil
         }
     }
 
@@ -87,8 +112,10 @@ extension ChallengeID {
         switch self {
         case .row: "key"
         case .name: "text.magnifyingglass"
+        case .cover: "rectangle.stack.badge.minus"
         case .first: "list.number"
         case .join: "arrow.triangle.merge"
+        case .range: "chart.bar.xaxis"
         case .crash: "bolt.shield"
         }
     }
@@ -121,7 +148,7 @@ struct ChallengesView: View {
                             }
                             .buttonStyle(.glassProminent)
                             .disabled(challenges.busy)
-                            .help(lang.t("Run the five challenges with the pieces in use", "Rodar os cinco desafios com as peças em uso"))
+                            .help(lang.t("Run every challenge with the pieces in use", "Rodar todos os desafios com as peças em uso"))
                         }
                     }
                     Notices(showCheck: false)
@@ -170,6 +197,7 @@ private struct ChallengeCard: View {
                     .font(Theme.cardTitle(scale))
                     .foregroundStyle(Theme.text)
                 Spacer(minLength: 8)
+                if id.beyondTheCourse { tag(lang.t("beyond the course", "além do curso"), Theme.secondary) }
                 badge(result, running: running)
             }
             Text(id.task(lang))
@@ -215,8 +243,10 @@ private struct ChallengeCard: View {
     static let sql: [ChallengeID: String] = [
         .row: "SELECT * FROM customer WHERE id = 77777",
         .name: "SELECT id, city FROM customer WHERE name = 'client 31337'",
+        .cover: "SELECT id FROM customer WHERE name = 'client 31337'",
         .first: "SELECT * FROM customer ORDER BY id LIMIT 10",
         .join: "SELECT v.id, s.id FROM visit v JOIN store s ON s.city = v.city",
+        .range: "SELECT count(*), sum(points) FROM sale WHERE place < 200",
     ]
 
     @ViewBuilder private func badge(_ result: ChallengeResult?, running: Bool) -> some View {
@@ -227,9 +257,14 @@ private struct ChallengeCard: View {
             if result.error != nil || !result.correct { return (lang.t("wrong answer", "resposta errada"), Theme.fail) }
             return (id == .crash ? lang.t("broke", "quebrou") : lang.t("over the budget", "passou do limite"), Theme.warn)
         }()
+        tag(text, color)
+    }
+
+    private func tag(_ text: String, _ color: Color) -> some View {
         Text(text)
             .font(Theme.label(10, scale: scale))
             .foregroundStyle(color)
+            .fixedSize()
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background(color.opacity(0.12), in: Capsule())
@@ -267,6 +302,11 @@ private struct Meter: View {
                      + lang.t(", and the reference returns \(lang.number(result.expectedRows ?? 0)).", ", e a referência devolve \(lang.number(result.expectedRows ?? 0))."))
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                     .foregroundStyle(Theme.fail)
+            } else if result.passed, let other = result.other, let text = id.comparison(other, lang) {
+                Text(text)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -309,16 +349,35 @@ struct ChallengesInspector: View {
                 }
                 LabelText(lang.t("The data", "Os dados"))
                 Text(lang.t(
-                    "customer: 100,000 rows (id, name, city), with an index on name. visit: 300 rows (id, city, note). store: 3,000 rows (id, city, name). The file is built once with the reference and opened with an empty cache for each run, so every page counts.\n\nThe budget of the join is one page more than both tables together: a nested loop that reads the stores once per visit goes far over it.",
-                    "customer: 100.000 linhas (id, name, city), com índice em name. visit: 300 linhas (id, city, note). store: 3.000 linhas (id, city, name). O arquivo é montado uma vez com a referência e aberto com o cache vazio a cada rodada, então toda página conta.\n\nO limite da junção é uma página a mais que as duas tabelas juntas: um laço aninhado que lê as lojas uma vez por visita passa muito dele."
+                    "customer: 100,000 rows (id, name, city), with an index on name. visit: 300 rows (id, city, note). store: 3,000 rows (id, city, name). sale: 20,000 rows (id, place, points, note), with an index on place. The file is built once with the reference and opened with an empty cache for each run, so every page counts.\n\nThe budget of the join is one page more than both tables together: a nested loop that reads the stores once per visit goes far over it.",
+                    "customer: 100.000 linhas (id, name, city), com índice em name. visit: 300 linhas (id, city, note). store: 3.000 linhas (id, city, name). sale: 20.000 linhas (id, place, points, note), com índice em place. O arquivo é montado uma vez com a referência e aberto com o cache vazio a cada rodada, então toda página conta.\n\nO limite da junção é uma página a mais que as duas tabelas juntas: um laço aninhado que lê as lojas uma vez por visita passa muito dele."
                 ))
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                if id == .range { statistics }
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
+    }
+
+    /// O que o desafio do intervalo põe à mão do planner, e só ele.
+    private var statistics: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LabelText(lang.t("Ready for your planner", "Pronto para o seu planner"))
+            Text("tablePages(table)\nestimateRows(index, low, high)")
+                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())
+                .foregroundStyle(TokenPalette.identifier)
+                .textSelection(.enabled)
+            Text(lang.t(
+                "The first gives how many pages a scan of the table reads; the second, how many index entries should fall between two bounds, from a histogram like the one ANALYZE leaves in PostgreSQL. Both return null when there are no statistics, which is the case everywhere except here: a planner that falls back to the rules on null still passes checkpoint 12.",
+                "A primeira diz quantas páginas uma varredura da tabela lê; a segunda, quantas entradas do índice devem cair entre dois limites, por um histograma como o que o ANALYZE deixa no PostgreSQL. As duas devolvem null quando não há estatísticas, que é o caso em todo lugar menos aqui: um planner que volta às regras quando recebe null continua passando no checkpoint 12."
+            ))
+            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

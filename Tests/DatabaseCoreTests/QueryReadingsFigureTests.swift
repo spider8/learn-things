@@ -63,6 +63,19 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
     #expect(answers == [TruthTable.and, TruthTable.or].map { op in values.flatMap { a in values.map { op(a, $0) } } })
 }
 
+@Test func cityFigureAnswersLikeTheEvaluator() async throws {
+    let conditions = CityFilter.conditions.map(PieceRunner.jsString).joined(separator: ", ")
+    let cities = CityFilter.cities.map { $0.map(PieceRunner.jsString) ?? "null" }.joined(separator: ", ")
+    let answers = try await evaluate("""
+    const layout = [{ table: 'customer', name: 'city' }];
+    return [\(conditions)].map(condition => {
+      const where = bind(parse('SELECT city FROM customer WHERE ' + condition).where, layout);
+      return [\(cities)].map(city => truth(evaluate(where, [city])));
+    });
+    """, as: [[Bool?]].self)
+    #expect(answers == CityFilter.conditions.indices.map { condition in CityFilter.cities.map { CityFilter.answer(condition, $0) } })
+}
+
 @Test func queryFigureFollowsTheQuery() async throws {
     struct Run: Decodable { let parsed: [String], positions: [Int], plan: [String], operators: [String], low: Int, inclusive: Bool }
     let run = try await evaluate("""

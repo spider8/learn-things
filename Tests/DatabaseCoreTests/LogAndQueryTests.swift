@@ -1,5 +1,6 @@
 import Foundation
 import LearnCore
+import PieceCore
 import Testing
 @testable import DatabaseCore
 
@@ -183,7 +184,34 @@ private func opened() async -> PocketEngine {
     let engine = await opened()
     for id in ChallengeID.allCases {
         let result = try #require(await engine.challenge(id, language: .en))
-        #expect(result.passed, "\(id): \(result.reads) of \(result.budget), correct \(result.correct), \(result.error ?? "")")
+        #expect(result.correct, "\(id): \(result.error ?? "")")
+        #expect(result.passed != id.beyondTheCourse, "\(id): \(result.reads) of \(result.budget)")
+    }
+}
+
+/// O desafio do intervalo tem saída: as regras do checkpoint 12, mais uma conta quando há
+/// estatísticas, passam nele e continuam passando no checkpoint.
+@Test func aPlannerThatComparesCostsPassesTheRangeChallenge() async throws {
+    let planner = try #require(checkpoint("planner", .en))
+    let rule = "?? indexes.find(i => on(position(i)).length > 0);"
+    #expect(planner.solution.contains(rule))
+    let code = planner.solution.replacing(rule, with: """
+    ?? indexes.find(i => {
+        const range = on(position(i));
+        if (range.length === 0) return false;
+        const { low, high } = bounds(range);
+        const rows = estimateRows(i, low, high), pages = tablePages(table);
+        return covers(i) || rows === null || pages === null || rows < pages;
+      });
+    """)
+    let outcomes = try #require(await results(planner, code, language: .en))
+    #expect(outcomes.allSatisfy { $0.outcome == .passed })
+    let lab = PocketEngine(sources: sources)
+    let mine = MinePiece(file: SourceFile(name: planner.id, code: code), names: planner.pieces)
+    #expect(await lab.open(bytes: nil, mine: [mine], language: .en) == .opened)
+    for id in ChallengeID.allCases {
+        let result = try #require(await lab.challenge(id, language: .en))
+        #expect(result.passed, "\(id): \(result.reads) of \(result.budget), \(result.error ?? "")")
     }
 }
 

@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import JavaScriptCore
+import Synchronization
 
 /// Uma trava de byte do POSIX, como o `fcntl` a vê.
 public enum ByteLock: Int, Sendable, Hashable {
@@ -132,7 +133,9 @@ public final class SharedFiles: @unchecked Sendable {
         let shared: @convention(block) (Int) -> Bool = { [weak self] i in self?.take(i, .shared) ?? false }
         let exclusive: @convention(block) (Int) -> Bool = { [weak self] i in self?.take(i, .exclusive) ?? false }
         let unlock: @convention(block) (Int) -> Void = { [weak self] i in self?.release(i) }
+        let barrier: @convention(block) () -> Void = { atomicMemoryFence(ordering: .sequentiallyConsistent) }
         host.setObject(map, forKeyedSubscript: "map" as NSString)
+        host.setObject(barrier, forKeyedSubscript: "barrier" as NSString)
         host.setObject(shared, forKeyedSubscript: "shared" as NSString)
         host.setObject(exclusive, forKeyedSubscript: "exclusive" as NSString)
         host.setObject(unlock, forKeyedSubscript: "unlock" as NSString)
@@ -143,6 +146,7 @@ public final class SharedFiles: @unchecked Sendable {
             __host.shm = {
               blocks: [],
               block(i) { return this.blocks[i] || (this.blocks[i] = __host.map(i)); },
+              barrier() { __host.barrier(); },
               locks: { shared: i => __host.shared(i), exclusive: i => __host.exclusive(i), unlock: i => __host.unlock(i) },
             };
             """)

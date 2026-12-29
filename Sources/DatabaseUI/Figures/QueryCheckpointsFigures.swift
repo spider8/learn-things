@@ -191,83 +191,181 @@ private struct JoinRowsFigure: View {
     }
 }
 
-/// O `score` das linhas que cada operador entrega, de uma tabela de cinco linhas.
-enum PullExample {
-    static let scan: [Int?] = [6, nil, 9, 2, 7]
-    static let filter = scan.compactMap { $0 }.filter { $0 > 5 }
-    static let sort = filter.sorted(by: >)
-    static let limit = Array(sort.prefix(2))
+/// `Limit(2)` sobre `Sort` sobre `Filter(score > 5)` sobre a varredura, numa tabela de cinco linhas,
+/// um pedido por vez: onde está cada linha e quantas vezes cada operador já foi chamado.
+nonisolated struct PullRun: Sendable {
+    enum Operator: Int, CaseIterable, Sendable { case limit, sort, filter, scan }
+    enum Place: Equatable, Sendable { case table, dropped, held, out }
+
+    struct Step: Sendable {
+        /// O lugar de cada linha da tabela.
+        var places = [Place](repeating: .table, count: scores.count)
+        /// Quantas linhas a varredura já entregou.
+        var read = 0
+        /// As linhas guardadas no `Sort`, pela posição na tabela e na ordem em que ele as tem.
+        var held: [Int] = []
+        var out: [Int] = []
+        /// Quantos `next()` cada operador já recebeu, e quais receberam neste passo.
+        var calls = [0, 0, 0, 0]
+        var asked: Set<Operator> = []
+    }
+
+    static let scores: [Int?] = [6, nil, 9, 2, 7]
+    static let count = 2
+
+    /// O começo, cada `next()` que o `Sort` faz no `open()`, e cada `next()` pedido ao `Limit`.
+    static let steps: [Step] = {
+        var steps = [Step()], step = Step()
+        var filling = true
+        while filling {
+            step.asked = [.filter, .scan]
+            step.calls[Operator.filter.rawValue] += 1
+            while true {
+                step.calls[Operator.scan.rawValue] += 1
+                guard step.read < scores.count else { filling = false; break }
+                let row = step.read
+                step.read += 1
+                if let score = scores[row], score > 5 {
+                    step.places[row] = .held
+                    step.held.append(row)
+                    break
+                }
+                step.places[row] = .dropped
+            }
+            if !filling { step.held.sort { scores[$0]! > scores[$1]! } }
+            steps.append(step)
+        }
+        for pull in 0...count {
+            step.asked = [.limit]
+            step.calls[Operator.limit.rawValue] += 1
+            if pull < count {
+                step.asked.insert(.sort)
+                step.calls[Operator.sort.rawValue] += 1
+                let row = step.held.removeFirst()
+                step.places[row] = .out
+                step.out.append(row)
+            }
+            steps.append(step)
+        }
+        return steps
+    }()
 }
 
 private struct OperatorPullFigure: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    @Environment(\.figureAccent) private var accent
+    @Namespace private var rows
 
     var body: some View {
-        VStack(spacing: 5) {
-            FigureNote(lang.t("The `score` of each row handed out", "O `score` de cada linha entregue"), lines: .center)
-                .padding(.bottom, 3)
-            stage("Limit(2)", lang.t("has its two and stops asking", "já tem as duas e para de pedir"), out: PullExample.limit)
-            pull
-            // O Limit só pede duas: o resto fica guardado no Sort.
-            stage("Sort(score DESC)", lang.t("reads all in `open()`; the 6 is never asked for", "lê todas no `open()`; ninguém pede o 6"),
-                  out: PullExample.limit, held: Array(PullExample.sort.dropFirst(PullExample.limit.count)))
-            pull
-            stage("Filter(score > 5)", lang.t("drops NULL and 2", "descarta o NULL e o 2"), out: PullExample.filter)
-            pull
-            stage("SCAN person", lang.t("reads the table", "lê a tabela"), out: PullExample.scan)
-        }
-        .frame(maxWidth: 440)
-    }
-
-    private func stage(_ name: String, _ note: String, out: [Int?], held: [Int] = []) -> some View {
-        FigureTile {
-            VStack(alignment: .leading, spacing: 6) {
-                FigureTitle(name, mono: true)
-                HStack(spacing: 4) {
-                    ForEach(out.indices, id: \.self) { ScoreCell(score: out[$0], held: false) }
-                    ForEach(held, id: \.self) { ScoreCell(score: $0, held: true) }
+        FigureSteps(notes: notes, pace: .milliseconds(2000)) { index in
+            let step = PullRun.steps[index]
+            VStack(spacing: 0) {
+                shelf(step.out, as: .out)
+                    .overlay(alignment: .leading) { FigureNote(lang.t("out", "saiu")) }
+                link(.limit, step)
+                box(.limit, "Limit(2)", step)
+                link(.sort, step)
+                box(.sort, "Sort(score DESC)", step) { shelf(step.held, as: .held) }
+                link(.filter, step)
+                box(.filter, "Filter(score > 5)", step) {
+                    shelf(PullRun.scores.indices.filter { step.places[$0] == .dropped }, as: .dropped)
                 }
-                FigureNote(note)
+                link(.scan, step)
+                box(.scan, "SCAN person", step) { shelf(PullRun.scores.indices.filter { step.places[$0] == .table }, as: .table) }
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 400)
+    }
+
+    /// Um operador, o número de `next()` que recebeu e as linhas que estão com ele.
+    private func box(_ op: PullRun.Operator, _ name: String, _ step: PullRun.Step, @ViewBuilder content: () -> some View = { EmptyView() }) -> some View {
+        let asked = step.asked.contains(op), calls = step.calls[op.rawValue]
+        let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
+        return VStack(alignment: .leading, spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                heading(name, "next() ×\(calls)", asked: asked)
+                heading(name, "×\(calls)", asked: asked)
+            }
+            content()
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(accent.opacity(asked ? 0.14 : 0), in: shape)
+        .background(Theme.fill, in: shape)
+        .overlay(shape.strokeBorder(asked ? accent : Theme.hairline, lineWidth: asked ? 1.5 : 1))
         .accessibilityElement(children: .combine)
     }
 
-    /// O pedido desce, a linha sobe.
-    private var pull: some View {
-        HStack(spacing: 22) {
-            HStack(spacing: 5) {
-                FigureArrow(symbol: "arrow.down")
-                FigureNote("`next()`")
-            }
-            HStack(spacing: 5) {
-                FigureArrow(symbol: "arrow.up")
-                FigureNote(lang.t("row", "linha"), color: TokenPalette.identifier)
+    private func heading(_ name: String, _ calls: String, asked: Bool) -> some View {
+        HStack(spacing: 6) {
+            FigureTitle(name, mono: true).fixedSize()
+            Spacer(minLength: 4)
+            Text(calls)
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: asked ? .bold : .regular, design: .monospaced))
+                .foregroundStyle(asked ? accent : Theme.secondary)
+                .contentTransition(.numericText())
+                .fixedSize()
+        }
+    }
+
+    /// O pedido que desce de um operador ao de baixo; aceso quando houve um neste passo.
+    private func link(_ below: PullRun.Operator, _ step: PullRun.Step) -> some View {
+        let lit = step.asked.contains(below)
+        return Image(systemName: "arrow.up.arrow.down")
+            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold))
+            .foregroundStyle(lit ? accent : Theme.tertiary.opacity(0.5))
+            .frame(height: 20 * scale.figureScale)
+            .accessibilityHidden(true)
+    }
+
+    /// As linhas de um lugar; a altura é a mesma sem nenhuma.
+    private func shelf(_ held: [Int], as place: PullRun.Place) -> some View {
+        HStack(spacing: 4) {
+            ForEach(held, id: \.self) { row in
+                ScoreCell(score: PullRun.scores[row], place: place).matchedGeometryEffect(id: row, in: rows)
             }
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, minHeight: 26 * scale.figureScale, alignment: place == .out ? .center : .leading)
     }
+
+    private var notes: [String] { [
+        lang.t("Five rows in the table, each with its `score`. `open()` goes down the tree, and only `Sort` starts working in it.",
+               "Cinco linhas na tabela, cada uma com o seu `score`. O `open()` desce a árvore, e só o `Sort` já trabalha nele."),
+        lang.t("`Sort` asks `Filter`, which asks the scan. The 6 passes and goes up to `Sort`.",
+               "O `Sort` pede ao `Filter`, que pede à varredura. O 6 passa e sobe para o `Sort`."),
+        lang.t("One request to `Filter` costs two to the scan: NULL is not `true`, so it stays behind, and the 9 goes up.",
+               "Um pedido ao `Filter` custa dois à varredura: NULL não é `true` e fica para trás, e o 9 sobe."),
+        lang.t("The same again: the 2 is dropped and the 7 goes up.", "De novo: o 2 é descartado e o 7 sobe."),
+        lang.t("The scan has no more rows. Only now can `Sort` put its three in order, and `open()` ends. Nothing has come out yet.",
+               "A varredura não tem mais linhas. Só agora o `Sort` põe as três em ordem, e o `open()` acaba. Nada saiu ainda."),
+        lang.t("The first `next()` of the query: `Limit` asks `Sort`, and the 9 comes out of memory.",
+               "O primeiro `next()` da consulta: o `Limit` pede ao `Sort`, e o 9 sai da memória."),
+        lang.t("The second one brings the 7. Below `Sort` nobody was called.", "O segundo traz o 7. Abaixo do `Sort` ninguém foi chamado."),
+        lang.t("`Limit` already handed out its two: it answers `null` without asking anyone, and the 6 never comes out.",
+               "O `Limit` já entregou as duas: responde `null` sem pedir a ninguém, e o 6 nunca sai."),
+    ] }
 }
 
 private struct ScoreCell: View {
     @Environment(\.textScale) private var scale
     let score: Int?
-    /// Guardada no operador, sem ter sido entregue.
-    let held: Bool
+    let place: PullRun.Place
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-        let tint = held ? Theme.tertiary : TokenPalette.identifier
+        let dropped = place == .dropped
+        let tint = place == .out ? Theme.pass : dropped ? Theme.tertiary : TokenPalette.identifier
         Text(score.map(String.init) ?? "NULL")
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
-            .foregroundStyle(held ? Theme.secondary : Theme.text)
+            .strikethrough(dropped)
+            .foregroundStyle(dropped ? Theme.secondary : Theme.text)
             .fixedSize()
             .padding(.horizontal, 5)
             .padding(.vertical, 4)
             .frame(minWidth: 26 * scale.figureScale)
-            .background(tint.opacity(held ? 0 : 0.18), in: shape)
-            .overlay(shape.strokeBorder(tint.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: held ? [3, 3] : [])))
+            .background(tint.opacity(dropped ? 0 : 0.18), in: shape)
+            .overlay(shape.strokeBorder(tint.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: dropped ? [3, 3] : [])))
     }
 }
