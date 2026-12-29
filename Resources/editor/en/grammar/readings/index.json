@@ -2,7 +2,12 @@
   {
     "id": "verbs",
     "title": "Verb and object",
-    "summary": "Why d + w is a sentence, how N operators and M motions make N × M commands, and how the pieces of this part fit together."
+    "summary": "Why d + w is a sentence, how N operators and M motions make N × M commands, how keys become a command, and how the pieces of this part fit together."
+  },
+  {
+    "id": "walks",
+    "title": "Walking the text",
+    "summary": "The classes of characters, the place after the end of a line, the four word walks, and how % and text objects find both ends of a range."
   },
   {
     "id": "ends",

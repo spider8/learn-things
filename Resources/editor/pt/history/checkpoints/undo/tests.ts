@@ -68,6 +68,17 @@ test('Uma mudança nova depois de desfazer apaga o que dava para refazer', (t, P
   t.expect('undo()', () => h.undo(), three);
 });
 
+test('Um histórico longo guarda todas as mudanças', (t, P) => {
+  const h = new P.History();
+  const total = 1500;
+  for (let i = 0; i < total; i++) h.push(edit(String(i), String(i + 1)));
+  t.expect(`quantos undo() devolvem uma mudança depois de ${total} push()`, () => {
+    let n = 0;
+    while (n <= total && h.undo()) n++;
+    return n;
+  }, total);
+});
+
 test('Um comando é uma mudança', (t, P) => {
   const ed = openEditor(P, ['cor = verde'], { row: 0, col: 6 });
   t.do('cwazul<Esc>', () => ed.send('cwazul<Esc>'), () => screenOf(ed));

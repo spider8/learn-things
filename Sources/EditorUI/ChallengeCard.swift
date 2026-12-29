@@ -66,8 +66,10 @@ struct ChallengeCard: View {
                 .keyboardShortcut(.defaultAction)
             }
         } else {
-            Text(lang.t("Answer first: the keys go to the editor when you choose.",
-                        "Responda antes: as teclas vão para o editor quando você escolhe."))
+            Text(step.keys.isEmpty
+                 ? lang.t("No new key: the text is the one on the screen.", "Nenhuma tecla nova: o texto é o que está na tela.")
+                 : lang.t("Answer first: the keys go to the editor when you choose.",
+                          "Responda antes: as teclas vão para o editor quando você escolhe."))
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.tertiary)
         }
@@ -75,6 +77,9 @@ struct ChallengeCard: View {
 
     /// "Depois de 2wcwazul<Esc>, o que diz a linha 1?", com as teclas em fonte fixa.
     private func questionText(_ step: Challenge.Step) -> AttributedString {
+        if step.asks == .pieces {
+            return AttributedString(lang.t("And in how many pieces does the piece table hold the whole text now?", "E em quantos pedaços a piece table guarda o texto inteiro agora?"))
+        }
         var keys = AttributedString(step.keys)
         keys.font = mono(14, weight: .semibold)
         return AttributedString(lang.t("After ", "Depois de ")) + keys

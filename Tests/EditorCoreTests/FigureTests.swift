@@ -10,7 +10,7 @@ import Testing
 /// citações no texto quem cobra é o FigureTests.
 
 /// Roda um JavaScript num contexto com o motor de referência e decodifica o JSON que ele devolve.
-private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
+func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
         for (name, source) in [("kernel", sources.kernel), ("pieces", sources.pieces), ("reference", sources.reference)] {

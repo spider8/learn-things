@@ -3,7 +3,7 @@
   "title": "Find on the line",
   "concept": "f t F T, the ; and , that repeat them, and % for the matching bracket",
   "role": "jumping to a character",
-  "chapter": "verbs",
+  "chapter": "walks",
   "pieces": [
     "findMotion"
   ],

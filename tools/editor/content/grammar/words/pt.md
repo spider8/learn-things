@@ -11,7 +11,13 @@ Escreva primeiro `charClass(ch, big)`. Depois as quatro caminhadas, que são tra
 - `endWord` (`end_word`, para o `e`): anda um passo. Se ainda está na mesma sequência, vai até o fim dela; senão pula os brancos e vai até o fim da sequência seguinte. Depois volta um passo, para o último caractere. Com `stop`, que o `cw` usa, um cursor que já está no último caractere de uma palavra fica ali. Com `empty`, que os objetos de texto da peça 14 usam, a caminhada para numa linha vazia em vez de atravessá-la.
 - `backEndWord` (`bckend_word`, para o `ge`): volta pela sequência atual, depois volta pelos brancos; cai no último caractere da palavra anterior.
 
-Um `Walker` é uma posição que anda um caractere por vez e pode ficar no fim de uma linha, o lugar depois do último caractere, onde `w.char()` é `''`. `w.inc()` devolve 0 quando andou dentro da linha, 2 quando caiu no fim da linha, 1 quando pulou para a linha seguinte e -1 quando não havia para onde ir; `w.dec()` devolve 0, 1 (pulou de volta para o fim da linha de cima) ou -1.
+Um `Walker` é uma posição que anda um caractere por vez e pode ficar no fim de uma linha, o lugar depois do último caractere, onde `w.char()` é `''`. O número que o `w.inc()` devolve diz o que o passo encontrou:
+
+```figure walker-codes
+O que o `w.inc()` devolve em cada passo. A casa tracejada é o fim da linha.
+```
+
+O `w.dec()` devolve 0 quando voltou dentro da linha, 1 quando subiu para o fim da linha de cima e -1 no começo do texto.
 
 Por último, `wordMotion` monta os movimentos: `w W` são exclusivos, `e E ge gE` inclusivos, `b B` exclusivos. Duas exceções do Vim moram aqui. O `cw` numa palavra muda até o fim dela, como o `ce` (com `stop`, então no último caractere muda só aquele). E um movimento que termina no fim de uma linha volta um caractere e vira inclusivo, e é assim que `dw` na última palavra de uma linha a apaga sem levar a quebra.
 

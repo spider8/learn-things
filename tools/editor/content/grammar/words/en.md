@@ -11,7 +11,13 @@ Write `charClass(ch, big)` first. Then the four walks, which are ports of four f
 - `endWord` (`end_word`, for `e`): step forward once. If that is still the same run, go to its end; otherwise skip blanks and go to the end of the next run. Then one step back, onto the last character. With `stop`, which `cw` uses, a cursor already on the last character of a word stays there. With `empty`, which the text objects of piece 14 use, the walk stops on an empty line instead of crossing it.
 - `backEndWord` (`bckend_word`, for `ge`): back over the current run, then back over blanks; it lands on the last character of the word before.
 
-A `Walker` is a position that moves one character at a time and can stand on the end of a line, the spot after its last character, where `w.char()` is `''`. `w.inc()` returns 0 when it moved inside the line, 2 when it landed on the end of the line, 1 when it jumped to the next line and -1 when there was nowhere to go; `w.dec()` returns 0, 1 (jumped back to the end of the line above) or -1.
+A `Walker` is a position that moves one character at a time and can stand on the end of a line, the spot after its last character, where `w.char()` is `''`. The number `w.inc()` returns tells what the step found:
+
+```figure walker-codes
+What `w.inc()` returns at each step. The dashed cell is the end of the line.
+```
+
+`w.dec()` returns 0 when it moved back inside the line, 1 when it went up to the end of the line above, and -1 at the start of the text.
 
 Last, `wordMotion` builds the motions: `w W` are exclusive, `e E ge gE` inclusive, `b B` exclusive. Two of Vim's exceptions live here. `cw` on a word changes to its end, like `ce` (with `stop`, so on the last character it changes just that one). And a motion that ends on the end of a line moves back one character and becomes inclusive, which is how `dw` on the last word of a line deletes it without taking the newline.
 

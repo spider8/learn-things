@@ -4,6 +4,8 @@
     "steps": [
       { "keys": "2wcwblue<Esc>", "row": 1, "choices": ["color = blue", "color blue green", "color = greenblue"], "answer": 0,
         "why": "2w lands on green, and cw changes up to the end of that word." },
+      { "keys": "", "asks": "pieces", "row": 1, "choices": ["1", "3", "6"], "answer": 1,
+        "why": "What came before green, blue, and everything after green. Letters typed in a row stretch the same piece." },
       { "keys": "u", "row": 1, "choices": ["color = blu", "color = ", "color = green"], "answer": 2,
         "why": "One u undoes the whole change: the c, the typed text and the Esc are a single step." },
       { "keys": "<C-r>", "row": 1, "choices": ["color = blue", "color = green", "color = bluegreen"], "answer": 0,
@@ -13,7 +15,13 @@
       { "keys": "jjci\"note<Esc>", "row": 4, "choices": ["title = \"editor\"", "note\"editor\"", "title = \"note\""], "answer": 2,
         "why": "With the cursor before the quotes, i\" takes the first pair on the line." },
       { "keys": "k.", "row": 3, "choices": ["name = \"note\"", "name = \"a pocket\"", "name = \"a note\""], "answer": 0,
-        "why": "The dot repeats ci\" with the same text, inside the quotes where the cursor is." }
+        "why": "The dot repeats ci\" with the same text, inside the quotes where the cursor is." },
+      { "keys": "gg$daw", "row": 1, "choices": ["color = ", "color =", "color = blu"], "answer": 1,
+        "why": "On the last word there is no space after it, so aw takes the one before." },
+      { "keys": "jp", "row": 2, "choices": ["color = blue blue", "color = blue", "color = blu bluee"], "answer": 0,
+        "why": "The register holds a space and blue, taken as characters, so p puts them in the line, right after the cursor." },
+      { "keys": "u3.", "row": 2, "choices": ["color = blue blue", "color = blue", "color = blue blue blue blue"], "answer": 2,
+        "why": "u is not a change, so the dot still repeats p, and its count of 3 puts the text three times." }
     ]
   },
   "pt": {
@@ -21,6 +29,8 @@
     "steps": [
       { "keys": "2wcwazul<Esc>", "row": 1, "choices": ["cor = azul", "cor azul verde", "cor = verdeazul"], "answer": 0,
         "why": "O 2w para em verde, e o cw troca até o fim dessa palavra." },
+      { "keys": "", "asks": "pieces", "row": 1, "choices": ["1", "3", "6"], "answer": 1,
+        "why": "O que vinha antes de verde, azul, e tudo o que vinha depois de verde. Letras digitadas em seguida esticam o mesmo pedaço." },
       { "keys": "u", "row": 1, "choices": ["cor = azu", "cor = ", "cor = verde"], "answer": 2,
         "why": "Um u desfaz a mudança inteira: o c, o texto digitado e o Esc são um passo só." },
       { "keys": "<C-r>", "row": 1, "choices": ["cor = azul", "cor = verde", "cor = azulverde"], "answer": 0,
@@ -30,7 +40,13 @@
       { "keys": "jjci\"nota<Esc>", "row": 4, "choices": ["titulo = \"editor\"", "nota\"editor\"", "titulo = \"nota\""], "answer": 2,
         "why": "Com o cursor antes das aspas, o i\" pega o primeiro par da linha." },
       { "keys": "k.", "row": 3, "choices": ["nome = \"nota\"", "nome = \"de bolso\"", "nome = \"de nota\""], "answer": 0,
-        "why": "O ponto repete o ci\" com o mesmo texto, dentro das aspas onde o cursor está." }
+        "why": "O ponto repete o ci\" com o mesmo texto, dentro das aspas onde o cursor está." },
+      { "keys": "gg$daw", "row": 1, "choices": ["cor = ", "cor =", "cor = azu"], "answer": 1,
+        "why": "Na última palavra não há espaço depois, e o aw leva o de antes." },
+      { "keys": "jp", "row": 2, "choices": ["cor = azul azul", "cor = azul", "cor = azu azull"], "answer": 0,
+        "why": "O registrador tem um espaço e azul, levados como caracteres, e o p os põe na linha, logo depois do cursor." },
+      { "keys": "u3.", "row": 2, "choices": ["cor = azul azul", "cor = azul", "cor = azul azul azul azul"], "answer": 2,
+        "why": "O u não é mudança, então o ponto ainda repete o p, e a contagem 3 cola o texto três vezes." }
     ]
   }
 }

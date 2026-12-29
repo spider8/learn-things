@@ -648,6 +648,12 @@
     "replace": "this.undone.pop();\n    if (!edit) return null;"
   },
   {
+    "checkpoint": "undo",
+    "mistake": "o histórico para em 1.000 mudanças",
+    "find": "push(edit: Edit): void {",
+    "replace": "push(edit: Edit): void {\n    if (this.done.length >= 1000) this.done.shift();"
+  },
+  {
     "checkpoint": "repeat",
     "mistake": "y é mudança",
     "find": "if (command.op) return command.op !== 'y';",
@@ -670,6 +676,12 @@
     "mistake": "_ volta como _",
     "find": "const motion = c.motion === '_' ? c.op! : c.motion!;",
     "replace": "const motion = c.motion!;"
+  },
+  {
+    "checkpoint": "repeat",
+    "mistake": "1. vale como ponto sem contagem",
+    "find": "const n = count ?? c.count;",
+    "replace": "const n = count !== null && count > 1 ? count : c.count;"
   },
   {
     "checkpoint": "repeat",

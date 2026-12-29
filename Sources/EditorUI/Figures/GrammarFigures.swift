@@ -4,10 +4,10 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// Parte 3: a gramática dos comandos, os trechos e o registrador.
+// Parte 3: a gramática dos comandos.
 
 /// Uma palavra de um comando, com o papel dela embaixo.
-private struct WordTile: View {
+struct WordTile: View {
     @Environment(\.textScale) private var scale
     let word: String
     let role: String
@@ -101,7 +101,7 @@ struct VerbNounFigure: View {
             lang.t("what is inside the quotes", "o que está dentro das aspas"),
             lang.t("the whole paragraph", "o parágrafo inteiro"),
         ][noun]
-        // O cw numa palavra é a exceção que o próximo capítulo explica.
+        // O cw numa palavra é a exceção que o capítulo "Onde um comando termina" explica.
         if verb == 1, noun == 0 { return lang.t("change to the end of the word, like ce", "mudar até o fim da palavra, como o ce") }
         return "\(action) \(object)"
     }
@@ -236,124 +236,6 @@ struct CommandPipelineFigure: View {
         FlowLayout(spacing: 6) {
             ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
                 ValueChip(name: pair.0, value: pair.1, tint: pair.2)
-            }
-        }
-    }
-}
-
-/// Os três tipos de trecho, no mesmo texto e com o mesmo cursor.
-struct RangeKindsFigure: View {
-    @Environment(\.appLanguage) private var lang
-
-    var body: some View {
-        TileGrid(minimum: 210) {
-            tile(.dw, lang.t("Exclusive", "Exclusivo"), lang.t("up to the `t`, without it", "até o `t`, sem ele"))
-            tile(.de, lang.t("Inclusive", "Inclusivo"), lang.t("up to the `s`, with it", "até o `s`, com ele"))
-            tile(.dj, lang.t("Linewise", "Por linha"), lang.t("this line and the next, whole", "esta linha e a próxima, inteiras"))
-        }
-    }
-
-    private func tile(_ example: EditExample, _ kind: String, _ note: String) -> some View {
-        FigureTile {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(spacing: 8) {
-                    Keycaps(keys: example.keys)
-                    FigureTitle(kind)
-                }
-                EditorSnippet(lines: example.before, cursor: example.cursor, marked: example.taken)
-                FigureNote(note)
-                RegisterChip(text: example.register)
-            }
-        }
-    }
-}
-
-/// As exceções que o Vim documenta, cada uma com o antes e o depois.
-struct RangeExceptionsFigure: View {
-    @Environment(\.appLanguage) private var lang
-
-    var body: some View {
-        TileGrid(minimum: 290) {
-            tile(.cw, lang.t("on a word goes to its end, like `ce`: the space stays", "numa palavra vai até o fim dela, como o `ce`: o espaço fica"))
-            tile(.dwAtLineEnd, lang.t("on the last word stops at the end of the line", "na última palavra para no fim da linha"))
-            tile(.dbAtLineStart, lang.t("in column 0 deletes the word above and leaves the newline", "na coluna 0 apaga a palavra de cima e deixa a quebra"))
-            tile(.d3w, lang.t("from the indent to the end of another line takes whole lines", "do recuo até o fim de outra linha pega as linhas inteiras"))
-            tile(.dh, lang.t("in column 0 does nothing, without an error", "na coluna 0 não faz nada, sem erro"))
-            tile(.dl, lang.t("on the last character still takes it", "no último caractere ainda o pega"))
-        }
-    }
-
-    private func tile(_ example: EditExample, _ note: String) -> some View {
-        FigureTile {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(alignment: .firstTextBaseline, spacing: 9) {
-                    Keycaps(keys: example.keys)
-                    FigureNote(note)
-                }
-                BeforeAfter(example: example)
-            }
-        }
-    }
-}
-
-/// O mesmo `p` com um registrador de linhas e com um de caracteres.
-struct RegisterPutFigure: View {
-    @Environment(\.appLanguage) private var lang
-
-    var body: some View {
-        TileGrid(minimum: 290) {
-            tile(.yyp, "yy", linewise: true, lang.t("the line goes below the cursor's line, whole", "a linha vai para baixo da linha do cursor, inteira"))
-            tile(.ywp, "yw", linewise: false, lang.t("the word goes after the cursor, inside the line", "a palavra vai depois do cursor, dentro da linha"))
-        }
-    }
-
-    private func tile(_ example: EditExample, _ yank: String, linewise: Bool, _ note: String) -> some View {
-        FigureTile {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Keycaps(keys: yank)
-                    FigureArrow()
-                    RegisterChip(text: example.register)
-                }
-                ValueChip(name: "linewise", value: linewise ? "true" : "false", tint: linewise ? FigureInk.object : Theme.secondary)
-                HStack(spacing: 8) {
-                    Keycaps(keys: "p", tint: FigureInk.added)
-                    BeforeAfter(example: example, marksTaken: false)
-                }
-                FigureNote(note)
-            }
-        }
-    }
-}
-
-/// Aonde o cursor vai depois de cada operador.
-struct CursorLandingFigure: View {
-    @Environment(\.appLanguage) private var lang
-
-    var body: some View {
-        TileGrid(minimum: 290) {
-            tile(.dw, lang.t("`d` and `c` over characters", "`d` e `c` sobre caracteres"), lang.t("the start of the range", "o começo do trecho"), lines: 1)
-            tile(.dd, nil, lang.t("the first non-blank of the line that moved up", "o primeiro não branco da linha que subiu"))
-            tile(.yiw, lang.t("`y` over characters", "`y` sobre caracteres"), lang.t("the start of the range", "o começo do trecho"))
-            tile(.yy, nil, lang.t("stays in its column", "fica na coluna em que estava"))
-            tile(.ywp, lang.t("`p` of characters", "`p` de caracteres"), lang.t("the last character put", "o último caractere colado"))
-            tile(.y2wp, lang.t("`p` of characters over lines", "`p` de caracteres em várias linhas"), lang.t("the first character put", "o primeiro caractere colado"))
-            tile(.yypIndented, lang.t("`p` of lines", "`p` de linhas"), lang.t("the first non-blank of the first line put", "o primeiro não branco da primeira linha colada"))
-        }
-    }
-
-    private func tile(_ example: EditExample, _ title: String?, _ note: String, lines: Int = .max) -> some View {
-        FigureTile {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(spacing: 9) {
-                    Keycaps(keys: example.keys)
-                    if let title { FigureNote(title, color: Theme.text) }
-                }
-                BeforeAfter(example: example, marksTaken: false, lines: lines)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "cursorarrow.rays").font(.caption).foregroundStyle(FigureInk.verb).accessibilityHidden(true)
-                    FigureNote(note)
-                }
             }
         }
     }

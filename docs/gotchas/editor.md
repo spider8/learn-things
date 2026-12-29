@@ -79,6 +79,20 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   diz só o que os testes desenham quando passam, e o teste "pictures have a shape" cobra que ele
   seja verdade: quem só tem a tela numa falha (keys, cursor, textobjects, repeat) fica sem `view`.
 
+## Figuras da gramática e do histórico
+
+- **Num script do Vim, as mudanças seguidas viram uma só no desfazer.** Para conferir a figura `undo-tree` com
+  `vim -u NONE -N -es -S arquivo.vim`, ponha `let &ul=&ul` depois do `setline` e de cada mudança (`:help undo-break`).
+  Sem isso o `setline` e o primeiro `cwazul` ficam no mesmo bloco, e o `g-` volta a um texto vazio em vez de `verde`.
+- **O `%` do Vim respeita aspas duplas e não respeita comentários.** `f(")", x)` da coluna 1 vai à 8, e
+  `f(a /* ) */, b)` vai à 7. O editor do curso conta todos; a figura `bracket-depth` diz os dois.
+- **Constante estática de uma `View` nasce presa ao `@MainActor`.** O teste que a lê fora dele não compila:
+  `nonisolated static let`, ou o dado mora no `EditorCore`, que é onde os testes o conferem com o motor.
+- **O `Grid` mede a coluna do texto antes da coluna do desenho e a corta em 388 pt.** Desenho de largura fixa e nota que
+  quebra em linhas vão numa `VStack` de `HStack`, com a largura do desenho dita.
+- **Um passo do desafio pode perguntar pelo buffer (`"asks": "pieces"`).** O `challenge.mjs` o pula, porque o Vim não tem
+  piece table; quem confere é o `LabTests`, na referência.
+
 ## Editor de bolso
 
 - **O `WKWebView` usa um armazenamento não persistente e só navega para o HTML que o app monta**

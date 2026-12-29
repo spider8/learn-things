@@ -24,7 +24,7 @@ struct Keycaps: View {
     var size: CGFloat = 13
 
     static func split(_ keys: String) -> [String] {
-        keys.matches(of: /<\w+>|./).map { String($0.output) }
+        keys.matches(of: /<[\w-]+>|./).map { String($0.output) }
     }
 
     var body: some View {

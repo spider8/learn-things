@@ -61,6 +61,13 @@ test(T('A count before the dot replaces the old one', 'Uma contagem antes do pon
   keys(t, P, command(null, null, null, null, 'p'), [], 2, ['2', 'p']);
 });
 
+test(T('1. is a count too', '1. também é uma contagem'), (t, P) => {
+  const ed = openEditor(P, ['a b c d e f'], { row: 0, col: 0 });
+  t.do('2dw', () => ed.send('2dw'), () => screenOf(ed));
+  t.do('1.', () => ed.send('1.'), () => screenOf(ed));
+  t.expect(T('the text, one word shorter and not two', 'o texto, com uma palavra a menos e não duas'), () => ed.lines(), ['d e f']);
+});
+
 test(T('dotKeys leaves the change as it was', 'dotKeys deixa a mudança como estava'), (t, P) => {
   const change = { command: command(null, 'c', 'w'), typed: ['x', '<Esc>'] };
   t.expect(T('dotKeys(cw + x<Esc>, null), the second time', 'dotKeys(cw + x<Esc>, null), pela segunda vez'), () => {

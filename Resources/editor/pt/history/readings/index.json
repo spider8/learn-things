@@ -2,11 +2,11 @@
   {
     "id": "change",
     "title": "Uma mudança é a unidade",
-    "summary": "Por que um u desfaz um cwazul<Esc> inteiro, como o editor transforma comandos em mudanças, e como o desfazer e o ponto dividem essa ideia."
+    "summary": "Por que um u desfaz um cwazul<Esc> inteiro, como o editor transforma comandos em mudanças, o que a pilha perde e a árvore do Vim guarda, e quando o ponto repete o que você queria."
   },
   {
     "id": "missing",
     "title": "O que falta para um Vim",
-    "summary": "Modo Visual, busca, macros, mais registradores, janelas, Unicode completo e arquivos grandes: o que cada um acrescentaria ao editor que você construiu, e onde mora no Vim."
+    "summary": "Modo Visual, busca, macros, janelas, quebra de linha e cores, gravar sem perder o arquivo, Unicode e arquivos grandes: o que cada um pediria ao editor que você construiu, e onde mora no Vim."
   }
 ]

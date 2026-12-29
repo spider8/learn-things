@@ -9,9 +9,10 @@ import Testing
 /// O que o Editor de bolso acrescenta às peças: o desafio final, abrir um arquivo e o estado que a
 /// página manda ao painel.
 
-/// A linha `row` (contada de 1) depois de todas as `keys`, no editor de referência.
-private func referenceLine(text: String, keys: String, row: Int) async -> String? {
-    await engine.pieces.perform { () -> String? in
+/// O que o passo pergunta, depois de todas as `keys`, no editor de referência.
+private func referenceAnswer(text: String, keys: String, step: Challenge.Step) async -> String? {
+    let asked = step.asks == .pieces ? "ed.doc.buffer.pieces.length" : "ed.lines()[\(step.row - 1)]"
+    return await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
         for (name, source) in zip(["kernel", "pieces", "reference"], [sources.kernel, sources.pieces, sources.reference]) {
             guard let js = try? engine.pieces.compiled(PieceScript(name: name, source: source)) else { return nil }
@@ -19,7 +20,7 @@ private func referenceLine(text: String, keys: String, row: Int) async -> String
         }
         ctx.setObject(text, forKeyedSubscript: "__text" as NSString)
         ctx.setObject(keys, forKeyedSubscript: "__keys" as NSString)
-        let value = ctx.evaluateScript("(() => { const ed = new Editor(__text, __reference); ed.send(__keys); return ed.lines()[\(row - 1)]; })()")
+        let value = ctx.evaluateScript("(() => { const ed = new Editor(__text, __reference); ed.send(__keys); return \(asked); })()")
         if ctx.exception != nil { return nil }
         return value?.toString()
     }
@@ -35,8 +36,8 @@ func challengeAnswersAreWhatTheEditorDoes(language: AppLanguage) async throws {
         #expect(step.choices.count == 3 && Set(step.choices).count == 3, "\(step.keys): três respostas diferentes")
         #expect(step.choices.indices.contains(step.answer))
         #expect(!step.why.isEmpty)
-        let line = await referenceLine(text: challenge.text, keys: keys, row: step.row)
-        #expect(line == step.choices[step.answer], "\(language) \(step.keys): o editor deixa \(String(describing: line))")
+        let answer = await referenceAnswer(text: challenge.text, keys: keys, step: step)
+        #expect(answer == step.choices[step.answer], "\(language) \(step.keys): o editor deixa \(String(describing: answer))")
     }
 }
 
@@ -45,6 +46,7 @@ func challengeAnswersAreWhatTheEditorDoes(language: AppLanguage) async throws {
     let pt = try Challenge.load(from: resources, language: .pt)
     #expect(en.steps.map(\.row) == pt.steps.map(\.row))
     #expect(en.steps.map(\.answer) == pt.steps.map(\.answer))
+    #expect(en.steps.map(\.asks) == pt.steps.map(\.asks))
     #expect(en.text.split(separator: "\n").count == pt.text.split(separator: "\n").count)
 }
 

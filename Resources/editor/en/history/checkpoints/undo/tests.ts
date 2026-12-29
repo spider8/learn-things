@@ -68,6 +68,17 @@ test('A new change after an undo cannot be redone past', (t, P) => {
   t.expect('undo()', () => h.undo(), three);
 });
 
+test('A long history keeps every change', (t, P) => {
+  const h = new P.History();
+  const total = 1500;
+  for (let i = 0; i < total; i++) h.push(edit(String(i), String(i + 1)));
+  t.expect(`how many undo() give a change back after ${total} push()`, () => {
+    let n = 0;
+    while (n <= total && h.undo()) n++;
+    return n;
+  }, total);
+});
+
 test('One command is one change', (t, P) => {
   const ed = openEditor(P, ['cor = verde'], { row: 0, col: 6 });
   t.do('cwazul<Esc>', () => ed.send('cwazul<Esc>'), () => screenOf(ed));

@@ -3,7 +3,7 @@
   "title": "Busca na linha",
   "concept": "f t F T, o ; e a , que os repetem, e o % para o par do parêntese",
   "role": "pular até um caractere",
-  "chapter": "verbs",
+  "chapter": "walks",
   "pieces": [
     "findMotion"
   ],

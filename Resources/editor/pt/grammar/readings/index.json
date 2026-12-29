@@ -2,7 +2,12 @@
   {
     "id": "verbs",
     "title": "Verbo e objeto",
-    "summary": "Por que d + w é uma frase, como N operadores e M movimentos dão N × M comandos, e como as peças desta parte se encaixam."
+    "summary": "Por que d + w é uma frase, como N operadores e M movimentos dão N × M comandos, como as teclas viram um comando, e como as peças desta parte se encaixam."
+  },
+  {
+    "id": "walks",
+    "title": "Andar pelo texto",
+    "summary": "As classes de caracteres, o lugar depois do fim da linha, as quatro caminhadas das palavras, e como o % e os objetos de texto acham as duas pontas de um trecho."
   },
   {
     "id": "ends",

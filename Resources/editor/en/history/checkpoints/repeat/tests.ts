@@ -60,6 +60,13 @@ test('A count before the dot replaces the old one', (t, P) => {
   keys(t, P, command(null, null, null, null, 'p'), [], 2, ['2', 'p']);
 });
 
+test('1. is a count too', (t, P) => {
+  const ed = openEditor(P, ['a b c d e f'], { row: 0, col: 0 });
+  t.do('2dw', () => ed.send('2dw'), () => screenOf(ed));
+  t.do('1.', () => ed.send('1.'), () => screenOf(ed));
+  t.expect('the text, one word shorter and not two', () => ed.lines(), ['d e f']);
+});
+
 test('dotKeys leaves the change as it was', (t, P) => {
   const change = { command: command(null, 'c', 'w'), typed: ['x', '<Esc>'] };
   t.expect('dotKeys(cw + x<Esc>, null), the second time', () => {

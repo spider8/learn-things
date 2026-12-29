@@ -1,5 +1,5 @@
 # What is missing for a Vim
-summary: Visual mode, search, macros, more registers, windows, full Unicode and large files: what each would add to the editor you built, and where it lives in Vim.
+summary: Visual mode, search, macros, windows, line wrapping and colors, saving without losing the file, Unicode and large files: what each would ask of the editor you built, and where it lives in Vim.
 
 ## What you have
 
@@ -17,17 +17,35 @@ After sixteen pieces, the editor keeps text in a piece table with a line index, 
 
 Named registers are a map from a letter to `{ text, linewise }`, and `"a` before a command would choose one. Once registers exist, macros come almost free: `qa` records keys into register `a` and `@a` feeds them back to the editor, the same way the dot does with the last change. Vim keeps registers in `register.c`.
 
-## Windows, buffers and files
+## Windows and buffers
 
-One window over one text is the whole screen of this course. Several windows means several views (`top`, `left`, a cursor each) over shared texts, and the loop painting each one. Opening and saving real files from disk, with encodings and line endings other than `\n`, is Vim's `fileio.c`, and in an app it would also mean asking permission to read the file.
+One window over one text is the whole screen of this course. Several windows means several views (`top`, `left`, a cursor each) over shared texts, and the loop painting each one. The new worry is that an edit in one window moves the lines under the cursor of another, and each view has to be corrected.
 
-## Unicode, for real
+## Line wrapping and colors
 
-The course counts one character per unit of a JavaScript string. That breaks in three places. An emoji is two units or more, so the cursor would stop in the middle of it. A letter with a combining accent is two units that draw as one character. And many CJK characters take two columns on the screen. A real editor moves by **grapheme clusters**, which `Intl.Segmenter` can find in JavaScript, and measures their width on the screen. Each piece that steps by one column (the cursor, the walks, `layoutScreen`) would step by one cluster instead. Vim goes part of the way, in `mbyte.c`: it moves by code point, taking the combining accents along, and knows which characters are two columns wide. An emoji joined from several, like a family, is still several stops for its cursor, and `x` on it deletes one person.
+Two things would change `layoutScreen` more than all the others. **Soft wrapping** folds a long line into several rows of the screen, and a line of the text stops being a row of the screen. `top` then needs one more number, the piece of the line where the window begins. In Vim, `j` still goes to the next line of the text, and the one that goes down a row of the screen is `gj`.
 
-## Large files
+**Syntax highlighting** would return colored runs in each row, like the selection of Visual mode. The hard part is knowing the color of a line without reading the file from the top, because a comment opened a thousand lines above changes everything after it. Vim goes back a few lines and looks for a safe point (`:help :syn-sync`). Tree-sitter, which Neovim, Helix and Zed use, keeps a tree of the file and rebuilds only the part an edit touched.
 
-The piece table already avoids copying the file, but the line index is a flat array updated in a loop, and `doc.text()` builds the whole string for every snapshot of undo. For files of hundreds of megabytes, the pieces would live in a balanced tree with line counts in its nodes, as VS Code does, and undo would keep old lists of pieces instead of whole texts.
+## Saving without losing anything
+
+The Pocket Editor opens a copy of a file from disk (**Open Text File…**, in the menu): up to 512 KB, in UTF-8 only, with each `\r\n` turned into `\n`. Its `:w` keeps the text inside the app. What is missing is the other half, saving to the original file, with the encoding and the line endings it had. In Vim that is `fileio.c` and `bufwrite.c`, and it is the point where an editor can lose someone's work.
+
+The direct way opens the file for writing, which cuts it to zero, and writes the new text. Between one step and the other the old text no longer exists and the new one has not arrived. If the power goes there, or the disk fills up, what is left is an empty file or a piece of one:
+
+```figure safe-save
+Two ways to save, and what is left on disk if the power goes. Drag the outage along the timeline.
+```
+
+The safe way takes three calls. `write` puts the text in a file beside the original, in the same folder. `fsync` returns only after sending the content to the disk. `rename` gives it the name of the original, and that switch is a single thing: whoever opens the file finds the old one whole or the new one whole. The order matters. Without `fsync`, the system may record the name before the content, and the name would point to a file that never arrived. On macOS, the manual itself warns that the drive may still hold the data back after `fsync`, and that the full guarantee is `F_FULLFSYNC`.
+
+Kilo writes over the file, but it sets the size and sends everything in a single `write`, which shortens the bad moment without removing it. Vim keeps a copy of the original before writing (`writebackup`) and deletes it when all goes well. It also notes the changes not yet saved in a recovery file, the `.swp`, which `vim -r` reads after a crash. It is the same idea as the log in the database course: write in a second place before touching the first.
+
+## Unicode and large files
+
+The course counts one character per unit of a JavaScript string, and the first chapter shows where that breaks. A real editor moves by **grapheme clusters**, which `Intl.Segmenter` finds, and measures how many columns each one takes. Vim goes half of the way, in `mbyte.c`: it takes combining accents along, but the emoji of a family of three is five stops for its cursor, and `x` deletes one person and leaves the invisible joiner that tied them to the others.
+
+For hundreds of megabytes, the list of pieces and the line index would become the tree of the chapter When the list gets long, which answers "where is this position?" and "where does this line start?" without walking through everything. Undo would keep lists of pieces instead of whole texts, under the condition of the last chapter: a piece that was kept can no longer be altered in place.
 
 ## Where to go from here
 

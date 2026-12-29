@@ -128,7 +128,7 @@ extension EditExample {
 
     public static let all: [EditExample] = [
         dw, de, dj, dft, diw, cw, dwAtLineEnd, dbAtLineStart, d3w, dh, dl, yyp, ywp, dd, yiw, yy, y2wp, yypIndented, l, x,
-    ] + recorded
+    ] + recorded + RangeExample.all.map(\.edit)
 }
 
 /// O gap buffer da figura: células com identidade, para o desenho saber qual caractere andou.

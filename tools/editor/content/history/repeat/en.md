@@ -6,7 +6,7 @@ role: the multiplier
 
 Two pieces. `isChange(command)` says which commands `.` remembers: every operator except `y` (yanking changes nothing), and the actions that change the text or start typing: `i a I A o O` and `p P`. Motions, `u`, `<C-r>`, `.` itself and `:` are not changes. The editor keeps the last change as `{ command, typed }`, with `typed` holding the keys of Insert mode, `<Esc>` included.
 
-`dotKeys(change, count)` turns it back into keys. The command comes back in the notation it was typed: the count as digits, then the action, or the operator followed by its motion and the character after `f t F T`. A line motion `_` was typed as the operator twice, so `dd` comes back as `d d`. The typed keys go at the end, in a new array: the stored change stays as it was, so the dot can be pressed again. A count typed before the dot **replaces** the count of the change, it does not multiply it: after `2dw`, `3.` deletes three words, not six.
+`dotKeys(change, count)` turns it back into keys. The command comes back in the notation it was typed: the count as digits, then the action, or the operator followed by its motion and the character after `f t F T`. A line motion `_` was typed as the operator twice, so `dd` comes back as `d d`. The typed keys go at the end, in a new array: the stored change stays as it was, so the dot can be pressed again. A count typed before the dot **replaces** the count of the change, it does not multiply it: after `2dw`, `3.` deletes three words, not six, and `1.` deletes one.
 
 What comes ready for this piece:
 

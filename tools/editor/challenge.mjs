@@ -13,6 +13,8 @@ for (const [lang, challenge] of Object.entries(data)) {
   let keys = '';
   for (const step of challenge.steps) {
     keys += step.keys;
+    // O Vim não tem piece table: essa resposta quem confere é o teste do Swift, na referência.
+    if (step.asks === 'pieces') continue;
     const c = { lines, row: 0, col: 0, keys };
     const ref = runCase(ctx, c).lines[step.row - 1];
     const [vim] = runVim([{ ...c, chunks: chunks(ctx, c) }]);
