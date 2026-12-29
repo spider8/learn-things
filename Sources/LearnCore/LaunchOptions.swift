@@ -33,7 +33,7 @@ public struct LaunchOptions: Sendable, Equatable {
     /// `wal` ou `sqlite` (o arquivo já conferido com o sqlite3); na Queda de energia, `all` (todo
     /// corte), `sqlite`, `lost` ou `torn`; nos Desafios, `all` (todos rodados); no navegador de
     /// bolso, a aba do inspetor (`style` seleciona o primeiro `h1` da página); num capítulo do Shell, `stages` abre em
-    /// Etapas o primeiro pipeline do capítulo, rolado até a seção dele.
+    /// Etapas o pipeline mais longo do capítulo, rolado até a seção dele.
     public var view: String?
     /// `-toolchain missing` finge que a ferramenta do curso não existe; no Go, `old` a faz velha
     /// demais.
