@@ -95,5 +95,32 @@
   "accepts": [
    "INSERT INTO estoque AS e (sku, quantidade) VALUES ('LUM-004', 2), ('MES-003', 6) ON CONFLICT ON CONSTRAINT estoque_pkey DO UPDATE SET (quantidade, versao) = (e.quantidade + EXCLUDED.quantidade, e.versao + 1) RETURNING e.sku, e.quantidade, e.versao;"
   ]
+ },
+ "c18-e12": {
+  "rejects": [
+   "SELECT * FROM (VALUES (1, 'ok', 130), (2, 'ok', 80)) AS v (variacao, b, saldo_final);",
+   "SELECT * FROM (VALUES (1, '40001', 150), (2, '40001', 100)) AS v (variacao, b, saldo_final);"
+  ],
+  "accepts": [
+   "VALUES (2, 'ok', 80), (1, '40001', 150);"
+  ]
+ },
+ "c18-e16": {
+  "rejects": [
+   "SELECT 2 AS apagadas, 0 AS id, 0 AS hits;",
+   "SELECT 0 AS apagadas, 1 AS id, 10 AS hits;",
+   "SELECT 1 AS apagadas, 1 AS id, 9 AS hits;"
+  ]
+ },
+ "c18-e21": {
+  "rejects": [
+   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'READ COMMITTED'), (2, 'SERIALIZABLE'), (3, 'SERIALIZABLE'), (4, 'SERIALIZABLE'), (5, 'SERIALIZABLE'), (6, 'SERIALIZABLE')) AS p (caso, nivel) ORDER BY caso;",
+   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'READ COMMITTED'), (2, 'REPEATABLE READ'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'REPEATABLE READ'), (6, 'SERIALIZABLE')) AS p (caso, nivel) ORDER BY caso;",
+   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'READ COMMITTED'), (2, 'SERIALIZABLE'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'SERIALIZABLE'), (6, 'SERIALIZABLE')) AS p (caso, nivel) ORDER BY caso;",
+   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'READ COMMITTED'), (2, 'SERIALIZABLE'), (3, 'REPEATABLE READ'), (4, 'SERIALIZABLE'), (5, 'REPEATABLE READ'), (6, 'REPEATABLE READ')) AS p (caso, nivel) ORDER BY caso;"
+  ],
+  "accepts": [
+   "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'read committed'), (2, 'serializable'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'REPEATABLE READ'), (6, 'SERIALIZABLE')) AS p (caso, nivel) ORDER BY caso;"
+  ]
  }
 }

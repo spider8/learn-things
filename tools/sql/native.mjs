@@ -662,10 +662,6 @@ export const corrections = [
     replace: "O servidor do app tem duas diferenças para um de produção: o autovacuum fica desligado de propósito, para os exemplos darem sempre o mesmo resultado, e a extensão <code>pg_freespacemap</code> não está instalada. O resto (checkpointer, background writer, walwriter, <code>fsync</code> ligado, <code>lz4</code>) é o de qualquer servidor.",
   },
   {
-    find: "(24 sem nulos, 32 com até 72 colunas…)",
-    replace: "(24 sem nulos ou até 8 colunas, 32 com nulos até 72 colunas…)",
-  },
-  {
     find: "5.200 páginas lidas, algumas dezenas no cache",
     replace: "5.200 páginas lidas, pouco mais de cem no cache",
   },

@@ -353,3 +353,14 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **`MERGE` com uma cláusula inalcançável é recusado com `42601`.** Um `WHEN MATCHED` sem condição antes de outro não é
   ignorado: o comando nem roda.
 - **A soma dos exercícios do guia está fixa em `ContentTests.guideLoads`.** Quem junta duas frentes soma os dois aumentos.
+- **Cada figura é citada uma vez só no guia.** O `everyDrawingIsUsedOnce` recusa a segunda. Outro capítulo aponta para a
+  seção com um link, ou cria um id próprio sobre a mesma peça.
+- **Um `ORDER BY` em coluna indexada pode não ter `Sort`.** O `pull-one-row` ordenava por `id`, e o plano virava
+  `Index Scan` com `LIMIT` pequeno: a figura mentia. Figura sobre `Sort` ordena por coluna sem índice, e o teste confere o plano.
+- **Plano mostrado em figura depende das estatísticas.** Tabela criada no setup sem `ANALYZE` dá um custo antes do autovacuum e outro depois.
+- **Transação abortada sem savepoint não segura nada.** Travas, xid e snapshot saem na hora do erro, não no `ROLLBACK`. Com
+  savepoint, o que veio antes dele continua preso.
+- **Uma transação esquecida aberta pendura o `DROP SCHEMA` do teste, e a trava dos testes junto.** O `Sessions.close()` desfaz
+  todas antes de apagar o esquema.
+- **Tabela `UNLOGGED` volta vazia depois de uma queda.** Não serve para mostrar o que o WAL recupera.
+- **Página do mapa de espaço livre também ganha imagem no WAL quando há checksums.** Contar imagens sem filtrar o fork conta páginas a mais.

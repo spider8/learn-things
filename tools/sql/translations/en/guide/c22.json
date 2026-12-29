@@ -24,8 +24,8 @@
   "en": "shell"
  },
  "c22-1/1:text": {
-  "src": "8e2469412d2d",
-  "en": "$ ls -l $PGDATA/base/16384/ | grep 24601\n-rw------- 1 postgres postgres 1073741824 jan 10 03:12 24601        # main, segment 0\n-rw------- 1 postgres postgres 1073741824 jan 10 03:12 24601.1      # main, segment 1\n-rw------- 1 postgres postgres  318767104 jan 10 03:12 24601.2      # main, segment 2\n-rw------- 1 postgres postgres     688128 jan 10 03:12 24601_fsm    # free space map\n-rw------- 1 postgres postgres      90112 jan 10 03:12 24601_vm     # visibility map"
+  "src": "c1e06d3a9866",
+  "en": "$ ls -l $PGDATA/base/16384/ | grep 24601\n-rw------- 1 postgres postgres 1073741824 jan 10 03:12 24601        # main, segment 0\n-rw------- 1 postgres postgres 1073741824 jan 10 03:12 24601.1      # main, segment 1\n-rw------- 1 postgres postgres  318767104 jan 10 03:12 24601.2      # main, segment 2\n-rw------- 1 postgres postgres     622592 jan 10 03:12 24601_fsm    # free space map\n-rw------- 1 postgres postgres      81920 jan 10 03:12 24601_vm     # visibility map"
  },
  "c22-1/2:html": {
   "src": "f3344d00bec7",
@@ -44,8 +44,8 @@
   "en": "The forks on disk"
  },
  "c22-1/6:html": {
-  "src": "9bc7d4e60d4b",
-  "en": "<p><code>contas</code> has <code>main</code>, <code>_fsm</code> and <code>_vm</code> (the setup's <code>VACUUM</code> created both maps). <code>grande</code> is <code>UNLOGGED</code> and also has the <code>_init</code>. Notice that the FSM takes 3 pages even on a 13-page table: it is a three-level tree from the start.</p>"
+  "src": "4cf2b75fd9b2",
+  "en": "<p><code>contas</code> has <code>main</code>, <code>_fsm</code> and <code>_vm</code> (the setup's <code>VACUUM</code> created both maps). <code>rascunho</code> is <code>UNLOGGED</code> and also has the <code>_init</code>, with zero bytes: after a crash, recovery copies it over the main one, and the table comes back empty. Notice that the FSM takes 3 pages even on a 13-page table: it is a three-level tree from the start.</p>"
  },
  "c22-1/7:title": {
   "src": "6a2fecb34f50",
@@ -123,219 +123,123 @@
   "src": "946229cb22ed",
   "en": "<p>Every relation file is a sequence of blocks of <code>BLCKSZ</code> bytes (8,192 by default, chosen at compile time). A heap page has four regions:</p>"
  },
- "c22-2/1:label": {
-  "src": "86afa154351b",
-  "en": "Layout of an 8 KB heap page: header, line pointers growing to the right, free space, tuples growing to the left, and the special area"
- },
- "c22-2/1:caption": {
-  "src": "7e03017d316e",
-  "en": "Line pointers grow from the start toward the end; tuples, from the end toward the start. The page is full when the two meet. A <code>ctid</code> such as <code>(0,3)</code> is “page 0, line pointer 3”."
- },
- "c22-2/1:svg/0": {
-  "src": "44b769e5907d",
-  "en": "byte 0"
- },
- "c22-2/1:svg/1": {
-  "src": "594fd1615a34",
-  "en": "header"
- },
- "c22-2/1:svg/2": {
-  "src": "23aafd3ccc70",
-  "en": "24 bytes"
- },
- "c22-2/1:svg/3": {
-  "src": "8f3fc723b6f2",
-  "en": "lp1"
- },
- "c22-2/1:svg/4": {
-  "src": "39d36c733783",
-  "en": "lp2"
- },
- "c22-2/1:svg/5": {
-  "src": "e83d024dbaf0",
-  "en": "lp3"
- },
- "c22-2/1:svg/6": {
-  "src": "ce05d871f6a9",
-  "en": "free space"
- },
- "c22-2/1:svg/7": {
-  "src": "38f3509026e6",
-  "en": "pd_upper − pd_lower"
- },
- "c22-2/1:svg/8": {
-  "src": "3e46fbd00fe2",
-  "en": "tuple 3"
- },
- "c22-2/1:svg/9": {
-  "src": "e25dd5161ee5",
-  "en": "tuple 2"
- },
- "c22-2/1:svg/10": {
-  "src": "276118c11eb0",
-  "en": "tuple 1"
- },
- "c22-2/1:svg/11": {
-  "src": "8b6c83461d06",
-  "en": "pd_lower"
- },
- "c22-2/1:svg/12": {
-  "src": "aeb77a9ee3b1",
-  "en": "pd_upper"
- },
- "c22-2/1:svg/13": {
-  "src": "4ee0f8f3f467",
-  "en": "line pointers grow"
- },
- "c22-2/1:svg/14": {
-  "src": "64eed05d016a",
-  "en": "tuples grow"
- },
- "c22-2/1:svg/15": {
-  "src": "6721c90dd343",
-  "en": "Header (PageHeaderData):"
- },
- "c22-2/1:svg/16": {
-  "src": "db05bfd00835",
-  "en": "pd_lsn"
- },
- "c22-2/1:svg/17": {
-  "src": "a80ed2ef79e2",
-  "en": "checksum"
- },
- "c22-2/1:svg/18": {
-  "src": "c16186badaff",
-  "en": "flags"
- },
- "c22-2/1:svg/19": {
-  "src": "346e3ee198e9",
-  "en": "lower"
- },
- "c22-2/1:svg/20": {
-  "src": "c538c170bdc6",
-  "en": "upper"
- },
- "c22-2/1:svg/21": {
-  "src": "ba36b97a41e7",
-  "en": "special"
- },
- "c22-2/1:svg/22": {
-  "src": "82b670eaf6bd",
-  "en": "size+version"
- },
- "c22-2/1:svg/23": {
-  "src": "8f3d20422b07",
-  "en": "prune_xid"
- },
- "c22-2/1:svg/24": {
-  "src": "845e80421dac",
-  "en": "line pointer (ItemIdData), 4 bytes: lp_off (15 bits) · lp_flags (2 bits) · lp_len (15 bits)"
- },
- "c22-2/1:svg/25": {
-  "src": "b59026122db1",
-  "en": "In B-tree indexes, the last 16 bytes of the page are the special area (siblings, level, flags); in the heap, pd_special = 8192."
+ "c22-2/1:html": {
+  "src": "4bb06c94aeaf",
+  "en": "<ul>\n  <li>the <strong>header</strong>, 24 bytes: <code>pd_lsn</code> (8), <code>pd_checksum</code>, <code>pd_flags</code>, <code>pd_lower</code>, <code>pd_upper</code>, <code>pd_special</code> and the size with the version (2 each), and <code>pd_prune_xid</code> (4);</li>\n  <li>the <strong>line pointers</strong>, 4 bytes each: the position of the tuple (15 bits), its state (2) and its length (15). They grow from the start to the end;</li>\n  <li>the <strong>tuples</strong>, which grow from the end to the start, with the free space between them and the pointers;</li>\n  <li>the <strong>special area</strong>, which the heap leaves empty and indexes use.</li>\n</ul>"
  },
  "c22-2/2:html": {
+  "src": "5f6019bc0a4b",
+  "en": "<p>Two pages of <code>contas</code>, this chapter's table, to scale: each row of the drawing is 512 bytes. Insert rows and see which way each limit moves. How many still fit on page 12?</p>"
+ },
+ "c22-2/3:title": {
+  "src": "531fe0bd1965",
+  "en": "An 8 KB page, byte by byte"
+ },
+ "c22-2/3:caption": {
+  "src": "9727819ed469",
+  "en": "The pointers grow forward and the tuples backward. The page is full when <code>lower</code> meets <code>upper</code>."
+ },
+ "c22-2/4:html": {
   "src": "03ecd616fc26",
   "en": "<p>The indirection of line pointers is what lets PostgreSQL move tuples within the page (to compact free space during <em>pruning</em>) without changing the <code>ctid</code>, which is what indexes store. Let's read the header of the first page of <code>contas</code>:</p>"
  },
- "c22-2/3:title": {
+ "c22-2/5:title": {
   "src": "354a02313edf",
   "en": "page_header: the raw header"
  },
- "c22-2/4:html": {
+ "c22-2/6:html": {
   "src": "0235ea8e8b07",
   "en": "<p>How to read it:</p>"
  },
- "c22-2/5:html": {
+ "c22-2/7:html": {
   "src": "b35f76332d67",
   "en": "<ul>\n  <li><code>lsn</code>: the WAL position of the last record that changed this page. It is the centerpiece of the WAL rule, which we will see later.</li>\n  <li><code>lower</code> and <code>upper</code>: where the line pointers end and where the tuples begin. <code>(lower − 24) / 4</code> is the number of line pointers; <code>upper − lower</code> is the contiguous free space. Here only a few bytes are left: the page is full.</li>\n  <li><code>special = 8192</code>: the heap has no special area. <code>pagesize</code> and <code>version</code> (4, the layout since 8.3) share the same 2-byte field.</li>\n  <li><code>flags</code>: the bits <code>PD_HAS_FREE_LINES</code> (1), <code>PD_PAGE_FULL</code> (2), <code>PD_ALL_VISIBLE</code> (4). The setup's <code>VACUUM</code> turned on bit 4.</li>\n  <li><code>checksum</code>: this database has checksums on (the default in PostgreSQL 18), but the value is only computed on the copy that goes to disk, so the page in memory may show a stale value or zero.</li>\n</ul>"
  },
- "c22-2/6:title": {
+ "c22-2/8:title": {
   "src": "5b771a2adcf0",
   "en": "Line pointers and tuples"
  },
- "c22-2/7:html": {
+ "c22-2/9:html": {
   "src": "b0071a1aa5f0",
   "en": "<p><code>lp_off</code> decreases with each tuple: the first one is at the end of the page (close to 8,192), the second right before it, and so on. <code>lp_flags = 1</code> is <code>LP_NORMAL</code>; the other values are <code>LP_UNUSED</code> (0), <code>LP_REDIRECT</code> (2, used by HOT) and <code>LP_DEAD</code> (3). <code>t_hoff</code> is the size of the tuple header, the subject of the next section.</p>"
  },
- "c22-2/8:title": {
+ "c22-2/10:title": {
   "src": "990ac713053a",
   "en": "Occupancy of every page"
  },
- "c22-2/9:html": {
+ "c22-2/11:html": {
   "src": "68f89b90b915",
   "en": "<p>Twelve full pages (4 bytes free, less than a line pointer plus a tuple) and the last one with room to spare. An index has the same page structure, but with a special area:</p>"
  },
- "c22-2/10:title": {
+ "c22-2/12:title": {
   "src": "7dcaa3acc526",
   "en": "A B-tree index page"
  },
- "c22-2/11:html": {
+ "c22-2/13:html": {
   "src": "a7b3b528a8c5",
   "en": "<p><code>special = 8176</code>: the final 16 bytes hold the pointers to the sibling pages, the level in the tree and flags. Page 0 of a B-tree is the metapage (<code>bt_metap</code>), which is why the first leaf is page 1.</p>"
  },
- "c22-2/12:num": {
+ "c22-2/14:num": {
   "src": "c0e119a10855",
   "en": "Exercise 3"
  },
- "c22-2/12:title": {
+ "c22-2/14:title": {
   "src": "db191778d7c4",
   "en": "Decode the header"
  },
- "c22-2/12:task": {
+ "c22-2/14:task": {
   "src": "3ac1837d01c5",
   "en": "<p>For page 0 of the <code>ruim</code> table, compute from <code>page_header</code> the number of line pointers (<code>ponteiros</code>) and the free space in bytes (<code>livre</code>). Two columns.</p>"
  },
- "c22-2/12:hints/0": {
+ "c22-2/14:hints/0": {
   "src": "055ca1fa10ee",
   "en": "The header is 24 bytes and each line pointer is 4."
  },
- "c22-2/12/x0:html": {
+ "c22-2/14/x0:html": {
   "src": "840de0e34f58",
   "en": "<p>Check it with <code>SELECT count(*) FROM heap_page_items(get_raw_page('ruim', 0))</code>. The free space of a full page is always smaller than one tuple plus one line pointer: if one more had fit, the <code>INSERT</code> would have used it. This per-page “leftover” is structural waste, and it is one of the reasons smaller tuples pay off more than proportionally.</p>"
  },
- "c22-2/13:num": {
+ "c22-2/15:num": {
   "src": "84b7cbb05181",
   "en": "Exercise 4"
  },
- "c22-2/13:title": {
+ "c22-2/15:title": {
   "src": "be38cdccc026",
   "en": "Tuples per page"
  },
- "c22-2/13:task": {
+ "c22-2/15:task": {
   "src": "f1decbc082d9",
   "en": "<p>For each page of <code>ff80</code>, show the page number (<code>pagina</code>) and how many tuples it holds (<code>tuplas</code>), in page order.</p>"
  },
- "c22-2/13:hints/0": {
+ "c22-2/15:hints/0": {
   "src": "fec8c2b63260",
   "en": "Combine <code>generate_series(0, pg_relation_size('ff80') / 8192 - 1)</code> with <code>heap_page_items(get_raw_page('ff80', b::int))</code>."
  },
- "c22-2/13:hints/1": {
+ "c22-2/15:hints/1": {
   "src": "68bec04c59b5",
   "en": "Group by page and count."
  },
- "c22-2/13/x0:html": {
+ "c22-2/15/x0:html": {
   "src": "1aae7b283150",
   "en": "<p>With <code>fillfactor = 80</code>, each page gets about 80% of what would fit; compare with the same query on <code>ff100</code>. On large tables, reading page by page with <code>get_raw_page</code> is expensive (each call copies 8 KB); for occupancy statistics in production, the <code>pgstattuple</code> extension does this efficiently and reports dead and free space.</p>"
  },
- "c22-2/14:num": {
+ "c22-2/16:num": {
   "src": "846513e669a2",
   "en": "Exercise 5"
  },
- "c22-2/14:title": {
+ "c22-2/16:title": {
   "src": "09f03018eebf",
   "en": "The page with the most free space"
  },
- "c22-2/14:task": {
+ "c22-2/16:task": {
   "src": "5205449320c8",
   "en": "<p>Among the pages of <code>contas</code>, find the one with the most contiguous free space (<code>upper − lower</code>). Columns: <code>pagina</code>, <code>livre</code>. One row.</p>"
  },
- "c22-2/14:hints/0": {
+ "c22-2/16:hints/0": {
   "src": "8b99df141418",
   "en": "Sort by free space in descending order, with the page as the tie-breaker."
  },
- "c22-2/14/x0:html": {
+ "c22-2/16/x0:html": {
   "src": "a57a1e9d70dc",
   "en": "<p>It is the last page: page 12 right after the setup, or one of the new pages at the end, if the examples that update <code>contas</code> have already made the table grow. The next <code>INSERT</code> goes there: PostgreSQL asks the FSM for a page with enough room and, failing that, tries the table's last page before extending the file. <code>upper − lower</code> is the contiguous space; dead tuples not yet removed take up space that only becomes free after pruning or <code>VACUUM</code>.</p>"
  },
@@ -344,206 +248,158 @@
   "en": "Inside the tuple: header, nulls and alignment"
  },
  "c22-3/0:html": {
-  "src": "b1d323f43caf",
-  "en": "<p>Every heap tuple starts with <code>HeapTupleHeaderData</code>, 23 bytes of MVCC and format control:</p>"
+  "src": "a45adc1b1187",
+  "en": "<p>Every heap tuple starts with <code>HeapTupleHeaderData</code>, 23 bytes of MVCC and format control: <code>t_xmin</code> and <code>t_xmax</code> (4 bytes each), <code>t_cid</code> (4), <code>t_ctid</code> (6), the flags in <code>t_infomask2</code> and <code>t_infomask</code> (2 each) and <code>t_hoff</code> (1), which says where the data starts. If the row has any null, a bitmap comes right after. The total is rounded up to a multiple of 8, which is why the data almost always starts at byte 24.</p>"
  },
- "c22-3/1:label": {
-  "src": "ffbb586b90fa",
-  "en": "Layout of a tuple: 23-byte header, optional null bitmap, padding up to t_hoff, and the column data"
- },
- "c22-3/1:caption": {
-  "src": "fc3ab0dd4e6e",
-  "en": "The header is the same in every tuple; in a table with a few small columns, it is most of the row."
- },
- "c22-3/1:svg/0": {
-  "src": "3e027aae5995",
-  "en": "t_xmin"
- },
- "c22-3/1:svg/1": {
-  "src": "f688b8f7e24c",
-  "en": "t_xmax"
- },
- "c22-3/1:svg/2": {
-  "src": "b5f19ccea91f",
-  "en": "t_cid"
- },
- "c22-3/1:svg/3": {
-  "src": "3566c3333b7c",
-  "en": "t_ctid"
- },
- "c22-3/1:svg/4": {
-  "src": "48411b833905",
-  "en": "infomask2"
- },
- "c22-3/1:svg/5": {
-  "src": "0731a0a17b4e",
-  "en": "infomask"
- },
- "c22-3/1:svg/6": {
-  "src": "49bb93acbeba",
-  "en": "hoff"
- },
- "c22-3/1:svg/7": {
-  "src": "c25661014de6",
-  "en": "null bitmap"
- },
- "c22-3/1:svg/8": {
-  "src": "9c7870d81410",
-  "en": "⌈ncols/8⌉, optional"
- },
- "c22-3/1:svg/9": {
-  "src": "51da2df9f47e",
-  "en": "pad"
- },
- "c22-3/1:svg/10": {
-  "src": "5aa48ace66e5",
-  "en": "column data"
- },
- "c22-3/1:svg/11": {
-  "src": "57fbfe000bfc",
-  "en": "each at its own alignment"
- },
- "c22-3/1:svg/12": {
-  "src": "7e33c6d898dc",
-  "en": "23 fixed bytes"
- },
- "c22-3/1:svg/13": {
-  "src": "024662ecacf6",
-  "en": "t_hoff: header + bitmap, rounded up to a multiple of 8 (24 with no nulls or up to 8 columns, 32 with nulls up to 72 columns…)"
+ "c22-3/1:html": {
+  "src": "eb69e5f5531b",
+  "en": "<p>The header is the same thing in every tuple. In a table with a few small columns, it is most of the row.</p>"
  },
  "c22-3/2:html": {
   "src": "62dd6bac5d16",
   "en": "<p>After the header, each column is written respecting its type's alignment (<code>typalign</code> in <code>pg_type</code>): <code>c</code> = 1 byte, <code>s</code> = 2, <code>i</code> = 4, <code>d</code> = 8. If the next column is a <code>bigint</code> and the current offset is 25, PostgreSQL inserts 7 bytes of padding to reach 32. Variable-length types (<code>text</code>, <code>numeric</code>, <code>jsonb</code>) have a 1-byte <em>varlena</em> header when the value is up to 126 bytes (and then need no alignment) or a 4-byte one above that.</p>"
  },
- "c22-3/3:title": {
+ "c22-3/3:html": {
+  "src": "541c068376e3",
+  "en": "<p>The figure has the eight columns of <code>ruim</code>, one of this chapter's tables. Each row of the drawing is 8 bytes, and an 8-byte column only fits in an empty one. Before touching anything, estimate how many bytes you can take out of the tuple just by changing the order.</p>"
+ },
+ "c22-3/4:title": {
+  "src": "5ff8bc60700f",
+  "en": "The same row in another order"
+ },
+ "c22-3/4:caption": {
+  "src": "0efd494e8f56",
+  "en": "Each type can only start at an address that is a multiple of its alignment. Changing the order changes the gaps, not the data."
+ },
+ "c22-3/5:title": {
   "src": "6d3d34ae694d",
   "en": "The alignment of each type"
  },
- "c22-3/4:html": {
+ "c22-3/6:html": {
   "src": "a19d67a6dfea",
   "en": "<p><code>pg_column_size()</code> of a whole row shows the size of the tuple, including the 24 bytes of header (23, rounded up):</p>"
  },
- "c22-3/5:title": {
+ "c22-3/7:title": {
   "src": "ead28ae499e1",
   "en": "Column order in anonymous rows"
  },
- "c22-3/6:html": {
+ "c22-3/8:html": {
   "src": "cf5444c72beb",
   "en": "<p><code>ROW(true, 1::bigint)</code> takes 40 bytes: 24 of header, 1 for the boolean, 7 of padding to align the <code>bigint</code> at 32, and 8 for the <code>bigint</code>. Reverse the order and it is 33. Interleaving small and large types wastes one padding per pair.</p>"
  },
- "c22-3/7:text": {
+ "c22-3/9:text": {
   "src": "4226baacba06",
   "en": "The effect on a real table"
  },
- "c22-3/8:html": {
+ "c22-3/10:html": {
   "src": "389ef355ba3f",
   "en": "<p>The <code>ruim</code> and <code>boa</code> tables have the same eight columns and the same 20,000 records; only the order changes. <code>ruim</code> alternates <code>boolean</code> and <code>bigint</code>; <code>boa</code> puts the 8-byte types first and the 1-byte ones at the end.</p>"
  },
- "c22-3/9:title": {
+ "c22-3/11:title": {
   "src": "b910d9bfea7f",
   "en": "Same data, different sizes"
  },
- "c22-3/10:title": {
+ "c22-3/12:title": {
   "src": "de3060ad4a4b",
   "en": "The same thing seen through the line pointers"
  },
- "c22-3/11:html": {
+ "c22-3/13:html": {
   "src": "7587125dac61",
   "en": "<p>88 versus 61 bytes per tuple and about 27% fewer pages: less I/O in seq scans, more rows per page in cache, less WAL. Notice also the spacing between consecutive <code>lp_off</code> values: besides the tuple's size, each one starts at an address that is a multiple of 8 (<code>MAXALIGN</code>), so a 61-byte tuple takes 64.</p>"
  },
- "c22-3/12:label": {
+ "c22-3/14:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c22-3/12:title": {
+ "c22-3/14:title": {
   "src": "4605b5d7a10e",
   "en": "PostgreSQL does not reorder columns"
  },
- "c22-3/12/0:html": {
+ "c22-3/14/0:html": {
   "src": "2967e1f39000",
   "en": "<p>The physical order of the columns is the order in <code>CREATE TABLE</code> (plus the ones added later, at the end), and there is no way to change it without recreating the table. Other databases, such as MySQL/InnoDB, have row formats without alignment and don't suffer from this. For tables that will have hundreds of millions of rows, it is worth designing the order: 8-byte types first (<code>bigint</code>, <code>timestamptz</code>, <code>float8</code>), then 4 (<code>int</code>, <code>date</code>), 2 and 1, and the variable-length ones at the end.</p>"
  },
- "c22-3/13:text": {
+ "c22-3/15:text": {
   "src": "8b785f2b5392",
   "en": "Nulls cost a bitmap, not data space"
  },
- "c22-3/14:html": {
+ "c22-3/16:html": {
   "src": "e8c80ae20901",
   "en": "<p>A <code>NULL</code> column takes nothing in the data area; on the other hand, if the tuple has any null, it gets a null bitmap with one bit per column, right after the header.</p>"
  },
- "c22-3/15:title": {
+ "c22-3/17:title": {
   "src": "ca50ad8fe3b6",
   "en": "The null bitmap"
  },
- "c22-3/16:html": {
+ "c22-3/18:html": {
   "src": "f959851158be",
   "en": "<p>Without nulls: 24 + 9 × 4 = 60 bytes. With one null: the 9-bit bitmap needs 2 bytes, the header goes from 23 to 25 and is rounded up to 32 (<code>t_hoff = 32</code>), and the data drops to 8 × 4 = 32; total 64. With everything null, just the 32 of the header. In <code>t_bits</code>, <code>1</code> marks a present column and <code>0</code> a null one.</p>"
  },
- "c22-3/17:num": {
+ "c22-3/19:num": {
   "src": "a986db88d593",
   "en": "Exercise 6"
  },
- "c22-3/17:title": {
+ "c22-3/19:title": {
   "src": "c928b041736f",
   "en": "What a uuid costs"
  },
- "c22-3/17:task": {
+ "c22-3/19:task": {
   "src": "70019af702d2",
   "en": "<p>Using <code>pg_column_size(ROW(...))</code>, show in one row the size of a tuple with a single <code>uuid</code> (column <code>com_uuid</code>, use <code>'00000000-0000-0000-0000-000000000000'::uuid</code>) and of a tuple with a single <code>bigint</code> (column <code>com_bigint</code>).</p>"
  },
- "c22-3/17/x0:html": {
+ "c22-3/19/x0:html": {
   "src": "f194d9dabffe",
   "en": "<p>40 versus 32 bytes. A <code>uuid</code> has 16 bytes but <code>c</code> alignment (1 byte), so it requires no padding before it; after it, a <code>bigint</code> would already be aligned. In a PK, the bigger difference is not in the heap but in the indexes: a B-tree on <code>uuid</code> has larger entries and, with random UUIDs (v4), inserts scattered across every leaf, which destroys cache locality. UUIDv7 (time-ordered, <code>uuidv7()</code> in PostgreSQL 18) solves the second part.</p>"
  },
- "c22-3/18:num": {
+ "c22-3/20:num": {
   "src": "f2a01a932e34",
   "en": "Exercise 7"
  },
- "c22-3/18:title": {
+ "c22-3/20:title": {
   "src": "62ad03a20ed8",
   "en": "Reorder to save space"
  },
- "c22-3/18:task": {
+ "c22-3/20:task": {
   "src": "3a91c3e06a89",
   "en": "<p>Create a <code>compacta</code> table with exactly the same eight columns (names and types) as <code>ruim</code>, in an order that minimizes the tuple size, and insert into it one row copied from <code>ruim</code> (for example, the one with <code>b = 1</code>). The check verifies the column names and that the tuple is at most 61 bytes.</p>"
  },
- "c22-3/18:hints/0": {
+ "c22-3/20:hints/0": {
   "src": "7e14161c9346",
   "en": "The types in <code>ruim</code>: three <code>bigint</code> and one <code>timestamptz</code> (8 bytes), one <code>smallint</code> (2) and three <code>boolean</code> (1)."
  },
- "c22-3/18:hints/1": {
+ "c22-3/20:hints/1": {
   "src": "108c6c8c9015",
   "en": "From the largest alignment to the smallest. In the <code>INSERT … SELECT</code>, list the columns by name so you don't depend on their order."
  },
- "c22-3/18/x0:html": {
+ "c22-3/20/x0:html": {
   "src": "3765ae1f645e",
   "en": "<p>24 of header + 32 for the four 8-byte types + 2 for the <code>smallint</code> + 3 booleans = 61. If you put the booleans before the <code>smallint</code>, it needs 1 byte of padding (going to 62); with any 1-byte type before the 8-byte ones, the padding rises to 7. <code>pg_column_size</code> per column and a query on <code>pg_attribute</code> joined with <code>typlen</code>/<code>typalign</code> from <code>pg_type</code> help audit existing tables; changing the order requires recreating the table, and with it indexes, constraints and dependencies.</p>"
  },
- "c22-3/19:label": {
+ "c22-3/21:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c22-3/19:question": {
+ "c22-3/21:question": {
   "src": "bfb68280cf04",
   "en": "In a table <code>(ativo boolean, criado_em timestamptz, status smallint, id bigint)</code> with no nulls, how many bytes of padding does each tuple have in its data area?"
  },
- "c22-3/19:why": {
+ "c22-3/21:why": {
   "src": "15598abd7ece",
   "en": "<p>The data starts at offset 24 (aligned to 8). <code>ativo</code> takes byte 24; <code>criado_em</code> has to start at 32 (7 of padding); <code>status</code> takes 40 and 41; <code>id</code> needs 48 (6 of padding). The order <code>(criado_em, id, status, ativo)</code> has no internal padding at all.</p>"
  },
- "c22-3/19:options/A": {
+ "c22-3/21:options/A": {
   "src": "966b3af0b3e6",
   "en": "None: PostgreSQL packs the columns."
  },
- "c22-3/19:options/B": {
+ "c22-3/21:options/B": {
   "src": "df5f96472d82",
   "en": "7 bytes."
  },
- "c22-3/19:options/D": {
+ "c22-3/21:options/D": {
   "src": "b664415c88cf",
   "en": "It depends on the value of <code>criado_em</code>."
  },
- "c22-3/19:options/C": {
+ "c22-3/21:options/C": {
   "src": "7402f6b6788f",
   "en": "13 bytes: 7 after the boolean and 6 after the smallint."
  },
@@ -711,144 +567,156 @@
   "src": "17860e00e5e3",
   "en": "<code>text</code>, <code>bytea</code>, <code>jsonb</code>, arrays"
  },
- "c22-5/4:title": {
+ "c22-5/4:html": {
+  "src": "002b845bac3e",
+  "en": "<p>The figure has five of the setup's six documents; the first one is too short to go through any gate. Compare 2 with 6 and say, before looking, which of the two leaves the smaller tuple in <code>docs</code>.</p>"
+ },
+ "c22-5/5:title": {
+  "src": "de11ffd49b0b",
+  "en": "The three gates of TOAST"
+ },
+ "c22-5/5:caption": {
+  "src": "83041a912e6f",
+  "en": "The limit applies to the whole tuple. What doesn't fit even when compressed goes in pieces to another table, and an 18-byte pointer stays here."
+ },
+ "c22-5/6:title": {
   "src": "b600205b12f1",
   "en": "Six values, six destinations"
  },
- "c22-5/5:html": {
+ "c22-5/7:html": {
   "src": "e1c7b3d8d98f",
   "en": "<p>Each row tells a story. Row 1 is short and stays as it is. Rows 2 and 3 are repetitive: <code>pglz</code> compresses 3,000 and 10,000 bytes down to a few dozen or a few hundred, and the compressed value stays <em>inside</em> the tuple. Row 4 has 1,920 bytes, below the threshold: no attempt was made. Rows 5 and 6 are hexadecimal <code>md5</code> text, which <code>pglz</code> cannot shrink by at least 25% (the minimum for it to accept the compression): they go out of line uncompressed. <code>octet_length</code> measures the logical value, already decompressed; <code>pg_column_size</code>, what is stored.</p>"
  },
- "c22-5/6:title": {
+ "c22-5/8:title": {
   "src": "16249289fcd6",
   "en": "The TOAST table and the chunks"
  },
- "c22-5/7:html": {
+ "c22-5/9:html": {
   "src": "9022910b6c96",
   "en": "<p>The TOAST table lives in the <code>pg_toast</code> schema and has three columns: <code>chunk_id</code> (one OID per value), <code>chunk_seq</code> and <code>chunk_data</code>, with an index on <code>(chunk_id, chunk_seq)</code>. The 64,000 bytes of document 6 became 33 chunks: 32 of 1,996 bytes and a remainder. The setup's <code>chunks_toast</code> function only builds the TOAST table's name dynamically; <code>pg_column_toast_chunk_id</code> (PostgreSQL 17) links each value to its <code>chunk_id</code>.</p>"
  },
- "c22-5/8:title": {
+ "c22-5/10:title": {
   "src": "a60ffc8bdf0e",
   "en": "The tuple stores only the pointer"
  },
- "c22-5/9:html": {
+ "c22-5/11:html": {
   "src": "0da738746d02",
   "en": "<p>Tuples 5 and 6 have a few dozen bytes: header, <code>id</code>, <code>titulo</code> and the TOAST pointer. Tuple 4, with its 1,920 bytes in line, is the largest on the page.</p>"
  },
- "c22-5/10:text": {
+ "c22-5/12:text": {
   "src": "737ebc88cf4f",
   "en": "Changing the strategy"
  },
- "c22-5/11:title": {
+ "c22-5/13:title": {
   "src": "d5c55342fd39",
   "en": "EXTERNAL: no compression, always out of line"
  },
- "c22-5/12:html": {
+ "c22-5/14:html": {
   "src": "17fc6c5457e4",
   "en": "<p>The same value that took 135 bytes compressed now takes 10,000 outside the tuple. Why would anyone do that? Because <code>substring(corpo, 1, 100)</code> on an <code>EXTERNAL</code> value fetches only the first chunk; on a compressed value, it has to decompress from the start. For large <code>bytea</code> values accessed in pieces, it is worth it. The <code>STORAGE</code> change only affects values written afterward.</p>"
  },
- "c22-5/13:title": {
+ "c22-5/15:title": {
   "src": "14efacb49126",
   "en": "Switching the column's compression to lz4"
  },
- "c22-5/14:html": {
+ "c22-5/16:html": {
   "src": "2e5ac428b47e",
   "en": "<p>Since PostgreSQL 14, compression can be <code>pglz</code> or <code>lz4</code> (per column, or by default with <code>default_toast_compression</code>). <code>lz4</code> requires the server to have been compiled with <code>--with-lz4</code>, which distribution packages do (so does Homebrew's, which the app uses); without it, the command fails with <code>0A000</code>. As with <code>STORAGE</code>, the switch only applies to values written afterward: row 3 stays in <code>pglz</code>. <code>lz4</code> usually compresses a little less and is several times faster, both at compressing and at decompressing.</p>"
  },
- "c22-5/15:label": {
+ "c22-5/17:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c22-5/15:title": {
+ "c22-5/17:title": {
   "src": "e0f13db8e225",
   "en": "SELECT * and the hidden cost of TOAST"
  },
- "c22-5/15/0:html": {
+ "c22-5/17/0:html": {
   "src": "5e32dfe525c0",
   "en": "<p>Out-of-line values are only read (and decompressed) if the column is used. <code>SELECT id, titulo FROM docs</code> never touches the TOAST table; <code>SELECT *</code> does an index access into the TOAST table for each large value, plus the decompression. In APIs that list records with a large <code>jsonb</code>, replacing <code>SELECT *</code> with the columns you need can cut the time in half. And an <code>UPDATE</code> that doesn't change the large column reuses the pointer: the TOAST value is not copied (we will see this in the WAL).</p>"
  },
- "c22-5/16:num": {
+ "c22-5/18:num": {
   "src": "92ca2f1402eb",
   "en": "Exercise 10"
  },
- "c22-5/16:title": {
+ "c22-5/18:title": {
   "src": "0e96393e8e00",
   "en": "Who left the tuple"
  },
- "c22-5/16:task": {
+ "c22-5/18:task": {
   "src": "61522b31743f",
   "en": "<p>List the <code>id</code> and the logical size (<code>bytes</code>, with <code>octet_length</code>) of the documents in <code>docs</code> whose <code>corpo</code> is stored out of line, in the TOAST table.</p>"
  },
- "c22-5/16:hints/0": {
+ "c22-5/18:hints/0": {
   "src": "c91b4d4a9c0f",
   "en": "<code>pg_column_toast_chunk_id(column)</code> is <code>NULL</code> for values stored in the tuple itself.",
   "allow": "code"
  },
- "c22-5/16/x0:html": {
+ "c22-5/18/x0:html": {
   "src": "16262aebae49",
   "en": "<p>Before PostgreSQL 17, the way to find this out was to compare <code>pg_column_size</code> with the tuple size in <code>heap_page_items</code>, or to inspect the first bytes of the value. Notice that the criterion is not just the size of the value: TOAST acts on the <em>tuple</em>. A row with ten 300-byte columns goes over the threshold even without any large value, and the largest ones will be compressed or moved until the tuple fits the target.</p>"
  },
- "c22-5/17:num": {
+ "c22-5/19:num": {
   "src": "1cea257ee243",
   "en": "Exercise 11"
  },
- "c22-5/17:title": {
+ "c22-5/19:title": {
   "src": "3f57b2e56767",
   "en": "Compression ratio"
  },
- "c22-5/17:task": {
+ "c22-5/19:task": {
   "src": "7f85dec3ee9e",
   "en": "<p>For the documents whose <code>corpo</code> was compressed, show <code>id</code>, <code>octet_length(corpo)</code> (column <code>original</code>), <code>pg_column_size(corpo)</code> (column <code>gravado</code>) and the ratio <code>original / gravado</code> rounded to 1 decimal place (column <code>razao</code>).</p>"
  },
- "c22-5/17:hints/0": {
+ "c22-5/19:hints/0": {
   "src": "1f879d913a1a",
   "en": "<code>pg_column_compression</code> returns the method, or <code>NULL</code> if the value is not compressed."
  },
- "c22-5/17/x0:html": {
+ "c22-5/19/x0:html": {
   "src": "cda305beea7d",
   "en": "<p>Repetitive text compresses absurdly well; real data (API JSON, logs) usually lands between 2× and 5×. The <code>::numeric</code> avoids integer division. A counterintuitive consequence: compressed in-line columns make the table look small in <code>pg_relation_size</code>, but every read pays for the decompression. To measure the real size of a table with TOAST, use <code>pg_table_size</code> (heap + TOAST + maps).</p>"
  },
- "c22-5/18:num": {
+ "c22-5/20:num": {
   "src": "2d52d196a987",
   "en": "Exercise 12"
  },
- "c22-5/18:title": {
+ "c22-5/20:title": {
   "src": "f35ad57bd6fe",
   "en": "Strategy per column"
  },
- "c22-5/18:task": {
+ "c22-5/20:task": {
   "src": "45542c39ffba",
   "en": "<p>Set the <code>titulo</code> column of <code>docs</code> to the <code>MAIN</code> strategy and the <code>corpo</code> column to <code>EXTERNAL</code>. The check reads <code>attstorage</code> for both columns.</p>"
  },
- "c22-5/18/x0:html": {
+ "c22-5/20/x0:html": {
   "src": "930274c61f07",
   "en": "<p>Several <code>ALTER TABLE</code> subcommands separated by commas run with a single lock and a single pass. <code>MAIN</code> on a title makes sense when you want it to always stay in the tuple (fast access in listings) and only go to TOAST if there is no alternative. Neither change rewrites existing data.</p>"
  },
- "c22-5/19:label": {
+ "c22-5/21:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c22-5/19:question": {
+ "c22-5/21:question": {
   "src": "f7c1ccda9e55",
   "en": "A 50 KB <code>jsonb</code> column is updated with <code>UPDATE … SET status = 'pago'</code> (another column). What happens to the <code>jsonb</code>'s TOAST value?"
  },
- "c22-5/19:why": {
+ "c22-5/21:why": {
   "src": "fce593396489",
   "en": "<p>MVCC copies the heap tuple, but the tuple only contains the 18-byte pointer. If the value didn't change, the pointer is reused and the chunks remain valid for both versions. That is why separating large, rarely changed columns from small, frequently changed ones has less impact in PostgreSQL than people imagine. An <code>UPDATE</code> that changes a field inside the <code>jsonb</code>, on the other hand, rewrites the whole value in TOAST.</p>"
  },
- "c22-5/19:options/B": {
+ "c22-5/21:options/B": {
   "src": "a87d5c6f026c",
   "en": "The new tuple version reuses the same TOAST pointer; the chunks are not copied."
  },
- "c22-5/19:options/A": {
+ "c22-5/21:options/A": {
   "src": "d0a38b29a203",
   "en": "It is copied in full to the row's new version, because PostgreSQL never updates in place."
  },
- "c22-5/19:options/C": {
+ "c22-5/21:options/C": {
   "src": "287c398550fa",
   "en": "It is decompressed and recompressed to recompute the checksum."
  },
- "c22-5/19:options/D": {
+ "c22-5/21:options/D": {
   "src": "0c222f65f0da",
   "en": "It is deleted and reinserted at the end of the TOAST table."
  },
@@ -884,107 +752,119 @@
   "src": "28d3763a9d93",
   "en": "<p>The FSM already existed before the <code>VACUUM</code>: an <code>INSERT</code> records the space left on a page when it moves on to the next one. The VM is only born with <code>VACUUM</code>. The <code>DELETE</code> removed one row in every three, and <code>VACUUM</code> removed the dead tuples, compacted each page and recorded the free space in the FSM. The <code>livre_aprox</code> column is always a little smaller than the real space (the category rounds down). The next <code>INSERT</code> will fill these holes before extending the file.</p>"
  },
- "c22-6/7:text": {
+ "c22-6/7:html": {
+  "src": "00bb0accf438",
+  "en": "<p>Those 13 leaves form the branch in the figure: twelve pages with 83 (some 2,650 bytes free) and the last one with 194. From there to the real root of the FSM page there are eight more nodes, all with the same 194. Choose 7,000 bytes and see how many numbers the search needs to read before giving up.</p>"
+ },
+ "c22-6/8:title": {
+  "src": "58efb058c3f4",
+  "en": "Finding space without reading the table"
+ },
+ "c22-6/8:caption": {
+  "src": "3d8fe19ced05",
+  "en": "Each node keeps the larger value of its two children. The search only enters a side if there is a page that fits in there."
+ },
+ "c22-6/9:text": {
   "src": "87b991a55d96",
   "en": "Visibility map: does this page need to be visited?"
  },
- "c22-6/8:html": {
-  "src": "924f300a7dae",
-  "en": "<p>The VM stores <strong>two bits per page</strong>: <em>all-visible</em> (every tuple on the page is visible to every transaction, present and future) and <em>all-frozen</em> (all of them are already frozen, immune to wraparound). One VM page covers about 32 thousand heap pages, some 255 MB of table. The bits are set by <code>VACUUM</code> and cleared by any modification to the page. Two consumers:</p>"
+ "c22-6/10:html": {
+  "src": "0d10ef098a36",
+  "en": "<p>The VM stores <strong>two bits per page</strong>: <em>all-visible</em> (every tuple on the page is visible to every transaction, present and future) and <em>all-frozen</em> (all of them are already frozen, immune to wraparound). One VM page covers 32,672 heap pages, some 255 MB of table. The table in the listing of section 1, with 301,056 pages, needs 10 VM pages (81,920 bytes); in the FSM, where each leaf covers 4,069 pages, that is 74 leaves plus the two levels above (76 pages, 622,592 bytes). Check the math with <code>grande</code>: 5,200 pages, 4 of FSM and 1 of VM. The bits are set by <code>VACUUM</code> and cleared by any modification to the page. Two consumers:</p>"
  },
- "c22-6/9:html": {
+ "c22-6/11:html": {
   "src": "1812a96e0479",
   "en": "<ul>\n  <li><strong>Index-only scan</strong>: to return a row from the index alone, the executor needs to know whether the tuple is visible. If the page is all-visible, it doesn't need to go to the heap; otherwise, it does a <em>heap fetch</em>.</li>\n  <li><strong>VACUUM</strong>: skips all-visible pages (there is nothing to clean) and, in an aggressive freeze vacuum, skips the all-frozen ones.</li>\n</ul>"
  },
- "c22-6/10:title": {
+ "c22-6/12:title": {
   "src": "ae86af6a11cf",
   "en": "The VM decides the cost of an index-only scan"
  },
- "c22-6/10:sql": {
+ "c22-6/12:sql": {
   "src": "d4ee879ac80f",
   "en": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT id FROM contas WHERE id <= 500;\n\nUPDATE contas SET saldo = saldo WHERE id <= 500;   -- clears the bit on the pages it touches\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT id FROM contas WHERE id <= 500;\nSELECT * FROM pg_visibility_map_summary('contas');"
  },
- "c22-6/11:html": {
-  "src": "de06289ef04e",
-  "en": "<p>On the first run, <code>Heap Fetches: 0</code>: the setup's <code>VACUUM</code> marked every page. After the <code>UPDATE</code> (inside the transaction, which will be rolled back), the touched pages lost the bit, and the same index-only scan now visits the heap for every entry in those blocks. An index-only scan on a heavily updated, rarely vacuumed table is, in practice, a regular index scan.</p>"
+ "c22-6/13:html": {
+  "src": "ddd3c890944f",
+  "en": "<p>On the first run, <code>Heap Fetches: 0</code>: the setup's <code>VACUUM</code> marked every page. After the <code>UPDATE</code> (inside the transaction, which will be rolled back), the touched pages lost the bit, and the same index-only scan now visits the heap for every entry in those blocks. There are 1,000 visits for 500 rows because the index has two entries for each <code>id</code>, the old version's and the new one's, and only the heap says which of them counts. An index-only scan on a heavily updated, rarely vacuumed table is, in practice, a regular index scan.</p>"
  },
- "c22-6/12:label": {
+ "c22-6/14:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c22-6/12:title": {
+ "c22-6/14:title": {
   "src": "49d5ab95b7be",
   "en": "The bit lives on the page too"
  },
- "c22-6/12/0:html": {
+ "c22-6/14/0:html": {
   "src": "443470d256bc",
   "en": "<p>Besides the VM, the page itself has the <code>PD_ALL_VISIBLE</code> flag (the <code>flags = 4</code> in <code>page_header</code>). The two must agree: the page flag lets a seq scan skip the tuple-by-tuple visibility check, and the VM lets you know the state without reading the page. <code>pg_visibility</code> shows both side by side, and <code>pg_check_visible()</code> looks for inconsistencies, useful after suspected corruption.</p>"
  },
- "c22-6/13:num": {
+ "c22-6/15:num": {
   "src": "644f4852b1bb",
   "en": "Exercise 13"
  },
- "c22-6/13:title": {
+ "c22-6/15:title": {
   "src": "aac2ea1e5327",
   "en": "The VM of the large table"
  },
- "c22-6/13:task": {
+ "c22-6/15:task": {
   "src": "a68aa5a5b1b4",
   "en": "<p>Show how many pages of <code>grande</code> are marked all-visible and how many all-frozen in the visibility map. Two columns.</p>"
  },
- "c22-6/13:hints/0": {
+ "c22-6/15:hints/0": {
   "src": "6eb5bbcc4044",
   "en": "The <code>pg_visibility</code> extension has a summary function."
  },
- "c22-6/13/x0:html": {
+ "c22-6/15/x0:html": {
   "src": "1493cbf27bc0",
   "en": "<p>All 5,200 pages are all-visible (the setup ran <code>VACUUM</code>), but none is all-frozen: a regular <code>VACUUM</code> freezes tuples older than <code>vacuum_freeze_min_age</code> (50 million transactions). Since PostgreSQL 16 it also freezes a whole page when clearing out dead tuples has already written a full image of it to the WAL, which did not happen here. <code>VACUUM (FREEZE)</code> would freeze everything. For tables that are loaded once and only read, freezing right after the load avoids a heavy rewrite in the future, when the anti-wraparound vacuum comes around.</p>"
  },
- "c22-6/14:num": {
+ "c22-6/16:num": {
   "src": "9de7c5678468",
   "en": "Exercise 14"
  },
- "c22-6/14:title": {
+ "c22-6/16:title": {
   "src": "66eceea97113",
   "en": "What the FSM says about ff80"
  },
- "c22-6/14:task": {
+ "c22-6/16:task": {
   "src": "25519c1ca3a6",
   "en": "<p>Decode the first FSM leaf of <code>ff80</code> (fork <code>fsm</code>, page 2) and list the heap pages with recorded free space: <code>pagina_heap</code> and <code>livre_aprox</code> (category × 32).</p>"
  },
- "c22-6/14:hints/0": {
+ "c22-6/16:hints/0": {
   "src": "be0e40da5747",
   "en": "The “Reading the FSM leaves” example does this for <code>vis_demo</code>. You don't need <code>page_header</code>."
  },
- "c22-6/14/x0:html": {
+ "c22-6/16/x0:html": {
   "src": "79cdaa52000c",
   "en": "<p>With <code>fillfactor = 80</code>, every page was left about 20% free, and the setup's <code>VACUUM</code> recorded that in the FSM: close to 1,600 bytes per page. Do the same with <code>contas</code> and almost nothing shows up: pages with zero free space are not listed by <code>fsm_page_contents</code> (it only shows nonzero nodes). An important detail: <code>INSERT</code> respects the fillfactor and does not use that 20%, but <code>UPDATE</code> does; that is exactly who the space was reserved for.</p>"
  },
- "c22-6/15:label": {
+ "c22-6/17:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c22-6/15:question": {
+ "c22-6/17:question": {
   "src": "bb108c85e518",
   "en": "A query uses an <code>Index Only Scan</code>, but <code>EXPLAIN ANALYZE</code> shows <code>Heap Fetches</code> almost equal to the number of rows. What fixes it?"
  },
- "c22-6/15:why": {
+ "c22-6/17:why": {
   "src": "fe0d4a3a13a0",
   "en": "<p>Heap fetches happen when the tuple's page is not all-visible in the VM. Only <code>VACUUM</code> sets those bits. The index is fine; what is missing is the visibility guarantee. On tables with many <code>INSERT</code>s and few <code>UPDATE</code>s, autovacuum was slow to run until PostgreSQL 13, which added a threshold based on the number of inserts (<code>autovacuum_vacuum_insert_threshold</code>).</p>"
  },
- "c22-6/15:options/A": {
+ "c22-6/17:options/A": {
   "src": "88ccbd105469",
   "en": "Rebuild the index with <code>REINDEX</code>."
  },
- "c22-6/15:options/B": {
+ "c22-6/17:options/B": {
   "src": "f209010127c9",
   "en": "Run <code>VACUUM</code> on the table (or tune autovacuum for it) to set the all-visible bits again."
  },
- "c22-6/15:options/C": {
+ "c22-6/17:options/C": {
   "src": "11bf750cf6bf",
   "en": "Increase <code>shared_buffers</code>."
  },
- "c22-6/15:options/D": {
+ "c22-6/17:options/D": {
   "src": "b4971a483c52",
   "en": "Replace the index with an <code>INCLUDE</code> index with more columns."
  },
@@ -1004,119 +884,163 @@
   "src": "1ec59f81c9c5",
   "en": "<p>The victim is chosen by the <strong>clock sweep</strong>: a pointer goes around the array; pinned buffers are skipped; buffers with <code>usage_count &gt; 0</code> have the counter decremented and are skipped; the first one with a zero counter is the victim. It is a cheap approximation of LRU in which heavily used pages survive several rounds.</p>"
  },
- "c22-7/3:title": {
+ "c22-7/3:html": {
+  "src": "83da8830724f",
+  "en": "<p>The figure shrinks the pool to six slots, with pages already used more or less often, and reads a table that doesn't fit in it. Before each read, follow the hand and say who leaves.</p>"
+ },
+ "c22-7/4:title": {
+  "src": "d1fbe2df8ba6",
+  "en": "Who leaves so the page can come in"
+ },
+ "c22-7/4:caption": {
+  "src": "3f8bda5c5821",
+  "en": "The hand takes a point from every page it passes and evicts the first one at zero. With the ring, the scan only replaces its own pages."
+ },
+ "c22-7/5:title": {
   "src": "0a540e4d4642",
   "en": "The size and occupancy of the pool"
  },
- "c22-7/4:html": {
+ "c22-7/6:html": {
   "src": "84e648123b4e",
   "en": "<p>There are 16,384 buffers (128 MB). <code>pg_buffercache_usage_counts()</code> shows the distribution of the counters: catalog pages and pages of the most-read tables sit at 5; pages read once sit at 1 and are the next victims.</p>"
  },
- "c22-7/5:title": {
+ "c22-7/7:title": {
   "src": "10cdff96ca06",
   "en": "Who is in the cache"
  },
- "c22-7/6:text": {
+ "c22-7/8:text": {
   "src": "e79277fd6a82",
   "en": "hit and read in EXPLAIN"
  },
- "c22-7/7:html": {
+ "c22-7/9:html": {
   "src": "87742e1b5f19",
   "en": "<p><code>pg_buffercache_evict_relation()</code> (PostgreSQL 18) evicts all of a relation's pages from the pool. With it you can see the difference between the first and the second access:</p>"
  },
- "c22-7/8:title": {
+ "c22-7/10:title": {
   "src": "5832e09847fc",
   "en": "Cold and hot"
  },
- "c22-7/9:html": {
+ "c22-7/11:html": {
   "src": "76b98076ac4d",
   "en": "<p>First everything is <code>shared read</code>, then everything is <code>shared hit</code>, and every page read now has <code>usagecount = 2</code>. The number of pages may exceed 13 if you ran the earlier examples: even an <code>UPDATE</code> undone by <code>ROLLBACK</code> extends the file, because the new versions were written before the transaction aborted. And the <code>dirtied</code> on the cold read is PostgreSQL writing <em>hint bits</em> (“this tuple's xmin aborted”, “this one's xmin committed”) on the pages it read: a read that dirties pages. But be careful about what <code>read</code> means: PostgreSQL asked the operating system for the page with <code>read()</code>. If the OS had the page in its own <em>page cache</em>, no disk was involved at all. This is <strong>double buffering</strong>: the same page can be in shared buffers and in the kernel's page cache at the same time. That is why the classic recommendation is <code>shared_buffers</code> at around 25% of RAM, leaving the rest to the page cache, and why <code>effective_cache_size</code> (just a hint for the planner) should add the two together. To tell reads from the OS cache apart from reads from disk, turn on <code>track_io_timing</code> and look at the I/O times in <code>EXPLAIN</code> and in <code>pg_stat_io</code>.</p>"
  },
- "c22-7/10:text": {
+ "c22-7/12:text": {
   "src": "2c9bcbc16610",
   "en": "Ring buffers: a large seq scan doesn't sweep the cache"
  },
- "c22-7/11:html": {
-  "src": "00602a970950",
-  "en": "<p>If a seq scan of a 100 GB table used the normal clock sweep, it would evict all the useful contents of the pool to bring in pages that will be read once. To avoid that, bulk operations use a <em>ring buffer</em>, a small set of buffers reused in a circle: seq scans of tables larger than <code>shared_buffers / 4</code> (<code>BAS_BULKREAD</code>, 256 KB plus some slack for combined reads; on this server, a little over 1 MB), <code>VACUUM</code> (<code>vacuum_buffer_usage_limit</code>, 2 MB by default) and loads with <code>COPY</code>/<code>CREATE TABLE AS</code> (<code>BAS_BULKWRITE</code>, 16 MB). The <code>grande</code> table has 5,200 pages, more than the 4,096 of a quarter of the pool:</p>"
+ "c22-7/13:html": {
+  "src": "808dd20661ca",
+  "en": "<p>If a seq scan of a 100 GB table used the normal clock sweep, it would evict all the useful contents of the pool to bring in pages that will be read once. To avoid that, bulk operations use a <em>ring buffer</em>, a small set of buffers reused in a circle: seq scans of tables larger than <code>shared_buffers / 4</code> (<code>BAS_BULKREAD</code>, 256 KB plus some slack for combined reads; on this server, a little over 1 MB), <code>VACUUM</code> (<code>vacuum_buffer_usage_limit</code>, 2 MB by default) and loads with <code>COPY</code>/<code>CREATE TABLE AS</code> (<code>BAS_BULKWRITE</code>, 16 MB). Go back to the clock sweep figure and turn the ring on: after 24 reads, four of the six original pages are still in the pool. Without it, 11 are enough to evict them all.</p>"
  },
- "c22-7/12:title": {
+ "c22-7/14:html": {
+  "src": "e5e5ad9b2ec1",
+  "en": "<p>The <code>grande</code> table has 5,200 pages, more than the 4,096 of a quarter of the pool:</p>"
+ },
+ "c22-7/15:title": {
   "src": "791aa0646dbe",
   "en": "5,200 pages read, just over a hundred in the cache"
  },
- "c22-7/13:html": {
+ "c22-7/16:html": {
   "src": "c6143dd36381",
   "en": "<p>The scan read all 5,200 pages, but only about a hundred stayed in the pool: the ones in the ring. The second scan has almost everything as <code>read</code> again, with a handful of <code>hit</code> (the pages left over from the ring). In production, this means that a report scanning a huge table doesn't destroy the cache of the OLTP queries, but also that running the same report twice doesn't get faster because of shared buffers (only, perhaps, because of the OS page cache).</p>"
  },
- "c22-7/14:title": {
+ "c22-7/17:title": {
   "src": "3537d7a8cc6f",
   "en": "Dirty pages"
  },
- "c22-7/15:html": {
+ "c22-7/18:html": {
   "src": "78e39a1489ad",
   "en": "<p>A modified page stays dirty in the pool and is not written to the file at <code>COMMIT</code> time: durability comes from the WAL. Dirty pages are written by the <em>background writer</em> (a few at a time, ahead of the clock sweep), the <em>checkpointer</em> (all of them, periodically) and, as a last resort, by the backend itself when it needs a buffer and only finds dirty victims (the worst case, visible in <code>pg_stat_io</code> as <code>writes</code> by <code>client backend</code>).</p>"
  },
- "c22-7/16:num": {
+ "c22-7/19:num": {
   "src": "4f752f8ee69c",
   "en": "Exercise 15"
  },
- "c22-7/16:title": {
+ "c22-7/19:title": {
   "src": "fd17f1579fe2",
   "en": "How much of contas is in memory"
  },
- "c22-7/16:task": {
+ "c22-7/19:task": {
   "src": "01e7508174cd",
   "en": "<p>Count how many buffers in the pool hold pages of the main fork of <code>contas</code> in this database. One column (<code>buffers</code>).</p>"
  },
- "c22-7/16:hints/0": {
+ "c22-7/19:hints/0": {
   "src": "07ff1b9ed618",
   "en": "<code>pg_relation_filenode('contas')</code> and <code>relforknumber = 0</code> (main). Also filter by <code>reldatabase</code>, because the pool belongs to the whole server."
  },
- "c22-7/16/x0:html": {
+ "c22-7/19/x0:html": {
   "src": "5028780b3538",
   "en": "<p>After any full read, it is every page of the table (13 in the setup, a few more if the examples have already made it grow). The filter on <code>reldatabase</code> matters on a server with several databases, because <code>relfilenode</code> is only unique within a database (and a tablespace). For shared catalogs (<code>pg_database</code>, <code>pg_authid</code>), <code>reldatabase</code> is 0. This kind of query, grouped by relation, is how you answer “does my working set fit in shared buffers?”.</p>"
  },
- "c22-7/17:num": {
+ "c22-7/20:num": {
   "src": "97ca0730c880",
   "en": "Exercise 16"
  },
- "c22-7/17:title": {
+ "c22-7/20:title": {
   "src": "8b1372619d7a",
   "en": "Cold, hot, and what the OS hides"
  },
- "c22-7/17:task": {
+ "c22-7/20:task": {
   "src": "0f82a7e6de57",
   "en": "<p>Evict the pages of <code>ruim</code> from the pool and measure a <code>SELECT count(*)</code> three times with <code>EXPLAIN (ANALYZE, BUFFERS)</code>. Then do the same with <code>grande</code>. Explain the difference between the two patterns and say what would change on a server with the Linux page cache.</p>"
  },
- "c22-7/17/x0:html": {
+ "c22-7/20/x0:html": {
   "src": "1623db580215",
   "en": "<p><code>ruim</code> (228 pages) is smaller than a quarter of the pool: the first read is all <code>read</code> and the following ones are all <code>hit</code>. <code>grande</code> exceeds the limit and uses the ring buffer: every run is almost entirely <code>read</code>. On a Linux server, the <code>read</code>s of the second run on <code>grande</code> would probably come from the page cache (fast, no disk), while the first one, after a reboot, would go to disk. Without <code>track_io_timing</code>, <code>EXPLAIN</code> can't tell one case from the other; with it, <code>I/O Timings</code> shows the real time spent reading.</p>"
  },
- "c22-7/18:label": {
+ "c22-7/21:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c22-7/18:question": {
+ "c22-7/21:question": {
+  "src": "28fd741ddd8f",
+  "en": "With the 16,384-page pool empty, you run <code>SELECT count(*)</code> on <code>ruim</code> (228 pages) and on <code>grande</code> (5,200 pages), twice each. Which of the second runs is almost all <code>hit</code>?"
+ },
+ "c22-7/21:why": {
+  "src": "3518db6899aa",
+  "en": "<p>Fitting in the pool isn't enough. <code>grande</code> is over a quarter of it (4,096 pages), so the scan uses the ring and leaves little more than a hundred pages behind. <code>ruim</code> is under the limit: the first read brings in all 228, and the second one finds them all.</p>"
+ },
+ "c22-7/21:options/B": {
+  "src": "1722f02d62a3",
+  "en": "Both: 5,428 pages fit in the pool with room to spare."
+ },
+ "c22-7/21:options/C": {
+  "src": "4611a2dcdc2e",
+  "en": "Neither: a seq scan always reads from the file."
+ },
+ "c22-7/21:options/A": {
+  "src": "3d0aa6485c86",
+  "en": "Only the one on <code>ruim</code>."
+ },
+ "c22-7/21:options/D": {
+  "src": "7889537d1eb7",
+  "en": "Only the one on <code>grande</code>: the larger the table, the more of its pages stay in the pool."
+ },
+ "c22-7/22:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c22-7/22:question": {
   "src": "c84f9518d359",
   "en": "A nightly job runs <code>SELECT * FROM eventos_2024</code> (200 GB) on a server with <code>shared_buffers = 32GB</code>. The next morning, the cache of the hot tables is…"
  },
- "c22-7/18:why": {
+ "c22-7/22:why": {
   "src": "c043f6076b04",
   "en": "<p>Seq scans go through the pool, but tables larger than a quarter of it use the <code>BAS_BULKREAD</code> strategy: a small ring (a little over 1 MB in the section above) reused in a circle. The OS page cache, on the other hand, has no such protection, and may well have been swept by the 200 GB, which makes the first reads in the morning slower.</p>"
  },
- "c22-7/18:options/A": {
+ "c22-7/22:options/A": {
   "src": "2d12537af9be",
   "en": "Empty: the seq scan brought in 200 GB and evicted everything."
  },
- "c22-7/18:options/C": {
+ "c22-7/22:options/C": {
   "src": "c73c94cb4470",
   "en": "Intact, because seq scans never go through shared buffers."
  },
- "c22-7/18:options/B": {
+ "c22-7/22:options/B": {
   "src": "08fd1fa00621",
   "en": "Practically intact: the seq scan of a table larger than shared_buffers/4 uses a small ring buffer."
  },
- "c22-7/18:options/D": {
+ "c22-7/22:options/D": {
   "src": "c5ab66364b3e",
   "en": "Full of <code>eventos_2024</code> pages with <code>usage_count = 5</code>."
  },
@@ -1182,16 +1106,16 @@
   "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS inicio;\nBEGIN;\nUPDATE wal_demo SET v = v + 1 WHERE id = 1;          -- column without an index: HOT\nUPDATE contas SET id = -id WHERE abs(id) = 2000;     -- changes the PK: regular UPDATE + new index entry\nCOMMIT;\nSELECT pg_filenode_relation(0, b.relfilenode) AS relacao, b.relblocknumber AS bloco,\n       b.resource_manager, b.record_type, b.block_data_length, b.block_fpi_length\nFROM pg_get_wal_block_info(current_setting('guia.lsn')::pg_lsn, pg_current_wal_lsn()) AS b;"
  },
  "c22-8/13:html": {
-  "src": "29a0624e9706",
-  "en": "<p><code>pg_get_wal_block_info</code> returns one row per referenced block and lets you translate the <code>relfilenode</code> into the relation's name. The <code>HOT_UPDATE</code> touches only the heap. The PK <code>UPDATE</code> touches the heap (one or two pages, depending on whether the new version fits on the same page as the old one) and the index, which gets an entry for the new key. If any block has a large <code>block_fpi_length</code>, it is a <em>full page image</em>, the subject of the next section.</p>"
+  "src": "891222646437",
+  "en": "<p><code>pg_get_wal_block_info</code> returns one row per referenced block and lets you translate the <code>relfilenode</code> into the relation's name. The <code>HOT_UPDATE</code> touches only the heap. Sometimes a <code>Heap/LOCK</code> shows up before the <code>UPDATE</code>: when the new version doesn't fit on the page, the backend marks the old tuple as locked before letting go of the page and looking for space on another one. The PK <code>UPDATE</code> touches the heap (one or two pages, depending on whether the new version fits on the same page as the old one) and the index, which gets an entry for the new key. If any block has a large <code>block_fpi_length</code>, it is a <em>full page image</em>, the subject of the next section.</p>"
  },
  "c22-8/14:title": {
   "src": "8817a4e74a92",
   "en": "The page's LSN is the end of the last record that changed it"
  },
  "c22-8/15:html": {
-  "src": "698cf79181e5",
-  "en": "<p>The two values are equal. When the buffer manager goes to write this dirty page, it calls <code>XLogFlush(pd_lsn)</code> first: the WAL rule implemented in one line. During recovery, redo compares each record's LSN with the <code>pd_lsn</code> of the page on disk; if the page is already newer, the record is skipped. That is what makes redo idempotent.</p>"
+  "src": "43f96fafae39",
+  "en": "<p>The two values are equal. When the buffer manager goes to write this dirty page, it calls <code>XLogFlush(pd_lsn)</code> first: the WAL rule implemented in one line. During recovery, redo compares each record's LSN with the <code>pd_lsn</code> of the page on disk; if the page is already newer, the record is skipped. That is what makes redo idempotent. The figure in the next section follows both rules through a real crash.</p>"
  },
  "c22-8/16:text": {
   "src": "71cdd69e706f",
@@ -1330,192 +1254,244 @@
   "src": "56a8414a0acf",
   "en": "<p>If the WAL has everything, why not keep only the WAL? Because recovery would have to replay the log from the beginning of time. The <strong>checkpoint</strong> solves this: it marks a starting point (the <em>redo pointer</em>), writes every dirty page in the pool to disk, writes a <code>CHECKPOINT</code> record to the WAL and updates the <code>pg_control</code> file. After that, recovery starts at the redo pointer, and the earlier WAL segments can be recycled.</p>"
  },
- "c22-9/1:label": {
-  "src": "235365c2eb2a",
-  "en": "WAL timeline with a checkpoint, the redo pointer, a crash and replay"
+ "c22-9/1:html": {
+  "src": "6a6e9a834895",
+  "en": "<p>Recovery starts from the redo pointer, and not from the checkpoint record, because the checkpoint takes time: a change made while it was writing the pages may not have reached the file.</p>"
  },
- "c22-9/1:caption": {
-  "src": "169a4f625087",
-  "en": "Recovery starts at the redo pointer of the last completed checkpoint, not at the checkpoint record itself: changes made while the checkpoint was writing pages also have to be replayed."
+ "c22-9/2:html": {
+  "src": "c4f1f297df1d",
+  "en": "<p>The figure comes from a server brought down on purpose, with <code>pg_ctl stop -m immediate</code>, which doesn't let it write anything else. The table has two rows, with 100 and 200. The LSNs show only their end: <code>AE38</code> is <code>0/3101AE38</code>. Before moving on, say what is in the file when the server crashes and what a query will see afterwards.</p>"
  },
- "c22-9/1:svg/0": {
-  "src": "6b4bea52cbee",
-  "en": "LSN"
+ "c22-9/3:title": {
+  "src": "1dcd41d1a57d",
+  "en": "What is left after a crash"
  },
- "c22-9/1:svg/1": {
-  "src": "867bce6f3cf3",
-  "en": "recyclable segments"
+ "c22-9/3:caption": {
+  "src": "11ce8e5166e1",
+  "en": "After the crash only what is on disk remains: the old page and the WAL. Together they rebuild everything that was committed."
  },
- "c22-9/1:svg/2": {
-  "src": "4d64c2287901",
-  "en": "redo"
+ "c22-9/4:html": {
+  "src": "01705371cc94",
+  "en": "<p>The redo rule is a comparison: the record is applied if its end is greater than the page's <code>pd_lsn</code>. If the page was written after that change, the record is skipped. Starting recovery over from scratch, for example after a second crash in the middle of it, gives the same result.</p>"
  },
- "c22-9/1:svg/3": {
-  "src": "7e01e4b013fe",
-  "en": "checkpoint start; FPIs from here on"
+ "c22-9/5:html": {
+  "src": "095801e6006d",
+  "en": "<p>The server in the figure had <code>full_page_writes</code> turned off, so that <code>pd_lsn</code> decides on its own. That only works if the page in the file is whole, which the next part calls into question.</p>"
  },
- "c22-9/1:svg/4": {
-  "src": "e21b48b894b2",
-  "en": "checkpointer writes dirty pages"
- },
- "c22-9/1:svg/5": {
-  "src": "7477d3df9a8d",
-  "en": "CHECKPOINT"
- },
- "c22-9/1:svg/6": {
-  "src": "1f6b7d4fbec5",
-  "en": "record + pg_control"
- },
- "c22-9/1:svg/7": {
-  "src": "9281ae783cfd",
-  "en": "changes after the record"
- },
- "c22-9/1:svg/8": {
-  "src": "2fc7f1452374",
-  "en": "crash"
- },
- "c22-9/1:svg/9": {
-  "src": "6a2444fa8b69",
-  "en": "recovery: reads pg_control, goes back to redo and replays everything up to the end of valid WAL"
- },
- "c22-9/2:title": {
+ "c22-9/6:title": {
   "src": "bb7fde55b3a5",
   "en": "The last checkpoint, according to pg_control"
  },
- "c22-9/3:text": {
+ "c22-9/7:text": {
   "src": "84d3f1d358a8",
   "en": "Full page writes: the price of each checkpoint"
  },
- "c22-9/4:html": {
-  "src": "9fb208e08fef",
-  "en": "<p>An 8 KB page is written to disk in smaller pieces (512-byte or 4 KB sectors). If the power goes out in the middle, the page ends up half old and half new: a <em>torn page</em>. Applying a WAL record that says “change byte 3,000” to a torn page fixes nothing. That is why, with <code>full_page_writes = on</code>, <strong>the first change to each page after a checkpoint writes the entire page to the WAL</strong> (the <em>full page image</em>, FPI). During recovery, redo restores the image and applies the following records on top of it. See the effect:</p>"
+ "c22-9/8:html": {
+  "src": "a64ca6e2da8b",
+  "en": "<p>An 8 KB page is written to disk in smaller pieces (512-byte or 4 KB sectors). If the power goes out in the middle, the page ends up half old and half new: a <em>torn page</em>. Applying a WAL record that says “change byte 3,000” to a torn page fixes nothing. That is why, with <code>full_page_writes = on</code>, <strong>the first change to each page after a checkpoint writes the entire page to the WAL</strong> (the <em>full page image</em>, FPI). During recovery, redo restores the image without even reading the page from the file, and applies the following records on top of it.</p>"
  },
- "c22-9/5:title": {
+ "c22-9/9:html": {
+  "src": "a3d4f7f18194",
+  "en": "<p>In the figure, cut the power in the middle of a write with the switch on, and then with it off. Both recoveries were done on a test server, by damaging half of a page by hand.</p>"
+ },
+ "c22-9/10:title": {
+  "src": "780d49c5c14f",
+  "en": "What the first change takes to the WAL"
+ },
+ "c22-9/10:caption": {
+  "src": "c9f5795d0aa6",
+  "en": "The first change after a checkpoint puts the whole page in the WAL. It is the patch for a half-finished write."
+ },
+ "c22-9/11:html": {
+  "src": "a9b3df56d644",
+  "en": "<p>In the database, the effect shows up in the volume of WAL:</p>"
+ },
+ "c22-9/12:title": {
   "src": "8dd5a2a69279",
   "en": "The same change, right after a checkpoint and again"
  },
- "c22-9/5:sql": {
+ "c22-9/12:sql": {
   "src": "3d993e29c0b8",
   "en": "CHECKPOINT;\nSELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS inicio;\nBEGIN;\nUPDATE contas SET saldo = saldo WHERE id % 10 = 0;   -- 200 rows spread across every page\nCOMMIT;\nSELECT 'right after the checkpoint' AS momento, count(*) AS registros,\n       count(*) FILTER (WHERE fpi_length > 0) AS com_fpi,\n       pg_size_pretty(sum(record_length)) AS wal_total, pg_size_pretty(sum(fpi_length)) AS em_fpi\nFROM pg_get_wal_records_info(current_setting('guia.lsn')::pg_lsn, pg_current_wal_lsn());\n\nSELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS inicio;\nBEGIN;\nUPDATE contas SET saldo = saldo WHERE id % 10 = 0;\nCOMMIT;\nSELECT 'second time' AS momento, count(*) AS registros,\n       count(*) FILTER (WHERE fpi_length > 0) AS com_fpi,\n       pg_size_pretty(sum(record_length)) AS wal_total, pg_size_pretty(sum(fpi_length)) AS em_fpi\nFROM pg_get_wal_records_info(current_setting('guia.lsn')::pg_lsn, pg_current_wal_lsn());",
   "allow": "literals"
  },
- "c22-9/6:html": {
+ "c22-9/13:html": {
   "src": "5e3687a4149f",
   "en": "<p>Almost the same number of records, but the first time most of the bytes are FPIs: one image per heap and index page touched. The second time, the pages already have an image since the checkpoint, and only the small records go out. When this chapter was written, the difference was about fivefold. In production, this defines the relationship between checkpoint frequency and WAL volume: more frequent checkpoints mean more FPIs, more WAL to archive and replicate, and more page-write I/O. Infrequent checkpoints mean longer crash recovery.</p>"
  },
- "c22-9/7:text": {
+ "c22-9/14:text": {
   "src": "bce0edb1d7f4",
   "en": "What the checkpoint writes, and what it doesn't"
  },
- "c22-9/8:title": {
+ "c22-9/15:title": {
   "src": "55f56bb16b04",
   "en": "Dirty pages before and after a CHECKPOINT"
  },
- "c22-9/9:html": {
-  "src": "27d7a62c24b5",
-  "en": "<p>The pages of <code>contas</code> become clean. Those of <code>grande</code>, if they are still dirty in the pool (from the buffer examples), stay dirty: checkpoints don't write <code>UNLOGGED</code> tables, which have no WAL to guarantee consistency and will be emptied on a crash anyway. They only go to disk through eviction or on a clean shutdown.</p>"
+ "c22-9/16:html": {
+  "src": "c1d5bcfc77ab",
+  "en": "<p>The pages of <code>contas</code> become clean. Those of <code>rascunho</code>, which has just been filled, stay dirty: checkpoints don't write <code>UNLOGGED</code> tables, which have no WAL to guarantee consistency and will be emptied on a crash anyway. They only go to disk through eviction or on a clean shutdown.</p>"
  },
- "c22-9/10:text": {
+ "c22-9/17:text": {
   "src": "b372709d76b8",
   "en": "When checkpoints happen"
  },
- "c22-9/11:html": {
+ "c22-9/18:html": {
   "src": "c33bd6792a67",
   "en": "<p>On a server, the checkpointer triggers a checkpoint when <code>checkpoint_timeout</code> (5 min by default) elapses or when the WAL since the last one gets close to <code>max_wal_size</code> (1 GB by default), whichever comes first. Page writes are spread over <code>checkpoint_completion_target</code> (0.9) of the interval, so as not to create an I/O spike. If volume-driven checkpoints happen less than <code>checkpoint_warning</code> (30 s) apart, the log warns <code>checkpoints are occurring too frequently</code>: that is the signal to raise <code>max_wal_size</code>. In <code>pg_stat_checkpointer</code>, <code>num_timed</code> versus <code>num_requested</code> shows how many were time-driven and how many were forced by volume; ideally almost all are time-driven.</p>"
  },
- "c22-9/12:lang": {
+ "c22-9/19:lang": {
   "src": "c976e89a0a3d",
   "en": "postgresql.conf (write-heavy oltp server)"
  },
- "c22-9/12:caption": {
+ "c22-9/19:caption": {
   "src": "4b593faa22f7",
   "en": "postgresql.conf (write-heavy OLTP server)"
  },
- "c22-9/12:text": {
+ "c22-9/19:text": {
   "src": "6e59f1aebf55",
   "en": "checkpoint_timeout = 15min           # longer recovery, far fewer FPIs\nmax_wal_size = 16GB                  # sized for the peak 15 min of WAL\nmin_wal_size = 2GB                   # segments recycled instead of created\ncheckpoint_completion_target = 0.9\nwal_compression = lz4                # compresses the FPIs (PostgreSQL 15+)"
  },
- "c22-9/13:label": {
+ "c22-9/20:label": {
   "src": "23ff506b610f",
   "en": "Deep dive"
  },
- "c22-9/13:title": {
+ "c22-9/20:title": {
   "src": "9d4cd67e395a",
   "en": "Recovery, replicas and PITR use the same mechanism"
  },
- "c22-9/13/0:html": {
+ "c22-9/20/0:html": {
   "src": "c1e99a5d74c2",
   "en": "<p>Crash recovery, a physical replica and a point-in-time restore are the same code: the <em>startup process</em> reads WAL records and calls each resource manager's <code>redo</code>. The difference is where the WAL comes from (the local <code>pg_wal</code>, a stream from the primary, the archive) and where to stop (the end of valid WAL, never, or a <code>recovery_target_time</code>). On a replica, the equivalent of a checkpoint is the <em>restartpoint</em>. Understanding the redo pointer and FPIs explains why a base backup needs all the WAL since the start of the backup, and why PostgreSQL forces full page writes during a base backup (even with <code>full_page_writes = off</code>): copying the files can pick up torn pages.</p>"
  },
- "c22-9/14:num": {
+ "c22-9/21:num": {
   "src": "52ca9178491f",
   "en": "Exercise 20"
  },
- "c22-9/14:title": {
+ "c22-9/21:title": {
   "src": "18d1b775d69f",
   "en": "Measure a checkpoint's amplification"
  },
- "c22-9/14:task": {
+ "c22-9/21:task": {
   "src": "e2b156c6e163",
   "en": "<p>Repeat the full page writes experiment with the <code>ruim</code> table (228 pages): run <code>CHECKPOINT</code>, mark the LSN, update one row in every 100 (<code>UPDATE ruim SET g = g WHERE b % 100 = 0</code>) inside <code>BEGIN</code>/<code>COMMIT</code>, and measure; then repeat without a checkpoint and compare <code>sum(record_length)</code> and <code>sum(fpi_length)</code>. How many FPIs did you expect before running it?</p>"
  },
- "c22-9/14/x0:html": {
-  "src": "cf2d1c6d8f43",
-  "en": "<p>There are 200 rows spread out: about one per page across the first 228 pages, plus the pages the new versions go to (the pages of <code>ruim</code> are full, so the updates are not HOT and the file grows). Expect one FPI for each heap page touched for the first time since the checkpoint, plus the occasional catalog page (the FSM never goes into the WAL, and <code>ruim</code> doesn't even have a VM). In the second round, only the new pages at the end of the table didn't have an image yet. The ratio between the two is the write amplification caused by the checkpoint. <code>wal_compression</code> lowers the cost of each FPI, and a lower <code>fillfactor</code> would make the updates HOT, touching fewer pages.</p>"
+ "c22-9/21/x0:html": {
+  "src": "61716a6b2d60",
+  "en": "<p>There are 200 rows spread out: about one per page across the first 228 pages, plus the pages the new versions go to (the pages of <code>ruim</code> are full, so the updates are not HOT and the file grows). Expect one FPI for each of the 200 old pages, plus one or two from outside the heap: a catalog page and the FSM one, which has no records of its own in the WAL, but with checksums on takes its image along when it changes. The new pages don't: they were born after the checkpoint, and redo initializes them from scratch. In the second round, no page is without an image, and the total of FPIs is zero. The ratio between the two is the write amplification caused by the checkpoint. <code>wal_compression</code> lowers the cost of each FPI, and a lower <code>fillfactor</code> would make the updates HOT, touching fewer pages.</p>"
  },
- "c22-9/15:label": {
+ "c22-9/22:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c22-9/15:question": {
+ "c22-9/22:question": {
+  "src": "42b1a02035a9",
+  "en": "Right after a <code>CHECKPOINT</code>, an <code>UPDATE</code> changes 200 rows of <code>ruim</code>, each on a different full page. The new versions go to three new pages at the end of the file. How many images of heap pages go into the WAL?"
+ },
+ "c22-9/22:why": {
+  "src": "78995c8abeac",
+  "en": "<p>The image belongs to the page, not to the row, and goes in with the page's first change after the checkpoint. Marking the old version changes the 200 old pages. The three new ones don't need it: redo creates them empty and applies the records. The other 28 pages of <code>ruim</code> didn't change.</p>"
+ },
+ "c22-9/22:options/B": {
+  "src": "d4575ca4aa4e",
+  "en": "400: one for the old version and one for the new version of each row."
+ },
+ "c22-9/22:options/C": {
+  "src": "335dd6cbc995",
+  "en": "228: the checkpoint sends the whole table to the WAL."
+ },
+ "c22-9/22:options/D": {
+  "src": "65c4fc532f3b",
+  "en": "3: only the new pages weren't in the WAL yet."
+ },
+ "c22-9/22:options/A": {
+  "src": "4f7d60481667",
+  "en": "200, one per old page."
+ },
+ "c22-9/23:num": {
+  "src": "25266529ac63",
+  "en": "Exercise 21"
+ },
+ "c22-9/23:title": {
+  "src": "ed211c98a243",
+  "en": "What redo applies"
+ },
+ "c22-9/23:task": {
+  "src": "662989e5d71e",
+  "en": "<p>A server with <code>full_page_writes</code> turned off has crashed. The file has three pages, each with its own <code>pd_lsn</code>, and the WAL has five records after the redo pointer. Say which ones redo applies: complete the <code>aplica</code> column with a condition that answers <code>true</code> or <code>false</code> for each record.</p><p>Before writing, mark the five on paper. Record 4 is the most misleading one.</p>"
+ },
+ "c22-9/23:hints/0": {
+  "src": "cacc4888a434",
+  "en": "The <code>pd_lsn</code> is the end of the last record that changed the page."
+ },
+ "c22-9/23:hints/1": {
+  "src": "54cdc2f85ede",
+  "en": "If the end of the record equals the <code>pd_lsn</code>, its change is already on the page."
+ },
+ "c22-9/23:starter": {
+  "src": "4464274059a5",
+  "en": "WITH paginas (pagina, pd_lsn) AS (\n  VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248')\n), registros (registro, pagina, inicio, fim) AS (\n  VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn),\n         (2, 1, '0/5148', '0/5190'),\n         (3, 0, '0/5190', '0/5200'),\n         (4, 2, '0/5200', '0/5248'),\n         (5, 0, '0/5248', '0/5290')\n)\nSELECT registro, pagina, false AS aplica   -- replace false with the rule\nFROM registros JOIN paginas USING (pagina)\nORDER BY registro;"
+ },
+ "c22-9/23/x0:html": {
+  "src": "533f99af8ec1",
+  "en": "<p>Only 2 and 5. Page 1 is the oldest, and record 2 is the change it is missing. Page 0 was written after record 3: records 1 and 3 are already there, and 5 came later. Record 4 ends exactly at the <code>pd_lsn</code> of page 2, that is, it is the one that left the page like that. With <code>&gt;=</code>, it would be applied again on top of its own change.</p>"
+ },
+ "c22-9/23/x1:html": {
+  "src": "5bd0f8499029",
+  "en": "<p>With <code>full_page_writes</code> on, the first record of each page would bring its image, and redo would start from there without comparing anything.</p>"
+ },
+ "c22-9/24:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c22-9/24:question": {
   "src": "6e3cdd33a7bd",
   "en": "Why does lowering <code>checkpoint_timeout</code> from 15 min to 1 min usually <em>increase</em> the volume of WAL generated?"
  },
- "c22-9/15:why": {
+ "c22-9/24:why": {
   "src": "83cd46c10555",
   "en": "<p>The checkpoint record is small, and dirty pages go to the data files, not to the WAL. The cost comes from full page writes: a hot page changed 1,000 times in 15 minutes produces one FPI with a checkpoint every 15 min, and up to 15 with a checkpoint every minute. In workloads with many hot pages, the WAL can grow several times over.</p>"
  },
- "c22-9/15:options/B": {
+ "c22-9/24:options/B": {
   "src": "ec4507660330",
   "en": "Because the first change to each page after each checkpoint writes the whole page (FPI), and with frequent checkpoints almost every change is the first."
  },
- "c22-9/15:options/A": {
+ "c22-9/24:options/A": {
   "src": "88435204eb0c",
   "en": "Because each <code>CHECKPOINT</code> record is several megabytes."
  },
- "c22-9/15:options/C": {
+ "c22-9/24:options/C": {
   "src": "cb536905d90c",
   "en": "Because the checkpointer copies dirty pages into the WAL before writing them."
  },
- "c22-9/15:options/D": {
+ "c22-9/24:options/D": {
   "src": "5eb2fdd0b8d0",
   "en": "It doesn't: the volume of WAL depends only on the transactions."
  },
- "c22-9/16:label": {
+ "c22-9/25:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c22-9/16:question": {
+ "c22-9/25:question": {
   "src": "cc9a5c6763bc",
   "en": "After a crash, where does recovery start replaying the WAL?"
  },
- "c22-9/16:why": {
+ "c22-9/25:why": {
   "src": "e02dc2b19631",
   "en": "<p>A checkpoint starts by marking the redo pointer and only then writes the dirty pages, which can take minutes. Changes made during that interval may or may not have reached disk, so redo has to start at the starting point, not at the record that marks the end. <code>pg_control</code> stores that LSN (<code>redo_lsn</code> in <code>pg_control_checkpoint()</code>).</p>"
  },
- "c22-9/16:options/A": {
+ "c22-9/25:options/A": {
   "src": "9baf9dd58622",
   "en": "At the first segment present in <code>pg_wal</code>."
  },
- "c22-9/16:options/C": {
+ "c22-9/25:options/C": {
   "src": "643cf5214b6a",
   "en": "At the redo pointer of the last completed checkpoint, recorded in <code>pg_control</code>."
  },
- "c22-9/16:options/B": {
+ "c22-9/25:options/B": {
   "src": "1c9f9c918a48",
   "en": "At the most recent <code>CHECKPOINT</code> record."
  },
- "c22-9/16:options/D": {
+ "c22-9/25:options/D": {
   "src": "d185bf00049f",
   "en": "At the last transaction committed before the crash."
  },

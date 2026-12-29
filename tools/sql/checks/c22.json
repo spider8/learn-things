@@ -30,5 +30,16 @@
   "accepts": [
    "WITH f AS (SELECT max(lsn) FILTER (WHERE nome = 'ini') AS ini, max(lsn) FILTER (WHERE nome = 'fim') AS fim FROM marcos) SELECT f.fim - f.ini AS bytes_lsn, sum(r.record_length) AS bytes_registros FROM f, pg_get_wal_records_info(f.ini, f.fim) r GROUP BY f.ini, f.fim;"
   ]
+ },
+ "c22-e21": {
+  "rejects": [
+   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, fim >= pd_lsn AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;",
+   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, true AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;",
+   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, fim < pd_lsn AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;"
+  ],
+  "accepts": [
+   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, inicio >= pd_lsn AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;",
+   "WITH paginas (pagina, pd_lsn) AS ( VALUES (0, '0/5200'::pg_lsn), (1, '0/4F80'), (2, '0/5248') ), registros (registro, pagina, inicio, fim) AS ( VALUES (1, 0, '0/5100'::pg_lsn, '0/5148'::pg_lsn), (2, 1, '0/5148', '0/5190'), (3, 0, '0/5190', '0/5200'), (4, 2, '0/5200', '0/5248'), (5, 0, '0/5248', '0/5290') ) SELECT registro, pagina, NOT fim <= pd_lsn AS aplica FROM registros JOIN paginas USING (pagina) ORDER BY registro;"
+  ]
  }
 }

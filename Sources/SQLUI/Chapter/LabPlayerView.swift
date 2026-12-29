@@ -175,11 +175,13 @@ enum LabTimeline {
         LabelText(lang.t("Session \(session)", "Sessão \(session)"), color: color(of: session))
     }
 
-    /// As cores das sessões no protótipo: A azul, B lilás, C verde-água.
+    /// As cores das sessões: A azul, B lilás, C verde-água. As gravações vão até a C; as figuras, até a E.
     static func color(of session: String) -> Color {
         switch session {
         case "A": TokenPalette.identifier
         case "B": TokenPalette.keyword
+        case "D": TokenPalette.number
+        case "E": TokenPalette.op
         default: TokenPalette.type
         }
     }

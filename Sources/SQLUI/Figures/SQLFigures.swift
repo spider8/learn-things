@@ -15,6 +15,12 @@ enum SQLFigures {
         C09SetFigures.self,
         C10DocumentFigures.self,
         C11NormalFigures.self,
+        C18Figures.self,
+        C19SnapshotFigures.self,
+        C19PageFigures.self,
+        C20Figures.self,
+        C21Figures.self,
+        C22Figures.self,
         ProtocolFigures.self,
     ])
 }

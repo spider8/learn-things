@@ -1,0 +1,154 @@
+/// Uma consulta de etapa em etapa: a forma que cada uma recebe e, se houver erro, onde ela para.
+/// As formas são um resumo das árvores de `debug_print_parse`, `debug_print_rewritten` e do `EXPLAIN`.
+public struct QueryJourney: Sendable {
+    public enum Station: Int, CaseIterable, Sendable { case parser, analyzer, rewriter, planner, executor }
+
+    public enum Kind: Sendable { case structure, relation, column, constant, op, word }
+
+    /// O que uma etapa descobriu de um nó.
+    public enum Fact: Equatable, Sendable {
+        case role(String), relation, view, column(Int, String), type(String), rows(cost: String, Int)
+    }
+
+    public struct Node: Equatable, Sendable {
+        public let depth: Int, code: String, kind: Kind, fact: Fact?
+
+        init(_ depth: Int, _ code: String, _ kind: Kind, _ fact: Fact? = nil) {
+            self.depth = depth
+            self.code = code
+            self.kind = kind
+            self.fact = fact
+        }
+    }
+
+    public enum Form: Equatable, Sendable {
+        case text
+        case tree([Node])
+        case rows([String], total: Int)
+    }
+
+    public struct Failure: Equatable, Sendable {
+        public let state: String, message: String
+        /// O nó (ou a palavra do texto) em que a etapa parou.
+        public let node: Int?, word: String?
+    }
+
+    public let sql: String
+    /// O texto e, depois dele, o que saiu de cada etapa vencida.
+    public let forms: [Form]
+    public let failure: Failure?
+
+    public var stop: Station? { failure == nil ? nil : Station(rawValue: forms.count - 1) }
+
+    init(_ sql: String, _ forms: [Form], fails state: String? = nil, _ message: String = "", node: Int? = nil, word: String? = nil) {
+        self.sql = sql
+        self.forms = [.text] + forms
+        failure = state.map { Failure(state: $0, message: message, node: node, word: word) }
+    }
+
+    public static let all = [found, misspelled, missing, badLiteral, view, constant, limited(6), limited(7)]
+
+    private static let found: QueryJourney = {
+        let query = Form.tree([
+            Node(0, "Query", .structure), Node(1, "nome", .column, .column(2, "text")), Node(1, "produtos", .relation, .relation),
+            Node(1, "int4eq", .op, .role("integer = integer")), Node(2, "id", .column, .column(1, "integer")), Node(2, "3", .constant, .type("integer")),
+        ])
+        return QueryJourney("SELECT nome FROM produtos WHERE id = 3", [
+            .tree([
+                Node(0, "SelectStmt", .structure), Node(1, "nome", .word, .role("targetList")), Node(1, "produtos", .word, .role("fromClause")),
+                Node(1, "=", .word, .role("whereClause")), Node(2, "id", .word), Node(2, "3", .word),
+            ]),
+            query, query,
+            .tree([Node(0, "Seq Scan on produtos", .relation, .rows(cost: "1.43", 1)), Node(1, "Filter: id = 3", .op)]),
+            .rows(["Notebook Gamer X"], total: 1),
+        ])
+    }()
+
+    private static let misspelled = QueryJourney("SELECT * FORM tabela_que_nao_existe", [], fails: "42601", "syntax error at or near \"FORM\"", word: "FORM")
+
+    private static let missing = QueryJourney("SELECT * FROM tabela_que_nao_existe", [
+        .tree([Node(0, "SelectStmt", .structure), Node(1, "*", .word, .role("targetList")), Node(1, "tabela_que_nao_existe", .word, .role("fromClause"))]),
+    ], fails: "42P01", "relation \"tabela_que_nao_existe\" does not exist", node: 2)
+
+    private static let badLiteral = QueryJourney("SELECT * FROM produtos WHERE false AND preco > 'abc'", [
+        .tree([
+            Node(0, "SelectStmt", .structure), Node(1, "*", .word, .role("targetList")), Node(1, "produtos", .word, .role("fromClause")),
+            Node(1, "AND", .word, .role("whereClause")), Node(2, "false", .word), Node(2, ">", .word), Node(3, "preco", .word), Node(3, "'abc'", .word),
+        ]),
+    ], fails: "22P02", "invalid input syntax for type numeric: \"abc\"", node: 7)
+
+    private static let view = QueryJourney("SELECT nome, count(*) FROM v_entregues_sp GROUP BY nome", [
+        .tree([
+            Node(0, "SelectStmt", .structure), Node(1, "nome", .word, .role("targetList")), Node(1, "count(*)", .word, .role("targetList")),
+            Node(1, "v_entregues_sp", .word, .role("fromClause")), Node(1, "nome", .word, .role("groupClause")),
+        ]),
+        .tree([
+            Node(0, "Query", .structure), Node(1, "nome", .column, .column(4, "text")), Node(1, "count(*)", .op, .type("bigint")),
+            Node(1, "v_entregues_sp", .relation, .view), Node(1, "GROUP BY nome", .structure),
+        ]),
+        .tree([
+            Node(0, "Query", .structure), Node(1, "nome", .column, .column(4, "text")), Node(1, "count(*)", .op, .type("bigint")),
+            Node(1, "v_entregues_sp", .structure, .role("subquery")), Node(2, "uf = 'SP'", .op), Node(2, "v_entregues", .structure, .role("subquery")),
+            Node(3, "status = 'entregue'", .op), Node(3, "pedidos", .relation, .relation), Node(3, "clientes", .relation, .relation), Node(1, "GROUP BY nome", .structure),
+        ]),
+        .tree([
+            Node(0, "HashAggregate", .structure, .rows(cost: "7.42", 9)), Node(1, "Hash Join", .structure, .rows(cost: "7.05", 56)),
+            Node(2, "Seq Scan on pedidos", .relation, .rows(cost: "5.00", 188)), Node(3, "status = 'entregue'", .op),
+            Node(2, "Seq Scan on clientes", .relation, .rows(cost: "1.38", 9)), Node(3, "uf = 'SP'", .op),
+        ]),
+        .rows(["Ana Souza · 7", "Yasmin Correia · 8", "Alice Fonseca · 5"], total: 8),
+    ])
+
+    private static let constant: QueryJourney = {
+        let query = Form.tree([
+            Node(0, "Query", .structure), Node(1, "int4div", .op, .role("integer / integer")), Node(2, "1", .constant, .type("integer")), Node(2, "0", .constant, .type("integer")),
+            Node(1, "produtos", .relation, .relation), Node(1, "false", .constant, .type("boolean")),
+        ])
+        return QueryJourney("SELECT 1 / 0 FROM produtos WHERE false", [
+            .tree([
+                Node(0, "SelectStmt", .structure), Node(1, "/", .word, .role("targetList")), Node(2, "1", .word), Node(2, "0", .word),
+                Node(1, "produtos", .word, .role("fromClause")), Node(1, "false", .word, .role("whereClause")),
+            ]),
+            query, query,
+        ], fails: "22012", "division by zero", node: 1)
+    }()
+
+    private static func limited(_ limit: Int) -> QueryJourney {
+        let query = Form.tree([
+            Node(0, "Query", .structure), Node(1, "id", .column, .column(1, "integer")), Node(1, "int4div", .op, .role("integer / integer")),
+            Node(2, "100", .constant, .type("integer")), Node(2, "estoque", .column, .column(5, "integer")),
+            Node(1, "produtos", .relation, .relation), Node(1, "LIMIT \(limit)", .structure),
+        ])
+        let forms: [Form] = [
+            .tree([
+                Node(0, "SelectStmt", .structure), Node(1, "id", .word, .role("targetList")), Node(1, "/", .word, .role("targetList")), Node(2, "100", .word), Node(2, "estoque", .word),
+                Node(1, "produtos", .word, .role("fromClause")), Node(1, "\(limit)", .word, .role("limitCount")),
+            ]),
+            query, query,
+            .tree([Node(0, "Limit", .structure, .rows(cost: limit == 6 ? "0.25" : "0.29", limit)), Node(1, "Seq Scan on produtos", .relation, .rows(cost: "1.43", 34)), Node(2, "id, 100 / estoque", .op)]),
+        ]
+        let sql = "SELECT id, 100 / estoque FROM produtos LIMIT \(limit)"
+        return limit == 6
+            ? QueryJourney(sql, forms + [.rows(["1 · 8", "2 · 5", "3 · 20", "4 · 0", "5 · 1", "6 · 4"], total: 6)])
+            : QueryJourney(sql, forms, fails: "22012", "division by zero", node: 2)
+    }
+}
+
+/// As consultas do desafio: até onde cada uma vai.
+public struct StageGuess: Sendable {
+    public let sql: String
+    /// Nulo: chega ao fim.
+    public let stop: QueryJourney.Station?
+    public let state: String
+
+    public static let all = [
+        StageGuess(sql: "SELECT nome, sum(estoque) FROM produtos", stop: .analyzer, state: "42803"),
+        StageGuess(sql: "SELECT nome::int FROM produtos", stop: .executor, state: "22P02"),
+        StageGuess(sql: "SELECT nome FROM produtos WHERE id = 3 AND", stop: .parser, state: "42601"),
+        StageGuess(sql: "SELECT nome FROM produtos WHERE id = '3'", stop: nil, state: "00000"),
+        StageGuess(sql: "SELECT nome FROM produtos WHERE id = 'x'", stop: .analyzer, state: "22P02"),
+        StageGuess(sql: "SELECT CASE WHEN estoque > 0 THEN 1 ELSE 1 / 0 END FROM produtos", stop: .planner, state: "22012"),
+        StageGuess(sql: "SELECT 100 / (estoque - 12) FROM produtos WHERE id = 2", stop: nil, state: "00000"),
+        StageGuess(sql: "INSERT INTO categorias (id, nome) VALUES (1, 'Nova')", stop: .executor, state: "23505"),
+    ]
+}

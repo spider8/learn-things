@@ -28,5 +28,15 @@
   "accepts": [
    "SELECT relpages, reltuples, pg_relation_size('leituras') / current_setting('block_size')::int AS paginas_arquivo FROM pg_class WHERE oid = 'leituras'::regclass;"
   ]
+ },
+ "c19-e17": {
+  "rejects": [
+   "WITH sessoes (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), mortas (versao, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\nSELECT pid, backend_xid AS horizonte, (SELECT count(*) FROM mortas WHERE xmax < backend_xid) AS removiveis FROM sessoes ORDER BY backend_xid NULLS LAST LIMIT 1;",
+   "WITH sessoes (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), mortas (versao, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\nSELECT pid, coalesce(backend_xid, backend_xmin) AS horizonte, (SELECT count(*) FROM mortas WHERE xmax < coalesce(backend_xid, backend_xmin)) AS removiveis FROM sessoes ORDER BY horizonte NULLS LAST LIMIT 1;",
+   "WITH sessoes (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), mortas (versao, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\nSELECT pid, least(backend_xid, backend_xmin) AS horizonte, (SELECT count(*) FROM mortas WHERE xmax >= least(backend_xid, backend_xmin)) AS removiveis FROM sessoes ORDER BY horizonte NULLS LAST LIMIT 1;"
+  ],
+  "accepts": [
+   "WITH sessoes (pid, state, backend_xid, backend_xmin) AS (VALUES\n  (101, 'active', NULL::int, 846::int), (102, 'idle in transaction', 851, NULL),\n  (103, 'idle in transaction', NULL, NULL), (104, 'idle in transaction', 870, 840)\n), mortas (versao, xmax) AS (VALUES ('a', 836), ('b', 839), ('c', 843), ('d', 849), ('e', 860))\n, h AS (SELECT min(least(backend_xid, backend_xmin)) AS x FROM sessoes)\nSELECT pid, x AS horizonte, (SELECT count(*) FROM mortas m WHERE m.xmax < h.x) AS removiveis FROM h, sessoes WHERE x IN (backend_xid, backend_xmin);"
+  ]
  }
 }

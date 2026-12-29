@@ -91,5 +91,12 @@
   "rejects": [
    "SELECT id FROM produtos p JOIN categorias c ON c.id = p.categoria_id;"
   ]
+ },
+ "c21-e26": {
+  "rejects": [
+   "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'analyzer', '22P02'), (4, 'executor', '22012'), (5, 'executor', '22012'), (6, '-', '00000')) AS r(comando, etapa, sqlstate) ORDER BY comando;",
+   "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'executor', '22P02'), (4, 'executor', '22012'), (5, 'planner', '22012'), (6, '-', '00000')) AS r(comando, etapa, sqlstate) ORDER BY comando;",
+   "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'analyzer', '22P02'), (4, 'executor', '22012'), (5, 'planner', '22012'), (6, 'planner', '22012')) AS r(comando, etapa, sqlstate) ORDER BY comando;"
+  ]
  }
 }
