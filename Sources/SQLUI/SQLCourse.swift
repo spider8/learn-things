@@ -181,9 +181,11 @@ private struct SQLRoot: View {
     }
 
     private func navigateMenu(_ lang: AppLanguage) -> MenuContent {
+        // Numa leitura ou num exercício, ⌘[ e ⌘] são do anterior e do próximo, como nos outros cursos.
+        let hasSteps = CourseSteps(app.path, at: navigator.route.key) != nil
         var items: [MenuContent.Item] = [
-            .init(lang.t("Back", "Voltar"), shortcut: .previous, enabled: library.back != nil) { library.back?.go() },
-            .init(lang.t("Forward", "Avançar"), shortcut: .next, enabled: library.forward != nil) { library.forward?.go() },
+            .init(lang.t("Back", "Voltar"), shortcut: hasSteps ? nil : .previous, enabled: library.back != nil) { library.back?.go() },
+            .init(lang.t("Forward", "Avançar"), shortcut: hasSteps ? nil : .next, enabled: library.forward != nil) { library.forward?.go() },
             .init(lang.t("Previous", "Anterior"), shortcut: KeyboardShortcut(.leftArrow, modifiers: [.command, .option]),
                   enabled: neighbor(-1) != nil, startsGroup: true) { step(-1) },
             .init(lang.t("Next", "Próximo"), shortcut: KeyboardShortcut(.rightArrow, modifiers: [.command, .option]),
@@ -192,7 +194,7 @@ private struct SQLRoot: View {
         ]
         items += app.catalog.tools.items.map { item in .init(item.title) { navigator.go(item.route) } }
         if case .chapter(let id) = navigator.route {
-            let read = app.progress.state.visitedChapters.contains(id)
+            let read = app.isRead(id)
             items.append(.init(read
                                ? lang.t("Mark Chapter as Unread", "Marcar o capítulo como não lido")
                                : lang.t("Mark Chapter as Read", "Marcar o capítulo como lido"),

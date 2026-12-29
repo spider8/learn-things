@@ -28,6 +28,8 @@ struct ProseText: View {
         Text(text.highlighting(highlight))
             .foregroundStyle(color)
             .lineSpacing(lineSpacing)
+            // Um texto que é só um link quebra a linha centralizado.
+            .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

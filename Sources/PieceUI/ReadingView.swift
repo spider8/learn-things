@@ -73,6 +73,7 @@ package struct ReadingView: View {
             app.study.read(Reading.route(reading.id))
         }
         .toolbar { readToolbar }
+        .focusedSceneValue(\.exerciseMenu, CourseSteps.chapterMenu(CourseSteps(app.path, at: Reading.route(reading.id)), app.language) { app.open(step: $0) })
         .environment(\.readingPlace, place)
         .onDisappear {
             guard app.language != language, app.readingJump == nil else { return }
@@ -83,22 +84,12 @@ package struct ReadingView: View {
 
     @ToolbarContentBuilder
     private var readToolbar: some ToolbarContent {
-        let read = app.progress.isRead(reading.id)
-        let label = read
-            ? app.t("Mark as unread", "Desmarcar como lido")
-            : app.t("Mark as read", "Marcar como lido")
         ToolbarSpacer(.flexible, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-            Button {
+            ReadToggle(isRead: app.progress.isRead(reading.id), language: app.language) { read in
                 app.progress.toggleRead(reading.id)
-                if app.progress.isRead(reading.id) { app.study.read(Reading.route(reading.id)) }
-            } label: {
-                Label(label, systemImage: read ? "checkmark.circle.fill" : "checkmark.circle")
-                    .foregroundStyle(read ? AnyShapeStyle(Theme.pass) : AnyShapeStyle(.primary))
+                if read { app.study.read(Reading.route(reading.id)) }
             }
-            .labelStyle(.iconOnly)
-            .accessibilityLabel(label)
-            .help(label)
         }
     }
 
@@ -160,7 +151,7 @@ package struct ReadingView: View {
             HStack(spacing: 8) {
                 LabelText(eyebrow, color: Theme.link)
                 if app.progress.isRead(reading.id) {
-                    Pill(text: app.t("Read", "Lido"), color: Theme.pass, symbol: "checkmark")
+                    ReadPill()
                 }
             }
             .frame(minHeight: 20)

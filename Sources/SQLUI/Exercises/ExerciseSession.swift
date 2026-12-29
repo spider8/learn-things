@@ -127,13 +127,8 @@ final class ExerciseSession {
     var failedCount: Int { results.compactMap { $0 }.filter { !$0.passed }.count }
     var allPassed: Bool { finishedOnce && !running && forbidMessage == nil && failure == nil && passedCount == total }
 
-    var nextExercise: Exercise? { neighbor(1) }
-    var previousExercise: Exercise? { neighbor(-1) }
-
-    private func neighbor(_ delta: Int) -> Exercise? {
-        let all = app.book.exercises
-        guard let i = all.firstIndex(where: { $0.id == exercise.id }), all.indices.contains(i + delta) else { return nil }
-        return all[i + delta]
+    var nextExercise: Exercise? {
+        app.book.exercises.drop { $0.id != exercise.id }.dropFirst().first
     }
 
     func showNextHint() {

@@ -124,16 +124,17 @@ extension PieceCourse {
         part(of: checkpoint)?.book ?? CheckpointBook(checkpoints: [checkpoint])
     }
 
-    /// Os vizinhos na ordem do curso, também de uma parte para a outra: na última peça de uma parte, a
-    /// próxima é a primeira da seguinte.
-    package func checkpoint(after checkpoint: Checkpoint) -> Checkpoint? { neighbor(of: checkpoint, 1, in: allCheckpoints) }
-    package func checkpoint(before checkpoint: Checkpoint) -> Checkpoint? { neighbor(of: checkpoint, -1, in: allCheckpoints) }
-    package func reading(after reading: Reading) -> Reading? { neighbor(of: reading, 1, in: parts.flatMap(\.readings)) }
-    package func reading(before reading: Reading) -> Reading? { neighbor(of: reading, -1, in: parts.flatMap(\.readings)) }
+    /// Leituras e peças na ordem da barra lateral, também de uma parte para a outra.
+    package var path: [CourseStep] {
+        parts.flatMap { part in
+            part.readings.map { CourseStep(key: Reading.route($0.id), title: $0.title) }
+                + part.book.checkpoints.map { CourseStep(key: Checkpoint.route($0.id), title: $0.title) }
+        }
+    }
 
-    private func neighbor<Item: Identifiable>(of item: Item, _ step: Int, in all: [Item]) -> Item? {
-        guard let i = all.firstIndex(where: { $0.id == item.id }), all.indices.contains(i + step) else { return nil }
-        return all[i + step]
+    package func open(step key: String) {
+        let id = String(key.drop { $0 != ":" }.dropFirst())
+        if key == Reading.route(id) { openReading(id) } else { openCheckpoint(id) }
     }
 
     /// O que fazer depois de resolver um checkpoint. A última peça da parte só a fecha quando as

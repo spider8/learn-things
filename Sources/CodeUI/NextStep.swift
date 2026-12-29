@@ -15,8 +15,10 @@ struct NextStepButton: View {
                 session.app.route = .chapter(next.id)
             }
         } else if let next = session.nextExercise {
+            // No fim de um capítulo, o ⌘] vai à leitura do seguinte, que aqui já foi feita.
+            let keys = next.chapter == session.exercise.chapter ? " (⌘])" : ""
             button(lang.t("Next Exercise", "Próximo exercício"), symbol: "arrow.right",
-                   help: lang.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])")) { session.showNext() }
+                   help: lang.t("Open \(next.title)", "Abrir \(next.title)") + keys) { session.showNext() }
         } else if let pending = session.pendingExercise {
             button(lang.t("Go to Next Unsolved", "Ir ao próximo pendente"), symbol: "arrow.uturn.left",
                    help: lang.t("Open \(pending.title)", "Abrir \(pending.title)")) { session.app.route = .exercise(pending.id) }

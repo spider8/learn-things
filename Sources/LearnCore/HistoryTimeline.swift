@@ -32,39 +32,41 @@ public struct HistoryDay: Sendable, Equatable, Identifiable {
 
 public enum HistoryTimeline {
     /// Os dias com estudo, do mais novo para o mais velho. Em cada dia, os cursos na ordem do app
-    /// e, em cada curso, os capítulos lidos, depois os acertos e os erros.
+    /// e, em cada curso, os capítulos lidos, depois os acertos e os erros, cada grupo na ordem do
+    /// curso: o histórico guarda o dia, e não a hora.
     public static func days(
         _ days: [StudyDay: StudyDayRecord],
         catalogs: [CourseID: [StudyItem]],
-        places: [CourseID: [String: CoursePlace]],
+        places: [CourseID: [CoursePlace]],
         order: [CourseID]
     ) -> [HistoryDay] {
-        let items = catalogs.mapValues { Dictionary($0.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }) }
+        let items = catalogs.mapValues { Dictionary($0.enumerated().map { ($1.id, ($0, $1)) }, uniquingKeysWith: { first, _ in first }) }
+        let places = places.mapValues { Dictionary($0.enumerated().map { ($1.route, ($0, $1)) }, uniquingKeysWith: { first, _ in first }) }
+        let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         return days.filter { !$0.value.isEmpty }.sorted { $0.key > $1.key }.map { day, record in
-            var entries: [HistoryEntry] = []
+            var entries: [(at: Int, entry: HistoryEntry)] = []
             for key in record.read {
                 guard let (course, route) = split(key) else { continue }
-                let place = places[course]?[route]
-                entries.append(HistoryEntry(course: course, target: route, kind: .read, title: place?.title, place: place?.place))
+                let (at, place) = places[course]?[route] ?? (.max, nil)
+                entries.append((at, HistoryEntry(course: course, target: route, kind: .read, title: place?.title, place: place?.place)))
             }
             for key in record.solved.union(record.missed) {
                 guard let (course, id) = split(key) else { continue }
-                let item = items[course]?[id]
+                let (at, item) = items[course]?[id] ?? (.max, nil)
                 let kind: HistoryEntry.Kind = if !record.solved.contains(key) {
                     .missed
                 } else {
                     item?.review == .inline ? .right : .solved
                 }
-                entries.append(HistoryEntry(course: course, target: id, kind: kind, title: item?.title, place: item?.place))
+                entries.append((at, HistoryEntry(course: course, target: id, kind: kind, title: item?.title, place: item?.place)))
             }
-            let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
             entries.sort {
-                let a = rank[$0.course] ?? order.count, b = rank[$1.course] ?? order.count
+                let a = rank[$0.entry.course] ?? order.count, b = rank[$1.entry.course] ?? order.count
                 if a != b { return a < b }
-                if $0.kind != $1.kind { return $0.kind < $1.kind }
-                return ($0.title ?? $0.target).localizedStandardCompare($1.title ?? $1.target) == .orderedAscending
+                if $0.entry.kind != $1.entry.kind { return $0.entry.kind < $1.entry.kind }
+                return $0.at != $1.at ? $0.at < $1.at : $0.entry.target < $1.entry.target
             }
-            return HistoryDay(day: day, entries: entries, reviewed: record.reviewed.count,
+            return HistoryDay(day: day, entries: entries.map(\.entry), reviewed: record.reviewed.count,
                               reviewedRight: record.reviewed.subtracting(record.reviewMissed).count,
                               activityCount: record.activityCount)
         }

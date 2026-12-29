@@ -336,6 +336,18 @@ package final class CourseModel {
         }
     }
 
+    /// Leituras e exercícios na ordem da barra lateral.
+    var path: [CourseStep] {
+        course.chapters.flatMap { chapter in
+            [CourseStep(key: Route.chapter(chapter.id).key, title: chapter.title)]
+                + chapter.exercises.map { CourseStep(key: Route.exercise($0.id).key, title: $0.title) }
+        }
+    }
+
+    var steps: CourseSteps? { CourseSteps(path, at: route.key) }
+
+    func open(step key: String) { Route(key: key).map { route = $0 } }
+
     func previousChapter(before chapter: Chapter) -> Chapter? {
         let all = course.chapters
         guard let i = all.firstIndex(of: chapter), i > 0 else { return nil }
@@ -351,6 +363,8 @@ package final class CourseModel {
     var solvedCount: Int {
         course.exercises.filter { progress.progress($0.id).solved }.count
     }
+
+    func readCount(_ chapters: [Chapter]) -> Int { chapters.count { progress.isRead($0.id) } }
 
     func solvedCount(in chapter: Chapter) -> Int {
         chapter.exercises.filter { progress.progress($0.id).solved }.count

@@ -10,7 +10,7 @@ struct HistoryPage: View {
     var body: some View {
         let lang = library.language
         let history = library.history
-        let days = HistoryTimeline.days(history.days, catalogs: library.catalogs, places: library.places, order: Courses.ids)
+        let days = HistoryTimeline.days(history.days, catalogs: library.catalogs, places: library.placeLists, order: Courses.ids)
         ScrollViewReader { proxy in
             ScrollView {
                 // Preguiçosa e filha direta da rolagem: um dia de meses atrás, ainda não montado,

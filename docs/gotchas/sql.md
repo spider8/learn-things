@@ -178,12 +178,9 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   recortar.
 - Os testes do SQL levam ~5 min (os dois idiomas), quase tudo nas correções de plano e nos
   exemplos do guia, cada uma numa cópia nova do banco.
-- **O painel ficava fechado depois de passar pela Visão geral.** O `isPresented` do
-  `.inspector` é `showInspector && !overview`, e ao entrar na Visão geral o SwiftUI devolve
-  `false` pelo `set`, que gravava a preferência. O `set` agora ignora o valor quando a rota é
-  a Visão geral, lendo `nav.route` na hora: quem recebe o `false` é o binding criado antes da
-  troca de tela, e um `let overview` capturado ainda vale `false`. Só apareceu clicando (na VM);
-  as capturas por argumento passavam `-showInspector` e escondiam o defeito.
+- **O painel fica disponível em toda tela, a Visão geral também.** Com `isPresented` igual a
+  `showInspector && !overview`, o SwiftUI devolvia `false` pelo `set` ao entrar na Visão geral, e isso
+  gravava a preferência. Uma tela sem painel próprio ganha um; não desligue o painel por rota.
 - **Confira também com "Aumentar contraste" do sistema ligado**, não só com `-appearance
   light-hc`: o azul da seleção escurece e a borda suave de rolagem some. Ícones e selos com
   cor na barra lateral usam `rowTint`, que fica branco na linha selecionada
@@ -271,8 +268,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `source: .verification` no `ResultCompare`, senão cita uma coluna que ele nunca escreveu.
 - **Erro mostrado com `localizedDescription` precisa ser `LocalizedError`.** Sem isso a tela diz só
   "SQLCore.PGError erro 1".
-- **A Visão geral não tem caminho na barra, de propósito.** Ali o texto rola por baixo da barra sem
-  fundo, e o caminho ficaria por cima dele. Vale para o SQL e o Parsers: se mudar, mude os dois.
+- **A Visão geral tem caminho na barra, como nos outros cursos.** Se o texto rolado aparecer por
+  baixo dele, o conserto é no `heroUnderToolbar`, que é de todos, e não tirar o caminho de um curso.
 - **Um desenho nativo no guia é um bloco `drawing`.** Uma edição de `tools/sql/native.mjs`, ou do arquivo do
   capítulo em `tools/sql/chapters`, põe a marca `<figure class="x-drawing" data-drawing="id" data-title="…">` no
   lugar do trecho do `guide.html`, e o `SQLUI/Figures` desenha. Teoria nova de um capítulo entra pelo mesmo arquivo.
@@ -378,3 +375,6 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Vários comandos num `exec` são uma transação só.** `VACUUM` e `CREATE INDEX CONCURRENTLY` vão sozinhos.
 - **`c33.catalogo_escrito()` conta pelo xid da transação de cima.** O que um savepoint gravou não aparece.
 - **`t_infomask & 64` não prova um `FOR UPDATE`.** `FOR SHARE` liga esse bit e o 16: compare `& 80 = 64`.
+- **Um `CREATE DATABASE` continua depois que o app fecha.** O servidor segue no ar, e o banco só aparece em
+  `pg_database` no fim: o app reaberto tentava criar o mesmo e parava num `23505`. Quem cria ou apaga banco usa
+  `StoreDatabase.administrator()`, que segura uma trava consultiva até a conexão fechar.

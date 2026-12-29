@@ -132,7 +132,11 @@ final class GlobalSearch {
     nonisolated private static func build(_ language: AppLanguage) async -> SearchIndex {
         let documents = await withTaskGroup { group in
             for entry in Courses.all {
-                group.addTask { (entry.id, entry.search(language)) }
+                group.addTask {
+                    let screens = SearchDocument.screens(of: entry.id, places: entry.places(language),
+                                                         otherPlaces: entry.places(language == .en ? .pt : .en), language: language)
+                    return (entry.id, screens + entry.search(language))
+                }
             }
             return await group.reduce(into: [CourseID: [SearchDocument]]()) { $0[$1.0] = $1.1 }
         }

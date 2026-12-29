@@ -23,6 +23,17 @@ struct ReadingPlacesTests {
         #expect(read)
     }
 
+    /// Aberta, a página ainda é baixa: as figuras não têm largura, e a tela mostra quase metade dela.
+    @Test func whatWasSeenBeforeThePageGrewIsNotAFraction() {
+        var spot = ReadingSpot()
+        let opening = spot.see(0...700, height: 1500, atEnd: false)
+        let skippedToTheEnd = spot.see(5300...6000, height: 6000, atEnd: true)
+        #expect(!opening && !skippedToTheEnd)
+        for top in stride(from: 700.0, to: 4000, by: 600) { _ = spot.see(top...top + 700, height: 6000, atEnd: false) }
+        let read = spot.see(5300...6000, height: 6000, atEnd: true)
+        #expect(read)
+    }
+
     @Test func overlappingPartsCountOnce() {
         var coverage = ReadingCoverage()
         for range in [0...0.2, 0.1...0.3, 0.6...0.8, 0.25...0.4] { coverage.see(range) }

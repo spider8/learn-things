@@ -17,8 +17,11 @@ struct ExerciseView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ExerciseHeader(session: session)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+            VStack(spacing: 0) {
+                ExerciseHeader(session: session)
+                if session.keepsOtherCode { OtherLanguageNote() }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             Divider().overlay(Theme.hairline)
             if let run = session.reviewing {
                 ReviewBanner(run: run) { session.endReview() }
@@ -176,6 +179,7 @@ struct ExerciseView: View {
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
+                .keyboardShortcut(.run)
                 .disabled(session.choice == nil || session.answered != nil)
                 .accessibilityLabel(app.t("Answer", "Responder"))
                 .help(answerHelp)
@@ -189,6 +193,7 @@ struct ExerciseView: View {
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
+                .keyboardShortcut(.run)
                 .disabled(app.runner == nil)
                 .accessibilityLabel(app.t("Run Tests", "Testar"))
                 .help(app.missingTool ?? app.spec.runTestsHelp(app.language) + " (⌘↩)")
@@ -369,9 +374,7 @@ extension ExerciseSession {
             .init(lang.t("Show Solution", "Mostrar a solução"), enabled: !predicts) { self.requestSolution() },
             .init(lang.t("Open in Playground", "Abrir no Rascunho"), enabled: opensInPlayground) { self.requestPlayground() },
             .init(fromGuide ? lang.t("Read the Guide", "Ler o guia") : lang.t("Read the Chapter", "Ler o capítulo")) { self.showChapter() },
-            .init(lang.t("Previous Exercise", "Exercício anterior"), shortcut: .previous, enabled: previousExercise != nil, startsGroup: true) { self.showPrevious() },
-            .init(lang.t("Next Exercise", "Próximo exercício"), shortcut: .next, enabled: nextExercise != nil) { self.showNext() },
-        ])
+        ] + CourseSteps.menuItems(CourseSteps(app.path, at: Route.exercise(exercise.id).key), lang) { self.app.open(step: $0) })
     }
 }
 

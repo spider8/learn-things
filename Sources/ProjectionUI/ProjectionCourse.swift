@@ -24,7 +24,10 @@ public enum ProjectionCourse {
             }
             return readings + checkpoints
         }
-        return [CoursePlace(route: Route.overview.key, title: language.t("Guided path", "Percurso guiado"))] + parts
+        return [
+            CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral")),
+            CoursePlace(route: Route.guide.key, title: language.t("Guided path", "Percurso guiado")),
+        ] + parts
             + [CoursePlace(route: Route.pocket.key, title: language.t("Pocket Projector", "Projetor de bolso"))]
     }
 
@@ -88,7 +91,8 @@ final class ProjectionHost: CourseHost {
 
     func helpItems() -> [HelpItem] {
         [
-            HelpItem(app.t("Guided path", "Percurso guiado")) { [app] in app.route = .overview },
+            HelpItem(app.t("Overview", "Visão geral")) { [app] in app.route = .overview },
+            HelpItem(app.t("Guided path", "Percurso guiado")) { [app] in app.route = .guide },
             HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.readings(.plane).first?.title ?? "")) { [app] in
                 if let first = app.readings(.plane).first { app.route = .reading(first.id) }
             },
@@ -121,26 +125,7 @@ struct ContentView: View {
         }
         .responsiveInspector(isPresented: $showInspector)
         .toolbar {
-            if let nav = stepNavigation {
-                ToolbarItemGroup(placement: .navigation) {
-                    Button(action: nav.goPrevious) {
-                        Label(nav.previousLabel, systemImage: "chevron.up")
-                    }
-                    .disabled(nav.previousTitle == nil)
-                    .help(nav.previousHelp)
-                    .accessibilityLabel(nav.previousLabel)
-                    // The toolbar keeps a button's label and help until its id changes.
-                    .id("previous-\(nav.previousHelp)")
-
-                    Button(action: nav.goNext) {
-                        Label(nav.nextLabel, systemImage: "chevron.down")
-                    }
-                    .disabled(nav.nextTitle == nil)
-                    .help(nav.nextHelp)
-                    .accessibilityLabel(nav.nextLabel)
-                    .id("next-\(nav.nextHelp)")
-                }
-            }
+            StepToolbar(CourseSteps(app.path, at: app.route.key), language: app.language) { app.open(step: $0) }
             ToolbarItem(placement: .navigation) { breadcrumb }
                 .sharedBackgroundVisibility(.hidden)
         }
@@ -158,7 +143,8 @@ struct ContentView: View {
 
     @ViewBuilder private var detail: some View {
         switch app.route {
-        case .overview: PocketView(guided: true)
+        case .overview: OverviewView()
+        case .guide: PocketView(guided: true)
         case .pocket: PocketView(guided: false)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
@@ -174,7 +160,8 @@ struct ContentView: View {
 
     @ViewBuilder private var inspector: some View {
         switch app.route {
-        case .overview: PocketInspector(guided: true)
+        case .overview: OverviewInspector()
+        case .guide: PocketInspector(guided: true)
         case .pocket: PocketInspector(guided: false)
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
@@ -185,60 +172,6 @@ struct ContentView: View {
             if let reading = app.currentReading {
                 ReadingInspector(reading: reading, course: app).id("\(reading.id)-\(app.language.rawValue)")
             }
-        }
-    }
-
-    private struct StepNav {
-        let previousLabel: String
-        let nextLabel: String
-        let previousTitle: String?
-        let nextTitle: String?
-        let previousHelp: String
-        let nextHelp: String
-        let goPrevious: () -> Void
-        let goNext: () -> Void
-    }
-
-    private var stepNavigation: StepNav? {
-        switch app.route {
-        case .checkpoint:
-            guard let cp = app.currentCheckpoint else { return nil }
-            let prev = app.checkpoint(before: cp)
-            let next = app.checkpoint(after: cp)
-            return StepNav(
-                previousLabel: app.t("Previous checkpoint", "Checkpoint anterior"),
-                nextLabel: app.t("Next checkpoint", "Próximo checkpoint"),
-                previousTitle: prev?.title,
-                nextTitle: next?.title,
-                previousHelp: prev.map {
-                    app.t("Previous checkpoint: \($0.title) (⌘[)", "Checkpoint anterior: \($0.title) (⌘[)")
-                } ?? app.t("This is the first checkpoint", "Este é o primeiro checkpoint"),
-                nextHelp: next.map {
-                    app.t("Next checkpoint: \($0.title) (⌘])", "Próximo checkpoint: \($0.title) (⌘])")
-                } ?? app.t("This is the last checkpoint", "Este é o último checkpoint"),
-                goPrevious: { if let prev { app.route = .checkpoint(prev.id) } },
-                goNext: { if let next { app.route = .checkpoint(next.id) } }
-            )
-        case .reading:
-            guard let reading = app.currentReading else { return nil }
-            let prev = app.reading(before: reading)
-            let next = app.reading(after: reading)
-            return StepNav(
-                previousLabel: app.t("Previous chapter", "Capítulo anterior"),
-                nextLabel: app.t("Next chapter", "Próximo capítulo"),
-                previousTitle: prev?.title,
-                nextTitle: next?.title,
-                previousHelp: prev.map {
-                    app.t("Previous chapter: \($0.title)", "Capítulo anterior: \($0.title)")
-                } ?? app.t("This is the first chapter", "Este é o primeiro capítulo"),
-                nextHelp: next.map {
-                    app.t("Next chapter: \($0.title)", "Próximo capítulo: \($0.title)")
-                } ?? app.t("This is the last chapter", "Este é o último capítulo"),
-                goPrevious: { if let prev { app.route = .reading(prev.id) } },
-                goNext: { if let next { app.route = .reading(next.id) } }
-            )
-        case .overview, .pocket:
-            return nil
         }
     }
 
@@ -255,7 +188,8 @@ struct ContentView: View {
 
     private var breadcrumb: some View {
         let (section, title, counter): (String, String, String?) = switch app.route {
-        case .overview: (CourseID.projection.title(app.language), app.t("Guided path", "Percurso guiado"), nil)
+        case .overview: (CourseID.projection.title(app.language), app.t("Overview", "Visão geral"), nil)
+        case .guide: (CourseID.projection.title(app.language), app.t("Guided path", "Percurso guiado"), nil)
         case .pocket: (app.t("Lab", "Laboratório"), app.t("Pocket Projector", "Projetor de bolso"), nil)
         case .checkpoint:
             (partName, app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "", nil)
@@ -300,16 +234,20 @@ struct Sidebar: View {
         ScrollViewReader { proxy in
             List(selection: Binding(get: { app.route }, set: { if let r = $0 { app.route = r } })) {
                 NavigationLink(value: Route.overview) {
-                    SidebarLabel(title: app.t("Guided path", "Percurso guiado"), symbol: "house")
+                    SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
                 }
                 .id(Route.overview)
+                NavigationLink(value: Route.guide) {
+                    SidebarLabel(title: app.t("Guided path", "Percurso guiado"), symbol: "signpost.right")
+                }
+                .id(Route.guide)
                 ForEach(ProjectionPart.allCases, id: \.self) { part in
-                    Section(app.t("Part \(part.number) · ", "Parte \(part.number) · ") + part.title(app.language)) {
+                    SidebarGroup(app.t("Part \(part.number) · ", "Parte \(part.number) · ") + part.title(app.language)) {
                         chapters(app.readings(part))
                         checkpoints(app.book(part).checkpoints)
                     }
                 }
-                Section(app.t("Lab", "Laboratório")) {
+                SidebarGroup(app.t("Lab", "Laboratório")) {
                     NavigationLink(value: Route.pocket) {
                         SidebarLabel(title: app.t("Pocket Projector", "Projetor de bolso"), symbol: "cube")
                     }
@@ -339,9 +277,7 @@ struct Sidebar: View {
                         Spacer(minLength: 4)
                         SidebarBookmark(route: Route.reading(reading.id).key)
                         if app.progress.isRead(reading.id) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .rowTint(Theme.pass)
-                                .accessibilityLabel(app.t("read", "lido"))
+                            ReadMark()
                         }
                     }
                 } icon: {

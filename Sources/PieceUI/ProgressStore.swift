@@ -41,6 +41,8 @@ package final class PieceProgressStore {
 
     package func flush() { file.flush() }
 
+    func hasCodeInOtherLanguage(_ id: String) -> Bool { file.hasCodeInOtherLanguage(id) }
+
     package func progress(_ id: String) -> CheckpointProgress { state.checkpoints[id] ?? CheckpointProgress() }
 
     package func update(_ id: String, _ change: (inout CheckpointProgress) -> Void) {

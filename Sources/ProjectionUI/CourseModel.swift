@@ -13,12 +13,15 @@ enum Route: Hashable {
     case overview
     case checkpoint(String)
     case reading(String)
+    /// O percurso guiado: uma etapa por peça, com aposta, conta e desenho.
+    case guide
     /// O Projetor de bolso.
     case pocket
 
     var key: String {
         switch self {
         case .overview: "welcome"
+        case .guide: "guide"
         case .pocket: "pocket"
         case .checkpoint(let id): Checkpoint.route(id)
         case .reading(let id): Reading.route(id)
@@ -28,6 +31,7 @@ enum Route: Hashable {
     init?(key: String) {
         switch key {
         case "welcome": self = .overview
+        case "guide": self = .guide
         case "pocket": self = .pocket
         default:
             if key.hasPrefix("checkpoint:") {
@@ -80,12 +84,10 @@ final class CourseModel {
 
     var readingJump: String?
     var confirmingReset = false
+    /// A peça escolhida no mapa da Visão geral.
+    var mapPiece = "plane"
 
     @ObservationIgnored private var sessions: [String: CheckpointSession] = [:]
-
-    var nextCheckpoint: Checkpoint? {
-        allCheckpoints.first { !progress.progress($0.id).solved }
-    }
 
     func book(_ part: ProjectionPart) -> CheckpointBook { books[part]! }
     func readings(_ part: ProjectionPart) -> [Reading] { readings[part] ?? [] }
@@ -105,7 +107,7 @@ final class CourseModel {
         switch route {
         case .checkpoint: currentCheckpoint.flatMap { ProjectionPart(rawValue: $0.part) }
         case .reading(let id): ProjectionPart.allCases.first { part in readings(part).contains { $0.id == id } }
-        case .overview, .pocket: nil
+        case .overview, .guide, .pocket: nil
         }
     }
 
@@ -184,6 +186,7 @@ final class CourseModel {
         // `-view 9` abre o percurso guiado naquela etapa; com `-step 3`, no estágio 3 do globo.
         if let view = launch.view, let step = Int(view), (1...13).contains(step) {
             lab.go(to: step)
+            if route == .overview { route = .guide }
             if step == 10, let stage = launch.step, (1...4).contains(stage) {
                 lab.enterGlobe()
                 lab.guided.globe.stage = stage
@@ -224,7 +227,7 @@ final class CourseModel {
             default: if let code = try? String(contentsOfFile: what, encoding: .utf8) { session.code = code }
             }
             session.runTests()
-        case .pocket, .overview:
+        case .pocket, .guide, .overview:
             // `-test solution` no projetor: as soluções entram como peças do aluno, em uso.
             if what == "solution" { installSolutions() }
         case .reading:
@@ -275,7 +278,7 @@ extension CourseModel: PieceCourse {
     func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
         PieceAction(title: t("Experiment", "Experimentar"), symbol: "cube") {
             self.lab.go(to: checkpoint.number)
-            self.route = .overview
+            self.route = .guide
         }
     }
 

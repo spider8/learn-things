@@ -14,6 +14,13 @@ public struct ReadingCoverage: Equatable, Sendable {
         seen.append(merged)
     }
 
+    /// As mesmas partes numa página que passou a ter outra altura.
+    mutating func scale(by factor: Double) {
+        let old = seen
+        seen = []
+        old.forEach { see($0.lowerBound * factor...$0.upperBound * factor) }
+    }
+
     public var fraction: Double { seen.reduce(0) { $0 + $1.upperBound - $1.lowerBound } }
 }
 
@@ -25,8 +32,18 @@ public struct ReadingSpot: Equatable, Sendable {
     public var row: String?
     private var coverage = ReadingCoverage()
     private var finished = false
+    private var height: Double?
 
     public init() {}
+
+    /// O mesmo em pontos, numa página de `height` pontos. A página cresce logo depois de abrir, quando
+    /// as figuras ganham largura: o que se viu nela vale os pontos vistos, e não a fração que eles eram
+    /// da página ainda baixa, que contava como lido um capítulo aberto e pulado até o fim.
+    public mutating func see(_ range: ClosedRange<Double>, height: Double, atEnd: Bool) -> Bool {
+        if let old = self.height, old != height { coverage.scale(by: old / height) }
+        self.height = height
+        return see(range.lowerBound / height...range.upperBound / height, atEnd: atEnd)
+    }
 
     /// O que está à vista agora, e se o fim do capítulo está. Devolve `true` na hora em que o
     /// capítulo passa a contar como lido: o fim à vista e pelo menos metade do texto vista, porque

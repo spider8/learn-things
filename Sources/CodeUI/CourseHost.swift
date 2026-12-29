@@ -127,7 +127,8 @@ struct ContentView: View {
         .responsiveInspector(isPresented: $showInspector)
         .focusedSceneValue(\.hasInspector, true)
         .toolbar {
-            exerciseSteps
+            // ‹ › são só o histórico, e o app os põe; estas andam na ordem da barra lateral.
+            StepToolbar(app.steps, language: app.language) { app.open(step: $0) }
             ToolbarItem(placement: .navigation) { breadcrumb }
                 .sharedBackgroundVisibility(.hidden)
         }
@@ -168,33 +169,6 @@ struct ContentView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private var exerciseSteps: some ToolbarContent {
-        // ‹ › são só o histórico, e o app os põe; o exercício vizinho fica com as setas da ordem em que
-        // eles aparecem na barra lateral.
-        if case .exercise = app.route, let exercise = app.currentExercise {
-            let prev = app.course.previous(before: exercise)
-            let next = app.course.next(after: exercise)
-            ToolbarItemGroup(placement: .navigation) {
-                Button { if let prev { app.route = .exercise(prev.id) } } label: {
-                    Label(app.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.up")
-                }
-                .disabled(prev == nil)
-                .help(prev.map { app.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
-                      ?? app.t("This is the first exercise", "Este é o primeiro exercício"))
-                // A barra guarda o rótulo e a dica do botão até o `id` mudar.
-                .id("previous-\(app.route.key)-\(app.language.rawValue)")
-                Button { if let next { app.route = .exercise(next.id) } } label: {
-                    Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.down")
-                }
-                .disabled(next == nil)
-                .help(next.map { app.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
-                      ?? app.t("This is the last exercise", "Este é o último exercício"))
-                .id("next-\(app.route.key)-\(app.language.rawValue)")
-            }
-        }
-    }
-
     private var breadcrumb: some View {
         let (section, title, counter): (String, String, String?) = switch app.route {
         case .overview:
@@ -219,7 +193,7 @@ struct ContentView: View {
     private var breadcrumbLimit: CGFloat {
         switch app.route {
         case .overview: min(460, max(180, detailWidth - 240))
-        case .chapter: min(560, max(220, detailWidth - 220))
+        case .chapter: min(560, max(160, detailWidth - 300))
         case .playground: min(340, max(160, detailWidth - 400))
         case .exercise: detailWidth < 820 ? 180 : min(420, max(180, detailWidth - 520))
         }
@@ -272,7 +246,7 @@ struct Sidebar: View {
             }
             .id(Route.playground)
             ForEach(app.course.chapters) { chapter in
-                Section {
+                SidebarGroup(Chapter.listName(chapter.part, number: chapter.number, title: chapter.title, language: app.language)) {
                     NavigationLink(value: Route.chapter(chapter.id)) {
                         Label {
                             HStack(spacing: 6) {
@@ -280,9 +254,7 @@ struct Sidebar: View {
                                 Spacer(minLength: 4)
                                 SidebarBookmark(route: Route.chapter(chapter.id).key)
                                 if app.progress.isRead(chapter.id) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .rowTint(Theme.pass)
-                                        .accessibilityLabel(app.t("read", "lido"))
+                                    ReadMark()
                                 }
                             }
                         } icon: {
@@ -297,9 +269,6 @@ struct Sidebar: View {
                         }
                         .id(Route.exercise(exercise.id))
                     }
-                } header: {
-                    Text(Chapter.listName(chapter.part, number: chapter.number, title: chapter.title, language: app.language))
-                        .foregroundStyle(Theme.secondary)
                 }
             }
         }

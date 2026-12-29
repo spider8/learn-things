@@ -160,26 +160,7 @@ struct ContentView: View {
         }
         .responsiveInspector(isPresented: $showInspector)
         .toolbar {
-            if let nav = stepNavigation {
-                ToolbarItemGroup(placement: .navigation) {
-                    Button(action: nav.goPrevious) {
-                        Label(nav.previousLabel, systemImage: "chevron.up")
-                    }
-                    .disabled(nav.previousTitle == nil)
-                    .help(nav.previousHelp)
-                    .accessibilityLabel(nav.previousLabel)
-                    // The toolbar keeps a button's label and help until its id changes.
-                    .id("previous-\(nav.previousHelp)")
-
-                    Button(action: nav.goNext) {
-                        Label(nav.nextLabel, systemImage: "chevron.down")
-                    }
-                    .disabled(nav.nextTitle == nil)
-                    .help(nav.nextHelp)
-                    .accessibilityLabel(nav.nextLabel)
-                    .id("next-\(nav.nextHelp)")
-                }
-            }
+            StepToolbar(CourseSteps(app.path, at: app.route.key), language: app.language) { app.open(step: $0) }
             ToolbarItem(placement: .navigation) { breadcrumb }
                 .sharedBackgroundVisibility(.hidden)
         }
@@ -230,60 +211,6 @@ struct ContentView: View {
             if let reading = app.currentReading {
                 ReadingInspector(reading: reading, course: app).id("\(reading.id)-\(app.language.rawValue)")
             }
-        }
-    }
-
-    private struct StepNav {
-        let previousLabel: String
-        let nextLabel: String
-        let previousTitle: String?
-        let nextTitle: String?
-        let previousHelp: String
-        let nextHelp: String
-        let goPrevious: () -> Void
-        let goNext: () -> Void
-    }
-
-    private var stepNavigation: StepNav? {
-        switch app.route {
-        case .checkpoint:
-            guard let cp = app.currentCheckpoint else { return nil }
-            let prev = app.checkpoint(before: cp)
-            let next = app.checkpoint(after: cp)
-            return StepNav(
-                previousLabel: app.t("Previous checkpoint", "Checkpoint anterior"),
-                nextLabel: app.t("Next checkpoint", "Próximo checkpoint"),
-                previousTitle: prev?.title,
-                nextTitle: next?.title,
-                previousHelp: prev.map {
-                    app.t("Previous checkpoint: \($0.title) (⌘[)", "Checkpoint anterior: \($0.title) (⌘[)")
-                } ?? app.t("This is the first checkpoint", "Este é o primeiro checkpoint"),
-                nextHelp: next.map {
-                    app.t("Next checkpoint: \($0.title) (⌘])", "Próximo checkpoint: \($0.title) (⌘])")
-                } ?? app.t("This is the last checkpoint", "Este é o último checkpoint"),
-                goPrevious: { if let prev { app.route = .checkpoint(prev.id) } },
-                goNext: { if let next { app.route = .checkpoint(next.id) } }
-            )
-        case .reading:
-            guard let reading = app.currentReading else { return nil }
-            let prev = app.reading(before: reading)
-            let next = app.reading(after: reading)
-            return StepNav(
-                previousLabel: app.t("Previous chapter", "Capítulo anterior"),
-                nextLabel: app.t("Next chapter", "Próximo capítulo"),
-                previousTitle: prev?.title,
-                nextTitle: next?.title,
-                previousHelp: prev.map {
-                    app.t("Previous chapter: \($0.title)", "Capítulo anterior: \($0.title)")
-                } ?? app.t("This is the first chapter", "Este é o primeiro capítulo"),
-                nextHelp: next.map {
-                    app.t("Next chapter: \($0.title)", "Próximo capítulo: \($0.title)")
-                } ?? app.t("This is the last chapter", "Este é o último capítulo"),
-                goPrevious: { if let prev { app.route = .reading(prev.id) } },
-                goNext: { if let next { app.route = .reading(next.id) } }
-            )
-        default:
-            return nil
         }
     }
 
@@ -346,7 +273,7 @@ struct Sidebar: View {
 
     /// How many pieces, of the stack and of HTTP, have passed every test.
     private var progress: some View {
-        let all = app.requiredCheckpoints
+        let all = app.requiredPieces
         let solved = all.filter { app.progress.progress($0.id).solved }.count
         return SidebarProgress(
             value: Double(solved), total: Double(max(all.count, 1)),
@@ -362,10 +289,10 @@ struct Sidebar: View {
                     SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
                 }
                 .id(Route.overview)
-                Section(app.t("Fundamentals", "Fundamentos")) {
+                SidebarGroup(app.t("Fundamentals", "Fundamentos")) {
                     chapters(app.readings)
                 }
-                Section(app.t("Build Your Stack", "Construa sua pilha")) {
+                SidebarGroup(app.t("Build Your Stack", "Construa sua pilha")) {
                     ForEach(app.book.checkpoints) { checkpoint in
                         NavigationLink(value: Route.checkpoint(checkpoint.id)) {
                             CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
@@ -373,7 +300,7 @@ struct Sidebar: View {
                         .id(Route.checkpoint(checkpoint.id))
                     }
                 }
-                Section(app.t("Lab", "Laboratório")) {
+                SidebarGroup(app.t("Lab", "Laboratório")) {
                     NavigationLink(value: Route.network) {
                         SidebarLabel(title: app.t("Pocket Network", "Rede de bolso"), symbol: "point.3.connected.trianglepath.dotted")
                     }
@@ -399,10 +326,10 @@ struct Sidebar: View {
                     }
                     .id(Route.challenges)
                 }
-                Section(app.t("HTTP from Scratch", "HTTP do zero")) {
+                SidebarGroup(app.t("HTTP from Scratch", "HTTP do zero")) {
                     chapters(app.httpReadings)
                 }
-                Section(app.t("Build HTTP", "Construa o HTTP")) {
+                SidebarGroup(app.t("Build HTTP", "Construa o HTTP")) {
                     ForEach(app.httpBook.checkpoints) { checkpoint in
                         NavigationLink(value: Route.checkpoint(checkpoint.id)) {
                             CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
@@ -414,7 +341,7 @@ struct Sidebar: View {
                     }
                     .id(Route.httpClient)
                 }
-                Section(app.t("Beyond CS 144 (Optional)", "Além do CS 144 (opcional)")) {
+                SidebarGroup(app.t("Beyond CS 144 (Optional)", "Além do CS 144 (opcional)")) {
                     ForEach(app.beyondBook.checkpoints) { checkpoint in
                         NavigationLink(value: Route.checkpoint(checkpoint.id)) {
                             CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
@@ -437,9 +364,7 @@ struct Sidebar: View {
                         Spacer(minLength: 4)
                         SidebarBookmark(route: Route.reading(reading.id).key)
                         if app.progress.isRead(reading.id) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .rowTint(Theme.pass)
-                                .accessibilityLabel(app.t("read", "lido"))
+                            ReadMark()
                         }
                     }
                 } icon: {

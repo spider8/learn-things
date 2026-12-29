@@ -112,7 +112,7 @@ private struct ReadingTracker: ViewModifier {
         var spot = places[key]
         spot.offset = now.top
         // O fim é o rodapé começando a aparecer, e não a última linha dele.
-        let isRead = spot.see(now.top / now.content...max(bottom, now.top) / now.content,
+        let isRead = spot.see(now.top...max(bottom, now.top), height: now.content,
                               atEnd: bottom >= now.content - max(80, now.height * 0.25))
         places[key] = spot
         if isRead { finished() }

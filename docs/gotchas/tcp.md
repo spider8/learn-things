@@ -239,7 +239,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   nome ao espaço de coordenadas (`PlotScale.space`).
 - **Peça a mais entra em `Part.beyond`, e não no livro do TCP.** O "n de 6 peças são suas", a barra de
   progresso e o "A pilha está completa" contam o livro inteiro: três peças opcionais nele fariam um
-  curso acabado voltar a 6 de 9. `requiredCheckpoints` é o que conta, e `networkBooks` diz quais peças
+  curso acabado voltar a 6 de 9. `requiredPieces` é o que conta, e `networkBooks` diz quais peças
   rodam na rede. Sem ele, a rede anunciaria como "Suas" um checksum que ninguém chama.
 - **O quadro que espera na fila só vira evento quando sai dela.** A tela anima do `send` até o `arrive`:
   com o `send` na hora em que ele entrou na fila, 11 quadros atravessariam a wan juntos e cada vez mais

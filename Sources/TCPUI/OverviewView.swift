@@ -9,12 +9,11 @@ import TCPCore
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                heroHeader
+                hero
                 VStack(alignment: .leading, spacing: 20) {
                     continueCard
                     StackMap()
@@ -36,48 +35,10 @@ struct OverviewView: View {
         .task { await app.lab.loadIfStale() }
     }
 
-    /// Top hero banner tinted with TCP's course color and `.backgroundExtensionEffect()`,
-    /// giving color depth under the Liquid Glass sidebar in both appearances.
-    private var heroHeader: some View {
-        let washOpacity = scheme == .dark ? 0.22 : 0.14
-        let all = app.requiredCheckpoints
-        let solved = all.filter { app.progress.progress($0.id).solved }.count
-        return ZStack(alignment: .bottomLeading) {
-            LinearGradient(
-                stops: [
-                    .init(color: CourseID.tcp.color.opacity(washOpacity), location: 0),
-                    .init(color: CourseID.tcp.color.opacity(washOpacity * 0.45), location: 0.55),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .backgroundExtensionEffect()
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text(CourseID.tcp.title(app.language))
-                    .font(Theme.display(min(scale, 1.45)))
-                    .tracking(-0.4)
-                    .foregroundStyle(Theme.text)
-                Text(CourseID.tcp.tagline(app.language))
-                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 12) {
-                    ZeroSafeProgressBar(value: Double(solved), total: Double(max(all.count, 1)), tint: CourseID.tcp.color, height: 6)
-                        .frame(maxWidth: 220)
-                    Text(app.t("\(solved) of \(all.count) pieces built", "\(solved) de \(all.count) peças construídas"))
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(Theme.secondary)
-                }
-                .padding(.top, 2)
-            }
-            .padding(.horizontal, 28)
-            .padding(.top, 74)
-            .padding(.bottom, 20)
-            .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
+    private var hero: some View {
+        let (stack, http) = (app.book.checkpoints.count, app.httpBook.checkpoints.count)
+        return PieceHero(app, tagline: CourseID.tcp.tagline(app.language),
+                         detail: app.t("\(stack) in the stack, \(http) in HTTP", "\(stack) da pilha, \(http) do HTTP"))
     }
 
     /// A `Grid` rather than `LazyVGrid` so every card in a row matches height.
@@ -162,39 +123,15 @@ struct OverviewView: View {
         }
     }
 
-    @ViewBuilder private var continueCard: some View {
-        if let next = app.nextCheckpoint {
-            let saved = app.progress.progress(next.id)
-            ShortcutCard(
-                course: .tcp,
-                symbol: "arrow.right.circle.fill",
-                title: app.progress.hasStarted
-                    ? app.t("Continue: \(next.title)", "Continuar: \(next.title)")
-                    : app.t("Start: \(next.title)", "Começar: \(next.title)"),
-                text: saved.total > 0 && !saved.solved
-                    ? app.t(
-                        "\(saved.passed) of \(saved.total) tests passing. \(next.concept.prefix(1).uppercased() + next.concept.dropFirst()).",
-                        "\(saved.passed) de \(saved.total) testes passando. \(next.concept.prefix(1).uppercased() + next.concept.dropFirst())."
-                    )
-                    : "Checkpoint \(next.number): \(next.concept).",
-                prominent: true
-            ) { app.route = .checkpoint(next.id) }
-        } else if let next = app.nextHTTPCheckpoint {
-            ShortcutCard(
-                course: .tcp,
-                symbol: "arrow.right.circle.fill",
-                title: app.t("The stack is yours. Next, HTTP: \(next.title)", "A pilha é sua. Agora o HTTP: \(next.title)"),
-                text: "HTTP \(next.number): \(next.concept).",
-                prominent: true
-            ) { app.route = .checkpoint(next.id) }
-        } else {
+    private var continueCard: some View {
+        ResumeCards(app) {
             ShortcutCard(
                 course: .tcp,
                 symbol: "checkmark.seal.fill",
                 title: app.t("The stack and the server are yours", "A pilha e o servidor são seus"),
                 text: app.t(
-                    "All \(app.requiredCheckpoints.count) pieces passed every test. Turn on My pieces in the HTTP Client and watch a page cross your whole stack.",
-                    "As \(app.requiredCheckpoints.count) peças passaram em todos os testes. Ligue Minhas peças no Cliente HTTP e veja uma página atravessar a sua pilha inteira."
+                    "All \(app.requiredPieces.count) pieces passed every test. Turn on My pieces in the HTTP Client and watch a page cross your whole stack.",
+                    "As \(app.requiredPieces.count) peças passaram em todos os testes. Ligue Minhas peças no Cliente HTTP e veja uma página atravessar a sua pilha inteira."
                 ),
                 prominent: true
             ) { app.route = .httpClient }
@@ -226,20 +163,9 @@ private struct StackMap: View {
     @State private var width = CGFloat.infinity
 
     var body: some View {
-        let mine = app.book.checkpoints.filter { app.status($0).isMine }.count
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(app.t("Your stack map", "Mapa da sua pilha"))
-                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4, weight: .bold))
-                    .foregroundStyle(Stage.text)
-                Spacer()
-                Text(app.t(
-                    "\(mine) of \(app.book.checkpoints.count) pieces are yours",
-                    "\(mine) de \(app.book.checkpoints.count) peças são suas"
-                ))
-                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(mine > 0 ? Theme.pass : Stage.muted)
-            }
+            PieceMapHeader(app.t("Your stack map", "Mapa da sua pilha"), app: app, pieces: app.book.checkpoints,
+                           noun: app.t("stack pieces", "peças da pilha"))
             if width >= 640 {
                 HStack(alignment: .top, spacing: 16) {
                     ends.frame(maxWidth: .infinity)
@@ -453,29 +379,6 @@ private struct LinksMap: View {
 
 private func * (point: CGPoint, scale: CGFloat) -> CGPoint {
     CGPoint(x: point.x * scale, y: point.y * scale)
-}
-
-private struct StatusLegend: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            item(.mine, lang.t("passes every test", "passa em todos os testes"))
-            item(.mineEarlier, lang.t("your last version that passed; the code changed since", "a sua última versão que passou; o código mudou depois"))
-            item(.building, lang.t("started; some tests still fail", "começada; algum teste ainda falha"))
-            item(.reference, lang.t("the built-in piece, until you write your own", "a do curso, até você escrever a sua"))
-        }
-        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
-        .foregroundStyle(Theme.secondary)
-    }
-
-    private func item(_ status: PieceStatus, _ text: String) -> some View {
-        HStack(spacing: 6) {
-            StatusBadge(status: status)
-            Text(text)
-        }
-    }
 }
 
 /// Overview inspector: details for the piece selected on the stack map.

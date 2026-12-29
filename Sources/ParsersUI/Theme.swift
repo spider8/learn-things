@@ -19,8 +19,6 @@ extension Theme {
     static let onLink = Color.adaptive(dark: 0x0A0E16, light: 0xFFFFFF)
     /// Painel afundado dentro de um cartão: campo de entrada, bloco de código, subpainel.
     static let inset = Color(nsColor: .well(dark: 0.22, light: 0.04))
-    /// O selo de lido e a barra de progresso: verde cheio com a marca branca por cima.
-    static let readMark = Color.adaptive(dark: 0x2F9E4C, light: 0x248A3D)
     /// Fundo das linhas marcadas no editor: a do erro e a da chamada escolhida no rastro.
     static let failWash = Color(nsColor: .adaptive(dark: NSColor(hex: 0xFF847D, alpha: 0.18), light: NSColor(hex: 0xC4302B, alpha: 0.12)))
     static let linkWash = Color(nsColor: .adaptive(dark: NSColor(hex: 0x7DB2FF, alpha: 0.2), light: NSColor(hex: 0x0058C7, alpha: 0.12)))

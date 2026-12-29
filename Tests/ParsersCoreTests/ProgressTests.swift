@@ -42,7 +42,7 @@ private func fileName(_ language: AppLanguage) -> String {
     store.visit("exercise:json", recent: true)
     store.update("json") { $0.code = "function parse() {}"; $0.solved = true }
     store.grammar = "a = \"x\" ;"
-    store.markRead("introducao")
+    store.setRead("introducao", true)
     store.autoRun = false
     store.switchLanguage(to: .en)
     store.update("hora") { $0.hintsShown = 2 }
@@ -74,4 +74,22 @@ private func fileName(_ language: AppLanguage) -> String {
     let saved = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: home.appendingPathComponent(fileName(.en))))
     #expect(saved.lastRoute == "exercise:json")
     #expect(saved.recent.map(\.route) == ["exercise:json"])
+}
+
+/// Desmarcar vale nos dois idiomas e continua valendo quando o app reabre.
+@MainActor
+@Test func aChapterCanBeMarkedAsUnread() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent("parsers-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: home) }
+    let store = ProgressStore(language: .pt, launch: LaunchOptions(defaults: UserDefaults()), directory: home)
+    store.setRead("pratt", true)
+    store.setRead("lexico", true)
+    store.switchLanguage(to: .en)
+    #expect(store.state.visitedChapters == ["pratt", "lexico"])
+    store.setRead("pratt", false)
+    store.flush()
+    for language in AppLanguage.allCases {
+        let reopened = ProgressStore(language: language, launch: LaunchOptions(defaults: UserDefaults()), directory: home)
+        #expect(reopened.state.visitedChapters == ["lexico"], "\(language.rawValue)")
+    }
 }

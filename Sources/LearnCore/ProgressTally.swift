@@ -24,7 +24,7 @@ public struct ProgressTally: Sendable, Equatable {
     public let started: Bool
 
     /// A chave da Visão geral nas rotas de todos os cursos, a que o progresso grava.
-    private static let overviewRoute = "welcome"
+    static let overviewRoute = "welcome"
 
     public init(items: [String], solved: Set<String>, touched: Bool = false) {
         total = items.count

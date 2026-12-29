@@ -30,7 +30,7 @@ public final class StoreDatabase: Sendable {
         let lang = language
         progress(lang.t("Starting PostgreSQL", "Iniciando o PostgreSQL"), 0)
         try server.start()
-        let admin = try server.connect(database: "postgres", applicationName: "Learn Things · admin")
+        let admin = try administrator()
         let marker = try admin.execNow("""
             SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = '\(Self.template)'
             """).result.rows.first?.first ?? nil
@@ -64,8 +64,20 @@ public final class StoreDatabase: Sendable {
         try server.connect(database: database ?? Self.name, applicationName: "Learn Things · \(purpose)")
     }
 
+    /// A conexão que cria e apaga os bancos, uma por vez no servidor inteiro. Quem fecha o app no meio
+    /// da preparação deixa o servidor no ar terminando o `CREATE DATABASE`, que ainda não aparece em
+    /// `pg_database`: a abertura seguinte tentava criar o mesmo banco e parava num 23505 cru. A trava
+    /// é da sessão, e o servidor a solta quando percebe que o app anterior se foi.
+    private func administrator() throws -> PGConnection {
+        let admin = try server.connect(database: "postgres", applicationName: "Learn Things · admin")
+        try admin.execNow("SELECT pg_advisory_lock(\(Self.administrationLock))")
+        return admin
+    }
+
+    private static let administrationLock = 7_105_116
+
     private func copyTemplate(to database: String, _ admin: PGConnection? = nil) throws {
-        let admin = try admin ?? server.connect(database: "postgres", applicationName: "Learn Things · admin")
+        let admin = try admin ?? administrator()
         try admin.execNow("DROP DATABASE IF EXISTS \(database) WITH (FORCE)")
         // FILE_COPY copia os arquivos sem passar os ~350 MB pelo WAL.
         try admin.execNow("CREATE DATABASE \(database) TEMPLATE \(Self.template) STRATEGY FILE_COPY")

@@ -167,12 +167,9 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   continua genérico no Dock mesmo depois de ganhar um, porque `rm -rf` e recompilar no mesmo
   lugar não avisa o sistema. Regra: o `build.sh` roda `lsregister -f` no `Learn Things.app`
   depois de assinar; para um Dock que já guardou o genérico, `killall Dock` e reabrir o app.
-- **O painel ficava fechado depois de passar pela Visão geral.** O `isPresented` do
-  `.inspector` é `showInspector && !overview`, e ao entrar na Visão geral o SwiftUI devolve
-  `false` pelo `set`, que gravava a preferência. O `set` agora ignora o valor quando a rota é
-  a Visão geral, lendo `nav.route` na hora: quem recebe o `false` é o binding criado antes da
-  troca de tela, e um `let overview` capturado ainda vale `false`. Só apareceu clicando (na VM);
-  as capturas por argumento passavam `-showInspector` e escondiam o defeito.
+- **O painel fica disponível em toda tela, a Visão geral também.** Com `isPresented` igual a
+  `showInspector && !overview`, o SwiftUI devolvia `false` pelo `set` ao entrar na Visão geral, e isso
+  gravava a preferência. Uma tela sem painel próprio ganha um; não desligue o painel por rota.
 - **O Experimentar se refaz junto com os testes.** O rastro na tela era do código de antes:
   depois de carregar a solução ou recomeçar, continuava mostrando as chamadas antigas, e o
   clique numa caixa apontava para linhas do código novo. `runTests` agora refaz o rastro com

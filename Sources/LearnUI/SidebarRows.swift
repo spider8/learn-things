@@ -52,6 +52,22 @@ public struct SidebarLabel: View {
     }
 }
 
+/// Um grupo da barra lateral com título. O cinza que o sistema dá ao título de um `Section("…")` fica
+/// em 2,2:1 sobre o fundo claro.
+public struct SidebarGroup<Content: View>: View {
+    private let title: String
+    private let content: Content
+
+    public init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    public var body: some View {
+        Section { content } header: { Text(title).foregroundStyle(Theme.secondary) }
+    }
+}
+
 /// O rodapé da barra lateral: quanto do curso já foi feito. `summary` é o que cada curso conta
 /// ("3 de 10 peças", "42 %"), à direita do título e lido pelo VoiceOver.
 public struct SidebarProgress: View {

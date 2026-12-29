@@ -48,6 +48,8 @@ package struct SavedState: Codable {
 }
 
 extension SavedState: BilingualProgress {
+    package func hasCode(_ id: String) -> Bool { exercises[id]?.code != nil }
+
     package var shared: SharedProgress {
         get {
             SharedProgress(items: exercises.mapValues {
@@ -109,6 +111,8 @@ package final class ProgressStore {
 
     package func flush() { file.flush() }
 
+    package func hasCodeInOtherLanguage(_ id: String) -> Bool { file.hasCodeInOtherLanguage(id) }
+
     package func progress(_ id: String) -> ExerciseProgress { state.exercises[id] ?? ExerciseProgress() }
 
     package func update(_ id: String, _ change: (inout ExerciseProgress) -> Void) {
@@ -141,9 +145,9 @@ package final class ProgressStore {
         set { state.grammar = newValue == CalcGrammar.source(for: language) ? nil : newValue; scheduleSave() }
     }
 
-    package func markRead(_ chapter: String) {
-        guard !state.visitedChapters.contains(chapter) else { return }
-        state.visitedChapters.insert(chapter)
+    package func setRead(_ chapter: String, _ read: Bool) {
+        guard state.visitedChapters.contains(chapter) != read else { return }
+        if read { state.visitedChapters.insert(chapter) } else { state.visitedChapters.remove(chapter) }
         scheduleSave()
     }
 

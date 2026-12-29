@@ -295,7 +295,8 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   rola de novo 300 ms depois, com as linhas já medidas.
 - **O botão do painel é um só, o `InspectorToggle` do LearnUI.** Cada curso tinha o seu (o
   Parsers com outro símbolo, o TCP sem a cor de destaque), e na mesma janela isso aparece.
-  Peça comum da moldura vai para o LearnUI, nunca para uma cópia por curso.
+  Peça comum da moldura vai para o LearnUI, nunca para uma cópia por curso. As Visões gerais dos
+  cursos de peças saem do `PieceUI/PieceOverview.swift` pelo mesmo motivo.
 
 ## Tabelas e atalhos
 
@@ -305,8 +306,12 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   .infinity, alignment:)`; o `SchemaView` usa um `HStack` por linha.
 - **Um `KeyHint(keys: "⌘↩")` não faz nada sozinho.** O editor (`EditorViews.swift`) só trata o
   ⌘↩ quando é o primeiro respondedor, então com o foco na barra lateral o botão mentia. Em tela
-  com um editor só, o botão leva `.keyboardShortcut(.return, modifiers: .command)`; em página com
+  com um editor só, o botão leva `.keyboardShortcut(.run)`; em página com
   vários cartões (exemplos, exercícios do guia), o atalho fica no editor de cada um.
+- **Um `Text(…).fixedSize()` numa página que rola alarga a página inteira.** A legenda das peças, a 150% na
+  janela mínima, cortava a Visão geral dos dois lados. Frase quebra: `fixedSize(horizontal: false, vertical: true)`.
+- **Um `Text` que é só um link quebra a linha centralizado.** Pede `.multilineTextAlignment(.leading)`; o `ProseText`
+  já tem.
 
 ## Responsividade
 

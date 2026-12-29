@@ -44,3 +44,8 @@ extension Route {
 }
 
 typealias Navigator = RouteNavigator<Route>
+
+extension RouteNavigator<Route> {
+    /// Abre a tela vizinha que as setas e o ⌘[ ⌘] escolheram.
+    func open(step key: String) { Route(key: key).map { go($0) } }
+}

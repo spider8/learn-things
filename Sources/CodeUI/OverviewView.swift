@@ -268,8 +268,11 @@ struct OverviewInspector: View {
                 ToolchainStatus()
                 VStack(alignment: .leading, spacing: 10) {
                     LabelText(app.t("Your progress", "Seu progresso"))
-                    progressRow(app.t("Chapters read", "Capítulos lidos"), app.course.chapters.filter { app.progress.isRead($0.id) }.count, app.course.chapters.count)
-                    progressRow(app.t("Exercises solved", "Exercícios resolvidos"), app.solvedCount, app.course.exercises.count)
+                    ProgressRow(app.t("Chapters read", "Capítulos lidos"), app.readCount(app.course.lessons), of: app.course.lessons.count)
+                    if !app.course.guides.isEmpty {
+                        ProgressRow(app.t("Deep guides read", "Guias a fundo lidos"), app.readCount(app.course.guides), of: app.course.guides.count)
+                    }
+                    ProgressRow(app.t("Exercises solved", "Exercícios resolvidos"), app.solvedCount, of: app.course.exercises.count)
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     LabelText(app.t("How it works", "Como funciona"))
@@ -280,20 +283,6 @@ struct OverviewInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
-    }
-
-    private func progressRow(_ title: String, _ done: Int, _ total: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(title).foregroundStyle(Theme.prose)
-                Spacer()
-                Text(app.t("\(done) of \(total)", "\(done) de \(total)")).foregroundStyle(Theme.secondary).monospacedDigit()
-            }
-            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
-            ZeroSafeProgressBar(value: Double(done), total: Double(max(total, 1)), tint: Theme.pass)
-                .accessibilityLabel(title)
-                .accessibilityValue(app.t("\(done) of \(total)", "\(done) de \(total)"))
-        }
     }
 }
 

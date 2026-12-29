@@ -88,17 +88,9 @@ final class CourseModel {
     /// Heading to scroll the open reading to: from its inspector, `-anchor` or a search result.
     var readingJump: String?
 
-    /// Next piece to build: the first one that hasn't passed all tests yet.
-    var nextCheckpoint: Checkpoint? {
-        book.checkpoints.first { !progress.progress($0.id).solved }
-    }
-
     func checkpoint(id: String) -> Checkpoint? {
         [book, httpBook, beyondBook].lazy.compactMap { $0.checkpoint(id: id) }.first
     }
-
-    /// The pieces that count as the course done: the stack and the server. The optional ones do not.
-    var requiredCheckpoints: [Checkpoint] { book.checkpoints + httpBook.checkpoints }
 
     func reading(id: String) -> Reading? {
         (readings + httpReadings).first { $0.id == id }

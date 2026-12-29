@@ -9,6 +9,7 @@ import SwiftUI
 struct PocketInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab
+    @Environment(\.textScale) private var scale
     let guided: Bool
 
     private func t(_ en: String, _ pt: String) -> String { app.t(en, pt) }
@@ -30,6 +31,7 @@ struct PocketInspector: View {
                 Divider()
                 pieces
             }
+            .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
         }
@@ -37,7 +39,7 @@ struct PocketInspector: View {
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text.uppercased(with: app.language.locale)).font(Theme.label(10)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
+        Text(text.uppercased(with: app.language.locale)).font(Theme.label(10, scale: scale)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
     }
 
     private func section(_ section: TraceSection) -> some View {
@@ -46,8 +48,8 @@ struct PocketInspector: View {
             ForEach(section.rows.indices, id: \.self) { index in
                 let row = section.rows[index]
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(row.label).font(.caption).foregroundStyle(Theme.secondary)
-                    Text(row.value).font(.callout.monospacedDigit().weight(row.focus == true ? .semibold : .regular))
+                    Text(row.label).font(Theme.scaled(11, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary)
+                    Text(row.value).font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: row.focus == true ? .semibold : .regular).monospacedDigit())
                         .foregroundStyle(row.focus == true ? Theme.warn : Theme.text)
                         .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 }
@@ -60,16 +62,16 @@ struct PocketInspector: View {
             heading(t("Your pieces against the reference", "Suas peças contra a referência"))
             if let first = drawing.firstDivergence(from: expected) {
                 Text(t("The first difference shows up in ", "A primeira diferença aparece em ") + first.section + (first.label.isEmpty ? "" : " · " + first.label))
-                    .font(.callout.weight(.semibold)).foregroundStyle(Theme.fail).fixedSize(horizontal: false, vertical: true)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(Theme.fail).fixedSize(horizontal: false, vertical: true)
                 LabeledContent(t("Yours", "A sua")) { Text(first.mine).monospacedDigit().foregroundStyle(Theme.fail) }
                 LabeledContent(t("Reference", "Referência")) { Text(first.expected).monospacedDigit().foregroundStyle(Theme.pass) }
             } else if drawing.looksLike(expected) {
                 Label(t("Same drawing, same math.", "O mesmo desenho, as mesmas contas."), systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(Theme.pass).font(.callout)
+                    .foregroundStyle(Theme.pass).font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             } else {
                 Label(t("The math shown matches, but the drawing differs. Turn on the reference outline to see where.",
                         "As contas à mostra batem, mas o desenho difere. Ligue o contorno da referência para ver onde."),
-                      systemImage: "exclamationmark.circle").foregroundStyle(Theme.warn).font(.callout)
+                      systemImage: "exclamationmark.circle").foregroundStyle(Theme.warn).font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             }
         }
         .padding(12)
@@ -95,13 +97,13 @@ struct PocketInspector: View {
                             .help(mine ? t("Switch this piece to the reference", "Trocar esta peça pela de referência")
                                        : t("Switch this piece back to yours", "Voltar esta peça para a sua"))
                     } else {
-                        Text(t("Reference", "Referência")).font(.caption).foregroundStyle(Theme.tertiary)
+                        Text(t("Reference", "Referência")).font(Theme.scaled(11, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.tertiary)
                     }
                 }
             }
             Text(t("A piece becomes yours once it passes every test. Until then the projector uses the reference one.",
                    "Uma peça passa a ser sua quando passa em todos os testes. Até lá o projetor usa a de referência."))
-                .font(.caption).foregroundStyle(Theme.tertiary).fixedSize(horizontal: false, vertical: true)
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.tertiary).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

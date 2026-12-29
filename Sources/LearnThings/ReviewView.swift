@@ -25,6 +25,8 @@ struct ReviewPage: View {
                 .padding(.top, 28)
                 .padding(.bottom, 32)
                 .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                // O título começa onde começa o das outras páginas, que são mais largas.
+                .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .id("top")
             }

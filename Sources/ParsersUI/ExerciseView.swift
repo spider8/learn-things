@@ -22,8 +22,11 @@ struct ExerciseView: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            ExerciseHeader(session: session)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+            VStack(spacing: 0) {
+                ExerciseHeader(session: session)
+                if session.keepsOtherCode { OtherLanguageNote() }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             if let run = session.reviewing {
                 Divider().overlay(Theme.hairline)
                 ReviewBanner(run: run) { session.endReview() }
@@ -123,6 +126,7 @@ struct ExerciseView: View {
             }
             .buttonStyle(.glassProminent)
             .tint(Theme.accent)
+            .keyboardShortcut(.run)
             .accessibilityLabel(app.t("Run Tests", "Testar"))
             .help(app.t("Run all tests (⌘↩)", "Rodar todos os testes (⌘↩)"))
         }

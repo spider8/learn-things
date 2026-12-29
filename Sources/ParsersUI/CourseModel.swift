@@ -137,6 +137,25 @@ final class CourseModel {
     }
 
     /// Screen title and section for the navigation bar and recents list.
+    func isRead(_ chapter: String) -> Bool { progress.state.visitedChapters.contains(chapter) }
+
+    func setChapterRead(_ id: String, _ read: Bool) {
+        progress.setRead(id, read)
+        if read { study.read(Route.chapter(id).key) }
+    }
+
+    /// Os capítulos e os exercícios na ordem da barra lateral, em que os exercícios vêm antes das
+    /// ferramentas e da referência.
+    var path: [CourseStep] {
+        func chapters(_ sections: [NavSection]) -> [CourseStep] {
+            sections.flatMap(\.items).filter { if case .chapter = $0.route { true } else { false } }
+                .map { CourseStep(key: $0.route.key, title: $0.title) }
+        }
+        return chapters(Catalog.readingSections(for: language))
+            + book.modules.indices.flatMap { book.exercises(inModule: $0) }.map { CourseStep(key: Route.exercise($0.id).key, title: $0.title) }
+            + chapters(Catalog.toolSections(for: language))
+    }
+
     func title(of route: Route) -> String {
         switch route {
         case .overview: t("Overview", "Visão geral")

@@ -22,8 +22,11 @@ package struct CheckpointView: View {
 
     package var body: some View {
         VStack(spacing: 0) {
-            CheckpointHeader(session: session)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+            VStack(spacing: 0) {
+                CheckpointHeader(session: session)
+                if session.keepsOtherCode { OtherLanguageNote() }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             if !showInspector {
                 Divider().overlay(Theme.hairline)
                 PromptBanner(reserved: headerHeight + Self.editorMinimum + Self.testsMinimum) { showInspector = true } prompt: {
@@ -124,6 +127,7 @@ package struct CheckpointView: View {
             }
             .buttonStyle(.glassProminent)
             .tint(Theme.accent)
+            .keyboardShortcut(.run)
             .accessibilityLabel(lang.t("Run Tests", "Testar"))
             .help(lang.t("Run all tests (⌘↩)", "Rodar todos os testes (⌘↩)"))
         }
@@ -194,8 +198,8 @@ private struct CheckpointHeader: View {
         let all = app.book(of: checkpoint).checkpoints
         let n = (all.firstIndex { $0.id == checkpoint.id } ?? 0) + 1
         return app.t(
-            "\(checkpoint.badge) · \(checkpoint.fileName) · \(n) of \(all.count)",
-            "\(checkpoint.badge) · \(checkpoint.fileName) · \(n) de \(all.count)"
+            "\(checkpoint.badge) · \(checkpoint.fileName) · piece \(n) of \(all.count)",
+            "\(checkpoint.badge) · \(checkpoint.fileName) · peça \(n) de \(all.count)"
         )
     }
 

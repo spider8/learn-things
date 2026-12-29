@@ -55,7 +55,12 @@ final class ExerciseSession {
     private var debounce: Task<Void, Never>?
     private var traceTask: Task<Void, Never>?
 
+    /// O aluno escreveu este item no outro idioma e ainda não neste.
+    var keepsOtherCode: Bool { hasOtherCode && reviewing == nil && app.progress.progress(exercise.id).code == nil }
+    @ObservationIgnored private let hasOtherCode: Bool
+
     init(exercise: Exercise, app: CourseModel) {
+        hasOtherCode = app.progress.hasCodeInOtherLanguage(exercise.id)
         self.exercise = exercise
         self.app = app
         completer = exercise.completer(app.sources, language: app.language)

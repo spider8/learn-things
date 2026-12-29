@@ -42,7 +42,12 @@ package final class CheckpointSession {
     @ObservationIgnored private var runTask: Task<Void, Never>?
     @ObservationIgnored private var autoRun: Task<Void, Never>?
 
+    /// O aluno escreveu este item no outro idioma e ainda não neste.
+    var keepsOtherCode: Bool { hasOtherCode && progress.code == nil }
+    @ObservationIgnored private let hasOtherCode: Bool
+
     package init(checkpoint: Checkpoint, app: any PieceCourse) {
+        hasOtherCode = app.progress.hasCodeInOtherLanguage(checkpoint.id)
         self.checkpoint = checkpoint
         self.app = app
         completer = app.pieces.completer(app.language)
@@ -89,12 +94,6 @@ package final class CheckpointSession {
     }
 
     // MARK: Toolbar & Checkpoint menu actions
-
-    var nextCheckpoint: Checkpoint? { app.checkpoint(after: checkpoint) }
-    var previousCheckpoint: Checkpoint? { app.checkpoint(before: checkpoint) }
-
-    func showNextCheckpoint() { nextCheckpoint.map(show) }
-    func showPreviousCheckpoint() { previousCheckpoint.map(show) }
 
     /// The step the summary offers once every test passes.
     var nextStep: (text: String, button: PieceAction?)? {

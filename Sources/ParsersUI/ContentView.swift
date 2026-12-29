@@ -9,9 +9,6 @@ struct ContentView: View {
     @State private var detailWidth: CGFloat = 800
 
     var body: some View {
-        // A Visão geral ocupa a janela toda, como no app de referência: sem painel de leitura
-        // e sem barra de navegação sobre a imagem. A preferência do painel não muda por isso.
-        let overview = nav.route == .overview
         NavigationSplitView {
             Sidebar()
         } detail: {
@@ -22,49 +19,22 @@ struct ContentView: View {
         }
         // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total, com a
         // sua parte da barra de ferramentas por cima, como no app de referência.
-        // Na Visão geral o painel some sem que a preferência mude: o SwiftUI devolve `false` ao
-        // binding nessa hora, e gravá-lo deixava o painel fechado em todas as outras telas. A
-        // rota é lida na hora: quem recebe o `false` é o binding criado antes da troca de tela.
-        .inspector(isPresented: Binding(get: { showInspector && !overview }, set: { if nav.route != .overview { showInspector = $0 } })) {
+        .inspector(isPresented: $showInspector) {
             InspectorView(route: nav.route)
                 .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
                 .toolbar {
-                    if !overview {
-                        ToolbarSpacer(.flexible)
-                        ToolbarItem(placement: .primaryAction) { InspectorToggle(isPresented: $showInspector, language: app.language) }
-                    }
+                    ToolbarSpacer(.flexible)
+                    ToolbarItem(placement: .primaryAction) { InspectorToggle(isPresented: $showInspector, language: app.language) }
                 }
         }
         .responsiveInspector(isPresented: $showInspector)
-        .focusedSceneValue(\.hasInspector, !overview)
-        .toolbarBackgroundVisibility(overview ? .hidden : .automatic, for: .windowToolbar)
+        .focusedSceneValue(\.hasInspector, true)
         .toolbar {
-            if case .exercise(let id) = nav.route {
-                let prev = app.book.previous(before: id), next = app.book.next(after: id)
-                ToolbarItemGroup(placement: .navigation) {
-                    Button { if let prev { nav.go(.exercise(prev.id)) } } label: {
-                        Label(app.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.up")
-                    }
-                    .disabled(prev == nil)
-                    .help(prev.map { app.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
-                          ?? app.t("This is the first exercise", "Este é o primeiro exercício"))
-                    // A barra guarda o rótulo e a dica do botão até o `id` mudar.
-                    .id("previous-\(nav.route.key)-\(app.language.rawValue)")
-                    Button { if let next { nav.go(.exercise(next.id)) } } label: {
-                        Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.down")
-                    }
-                    .disabled(next == nil)
-                    .help(next.map { app.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
-                          ?? app.t("This is the last exercise", "Este é o último exercício"))
-                    .id("next-\(nav.route.key)-\(app.language.rawValue)")
-                }
+            StepToolbar(CourseSteps(app.path, at: nav.route.key), language: app.language) { nav.open(step: $0) }
+            ToolbarItem(placement: .navigation) {
+                Breadcrumb(route: nav.route, detailWidth: detailWidth)
             }
-            if !overview {
-                ToolbarItem(placement: .navigation) {
-                    Breadcrumb(route: nav.route, detailWidth: detailWidth)
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
+            .sharedBackgroundVisibility(.hidden)
         }
         .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
             Button(app.t("Reset", "Zerar"), role: .destructive) {
@@ -85,21 +55,19 @@ private struct Breadcrumb: View {
     let route: Route
     let detailWidth: CGFloat
 
-    private var isExercise: Bool {
-        if case .exercise = route { return true }
-        return false
-    }
-
-    private var isBench: Bool { route == .bench }
-
     /// O que os botões da tela deixam para o caminho.
     private var limit: CGFloat {
-        let reserved: CGFloat = isExercise ? 470 : isBench ? 310 : 180
+        let reserved: CGFloat = switch route {
+        case .exercise: 470
+        case .bench: 310
+        case .chapter: 300
+        default: 180
+        }
         return min(460, max(110, detailWidth - reserved))
     }
 
     var body: some View {
-        PathBar(section: app.sectionParts(of: route).last, title: app.title(of: route), counter: position, limit: limit, key: route.key)
+        PathBar(section: app.sectionParts(of: route).last ?? CourseID.parsers.title(app.language), title: app.title(of: route), counter: position, limit: limit, key: route.key)
     }
 
     /// "7 of 15": where the page sits among the chapters. An exercise says it above its title.
@@ -159,8 +127,7 @@ struct InspectorView: View {
         case .grammar:
             GrammarInspector()
         case .overview:
-            // A Visão geral não abre o painel (veja o `.inspector` acima).
-            EmptyView()
+            OverviewInspector()
         }
     }
 }

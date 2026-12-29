@@ -76,6 +76,7 @@ struct GuidePanel: View {
 
 private struct GuideCard: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let card: Guide.Card
     let chosen: Int?
     let choose: (Int) -> Void
@@ -83,8 +84,8 @@ private struct GuideCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(app.t("YOUR GUESS", "SUA APOSTA")).font(Theme.label(10)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
-            Text(card.question).font(.headline).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+            Text(app.t("YOUR GUESS", "SUA APOSTA")).font(Theme.label(10, scale: scale)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
+            Text(card.question).font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             ForEach(card.order, id: \.self) { index in
                 // Depois da aposta a opção deixa de ser botão: um botão desligado apagaria o texto do resultado.
                 if chosen == nil {
@@ -95,21 +96,22 @@ private struct GuideCard: View {
             }
             if let chosen {
                 Text(chosen == card.answer ? app.t("That is it.", "É isso.") : app.t("That is not it. Here is the math:", "Não é isso. Veja a conta:"))
-                    .font(.callout.weight(.semibold)).foregroundStyle(chosen == card.answer ? Theme.pass : Theme.warn)
-                Text(card.why).font(.callout).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
-                Text(app.t("TRY IT", "EXPERIMENTE")).font(Theme.label(10)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(chosen == card.answer ? Theme.pass : Theme.warn)
+                Text(card.why).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
+                Text(app.t("TRY IT", "EXPERIMENTE")).font(Theme.label(10, scale: scale)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
                 ForEach(card.tryThis, id: \.self) { item in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("•").foregroundStyle(Theme.tertiary)
-                        Text(item).font(.callout).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
+                        Text(item).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Text(app.t("This has a name: ", "Isto tem nome: ") + card.name)
-                    .font(.callout.weight(.medium)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .medium)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
                 Button(app.t("Answer Again", "Responder de novo"), systemImage: "arrow.counterclockwise", action: again)
                     .controlSize(.small)
             }
         }
+        .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius))

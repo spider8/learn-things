@@ -39,8 +39,8 @@ public extension View {
         frame(minWidth: 24, minHeight: 24).contentShape(Rectangle())
     }
 
-    /// Fecha o painel da direita automaticamente quando a janela encolhe abaixo de `threshold`,
-    /// permitindo usar o app em Split View (metade da tela de MacBooks) sem travar em 1160 pt.
+    /// Fecha o painel da direita quando a janela encolhe abaixo de `threshold` e o reabre quando volta
+    /// a caber: o app continua usável em Split View (metade da tela de um MacBook).
     func responsiveInspector(isPresented: Binding<Bool>, threshold: CGFloat = 1040) -> some View {
         modifier(ResponsiveInspector(isPresented: isPresented, threshold: threshold))
     }
@@ -97,13 +97,25 @@ private struct HorizontalScrollFade: ViewModifier {
 private struct ResponsiveInspector: ViewModifier {
     @Binding var isPresented: Bool
     let threshold: CGFloat
+    /// O app fechou o painel por falta de espaço, e não o aluno. Gravado: vale na troca de curso e
+    /// para quem fecha o app com a janela estreita.
+    @AppStorage(SettingsKey.inspectorClosedForWidth) private var closedForWidth = false
 
     func body(content: Content) -> some View {
-        content.onGeometryChange(for: Bool.self) { $0.size.width > 0 && $0.size.width < threshold } action: { isNarrow in
-            if isNarrow && isPresented {
-                isPresented = false
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                guard width > 0 else { return }
+                if width < threshold {
+                    guard isPresented else { return }
+                    isPresented = false
+                    closedForWidth = true
+                } else if closedForWidth {
+                    closedForWidth = false
+                    isPresented = true
+                }
             }
-        }
+            // Quem o abre na janela estreita volta a mandar nele.
+            .onChange(of: isPresented) { if isPresented { closedForWidth = false } }
     }
 }
 

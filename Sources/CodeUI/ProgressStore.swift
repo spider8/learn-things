@@ -67,6 +67,8 @@ struct SavedState: Codable {
 }
 
 extension SavedState: BilingualProgress {
+    func hasCode(_ id: String) -> Bool { exercises[id]?.code != nil }
+
     var shared: SharedProgress {
         get {
             SharedProgress(items: exercises.mapValues {
@@ -116,6 +118,8 @@ package final class ProgressStore {
     }
 
     func flush() { file.flush() }
+
+    func hasCodeInOtherLanguage(_ id: String) -> Bool { file.hasCodeInOtherLanguage(id) }
 
     func progress(_ id: String) -> ExerciseProgress { state.exercises[id] ?? ExerciseProgress() }
 

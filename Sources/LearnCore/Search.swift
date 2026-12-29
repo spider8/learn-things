@@ -16,29 +16,49 @@ public struct SearchTarget: Sendable, Hashable {
 public struct SearchDocument: Sendable, Equatable {
     public enum Kind: Sendable, Hashable {
         case section, exercise, question, glossary, reading, checkpoint
+        /// O próprio curso, e as telas dele que não são de ler nem de resolver: laboratórios, Rascunho.
+        case course, tool
         /// Uma anotação sua, buscada à parte do índice dos cursos.
         case note
     }
 
     public let kind: Kind
     public let title: String
+    /// Outro nome que também acha o documento, como o do outro idioma. Não aparece.
+    public let alias: String?
     /// O capítulo ou a parte, já no idioma; `nil` onde o título basta.
     public let place: String?
     /// O texto corrido, sem marcação. Nunca a solução, as dicas ou os testes.
     public let text: String
     public let target: SearchTarget
 
-    public init(kind: Kind, title: String, place: String? = nil, text: String, target: SearchTarget) {
+    public init(kind: Kind, title: String, alias: String? = nil, place: String? = nil, text: String, target: SearchTarget) {
         self.kind = kind
         self.title = title
+        self.alias = alias
         self.place = place
         self.text = text
         self.target = target
     }
 }
 
+extension SearchDocument {
+    /// O curso e as ferramentas dele, a partir das telas que ele declara nos dois idiomas. O que é
+    /// de ler ou de resolver tem dois-pontos na rota ("chapter:c20") e chega por `CourseEntry.search`.
+    public static func screens(of course: CourseID, places: [CoursePlace], otherPlaces: [CoursePlace], language: AppLanguage) -> [SearchDocument] {
+        let other = language == .en ? AppLanguage.pt : .en
+        let names = Dictionary(otherPlaces.map { ($0.route, $0.title) }, uniquingKeysWith: { first, _ in first })
+        let overview = ProgressTally.overviewRoute
+        let home = SearchDocument(kind: .course, title: course.title(language), alias: course.title(other),
+                                  text: course.tagline(language), target: SearchTarget(route: overview))
+        return [home] + places.filter { !$0.route.contains(":") && $0.route != overview }.map {
+            SearchDocument(kind: .tool, title: $0.title, alias: names[$0.route], place: $0.place, text: "", target: SearchTarget(route: $0.route))
+        }
+    }
+}
+
 /// O que o aluno digitou: as palavras, já dobradas, os trechos de código como foram escritos, e o
-/// curso, quando começa com o id ou o nome dele (`sql:`, `banco de dados:`).
+/// curso, quando começa com o id, o nome ou o começo do nome dele (`sql:`, `banco:`).
 public struct SearchQuery: Sendable, Equatable {
     public let course: CourseID?
     public let terms: [String]
@@ -50,7 +70,7 @@ public struct SearchQuery: Sendable, Equatable {
     public init(_ raw: String) {
         var rest = Substring(raw.trimmingCharacters(in: .whitespacesAndNewlines))
         var course: CourseID?
-        if let colon = rest.firstIndex(of: ":"), let id = Self.course(named: String(rest[..<colon])) {
+        if let colon = rest.firstIndex(of: ":"), let id = Self.course(named: String(rest[..<colon]), before: rest[rest.index(after: colon)...]) {
             course = id
             rest = rest[rest.index(after: colon)...]
         }
@@ -63,12 +83,15 @@ public struct SearchQuery: Sendable, Equatable {
 
     public var isEmpty: Bool { terms.isEmpty && literals.isEmpty }
 
-    /// O curso pelo id, pelas letras do selo ou pelo nome da tela, em qualquer dos dois idiomas.
-    private static func course(named raw: String) -> CourseID? {
+    /// O curso pelo id, pelas letras do selo ou pelo nome da tela, em qualquer dos dois idiomas. Três
+    /// letras do começo bastam quando só um curso começa assim; `str::` e `val:=` são código.
+    private static func course(named raw: String, before rest: Substring) -> CourseID? {
         let name = SearchIndex.fold(raw.trimmingCharacters(in: .whitespaces))
-        return CourseID.allCases.first { id in
-            name == id.rawValue || name == SearchIndex.fold(id.monogram) || AppLanguage.allCases.contains { SearchIndex.fold(id.title($0)) == name }
-        }
+        func names(_ id: CourseID) -> [String] { [id.rawValue, SearchIndex.fold(id.monogram)] + AppLanguage.allCases.map { SearchIndex.fold(id.title($0)) } }
+        if let exact = CourseID.allCases.first(where: { names($0).contains(name) }) { return exact }
+        guard name.count >= 3, rest.first != ":", rest.first != "=" else { return nil }
+        let started = CourseID.allCases.filter { names($0).contains { $0.hasPrefix(name) } }
+        return started.count == 1 ? started[0] : nil
     }
 
     /// O pedaço, se ele tem símbolo de código. A pontuação de uma frase nas pontas ("locked;",
@@ -142,7 +165,7 @@ public struct SearchIndex: Sendable {
         for (course, documents) in courses {
             for document in documents {
                 let index = Int32(entries.count)
-                let title = Self.fold(document.title)
+                let title = Self.fold([document.title, document.alias].compactMap { $0 }.joined(separator: " · "))
                 let text = Self.fold(document.text)
                 for (field, value) in [(Self.title, title), (Self.place, Self.fold(document.place ?? "")), (Self.text, text)] {
                     for word in Set(Self.words(value)) {
@@ -210,7 +233,7 @@ public struct SearchIndex: Sendable {
                 if entry.title.contains(phrase) { score += 20 * query.terms.count }
                 else if entry.text.contains(phrase) { score += 2 * query.terms.count }
             }
-            return (Int(document), score)
+            return (Int(document), score + bonus(entries[Int(document)], for: query))
         }
         // Com pontos iguais, o título mais curto: nele a palavra buscada pesa mais ("Goroutines"
         // antes de "Maps and goroutines", uma seção antes de uma pergunta de quiz inteira).
@@ -225,6 +248,19 @@ public struct SearchIndex: Sendable {
             return SearchHit(course: entry.course, document: entry.document, score: score,
                              snippet: snippet, terms: marked, wordsOnly: wordsOnly, marks: marks)
         }
+    }
+
+    /// Quem busca o nome de um curso ou de um laboratório quer a tela, antes dos capítulos que falam
+    /// dela.
+    private func bonus(_ entry: Entry, for query: SearchQuery) -> Int {
+        let weight = switch entry.document.kind {
+        case .course: 60
+        case .tool: 30
+        default: 0
+        }
+        guard weight > 0, query.literals.isEmpty else { return 0 }
+        let words = Self.words(entry.title)
+        return query.terms.allSatisfy { term in words.contains { $0.hasPrefix(term) } } ? weight : 0
     }
 
     /// Os documentos com uma palavra que começa com `term`, e o melhor ponto de cada um: o peso do
@@ -303,11 +339,15 @@ public struct SearchIndex: Sendable {
         return (snippet, ranges(marked(terms), in: snippet))
     }
 
-    /// O que grifar na tela que um resultado abre: as palavras da busca (`SearchHit.terms`), pela
-    /// regra dela, mas as de uma ou duas letras só como palavra inteira. Numa página toda, o "o" de
-    /// "o laço" acenderia cada palavra que começa com "o".
+    /// O que grifar na tela que um resultado abre: a frase da busca, onde o texto a tem; senão as
+    /// palavras (`SearchHit.terms`), pela regra dela, mas as curtas só inteiras. Numa página toda, o
+    /// "o" de "o laço" e o "por" de "receptores por ponteiro" acenderiam "outro" e "porque".
     public static func marks(_ terms: [String], in text: String) -> [Range<String.Index>] {
-        ranges(marked(terms), in: text, wholeShortWords: true)
+        if terms.count > 1 {
+            let phrase = ranges([terms.joined(separator: " ")], in: text)
+            if !phrase.isEmpty { return phrase }
+        }
+        return ranges(marked(terms), in: text, wholeUpTo: terms.count > 1 ? 3 : 2)
     }
 
     /// Sem as palavras de uma ou duas letras ("o", "de"), a não ser que a busca só tenha delas.
@@ -323,11 +363,11 @@ public struct SearchIndex: Sendable {
     /// Onde as palavras aparecem num texto: sem maiúsculas nem acentos, cada uma no começo de uma
     /// palavra; o que começa com símbolo vale em qualquer lugar ("x:=1"). Em ordem e sem
     /// sobreposição: "sel" e "select" no mesmo trecho dão um grifo só.
-    private static func ranges(_ terms: [String], in text: String, wholeShortWords: Bool = false) -> [Range<String.Index>] {
+    private static func ranges(_ terms: [String], in text: String, wholeUpTo short: Int = 0) -> [Range<String.Index>] {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         var found: [Range<String.Index>] = []
         for term in Set(terms) where !term.isEmpty {
-            let whole = wholeShortWords && isShortWord(term)
+            let whole = term.count <= short && term.allSatisfy(isWordCharacter)
             var from = text.startIndex
             while let range = wordStart(term, in: text, from: from, options: options) {
                 let ends = range.upperBound == text.endIndex || !isWordCharacter(text[range.upperBound])

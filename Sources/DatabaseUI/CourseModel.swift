@@ -91,10 +91,6 @@ final class CourseModel {
 
     @ObservationIgnored private var sessions: [String: CheckpointSession] = [:]
 
-    var nextCheckpoint: Checkpoint? {
-        allCheckpoints.first { !progress.progress($0.id).solved }
-    }
-
     func content(_ part: DatabasePart) -> PartContent {
         contents[DatabasePart.allCases.firstIndex(of: part)!]
     }

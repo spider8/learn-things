@@ -59,7 +59,12 @@ final class ExerciseSession {
     @ObservationIgnored private var runTask: Task<Void, Never>?
     @ObservationIgnored private var autoRun: Task<Void, Never>?
 
+    /// O aluno escreveu este item no outro idioma e ainda não neste.
+    var keepsOtherCode: Bool { hasOtherCode && reviewing == nil && progress.code == nil }
+    @ObservationIgnored private let hasOtherCode: Bool
+
     init(exercise: Exercise, app: CourseModel) {
+        hasOtherCode = app.progress.hasCodeInOtherLanguage(exercise.id)
         self.exercise = exercise
         self.app = app
         code = app.progress.progress(exercise.id).code ?? exercise.starter
@@ -179,10 +184,8 @@ final class ExerciseSession {
     var nextExercise: Exercise? { app.course.next(after: exercise) }
     /// Um exercício que ainda falta, para quem chegou ao último e deixou algum para trás.
     var pendingExercise: Exercise? { app.course.exercises.first { $0 != exercise && !app.progress.progress($0.id).solved } }
-    var previousExercise: Exercise? { app.course.previous(before: exercise) }
 
     func showNext() { nextExercise.map { app.route = .exercise($0.id) } }
-    func showPrevious() { previousExercise.map { app.route = .exercise($0.id) } }
     func showChapter() { app.route = .chapter(exercise.chapter) }
 
     /// O capítulo seguinte, quando este exercício fecha o dele e a leitura de lá ainda não foi feita:

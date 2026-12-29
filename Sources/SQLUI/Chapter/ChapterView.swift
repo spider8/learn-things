@@ -38,7 +38,7 @@ struct ChapterView: View {
                 // Coluna de leitura centrada; cartões, figuras, tabelas e código saem dela para os
                 // dois lados, como no app de referência.
                 LazyVStack(spacing: 20) {
-                    ChapterHeader(chapter: chapter, color: color)
+                    ChapterHeader(chapter: chapter, color: color, isRead: app.isRead(chapter.id))
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         .id(ReaderRow.top)
                     ForEach(rows) { row in
@@ -94,6 +94,7 @@ struct ChapterView: View {
                 }
             }
         }
+        .focusedSceneValue(\.exerciseMenu, CourseSteps.chapterMenu(CourseSteps(app.path, at: Route.chapter(chapter.id).key), app.language) { nav.open(step: $0) })
         .environment(\.openURL, OpenURLAction { url in follow(url) })
         .onDisappear {
             // As seções têm o mesmo id nos dois idiomas.
@@ -263,15 +264,20 @@ private struct ChapterHeader: View {
     @Environment(\.textScale) private var scale
     let chapter: Chapter
     let color: Color
+    let isRead: Bool
 
     var body: some View {
         let hasLede = !chapter.lede.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         VStack(alignment: .leading, spacing: 0) {
-            Text(lang.t("Chapter \(chapter.num)", "Capítulo \(chapter.num)"))
-                .textCase(.uppercase)
-                .font(Theme.label(11, scale: scale))
-                .tracking(Theme.sectionTracking)
-                .foregroundStyle(color)
+            HStack(spacing: 8) {
+                Text(lang.t("Chapter \(chapter.num)", "Capítulo \(chapter.num)"))
+                    .textCase(.uppercase)
+                    .font(Theme.label(11, scale: scale))
+                    .tracking(Theme.sectionTracking)
+                    .foregroundStyle(color)
+                if isRead { ReadPill() }
+            }
+            .frame(minHeight: 22)
             HighlightedText(chapter.title)
                 .font(Theme.display(scale))
                 .tracking(-0.4)
@@ -519,7 +525,7 @@ struct ChapterInspector: View {
                     .help(lang.t("The script that creates and fills this chapter's tables.", "O script que cria e preenche as tabelas deste capítulo."))
                     .sheet(isPresented: $showSetup) { SetupSheet(chapter: chapter, sql: setup) }
             }
-            fact(lang.t("Reading", "Leitura"), app.progress.state.visitedChapters.contains(chapter.id) ? lang.t("read", "lido") : lang.t("in progress", "em andamento"))
+            fact(lang.t("Reading", "Leitura"), app.isRead(chapter.id) ? lang.t("read", "lido") : lang.t("in progress", "em andamento"))
         }
     }
 

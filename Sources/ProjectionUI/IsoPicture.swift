@@ -13,6 +13,7 @@ enum AxisPalette {
 /// elas terminam e onde a peça do aluno pôs o ponto. Por baixo, a soma parcela por parcela, e em
 /// qual das duas contas a primeira diferença apareceu.
 struct IsoPicture: View {
+    @Environment(\.textScale) private var scale
     let point: [Double]
     /// O par que a peça do aluno devolveu, quando devolveu um par.
     let actual: [Double]?
@@ -58,7 +59,7 @@ struct IsoPicture: View {
                     .foregroundStyle(Theme.fail).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .font(.callout.monospacedDigit())
+        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4).monospacedDigit())
         .frame(width: width, alignment: .leading)
     }
 

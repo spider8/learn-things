@@ -9,10 +9,7 @@ struct ContentView: View {
     @State private var detailWidth: CGFloat = 0
 
     var body: some View {
-        // A Visão geral ocupa a janela toda, como no app de referência: sem painel e sem barra
-        // de navegação sobre a imagem. A preferência do painel não muda por isso.
         let lang = app.language
-        let overview = nav.route == .overview
         NavigationSplitView {
             Sidebar()
         } detail: {
@@ -25,57 +22,29 @@ struct ContentView: View {
         }
         // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total
         // nativa, com a sua parte da barra de ferramentas por cima.
-        // Na Visão geral o painel some sem que a preferência mude: o SwiftUI devolve `false` ao
-        // binding nessa hora, e gravá-lo deixava o painel fechado em todas as outras telas. A
-        // rota é lida na hora: quem recebe o `false` é o binding criado antes da troca de tela.
-        .inspector(isPresented: Binding(get: { showInspector && !overview }, set: { if nav.route != .overview { showInspector = $0 } })) {
+        .inspector(isPresented: $showInspector) {
             InspectorView(route: nav.route)
                 .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
                 .toolbar {
-                    if !overview {
-                        ToolbarSpacer(.flexible)
-                        ToolbarItemGroup(placement: .primaryAction) {
-                            if case .chapter(let id) = nav.route { ReadToggle(chapter: id) }
-                            InspectorToggle(isPresented: $showInspector, language: app.language)
+                    ToolbarSpacer(.flexible)
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        if case .chapter(let id) = nav.route {
+                            ReadToggle(isRead: app.isRead(id), language: lang) { app.setChapterRead(id, $0) }
                         }
+                        InspectorToggle(isPresented: $showInspector, language: lang)
                     }
                 }
         }
         .responsiveInspector(isPresented: $showInspector)
-        .focusedSceneValue(\.hasInspector, !overview)
+        .focusedSceneValue(\.hasInspector, true)
         .toolbar {
-            if case .exercise(let id) = nav.route, let exercise = app.book.exercise(id: id) {
-                let session = app.session(for: exercise)
-                let prev = session.previousExercise, next = session.nextExercise
-                ToolbarItemGroup(placement: .navigation) {
-                    Button { if let prev { nav.go(.exercise(prev.id)) } } label: {
-                        Label(lang.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.up")
-                    }
-                    .disabled(prev == nil)
-                    .help(prev.map { lang.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
-                          ?? lang.t("This is the first exercise", "Este é o primeiro exercício"))
-                    // A barra guarda o rótulo e a dica do botão até o `id` mudar.
-                    .id("previous-\(nav.route.key)-\(lang.rawValue)")
-                    Button { if let next { nav.go(.exercise(next.id)) } } label: {
-                        Label(lang.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.down")
-                    }
-                    .disabled(next == nil)
-                    .help(next.map { lang.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
-                          ?? lang.t("This is the last exercise", "Este é o último exercício"))
-                    .id("next-\(nav.route.key)-\(lang.rawValue)")
-                }
+            StepToolbar(CourseSteps(app.path, at: nav.route.key), language: lang) { nav.open(step: $0) }
+            ToolbarItem(placement: .navigation) {
+                PathBar(section: app.sectionParts(of: nav.route).last ?? CourseID.sql.title(lang), title: app.title(of: nav.route), counter: position,
+                        limit: breadcrumbLimit, key: nav.route.key)
             }
-            if !overview {
-                ToolbarItem(placement: .navigation) {
-                    PathBar(section: app.sectionParts(of: nav.route).last, title: app.title(of: nav.route), counter: position,
-                            limit: breadcrumbLimit, key: nav.route.key)
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
+            .sharedBackgroundVisibility(.hidden)
         }
-        // Na Visão geral a barra fica invisível para o hero ir até o topo sem a faixa fosca;
-        // nas outras telas o sistema mantém o fundo e o efeito de borda da rolagem.
-        .toolbarBackgroundVisibility(overview ? .hidden : .automatic, for: .windowToolbar)
         .confirmationDialog(lang.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingProgressReset) {
             Button(lang.t("Reset", "Zerar"), role: .destructive) {
                 nav.go(.overview)
@@ -106,30 +75,12 @@ struct ContentView: View {
     /// e o marcador (140 pt), os do painel fechado e os do exercício, com as setas.
     private var breadcrumbLimit: CGFloat {
         let width = detailWidth > 0 ? detailWidth : 560
-        let raw: CGFloat = if case .exercise = nav.route {
-            max(120, width - (showInspector ? 440 : 480))
-        } else {
-            max(160, width - (showInspector ? 160 : 240))
+        let raw: CGFloat = switch nav.route {
+        case .exercise: max(120, width - (showInspector ? 440 : 480))
+        case .chapter: max(160, width - (showInspector ? 240 : 320))
+        default: max(160, width - (showInspector ? 160 : 240))
         }
         return min(raw, 600)
-    }
-}
-
-/// O ✓ ao lado do botão do painel: marca o capítulo como lido, como no app de referência.
-private struct ReadToggle: View {
-    @Environment(CourseModel.self) private var app
-    let chapter: String
-
-    var body: some View {
-        let lang = app.language
-        let read = app.progress.state.visitedChapters.contains(chapter)
-        Button { app.setChapterRead(chapter, !read) } label: {
-            Label(read ? lang.t("Mark as unread", "Marcar como não lido") : lang.t("Mark as read", "Marcar como lido"), systemImage: "checkmark.circle")
-                .symbolVariant(read ? .fill : .none)
-                .foregroundStyle(read ? Theme.pass : .primary)
-        }
-        .labelStyle(.iconOnly)
-        .help(read ? lang.t("Read. Click to mark as unread", "Lido. Clique para marcar como não lido") : lang.t("Mark as read", "Marcar como lido"))
     }
 }
 
@@ -277,7 +228,7 @@ struct InspectorView: View {
     var body: some View {
         switch route {
         case .overview:
-            EmptyView()
+            OverviewInspector()
         case .chapter(let id):
             if let chapter = app.guide.chapter(id: id) { ChapterInspector(chapter: chapter).id("\(app.language.rawValue):\(id)") }
         case .exercise(let id):

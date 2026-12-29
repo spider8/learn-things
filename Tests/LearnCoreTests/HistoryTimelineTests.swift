@@ -13,22 +13,23 @@ struct HistoryTimelineTests {
         record.reviewed = ["go/x", "go/y"]
         record.reviewMissed = ["go/y"]
         let catalogs: [CourseID: [StudyItem]] = [
-            .rust: [StudyItem(id: "a", title: "Alpha", place: "Ch 1", review: .redo), StudyItem(id: "b", title: "Beta", review: .redo)],
+            .rust: [StudyItem(id: "b", title: "Olá, compilador", review: .redo), StudyItem(id: "a", title: "Ficha de cadastro", place: "Ch 1", review: .redo)],
             .sql: [StudyItem(id: "c01-q1", title: "Q1", review: .inline), StudyItem(id: "c01-q2", title: "Q2", review: .inline)],
         ]
-        let places: [CourseID: [String: CoursePlace]] = [.rust: ["chapter:ownership": CoursePlace(route: "chapter:ownership", title: "Ownership")]]
+        let places: [CourseID: [CoursePlace]] = [.rust: [CoursePlace(route: "chapter:ownership", title: "Ownership")]]
         let days = HistoryTimeline.days([day("2026-12-14"): record, day("2026-12-10"): StudyDayRecord(), day("2026-12-12"): record],
                                         catalogs: catalogs, places: places, order: CourseID.allCases)
         // O dia vazio some; o mais novo vem primeiro.
         #expect(days.map(\.day) == [day("2026-12-14"), day("2026-12-12")])
         let entries = days[0].entries
-        // Os cursos na ordem do app (SQL antes de Rust); em cada um, lidos, acertos e erros.
-        #expect(entries.map(\.target) == ["c01-q1", "c01-q2", "chapter:gone", "chapter:ownership", "a", "b"])
+        // Os cursos na ordem do app (SQL antes de Rust); em cada um, lidos, acertos e erros, na ordem
+        // do curso e não na do alfabeto.
+        #expect(entries.map(\.target) == ["c01-q1", "c01-q2", "chapter:ownership", "chapter:gone", "b", "a"])
         #expect(entries.map(\.kind) == [.right, .missed, .read, .read, .solved, .solved])
         // Um capítulo que o curso não conhece mais fica sem título.
-        #expect(entries[2].title == nil)
-        #expect(entries[3].title == "Ownership")
-        #expect(entries[4].place == "Ch 1")
+        #expect(entries[3].title == nil)
+        #expect(entries[2].title == "Ownership")
+        #expect(entries[5].place == "Ch 1")
         #expect(days[0].reviewed == 2)
         #expect(days[0].reviewedRight == 1)
         #expect(days[0].activityCount == 4 + 2 + 2)

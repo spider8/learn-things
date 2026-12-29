@@ -25,7 +25,7 @@ struct ProjectorTests {
     }
 
     @Test func routesRoundTripAndUnknownOnesFallBack() throws {
-        for key in ["welcome", "pocket", "checkpoint:iso", "reading:globe", "reading:see-camera"] {
+        for key in ["welcome", "guide", "pocket", "checkpoint:iso", "reading:globe", "reading:see-camera"] {
             #expect(Route(key: key)?.key == key)
         }
         #expect(Route(key: "nowhere") == nil)
@@ -53,7 +53,7 @@ struct ProjectorTests {
 
     @Test func viewAndStepArgumentsOpenAStepAndAGlobeStage() throws {
         let ninth = try Self.course(route: "welcome", ["test": "starter", "view": "9"])
-        #expect(ninth.lab.guided.step == 9)
+        #expect(ninth.lab.guided.step == 9 && ninth.route == .guide)
         let globe = try Self.course(route: "welcome", ["test": "starter", "view": "10", "step": 3])
         #expect(globe.lab.guided.step == 10 && globe.lab.guided.globe.stage == 3)
         let beyond = try Self.course(route: "welcome", ["test": "starter", "view": "40"])

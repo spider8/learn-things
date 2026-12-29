@@ -102,6 +102,8 @@ public struct PieceState: Codable, Equatable, Sendable {
 }
 
 extension PieceState: BilingualProgress {
+    public func hasCode(_ id: String) -> Bool { checkpoints[id]?.code != nil }
+
     public var shared: SharedProgress {
         get {
             SharedProgress(items: checkpoints.mapValues {

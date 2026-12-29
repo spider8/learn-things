@@ -91,10 +91,6 @@ final class CourseModel {
 
     @ObservationIgnored private var sessions: [String: CheckpointSession] = [:]
 
-    var nextCheckpoint: Checkpoint? {
-        allCheckpoints.first { !progress.progress($0.id).solved }
-    }
-
     func book(_ part: EditorPart) -> CheckpointBook { books[part]! }
     func readings(_ part: EditorPart) -> [Reading] { readings[part] ?? [] }
 

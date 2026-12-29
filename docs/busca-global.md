@@ -44,8 +44,10 @@ A busca encontra o enunciado de um exercício, mas nunca a solução dele.
   curso: um capítulo do começo vem antes de um do fim.
 - **No máximo 50 resultados.** Cada um traz um trecho de uma linha em volta do primeiro acerto
   no texto, com as palavras em negrito.
-- **Filtro por curso**, opcional (pelo id, pelo nome ou pela sigla do selo): começar com `sql:`, `rust:`, `go:`, `shell:`, `tcp:` ou
+- **Filtro por curso**, opcional (pelo id, pela sigla do selo, pelo nome ou por três letras do começo dele): começar com `sql:`, `rust:`, `go:`, `shell:`, `tcp:` ou
   `parsers:` limita a busca àquele curso.
+- **Os cursos, os laboratórios e o Rascunho também são resultados**, antes dos capítulos que falam
+  deles. Saem das telas que cada curso declara (`CourseEntry.places`): uma ferramenta nova entra sozinha.
 
 ## O painel
 

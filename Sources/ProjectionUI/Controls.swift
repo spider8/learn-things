@@ -9,6 +9,7 @@ import SwiftUI
 struct Controls: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab
+    @Environment(\.textScale) private var scale
     let guided: Bool
     /// O nome mais largo entre os controles à mostra: todos ocupam a mesma coluna.
     @State private var titleWidth: CGFloat = 86
@@ -36,7 +37,9 @@ struct Controls: View {
                 Toggle(t("Outline where the reference differs", "Contornar onde a referência difere"), isOn: Bindable(lab).overlay)
             }
         }
+        .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
         .controlSize(.small)
+        .onChange(of: scale) { titleWidth = 86 }
     }
 
     private func slider(_ title: String, _ path: WritableKeyPath<LabScene, Double>, _ range: ClosedRange<Double>,
@@ -54,7 +57,7 @@ struct Controls: View {
                     .accessibilityLabel(title)
                     .accessibilityValue(text)
                 Text(text)
-                    .monospacedDigit().foregroundStyle(Theme.secondary).frame(width: 58, alignment: .trailing)
+                    .monospacedDigit().foregroundStyle(Theme.secondary).frame(width: 58 * min(max(scale, 1), 1.4), alignment: .trailing)
             }
         } label: {
             Text(title).fixedSize()
@@ -202,7 +205,7 @@ struct Controls: View {
                         Text(speed.formatted(.number.locale(app.language.locale)) + "×").tag(speed)
                     }
                 }
-                .labelsHidden().frame(width: 74)
+                .labelsHidden().frame(width: 74 * min(max(scale, 1), 1.4))
             }
             .labelStyle(.iconOnly)
             Toggle(t("Reduce motion: step by hand", "Reduzir movimento: avançar à mão"), isOn: Bindable(lab).reduced)
@@ -256,7 +259,7 @@ struct Controls: View {
             slider(t("View center φ₀", "Centro da vista φ₀"), \.globe.latitude, -90...90, step: 1, unit: "°").disabled(frozen)
             if frozen {
                 Text(t("The camera stays still during the transition.", "A câmera fica parada durante a transição."))
-                    .font(.caption).foregroundStyle(Theme.secondary)
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary)
             }
             slider("Zoom", \.globe.zoom, 0.5...2.5).disabled(frozen)
         }

@@ -30,7 +30,6 @@ struct OverviewView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     map
                     recents
-                    databaseLine
                 }
                 .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .padding(.horizontal, 28)
@@ -41,26 +40,6 @@ struct OverviewView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .heroUnderToolbar()
-    }
-
-    /// O banco por trás de tudo, numa linha: com o painel fora da Visão geral, é aqui que ele
-    /// aparece.
-    private var databaseLine: some View {
-        let lang = app.language
-        return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Circle()
-                .fill(app.db.isReady ? Theme.pass : Theme.warn)
-                .frame(width: 6, height: 6)
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
-            Text(lang.t(
-                "PostgreSQL \(app.db.version) from Homebrew · loja database with \(app.info.storeTables.count) tables and \(app.info.extensions.count) extensions · examples run inside a rolled-back transaction unless noted otherwise",
-                "PostgreSQL \(app.db.version) do Homebrew · banco loja com \(app.info.storeTables.count) tabelas e \(app.info.extensions.count) extensões · tudo roda numa transação desfeita ao final, salvo quando o exemplo diz o contrário"
-            ))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(Theme.scaled(12, scale: scale))
-        .foregroundStyle(Theme.secondary)
-        .padding(.horizontal, 10)
     }
 
     private var map: some View {
@@ -243,5 +222,52 @@ private struct RecentRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+    }
+}
+
+/// O painel da Visão geral: o progresso, o banco e o que acontece com o que se roda nele.
+struct OverviewInspector: View {
+    @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        let lang = app.language
+        let guide = app.guideTally, practice = app.practiceTally
+        let chapters = app.guide.ordered
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 10) {
+                    LabelText(lang.t("Your progress", "Seu progresso"))
+                    ProgressRow(lang.t("Chapters read", "Capítulos lidos"), chapters.count { app.isRead($0.id) }, of: chapters.count)
+                    ProgressRow(lang.t("Guide exercises", "Exercícios do guia"), guide.done, of: guide.total)
+                    ProgressRow(lang.t("Practice exercises", "Exercícios de prática"), practice.done, of: practice.total)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    LabelText(lang.t("The database", "O banco"))
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Circle().fill(app.db.isReady ? Theme.pass : app.db.hasFailed ? Theme.fail : Theme.warn).frame(width: 6, height: 6)
+                            .accessibilityHidden(true)
+                        Text(app.db.statusText).foregroundStyle(Theme.text)
+                    }
+                    Text(lang.t(
+                        "The loja database has \(app.info.storeTables.count) tables and \(app.info.extensions.count) extensions, on the PostgreSQL from Homebrew.",
+                        "O banco loja tem \(app.info.storeTables.count) tabelas e \(app.info.extensions.count) extensões, no PostgreSQL do Homebrew."
+                    ))
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    LabelText(lang.t("How it works", "Como funciona"))
+                    Text(lang.t(
+                        "Examples run inside a transaction that is rolled back at the end, unless the example says otherwise. Every exercise check starts from a fresh copy of the original database.",
+                        "Os exemplos rodam numa transação desfeita ao final, salvo quando o exemplo diz o contrário. Cada correção começa de uma cópia nova do banco original."
+                    ))
+                }
+            }
+            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 }

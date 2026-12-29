@@ -30,6 +30,7 @@ private enum Grab {
 struct PocketView: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab
+    @Environment(\.textScale) private var scale
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var systemReduce
     let guided: Bool
@@ -97,8 +98,8 @@ struct PocketView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(Theme.label(11)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
-                Text(question).font(Theme.panelTitle).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(Theme.label(11, scale: scale)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
+                Text(question).font(Theme.panelTitle(scale)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
             if guided {
@@ -193,9 +194,9 @@ struct PocketView: View {
             }
             if let failure = lab.failure {
                 Label(failure, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Theme.fail).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Theme.fail).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).fixedSize(horizontal: false, vertical: true)
             }
-            Text(surfaceHint).font(.caption).foregroundStyle(Theme.tertiary).fixedSize(horizontal: false, vertical: true)
+            Text(surfaceHint).font(Theme.scaled(11, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.tertiary).fixedSize(horizontal: false, vertical: true)
         }
     }
 

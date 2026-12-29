@@ -138,16 +138,13 @@ import Testing
     @Test func neighborsCrossTheParts() throws {
         let app = try tcp()
         defer { withExtendedLifetime(app) {} }
-        let pieces = app.allCheckpoints
-        let readings = app.parts.flatMap(\.readings)
         #expect(app.parts.count > 1)
-        #expect(pieces.dropLast().map { app.checkpoint(after: $0)?.id } == pieces.dropFirst().map(\.id))
-        #expect(pieces.dropFirst().map { app.checkpoint(before: $0)?.id } == pieces.dropLast().map(\.id))
-        #expect(readings.dropLast().map { app.reading(after: $0)?.id } == readings.dropFirst().map(\.id))
-        #expect(app.checkpoint(before: pieces[0]) == nil && app.checkpoint(after: pieces[pieces.count - 1]) == nil)
-        #expect(app.reading(before: readings[0]) == nil && app.reading(after: readings[readings.count - 1]) == nil)
-        #expect(CheckpointSession(checkpoint: try #require(app.parts[0].book.checkpoints.last), app: app).nextCheckpoint?.id
-                == app.parts[1].book.checkpoints.first?.id)
+        let lastPiece = try #require(app.parts[0].book.checkpoints.last)
+        let nextReading = try #require(app.parts[1].readings.first)
+        let steps = try #require(CourseSteps(app.path, at: Checkpoint.route(lastPiece.id)))
+        #expect(steps.next?.key == Reading.route(nextReading.id), "a leitura da parte seguinte não pode ser pulada")
+        app.open(step: Reading.route(nextReading.id))
+        #expect(app.route == .reading(nextReading.id))
     }
 
     /// Acertar o último exercício de um capítulo leva à leitura do seguinte, até ela ser feita.

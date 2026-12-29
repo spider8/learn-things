@@ -16,10 +16,7 @@ extension CheckpointSession {
         if let action = extraAction {
             items.append(.init(action.menuTitle, action: action.perform))
         }
-        items += [
-            .init(language.t("Previous Checkpoint", "Checkpoint anterior"), shortcut: .previous, enabled: previousCheckpoint != nil, startsGroup: true) { self.showPreviousCheckpoint() },
-            .init(language.t("Next Checkpoint", "Próximo checkpoint"), shortcut: .next, enabled: nextCheckpoint != nil) { self.showNextCheckpoint() },
-        ]
+        items += CourseSteps.menuItems(CourseSteps(app.path, at: Checkpoint.route(checkpoint.id)), language) { self.app.open(step: $0) }
         return MenuContent(title: "Checkpoint", items: items)
     }
 }

@@ -43,9 +43,15 @@ struct ChapterView: View {
         .scrollEdgeEffectStyle(.hard, for: .top)
         .tracksReading("\(chapter.id)-\(language.rawValue)", in: app.study.readingPlaces,
                        jump: nav.route == .chapter(chapter.id) ? nav.anchor : nil, jumped: { nav.anchor = nil }) {
-            app.progress.markRead(chapter.id)
-            app.study.read(Route.chapter(chapter.id).key)
+            app.setChapterRead(chapter.id, true)
         }
+        .toolbar {
+            ToolbarSpacer(.flexible, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) {
+                ReadToggle(isRead: app.isRead(chapter.id), language: app.language) { app.setChapterRead(chapter.id, $0) }
+            }
+        }
+        .focusedSceneValue(\.exerciseMenu, CourseSteps.chapterMenu(CourseSteps(app.path, at: Route.chapter(chapter.id).key), app.language) { nav.open(step: $0) })
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "parsers", url.host == "chapter" {
                 nav.go(.chapter(url.lastPathComponent))
@@ -62,7 +68,11 @@ struct ChapterView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 10 * scale) {
-            Eyebrow(chapter.eyebrow, color: Catalog.item(for: .chapter(chapter.id), language: app.language)?.section.color ?? Theme.link)
+            HStack(spacing: 8) {
+                Eyebrow(chapter.eyebrow, color: Catalog.item(for: .chapter(chapter.id), language: app.language)?.section.color ?? Theme.link)
+                if app.isRead(chapter.id) { ReadPill() }
+            }
+            .frame(minHeight: 22)
             HighlightedText(chapter.title)
                 .font(Theme.display(scale))
                 .tracking(-0.4)

@@ -51,7 +51,7 @@ struct OverviewView: View {
     }
 
     private func isRead(_ item: NavItem) -> Bool {
-        if case .chapter(let id) = item.route { app.progress.state.visitedChapters.contains(id) } else { false }
+        if case .chapter(let id) = item.route { app.isRead(id) } else { false }
     }
 
     private var map: some View {
@@ -232,5 +232,40 @@ private struct RecentRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+    }
+}
+
+/// O painel da Visão geral: o progresso e o que é de quem no curso.
+struct OverviewInspector: View {
+    @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        let chapters = Catalog.chapters(for: app.language)
+        let exercises = app.book.exercises
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 10) {
+                    LabelText(app.t("Your progress", "Seu progresso"))
+                    ProgressRow(app.t("Chapters read", "Capítulos lidos"), chapters.count {
+                        if case .chapter(let id) = $0.route { app.isRead(id) } else { false }
+                    }, of: chapters.count)
+                    ProgressRow(app.t("Exercises solved", "Exercícios resolvidos"), exercises.count { app.progress.progress($0.id).solved }, of: exercises.count)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    LabelText(app.t("How it works", "Como funciona"))
+                    Text(app.t(
+                        "The chapters explain one technique at a time, with diagrams you step through. In the exercises you write the parser yourself, and the tests run on your code. The bench parses any expression with the grammar in calc.gram, which you can edit.",
+                        "Os capítulos explicam uma técnica por vez, com diagramas que você avança passo a passo. Nos exercícios você escreve o parser, e os testes rodam o seu código. A bancada analisa qualquer expressão com a gramática do calc.gram, que você pode editar."
+                    ))
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 }

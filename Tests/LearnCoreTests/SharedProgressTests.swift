@@ -6,6 +6,7 @@ import Testing
 @MainActor
 struct SharedProgressTests {
     struct State: BilingualProgress, Equatable {
+        func hasCode(_ id: String) -> Bool { code[id] != nil }
         var code: [String: String] = [:]
         var solved: Set<String> = []
         var read: Set<String> = []

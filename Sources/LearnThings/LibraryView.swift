@@ -190,7 +190,10 @@ private struct LibrarySidebar: View {
                 PageRow(title: library.t("Weak Spots", "Pontos fracos"), symbol: "exclamationmark.triangle", count: weak)
                     .tag(LibrarySidebarSelection.page(.weakSpots))
             }
-            PageRow(title: library.t("History", "Histórico"), symbol: "calendar", count: library.history.currentStreak)
+            let streak = library.history.currentStreak
+            PageRow(title: library.t("History", "Histórico"), symbol: "calendar", count: streak, unit: .init(
+                symbol: "flame.fill",
+                text: library.t(streak == 1 ? "1 day in a row" : "\(streak) days in a row", streak == 1 ? "1 dia seguido" : "\(streak) dias seguidos")))
                 .tag(LibrarySidebarSelection.page(.history))
             let noted = library.notes.itemCount
             if noted > 0 || library.page == .notes {
@@ -198,7 +201,7 @@ private struct LibrarySidebar: View {
                     .tag(LibrarySidebarSelection.page(.notes))
             }
 
-            Section(library.t("Courses", "Cursos")) {
+            SidebarGroup(library.t("Courses", "Cursos")) {
                 ForEach(Courses.ids) { course in
                     HStack(spacing: 8) {
                         CourseBadge(course, size: 20)
@@ -246,11 +249,18 @@ private struct LibrarySidebar: View {
     }
 }
 
-/// Uma página do app na barra lateral, com quantos itens ela tem.
+/// Uma página do app na barra lateral, com quantos itens ela tem. Onde o número não conta itens,
+/// `unit` diz o que ele é, com um símbolo e por extenso.
 private struct PageRow: View {
+    struct Unit {
+        let symbol: String
+        let text: String
+    }
+
     let title: String
     let symbol: String
     let count: Int
+    var unit: Unit?
 
     var body: some View {
         Label {
@@ -258,9 +268,15 @@ private struct PageRow: View {
                 Text(title).lineLimit(1)
                 Spacer(minLength: 4)
                 if count > 0 {
-                    Text("\(count)")
-                        .font(.subheadline.monospacedDigit())
-                        .rowTint(Theme.secondary)
+                    HStack(spacing: 3) {
+                        if let unit { Image(systemName: unit.symbol).imageScale(.small) }
+                        Text("\(count)")
+                    }
+                    .font(.subheadline.monospacedDigit())
+                    .rowTint(Theme.secondary)
+                    .help(unit?.text ?? "")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(unit?.text ?? "\(count)")
                 }
             }
         } icon: {

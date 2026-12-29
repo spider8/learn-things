@@ -1,0 +1,419 @@
+import LearnCore
+import LearnUI
+import PieceCore
+import SwiftUI
+
+/// Por onde seguir num curso de peças.
+package enum PieceResume {
+    /// Uma leitura que falta, e a peça para quem prefere ir direto ao código.
+    case reading(Reading, skipTo: Checkpoint)
+    case piece(Checkpoint)
+}
+
+extension PieceCourse {
+    /// As peças que contam como o curso feito: as de fora do caminho não entram.
+    package var requiredPieces: [Checkpoint] { parts.filter { !$0.isOptional }.flatMap(\.book.checkpoints) }
+
+    /// O primeiro item por fazer na ordem da barra lateral, com as leituras: `nil` com todas as peças
+    /// resolvidas. Quem já mexeu na próxima peça continua nela, mesmo com uma leitura para trás.
+    package var resume: PieceResume? {
+        guard let next = requiredPieces.first(where: { !progress.progress($0.id).solved }) else { return nil }
+        guard status(next) == .reference else { return .piece(next) }
+        for part in parts where !part.isOptional {
+            if let reading = part.readings.first(where: { !progress.isRead($0.id) }) { return .reading(reading, skipTo: next) }
+            if part.book.checkpoint(id: next.id) != nil { break }
+        }
+        return .piece(next)
+    }
+
+    /// As peças que o laboratório roda com o código do aluno. O código é de cada idioma, e o que foi
+    /// resolvido vale nos dois: as que ele só fez no outro são ditas à parte.
+    package func ownership(of pieces: [Checkpoint]) -> (mine: Int, elsewhere: Int) {
+        let mine = pieces.count { status($0).isMine }
+        let elsewhere = pieces.count { status($0) == .reference && progress.progress($0.id).solved }
+        return (mine, elsewhere)
+    }
+}
+
+/// A abertura da Visão geral: o nome do curso, o que se constrói e quantas peças já passaram.
+package struct PieceHero: View {
+    @Environment(\.textScale) private var scale
+    @Environment(\.colorScheme) private var scheme
+    let app: any PieceCourse
+    let tagline: String
+    /// De que é o total, quando o curso tem mais de uma contagem ("6 da pilha, 7 do HTTP").
+    let detail: String?
+
+    package init(_ app: any PieceCourse, tagline: String, detail: String? = nil) {
+        self.app = app
+        self.tagline = tagline
+        self.detail = detail
+    }
+
+    package var body: some View {
+        let course = app.study.course
+        let wash = scheme == .dark ? 0.22 : 0.14
+        let all = app.requiredPieces
+        let solved = all.count { app.progress.progress($0.id).solved }
+        ZStack(alignment: .bottomLeading) {
+            LinearGradient(
+                stops: [
+                    .init(color: course.color.opacity(wash), location: 0),
+                    .init(color: course.color.opacity(wash * 0.45), location: 0.55),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .backgroundExtensionEffect()
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(course.title(app.language))
+                    .font(Theme.display(min(scale, 1.45)))
+                    .tracking(-0.4)
+                    .foregroundStyle(Theme.text)
+                Text(tagline)
+                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12) {
+                    ZeroSafeProgressBar(value: Double(solved), total: Double(max(all.count, 1)), tint: course.color, height: 6)
+                        .frame(maxWidth: 220)
+                    Text(app.t("\(solved) of \(all.count) pieces built", "\(solved) de \(all.count) peças construídas") + (detail.map { ": " + $0 } ?? ""))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Theme.secondary)
+                }
+                .padding(.top, 2)
+            }
+            .padding(.horizontal, 28)
+            .padding(.top, 74)
+            .padding(.bottom, 20)
+            .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// O cartão de seguir: a leitura que falta, com a peça como segunda opção, ou a própria peça. Com
+/// tudo resolvido, o cartão `finished` do curso.
+package struct ResumeCards<Finished: View>: View {
+    let app: any PieceCourse
+    let finished: Finished
+
+    package init(_ app: any PieceCourse, @ViewBuilder finished: () -> Finished) {
+        self.app = app
+        self.finished = finished()
+    }
+
+    package var body: some View {
+        let course = app.study.course
+        switch app.resume {
+        case .reading(let reading, let piece):
+            VStack(spacing: 12) {
+                ShortcutCard(course: course, symbol: "book.fill",
+                             title: (app.progress.hasStarted ? app.t("Read: ", "Ler: ") : app.t("Start: ", "Começar: ")) + reading.title,
+                             text: reading.summary, prominent: true) { app.openReading(reading.id) }
+                ShortcutCard(course: course, symbol: "chevron.left.forwardslash.chevron.right",
+                             title: app.t("Go straight to the piece: \(piece.title)", "Ir direto à peça: \(piece.title)"),
+                             text: "\(piece.badge): \(Self.sentence(piece.concept))") { app.openCheckpoint(piece.id) }
+            }
+        case .piece(let piece):
+            let saved = app.progress.progress(piece.id)
+            let concept = Self.sentence(piece.concept.prefix(1).uppercased() + piece.concept.dropFirst())
+            ShortcutCard(course: course, symbol: "arrow.right.circle.fill",
+                         title: (app.progress.hasStarted ? app.t("Continue: ", "Continuar: ") : app.t("Start: ", "Começar: ")) + piece.title,
+                         text: saved.total > 0
+                             ? app.t("\(saved.passed) of \(saved.total) tests passing. \(concept)", "\(saved.passed) de \(saved.total) testes passando. \(concept)")
+                             : "\(piece.badge): \(Self.sentence(piece.concept))",
+                         prominent: true) { app.openCheckpoint(piece.id) }
+        case nil:
+            finished
+        }
+    }
+
+    /// Na Projeção o conceito de cada peça já é uma pergunta.
+    private static func sentence(_ concept: String) -> String { concept.hasSuffix("?") ? concept : concept + "." }
+}
+
+/// O título do mapa das peças e quantas delas são do aluno neste idioma.
+package struct PieceMapHeader: View {
+    @Environment(\.textScale) private var scale
+    let title: String
+    let app: any PieceCourse
+    let pieces: [Checkpoint]
+    let noun: String
+
+    /// `noun` diz que peças o mapa conta, quando não são todas ("peças da pilha").
+    package init(_ title: String, app: any PieceCourse, pieces: [Checkpoint], noun: String? = nil) {
+        self.title = title
+        self.app = app
+        self.pieces = pieces
+        self.noun = noun ?? app.t("pieces", "peças")
+    }
+
+    package var body: some View {
+        let count = app.ownership(of: pieces)
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(Theme.scaled(16, scale: scale, maxFactor: 1.4, weight: .bold))
+                .foregroundStyle(Theme.text)
+            Spacer(minLength: 12)
+            Text(Self.text(count, of: pieces.count, noun: noun, app.language))
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
+                .foregroundStyle(count.mine > 0 ? Theme.pass : Theme.secondary)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    static func text(_ count: (mine: Int, elsewhere: Int), of total: Int, noun: String, _ lang: AppLanguage) -> String {
+        let mine = lang.t("\(count.mine) of \(total) \(noun) are yours", "\(count.mine) de \(total) \(noun) são suas")
+        guard count.elsewhere > 0 else { return mine }
+        return mine + lang.t(" · \(count.elsewhere) more in Portuguese", " · mais \(count.elsewhere) em inglês")
+    }
+}
+
+/// As peças por parte, na ordem em que o curso as constrói. Escolher uma a mostra no painel.
+package struct PieceMap: View {
+    let title: String
+    let app: any PieceCourse
+    @Binding var selection: String
+
+    package init(_ title: String, app: any PieceCourse, selection: Binding<String>) {
+        self.title = title
+        self.app = app
+        _selection = selection
+    }
+
+    package var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PieceMapHeader(title, app: app, pieces: app.allCheckpoints)
+            ForEach(Array(app.parts.enumerated()), id: \.offset) { i, part in
+                PieceLayer(app.t("Part \(i + 1) · \(part.readingsTitle)", "Parte \(i + 1) · \(part.readingsTitle)"),
+                           app: app, pieces: part.book.checkpoints, selection: $selection)
+            }
+        }
+        .padding(18)
+        .card()
+    }
+}
+
+/// As peças de uma parte no mapa, duas ou quatro por linha.
+package struct PieceLayer: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var width = CGFloat.infinity
+    let title: String
+    let app: any PieceCourse
+    let pieces: [Checkpoint]
+    @Binding var selection: String
+
+    package init(_ title: String, app: any PieceCourse, pieces: [Checkpoint], selection: Binding<String>) {
+        self.title = title
+        self.app = app
+        self.pieces = pieces
+        _selection = selection
+    }
+
+    package var body: some View {
+        let columns = width >= 700 ? 4 : 2
+        VStack(alignment: .leading, spacing: 6) {
+            LabelText(title)
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                ForEach(Array(stride(from: 0, to: pieces.count, by: columns)), id: \.self) { start in
+                    GridRow {
+                        ForEach(pieces[start..<min(start + columns, pieces.count)]) { piece in
+                            PieceButton(piece: piece, status: app.status(piece), selected: selection == piece.id) {
+                                withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { selection = piece.id }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}
+
+private struct PieceButton: View {
+    @Environment(\.textScale) private var scale
+    let piece: Checkpoint
+    let status: PieceStatus
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(piece.title)
+                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Theme.text)
+                    Spacer(minLength: 4)
+                    Text("\(piece.number)")
+                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.3, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Theme.tertiary)
+                }
+                Text(piece.role ?? piece.concept)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                StatusBadge(status: status)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Theme.fill, in: shape)
+            .overlay(shape.strokeBorder(selected ? Theme.link : Theme.hairline, lineWidth: selected ? 2 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(piece.concept)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// O que cada selo do mapa quer dizer: numa linha, ou um por linha, com as frases quebrando.
+package struct StatusLegend: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+
+    package init() {}
+
+    package var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 18) { items }.fixedSize()
+            VStack(alignment: .leading, spacing: 6) { items }
+        }
+        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+        .foregroundStyle(Theme.secondary)
+    }
+
+    @ViewBuilder private var items: some View {
+        item(.mine, lang.t("passes every test", "passa em todos os testes"))
+        item(.mineEarlier, lang.t("your last version that passed; the code changed since", "a sua última versão que passou; o código mudou depois"))
+        item(.building, lang.t("started; some tests still fail", "começada; algum teste ainda falha"))
+        item(.reference, lang.t("the built-in piece, until you write your own", "a do curso, até você escrever a sua"))
+    }
+
+    private func item(_ status: PieceStatus, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            StatusBadge(status: status)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// O painel da Visão geral: a peça escolhida no mapa. `lab` abre o laboratório com ela.
+package struct PieceInspector: View {
+    @Environment(\.textScale) private var scale
+    let app: any PieceCourse
+    let piece: Checkpoint?
+    let lab: PieceAction?
+
+    package init(_ app: any PieceCourse, piece: Checkpoint?, lab: PieceAction? = nil) {
+        self.app = app
+        self.piece = piece
+        self.lab = lab
+    }
+
+    package var body: some View {
+        ScrollView {
+            if let piece {
+                let saved = app.progress.progress(piece.id)
+                let status = app.status(piece)
+                VStack(alignment: .leading, spacing: 14) {
+                    LabelText(app.t("Selected piece", "Peça selecionada"))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(piece.title)
+                            .font(Theme.panelTitle(scale).monospaced())
+                            .foregroundStyle(Theme.text)
+                        Text("\(piece.badge) · \(piece.role ?? piece.concept)")
+                            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+                            .foregroundStyle(Theme.secondary)
+                        Text(app.t("You write ", "Você escreve ") + piece.pieces.joined(separator: ", "))
+                            .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, design: .monospaced))
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    MarkdownText(text: firstParagraph(piece), size: 13)
+                    if let chapter = app.parts.flatMap(\.readings).first(where: { $0.id == piece.chapter }) {
+                        Button { app.openReading(chapter.id) } label: {
+                            Label(app.t("Chapter: \(chapter.title)", "Capítulo: \(chapter.title)"), systemImage: "book")
+                        }
+                        .buttonStyle(.link)
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+                    }
+                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+                        GridRow {
+                            Text(app.t("Tests", "Testes")).foregroundStyle(Theme.secondary)
+                            Text(saved.total > 0
+                                 ? app.t("\(saved.passed) of \(saved.total)", "\(saved.passed) de \(saved.total)")
+                                 : app.t("not run yet", "ainda não rodou")).fontWeight(.semibold)
+                        }
+                        GridRow {
+                            Text(app.t("Status", "Situação")).foregroundStyle(Theme.secondary)
+                            StatusBadge(status: status)
+                        }
+                    }
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4).monospacedDigit())
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button { app.openCheckpoint(piece.id) } label: {
+                            Label(status == .reference ? app.t("Start this piece", "Começar esta peça") : app.t("Open checkpoint", "Abrir o checkpoint"),
+                                  systemImage: "chevron.left.forwardslash.chevron.right")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        if let lab {
+                            Button(action: lab.perform) {
+                                Label(lab.title, systemImage: lab.symbol).frame(maxWidth: .infinity)
+                            }
+                        }
+                    }
+                    .controlSize(.large)
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .scrollEdgeEffectStyle(.hard, for: .top)
+    }
+
+    private func firstParagraph(_ piece: Checkpoint) -> String {
+        let text = piece.reading?.text ?? piece.summary
+        return text.components(separatedBy: "\n\n").first ?? text
+    }
+}
+
+/// Uma parte do curso nos atalhos: abre a primeira leitura que falta ou a primeira peça por resolver.
+package struct PartCard: View {
+    let app: any PieceCourse
+    let part: PiecePart
+    let number: Int
+    let symbol: String
+    let text: String
+
+    package init(_ app: any PieceCourse, part: PiecePart, number: Int, symbol: String, text: String) {
+        self.app = app
+        self.part = part
+        self.number = number
+        self.symbol = symbol
+        self.text = text
+    }
+
+    package var body: some View {
+        let pieces = part.book.checkpoints
+        let solved = pieces.count { app.progress.progress($0.id).solved }
+        ShortcutCard(course: app.study.course, symbol: symbol,
+                     title: app.t("Part \(number): \(part.readingsTitle) · \(solved) of \(pieces.count)",
+                                  "Parte \(number): \(part.readingsTitle) · \(solved) de \(pieces.count)"),
+                     text: text) {
+            if let next = part.readings.first(where: { !app.progress.isRead($0.id) }) {
+                app.openReading(next.id)
+            } else if let piece = pieces.first(where: { !app.progress.progress($0.id).solved }) ?? pieces.first {
+                app.openCheckpoint(piece.id)
+            }
+        }
+    }
+}

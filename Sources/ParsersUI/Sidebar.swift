@@ -22,7 +22,7 @@ struct Sidebar: View {
                         SidebarSection(section: section)
                     }
 
-                    Section(app.t("Exercises", "Exercícios")) {
+                    SidebarGroup(app.t("Exercises", "Exercícios")) {
                         ForEach(app.book.modules.indices, id: \.self) { m in
                             DisclosureGroup(isExpanded: moduleBinding(m)) {
                                 ForEach(app.book.exercises(inModule: m)) { ex in
@@ -92,7 +92,7 @@ private struct SidebarSection: View {
     let section: NavSection
 
     var body: some View {
-        Section(section.title) {
+        SidebarGroup(section.title) {
             ForEach(section.items) { item in
                 NavigationLink(value: item.route) {
                     Label {
@@ -100,12 +100,8 @@ private struct SidebarSection: View {
                             Text(item.title)
                             Spacer(minLength: 4)
                             SidebarBookmark(route: item.route.key)
-                            if case .chapter(let id) = item.route, app.progress.state.visitedChapters.contains(id) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.white, Theme.readMark)
-                                    .help(app.t("Read", "Lido"))
-                                    .accessibilityLabel(app.t("read", "lido"))
+                            if case .chapter(let id) = item.route, app.isRead(id) {
+                                ReadMark()
                             }
                         }
                     } icon: {

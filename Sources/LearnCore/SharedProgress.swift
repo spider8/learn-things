@@ -44,6 +44,8 @@ public struct SharedProgress: Equatable, Sendable {
 
 /// O progresso de um curso que tem um arquivo por idioma.
 public protocol BilingualProgress: Codable {
+    /// Se há código do aluno para o item neste idioma.
+    func hasCode(_ id: String) -> Bool
     /// Atribuir troca essa parte inteira: um item que não está no valor novo volta a não resolvido,
     /// e o código dele fica.
     var shared: SharedProgress { get set }
@@ -68,6 +70,9 @@ public final class BilingualProgressFile<State: BilingualProgress> {
         if let twin { state.shared = state.shared.union(twin.state.shared) }
         return state
     }
+
+    /// O aluno escreveu este item no outro idioma. Lê o arquivo de lá: pergunte uma vez por tela.
+    public func hasCodeInOtherLanguage(_ id: String) -> Bool { twin?.state.hasCode(id) ?? false }
 
     public func save(_ state: State) { file.save(state) }
     public func flush() { file.flush() }

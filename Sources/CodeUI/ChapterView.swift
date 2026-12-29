@@ -82,22 +82,13 @@ struct ChapterView: View {
         .toolbar {
             ToolbarSpacer(.flexible, placement: .primaryAction)
             ToolbarItem(placement: .primaryAction) {
-                let read = app.progress.isRead(chapter.id)
-                Button {
+                ReadToggle(isRead: app.progress.isRead(chapter.id), language: app.language) { read in
                     app.progress.toggleRead(chapter.id)
-                    if app.progress.isRead(chapter.id) { app.study.read(Route.chapter(chapter.id).key) }
-                } label: {
-                    Label(
-                        read ? app.t("Marked as Read", "Marcado como lido") : app.t("Mark as Read", "Marcar como lido"),
-                        systemImage: read ? "checkmark.circle.fill" : "checkmark.circle"
-                    )
+                    if read { app.study.read(Route.chapter(chapter.id).key) }
                 }
-                .labelStyle(.iconOnly)
-                .tint(read ? Theme.pass : Color?.none)
-                .help(read ? app.t("Mark chapter as unread", "Desmarcar capítulo como lido")
-                           : app.t("Mark chapter as read", "Marcar capítulo como lido"))
             }
         }
+        .focusedSceneValue(\.exerciseMenu, CourseSteps.chapterMenu(app.steps, app.language) { app.open(step: $0) })
         .environment(\.readingPlace, place)
         .onDisappear {
             guard app.language != language, app.readingJump == nil, let translated = app.course.chapter(id: chapter.id) else { return }
@@ -118,7 +109,7 @@ struct ChapterView: View {
             HStack(spacing: 8) {
                 LabelText(app.eyebrow(chapter), color: app.spec.id.accessibleColor)
                 if app.progress.isRead(chapter.id) {
-                    Pill(text: app.t("Read", "Lido"), color: Theme.pass, symbol: "checkmark")
+                    ReadPill()
                 }
             }
             .frame(minHeight: 22)

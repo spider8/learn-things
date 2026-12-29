@@ -72,13 +72,7 @@ struct ExerciseView: View {
             .init(lang.t("Show a Hint", "Mostrar uma dica"), enabled: session.progress.hintsShown < session.exercise.hints.count, startsGroup: true) { session.showNextHint() },
             .init(lang.t("Show Solution", "Mostrar a solução")) { session.requestSolution() },
             .init(lang.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: session.canReset, startsGroup: true) { session.requestReset() },
-            .init(lang.t("Previous Exercise", "Exercício anterior"), shortcut: .previous, enabled: session.previousExercise != nil, startsGroup: true) {
-                if let prev = session.previousExercise { nav.go(.exercise(prev.id)) }
-            },
-            .init(lang.t("Next Exercise", "Próximo exercício"), shortcut: .next, enabled: session.nextExercise != nil) {
-                if let next = session.nextExercise { nav.go(.exercise(next.id)) }
-            },
-        ]))
+        ] + CourseSteps.menuItems(CourseSteps(app.path, at: Route.exercise(session.exercise.id).key), lang) { nav.open(step: $0) }))
         .motionSafeAnimation(.smooth(duration: 0.25), value: session.justSolved)
         .task(id: session.justSolved) {
             guard session.justSolved else { return }

@@ -84,6 +84,14 @@ final class CourseModel {
     /// Troca o idioma do curso inteiro, na hora. Só o texto muda: o banco, o progresso e a tela
     /// aberta ficam como estão, porque ids e SQL são os mesmos nos dois idiomas.
     /// O capítulo lido: ao chegar ao fim dele ou pelo ✓. Também conta ao histórico de estudo.
+    func isRead(_ chapter: String) -> Bool { progress.state.visitedChapters.contains(chapter) }
+
+    /// Os capítulos e os exercícios de prática, na ordem da barra lateral.
+    var path: [CourseStep] {
+        guide.ordered.map { CourseStep(key: Route.chapter($0.id).key, title: $0.title) }
+            + book.exercises.map { CourseStep(key: Route.exercise($0.id).key, title: $0.title) }
+    }
+
     func setChapterRead(_ id: String, _ read: Bool) {
         progress.setRead(id, read)
         if read { study.read(Route.chapter(id).key) }

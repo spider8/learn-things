@@ -63,7 +63,7 @@ struct NextStepTests {
     @Test func theOptionalPartEndsInTheBottleneck() throws {
         let model = try Self.model()
         let extra = try #require(model.parts.last)
-        #expect(extra.isOptional && !model.requiredCheckpoints.contains { extra.book.checkpoint(id: $0.id) != nil })
+        #expect(extra.isOptional && !model.requiredPieces.contains { extra.book.checkpoint(id: $0.id) != nil })
         let step = try Self.step(after: try #require(extra.book.checkpoints.last).id, in: model)
         #expect(step.text == extra.finished)
         try #require(step.button).perform()

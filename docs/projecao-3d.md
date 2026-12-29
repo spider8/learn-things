@@ -180,9 +180,10 @@ usam as de antes: `isoToScreen` chama `projectIso` e `subtract`, `box` chama `sq
 
 ## O Projetor de bolso
 
-Duas telas sobre o mesmo motor, com cenas separadas e gravadas no progresso:
+Duas telas sobre o mesmo motor, com cenas separadas e gravadas no progresso. A Visão geral
+(`projection/welcome`) é a dos outros cursos de peças e leva às duas:
 
-- **Percurso guiado** (`projection/welcome`): a etapa atual, o cartão de aposta
+- **Percurso guiado** (`projection/guide`): a etapa atual, o cartão de aposta
   (`Resources/projection/<idioma>/guide.json`), os controles daquela etapa e os botões para ler
   a explicação, escrever a peça e seguir.
 - **Projetor de bolso** (`projection/pocket`): a placa inteira desde o começo, com as peças de
@@ -218,7 +219,7 @@ separado, borda, polo, fórmula por extenso, transição) e `LabTests` (rotas, g
 globo e volta, relógio, de quem é cada peça). Os esperados são contas feitas à mão ou
 propriedades que valem para qualquer câmera; nenhum sai da referência.
 
-Para abrir numa tela: `-route projection/welcome -view 9` abre o percurso na etapa 9;
+Para abrir numa tela: `-route projection/guide -view 9` abre o percurso na etapa 9;
 `-view 10 -step 3` abre o estágio 3 do globo; `-route projection/pocket -test solution` abre o
 projetor com as soluções como peças do aluno; `-route projection/checkpoint:iso -test starter`
 roda os testes do código inicial.

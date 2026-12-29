@@ -222,7 +222,10 @@ private struct SearchHitRow: View {
     }
 
     private var place: String {
-        ([hit.course.title(lang)] + [hit.document.place].compactMap { $0 }).joined(separator: " · ")
+        let kind = hit.document.kind
+        // O título de um curso já é o nome dele.
+        if kind == .course { return kind.label(lang) }
+        return ([hit.course.title(lang)] + [hit.document.place].compactMap { $0 }).joined(separator: " · ")
     }
 
     /// O trecho com as palavras da busca em negrito.
@@ -274,6 +277,8 @@ extension SearchDocument.Kind {
         case .reading: "book"
         case .checkpoint: "flag.checkered"
         case .note: "note.text"
+        case .course: "square.grid.2x2"
+        case .tool: "wrench.and.screwdriver"
         }
     }
 
@@ -286,6 +291,8 @@ extension SearchDocument.Kind {
         case .reading: lang.t("Reading", "Leitura")
         case .checkpoint: lang.t("Checkpoint", "Checkpoint")
         case .note: lang.t("Note", "Anotação")
+        case .course: lang.t("Course", "Curso")
+        case .tool: lang.t("Lab", "Laboratório")
         }
     }
 }
