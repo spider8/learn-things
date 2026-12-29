@@ -65,7 +65,11 @@ done
 echo
 ```
 
-Do bash 4.3 em diante, `${semana[-1]}` é o último item. No 3.2, um índice negativo dá `bad array subscript`; a conta com `${#semana[@]}-1` funciona em todos, desde que a lista não tenha buracos. Depois de um `unset`, use `${semana[@]: -1}`, com o espaço antes do `-`: ele pega o último item que existe.
+Do bash 4.3 em diante, `${semana[-1]}` é o último item. No 3.2, um índice negativo dá `bad array subscript`; a conta com `${#semana[@]}-1` funciona em todos, desde que a lista não tenha buracos. Depois de um `unset`, use `${semana[@]: -1}`, com o espaço antes do `-`: ele pega o último item que existe. Para voltar a ter uma lista sem buracos, refaça o array a partir dos itens: `fila=("${fila[@]}")` renumera tudo a partir do zero.
+
+```figure array-cells
+As casas do array a cada comando. Depois de um unset sobra um buraco, e o tamanho já não diz qual é a última casa.
+```
 
 ## Arrays a partir de um comando
 
@@ -88,7 +92,7 @@ echo "${#vendas[@]} vendas no Sul"
 echo "a primeira: ${vendas[0]}"
 ```
 
-O atalho é dividir a saída nas quebras de linha, trocando o `IFS` só durante a atribuição. Ele funciona, mas cada linha ainda passa pelo glob: uma linha com `*` vira nomes de arquivo. Use quando você conhece os dados:
+O atalho é dividir a saída nas quebras de linha, trocando o `IFS` só durante a atribuição. O `$'\n'`, do capítulo de variáveis, é a quebra de linha escrita como texto. Ele funciona, mas cada linha ainda passa pelo glob: uma linha com `*` vira nomes de arquivo. Use quando você conhece os dados:
 
 ```bash
 IFS=$'\n'

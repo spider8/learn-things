@@ -3,31 +3,33 @@
     "id": "ola-shell",
     "part": "course",
     "title": "Olá, shell",
-    "summary": "Comandos, argumentos, printf, o arquivo de script e o código de saída.",
+    "summary": "Comandos, argumentos, printf, o arquivo de script e as permissões dele, o código de saída e onde o shell acha cada comando.",
     "exercises": [
       "ola",
       "tabela",
       "codigo-de-saida",
-      "preveja-printf"
+      "preveja-printf",
+      "preveja-codigos"
     ]
   },
   {
     "id": "variaveis",
     "part": "course",
     "title": "Variáveis e aspas",
-    "summary": "Atribuição, aspas duplas e simples, divisão em palavras, $( ), contas com $(( )) e read.",
+    "summary": "Atribuição, aspas duplas e simples, divisão em palavras, $( ), contas com $(( )), read, export e o ambiente.",
     "exercises": [
       "repita-a-linha",
       "total-do-pedido",
       "media-das-notas",
-      "preveja-chaves"
+      "preveja-chaves",
+      "preveja-ambiente"
     ]
   },
   {
     "id": "argumentos",
     "part": "course",
     "title": "Argumentos do script",
-    "summary": "$1, $#, \"$@\" e $*, shift, valores padrão e a mensagem de uso.",
+    "summary": "$1, $#, \"$@\" e $*, nomes que começam com hífen, shift, valores padrão e a mensagem de uso.",
     "exercises": [
       "saudar-todos",
       "copia-de-seguranca",
@@ -51,48 +53,66 @@
     "id": "lacos",
     "part": "course",
     "title": "Laços",
-    "summary": "for em listas, argumentos e globs, while read linha a linha, campos de CSV, break e continue.",
+    "summary": "for em listas, argumentos e globs, while read linha a linha, o subshell do cano, break e continue, e um script que aceita opções.",
     "exercises": [
       "nomes-dos-usuarios",
       "valor-da-config",
       "conte-sem-laco",
-      "preveja-cano"
+      "preveja-cano",
+      "laco-que-para",
+      "cabeca-com-opcoes"
     ]
   },
   {
     "id": "funcoes",
     "part": "course",
     "title": "Funções",
-    "summary": "Declarar e chamar, argumentos próprios, local, devolver texto com $( ) e código com return, predicados e uma função para desistir.",
+    "summary": "Declarar e chamar, argumentos próprios, local e o escopo dinâmico, devolver texto com $( ) e código com return, predicados e uma função para desistir.",
     "exercises": [
       "shell-do-usuario",
       "tabuada",
       "mensagem-no-resultado",
-      "preveja-contador"
+      "preveja-contador",
+      "preveja-escopo"
     ]
   },
   {
     "id": "expansoes",
     "part": "course",
     "title": "Expansões",
-    "summary": "Tamanho e pedaços, cortar com # e %, trocar com /, valores padrão, chaves e globs.",
+    "summary": "Tamanho e pedaços, cortar com # e %, trocar com /, valores padrão, chaves, globs e a ordem em que tudo isso acontece.",
     "exercises": [
       "preveja-cortes",
       "troca-extensao",
       "fotos-numeradas",
-      "nome-sem-pasta"
+      "nome-sem-pasta",
+      "preveja-expansoes",
+      "arquivos-escondidos"
     ]
   },
   {
     "id": "redirecionamento",
     "part": "course",
     "title": "Redirecionamento e pipes",
-    "summary": "Os três canais, >, >>, <, 2>&1 e a ordem, here-documents, o código de um pipeline, tee, <( ) e grupos.",
+    "summary": "A tabela de descritores, >, >>, <, 2>&1 e a ordem, here-documents, o que acontece dentro de um pipe, tee, <( ), grupos e exec.",
     "exercises": [
       "preveja-ordem",
       "gerar-config",
       "log-da-conferencia",
-      "sem-cat"
+      "sem-cat",
+      "preveja-pipestatus"
+    ]
+  },
+  {
+    "id": "processos",
+    "part": "course",
+    "title": "Processos, sinais e jobs",
+    "summary": "Fork, exec e wait, subshell, segundo plano com & e wait, sinais, trap e os jobs do Terminal.",
+    "exercises": [
+      "preveja-subshell",
+      "preveja-wait",
+      "confere-em-paralelo",
+      "ctrl-c-que-nao-para"
     ]
   },
   {
@@ -111,12 +131,15 @@
     "id": "robustez",
     "part": "course",
     "title": "Scripts robustos",
-    "summary": "set -e e os limites dele, set -u, pipefail, trap e mktemp, mensagens e códigos de saída, bash -x e um script completo.",
+    "summary": "set -euo pipefail e as exceções dele, trap e sinais, gravar com mktemp e mv, mensagens, bash -x e um script completo.",
     "exercises": [
       "preveja-set-e",
       "regiao-sem-vendas",
       "array-vazio",
-      "soma-da-coluna"
+      "soma-da-coluna",
+      "preveja-trap",
+      "grava-sem-estragar",
+      "trava"
     ]
   },
   {

@@ -44,15 +44,22 @@ echo '"$*":'; printf '  [%s]\n' "$*"
 
 Only `"$@"` delivered both names as they came. Without quotes, `summer trip.jpg` became two words; with `"$*"`, the two names became one.
 
-`"$*"` has its use when you really do want a single string. It joins the arguments with the first character of the `IFS` variable, which is normally a space:
+```figure at-versus-star
+The four ways to pass the arguments on. Only one gives back the list exactly as it came.
+```
+
+`"$@"` is an exception to the rule that quotes always give a single argument: it gives one for each original argument. With **zero** arguments it gives zero, and the command receives nothing. `"$*"` gives one empty argument in that case, which is not the same thing. Text glued to the outside sticks to the ends: with the arguments `1` and `2 3`, `"x$@y"` becomes `x1` and `2 3y`.
+
+`"$*"` has its use when you really do want a single string. It joins the arguments with the first character of the `IFS` variable, which is normally a space. Change `IFS` to a comma, and you get a comma-separated list:
 
 ```bash
 set -- ana bruno carla
-IFS=,
-echo "guests: $*"
+list=$(IFS=,; echo "$*")
+echo "guests: $list"
+echo "the rest of the script joins with a space: $*"
 ```
 
-Changing `IFS` like this lasts for the rest of the script, and affects all word splitting from then on. Do it at the end, or save the old value to put it back.
+The change stayed inside the `$( )`. Made outside it, it would last for the rest of the script and change all word splitting from then on.
 
 The most common use of `"$@"` is handing the arguments to another command without breaking any of them. This script behaves like `grep` and just adds a step after it:
 
@@ -60,6 +67,19 @@ The most common use of `"$@"` is handing the arguments to another command withou
 set -- ,South, sales.csv
 grep "$@" | cut -d, -f3,4
 ```
+
+## A name that starts with a hyphen
+
+Quotes make sure a name arrives whole. They do not tell the program what it is. Whether an argument is a file or an option is up to the program itself, and almost every program looks at the first character. A file called `-list.txt` is, to `cat`, a request for options:
+
+```bash,erro:illegal option
+echo "buy bread" > ./-list.txt
+cat "-list.txt"
+cat -- "-list.txt"
+cat ./-list.txt
+```
+
+With `rm`, a file called `-rf` would be much worse. There are two defences. `--` tells the program that the options are over, and whatever comes next is a name. `./` in front gives the same file a name that does not start with a hyphen, and works even with programs that do not know `--`. In a script that receives names from outside, write `rm -- "$file"`.
 
 ## shift: using up the arguments
 
@@ -105,3 +125,5 @@ echo "reading $1"
 `if` and `[ ]` are the subject of the next chapter; for now, read the `if` line as "if the number of arguments is zero". The brackets in `[lines]` are the convention for "optional", and `$0` shows the name the script was called with, so the message stays right if someone renames the file.
 
 The message goes to standard error so it does not get mixed into the result for someone using the script in a pipeline, and status 2 lets the caller tell "missing argument" apart from "the file does not exist", which is usually 1.
+
+What is missing here is options, like the `-n 5` of `head`, which may or may not come and in any order. They call for a loop that uses up the arguments with `shift`, so they wait until the end of the chapter on loops.

@@ -1,0 +1,22 @@
+{
+  "title": "Hidden files",
+  "file": "hidden-files.sh",
+  "concept": "globs with a class, and nullglob",
+  "kind": "write",
+  "summary": "The script receives a folder and counts what is in it, keeping ordinary names apart from those that start with a dot:\n\n```text\n$ bash hidden-files.sh folder\nvisible: 2\nhidden: 2\n```\n\nThe folder itself, `.`, and the one above, `..`, do not count. If there are none of a kind, the number is `0`. Use bash's own globs, without `ls` and without `find`.",
+  "hints": [
+    "`*` does not take the names that start with a dot. A function that prints `$#` counts the arguments it got: `count *`.",
+    "In bash 3.2, `.*` also matches `.` and `..`. In `.[!.]*`, the second character cannot be a dot, and both stay out. A name like `..old` needs one more pattern: `..?*`.",
+    "With no files, the pattern stays as it is and counts as one. With `shopt -s nullglob` at the top, it goes away, and the count is zero."
+  ],
+  "forbidden": [
+    {
+      "word": "ls",
+      "reason": "The exercise is to count with bash's own globs."
+    },
+    {
+      "word": "find",
+      "reason": "The exercise is to count with bash's own globs."
+    }
+  ]
+}

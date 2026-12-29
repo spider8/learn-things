@@ -1,0 +1,36 @@
+{
+  "title": "A TERM halfway through",
+  "file": "term-halfway.sh",
+  "concept": "trap, with and without leaving",
+  "kind": "predict",
+  "summary": "The script sets two `trap`s and sends a TERM to itself. Without running it, say what it prints and which status it ends with.",
+  "hints": [
+    "The TERM `trap` replaces the default reaction, which was to die. What do its commands say to do?",
+    "The EXIT one runs once, on the way out, whatever the reason."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "morre",
+        "label": "`got TERM` and `cleaning up`, with status 143"
+      },
+      {
+        "id": "certa",
+        "label": "`got TERM`, `still here` and `cleaning up`, with status 0"
+      },
+      {
+        "id": "sem-exit",
+        "label": "`got TERM` and `still here`, with status 0"
+      },
+      {
+        "id": "ordem",
+        "label": "`cleaning up`, `got TERM` and `still here`, with status 143"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "got TERM\nstill here\ncleaning up\n"
+    },
+    "explanation": "The TERM `trap` replaced \"die\" with \"print a line\", and nothing in it says to leave. The script moves on to `echo \"still here\"` and reaches the end normally, with 0. The EXIT `trap` runs on the way out, and that is why `cleaning up` comes last. If the first line were the only one, TERM would end the script right away: `cleaning up`, with 143."
+  }
+}

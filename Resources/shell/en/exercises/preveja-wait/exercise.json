@@ -1,0 +1,37 @@
+{
+  "title": "The status of the one who was killed",
+  "file": "killed-status.sh",
+  "concept": "wait, and the status of a process killed by a signal",
+  "kind": "predict",
+  "summary": "The script starts a `sleep` in the background and ends it right after. Without running it, say what it prints on standard output.",
+  "hints": [
+    "`sleep` did not end on its own. Who chose the number, `sleep` or bash?",
+    "`kill` with no option sends TERM, which is signal 15."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "zero",
+        "label": "`status: 0`, because `kill` worked"
+      },
+      {
+        "id": "quinze",
+        "label": "`status: 15`, the signal's number"
+      },
+      {
+        "id": "certa",
+        "label": "`status: 143`"
+      },
+      {
+        "id": "nove",
+        "label": "`status: 137`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "status: 143\n",
+      "stderr": "Terminated"
+    },
+    "explanation": "`wait $!` returns the child's status, not that of `kill`. The child was killed by TERM, signal 15, and bash shows 128 + 15 = 143. 137 would come from a `kill -9`. The script takes an instant, not five seconds: `sleep` died at the start. On standard error, bash also reports it: `Terminated: 15`."
+  }
+}

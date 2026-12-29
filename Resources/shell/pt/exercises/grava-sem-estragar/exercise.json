@@ -1,0 +1,12 @@
+{
+  "title": "Ordenar sem perder o arquivo",
+  "concept": "mktemp na mesma pasta, trap e mv",
+  "kind": "fix",
+  "leavesNothing": true,
+  "summary": "Este script devia ordenar um arquivo no próprio lugar:\n\n```text\n$ bash grava-sem-estragar.sh convidados.txt\n```\n\nMas o `>` esvazia o arquivo antes de o `sort` abri-lo, e o que sobra é um arquivo vazio. Conserte com um arquivo temporário na mesma pasta e um `mv`.\n\nSe o arquivo não existir, o script termina com um código diferente de zero (o do `sort` serve, que é 2) e não cria nada. Em nenhum caso pode sobrar um temporário na pasta.",
+  "hints": [
+    "`temporario=$(mktemp \"$1.XXXXXX\")` cria um arquivo vazio ao lado do original. O `sort` escreve nele, e o `mv` lhe dá o nome certo.",
+    "Se o `sort` falha, o `mv` não pode acontecer. `set -e` resolve, ou `sort … > … && mv …`.",
+    "Para o temporário não sobrar quando algo falha, arme o `trap 'rm -f \"$temporario\"' EXIT` logo depois de criá-lo."
+  ]
+}

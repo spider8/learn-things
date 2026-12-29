@@ -44,15 +44,22 @@ echo '"$*":'; printf '  [%s]\n' "$*"
 
 Só `"$@"` entregou os dois nomes como chegaram. Sem aspas, `minhas férias.jpg` virou duas palavras; com `"$*"`, os dois nomes viraram um.
 
-O `"$*"` tem seu uso quando você quer mesmo um texto só. Ele junta os argumentos com o primeiro caractere da variável `IFS`, que normalmente é o espaço:
+```figure at-versus-star
+As quatro formas de repassar os argumentos. Só uma devolve a lista igual à que chegou.
+```
+
+O `"$@"` é uma exceção à regra de que aspas dão sempre um argumento só: ele dá um para cada argumento original. Com **zero** argumentos, dá zero, e o comando não recebe nada. O `"$*"` nesse caso dá um argumento vazio, e não é a mesma coisa. Um texto colado por fora gruda nas pontas: com os argumentos `1` e `2 3`, `"x$@y"` vira `x1` e `2 3y`.
+
+O `"$*"` tem seu uso quando você quer mesmo um texto só. Ele junta os argumentos com o primeiro caractere da variável `IFS`, que normalmente é o espaço. Troque o `IFS` por uma vírgula, e sai uma lista com vírgulas:
 
 ```bash
 set -- ana bruno carla
-IFS=,
-echo "convidados: $*"
+lista=$(IFS=,; echo "$*")
+echo "convidados: $lista"
+echo "o resto do script junta com espaço: $*"
 ```
 
-Mudar o `IFS` assim vale para o resto do script, e afeta toda divisão em palavras dali em diante. Faça isso no fim, ou guarde o valor antigo para pôr de volta.
+A troca ficou dentro do `$( )`. Feita fora dele, ela valeria para o resto do script e mudaria toda divisão em palavras dali em diante.
 
 O uso mais comum de `"$@"` é repassar os argumentos para outro comando sem estragar nenhum. Este script se comporta como o `grep` e só acrescenta um passo depois:
 
@@ -60,6 +67,19 @@ O uso mais comum de `"$@"` é repassar os argumentos para outro comando sem estr
 set -- ,Sul, vendas.csv
 grep "$@" | cut -d, -f3,4
 ```
+
+## Um nome que começa com hífen
+
+As aspas garantem que um nome chega inteiro. Elas não dizem ao programa o que ele é. Quem decide se um argumento é um arquivo ou uma opção é o próprio programa, e quase todos olham o primeiro caractere. Um arquivo chamado `-lista.txt` é, para o `cat`, um pedido de opções:
+
+```bash,erro:illegal option
+echo "comprar pão" > ./-lista.txt
+cat "-lista.txt"
+cat -- "-lista.txt"
+cat ./-lista.txt
+```
+
+Com o `rm`, um arquivo chamado `-rf` seria bem pior. Há duas defesas. O `--` diz ao programa que as opções acabaram, e o que vier depois é nome. O `./` na frente dá o mesmo arquivo com um nome que não começa com hífen, e funciona até com programas que não conhecem o `--`. Num script que recebe nomes de fora, escreva `rm -- "$arquivo"`.
 
 ## shift: consumindo os argumentos
 
@@ -105,3 +125,5 @@ echo "lendo $1"
 O `if` e o `[ ]` são assunto do próximo capítulo; por ora, leia a linha do `if` como "se o número de argumentos é zero". Os colchetes em `[linhas]` são a convenção para "opcional", e o `$0` mostra o nome com que o script foi chamado, então a mensagem continua certa se alguém renomear o arquivo.
 
 A mensagem vai para a saída de erro para não se misturar com o resultado de quem usa o script num pipeline, e o código 2 deixa quem chamou distinguir "faltou argumento" de "o arquivo não existe", que costuma ser 1.
+
+O que falta aqui são as opções, como o `-n 5` do `head`, que podem vir ou não e em qualquer ordem. Elas pedem um laço que consome os argumentos com `shift`, e por isso ficam para o fim do capítulo de laços.

@@ -1,0 +1,36 @@
+{
+  "title": "O código de quem foi morto",
+  "concept": "wait e o código de um processo morto por sinal",
+  "kind": "predict",
+  "summary": "O script cria um `sleep` em segundo plano e o encerra em seguida. Sem rodar, diga o que ele imprime na saída padrão.",
+  "hints": [
+    "O `sleep` não terminou por conta própria. Quem escolheu o número, ele ou o bash?",
+    "`kill` sem opção manda o TERM, que é o sinal 15."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "zero",
+        "label": "`codigo: 0`, porque o `kill` deu certo"
+      },
+      {
+        "id": "quinze",
+        "label": "`codigo: 15`, o número do sinal"
+      },
+      {
+        "id": "certa",
+        "label": "`codigo: 143`"
+      },
+      {
+        "id": "nove",
+        "label": "`codigo: 137`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "codigo: 143\n",
+      "stderr": "Terminated"
+    },
+    "explanation": "O `wait $!` devolve o código do filho, e não o do `kill`. O filho foi morto pelo TERM, o sinal 15, e o bash mostra 128 + 15 = 143. O 137 seria de um `kill -9`. O script leva um instante, e não cinco segundos: o `sleep` morreu no começo. Na saída de erro, o bash ainda avisa: `Terminated: 15`."
+  }
+}

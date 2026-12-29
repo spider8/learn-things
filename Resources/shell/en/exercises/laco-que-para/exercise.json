@@ -1,0 +1,12 @@
+{
+  "title": "The loop that stops at the first",
+  "file": "loop-that-stops.sh",
+  "concept": "the body of the loop reads the same input",
+  "kind": "fix",
+  "summary": "`check.sh` asks a machine whether it is up, as an `ssh` would. The script was supposed to check every line of `machines.txt`:\n\n```text\n$ bash loop-that-stops.sh\nweb1 store: ok\nweb2 store: ok\ndatabase office: ok\n```\n\nBut it shows the first one and ends, with no error at all. Fix the script, without touching `check.sh`.",
+  "hints": [
+    "`read` and `check.sh` read from the same input, the one from the `<` after `done`. Who takes the lines that are missing?",
+    "Like `ssh`, `check.sh` reads standard input to the end. Give it an input of its own, an empty one.",
+    "`bash check.sh \"$machine\" < /dev/null`."
+  ]
+}

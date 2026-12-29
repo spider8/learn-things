@@ -1,0 +1,21 @@
+{
+  "title": "Arquivos escondidos",
+  "concept": "globs com classe e nullglob",
+  "kind": "write",
+  "summary": "O script recebe uma pasta e conta o que há nela, separando os nomes comuns dos que começam com ponto:\n\n```text\n$ bash arquivos-escondidos.sh pasta\nvisíveis: 2\nocultos: 2\n```\n\nA própria pasta, `.`, e a de cima, `..`, não entram na conta. Se não há nenhum de um tipo, o número é `0`. Use os globs do bash, sem o `ls` e sem o `find`.",
+  "hints": [
+    "O `*` não pega os nomes que começam com ponto. Uma função que imprime `$#` conta os argumentos que recebeu: `contar *`.",
+    "No bash 3.2, `.*` casa também com `.` e `..`. Em `.[!.]*`, o segundo caractere não pode ser um ponto, e os dois ficam de fora. Um nome como `..velho` pede mais um padrão: `..?*`.",
+    "Sem nenhum arquivo, o padrão fica como está e conta como um. Com `shopt -s nullglob` no começo, ele some, e a conta dá zero."
+  ],
+  "forbidden": [
+    {
+      "word": "ls",
+      "reason": "O exercício é contar com os globs do próprio bash."
+    },
+    {
+      "word": "find",
+      "reason": "O exercício é contar com os globs do próprio bash."
+    }
+  ]
+}

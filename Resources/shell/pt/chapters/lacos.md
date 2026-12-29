@@ -77,6 +77,21 @@ echo "$n linhas"
 
 O `read` também falha quando a última linha não termina com uma quebra de linha, e o laço a perde calado, embora ela já esteja na variável. Os arquivos gerados por programas quase sempre terminam com a quebra, mas os escritos à mão às vezes não. Se o arquivo pode vir assim, aceite também a sobra: `while IFS= read -r linha || [ -n "$linha" ]; do`.
 
+O `<` vale para o laço inteiro, e não só para o `read`. Qualquer comando de dentro que leia a entrada padrão lê do mesmo arquivo, a partir do ponto em que o `read` parou. O `ssh` e o `ffmpeg` fazem isso, e aqui um `cat` faz o papel deles:
+
+```bash
+while IFS= read -r linha; do
+  echo "li: $linha"
+  cat > /dev/null
+done < notas.txt
+```
+
+O laço deu uma volta só, sem erro nenhum. O `cat` levou o resto do arquivo, e o `read` seguinte encontrou o fim. O conserto é dar ao comando uma entrada só dele, vazia: `ssh "$maquina" uptime < /dev/null`.
+
+```figure read-loop-cursor
+O laço e os comandos de dentro andam com o mesmo cursor. Veja onde ele para em cada caso.
+```
+
 Com mais de um nome, o `read` divide cada linha em campos, como no capítulo de variáveis:
 
 ```bash
@@ -112,7 +127,13 @@ done < vendas.csv
 echo "com <: $total"
 ```
 
-Cada parte de um pipeline roda num processo separado, uma cópia do shell. O `while` depois do `|` somou o total na cópia dele, e a cópia acabou junto com o pipeline; o `total` do script continuou 0. Com `< vendas.csv`, o laço roda no próprio script, e o valor fica.
+Cada parte de um pipeline roda num processo separado, um **subshell**: uma cópia do shell, que nasce com todas as variáveis do script e só muda as cópias dela. O `while` depois do `|` somou o total na cópia, e a cópia acabou junto com o pipeline; o `total` do script continuou 0. Com `< vendas.csv`, o laço roda no próprio script, e o valor fica.
+
+```figure pipe-subshell
+A mesma soma, com o cano e com o <. No cano, quem soma é uma cópia do shell, e ela acaba junto com o laço.
+```
+
+O `$( )` e os parênteses, `( … )`, também criam um subshell, e a regra é a mesma: o que muda lá dentro não volta. O capítulo de processos mostra o que ele herda e o que não.
 
 Quando os dados vêm de um comando e não de um arquivo, `done < <(comando)` mantém o laço no script: o `<(comando)` se comporta como um arquivo com a saída do comando. No bash 4.2 em diante existe também `shopt -s lastpipe`, que roda a última parte do pipeline no próprio shell; no 3.2 do macOS ele não existe.
 
@@ -132,10 +153,62 @@ O `continue` é o jeito comum de ignorar linhas vazias e comentários num arquiv
 
 ## Quando não escrever o laço
 
-Um laço de shell roda os comandos de dentro uma vez por linha, e isso é lento num arquivo grande. Mais importante: muita coisa que parece pedir um laço já é um comando pronto. Contar linhas que casam é `grep -c`; somar uma coluna é trabalho do `awk`; contar quantas vezes cada valor aparece é um pipeline:
+Um laço de shell é lento num arquivo grande, porque o bash interpreta o corpo de novo a cada linha. Somar uma coluna de um CSV de 100.000 linhas levou aqui 0,44 segundo com `while read` e 0,06 com o `awk`. E isso sem criar nenhum processo. Um `$(basename "$nome")` no corpo custa perto de 1,4 milésimo de segundo, e em 100.000 voltas seriam mais de dois minutos. Mais importante: muita coisa que parece pedir um laço já é um comando pronto. Contar linhas que casam é `grep -c`; somar uma coluna é trabalho do `awk`; contar quantas vezes cada valor aparece é um pipeline:
 
 ```bash
 tail -n +2 vendas.csv | cut -d, -f2 | sort | uniq -c
 ```
 
 Clique em **Etapas** para ver o que cada parte faz: o `tail` tira o cabeçalho, o `cut` fica com a coluna da região, o `sort` junta as iguais e o `uniq -c` conta cada grupo. Os guias a fundo, depois do curso, mostram essas ferramentas uma a uma. Deixe o laço para quando cada linha pede uma decisão ou um comando diferente.
+
+## Opções: um script que aceita -n e -v
+
+Um script como `cabeca -v -n 3 notas.txt` recebe tudo numa lista só, e precisa separar as opções dos arquivos. O laço padrão olha o `$1`, decide com um `case` e o consome com `shift`, até encontrar algo que não é opção:
+
+```bash
+#| set -- -v -n 3 notas.txt poema.txt
+linhas=10 detalhe=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    -n) [ $# -ge 2 ] || { echo "-n pede um número" >&2; exit 2; }
+        linhas=$2; shift 2 ;;
+    -v) detalhe=1; shift ;;
+    --) shift; break ;;
+    -*) echo "opção desconhecida: $1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+echo "linhas=$linhas detalhe=$detalhe"
+echo "arquivos: $*"
+```
+
+As chaves em volta do `echo` e do `exit` agrupam os dois num comando só, para o `||` valer para ambos.
+
+Cada ramo consome o que é seu. O `-v` é uma chave e gasta um argumento; o `-n` leva um valor e gasta dois. O `--` termina as opções, para que um arquivo possa se chamar `-estranho.txt`. A ordem dos ramos importa: o `-*` casa com todas as opções, e por isso vem depois das que o script conhece.
+
+A conferência do `-n` não é só educação com quem digita. Com o `-n` sozinho no fim, o `shift 2` pede dois argumentos onde há um, falha **sem consumir nenhum**, e o laço olharia o mesmo `-n` para sempre.
+
+```figure options-loop
+Cada volta olha o $1, decide e consome. O que sobra depois do -- é nome de arquivo, mesmo começando com hífen.
+```
+
+Para opções de uma letra, o bash já tem esse laço quase pronto, o `getopts`. A lista `'vn:'` diz que existem `-v` e `-n`, e os dois-pontos, que o `-n` leva um valor, entregue em `$OPTARG`:
+
+```bash
+#| set -- -vn5 notas.txt
+linhas=10 detalhe=0
+while getopts 'vn:' opcao; do
+  case $opcao in
+    v) detalhe=1 ;;
+    n) linhas=$OPTARG ;;
+    *) exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+echo "linhas=$linhas detalhe=$detalhe"
+echo "arquivos: $*"
+```
+
+Este exemplo recebeu `-vn5 notas.txt`. O `getopts` entende opções grudadas, trata o `--` e escreve sozinho a queixa de uma opção desconhecida ou sem valor; o ramo `*` só precisa sair. Ele não consome nada, apenas conta em `OPTIND` até onde leu, e o `shift` depois do laço é que tira as opções. O que ele não entende são nomes compridos, como `--linhas`, e para esses serve o laço de cima.
+
+Os dois param no primeiro argumento que não é opção. Em `cabeca notas.txt -v`, o `-v` conta como nome de arquivo, assim como em muitos comandos do macOS.

@@ -1,0 +1,61 @@
+[
+  {
+    "name": "Two of each",
+    "args": [
+      "folder"
+    ],
+    "files": {
+      "folder/a.txt": "",
+      "folder/b.txt": "",
+      "folder/.config": "",
+      "folder/.x": ""
+    },
+    "stdout": "visible: 2\nhidden: 2\n"
+  },
+  {
+    "name": "Only hidden ones",
+    "args": [
+      "folder"
+    ],
+    "files": {
+      "folder/.config": ""
+    },
+    "stdout": "visible: 0\nhidden: 1\n"
+  },
+  {
+    "name": "No hidden ones",
+    "args": [
+      "folder"
+    ],
+    "files": {
+      "folder/a.txt": "",
+      "folder/b.txt": "",
+      "folder/c": ""
+    },
+    "stdout": "visible: 3\nhidden: 0\n"
+  },
+  {
+    "name": "Names with spaces",
+    "args": [
+      "folder"
+    ],
+    "files": {
+      "folder/summer trip.txt": "",
+      "folder/a b c": "",
+      "folder/.my secret": ""
+    },
+    "stdout": "visible: 2\nhidden: 1\n"
+  },
+  {
+    "name": "A name starting with two dots",
+    "args": [
+      "folder"
+    ],
+    "files": {
+      "folder/a.txt": "",
+      "folder/..old": "",
+      "folder/.b": ""
+    },
+    "stdout": "visible: 1\nhidden: 2\n"
+  }
+]

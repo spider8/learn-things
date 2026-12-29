@@ -1,0 +1,17 @@
+{
+  "title": "A head with options",
+  "file": "head-with-options.sh",
+  "concept": "while, case and shift to read -n and -v",
+  "kind": "write",
+  "summary": "Write a script that shows the beginning of one or more files, with two options:\n\n```text\n$ bash head-with-options.sh -v -n 1 grades.txt poem.txt\n== grades.txt\nana 8.5 7.0 9.0\n== poem.txt\nHope is the thing with feathers\n```\n\n`-n N` says how many lines to show from each file; without it, 10. `-v` writes `== name` before each one. The options come before the files, in any order, and `--` ends the options, so that a file can have a name like `-odd.txt`.\n\nAn unknown option, or a `-n` with no value, writes a message starting with `usage:` to standard error and ends with status 2.",
+  "hints": [
+    "Start with the values that hold when the option does not come: `lines=10` and `title=0`. Then `while [ $# -gt 0 ]; do case $1 in … esac; done`.",
+    "`-v` uses up one argument, `-n` uses up two. Check `[ $# -ge 2 ]` before the `shift 2`: without it, a `-n` at the end holds the loop forever.",
+    "`--` does a `shift` and leaves the loop with `break`. What does not start with a hyphen leaves with no `shift`: it is already the first file.",
+    "After the loop, only files are left in `\"$@\"`. So that `head` does not take `-odd.txt` for an option, use `head -n \"$lines\" -- \"$file\"`."
+  ],
+  "data": [
+    "grades.txt",
+    "poem.txt"
+  ]
+}

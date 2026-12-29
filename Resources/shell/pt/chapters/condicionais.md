@@ -56,6 +56,20 @@ if [ -z "$resposta" ]; then echo "a resposta está vazia"; fi
 
 Com espaços no valor, acontece o contrário: sobram palavras, e o erro é `too many arguments`.
 
+O defeito mais perigoso é o que não reclama. O `[` escolhe o que fazer pelo **número** de argumentos que recebeu, sem contar o `]`. Com nenhum, a resposta é falso. Com um, é verdadeiro se ele não for vazio. Com dois, o primeiro é o operador, como `-n` ou `-f`, e o segundo é o valor. Com três, o do meio é a comparação. Veja o que isso faz com um `-n` sem aspas:
+
+```bash
+resposta=
+[ -n $resposta ]; echo "sem aspas: $?"
+[ -n "$resposta" ]; echo "com aspas: $?"
+```
+
+A variável vazia sumiu, e sobrou `[ -n ]`: um argumento só, de duas letras, que não é vazio. O teste que devia perguntar "tem algum texto?" respondeu que sim, sem erro nenhum. Com as aspas, o valor vazio continua sendo um argumento, o `[` recebe dois e a resposta sai certa.
+
+```figure test-arguments
+O que o [ recebe em cada caso. O erro mais perigoso é o que não reclama: [ -n $r ] com r vazia.
+```
+
 ## [[ ]], o teste do bash
 
 O bash tem uma versão própria do teste, `[[ ]]`, que é parte da linguagem e não um comando. Ali dentro as variáveis não passam pela divisão em palavras nem pelo glob, então a falta de aspas não quebra nada. Em troca, o `==` aceita um padrão do lado direito, como os de nomes de arquivo:
@@ -93,6 +107,15 @@ if (( total % 2 == 1 )); then echo "$total é ímpar"; fi
 
 Um número que começa com zero é a armadilha daqui: nas contas, o bash o lê em base 8. `070` vale 56, e `08` dá `value too great for base`, porque 8 não é dígito dessa base. Quando o número vem de fora, como o mês de uma data, `10#$mes` força a base 10: `(( 10#$mes > 6 ))`.
 
+O `-eq` e os outros operadores de número, dentro de `[[ ]]`, também fazem conta com os dois lados, e isso surpreende:
+
+```bash
+valor=abc
+[[ $valor -eq 0 ]]; echo "[[ ]]: $?"
+```
+
+O texto `abc` passou por zero. Numa conta, uma palavra é o nome de uma variável, e uma que não existe vale 0. O `[ ]` recusaria com `integer expression expected`. Pior do que a resposta errada é que o bash **avalia** o que está na conta, e um valor que veio de fora pode trazer um comando escondido, como o capítulo de funções mostra. Antes de fazer conta com um valor que você não escreveu, confira que ele só tem dígitos: `[[ $valor =~ $numero ]]`, com `numero='^[0-9]+$'`.
+
 Prefira `(( ))` para números e `[[ ]]` ou `[ ]` para texto e arquivos. Assim cada comparação diz, pela forma, que tipo de valor ela espera.
 
 ## && e ||
@@ -107,7 +130,7 @@ echo "agora em $(basename "$PWD")"
 
 O `cd relatorios || exit 1` é um hábito que vale a pena: se a pasta não existir, o script para ali, em vez de continuar e criar ou apagar arquivos no lugar errado.
 
-Cuidado com `a && b || c` como se fosse um `if` com `else`. O `c` roda quando o `a` falha, mas também quando o `b` falha:
+Os dois têm a mesma força, e o bash os lê da esquerda para a direita. `a && b || c` é `(a && b) || c`: o `||` olha o código do que veio antes, seja de quem for. Por isso essa linha não é um `if` com `else`. O `c` roda quando o `a` falha, mas também quando o `b` falha:
 
 ```bash
 arquivo=notas.txt
@@ -115,6 +138,12 @@ arquivo=notas.txt
 ```
 
 O arquivo existe; quem falhou foi o `grep`, que não achou `zelia`, e a mensagem saiu errada. Quando há um `else` de verdade, escreva o `if`.
+
+```figure and-or-chain
+A && B || C não é um if com else: quando A dá certo e B falha, o C roda também.
+```
+
+Você também vai encontrar `-a` e `-o` dentro do `[ ]`, no papel de "e" e "ou". O próprio padrão do shell os dá por obsoletos, porque com valores estranhos a leitura fica ambígua. Escreva dois testes: `[ -f "$a" ] && [ -f "$b" ]`.
 
 ## elif e case
 

@@ -1,0 +1,37 @@
+{
+  "title": "Four statuses",
+  "file": "four-statuses.sh",
+  "concept": "127, 126, the script's own status and the wrap at 256",
+  "kind": "predict",
+  "summary": "Without running it, say which four statuses this script prints. The error messages go to standard error and are left out of the answer.\n\nThe line with `>` creates a file with the text from `echo`, and `bash -c 'text'` runs the text as a script.",
+  "hints": [
+    "One status says \"I did not find the command\" and the other says \"I found it but could not execute it\". Does the file just created have the `x`?",
+    "`bash leave.sh` does not look at the `x`: it reads the file. And the status has 8 bits, from 0 to 255."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "sem-x",
+        "label": "`127`, `3`, `3` and `0`"
+      },
+      {
+        "id": "certa",
+        "label": "`127`, `126`, `3` and `0`"
+      },
+      {
+        "id": "trocados",
+        "label": "`126`, `127`, `3` and `0`"
+      },
+      {
+        "id": "sem-volta",
+        "label": "`127`, `126`, `3` and `256`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "127\n126\n3\n0\n",
+      "stderr": "Permission denied"
+    },
+    "explanation": "`ehco` is not a function, a builtin or a program in any folder of `PATH`: 127, not found. `leave.sh` exists, but a new file starts without the `x`, and `./leave.sh` gives 126, found and could not execute. With `bash leave.sh`, bash only has to read the file; the script runs and ends with the 3 from `exit`. And 256 does not fit in 8 bits: it wraps around and comes out as 0, which whoever called it reads as success."
+  }
+}

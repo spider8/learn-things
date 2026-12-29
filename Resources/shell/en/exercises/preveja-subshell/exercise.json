@@ -1,0 +1,36 @@
+{
+  "title": "Inside and outside",
+  "file": "inside-and-outside.sh",
+  "concept": "Parentheses make a copy of the shell, braces do not",
+  "kind": "predict",
+  "summary": "Without running it, say which three lines this script prints.",
+  "hints": [
+    "Parentheses do a fork: what is inside changes a copy. Braces run in the script itself.",
+    "Follow two things separately, the value of `x` and the folder, and ask whose is the one that is changing."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "vaza",
+        "label": "`inside: 2 /`, `outside: 2 /` and `after the braces: 3 /`"
+      },
+      {
+        "id": "so-x",
+        "label": "`inside: 2 /`, `outside: 1 /` and `after the braces: 3 /`"
+      },
+      {
+        "id": "isolado",
+        "label": "`inside: 2 /`, `outside: 1 /tmp` and `after the braces: 1 /tmp`"
+      },
+      {
+        "id": "certa",
+        "label": "`inside: 2 /`, `outside: 1 /tmp` and `after the braces: 3 /`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "inside: 2 /\noutside: 1 /tmp\nafter the braces: 3 /\n"
+    },
+    "explanation": "The subshell was born with `x=1` and the folder `/tmp`, and changed both in its own copy. When the parentheses closed, the copy was gone, and the script was as before: `1 /tmp`. The folder belongs to the process too, and comes back along with the variable. Braces only group commands of the script itself, so `x=3` and `cd /` stayed."
+  }
+}

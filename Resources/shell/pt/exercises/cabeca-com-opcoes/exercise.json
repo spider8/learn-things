@@ -1,0 +1,16 @@
+{
+  "title": "Uma cabeça com opções",
+  "concept": "while, case e shift para ler -n e -v",
+  "kind": "write",
+  "summary": "Escreva um script que mostre o começo de um ou mais arquivos, com duas opções:\n\n```text\n$ bash cabeca-com-opcoes.sh -v -n 1 notas.txt poema.txt\n== notas.txt\nana 8.5 7.0 9.0\n== poema.txt\nMinha terra tem palmeiras,\n```\n\n`-n N` diz quantas linhas mostrar de cada arquivo; sem ele, são 10. `-v` escreve `== nome` antes de cada um. As opções vêm antes dos arquivos, em qualquer ordem, e `--` termina as opções, para que um arquivo possa ter um nome como `-estranho.txt`.\n\nUma opção desconhecida, ou um `-n` sem valor, escreve uma mensagem que começa com `uso:` na saída de erro e termina com o código 2.",
+  "hints": [
+    "Comece com os valores que valem quando a opção não vem: `linhas=10` e `titulo=0`. Depois, `while [ $# -gt 0 ]; do case $1 in … esac; done`.",
+    "`-v` consome um argumento, `-n` consome dois. Confira `[ $# -ge 2 ]` antes do `shift 2`: sem isso, um `-n` no fim prende o laço para sempre.",
+    "`--` faz um `shift` e sai do laço com `break`. O que não começa com hífen sai sem `shift`: ele já é o primeiro arquivo.",
+    "Depois do laço, só sobraram arquivos em `\"$@\"`. Para o `head` não tomar `-estranho.txt` por uma opção, use `head -n \"$linhas\" -- \"$arquivo\"`."
+  ],
+  "data": [
+    "notas.txt",
+    "poema.txt"
+  ]
+}

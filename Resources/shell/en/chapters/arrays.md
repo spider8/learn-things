@@ -65,7 +65,11 @@ done
 echo
 ```
 
-From bash 4.3 on, `${week[-1]}` is the last item. In 3.2, a negative index gives `bad array subscript`; the arithmetic with `${#week[@]}-1` works everywhere, as long as the list has no gaps. After an `unset`, use `${week[@]: -1}`, with the space before the `-`: it takes the last item that exists.
+From bash 4.3 on, `${week[-1]}` is the last item. In 3.2, a negative index gives `bad array subscript`; the arithmetic with `${#week[@]}-1` works everywhere, as long as the list has no gaps. After an `unset`, use `${week[@]: -1}`, with the space before the `-`: it takes the last item that exists. To get back to a list with no gaps, rebuild the array from its items: `queue=("${queue[@]}")` renumbers everything from zero.
+
+```figure array-cells
+The array's cells after each command. unset leaves a gap, and the length no longer tells you which cell is last.
+```
 
 ## Arrays from a command
 
@@ -88,7 +92,7 @@ echo "${#sales[@]} sales in the South"
 echo "the first: ${sales[0]}"
 ```
 
-The shortcut is splitting the output on newlines, changing `IFS` only for the assignment. It works, but each line still goes through globbing: a line with a `*` turns into file names. Use it when you know the data:
+The shortcut is splitting the output on newlines, changing `IFS` only for the assignment. `$'\n'`, from the chapter on variables, is a newline written as text. It works, but each line still goes through globbing: a line with a `*` turns into file names. Use it when you know the data:
 
 ```bash
 IFS=$'\n'

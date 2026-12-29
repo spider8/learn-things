@@ -66,7 +66,31 @@ somar 1 2 3
 echo "o total do script continua $total"
 ```
 
-Repare que o `n` do `for` também entrou no `local`. A variável de um laço é uma variável como outra qualquer, e um `for i` dentro de uma função estraga o `for i` de quem a chamou. Ponha em `local` toda variável que a função cria, e assim ela não depende do que existe fora dela.
+Repare que o `n` do `for` também entrou no `local`. A variável de um laço é uma variável como outra qualquer, e um `for i` dentro de uma função estraga o `for i` de quem a chamou. Ponha em `local` toda variável que a função cria.
+
+O `local` não esconde a variável de todo mundo. Ela vale para a função **e para as que ela chamar**, até ela terminar. Aqui a mesma `mostrar` imprime dois valores:
+
+```bash
+total=100
+mostrar() { echo "$total"; }
+somar() {
+  local n total=0
+  for n in "$@"; do total=$((total + n)); done
+  mostrar
+}
+somar 1 2 3
+mostrar
+```
+
+Quando uma função usa uma variável que não é dela, o bash procura primeiro em quem a chamou, depois em quem chamou essa, e por último no script. Isso se chama **escopo dinâmico**, e é o contrário da maioria das linguagens, onde vale o lugar em que a função foi escrita. Na primeira chamada, `mostrar` achou o `total` de `somar`; na segunda, o do script.
+
+```figure call-frames
+Cada chamada empilha um quadro, e o nome é procurado de cima para baixo. Com local, o total da função fica no quadro dela.
+```
+
+O remédio é uma função não usar nada que não seja dela: o que precisa entra por argumento, e `mostrar "$total"` com um `echo "$1"` dentro não depende de quem chama.
+
+Há uma armadilha no `local` com `$( )`. Em `local linhas=$(grep -c ana notas.txt)`, se o `grep` falhar, o `$?` continua 0, porque o código que sobra é o do `local`, que deu certo. Quando o código importa, use duas linhas: `local linhas` e, embaixo, `linhas=$(…)`.
 
 ## Devolver texto, devolver código
 
@@ -82,20 +106,26 @@ echo "média da Ana: $resultado"
 
 Tudo o que a função imprime entra no `$( )`. Uma mensagem de progresso no meio do caminho acaba no resultado; mande essas mensagens para a saída de erro, com `>&2`, e o resultado fica limpo.
 
-O `$( )` roda a função numa cópia do shell, como o `while` depois de um `|` no capítulo de laços. O que ela mudar em variáveis do script se perde junto com a cópia.
+```figure two-outputs
+O $( ) leva só a saída padrão. A mensagem que não foi para a saída de erro vai parar no resultado.
+```
+
+O `$( )` roda a função num subshell, como o `while` depois de um `|` no capítulo de laços. O que ela mudar em variáveis do script se perde junto com a cópia.
 
 Para devolver **sucesso ou falha**, use o código de saída. `return` termina a função com o número que você der, de 0 a 255; sem número, ou sem `return`, a função devolve o código do último comando que rodou:
 
 ```bash
 porta_valida() {
-  if (( $1 < 1 || $1 > 65535 )); then
-    return 1
-  fi
-  return 0
+  local formato='^[1-9][0-9]{0,4}$'
+  [[ $1 =~ $formato ]] || return 1
+  (( $1 <= 65535 ))
 }
 porta_valida 8080; echo "8080: $?"
 porta_valida 70000; echo "70000: $?"
+porta_valida ""; echo "vazio: $?"
 ```
+
+A primeira conferência não é enfeite. Sem ela, com um `if (( $1 < 1 || $1 > 65535 )); then return 1; fi` seguido de `return 0`, a função diria que um texto vazio e `08` são portas válidas: a conta dá erro, o `if` toma o erro por "falso" e a função chega ao `return 0`. E há coisa pior que uma resposta errada. O bash **avalia** o que está dentro de uma conta, e um argumento como `a[$(rm notas.txt)]` roda o comando escondido nele. Toda função que faz conta com um valor que veio de fora começa conferindo que ele é feito só de dígitos.
 
 O `return` só aceita números. `return "$texto"` dá o erro `numeric argument required`, e um número acima de 255 dá a volta: `return 300` devolve 44.
 
@@ -127,7 +157,7 @@ usuario_existe ana && echo "ana existe"
 usuario_existe zelia || echo "zelia não existe"
 ```
 
-O `^` e o `:` em volta do nome fazem o `grep` comparar o login inteiro, no começo da linha: sem eles, `ana` também acharia `mariana`.
+O `^` e o `:` em volta do nome fazem o `grep` comparar o login inteiro, no começo da linha: sem eles, `ana` também acharia `mariana`. O login entra na expressão regular como está, e um ponto nele casa com qualquer letra: `usuario_existe a.a` também acha `ana`. Se o valor pode ter ponto ou outro símbolo, compare o campo inteiro com o `awk`: `awk -F: -v u="$1" '$1 == u { achou = 1 } END { exit !achou }' usuarios.txt`.
 
 ## Uma função para desistir
 

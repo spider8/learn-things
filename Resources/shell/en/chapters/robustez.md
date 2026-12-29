@@ -9,7 +9,7 @@ cp missing.txt copy.txt
 echo "this line never runs"
 ```
 
-`set -e` has limits, and they are surprising. It does not apply to a command that is being **tested**: the condition of an `if` or a `while`, the left side of `&&` or `||`, a command after `!`. That makes sense, since a failure there is an expected answer. The trouble is that it also applies to everything that runs inside a function called from those places:
+`set -e` has limits, and they are surprising. It only acts when **nobody is looking at the status**. A command that is being tested does not count: the condition of an `if` or a `while`, the left side of `&&` or `||`, a command after `!`. That makes sense, since a failure there is an expected answer. The trouble is that the same goes for everything that runs inside a function called from those places:
 
 ```bash
 set -e
@@ -22,7 +22,23 @@ grep -q zoe grades.txt && echo "found"
 echo "the script reached the end"
 ```
 
-Inside the `if`, the function's `false` ended nothing, and the function finished with the status of the `echo`, which succeeded. The `grep` that did not find `zoe` got through as well, sitting on the left of `&&`. One more case: `local out=$(command)` hides the command's failure, because the status that counts is the one from `local`; declare the variable on one line and assign it on the next.
+Inside the `if`, the function's `false` ended nothing, and the function finished with the status of the `echo`, which succeeded. The `grep` that did not find `zoe` got through as well, sitting on the left of `&&`.
+
+That same line brings the script down when it is the **last** one in a function. It gets through, the function ends with `grep`'s status 1, and whoever called it alone on a line was not looking. It is the most common accident with `set -e`, and the fix is to end the function with an `if`, which returns 0 when its condition is false.
+
+Then there are the places where the failure gets lost on the way. `$( )` does not inherit the script's `set -e`: a command that fails in the middle of it does not end it, and only the last one's status counts. `local out=$(command)` hides the failure, because the status that counts is the one from `local`. And nobody collects the status of a `<(command)`:
+
+```bash,erro:No such file
+set -e
+x=$(false; echo "after")
+echo "x is $x"
+while read -r line; do echo "$line"; done < <(ls missing.txt)
+echo "ls failed, and the script goes on"
+```
+
+```figure errexit-or-not
+With set -e, does this line bring the script down? Bet before you look. What the ones that get through share: something already looked at the status.
+```
 
 Treat `set -e` as a safety net, not as the way you handle errors. Whatever can fail in an expected way still deserves its own `if` or `|| die "..."`.
 
@@ -38,6 +54,16 @@ echo "this line never runs"
 ```
 
 With `set -u`, an optional argument needs the default value from the chapter on arguments: `${1:-}`, with an empty default, when you only want to check whether it came. And remember the empty array in bash 3.2, from the previous chapter.
+
+`set -u` only catches a variable that **does not exist**. One that exists and is empty gets through, and there is a case where that is expensive. Here `echo` shows the command instead of running it:
+
+```bash
+set -u
+folder=""
+echo rm -rf "$folder/tmp"
+```
+
+The folder that should come before `/tmp` is gone, and the command would delete the system's `/tmp`. With `"$folder/"*`, it would be everything at the root of the disk. Before an `rm -rf`, write `"${folder:?}"`, from the chapter on expansions: with the variable empty, the script stops right there, with a message.
 
 `set -o pipefail` fixes the pipeline that hides a failure: its status becomes that of the last command that failed, not that of the last command.
 
@@ -72,7 +98,7 @@ if grep -q ,North, sales.csv; then
 fi
 ```
 
-Two more cases worth knowing. `(( n++ ))` with `n` at 0 returns status 1, because the expression is zero, and from bash 4.1 on that ends the script. The 3.2 on macOS carries on, so the bug only shows up on another machine; `n=$((n + 1))` works on all of them. And with `pipefail`, `command | head -n 1` can fail when `head` closes the pipe before the first command is done: that command gets the SIGPIPE signal and ends with 141.
+Two more cases worth knowing. `(( n++ ))` with `n` at 0 returns status 1, because the expression is zero, and from bash 4.1 on that ends the script, as does a `[[ a = b ]]` alone on its line. The 3.2 on macOS carries on in both cases, so the bug only shows up on another machine; `n=$((n + 1))` works on all of them. And with `pipefail`, `command | head -n 1` fails with 141 when the output does not fit in the pipe, because SIGPIPE kills the writer once `head` is gone. With little output it gives 0, and that is why this bug passes the tests.
 
 ## Cleaning up on exit: trap and mktemp
 
@@ -87,7 +113,7 @@ echo "$(grep -c . "$tmp") sales in the South"
 
 `mktemp` replaces the trailing `X`s with random letters, creates the empty file and prints its path. The form with a full template works on both macOS and Linux; on macOS, `mktemp -t report` does the same in the temporary folder, but GNU's `-t` means something else. For a temporary folder, use `mktemp -d`. The single quotes in the `trap` put off reading `$tmp` until exit time.
 
-The `trap` also runs when `set -e` ends the script, and `$?` inside it is the status the script is exiting with:
+The `trap` also runs when `set -e` ends the script. On a normal exit, on an error or on Ctrl-C, `$?` inside it is the status the script is exiting with:
 
 ```bash,falha
 set -e
@@ -97,9 +123,51 @@ false
 echo "this line never runs"
 ```
 
+A signal changes when that happens. With no `trap` for TERM, bash leaves as soon as it gets one and the EXIT `trap` runs on the way out, but the command that was in front goes on running, by itself. With a `trap` for TERM, bash keeps the signal until that command ends, because it only runs a `trap` between commands. If the script has to answer right away, put the slow command in the background and wait for it with `wait`, which a signal does interrupt.
+
+```figure trap-timeline
+The same script with six different endings. See who gets the signal, when the trap runs and with what status.
+```
+
+Running EXIT when an INT, a TERM or a HUP arrives is something bash does. `zsh` and `dash`, which is the `sh` of many Linux systems, do not run it when a TERM kills them.
+
+## Writing without leaving half a file
+
+`command > server.conf` empties the file before the command starts. While it writes, whoever reads finds a piece of it, and if it fails halfway, the old version no longer exists. The cure is to write to another file and, when it is ready, give it the first one's name:
+
+```bash
+target=server.conf
+tmp=$(mktemp "$target.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+sed 's/port=8080/port=9090/' "$target" > "$tmp"
+mv "$tmp" "$target"
+grep port "$target"
+```
+
+Within the same disk, `mv` copies nothing, it only changes the name, and it does so in a single move. Whoever opens the file finds the whole old version or the whole new one. Whoever already had it open goes on reading the old one until closing it.
+
+```figure temp-then-rename
+What another program sees while yours is writing. With mv, it is either the whole old version or the whole new one.
+```
+
+The temporary file has to be born in the **same folder** as the target, and that is why the `mktemp` template starts with `$target`. Between one disk and another, `mv` becomes a copy, and the swap is no longer a single move. There is a permission detail too: `mktemp` creates the file for you alone, `rw-------`, and `mv` takes that permission along. If another user reads the file, do `chmod 644 "$tmp"` before the `mv`.
+
+After the `mv`, the `rm -f` in the `trap` finds nothing left to delete, and does not complain.
+
 ## Messages that help
 
 When a script fails, whoever reads the message needs to know who complained and about what. The convention among system commands is to start with the program's name: `ls: missing.txt: No such file or directory`. `${0##*/}`, the trim from the chapter on expansions, gives the script's name without the folder.
+
+`set -e` does not follow that convention: it ends the script in silence. `trap … ERR` runs at that moment, and can tell you the line and the command:
+
+```bash,falha
+set -e
+trap 'echo "line $LINENO: $BASH_COMMAND failed" >&2' ERR
+total=$(grep -c ,East, sales.csv)
+echo "this line never runs"
+```
+
+The script used to stop with no explanation, and now there is a line to look at. For the report to work inside functions as well, use `set -E`.
 
 Before starting the work, check for what the script needs. `command -v` tells you whether a command exists, without running it; it is part of bash, and more reliable than `which`, which varies from system to system:
 
@@ -193,5 +261,7 @@ done > "$tmp"
 
 sort -rn "$tmp" | head -n "$count"
 ```
+
+Look at the loop that reads the regions. It gets the list from a `<( )`, and if `cut` failed, neither `set -e` nor `pipefail` would notice. The script protects itself from the outside: `[ -r "$csv" ]` checks the file beforehand, and the test for the empty array checks the result afterwards.
 
 Click **Stages** to see every region in order, before `head` keeps only the first ones. The in-depth guides that come next go through, one by one, the tools that only made a brief appearance here: `grep`, `sed`, `awk`, `sort`, `cut` and the rest.

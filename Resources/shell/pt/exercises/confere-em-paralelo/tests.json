@@ -1,0 +1,69 @@
+[
+  {
+    "name": "todos deram certo",
+    "args": [
+      "true",
+      "true"
+    ],
+    "stdout": "falharam: 0\n",
+    "status": 0
+  },
+  {
+    "name": "um falhou no meio",
+    "args": [
+      "true",
+      "exit 3",
+      "sleep 0.1"
+    ],
+    "stdout": "falharam: 1\n",
+    "status": 1
+  },
+  {
+    "name": "o último falhou",
+    "args": [
+      "true",
+      "test 1 -eq 2"
+    ],
+    "stdout": "falharam: 1\n",
+    "status": 1
+  },
+  {
+    "name": "mais de uma falha",
+    "args": [
+      "false",
+      "true",
+      "exit 7",
+      "false"
+    ],
+    "stdout": "falharam: 3\n",
+    "status": 1
+  },
+  {
+    "name": "quem falha cedo também conta",
+    "args": [
+      "false",
+      "sleep 0.4"
+    ],
+    "stdout": "falharam: 1\n",
+    "status": 1
+  },
+  {
+    "name": "rodam ao mesmo tempo",
+    "args": [
+      "sleep 0.9",
+      "sleep 0.9",
+      "sleep 0.9",
+      "sleep 0.9",
+      "sleep 0.9",
+      "sleep 0.9"
+    ],
+    "stdout": "falharam: 0\n",
+    "status": 0
+  },
+  {
+    "name": "sem argumentos",
+    "args": [],
+    "stdout": "falharam: 0\n",
+    "status": 0
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "title": "O código de cada parte",
+  "concept": "PIPESTATUS e o comando que o apaga",
+  "kind": "predict",
+  "summary": "Sem rodar, diga as três linhas que este script imprime.",
+  "hints": [
+    "O código de um pipeline é o da última parte. O `PIPESTATUS` guarda o de cada uma, da esquerda para a direita.",
+    "O `echo` também é um comando. Depois dele, de qual pipeline o `PIPESTATUS` fala?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "certa",
+        "label": "`0 1 0`, `0` e `0`"
+      },
+      {
+        "id": "fica",
+        "label": "`0 1 0`, `0 1 0` e `0`"
+      },
+      {
+        "id": "so-o-ultimo",
+        "label": "`0`, `0` e `0`"
+      },
+      {
+        "id": "com-pipefail",
+        "label": "`0 1 0`, `0` e `1`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "0 1 0\n0\n0\n"
+    },
+    "explanation": "O primeiro `echo` mostra o código das três partes: `true` deu 0, `false` deu 1 e o último `true` deu 0. Só que o `echo` também é um pipeline, de uma parte só, e deu certo: quando o segundo `echo` lê o `PIPESTATUS`, ele já fala do primeiro, e é só `0`. Para usar os códigos mais de uma vez, guarde-os na hora: `codigos=(\"${PIPESTATUS[@]}\")`. No último, sem `pipefail`, o código do pipeline é o do `true` do fim."
+  }
+}

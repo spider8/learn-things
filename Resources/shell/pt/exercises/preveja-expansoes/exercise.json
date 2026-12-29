@@ -1,0 +1,35 @@
+{
+  "title": "Cada um na sua fase",
+  "concept": "a ordem das expansões",
+  "kind": "predict",
+  "summary": "A pasta tem dois arquivos `.txt`, que o script cria. Sem rodar, diga as cinco linhas que ele imprime.",
+  "hints": [
+    "A ordem é: chaves, variáveis, divisão em palavras, nomes de arquivo, e por fim as aspas somem.",
+    "Na primeira linha, o que o bash vê entre as chaves quando chega a vez delas? E na quarta, que nomes de variável as chaves formam?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "sequencia",
+        "label": "`1 2 3`, `a.txt b.txt`, `*.txt`, uma linha vazia e `3a 3b`"
+      },
+      {
+        "id": "sem-glob",
+        "label": "`{1..3}`, `*.txt`, `*.txt`, uma linha vazia e `3a 3b`"
+      },
+      {
+        "id": "sem-nome",
+        "label": "`{1..3}`, `a.txt b.txt`, `*.txt`, `3a 3b` e `3a 3b`"
+      },
+      {
+        "id": "certa",
+        "label": "`{1..3}`, `a.txt b.txt`, `*.txt`, uma linha vazia e `3a 3b`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "{1..3}\na.txt b.txt\n*.txt\n\n3a 3b\n"
+    },
+    "explanation": "As chaves são a primeira fase, e `{1..$n}` ainda não é uma sequência: o texto passa, e depois o `$n` vira 3. `$p` sem aspas vira `*.txt` e chega à fase dos nomes de arquivo, que o troca pela lista; com aspas, ele não é mais um padrão. Em `$n{a,b}`, as chaves formam `$na` e `$nb`, que não existem, e o `echo` fica sem argumento nenhum. As chaves de `${n}` marcam o fim do nome."
+  }
+}

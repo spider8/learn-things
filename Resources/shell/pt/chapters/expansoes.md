@@ -26,7 +26,7 @@ echo "arquivo: ${caminho##*/}"
 echo "pasta:   ${caminho%/*}"
 ```
 
-`${caminho##*/}` tira o maior pedaço que termina numa `/`, e sobra o nome do arquivo. `${caminho%/*}` tira o menor pedaço que começa numa `/`, e sobra a pasta. Fazem o mesmo que os comandos `basename` e `dirname`, sem rodar um programa para cada caminho. A diferença aparece sem barra nenhuma: com `notas.txt`, o `dirname` responde `.`, a pasta atual, e `${caminho%/*}` devolve `notas.txt` inteiro, porque não achou o que tirar.
+`${caminho##*/}` tira o maior pedaço que termina numa `/`, e sobra o nome do arquivo. `${caminho%/*}` tira o menor pedaço que começa numa `/`, e sobra a pasta. Fazem o mesmo que os comandos `basename` e `dirname`, sem criar um processo para cada caminho: mil vezes, são 5 milésimos de segundo contra 1,4 segundo. A resposta muda quando não há barra nenhuma: com `notas.txt`, o `dirname` responde `.`, a pasta atual, e `${caminho%/*}` devolve `notas.txt` inteiro, porque não achou o que tirar.
 
 Com o nome em mãos, a diferença entre um símbolo e dois aparece quando há mais de um ponto:
 
@@ -39,6 +39,21 @@ echo "${nome##*.}"
 ```
 
 Para a extensão, `${nome##*.}`; para o nome sem a extensão, `${nome%.*}`, com um `%` só, para não perder o `.final`. Um jeito de lembrar qual é qual: no teclado americano, o `#` fica antes do `$` e o `%` depois, como o começo e o fim.
+
+```figure trim-ends
+O # corta do começo, o % corta do fim; um símbolo tira o mínimo, dois tiram o máximo.
+```
+
+Quando o padrão não casa com nada, nada é cortado e o valor volta inteiro. Isso estraga a receita da extensão: num arquivo sem ponto, como `LEIAME`, `${nome##*.}` responde `LEIAME`, e o script acha que a extensão é essa. Quando pode haver nomes assim, pergunte antes se há um ponto:
+
+```bash
+for nome in vendas.csv LEIAME; do
+  case $nome in
+    *.*) echo "$nome: extensão ${nome##*.}" ;;
+    *)   echo "$nome: sem extensão" ;;
+  esac
+done
+```
 
 É assim que se troca a extensão de vários arquivos de uma vez:
 
@@ -135,6 +150,26 @@ echo .*.jpg
 
 Os arquivos que começam com ponto ficam de fora do `*`; para pegar esses, o ponto precisa estar escrito no padrão. E quem expande o glob é o shell, antes de o comando rodar: o `echo` recebeu os nomes prontos, já em ordem alfabética.
 
+```figure glob-match
+O padrão contra os nomes da pasta. Quem casa vira argumento, em ordem alfabética, antes de o comando rodar.
+```
+
+Um glob nunca atravessa uma `/`. `*.txt` olha só a pasta atual, e `*/*.txt` olha as pastas que estão nela, um nível abaixo. O `**`, que desce por todos os níveis, só existe do bash 4 em diante, com `shopt -s globstar`; no 3.2, quem desce é o `find`, que tem um capítulo só dele.
+
+Duas opções mudam o que os padrões alcançam. Com `shopt -s dotglob`, o `*` pega também os arquivos que começam com ponto. Com `shopt -s extglob`, o bash aceita padrões novos, e o mais útil é `!(padrão)`, que casa com tudo **menos** aquilo:
+
+```console
+$ ls
+notas.bak  notas.txt  plano.txt
+$ shopt -s extglob
+$ echo !(*.bak)
+notas.txt plano.txt
+```
+
+O `shopt` precisa estar numa linha antes da que usa o padrão. O bash lê uma linha inteira antes de rodar qualquer parte dela, e sem a opção ligada o `!(` é erro de sintaxe. Por isso este exemplo é para o Terminal, num bash: o app confere a sintaxe do script todo antes de rodar a primeira linha, e o recusa.
+
+> Um glob não é uma expressão regular, embora use os mesmos símbolos. Aqui `*` quer dizer "qualquer texto" e `?`, "um caractere". Numa expressão regular os dois falam do que veio **antes** deles: "repetido" e "opcional". O `*.txt` do glob seria `.*\.txt` lá.
+
 Quando nada casa, o padrão fica como está, com o `*` dentro, e o comando recebe esse texto. O `ls` então procura um arquivo chamado `*.txt`:
 
 ```bash,erro:No such file or directory
@@ -146,3 +181,39 @@ echo "com nullglob: [" *.txt "]"
 ```
 
 Com `shopt -s nullglob`, o padrão sem resultado some. Cuidado com ele ligado: `ls *.txt` numa pasta sem `.txt` vira só `ls`, que lista tudo.
+
+## A ordem das expansões
+
+O bash não troca tudo de uma vez. Depois de cortar a linha em palavras, ele passa por cinco fases, sempre na mesma ordem, e cada uma trabalha com o que a anterior deixou:
+
+1. **Chaves.** `{a,b}` e `{1..3}` viram várias palavras.
+2. **Til, variáveis, `$( )` e contas**, da esquerda para a direita.
+3. **Divisão em palavras**, só no que saiu da fase 2 e está fora das aspas.
+4. **Nomes de arquivo.** Cada palavra com `*`, `?` ou `[` fora das aspas vira os nomes que casam.
+5. **As aspas somem**, e o comando recebe a lista.
+
+```figure expansion-order
+Uma linha passando pelas cinco fases, até virar a lista de argumentos. Troque a linha para ver o que a ordem explica.
+```
+
+Só três fases mudam o **número** de palavras: as chaves, a divisão e os nomes de arquivo. Trocar uma variável pelo valor não muda. `$opcoes` guarda duas opções, e no fim da fase 2 ainda é uma palavra só, que a fase 3 parte. A exceção é o `"$@"`, que vira uma palavra para cada argumento mesmo dentro das aspas, e o `"${lista[@]}"` do capítulo de arrays, que faz o mesmo.
+
+A ordem explica casos que parecem capricho do bash:
+
+```bash
+#| mkdir ordem && cd ordem && touch a.txt b.txt
+n=2
+padrao='*.txt'
+lista='{1,2}'
+echo {1..$n}
+echo $padrao
+echo $lista
+echo $n{a,b} fim
+echo ${n}{a,b}
+```
+
+`{1..$n}` passa pelas chaves quando o `$n` ainda é um `$n`, e ali não há sequência nenhuma. `$padrao` lista os arquivos, porque a fase dos nomes vem depois da das variáveis. `$lista` fica como está, porque a fase das chaves já tinha passado quando elas apareceram. E `$n{a,b}` some: as chaves geram `$na` e `$nb`, duas variáveis que não existem. Com `${n}{a,b}`, o nome termina onde você quer.
+
+O til segue a mesma lógica. `~` vira a sua pasta pessoal, e `~ana` a pasta de `ana`, mas só no começo da palavra, fora das aspas e escrito por você. `"~/notas"`, entre aspas, procura uma pasta chamada `~`, e um til que veio de dentro de uma variável também fica como está. Nos scripts, prefira `"$HOME/notas"`, que funciona entre aspas.
+
+O `eval` pega uma linha já pronta e a manda de volta para o começo, por todas as fases outra vez. Parece o remédio para o `{1..$n}`, e é uma porta aberta: se um pedaço da linha veio de fora, de um nome de arquivo ou de um argumento, o que houver nele roda como comando. Use um laço.

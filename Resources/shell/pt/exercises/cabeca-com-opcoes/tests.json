@@ -1,0 +1,106 @@
+[
+  {
+    "name": "dez linhas sem opção",
+    "args": [
+      "a.txt"
+    ],
+    "files": {
+      "a.txt": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n",
+      "b.txt": "x\ny\nz\n"
+    },
+    "stdout": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n"
+  },
+  {
+    "name": "-n escolhe quantas",
+    "args": [
+      "-n",
+      "2",
+      "a.txt"
+    ],
+    "files": {
+      "a.txt": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n",
+      "b.txt": "x\ny\nz\n"
+    },
+    "stdout": "1\n2\n"
+  },
+  {
+    "name": "as duas opções e dois arquivos",
+    "args": [
+      "-v",
+      "-n",
+      "1",
+      "a.txt",
+      "b.txt"
+    ],
+    "files": {
+      "a.txt": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n",
+      "b.txt": "x\ny\nz\n"
+    },
+    "stdout": "== a.txt\n1\n== b.txt\nx\n"
+  },
+  {
+    "name": "-n antes de -v",
+    "args": [
+      "-n",
+      "2",
+      "-v",
+      "b.txt"
+    ],
+    "files": {
+      "a.txt": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n",
+      "b.txt": "x\ny\nz\n"
+    },
+    "stdout": "== b.txt\nx\ny\n"
+  },
+  {
+    "name": "nome com espaço",
+    "args": [
+      "-n",
+      "1",
+      "-v",
+      "minhas notas.txt"
+    ],
+    "files": {
+      "minhas notas.txt": "oi\n"
+    },
+    "stdout": "== minhas notas.txt\noi\n"
+  },
+  {
+    "name": "depois do --, é arquivo",
+    "args": [
+      "-n",
+      "1",
+      "--",
+      "-estranho.txt",
+      "b.txt"
+    ],
+    "files": {
+      "-estranho.txt": "1\n2\n",
+      "b.txt": "x\ny\n"
+    },
+    "stdout": "1\nx\n"
+  },
+  {
+    "name": "opção desconhecida",
+    "args": [
+      "-x",
+      "a.txt"
+    ],
+    "files": {
+      "a.txt": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n",
+      "b.txt": "x\ny\nz\n"
+    },
+    "stdout": "",
+    "status": 2,
+    "stderr": "uso:"
+  },
+  {
+    "name": "-n sem valor",
+    "args": [
+      "-n"
+    ],
+    "stdout": "",
+    "status": 2,
+    "stderr": "uso:"
+  }
+]

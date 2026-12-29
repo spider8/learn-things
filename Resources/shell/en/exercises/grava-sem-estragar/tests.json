@@ -1,0 +1,52 @@
+[
+  {
+    "name": "sorts in place",
+    "args": [
+      "guests.txt"
+    ],
+    "files": {
+      "guests.txt": "dora\nana\ncaio\nbruno\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "guests.txt": "ana\nbruno\ncaio\ndora\n"
+    }
+  },
+  {
+    "name": "name with a space",
+    "args": [
+      "shopping list.txt"
+    ],
+    "files": {
+      "shopping list.txt": "b\nc\na\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "shopping list.txt": "a\nb\nc\n"
+    }
+  },
+  {
+    "name": "already in order",
+    "args": [
+      "guests.txt"
+    ],
+    "files": {
+      "guests.txt": "ana\nbruno\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "guests.txt": "ana\nbruno\n"
+    }
+  },
+  {
+    "name": "a file that does not exist",
+    "args": [
+      "gone.txt"
+    ],
+    "stdout": "",
+    "status": 2,
+    "absent": [
+      "gone.txt"
+    ]
+  }
+]

@@ -3,31 +3,33 @@
     "id": "ola-shell",
     "part": "course",
     "title": "Hello, shell",
-    "summary": "Commands, arguments, printf, the script file and the exit status.",
+    "summary": "Commands, arguments, printf, the script file and its permissions, the exit status, and where the shell finds each command.",
     "exercises": [
       "ola",
       "tabela",
       "codigo-de-saida",
-      "preveja-printf"
+      "preveja-printf",
+      "preveja-codigos"
     ]
   },
   {
     "id": "variaveis",
     "part": "course",
     "title": "Variables and quoting",
-    "summary": "Assignment, double and single quotes, word splitting, $( ), arithmetic with $(( )) and read.",
+    "summary": "Assignment, double and single quotes, word splitting, $( ), arithmetic with $(( )), read, export and the environment.",
     "exercises": [
       "repita-a-linha",
       "total-do-pedido",
       "media-das-notas",
-      "preveja-chaves"
+      "preveja-chaves",
+      "preveja-ambiente"
     ]
   },
   {
     "id": "argumentos",
     "part": "course",
     "title": "Script arguments",
-    "summary": "$1, $#, \"$@\" and $*, shift, default values and the usage message.",
+    "summary": "$1, $#, \"$@\" and $*, names that start with a hyphen, shift, default values and the usage message.",
     "exercises": [
       "saudar-todos",
       "copia-de-seguranca",
@@ -51,48 +53,66 @@
     "id": "lacos",
     "part": "course",
     "title": "Loops",
-    "summary": "for over lists, arguments and globs, while read line by line, CSV fields, break and continue.",
+    "summary": "for over lists, arguments and globs, while read line by line, the subshell of the pipe, break and continue, and a script that takes options.",
     "exercises": [
       "nomes-dos-usuarios",
       "valor-da-config",
       "conte-sem-laco",
-      "preveja-cano"
+      "preveja-cano",
+      "laco-que-para",
+      "cabeca-com-opcoes"
     ]
   },
   {
     "id": "funcoes",
     "part": "course",
     "title": "Functions",
-    "summary": "Declaring and calling, their own arguments, local, returning text with $( ) and a status with return, predicates and a function for giving up.",
+    "summary": "Declaring and calling, their own arguments, local and dynamic scope, returning text with $( ) and a status with return, predicates and a function for giving up.",
     "exercises": [
       "shell-do-usuario",
       "tabuada",
       "mensagem-no-resultado",
-      "preveja-contador"
+      "preveja-contador",
+      "preveja-escopo"
     ]
   },
   {
     "id": "expansoes",
     "part": "course",
     "title": "Expansions",
-    "summary": "Length and slices, trimming with # and %, replacing with /, default values, braces and globs.",
+    "summary": "Length and slices, trimming with # and %, replacing with /, default values, braces, globs and the order in which it all happens.",
     "exercises": [
       "preveja-cortes",
       "troca-extensao",
       "fotos-numeradas",
-      "nome-sem-pasta"
+      "nome-sem-pasta",
+      "preveja-expansoes",
+      "arquivos-escondidos"
     ]
   },
   {
     "id": "redirecionamento",
     "part": "course",
     "title": "Redirection and pipes",
-    "summary": "The three channels, >, >>, <, 2>&1 and its order, here documents, a pipeline's status, tee, <( ) and groups.",
+    "summary": "The descriptor table, >, >>, <, 2>&1 and the order, here documents, what happens inside a pipe, tee, <( ), groups and exec.",
     "exercises": [
       "preveja-ordem",
       "gerar-config",
       "log-da-conferencia",
-      "sem-cat"
+      "sem-cat",
+      "preveja-pipestatus"
+    ]
+  },
+  {
+    "id": "processos",
+    "part": "course",
+    "title": "Processes, signals and jobs",
+    "summary": "Fork, exec and wait, subshells, the background with & and wait, signals, trap, and Terminal jobs.",
+    "exercises": [
+      "preveja-subshell",
+      "preveja-wait",
+      "confere-em-paralelo",
+      "ctrl-c-que-nao-para"
     ]
   },
   {
@@ -111,12 +131,15 @@
     "id": "robustez",
     "part": "course",
     "title": "Robust scripts",
-    "summary": "set -e and its limits, set -u, pipefail, trap and mktemp, messages and exit statuses, bash -x and a complete script.",
+    "summary": "set -euo pipefail and its exceptions, trap and signals, writing with mktemp and mv, messages, bash -x and a complete script.",
     "exercises": [
       "preveja-set-e",
       "regiao-sem-vendas",
       "array-vazio",
-      "soma-da-coluna"
+      "soma-da-coluna",
+      "preveja-trap",
+      "grava-sem-estragar",
+      "trava"
     ]
   },
   {

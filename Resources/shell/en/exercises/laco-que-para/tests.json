@@ -1,0 +1,26 @@
+[
+  {
+    "name": "three machines",
+    "files": {
+      "check.sh": "cat > /dev/null\necho \"$1: ok\"\n",
+      "machines.txt": "web1 store\nweb2 store\ndatabase office\n"
+    },
+    "stdout": "web1 store: ok\nweb2 store: ok\ndatabase office: ok\n"
+  },
+  {
+    "name": "one machine",
+    "files": {
+      "check.sh": "cat > /dev/null\necho \"$1: ok\"\n",
+      "machines.txt": "web1 store\n"
+    },
+    "stdout": "web1 store: ok\n"
+  },
+  {
+    "name": "five machines",
+    "files": {
+      "check.sh": "cat > /dev/null\necho \"$1: ok\"\n",
+      "machines.txt": "web1 store\nweb2 store\ndatabase office\nweb3 store\nweb4 store\n"
+    },
+    "stdout": "web1 store: ok\nweb2 store: ok\ndatabase office: ok\nweb3 store: ok\nweb4 store: ok\n"
+  }
+]

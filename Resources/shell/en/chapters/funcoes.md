@@ -66,7 +66,31 @@ add 1 2 3
 echo "the script's total is still $total"
 ```
 
-Notice that the `n` from the `for` went into the `local` too. A loop variable is a variable like any other, and a `for i` inside a function wrecks the `for i` of whoever called it. Make every variable the function creates `local`, and it no longer depends on what exists outside.
+Notice that the `n` from the `for` went into the `local` too. A loop variable is a variable like any other, and a `for i` inside a function wrecks the `for i` of whoever called it. Make every variable the function creates `local`.
+
+`local` does not hide the variable from everyone. It holds for the function **and for the ones it calls**, until it returns. Here the same `show` prints two values:
+
+```bash
+total=100
+show() { echo "$total"; }
+add() {
+  local n total=0
+  for n in "$@"; do total=$((total + n)); done
+  show
+}
+add 1 2 3
+show
+```
+
+When a function uses a variable that is not its own, bash looks first in whoever called it, then in whoever called that one, and last in the script. This is called **dynamic scope**, and it is the opposite of most languages, where what counts is the place the function was written in. In the first call, `show` found the `total` of `add`; in the second, the script's.
+
+```figure call-frames
+Each call stacks a frame, and a name is looked up from the top down. With local, the function's total stays in its own frame.
+```
+
+The cure is for a function to use nothing that is not its own: what it needs comes in as an argument, and `show "$total"` with an `echo "$1"` inside does not depend on who calls.
+
+There is a trap in `local` with `$( )`. In `local lines=$(grep -c ana grades.txt)`, if `grep` fails, `$?` is still 0, because the status that is left is that of `local`, which worked. When the status matters, use two lines: `local lines` and, below it, `lines=$(…)`.
 
 ## Returning text, returning a status
 
@@ -82,20 +106,26 @@ echo "Ann's average: $result"
 
 Everything the function prints ends up in the `$( )`. A progress message along the way lands in the result; send those messages to standard error with `>&2`, and the result stays clean.
 
-`$( )` runs the function in a copy of the shell, like the `while` after a `|` in the chapter on loops. Whatever it changes in the script's variables is lost along with the copy.
+```figure two-outputs
+$( ) takes only standard output. A message not sent to standard error ends up in the result.
+```
+
+`$( )` runs the function in a subshell, like the `while` after a `|` in the chapter on loops. Whatever it changes in the script's variables is lost along with the copy.
 
 To report **success or failure**, use the exit status. `return` ends the function with the number you give it, from 0 to 255; with no number, or no `return` at all, the function hands back the status of the last command it ran:
 
 ```bash
 valid_port() {
-  if (( $1 < 1 || $1 > 65535 )); then
-    return 1
-  fi
-  return 0
+  local pattern='^[1-9][0-9]{0,4}$'
+  [[ $1 =~ $pattern ]] || return 1
+  (( $1 <= 65535 ))
 }
 valid_port 8080; echo "8080: $?"
 valid_port 70000; echo "70000: $?"
+valid_port ""; echo "empty: $?"
 ```
+
+That first check is not decoration. Without it, with an `if (( $1 < 1 || $1 > 65535 )); then return 1; fi` followed by `return 0`, the function would call empty text and `08` valid ports: the arithmetic fails with an error, `if` takes the error for "false", and the function reaches `return 0`. And there is worse than a wrong answer. Bash **evaluates** what is inside an arithmetic expression, and an argument like `a[$(rm grades.txt)]` runs the command hidden in it. Any function that does arithmetic on a value from outside starts by checking that it is made of digits only.
 
 `return` only takes numbers. `return "$text"` gives the error `numeric argument required`, and a number above 255 wraps around: `return 300` hands back 44.
 
@@ -127,7 +157,7 @@ user_exists ana && echo "ana exists"
 user_exists zoe || echo "zoe does not exist"
 ```
 
-The `^` and the `:` around the name make `grep` compare the whole login, at the start of the line: without them, `ana` would also match `mariana`.
+The `^` and the `:` around the name make `grep` compare the whole login, at the start of the line: without them, `ana` would also match `mariana`. The login goes into the regular expression as it is, and a dot in it matches any letter: `user_exists a.a` finds `ana` too. If the value may hold a dot or another symbol, compare the whole field with `awk`: `awk -F: -v u="$1" '$1 == u { found = 1 } END { exit !found }' users.txt`.
 
 ## A function for giving up
 

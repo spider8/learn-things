@@ -1,0 +1,36 @@
+{
+  "title": "Each in its own phase",
+  "file": "each-in-its-phase.sh",
+  "concept": "the order of the expansions",
+  "kind": "predict",
+  "summary": "The folder has two `.txt` files, which the script creates. Without running it, say which five lines it prints.",
+  "hints": [
+    "The order is: braces, variables, word splitting, file names, and last the quotes go away.",
+    "On the first line, what does bash see between the braces when their turn comes? And on the fourth, what variable names do the braces form?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "sequencia",
+        "label": "`1 2 3`, `a.txt b.txt`, `*.txt`, an empty line and `3a 3b`"
+      },
+      {
+        "id": "sem-glob",
+        "label": "`{1..3}`, `*.txt`, `*.txt`, an empty line and `3a 3b`"
+      },
+      {
+        "id": "sem-nome",
+        "label": "`{1..3}`, `a.txt b.txt`, `*.txt`, `3a 3b` and `3a 3b`"
+      },
+      {
+        "id": "certa",
+        "label": "`{1..3}`, `a.txt b.txt`, `*.txt`, an empty line and `3a 3b`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "{1..3}\na.txt b.txt\n*.txt\n\n3a 3b\n"
+    },
+    "explanation": "Braces are the first phase, and `{1..$n}` is not a sequence yet: the text goes through, and then `$n` becomes 3. `$p` without quotes becomes `*.txt` and reaches the file names phase, which replaces it with the list; with quotes, it is no longer a pattern. In `$n{a,b}`, the braces form `$na` and `$nb`, which do not exist, and `echo` is left with no arguments. The braces of `${n}` mark where the name ends."
+  }
+}

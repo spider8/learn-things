@@ -6,6 +6,6 @@
   "hints": [
     "Você não precisa de um laço: o `printf` reusa o modelo enquanto houver argumentos. Escreva o modelo de um cumprimento só e entregue a ele todos os nomes.",
     "Com aspas, `\"$@\"` entrega `Bruno Lima` como um argumento só; `$*` o partiria em dois.",
-    "Confira `$#` antes de tudo: `if [ $# -eq 0 ]; then echo \"uso: $0 nome...\" >&2; exit 2; fi`."
+    "Confira `$#` antes de tudo. Sem argumentos, a mensagem de uso vai para a saída de erro e o código é 2, como na última seção do capítulo."
   ]
 }

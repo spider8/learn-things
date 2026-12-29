@@ -1,0 +1,35 @@
+{
+  "title": "Um TERM no meio do caminho",
+  "concept": "trap com e sem saída",
+  "kind": "predict",
+  "summary": "O script arma dois `trap` e manda um TERM para si mesmo. Sem rodar, diga o que ele imprime e com que código termina.",
+  "hints": [
+    "O `trap` de TERM substitui a reação padrão, que era morrer. O que os comandos dele mandam fazer?",
+    "O de EXIT roda uma vez, na saída, qualquer que seja o motivo dela."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "morre",
+        "label": "`recebi TERM` e `limpando`, com o código 143"
+      },
+      {
+        "id": "certa",
+        "label": "`recebi TERM`, `ainda aqui` e `limpando`, com o código 0"
+      },
+      {
+        "id": "sem-exit",
+        "label": "`recebi TERM` e `ainda aqui`, com o código 0"
+      },
+      {
+        "id": "ordem",
+        "label": "`limpando`, `recebi TERM` e `ainda aqui`, com o código 143"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "recebi TERM\nainda aqui\nlimpando\n"
+    },
+    "explanation": "O `trap` de TERM trocou \"morrer\" por \"imprimir uma linha\", e nada nele manda sair. O script segue para o `echo \"ainda aqui\"` e chega ao fim normalmente, com 0. É na saída que o `trap` de EXIT roda, e por isso `limpando` vem por último. Se a primeira linha fosse a única, o TERM encerraria o script na hora: `limpando`, com 143."
+  }
+}

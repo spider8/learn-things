@@ -7,6 +7,6 @@
   "hints": [
     "You don't need a loop: `printf` reuses its template while there are arguments left. Write the template for a single greeting and hand it all the names.",
     "With quotes, `\"$@\"` delivers `Bruno Lee` as a single argument; `$*` would split it in two.",
-    "Check `$#` first: `if [ $# -eq 0 ]; then echo \"usage: $0 name...\" >&2; exit 2; fi`."
+    "Check `$#` before anything else. With no arguments, the usage message goes to standard error and the status is 2, as in the last section of the chapter."
   ]
 }

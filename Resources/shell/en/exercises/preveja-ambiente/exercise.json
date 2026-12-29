@@ -1,0 +1,36 @@
+{
+  "title": "What the child sees",
+  "file": "child-environment.sh",
+  "concept": "export, the copy of the environment and an assignment before a command",
+  "kind": "predict",
+  "summary": "Without running it, say which three lines this script prints. Each `bash -c` is a child process.",
+  "hints": [
+    "The child gets a copy of what was exported, and of nothing else.",
+    "`color=green bash -c …` puts `color` in the environment of that command. And what value does the script have after it?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "certa",
+        "label": "`[] [smooth]`, `[green]` and `[blue] [smooth]`"
+      },
+      {
+        "id": "ve-tudo",
+        "label": "`[blue] [smooth]`, `[green]` and `[blue] [smooth]`"
+      },
+      {
+        "id": "muda-o-pai",
+        "label": "`[] [smooth]`, `[green]` and `[blue] [curved]`"
+      },
+      {
+        "id": "fica-verde",
+        "label": "`[] [smooth]`, `[green]` and `[green] [smooth]`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "[] [smooth]\n[green]\n[blue] [smooth]\n"
+    },
+    "explanation": "The first child only gets `shape`, which was exported; `color` does not exist for it. When it changes `shape` to `curved`, it changes its own copy, and the script still has `smooth`. The assignment right before the second `bash` puts `color=green` in the environment of that command and does not touch the script's variable, which is still `blue` on the last line."
+  }
+}

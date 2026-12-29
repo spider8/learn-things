@@ -1,0 +1,36 @@
+{
+  "title": "Whose variable is it",
+  "file": "whose-variable.sh",
+  "concept": "local also holds for whoever the function calls",
+  "kind": "predict",
+  "summary": "Without running it, say which two lines this script prints.",
+  "hints": [
+    "`change` assigns to a variable that is not its own. Bash looks for `level` first in whoever called it.",
+    "Once `try_it` returns, its `local` goes away. What is left in the script?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "mexe-no-script",
+        "label": "`inside` and `changed`"
+      },
+      {
+        "id": "nada-muda",
+        "label": "`inside` and `outside`"
+      },
+      {
+        "id": "certa",
+        "label": "`changed` and `outside`"
+      },
+      {
+        "id": "tudo-muda",
+        "label": "`changed` and `changed`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "changed\noutside\n"
+    },
+    "explanation": "`try_it` created a `level` of its own, and called `change`. The search for `level` starts in the caller, so `change` found the one in `try_it` and changed that: `changed`. When `try_it` returned, its variable went away, and the script's had never been touched: `outside`. Without the `local`, there would be a single variable, and both lines would be `changed`."
+  }
+}

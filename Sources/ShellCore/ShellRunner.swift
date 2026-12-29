@@ -110,11 +110,12 @@ public actor ShellRunner: CodeRunner {
         // Sem `enforcing`, o script inicial ainda usa os programas que o exercício manda tirar.
         let builtinsOnly = enforcing && exercise.options["builtinsOnly"]?.bool == true
         let ignoresIndent = exercise.options["ignoresIndent"]?.bool == true
+        let leavesNothing = exercise.options["leavesNothing"]?.bool == true
         let results = await withTaskGroup(of: TestResult.self) { group in
             for (i, test) in exercise.tests.enumerated() {
                 group.addTask {
                     await Self.runTest(test, index: i, code: code, fileName: exercise.fileName, files: shared, builtinsOnly: builtinsOnly,
-                                       ignoresIndent: ignoresIndent, language: language)
+                                       ignoresIndent: ignoresIndent, leavesNothing: leavesNothing, language: language)
                 }
             }
             var all: [TestResult] = []
@@ -126,7 +127,8 @@ public actor ShellRunner: CodeRunner {
     }
 
     static func runTest(_ test: TestCase, index: Int, code: String, fileName: String, files: [String: String],
-                        builtinsOnly: Bool = false, ignoresIndent: Bool = false, language: AppLanguage) async -> TestResult {
+                        builtinsOnly: Bool = false, ignoresIndent: Bool = false, leavesNothing: Bool = false,
+                        language: AppLanguage) async -> TestResult {
         let program = test.program ?? ProgramTest()
         func broken(_ message: String) -> TestResult {
             TestResult(index: index, test: test, outcome: .failed, failure: message)
@@ -177,6 +179,13 @@ public actor ShellRunner: CodeRunner {
         }
         for name in program.absent where FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path) {
             mismatches.append(.leftover(name: name, existed: existed(name)))
+        }
+        if leavesNothing {
+            // O nome que o `mktemp` sorteou ninguém sabe antes: sobrou tudo o que não estava lá nem era esperado.
+            let known = Set((Array(initial.keys) + program.filesAfter.keys + program.absent + [fileName]).map { $0.prefix { $0 != "/" } })
+            for name in ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).sorted() where !known.contains(name[...]) {
+                mismatches.append(.leftover(name: name, existed: false))
+            }
         }
         // Uma conta que quebra pode cair no ramo certo por acaso: `(( 08 >= 70 ))` dá erro, e o `else` acerta.
         // A mensagem do bash e a linha dela a tela já mostra, pelos `diagnostics`.

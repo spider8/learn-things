@@ -1,0 +1,26 @@
+[
+  {
+    "name": "três máquinas",
+    "files": {
+      "consulta.sh": "cat > /dev/null\necho \"$1: ok\"\n",
+      "maquinas.txt": "web1 loja\nweb2 loja\nbanco matriz\n"
+    },
+    "stdout": "web1 loja: ok\nweb2 loja: ok\nbanco matriz: ok\n"
+  },
+  {
+    "name": "uma máquina",
+    "files": {
+      "consulta.sh": "cat > /dev/null\necho \"$1: ok\"\n",
+      "maquinas.txt": "web1 loja\n"
+    },
+    "stdout": "web1 loja: ok\n"
+  },
+  {
+    "name": "cinco máquinas",
+    "files": {
+      "consulta.sh": "cat > /dev/null\necho \"$1: ok\"\n",
+      "maquinas.txt": "web1 loja\nweb2 loja\nbanco matriz\nweb3 loja\nweb4 loja\n"
+    },
+    "stdout": "web1 loja: ok\nweb2 loja: ok\nbanco matriz: ok\nweb3 loja: ok\nweb4 loja: ok\n"
+  }
+]

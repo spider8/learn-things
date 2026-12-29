@@ -1,0 +1,36 @@
+{
+  "title": "Quatro códigos",
+  "concept": "127, 126, o código do script e a volta no 256",
+  "kind": "predict",
+  "summary": "Sem rodar, diga os quatro códigos que este script imprime. As mensagens de erro vão para a saída de erro e ficam fora da resposta.\n\nA linha do `>` cria um arquivo com o texto do `echo`, e `bash -c 'texto'` roda o texto como um script.",
+  "hints": [
+    "Um código diz \"não achei o comando\" e o outro diz \"achei, mas não pude executar\". O arquivo recém-criado tem o `x`?",
+    "`bash sair.sh` não olha o `x`: ele lê o arquivo. E o código tem 8 bits, de 0 a 255."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "sem-x",
+        "label": "`127`, `3`, `3` e `0`"
+      },
+      {
+        "id": "certa",
+        "label": "`127`, `126`, `3` e `0`"
+      },
+      {
+        "id": "trocados",
+        "label": "`126`, `127`, `3` e `0`"
+      },
+      {
+        "id": "sem-volta",
+        "label": "`127`, `126`, `3` e `256`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "127\n126\n3\n0\n",
+      "stderr": "Permission denied"
+    },
+    "explanation": "`ehco` não é função, embutido nem programa de nenhuma pasta do `PATH`: 127, não achei. O `sair.sh` existe, mas um arquivo novo nasce sem o `x`, e `./sair.sh` dá 126, achei e não pude executar. Com `bash sair.sh`, o bash só precisa ler o arquivo; o script roda e termina com o 3 do `exit`. E 256 não cabe em 8 bits: dá a volta e sai como 0, que quem chamou lê como sucesso."
+  }
+}

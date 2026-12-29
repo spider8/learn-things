@@ -134,3 +134,23 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **Um arquivo que falta no fim do teste tem duas histórias**: o script o apagou, ou nunca o criou
   (`Mismatch.missing(existed:)`); e um que sobra, também (`.leftover(existed:)`). Uma frase só para
   as duas acusava de "não criado" um arquivo que o próprio teste tinha posto na pasta.
+
+## O bash que as figuras e os exemplos mostram
+
+- **O app roda `bash -n` antes do script**, e ele lê o arquivo inteiro sem executar nada: um padrão
+  do `extglob` (`!(*.txt)`) é erro de sintaxe mesmo com o `shopt -s extglob` na linha de cima. Esses
+  exemplos ficam em blocos `console`.
+- **`.*` casa com `.` e `..` no bash 3.2 e não casa no zsh.** Um exemplo com arquivos escondidos
+  usa `.[!.]*`.
+- **`[ -n $v ]` sem aspas, com `v` vazia, dá certo**: sobra um argumento só, `-n`, e um texto não vazio
+  é verdade. É o erro que a figura `test-arguments` mostra.
+- **`shift 2` com um argumento só falha e não consome nenhum.** Num `while [ $# -gt 0 ]`, isso é um
+  laço sem fim, e o teste acaba no limite de tempo.
+- **Um sinal durante um comando em primeiro plano espera o comando só se há `trap` para ele.** Com
+  apenas `trap … EXIT`, o bash sai na hora com 143 e deixa o `sleep` órfão. Meça antes de escrever.
+- **Um modelo de figura que passa `&state` a uma closure que também muda `state` derruba o app**
+  ("Fatal access conflict detected"). A closure recebe `() -> Void` e muda a variável capturada.
+- **`.disabled` apaga as cores da resposta num botão `.plain`.** Depois da aposta, use
+  `.allowsHitTesting(false)`.
+- **A opção `leavesNothing` do `exercise.json`** reprova o script que deixa na pasta um arquivo que o
+  teste não espera. É ela que cobra a limpeza do temporário em `grava-sem-estragar`.

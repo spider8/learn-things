@@ -1,0 +1,36 @@
+{
+  "title": "The status of each part",
+  "file": "status-of-each-part.sh",
+  "concept": "PIPESTATUS, and the command that wipes it out",
+  "kind": "predict",
+  "summary": "Without running it, say which three lines this script prints.",
+  "hints": [
+    "A pipeline's status is that of its last part. `PIPESTATUS` holds that of each one, from left to right.",
+    "`echo` is a command too. After it, which pipeline is `PIPESTATUS` about?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "certa",
+        "label": "`0 1 0`, `0` and `0`"
+      },
+      {
+        "id": "fica",
+        "label": "`0 1 0`, `0 1 0` and `0`"
+      },
+      {
+        "id": "so-o-ultimo",
+        "label": "`0`, `0` and `0`"
+      },
+      {
+        "id": "com-pipefail",
+        "label": "`0 1 0`, `0` and `1`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "0 1 0\n0\n0\n"
+    },
+    "explanation": "The first `echo` shows the status of the three parts: `true` gave 0, `false` gave 1 and the last `true` gave 0. But `echo` is a pipeline too, with a single part, and it worked: by the time the second `echo` reads `PIPESTATUS`, it is about the first one, and it is just `0`. To use the statuses more than once, keep them right away: `statuses=(\"${PIPESTATUS[@]}\")`. In the last one, without `pipefail`, the pipeline's status is that of the final `true`."
+  }
+}

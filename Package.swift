@@ -57,7 +57,7 @@ let package = Package(
         // As respostas erradas são lidas do disco pelos testes, não compiladas.
         .testTarget(name: "RustCoreTests", dependencies: ["RustCore", "RustUI", "CodeCore", "CodeUI", "LearnCore", "LearnUI"], exclude: ["RightAnswers", "WrongAnswers"]),
         .testTarget(name: "GoCoreTests", dependencies: ["GoCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
-        .testTarget(name: "ShellCoreTests", dependencies: ["ShellCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
+        .testTarget(name: "ShellCoreTests", dependencies: ["ShellCore", "ShellUI", "CodeCore", "LearnCore", "LearnUI"], exclude: ["WrongAnswers"]),
         // Paridade entre os idiomas, sobras e conteúdo: uma vez só, nos três cursos de programação.
         .testTarget(name: "CodeCoursesTests", dependencies: ["RustCore", "GoCore", "ShellCore", "CodeCore", "LearnCore"]),
         // As figuras dos cursos de peças e de programação: cada uma citada uma vez por idioma, e nenhum diagrama digitado.

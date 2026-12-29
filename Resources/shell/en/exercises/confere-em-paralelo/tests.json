@@ -1,0 +1,69 @@
+[
+  {
+    "name": "all of them worked",
+    "args": [
+      "true",
+      "true"
+    ],
+    "stdout": "failed: 0\n",
+    "status": 0
+  },
+  {
+    "name": "one failed in the middle",
+    "args": [
+      "true",
+      "exit 3",
+      "sleep 0.1"
+    ],
+    "stdout": "failed: 1\n",
+    "status": 1
+  },
+  {
+    "name": "the last one failed",
+    "args": [
+      "true",
+      "test 1 -eq 2"
+    ],
+    "stdout": "failed: 1\n",
+    "status": 1
+  },
+  {
+    "name": "more than one failure",
+    "args": [
+      "false",
+      "true",
+      "exit 7",
+      "false"
+    ],
+    "stdout": "failed: 3\n",
+    "status": 1
+  },
+  {
+    "name": "one that fails early counts too",
+    "args": [
+      "false",
+      "sleep 0.4"
+    ],
+    "stdout": "failed: 1\n",
+    "status": 1
+  },
+  {
+    "name": "they run at the same time",
+    "args": [
+      "sleep 0.9",
+      "sleep 0.9",
+      "sleep 0.9",
+      "sleep 0.9",
+      "sleep 0.9",
+      "sleep 0.9"
+    ],
+    "stdout": "failed: 0\n",
+    "status": 0
+  },
+  {
+    "name": "no arguments",
+    "args": [],
+    "stdout": "failed: 0\n",
+    "status": 0
+  }
+]

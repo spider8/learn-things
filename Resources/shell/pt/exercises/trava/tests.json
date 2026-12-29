@@ -1,0 +1,67 @@
+[
+  {
+    "name": "roda e solta a trava",
+    "args": [
+      "echo",
+      "oi"
+    ],
+    "stdout": "oi\n",
+    "absent": [
+      "trava"
+    ]
+  },
+  {
+    "name": "argumento com espaço",
+    "args": [
+      "printf",
+      "[%s]\\n",
+      "minhas férias",
+      "b"
+    ],
+    "stdout": "[minhas férias]\n[b]\n",
+    "absent": [
+      "trava"
+    ]
+  },
+  {
+    "name": "a trava é de outro",
+    "args": [
+      "echo",
+      "x"
+    ],
+    "files": {
+      "trava/": ""
+    },
+    "stdout": "",
+    "status": 1,
+    "stderr": "já está rodando",
+    "filesAfter": {
+      "trava/": ""
+    }
+  },
+  {
+    "name": "o comando falha, e a trava é solta",
+    "args": [
+      "bash",
+      "-c",
+      "exit 7"
+    ],
+    "stdout": "",
+    "status": 7,
+    "absent": [
+      "trava"
+    ]
+  },
+  {
+    "name": "a trava existe enquanto o comando roda",
+    "args": [
+      "bash",
+      "-c",
+      "[ -d trava ] && echo 1"
+    ],
+    "stdout": "1\n",
+    "absent": [
+      "trava"
+    ]
+  }
+]

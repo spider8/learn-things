@@ -1,0 +1,46 @@
+[
+  {
+    "name": "no interruption",
+    "files": {
+      "step1.sh": "echo \"step 1\"\n",
+      "step2.sh": "echo \"step 2\"\n",
+      "step3.sh": "echo \"step 3\"\n"
+    },
+    "stdout": "done\n",
+    "status": 0,
+    "filesAfter": {
+      "report.txt": "step 1\nstep 2\nstep 3\n"
+    },
+    "absent": [
+      "partial.txt"
+    ]
+  },
+  {
+    "name": "Ctrl-C in the second step",
+    "files": {
+      "step1.sh": "echo \"step 1\"\n",
+      "step2.sh": "echo \"step 2\"\nkill -s INT \"$PPID\"\ntrap - INT\nkill -s INT $$\n",
+      "step3.sh": "echo \"step 3\"\n"
+    },
+    "stdout": "",
+    "status": 130,
+    "absent": [
+      "partial.txt",
+      "report.txt"
+    ]
+  },
+  {
+    "name": "Ctrl-C in the first step",
+    "files": {
+      "step1.sh": "echo \"step 1\"\nkill -s INT \"$PPID\"\ntrap - INT\nkill -s INT $$\n",
+      "step2.sh": "echo \"step 2\"\n",
+      "step3.sh": "echo \"step 3\"\n"
+    },
+    "stdout": "",
+    "status": 130,
+    "absent": [
+      "partial.txt",
+      "report.txt"
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "title": "The Ctrl-C that does not stop",
+  "file": "stubborn-steps.sh",
+  "concept": "An INT trap that does not end the script",
+  "kind": "fix",
+  "summary": "This script runs three steps, gathers their output in `partial.txt` and, at the end, renames the file to `report.txt`. The `trap` is there to delete the partial file if someone presses Ctrl-C. It does delete it, but the script **goes on**: it runs the next step and delivers half a report.\n\nFix it. After a Ctrl-C, the script must not run any other step, must not leave `partial.txt` or `report.txt` behind, and has to end with status 130. Without a Ctrl-C, everything stays as it is.\n\nIn the tests, it is the step itself that stands in for the keyboard: it sends INT to the script and to itself, as Terminal would.",
+  "hints": [
+    "The `trap` replaced the default reaction to INT, which was to die. Its commands do not say to leave, so bash moves on to the next pass of the loop.",
+    "There are two fixes. One is to end the `trap` by leaving: `exit 130`, or `trap - INT; kill -s INT $$`.",
+    "The other is simpler: `trap 'rm -f partial.txt' EXIT`. EXIT runs on any way out, and INT goes back to killing the script. At the normal end, `partial.txt` has already changed its name, and `rm -f` does not complain."
+  ]
+}

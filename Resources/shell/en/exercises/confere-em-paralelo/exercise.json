@@ -1,0 +1,13 @@
+{
+  "title": "Check in parallel",
+  "file": "check-in-parallel.sh",
+  "concept": "&, $! and the wait that counts failures",
+  "kind": "write",
+  "summary": "Write a script that receives commands as arguments, one per argument, runs **all of them at the same time** and says how many failed:\n\n```text\n$ bash check-in-parallel.sh \"sleep 1\" \"test -e nothing\" \"sleep 1\"\nfailed: 1\n```\n\nEach argument is a whole command line; `bash -c \"$command\"` runs it. If any of them failed, end with status 1. If they all worked, print `failed: 0` and end with 0. Three one-second commands have to take about one second, not three.",
+  "hints": [
+    "`bash -c \"$command\" &` puts a command in the background, and `$!` is its number. You need everyone's numbers, and `$!` only keeps the last one.",
+    "In a first loop, start the commands and gather the numbers in a variable: `pids=\"$pids $!\"`. In a second loop, wait for each one.",
+    "A bare `wait` returns 0 even when something failed. `wait \"$pid\" || failures=$((failures + 1))` looks at each child's status.",
+    "At the end, `[ \"$failures\" -eq 0 ]` as the last line already gives the right status."
+  ]
+}

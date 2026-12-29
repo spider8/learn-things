@@ -56,6 +56,20 @@ if [ -z "$answer" ]; then echo "the answer is empty"; fi
 
 With spaces in the value, the opposite happens: there are words left over, and the error is `too many arguments`.
 
+The most dangerous bug is the one that does not complain. `[` picks what to do from the **number** of arguments it got, not counting the `]`. With none, the answer is false. With one, it is true if that argument is not empty. With two, the first is the operator, such as `-n` or `-f`, and the second is the value. With three, the middle one is the comparison. See what that does to an unquoted `-n`:
+
+```bash
+answer=
+[ -n $answer ]; echo "without quotes: $?"
+[ -n "$answer" ]; echo "with quotes: $?"
+```
+
+The empty variable vanished and `[ -n ]` was left: a single argument, two letters long, which is not empty. The test that was meant to ask "is there any text?" said yes, with no error at all. With the quotes, the empty value is still an argument, `[` gets two of them and the answer comes out right.
+
+```figure test-arguments
+What [ receives in each case. The most dangerous mistake is the silent one: [ -n $r ] with r empty.
+```
+
 ## [[ ]], bash's own test
 
 Bash has its own version of the test, `[[ ]]`, which is part of the language rather than a command. Inside it, variables go through neither word splitting nor globbing, so missing quotes break nothing. In exchange, `==` accepts a pattern on its right side, like the ones for file names:
@@ -93,6 +107,15 @@ if (( total % 2 == 1 )); then echo "$total is odd"; fi
 
 A number that starts with zero is the trap here: in arithmetic, bash reads it in base 8. `070` is 56, and `08` gives `value too great for base`, because 8 is not a digit in that base. When the number comes from outside, like the month of a date, `10#$month` forces base 10: `(( 10#$month > 6 ))`.
 
+Inside `[[ ]]`, `-eq` and the other number operators do arithmetic with both sides too, and that comes as a surprise:
+
+```bash
+value=abc
+[[ $value -eq 0 ]]; echo "[[ ]]: $?"
+```
+
+The text `abc` passed for zero. In arithmetic, a word is the name of a variable, and one that does not exist is worth 0. `[ ]` would refuse it with `integer expression expected`. Worse than the wrong answer is that bash **evaluates** what is in the expression, and a value from outside can carry a hidden command, as the chapter on functions shows. Before doing arithmetic with a value you did not write, check that it holds only digits: `[[ $value =~ $number ]]`, with `number='^[0-9]+$'`.
+
 Prefer `(( ))` for numbers and `[[ ]]` or `[ ]` for text and files. That way each comparison says, by its shape, what kind of value it expects.
 
 ## && and ||
@@ -107,7 +130,7 @@ echo "now in $(basename "$PWD")"
 
 `cd reports || exit 1` is a habit worth having: if the folder does not exist, the script stops right there, instead of carrying on and creating or deleting files in the wrong place.
 
-Be careful with `a && b || c` as if it were an `if` with an `else`. `c` runs when `a` fails, but also when `b` fails:
+The two have the same strength, and bash reads them from left to right. `a && b || c` is `(a && b) || c`: `||` looks at the status of what came before, whoever it belongs to. That is why this line is not an `if` with an `else`. `c` runs when `a` fails, but also when `b` fails:
 
 ```bash
 file=grades.txt
@@ -115,6 +138,12 @@ file=grades.txt
 ```
 
 The file exists; what failed was `grep`, which did not find `zelda`, and the wrong message came out. When there is a real `else`, write the `if`.
+
+```figure and-or-chain
+A && B || C is not an if with an else: when A succeeds and B fails, C runs too.
+```
+
+You will also come across `-a` and `-o` inside `[ ]`, standing for "and" and "or". The shell standard itself calls them obsolete, because with odd values the reading becomes ambiguous. Write two tests: `[ -f "$a" ] && [ -f "$b" ]`.
 
 ## elif and case
 

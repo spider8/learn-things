@@ -9,7 +9,7 @@ cp nao-existe.txt copia.txt
 echo "esta linha não roda"
 ```
 
-O `set -e` tem limites, e eles surpreendem. Ele não vale para um comando que está sendo **testado**: a condição de um `if` ou de um `while`, o lado esquerdo de um `&&` ou de um `||`, um comando depois de `!`. Faz sentido, porque ali a falha é uma resposta esperada. O problema é que isso vale também para tudo o que roda dentro de uma função chamada nesses lugares:
+O `set -e` tem limites, e eles surpreendem. Ele só age quando **ninguém está olhando o código**. Um comando que está sendo testado não conta: a condição de um `if` ou de um `while`, o lado esquerdo de um `&&` ou de um `||`, um comando depois de `!`. Faz sentido, porque ali a falha é uma resposta esperada. O problema é que isso vale também para tudo o que roda dentro de uma função chamada nesses lugares:
 
 ```bash
 set -e
@@ -22,7 +22,23 @@ grep -q zelia notas.txt && echo "achou"
 echo "o script chegou ao fim"
 ```
 
-Dentro do `if`, o `false` da função não encerrou nada, e a função terminou com o código do `echo`, que deu certo. O `grep` que não achou `zelia` também passou, por estar à esquerda do `&&`. Outro caso: `local saida=$(comando)` esconde a falha do comando, porque o código que conta é o do `local`; declare a variável numa linha e atribua na seguinte.
+Dentro do `if`, o `false` da função não encerrou nada, e a função terminou com o código do `echo`, que deu certo. O `grep` que não achou `zelia` também passou, por estar à esquerda do `&&`.
+
+Essa mesma linha derruba o script quando é a **última** de uma função. Ela passa, a função termina com o código 1 do `grep`, e quem a chamou sozinha numa linha não estava olhando. É o acidente mais comum com `set -e`, e o conserto é terminar a função com um `if`, que devolve 0 quando a condição é falsa.
+
+Há ainda os lugares onde a falha se perde no caminho. O `$( )` não herda o `set -e` do script: um comando que falha no meio dele não o encerra, e só o código do último conta. `local saida=$(comando)` esconde a falha, porque o código que vale é o do `local`. E o código de um `<(comando)` ninguém recolhe:
+
+```bash,erro:No such file
+set -e
+x=$(false; echo "depois")
+echo "x vale $x"
+while read -r linha; do echo "$linha"; done < <(ls nao-existe.txt)
+echo "o ls falhou, e o script continua"
+```
+
+```figure errexit-or-not
+Com set -e, esta linha derruba o script? Aposte antes de ver. O traço comum das que passam: alguém já olhou o código.
+```
 
 Trate o `set -e` como uma rede de proteção, e não como o jeito de cuidar dos erros. O que pode falhar de forma esperada continua merecendo o seu `if` ou o seu `|| erro "..."`.
 
@@ -38,6 +54,16 @@ echo "esta linha não roda"
 ```
 
 Com `set -u`, um argumento opcional precisa do valor padrão do capítulo de argumentos: `${1:-}`, com o padrão vazio, quando você só quer testar se ele veio. E lembre do array vazio no bash 3.2, do capítulo anterior.
+
+O `set -u` só pega a variável que **não existe**. Uma que existe e está vazia passa, e há um caso em que isso custa caro. Aqui o `echo` mostra o comando em vez de rodá-lo:
+
+```bash
+set -u
+pasta=""
+echo rm -rf "$pasta/tmp"
+```
+
+A pasta que deveria vir antes de `/tmp` sumiu, e o comando apagaria a `/tmp` do sistema. Com `"$pasta/"*`, seria tudo o que existe na raiz do disco. Antes de um `rm -rf`, escreva `"${pasta:?}"`, do capítulo de expansões: com a variável vazia, o script para ali, com uma mensagem.
 
 `set -o pipefail` resolve o pipeline que esconde a falha: o código dele passa a ser o do último comando que falhou, e não o do último comando.
 
@@ -72,7 +98,7 @@ if grep -q ,Norte, vendas.csv; then
 fi
 ```
 
-Outros dois casos para conhecer. `(( n++ ))` com `n` valendo 0 dá o código 1, porque a expressão vale zero, e do bash 4.1 em diante isso encerra o script. O 3.2 do macOS segue adiante, então o defeito só aparece em outra máquina; `n=$((n + 1))` funciona em todas. E com `pipefail`, `comando | head -n 1` pode falhar quando o `head` fecha o cano antes de o primeiro comando terminar: ele recebe o sinal SIGPIPE e termina com 141.
+Outros dois casos para conhecer. `(( n++ ))` com `n` valendo 0 dá o código 1, porque a expressão vale zero, e do bash 4.1 em diante isso encerra o script, assim como um `[[ a = b ]]` sozinho na linha. O 3.2 do macOS segue adiante nos dois, então o defeito só aparece em outra máquina; `n=$((n + 1))` funciona em todas. E com `pipefail`, `comando | head -n 1` falha com 141 quando a saída não cabe no cano, porque o SIGPIPE mata quem escreve depois que o `head` foi embora. Com pouca saída dá 0, e é por isso que esse defeito passa nos testes.
 
 ## Limpar ao sair: trap e mktemp
 
@@ -87,7 +113,7 @@ echo "$(grep -c . "$temporario") vendas no Sul"
 
 O `mktemp` troca os `X` do fim por letras ao acaso, cria o arquivo vazio e imprime o caminho. A forma com o modelo completo funciona no macOS e no Linux; no macOS, `mktemp -t relatorio` faz o mesmo na pasta de temporários, mas o `-t` do GNU tem outro significado. Para uma pasta temporária, `mktemp -d`. As aspas simples no `trap` adiam a leitura de `$temporario` para a hora da saída.
 
-O `trap` também roda quando o `set -e` encerra o script, e o `$?` dentro dele é o código com que o script está saindo:
+O `trap` também roda quando o `set -e` encerra o script. Numa saída normal, num erro ou num Ctrl-C, o `$?` dentro dele é o código com que o script está saindo:
 
 ```bash,falha
 set -e
@@ -97,9 +123,51 @@ false
 echo "esta linha não roda"
 ```
 
+Um sinal muda a hora em que isso acontece. Sem um `trap` para o TERM, o bash sai assim que o recebe e o `trap` de EXIT roda na saída, só que o comando que estava na frente continua rodando, sozinho. Com um `trap` para o TERM, o bash guarda o sinal até esse comando terminar, porque só roda um `trap` entre um comando e outro. Se o script precisa responder na hora, ponha o comando demorado em segundo plano e espere com `wait`, que um sinal interrompe.
+
+```figure trap-timeline
+O mesmo script com seis finais diferentes. Veja quem recebe o sinal, quando o trap roda e com que código.
+```
+
+O EXIT rodar quando chega um INT, um TERM ou um HUP é coisa do bash. O `zsh` e o `dash`, que é o `sh` de muitos Linux, não o rodam quando um TERM os mata.
+
+## Gravar sem deixar pela metade
+
+`comando > servidor.conf` esvazia o arquivo antes de o comando começar. Enquanto ele escreve, quem lê encontra um pedaço, e se ele falha no meio, a versão antiga já não existe. O remédio é escrever em outro arquivo e, quando estiver pronto, dar a ele o nome do primeiro:
+
+```bash
+alvo=servidor.conf
+temporario=$(mktemp "$alvo.XXXXXX")
+trap 'rm -f "$temporario"' EXIT
+sed 's/porta=8080/porta=9090/' "$alvo" > "$temporario"
+mv "$temporario" "$alvo"
+grep porta "$alvo"
+```
+
+O `mv` dentro do mesmo disco não copia nada, só troca o nome, e faz isso de uma vez. Quem abrir o arquivo encontra a versão velha inteira ou a nova inteira. Quem já o tinha aberto continua lendo a velha até fechar.
+
+```figure temp-then-rename
+O que outro programa vê enquanto o seu escreve. Com o mv, ou a versão velha inteira, ou a nova inteira.
+```
+
+O temporário precisa nascer na **mesma pasta** do alvo, e por isso o modelo do `mktemp` começa com `$alvo`. Entre um disco e outro, o `mv` vira uma cópia, e a troca deixa de ser de uma vez. E há um detalhe de permissão: o `mktemp` cria o arquivo só para você, `rw-------`, e o `mv` leva essa permissão junto. Se outro usuário lê o arquivo, faça `chmod 644 "$temporario"` antes do `mv`.
+
+Depois do `mv`, o `rm -f` do `trap` não acha mais nada para apagar, e não reclama.
+
 ## Mensagens que ajudam
 
 Quando um script falha, quem lê a mensagem precisa saber quem reclamou e de quê. A convenção dos comandos do sistema é começar com o nome do programa: `ls: nao-existe.txt: No such file or directory`. `${0##*/}`, o corte do capítulo de expansões, dá o nome do script sem a pasta.
+
+O `set -e` não segue essa convenção: ele encerra o script calado. O `trap … ERR` roda nesse momento, e pode dizer a linha e o comando:
+
+```bash,falha
+set -e
+trap 'echo "linha $LINENO: $BASH_COMMAND falhou" >&2' ERR
+total=$(grep -c ,Leste, vendas.csv)
+echo "esta linha não roda"
+```
+
+O script tinha parado sem explicação, e agora há uma linha para olhar. Para que o aviso valha também dentro das funções, use `set -E`.
 
 Antes de começar o trabalho, confira o que o script precisa. `command -v` diz se um comando existe, sem rodá-lo; ele é parte do bash, e mais confiável que o `which`, que muda de sistema para sistema:
 
@@ -193,5 +261,7 @@ done > "$temporario"
 
 sort -rn "$temporario" | head -n "$quantas"
 ```
+
+Repare no laço que lê as regiões. Ele recebe a lista de um `<( )`, e se o `cut` falhasse, nem o `set -e` nem o `pipefail` notariam. O script se protege por fora: o `[ -r "$csv" ]` confere o arquivo antes, e o teste do array vazio confere o resultado depois.
 
 Clique em **Etapas** para ver todas as regiões em ordem, antes de o `head` ficar só com as primeiras. Os guias a fundo, a seguir, mostram uma por uma as ferramentas que apareceram aqui só de passagem: `grep`, `sed`, `awk`, `sort`, `cut` e as outras.

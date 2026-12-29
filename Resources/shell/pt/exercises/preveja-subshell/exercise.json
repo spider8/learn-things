@@ -1,0 +1,35 @@
+{
+  "title": "Dentro e fora",
+  "concept": "Parênteses fazem uma cópia do shell, chaves não",
+  "kind": "predict",
+  "summary": "Sem rodar, diga as três linhas que este script imprime.",
+  "hints": [
+    "Os parênteses fazem um fork: o que está dentro muda uma cópia. As chaves rodam no próprio script.",
+    "Acompanhe duas coisas em separado, o valor de `x` e a pasta, e pergunte de quem é a que está mudando."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "vaza",
+        "label": "`dentro: 2 /`, `fora: 2 /` e `depois das chaves: 3 /`"
+      },
+      {
+        "id": "so-x",
+        "label": "`dentro: 2 /`, `fora: 1 /` e `depois das chaves: 3 /`"
+      },
+      {
+        "id": "isolado",
+        "label": "`dentro: 2 /`, `fora: 1 /tmp` e `depois das chaves: 1 /tmp`"
+      },
+      {
+        "id": "certa",
+        "label": "`dentro: 2 /`, `fora: 1 /tmp` e `depois das chaves: 3 /`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "dentro: 2 /\nfora: 1 /tmp\ndepois das chaves: 3 /\n"
+    },
+    "explanation": "O subshell nasceu com `x=1` e a pasta `/tmp`, e mudou os dois na cópia dele. Quando os parênteses fecharam, a cópia acabou, e o script estava como antes: `1 /tmp`. A pasta também é do processo, e volta junto com a variável. As chaves só agrupam comandos do próprio script, e por isso `x=3` e `cd /` ficaram."
+  }
+}

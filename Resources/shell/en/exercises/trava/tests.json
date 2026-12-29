@@ -1,0 +1,67 @@
+[
+  {
+    "name": "runs and lets go of the lock",
+    "args": [
+      "echo",
+      "hi"
+    ],
+    "stdout": "hi\n",
+    "absent": [
+      "lock"
+    ]
+  },
+  {
+    "name": "argument with a space",
+    "args": [
+      "printf",
+      "[%s]\\n",
+      "summer trip",
+      "b"
+    ],
+    "stdout": "[summer trip]\n[b]\n",
+    "absent": [
+      "lock"
+    ]
+  },
+  {
+    "name": "the lock belongs to another",
+    "args": [
+      "echo",
+      "x"
+    ],
+    "files": {
+      "lock/": ""
+    },
+    "stdout": "",
+    "status": 1,
+    "stderr": "already running",
+    "filesAfter": {
+      "lock/": ""
+    }
+  },
+  {
+    "name": "the command fails, and the lock is let go",
+    "args": [
+      "bash",
+      "-c",
+      "exit 7"
+    ],
+    "stdout": "",
+    "status": 7,
+    "absent": [
+      "lock"
+    ]
+  },
+  {
+    "name": "the lock is there while the command runs",
+    "args": [
+      "bash",
+      "-c",
+      "[ -d lock ] && echo 1"
+    ],
+    "stdout": "1\n",
+    "absent": [
+      "lock"
+    ]
+  }
+]

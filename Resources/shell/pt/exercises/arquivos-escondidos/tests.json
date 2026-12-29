@@ -1,0 +1,61 @@
+[
+  {
+    "name": "Dois de cada",
+    "args": [
+      "pasta"
+    ],
+    "files": {
+      "pasta/a.txt": "",
+      "pasta/b.txt": "",
+      "pasta/.config": "",
+      "pasta/.x": ""
+    },
+    "stdout": "visíveis: 2\nocultos: 2\n"
+  },
+  {
+    "name": "Só ocultos",
+    "args": [
+      "pasta"
+    ],
+    "files": {
+      "pasta/.config": ""
+    },
+    "stdout": "visíveis: 0\nocultos: 1\n"
+  },
+  {
+    "name": "Nenhum oculto",
+    "args": [
+      "pasta"
+    ],
+    "files": {
+      "pasta/a.txt": "",
+      "pasta/b.txt": "",
+      "pasta/c": ""
+    },
+    "stdout": "visíveis: 3\nocultos: 0\n"
+  },
+  {
+    "name": "Nomes com espaço",
+    "args": [
+      "pasta"
+    ],
+    "files": {
+      "pasta/minhas ferias.txt": "",
+      "pasta/a b c": "",
+      "pasta/.meu segredo": ""
+    },
+    "stdout": "visíveis: 2\nocultos: 1\n"
+  },
+  {
+    "name": "Um nome com dois pontos no começo",
+    "args": [
+      "pasta"
+    ],
+    "files": {
+      "pasta/a.txt": "",
+      "pasta/..velho": "",
+      "pasta/.b": ""
+    },
+    "stdout": "visíveis: 1\nocultos: 2\n"
+  }
+]
