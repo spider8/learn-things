@@ -70,7 +70,6 @@ func guideLinksBetweenChaptersStayInsideTheApp(_ language: AppLanguage) throws {
 @Test(arguments: AppLanguage.allCases)
 func guideFiguresRenderAsImages(_ language: AppLanguage) {
     let guide = loadGuide(language)
-    var count = 0
     for chapter in guide.chapters {
         for block in chapter.blocks {
             let svg: String? = switch block {
@@ -79,7 +78,6 @@ func guideFiguresRenderAsImages(_ language: AppLanguage) {
             default: nil
             }
             guard let svg else { continue }
-            count += 1
             #expect(!svg.contains("marker-end"), "\(language):\(chapter.id)")
             #expect(!svg.contains("class="), "\(language):\(chapter.id)")
             #expect(!svg.contains("#"), "\(language):\(chapter.id)")
@@ -89,7 +87,6 @@ func guideFiguresRenderAsImages(_ language: AppLanguage) {
             #expect(image != nil && image!.size.width > 100, "\(language):\(chapter.id)")
         }
     }
-    #expect(count == 4)
 }
 
 @Test(arguments: AppLanguage.allCases)
@@ -101,7 +98,7 @@ func guidePickChipsCarryTheTableTheyFilter(_ language: AppLanguage) throws {
     #expect(table.id == "cmp")
     #expect(table.rows.compactMap(\.key) == ["rd", "ll", "pratt", "lr", "peg", "comb", "earley", "glr"])
     #expect(demo.options?.map { $0[0] } == ["lang", "dsl", "expr", "spec", "editor", "amb"])
-    #expect(!comparativo.blocks.contains { if case .table = $0 { true } else { false } })
+    #expect(!comparativo.blocks.contains { if case .table(let other) = $0 { other.id == "cmp" } else { false } })
 }
 
 /// O código que vem logo depois de um título do capítulo de Pratt.

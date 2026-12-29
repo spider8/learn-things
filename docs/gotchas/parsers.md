@@ -41,8 +41,9 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   em `\.demoRoom`, já descontada a escala do texto, e cada diagrama escolhe por ela (`DuoPanels`,
   `Columns`). Os dois arranjos são um `Layout` só: com um `if` entre `HStack` e `VStack`, a troca
   recriava a view e o passo em que o aluno estava se perdia ao redimensionar.
-- Ainda rolam de lado, com a sombra que avisa, `cls-map` e `demo-comb` a 1160 com o painel aberto e
-  a 800: são desenhos que empilhados perderiam o sentido.
+- Ainda rolam de lado, com a sombra que avisa, `cls-map`, `combinator-run` e `packrat-memo-table`
+  quando a caixa ou a célula ficaria menor que o texto dela: são desenhos que empilhados perderiam
+  o sentido. As duas últimas passam pelo `least` do `FillWidth` (`TraceKit.swift`).
 - O cartão azul-escuro da bancada é escuro nas duas aparências de propósito: é a prancheta do
   curso, com tinta e fios próprios (`Blue` em `BenchView.swift`), e foi conferido legível no
   claro.
@@ -215,8 +216,7 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   português: nenhum extrator os escreve. O primeiro é o texto da página da Biblioteca em volta
   das tabelas do `library.json` (títulos das seções, parágrafos, a tabela de resumo, as notas
   do editor); o segundo, o texto fixo das demos que não sai do motor (classes de gramática,
-  "minha situação" do comparativo, as três estratégias de recuperação e a árvore da edição
-  incremental). O `library.json` continua gerado: não ponha texto novo nele, porque o
+  "minha situação" do comparativo e as três estratégias de recuperação). O `library.json` continua gerado: não ponha texto novo nele, porque o
   `extract-playground.mjs` o reescreve inteiro. Os ids das classes de gramática são os das
   regiões do mapa em `GrammarClassesDemo.swift`; trocou um, troque o outro. Faltar um dos dois
   arquivos ou um título de seção é erro de leitura: o curso abre a tela de conteúdo faltando.
@@ -329,3 +329,28 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   `1 + 2 * 3` como 9. Teste de tabela com precedência confere também a árvore, e não só `conflicts.isEmpty`.
 - **O símbolo inicial aumentado se chama `S'`.** Com o nome tirado do inicial, ele virava `E'`, que o capítulo
   de LL(1) já usa para o resto da soma.
+
+## Figuras passo a passo (dezembro de 2026)
+
+- **O rastro de uma figura é outro programa, e envelhece longe do texto.** Cada um em `ParsersCore`
+  (`EarleyTrace`, `GLRTrace`, `CombinatorTrace`…) tem em `FigureTraceTests` uma segunda opinião: o motor em
+  JavaScript, o código do capítulo ou o gabarito de um exercício. Rastro novo entra com a dele.
+- **Função local dentro do `Canvas { }` é `nonisolated`** e não alcança o que é da tela. Calcule antes, ou
+  use `Path` numa view.
+- **`.position()` propõe à peça o tamanho do `ZStack` inteiro.** Um botão com `maxWidth: .infinity` cobre a
+  figura. Dê `frame(width:height:)` à peça antes de posicioná-la.
+- **`defaultValue` de uma `PreferenceKey` com valor que não é `Sendable` precisa ser `static var` calculada.**
+- **`Text("\(numero)")` formata pelo idioma do sistema, não pelo do curso.** Um contador usa
+  `formatted(.number.locale(app.language.locale))`, e a mensagem do passo também.
+- **Legenda que manda clicar é promessa.** "Clique num ramo" estava na pilha em grafo antes de o ramo
+  responder ao clique. Leia cada legenda com a figura aberta e faça o que ela diz.
+- **Exemplo de enunciado roda contra a solução.** `f(x, y)` ficou meses no `posfixo`, que recusa espaço. Entrada
+  e saída moram em `exemplos`, no exercício, e `solutionReturnsWhatTheExamplesSay` confere cada linha.
+- **`<ol>` sai com marcador, e não com número**: o `RichText` do `LearnCore` trata `ol` como `ul`. Lista a que o
+  texto se refere pelo número ("pergunta 3") leva o número escrito, um parágrafo por item.
+- **Célula de cabeçalho de tabela perde o `<code>`**, porque passa por `RichText.plain`. Ponha o trecho de código
+  na coluna ao lado.
+- **Dá para clicar numa figura num teste.** `window.sendEvent` com `leftMouseDown` e `leftMouseUp` só chega ao SwiftUI
+  depois de `window.orderBack(nil)`; sem isso nem os botões respondem, e o teste não prova nada. Clique primeiro num botão
+  comum, como controle, e não fixe `figureStep` numa figura em que o clique muda o passo. Figura com link pede um
+  `OpenURLAction` no ambiente: sem ele, o `parsers://` vai para o sistema, que abre um alerta na tela do Mac.

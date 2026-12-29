@@ -52,23 +52,6 @@ func errorRecoveryStrategiesMatchTheGuide(_ language: AppLanguage) throws {
 }
 
 @Test(arguments: AppLanguage.allCases)
-func incrementalEditRebuildsOnlyThePathToTheEditedLeaf(_ language: AppLanguage) throws {
-    let edit = try demos(language).incrementalEdit
-    let tree = edit.tree
-    #expect(tree.nodeCount == 14)
-    #expect(Set(ids(tree)).count == tree.nodeCount)
-
-    func path(_ t: GuideTree) -> [String] {
-        edit.rebuiltIDs.contains(t.id) ? [t.label] + t.children.flatMap(path) : []
-    }
-    #expect(path(tree) == [language.t("program", "programa"), "fn g", "return", "*", "30"])
-    #expect(edit.rebuiltIDs.count == 5)
-
-    func reused(_ t: GuideTree) -> [String] { (t.cls == "is-dim" ? [t.label] : []) + t.children.flatMap(reused) }
-    #expect(reused(tree) == ["fn f", "return", "1", "x", "fn h", "return", "+", "y", "2"])
-}
-
-@Test(arguments: AppLanguage.allCases)
 func techniquePicksPointAtRowsOfTheComparisonTable(_ language: AppLanguage) throws {
     let guide = try Guide.load(from: ResourceLocator.directory(for: language))
     let comparativo = try #require(guide.chapter(id: "comparativo"))

@@ -43,6 +43,8 @@ private func skeleton(_ chapter: [String: Any]) -> [String] {
         #expect(a.level == b.level, "\(a.id)")
         #expect(a.hints.count == b.hints.count, "\(a.id)")
         #expect(a.links.map(\.url) == b.links.map(\.url), "\(a.id)")
+        #expect(a.examples.map(\.input) == b.examples.map(\.input), "\(a.id)")
+        #expect(a.examples.map { $0.note == nil } == b.examples.map { $0.note == nil }, "\(a.id)")
         // As entradas podem ter nomes traduzidos (soma(1,2) e sum(1,2)); o resto é igual.
         #expect(a.tests.count == b.tests.count, "\(a.id)")
         #expect(a.tests.map(\.reject) == b.tests.map(\.reject), "\(a.id)")
@@ -102,9 +104,6 @@ private func shape(_ t: GuideTree?) -> [String] {
         #expect(a.diagnostics.count == b.diagnostics.count, "\(a.id)")
         #expect(shape(a.tree) == shape(b.tree), "\(a.id)")
     }
-
-    #expect(shape(en.incrementalEdit.tree) == shape(pt.incrementalEdit.tree))
-    #expect(en.incrementalEdit.rebuiltIDs == pt.incrementalEdit.rebuiltIDs)
 }
 
 // MARK: Texto esquecido no outro idioma
@@ -199,7 +198,10 @@ private func allStrings(_ value: Any, path: String = "", into out: inout [(Strin
     for file in contentFiles {
         var texts: [(String, String)] = []
         allStrings(try json(.en, file), into: &texts)
-        for (path, text) in texts where names.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil {
+        for (path, whole) in texts {
+            // O id de um capítulo é o mesmo nos dois idiomas, e um deles é "mundo-real".
+            let text = whole.replacing(/parsers:\/\/chapter\/[a-z0-9-]+/, with: "")
+            guard names.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil else { continue }
             found.append("\(file)\(path): \(text.prefix(80))")
         }
     }

@@ -1307,68 +1307,9 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
 
       <h3>Força de ligação: quem fica com o operando</h3>
       <p>Olhe para um operando entre dois operadores. Cada operador puxa o operando para si, e quem puxa mais forte fica com ele. Por isso todo operador infixo tem dois números: o <strong>lbp</strong> (<em>left binding power</em>), a força com que puxa o que está à sua esquerda, e o <strong>rbp</strong> (<em>right binding power</em>), a força com que puxa o que está à sua direita.</p>
-      <figure class="fig">
-        <div class="fig-body">
-          <div class="scroll-x">
-            <svg class="svg-wide" viewBox="0 0 680 232" role="img" aria-label="Três disputas. Em 1 + 2 * 3, o 2 é puxado com 11 pelo mais e com 20 pelo vezes, e fica com o vezes. Em a - b - c, o b é puxado com 11 pelo primeiro menos e com 10 pelo segundo, e fica com o primeiro. Em 2 ^ 3 ^ 2, o 3 é puxado com 30 pelo primeiro circunflexo e com 31 pelo segundo, e fica com o segundo.">
-              <defs>
-                <marker id="arPr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-arrow-acc"/></marker>
-              </defs>
-
-              <text class="d-small-ink" x="20" y="40">precedência</text>
-              <rect class="d-box" x="172" y="20" width="36" height="30" rx="4"/>
-              <rect class="d-box-hot" x="292" y="20" width="36" height="30" rx="4"/>
-              <rect class="d-box" x="412" y="20" width="36" height="30" rx="4"/>
-              <text class="d-txt" x="190" y="40" text-anchor="middle">1</text>
-              <text class="d-txt-b" x="250" y="40" text-anchor="middle">+</text>
-              <text class="d-txt" x="310" y="40" text-anchor="middle">2</text>
-              <text class="d-txt-b" x="370" y="40" text-anchor="middle">*</text>
-              <text class="d-txt" x="430" y="40" text-anchor="middle">3</text>
-              <text class="d-small" x="240" y="28" text-anchor="end">10</text>
-              <text class="d-small" x="260" y="28">11</text>
-              <text class="d-acc" x="360" y="28" text-anchor="end">20</text>
-              <text class="d-small" x="380" y="28">21</text>
-              <line class="d-line-acc" x1="310" y1="60" x2="366" y2="60" marker-end="url(#arPr)"/>
-              <text class="d-small-ink" x="476" y="34">11 contra 20: ganha o *</text>
-              <text class="d-acc" x="476" y="52">1 + (2 * 3)</text>
-
-              <text class="d-small-ink" x="20" y="116">associa à esquerda</text>
-              <rect class="d-box" x="172" y="96" width="36" height="30" rx="4"/>
-              <rect class="d-box-hot" x="292" y="96" width="36" height="30" rx="4"/>
-              <rect class="d-box" x="412" y="96" width="36" height="30" rx="4"/>
-              <text class="d-txt" x="190" y="116" text-anchor="middle">a</text>
-              <text class="d-txt-b" x="250" y="116" text-anchor="middle">-</text>
-              <text class="d-txt" x="310" y="116" text-anchor="middle">b</text>
-              <text class="d-txt-b" x="370" y="116" text-anchor="middle">-</text>
-              <text class="d-txt" x="430" y="116" text-anchor="middle">c</text>
-              <text class="d-small" x="240" y="104" text-anchor="end">10</text>
-              <text class="d-acc" x="260" y="104">11</text>
-              <text class="d-small" x="360" y="104" text-anchor="end">10</text>
-              <text class="d-small" x="380" y="104">11</text>
-              <line class="d-line-acc" x1="310" y1="136" x2="254" y2="136" marker-end="url(#arPr)"/>
-              <text class="d-small-ink" x="476" y="110">11 contra 10: ganha o 1º -</text>
-              <text class="d-acc" x="476" y="128">(a - b) - c</text>
-
-              <text class="d-small-ink" x="20" y="192">associa à direita</text>
-              <rect class="d-box" x="172" y="172" width="36" height="30" rx="4"/>
-              <rect class="d-box-hot" x="292" y="172" width="36" height="30" rx="4"/>
-              <rect class="d-box" x="412" y="172" width="36" height="30" rx="4"/>
-              <text class="d-txt" x="190" y="192" text-anchor="middle">2</text>
-              <text class="d-txt-b" x="250" y="192" text-anchor="middle">^</text>
-              <text class="d-txt" x="310" y="192" text-anchor="middle">3</text>
-              <text class="d-txt-b" x="370" y="192" text-anchor="middle">^</text>
-              <text class="d-txt" x="430" y="192" text-anchor="middle">2</text>
-              <text class="d-small" x="240" y="180" text-anchor="end">31</text>
-              <text class="d-small" x="260" y="180">30</text>
-              <text class="d-acc" x="360" y="180" text-anchor="end">31</text>
-              <text class="d-small" x="380" y="180">30</text>
-              <line class="d-line-acc" x1="310" y1="212" x2="366" y2="212" marker-end="url(#arPr)"/>
-              <text class="d-small-ink" x="476" y="186">30 contra 31: ganha o 2º ^</text>
-              <text class="d-acc" x="476" y="204">2 ^ (3 ^ 2)</text>
-            </svg>
-          </div>
-        </div>
-        <figcaption>O número à esquerda de cada operador é o seu lbp; o da direita, o seu rbp. O operando do meio é disputado entre o rbp do operador da esquerda e o lbp do operador da direita, e o número em destaque vence.</figcaption>
+      <figure class="fig" id="pratt-disputes">
+        <div class="fig-head"><span class="fig-title">Três disputas</span></div>
+        <figcaption>O número à esquerda de cada operador é o seu lbp; o da direita, o seu rbp. O operando do meio é disputado entre o rbp do operador da esquerda e o lbp do operador da direita, e o número em destaque vence. Clique numa disputa para abri-la no laboratório.</figcaption>
       </figure>
       <p>Precedência é só isso: operadores mais fortes têm números maiores. O que torna a técnica completa é que os dois lados de um mesmo operador têm números diferentes, e essa diferença decide a associatividade:</p>
       <ul>
@@ -1537,6 +1478,8 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
         <li><strong>O laço sobe.</strong> Cada volta pega o <code>left</code> atual e o põe como filho esquerdo de um nó novo. É assim que <code>1 + 2 * 3</code> inteiro vira filho do <code>- 4</code>.</li>
       </ul>
       <p>Por isso as cadeias que associam à esquerda, como <code>a + b + c + d</code>, são resolvidas pelo laço, sem crescer a pilha. Cadeias à direita, como <code>a = b = c</code>, e prefixos empilhados, como <code>- - - x</code>, crescem a pilha em uma chamada por operador.</p>
+
+      <p>O tempo é proporcional ao número de tokens, e dá para contar. Cada chamada de <code>parseExpr</code> consome pelo menos um token, no nud. Cada volta do laço consome um operador, no led. Com <code>n</code> tokens há no máximo <code>n</code> chamadas e <code>n</code> voltas. A comparação que recusa um operador não consome nada, mas encerra o laço, então acontece uma vez por chamada.</p>
 
       <h3>Um número ou dois</h3>
       <p>Pratt e Crockford guardam um número só por operador, o lbp. O laço vira <code>while (rbp &lt; lbp(peek()))</code>, e a associatividade sai de um ajuste de 1 no código: o led de quem associa à esquerda chama <code>expression(bp)</code>, e o de quem associa à direita chama <code>expression(bp - 1)</code>. O clox, do Crafting Interpreters, faz o ajuste no sentido contrário: soma 1 no led dos operadores que associam à esquerda.</p>
@@ -1803,6 +1746,7 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
       <p><code>)</code>, <code>]</code>, <code>,</code>, <code>:</code> e o fim da entrada param o laço justamente por não terem led. Se a vírgula virar operador, como em C, os argumentos de uma chamada passam a precisar de um <code>parseExpr</code> com mínimo acima da vírgula.</p>
       <h4>O ramo do meio do ternário com rbp</h4>
       <p>Ler o ramo do meio com o rbp do <code>?</code> recusaria <code>a ? b = 1 : c</code> sem motivo, porque o <code>=</code> puxa com 2, menos que 3. O meio é delimitado por <code>?</code> e <code>:</code>, então começa de 0.</p>
+      <p>O último ramo não tem fechamento, e nele a escolha pesa. Em <code>a ? b : c = d</code>, a tabela deste capítulo encerra o ternário no <code>c</code> e recusa o <code>=</code>, porque um ternário não recebe atribuição. O JavaScript lê <code>a ? b : (c = d)</code>: lá, os dois ramos aceitam uma atribuição. Para fazer o mesmo, leia o último ramo com mínimo 1, o rbp do <code>=</code>.</p>
       <h4>Pós-fixos fracos demais</h4>
       <p>Chamada, índice e membro abaixo dos prefixos fazem <code>-f(x)</code> virar <code>(-f)(x)</code> e <code>!a.b</code> virar <code>(!a).b</code>. Eles ficam no topo da tabela.</p>
       <h4>O lexer decide antes do parser</h4>
@@ -1816,22 +1760,27 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
 
       <h3>Experimentos</h3>
       <p>Preveja o resultado antes de rodar; as respostas estão logo abaixo.</p>
-      <ol>
-        <li>Em "Siga o laço", rode <code>1 + 2 * 3 - 4</code>. Em que passos o <code>-</code> é recusado, e por qual chamada ele é aceito?</li>
-        <li>No laboratório, dê ao <code>+</code> um nível maior que o do <code>*</code>. Qual é a árvore de <code>1 + 2 * 3</code>?</li>
-        <li>Ainda no laboratório, faça o <code>-</code> associar à direita. Quanto vale <code>1 - 2 - 3</code>?</li>
-        <li>Sem rodar nada: se o rbp do prefixo subisse de 25 para 35, quanto valeria <code>-2 ^ 2</code>?</li>
-        <li>E se o lbp da chamada caísse de 40 para 15, como ficaria <code>-f(x)</code>?</li>
-      </ol>
+      <p>1) Em "Siga o laço", rode <code>1 + 2 * 3 - 4</code>. Em que passos o <code>-</code> é recusado, e por qual chamada ele é aceito?</p>
+      <p>2) No laboratório, dê ao <code>+</code> um nível maior que o do <code>*</code>. Qual é a árvore de <code>1 + 2 * 3</code>?</p>
+      <p>3) Ainda no laboratório, faça o <code>-</code> associar à direita. Quanto vale <code>1 - 2 - 3</code>?</p>
+      <p>4) Sem rodar nada: se o rbp do prefixo subisse de 25 para 35, quanto valeria <code>-2 ^ 2</code>?</p>
+      <p>5) E se o lbp da chamada caísse de 40 para 15, como ficaria <code>-f(x)</code>?</p>
       <p class="muted">Respostas: 1) recusado pelas chamadas de mínimo 21 e 11, aceito pela de mínimo 0. 2) <code>(1 + 2) * 3</code>. 3) <code>1 - (2 - 3)</code>, que vale 2. 4) <code>(-2) ^ 2</code>, que vale 4. 5) <code>(-f)(x)</code>: o prefixo, com 25, não deixa a chamada, com 15, ficar com o <code>f</code>.</p>
 
       <h3>Sete formas de escrever o mesmo parser</h3>
       <p>Pratt é uma de várias respostas para a mesma pergunta: em <code>a op b op c</code>, quem fica com o <code>b</code>? Abaixo, o mesmo parser escrito de sete jeitos, dos que não têm nud nem led até o que faz de cada token um objeto com os dois. A linguagem é pequena de propósito: <code>+ - * /</code> à esquerda, <code>^</code> à direita, menos unário entre <code>*</code> e <code>^</code>, e parênteses. As sete formas passam pelos mesmos testes e devolvem as mesmas árvores:</p>
-<pre><code>-2 ^ 2          →  (- (^ 2 2))
-2 ^ 3 ^ 2       →  (^ 2 (^ 3 2))
-8 - 3 - 2       →  (- (- 8 3) 2)
-2 * -3 ^ 2      →  (* 2 (- (^ 3 2)))
-(1 + 2) * 3     →  (* (+ 1 2) 3)</code></pre>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Entrada</th><th>Árvore, com o operador na frente</th></tr></thead>
+          <tbody>
+            <tr><th><code>-2 ^ 2</code></th><td><code>(- (^ 2 2))</code></td></tr>
+            <tr><th><code>2 ^ 3 ^ 2</code></th><td><code>(^ 2 (^ 3 2))</code></td></tr>
+            <tr><th><code>8 - 3 - 2</code></th><td><code>(- (- 8 3) 2)</code></td></tr>
+            <tr><th><code>2 * -3 ^ 2</code></th><td><code>(* 2 (- (^ 3 2)))</code></td></tr>
+            <tr><th><code>(1 + 2) * 3</code></th><td><code>(* (+ 1 2) 3)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
       <p>Os trechos usam os mesmos ajudantes: <code>peek()</code> devolve o texto do próximo token sem consumi-lo, <code>next()</code> consome e devolve, <code>at(x)</code> pergunta se o próximo é <code>x</code>, <code>expect(x)</code> exige <code>x</code>, <code>isNum(t)</code> diz se o token é um número, e <code>bin</code> e <code>un</code> montam os nós.</p>
       <h4>A. Escada de níveis: sem nud, sem led, sem tabela</h4>
 <pre><code><span class="c-com">// expr  → term  (("+" | "-") term)*</span>
@@ -2143,7 +2092,7 @@ NUD.num = (t) =&gt; <span class="c-fn">Number</span>(t);
         <li><a href="https://journal.stuffwithstuff.com/2011/03/19/pratt-parsers-expression-parsing-made-easy/">Pratt Parsers: Expression Parsing Made Easy</a><small>Robert Nystrom, 2011. O texto que popularizou a técnica, com parselets em Java.</small></li>
         <li><a href="https://craftinginterpreters.com/compiling-expressions.html">Crafting Interpreters: Compiling Expressions</a><small>Robert Nystrom. A tabela de regras do clox, gerando bytecode sem árvore.</small></li>
         <li><a href="https://crockford.com/javascript/tdop/tdop.html">Top Down Operator Precedence</a><small>Douglas Crockford, 2007. Pratt em JavaScript com métodos nos tokens, levado até os comandos.</small></li>
-        <li><a href="https://www.engr.mun.ca/~theo/Misc/pratt_parsing.htm">From Precedence Climbing to Pratt Parsing</a><small>Theodore Norvell, 2016. Transforma um algoritmo no outro.</small></li>
+        <li><a href="https://web.archive.org/web/20241226015228/https://www.engr.mun.ca/~theo/Misc/pratt_parsing.htm">From Precedence Climbing to Pratt Parsing</a><small>Theodore Norvell, 2016. Transforma um algoritmo no outro. Cópia do Internet Archive, porque a página original saiu do ar.</small></li>
         <li><a href="https://www.oilshell.org/blog/2017/03/31.html">Pratt Parsing Index and Updates</a><small>Andy Chu, 2017. Índice comentado de artigos, com a discussão sobre Pratt, precedence climbing e shunting-yard.</small></li>
         <li><a href="https://tdop.github.io/">Top Down Operator Precedence</a><small>Vaughan Pratt, 1973. O artigo original, em versão revisada para a web.</small></li>
       </ul>
@@ -2397,32 +2346,35 @@ state 4
         <div><dt>Como se obtém</dt><dd>pegen, Peggy, pest, LPeg</dd></div>
       </dl>
       <p>Bryan Ford formalizou as <em>parsing expression grammars</em> em 2004. Uma PEG se parece com EBNF, mas descreve um <strong>parser</strong>, e não uma linguagem: é a especificação de uma descida recursiva com backtracking ilimitado. A diferença central está no operador de escolha. Em uma CFG, <code>A | B</code> são alternativas sem ordem. Em uma PEG, <code>A / B</code> é <strong>escolha ordenada</strong>: tenta A e, só se A falhar, tenta B. A primeira que casar vence e as outras nem são consideradas.</p>
-      <p>Disso saem três consequências. Uma PEG nunca é ambígua, porque cada texto tem no máximo uma árvore. O lookahead é ilimitado, já que uma alternativa pode ler quanto quiser antes de falhar. E há predicados sintáticos: <code>&amp;e</code> exige que <code>e</code> case sem consumir nada, e <code>!e</code> exige que não case.</p>
+      <p>Disso saem duas consequências. Uma PEG nunca é ambígua, porque cada texto tem no máximo uma árvore. E o lookahead é ilimitado, já que uma alternativa pode ler quanto quiser antes de falhar e devolver a vez para a seguinte.</p>
 
       <figure class="fig" id="demo-oc">
         <div class="fig-head"><span class="fig-title">A ordem das alternativas muda a linguagem</span></div>
-        <div class="fig-body">
-          <div class="oc-row">
-            <div class="chips"><span class="chips-lbl">regra</span>
-              <span class="seg" id="oc-rule">
-                <button class="btn" type="button" data-v="0" aria-pressed="true">op ← "in" / "instanceof"</button>
-                <button class="btn" type="button" data-v="1" aria-pressed="false">op ← "instanceof" / "in"</button>
-              </span>
-            </div>
-            <div class="chips"><span class="chips-lbl">entrada</span>
-              <span class="seg" id="oc-in">
-                <button class="btn" type="button" data-v="instanceof" aria-pressed="true">instanceof</button>
-                <button class="btn" type="button" data-v="in" aria-pressed="false">in</button>
-              </span>
-            </div>
-          </div>
-          <ol class="oc-out" id="oc-out"></ol>
-        </div>
-        <figcaption>Com a alternativa curta na frente, <code>"instanceof"</code> nunca é alcançada: a regra casa <code>in</code>, dá a escolha por encerrada e o resto da palavra sobra. Nenhuma ferramenta avisa. Em uma CFG as duas ordens significariam a mesma coisa.</figcaption>
+        <figcaption>Com a alternativa curta na frente, <code>"instanceof"</code> nunca é alcançada: a regra casa <code>in</code>, dá a escolha por encerrada e o resto da palavra sobra. Em uma CFG as duas ordens significariam a mesma coisa. Poucas ferramentas avisam: o gerador do CPython recusa uma alternativa que repete o começo inteiro de outra anterior, mas não percebe este caso.</figcaption>
       </figure>
 
+      <h3>A repetição leva tudo e não devolve</h3>
+      <p>Os operadores <code>e*</code>, <code>e+</code> e <code>e?</code> também são escolhas ordenadas. <code>e*</code> é a regra <code>R ← e R / ε</code>, em que ε é o texto vazio: enquanto <code>e</code> casar, a primeira alternativa vence, e a segunda só entra quando não há mais o que levar. A escolha feita não se desfaz. Se o que vem depois da repetição falhar, a expressão inteira falha.</p>
+      <p>É a surpresa mais comum de quem vem das expressões regulares. <code>"a"* "a"</code> não casa texto nenhum: a repetição leva todos os <code>a</code>, e não sobra um para o final. A regex <code>a*a</code> casa <code>aaa</code> porque o motor com retrocesso volta atrás e devolve um caractere por vez até o resto caber. Pela mesma razão <code>[a-z]* "s"</code> não reconhece um plural, já que o <code>s</code> final é uma das letras que a repetição leva.</p>
+
+      <figure class="fig" id="peg-greedy-star">
+        <div class="fig-head"><span class="fig-title">A mesma expressão, duas leituras</span></div>
+        <figcaption>A repetição da PEG não devolve o que levou. Para parar antes, é preciso dizer onde parar: é o papel do <code>!</code>.</figcaption>
+      </figure>
+
+      <h3>Predicados: olhar adiante sem consumir</h3>
+      <p>Um <strong>predicado</strong> testa o que vem a seguir e deixa a posição onde estava. <code>&amp;e</code> passa se <code>e</code> casa a partir daqui, e <code>!e</code> passa se não casa. Nenhum dos dois consome nada, e <code>e</code> pode ser qualquer expressão, do tamanho que for. Três usos aparecem em quase toda gramática:</p>
+      <ul>
+        <li><strong>Parar uma repetição.</strong> Um comentário é <code>"/*" (!"*/" .)* "*/"</code>, em que o ponto casa um caractere qualquer. Antes de cada caractere, o <code>!</code> confere que o fim ainda não chegou. Sem ele, <code>.*</code> levaria o arquivo inteiro.</li>
+        <li><strong>Proteger uma palavra reservada.</strong> <code>"if"</code> sozinho casa o começo de <code>iffy</code> e deixa <code>fy</code> para trás. <code>"if" ![a-z]</code> só casa quando a palavra acaba ali.</li>
+        <li><strong>Conferir duas coisas no mesmo texto.</strong> Nenhuma CFG descreve a mesma quantidade de <code>a</code>, de <code>b</code> e de <code>c</code>, nesta ordem. Uma PEG consegue: com <code>A ← "a" A? "b"</code> e <code>B ← "b" B? "c"</code>, a regra <code>S ← &amp;(A "c") "a"+ B !.</code> olha adiante para contar os <code>a</code> contra os <code>b</code>, volta ao começo e depois conta os <code>b</code> contra os <code>c</code>. O <code>!.</code> do fim exige que o texto acabe.</li>
+      </ul>
+      <p>PEG faz, portanto, coisas que CFG não faz. O contrário continua em aberto: ninguém provou que exista uma linguagem livre de contexto fora do alcance de toda PEG. A suspeita é que exista, porque toda PEG pode ser analisada em tempo linear, como mostra a próxima seção, e não se conhece algoritmo linear para toda CFG.</p>
+
       <h3>Packrat: memória em troca de tempo</h3>
-      <p>O backtracking ingênuo pode custar tempo exponencial, porque a mesma regra é reavaliada na mesma posição várias vezes. O <strong>packrat parsing</strong> guarda o resultado de cada par (regra, posição). Existem no máximo regras × posições pares, e cada um é calculado uma vez só. Com a gramática fixa, o tempo volta a ser linear, pago com memória proporcional ao tamanho da entrada.</p>
+      <p>O backtracking ingênuo repete trabalho. Tome a regra <code>expr ← term "+" expr / term "-" expr / term</code>, em que <code>term</code> é um número ou uma <code>expr</code> entre parênteses. Para ler <code>((1))</code>, a primeira alternativa analisa o <code>term</code> inteiro, não encontra o <code>+</code> e joga tudo fora. A segunda analisa o mesmo <code>term</code> outra vez, não encontra o <code>-</code>, e a terceira o analisa de novo. São três leituras do que está dentro do parêntese, e cada uma delas faz outras três no parêntese de dentro.</p>
+      <p>Com <code>d</code> níveis de parênteses, os corpos das regras rodam <code>2 · 3^(d+1) − 2</code> vezes: 16 para um nível, 52 para dois, 160 para três. Com doze níveis são 3.188.644, para um texto de 25 caracteres.</p>
+      <p>O <strong>packrat parsing</strong> parte de uma observação: todas essas leituras fazem a mesma pergunta, "<code>term</code> casa a partir da posição 1, e até onde?". Basta responder uma vez e guardar a resposta, inclusive quando ela é "não casa". A chave é o par (regra, posição):</p>
 <pre><code><span class="c-kw">const</span> memo = <span class="c-kw">new</span> <span class="c-fn">Map</span>();
 
 <span class="c-kw">function</span> <span class="c-fn">aplicar</span>(regra, pos) {
@@ -2442,23 +2394,25 @@ state 4
     <span class="c-fn">aplicar</span>(term, pos),
 };</code></pre>
 
+      <figure class="fig" id="packrat-memo-table">
+        <div class="fig-head"><span class="fig-title">Uma célula por pergunta</span></div>
+        <figcaption>Cada célula é uma pergunta: a regra casa a partir daqui, e até onde? A linha azul liga as perguntas ainda abertas, que são a pilha de chamadas. Desligue a memória e veja quantas vezes a mesma pergunta é refeita.</figcaption>
+      </figure>
+
+      <p>O tempo agora se conta pela tabela. Com <code>R</code> regras e <code>n</code> caracteres existem no máximo <code>R × (n + 1)</code> células, e o corpo de uma regra roda uma vez por célula. Cada corpo tem tamanho fixo: compara alguns caracteres e consulta outras células. A gramática não muda durante a análise, então <code>R</code> é constante, e o total cresce como <code>n</code>. No exemplo dos parênteses, <code>2d + 2</code> corpos bastam: 4, 6 e 8 para um, dois e três níveis, e 26 para doze.</p>
+      <p>Guardar a resposta só é correto porque ela não depende de quem perguntou. O que <code>term</code> casa a partir da posição 1 é decidido pela gramática e pelo texto dali em diante. Se a análise passa a depender de outra coisa, a memória mente. É o caso de um parser de C que consulta a tabela de tipos: a mesma regra, na mesma posição, pode ter outra resposta depois que um <code>typedef</code> entra na tabela.</p>
+      <p>O preço é a memória, proporcional ao texto vezes o número de regras. Consultar a tabela também custa, e reler dois tokens costuma ser mais barato. Por isso o gerador do CPython não memoriza nada por padrão: guarda só as regras marcadas com <code>(memo)</code> e as que têm recursão à esquerda, que dependem da memória para funcionar.</p>
+
       <figure class="fig" id="demo-peg">
         <div class="fig-head"><span class="fig-title">Chamadas de regra para analisar ((…(1)…))</span></div>
-        <div class="fig-body">
-          <div class="chips">
-            <label class="chips-lbl" for="peg-depth">parênteses aninhados</label>
-            <input type="range" id="peg-depth" min="1" max="12" step="1" value="8" style="flex:1 1 160px;max-width:320px">
-            <code id="peg-src"></code>
-          </div>
-          <dl class="readout">
-            <div><dt><i style="--c:var(--s-naive)"></i>Sem memoização</dt><dd id="peg-naive"></dd></div>
-            <div><dt><i style="--c:var(--s-memo)"></i>Com packrat</dt><dd id="peg-memo"></dd></div>
-            <div><dt>Razão</dt><dd id="peg-ratio"></dd></div>
-          </dl>
-          <div class="scroll-x"><svg class="chart" id="peg-chart" viewBox="0 0 680 300" role="img" aria-label="Gráfico em escala logarítmica: o número de chamadas sem memoização triplica a cada nível de parênteses; com packrat cresce duas chamadas por nível."></svg></div>
-        </div>
-        <figcaption>Números medidos no navegador, executando a regra <code>expr ← term "+" expr / term "-" expr / term</code> com e sem cache. Cada alternativa que falha depois de analisar <code>term</code> joga o trabalho fora, e a seguinte começa do zero. Sem cache, o custo triplica a cada nível. O eixo vertical é logarítmico.</figcaption>
+        <figcaption>Números medidos no navegador, executando a regra <code>expr ← term "+" expr / term "-" expr / term</code> com e sem cache. O custo sem cache triplica a cada nível, e o eixo vertical é logarítmico.</figcaption>
       </figure>
+
+      <p>Essa regra serve para contar chamadas, mas não para calcular: a <code>expr</code> depois do operador faz a soma e a subtração associarem à direita, e <code>8 - 3 - 2</code> valeria 7. A forma que se usa é <code>expr ← term (("+" / "-") term)*</code>, o mesmo laço da <a href="#descida-recursiva">descida recursiva</a>, que associa à esquerda e lê cada <code>term</code> uma vez só. O packrat paga pelas repetições que a gramática não consegue evitar.</p>
+
+      <h3>Recursão à esquerda: a semente que cresce</h3>
+      <p>Uma regra como <code>expr ← expr "-" num / num</code> pergunta por <code>expr</code> na posição 0 para responder <code>expr</code> na posição 0, e uma PEG comum não sai daí. A tabela do packrat oferece uma saída. Antes de rodar o corpo, guarda-se na célula uma resposta provisória: "não casa". A primeira alternativa consulta a célula, falha, e a segunda casa um número. Esse resultado é a <strong>semente</strong>.</p>
+      <p>A semente vai para a célula, e o corpo roda outra vez desde a posição 0. Em <code>1 - 2 - 3</code>, a primeira alternativa agora encontra a <code>expr</code> pronta até o <code>1</code> e chega ao <code>2</code>. Guarda-se o resultado maior e repete-se, até uma volta não avançar. Cada volta embrulha a anterior, e a árvore sai associada à esquerda. A técnica é de Warth, Douglass e Millstein (2008), e o gerador do CPython faz algo parecido.</p>
 
       <div class="pc">
         <div class="pro">
@@ -2473,9 +2427,9 @@ state 4
         <div class="con">
           <h4>Desvantagens</h4>
           <ul>
-            <li>A ordem das alternativas muda o significado, e uma alternativa pode ficar inalcançável sem aviso. A ambiguidade não some; ela é decidida em silêncio.</li>
+            <li>A ordem das alternativas muda o significado, e uma alternativa pode ficar inalcançável, quase sempre sem aviso. A ambiguidade não some; ela é decidida em silêncio.</li>
             <li>O cache do packrat custa memória proporcional à entrada vezes o número de regras. Parsers reais memoizam só algumas regras.</li>
-            <li>O formalismo original não aceita recursão à esquerda. O gerador do CPython e alguns outros implementam extensões.</li>
+            <li>O formalismo original não aceita recursão à esquerda. O gerador do CPython e alguns outros fazem a semente crescer.</li>
             <li>Quando tudo falha, o parser não sabe qual das falhas era o erro de verdade. A heurística comum é apontar a posição mais distante alcançada.</li>
           </ul>
         </div>
@@ -2493,7 +2447,7 @@ state 4
         <div><dt>Tempo</dt><dd>O(n) a exponencial</dd></div>
         <div><dt>Como se obtém</dt><dd>biblioteca na própria linguagem</dd></div>
       </dl>
-      <p>Um combinador é uma função que recebe parsers e devolve outro parser. Começa-se com parsers minúsculos, que reconhecem um token, e monta-se o resto com operações de sequência, escolha e repetição. O resultado é uma descida recursiva construída por composição de funções. A gramática vira código comum da linguagem hospedeira, sem gerador e sem etapa de build.</p>
+      <p>Um <strong>combinador</strong> é uma função que recebe parsers e devolve outro parser. Começa-se com parsers minúsculos, que reconhecem um token, e monta-se o resto com operações de sequência, escolha e repetição. O resultado é uma descida recursiva construída por composição de funções. A gramática vira código comum da linguagem hospedeira, sem gerador e sem etapa de build.</p>
 <pre><code><span class="c-com">// Um parser é uma função: (entrada, pos) =&gt; { valor, pos } ou null.</span>
 
 <span class="c-kw">const</span> token = (t) =&gt; (inp, pos) =&gt;
@@ -2529,9 +2483,18 @@ state 4
   <span class="c-kw">return</span> r &amp;&amp; { valor: <span class="c-fn">f</span>(r.valor), pos: r.pos };
 };
 
-<span class="c-kw">const</span> lazy = (f) =&gt; (inp, pos) =&gt; <span class="c-fn">f</span>()(inp, pos);   <span class="c-com">// permite recursão</span></code></pre>
-      <p>Com meia dúzia de peças já dá para escrever a gramática de expressões. A função <code>dobrarEsquerda</code> transforma a lista <code>[a, [["+", b], ["+", c]]]</code> na árvore <code>(a + b) + c</code>, o mesmo truque do laço na descida recursiva.</p>
-<pre><code><span class="c-com">// A gramática de expressões, montada com as peças acima:</span>
+<span class="c-kw">const</span> lazy = (f) =&gt; (inp, pos) =&gt; <span class="c-fn">f</span>()(inp, pos);</code></pre>
+      <p>Todas as peças seguem o mesmo contrato: recebem a entrada e uma posição, e devolvem um valor e a posição seguinte, ou <code>null</code> quando não casam. Falhar é um resultado como outro qualquer, e não uma exceção. Quem decide o que fazer com ele é a peça de cima. O <code>seq</code> desiste e passa a falha adiante. O <code>choice</code> tenta o parser seguinte. O <code>many</code> entende a falha como fim da repetição e devolve a lista que já tem, mesmo vazia. O <code>map</code> não analisa nada: só troca o valor.</p>
+      <p>Para a gramática de expressões faltam duas peças. Uma lê um dígito e o transforma em número. A outra monta a árvore: o <code>seq</code> de um termo com um <code>many</code> devolve <code>[1, [["+", 2], ["+", 3]]]</code>, uma lista rasa, e <code>dobrarEsquerda</code> a dobra em <code>["+", ["+", 1, 2], 3]</code>. É o laço <code>while</code> da <a href="#descida-recursiva">descida recursiva</a>, que embrulha o que já leu a cada operador.</p>
+<pre><code><span class="c-kw">const</span> digito = (inp, pos) =&gt;
+  inp[pos] &gt;= <span class="c-str">"0"</span> &amp;&amp; inp[pos] &lt;= <span class="c-str">"9"</span> ? { valor: inp[pos], pos: pos + <span class="c-num">1</span> } : <span class="c-kw">null</span>;
+
+<span class="c-kw">const</span> numero = <span class="c-fn">map</span>(digito, Number);
+
+<span class="c-kw">const</span> dobrarEsquerda = ([primeiro, resto]) =&gt;
+  resto.<span class="c-fn">reduce</span>((esq, [op, dir]) =&gt; [op, esq, dir], primeiro);</code></pre>
+      <p>Com isso a gramática cabe em três definições, na mesma ordem em que as regras dependem umas das outras: <code>fator</code>, <code>termo</code>, <code>expr</code>.</p>
+<pre><code><span class="c-com">// Chamada: expr("1+2*3", 0) devolve { valor: ["+", 1, ["*", 2, 3]], pos: 5 }</span>
 <span class="c-kw">const</span> fator = <span class="c-fn">choice</span>(
   numero,
   <span class="c-fn">map</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">"("</span>), <span class="c-fn">lazy</span>(() =&gt; expr), <span class="c-fn">token</span>(<span class="c-str">")"</span>)), ([, e]) =&gt; e),
@@ -2539,11 +2502,57 @@ state 4
 <span class="c-kw">const</span> termo = <span class="c-fn">map</span>(<span class="c-fn">seq</span>(fator, <span class="c-fn">many</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">"*"</span>), fator))), dobrarEsquerda);
 <span class="c-kw">const</span> expr  = <span class="c-fn">map</span>(<span class="c-fn">seq</span>(termo, <span class="c-fn">many</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">"+"</span>), termo))), dobrarEsquerda);</code></pre>
 
-      <figure class="fig" id="demo-comb">
-        <div class="fig-head"><span class="fig-title">O parser expr como composição de funções</span></div>
-        <div class="fig-body"><div class="tree-box" id="comb-tree"></div></div>
-        <figcaption>Cada nó é uma função que devolve um parser. As folhas são parsers de um token e os nós internos são combinadores. Os nós tracejados são referências a uma regra já definida; a de <code>expr</code> precisa ser adiada com <code>lazy</code>. As chamadas a <code>map</code>, que só transformam o valor, foram omitidas.</figcaption>
+      <figure class="fig" id="combinator-run">
+        <div class="fig-head"><span class="fig-title">Cada caixa é uma chamada</span></div>
+        <figcaption>Cada caixa é uma função que recebe uma posição e devolve um valor e outra posição. <code>many</code> transforma a falha da última volta em fim de lista; <code>choice</code> a transforma em outra tentativa. O <code>seq</code> de dentro de um <code>map</code> aparece na mesma caixa que ele.</figcaption>
       </figure>
+
+      <h3>Por que <code>lazy</code> é obrigatório</h3>
+      <p>A gramática é recursiva: <code>fator</code> usa <code>expr</code>, que usa <code>termo</code>, que usa <code>fator</code>. Alguém precisa vir primeiro no arquivo. Sem o <code>lazy</code>, a definição de <code>fator</code> leria <code>expr</code> na hora de montar o parser, duas definições antes de ela existir. Em JavaScript isso é um <code>ReferenceError</code>, e o programa para sem ter lido texto nenhum.</p>
+      <p><code>lazy</code> recebe uma função e só a chama durante a análise. A essa altura as três constantes já têm valor. Desligue a chave "com lazy" na figura para ver onde a construção para. Linguagens de avaliação preguiçosa, como Haskell, não precisam dessa peça, porque nelas toda definição já espera ser usada.</p>
+
+      <h3>As outras peças saem destas</h3>
+      <p>Uma biblioteca de combinadores traz dezenas de funções, e quase todas são composições das seis. O parser opcional é uma escolha com um parser que sempre casa sem consumir. A lista com separador é um item seguido de pares (separador, item). E a cadeia de operadores à esquerda, que apareceu duas vezes na gramática, vira uma função com nome:</p>
+<pre><code><span class="c-kw">const</span> vazio = (inp, pos) =&gt; ({ valor: <span class="c-kw">null</span>, pos });
+<span class="c-kw">const</span> opt = (p) =&gt; <span class="c-fn">choice</span>(p, vazio);
+
+<span class="c-kw">const</span> sepBy = (p, sep) =&gt; <span class="c-fn">map</span>(
+  <span class="c-fn">opt</span>(<span class="c-fn">seq</span>(p, <span class="c-fn">many</span>(<span class="c-fn">map</span>(<span class="c-fn">seq</span>(sep, p), ([, item]) =&gt; item)))),
+  (r) =&gt; (r ? [r[<span class="c-num">0</span>], ...r[<span class="c-num">1</span>]] : []),
+);
+
+<span class="c-kw">const</span> chainl1 = (p, op) =&gt; <span class="c-fn">map</span>(<span class="c-fn">seq</span>(p, <span class="c-fn">many</span>(<span class="c-fn">seq</span>(op, p))), dobrarEsquerda);
+
+<span class="c-com">// termo de novo, agora dizendo o que é:</span>
+<span class="c-kw">const</span> termo = <span class="c-fn">chainl1</span>(fator, <span class="c-fn">token</span>(<span class="c-str">"*"</span>));</code></pre>
+      <p>É aqui que está o ganho da técnica. <code>sepBy(numero, token(","))</code> lê <code>1,2,3</code> e devolve <code>[1, 2, 3]</code>, e serve também para argumentos, elementos de vetor e campos de registro. Num gerador como o Bison, cada uma dessas listas seria escrita de novo na gramática.</p>
+
+      <h3>O parser seguinte pode depender do valor</h3>
+      <p>Em todas as peças até aqui, o que vem depois já está decidido antes da leitura. <code>bind</code> tira esse limite: roda um parser, entrega o valor a uma função, e a função devolve o parser que continua. O exemplo clássico é um texto precedido do próprio tamanho, como <code>3:abc</code>.</p>
+<pre><code><span class="c-kw">const</span> bind = (p, f) =&gt; (inp, pos) =&gt; {
+  <span class="c-kw">const</span> r = p(inp, pos);
+  <span class="c-kw">return</span> r &amp;&amp; f(r.valor)(inp, r.pos);
+};
+
+<span class="c-kw">const</span> exatos = (n) =&gt; (inp, pos) =&gt;
+  pos + n &lt;= inp.length ? { valor: inp.<span class="c-fn">slice</span>(pos, pos + n), pos: pos + n } : <span class="c-kw">null</span>;
+
+<span class="c-kw">const</span> texto = <span class="c-fn">bind</span>(numero, (n) =&gt;
+  <span class="c-fn">map</span>(<span class="c-fn">seq</span>(<span class="c-fn">token</span>(<span class="c-str">":"</span>), <span class="c-fn">exatos</span>(n)), ([, t]) =&gt; t));
+
+<span class="c-com">// texto("3:abc", 0) devolve { valor: "abc", pos: 5 }</span>
+<span class="c-com">// texto("3:ab", 0) devolve null: faltou um caractere</span></code></pre>
+      <p>Com números de qualquer tamanho, nenhuma <a href="#gramaticas">gramática livre de contexto</a> descreve esse formato: um zero a mais no número multiplica por dez o tamanho do texto, e uma gramática só faz dois trechos crescerem juntos na mesma proporção. Ele é comum em protocolos: os arquivos <code>.torrent</code> guardam textos assim. O preço é que ninguém consegue mais olhar a gramática de fora, já que parte dela só existe depois de ler a entrada.</p>
+
+      <h3>O <code>null</code> não diz o que deu errado</h3>
+      <p>Chame <code>expr("1+", 0)</code>. A resposta é o valor <code>1</code> e a posição 1, e não um erro: depois do <code>+</code> faltou um termo, o <code>seq</code> devolveu <code>null</code>, e o <code>many</code> entendeu que a lista tinha acabado. Quem chamou descobre que sobrou texto, mas a causa, "esperava um número ou <code>(</code> na posição 2", foi jogada fora no caminho.</p>
+      <p>O conserto é a falha carregar informação: até onde a leitura chegou e o que se esperava ali. Quando duas alternativas falham, fica a que foi mais longe; no empate, juntam-se as listas de esperados. O <code>many</code> também precisa guardar a falha que encerrou a repetição, porque pode ser ela a explicação do texto que sobrou.</p>
+<pre><code><span class="c-com">// Uma falha agora é { falha: 2, esperava: ["numero", "("] }</span>
+<span class="c-kw">const</span> maisLonge = (a, b) =&gt; {
+  <span class="c-kw">if</span> (a.falha !== b.falha) <span class="c-kw">return</span> a.falha &gt; b.falha ? a : b;
+  <span class="c-kw">return</span> { falha: a.falha, esperava: [...a.esperava, ...b.esperava] };
+};</code></pre>
+      <p>O Parsec, a biblioteca de Haskell que popularizou a técnica, vai por outro caminho. Se uma alternativa <strong>consumiu</strong> algum caractere e depois falhou, o <code>choice</code> não tenta a seguinte: o erro é dali mesmo. Isso mantém a mensagem perto da causa e evita guardar a entrada para voltar. Quando voltar é o que se quer, marca-se o parser com <code>try</code>, que faz a falha dele parecer que não consumiu nada.</p>
 
       <div class="pc">
         <div class="pro">
@@ -2552,16 +2561,16 @@ state 4
             <li>Sem ferramenta externa. A gramática usa os tipos, os módulos e os testes da própria linguagem.</li>
             <li>Padrões viram funções reutilizáveis. «Lista separada por vírgula» é <code>sepBy(item, virgula)</code>.</li>
             <li>Ótimos para formatos pequenos e médios: DSLs, arquivos de configuração, protocolos binários.</li>
-            <li>Dependência de contexto é natural: o parser seguinte pode ser escolhido a partir do valor que o anterior devolveu.</li>
+            <li>Dependência de contexto é natural: com <code>bind</code>, o valor lido escolhe o parser seguinte.</li>
           </ul>
         </div>
         <div class="con">
           <h4>Desvantagens</h4>
           <ul>
-            <li>Herdam os limites da descida recursiva. Recursão à esquerda entra em laço infinito, e o backtracking pode sair caro. Outro laço infinito: <code>many</code> sobre um parser que casa sem consumir nada.</li>
+            <li>Herdam os limites da descida recursiva. Recursão à esquerda entra em laço infinito, e o backtracking pode sair caro, porque <code>choice</code> relê do começo a cada alternativa e não tem a memória do <a href="#peg">packrat</a>. Outro laço infinito: <code>many</code> sobre um parser que casa sem consumir nada.</li>
             <li>Não há análise da gramática. Conflitos e alternativas mortas passam despercebidos.</li>
             <li>Mais lentos que parsers escritos à mão ou gerados, por causa das closures e das alocações.</li>
-            <li>Boas mensagens de erro dependem do desenho da biblioteca. O Parsec ficou conhecido por resolver isso limitando o backtracking a pontos marcados com <code>try</code>.</li>
+            <li>Boas mensagens de erro dependem do desenho da biblioteca, e de quem escreve a gramática saber onde pôr o <code>try</code>.</li>
           </ul>
         </div>
       </div>
@@ -2578,15 +2587,17 @@ state 4
         <div><dt>Tempo</dt><dd>O(n) a O(n³)</dd></div>
         <div><dt>Como se obtém</dt><dd>biblioteca ou gerador</dd></div>
       </dl>
-      <p>As técnicas anteriores exigem que a gramática caiba em uma classe. Os algoritmos generalizados aceitam <strong>qualquer</strong> gramática livre de contexto e, quando o texto é ambíguo, devolvem todas as árvores, em geral compactadas em uma estrutura chamada floresta. O preço é um pior caso cúbico.</p>
+      <p>As técnicas anteriores exigem que a gramática caiba em uma classe. Os algoritmos generalizados aceitam <strong>qualquer</strong> <a href="#gramaticas">gramática livre de contexto</a>. Diante de uma decisão que os outros resolvem pelo próximo token, eles seguem todas as opções e guardam o trabalho comum uma vez só. O preço é um pior caso cúbico: dobrar o texto pode multiplicar o tempo por oito.</p>
 
       <h3>Earley</h3>
-      <p>Jay Earley publicou o algoritmo em 1968. O parser percorre a entrada uma vez e mantém, para cada posição, um conjunto de itens. Um item é uma produção com um ponto, como no LR, mais a posição onde aquela tentativa começou. Três operações preenchem os conjuntos:</p>
+      <p>Jay Earley publicou o algoritmo em 1968. O parser percorre a entrada uma vez e mantém, para cada posição, um conjunto de <strong>itens</strong>. Um item é uma produção com um ponto, como no <a href="#lr">LR</a>, mais a posição onde aquela tentativa começou, chamada origem.</p>
+      <p>O item <code>[A → α • β, j]</code> no conjunto <code>k</code> afirma duas coisas. A primeira: <code>α</code> já casou com os tokens de <code>j</code> até <code>k</code>. A segunda: começar um <code>A</code> em <code>j</code> fazia sentido, dado o que veio antes. Três operações acrescentam itens, e cada uma só acrescenta o que mantém essas duas afirmações verdadeiras:</p>
       <ul>
         <li><strong>prever</strong>: o ponto está antes de um não-terminal, então entram as produções dele, começando aqui;</li>
         <li><strong>ler</strong>: o ponto está antes de um terminal igual ao token atual, então o item avança para o conjunto seguinte;</li>
         <li><strong>completar</strong>: o ponto chegou ao fim, então o parser volta ao conjunto de origem e avança todo item que esperava por esse não-terminal.</li>
       </ul>
+      <p>O texto é aceito se, no último conjunto, houver uma produção do símbolo inicial com o ponto no fim e origem 0. Pela leitura do item, isso quer dizer que ela casou com a entrada inteira.</p>
 <pre><code><span class="c-kw">function</span> <span class="c-fn">earley</span>(regras, inicial, tokens) {
   <span class="c-kw">const</span> S = Array.<span class="c-fn">from</span>({ length: tokens.length + <span class="c-num">1</span> }, () =&gt; []);   <span class="c-com">// um conjunto por posição</span>
   <span class="c-kw">const</span> add = (k, item) =&gt; { <span class="c-kw">if</span> (!<span class="c-fn">contem</span>(S[k], item)) S[k].<span class="c-fn">push</span>(item); };
@@ -2613,24 +2624,25 @@ state 4
   );
 }</code></pre>
 
-      <figure class="fig" id="demo-earley">
-        <div class="fig-head">
-          <span class="fig-title">Conjuntos de Earley para S → S "+" S | n</span>
-          <div class="chips" id="ea-chips">
-            <button class="chip" type="button" data-val="n + n + n" aria-pressed="true">n + n + n</button>
-            <button class="chip" type="button" data-val="n + n" aria-pressed="false">n + n</button>
-            <button class="chip" type="button" data-val="n + + n" aria-pressed="false">n + + n</button>
-          </div>
-        </div>
-        <div class="fig-body">
-          <div class="ea-strip" id="ea-strip"></div>
-          <ul class="ea-items" id="ea-items"></ul>
-          <p class="stack-cap" id="ea-verdict"></p>
-        </div>
-        <figcaption>Clique em uma posição para ver o conjunto de itens dela. A gramática é ambígua de propósito: em <code>n + n + n</code>, o item final <code>S → S + S •</code> com origem 0 é alcançado por dois caminhos, um para cada árvore. Um parser LL ou LR rejeitaria essa gramática antes de começar.</figcaption>
+      <figure class="fig" id="earley-stepper">
+        <div class="fig-head"><span class="fig-title">Os conjuntos de Earley, um item por vez</span></div>
+        <figcaption>Cada item diz o que começou, onde começou e até onde já casou. Para completar, siga o número: ele aponta o conjunto onde alguém está esperando. A primeira gramática daria conflito num gerador LL ou LR; aqui ela roda como está.</figcaption>
       </figure>
+      <p>Siga <code>n + n + n</code> até o conjunto 3. O <code>n</code> lido tem origem 2, então quem o esperava está no conjunto 2: <code>S → S "+" • S</code>. Esse avança, fica completo e tem origem 0. A busca volta agora ao conjunto 0, onde <code>S → • S "+" S</code> também esperava um <code>S</code>. Completar é voltar à origem do item, e não ao conjunto anterior.</p>
+      <p>No conjunto 5, o item <code>S → S "+" S •</code> de origem 0 nasce duas vezes: uma ao cortar o texto no primeiro <code>+</code>, outra ao cortar no segundo. O conjunto guarda um item só e anota as duas formas. São as duas árvores do texto, e a seção sobre a floresta mostra como guardá-las.</p>
 
-      <p>O custo é O(n³) no pior caso, O(n²) para gramáticas sem ambiguidade e O(n) para a maioria das gramáticas LR(k). Uma otimização de Joop Leo, de 1991, torna linear também a recursão à direita.</p>
+      <h4>De onde vem o cubo</h4>
+
+      <p>A quantidade de produções com ponto é fixa, porque depende da gramática. O que cresce é a origem: no conjunto <code>k</code> ela pode ser qualquer posição de 0 a <code>k</code>. Cada conjunto tem então O(n) itens. Completar um deles percorre o conjunto de origem, que também tem O(n). São O(n²) passos por conjunto e <code>n + 1</code> conjuntos, o que dá O(n³).</p>
+      <p>Sem ambiguidade, cada item nasce de um jeito só, e a soma cai para O(n²). Em muitas gramáticas os conjuntos nem crescem, e o tempo é linear. Troque a gramática da figura pela versão com <code>S → S "+" n</code>: os conjuntos ficam com um ou dois itens até o fim. Earley é O(n) para a maioria das gramáticas LR(k), e uma otimização de Joop Leo, de 1991, torna linear também a recursão à direita.</p>
+
+      <h4>A regra vazia escapa do completar</h4>
+      <p>O esboço acima tem um defeito. Dê a ele <code>S → A B A</code>, com <code>A</code> e <code>B</code> podendo ser vazios (ε), e uma entrada vazia. O <code>A</code> vazio completa logo que é previsto, e o primeiro item avança para <code>S → A • B A</code>. O <code>B</code> faz o mesmo: <code>S → A B • A</code>. Agora alguém espera um <code>A</code> de novo, mas o <code>A</code> vazio já está no conjunto e já foi processado. Ninguém completa outra vez, e a entrada é recusada.</p>
+      <p>O problema é de ordem: completar avança quem <em>já</em> esperava, e quem passa a esperar depois fica para trás. John Aycock e Nigel Horspool publicaram o conserto em 2002. Ao prever um não-terminal que pode ser vazio, avance também o ponto, porque o resultado vazio dele já é conhecido:</p>
+<pre><code>} <span class="c-kw">else</span> <span class="c-kw">if</span> (prox <span class="c-kw">in</span> regras) {                  <span class="c-com">// prever</span>
+  <span class="c-kw">for</span> (<span class="c-kw">const</span> rhs <span class="c-kw">of</span> regras[prox]) <span class="c-fn">add</span>(k, { lhs: prox, rhs, ponto: <span class="c-num">0</span>, origem: k });
+  <span class="c-kw">if</span> (anulaveis.<span class="c-fn">has</span>(prox)) <span class="c-fn">add</span>(k, { ...item, ponto: item.ponto + <span class="c-num">1</span> });
+}</code></pre>
       <div class="pc">
         <div class="pro">
           <h4>Vantagens do Earley</h4>
@@ -2644,55 +2656,34 @@ state 4
           <h4>Desvantagens do Earley</h4>
           <ul>
             <li>Mais lento que LL e LR mesmo quando é linear, por causa do trabalho por token.</li>
-            <li>Devolve uma floresta. Escolher uma árvore fica para depois.</li>
-            <li>Regras vazias e a construção da árvore têm sutilezas que derrubam implementações ingênuas. O esboço acima é uma delas: com <code>S → A B A</code>, <code>A → ε</code> e <code>B → ε</code>, ele recusa a entrada vazia. O conserto usual é avançar o ponto já na previsão quando o não-terminal pode ser vazio.</li>
+            <li>Quando o texto é ambíguo, devolve todas as árvores. Escolher uma fica para depois.</li>
+            <li>Reconhecer é a parte curta. Montar as árvores exige guardar de onde cada item veio, e é aí que as implementações erram.</li>
           </ul>
         </div>
       </div>
       <p class="uses"><b>Onde aparece</b> Marpa (Perl), nearley (JavaScript), Lark (Python).</p>
 
-      <h3>GLR</h3>
-      <p>Masaru Tomita apresentou o GLR em 1984, para linguagem natural. É um parser LR cuja tabela pode ter conflitos. Quando uma célula tem duas ações, o parser segue as duas, e a pilha se divide. Para não repetir trabalho, as pilhas compartilham os trechos iguais em uma <strong>pilha estruturada em grafo</strong>. Ramos que chegam a um erro morrem. Ramos que voltam ao mesmo estado se fundem.</p>
-
-      <figure class="fig">
-        <div class="fig-body">
-          <div class="scroll-x">
-            <svg class="svg-wide" viewBox="0 0 720 214" role="img" aria-label="Pilha estruturada em grafo: uma pilha única se divide em três ramos em um conflito; um ramo morre por erro e os outros dois se fundem ao chegar ao mesmo estado.">
-              <g class="d-line">
-                <line x1="65" y1="112" x2="115" y2="112"/><line x1="145" y1="112" x2="195" y2="112"/>
-                <line x1="223" y1="104" x2="307" y2="56"/><line x1="225" y1="112" x2="305" y2="112"/><line x1="223" y1="120" x2="307" y2="168"/>
-                <line x1="335" y1="48" x2="405" y2="48"/><line x1="335" y1="176" x2="405" y2="176"/>
-                <line x1="433" y1="56" x2="527" y2="104"/><line x1="433" y1="168" x2="527" y2="120"/>
-                <line x1="555" y1="112" x2="625" y2="112"/>
-              </g>
-              <line class="d-line-err d-dash" x1="335" y1="112" x2="368" y2="112"/>
-              <path class="d-line-err" d="M370 105l12 14M382 105l-12 14"/>
-              <g>
-                <circle class="d-dot" cx="50" cy="112" r="15"/><circle class="d-dot" cx="130" cy="112" r="15"/><circle class="d-dot" cx="210" cy="112" r="15"/>
-                <circle class="d-dot" cx="320" cy="48" r="15"/><circle class="d-dot" cx="420" cy="48" r="15"/>
-                <circle class="d-dot" cx="320" cy="112" r="15"/>
-                <circle class="d-dot" cx="320" cy="176" r="15"/><circle class="d-dot" cx="420" cy="176" r="15"/>
-                <circle class="d-dot" cx="540" cy="112" r="15"/><circle class="d-dot d-dot-acc" cx="640" cy="112" r="15"/>
-              </g>
-              <g class="d-txt" text-anchor="middle">
-                <text x="50" y="116.5">0</text><text x="130" y="116.5">2</text><text x="210" y="116.5">5</text>
-                <text x="320" y="52.5">8</text><text x="420" y="52.5">11</text><text x="320" y="116.5">7</text>
-                <text x="320" y="180.5">6</text><text x="420" y="180.5">9</text><text x="540" y="116.5">14</text>
-                <text x="640" y="116.5" style="fill:var(--accent-ink)">17</text>
-              </g>
-              <text class="d-small-ink" x="130" y="150" text-anchor="middle">trecho determinístico:</text>
-              <text class="d-small-ink" x="130" y="165" text-anchor="middle">uma pilha só</text>
-              <text class="d-small-ink" x="160" y="58" text-anchor="middle">conflito:</text>
-              <text class="d-small-ink" x="160" y="73" text-anchor="middle">a pilha se divide</text>
-              <text class="d-err" x="390" y="116">erro: o ramo morre</text>
-              <text class="d-small-ink" x="560" y="70" text-anchor="middle">mesmo estado:</text>
-              <text class="d-small-ink" x="560" y="85" text-anchor="middle">os ramos se fundem</text>
-              <text class="d-acc" x="640" y="146" text-anchor="middle">topo</text>
-            </svg>
-          </div>
-        </div>
-        <figcaption>Cada círculo é um estado LR empilhado. Enquanto a gramática é determinística há um único caminho e o GLR trabalha como um LR comum. No conflito surgem três tentativas em paralelo; alguns tokens depois, só resta uma.</figcaption>
+      <h3>A floresta: todas as árvores em pouco espaço</h3>
+      <p>Com <code>S → S "+" S | n</code>, um texto de 11 operandos tem 16.796 árvores. Escrevê-las uma por uma desperdiçaria quase tudo, porque elas diferem em poucas escolhas e repetem os mesmos pedaços. A <strong>floresta compartilhada</strong> (SPPF, de <em>shared packed parse forest</em>) guarda cada pedaço uma vez.</p>
+      <p>Há um nó para cada trio (símbolo, início, fim). Todas as árvores que contêm um <code>S</code> da posição 2 à 5 apontam para o mesmo nó. Quando o mesmo trio se forma de mais de um jeito, o nó guarda <strong>alternativas</strong>, uma por jeito. Escolher uma alternativa em cada nó que tem várias, de cima para baixo, é escolher uma árvore.</p>
+      <figure class="fig" id="sppf-forest">
+        <div class="fig-head"><span class="fig-title">Muitas árvores, uma floresta</span></div>
+        <figcaption>Com quatro operandos são cinco árvores e dez nós. Escolha uma alternativa em cada caixa e você escolheu uma árvore; as caixas que ela não usa continuam lá, para as outras.</figcaption>
       </figure>
+      <p>Com quatro operandos, as cinco árvores têm sete nós <code>S</code> cada, 35 ao todo. A floresta tem 10, e só três deles têm mais de uma alternativa. Com 11 operandos são 66 nós, um para cada trecho que começa e termina em <code>n</code>.</p>
+      <p>O número de nós é O(n²), porque um trecho é um par de posições. O número de alternativas depende das regras. Com dois não-terminais do lado direito há um ponto de corte, e cada nó tem no máximo <code>n</code> alternativas. Com três há dois pontos, e são até <code>n²</code> combinações. Por isso as implementações dividem as regras longas em passos de dois símbolos: cada nó volta a ter um corte só, e a floresta inteira cabe em O(n³).</p>
+
+      <h3>GLR: a pilha que se divide e se junta</h3>
+      <p>Masaru Tomita apresentou o GLR em 1984, para linguagem natural. É um <a href="#lr">parser LR</a> cuja tabela pode ter conflitos. Quando uma célula tem duas ações, o parser segue as duas. Copiar a pilha a cada conflito funcionaria, mas o número de cópias poderia dobrar em cada um.</p>
+      <p>A saída é a <strong>pilha estruturada em grafo</strong>. Cada nó é um estado empilhado depois de certa posição da entrada, e aponta para o nó que está embaixo dele. Dois ramos que chegam ao mesmo estado na mesma posição viram um nó só, com dois pais, porque dali para a frente a tabela manda os dois fazerem a mesma coisa. Assim, cada posição tem no máximo um nó por estado, por mais pilhas que o grafo represente.</p>
+
+      <figure class="fig" id="glr-graph-stack">
+        <div class="fig-head"><span class="fig-title">A pilha em grafo de E → E "+" E | E "*" E | num</span></div>
+        <figcaption>A pilha se divide no <code>*</code> e se junta no token seguinte. O nó com dois pais é onde moram as duas leituras. Clique num ramo para ver a pilha comum que ele representa.</figcaption>
+      </figure>
+      <p>Em <code>1 + 2 * 3</code>, o conflito aparece com <code>E "+" E</code> na pilha e <code>*</code> à frente. Reduzir a soma agora leva a <code>(1 + 2) * 3</code>. Empilhar o <code>*</code> leva a <code>1 + (2 * 3)</code>. Os dois ramos empilham o <code>*</code> e chegam ao mesmo estado, então o <code>3</code> é lido uma vez só.</p>
+      <p>A separação volta na hora de reduzir. A redução de <code>E "*" E</code> desce três casas na pilha e passa pelo nó de dois pais. Ela sai por cada um dos pais e dá dois resultados. No fim, os dois ramos chegam de novo ao mesmo nó, cobrindo o mesmo trecho com o mesmo símbolo. É a ambiguidade, e a aresta guarda as duas alternativas, como um nó da floresta.</p>
+      <p>Um ramo sem ação na célula morre ali, e os outros seguem. É o que acontece nos conflitos locais das linguagens de programação: duas leituras andam juntas por alguns tokens, até um deles servir só para uma. Ligue a precedência na figura e a célula volta a ter uma ação, a de um parser LR comum.</p>
 
       <p>Um benchmark publicado em 2026, que implementou seis algoritmos generalizados em Rust sobre as mesmas estruturas de dados, mediu a família GLR com mediana de três vezes o tempo de um LR(1) em gramáticas determinísticas, com pouca variação, e a apontou como escolha padrão para ferramentas de engenharia de software.</p>
       <p>O pior caso cúbico tem uma condição. No algoritmo original de Tomita, o expoente cresce com a maior regra da gramática: <code>O(n^(p+1))</code> para <code>p</code> símbolos do lado direito, como mostrou Mark Johnson em 1989. Variantes que dividem cada redução em passos de dois símbolos, como o BRNGLR, garantem <code>O(n³)</code>.</p>
@@ -2715,7 +2706,16 @@ state 4
         </div>
       </div>
       <p class="uses"><b>Onde aparece</b> tree-sitter, Lezer (o parser do CodeMirror), Bison com <code>%glr-parser</code>, Elkhound. Tree-sitter e Lezer só permitem a bifurcação nos pontos que o autor da gramática declara.</p>
-      <p>Dois parentes aparecem em artigos e livros. O <strong>GLL</strong> (Scott e Johnstone, 2010) é a contraparte top-down do GLR e mantém a correspondência direta entre código e gramática. O <strong>CYK</strong> é o algoritmo clássico de programação dinâmica: sempre O(n³), exige a gramática em forma normal de Chomsky e é mais usado em teoria e em linguística.</p>
+
+      <h3>CYK e GLL, os outros dois nomes</h3>
+      <p>O <strong>CYK</strong>, sigla de Cocke, Younger e Kasami, pede a gramática na <strong>forma normal de Chomsky</strong>: toda regra é <code>A → B C</code> ou <code>A → a</code>. Qualquer gramática livre de contexto pode ser reescrita assim, a menos do texto vazio. A soma do início do capítulo vira <code>S → S P</code>, <code>P → O S</code>, <code>O → "+"</code> e <code>S → n</code>. O ganho é que toda árvore passa a ser binária, e um trecho de texto só se divide em dois.</p>
+      <p>Com isso a análise vira uma tabela. Cada célula responde quais símbolos geram um trecho, começando pelos de um token. Para um trecho maior, tenta-se cada corte: se a parte da esquerda pode ser <code>S</code> e a da direita pode ser <code>P</code>, o trecho pode ser <code>S</code>.</p>
+      <figure class="fig" id="cyk-triangle">
+        <div class="fig-head"><span class="fig-title">Uma célula por trecho</span></div>
+        <figcaption>Cada célula responde por um trecho do texto, e só depende de células menores. Clique numa célula para ver os cortes que ela tentou.</figcaption>
+      </figure>
+      <p>São <code>n(n + 1) / 2</code> trechos, e cada um tem até <code>n - 1</code> cortes. O tempo é sempre O(n³), mesmo com uma gramática fácil, e por isso o CYK aparece mais em teoria e em linguística do que em compiladores.</p>
+      <p>O <strong>GLL</strong>, de Elizabeth Scott e Adrian Johnstone (2010), é a contraparte top-down do GLR. O código segue a gramática como na <a href="#descida-recursiva">descida recursiva</a>, mas a pilha de chamadas é trocada por uma pilha em grafo. Com isso ele aceita recursão à esquerda e ambiguidade, também com pior caso cúbico.</p>
     </section>
 
     <!-- ============================================================ -->
@@ -2767,17 +2767,46 @@ state 4
   }
 }</code></pre>
       <p>O laço para antes do <code>}</code> para que o bloco em volta possa fechar. No nível do arquivo não há bloco em volta: ali, quem chama precisa descartar um <code>}</code> solto, ou o parser fica preso no mesmo token.</p>
-      <p>Um parser <strong>resiliente</strong> vai além: nunca lança exceção e sempre devolve uma árvore que cobre o arquivo inteiro. Parsers LL escritos à mão levam vantagem aqui. O código costuma ser digitado de cima para baixo e da esquerda para a direita, na mesma ordem em que o parser desce, então uma construção incompleta vira um nó grande com um pedaço faltando. Tree-sitter e Lezer chegam ao mesmo resultado com a maquinaria do GLR: tentam em paralelo pular o token atual ou inserir um token ausente e ficam com a tentativa que avança mais.</p>
 
-      <h3>Árvores sem perda e edição incremental</h3>
-      <p>Para formatar e refatorar, a árvore precisa conter tudo, inclusive espaços e comentários. O compilador Roslyn, do C#, popularizou as <strong>árvores red-green</strong>. A árvore verde é imutável, guarda o texto completo e não conhece nem o pai nem a posição absoluta de cada nó, o que permite compartilhar subárvores iguais. A árvore vermelha é uma visão temporária por cima da verde, com ponteiro para o pai e posição. O rust-analyzer segue o mesmo desenho com a biblioteca rowan, e o Swift com a swift-syntax, que substituiu a antiga libSyntax.</p>
-      <p>Depois de cada tecla, reanalisar o arquivo inteiro é desperdício. Um parser <strong>incremental</strong> recebe a árvore antiga e a edição, e reaproveita os nós que a edição não tocou.</p>
-
-      <figure class="fig" id="demo-inc">
-        <div class="fig-head"><span class="fig-title">Editar 3 para 30 dentro de g()</span></div>
-        <div class="fig-body"><div class="tree-box" id="inc-tree"></div></div>
-        <figcaption>Só os nós no caminho entre a folha editada e a raiz são recriados (em destaque). As subárvores tracejadas são as mesmas da árvore anterior, reaproveitadas sem nova análise. Tree-sitter aplica essa ideia a um parser LR, com base no trabalho de Tim Wagner e Susan Graham.</figcaption>
+      <h4>Onde recomeçar</h4>
+      <p>Os tokens em que o descarte para formam o <strong>conjunto de sincronização</strong>. O primeiro candidato é o que termina a construção, como o <code>;</code>. Só ele não basta, porque o <code>;</code> esquecido é justamente um dos erros mais comuns. O parser então procura o próximo, que pertence à instrução seguinte, e joga fora uma instrução que estava certa.</p>
+      <p>A receita usual soma dois grupos: os tokens que podem vir depois da construção, que são o FOLLOW do capítulo <a href="#ll1">LL(1)</a>, e as palavras que começam uma instrução, como <code>let</code>, <code>if</code> e <code>return</code>. O primeiro grupo diz onde a instrução ruim acabou. O segundo diz onde a próxima começou.</p>
+      <figure class="fig" id="panic-mode-stepper">
+        <div class="fig-head"><span class="fig-title">O que cada token do conjunto evita</span></div>
+        <figcaption>Tire o <code>let</code> do conjunto: um <code>;</code> esquecido passa a custar a instrução seguinte inteira, e o erro dela aparece longe dali.</figcaption>
       </figure>
+      <p>Com o conjunto completo, o exemplo da figura dá dois erros, e as duas instruções boas se salvam. Só com o <code>;</code>, a declaração <code>let b = 2;</code> some junto com o erro. A etapa seguinte encontra <code>print b;</code> e acusa um nome não declarado, num lugar em que não há nada errado. Um erro que só existe por causa de outro se chama <strong>erro em cascata</strong>.</p>
+      <p>A defesa contra a cascata é calar por um tempo. Depois de um erro, o parser continua analisando, mas só volta a mostrar mensagens quando tem sinal de que se achou. O Bison espera três tokens seguidos empilhados sem erro.</p>
+
+      <h4>Consertar em vez de descartar</h4>
+      <p>Às vezes o parser sabe exatamente o que falta. Em <code>print (1 + 2;</code> ele esperava <code>)</code> e encontrou <code>;</code>. Em vez de descartar, pode agir como se o <code>)</code> estivesse ali: anota o erro, põe na árvore um token vazio marcado como ausente e segue. A instrução inteira se aproveita. O compilador do C#, o Roslyn, faz os dois: insere um token ausente ou pula tokens até onde dê para continuar.</p>
+      <p>Num <a href="#lr">parser LR</a> gerado, a recuperação é escrita na gramática. O yacc e o Bison têm o símbolo especial <code>error</code>, e uma regra como <code>stmt: error ';'</code> quer dizer "uma instrução estragada termina no próximo <code>;</code>". Ao encontrar um erro, o parser desempilha até um estado que aceite <code>error</code>, empilha-o e descarta tokens até um que sirva depois dele.</p>
+      <p>Um parser <strong>resiliente</strong> leva a ideia até o fim: nunca lança exceção e sempre devolve uma árvore que cobre o arquivo inteiro. Parsers LL escritos à mão levam vantagem aqui. O código costuma ser digitado de cima para baixo e da esquerda para a direita, na mesma ordem em que o parser desce, então uma construção incompleta vira um nó grande com um pedaço faltando. Tree-sitter e Lezer chegam ao mesmo resultado com a maquinaria do GLR: tentam em paralelo pular o token atual ou inserir um token ausente e ficam com a tentativa que avança mais.</p>
+
+      <h3>A árvore guarda larguras, e não posições</h3>
+      <p>Para formatar e refatorar, a árvore precisa conter tudo, inclusive espaços e comentários. Ela também precisa sobreviver às edições. Se cada nó guardasse a posição em que começa, digitar um espaço na primeira linha obrigaria a corrigir todos os nós do arquivo.</p>
+      <p>O Roslyn popularizou uma saída com duas árvores, as <strong>red-green</strong>. A verde é imutável, guarda o texto completo e, em cada nó, só a <strong>largura</strong>: quantos caracteres ele cobre. Sem posição e sem ponteiro para o pai, um nó não sabe onde está, e a mesma subárvore serve em vários lugares e em várias versões do arquivo. A vermelha é uma visão temporária por cima da verde. Ela é criada à medida que alguém desce pela árvore, somando as larguras do que ficou à esquerda para obter a posição.</p>
+      <figure class="fig" id="red-green-tree">
+        <div class="fig-head"><span class="fig-title">A verde e a vermelha de a + a</span></div>
+        <figcaption>A árvore verde guarda larguras: um espaço a mais no começo refaz o arquivo, e a soma continua a mesma. As posições são calculadas ao descer pela vermelha.</figcaption>
+      </figure>
+      <p>Em <code>a + a</code>, os dois <code>a</code> são o mesmo objeto na árvore verde e dois nós na vermelha, um na posição 0 e outro na 4. O rust-analyzer segue o mesmo desenho com a biblioteca rowan, e o Swift com a swift-syntax, que substituiu a antiga libSyntax.</p>
+
+      <h3>Reanalisar só o que a edição alcança</h3>
+      <p>Depois de cada tecla, reanalisar o arquivo inteiro é desperdício. Um parser <strong>incremental</strong> recebe a árvore antiga e a edição, e aproveita da árvore o que continua valendo. O trabalho começa por marcar os tokens que mudaram e todos os nós acima deles, até a raiz.</p>
+      <p>Em seguida a análise recomeça, com uma diferença: a entrada agora são as <strong>subárvores antigas</strong>, e não só tokens. Se a próxima subárvore servir, ela entra inteira, como se fosse um token grande. Se não servir, abre-se um nível e a mesma pergunta é feita aos filhos. Uma subárvore serve quando três coisas valem:</p>
+      <ul>
+        <li>nenhum token dela mudou;</li>
+        <li>o parser está no mesmo <strong>estado</strong> em que a leu da outra vez: o estado do autômato num LR, a mesma função com os mesmos parâmetros numa descida recursiva;</li>
+        <li>o <strong>token seguinte</strong> a ela é o mesmo, porque foi olhando para ele que o parser decidiu fechá-la.</li>
+      </ul>
+      <figure class="fig" id="incremental-reparse">
+        <div class="fig-head"><span class="fig-title">O que se aproveita da árvore antiga</span></div>
+        <figcaption>Trocar o 3 recria quatro nós de dezesseis. Somar 6 refaz também <code>4 + 5</code>: o texto dele é o mesmo, mas o token que vinha depois não é.</figcaption>
+      </figure>
+      <p>Na primeira edição, os quatro nós recriados são os que ficam entre o número e a raiz. Os outros doze voltam em três subárvores inteiras. Na segunda, <code>4 + 5</code> foi fechado porque depois dele vinha <code>)</code>. Agora vem <code>+</code>, e o parser precisa decidir de novo.</p>
+      <p>O custo acompanha o tamanho da mudança e a altura da árvore, e não o tamanho do arquivo. Isso exige cuidado com as listas. Um arquivo com mil instruções, escrito com a regra <code>lista → lista instrução</code>, vira uma árvore de mil níveis, e uma edição no começo teria mil ancestrais. As implementações guardam as repetições como árvores balanceadas.</p>
+      <p>Há edições que não deixam nada para aproveitar. Digitar <code>/*</code> no começo muda o resultado do lexer dali até o próximo <code>*/</code>, ou até o fim do arquivo. Tim Wagner e Susan Graham descreveram a técnica para parsers LR em 1998, e o tree-sitter é baseado no trabalho deles.</p>
 
       <h3>Análise preguiçosa</h3>
       <p>O V8 nem sempre analisa tudo. A maior parte das funções de uma página não roda durante a carga, então um <strong>pré-parser</strong> percorre o corpo dessas funções só para validar a sintaxe e registrar as variáveis, sem montar a AST. A análise completa acontece quando a função é chamada pela primeira vez. Analisar e compilar por inteiro o que talvez nunca rode custa tempo de carga e memória, e é esse custo que a equipe do V8 dá como motivo.</p>
@@ -2787,9 +2816,14 @@ state 4
       <ul>
         <li>Em C, <code>a * b;</code> é uma multiplicação ou a declaração de um ponteiro, conforme <code>a</code> seja ou não um tipo. O lexer precisa consultar a tabela de símbolos, um arranjo conhecido como <em>lexer hack</em>.</li>
         <li>Em JavaScript, <code>/</code> começa uma expressão regular ou é uma divisão, conforme o contexto. O token anterior nem sempre basta: depois de <code>)</code>, há uma regex em <code>if (x) /re/.test(y)</code> e uma divisão em <code>(x) / 2</code>. A inserção automática de ponto e vírgula depende de quebras de linha que o lexer normalmente descartaria.</li>
-        <li>Em Python, a indentação vira tokens <code>INDENT</code> e <code>DEDENT</code> gerados pelo lexer, que mantém uma pilha de níveis.</li>
+        <li>Em Python, a indentação vira tokens <code>INDENT</code> e <code>DEDENT</code>. O lexer mantém uma pilha de níveis, que começa com 0. Uma linha mais recuada que o topo empilha o nível dela e emite um <code>INDENT</code>. Uma linha menos recuada desempilha e emite um <code>DEDENT</code> por nível. Se ela não parar em um nível que esteja na pilha, é erro.</li>
       </ul>
-      <p>Esses casos pesam a favor dos parsers escritos à mão, em que uma exceção à gramática custa poucas linhas.</p>
+      <figure class="fig" id="indent-stack">
+        <div class="fig-head"><span class="fig-title">A pilha de níveis do Python</span></div>
+        <figcaption>Arraste o começo da linha: voltar dois níveis de uma vez emite dois DEDENT; parar entre dois níveis é erro.</figcaption>
+      </figure>
+      <p>Com esses tokens, a gramática do Python trata um bloco como a do C trata as chaves. A parte que conta espaços ficou no lexer, onde uma pilha resolve.</p>
+      <p>Os três casos pesam a favor dos parsers escritos à mão, em que uma exceção à gramática custa poucas linhas.</p>
     </section>
 
     <!-- ============================================================ -->
@@ -2816,13 +2850,33 @@ state 4
           </thead>
           <tbody>
             <tr data-k="rd"><th><a href="#descida-recursiva">Descida recursiva</a></th><td>LL(k); mais com backtracking</td><td><code>O(n)</code> sem backtracking</td><td><span class="n">não</span>, vira laço</td><td>o código decide, sem aviso</td><td><span class="y">as melhores</span>, sob controle manual</td><td>à mão</td></tr>
-            <tr data-k="ll"><th><a href="#ll1">LL(1) por tabela</a></th><td>LL(1)</td><td><code>O(n)</code></td><td><span class="n">não</span></td><td><span class="y">detectada</span> ao gerar</td><td>boas: sabe o que esperava</td><td>gerador</td></tr>
+            <tr data-k="ll"><th><a href="#ll1">LL(1) por tabela</a></th><td>LL(1)</td><td><code>O(n)</code></td><td><span class="n">não</span></td><td><span class="y">acusa conflito</span> ao gerar</td><td>boas: sabe o que esperava</td><td>gerador</td></tr>
             <tr data-k="pratt"><th><a href="#pratt">Pratt</a></th><td>expressões com operadores</td><td><code>O(n)</code></td><td>não se aplica</td><td>a tabela de forças decide</td><td>boas, sob controle manual</td><td>à mão</td></tr>
-            <tr data-k="lr"><th><a href="#lr">LALR(1) / LR(1)</a></th><td>LALR(1) ou LR(1)</td><td><code>O(n)</code></td><td><span class="y">sim</span></td><td><span class="y">detectada</span> como conflito</td><td><span class="m">fracas</span> por padrão</td><td>gerador</td></tr>
+            <tr data-k="lr"><th><a href="#lr">LALR(1) / LR(1)</a></th><td>LALR(1) ou LR(1)</td><td><code>O(n)</code></td><td><span class="y">sim</span></td><td><span class="y">acusa conflito</span> ao gerar</td><td><span class="m">fracas</span> por padrão</td><td>gerador</td></tr>
             <tr data-k="peg"><th><a href="#peg">PEG / packrat</a></th><td>PEG</td><td><code>O(n)</code> com cache</td><td><span class="n">não</span>, salvo extensões</td><td>impossível: a ordem decide</td><td><span class="m">medianas</span></td><td>gerador ou biblioteca</td></tr>
             <tr data-k="comb"><th><a href="#combinadores">Combinadores</a></th><td>como PEG, em geral</td><td><code>O(n)</code> a exponencial</td><td><span class="n">não</span></td><td>a ordem decide</td><td>dependem da biblioteca</td><td>biblioteca</td></tr>
             <tr data-k="earley"><th><a href="#generalizados">Earley</a></th><td>qualquer CFG</td><td><code>O(n)</code> a <code>O(n³)</code></td><td><span class="y">sim</span></td><td>devolve todas as árvores</td><td>boas: sabe o que esperava</td><td>biblioteca</td></tr>
             <tr data-k="glr"><th><a href="#generalizados">GLR</a></th><td>qualquer CFG</td><td><code>O(n)</code> a <code>O(n³)</code></td><td><span class="y">sim</span></td><td>devolve todas as árvores</td><td><span class="m">medianas</span>; boa recuperação</td><td>gerador</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Na coluna da ambiguidade, acusar conflito é um aviso com folga. Sem conflito, a gramática com certeza não é ambígua. Com conflito, ela pode ser ambígua ou só estar fora da classe que o gerador aceita.</p>
+
+      <h3>Quatro perguntas, nesta ordem</h3>
+      <p><strong>1. A gramática é sua?</strong> Se ela já existe e você não pode mudá-la, comece por aqui. Uma gramática alheia e ambígua, como a do C++ ou a de uma língua natural, não vira LL ou LR por reescrita. Sobram duas saídas: um parser <a href="#generalizados">generalizado</a>, que devolve as leituras possíveis, ou um escrito à mão que consulta os tipos para escolher, como fazem GCC e Clang.</p>
+      <p><strong>2. Alguém vai ler o resultado enquanto digita?</strong> Num editor o texto está quebrado na maior parte do tempo, e a árvore precisa existir mesmo assim. As opções são uma <a href="#descida-recursiva">descida recursiva</a> resiliente, escrita à mão, ou o tree-sitter, que já traz <a href="#producao">recuperação e reanálise incremental</a>.</p>
+      <p><strong>3. A gramática é um documento que várias pessoas mudam?</strong> Então o aviso de conflito vale mais que o conforto de escrever à mão. Um gerador <a href="#lr">LR</a> recusa, na hora de compilar, uma regra nova que briga com outra escrita anos antes por outra pessoa.</p>
+      <p><strong>4. Nenhuma das três?</strong> Descida recursiva, com <a href="#pratt">Pratt</a> nas expressões. É código comum, que se depura linha a linha, e é o que a maioria dos compiladores do <a href="#mundo-real">próximo capítulo</a> usa. Se o formato é pequeno e já existe uma boa biblioteca na sua linguagem, <a href="#combinadores">combinadores</a> dão o mesmo resultado com menos linhas.</p>
+
+      <h3>Quatro casos resolvidos</h3>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Caso</th><th>O que decide</th><th>Escolha</th></tr></thead>
+          <tbody>
+            <tr><th>O SQL do PostgreSQL</th><td>pergunta 3: centenas de regras, mudadas por muita gente ao longo de décadas. O arquivo da gramática traz <code>%expect 0</code>, que faz a geração falhar se aparecer um conflito</td><td>LALR(1) com Bison</td></tr>
+            <tr><th>Realce de código num editor</th><td>pergunta 2: roda a cada tecla, em dezenas de linguagens, quase sempre com o texto incompleto</td><td>tree-sitter</td></tr>
+            <tr><th>Um arquivo de configuração próprio</th><td>pergunta 4: a gramática é sua e cabe em uma página. O que importa é a mensagem de erro dizer a linha e o que faltou</td><td>descida recursiva ou combinadores</td></tr>
+            <tr><th>Uma caixa de busca</th><td>pergunta 4: <code>autor:ana AND (praia OR mar)</code> é quase só expressão, com dois ou três operadores e parênteses</td><td>Pratt</td></tr>
           </tbody>
         </table>
       </div>
@@ -2855,67 +2909,12 @@ state 4
       </div>
 
       <p>Os motivos para escrever à mão se repetem: mensagens de erro, recuperação, casos que dependem de contexto, desempenho e independência de ferramentas. Como o parsing raramente é o gargalo de um compilador, a vantagem teórica de um gerador pesa pouco.</p>
-      <p>Geradores seguem fazendo sentido quando a gramática é a especificação (SQL é o exemplo mais claro), quando uma única ferramenta precisa atender centenas de linguagens (tree-sitter) ou quando se quer garantia formal de que a gramática não é ambígua.</p>
+      <p>Geradores seguem fazendo sentido quando a gramática é a especificação (SQL é o exemplo mais claro), quando uma única ferramenta precisa atender centenas de linguagens (tree-sitter) ou quando se quer garantia de que a gramática não é ambígua. Se um gerador LL ou LR aceita a gramática sem acusar conflito, nenhum texto tem duas árvores. O contrário não vale: há gramáticas sem ambiguidade em que ele acusa conflito.</p>
 
       <h3>Seis décadas em uma linha</h3>
-      <figure class="fig">
-        <div class="fig-body">
-          <div class="scroll-x">
-            <svg class="svg-wide w900" viewBox="0 0 1000 206" role="img" aria-label="Linha do tempo: BNF em 1960; LR em 1965; Earley e LL(k) em 1968; LALR em 1969; Pratt em 1973; yacc em 1975; GLR em 1984; packrat e PEG entre 2002 e 2004; GLL em 2010; LL(*) e ALL(*) entre 2011 e 2014; tree-sitter em 2018; CPython adota PEG em 2020; Ruby adota Prism em 2024.">
-              <path class="d-line-soft" d="M135 30v-6h135v6"/>
-              <text class="d-small" x="202" y="16" text-anchor="middle">os algoritmos clássicos</text>
-              <path class="d-line-soft" d="M635 30v-6h298v6"/>
-              <text class="d-small" x="784" y="16" text-anchor="middle">PEG, generalizados e editores</text>
-
-              <line class="d-axis" x1="40" y1="118" x2="975" y2="118"/>
-              <g class="d-line-soft">
-                <line x1="67" y1="118" x2="67" y2="124"/><line x1="202" y1="118" x2="202" y2="124"/><line x1="338" y1="118" x2="338" y2="124"/>
-                <line x1="473" y1="118" x2="473" y2="124"/><line x1="608" y1="118" x2="608" y2="124"/><line x1="744" y1="118" x2="744" y2="124"/><line x1="879" y1="118" x2="879" y2="124"/>
-              </g>
-              <g class="d-small" style="font-size:10px">
-                <text x="71" y="134">1960</text><text x="206" y="134">1970</text><text x="342" y="134">1980</text><text x="477" y="134">1990</text><text x="612" y="134">2000</text><text x="748" y="134">2010</text><text x="883" y="134">2020</text>
-              </g>
-
-              <g class="d-line-soft">
-                <line x1="67" y1="113" x2="67" y2="92"/>
-                <line x1="175" y1="113" x2="175" y2="62"/>
-                <line x1="243" y1="113" x2="243" y2="92"/>
-                <line x1="392" y1="113" x2="392" y2="92"/>
-                <line x1="744" y1="113" x2="744" y2="92"/>
-                <line x1="852" y1="113" x2="852" y2="92"/>
-                <line x1="933" y1="113" x2="933" y2="62"/>
-                <line x1="135" y1="123" x2="135" y2="148"/>
-                <line x1="189" y1="123" x2="189" y2="178"/>
-                <line x1="270" y1="123" x2="270" y2="148"/>
-                <line x1="649" y1="123" x2="649" y2="148"/>
-                <line x1="777" y1="123" x2="777" y2="178"/>
-                <line x1="879" y1="137" x2="879" y2="148"/>
-              </g>
-              <g class="d-small-ink">
-                <text x="160" y="87" text-anchor="end">1960 · BNF (ALGOL 60)</text>
-                <text x="175" y="57" text-anchor="middle">1968 · Earley · LL(k)</text>
-                <text x="243" y="87" text-anchor="middle">1973 · Pratt</text>
-                <text x="392" y="87" text-anchor="middle">1984 · GLR (Tomita)</text>
-                <text x="744" y="87" text-anchor="middle">2010 · GLL</text>
-                <text x="852" y="87" text-anchor="middle">2018 · tree-sitter</text>
-                <text x="990" y="57" text-anchor="end">2024 · Ruby adota Prism</text>
-                <text x="150" y="162" text-anchor="end">1965 · LR (Knuth)</text>
-                <text x="189" y="192" text-anchor="middle">1969 · LALR (DeRemer)</text>
-                <text x="270" y="162" text-anchor="middle">1975 · yacc</text>
-                <text x="649" y="162" text-anchor="middle">2002–04 · packrat e PEG (Ford)</text>
-                <text x="777" y="192" text-anchor="middle">2011–14 · LL(*) e ALL(*) (ANTLR)</text>
-                <text x="990" y="162" text-anchor="end">2020 · CPython adota PEG</text>
-              </g>
-              <g>
-                <circle class="d-dot" cx="67" cy="118" r="4.5"/><circle class="d-dot" cx="135" cy="118" r="4.5"/><circle class="d-dot" cx="175" cy="118" r="4.5"/>
-                <circle class="d-dot" cx="189" cy="118" r="4.5"/><circle class="d-dot" cx="243" cy="118" r="4.5"/><circle class="d-dot" cx="270" cy="118" r="4.5"/>
-                <circle class="d-dot" cx="392" cy="118" r="4.5"/><circle class="d-dot" cx="649" cy="118" r="4.5"/><circle class="d-dot" cx="744" cy="118" r="4.5"/>
-                <circle class="d-dot" cx="777" cy="118" r="4.5"/><circle class="d-dot" cx="852" cy="118" r="4.5"/><circle class="d-dot" cx="879" cy="118" r="4.5"/><circle class="d-dot" cx="933" cy="118" r="4.5"/>
-              </g>
-            </svg>
-          </div>
-        </div>
-        <figcaption>Eixo em escala. Quase toda a teoria clássica surgiu em dez anos, entre 1965 e 1975. A segunda onda, a partir de 2002, veio de outras necessidades: gramáticas mais naturais, editores que analisam código a cada tecla e parsers que toleram erros.</figcaption>
+      <figure class="fig" id="parser-timeline">
+        <div class="fig-head"><span class="fig-title">De 1960 a 2024, em escala</span></div>
+        <figcaption>Quase toda a teoria clássica surgiu em dez anos, entre 1965 e 1975. A segunda onda, a partir de 2002, veio de outras necessidades: gramáticas mais naturais, editores que analisam código a cada tecla e parsers que toleram erros. Clique num marco para abrir o capítulo da técnica.</figcaption>
       </figure>
     </section>
 
@@ -2923,31 +2922,78 @@ state 4
     <section id="glossario">
       <p class="eyebrow"><b>guia</b> → termos</p>
       <h2>Glossário</h2>
+      <p>Os termos na ordem em que o guia os apresenta. O link de cada verbete abre o capítulo que o explica.</p>
+      <h3>Gramáticas e linguagens</h3>
       <dl class="gloss">
-        <div><dt>token</dt><dd>Unidade léxica produzida pelo lexer: um número, um nome, um operador.</dd></div>
-        <div><dt>terminal</dt><dd>Símbolo da gramática que corresponde a um token. Não se expande.</dd></div>
-        <div><dt>não-terminal</dt><dd>Nome de uma construção, definido por produções. <code>expr</code>, <code>declaração</code>.</dd></div>
-        <div><dt>produção</dt><dd>Regra <code>A → α</code> que diz como um não-terminal pode ser expandido.</dd></div>
-        <div><dt>gramática</dt><dd>Conjunto de produções que diz quais textos valem. Na <strong>livre de contexto</strong> (CFG), o lado esquerdo de cada produção é um não-terminal só.</dd></div>
-        <div><dt>ambiguidade</dt><dd>Quando a gramática dá mais de uma árvore para o mesmo texto.</dd></div>
-        <div><dt>precedência</dt><dd>Qual operador fica com o operando do meio: em <code>1 + 2 * 3</code>, o <code>*</code> leva o 2.</dd></div>
-        <div><dt>associatividade</dt><dd>Para que lado agrupam operadores de mesma precedência: <code>8 - 3 - 2</code> agrupa à esquerda, <code>2 ^ 3 ^ 2</code> à direita.</dd></div>
-        <div><dt>lookahead</dt><dd>Tokens à frente que o parser consulta, sem consumir, para decidir.</dd></div>
-        <div><dt>derivação</dt><dd>Sequência de substituições que leva do símbolo inicial ao texto.</dd></div>
-        <div><dt>CST / AST</dt><dd>Árvore concreta, fiel à gramática, e árvore abstrata, só com o essencial.</dd></div>
-        <div><dt>top-down / bottom-up</dt><dd>As duas direções de montar a árvore: da raiz para as folhas, ou das folhas para a raiz.</dd></div>
-        <div><dt>descida recursiva</dt><dd>Parser top-down em que cada não-terminal vira uma função, que chama as dos símbolos do lado direito.</dd></div>
-        <div><dt>recursão à esquerda</dt><dd>Regra que começa por ela mesma, como <code>E → E "+" T</code>. Na descida recursiva, a função chama a si mesma sem consumir nada e não termina.</dd></div>
-        <div><dt>força de ligação</dt><dd>Número que diz quanto um operador puxa o operando ao lado. É como o Pratt guarda precedência e associatividade.</dd></div>
-        <div><dt>nud / led</dt><dd>As duas receitas de um token no Pratt: a de quando ele começa uma expressão e a de quando ele continua a que já está à esquerda.</dd></div>
-        <div><dt>shift / reduce</dt><dd>As duas ações de um parser LR: empilhar um token e fechar uma produção.</dd></div>
-        <div><dt>item</dt><dd>Produção com um ponto marcando o progresso: <code>E → E • "+" T</code>.</dd></div>
-        <div><dt>conflito</dt><dd>Célula da tabela com mais de uma ação possível, como shift e reduce ao mesmo tempo.</dd></div>
-        <div><dt>FIRST / FOLLOW</dt><dd>Terminais que podem iniciar um símbolo e terminais que podem vir depois dele.</dd></div>
-        <div><dt>backtracking</dt><dd>Tentar uma alternativa e, se falhar, voltar a posição e tentar outra.</dd></div>
-        <div><dt>escolha ordenada</dt><dd>O <code>/</code> de uma PEG: vale a primeira alternativa que casar, e as outras nem são tentadas.</dd></div>
-        <div><dt>memoização (packrat)</dt><dd>Guardar o resultado de cada regra em cada posição para não recalcular.</dd></div>
-        <div><dt>modo pânico</dt><dd>Depois de um erro, descartar tokens até um ponto seguro, como o <code>;</code>, e continuar dali.</dd></div>
+        <div><dt>terminal</dt><dd>Símbolo da gramática que corresponde a um token. Não se expande. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>não-terminal</dt><dd>Nome de uma construção, definido por produções: <code>expr</code>, <code>declaração</code>. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>produção</dt><dd>Regra <code>A → α</code> que diz como um não-terminal pode ser expandido. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>gramática</dt><dd>Conjunto de produções que diz quais textos valem. Na <strong>livre de contexto</strong> (CFG), o lado esquerdo de cada produção é um não-terminal só. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>EBNF</dt><dd>Notação de gramática com repetição <code>( )*</code>, opção <code>?</code> e agrupamento. Não descreve mais linguagens que a BNF, só escreve menos. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>ε</dt><dd>A sequência vazia. Uma produção <code>A → ε</code> diz que <code>A</code> pode não ocupar texto nenhum. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>derivação</dt><dd>Sequência de substituições que leva do símbolo inicial ao texto. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>forma sentencial</dt><dd>Qualquer sequência de símbolos alcançada no meio de uma derivação, como <code>E + T * num</code>. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>ambiguidade</dt><dd>Quando a gramática dá mais de uma árvore para o mesmo texto. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>linguagem regular</dt><dd>A que uma expressão regular descreve e um autômato finito reconhece. Não alcança parênteses aninhados sem limite. <a href="#gramaticas">Gramáticas</a></dd></div>
+        <div><dt>autômato com pilha</dt><dd>Autômato finito mais uma pilha. É a máquina que reconhece as linguagens livres de contexto, e todo parser deste guia tem a sua pilha, explícita ou na recursão. <a href="#gramaticas">Gramáticas</a></dd></div>
+      </dl>
+      <h3>Lexer</h3>
+      <dl class="gloss">
+        <div><dt>token</dt><dd>Unidade produzida pelo lexer: um número, um nome, um operador. <a href="#lexico">O lexer</a></dd></div>
+        <div><dt>autômato finito</dt><dd>Máquina com um número fixo de estados que lê um caractere por vez e não guarda mais nada. É o motor do lexer. <a href="#lexico">O lexer</a></dd></div>
+        <div><dt>maior casamento</dt><dd>A regra do lexer de ficar com o token mais longo possível: <code>&lt;=</code> é um token, e não <code>&lt;</code> seguido de <code>=</code>. <a href="#lexico">O lexer</a></dd></div>
+      </dl>
+      <h3>Árvores e direções</h3>
+      <dl class="gloss">
+        <div><dt>CST / AST</dt><dd>Árvore concreta, fiel à gramática, e árvore abstrata, só com o essencial. <a href="#conceito">O que um parser faz</a></dd></div>
+        <div><dt>top-down / bottom-up</dt><dd>As duas direções de montar a árvore: da raiz para as folhas, ou das folhas para a raiz. <a href="#familias">Duas famílias</a></dd></div>
+        <div><dt>lookahead</dt><dd>Tokens à frente que o parser consulta, sem consumir, para decidir. <a href="#familias">Duas famílias</a></dd></div>
+      </dl>
+      <h3>Top-down</h3>
+      <dl class="gloss">
+        <div><dt>descida recursiva</dt><dd>Parser em que cada não-terminal vira uma função, que chama as dos símbolos do lado direito. <a href="#descida-recursiva">Descida recursiva</a></dd></div>
+        <div><dt>recursão à esquerda</dt><dd>Regra que começa por ela mesma, como <code>E → E "+" T</code>. Na descida recursiva, a função chama a si mesma sem consumir nada e não termina. <a href="#descida-recursiva">Descida recursiva</a></dd></div>
+        <div><dt>backtracking</dt><dd>Tentar uma alternativa e, se falhar, voltar a posição e tentar outra. <a href="#descida-recursiva">Descida recursiva</a></dd></div>
+        <div><dt>LL(k)</dt><dd>Classe das gramáticas em que <code>k</code> tokens à frente bastam para escolher a produção antes de lê-la. <a href="#ll1">LL(1) por tabela</a></dd></div>
+        <div><dt>anulável</dt><dd>Não-terminal que pode derivar ε. <a href="#ll1">LL(1) por tabela</a></dd></div>
+        <div><dt>FIRST / FOLLOW</dt><dd>Terminais que podem iniciar um símbolo e terminais que podem vir depois dele. <a href="#ll1">LL(1) por tabela</a></dd></div>
+      </dl>
+      <h3>Expressões</h3>
+      <dl class="gloss">
+        <div><dt>precedência</dt><dd>Qual operador fica com o operando do meio: em <code>1 + 2 * 3</code>, o <code>*</code> leva o 2. <a href="#pratt">Pratt</a></dd></div>
+        <div><dt>associatividade</dt><dd>Para que lado agrupam operadores de mesma precedência: <code>8 - 3 - 2</code> agrupa à esquerda, <code>2 ^ 3 ^ 2</code> à direita. <a href="#pratt">Pratt</a></dd></div>
+        <div><dt>força de ligação</dt><dd>Número que diz quanto um operador puxa o operando ao lado. É como o Pratt guarda precedência e associatividade. <a href="#pratt">Pratt</a></dd></div>
+        <div><dt>nud / led</dt><dd>As duas receitas de um token no Pratt: a de quando ele começa uma expressão e a de quando ele continua a que já está à esquerda. <a href="#pratt">Pratt</a></dd></div>
+      </dl>
+      <h3>Bottom-up</h3>
+      <dl class="gloss">
+        <div><dt>shift / reduce</dt><dd>As duas ações de um parser LR: empilhar um token e fechar uma produção. <a href="#lr">LR e LALR</a></dd></div>
+        <div><dt>conflito</dt><dd>Célula da tabela com mais de uma ação possível, como shift e reduce ao mesmo tempo. Nem todo conflito é ambiguidade. <a href="#lr">LR e LALR</a></dd></div>
+        <div><dt>handle</dt><dd>O trecho no topo da pilha que é o lado direito de uma produção e que está na hora de reduzir. <a href="#lr-automato">Como se constrói a tabela LR</a></dd></div>
+        <div><dt>item</dt><dd>Produção com um ponto marcando o progresso: <code>E → E • "+" T</code>. <a href="#lr-automato">Como se constrói a tabela LR</a></dd></div>
+        <div><dt>fecho</dt><dd>Os itens que entram num estado por consequência: se o ponto está antes de <code>T</code>, entram as produções de <code>T</code> com o ponto no começo. <a href="#lr-automato">Como se constrói a tabela LR</a></dd></div>
+        <div><dt>desvio</dt><dd>A passagem de um estado a outro ao avançar o ponto por um símbolo. Os desvios por não-terminal formam a tabela GOTO. <a href="#lr-automato">Como se constrói a tabela LR</a></dd></div>
+        <div><dt>prefixo viável</dt><dd>O que pode estar na pilha de um parser LR sem que haja erro. O autômato LR reconhece exatamente esses prefixos. <a href="#lr-automato">Como se constrói a tabela LR</a></dd></div>
+        <div><dt>SLR / LALR / LR(1)</dt><dd>Três formas de decidir diante de que token reduzir, da menos à mais precisa. O LR(1) aceita mais gramáticas e tem mais estados. <a href="#lr-automato">Como se constrói a tabela LR</a></dd></div>
+      </dl>
+      <h3>PEG e parsers generalizados</h3>
+      <dl class="gloss">
+        <div><dt>PEG</dt><dd>Gramática em que a escolha é ordenada e a repetição não devolve o que leu. Descreve um reconhecedor, e por isso nunca é ambígua. <a href="#peg">PEG e packrat</a></dd></div>
+        <div><dt>escolha ordenada</dt><dd>O <code>/</code> de uma PEG: vale a primeira alternativa que casar, e as outras nem são tentadas. <a href="#peg">PEG e packrat</a></dd></div>
+        <div><dt>predicado</dt><dd>Teste que olha adiante sem consumir: <code>&amp;e</code> exige que <code>e</code> case ali, <code>!e</code> exige que não case. <a href="#peg">PEG e packrat</a></dd></div>
+        <div><dt>memoização (packrat)</dt><dd>Guardar o resultado de cada regra em cada posição para não recalcular. <a href="#peg">PEG e packrat</a></dd></div>
+        <div><dt>combinador</dt><dd>Função que recebe parsers e devolve outro parser. <a href="#combinadores">Combinadores</a></dd></div>
+        <div><dt>Earley</dt><dd>Parser que guarda, por posição, um conjunto de itens com a origem de cada um. Aceita qualquer gramática livre de contexto. <a href="#generalizados">Earley e GLR</a></dd></div>
+        <div><dt>floresta (SPPF)</dt><dd>Todas as árvores de um texto ambíguo numa estrutura só: um nó por símbolo e trecho, com alternativas dentro. <a href="#generalizados">Earley e GLR</a></dd></div>
+        <div><dt>GLR</dt><dd>Parser LR que, num conflito, segue todas as ações. <a href="#generalizados">Earley e GLR</a></dd></div>
+        <div><dt>pilha em grafo</dt><dd>As pilhas do GLR com as partes comuns guardadas uma vez. Dois ramos no mesmo estado e na mesma posição são um nó com dois pais. <a href="#generalizados">Earley e GLR</a></dd></div>
+      </dl>
+      <h3>Na prática</h3>
+      <dl class="gloss">
+        <div><dt>modo pânico</dt><dd>Depois de um erro, descartar tokens até um ponto seguro, como o <code>;</code>, e continuar dali. <a href="#producao">Erros e edição</a></dd></div>
+        <div><dt>sincronização</dt><dd>O conjunto de tokens em que o modo pânico para de descartar: os que terminam a construção e os que começam a próxima. <a href="#producao">Erros e edição</a></dd></div>
+        <div><dt>resiliente</dt><dd>Parser que nunca desiste: devolve uma árvore para qualquer texto, com os erros marcados dentro dela. <a href="#producao">Erros e edição</a></dd></div>
+        <div><dt>incremental</dt><dd>Parser que recebe a árvore anterior e a edição, e só reanalisa o que ela alcança. <a href="#producao">Erros e edição</a></dd></div>
       </dl>
     </section>
 
@@ -2955,7 +3001,7 @@ state 4
     <section id="fontes">
       <p class="eyebrow"><b>guia</b> → referências</p>
       <h2>Fontes e leituras</h2>
-      <p>O guia combina conhecimento geral da área com as fontes abaixo, consultadas em novembro de 2026.</p>
+      <p>O guia combina conhecimento geral da área com as fontes abaixo, consultadas em novembro e dezembro de 2026. Todas estão em inglês.</p>
       <ul class="refs">
         <li><a href="https://craftinginterpreters.com/parsing-expressions.html">Crafting Interpreters</a><small>Robert Nystrom. Descida recursiva e Pratt, do zero.</small></li>
         <li><a href="https://matklad.github.io/2020/04/13/simple-but-powerful-pratt-parsing.html">Simple but Powerful Pratt Parsing</a><small>Alex Kladov. A formulação com pares de forças.</small></li>
@@ -2964,7 +3010,7 @@ state 4
         <li><a href="https://matklad.github.io/2023/05/21/resilient-ll-parsing-tutorial.html">Resilient LL Parsing Tutorial</a><small>Alex Kladov. Parsers que não param no erro.</small></li>
         <li><a href="https://notes.eatonphil.com/parser-generators-vs-handwritten-parsers-survey-2021.html">Parser generators vs. handwritten parsers</a><small>Phil Eaton, 2021. O levantamento das implementações.</small></li>
         <li><a href="https://peps.python.org/pep-0617/">PEP 617: New PEG parser for CPython</a><small>Van Rossum, Galindo e Nikolaou.</small></li>
-        <li><a href="https://devguide.python.org/internals/parser">Guide to the CPython parser</a><small>Python Developer's Guide.</small></li>
+        <li><a href="https://github.com/python/cpython/blob/main/InternalDocs/parser.md">Guide to the parser</a><small>CPython, InternalDocs. O guia do pegen, que antes ficava no Developer's Guide: memória, recursão à esquerda e escolha ordenada.</small></li>
         <li><a href="https://pyfound.blogspot.com/2020/04/replacing-cpythons-parser-python.html">Replacing CPython's parser</a><small>Python Language Summit 2020.</small></li>
         <li><a href="https://railsatscale.com/2024-04-16-prism-in-2024/">Prism in 2024</a><small>Rails at Scale. A história do parser do Ruby.</small></li>
         <li><a href="https://bugs.ruby-lang.org/issues/20564">Switch default parser to Prism</a><small>Ruby issue tracker, Feature #20564.</small></li>
@@ -2979,6 +3025,20 @@ state 4
         <li><a href="https://www.cs.columbia.edu/~aho/cs4115/lectures/14-03-03.htm">Implementing a Parser</a><small>Alfred Aho, COMS W4115. Conflitos no yacc.</small></li>
         <li><a href="https://www.cs.tufts.edu/~nr/cs257/archive/daan-leijen/parsec.pdf">Parsec: Direct Style Monadic Parser Combinators</a><small>Leijen e Meijer.</small></li>
         <li><a href="https://en.wikipedia.org/wiki/Dangling_else">Dangling else</a><small>Wikipedia.</small></li>
+        <li><a href="https://bford.info/pub/lang/packrat-icfp02/">Packrat Parsing: Simple, Powerful, Lazy, Linear Time</a><small>Bryan Ford, 2002. O artigo que apresenta o packrat.</small></li>
+        <li><a href="https://bford.info/pub/lang/peg/">Parsing Expression Grammars: A Recognition-Based Syntactic Foundation</a><small>Bryan Ford, 2004. A definição de PEG, a repetição que não devolve e o que não se sabe sobre CFG.</small></li>
+        <li><a href="https://web.cs.ucla.edu/~todd/research/pepm08.pdf">Packrat Parsers Can Support Left Recursion</a><small>Warth, Douglass e Millstein, 2008. A semente que cresce.</small></li>
+        <li><a href="https://webhome.cs.uvic.ca/~nigelh/Publications/PracticalEarleyParsing.pdf">Practical Earley Parsing</a><small>John Aycock e Nigel Horspool, 2002. O conserto das regras vazias.</small></li>
+        <li><a href="https://doi.org/10.1016/j.entcs.2010.08.041">GLL Parsing</a><small>Elizabeth Scott e Adrian Johnstone, 2010.</small></li>
+        <li><a href="https://www.gnu.org/software/bison/manual/html_node/GLR-Parsers.html">Writing GLR Parsers</a><small>Manual do GNU Bison. O que acontece quando a pilha se divide.</small></li>
+        <li><a href="https://www.gnu.org/software/bison/manual/html_node/How-Precedence.html">How Precedence Works</a><small>Manual do GNU Bison. Como a precedência escolhe entre shift e reduce.</small></li>
+        <li><a href="https://www.gnu.org/software/bison/manual/html_node/Error-Recovery.html">Error Recovery</a><small>Manual do GNU Bison. O símbolo error e o silêncio de três tokens.</small></li>
+        <li><a href="https://harmonia.cs.berkeley.edu/papers/twagner-parsing.pdf">Efficient and Flexible Incremental Parsing</a><small>Tim Wagner e Susan Graham, 1998. O reuso de subárvores em um parser LR.</small></li>
+        <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/work-with-syntax">Use the .NET Compiler Platform SDK syntax model</a><small>Microsoft. A árvore sem perda do Roslyn, com os tokens ausentes e os pulados.</small></li>
+        <li><a href="https://docs.python.org/3/reference/lexical_analysis.html#indentation">Lexical analysis: Indentation</a><small>Documentação do Python. O algoritmo da pilha de níveis.</small></li>
+        <li><a href="https://github.com/postgres/postgres/blob/master/src/backend/parser/gram.y">gram.y</a><small>PostgreSQL. A gramática do SQL, com a tabela de precedência e o %expect 0.</small></li>
+        <li><a href="https://www.bittorrent.org/beps/bep_0003.html">The BitTorrent Protocol Specification</a><small>Bram Cohen. O formato dos arquivos .torrent, em que cada texto vem depois do próprio tamanho.</small></li>
+        <li><a href="https://arxiv.org/abs/cs/9910022">Practical Experiments with Regular Approximation of Context-Free Languages</a><small>Mark-Jan Nederhof, 1999. Traz uma prova curta do resultado de Chomsky: sem recursão no meio, a linguagem é regular.</small></li>
       </ul>
       <p class="muted" style="font-size:0.92em">Para ir fundo na teoria: <em>Parsing Techniques: A Practical Guide</em>, de Grune e Jacobs, e os capítulos de análise sintática do «livro do dragão» (Aho, Lam, Sethi e Ullman).</p>
       <footer class="end">Os trechos de JavaScript são esboços para leitura: mostram a forma de cada técnica e omitem lexer, tratamento de erros e casos de borda. Os diagramas interativos usam implementações reais, executadas nesta página.</footer>

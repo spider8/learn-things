@@ -35,6 +35,7 @@ struct ExerciseInspector: View {
 
                     section(app.t("What to return", "O que devolver")) {
                         GuideText(html: ex.returns, size: 13.5, color: Theme.prose, design: .default)
+                        if !ex.examples.isEmpty { ExampleTable(examples: ex.examples) }
                     }
 
                     section(app.t("The idea", "A ideia")) {

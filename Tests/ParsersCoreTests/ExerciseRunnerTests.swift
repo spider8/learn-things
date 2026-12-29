@@ -67,6 +67,30 @@ func solutionPassesEveryTest(_ item: ExerciseCase) async {
     #expect(failures.isEmpty, "\(item): \(failures.prefix(3).map { "#\($0.index) \($0.why ?? "") \($0.error?.message ?? $0.gotShort ?? "")" })")
 }
 
+/// A tabela de "O que devolver" é escrita à mão: aqui a solução devolve cada linha dela.
+@Test(.timeLimit(.minutes(1)), arguments: allExerciseCases)
+func solutionReturnsWhatTheExamplesSay(_ item: ExerciseCase) async {
+    let ex = book(for: item.language).exercise(id: item.id)!
+    for example in ex.examples {
+        let result = await sharedRunner(for: item.language).trace(code: ex.solution, exercise: ex, input: example.input)
+        // Um valor largo volta em várias linhas.
+        #expect(result.got?.filter { !$0.isWhitespace } == example.output.filter { !$0.isWhitespace }, "\(item): \(example.input)")
+    }
+}
+
+@Test func prattAnswersOpenAsTrees() {
+    #expect(SExpression.tree(#""(+ 1 (* 2 3))""#)?.outline == "+ (1, * (2, 3))")
+    #expect(SExpression.tree(#""(call (. a b) x)""#)?.outline == "call (. (a, b), x)")
+    #expect(SExpression.tree(#""(x !)""#)?.outline == "! (x)")
+    #expect(SExpression.tree(#""(! 1)""#)?.outline == "! (1)")
+    for text in [#""x""#, "42", "{ num: 42 }", "(+ 1", "(+ 1) 2", "()", #"["+", "a", "b"]"#] {
+        #expect(SExpression.tree(text) == nil, "\(text)")
+    }
+    for exercise in enBook.exercises where exercise.id.hasPrefix("pratt-") || exercise.id == "shunting" {
+        #expect(exercise.examples.allSatisfy { $0.tree != nil }, "\(exercise.id)")
+    }
+}
+
 @Test(.timeLimit(.minutes(1)), arguments: allExerciseCases)
 func starterFailsForTheRightReason(_ item: ExerciseCase) async {
     let ex = book(for: item.language).exercise(id: item.id)!

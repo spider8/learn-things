@@ -371,7 +371,7 @@ private struct TreeNodeBox: View {
     var body: some View {
         let t = node.tree
         let color = KindColor.of(t.kind)
-        let ghost = t.cls == "is-ghost" || t.cls == "is-dim"
+        let ghost = t.cls == "is-ghost"
         let shape = RoundedRectangle(cornerRadius: 5 * zoom)
         VStack(spacing: 2 * zoom) {
             if let tag = t.tag {
@@ -454,6 +454,8 @@ struct StepperBar: View {
                 Text("\(min(index + 1, count)) / \(count)")
                     .font(.system(size: 11 * scale, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
                     .frame(minWidth: 52 * scale, alignment: .trailing)
             }
             .controlSize(.demo(scale))

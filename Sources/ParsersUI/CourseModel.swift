@@ -28,6 +28,8 @@ final class CourseModel {
     /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
     let study: CourseStudy
     let bench: BenchModel
+    /// A expressão do laboratório de Pratt, que as três disputas do mesmo capítulo também escolhem.
+    var prattExpression = "1 + 2 * 3 ^ 2 ^ 2 - 4"
     /// Confirmation prompt to reset progress, triggered from the app menu or sidebar footer.
     var confirmingReset = false
     private var sessions: [String: ExerciseSession] = [:]

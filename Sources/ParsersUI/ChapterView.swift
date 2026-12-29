@@ -93,9 +93,9 @@ struct ChapterBlockView: View {
     /// recebem a página toda.
     var body: some View {
         switch block {
-        case .prose, .heading, .uses, .refs:
+        case .prose, .heading, .uses, .refs, .glossary:
             content.frame(maxWidth: Theme.measure * scale, alignment: .leading)
-        case .glossary, .prosCons, .columns, .facts:
+        case .prosCons, .columns, .facts:
             content.frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
         case .code, .table:
             content.wideBlock(minimum: Theme.wideWidth * scale)
@@ -666,7 +666,7 @@ struct ChapterInspector: View {
 
                 PageOutline(title: chapter.title, entries: chapter.headings.map { ($0.text, $0.anchor) }) { nav.anchor = $0 }
 
-                let demos = chapter.blocks.compactMap { if case .demo(let d) = $0, DemoView.isInteractive(d) { d } else { nil } }
+                let demos = chapter.blocks.compactMap { if case .demo(let d) = $0 { d } else { nil } }
                 if !demos.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         LabelText(app.t("Interactive", "Para mexer"))

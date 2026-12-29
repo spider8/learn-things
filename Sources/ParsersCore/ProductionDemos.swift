@@ -1,4 +1,4 @@
-// Os dados fixos dos dois diagramas do capítulo "producao", copiados de initErr e initInc.
+// Os dados fixos de "Três estratégias para o mesmo arquivo", copiados do initErr do guia da web.
 // Vêm de demos.json.
 
 /// Uma das três estratégias do diagrama "Três estratégias para o mesmo arquivo".
@@ -36,27 +36,5 @@ public struct ErrorRecoveryStrategy: Decodable, Sendable, Identifiable {
         diagnostics = try c.decode([String].self, forKey: .diagnostics)
         tree = try c.decodeIfPresent(TreeSketch.self, forKey: .tree)?.numbered
         note = try c.decode(String.self, forKey: .note)
-    }
-}
-
-/// O diagrama "Editar 3 para 30 dentro de g()": a árvore depois da edição.
-public struct IncrementalEdit: Decodable, Sendable {
-    /// What VoiceOver reads for the whole diagram.
-    public let label: String
-    /// Reused nodes carry `is-dim`; rebuilt nodes carry `is-fresh`.
-    public let tree: GuideTree
-    /// The ids along the rebuilt path, from leaf 30 up to the root.
-    public let rebuiltIDs: Set<Int>
-
-    private enum CodingKeys: String, CodingKey { case label, tree }
-
-    public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        label = try c.decode(String.self, forKey: .label)
-        tree = try c.decode(TreeSketch.self, forKey: .tree).numbered
-        func collect(_ t: GuideTree) -> [Int] {
-            (t.cls == "is-fresh" ? [t.id] : []) + t.children.flatMap(collect)
-        }
-        rebuiltIDs = Set(collect(tree))
     }
 }

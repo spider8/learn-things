@@ -11,11 +11,12 @@ struct PrattLab: View {
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
     @State private var table = OperatorTable.standard
-    @State private var source = "1 + 2 * 3 ^ 2 ^ 2 - 4"
     @State private var showTrace = false
 
     // Cada par de entrada e tabela fica no cache do motor; abrir o rastro só redesenha.
     var body: some View {
+        @Bindable var app = app
+        let source = app.prattExpression
         let outcome = InputLimit.prattLab.run(source, language: app.language) { app.engine.pratt($0, operators: table) }
         let run = try? outcome.get()
         let tokens = run?.tokens ?? []
@@ -34,7 +35,7 @@ struct PrattLab: View {
 
                 DemoPanel {
                     PanelLabel(app.t("Expression", "Expressão"))
-                    DemoInput(text: $source, label: app.t("Expression", "Expressão"))
+                    DemoInput(text: $app.prattExpression, label: app.t("Expression", "Expressão"))
                     PanelLabel(app.t("Binding powers around each operator", "Forças em volta de cada operador"))
                     TokenStrip(tokens: tokens.filter { $0.type != .eof }) { i, token in
                         caption(i, token, tokens: tokens)

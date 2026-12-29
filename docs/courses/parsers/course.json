@@ -29,7 +29,7 @@
   "requirement": { "en": "", "pt": "" },
   "shots": [
     { "name": "pratt-lab", "args": ["-route", "parsers/chapter:pratt", "-anchor", "demo-pratt"], "inspector": false },
-    { "name": "earley", "args": ["-route", "parsers/chapter:generalizados", "-anchor", "demo-earley"], "inspector": false },
+    { "name": "earley", "args": ["-route", "parsers/chapter:generalizados", "-anchor", "earley-stepper"], "inspector": false },
     { "name": "exercise", "args": ["-route", "parsers/exercise:json", "-test", "solution"], "inspector": true },
     { "name": "grammar", "args": ["-route", "parsers/grammar"], "inspector": true },
     { "name": "bench", "args": ["-route", "parsers/bench"], "inspector": true }

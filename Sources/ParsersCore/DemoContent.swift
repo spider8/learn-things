@@ -1,13 +1,12 @@
 import Foundation
 
 /// O texto fixo das demos do guia que não sai do motor: as classes de gramática, o filtro
-/// "minha situação" do comparativo e os dois diagramas do capítulo de produção. Fica em
+/// "minha situação" do comparativo e as três estratégias de erro do capítulo de produção. Fica em
 /// `demos.json`, mantido à mão nos dois idiomas com os mesmos ids.
 public struct DemoContent: Decodable, Sendable {
     public let grammarClasses: GrammarClasses
     public let techniquePicks: TechniquePicks
     public let errorRecovery: [ErrorRecoveryStrategy]
-    public let incrementalEdit: IncrementalEdit
 
     public static func load(from resources: URL) throws -> DemoContent {
         let data = try Data(contentsOf: resources.appendingPathComponent("demos.json"))

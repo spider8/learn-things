@@ -243,7 +243,17 @@
    ],
    "summary": "Chaves <code>{ ... }</code> significam “zero ou mais vezes”; em código, um <code>while</code>. Reconheça números binários e devolva o valor decimal.",
    "grammar": "(* { x } repete x zero ou mais vezes *)\nbinario = bit { bit } ;\nbit     = \"0\" | \"1\" ;",
-   "returns": "O valor em decimal, como <code>number</code>. <code>\"101\"</code> → <code>5</code>.",
+   "returns": "O valor em decimal, como <code>number</code>.",
+   "exemplos": [
+    [
+     "101",
+     "5"
+    ],
+    [
+     "0011",
+     "3"
+    ]
+   ],
    "theory": "<p><code>bit { bit }</code> é “um bit, depois zero ou mais bits”, ou seja, <b>um ou mais</b>. A repetição vira um laço cuja condição é o FIRST do que se repete: <code>while (s.check(/[01]/))</code>.</p><p>Aqui o <b>valor semântico</b> se monta aos poucos: além de reconhecer, cada função devolve um pedaço do resultado. <code>bit()</code> devolve 0 ou 1; <code>binario()</code> acumula <code>v = v * 2 + bit()</code>. É assim que parsers constroem resultados: cada regra entrega um valor para quem a chamou.</p>",
    "hints": [
     "Faça <code>bit()</code> retornar um número: <code>s.expect(/[01]/, 'um bit') === '1' ? 1 : 0</code>.",
@@ -341,7 +351,17 @@
    ],
    "summary": "Colchetes <code>[ ... ]</code> significam “talvez”: zero ou uma vez; em código, um <code>if</code>. Reconheça números decimais com sinal e parte fracionária opcionais, sem zeros à esquerda.",
    "grammar": "(* [ x ] é opcional: aparece zero ou uma vez *)\nnumero  = [ \"-\" ] inteiro [ \".\" digitos ] ;\ninteiro = \"0\" | naozero { digito } ;\ndigitos = digito { digito } ;\nnaozero = \"1\"..\"9\" ;\ndigito  = \"0\"..\"9\" ;",
-   "returns": "O valor como <code>number</code>. <code>\"-3.14\"</code> → <code>-3.14</code>.",
+   "returns": "O valor como <code>number</code>.",
+   "exemplos": [
+    [
+     "-3.14",
+     "-3.14"
+    ],
+    [
+     "42",
+     "42"
+    ]
+   ],
    "theory": "<p>Opcional vira <code>if</code> com a mesma ideia de lookahead: <code>s.match('-')</code> consome o sinal só se ele estiver lá, e devolve <code>null</code> caso contrário.</p><p>Repare na regra <code>inteiro</code>: ela proíbe zeros à esquerda. Se o primeiro dígito é <code>0</code>, o inteiro <b>termina ali</b>. Então <code>007</code> para no primeiro zero, sobra <code>07</code>, e o <code>expectEnd()</code> rejeita. A gramática decide; o código só obedece.</p><p>Para o valor, guarde a posição inicial e no fim converta o trecho consumido: <code>Number(s.src.slice(inicio, s.pos))</code>.</p>",
    "hints": [
     "<code>s.match(str)</code> consome e devolve a string se ela estiver na posição atual; senão devolve <code>null</code>. Perfeito para opcionais.",
@@ -476,7 +496,17 @@
    ],
    "summary": "Agora uma regra que se refere a si mesma. Reconheça sequências de parênteses balanceados e devolva a profundidade máxima de aninhamento.",
    "grammar": "(* uma regra pode chamar a si mesma *)\nseq   = { grupo } ;\ngrupo = \"(\" seq \")\" ;",
-   "returns": "A profundidade máxima, como <code>number</code>. Vazio → <code>0</code>; <code>\"(())()\"</code> → <code>2</code>.",
+   "returns": "A profundidade máxima, como <code>number</code>. O texto vazio tem profundidade zero.",
+   "exemplos": [
+    [
+     "",
+     "0"
+    ],
+    [
+     "(())()",
+     "2"
+    ]
+   ],
    "theory": "<p>Aqui o nome “descida recursiva” se explica: <code>grupo</code> chama <code>seq</code>, que chama <code>grupo</code>, e assim por diante. A <b>pilha de chamadas</b> do JavaScript faz o papel da pilha de um autômato: cada <code>(</code> aberto é uma chamada que ainda não retornou.</p><p>Observe também <i>quando</i> o laço de <code>seq</code> para: assim que o próximo caractere não é <code>(</code>. Quem decide se um <code>)</code> é bem-vindo é o chamador: <code>grupo</code>, que espera fechar, ou o <code>expectEnd()</code> do topo, que não espera nada.</p>",
    "hints": [
     "<code>seq()</code> devolve o maior valor entre os grupos que leu (ou 0). <code>grupo()</code> devolve <code>1 + seq()</code>.",
@@ -579,7 +609,17 @@
    ],
    "summary": "Listas aninhadas separadas por vírgula: o padrão <code>x { \",\" x }</code> que aparece em toda linguagem. Aqui os testes também conferem a <b>posição</b> de cada erro.",
    "grammar": "lista     = \"[\" [ elementos ] \"]\" ;\nelementos = elemento { \",\" elemento } ;\nelemento  = inteiro | lista ;\ninteiro   = [ \"-\" ] digito { digito } ;\ndigito    = \"0\"..\"9\" ;",
-   "returns": "O array correspondente: <code>\"[1,[2,[]],-3]\"</code> → <code>[1, [2, []], -3]</code>. Em caso de erro, o <code>pos</code> do <code>ParseError</code> deve apontar o primeiro caractere que não se encaixa.",
+   "returns": "O array correspondente. Em caso de erro, o <code>pos</code> do <code>ParseError</code> deve apontar o primeiro caractere que não se encaixa.",
+   "exemplos": [
+    [
+     "[]",
+     "[]"
+    ],
+    [
+     "[1,[2,[]],-3]",
+     "[1, [2, []], -3]"
+    ]
+   ],
    "theory": "<p>Duas ideias novas. A primeira é o idioma da <b>lista com separador</b>: leia um elemento e depois <code>while (s.match(','))</code> leia outro. Isso proíbe a vírgula sobrando no fim sem nenhum código extra.</p><p>A segunda é decidir o opcional <code>[ elementos ]</code>. Pelo FIRST de <code>elemento</code> (um dígito, <code>-</code> ou <code>[</code>), ou pelo caminho inverso: se o próximo é <code>]</code>, a lista está vazia.</p><p>Um bom parser aponta <b>onde</b> errou: na posição do primeiro caractere que nenhuma regra aceita. Os métodos do Scanner já fazem isso, desde que você os chame no momento certo.</p>",
    "hints": [
     "Em <code>lista()</code>: depois do <code>[</code>, <code>if (!s.check(']'))</code> leia os elementos; por fim, <code>s.expect(']')</code>.",
@@ -737,7 +777,21 @@
    ],
    "summary": "Três alternativas que começam do mesmo jeito. Olhar um caractere à frente não basta para escolher; a saída é <b>fatorar</b> o prefixo comum.",
    "grammar": "comando = nome \"=\" inteiro\n        | nome \"(\" [ inteiro { \",\" inteiro } ] \")\"\n        | nome ;\nnome    = letra { letra | digito } ;\ninteiro = digito { digito } ;\nletra   = \"a\"..\"z\" ;\ndigito  = \"0\"..\"9\" ;",
-   "returns": "Um objeto descrevendo o comando:<br><code>x=10</code> → <code>{ tipo: \"atrib\", nome: \"x\", valor: 10 }</code><br><code>f(1,2)</code> → <code>{ tipo: \"chamada\", nome: \"f\", args: [1, 2] }</code><br><code>x</code> → <code>{ tipo: \"ref\", nome: \"x\" }</code>",
+   "returns": "Um objeto que diz qual é o comando e guarda as partes dele.",
+   "exemplos": [
+    [
+     "x=10",
+     "{ tipo: \"atrib\", nome: \"x\", valor: 10 }"
+    ],
+    [
+     "f(1,2)",
+     "{ tipo: \"chamada\", nome: \"f\", args: [1, 2] }"
+    ],
+    [
+     "x",
+     "{ tipo: \"ref\", nome: \"x\" }"
+    ]
+   ],
    "theory": "<p>As três alternativas de <code>comando</code> começam com <code>nome</code>. Os conjuntos FIRST colidem: espiar o próximo caractere (uma letra) não diz qual caminho seguir. Escrita assim, a gramática <b>não é LL(1)</b>.</p><p>A técnica clássica é <b>fatorar à esquerda</b>: reconhecer o prefixo comum uma vez e só então decidir pelo que vem depois.</p><pre class=\"ebnf\">comando = nome ( \"=\" inteiro\n               | \"(\" [ args ] \")\"\n               | (* nada *) ) ;</pre><p>A linguagem é a mesma; só mudou a forma da gramática. A alternativa vazia (ε) é a escolhida quando o próximo caractere não é <code>=</code> nem <code>(</code>.</p>",
    "hints": [
     "Leia o nome primeiro: <code>const n = nome()</code>. Depois decida com <code>s.match('=')</code>, <code>s.match('(')</code> ou nenhum dos dois.",
@@ -1022,7 +1076,17 @@
    ],
    "summary": "Multiplicação antes de soma. Na descida recursiva, cada nível de precedência ganha sua própria regra; quanto mais embaixo na gramática, mais forte o operador liga.",
    "grammar": "expr   = termo { ( \"+\" | \"-\" ) termo } ;\ntermo  = fator { ( \"*\" | \"/\" ) fator } ;\nfator  = numero | \"(\" expr \")\" ;\nnumero = digito { digito } ;\ndigito = \"0\"..\"9\" ;",
-   "returns": "O valor da expressão, como <code>number</code>. <code>2+3*4</code> → <code>14</code>; <code>(2+3)*4</code> → <code>20</code>.",
+   "returns": "O valor da expressão, como <code>number</code>.",
+   "exemplos": [
+    [
+     "2+3*4",
+     "14"
+    ],
+    [
+     "(2+3)*4",
+     "20"
+    ]
+   ],
    "theory": "<p>Por que <code>2+3*4</code> dá 14? Porque <code>expr</code> só enxerga <i>termos</i>, e <code>3*4</code> inteiro é um termo: quando <code>expr</code> recebe o controle de volta, a multiplicação já foi resolvida lá embaixo. A precedência está <b>na forma da gramática</b>, não numa tabela.</p><p>Os parênteses fecham o ciclo: <code>fator</code> pode ser uma <code>expr</code> inteira, então a recursão volta ao topo. É recursão indireta, e é segura porque <code>(</code> é consumido antes de recursar.</p>",
    "hints": [
     "<code>termo()</code> tem a mesma forma de <code>expr()</code>, só que com <code>*</code> e <code>/</code>, chamando <code>fator()</code>.",
@@ -1159,7 +1223,21 @@
    ],
    "summary": "Potência associa à direita (<code>2^3^2</code> = <code>2^9</code>), o menos unário liga mais fraco que <code>^</code>, e agora espaços podem aparecer entre os símbolos.",
    "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\nexpr     = termo { ( \"+\" | \"-\" ) termo } ;\ntermo    = unario { ( \"*\" | \"/\" ) unario } ;\nunario   = \"-\" unario | potencia ;\npotencia = primario [ \"^\" unario ] ;\nprimario = numero | \"(\" expr \")\" ;\nnumero   = digito { digito } [ \".\" digito { digito } ] ;\ndigito   = \"0\"..\"9\" ;",
-   "returns": "O valor, como <code>number</code>. <code>2^3^2</code> → <code>512</code>; <code>-2^2</code> → <code>-4</code>; <code>2^-1</code> → <code>0.5</code>.",
+   "returns": "O valor, como <code>number</code>.",
+   "exemplos": [
+    [
+     "2^3^2",
+     "512"
+    ],
+    [
+     "-2^2",
+     "-4"
+    ],
+    [
+     "2^-1",
+     "0.5"
+    ]
+   ],
    "theory": "<p>Associatividade à esquerda virou laço; à <b>direita</b> vira recursão. Em <code>potencia = primario [ \"^\" unario ]</code>, o lado direito volta para a cadeia que leva a <code>potencia</code>, então <code>2^3^2</code> se aninha como <code>2^(3^2)</code>.</p><p>O expoente é um <code>unario</code>, não um <code>primario</code>: isso permite <code>2^-1</code>. E como <code>unario</code> fica <i>acima</i> de <code>potencia</code>, <code>-2^2</code> é <code>-(2^2)</code>, como na matemática.</p><p>Sobre os espaços: a técnica mais limpa é uma função de <b>token</b> que pula espaços antes de casar cada símbolo, em vez de espalhar <code>skipWs()</code> pelo código. Espaço <i>dentro</i> de um número (<code>1 2</code>) continua proibido.</p>",
    "hints": [
     "O código inicial já tem <code>tok(p)</code>: pula espaços e tenta casar <code>p</code>. Use-o no lugar de <code>s.match()</code>.",
@@ -1330,288 +1408,6 @@
    "mundo": "Em Python, <code>-2 ** 2</code> é <code>-4</code>, pela mesma construção de gramática deste exercício. O JavaScript preferiu proibir: <code>-2 ** 2</code> é erro de sintaxe, e você precisa escrever os parênteses."
   },
   {
-   "id": "operadores",
-   "mod": 2,
-   "title": "Tabela de precedência",
-   "concept": "parser de Pratt",
-   "tags": [
-    "Pratt",
-    "não associativo"
-   ],
-   "summary": "Sete níveis de precedência, operadores de dois caracteres, um ternário que associa à direita e comparações <b>não associativas</b>. Uma função por nível funciona, mas existe um jeito mais compacto.",
-   "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\nexpr       = ou [ \"?\" expr \":\" expr ] ;\nou         = e { \"||\" e } ;\ne          = igualdade { \"&&\" igualdade } ;\nigualdade  = comparacao { ( \"==\" | \"!=\" ) comparacao } ;\ncomparacao = soma [ ( \"<=\" | \">=\" | \"<\" | \">\" ) soma ] ;\nsoma       = produto { ( \"+\" | \"-\" ) produto } ;\nproduto    = unario { ( \"*\" | \"/\" | \"%\" ) unario } ;\nunario     = ( \"!\" | \"-\" ) unario | primario ;\nprimario   = numero | \"true\" | \"false\" | \"(\" expr \")\" ;\nnumero     = digito { digito } ;\ndigito     = \"0\"..\"9\" ;",
-   "returns": "O valor (<code>number</code> ou <code>boolean</code>) com a semântica do JavaScript, sendo que <code>==</code> se comporta como <code>===</code> e <code>!=</code> como <code>!==</code>. <code>1 &lt; 2 &lt; 3</code> precisa ser <b>rejeitado</b>: a regra <code>comparacao</code> aceita no máximo um operador.",
-   "theory": "<p>Uma função por nível dá sete funções quase iguais. O <b>parser de Pratt</b> (ou <i>precedence climbing</i>) troca todas por uma só, guiada por uma tabela de <i>binding power</i>:</p><pre class=\"src\">function parseExpr(minBp: number): Valor {\n  let left = nud();\n  for (;;) {\n    const op = espiaOp();\n    if (!op || BP[op] &lt; minBp) break;\n    s.match(op);\n    const right = parseExpr(BP[op] + 1);   // +1: associa à esquerda\n    left = aplica(op, left, right);\n  }\n  return left;\n}</pre><p>É o laço do capítulo Pratt com um número só por operador, como no Crockford e no clox: o lbp é <code>BP[op]</code>, e o rbp, <code>BP[op] + 1</code>. <code>nud()</code> lê o que abre uma expressão; o led é o corpo do laço depois de consumir o operador. Associar à direita é chamar <code>parseExpr(BP[op])</code>, sem o <code>+1</code>. E a comparação não associativa? Depois de aplicar uma comparação, se o próximo operador do mesmo laço também for de comparação, é erro.</p><p>Ao casar operadores, tente os de dois caracteres primeiro (<code>&lt;=</code> antes de <code>&lt;</code>): é a regra do <b>maior casamento</b>.</p>",
-   "hints": [
-    "A RegExp <code>OP</code> do código inicial já lista os operadores longos primeiro. <code>s.check(OP)</code> devolve o operador sem consumir.",
-    "O ternário é um operador infixo especial: ao ver <code>?</code>, leia <code>parseExpr(0)</code>, exija <code>:</code> e leia o ramo final com <code>parseExpr(BP['?'])</code>, sem <code>+1</code>.",
-    "Prefixos: <code>!</code> e <code>-</code> leem o operando com <code>parseExpr(8)</code>, que é mais forte que todos os infixos e por isso não engole nenhum deles."
-   ],
-   "sample": "1 + 2 * 3 == 7 ? -4 : 0",
-   "starter": "let s: Scanner;\n\n// o resultado pode ser um número ou um booleano\ntype Valor = number | boolean;\n\nfunction parse(src: string): Valor {\n  s = new Scanner(src);\n  const v = parseExpr(0);\n  s.skipWs();\n  s.expectEnd();\n  return v;\n}\n\n// binding power de cada operador infixo: maior = liga mais forte\nconst BP = {\n  '?': 1, '||': 2, '&&': 3, '==': 4, '!=': 4,\n  '<': 5, '>': 5, '<=': 5, '>=': 5,\n  '+': 6, '-': 6, '*': 7, '/': 7, '%': 7,\n};\nconst OP = /\\|\\||&&|==|!=|<=|>=|[<>+\\-*\\/%?]/;\n\nfunction espiaOp(): string | null {\n  s.skipWs();\n  return s.check(OP);          // o operador, sem consumir (ou null)\n}\n\nfunction parseExpr(minBp: number): Valor {\n  let left = nud();\n  for (;;) {\n    const op = espiaOp();\n    if (!op || BP[op] < minBp) break;\n    s.match(op);\n    // TODO: ternário \"?\" (leia parseExpr(0), exija \":\", leia o ramo final)\n    // TODO: comparação não associativa\n    const right = parseExpr(BP[op] + 1);\n    left = aplica(op, left, right);\n  }\n  return left;\n}\n\nfunction nud(): Valor {\n  s.skipWs();\n  // TODO: \"!\" e \"-\" unários, \"true\", \"false\", \"(\" expr \")\"\n  return Number(s.expect(/[0-9]+/, 'um valor'));\n}\n\nfunction aplica(op: string, a: any, b: any): Valor {\n  switch (op) {\n    case '||': return a || b;    case '&&': return a && b;\n    case '==': return a === b;   case '!=': return a !== b;\n    case '<':  return a < b;     case '>':  return a > b;\n    case '<=': return a <= b;    case '>=': return a >= b;\n    case '+':  return a + b;     case '-':  return a - b;\n    case '*':  return a * b;     case '/':  return a / b;\n    case '%':  return a % b;\n  }\n}\n",
-   "solution": "let s: Scanner;\n\n// o resultado pode ser um número ou um booleano\ntype Valor = number | boolean;\n\nfunction parse(src: string): Valor {\n  s = new Scanner(src);\n  const v = parseExpr(0);\n  s.skipWs();\n  s.expectEnd();\n  return v;\n}\n\nconst BP = {\n  '?': 1, '||': 2, '&&': 3, '==': 4, '!=': 4,\n  '<': 5, '>': 5, '<=': 5, '>=': 5,\n  '+': 6, '-': 6, '*': 7, '/': 7, '%': 7,\n};\nconst OP = /\\|\\||&&|==|!=|<=|>=|[<>+\\-*\\/%?]/;\nconst CMP = new Set(['<', '>', '<=', '>=']);\n\nfunction espiaOp(): string | null {\n  s.skipWs();\n  return s.check(OP);\n}\n\nfunction parseExpr(minBp: number): Valor {\n  let left = nud();\n  let ultimaFoiCmp = false;\n  for (;;) {\n    const op = espiaOp();\n    if (!op || BP[op] < minBp) break;\n    const pos = s.pos;\n    s.match(op);\n    if (op === '?') {\n      const sim = parseExpr(0);\n      s.skipWs();\n      s.expect(':');\n      const nao = parseExpr(BP['?']);          // sem +1: associa à direita\n      left = left ? sim : nao;\n      continue;\n    }\n    if (CMP.has(op) && ultimaFoiCmp) s.error('comparações não são associativas: use parênteses', pos);\n    ultimaFoiCmp = CMP.has(op);\n    const right = parseExpr(BP[op] + 1);\n    left = aplica(op, left, right);\n  }\n  return left;\n}\n\nfunction nud(): Valor {\n  s.skipWs();\n  if (s.match('!')) return !parseExpr(8);\n  if (s.match('-')) return -parseExpr(8);\n  if (s.match('(')) {\n    const v = parseExpr(0);\n    s.skipWs();\n    s.expect(')');\n    return v;\n  }\n  if (s.match('true')) return true;\n  if (s.match('false')) return false;\n  return Number(s.expect(/[0-9]+/, 'um valor'));\n}\n\nfunction aplica(op: string, a: any, b: any): Valor {\n  switch (op) {\n    case '||': return a || b;    case '&&': return a && b;\n    case '==': return a === b;   case '!=': return a !== b;\n    case '<':  return a < b;     case '>':  return a > b;\n    case '<=': return a <= b;    case '>=': return a >= b;\n    case '+':  return a + b;     case '-':  return a - b;\n    case '*':  return a * b;     case '/':  return a / b;\n    case '%':  return a % b;\n  }\n}\n",
-   "tests": [
-    {
-     "in": "1 + 2 * 3 == 7",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "1 < 2 && 2 < 3",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "true || true && false",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "10 % 4 * 2",
-     "out": 4,
-     "outShort": "4",
-     "outPretty": "4"
-    },
-    {
-     "in": "3 - 1 - 1",
-     "out": 1,
-     "outShort": "1",
-     "outPretty": "1"
-    },
-    {
-     "in": "-(3 - 5) >= 2",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "!true || 1 > 0",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "!!false",
-     "out": false,
-     "outShort": "false",
-     "outPretty": "false"
-    },
-    {
-     "in": "1 == 1 == true",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "1 <= 1 && !(2 >= 3)",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "2 > 1 ? 10 : 20",
-     "out": 10,
-     "outShort": "10",
-     "outPretty": "10"
-    },
-    {
-     "in": "false ? 1 : false ? 2 : 3",
-     "out": 3,
-     "outShort": "3",
-     "outPretty": "3"
-    },
-    {
-     "in": "true ? false ? 1 : 2 : 3",
-     "out": 2,
-     "outShort": "2",
-     "outPretty": "2"
-    },
-    {
-     "in": "1 != 2",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "(1 + 2) * 3 % 5",
-     "out": 4,
-     "outShort": "4",
-     "outPretty": "4"
-    },
-    {
-     "in": "8 / 2 / 2",
-     "out": 2,
-     "outShort": "2",
-     "outPretty": "2"
-    },
-    {
-     "in": "true ? 1 : false ? 2 : 3",
-     "out": 1,
-     "outShort": "1",
-     "outPretty": "1"
-    },
-    {
-     "in": "1 < 2 == true",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "2 == 2 > 1",
-     "out": false,
-     "outShort": "false",
-     "outPretty": "false"
-    },
-    {
-     "in": "1 == true",
-     "out": false,
-     "outShort": "false",
-     "outPretty": "false"
-    },
-    {
-     "in": "0 != false",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "(1 < 2) < 3",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "7 % 4 % 2",
-     "out": 1,
-     "outShort": "1",
-     "outPretty": "1"
-    },
-    {
-     "in": "2 - -2",
-     "out": 4,
-     "outShort": "4",
-     "outPretty": "4"
-    },
-    {
-     "in": "!(1 > 2) && !false",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "-1 + 2",
-     "out": 1,
-     "outShort": "1",
-     "outPretty": "1"
-    },
-    {
-     "in": "!0 < 2",
-     "out": true,
-     "outShort": "true",
-     "outPretty": "true"
-    },
-    {
-     "in": "!2 == 3",
-     "out": false,
-     "outShort": "false",
-     "outPretty": "false"
-    },
-    {
-     "in": "1 == 2 < 3",
-     "out": false,
-     "outShort": "false",
-     "outPretty": "false"
-    },
-    {
-     "in": "0 || 5",
-     "out": 5,
-     "outShort": "5",
-     "outPretty": "5"
-    },
-    {
-     "in": "2 && 3",
-     "out": 3,
-     "outShort": "3",
-     "outPretty": "3"
-    },
-    {
-     "in": "1 < 2 < 3",
-     "reject": true
-    },
-    {
-     "in": "1 >= 2 > 3",
-     "reject": true
-    },
-    {
-     "in": "1 +",
-     "reject": true,
-     "pos": 3
-    },
-    {
-     "in": "? 1 : 2",
-     "reject": true,
-     "pos": 0
-    },
-    {
-     "in": "true ? 1",
-     "reject": true,
-     "pos": 8
-    },
-    {
-     "in": "true ? 1 2",
-     "reject": true,
-     "pos": 9
-    },
-    {
-     "in": "1 = 1",
-     "reject": true,
-     "pos": 2
-    },
-    {
-     "in": "1 2",
-     "reject": true,
-     "pos": 2
-    },
-    {
-     "in": "(1",
-     "reject": true,
-     "pos": 2
-    },
-    {
-     "in": "1 <> 2",
-     "reject": true,
-     "pos": 3
-    },
-    {
-     "in": "&& true",
-     "reject": true,
-     "pos": 0
-    },
-    {
-     "in": "",
-     "reject": true,
-     "pos": 0
-    }
-   ],
-   "nivel": 3,
-   "mundo": "É a técnica que os parsers escritos à mão usam para expressões binárias. O Clang, o compilador de Go e o do TypeScript têm um laço como este, guiado por uma tabela de precedência.",
-   "links": [
-    [
-     "Pratt Parsers: Expression Parsing Made Easy",
-     "https://journal.stuffwithstuff.com/2011/03/19/pratt-parsers-expression-parsing-made-easy/",
-     "O texto de Bob Nystrom que popularizou a técnica."
-    ],
-    [
-     "Simple but Powerful Pratt Parsing",
-     "https://matklad.github.io/2020/04/13/simple-but-powerful-pratt-parsing.html",
-     "Alex Kladov (rust-analyzer) explica o binding power dos dois lados do operador."
-    ]
-   ]
-  },
-  {
    "id": "posfixo",
    "mod": 2,
    "title": "Cadeias pós-fixas",
@@ -1622,7 +1418,38 @@
    ],
    "summary": "Depois de um valor podem vir <code>.nome</code>, <code>[índice]</code> e <code>(argumentos)</code>, em qualquer ordem e quantas vezes for: <code>a.b[0](x).c</code>. Monte a árvore dessa cadeia, que se aninha para a esquerda.",
    "grammar": "(* a forma natural seria recursiva à esquerda: posfixo = posfixo \".\" nome | ... *)\nexpr     = unario ;\nunario   = ( \"-\" | \"!\" ) unario | posfixo ;\nposfixo  = primario { \".\" nome | \"[\" expr \"]\" | \"(\" [ args ] \")\" } ;\nargs     = expr { \",\" expr } ;\nprimario = nome | numero | \"(\" expr \")\" ;\nnome     = letra { letra | digito } ;\nnumero   = digito { digito } ;\nletra    = \"a\"..\"z\" | \"A\"..\"Z\" | \"_\" ;\ndigito   = \"0\"..\"9\" ;",
-   "returns": "Uma árvore em que cada nó é um objeto pequeno:<pre class=\"src\">a        → { id: \"a\" }\n42       → { num: 42 }\na.b      → { membro: \"b\", de: A }\na[i]     → { indice: I, de: A }\nf(x, y)  → { chama: F, args: [X, Y] }\n-a, !a   → { op: \"-\", arg: A }</pre>O campo <code>de</code> (ou <code>chama</code>) guarda o que veio <b>antes</b> do sufixo. Assim, <code>a.b.c</code> é <code>{ membro: \"c\", de: { membro: \"b\", de: { id: \"a\" } } }</code>.",
+   "returns": "Uma árvore em que cada nó é um objeto pequeno. O campo <code>de</code> (ou <code>chama</code>) guarda o que veio <b>antes</b> do sufixo, e por isso o último sufixo do texto fica no topo da árvore.",
+   "exemplos": [
+    [
+     "a",
+     "{ id: \"a\" }"
+    ],
+    [
+     "42",
+     "{ num: 42 }"
+    ],
+    [
+     "a.b",
+     "{ membro: \"b\", de: { id: \"a\" } }"
+    ],
+    [
+     "a[i]",
+     "{ indice: { id: \"i\" }, de: { id: \"a\" } }"
+    ],
+    [
+     "f(x,y)",
+     "{ chama: { id: \"f\" }, args: [{ id: \"x\" }, { id: \"y\" }] }"
+    ],
+    [
+     "-a",
+     "{ op: \"-\", arg: { id: \"a\" } }",
+     "o mesmo formato para !"
+    ],
+    [
+     "a.b.c",
+     "{ membro: \"c\", de: { membro: \"b\", de: { id: \"a\" } } }"
+    ]
+   ],
    "theory": "<p>Você já viu este problema. A gramática mais natural para <code>a.b.c</code> diz que um posfixo é <i>um posfixo</i> seguido de <code>.nome</code>: recursão à esquerda, como na subtração. A cura é a mesma: ler o primeiro <code>primario</code> e depois um <b>laço</b> que, a cada volta, embrulha o que já foi lido num nó novo.</p><pre class=\"src\">let no = primario();\nfor (;;) {\n  if (s.match('.')) no = { membro: nome(), de: no };\n  else if (/* \"[\" ou \"(\" */) { /* ... */ }\n  else return no;\n}</pre><p>O nó acumulado vira <b>filho</b> do novo. É isso que faz <code>a.b.c</code> significar <code>(a.b).c</code>: a associação à esquerda sai de graça do laço.</p><p>Repare também na precedência. <code>unario</code> chama <code>posfixo</code>, então o sufixo liga mais forte que o prefixo: <code>-a.b</code> é <code>-(a.b)</code>, e <code>!f(x)</code> nega o resultado da chamada. Para o contrário, parênteses: <code>(-a).b</code>.</p><p>Dentro de <code>[ ]</code> e de <code>( )</code> a gramática volta para <code>expr</code>, lá do topo. É recursão indireta, e é segura porque o <code>[</code> ou o <code>(</code> já foi consumido antes.</p>",
    "hints": [
     "Um <code>for (;;)</code> com um <code>if</code> para cada sufixo e um <code>else return no</code> no fim: o laço só para quando o próximo caractere não começa nenhum sufixo.",
@@ -2090,7 +1917,21 @@
    ],
    "summary": "Quatro operadores, dois níveis e nenhuma função por nível. Escreva o laço de <code>parseExpr(minBp)</code>, o coração do parser de Pratt, e devolva a árvore como S-expressão: <code>1 + 2 * 3</code> vira <code>(+ 1 (* 2 3))</code>.",
    "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\n(* a gramática não diz quem liga mais forte: quem diz é a tabela INFIX *)\nexpr     = operando { ( \"+\" | \"-\" | \"*\" | \"/\" ) operando } ;\noperando = numero | \"(\" expr \")\" ;\nnumero   = digito { digito } ;\ndigito   = \"0\"..\"9\" ;",
-   "returns": "A árvore como S-expressão, num texto: cada nó é <code>(operador esquerda direita)</code> e um número é ele mesmo.<pre class=\"src\">1 + 2 * 3     → \"(+ 1 (* 2 3))\"\n8 - 3 - 2     → \"(- (- 8 3) 2)\"\n(1 + 2) * 3   → \"(* (+ 1 2) 3)\"</pre>O parêntese não vira nó: só muda quem fica com quem. A função <code>node</code> do código inicial monta o texto.",
+   "returns": "A árvore como S-expressão, num texto: cada nó é <code>(operador esquerda direita)</code> e um número é ele mesmo. O parêntese não vira nó: só muda quem fica com quem. A função <code>node</code> do código inicial monta o texto.",
+   "exemplos": [
+    [
+     "1 + 2 * 3",
+     "\"(+ 1 (* 2 3))\""
+    ],
+    [
+     "8 - 3 - 2",
+     "\"(- (- 8 3) 2)\""
+    ],
+    [
+     "(1 + 2) * 3",
+     "\"(* (+ 1 2) 3)\""
+    ]
+   ],
    "theory": "<p>Cada operador tem dois números. O <b>lbp</b> (<i>left binding power</i>) diz com que força ele puxa a expressão à sua esquerda; o <b>rbp</b>, com que força puxa a da direita. Na tabela, <code>'+': [10, 11]</code>.</p><p><code>parseExpr(minBp)</code> lê um operando (o <b>nud</b>) e depois entra num laço. A cada volta, espia o próximo operador e faz uma pergunta só: ele puxa para a esquerda com pelo menos <code>minBp</code>?</p><pre class=\"src\">function parseExpr(minBp: number): string {\n  let left = nud();\n  for (;;) {\n    const op = peekOp();\n    const bp = op ? INFIX[op] : undefined;\n    if (!bp || bp[0] &lt; minBp) break;   // fraco demais: devolve\n    s.next();\n    left = led(op, left);               // op venceu: vira pai de left\n  }\n  return left;\n}</pre><p>Se sim, ele fica com o <code>left</code> e o <b>led</b> lê o lado direito chamando <code>parseExpr(rbp)</code>. Se não, a chamada devolve o que montou e quem a chamou decide. O <code>minBp</code> de uma chamada é o rbp do operador que ficou esperando à esquerda: o teste é sempre o operador da esquerda contra o da direita.</p><p>Em <code>1 + 2 * 3</code>, o <code>+</code> chama <code>parseExpr(11)</code>. Lá dentro o <code>*</code> chega com lbp 20, ganha, e o <code>2</code> fica com ele. Em <code>8 - 3 - 2</code>, o segundo <code>-</code> chega com lbp 10 numa chamada de minBp 11, perde, e a chamada devolve só o <code>3</code>: por isso o rbp é 11 e não 10. A associação à esquerda sai desse +1.</p>",
    "hints": [
     "O laço tem três passos: espiar com <code>peekOp()</code>, comparar <code>INFIX[op][0]</code> com <code>minBp</code> e, se o operador vencer, consumir com <code>s.next()</code> e trocar <code>left</code> pelo que <code>led(op, left)</code> devolver.",
@@ -2254,7 +2095,21 @@
    ],
    "summary": "Acrescente a potência, que associa à direita (<code>2 ^ 3 ^ 2</code> é <code>2 ^ (3 ^ 2)</code>), e o menos prefixo, que fica entre <code>*</code> e <code>^</code>: <code>-2 ^ 2</code> é <code>-(2 ^ 2)</code>, mas <code>-2 * 3</code> é <code>(-2) * 3</code>. O laço não muda.",
    "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\n(* quem liga mais forte: ^ (31, 30), - prefixo (25), * / (20, 21), + - (10, 11) *)\nexpr     = operando { ( \"+\" | \"-\" | \"*\" | \"/\" | \"^\" ) operando } ;\noperando = \"-\" operando | numero | \"(\" expr \")\" ;\nnumero   = digito { digito } ;\ndigito   = \"0\"..\"9\" ;",
-   "returns": "A árvore como S-expressão. O menos prefixo tem um filho só:<pre class=\"src\">2 ^ 3 ^ 2   → \"(^ 2 (^ 3 2))\"\n-2 ^ 2      → \"(- (^ 2 2))\"\n-2 * 3      → \"(* (- 2) 3)\"</pre>",
+   "returns": "A árvore como S-expressão. O menos prefixo tem um filho só.",
+   "exemplos": [
+    [
+     "2 ^ 3 ^ 2",
+     "\"(^ 2 (^ 3 2))\""
+    ],
+    [
+     "-2 ^ 2",
+     "\"(- (^ 2 2))\""
+    ],
+    [
+     "-2 * 3",
+     "\"(* (- 2) 3)\""
+    ]
+   ],
    "theory": "<p>A associação mora no par. Com <code>[10, 11]</code>, o rbp é maior que o lbp: o próximo operador igual perde para a chamada de dentro, e a árvore cresce para a esquerda. Inverta o par e a árvore cresce para a direita:</p><pre class=\"src\">'^': [31, 30]    // rbp menor que lbp: associa à direita</pre><p>Em <code>2 ^ 3 ^ 2</code>, o primeiro <code>^</code> chama <code>parseExpr(30)</code>. O segundo chega com lbp 31, que é maior que 30, e fica lá dentro, com o <code>3</code>.</p><p>O prefixo não tem nada à esquerda, então ele não é um led: é um <b>nud</b>. O nud do <code>-</code> consome o sinal e lê o operando com <code>parseExpr(25)</code>:</p><pre class=\"src\">if (s.match('-')) return node('-', parseExpr(25));</pre><p>O 25 decide tudo. Dentro dessa chamada, o <code>^</code> (lbp 31) entra e o <code>*</code> (lbp 20) não: <code>-2 ^ 2</code> é <code>(- (^ 2 2))</code> e <code>-2 * 3</code> é <code>(* (- 2) 3)</code>. O mesmo <code>-</code> tem um nud (prefixo) e um led (subtração); quem escolhe é a posição em que ele aparece.</p>",
    "hints": [
     "Na tabela <code>INFIX</code>, <code>'^': [31, 30]</code>. Mais nada muda no laço nem no led.",
@@ -2405,17 +2260,32 @@
     "nud",
     "led"
    ],
-   "summary": "Tire os operadores de dentro do parser. Cada token ganha, numa tabela, o que faz no começo de uma expressão (<code>NUD</code>) e o que faz depois dela (<code>LED</code>). O laço não muda mais: acrescentar <code>%</code> ou o <code>!</code> de negação é uma linha de registro.",
+   "summary": "Tire os operadores de dentro do parser. Cada token ganha, numa tabela, o que faz no começo de uma expressão (<code>NUD</code>) e o que faz depois dela (<code>LED</code>). O laço só pergunta à tabela se continua, e não muda mais: acrescentar <code>%</code> ou o <code>!</code> de negação é uma linha de registro.",
    "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\n(* ^ (31, 30); - e ! prefixos (25); * / % (20, 21); + - (10, 11) *)\nexpr     = operando { ( \"+\" | \"-\" | \"*\" | \"/\" | \"%\" | \"^\" ) operando } ;\noperando = ( \"-\" | \"!\" ) operando | numero | \"(\" expr \")\" ;\nnumero   = digito { digito } ;\ndigito   = \"0\"..\"9\" ;",
-   "returns": "A árvore como S-expressão, com os prefixos de um filho só:<pre class=\"src\">!1 + 2      → \"(+ (! 1) 2)\"\n7 % 4 % 2   → \"(% (% 7 4) 2)\"\n-2 ^ 2      → \"(- (^ 2 2))\"</pre>",
+   "returns": "A árvore como S-expressão, com os prefixos de um filho só.",
+   "exemplos": [
+    [
+     "!1 + 2",
+     "\"(+ (! 1) 2)\""
+    ],
+    [
+     "7 % 4 % 2",
+     "\"(% (% 7 4) 2)\""
+    ],
+    [
+     "-2 ^ 2",
+     "\"(- (^ 2 2))\""
+    ]
+   ],
    "theory": "<p>Nos dois exercícios anteriores, o <code>nud</code> e o <code>led</code> eram funções com um <code>if</code> por operador. Pratt propôs outra coisa: guardar a função <b>no token</b>. Cada símbolo tem até duas entradas, uma em <code>NUD</code> (o que ele faz no começo de uma expressão) e outra em <code>LED</code> (o que faz depois de uma expressão pronta, junto com o lbp):</p><pre class=\"src\">LED['+'] = { lbp: 10, led: (left) =&gt; node('+', left, parseExpr(11)) };\nNUD['-'] = () =&gt; node('-', parseExpr(25));</pre><p>O laço só consulta as tabelas, e o <code>-</code> aparece nas duas: nud de prefixo, led de subtração. Escrever duas funções de registro, <code>prefix(op, rbp)</code> e <code>infix(op, lbp, rbp)</code>, deixa a gramática de expressões inteira numa lista de linhas no topo do arquivo. É o desenho do artigo de Pratt de 1973, e o do parser de JavaScript de Douglas Crockford.</p>",
    "hints": [
     "<code>prefix</code> registra uma função em <code>NUD[op]</code> que lê o operando com <code>parseExpr(rbp)</code> e devolve <code>node(op, operando)</code>.",
-    "<code>infix</code> registra <code>LED[op] = { lbp, led: (left) =&gt; node(op, left, parseExpr(rbp)) }</code>. O laço já lê <code>entry.lbp</code> e chama <code>entry.led(left, at)</code>.",
+    "<code>infix</code> registra <code>LED[op] = { lbp, led: (left) =&gt; node(op, left, parseExpr(rbp)) }</code>. O laço chama essa função em <code>entry.led(left, at)</code>.",
+    "O laço para por dois motivos: o próximo token não tem led, e então <code>entry</code> é <code>undefined</code>, ou tem e prende menos que <code>minBp</code>. É a comparação dos dois exercícios anteriores, agora com o número lido da tabela.",
     "Os registros no topo já estão escritos. Se nada funciona, confira se as funções que você registrou chamam <code>parseExpr</code> com o rbp, não com o lbp."
    ],
    "sample": "!(1 + 2) % 3 ^ -2",
-   "starter": "let s: Scanner;\n\n// nud: recebe o token que abriu a expressão\ntype Nud = (tok: string) => string;\n// led: recebe a expressão da esquerda e a posição do operador\ntype Led = (left: string, at: number) => string;\n\nconst NUD: Record<string, Nud> = {};\nconst LED: Record<string, { lbp: number; led: Led }> = {};\n\nfunction node(...parts: string[]): string {\n  return '(' + parts.join(' ') + ')';\n}\n\nfunction prefix(op: string, rbp: number) {\n  // TODO: registre em NUD[op] uma função que lê o operando com parseExpr(rbp)\n}\n\nfunction infix(op: string, lbp: number, rbp: number) {\n  // TODO: registre em LED[op] o lbp e uma função que lê o lado direito com parseExpr(rbp)\n}\n\n// a gramática de expressões inteira mora aqui\nNUD['num'] = (tok) => tok;\nNUD['('] = () => {\n  const inner = parseExpr(0);\n  s.skipWs();\n  s.expect(')');\n  return inner;\n};\ninfix('+', 10, 11); infix('-', 10, 11);\ninfix('*', 20, 21); infix('/', 20, 21); infix('%', 20, 21);\ninfix('^', 31, 30);\nprefix('-', 25); prefix('!', 25);\n\nfunction parse(src: string): string {\n  s = new Scanner(src);\n  const tree = parseExpr(0);\n  s.skipWs();\n  s.expectEnd();\n  return tree;\n}\n\nconst TOKEN = /[0-9]+|[-+*\\/%^!()]/;\n\n// o laço não conhece nenhum operador: tudo vem das tabelas\nfunction parseExpr(minBp: number): string {\n  s.skipWs();\n  const start = s.pos;\n  const tok = s.match(TOKEN);\n  const nud = tok === null ? undefined : NUD[/[0-9]/.test(tok) ? 'num' : tok];\n  if (!nud) s.error('esperava um operando', start);\n  let left = nud(tok);\n  for (;;) {\n    s.skipWs();\n    const at = s.pos;\n    const op = s.check(TOKEN);\n    const entry = op === null ? undefined : LED[op];\n    if (!entry || entry.lbp < minBp) break;\n    s.match(op);\n    left = entry.led(left, at);\n  }\n  return left;\n}\n",
+   "starter": "let s: Scanner;\n\n// nud: recebe o token que abriu a expressão\ntype Nud = (tok: string) => string;\n// led: recebe a expressão da esquerda e a posição do operador\ntype Led = (left: string, at: number) => string;\n\nconst NUD: Record<string, Nud> = {};\nconst LED: Record<string, { lbp: number; led: Led }> = {};\n\nfunction node(...parts: string[]): string {\n  return '(' + parts.join(' ') + ')';\n}\n\nfunction prefix(op: string, rbp: number) {\n  // TODO: registre em NUD[op] uma função que lê o operando com parseExpr(rbp)\n}\n\nfunction infix(op: string, lbp: number, rbp: number) {\n  // TODO: registre em LED[op] o lbp e uma função que lê o lado direito com parseExpr(rbp)\n}\n\n// a gramática de expressões inteira mora aqui\nNUD['num'] = (tok) => tok;\nNUD['('] = () => {\n  const inner = parseExpr(0);\n  s.skipWs();\n  s.expect(')');\n  return inner;\n};\ninfix('+', 10, 11); infix('-', 10, 11);\ninfix('*', 20, 21); infix('/', 20, 21); infix('%', 20, 21);\ninfix('^', 31, 30);\nprefix('-', 25); prefix('!', 25);\n\nfunction parse(src: string): string {\n  s = new Scanner(src);\n  const tree = parseExpr(0);\n  s.skipWs();\n  s.expectEnd();\n  return tree;\n}\n\nconst TOKEN = /[0-9]+|[-+*\\/%^!()]/;\n\n// o laço não conhece nenhum operador: tudo vem das tabelas\nfunction parseExpr(minBp: number): string {\n  s.skipWs();\n  const start = s.pos;\n  const tok = s.match(TOKEN);\n  const nud = tok === null ? undefined : NUD[/[0-9]/.test(tok) ? 'num' : tok];\n  if (!nud) s.error('esperava um operando', start);\n  let left = nud(tok);\n  for (;;) {\n    s.skipWs();\n    const at = s.pos;\n    const op = s.check(TOKEN);\n    const entry = op === null ? undefined : LED[op];\n    // TODO: troque este break pela pergunta à tabela: o laço continua ou para?\n    break;\n    s.match(op);\n    left = entry.led(left, at);\n  }\n  return left;\n}\n",
    "solution": "let s: Scanner;\n\n// nud: recebe o token que abriu a expressão\ntype Nud = (tok: string) => string;\n// led: recebe a expressão da esquerda e a posição do operador\ntype Led = (left: string, at: number) => string;\n\nconst NUD: Record<string, Nud> = {};\nconst LED: Record<string, { lbp: number; led: Led }> = {};\n\nfunction node(...parts: string[]): string {\n  return '(' + parts.join(' ') + ')';\n}\n\nfunction prefix(op: string, rbp: number) {\n  NUD[op] = () => node(op, parseExpr(rbp));\n}\n\nfunction infix(op: string, lbp: number, rbp: number) {\n  LED[op] = { lbp, led: (left) => node(op, left, parseExpr(rbp)) };\n}\n\n// a gramática de expressões inteira mora aqui\nNUD['num'] = (tok) => tok;\nNUD['('] = () => {\n  const inner = parseExpr(0);\n  s.skipWs();\n  s.expect(')');\n  return inner;\n};\ninfix('+', 10, 11); infix('-', 10, 11);\ninfix('*', 20, 21); infix('/', 20, 21); infix('%', 20, 21);\ninfix('^', 31, 30);\nprefix('-', 25); prefix('!', 25);\n\nfunction parse(src: string): string {\n  s = new Scanner(src);\n  const tree = parseExpr(0);\n  s.skipWs();\n  s.expectEnd();\n  return tree;\n}\n\nconst TOKEN = /[0-9]+|[-+*\\/%^!()]/;\n\n// o laço não conhece nenhum operador: tudo vem das tabelas\nfunction parseExpr(minBp: number): string {\n  s.skipWs();\n  const start = s.pos;\n  const tok = s.match(TOKEN);\n  const nud = tok === null ? undefined : NUD[/[0-9]/.test(tok) ? 'num' : tok];\n  if (!nud) s.error('esperava um operando', start);\n  let left = nud(tok);\n  for (;;) {\n    s.skipWs();\n    const at = s.pos;\n    const op = s.check(TOKEN);\n    const entry = op === null ? undefined : LED[op];\n    if (!entry || entry.lbp < minBp) break;\n    s.match(op);\n    left = entry.led(left, at);\n  }\n  return left;\n}\n",
    "tests": [
     {
@@ -2571,7 +2441,29 @@
    ],
    "summary": "Um led não precisa ler um lado direito. O fatorial <code>x!</code> não lê nada; a chamada <code>f(x, y)</code> lê uma lista e exige <code>)</code>; o índice <code>a[i]</code> lê uma expressão e exige <code>]</code>; o membro <code>a.b</code> lê um nome. Registre os quatro na tabela de leds.",
    "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\n(* ( [ . com lbp 40; ! pós-fixo com 35; ^ (31, 30); - prefixo 25 *)\nexpr     = operando { ( \"+\" | \"-\" | \"*\" | \"/\" | \"^\" ) operando } ;\noperando = \"-\" operando | posfixo ;\nposfixo  = primario { \"!\" | \".\" nome | \"[\" expr \"]\" | \"(\" [ expr { \",\" expr } ] \")\" } ;\nprimario = numero | nome | \"(\" expr \")\" ;\nnome     = letra { letra | digito } ;\nnumero   = digito { digito } ;\nletra    = \"a\"..\"z\" | \"A\"..\"Z\" | \"_\" ;\ndigito   = \"0\"..\"9\" ;",
-   "returns": "A árvore como S-expressão, no formato do capítulo Pratt:<pre class=\"src\">x!            → \"(x !)\"\nf(1, y)       → \"(call f 1 y)\"\na[i]          → \"(idx a i)\"\na.b           → \"(. a b)\"\na.b[0](x).c   → \"(. (call (idx (. a b) 0) x) c)\"</pre>",
+   "returns": "A árvore como S-expressão, no formato do capítulo Pratt.",
+   "exemplos": [
+    [
+     "x!",
+     "\"(x !)\""
+    ],
+    [
+     "f(1, y)",
+     "\"(call f 1 y)\""
+    ],
+    [
+     "a[i]",
+     "\"(idx a i)\""
+    ],
+    [
+     "a.b",
+     "\"(. a b)\""
+    ],
+    [
+     "a.b[0](x).c",
+     "\"(. (call (idx (. a b) 0) x) c)\""
+    ]
+   ],
    "theory": "<p>O led recebe o <code>left</code> pronto e pode fazer o que quiser antes de devolver o nó. O de um binário lê o lado direito com <code>parseExpr(rbp)</code>. O do fatorial não lê nada:</p><pre class=\"src\">LED['!'] = { lbp: 35, led: (left) =&gt; node(left, '!') };</pre><p>O da chamada lê argumentos separados por vírgula, cada um com <code>parseExpr(0)</code>, e exige o <code>)</code>. O zero é de propósito: dentro dos parênteses tudo cabe, até outra chamada. O do índice lê <code>parseExpr(0)</code> e exige <code>]</code>. O do membro lê um nome, sem chamar <code>parseExpr</code>.</p><p>O <code>(</code> aparece de novo nas duas tabelas: como nud, agrupa; como led, chama. O lbp alto (40) faz a chamada e o acesso ligarem mais que tudo, então <code>-f(x)</code> é <code>(- (call f x))</code> e <code>a.b.c</code> se aninha para a esquerda sem esforço. Nenhum led tem rbp: o pós-fixo não tem lado direito para disputar.</p>",
    "hints": [
     "<code>postfix(op, lbp)</code> é como <code>infix</code>, mas o led só devolve <code>node(left, op)</code>.",
@@ -2786,7 +2678,21 @@
    ],
    "summary": "Três leds com regras próprias. O ternário <code>a ? b : c</code> lê o meio com tudo e exige <code>:</code>; a atribuição <code>a = b = c</code> associa à direita e só aceita um nome à esquerda; as comparações não encadeiam: <code>a &lt; b &lt; c</code> é erro.",
    "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\n(* = (2, 1); ? (4, 3); comparações (6, 7); + - (10, 11); * / (20, 21); - prefixo 25 *)\nexpr       = ternario [ \"=\" expr ] ;      (* à esquerda do \"=\", só um nome *)\nternario   = comparacao [ \"?\" expr \":\" ternario ] ;\ncomparacao = soma [ ( \"==\" | \"!=\" | \"<=\" | \">=\" | \"<\" | \">\" ) soma ] ;\nsoma       = operando { ( \"+\" | \"-\" | \"*\" | \"/\" ) operando } ;\noperando   = \"-\" operando | numero | nome | \"(\" expr \")\" ;\nnome       = letra { letra | digito } ;\nnumero     = digito { digito } ;\nletra      = \"a\"..\"z\" | \"A\"..\"Z\" | \"_\" ;\ndigito     = \"0\"..\"9\" ;",
-   "returns": "A árvore como S-expressão:<pre class=\"src\">a ? b : c ? d : e   → \"(? a b (? c d e))\"\na = b = 1 + 2       → \"(= a (= b (+ 1 2)))\"\nx = a &lt; b ? 1 : 2   → \"(= x (? (&lt; a b) 1 2))\"</pre>Rejeite com a posição do problema: <code>1 = 2</code> na posição do <code>=</code> (2), <code>a &lt; b &lt; c</code> na do segundo <code>&lt;</code> (6).",
+   "returns": "A árvore como S-expressão. Rejeite com a posição do problema: <code>1 = 2</code> na posição do <code>=</code> (2), <code>a &lt; b &lt; c</code> na do segundo <code>&lt;</code> (6).",
+   "exemplos": [
+    [
+     "a ? b : c ? d : e",
+     "\"(? a b (? c d e))\""
+    ],
+    [
+     "a = b = 1 + 2",
+     "\"(= a (= b (+ 1 2)))\""
+    ],
+    [
+     "x = a < b ? 1 : 2",
+     "\"(= x (? (< a b) 1 2))\""
+    ]
+   ],
    "theory": "<p>O <b>ternário</b> é um led que lê duas expressões. O meio fica entre <code>?</code> e <code>:</code>, delimitado dos dois lados, então é lido com <code>parseExpr(0)</code>: cabe até uma atribuição. O fim é lido com o rbp do <code>?</code>, que é 3, menor que o lbp 4: outro <code>?</code> no fim fica lá dentro, e o ternário associa à direita.</p><pre class=\"src\">LED['?'] = { lbp: 4, led: (left) =&gt; {\n  const then = parseExpr(0);\n  s.skipWs();\n  s.expect(':');\n  return node('?', left, then, parseExpr(3));\n} };</pre><p>A <b>atribuição</b> é <code>[2, 1]</code>, a força mais baixa da tabela, e associa à direita. Antes de ler o valor, o led confere o alvo: <code>1 = 2</code> é um erro de sintaxe, apontado no <code>=</code>. A posição chega no segundo argumento do led.</p><p>As <b>comparações</b> são <code>[6, 7]</code>, mas não podem encadear. Depois de ler o lado direito, o led olha o próximo token: se for outra comparação, é erro. Nem toda linguagem decide assim: Python lê <code>a &lt; b &lt; c</code> como <code>a &lt; b and b &lt; c</code>, e C e JavaScript comparam o booleano com <code>c</code>.</p>",
    "hints": [
     "Para conferir o alvo da atribuição, basta saber se <code>left</code> é um nome: <code>/^[A-Za-z_]\\w*$/.test(left)</code>. Se não for, <code>s.error('...', at)</code>.",
@@ -2969,7 +2875,21 @@
    ],
    "summary": "O algoritmo de Dijkstra (1961) resolve a mesma precedência sem nenhuma chamada recursiva: uma pilha de operandos, outra de operadores. Use a tabela de pares do Pratt e escreva a regra que decide quando o operador do topo sai da pilha.",
    "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\n(* ^ (31, 30); - prefixo 25; * / (20, 21); + - (10, 11) *)\nexpr     = operando { ( \"+\" | \"-\" | \"*\" | \"/\" | \"^\" ) operando } ;\noperando = \"-\" operando | numero | \"(\" expr \")\" ;\nnumero   = digito { digito } ;\ndigito   = \"0\"..\"9\" ;",
-   "returns": "A mesma árvore do exercício “Direita e prefixo”, como S-expressão:<pre class=\"src\">1 + 2 * 3   → \"(+ 1 (* 2 3))\"\n-2 ^ 2      → \"(- (^ 2 2))\"\n2 ^ 3 ^ 2   → \"(^ 2 (^ 3 2))\"</pre>",
+   "returns": "A mesma árvore do exercício “Direita e prefixo”, como S-expressão.",
+   "exemplos": [
+    [
+     "1 + 2 * 3",
+     "\"(+ 1 (* 2 3))\""
+    ],
+    [
+     "-2 ^ 2",
+     "\"(- (^ 2 2))\""
+    ],
+    [
+     "2 ^ 3 ^ 2",
+     "\"(^ 2 (^ 3 2))\""
+    ]
+   ],
    "theory": "<p>O shunting-yard lê os tokens da esquerda para a direita. Operandos vão para uma pilha; operadores, para outra. Ao chegar um operador binário, a pergunta é a do Pratt, feita ao contrário: o operador do topo da pilha fica com o operando do meio, ou o recém-chegado fica com ele?</p><pre class=\"src\">// o topo sai se puxa para a direita mais forte do que op puxa para a esquerda\nwhile (topo.rbp &gt; INFIX[op][0]) reduce();</pre><p>Sair é <code>reduce()</code>: o operador do topo pega os operandos do topo e vira um nó na pilha de operandos. Com <code>+</code> no topo (rbp 11) e chegando outro <code>+</code> (lbp 10), 11 &gt; 10: o primeiro sai, e a árvore cresce para a esquerda. Com <code>^</code> no topo (rbp 30) e chegando outro <code>^</code> (lbp 31), o topo fica: associa à direita. É a mesma tabela, com a mesma comparação, sem pilha de chamadas.</p><p>O <code>(</code> entra na pilha de operadores com rbp −1: nenhum operador consegue tirá-lo, só o <code>)</code>. O prefixo entra com o seu rbp, 25, e sai como um nó de um filho. A desvantagem aparece com <code>?:</code>, chamadas e índices: cada um vira um caso especial no laço, onde no Pratt seria só mais um led.</p>",
    "hints": [
     "A regra fica antes de empilhar o operador binário: <code>while (operators.length &gt; 0 &amp;&amp; top().rbp &gt; lbp) reduce();</code>",
@@ -3124,6 +3044,288 @@
      "Shunting yard algorithm",
      "https://en.wikipedia.org/wiki/Shunting_yard_algorithm",
      "O algoritmo passo a passo, com a versão que gera notação polonesa reversa."
+    ]
+   ]
+  },
+  {
+   "id": "operadores",
+   "mod": 3,
+   "title": "Tabela de precedência",
+   "concept": "parser de Pratt",
+   "tags": [
+    "Pratt",
+    "não associativo"
+   ],
+   "summary": "Sete níveis de precedência, operadores de dois caracteres, um ternário que associa à direita e comparações <b>não associativas</b>. Uma função por nível funciona, mas o laço do Pratt resolve os sete com uma tabela.",
+   "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\nexpr       = ou [ \"?\" expr \":\" expr ] ;\nou         = e { \"||\" e } ;\ne          = igualdade { \"&&\" igualdade } ;\nigualdade  = comparacao { ( \"==\" | \"!=\" ) comparacao } ;\ncomparacao = soma [ ( \"<=\" | \">=\" | \"<\" | \">\" ) soma ] ;\nsoma       = produto { ( \"+\" | \"-\" ) produto } ;\nproduto    = unario { ( \"*\" | \"/\" | \"%\" ) unario } ;\nunario     = ( \"!\" | \"-\" ) unario | primario ;\nprimario   = numero | \"true\" | \"false\" | \"(\" expr \")\" ;\nnumero     = digito { digito } ;\ndigito     = \"0\"..\"9\" ;",
+   "returns": "O valor (<code>number</code> ou <code>boolean</code>) com a semântica do JavaScript, sendo que <code>==</code> se comporta como <code>===</code> e <code>!=</code> como <code>!==</code>. <code>1 &lt; 2 &lt; 3</code> precisa ser <b>rejeitado</b>: a regra <code>comparacao</code> aceita no máximo um operador.",
+   "theory": "<p>Uma função por nível dá sete funções quase iguais. O laço dos exercícios anteriores troca todas por uma só. Aqui ele aparece na forma mais curta, chamada <b>precedence climbing</b>: a tabela guarda um número por operador, e não um par.</p><pre class=\"src\">function parseExpr(minBp: number): Valor {\n  let left = nud();\n  for (;;) {\n    const op = espiaOp();\n    if (!op || BP[op] &lt; minBp) break;\n    s.match(op);\n    const right = parseExpr(BP[op] + 1);   // +1: associa à esquerda\n    left = aplica(op, left, right);\n  }\n  return left;\n}</pre><p>O par continua lá: o lbp é <code>BP[op]</code>, e o rbp, <code>BP[op] + 1</code>. É assim no Crockford e no clox. <code>nud()</code> lê o que abre uma expressão; o led é o corpo do laço depois de consumir o operador. Associar à direita é chamar <code>parseExpr(BP[op])</code>, sem o <code>+1</code>. E a comparação não associativa? Depois de aplicar uma comparação, se o próximo operador do mesmo laço também for de comparação, é erro.</p><p>Ao casar operadores, tente os de dois caracteres primeiro (<code>&lt;=</code> antes de <code>&lt;</code>): é a regra do <b>maior casamento</b>.</p>",
+   "hints": [
+    "A RegExp <code>OP</code> do código inicial já lista os operadores longos primeiro. <code>s.check(OP)</code> devolve o operador sem consumir.",
+    "O ternário é um operador infixo especial: ao ver <code>?</code>, leia <code>parseExpr(0)</code>, exija <code>:</code> e leia o ramo final com <code>parseExpr(BP['?'])</code>, sem <code>+1</code>.",
+    "Prefixos: <code>!</code> e <code>-</code> leem o operando com <code>parseExpr(8)</code>, que é mais forte que todos os infixos e por isso não engole nenhum deles."
+   ],
+   "sample": "1 + 2 * 3 == 7 ? -4 : 0",
+   "starter": "let s: Scanner;\n\n// o resultado pode ser um número ou um booleano\ntype Valor = number | boolean;\n\nfunction parse(src: string): Valor {\n  s = new Scanner(src);\n  const v = parseExpr(0);\n  s.skipWs();\n  s.expectEnd();\n  return v;\n}\n\n// binding power de cada operador infixo: maior = liga mais forte\nconst BP = {\n  '?': 1, '||': 2, '&&': 3, '==': 4, '!=': 4,\n  '<': 5, '>': 5, '<=': 5, '>=': 5,\n  '+': 6, '-': 6, '*': 7, '/': 7, '%': 7,\n};\nconst OP = /\\|\\||&&|==|!=|<=|>=|[<>+\\-*\\/%?]/;\n\nfunction espiaOp(): string | null {\n  s.skipWs();\n  return s.check(OP);          // o operador, sem consumir (ou null)\n}\n\nfunction parseExpr(minBp: number): Valor {\n  let left = nud();\n  for (;;) {\n    const op = espiaOp();\n    if (!op || BP[op] < minBp) break;\n    s.match(op);\n    // TODO: ternário \"?\" (leia parseExpr(0), exija \":\", leia o ramo final)\n    // TODO: comparação não associativa\n    const right = parseExpr(BP[op] + 1);\n    left = aplica(op, left, right);\n  }\n  return left;\n}\n\nfunction nud(): Valor {\n  s.skipWs();\n  // TODO: \"!\" e \"-\" unários, \"true\", \"false\", \"(\" expr \")\"\n  return Number(s.expect(/[0-9]+/, 'um valor'));\n}\n\nfunction aplica(op: string, a: any, b: any): Valor {\n  switch (op) {\n    case '||': return a || b;    case '&&': return a && b;\n    case '==': return a === b;   case '!=': return a !== b;\n    case '<':  return a < b;     case '>':  return a > b;\n    case '<=': return a <= b;    case '>=': return a >= b;\n    case '+':  return a + b;     case '-':  return a - b;\n    case '*':  return a * b;     case '/':  return a / b;\n    case '%':  return a % b;\n  }\n}\n",
+   "solution": "let s: Scanner;\n\n// o resultado pode ser um número ou um booleano\ntype Valor = number | boolean;\n\nfunction parse(src: string): Valor {\n  s = new Scanner(src);\n  const v = parseExpr(0);\n  s.skipWs();\n  s.expectEnd();\n  return v;\n}\n\nconst BP = {\n  '?': 1, '||': 2, '&&': 3, '==': 4, '!=': 4,\n  '<': 5, '>': 5, '<=': 5, '>=': 5,\n  '+': 6, '-': 6, '*': 7, '/': 7, '%': 7,\n};\nconst OP = /\\|\\||&&|==|!=|<=|>=|[<>+\\-*\\/%?]/;\nconst CMP = new Set(['<', '>', '<=', '>=']);\n\nfunction espiaOp(): string | null {\n  s.skipWs();\n  return s.check(OP);\n}\n\nfunction parseExpr(minBp: number): Valor {\n  let left = nud();\n  let ultimaFoiCmp = false;\n  for (;;) {\n    const op = espiaOp();\n    if (!op || BP[op] < minBp) break;\n    const pos = s.pos;\n    s.match(op);\n    if (op === '?') {\n      const sim = parseExpr(0);\n      s.skipWs();\n      s.expect(':');\n      const nao = parseExpr(BP['?']);          // sem +1: associa à direita\n      left = left ? sim : nao;\n      continue;\n    }\n    if (CMP.has(op) && ultimaFoiCmp) s.error('comparações não são associativas: use parênteses', pos);\n    ultimaFoiCmp = CMP.has(op);\n    const right = parseExpr(BP[op] + 1);\n    left = aplica(op, left, right);\n  }\n  return left;\n}\n\nfunction nud(): Valor {\n  s.skipWs();\n  if (s.match('!')) return !parseExpr(8);\n  if (s.match('-')) return -parseExpr(8);\n  if (s.match('(')) {\n    const v = parseExpr(0);\n    s.skipWs();\n    s.expect(')');\n    return v;\n  }\n  if (s.match('true')) return true;\n  if (s.match('false')) return false;\n  return Number(s.expect(/[0-9]+/, 'um valor'));\n}\n\nfunction aplica(op: string, a: any, b: any): Valor {\n  switch (op) {\n    case '||': return a || b;    case '&&': return a && b;\n    case '==': return a === b;   case '!=': return a !== b;\n    case '<':  return a < b;     case '>':  return a > b;\n    case '<=': return a <= b;    case '>=': return a >= b;\n    case '+':  return a + b;     case '-':  return a - b;\n    case '*':  return a * b;     case '/':  return a / b;\n    case '%':  return a % b;\n  }\n}\n",
+   "tests": [
+    {
+     "in": "1 + 2 * 3 == 7",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "1 < 2 && 2 < 3",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "true || true && false",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "10 % 4 * 2",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "3 - 1 - 1",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "-(3 - 5) >= 2",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "!true || 1 > 0",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "!!false",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "1 == 1 == true",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "1 <= 1 && !(2 >= 3)",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "2 > 1 ? 10 : 20",
+     "out": 10,
+     "outShort": "10",
+     "outPretty": "10"
+    },
+    {
+     "in": "false ? 1 : false ? 2 : 3",
+     "out": 3,
+     "outShort": "3",
+     "outPretty": "3"
+    },
+    {
+     "in": "true ? false ? 1 : 2 : 3",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
+     "in": "1 != 2",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "(1 + 2) * 3 % 5",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "8 / 2 / 2",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
+     "in": "true ? 1 : false ? 2 : 3",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "1 < 2 == true",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "2 == 2 > 1",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "1 == true",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "0 != false",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "(1 < 2) < 3",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "7 % 4 % 2",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "2 - -2",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "!(1 > 2) && !false",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "-1 + 2",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "!0 < 2",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "!2 == 3",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "1 == 2 < 3",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "0 || 5",
+     "out": 5,
+     "outShort": "5",
+     "outPretty": "5"
+    },
+    {
+     "in": "2 && 3",
+     "out": 3,
+     "outShort": "3",
+     "outPretty": "3"
+    },
+    {
+     "in": "1 < 2 < 3",
+     "reject": true
+    },
+    {
+     "in": "1 >= 2 > 3",
+     "reject": true
+    },
+    {
+     "in": "1 +",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "? 1 : 2",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "true ? 1",
+     "reject": true,
+     "pos": 8
+    },
+    {
+     "in": "true ? 1 2",
+     "reject": true,
+     "pos": 9
+    },
+    {
+     "in": "1 = 1",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 2",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "(1",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1 <> 2",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "&& true",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "",
+     "reject": true,
+     "pos": 0
+    }
+   ],
+   "nivel": 3,
+   "mundo": "É a técnica que os parsers escritos à mão usam para expressões binárias. O Clang, o compilador de Go e o do TypeScript têm um laço como este, guiado por uma tabela de precedência.",
+   "links": [
+    [
+     "Pratt Parsers: Expression Parsing Made Easy",
+     "https://journal.stuffwithstuff.com/2011/03/19/pratt-parsers-expression-parsing-made-easy/",
+     "O texto de Bob Nystrom que popularizou a técnica."
+    ],
+    [
+     "Simple but Powerful Pratt Parsing",
+     "https://matklad.github.io/2020/04/13/simple-but-powerful-pratt-parsing.html",
+     "Alex Kladov (rust-analyzer) explica o binding power dos dois lados do operador."
     ]
    ]
   },
@@ -3369,7 +3571,7 @@
    "grammar": "(* espaços (\" \", \\t, \\n, \\r) podem aparecer entre quaisquer tokens *)\njson      = valor ;\nvalor     = objeto | array | string | numero | \"true\" | \"false\" | \"null\" ;\nobjeto    = \"{\" [ membro { \",\" membro } ] \"}\" ;\nmembro    = string \":\" valor ;\narray     = \"[\" [ valor { \",\" valor } ] \"]\" ;\nstring    = '\"' { caractere | escape } '\"' ;\nescape    = \"\\\" ( '\"' | \"\\\" | \"/\" | \"b\" | \"f\" | \"n\" | \"r\" | \"t\" | \"u\" hex hex hex hex ) ;\ncaractere = ? qualquer caractere exceto aspas, barra invertida e controles ? ;\nnumero    = [ \"-\" ] ( \"0\" | \"1\"..\"9\" { digito } ) [ fracao ] [ expoente ] ;\nfracao    = \".\" digito { digito } ;\nexpoente  = ( \"e\" | \"E\" ) [ \"+\" | \"-\" ] digito { digito } ;\nhex       = digito | \"a\"..\"f\" | \"A\"..\"F\" ;\ndigito    = \"0\"..\"9\" ;",
    "returns": "O valor JavaScript equivalente, o mesmo que <code>JSON.parse</code> devolveria. Objetos são comparados sem levar em conta a ordem das chaves.",
    "fprelude": "const JSON=globalThis.JSON=__noJSON;",
-   "theory": "<p>Nada de novo em técnica: só tudo junto, sob uma especificação que não perdoa. Os pontos que costumam escapar:</p><ul><li><b>Espaços</b>: pule antes de cada token (ou depois de cada um), mas sempre do mesmo jeito.</li><li><b>Strings</b> são lidas caractere a caractere; <code>\\u00e9</code> vira <code>String.fromCharCode(parseInt('00e9', 16))</code>, que é <code>é</code>. Uma quebra de linha ou tab literal dentro da string é inválida (caractere de controle).</li><li><b>Números</b>: <code>01</code>, <code>1.</code>, <code>.5</code> e <code>+1</code> são inválidos. Reconheça seguindo a gramática e converta o trecho com <code>Number()</code>.</li><li><b>Objetos e arrays</b>: a decisão entre vazio e o primeiro item vem do lookahead, como nas listas do módulo anterior.</li><li><b>Chaves</b>: <code>obj[k] = v</code> falha quando <code>k</code> é <code>\"__proto__\"</code>, porque a atribuição troca o protótipo do objeto e a chave some. O <code>JSON.parse</code> cria uma propriedade própria; faça o mesmo com <code>Object.defineProperty(obj, k, { value: v, enumerable: true, writable: true, configurable: true })</code>.</li></ul>",
+   "theory": "<p>Nada de novo em técnica: só tudo junto, sob uma especificação que não perdoa. Os pontos que costumam escapar:</p><ul><li><b>Espaços</b>: pule antes de cada token (ou depois de cada um), mas sempre do mesmo jeito.</li><li><b>Strings</b> são lidas caractere a caractere; <code>\\u00e9</code> vira <code>String.fromCharCode(parseInt('00e9', 16))</code>, que é <code>é</code>. Uma quebra de linha ou tab literal dentro da string é inválida (caractere de controle).</li><li><b>Números</b>: <code>01</code>, <code>1.</code>, <code>.5</code> e <code>+1</code> são inválidos. Reconheça seguindo a gramática e converta o trecho com <code>Number()</code>.</li><li><b>Objetos e arrays</b>: a decisão entre vazio e o primeiro item vem do lookahead, como no exercício “Listas e erros precisos”.</li><li><b>Chaves</b>: <code>obj[k] = v</code> falha quando <code>k</code> é <code>\"__proto__\"</code>, porque a atribuição troca o protótipo do objeto e a chave some. O <code>JSON.parse</code> cria uma propriedade própria; faça o mesmo com <code>Object.defineProperty(obj, k, { value: v, enumerable: true, writable: true, configurable: true })</code>.</li></ul>",
    "hints": [
     "Estruture em <code>valor()</code>, <code>objeto()</code>, <code>array()</code>, <code>string()</code> e <code>numero()</code>, pulando espaços no início de <code>valor()</code> e ao redor de cada pontuação.",
     "Uma RegExp fiel à gramática resolve o número: <code>/-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?/</code>. Em <code>01</code> ela casa só o <code>0</code>, e quem rejeita é quem vem depois.",
@@ -3758,7 +3960,7 @@
    "summary": "Um subconjunto de SQL: palavras-chave sem diferenciar maiúsculas, <code>AND</code> ligando mais forte que <code>OR</code>, <code>IS [NOT] NULL</code> e cláusulas opcionais em ordem fixa. A saída é uma árvore com formato definido.",
    "grammar": "(* palavras-chave não diferenciam maiúsculas de minúsculas *)\nconsulta   = \"SELECT\" colunas \"FROM\" ident [ where ] [ order ] [ limit ] [ \";\" ] ;\ncolunas    = \"*\" | ident { \",\" ident } ;\nwhere      = \"WHERE\" cond ;\norder      = \"ORDER\" \"BY\" item { \",\" item } ;\nitem       = ident [ \"ASC\" | \"DESC\" ] ;\nlimit      = \"LIMIT\" inteiro ;\ncond       = conj { \"OR\" conj } ;\nconj       = neg { \"AND\" neg } ;\nneg        = \"NOT\" neg | \"(\" cond \")\" | comparacao ;\ncomparacao = operando ( opcmp operando | \"IS\" [ \"NOT\" ] \"NULL\" ) ;\nopcmp      = \"=\" | \"<>\" | \"!=\" | \"<=\" | \">=\" | \"<\" | \">\" ;\noperando   = ident | inteiro | texto ;\ntexto      = \"'\" { ? qualquer caractere exceto aspa simples ? | \"''\" } \"'\" ;\nident      = letra { letra | digito | \"_\" } ;  (* que não seja palavra-chave *)\ninteiro    = digito { digito } ;\nletra      = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigito     = \"0\"..\"9\" ;",
    "returns": "Um objeto com este formato (identificadores mantêm a grafia original):<pre class=\"src\">{\n  select: \"*\" ou [\"col\", ...],\n  from: \"tabela\",\n  where: null ou Cond,\n  orderBy: [{ col: \"nome\", dir: \"ASC\" ou \"DESC\" }],  // [] se ausente\n  limit: null ou número\n}\nCond = { op: \"OR\" | \"AND\", left: Cond, right: Cond }   // à esquerda\n     | { op: \"NOT\", expr: Cond }\n     | { op: \"=\", \"&lt;&gt;\", \"&lt;\", \"&gt;\", \"&lt;=\" ou \"&gt;=\", left: Op, right: Op }\n     | { op: \"IS NULL\" ou \"IS NOT NULL\", expr: Op }\nOp   = { col: \"idade\" } | { num: 18 } | { str: \"texto\" }</pre><code>!=</code> é normalizado para <code>\"&lt;&gt;\"</code>; <code>dir</code> padrão é <code>\"ASC\"</code>. Os testes conferem também a <b>posição</b> de vários erros: o início do token que não se encaixa (ou o fim do texto, se faltou alguma coisa).",
-   "theory": "<p>É o tipo de parser que mora dentro de um banco de dados. Três observações:</p><ul><li><b>Palavras-chave no lexer</b>: leia todo identificador com uma RegExp e só depois verifique se, em maiúsculas, ele pertence ao conjunto reservado. Assim <code>select</code>, <code>SELECT</code> e <code>SeLeCt</code> viram o mesmo token, e <code>selected</code> continua sendo um nome.</li><li><b>Precedência lógica</b>: <code>cond → conj → neg</code> é a mesma escada de <code>expr → termo → fator</code>. <code>NOT</code> faz o papel do menos unário.</li><li><b>Parênteses sem ambiguidade</b>: <code>(</code> só pode abrir uma condição agrupada, porque nenhum operando começa com <code>(</code>.</li></ul>",
+   "theory": "<p>É o tipo de parser que mora dentro de um banco de dados. Três observações:</p><ul><li><b>Palavras-chave no lexer</b>: leia todo identificador com uma RegExp e só depois verifique se, em maiúsculas, ele pertence ao conjunto reservado. Assim <code>select</code>, <code>SELECT</code> e <code>SeLeCt</code> viram o mesmo token, e <code>selected</code> continua sendo um nome.</li><li><b>Precedência lógica</b>: <code>cond</code> chama <code>conj</code>, que chama <code>neg</code>. É a mesma escada em que <code>expr</code> chama <code>termo</code>, que chama <code>fator</code>. <code>NOT</code> faz o papel do menos unário.</li><li><b>Parênteses sem ambiguidade</b>: <code>(</code> só pode abrir uma condição agrupada, porque nenhum operando começa com <code>(</code>.</li></ul>",
    "hints": [
     "Tokens sugeridos: <code>kw</code> (valor em maiúsculas), <code>ident</code>, <code>num</code>, <code>str</code> (já sem aspas e com <code>''</code> convertido em <code>'</code>) e <code>op</code>.",
     "As cláusulas opcionais viram uma sequência de <code>if</code>s: <code>if (ts.match('kw', 'WHERE')) where = cond();</code>, depois ORDER, depois LIMIT. A ordem fixa vem de graça.",
@@ -4484,8 +4686,39 @@
    ],
    "summary": "Expressões regulares também têm gramática, e um parser por trás. O detalhe curioso: em <code>ab|c*</code> a concatenação <b>não tem operador</b>; ela é só uma coisa depois da outra. Transforme o padrão em árvore.",
    "grammar": "(* especiais: ( ) [ ] | * + ? . \\ ^ $   Todo o resto é literal, inclusive o espaço *)\n(* na classe, \"-\" logo depois de um cchar sempre abre uma faixa *)\nregex    = alt ;\nalt      = concat { \"|\" concat } ;\nconcat   = { repet } ;\nrepet    = atomo [ \"*\" | \"+\" | \"?\" ] ;\natomo    = \"(\" alt \")\" | classe | \".\" | \"\\\" qualquer | literal ;\nclasse   = \"[\" [ \"^\" ] faixa { faixa } \"]\" ;\nfaixa    = cchar [ \"-\" cchar ] ;\ncchar    = \"\\\" qualquer | ? qualquer caractere exceto ] e \\ ? ;\nliteral  = ? qualquer caractere que não seja especial ? ;\nqualquer = ? qualquer caractere ? ;",
-   "returns": "Uma árvore com estes nós:<pre class=\"src\">a        → { lit: \"a\" }\n.        → { ponto: true }\n[a-z_]   → { classe: [[\"a\", \"z\"], [\"_\", \"_\"]], neg: false }\n[^0-9]   → { classe: [[\"0\", \"9\"]], neg: true }\nx*       → { rep: X, quant: \"*\" }      // também \"+\" e \"?\"\nab       → { seq: [A, B] }\na|b      → { alt: [A, B] }</pre>Parênteses só agrupam: <code>(a)</code> é <code>{ lit: \"a\" }</code>. Uma sequência de <b>um</b> item é o próprio item, e a sequência vazia é <code>{ seq: [] }</code>; o mesmo vale para <code>alt</code> com uma opção só. O escape <code>\\d</code> vale <code>[0-9]</code>; qualquer outro <code>\\x</code> é o literal <code>x</code>. Dentro da classe não há exceção: <code>[\\d]</code> é só a letra <code>d</code>. Um <code>-</code> logo depois de um caractere da classe sempre abre uma faixa: em <code>[a-]</code> falta o outro lado, e o erro fica no <code>]</code>. No começo, como em <code>[-a]</code>, ele é um caractere comum. Em <code>[z-a]</code> a faixa está invertida: rejeite.",
-   "theory": "<p>A escada de precedência é a de sempre, com três degraus: <code>alt</code> (o <code>|</code>, o mais fraco), <code>concat</code> e <code>repet</code> (o quantificador, o mais forte). Por isso <code>ab*</code> repete só o <code>b</code>, e <code>a|bc</code> é <code>a</code> <i>ou</i> <code>bc</code>. É <code>expr → termo → fator</code> com outros nomes.</p><p>A novidade está em <code>concat = { repet }</code>: não existe um símbolo entre os itens para o laço consumir. A pergunta do laço deixa de ser “veio o operador?” e passa a ser <b>“o próximo caractere pode começar um átomo?”</b>. Costuma ser mais fácil responder pelo avesso, com o que vem <i>depois</i> de uma concatenação, o conjunto <b>FOLLOW</b>: aqui, <code>|</code>, <code>)</code> ou o fim da entrada.</p><pre class=\"src\">while (!s.eof() &amp;&amp; !s.check(/[|)]/)) itens.push(repet());</pre><p>O quantificador é um operador <b>pós-fixo</b>, como no exercício das cadeias, mas no máximo um por átomo: em <code>a**</code>, o segundo <code>*</code> não tem o que repetir, e o erro aparece quando <code>atomo</code> dá de cara com ele.</p><p>Por fim, a classe <code>[...]</code> é uma pequena linguagem dentro da outra, com regras próprias: lá dentro <code>.</code>, <code>*</code> e <code>(</code> são caracteres comuns. É por isso que parsers de regex leem caractere a caractere, sem lexer separado: o significado de um caractere depende de onde o parser está.</p>",
+   "returns": "Uma árvore com os nós da tabela. Parênteses só agrupam: <code>(a)</code> é <code>{ lit: \"a\" }</code>. Uma sequência de <b>um</b> item é o próprio item, e a sequência vazia é <code>{ seq: [] }</code>; o mesmo vale para <code>alt</code> com uma opção só. O escape <code>\\d</code> vale <code>[0-9]</code>; qualquer outro <code>\\x</code> é o literal <code>x</code>. Dentro da classe não há exceção: <code>[\\d]</code> é só a letra <code>d</code>. Um <code>-</code> logo depois de um caractere da classe sempre abre uma faixa: em <code>[a-]</code> falta o outro lado, e o erro fica no <code>]</code>. No começo, como em <code>[-a]</code>, ele é um caractere comum. Em <code>[z-a]</code> a faixa está invertida: rejeite.",
+   "exemplos": [
+    [
+     "a",
+     "{ lit: \"a\" }"
+    ],
+    [
+     ".",
+     "{ ponto: true }"
+    ],
+    [
+     "[a-z_]",
+     "{ classe: [[\"a\", \"z\"], [\"_\", \"_\"]], neg: false }"
+    ],
+    [
+     "[^0-9]",
+     "{ classe: [[\"0\", \"9\"]], neg: true }"
+    ],
+    [
+     "x*",
+     "{ rep: { lit: \"x\" }, quant: \"*\" }",
+     "o mesmo formato para + e ?"
+    ],
+    [
+     "ab",
+     "{ seq: [{ lit: \"a\" }, { lit: \"b\" }] }"
+    ],
+    [
+     "a|b",
+     "{ alt: [{ lit: \"a\" }, { lit: \"b\" }] }"
+    ]
+   ],
+   "theory": "<p>A escada de precedência é a de sempre, com três degraus: <code>alt</code> (o <code>|</code>, o mais fraco), <code>concat</code> e <code>repet</code> (o quantificador, o mais forte). Por isso <code>ab*</code> repete só o <code>b</code>, e <code>a|bc</code> é <code>a</code> <i>ou</i> <code>bc</code>. É a escada em que <code>expr</code> chama <code>termo</code>, que chama <code>fator</code>, com outros nomes.</p><p>A novidade está em <code>concat = { repet }</code>: não existe um símbolo entre os itens para o laço consumir. A pergunta do laço deixa de ser “veio o operador?” e passa a ser <b>“o próximo caractere pode começar um átomo?”</b>. Costuma ser mais fácil responder pelo avesso, com o que vem <i>depois</i> de uma concatenação, o conjunto <b>FOLLOW</b>: aqui, <code>|</code>, <code>)</code> ou o fim da entrada.</p><pre class=\"src\">while (!s.eof() &amp;&amp; !s.check(/[|)]/)) itens.push(repet());</pre><p>O quantificador é um operador <b>pós-fixo</b>, como no exercício das cadeias, mas no máximo um por átomo: em <code>a**</code>, o segundo <code>*</code> não tem o que repetir, e o erro aparece quando <code>atomo</code> dá de cara com ele.</p><p>Por fim, a classe <code>[...]</code> é uma pequena linguagem dentro da outra, com regras próprias: lá dentro <code>.</code>, <code>*</code> e <code>(</code> são caracteres comuns. É por isso que parsers de regex leem caractere a caractere, sem lexer separado: o significado de um caractere depende de onde o parser está.</p>",
    "hints": [
     "<code>concat()</code>: junte <code>repet()</code> num array enquanto o próximo caractere não for <code>|</code>, <code>)</code> ou o fim. <code>repet()</code>: leia um <code>atomo()</code> e depois <code>s.match(/[*+?]/)</code>.",
     "Em <code>atomo()</code>, trate nesta ordem: <code>(</code>, <code>[</code>, <code>.</code>, <code>\\</code>. Depois, se o caractere for um dos que não podem aparecer soltos (<code>* + ? ] ^ $</code>), <code>s.error(...)</code>. O que sobrar é literal: <code>{ lit: s.next() }</code>.",
@@ -5223,7 +5456,26 @@
    ],
    "summary": "<code>(a, b) =&gt; a + b</code> é uma função; <code>(a + b) * 2</code> é uma conta entre parênteses. As duas começam com <code>(</code>, e só dá para saber qual é qual depois do <code>)</code>, que pode estar longe. Quando um símbolo de lookahead não decide, o parser <b>tenta</b> um caminho e, se der errado, <b>volta</b>.",
    "grammar": "(* espaços podem aparecer entre quaisquer símbolos *)\nexpr    = funcao | soma ;\nfuncao  = params \"=>\" expr ;\nparams  = nome | \"(\" [ nome { \",\" nome } ] \")\" ;\nsoma    = produto { ( \"+\" | \"-\" ) produto } ;\nproduto = atomo { \"*\" atomo } ;\natomo   = numero | nome | \"(\" expr \")\" ;\nnome    = letra { letra | digito } ;\nnumero  = digito { digito } ;\nletra   = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigito  = \"0\"..\"9\" ;",
-   "returns": "Uma árvore compacta:<pre class=\"src\">42               → 42\nx                → \"x\"\na + b            → [\"+\", \"a\", \"b\"]            // também \"-\" e \"*\"\n(a, b) =&gt; a + b  → { params: [\"a\", \"b\"], corpo: [\"+\", \"a\", \"b\"] }</pre>Parênteses só agrupam. Os testes conferem a <b>posição</b> de alguns erros: depois que a seta <code>=&gt;</code> foi lida, um erro no corpo precisa ser apontado no corpo, e não lá atrás.",
+   "returns": "Uma árvore compacta. Parênteses só agrupam. Os testes conferem a <b>posição</b> de alguns erros: depois que a seta <code>=&gt;</code> foi lida, um erro no corpo precisa ser apontado no corpo, e não lá atrás.",
+   "exemplos": [
+    [
+     "42",
+     "42"
+    ],
+    [
+     "x",
+     "\"x\""
+    ],
+    [
+     "a + b",
+     "[\"+\", \"a\", \"b\"]",
+     "o mesmo formato para - e *"
+    ],
+    [
+     "(a, b) => a + b",
+     "{ params: [\"a\", \"b\"], corpo: [\"+\", \"a\", \"b\"] }"
+    ]
+   ],
    "theory": "<p>Fatorar não resolve este caso. O prefixo comum existe, mas por dentro dos parênteses as duas alternativas têm formas diferentes: uma lista de nomes num caso, uma expressão qualquer no outro. E a decisão depende de um <code>=&gt;</code> que só aparece depois do <code>)</code>: nenhum número fixo de símbolos de lookahead basta. A gramática não é LL(k) para nenhum k.</p><p>A saída é <b>especular</b>: guardar a posição, tentar a alternativa mais específica e, se ela lançar <code>ParseError</code>, restaurar a posição e seguir pela outra. O cursor é só um índice, então voltar é uma atribuição:</p><pre class=\"src\">const inicio = s.pos;\ntry { return regra(); }\ncatch (e) {\n  if (!(e instanceof ParseError)) throw e;\n  s.pos = inicio;\n  return null;\n}</pre><p>O cuidado está em <b>até onde</b> especular. Se a função inteira for uma tentativa, um erro no corpo (<code>(a, b) =&gt; a +</code>) desfaz tudo, o parser tenta ler <code>(a, b)</code> como expressão e reclama da vírgula, na posição 2: um erro verdadeiro, no lugar errado. Especule só o cabeçalho, <code>params \"=&gt;\"</code>. Passou da seta, é função com certeza: daí em diante os erros valem. Esse ponto sem volta é o que os parsers PEG chamam de <i>cut</i>.</p><p>Backtracking tem preço: o trecho tentado é lido duas vezes. Aqui é barato, porque <code>params</code> falha logo. Quando a regra tentada chama <code>expr</code> de novo, cada nível de aninhamento pode dobrar o trabalho, e a cura clássica é guardar os resultados por posição (memoização, o <i>packrat parsing</i>). Na árvore de chamadas do Experimentar, as tentativas que falharam aparecem marcadas.</p>",
    "hints": [
     "Complete <code>tenta()</code>: <code>try { return regra(); } catch (e) { ... }</code>. No <code>catch</code>, relance o que não for <code>ParseError</code>, restaure <code>s.pos = inicio</code> e devolva <code>null</code>.",
@@ -5588,7 +5840,17 @@
    ],
    "summary": "O chefão: uma linguagem pequena e completa, com variáveis de escopo de bloco, <code>if/else</code>, <code>while</code>, <code>print</code> e comentários. Desta vez o parser constrói uma árvore e um interpretador a executa.",
    "grammar": "(* comentários começam com # e vão até o fim da linha;\n   ident também pode começar com \"_\", e palavras reservadas\n   não são ident *)\nprograma  = { instrucao } ;\ninstrucao = \"let\" ident \"=\" expr \";\"\n          | ident \"=\" expr \";\"\n          | \"print\" expr { \",\" expr } \";\"\n          | se\n          | \"while\" \"(\" expr \")\" bloco\n          | bloco ;\nse        = \"if\" \"(\" expr \")\" bloco [ \"else\" ( se | bloco ) ] ;\nbloco     = \"{\" { instrucao } \"}\" ;\nexpr      = ou ;\nou        = e { \"||\" e } ;\ne         = igual { \"&&\" igual } ;\nigual     = rel { ( \"==\" | \"!=\" ) rel } ;\nrel       = soma [ ( \"<=\" | \">=\" | \"<\" | \">\" ) soma ] ;\nsoma      = mult { ( \"+\" | \"-\" ) mult } ;\nmult      = unario { ( \"*\" | \"/\" | \"%\" ) unario } ;\nunario    = ( \"-\" | \"!\" ) unario | primario ;\nprimario  = numero | texto | \"true\" | \"false\" | ident | \"(\" expr \")\" ;\ntexto     = '\"' { ? qualquer caractere exceto aspas ? } '\"' ;\nnumero    = digito { digito } [ \".\" digito { digito } ] ;\nident     = ( letra | \"_\" ) { letra | digito | \"_\" } ;\nletra     = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigito    = \"0\"..\"9\" ;",
-   "returns": "Um array de strings com a saída do programa: cada <code>print</code> gera uma linha com os valores convertidos por <code>String()</code> e separados por espaço. <code>print 1, \"a\";</code> → <code>[\"1 a\"]</code>. Operadores seguem o JavaScript (<code>+</code> concatena texto, <code>==</code> é <code>===</code>, e <code>&amp;&amp;</code> e <code>||</code> só avaliam o lado direito quando precisam dele). Ler ou atribuir uma variável não declarada lança <code>ParseError</code>, apontando o nome. Os testes conferem a <b>posição</b> de vários erros: o início do token que não se encaixa.",
+   "returns": "Um array de strings com a saída do programa: cada <code>print</code> gera uma linha com os valores convertidos por <code>String()</code> e separados por espaço. Operadores seguem o JavaScript (<code>+</code> concatena texto, <code>==</code> é <code>===</code>, e <code>&amp;&amp;</code> e <code>||</code> só avaliam o lado direito quando precisam dele). Ler ou atribuir uma variável não declarada lança <code>ParseError</code>, apontando o nome. Os testes conferem a <b>posição</b> de vários erros: o início do token que não se encaixa.",
+   "exemplos": [
+    [
+     "print 1, \"a\";",
+     "[\"1 a\"]"
+    ],
+    [
+     "let x = 2; print x; print x * 3;",
+     "[\"2\", \"6\"]"
+    ]
+   ],
    "theory": "<p>Até agora cada função devolvia um valor durante o parse. Com <code>while</code> isso não funciona: o corpo do laço precisa rodar várias vezes, e o texto é lido uma vez só. A saída é separar duas fases: o parser constrói uma <b>árvore sintática</b> (AST) e um <b>interpretador</b> percorre a árvore quantas vezes for preciso.</p><p>O formato da AST é livre; só a saída é verificada. Uma sugestão: <code>{ k: 'let', nome, e }</code>, <code>{ k: 'while', cond, corpo }</code>, <code>{ k: 'bin', op, a, b }</code>.</p><p>Duas decisões da gramática merecem atenção. Blocos <code>{ }</code> são <b>obrigatórios</b> em <code>if</code> e <code>while</code>, o que elimina a ambiguidade do <i>dangling else</i>. E uma instrução que começa com um nome só pode ser atribuição; por isso <code>x + 1;</code> é erro de sintaxe.</p><p>Os nomes têm regra própria: ao contrário da calculadora, aqui um <code>ident</code> pode começar com <code>_</code>, então <code>let _x = 1; print _x;</code> imprime <code>1</code>. Na calculadora, <code>_x</code> é um caractere inesperado.</p>",
    "hints": [
     "O lexer do código inicial já reconhece palavras reservadas, números, textos, nomes, operadores e comentários. Comece pelas instruções.",

@@ -23,9 +23,6 @@ struct DemoView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Desenhos parados, sem nada para o aluno mudar: não entram na lista "Para mexer".
-    static func isInteractive(_ demo: GuideDemo) -> Bool { !["demo-inc", "demo-comb"].contains(demo.id) }
-
     private static let compact: CGFloat = 620
 
     /// A largura em que o diagrama cabe folgado no tamanho de sempre. Os pequenos (duas árvores, uma
@@ -33,7 +30,7 @@ struct DemoView: View {
     /// comparativo é texto e segue só o ⌘+.
     private var design: CGFloat? {
         switch demo.id {
-        case "demo-amb", "demo-oc", "demo-earley", "demo-inc": Self.compact
+        case "demo-amb", "demo-oc": Self.compact
         case "pick-chips": nil
         default: GrammarFigure(rawValue: demo.id)?.design ?? 920
         }
@@ -52,11 +49,21 @@ struct DemoView: View {
         case "demo-lr": LRDemo()
         case "demo-oc": OrderedChoiceDemo()
         case "demo-peg": PackratDemo()
-        case "demo-comb": CombinatorDemo()
-        case "demo-earley": EarleyDemo()
         case "demo-err": ErrorRecoveryDemo()
-        case "demo-inc": IncrementalEditDemo()
         case "pick-chips": TechniquePickDemo(demo: demo)
+        case "packrat-memo-table": PackratMemoTable()
+        case "peg-greedy-star": GreedyStarDemo()
+        case "combinator-run": CombinatorRunDemo()
+        case "earley-stepper": EarleyStepper()
+        case "sppf-forest": ForestDemo()
+        case "glr-graph-stack": GLRDemo()
+        case "cyk-triangle": CYKDemo()
+        case "incremental-reparse": IncrementalDemo()
+        case "panic-mode-stepper": PanicModeDemo()
+        case "red-green-tree": RedGreenDemo()
+        case "indent-stack": IndentDemo()
+        case "pratt-disputes": PrattDisputes()
+        case "parser-timeline": TimelineDemo()
         case _ where GrammarFigure(rawValue: demo.id) != nil: GrammarFigure(rawValue: demo.id)?.view
         default:
             // Um diagrama novo no guia sem view própria ainda mostra o desenho estático.
@@ -76,12 +83,22 @@ struct DemoView: View {
         case "demo-lr": language.t("Shift and reduce", "Empilhar e reduzir")
         case "demo-oc": language.t("Ordered choice", "Escolha ordenada")
         case "demo-peg": "Packrat"
-        case "demo-comb": language.t("Combinators", "Combinadores")
-        case "demo-earley": "Earley"
         case "demo-err": language.t("Error recovery", "Recuperação de erros")
-        case "demo-inc": language.t("Incremental editing", "Edição incremental")
         case "pick-chips": language.t("Which technique fits", "Qual técnica serve")
         case "pratt-loop": language.t("Follow the loop", "Siga o laço")
+        case "combinator-run": language.t("Combinators, call by call", "Combinadores, chamada a chamada")
+        case "earley-stepper": language.t("Earley, item by item", "Earley, item por item")
+        case "sppf-forest": language.t("The parse forest", "A floresta de árvores")
+        case "glr-graph-stack": language.t("GLR, a stack that splits", "GLR, a pilha que se divide")
+        case "incremental-reparse": language.t("Parsing again after an edit", "Analisar de novo depois de uma edição")
+        case "panic-mode-stepper": language.t("Panic mode, token by token", "O modo pânico, token por token")
+        case "red-green-tree": language.t("The green tree and the red one", "A árvore verde e a vermelha")
+        case "indent-stack": language.t("INDENT and DEDENT", "INDENT e DEDENT")
+        case "pratt-disputes": language.t("Three disputes", "Três disputas")
+        case "parser-timeline": language.t("Six decades in one line", "Seis décadas em uma linha")
+        case "cyk-triangle": language.t("The CYK table", "A tabela do CYK")
+        case "peg-greedy-star": language.t("The greedy star", "A repetição gulosa")
+        case "packrat-memo-table": language.t("One cell per question", "Uma célula por pergunta")
         default: GrammarFigure(rawValue: demo.id)?.name(for: language) ?? demo.id
         }
     }

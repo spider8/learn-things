@@ -49,6 +49,17 @@ public struct ExerciseLink: Hashable, Sendable {
     public let note: String
 }
 
+/// Uma linha da tabela de "O que devolver": a entrada e o que `parse` devolve para ela, como o
+/// playground escreve o valor.
+public struct ExerciseExample: Hashable, Sendable {
+    public let input: String
+    public let output: String
+    public let note: String?
+
+    /// A árvore, quando a saída é uma S-expressão.
+    public var tree: GuideTree? { SExpression.tree(output) }
+}
+
 public struct Exercise: Identifiable, Hashable, Sendable {
     public let id: String
     public let module: Int
@@ -59,6 +70,7 @@ public struct Exercise: Identifiable, Hashable, Sendable {
     public let summary: String
     public let grammar: String
     public let returns: String
+    public let examples: [ExerciseExample]
     public let theory: String
     public let hints: [String]
     public let sample: String
@@ -80,7 +92,7 @@ public struct Exercise: Identifiable, Hashable, Sendable {
 
 extension Exercise: Decodable {
     enum CodingKeys: String, CodingKey {
-        case id, mod, title, concept, tags, summary, grammar, returns, theory, hints, sample
+        case id, mod, title, concept, tags, summary, grammar, returns, exemplos, theory, hints, sample
         case starter, solution, tests, nivel, mundo, links, prelude, fprelude, dts, marksField
     }
 
@@ -94,6 +106,12 @@ extension Exercise: Decodable {
         summary = try c.decode(String.self, forKey: .summary)
         grammar = try c.decode(String.self, forKey: .grammar)
         returns = try c.decode(String.self, forKey: .returns)
+        examples = try (c.decodeIfPresent([[String]].self, forKey: .exemplos) ?? []).map { row in
+            guard row.count == 2 || row.count == 3 else {
+                throw DecodingError.dataCorruptedError(forKey: .exemplos, in: c, debugDescription: "\(row)")
+            }
+            return ExerciseExample(input: row[0], output: row[1], note: row.count == 3 ? row[2] : nil)
+        }
         theory = try c.decode(String.self, forKey: .theory)
         hints = try c.decode([String].self, forKey: .hints)
         sample = try c.decode(String.self, forKey: .sample)

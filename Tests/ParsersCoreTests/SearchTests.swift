@@ -18,9 +18,13 @@ struct SearchTests {
             let anchors = chapter.blocks.compactMap { block -> String? in
                 if case .heading(_, _, let anchor) = block { anchor } else { nil }
             }
+            // Um título que só tem verbetes embaixo não vira trecho: quem aparece na busca são os verbetes.
+            let onlyTerms = zip(chapter.blocks, chapter.blocks.dropFirst()).count {
+                if case (.heading, .glossary) = $0 { true } else { false }
+            }
             // Cada âncora de documento é um título do capítulo, e todo título com texto embaixo tem documento.
             #expect(Set(own.compactMap(\.target.anchor)).isSubset(of: anchors), "\(chapter.id)")
-            #expect(own.filter { $0.kind == .section }.compactMap(\.target.anchor).count >= anchors.count - 2, "\(chapter.id)")
+            #expect(own.filter { $0.kind == .section }.compactMap(\.target.anchor).count >= anchors.count - onlyTerms - 2, "\(chapter.id)")
         }
         #expect(documents.contains { $0.kind == .glossary })
         #expect(documents.filter { $0.target.route.hasPrefix("exercise:") }.map(\.target.route) == book.exercises.map { "exercise:" + $0.id })
