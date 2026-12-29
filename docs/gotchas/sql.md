@@ -371,3 +371,10 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   sobra muda o plano dos testes seguintes. E `RESET ALL` desfaz também o `search_path`.
 - **`Text("\(número)")` agrupa os milhares na língua do Mac.** Num id ou num bloco, use `Text(verbatim:)`.
 - **`chartPlotStyle` com `padding` tira os eixos do lugar do desenho por cima.** Dê a folga no domínio da escala.
+- **Uma edição antiga do `native.mjs` faz a do capítulo casar 0 vezes.** As de lá rodam antes, e o `svgFigure`
+  devolve o texto original. Se a figura sai, apague a edição morta; se a edição é global, adapte a busca.
+- **Bloco posto antes de `<section>` some sem aviso.** Fica fora de qualquer seção e o extrator o ignora. Ponha-o
+  antes do `</section>` anterior e procure o id no `guide.json`.
+- **Vários comandos num `exec` são uma transação só.** `VACUUM` e `CREATE INDEX CONCURRENTLY` vão sozinhos.
+- **`c33.catalogo_escrito()` conta pelo xid da transação de cima.** O que um savepoint gravou não aparece.
+- **`t_infomask & 64` não prova um `FOR UPDATE`.** `FOR SHARE` liga esse bit e o 16: compare `& 80 = 64`.

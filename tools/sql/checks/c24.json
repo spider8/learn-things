@@ -9,5 +9,22 @@
   "accepts": [
    "WITH lista AS (SELECT CASE WHEN valor > 999 THEN NULL ELSE cli_id END AS id FROM ped) SELECT count(*) FILTER (WHERE id NOT IN (SELECT id FROM lista)) AS com_not_in, (SELECT count(*) FROM cli LEFT JOIN (SELECT DISTINCT cli_id FROM ped WHERE valor <= 999) b ON b.cli_id = cli.id WHERE b.cli_id IS NULL) AS com_not_exists FROM cli;"
   ]
+ },
+ "c24-e16": {
+  "cases": [
+   {
+    "pt": "com uma entrega a mais, de prazo 99",
+    "en": "with one more delivery, with prazo 99",
+    "setup": "INSERT INTO entregas VALUES (1, 'Transp A', 99);"
+   }
+  ],
+  "rejects": [
+   "SELECT sum(n) AS pares FROM (SELECT prazo, count(*) AS n FROM entregas GROUP BY prazo) g;",
+   "SELECT sum(n * (n - 1) / 2) AS pares FROM (SELECT prazo, count(*) AS n FROM entregas GROUP BY prazo) g;",
+   "SELECT 166666670 AS pares;"
+  ],
+  "accepts": [
+   "SELECT sum(n) AS pares FROM (SELECT count(*) OVER (PARTITION BY prazo) AS n FROM entregas) g;"
+  ]
  }
 }

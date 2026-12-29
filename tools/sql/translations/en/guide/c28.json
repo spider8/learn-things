@@ -673,8 +673,8 @@
   "en": "A rewrite also rebuilds indexes and changes statistics"
  },
  "c28-3/18/0:html": {
-  "src": "f14ba5a73e5e",
-  "en": "<p>A rewrite rebuilds every index on the table, one by one, still under the lock. If the table has 12 indexes, the total time can be several times the time to copy the heap. And the new file requires free space equivalent to the table plus its indexes until the operation ends: a rewrite on a disk that's 70% full can fill the disk, which is a far worse incident than the lock. On the other hand, rewriting eliminates bloat and dropped columns: it's the same effect as a <code>VACUUM FULL</code>.</p>"
+  "src": "434df5f7240b",
+  "en": "<p>A rewrite rebuilds every index on the table, one by one, still under the lock. If the table has 12 indexes, the total time can be several times the time to copy the heap. And the new file requires free space equivalent to the table plus its indexes until the operation ends: a rewrite on a disk that's 70% full can fill the disk, which is a far worse incident than the lock. On the other hand, rewriting eliminates bloat and dropped columns: it's the same effect as a <code>VACUUM FULL</code>. In PostgreSQL 19 you can get that effect on its own without stopping the table, with <code>REPACK (CONCURRENTLY)</code>. It needs a primary key or another index-based <em>replica identity</em>, and the same free space. Changing a column's type is still an <code>ALTER TABLE</code>, with the full lock.</p>"
  },
  "c28-3/19:label": {
   "src": "50c498779dda",
@@ -784,155 +784,167 @@
   "src": "eb8365cff324",
   "en": "<ol>\n  <li><code>ADD CONSTRAINT … NOT VALID</code>: catalog only, fast. From the <code>COMMIT</code> on, every <em>new or modified</em> row is already checked. The old rows are not read.</li>\n  <li><code>VALIDATE CONSTRAINT</code>: scans the table and marks the constraint as validated. It requests only <code>SHARE UPDATE EXCLUSIVE</code>, which coexists with <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>. It can take as long as it needs.</li>\n</ol>"
  },
- "c28-4/3:html": {
+ "c28-4/3:title": {
+  "src": "8ec8f72aa314",
+  "en": "Who waits while the table is read"
+ },
+ "c28-4/3:caption": {
+  "src": "232f54ac5280",
+  "en": "The table is read in full either way. What changes is who is locked out while it happens."
+ },
+ "c28-4/4:html": {
   "src": "c8bb47c8836d",
   "en": "<p>The setup created <code>faturas_conta_fk</code> (an FK to <code>contas</code>) and <code>faturas_valor_ck</code> (<code>CHECK (valor &gt; 0)</code>), both as <code>NOT VALID</code>. The catalog shows their state:</p>"
  },
- "c28-4/4:title": {
+ "c28-4/5:title": {
   "src": "ec3d4381cfd0",
   "en": "Constraints not validated yet"
  },
- "c28-4/5:html": {
+ "c28-4/6:html": {
   "src": "43c3c766202b",
   "en": "<p><code>convalidated = false</code> and the definition ends in <code>NOT VALID</code>. An unvalidated constraint isn't decorative. It already protects new data, including on the referenced table's side:</p>"
  },
- "c28-4/6:title": {
+ "c28-4/7:title": {
   "src": "0397d2bcffe3",
   "en": "NOT VALID already applies to new rows"
  },
- "c28-4/7:title": {
+ "c28-4/8:title": {
   "src": "af1c24d1174b",
   "en": "And the NOT VALID FK protects the referenced side"
  },
- "c28-4/7:sql": {
+ "c28-4/8:sql": {
   "src": "86dcd5bf5a4c",
   "en": "DELETE FROM contas WHERE id = 1;  -- there are invoices pointing to account 1"
  },
- "c28-4/8:html": {
+ "c28-4/9:html": {
   "src": "986905b4e0dc",
   "en": "<p>Now phase 2. Note the lock <code>VALIDATE</code> takes on each table:</p>"
  },
- "c28-4/9:title": {
+ "c28-4/10:title": {
   "src": "9c043af2ca66",
   "en": "VALIDATE of the FK: SHARE UPDATE EXCLUSIVE"
  },
- "c28-4/10:html": {
+ "c28-4/11:html": {
   "src": "aee55fecf429",
   "en": "<p><code>faturas</code> gets <code>ShareUpdateExclusiveLock</code> and <code>contas</code> gets <code>RowShareLock</code> (the same as a <code>SELECT … FOR SHARE</code>, because the validation reads the referenced keys). Neither one blocks normal traffic. The price is the duration: the validation joins the two tables. Compare with the direct form, which requests a much stronger lock:</p>"
  },
- "c28-4/11:title": {
+ "c28-4/12:title": {
   "src": "2c0c38762d85",
   "en": "ADD FOREIGN KEY without NOT VALID"
  },
- "c28-4/12:html": {
+ "c28-4/13:html": {
   "src": "50abb300539b",
   "en": "<p>The <code>DROP CONSTRAINT</code> brought an <code>AccessExclusiveLock</code> on both tables, and the direct <code>ADD</code> takes <code>ShareRowExclusiveLock</code> on both and validates everything before returning control. In production, that <code>ADD</code> is a window of blocked writes on <code>faturas</code> <strong>and</strong> on <code>contas</code> proportional to the size of both.</p>"
  },
- "c28-4/13:text": {
+ "c28-4/14:text": {
   "src": "c23762cd991a",
   "en": "When VALIDATE fails"
  },
- "c28-4/14:html": {
+ "c28-4/15:html": {
   "src": "99d29fe0f4b5",
   "en": "<p>If some old row violates the rule, <code>VALIDATE</code> fails and the constraint stays <code>NOT VALID</code>: nothing is lost, it keeps protecting new rows. You fix the data and try again.</p>"
  },
- "c28-4/15:title": {
+ "c28-4/16:title": {
   "src": "327b0f652aac",
   "en": "Old rows that violate the rule"
  },
- "c28-4/16:html": {
+ "c28-4/17:html": {
   "src": "3dd42fb5979f",
   "en": "<p>The message says the constraint \"is violated by some row\", without saying which one. Before validating in production, find the offenders with the negation of the rule (remembering that <code>CHECK</code> accepts <code>NULL</code>: the violation is <code>NOT (regra)</code>, which discards rows where the rule yields <code>NULL</code>):</p>"
  },
- "c28-4/17:title": {
+ "c28-4/18:title": {
   "src": "f1da29cb492e",
   "en": "Who would block the validation?"
  },
- "c28-4/18:label": {
+ "c28-4/19:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c28-4/18:title": {
+ "c28-4/19:title": {
   "src": "0da9372a0f97",
   "en": "What doesn't accept NOT VALID"
  },
- "c28-4/18/0:html": {
+ "c28-4/19/0:html": {
   "src": "a9bda1d5d825",
   "en": "<p><code>NOT VALID</code> exists for <code>CHECK</code>, <code>FOREIGN KEY</code> and, as of PostgreSQL 18, <code>NOT NULL</code>. <code>UNIQUE</code> and <code>PRIMARY KEY</code> don't accept it (error <code>0A000</code>), because they need an index that can only exist if every row is known. For them, the path is to build the unique index with <code>CREATE UNIQUE INDEX CONCURRENTLY</code> and then promote it: <code>ALTER TABLE t ADD CONSTRAINT t_x_key UNIQUE USING INDEX t_x_idx</code> (or <code>PRIMARY KEY USING INDEX</code>). The promotion is catalog only, but it requests <code>ACCESS EXCLUSIVE</code>: use <code>lock_timeout</code>.</p>"
  },
- "c28-4/19:title": {
+ "c28-4/19/1:html": {
+  "src": "fd37d961fb96",
+  "en": "<p>Don't confuse it with <code>NOT ENFORCED</code>, which PostgreSQL 18 accepts on <code>CHECK</code> and <code>FOREIGN KEY</code>. <code>NOT VALID</code> enforces the rule on every new row and leaves the old ones for <code>VALIDATE</code>. <code>NOT ENFORCED</code> enforces it on none: the constraint stays in the catalog as documentation, and <code>VALIDATE</code> raises an error. In a migration, the first one is almost always what you want.</p>"
+ },
+ "c28-4/20:title": {
   "src": "86c52bb64460",
   "en": "UNIQUE and PK have no NOT VALID phase"
  },
- "c28-4/20:label": {
+ "c28-4/21:label": {
   "src": "23ff506b610f",
   "en": "Deep dive"
  },
- "c28-4/20:title": {
+ "c28-4/21:title": {
   "src": "108efcab00af",
   "en": "FKs between large tables: validation and DELETEs"
  },
- "c28-4/20/0:html": {
+ "c28-4/21/0:html": {
   "src": "a24086486187",
   "en": "<p>Two sources of surprise. First, FK validation weighs on both tables: with a huge referenced table and no useful index, the validation's join can be slow; the referenced table's PK always has an index, so the dominant cost is usually reading the referencing table. Second, each FK creates internal triggers on both sides, and a <code>DELETE</code> on the referenced table looks for child rows: without an index on the FK column (here, <code>faturas_conta_idx</code>), every <code>DELETE</code> on <code>contas</code> becomes a seq scan on <code>faturas</code>. Create the index on the FK column (<code>CONCURRENTLY</code>) <em>before</em> creating the FK.</p>"
  },
- "c28-4/21:num": {
+ "c28-4/22:num": {
   "src": "f2a01a932e34",
   "en": "Exercise 7"
  },
- "c28-4/21:title": {
+ "c28-4/22:title": {
   "src": "de4e8d63a091",
   "en": "A CHECK in two phases"
  },
- "c28-4/21:task": {
+ "c28-4/22:task": {
   "src": "d36a3294abb7",
   "en": "<p>Add to <code>perfis</code> the constraint <code>perfis_pontos_ck</code> ensuring <code>pontos &gt;= 0</code>, the safe way: first without validating, then validating. The check verifies the name, the accepted values, <code>convalidated</code> and whether the constraint was created without validating.</p>"
  },
- "c28-4/21:hints/0": {
+ "c28-4/22:hints/0": {
   "src": "c0caa7ccb328",
   "en": "Two statements: <code>ADD CONSTRAINT … CHECK (…) NOT VALID</code> and <code>VALIDATE CONSTRAINT …</code>."
  },
- "c28-4/21/x0:html": {
+ "c28-4/22/x0:html": {
   "src": "d4fbeeb85d96",
   "en": "<p>In production, the two lines go into <strong>separate migrations</strong> (or at least separate transactions). If they stay in the same transaction, the <code>ADD</code>'s <code>ACCESS EXCLUSIVE</code> is still held during the <code>VALIDATE</code>, and the gain disappears. Note also that <code>pontos</code> has nulls and the validation passes: <code>NULL &gt;= 0</code> is <code>NULL</code>, and <code>CHECK</code> only rejects <code>false</code>.</p>"
  },
- "c28-4/22:num": {
+ "c28-4/23:num": {
   "src": "31d774355b16",
   "en": "Exercise 8"
  },
- "c28-4/22:title": {
+ "c28-4/23:title": {
   "src": "aaad6062f534",
   "en": "Find the offenders before validating"
  },
- "c28-4/22:task": {
+ "c28-4/23:task": {
   "src": "fd65a9df897c",
   "en": "<p>The team wants to require that every invoice be due by 2025-11-30 (<code>vence_em &lt;= '2025-11-30'</code>). Before creating the constraint, count how many invoices would violate the rule, broken down by <code>status</code>. Columns: <code>status</code>, <code>violadoras</code>.</p>"
  },
- "c28-4/22:hints/0": {
+ "c28-4/23:hints/0": {
   "src": "3cb37a869331",
   "en": "The violation of a CHECK is the negation of the condition: <code>WHERE NOT (vence_em &lt;= '2025-11-30')</code>."
  },
- "c28-4/22/x0:html": {
+ "c28-4/23/x0:html": {
   "src": "fdb52812265d",
   "en": "<p>With that number in hand, the decision is a business one: fix the rows (batched backfill), narrow the rule (<code>CHECK (status = 'cancelada' OR vence_em &lt;= …)</code>) or keep the constraint <code>NOT VALID</code> forever, applying only to new data. The third option is legitimate and common in older systems: the catalog honestly records that the old data was not checked.</p>"
  },
- "c28-4/23:num": {
+ "c28-4/24:num": {
   "src": "8d6060ede114",
   "en": "Exercise 9"
  },
- "c28-4/23:title": {
+ "c28-4/24:title": {
   "src": "04977645ac9a",
   "en": "The NOT VALID FK is already at work"
  },
- "c28-4/23:task": {
+ "c28-4/24:task": {
   "src": "4f47d58f5294",
   "en": "<p>Show that <code>faturas_conta_fk</code>, even without validation, already rejects a new invoice for a nonexistent account. Write an <code>INSERT</code> into <code>faturas</code> that fails with <code>23503</code>.</p>"
  },
- "c28-4/23:hints/0": {
+ "c28-4/24:hints/0": {
   "src": "7fa59186bc05",
   "en": "The accounts go from 1 to 40000."
  },
- "c28-4/23/x0:html": {
+ "c28-4/24/x0:html": {
   "src": "747142c833b7",
   "en": "<p>The internal referential integrity triggers are created at <code>ADD CONSTRAINT</code>, with or without <code>NOT VALID</code>. What <code>NOT VALID</code> skips is only the scan of the rows that already existed. That's why the safe order is always: create it <code>NOT VALID</code> (from then on the problem stops growing), clean up the old orphans, validate.</p>"
  },
@@ -1256,73 +1268,13 @@
   "src": "a903f72f70ee",
   "en": "<p>The <em>expand/contract</em> pattern (also called <em>parallel change</em>) splits the change into steps in which <strong>each version of the schema is compatible with the previous version of the code and with the next one</strong>. First you expand (the schema supports both old and new), then you migrate data and code, and finally you contract (remove the old). Let's rename <code>usuarios.nome_completo</code> to <code>nome</code> in six steps.</p>"
  },
- "c28-7/2:label": {
-  "src": "4f4f97b4bb8a",
-  "en": "The six steps of expand/contract"
+ "c28-7/2:title": {
+  "src": "1ce2d125764d",
+  "en": "A column changes its name with the application running"
  },
  "c28-7/2:caption": {
-  "src": "2a6162dd1f3b",
-  "en": "Expand/contract. Each arrow is a separate deploy, on different days if need be."
- },
- "c28-7/2:svg/0": {
-  "src": "806f950f3392",
-  "en": "1. ADD nome"
- },
- "c28-7/2:svg/1": {
-  "src": "0a7f57e9166e",
-  "en": "schema"
- },
- "c28-7/2:svg/2": {
-  "src": "737141f28d69",
-  "en": "2. dual-write"
- },
- "c28-7/2:svg/3": {
-  "src": "63d62d4aee9a",
-  "en": "trigger"
- },
- "c28-7/2:svg/4": {
-  "src": "ac95733d8113",
-  "en": "3. backfill"
- },
- "c28-7/2:svg/5": {
-  "src": "be4ca83226af",
-  "en": "batches"
- },
- "c28-7/2:svg/6": {
-  "src": "d9691cb9924f",
-  "en": "4. read nome"
- },
- "c28-7/2:svg/7": {
-  "src": "b0d51b9ff91b",
-  "en": "deploy"
- },
- "c28-7/2:svg/8": {
-  "src": "f34489f16a9c",
-  "en": "5. stop old"
- },
- "c28-7/2:svg/9": {
-  "src": "e42b7fabc9bb",
-  "en": "deploy + trigger"
- },
- "c28-7/2:svg/10": {
-  "src": "8b6fd5018f66",
-  "en": "6. DROP old"
- },
- "c28-7/2:svg/11": {
-  "src": "0a7f57e9166e",
-  "en": "schema"
- },
- "c28-7/2:svg/12": {
-  "src": "bf4aa1b554d4",
-  "en": "expand: the database accepts old and new code"
- },
- "c28-7/2:svg/13": {
-  "src": "946b9e850c95",
-  "en": "contract: only the new"
- },
- "c28-7/2:svg/14": {
-  "src": "3377972a899e",
-  "en": "Between any two neighboring steps you can stop, roll back the code, and the system stays correct."
+  "src": "ded76612866b",
+  "en": "At every moment old and new servers are both running. A step is safe only if both work."
  },
  "c28-7/3:html": {
   "src": "6a78b5204900",
@@ -1673,171 +1625,175 @@
   "src": "6b0eaf5fedab",
   "en": "<p><strong>squawk</strong> reads <code>.sql</code> files and flags dangerous operations: <code>ADD COLUMN</code> with a volatile default, <code>SET NOT NULL</code>, <code>CREATE INDEX</code> without <code>CONCURRENTLY</code>, an FK without <code>NOT VALID</code>, a type change, a missing <code>lock_timeout</code>. It runs in CI and comments on the PR.</p>"
  },
- "c28-9/3:lang": {
-  "src": "ec122f54cf16",
-  "en": "shell"
+ "c28-9/3:html": {
+  "src": "b4e7ef7d99bf",
+  "en": "<p>Each warning gives the file, the line, the name of the rule and the recipe. In a migration like the invoices one, the lines below trigger these rules, named as in squawk's documentation in December 2026:</p>"
  },
- "c28-9/3:caption": {
-  "src": "ec122f54cf16",
-  "en": "shell"
+ "c28-9/4:lang": {
+  "src": "519968cbed98",
+  "en": "postgresql"
  },
- "c28-9/3:text": {
-  "src": "53a6da4b060a",
-  "en": "$ squawk migrations/20251103_faturas.sql\nmigrations/20251103_faturas.sql:3:1: warning: require-concurrent-index-creation\n   3 | CREATE INDEX faturas_status_idx ON faturas (status);\n  note: Creating an index blocks writes.\n  help: Create the index CONCURRENTLY.\nmigrations/20251103_faturas.sql:5:1: warning: adding-foreign-key-constraint\n   5 | ALTER TABLE faturas ADD CONSTRAINT faturas_conta_fk FOREIGN KEY (conta_id) REFERENCES contas (id);\n  help: Add NOT VALID to the constraint in one transaction and then VALIDATE it in a separate transaction."
+ "c28-9/4:caption": {
+  "src": "24fd6c2d1150",
+  "en": "PostgreSQL"
  },
- "c28-9/4:html": {
+ "c28-9/4:text": {
+  "src": "3f758b90dd94",
+  "en": "-- require-lock-timeout: a SET lock_timeout is missing before everything else\nCREATE INDEX faturas_status_idx ON faturas (status);       -- require-concurrent-index-creation\nALTER TABLE faturas ADD CONSTRAINT faturas_conta_fk\n  FOREIGN KEY (conta_id) REFERENCES contas (id);           -- adding-foreign-key-constraint\nALTER TABLE contas ADD CONSTRAINT contas_email_key\n  UNIQUE (email);                                          -- disallowed-unique-constraint\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;       -- adding-not-nullable-field\nALTER TABLE contas DROP COLUMN nome_completo;              -- ban-drop-column"
+ },
+ "c28-9/5:html": {
   "src": "4ae8f77158bd",
   "en": "<p>In the Ruby ecosystem, <strong>strong_migrations</strong> does the same at the framework level, rejecting the migration and suggesting the safe recipe. There are equivalents for other ORMs; and a simple CI test (apply the migrations to a database with sample data, with <code>client_min_messages = debug1</code>, and fail if <code>rewriting table</code> shows up on a large table) catches what the linters don't know about.</p>"
  },
- "c28-9/5:text": {
+ "c28-9/6:text": {
   "src": "13ef75aa01af",
   "en": "Zero-downtime schema change tools"
  },
- "c28-9/6:html": {
+ "c28-9/7:html": {
   "src": "b545c2258351",
   "en": "<p><strong>pgroll</strong> and <strong>reshape</strong> automate expand/contract: you describe the change (rename a column, change a type, add a constraint), and the tool creates the new column and the sync triggers, runs the backfill, and exposes two versions of the schema at the same time through views in versioned schemas. Each version of the application uses its own <code>search_path</code>. When the deploy finishes, a \"complete\" does the contract.</p>"
  },
- "c28-9/7:lang": {
+ "c28-9/8:lang": {
   "src": "05d97e6e9834",
   "en": "json"
  },
- "c28-9/7:caption": {
+ "c28-9/8:caption": {
   "src": "031a4e76f0b3",
   "en": "JSON"
  },
- "c28-9/7:text": {
+ "c28-9/8:text": {
   "src": "45f930119a73",
   "en": "{\n  \"name\": \"02_renomear_nome_completo\",\n  \"operations\": [\n    {\n      \"rename_column\": { \"table\": \"usuarios\", \"from\": \"nome_completo\", \"to\": \"nome\" }\n    }\n  ]\n}"
  },
- "c28-9/8:lang": {
+ "c28-9/9:lang": {
   "src": "ec122f54cf16",
   "en": "shell"
  },
- "c28-9/8:caption": {
+ "c28-9/9:caption": {
   "src": "ec122f54cf16",
   "en": "shell"
  },
- "c28-9/8:text": {
+ "c28-9/9:text": {
   "src": "8d2f267dbb5f",
   "en": "$ pgroll start 02_renomear_nome_completo.json   # expand: schema public_02_... with the new view\n# deploy the application with search_path = public_02_renomear_nome_completo\n$ pgroll complete                               # contract: removes the old version"
  },
- "c28-9/9:html": {
+ "c28-9/10:html": {
   "src": "7accd4636dac",
   "en": "<p>They are valuable when changes of this kind are frequent. The cost is one more piece in the schema's path: per-version views, generated triggers, and a mental model the whole team needs to understand.</p>"
  },
- "c28-9/10:text": {
+ "c28-9/11:text": {
   "src": "07022c8c0752",
   "en": "Review checklist"
  },
- "c28-9/11:head/0": {
+ "c28-9/12:head/0": {
   "src": "53e61ca22a04",
   "en": "Question"
  },
- "c28-9/11:head/1": {
+ "c28-9/12:head/1": {
   "src": "6127f37385b1",
   "en": "If the answer is yes"
  },
- "c28-9/11:rows/0/0": {
+ "c28-9/12:rows/0/0": {
   "src": "c17d30a7f9ea",
   "en": "Does the migration request <code>ACCESS EXCLUSIVE</code> or <code>SHARE</code>/<code>SHARE ROW EXCLUSIVE</code> on a table with traffic?"
  },
- "c28-9/11:rows/0/1": {
+ "c28-9/12:rows/0/1": {
   "src": "2d4d75f6737c",
   "en": "A <code>lock_timeout</code> of a few seconds and retry with backoff."
  },
- "c28-9/11:rows/1/0": {
+ "c28-9/12:rows/1/0": {
   "src": "f15318166df5",
   "en": "Does it rewrite the table (type, volatile default, identity, <code>STORED</code>)?"
  },
- "c28-9/11:rows/1/1": {
+ "c28-9/12:rows/1/1": {
   "src": "426a2307863f",
   "en": "Expand/contract with a new column and backfill, or a maintenance window."
  },
- "c28-9/11:rows/2/0": {
+ "c28-9/12:rows/2/0": {
   "src": "66b1a16c9e08",
   "en": "Does it scan the table under a strong lock (<code>SET NOT NULL</code>, <code>ADD CHECK</code>, <code>ADD FOREIGN KEY</code>)?"
  },
- "c28-9/11:rows/2/1": {
+ "c28-9/12:rows/2/1": {
   "src": "4cd829c3ab41",
   "en": "<code>NOT VALID</code> + <code>VALIDATE</code> in a separate transaction."
  },
- "c28-9/11:rows/3/0": {
+ "c28-9/12:rows/3/0": {
   "src": "7f0a3b1b1f17",
   "en": "Does it create an index?"
  },
- "c28-9/11:rows/3/1": {
+ "c28-9/12:rows/3/1": {
   "src": "b5062bc27edd",
   "en": "<code>CONCURRENTLY</code>, outside a transaction, idempotent, and check <code>indisvalid</code> afterward."
  },
- "c28-9/11:rows/4/0": {
+ "c28-9/12:rows/4/0": {
   "src": "9d3cd2214284",
   "en": "Does it mix DDL and a mass <code>UPDATE</code>/<code>DELETE</code> in the same file?"
  },
- "c28-9/11:rows/4/1": {
+ "c28-9/12:rows/4/1": {
   "src": "0fb439ef5703",
   "en": "Split them; batched backfill with a commit per batch."
  },
- "c28-9/11:rows/5/0": {
+ "c28-9/12:rows/5/0": {
   "src": "45ad266dc419",
   "en": "Does it remove or rename something the production code uses?"
  },
- "c28-9/11:rows/5/1": {
+ "c28-9/12:rows/5/1": {
   "src": "0ed8b326e472",
   "en": "Expand/contract; the <code>DROP</code> comes after the deploy that stopped using it."
  },
- "c28-9/11:rows/6/0": {
+ "c28-9/12:rows/6/0": {
   "src": "1d9f33e86308",
   "en": "Does it add an enum value and use it in the same transaction?"
  },
- "c28-9/11:rows/6/1": {
+ "c28-9/12:rows/6/1": {
   "src": "6aeb72807205",
   "en": "Two steps."
  },
- "c28-9/11:rows/7/0": {
+ "c28-9/12:rows/7/0": {
   "src": "00b27c18067d",
   "en": "Does the previous version of the code work with the new schema?"
  },
- "c28-9/11:rows/7/1": {
+ "c28-9/12:rows/7/1": {
   "src": "31710bc28c6b",
   "en": "It has to: that's what makes rolling back the deploy possible."
  },
- "c28-9/11:rows/8/0": {
+ "c28-9/12:rows/8/0": {
   "src": "612921b6e5a5",
   "en": "Are there long transactions, lagging replicas or a backup running?"
  },
- "c28-9/11:rows/8/1": {
+ "c28-9/12:rows/8/1": {
   "src": "f75fbf665006",
   "en": "Check <code>pg_stat_activity</code> and the lag first; CIC and locks will wait."
  },
- "c28-9/12:label": {
+ "c28-9/13:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c28-9/12:question": {
+ "c28-9/13:question": {
   "src": "7b171c3093a8",
   "en": "Which of these migrations is safe to run at peak hours, on an 80-million-row table, with no precaution other than <code>lock_timeout</code>?"
  },
- "c28-9/12:why": {
+ "c28-9/13:why": {
   "src": "232af812561c",
   "en": "<p>A constant default is catalog only (PG 11+); with <code>lock_timeout</code>, the queue risk is covered. The others: a volatile default rewrites the table; an FK without <code>NOT VALID</code> validates everything while holding <code>SHARE ROW EXCLUSIVE</code> on both tables; an index without <code>CONCURRENTLY</code> blocks writes during the build.</p>"
  },
- "c28-9/13:num": {
+ "c28-9/14:num": {
   "src": "e815d4ec5460",
   "en": "Exercise 19"
  },
- "c28-9/13:title": {
+ "c28-9/14:title": {
   "src": "51e8a7f4c030",
   "en": "Rewrite the migration"
  },
- "c28-9/13:task": {
+ "c28-9/14:task": {
   "src": "f0a7b2aefc7e",
   "en": "<p>Rewrite this migration to run under traffic, splitting it into as many steps as needed and stating what goes in a transaction and what doesn't:</p>\n    <pre>BEGIN;\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga';\nALTER TABLE faturas ADD CONSTRAINT pago_ck\n  CHECK (status &lt;&gt; 'paga' OR pago_em IS NOT NULL);\nCREATE INDEX ON faturas (pago_em);\nCOMMIT;</pre>"
  },
- "c28-9/13:solution": {
+ "c28-9/14:solution": {
   "src": "1a26dd0c31dc",
   "en": "-- migration 1 (short transaction)\nSET lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\n\n-- step 2: deploy the code that fills in pago_em on every new payment\n\n-- step 3 (a script, outside any long transaction): batched backfill\n--   UPDATE faturas SET pago_em = vence_em\n--   WHERE id > $ultimo AND id <= $ultimo + 5000 AND status = 'paga' AND pago_em IS NULL;\n--   COMMIT after each batch\n\n-- migration 4 (short transaction)\nSET lock_timeout = '3s';\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\n\n-- migration 5 (another transaction, weak lock)\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\n\n-- migration 6 (no transaction)\nCREATE INDEX CONCURRENTLY IF NOT EXISTS faturas_pago_em_idx ON faturas (pago_em);"
  },
- "c28-9/13/x0:html": {
+ "c28-9/14/x0:html": {
   "src": "4dcfaa962fd6",
   "en": "<p>The order is the point of the exercise. A <code>NOT VALID</code> CHECK doesn't look at the old rows when it is created, but it applies to every new <em>or modified</em> row. If it went in before the backfill, any <code>UPDATE</code> on an old paid invoice, even on an unrelated column, would fail with <code>23514</code>, because <code>pago_em</code> is still <code>NULL</code>. If it went in before the deploy, new payments would fail the same way. With the new code live, the backfill only has to deal with the past. And the index's <code>IF NOT EXISTS</code> is only half idempotent: check <code>indisvalid</code> afterward.</p>"
  },

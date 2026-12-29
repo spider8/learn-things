@@ -156,151 +156,159 @@
   "src": "2d03d32bbe65",
   "en": "heap of nums: 1911 pages, leaf entries point to (block, offset)"
  },
- "c23-2/3:html": {
+ "c23-2/3:title": {
+  "src": "7ac9c5993ca4",
+  "en": "The search that arrives in the middle of a split"
+ },
+ "c23-2/3:caption": {
+  "src": "7deb14728e73",
+  "en": "The parent was stale, but the leaf knows where it ends. Whoever is looking past it takes one step right."
+ },
+ "c23-2/4:html": {
   "src": "e77252756a46",
   "en": "<p>The metapage says where the root is and at what level it sits (the leaf level is 0). <code>bt_multi_page_stats</code> scans a range of pages and shows the type of each: <code>r</code> root, <code>i</code> internal, <code>l</code> leaf, <code>d</code> deleted.</p>"
  },
- "c23-2/4:title": {
+ "c23-2/5:title": {
   "src": "9879a903939a",
   "en": "The metapage and the page inventory"
  },
- "c23-2/5:html": {
+ "c23-2/6:html": {
   "src": "3ae6da620a02",
   "en": "<p>Notice that the root is at level 2: a search touches the root, one internal page and one leaf. Each leaf holds on average about 367 items (counting the high key), and internal pages hold fewer: 285 in the first two, a bit less in the rightmost one (the average comes out near 275). We will see where these numbers come from shortly. <code>fastroot</code> is an optimization: when the true root has had a single child for a long time (after many deletions), the search can start lower down.</p>"
  },
- "c23-2/6:text": {
+ "c23-2/7:text": {
   "src": "ad85d0cf40ed",
   "en": "Inside the root and the internal pages"
  },
- "c23-2/7:html": {
+ "c23-2/8:html": {
   "src": "1e3e0206a0a8",
   "en": "<p><code>bt_page_items</code> lists the tuples of a page. The <code>data</code> field comes in hexadecimal, in the machine's byte order (little-endian). The helper function <code>le_int</code>, created in the setup, turns those bytes into a number so you can read the keys:</p>"
  },
- "c23-2/8:title": {
+ "c23-2/9:title": {
   "src": "87c792bdb69d",
   "en": "The root's pivots"
  },
- "c23-2/9:html": {
+ "c23-2/10:html": {
   "src": "ef35f86f8cfa",
   "en": "<p>The first entry has empty <code>data</code>: it is minus infinity, taking only 8 bytes. The others are separators: the entry with key <code>K</code> points to the subtree that holds the keys <code>&gt;= K</code> (up to the next separator). In internal pages the <code>ctid</code> is not a heap address: the block number is the downlink (the child's block). Go down one level:</p>"
  },
- "c23-2/10:title": {
+ "c23-2/11:title": {
   "src": "9da52892123f",
   "en": "An internal page: high key first"
  },
- "c23-2/11:html": {
+ "c23-2/12:html": {
   "src": "e9447bd74804",
   "en": "<p>On page 3 (the leftmost internal page), item 1 is the <strong>high key</strong>: the first key that does <em>not</em> belong to this page. Item 2 is the minus infinity of this subtree, and from there on come the separators. The rightmost internal page (<code>btpo_next = 0</code>) has no high key: there is no upper bound.</p>"
  },
- "c23-2/12:text": {
+ "c23-2/13:text": {
   "src": "d8aae5067b2d",
   "en": "Inside a leaf"
  },
- "c23-2/13:title": {
+ "c23-2/14:title": {
   "src": "a2319905f717",
   "en": "A leaf: high key and (key, TID) pairs"
  },
- "c23-2/13:sql": {
+ "c23-2/14:sql": {
   "src": "a3b658b99867",
   "en": "SELECT itemoffset, ctid, itemlen, le_int(data) AS chave, htid\nFROM bt_page_items('nums_pkey', 1)\nORDER BY itemoffset\nLIMIT 6;\n\n-- check: the entry's TID points to the right row in the heap\nSELECT ctid, * FROM nums WHERE id IN (1, 2, 3);"
  },
- "c23-2/14:html": {
+ "c23-2/15:html": {
   "src": "c680352dc411",
   "en": "<p>Leaf 1 starts with the high key (notice that <code>htid</code> is null there: pivots do not point to the heap). After that, each entry takes 16 bytes: 8 of header (<code>IndexTupleData</code>: the 6-byte TID and 2 bytes of flags and size), 4 for the <code>int</code> key and 4 of alignment padding. The <code>htid</code> is the row's address, and it matches the heap's <code>ctid</code>.</p>"
  },
- "c23-2/15:label": {
+ "c23-2/16:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c23-2/15:title": {
+ "c23-2/16:title": {
   "src": "7f2eb6a9a018",
   "en": "Unique keys by construction (PG 12+)"
  },
- "c23-2/15/0:html": {
+ "c23-2/16/0:html": {
   "src": "f882781b6edd",
   "en": "<p>Since PostgreSQL 12 the heap TID is treated as the last key column. Every leaf entry is unique, even in non-unique indexes, and duplicates are kept sorted by TID. That made <em>suffix truncation</em> possible: a pivot stores only the prefix of columns needed to separate the two pages (in a multicolumn index, often just the first), and the TID goes into the pivot only when the keys are equal on both sides. Smaller pivots mean more downlinks per internal page and shorter trees.</p>"
  },
- "c23-2/16:text": {
+ "c23-2/17:text": {
   "src": "c3d9e9132ce9",
   "en": "The search"
  },
- "c23-2/17:html": {
+ "c23-2/18:html": {
   "src": "3a1b05258c1a",
   "en": "<p>To find key 200000, the executor reads the metapage (which stays cached in the <em>relcache</em> after the first access), reads the root, binary-searches the pivots, follows the downlink, repeats down to the leaf, binary-searches again and follows the TID to the heap. In <code>EXPLAIN</code> this shows up as a handful of pages touched:</p>"
  },
- "c23-2/18:title": {
+ "c23-2/19:title": {
   "src": "e259a09245a6",
   "en": "A point lookup: how many pages?"
  },
- "c23-2/19:html": {
+ "c23-2/20:html": {
   "src": "e5035a3caa86",
   "en": "<p>The first plan touches 4 pages: 3 index pages (root, internal, leaf) and 1 heap page. The second is an <em>Index Only Scan</em> with <code>Heap Fetches: 0</code>, because the setup ran <code>VACUUM</code> and the visibility map says every heap page is all-visible. It also counts 4 buffers, but the fourth is the <em>visibility map</em> page consulted to decide whether to go to the heap, not the heap itself. On the session's first access to the index there is one more read, the metapage, but it happens during planning (it shows up under <code>Planning: Buffers</code>) and stays cached; the node shows the same 4 pages.</p>"
  },
- "c23-2/20:num": {
+ "c23-2/21:num": {
   "src": "f5b9babc8778",
   "en": "Exercise 1"
  },
- "c23-2/20:title": {
+ "c23-2/21:title": {
   "src": "281bbe174209",
   "en": "The metapage of the grp index"
  },
- "c23-2/20:task": {
+ "c23-2/21:task": {
   "src": "c548e862b0b8",
   "en": "<p>Query the metapage of the <code>nums_grp</code> index and return two columns: <code>root</code> (the root's block) and <code>level</code> (the root's level).</p>"
  },
- "c23-2/20:hints/0": {
+ "c23-2/21:hints/0": {
   "src": "ac9b84887564",
   "en": "The function is <code>bt_metap('nome_do_indice')</code>."
  },
- "c23-2/20/x0:html": {
+ "c23-2/21/x0:html": {
   "src": "6d038a714a4c",
   "en": "<p>Even with 300,000 entries, <code>nums_grp</code> has only 100 distinct values and uses deduplication: the leaves store TID lists, the index is small and the root is also at level 2, with far fewer pages. <code>level</code> is exactly the number of internal pages any search goes through before reaching the leaf. The metapage is read through the relcache (<code>rd_amcache</code>), which is why it does not show up in the buffers of every query.</p>"
  },
- "c23-2/21:num": {
+ "c23-2/22:num": {
   "src": "0d7c3f08e1f3",
   "en": "Exercise 2"
  },
- "c23-2/21:title": {
+ "c23-2/22:title": {
   "src": "526a3ff081f6",
   "en": "Inventory of nums_pkey"
  },
- "c23-2/21:task": {
+ "c23-2/22:task": {
   "src": "f88c19d60297",
   "en": "<p>For the <code>nums_pkey</code> index, return <code>type</code> and the number of pages of each type (<code>paginas</code>), ignoring the metapage.</p>"
  },
- "c23-2/21:hints/0": {
+ "c23-2/22:hints/0": {
   "src": "e8eb28716665",
   "en": "<code>bt_multi_page_stats('nums_pkey', 1, -1)</code> starts at block 1 and goes to the end (<code>-1</code>)."
  },
- "c23-2/21/x0:html": {
+ "c23-2/22/x0:html": {
   "src": "a8887b5e2d4e",
   "en": "<p>1 root, 3 internal pages and about 820 leaves: the tree is extremely “wide and short”. More than 99% of a B+tree's pages are leaves, which is why, on a real server, the root and internal pages are almost always cached. In practice, a point lookup in a table with billions of rows costs one or two disk reads, not four or five.</p>"
  },
- "c23-2/22:num": {
+ "c23-2/23:num": {
   "src": "c0e119a10855",
   "en": "Exercise 3"
  },
- "c23-2/22:title": {
+ "c23-2/23:title": {
   "src": "843716a53b59",
   "en": "Walk down the tree by hand"
  },
- "c23-2/22:task": {
+ "c23-2/23:task": {
   "src": "dcea3c02b0ad",
   "en": "<p>Without scanning all the leaves, find which <strong>leaf block</strong> of <code>nums_pkey</code> holds the key <code>id = 200000</code>, navigating from the root as the executor does. Return one row with one column: the block number.</p>"
  },
- "c23-2/22:hints/0": {
+ "c23-2/23:hints/0": {
   "src": "e978f1bbc59a",
   "en": "Start at <code>bt_metap</code>. On each page, pick the last entry whose separator is <code>&lt;= 200000</code> (minus infinity, with empty <code>data</code>, counts as smaller than everything). The child block is <code>(ctid::text::point)[0]</code>."
  },
- "c23-2/22:hints/1": {
+ "c23-2/23:hints/1": {
   "src": "8e0a85202df2",
   "en": "Careful: on an internal page that is not the rightmost (<code>btpo_next &lt;&gt; 0</code>, see <code>bt_page_stats</code>), item 1 is the high key, not a downlink. Skip it."
  },
- "c23-2/22:hints/2": {
+ "c23-2/23:hints/2": {
   "src": "55be0fb78b47",
   "en": "You can do it with two or three manual queries, or with a recursive CTE that descends until <code>nivel = 0</code>."
  },
- "c23-2/22/x0:html": {
+ "c23-2/23/x0:html": {
   "src": "656e507596bd",
   "en": "<p>You just reimplemented <code>_bt_search</code>: at each level, a search (linear here; in PostgreSQL a binary search over the line pointer array, which is sorted) for the last pivot <code>&lt;=</code> the key. To check, run <code>SELECT le_int(data), htid FROM bt_page_items('nums_pkey', &lt;bloco&gt;) WHERE le_int(data) = 200000</code> and compare the <code>htid</code> with <code>SELECT ctid FROM nums WHERE id = 200000</code>. The “brute force” alternative (applying <code>bt_page_items</code> to all ~820 leaves) gives the same number, but reads the whole index: exactly the work the tree exists to avoid.</p>"
  },
@@ -479,151 +487,186 @@
   "en": "<ol>\n  <li>It picks a split point (<code>nbtsplitloc.c</code>).</li>\n  <li>It allocates a new page to the right, moves half (or some other fraction) of the entries, and fixes the <code>prev</code>/<code>next</code> links and the left page's high key.</li>\n  <li>It inserts a new pivot in the parent, pointing to the new page. If the parent is full, it splits too, and so on.</li>\n  <li>If the root splits, a new root is created above it: that is the only way the tree gets taller. That is why it is always balanced.</li>\n</ol>"
  },
  "c23-4/2:html": {
+  "src": "9af9123dcb7a",
+  "en": "<p>The third step changes another page, and the server may crash before it. The tree doesn't break, because of the order. The new page and the link to it are written together, in a single WAL record, <strong>before</strong> the parent hears about it. In that gap the search already works: whoever arrives through the old parent sees that the key is past the high key and moves one page to the right. The left page is marked as an incomplete split, and the next insert that goes through it adds the missing separator to the parent.</p>"
+ },
+ "c23-4/3:title": {
+  "src": "267a1144d48e",
+  "en": "A full leaf becomes two"
+ },
+ "c23-4/3:caption": {
+  "src": "e1feed216137",
+  "en": "A full leaf becomes two and the parent gains a separator. In order, only the last one splits and the rest stay 90% full; out of order, any leaf splits in half."
+ },
+ "c23-4/4:html": {
   "src": "097ef2f78f3e",
   "en": "<p>Look at a tree's first split. An <code>int</code> leaf holds 407 entries. With 407 rows the tree is a single page (the root is the leaf itself, level 0); the 408th forces the split:</p>"
  },
- "c23-4/3:title": {
+ "c23-4/5:title": {
   "src": "5393c3442de8",
   "en": "The index grows: 407 and 408 keys"
  },
- "c23-4/3:sql": {
-  "src": "e40a67db4bfe",
-  "en": "CREATE TABLE h (k int PRIMARY KEY);\nINSERT INTO h SELECT generate_series(1, 407);\nSELECT 'with 407' AS momento, level, root, pg_relation_size('h_pkey') / 8192 AS paginas FROM bt_metap('h_pkey');\n\nINSERT INTO h VALUES (408);\nSELECT 'with 408' AS momento, level, root, pg_relation_size('h_pkey') / 8192 AS paginas FROM bt_metap('h_pkey');\n\nSELECT blkno, type, live_items, free_size, btpo_prev, btpo_next\nFROM bt_multi_page_stats('h_pkey', 1, -1);",
-  "allow": "literals"
- },
- "c23-4/4:html": {
+ "c23-4/6:html": {
   "src": "72be40033364",
   "en": "<p>With 408 keys the level becomes 1 and the root moves to block 3 (the new page created to be the root). And look at the size of the two leaves: the left one kept 367 items (90%) and the right one 42. It was not half and half.</p>"
  },
- "c23-4/5:text": {
+ "c23-4/7:text": {
   "src": "a010a98753ad",
   "en": "The rightmost split"
  },
- "c23-4/6:html": {
+ "c23-4/8:html": {
   "src": "754218506ddf",
   "en": "<p>When the page being split is the <strong>rightmost</strong> on its level, PostgreSQL assumes inserts are ascending (sequence, timestamp, <code>bigserial</code>) and splits so that the left page stays at the <code>fillfactor</code> (90% by default), with nearly all the free space in the new right page, which is where the next keys will land. The result: sequential insertion produces 90%-full leaves, just like a sorted build.</p>"
  },
- "c23-4/7:html": {
+ "c23-4/9:html": {
   "src": "db37d703e201",
   "en": "<p>If the page is not the rightmost, the split happens near the middle (within a window around 50%, the algorithm picks the point that produces the smallest pivot, to favor suffix truncation). To see it: create full leaves with even keys and then insert odd ones inside the first leaf.</p>"
  },
- "c23-4/8:title": {
+ "c23-4/10:title": {
   "src": "e14e75678391",
   "en": "A split in the middle of the tree: ~50/50"
  },
- "c23-4/8:sql": {
+ "c23-4/10:sql": {
   "src": "9c8c343988c7",
   "en": "CREATE TABLE sp (k int PRIMARY KEY);\nINSERT INTO sp SELECT g * 2 FROM generate_series(1, 2000) g;   -- 6 leaves: five full and the last one half full\nSELECT blkno, live_items, btpo_next FROM bt_multi_page_stats('sp_pkey', 1, -1) WHERE type = 'l';\n\nINSERT INTO sp SELECT g * 2 + 1 FROM generate_series(1, 100) g; -- 100 odd keys in the first leaf\nSELECT blkno, live_items, btpo_next FROM bt_multi_page_stats('sp_pkey', 1, -1) WHERE type = 'l';"
  },
- "c23-4/9:html": {
+ "c23-4/11:html": {
   "src": "275da0a68313",
   "en": "<p>Leaf 1, which had 367 items, received 100 more and split. The new page (block 8) joined the linked list between block 1 and block 2 (look at <code>btpo_next</code>) and the two halves ended up with something near 260 and 200 items. That free space on the left is intentional: random inserts will keep landing there.</p>"
  },
- "c23-4/10:text": {
-  "src": "33bfe918f7c9",
-  "en": "Sequential versus random"
- },
- "c23-4/11:html": {
-  "src": "6ef0ed95869e",
-  "en": "<p>With random inserts, each leaf is split half and half and then fills up. The classical theory (Yao, 1978) says that in steady state the average occupancy settles around <code>ln 2 ≈ 69%</code>. Compare 20,000 keys inserted in order with the same 20,000 inserted in pseudorandom order (<code>ORDER BY hashint4(g)</code>):</p>"
- },
- "c23-4/12:title": {
-  "src": "2f30253c1779",
-  "en": "Leaf fill: in order vs. random"
- },
- "c23-4/13:html": {
-  "src": "ecbb2a2b4586",
-  "en": "<p>The index with random insertion ends up much larger, with leaves about two-thirds full, against 90% for the sequential one. For an index that only receives random inserts, this is the steady state, not a defect: more pages, more cache needed, more WAL (each split generates log records and, after a checkpoint, full-page images).</p>"
- },
- "c23-4/14:label": {
-  "src": "f270bd9cc0b8",
-  "en": "Pitfall"
- },
- "c23-4/14:title": {
-  "src": "12f8d7ba168c",
-  "en": "UUID v4 as a primary key"
- },
- "c23-4/14/0:html": {
-  "src": "c9500cf5b0d4",
-  "en": "<p>Random keys (UUID v4, hashes) make every insert land on a random leaf: the index sits at ~70% occupancy, the index's <em>working set</em> is the whole index (any leaf can be next) and WAL volume rises with <em>full-page writes</em>. UUID v7 (time-ordered; native <code>uuidv7()</code> in PostgreSQL 18) or a sequence-based <code>bigint</code> keeps inserts on the rightmost leaf, which is already cached. In InnoDB, where the table itself is the PK's B+tree, the effect is even worse: the <em>table</em> fragments.</p>"
- },
- "c23-4/15:text": {
-  "src": "20ee2a011a40",
-  "en": "fillfactor"
- },
- "c23-4/16:html": {
-  "src": "1498500c709e",
-  "en": "<p>A B-tree index's <code>fillfactor</code> (10 to 100, default 90) sets how full the build and rightmost splits make the leaves. 100 keeps the index minimal, good for tables that never change; lower values leave room for updates without splits, good for indexes that get scattered inserts right after a <code>REINDEX</code>.</p>"
- },
- "c23-4/17:title": {
-  "src": "0d5534a5276a",
-  "en": "fillfactor 100 versus the default"
- },
- "c23-4/18:num": {
-  "src": "a986db88d593",
-  "en": "Exercise 6"
- },
- "c23-4/18:title": {
-  "src": "7c46a1424e27",
-  "en": "A compact index"
- },
- "c23-4/18:task": {
-  "src": "debbc1c48a7c",
-  "en": "<p>The <code>nums</code> table never changes. Create an index named <code>nums_k8_compacto</code> on <code>k8</code> that takes as few pages as possible.</p>"
- },
- "c23-4/18:hints/0": {
-  "src": "b52bbd0be235",
-  "en": "The storage parameter is <code>fillfactor</code>; the maximum is 100."
- },
- "c23-4/18/x0:html": {
-  "src": "32a0654451dd",
-  "en": "<p>With <code>fillfactor = 100</code> the leaves take 407 entries and the index shrinks by about 10% compared to the default. The price shows up if the table starts receiving writes away from the right edge again: the first insert into any full leaf causes an immediate split, and the index jumps in size. For log tables that only grow on the right, 100 is safe, because the rightmost split already fills the leaves to the limit.</p>"
- },
- "c23-4/19:num": {
-  "src": "f2a01a932e34",
-  "en": "Exercise 7"
- },
- "c23-4/19:title": {
-  "src": "89386e9ca5ac",
-  "en": "What randomness costs"
- },
- "c23-4/19:task": {
-  "src": "75ae24a9e560",
-  "en": "<p>Create two tables with one B-tree index each and insert keys 1 to 10000: in the first in ascending order, in the second in <code>hashint4(g)</code> order. Return one row with two columns: <code>paginas_seq</code> and <code>paginas_rnd</code>, the size in pages of each index.</p>"
- },
- "c23-4/19:hints/0": {
-  "src": "933251e7ba06",
-  "en": "Create the index <strong>before</strong> the <code>INSERT</code>; if you create it afterward, the sorted build erases the difference."
- },
- "c23-4/19/x0:html": {
-  "src": "de3336c86a92",
-  "en": "<p>The hint is the trap: <code>CREATE INDEX</code> on an already loaded table sorts everything and builds the leaves bottom-up at 90%, whatever the physical order. Fragmentation only appears with incremental insertion. That is also why a <code>REINDEX</code> “fixes” a fragmented index, and why a bulk load should create the indexes after the <code>COPY</code>.</p>"
- },
- "c23-4/20:label": {
+ "c23-4/12:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c23-4/20:question": {
+ "c23-4/12:question": {
+  "src": "f4eac2af2e51",
+  "en": "In the <code>sp</code> table, before the odd keys, the leaf in block 2 holds the even keys from 734 to 1,464 and has high key 1,466. The odd keys from 735 to 815 go in, 41 keys, and the last one doesn't fit. What does the parent gain?"
+ },
+ "c23-4/12:why": {
+  "src": "d1105fd3af94",
+  "en": "<p>The leaf has 366 keys plus the 41 new ones. PostgreSQL looks for the point where both halves take the same space, and it falls after the 203rd key: the 41 new ones and the 162 even keys from 734 to 1,056. The first key to change pages is 1,058. It becomes the high key of the left page and the separator in the parent. The key that caused the split stays on the old page, because 815 is less than 1,058. Check it with <code>bt_page_items('sp_pkey', 3)</code>, the parent's page.</p>"
+ },
+ "c23-4/12:options/B": {
+  "src": "475921188c0a",
+  "en": "The separator <code>815</code>, pointing to the new block: the key that didn't fit opens the new page."
+ },
+ "c23-4/12:options/C": {
+  "src": "26f91a35ade2",
+  "en": "The separator <code>1466</code>, pointing to the new block, which goes at the end of the old leaf."
+ },
+ "c23-4/12:options/D": {
+  "src": "ff6315286e6a",
+  "en": "Nothing: the parent only changes when the tree gains a level."
+ },
+ "c23-4/12:options/A": {
+  "src": "5c6669d25cc8",
+  "en": "A separator near the middle of the leaf, <code>1058</code>, pointing to the new block."
+ },
+ "c23-4/13:text": {
+  "src": "33bfe918f7c9",
+  "en": "Sequential versus random"
+ },
+ "c23-4/14:html": {
+  "src": "6ef0ed95869e",
+  "en": "<p>With random inserts, each leaf is split half and half and then fills up. The classical theory (Yao, 1978) says that in steady state the average occupancy settles around <code>ln 2 ≈ 69%</code>. Compare 20,000 keys inserted in order with the same 20,000 inserted in pseudorandom order (<code>ORDER BY hashint4(g)</code>):</p>"
+ },
+ "c23-4/15:title": {
+  "src": "2f30253c1779",
+  "en": "Leaf fill: in order vs. random"
+ },
+ "c23-4/16:html": {
+  "src": "ecbb2a2b4586",
+  "en": "<p>The index with random insertion ends up much larger, with leaves about two-thirds full, against 90% for the sequential one. For an index that only receives random inserts, this is the steady state, not a defect: more pages, more cache needed, more WAL (each split generates log records and, after a checkpoint, full-page images).</p>"
+ },
+ "c23-4/17:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c23-4/17:title": {
+  "src": "12f8d7ba168c",
+  "en": "UUID v4 as a primary key"
+ },
+ "c23-4/17/0:html": {
+  "src": "c9500cf5b0d4",
+  "en": "<p>Random keys (UUID v4, hashes) make every insert land on a random leaf: the index sits at ~70% occupancy, the index's <em>working set</em> is the whole index (any leaf can be next) and WAL volume rises with <em>full-page writes</em>. UUID v7 (time-ordered; native <code>uuidv7()</code> in PostgreSQL 18) or a sequence-based <code>bigint</code> keeps inserts on the rightmost leaf, which is already cached. In InnoDB, where the table itself is the PK's B+tree, the effect is even worse: the <em>table</em> fragments.</p>"
+ },
+ "c23-4/18:text": {
+  "src": "20ee2a011a40",
+  "en": "fillfactor"
+ },
+ "c23-4/19:html": {
+  "src": "1498500c709e",
+  "en": "<p>A B-tree index's <code>fillfactor</code> (10 to 100, default 90) sets how full the build and rightmost splits make the leaves. 100 keeps the index minimal, good for tables that never change; lower values leave room for updates without splits, good for indexes that get scattered inserts right after a <code>REINDEX</code>.</p>"
+ },
+ "c23-4/20:title": {
+  "src": "0d5534a5276a",
+  "en": "fillfactor 100 versus the default"
+ },
+ "c23-4/21:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c23-4/21:title": {
+  "src": "7c46a1424e27",
+  "en": "A compact index"
+ },
+ "c23-4/21:task": {
+  "src": "debbc1c48a7c",
+  "en": "<p>The <code>nums</code> table never changes. Create an index named <code>nums_k8_compacto</code> on <code>k8</code> that takes as few pages as possible.</p>"
+ },
+ "c23-4/21:hints/0": {
+  "src": "b52bbd0be235",
+  "en": "The storage parameter is <code>fillfactor</code>; the maximum is 100."
+ },
+ "c23-4/21/x0:html": {
+  "src": "32a0654451dd",
+  "en": "<p>With <code>fillfactor = 100</code> the leaves take 407 entries and the index shrinks by about 10% compared to the default. The price shows up if the table starts receiving writes away from the right edge again: the first insert into any full leaf causes an immediate split, and the index jumps in size. For log tables that only grow on the right, 100 is safe, because the rightmost split already fills the leaves to the limit.</p>"
+ },
+ "c23-4/22:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c23-4/22:title": {
+  "src": "89386e9ca5ac",
+  "en": "What randomness costs"
+ },
+ "c23-4/22:task": {
+  "src": "75ae24a9e560",
+  "en": "<p>Create two tables with one B-tree index each and insert keys 1 to 10000: in the first in ascending order, in the second in <code>hashint4(g)</code> order. Return one row with two columns: <code>paginas_seq</code> and <code>paginas_rnd</code>, the size in pages of each index.</p>"
+ },
+ "c23-4/22:hints/0": {
+  "src": "933251e7ba06",
+  "en": "Create the index <strong>before</strong> the <code>INSERT</code>; if you create it afterward, the sorted build erases the difference."
+ },
+ "c23-4/22/x0:html": {
+  "src": "de3336c86a92",
+  "en": "<p>The hint is the trap: <code>CREATE INDEX</code> on an already loaded table sorts everything and builds the leaves bottom-up at 90%, whatever the physical order. Fragmentation only appears with incremental insertion. That is also why a <code>REINDEX</code> “fixes” a fragmented index, and why a bulk load should create the indexes after the <code>COPY</code>.</p>"
+ },
+ "c23-4/23:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c23-4/23:question": {
   "src": "730e455cf067",
   "en": "An events table receives 5,000 inserts per second with a sequence-based <code>bigint</code> PK. Which statement describes the leaves of the PK index?"
  },
- "c23-4/20:why": {
+ "c23-4/23:why": {
   "src": "37f45f20e801",
   "en": "<p>The rightmost split is precisely the optimization for this pattern. The 69% applies to uniformly random inserts. 100% only with <code>fillfactor = 100</code>. The downside of the sequential pattern is something else: every session competes for the same leaf (contention on the page lock), something databases such as SQL Server document as “last page insert contention”.</p>"
  },
- "c23-4/20:options/A": {
+ "c23-4/23:options/A": {
   "src": "9b299816397e",
   "en": "They are ~50% full, because every split divides the page in half."
  },
- "c23-4/20:options/B": {
+ "c23-4/23:options/B": {
   "src": "ddabc194cf5d",
   "en": "They are ~90% full: the splits happen on the rightmost leaf and leave the left page at the fillfactor."
  },
- "c23-4/20:options/C": {
+ "c23-4/23:options/C": {
   "src": "5b735d21b109",
   "en": "They are 100% full, because fillfactor only applies to CREATE INDEX."
  },
- "c23-4/20:options/D": {
+ "c23-4/23:options/D": {
   "src": "5b4f4526fec5",
   "en": "They are ~69% full, like any B-tree in steady state."
  },
@@ -712,115 +755,123 @@
   "en": "<p>PostgreSQL only removes <em>completely</em> empty pages. It never merges two leaves that are 10% full each. Scattered deletions (purging 90% of old records, for example) leave an index of the same size, with nearly empty leaves: range scans read 10 times more pages than needed and cache is wasted. That is index <em>bloat</em>.</p>"
  },
  "c23-5/17:title": {
+  "src": "32fcd10a55fe",
+  "en": "Where the deleted space goes"
+ },
+ "c23-5/17:caption": {
+  "src": "2a2e45d2c3bb",
+  "en": "Each tile is a leaf, and the height of the ink is how full it is. VACUUM only recycles leaves that are completely empty."
+ },
+ "c23-5/18:title": {
   "src": "6ffb581ca53b",
   "en": "Scattered deletion: VACUUM does not fix it, REINDEX does"
  },
- "c23-5/17:sql": {
+ "c23-5/18:sql": {
   "src": "0f370947a562",
   "en": "DROP TABLE IF EXISTS esparsa;\nCREATE TABLE esparsa (id int PRIMARY KEY) WITH (autovacuum_enabled = off);\nINSERT INTO esparsa SELECT generate_series(1, 100000);\nDELETE FROM esparsa WHERE id % 10 <> 0;      -- deletes 90%, scattered\nVACUUM esparsa;\n\nSELECT 'after VACUUM' AS momento,\n       pg_relation_size('esparsa_pkey') / 8192 AS paginas,\n       (SELECT round(avg(live_items)) FROM bt_multi_page_stats('esparsa_pkey', 1, -1) WHERE type = 'l') AS itens_por_folha;\n\nREINDEX INDEX esparsa_pkey;\n\nSELECT 'after REINDEX',\n       pg_relation_size('esparsa_pkey') / 8192,\n       (SELECT round(avg(live_items)) FROM bt_multi_page_stats('esparsa_pkey', 1, -1) WHERE type = 'l');",
   "allow": "literals"
  },
- "c23-5/18:html": {
+ "c23-5/19:html": {
   "src": "d688e014de1f",
   "en": "<p>After VACUUM, the index has the same number of pages, with leaves of about 37 items. <code>REINDEX</code> rebuilds it with a sorted build and the index drops to about a tenth. In production, use <code>REINDEX INDEX CONCURRENTLY</code>, which builds a new index alongside without blocking writes and swaps it in at the end (it is slower and does not run inside a transaction):</p>"
  },
- "c23-5/19:lang": {
+ "c23-5/20:lang": {
   "src": "16453d993da6",
   "en": "postgresql (production)"
  },
- "c23-5/19:caption": {
+ "c23-5/20:caption": {
   "src": "bc9a3f0e4e77",
   "en": "PostgreSQL (production)"
  },
- "c23-5/19:text": {
+ "c23-5/20:text": {
   "src": "1da966fe557d",
   "en": "-- average leaf density, with the pgstattuple extension\nSELECT avg_leaf_density, leaf_fragmentation FROM pgstatindex('pedidos_cliente_id_idx');\n\n-- rebuild without blocking writes (does not run inside BEGIN ... COMMIT)\nREINDEX INDEX CONCURRENTLY pedidos_cliente_id_idx;"
  },
- "c23-5/20:label": {
+ "c23-5/21:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c23-5/20:title": {
+ "c23-5/21:title": {
   "src": "f21a7d9711c7",
   "en": "Measuring bloat without pgstattuple"
  },
- "c23-5/20/0:html": {
+ "c23-5/21/0:html": {
   "src": "01651d96c095",
   "en": "<p>The loja database does not have the <code>pgstattuple</code> extension created, but you just saw the alternative: <code>bt_multi_page_stats</code> gives <code>live_items</code> and <code>free_size</code> per page. In production, the “bloat estimator” queries floating around (based on <code>pg_class.relpages</code> and average column width) are often far off; <code>pgstatindex</code> actually reads the index and is the reliable source. Remember that an index with random inserts sits at ~70% density in steady state: that is not bloat, and reindexing only brings it back to 90% for a while, followed by a burst of splits.</p>"
  },
- "c23-5/21:num": {
+ "c23-5/22:num": {
   "src": "31d774355b16",
   "en": "Exercise 8"
  },
- "c23-5/21:title": {
+ "c23-5/22:title": {
   "src": "f11306543c3f",
   "en": "How many rows a leaf points to"
  },
- "c23-5/21:task": {
+ "c23-5/22:task": {
   "src": "f317c1904676",
   "en": "<p>How many rows of the <code>nums</code> table are referenced by leaf 1 of the <code>nums_grp</code> index? Add up the TIDs of all the page's data entries (a posting list counts by the length of its list; a regular entry counts 1). One column, one row.</p>"
  },
- "c23-5/21:hints/0": {
+ "c23-5/22:hints/0": {
   "src": "39c2715ee636",
   "en": "<code>coalesce(cardinality(tids), 1)</code> gives the number of TIDs of each entry."
  },
- "c23-5/21:hints/1": {
+ "c23-5/22:hints/1": {
   "src": "b74368e8f898",
   "en": "Not every entry on the page is a data entry. Leaf 1 is not the rightmost."
  },
- "c23-5/21:solution": {
+ "c23-5/22:solution": {
   "src": "c49fc5be0c9f",
   "en": "SELECT sum(coalesce(cardinality(tids), 1))\nFROM bt_page_items('nums_grp', 1)\nWHERE itemoffset > 1;   -- item 1 is the high key"
  },
- "c23-5/21/x0:html": {
+ "c23-5/22/x0:html": {
   "src": "e9d977660efa",
   "en": "<p>The trap is the high key: its <code>htid</code> is filled in (because it needed the TID as a tie-breaker), so a filter like <code>WHERE htid IS NOT NULL</code> counts one too many. A rule for reading any B-tree page with <code>pageinspect</code>: if <code>btpo_next &lt;&gt; 0</code> (see <code>bt_page_stats</code>), item 1 is the high key. That is 1,188 rows in a single 8 KB page, against 366 without deduplication.</p>"
  },
- "c23-5/22:num": {
+ "c23-5/23:num": {
   "src": "8d6060ede114",
   "en": "Exercise 9"
  },
- "c23-5/22:title": {
+ "c23-5/23:title": {
   "src": "2e146f148080",
   "en": "Diagnosing bloat"
  },
- "c23-5/22:task": {
+ "c23-5/23:task": {
   "src": "80da2f68c1a6",
   "en": "<p>A 40 GB index on <code>pedidos(criado_em)</code> dropped to 12% average leaf density after a purge that deleted almost all the orders from 2019 to 2023 and kept only those of corporate customers, scattered across the whole period. Explain why VACUUM did not give the space back, what effect this has on queries for recent periods, and what your plan to fix it would be.</p>"
  },
- "c23-5/22:solution": {
+ "c23-5/23:solution": {
   "src": "ea90136957a0",
   "en": "-- 1. measure\nSELECT avg_leaf_density FROM pgstatindex('pedidos_criado_em_idx');\n-- 2. rebuild without blocking writes\nREINDEX INDEX CONCURRENTLY pedidos_criado_em_idx;"
  },
- "c23-5/22/x0:html": {
+ "c23-5/23/x0:html": {
   "src": "992febef0ce1",
   "en": "<p>A purge by date <em>range</em> usually empties whole leaves, and VACUUM recycles those (but does not return them to the operating system: the file stays at 40 GB). Here a few orders were left on almost every leaf, so the leaves ended up nearly empty, and PostgreSQL never merges leaves like that: this is what the 12% shows. Queries for recent periods read leaves at the right edge, which are full, so they suffer little; what suffers is the cache (nearly empty pages taking up memory), long range scans and VACUUM time, since it scans the whole index. The fix is <code>REINDEX INDEX CONCURRENTLY</code> (it needs disk space for the new index and makes two passes over the table). Going forward: partitioning by date and deleting with <code>DROP</code>/<code>DETACH PARTITION</code> removes the problem at the root.</p>"
  },
- "c23-5/23:label": {
+ "c23-5/24:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c23-5/23:question": {
+ "c23-5/24:question": {
   "src": "babc824daa2b",
   "en": "After <code>DELETE FROM t WHERE id % 2 = 0</code> (half the rows, scattered) and a <code>VACUUM</code>, what happens to the B-tree index on <code>t.id</code>?"
  },
- "c23-5/23:why": {
+ "c23-5/24:why": {
   "src": "8dbe638b545d",
   "en": "<p>VACUUM removes the entries that point to dead rows (bulk delete), but only removes pages that became completely empty, and even those stay in the file for reuse. There is no merging of underfilled pages in nbtree. Only <code>REINDEX</code> (or <code>VACUUM FULL</code>/<code>CLUSTER</code>, which rebuild the table and all its indexes) compacts it.</p>"
  },
- "c23-5/23:options/A": {
+ "c23-5/24:options/A": {
   "src": "98ad66061741",
   "en": "The leaves are merged in pairs and the index shrinks by half."
  },
- "c23-5/23:options/B": {
+ "c23-5/24:options/B": {
   "src": "bcf78c15bf2e",
   "en": "Nothing: VACUUM does not touch indexes."
  },
- "c23-5/23:options/C": {
+ "c23-5/24:options/C": {
   "src": "a5e633959028",
   "en": "The dead entries are removed, but the leaves stay half empty and the number of pages does not change."
  },
- "c23-5/23:options/D": {
+ "c23-5/24:options/D": {
   "src": "c793276cdfa9",
   "en": "The pages are returned to the operating system and the file shrinks."
  },
@@ -1019,8 +1070,8 @@
   "en": "CLUSTER is not a clustered index"
  },
  "c23-6/9/0:html": {
-  "src": "e03062822d40",
-  "en": "<p><code>CLUSTER</code> is a one-time rewrite: it takes <code>ACCESS EXCLUSIVE</code> on the table (not even reads get through) for the whole operation, and the order is not maintained. New rows and UPDATEs go wherever there is room, and the correlation decays. To keep the order, the options are reorganizing periodically with <code>pg_repack</code> (no long lock), partitioning by the access column, or accepting the cost and using indexes that cover the query (<code>INCLUDE</code>) so you never go to the heap.</p>"
+  "src": "204bd824e8d9",
+  "en": "<p><code>CLUSTER</code> is a one-time rewrite: it takes <code>ACCESS EXCLUSIVE</code> on the table (not even reads get through) for the whole operation, and the order is not maintained. New rows and UPDATEs go wherever there is room, and the correlation decays. To keep the order, the options are reorganizing periodically with <code>pg_repack</code> (no long lock), partitioning by the access column, or accepting the cost and using indexes that cover the query (<code>INCLUDE</code>) so you never go to the heap. PostgreSQL 19 brings this into the server itself: <code>REPACK (CONCURRENTLY) t USING INDEX i</code> copies the table in order while reads and writes go on, and asks for <code>ACCESS EXCLUSIVE</code> only to swap the files.</p>"
  },
  "c23-6/10:text": {
   "src": "251996ce7f12",
@@ -1223,470 +1274,369 @@
   "src": "14ede7eca3cf",
   "en": "<p>A B+tree updates in place: every random write dirties a random page, which eventually goes to disk in full (8 KB to change 100 bytes), and the WAL also writes the full page on the first modification after each checkpoint. On SSDs and in write-dominated workloads, that is expensive. The <strong>Log-Structured Merge-tree</strong> (O'Neil et al., 1996) flips the trade-off: no on-disk structure is modified after it is written.</p>"
  },
- "c23-8/1:label": {
-  "src": "705d908871e9",
-  "en": "Components of an LSM-tree"
- },
- "c23-8/1:caption": {
-  "src": "dc9e5233fcc2",
-  "en": "An LSM-tree with <em>leveled</em> compaction (the default in RocksDB and Pebble). Files are never modified: they are only created by a flush or compaction, and deleted when replaced."
- },
- "c23-8/1:svg/0": {
-  "src": "1b2a07a739ff",
-  "en": "memtable"
- },
- "c23-8/1:svg/1": {
-  "src": "4329e1ffddc3",
-  "en": "sorted skiplist, RAM"
- },
- "c23-8/1:svg/2": {
-  "src": "7593654bdb33",
-  "en": "WAL (append-only)"
- },
- "c23-8/1:svg/3": {
-  "src": "5441151aeb8c",
-  "en": "put/delete → WAL + memtable"
- },
- "c23-8/1:svg/4": {
-  "src": "e4706359fc41",
-  "en": "flush"
- },
- "c23-8/1:svg/5": {
-  "src": "c67d2eabaa4f",
-  "en": "L0 (files overlap)"
- },
- "c23-8/1:svg/6": {
-  "src": "f71d83d89344",
-  "en": "sst 7"
- },
- "c23-8/1:svg/7": {
-  "src": "1064f568db7d",
-  "en": "sst 6"
- },
- "c23-8/1:svg/8": {
-  "src": "589a243bf831",
-  "en": "sst 5"
- },
- "c23-8/1:svg/9": {
-  "src": "6a2b80d9f61e",
-  "en": "compaction"
- },
- "c23-8/1:svg/10": {
-  "src": "15e3139fd58e",
-  "en": "L1 (disjoint ranges, ~ L0)"
- },
- "c23-8/1:svg/11": {
-  "src": "6e3c65f880d1",
-  "en": "a … f"
- },
- "c23-8/1:svg/12": {
-  "src": "9d837731ecdb",
-  "en": "g … p"
- },
- "c23-8/1:svg/13": {
-  "src": "284f8ee02a7c",
-  "en": "q … z"
- },
- "c23-8/1:svg/14": {
-  "src": "e6d82381f18a",
-  "en": "L2 (10× L1)"
- },
- "c23-8/1:svg/15": {
-  "src": "cd1fdf14dd67",
-  "en": "dozens of files with disjoint key ranges"
- },
- "c23-8/1:svg/16": {
-  "src": "78bd2174fce1",
-  "en": "each SSTable:"
- },
- "c23-8/1:svg/17": {
-  "src": "59bfd0a91d9c",
-  "en": "sorted data blocks"
- },
- "c23-8/1:svg/18": {
-  "src": "9c0d4b0b8d09",
-  "en": "block index (min/max)"
- },
- "c23-8/1:svg/19": {
-  "src": "295cf41b737c",
-  "en": "bloom filter of the keys"
- },
- "c23-8/1:svg/20": {
-  "src": "c6e2db9d3af2",
-  "en": "point read: memtable → L0 (newest to oldest) → one file per level below;"
- },
- "c23-8/1:svg/21": {
-  "src": "21644fdb8494",
-  "en": "the first version found wins. Bloom filters skip files that certainly do not have the key."
- },
- "c23-8/2:html": {
+ "c23-8/1:html": {
   "src": "d0c58494daa3",
   "en": "<ul>\n  <li><strong>Write</strong>: appends to the WAL (sequential, for durability) and inserts into the <em>memtable</em>, a sorted in-memory structure (a skiplist in RocksDB). An update is just a new <code>(key, value, seq)</code> pair; a delete is a special pair, the <strong>tombstone</strong>.</li>\n  <li><strong>Flush</strong>: when the memtable reaches a certain size (64 MB by default in RocksDB), it is frozen and written out sequentially as an <strong>SSTable</strong> (Sorted String Table): an immutable file, sorted by key, with a block index and a bloom filter. The corresponding WAL can then be discarded.</li>\n  <li><strong>Read</strong>: checks the memtable, then the SSTables from newest to oldest; the first version found is the current one (if it is a tombstone, the key does not exist).</li>\n  <li><strong>Compaction</strong>: in the background, merges SSTables (like the merge step of merge sort, since they are all sorted), keeping only the newest version of each key, and writes new files. Without compaction, reads would get slower and slower and space would grow without bound.</li>\n</ul>",
   "allow": "code"
  },
- "c23-8/3:text": {
+ "c23-8/2:title": {
+  "src": "ce9f6e60f5f7",
+  "en": "Inside an LSM-tree"
+ },
+ "c23-8/2:caption": {
+  "src": "0c5f246cb780",
+  "en": "Nothing changes once written: the new version hides the old one, and the tombstone hides what was deleted. Compaction merges it all and keeps the newest."
+ },
+ "c23-8/3:html": {
+  "src": "9b42f43df208",
+  "en": "<p>The figure has two levels; a large database usually has four or five below L0. In L0 the ranges of the SSTables overlap, because each flush writes whatever happened to be in memory, and a read may have to look at all of them. From L1 down, the way RocksDB does it, each level is split into files whose ranges don't cross, and only one of them can hold the key. Each level stores ten times more than the one above.</p>"
+ },
+ "c23-8/4:text": {
   "src": "ff2158fdc7bf",
   "en": "A toy LSM, in SQL"
  },
- "c23-8/4:html": {
-  "src": "dbd4ce102697",
-  "en": "<p>This chapter's setup created a complete LSM-tree out of tables and PL/pgSQL. The SSTables are <code>sstable_N</code> tables, registered in <code>lsm_manifesto</code> with level, key range and a 64-bit bloom filter. <code>lsm_put</code>, <code>lsm_del</code>, <code>lsm_get</code>, <code>lsm_flush</code> and <code>lsm_compactar</code> do what their names say. Each example runs in a rolled-back transaction: play as much as you like, the initial state comes back on its own.</p>"
+ "c23-8/5:html": {
+  "src": "87d616a6bfbf",
+  "en": "<p>This chapter's setup built the LSM-tree in the figure above out of tables and PL/pgSQL, with the same keys and the same write numbers. The SSTables are <code>sstable_N</code> tables, registered in <code>lsm_manifesto</code> with level, key range and a 64-bit bloom filter. <code>lsm_put</code>, <code>lsm_del</code>, <code>lsm_get</code>, <code>lsm_flush</code> and <code>lsm_compactar</code> do what their names say. Each example runs in a rolled-back transaction: play as much as you like, the initial state comes back on its own.</p>"
  },
- "c23-8/5:title": {
+ "c23-8/6:title": {
   "src": "93f97ea4faef",
   "en": "The state of the LSM"
  },
- "c23-8/6:html": {
+ "c23-8/7:html": {
   "src": "1740f1fdadbe",
   "en": "<p>Two SSTables in L0 and a memtable with three keys. Look at the WAL: it holds the four writes made after the last flush, including both versions of <code>user:020</code>; the memtable, being a map, keeps only the last one. Now read a few keys. The messages (<code>NOTICE</code>) show the path of each read:</p>"
  },
- "c23-8/7:title": {
+ "c23-8/8:title": {
   "src": "8637b5c0e037",
   "en": "Reads: from newest to oldest"
  },
- "c23-8/7:sql": {
+ "c23-8/8:sql": {
   "src": "a7a78c1c0ee6",
   "en": "SELECT lsm_get('user:003') AS user_003;   -- it is in the memtable\nSELECT lsm_get('user:005') AS user_005;   -- version v2 in sstable_2 hides v1 in sstable_1\nSELECT lsm_get('user:002') AS user_002;   -- tombstone in sstable_2\nSELECT lsm_get('user:010') AS user_010;   -- sstable_2's bloom rules it out; found in sstable_1\nSELECT lsm_get('user:999') AS user_999;   -- outside every file's range"
  },
- "c23-8/8:html": {
+ "c23-8/9:html": {
   "src": "319f24774b02",
   "en": "<p>Three pruning mechanisms show up: each file's <code>[min_k, max_k]</code> range (in RocksDB, the block index and the file metadata), the bloom filter, and the fact that the first version found ends the search. The tombstone for <code>user:002</code> is essential: without it, the read would go down to <code>sstable_1</code> and “resurrect” the old value.</p>"
  },
- "c23-8/9:text": {
+ "c23-8/10:text": {
   "src": "74a92b076bdf",
   "en": "A range scan is a merge"
  },
- "c23-8/10:html": {
+ "c23-8/11:html": {
   "src": "1e1747e93dab",
   "en": "<p>To scan a key range, the LSM opens an iterator on each source (the memtable and every SSTable), all sorted, and performs a <em>merge</em>: at each step, the smallest key among the sources; if the same key appears in several, the one with the highest <code>seq</code> wins. In SQL, <code>DISTINCT ON</code> with <code>ORDER BY k, seq DESC</code> expresses exactly that:</p>"
  },
- "c23-8/11:title": {
+ "c23-8/12:title": {
   "src": "907dfb201363",
   "en": "The merge iterator, in one query"
  },
- "c23-8/12:html": {
+ "c23-8/13:html": {
   "src": "b2a5dc39c81c",
   "en": "<p>The result includes tombstones (<code>user:002</code>, <code>user:007</code>); a real scan filters them out, but only after the merge, because they are what hides the old versions. A range scan over a region full of tombstones reads a lot and returns little: in Cassandra this is a well-known operational problem, with configurable limits (<code>tombstone_warn_threshold</code>, <code>tombstone_failure_threshold</code>) that abort queries reading too many tombstones.</p>"
  },
- "c23-8/13:text": {
+ "c23-8/14:text": {
   "src": "300e77c4e88f",
   "en": "Flush and compaction"
  },
- "c23-8/14:title": {
+ "c23-8/15:title": {
   "src": "33a85bb03bd3",
   "en": "Write and flush"
  },
- "c23-8/15:html": {
+ "c23-8/16:html": {
   "src": "f1e5bd92b217",
   "en": "<p>The flush wrote the whole memtable as an L0 SSTable (sorted by key), registered it in the manifest and emptied the memtable and the WAL. Now compaction, first written by hand so you can see there is no magic: a merge of all sources with <code>INSERT ... SELECT DISTINCT ON</code>, discarding tombstones, because the result goes to the last level and there is nothing older below for them to hide:</p>"
  },
- "c23-8/16:title": {
+ "c23-8/17:title": {
   "src": "403cfd2f078f",
   "en": "Compaction by hand: INSERT ... SELECT DISTINCT ON"
  },
- "c23-8/16:sql": {
+ "c23-8/17:sql": {
   "src": "24961c72aa88",
   "en": "SELECT lsm_flush();   -- the memtable becomes sstable_3\n\nCREATE TABLE sstable_l1 (k text PRIMARY KEY, v text, seq bigint NOT NULL, tombstone boolean NOT NULL);\n\nINSERT INTO sstable_l1\nSELECT k, v, seq, tombstone\nFROM (\n  SELECT DISTINCT ON (k) *\n  FROM (SELECT * FROM sstable_1\n        UNION ALL SELECT * FROM sstable_2\n        UNION ALL SELECT * FROM sstable_3) todas\n  ORDER BY k, seq DESC\n) mais_nova\nWHERE NOT tombstone\nORDER BY k;\n\nSELECT (SELECT count(*) FROM sstable_1) + (SELECT count(*) FROM sstable_2)\n     + (SELECT count(*) FROM sstable_3) AS linhas_antes,\n       (SELECT count(*) FROM sstable_l1) AS linhas_depois;\nSELECT * FROM sstable_l1 ORDER BY k;"
  },
- "c23-8/17:html": {
+ "c23-8/18:html": {
   "src": "8d2053daf0a3",
   "en": "<p><code>lsm_compactar()</code> does the same, but also deletes the old SSTables and updates the manifest. Compare the metrics before and after:</p>"
  },
- "c23-8/18:title": {
+ "c23-8/19:title": {
   "src": "7140397b3c24",
   "en": "Metrics: write and space amplification"
  },
- "c23-8/18:sql": {
-  "src": "f804e5b360bd",
-  "en": "SELECT 'before' AS momento, * FROM lsm_metricas;\nSELECT lsm_flush(), lsm_compactar();\nSELECT 'after' AS momento, * FROM lsm_metricas;\nSELECT sst, nivel, linhas, min_k, max_k FROM lsm_manifesto;\nSELECT lsm_get('user:002') AS user_002_depois;",
-  "allow": "literals"
+ "c23-8/20:html": {
+  "src": "7f4c84cafe47",
+  "en": "<p>Before compaction, the LSM holds more versions than live keys: that is <strong>space amplification</strong>. Afterward, each live key has a single version, but the number of rows written to “disk” went up: every surviving version was written again. <code>amplif_escrita</code> is the ratio between rows written to SSTables and user writes. Before compaction it is 0.82, less than 1, for two reasons: four of the 22 writes are still only in memory, and the toy doesn't count the WAL. Counting it, there would be 40 writes to disk for 22 user writes, 1.82. The last read shows another detail: the tombstone for <code>user:002</code> disappeared along with the old value, but the new SSTable's bloom filter still gives a false positive for that key, and the read wastes an access.</p>"
  },
- "c23-8/19:html": {
-  "src": "2440e9cc1420",
-  "en": "<p>Before compaction, the LSM holds more versions than live keys: that is <strong>space amplification</strong>. Afterward, each live key has a single version, but the number of rows written to “disk” went up: every surviving version was written again. <code>amplif_escrita</code> is the ratio between rows written to SSTables and user writes. The last read shows another detail: the tombstone for <code>user:002</code> disappeared along with the old value, but the new SSTable's bloom filter still gives a false positive for that key, and the read wastes an access.</p>"
- },
- "c23-8/20:text": {
+ "c23-8/21:text": {
   "src": "3028a3f7f841",
   "en": "The three amplifications"
  },
- "c23-8/21:html": {
-  "src": "1f28090b7725",
-  "en": "<ul>\n  <li><strong>Write amplification</strong>: bytes written to disk per byte written by the application. In a <em>leveled</em> LSM with a size ratio <code>T</code> between levels (10 in RocksDB), each piece of data is rewritten about <code>T</code> times as it moves down from one level to the next; with 4 or 5 levels, amplification in the tens is common. In a B+tree, changing 100 bytes can cost an 8 KB page plus the WAL's full-page write.</li>\n  <li><strong>Read amplification</strong>: how many structures a read consults. Leveled: the memtable, the L0 files, and at most one file per level below; with bloom filters, almost always a single data block read. B+tree: one descent.</li>\n  <li><strong>Space amplification</strong>: on-disk size over the size of the live data. Leveled stays close to <code>1 + 1/T</code> (about 1.1); tiered can go above 2, and during a large compaction it needs free space equal to that of the input files.</li>\n</ul>"
+ "c23-8/22:html": {
+  "src": "f83a0d7d08e2",
+  "en": "<ul>\n  <li><strong>Write amplification</strong>: bytes written to disk per byte written by the application. In a <em>leveled</em> LSM with a size ratio <code>T</code> between levels (10 in RocksDB), each piece of data is rewritten about <code>T</code> times as it moves down from one level to the next; with 4 or 5 levels, amplification in the tens is common. In a B+tree, changing 100 bytes can cost an 8 KB page plus the WAL's full-page write. The arithmetic for both comes right below.</li>\n  <li><strong>Read amplification</strong>: how many structures a read consults. Leveled: the memtable, the L0 files, and at most one file per level below; with bloom filters, almost always a single data block read. B+tree: one descent.</li>\n  <li><strong>Space amplification</strong>: on-disk size over the size of the live data. Leveled stays close to <code>1 + 1/T</code> (about 1.1); tiered can go above 2, and during a large compaction it needs free space equal to that of the input files.</li>\n</ul>"
  },
- "c23-8/22:text": {
+ "c23-8/23:html": {
+  "src": "65be1ee175d7",
+  "en": "<p>Do the write arithmetic with 1 TB of data, a 64 MB memtable, a first level of 256 MB and a ratio of 10. The next levels hold 2.5 GB, 25 GB, 250 GB and 2.5 TB: five in all. Each byte goes once to the WAL, once to the flush and up to ten times to each of the four steps that follow, somewhere between 20 and 40 writes, all sequential. In a B+tree, changing 100 bytes on a cold leaf writes the 8,192-byte page, 82 times what changed. If it's the first change after the checkpoint, another copy goes to the WAL and the count reaches 164, at a random position on disk.</p>"
+ },
+ "c23-8/24:html": {
+  "src": "5e1342acb3ef",
+  "en": "<p>A B+tree does much better when the same leaf takes several changes before going to disk, because the page is written once for all of them. That's the case for keys that arrive in order. The LSM pays off when keys arrive scattered, and then it wins both on the amount written and on the order of the writes.</p>"
+ },
+ "c23-8/25:text": {
   "src": "a7e194220ab6",
   "en": "Leveled versus tiered"
  },
- "c23-8/23:label": {
-  "src": "c76a7f0a2fd8",
-  "en": "Leveled versus tiered compaction"
+ "c23-8/26:title": {
+  "src": "14bc5424237e",
+  "en": "What each policy pays"
  },
- "c23-8/23:caption": {
-  "src": "dfab0c1580dd",
-  "en": "Leveled keeps each level as a single sorted run (files with disjoint ranges). Tiered merges several runs of similar size at once into one larger run on the next level."
+ "c23-8/26:caption": {
+  "src": "70074643d477",
+  "en": "A simulation in which every flush brings one full memtable. The ratio between levels tunes the trade between writing and reading."
  },
- "c23-8/23:svg/0": {
-  "src": "1c96d881faec",
-  "en": "Leveled (RocksDB, Pebble, Cassandra LCS)"
- },
- "c23-8/23:svg/1": {
-  "src": "52b1773e986d",
-  "en": "L1"
- },
- "c23-8/23:svg/2": {
-  "src": "a58b12bf7908",
-  "en": "L2"
- },
- "c23-8/23:svg/3": {
-  "src": "c6cacbbe61fd",
-  "en": "L3"
- },
- "c23-8/23:svg/4": {
-  "src": "79915184c60d",
-  "en": "a single sorted “run” per level: read = 1 file/level"
- },
- "c23-8/23:svg/5": {
-  "src": "80c3573d1c4a",
-  "en": "more rewriting (high write amp), little extra space"
- },
- "c23-8/23:svg/6": {
-  "src": "149b639ec725",
-  "en": "Tiered / size-tiered (Cassandra STCS, ScyllaDB)"
- },
- "c23-8/23:svg/7": {
-  "src": "e2398779d5a1",
-  "en": "T1"
- },
- "c23-8/23:svg/8": {
-  "src": "f8cf5510c304",
-  "en": "T2"
- },
- "c23-8/23:svg/9": {
-  "src": "101beb6f3fa1",
-  "en": "T3"
- },
- "c23-8/23:svg/10": {
-  "src": "629611056ac5",
-  "en": "several overlapping runs per level, merged in bulk"
- },
- "c23-8/23:svg/11": {
-  "src": "a892d92ef717",
-  "en": "less rewriting, more reads and more space"
- },
- "c23-8/24:html": {
+ "c23-8/27:html": {
   "src": "2f84f031ac93",
   "en": "<p>Leveled favors reads and space; tiered favors writes. There are hybrids: RocksDB's L0 is tiered (several overlapping files) and the rest is leveled; RocksDB also has <em>universal compaction</em> (tiered); Cassandra 5 introduced the <em>Unified Compaction Strategy</em>, tunable between the two extremes; for time series there is <em>Time Window Compaction</em>, which compacts only within time windows and drops whole windows when they expire.</p>"
  },
- "c23-8/25:text": {
+ "c23-8/28:text": {
   "src": "1a1f903adacb",
   "en": "Bloom filters"
  },
- "c23-8/26:html": {
+ "c23-8/29:html": {
   "src": "1127ba3f55de",
   "en": "<p>A bloom filter is an array of <code>m</code> bits and <code>k</code> hash functions. Inserting a key sets the corresponding <code>k</code> bits; a lookup checks whether all <code>k</code> are set. It never gives a false negative, and it gives a false positive with probability approximately:</p>"
  },
- "c23-8/27:html": {
+ "c23-8/30:html": {
   "src": "344069ca34b3",
   "en": "<p><code>p ≈ (1 − e<sup>−kn/m</sup>)<sup>k</sup></code>, minimized with <code>k = (m/n) · ln 2</code>.</p>"
  },
- "c23-8/28:html": {
+ "c23-8/31:html": {
   "src": "fd69938cc15e",
   "en": "<p>With 10 bits per key and <code>k ≈ 7</code>, <code>p ≈ 0.8%</code>: that is RocksDB's classic default (<code>bits_per_key = 10</code>). The toy uses 64 bits per SSTable and <code>k = 3</code> positions extracted from a single 32-bit hash (6 bits each), a simplified version of the technique of deriving several hash functions from one. Check the formula against measurement by testing a thousand keys that do not exist:</p>",
   "allow": "code"
  },
- "c23-8/29:title": {
+ "c23-8/32:title": {
   "src": "f79432c670f5",
   "en": "False positive rate: formula versus measurement"
  },
- "c23-8/30:title": {
+ "c23-8/33:title": {
   "src": "3f88c2e90561",
   "en": "Bits per key versus false positives"
  },
- "c23-8/31:html": {
+ "c23-8/34:html": {
   "src": "68b8e583054c",
   "en": "<p>Each extra bit per key cuts false positives by ~40%, at the cost of memory: 10 bits per key is 1.2 GB for a billion keys. RocksDB keeps the filters cached and, to save memory, can skip building them for the last level (where the “old” and bulkiest data lives) with <code>optimize_filters_for_hits</code>.</p>"
  },
- "c23-8/32:label": {
+ "c23-8/35:label": {
   "src": "23ff506b610f",
   "en": "Deep dive"
  },
- "c23-8/32:title": {
+ "c23-8/35:title": {
   "src": "fe729e943bfa",
   "en": "Where LSM is used"
  },
- "c23-8/32/0:html": {
-  "src": "b31ed304e4d7",
-  "en": "<p><strong>RocksDB</strong> (a fork of Google's LevelDB, maintained by Meta) is the most widely used embedded engine: it is in MyRocks (MySQL), TiKV/TiDB, Kafka Streams, Flink (state backend) and many databases. <strong>Pebble</strong> is the Go rewrite used by CockroachDB, compatible with RocksDB's format. <strong>Cassandra</strong> and <strong>ScyllaDB</strong> (C++, shard-per-core architecture) use LSM with size-tiered compaction by default. ClickHouse's <strong>MergeTree</strong> is a relative: it writes immutable, sorted “parts” and merges them in the background, except they are columnar. If you set out to write a mini storage engine, an LSM is the shortest path to something correct: a memtable (a skiplist or balanced tree), a WAL with fsync, SSTables with a block index, and an iterator merge. A B+tree demands fine-grained concurrency (latches, concurrent splits), recovery from partially written pages and a lot more care.</p>"
+ "c23-8/35/0:html": {
+  "src": "ffaababf5ba9",
+  "en": "<p><strong>RocksDB</strong> (a fork of Google's LevelDB, maintained by Meta) is the most widely used embedded engine: it is in MyRocks (MySQL), TiKV/TiDB, Kafka Streams, Flink (state backend) and many databases. <strong>Pebble</strong> is the Go rewrite used by CockroachDB, compatible with RocksDB's format. <strong>Cassandra</strong> uses LSM with size-tiered compaction by default, and <strong>ScyllaDB</strong> (C++, shard-per-core architecture) uses an incremental variant of it, which compacts in pieces to need less free space. ClickHouse's <strong>MergeTree</strong> is a relative: it writes immutable, sorted “parts” and merges them in the background, except they are columnar. If you set out to write a mini storage engine, an LSM is the shortest path to something correct: a memtable (a skiplist or balanced tree), a WAL with fsync, SSTables with a block index, and an iterator merge. A B+tree demands fine-grained concurrency (latches, concurrent splits), recovery from partially written pages and a lot more care.</p>"
  },
- "c23-8/33:label": {
+ "c23-8/36:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c23-8/33:title": {
+ "c23-8/36:title": {
   "src": "fb82e6f56bf7",
   "en": "What about PostgreSQL?"
  },
- "c23-8/33/0:html": {
+ "c23-8/36/0:html": {
   "src": "3cfe7ac79690",
   "en": "<p>PostgreSQL has no LSM: the heap is updated in place (with MVCC creating new versions) and the indexes are in-place B-trees. What resembles an LSM is the WAL write path: everything goes first to a sequential log and dirty pages are written later, at checkpoint. The difference is that in PostgreSQL the final destination is still an in-place structure; in an LSM, the destination is also sequential and immutable.</p>"
  },
- "c23-8/34:num": {
+ "c23-8/37:num": {
   "src": "9de7c5678468",
   "en": "Exercise 14"
  },
- "c23-8/34:title": {
+ "c23-8/37:title": {
   "src": "c8090801a4e0",
   "en": "Write, delete and flush"
  },
- "c23-8/34:task": {
+ "c23-8/37:task": {
   "src": "bb6c0c910a7c",
   "en": "<p>In the chapter's LSM, write <code>user:050</code> with value <code>'x'</code>, delete <code>user:001</code> and flush. The checker looks at the manifest.</p>"
  },
- "c23-8/34:hints/0": {
+ "c23-8/37:hints/0": {
   "src": "54cb1ed0ef32",
   "en": "Three calls: <code>lsm_put</code>, <code>lsm_del</code> and <code>lsm_flush</code>, each in a <code>SELECT</code>."
  },
- "c23-8/34/x0:html": {
+ "c23-8/37/x0:html": {
   "src": "725993006580",
   "en": "<p>The new SSTable has the 3 keys that were already in the memtable plus the two you wrote (5 rows), with range <code>user:001</code> to <code>user:050</code>. Notice that the tombstone for <code>user:001</code> takes a row like any write: in an LSM, deleting <em>creates</em> data, and the space is only reclaimed when a compaction carries the tombstone down to the last level.</p>"
  },
- "c23-8/35:num": {
+ "c23-8/38:num": {
   "src": "4f752f8ee69c",
   "en": "Exercise 15"
  },
- "c23-8/35:title": {
+ "c23-8/38:title": {
   "src": "6f6f808fe4e4",
   "en": "Read the current state without lsm_get"
  },
- "c23-8/35:task": {
+ "c23-8/38:task": {
   "src": "b4db03735b22",
   "en": "<p>Write a single query that returns the current value of every <strong>live</strong> key in the LSM (no tombstones), combining <code>memtable</code>, <code>sstable_2</code> and <code>sstable_1</code>. Columns: <code>k</code> and <code>v</code>.</p>"
  },
- "c23-8/35:hints/0": {
+ "c23-8/38:hints/0": {
   "src": "ed257e190cf2",
   "en": "Combine the three sources with <code>UNION ALL</code> and use <code>DISTINCT ON (k) ... ORDER BY k, seq DESC</code>."
  },
- "c23-8/35:hints/1": {
+ "c23-8/38:hints/1": {
   "src": "7f14ff2edbc7",
   "en": "The tombstone filter comes <strong>after</strong> choosing the newest version, in an outer layer."
  },
- "c23-8/35/x0:html": {
+ "c23-8/38/x0:html": {
   "src": "9801b3da62a6",
   "en": "<p>Filtering <code>WHERE NOT tombstone</code> <em>before</em> the <code>DISTINCT ON</code> is the classic bug: the tombstone disappears, and the old version in <code>sstable_1</code> becomes “the newest”, resurrecting <code>user:002</code> and <code>user:007</code>. It is the same bug a real engine would have if a compaction discarded tombstones at an intermediate level, with older data still below. Cassandra also has the distributed version of the problem: a replica that was down when the tombstone was purged (after <code>gc_grace_seconds</code>) can bring the value back during a repair.</p>"
  },
- "c23-8/36:num": {
+ "c23-8/39:num": {
   "src": "97ca0730c880",
   "en": "Exercise 16"
  },
- "c23-8/36:title": {
+ "c23-8/39:title": {
   "src": "8a4390ded744",
   "en": "A measured false positive rate"
  },
- "c23-8/36:task": {
+ "c23-8/39:task": {
   "src": "9ad02a7a8ad1",
   "en": "<p>For <code>sstable_2</code>, test the bloom filter against the keys <code>'z' || g</code> for <code>g</code> from 1 to 2000 (none exists). Return one row with: <code>falsos_positivos</code> (how many the filter says “might” exist) and <code>teorico</code> (the rate predicted by the formula, with <code>k = 3</code>, <code>m = 64</code> and <code>n</code> equal to the SSTable's row count, rounded to 4 decimal places).</p>"
  },
- "c23-8/36:hints/0": {
+ "c23-8/39:hints/0": {
   "src": "1291ddbb75bd",
   "en": "<code>lsm_bloom_talvez(bloom, chave)</code> and <code>round((1 - exp(-3.0 * linhas / 64)) ^ 3, 4)</code>, reading <code>bloom</code> and <code>linhas</code> from <code>lsm_manifesto</code>."
  },
- "c23-8/36/x0:html": {
+ "c23-8/39/x0:html": {
   "src": "433d5614e4a1",
   "en": "<p>With 6 keys in 64 bits, the formula predicts ~1.5%, and the measurement for this filter comes out well below that. The formula is an <em>average</em> over random filters: it assumes about <code>1 − e<sup>−kn/m</sup> ≈ 24%</code> of the bits are set, and this particular filter has only 13 of 64 (~20%). For a filter that is already built, the expected rate is <code>(bits ligados / m)<sup>k</sup></code>, here ≈ 0.8%; with 2000 tests and such a small filter, the variance of the measurement is still large. In a real engine, the important choice is <code>m/n</code> (bits per key), not the absolute <code>m</code>: the filter is sized per file, according to its number of keys.</p>"
  },
- "c23-8/37:num": {
+ "c23-8/40:num": {
   "src": "7b2ad5d56360",
   "en": "Exercise 17"
  },
- "c23-8/37:title": {
+ "c23-8/40:title": {
   "src": "8ea0388cc376",
   "en": "Recovery after a crash"
  },
- "c23-8/37:task": {
+ "c23-8/40:task": {
   "src": "92f8399d084d",
   "en": "<p>The memtable lives in memory; in a crash it is lost, and the WAL exists to rebuild it. Create the function <code>lsm_recuperar()</code> (returning <code>void</code>) that empties <code>memtable</code> and rebuilds it from <code>lsm_wal</code>: for each key, the operation with the highest <code>seq</code>, with <code>tombstone = true</code> when the operation is <code>'del'</code>. The checker simulates the crash by wiping the memtable, calls your function twice in a row (repeating the recovery must not change anything) and compares the memtable.</p>"
  },
- "c23-8/37:hints/0": {
+ "c23-8/40:hints/0": {
   "src": "f8bc42a49466",
   "en": "It is an <code>INSERT INTO memtable SELECT DISTINCT ON (k) ... FROM lsm_wal ORDER BY k, seq DESC</code>."
  },
- "c23-8/37/x0:html": {
+ "c23-8/40/x0:html": {
   "src": "1836a3a60f8c",
   "en": "<p>WAL replay is idempotent because each record has a sequence number: reapplying the whole log always yields the same state. A real engine takes more precautions: the WAL is fsynced before the write is acknowledged (or in batches, <em>group commit</em>), records carry checksums to detect a tail that was partially written during the crash, and the WAL can only be deleted after the flushed SSTable has been fsynced and registered in the manifest (which is also a log). PostgreSQL applies the same reasoning with <code>redo</code> from the last checkpoint.</p>"
  },
- "c23-8/38:num": {
+ "c23-8/41:num": {
   "src": "2418af01c72c",
   "en": "Exercise 18"
  },
- "c23-8/38:title": {
+ "c23-8/41:title": {
   "src": "9499d7f0b46f",
   "en": "What the compaction cost"
  },
- "c23-8/38:task": {
+ "c23-8/41:task": {
   "src": "a82051c06a28",
   "en": "<p>Flush the memtable, then run a full compaction, and return from the <code>lsm_metricas</code> view the columns <code>sstables</code>, <code>versoes_guardadas</code>, <code>chaves_vivas</code> and <code>amplif_escrita</code>.</p>"
  },
- "c23-8/38:hints/0": {
+ "c23-8/41:hints/0": {
   "src": "e53436392ca3",
   "en": "<code>SELECT lsm_flush(); SELECT lsm_compactar();</code> and then the query on the view."
  },
- "c23-8/38/x0:html": {
+ "c23-8/41/x0:html": {
   "src": "a39dfb4a2b43",
   "en": "<p>After compaction, stored versions = live keys (space amplification of 1) and a single SSTable (minimal read amplification), but write amplification doubled: every surviving row was written again. In a real LSM this happens in cascade, level by level, and it is why compaction competes with the write workload for disk bandwidth: if it cannot keep up, L0 files pile up and RocksDB starts slowing down writes (<em>write stall</em>).</p>"
  },
- "c23-8/39:label": {
+ "c23-8/42:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c23-8/39:question": {
+ "c23-8/42:question": {
   "src": "8ab682b3d97e",
   "en": "A metrics ingestion workload writes 200,000 points per second and almost never reads, except for recent windows. Which compaction strategy makes the most sense?"
  },
- "c23-8/39:why": {
+ "c23-8/42:why": {
   "src": "c9577528aa48",
   "en": "<p>With writes dominating, leveled's write amplification (dozens of rewrites) eats disk bandwidth that should go to ingestion. Tiered rewrites each piece of data only a few times. For time series, window-based compaction (TWCS) also lets you drop whole windows when they expire, with no tombstones. With no compaction at all, space and the number of files to consult grow without bound.</p>"
  },
- "c23-8/39:options/B": {
+ "c23-8/42:options/B": {
   "src": "dca8bfe21f1c",
   "en": "Tiered (or time-window), because it minimizes rewriting, and the few reads fall on recent data."
  },
- "c23-8/39:options/A": {
+ "c23-8/42:options/A": {
   "src": "d5e12a744d77",
   "en": "Leveled, because it minimizes read amplification."
  },
- "c23-8/39:options/C": {
+ "c23-8/42:options/C": {
   "src": "e1a41f2fd8f1",
   "en": "None: without compaction the LSM becomes a pure log, which is ideal for writes."
  },
- "c23-8/39:options/D": {
+ "c23-8/42:options/D": {
   "src": "9f99a85f7217",
   "en": "Leveled with 16-bits-per-key bloom filters."
  },
- "c23-8/40:label": {
+ "c23-8/43:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c23-8/40:question": {
+ "c23-8/43:question": {
+  "src": "f65368781e8a",
+  "en": "The application writes 20 MB/s without a break, and the disk sustains 200 MB/s of writes. In your test, the LSM wrote 14 bytes per byte received with leveled and 5 with tiered. What happens with leveled?"
+ },
+ "c23-8/43:why": {
+  "src": "bcbbf927b3b8",
+  "en": "<p>The sum is 20 × 14 = 280 MB/s against 200. With tiered it would be 100, which fits. At first nobody notices, because a write only waits for the WAL and the memtable. The debt grows in the background, and when there are too many files in L0, RocksDB first slows writes down and then stops them (a <em>write stall</em>). Leveled would only be the choice if the load had quiet periods in which compaction could pay off the debt, or with a faster disk.</p>"
+ },
+ "c23-8/43:options/A": {
+  "src": "5561266501c9",
+  "en": "Compaction never catches up: it would need 280 MB/s. Files pile up in L0 until the database holds writes back."
+ },
+ "c23-8/43:options/B": {
+  "src": "ea9fd884c6eb",
+  "en": "It works, because the application uses only 20 of the disk's 200 MB/s."
+ },
+ "c23-8/43:options/C": {
+  "src": "f30d171ad29c",
+  "en": "It works, only with slower reads at peak times."
+ },
+ "c23-8/43:options/D": {
+  "src": "a0ba9b25d959",
+  "en": "Writes become 14 times slower from the first minute."
+ },
+ "c23-8/44:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c23-8/44:question": {
   "src": "d3ca967943e0",
   "en": "Why can't a compaction from L1 to L2 simply discard a tombstone if L3 exists?"
  },
- "c23-8/40:why": {
+ "c23-8/44:why": {
   "src": "72daed31f636",
   "en": "<p>The tombstone is the only thing hiding older versions in lower levels. It can only disappear when compaction reaches the last level that can contain the key (or when the engine knows, from file metadata, that no level below has that range). In the toy, L1 is the last level, which is why <code>lsm_compactar</code> discards tombstones.</p>"
  },
- "c23-8/40:options/A": {
+ "c23-8/44:options/A": {
   "src": "740a639e20a1",
   "en": "Because tombstones are needed by the bloom filter."
  },
- "c23-8/40:options/C": {
+ "c23-8/44:options/C": {
   "src": "caf2e6fe64af",
   "en": "Because L3 may have an older version of the same key, which would show up again in reads."
  },
- "c23-8/40:options/B": {
+ "c23-8/44:options/B": {
   "src": "23cc3e4b4f1c",
   "en": "Because the WAL still references the tombstone."
  },
- "c23-8/40:options/D": {
+ "c23-8/44:options/D": {
   "src": "81ec1d4de74b",
   "en": "It can discard it: the tombstone is only needed in the memtable."
  },
@@ -1698,77 +1648,13 @@
   "src": "e3f20d7439a2",
   "en": "<p>PostgreSQL's heap is a <em>row store</em> (the NSM model, N-ary Storage Model): each page holds whole rows, one after another. To sum a column, the executor reads every page, with every column, and extracts one field from each tuple. A <em>column store</em> (DSM, Decomposition Storage Model) stores each column separately; modern formats such as Parquet and those of DuckDB and ClickHouse use a hybrid (PAX): the table is split into groups of rows (<em>row groups</em>), and within each group each column sits in its own block, compressed, with statistics (minimum, maximum, nulls).</p>"
  },
- "c23-9/1:label": {
-  "src": "5bffbf56c276",
-  "en": "Row layout versus column layout"
+ "c23-9/1:title": {
+  "src": "fbbcfb066caf",
+  "en": "The same table, cut into rows or into columns"
  },
  "c23-9/1:caption": {
-  "src": "a8d3a3b7c4ac",
-  "en": "Same rows, two layouts. In the columnar one, values of the same type and domain sit together, which allows column-specific compression and selective reads."
- },
- "c23-9/1:svg/0": {
-  "src": "69b4051ea2b0",
-  "en": "Row store (heap page)"
- },
- "c23-9/1:svg/1": {
-  "src": "ac8347a627e1",
-  "en": "1 | SP | pix | 2025-01-01 | 120.00 | 2 | RJ | boleto …"
- },
- "c23-9/1:svg/2": {
-  "src": "0f6adf963f95",
-  "en": "… | 3 | SP | cartao | 2025-01-01 | 87.50 | 4 | MG …"
- },
- "c23-9/1:svg/3": {
-  "src": "556124715fab",
-  "en": "sum(valor) reads every column of every page"
- },
- "c23-9/1:svg/4": {
-  "src": "7897219a299d",
-  "en": "Column store (one row group)"
- },
- "c23-9/1:svg/5": {
-  "src": "87ea5dfc8b8e",
-  "en": "id"
- },
- "c23-9/1:svg/6": {
-  "src": "736fcab46d3c",
-  "en": "delta"
- },
- "c23-9/1:svg/7": {
-  "src": "b8d23fb1d689",
-  "en": "uf"
- },
- "c23-9/1:svg/8": {
-  "src": "2ea6768865ea",
-  "en": "dictionary"
- },
- "c23-9/1:svg/9": {
-  "src": "0cd4b594afb2",
-  "en": "metodo"
- },
- "c23-9/1:svg/10": {
-  "src": "68b794ae0303",
-  "en": "RLE"
- },
- "c23-9/1:svg/11": {
-  "src": "0a3c0dbb9350",
-  "en": "valor"
- },
- "c23-9/1:svg/12": {
-  "src": "f87fca6c4e24",
-  "en": "bit-packing"
- },
- "c23-9/1:svg/13": {
-  "src": "5e5142d1e997",
-  "en": "min/max"
- },
- "c23-9/1:svg/14": {
-  "src": "45e80a4a2673",
-  "en": "sum(valor) reads only the highlighted block, still compressed,"
- },
- "c23-9/1:svg/15": {
-  "src": "c9d7e447af2d",
-  "en": "and skips whole row groups by min/max"
+  "src": "6b24b75b7a68",
+  "en": "Stored by row, adding up one column reads them all. Stored by column, it reads one, but rebuilding or writing a row touches every block."
  },
  "c23-9/2:text": {
   "src": "ca1825e4fd6f",
@@ -1791,8 +1677,8 @@
   "en": "A toy column store"
  },
  "c23-9/7:html": {
-  "src": "df0f6201630c",
-  "en": "<p>You can mimic the idea in PostgreSQL by storing each column in blocks of 10,000 values, as arrays. Each large array goes to TOAST, compressed with <code>pglz</code>:</p>"
+  "src": "5a7c73ba4f22",
+  "en": "<p>You can mimic the idea in PostgreSQL by storing each column in blocks of 10,000 values, as arrays. Each large array goes to TOAST, compressed with <code>pglz</code>, the default up to 18 (19 moved to <code>lz4</code>):</p>"
  },
  "c23-9/8:title": {
   "src": "edb17d759fa5",
@@ -1858,8 +1744,8 @@
   "en": "DuckDB"
  },
  "c23-9/18:text": {
-  "src": "801ee8140f4e",
-  "en": "-- reads only the uf and valor columns from the Parquet file, skipping row groups by min/max\nSELECT uf, sum(valor)\nFROM 'vendas/*.parquet'\nWHERE criado_em >= TIMESTAMP '2025-06-01'\nGROUP BY uf;\n\n-- straight from inside PostgreSQL, with the pg_duckdb extension\n-- SELECT uf, sum(valor) FROM read_parquet('s3://bucket/vendas/*.parquet') GROUP BY uf;"
+  "src": "5d04b004c85a",
+  "en": "-- reads only the uf and valor columns from the Parquet file, skipping row groups by min/max\nSELECT uf, sum(valor)\nFROM 'vendas/*.parquet'\nWHERE criado_em >= TIMESTAMP '2025-06-01'\nGROUP BY uf;\n\n-- straight from inside PostgreSQL, with the pg_duckdb extension\n-- SELECT r['uf'], sum(r['valor']) FROM read_parquet('s3://bucket/vendas/*.parquet') r GROUP BY r['uf'];"
  },
  "c23-9/19:lang": {
   "src": "ce66b7447d6f",
@@ -1958,8 +1844,8 @@
   "en": "Bitmaps: Bitmap Index Scan, exact and lossy pages"
  },
  "c23-10/0:html": {
-  "src": "7372dc201ea4",
-  "en": "<p>Between the Index Scan (one heap access per entry, in index order) and the Seq Scan, PostgreSQL has a middle ground: the <strong>Bitmap Index Scan</strong> walks the index and, instead of going to the heap, marks the TIDs in an in-memory bitmap (the <code>TIDBitmap</code>). Then the <strong>Bitmap Heap Scan</strong> visits the heap pages <em>in physical order</em>, each page only once. Bitmaps from different indexes can be combined with <code>BitmapAnd</code> and <code>BitmapOr</code>.</p>"
+  "src": "de409f38a887",
+  "en": "<p>Chapter 14 showed the plan: the <strong>Bitmap Index Scan</strong> marks addresses without going to the heap, and the <strong>Bitmap Heap Scan</strong> visits the pages in physical order, each one only once. What's missing is the structure that holds the marks, the <code>TIDBitmap</code>, because its size decides whether the plan comes out exact or <em>lossy</em>.</p>"
  },
  "c23-10/1:html": {
   "src": "ee25bf07a138",
@@ -1978,16 +1864,16 @@
   "en": "Lossy bitmap with a small work_mem"
  },
  "c23-10/5:html": {
-  "src": "44e4affb3c81",
-  "en": "<p>Two new lines: <code>Heap Blocks: exact=… lossy=…</code> and <code>Rows Removed by Index Recheck</code>, which counts the tuples read on lossy pages that did not satisfy the condition. The number of pages read is the same (all of them); what changes is the CPU work of rechecking tens of thousands of tuples. The second plan shows a <code>BitmapOr</code> combining two different indexes, something a plain Index Scan cannot do.</p>"
+  "src": "d431600c759a",
+  "en": "<p>Two new lines: <code>Heap Blocks: exact=… lossy=…</code> and <code>Rows Removed by Index Recheck</code>, which counts the tuples read on lossy pages that did not satisfy the condition. The number of pages read is the same (all of them); what changes is the CPU work of rechecking more than 150 thousand tuples to find 15 thousand. The second plan shows a <code>BitmapOr</code> combining two different indexes, something a plain Index Scan cannot do.</p>"
  },
  "c23-10/6:text": {
   "src": "96ae32cde22f",
   "en": "BRIN: an index that is lossy from birth"
  },
  "c23-10/7:html": {
-  "src": "87c0fee6d583",
-  "en": "<p>A BRIN index stores, for each range of 128 pages (by default), the minimum and maximum of the column. It can only produce lossy bitmaps, because it does not know which tuples in the range qualify. On columns correlated with physical order (insertion timestamps, ascending IDs), it is tiny and very effective: it is the column stores' <em>zone map</em>, inside PostgreSQL.</p>"
+  "src": "bb06f031166d",
+  "en": "<p>A column store keeps the minimum and maximum of each column block and skips the blocks that can't qualify. That little table is called a <em>zone map</em>, and chapter 14's BRIN is the same idea over pages of rows: one minimum and one maximum for each range of 128 pages. It doesn't know which tuples in the range qualify, and that's why it only produces lossy bitmaps. Both depend on the same thing to be effective: the physical order following the column.</p>"
  },
  "c23-10/8:title": {
   "src": "08024afb21b8",

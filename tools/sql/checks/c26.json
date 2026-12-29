@@ -79,5 +79,16 @@
    "CREATE VIEW v_a AS SELECT id, nome, preco FROM produtos; CREATE VIEW v_b AS SELECT id, estoque FROM produtos; SELECT view_name::text AS view FROM information_schema.view_column_usage WHERE (table_schema, table_name, column_name) = ('public', 'produtos', 'preco') AND view_schema = 'c26';",
    "CREATE VIEW v_a AS SELECT id, nome, preco FROM produtos; CREATE VIEW v_b AS SELECT id, estoque FROM produtos; SELECT DISTINCT r.ev_class::regclass::text AS view FROM pg_depend d JOIN pg_rewrite r ON r.oid = d.objid JOIN pg_class v ON v.oid = r.ev_class WHERE d.refobjid = 'produtos'::regclass AND d.refobjsubid = (SELECT attnum FROM pg_attribute WHERE attrelid = 'produtos'::regclass AND attname = 'preco') AND v.relnamespace = 'c26'::regnamespace;"
   ]
+ },
+ "c26-e8": {
+  "rejects": [
+   "ALTER VIEW v_equipe_tecnologia SET (security_barrier = false);",
+   "ALTER VIEW v_equipe_tecnologia SET (security_invoker = true);"
+  ],
+  "accepts": [
+   "ALTER VIEW v_equipe_tecnologia SET (security_barrier = on);",
+   "ALTER VIEW v_equipe_tecnologia SET (security_barrier = 1);",
+   "ALTER VIEW v_equipe_tecnologia SET (security_barrier);"
+  ]
  }
 }

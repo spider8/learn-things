@@ -1,0 +1,23 @@
+import LearnUI
+import SwiftUI
+
+/// Capítulo 23: B+tree, LSM e colunar.
+enum C23Figures: String, FigureGroup {
+    case split = "btree-split"
+    case searching = "split-while-searching"
+    case life = "index-after-delete"
+    case lsm = "lsm-walk"
+    case compaction = "compaction-cost"
+    case layout = "row-vs-column-pages"
+
+    var body: some View {
+        switch self {
+        case .split: SplitFigure()
+        case .searching: SplitWhileSearchingFigure()
+        case .life: IndexLifeFigure()
+        case .lsm: LsmFigure()
+        case .compaction: CompactionFigure()
+        case .layout: LayoutFigure()
+        }
+    }
+}

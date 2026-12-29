@@ -690,7 +690,7 @@ export const corrections = [
     find: "(cerca de 12 MB), quase o dobro dos 6,6 MB",
     replace: "(cerca de 14 MB), pouco mais que o dobro dos 6,6 MB",
   },
-  // ---- c23: metapage lida no planejamento, sexta folha pela metade, L1 da LSM ----
+  // ---- c23: metapage lida no planejamento, sexta folha pela metade ----
   {
     find: "Se for o primeiro acesso ao índice na sessão, aparece mais uma: a metapage, antes de ir para o cache.",
     replace: "No primeiro acesso ao índice na sessão há mais uma leitura, a da metapage, mas ela acontece no planejamento (aparece em <code>Planning: Buffers</code>) e fica no cache; o nó mostra as mesmas 4 páginas.",
@@ -698,10 +698,6 @@ export const corrections = [
   {
     find: "-- 6 folhas, todas cheias",
     replace: "-- 6 folhas: cinco cheias e a última pela metade",
-  },
-  {
-    find: "L1 (faixas disjuntas, 10× L0)",
-    replace: "L1 (faixas disjuntas, ~ L0)",
   },
   // ---- c26: o DETAIL do WITH CHECK OPTION não vaza colunas para quem só tem a view ----
   {
@@ -863,11 +859,6 @@ export const corrections = [
   {
     find: "com a mesma sintaxe do Oracle e do MySQL (que tem <code>JSON_TABLE</code> desde o 8.0).",
     replace: "com a mesma sintaxe do Oracle; o MySQL tem só <code>JSON_TABLE</code> (desde o 8.0) e <code>JSON_VALUE</code> (desde o 8.0.21).",
-  },
-  // c32: o DuckDB guarda o banco num arquivo só, e o ClickHouse junta as colunas das parts pequenas.
-  {
-    find: "Por coluna (DuckDB, ClickHouse): um arquivo por coluna",
-    replace: "Por coluna (DuckDB, ClickHouse): colunas separadas",
   },
   // c32: o Redshift separa armazenamento e computação nos nós RA3 (2019) e no Serverless.
   {

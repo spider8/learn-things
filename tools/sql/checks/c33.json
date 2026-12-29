@@ -51,16 +51,22 @@
     "pt": "com um índice parcial na FK de loja_item",
     "en": "with a partial index on loja_item's FK",
     "setup": "CREATE INDEX ON c33.loja_item (pedido_id) WHERE qtd > 1;"
+   },
+   {
+    "pt": "com um índice inválido na FK de loja_item, resto de um CREATE INDEX CONCURRENTLY",
+    "en": "with an invalid index on loja_item's FK, left over from a CREATE INDEX CONCURRENTLY",
+    "setup": "CREATE INDEX li_invalido ON c33.loja_item (pedido_id);\nUPDATE pg_index SET indisvalid = false WHERE indexrelid = 'c33.li_invalido'::regclass;"
    }
   ],
   "rejects": [
    "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace;",
    "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND c.conkey[1] = ANY (i.indkey::int2[]));",
    "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1]);",
-   "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey::text = array_to_string(c.conkey, ' '));"
+   "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey::text = array_to_string(c.conkey, ' '));",
+   "SELECT c.conrelid::regclass::text AS tabela, c.conname::text AS fk FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'c33'::regnamespace AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indpred IS NULL AND (i.indkey::int2[])[0:cardinality(c.conkey) - 1] @> c.conkey AND (i.indkey::int2[])[0:cardinality(c.conkey) - 1] <@ c.conkey);"
   ],
   "accepts": [
-   "SELECT t.relname::text AS tabela, c.conname::text AS fk\nFROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid\nWHERE c.contype = 'f' AND t.relnamespace = 'c33'::regnamespace\n  AND NOT EXISTS (\n    SELECT 1 FROM pg_index i\n    WHERE i.indrelid = t.oid AND i.indpred IS NULL\n      AND (SELECT array_agg(k ORDER BY k) FROM unnest(i.indkey::int2[]) WITH ORDINALITY u(k, n) WHERE n <= cardinality(c.conkey))\n        = (SELECT array_agg(k ORDER BY k) FROM unnest(c.conkey) k));"
+   "SELECT t.relname::text AS tabela, c.conname::text AS fk\nFROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid\nWHERE c.contype = 'f' AND t.relnamespace = 'c33'::regnamespace\n  AND NOT EXISTS (\n    SELECT 1 FROM pg_index i\n    WHERE i.indrelid = t.oid AND i.indpred IS NULL AND i.indisvalid\n      AND (SELECT array_agg(k ORDER BY k) FROM unnest(i.indkey::int2[]) WITH ORDINALITY u(k, n) WHERE n <= cardinality(c.conkey))\n        = (SELECT array_agg(k ORDER BY k) FROM unnest(c.conkey) k));"
   ]
  },
  "c33-e29": {
@@ -109,16 +115,22 @@
     "pt": "com índices parciais que repetem as colunas de outros",
     "en": "with partial indexes that repeat other indexes' columns",
     "setup": "CREATE INDEX lp_cliente ON c33.loja_pedido (cliente_id);\nCREATE INDEX lp_cliente_caro ON c33.loja_pedido (cliente_id, valor) WHERE valor > 100;\nCREATE INDEX lp_criado_caro ON c33.loja_pedido (criado) WHERE valor > 100;"
+   },
+   {
+    "pt": "com um índice inválido que começa pelas mesmas colunas",
+    "en": "with an invalid index that starts with the same columns",
+    "setup": "CREATE INDEX lp_cliente ON c33.loja_pedido (cliente_id);\nCREATE INDEX lp_cliente_valor ON c33.loja_pedido (cliente_id, valor);\nUPDATE pg_index SET indisvalid = false WHERE indexrelid = 'c33.lp_cliente_valor'::regclass;"
    }
   ],
   "rejects": [
    "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND r.indpred IS NULL AND c.indpred IS NULL AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];",
    "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND NOT r.indisunique AND c.indpred IS NULL AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];",
    "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND NOT r.indisunique AND r.indpred IS NULL AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];",
-   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];"
+   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];",
+   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND NOT r.indisunique AND r.indpred IS NULL AND c.indpred IS NULL AND r.indnatts <= c.indnatts\n  AND (c.indkey::int2[])[0:r.indnatts - 1] = (r.indkey::int2[])[0:r.indnatts - 1];"
   ],
   "accepts": [
-   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND NOT r.indisunique AND r.indpred IS NULL AND c.indpred IS NULL\n  AND c.indkey::text || ' ' LIKE r.indkey::text || ' %';"
+   "SELECT r.indexrelid::regclass::text AS redundante, c.indexrelid::regclass::text AS coberto_por\nFROM pg_index r JOIN pg_index c ON c.indrelid = r.indrelid AND c.indexrelid <> r.indexrelid\nWHERE r.indrelid = 'c33.loja_pedido'::regclass AND NOT r.indisunique AND r.indpred IS NULL AND c.indpred IS NULL AND c.indisvalid\n  AND c.indkey::text || ' ' LIKE r.indkey::text || ' %';"
   ]
  }
 }

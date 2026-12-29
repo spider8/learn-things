@@ -227,108 +227,111 @@
   "en": "<p>The difference between <code>STABLE</code> and <code>VOLATILE</code> shows up in any <code>WHERE column = f()</code>. To use an index, the executor has to compute <code>f()</code> once and look up that value. That is only allowed if the result doesn't change during the statement. With <code>VOLATILE</code>, the planner must evaluate <code>f()</code> again for every row, and that means reading the whole table.</p>",
   "allow": "code"
  },
- "c25-2/12:html": {
+ "c25-2/12:title": {
+  "src": "af6d57fe261d",
+  "en": "How many times the function runs"
+ },
+ "c25-2/12:caption": {
+  "src": "ffc6551cb16b",
+  "en": "The promise decides how many times the function runs: per row, per statement or once in the plan. PostgreSQL believes it, it doesn't check."
+ },
+ "c25-2/13:html": {
   "src": "1942c6f81281",
   "en": "<p>To count calls without flooding the screen with messages, the function below increments a session variable with <code>set_config</code> on every execution:</p>"
  },
- "c25-2/13:title": {
+ "c25-2/14:title": {
   "src": "c561e696a748",
   "en": "How many times is the function called?"
  },
- "c25-2/14:html": {
+ "c25-2/15:html": {
   "src": "d7a4ca2af23e",
   "en": "<p>With <code>VOLATILE</code>, the function ran once per row of the table (100 thousand calls to return 100 events). With <code>STABLE</code>, it ran only twice, regardless of the table size (once during planning, which evaluates <code>STABLE</code> functions to estimate selectivity, and once during execution): the value became a search key in the index. The plan tells the same story:</p>"
  },
- "c25-2/15:title": {
+ "c25-2/16:title": {
   "src": "1ff5e50d25d7",
   "en": "The plan for each category"
  },
- "c25-2/16:html": {
+ "c25-2/17:html": {
   "src": "d0ca5de37539",
   "en": "<p>In the first plan, <code>conta_alvo()</code> appears as the <code>Filter</code> of a <code>Seq Scan</code>; in the second, as an <code>Index Cond</code>. This is the most common pitfall: PL/pgSQL functions are born <code>VOLATILE</code> if you don't say otherwise, and a “get the current tenant” or “get the logged-in user” function left as <code>VOLATILE</code> turns off the index in every query that uses it.</p>"
  },
- "c25-2/17:text": {
+ "c25-2/18:text": {
   "src": "d5d252cbef18",
   "en": "STRICT: NULL in, NULL out, no call"
  },
- "c25-2/18:html": {
+ "c25-2/19:html": {
   "src": "26a6e1c392b4",
   "en": "<p><code>STRICT</code> (a synonym for <code>RETURNS NULL ON NULL INPUT</code>) says that if any argument is <code>NULL</code>, the result is <code>NULL</code>. The executor doesn't even call the function. It is faster and spares you from handling <code>NULL</code> in the body, but it changes the semantics: a <code>STRICT</code> function can never turn <code>NULL</code> into another value.</p>"
  },
- "c25-2/19:title": {
+ "c25-2/20:title": {
   "src": "815a916a42d9",
   "en": "STRICT skips the call"
  },
- "c25-2/19:sql": {
-  "src": "5fd765fd4c41",
-  "en": "CREATE FUNCTION fmt_moeda(v numeric) RETURNS text\nLANGUAGE plpgsql IMMUTABLE STRICT AS $$\nBEGIN\n  RAISE NOTICE 'fmt_moeda called with %', v;\n  RETURN 'R$ ' || to_char(v, 'FM999G999G990D00');\nEND $$;\n\nSELECT fmt_moeda(1234.5) AS com_valor, fmt_moeda(NULL) AS com_null;",
-  "allow": "literals"
- },
- "c25-2/20:html": {
+ "c25-2/21:html": {
   "src": "1a2a267518c5",
   "en": "<p>Look at the messages (<code>NOTICE</code>) at the top of the output: only one call appears. For the second column, the executor returned <code>NULL</code> directly.</p>"
  },
- "c25-2/21:text": {
+ "c25-2/22:text": {
   "src": "69de0fe386ae",
   "en": "PARALLEL SAFE, COST and ROWS"
  },
- "c25-2/22:html": {
+ "c25-2/23:html": {
   "src": "dc7074c49124",
   "en": "<p>Three attributes the planner uses and almost nobody declares:</p>"
  },
- "c25-2/23:html": {
+ "c25-2/24:html": {
   "src": "5b88feb394b6",
   "en": "<ul>\n  <li><strong><code>PARALLEL SAFE | RESTRICTED | UNSAFE</code></strong>: whether the function can run inside a parallel worker. The default is <code>UNSAFE</code>, and a single <code>UNSAFE</code> function in the query prevents the entire parallel plan. Functions that only compute (or only read) should be <code>PARALLEL SAFE</code>; the ones that write, touch the transaction or use sequences stay <code>UNSAFE</code>; the ones that use cursors, temporary tables or other session state are <code>RESTRICTED</code>: the query can still be parallel, but the function runs only in the leader process. This database runs without parallel workers, so there is no way to see a <code>Gather</code> here, but the attribute is the same in production.</li>\n  <li><strong><code>COST n</code></strong>: cost per call, in units of <code>cpu_operator_cost</code> (default 1 for internal and C functions, 100 for the rest, including SQL and PL/pgSQL; check <code>procost</code> in the previous section's example). The planner orders the conditions of a single <code>Filter</code> by cost: the cheap ones first. This comes back as a security problem in the views chapter.</li>\n  <li><strong><code>ROWS n</code></strong>: row estimate for set-returning functions (default 1000). A function that always returns 3 rows, estimated at 1000, leads to bad joins.</li>\n</ul>"
  },
- "c25-2/24:label": {
+ "c25-2/25:label": {
   "src": "86e48f9205c0",
   "en": "Note"
  },
- "c25-2/24:title": {
+ "c25-2/25:title": {
   "src": "d70c4b2b61af",
   "en": "SECURITY DEFINER"
  },
- "c25-2/24/0:html": {
+ "c25-2/25/0:html": {
   "src": "4d927c5541ec",
   "en": "<p>By default a function runs with the privileges of the caller (<code>SECURITY INVOKER</code>). With <code>SECURITY DEFINER</code>, it runs with the privileges of its owner, like a <code>setuid</code>. It is the right tool for exposing a privileged operation in a controlled way, and it is one of the biggest sources of privilege escalation when the <code>search_path</code> isn't pinned. Chapter 28 (Security) shows the attack and the fix.</p>"
  },
- "c25-2/25:num": {
+ "c25-2/26:num": {
   "src": "0d7c3f08e1f3",
   "en": "Exercise 2"
  },
- "c25-2/25:title": {
+ "c25-2/26:title": {
   "src": "2108076034cc",
   "en": "The index the database refuses"
  },
- "c25-2/25:task": {
+ "c25-2/26:task": {
   "src": "a642889fa0d8",
   "en": "<p>Try to create an expression index on <code>eventos</code> over <code>date_trunc('day', criado_em)</code>. The goal is to see PostgreSQL refuse it with <code>42P17</code>.</p>"
  },
- "c25-2/25/x0:html": {
+ "c25-2/26/x0:html": {
   "src": "dcbd66baf7e1",
   "en": "<p><code>date_trunc(text, timestamptz)</code> is <code>STABLE</code>: “start of the day” depends on the session's time zone. The honest ways out take the session out of the equation: the three-argument version (PG 12+), <code>date_trunc('day', criado_em, 'America/Sao_Paulo')</code>, is <code>IMMUTABLE</code> because the time zone comes from the argument (check it in <code>pg_proc</code>), and <code>date_trunc('day', criado_em AT TIME ZONE 'America/Sao_Paulo')</code> is too. Both work in an expression index; write your queries with the same expression as the index so it gets used.</p>"
  },
- "c25-2/26:num": {
+ "c25-2/27:num": {
   "src": "c0e119a10855",
   "en": "Exercise 3"
  },
- "c25-2/26:title": {
+ "c25-2/27:title": {
   "src": "b7c2d7bcf18b",
   "en": "Give the index back to the query"
  },
- "c25-2/26:task": {
+ "c25-2/27:task": {
   "src": "6c345ca34bb1",
   "en": "<p>The setup created the function <code>conta_padrao()</code>, in PL/pgSQL, without declaring a volatility. The query below reads the whole table. Without rewriting the query and without creating indexes, make the plan use <code>eventos_conta_idx</code>.</p>\n    <p><code>SELECT sum(valor) FROM eventos WHERE conta = conta_padrao();</code></p>"
  },
- "c25-2/26:hints/0": {
+ "c25-2/27:hints/0": {
   "src": "d56408748891",
   "en": "What is a function's default volatility? Check <code>pg_proc.provolatile</code>."
  },
- "c25-2/26:hints/1": {
+ "c25-2/27:hints/1": {
   "src": "09cc95fca58e",
   "en": "<code>ALTER FUNCTION … STABLE</code> (or <code>IMMUTABLE</code>, since it returns a constant)."
  },
- "c25-2/26/x0:html": {
+ "c25-2/27/x0:html": {
   "src": "8f56ac42393c",
   "en": "<p><code>STABLE</code> is enough to become an <code>Index Cond</code>. With <code>IMMUTABLE</code> the planner would go further and call the function during planning, replacing <code>conta_padrao()</code> with the constant <code>42</code> in the plan (<em>constant folding</em>). That has a serious consequence for cached plans: a prepared statement keeps the 42, and if the function changes, the old plan keeps using the stale value.</p>"
  },
@@ -794,8 +797,8 @@
   "en": "Why subtransactions bring down large databases"
  },
  "c25-6/14/0:html": {
-  "src": "7037075ae8a2",
-  "en": "<p>Each backend keeps in its <code>PGPROC</code> a cache of up to 64 active subxids (<code>PGPROC_MAX_CACHED_SUBXIDS</code>). Past that, the cache “overflows” and any session that needs to check the visibility of a tuple from that transaction has to consult the <code>pg_subtrans</code> SLRU, which is protected by lightweight locks. On busy replicas, a single long transaction with hundreds of subtransactions causes contention on <code>SubtransSLRU</code> and drags down everyone's throughput. GitLab documented an incident like this (<em>“Why we spent the last month eliminating PostgreSQL subtransactions”</em>). On top of that, subxids speed up xid consumption and bring the database closer to <em>wraparound</em>. Rule of thumb: no <code>EXCEPTION</code> inside hot loops; validate first (<code>IF EXISTS</code>, <code>ON CONFLICT DO NOTHING</code>) and catch once, outside the loop. The same goes for ORMs and drivers that wrap every statement in a <code>SAVEPOINT</code>.</p>"
+  "src": "59da8ea43663",
+  "en": "<p>Each backend keeps in its <code>PGPROC</code> a cache of up to 64 active subxids (<code>PGPROC_MAX_CACHED_SUBXIDS</code>). Past that, the cache “overflows” and any session that needs to check the visibility of a tuple from that transaction has to consult the <code>pg_subtrans</code> SLRU, which is protected by lightweight locks. On busy replicas, a single long transaction with hundreds of subtransactions causes contention on <code>SubtransSLRU</code> and drags down everyone's throughput. GitLab documented an incident like this (<em>“Why we spent the last month eliminating PostgreSQL subtransactions”</em>). On top of that, subxids speed up xid consumption and bring the database closer to <em>wraparound</em>. Up to PostgreSQL 16, the memory for this SLRU was a fixed 32 pages. Since 17 you can adjust it with <code>subtransaction_buffers</code>, which moves the limit further away without removing it. Rule of thumb: no <code>EXCEPTION</code> inside hot loops; validate first (<code>IF EXISTS</code>, <code>ON CONFLICT DO NOTHING</code>) and catch once, outside the loop. The same goes for ORMs and drivers that wrap every statement in a <code>SAVEPOINT</code>.</p>"
  },
  "c25-6/15:num": {
   "src": "31d774355b16",
@@ -1044,140 +1047,143 @@
   "en": "<p>Inside the function, special variables describe the context: <code>TG_OP</code> (<code>'INSERT'</code>, <code>'UPDATE'</code>…), <code>TG_WHEN</code>, <code>TG_LEVEL</code>, <code>TG_TABLE_NAME</code>, <code>TG_TABLE_SCHEMA</code>, <code>TG_NAME</code> and <code>TG_ARGV</code> (fixed arguments passed in <code>CREATE TRIGGER</code>).</p>"
  },
  "c25-9/3:title": {
+  "src": "3232fed28359",
+  "en": "When each trigger runs"
+ },
+ "c25-9/3:caption": {
+  "src": "fa7e9a601d1e",
+  "en": "BEFORE decides the row, on the spot. AFTER waits for the statement to finish. None of it waits for the COMMIT, unless you ask."
+ },
+ "c25-9/4:title": {
   "src": "4e87ffe68798",
   "en": "Who fires, in what order"
  },
- "c25-9/4:html": {
+ "c25-9/5:html": {
   "src": "31713d572f9b",
   "en": "<p>Read the messages from top to bottom. The order is: <code>BEFORE STATEMENT</code>; for each row, the <code>BEFORE ROW</code> triggers in <strong>alphabetical order of trigger name</strong> (<code>aa_antes</code> before <code>zz_antes</code>, even though it was created later); the row is written; the queued <code>AFTER ROW</code> triggers run at the end of the statement; and last, the <code>AFTER STATEMENT</code>. Alphabetical order is the only guaranteed order among triggers of the same kind, which is why teams use numeric prefixes (<code>t10_</code>, <code>t20_</code>) when order matters.</p>"
  },
- "c25-9/5:text": {
+ "c25-9/6:text": {
   "src": "b01fcba0fd2f",
   "en": "The return value rules"
  },
- "c25-9/6:html": {
+ "c25-9/7:html": {
   "src": "fddaefc20415",
   "en": "<p>In a <code>BEFORE … FOR EACH ROW</code> trigger, what the function returns is the row that will be written. Returning a modified <code>NEW</code> changes the data; returning <code>NULL</code> cancels the operation for that row, silently. In <code>AFTER</code> and statement-level triggers, the return value is ignored (by convention, <code>RETURN NULL</code>).</p>"
  },
- "c25-9/7:title": {
+ "c25-9/8:title": {
   "src": "3b526673fa24",
   "en": "BEFORE ROW normalizes and filters"
  },
- "c25-9/7:sql": {
+ "c25-9/8:sql": {
   "src": "8af6faf9bf5e",
   "en": "CREATE FUNCTION tg_normaliza_movimento() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.descricao := lower(btrim(NEW.descricao));\n  IF NEW.descricao LIKE 'teste%' THEN\n    RETURN NULL;              -- discards the row without an error\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER normaliza BEFORE INSERT OR UPDATE ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_normaliza_movimento();\n\nINSERT INTO movimentos (conta_id, valor, descricao)\nVALUES (2, 15, '  PIX Recebido '), (2, 1, 'TESTE de integração'), (3, -5, 'Tarifa ');\n\nSELECT conta_id, valor, descricao FROM movimentos WHERE id > 6 ORDER BY id;"
  },
- "c25-9/8:html": {
+ "c25-9/9:html": {
   "src": "12426b290afc",
   "en": "<p>The <code>INSERT</code> received three rows and wrote two, and the result shows <code>INSERT 0 2</code>. For whoever wrote the <code>INSERT</code> in the application, the row simply vanished. It's the shortest example of why triggers are “hidden logic”.</p>"
  },
- "c25-9/9:text": {
+ "c25-9/10:text": {
   "src": "fb0199a99ead",
   "en": "WHEN: filter before calling"
  },
- "c25-9/10:html": {
+ "c25-9/11:html": {
   "src": "1f1f86d5bc16",
   "en": "<p>The <code>WHEN</code> clause is evaluated before calling the function. It can use <code>OLD</code> and <code>NEW</code> (in row-level triggers) and avoids the cost of the call when there's nothing to do. The most useful condition of all is <code>OLD.* IS DISTINCT FROM NEW.*</code>: an <code>UPDATE</code> that changed nothing doesn't fire.</p>"
  },
- "c25-9/11:title": {
+ "c25-9/12:title": {
   "src": "b909fe597965",
   "en": "Only when the balance changes"
  },
- "c25-9/11:sql": {
+ "c25-9/12:sql": {
   "src": "f2e6edf604e0",
   "en": "CREATE FUNCTION tg_rastro_saldo() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  RAISE NOTICE 'account %: % → %', NEW.id, OLD.saldo, NEW.saldo;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER saldo_mudou AFTER UPDATE ON contas\nFOR EACH ROW WHEN (OLD.saldo IS DISTINCT FROM NEW.saldo)\nEXECUTE FUNCTION tg_rastro_saldo();\n\nUPDATE contas SET limite = limite + 1;              -- 5 rows, no firing\nUPDATE contas SET saldo = saldo + 1 WHERE id <= 2;  -- fires twice\n\nSELECT tgname, tgenabled, pg_get_triggerdef(oid) AS definicao\nFROM pg_trigger WHERE tgrelid = 'contas'::regclass AND NOT tgisinternal;",
   "allow": "literals"
  },
- "c25-9/12:html": {
+ "c25-9/13:html": {
   "src": "3fd1c75452b1",
   "en": "<p>You can also restrict by column in the event itself: <code>AFTER UPDATE OF saldo ON contas</code>. Careful, because the semantics differ: <code>UPDATE OF saldo</code> fires if <code>saldo</code> appears in the <code>SET</code>, even if the value doesn't change, and doesn't fire if another <code>BEFORE</code> trigger changed <code>saldo</code> without it being in the <code>SET</code>.</p>"
  },
- "c25-9/13:text": {
+ "c25-9/14:text": {
   "src": "ec4fa253d8ff",
   "en": "Transition tables: the whole statement at once"
  },
- "c25-9/14:html": {
+ "c25-9/15:html": {
   "src": "8f004f6ac9b5",
   "en": "<p>Row-level triggers cost one call per row. An <code>AFTER … FOR EACH STATEMENT</code> trigger with <code>REFERENCING NEW TABLE AS …</code> (and/or <code>OLD TABLE AS …</code>) receives <strong>all</strong> the affected rows as a queryable table, in a single call. For auditing, counters and aggregate validations on large loads, it's much cheaper.</p>"
  },
- "c25-9/15:title": {
+ "c25-9/16:title": {
   "src": "55fbef1374e8",
   "en": "One firing for a 1000-row INSERT"
  },
- "c25-9/15:sql": {
-  "src": "5de31531e19c",
-  "en": "CREATE FUNCTION tg_resumo_insert() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_n bigint; v_soma numeric;\nBEGIN\n  SELECT count(*), sum(valor) INTO v_n, v_soma FROM novos;\n  RAISE NOTICE '% rows inserted into %, sum %', v_n, TG_TABLE_NAME, v_soma;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER resumo AFTER INSERT ON movimentos\nREFERENCING NEW TABLE AS novos\nFOR EACH STATEMENT EXECUTE FUNCTION tg_resumo_insert();\n\nINSERT INTO movimentos (conta_id, valor, descricao)\nSELECT 1 + g % 5, g, 'carga' FROM generate_series(1, 1000) g;",
-  "allow": "literals"
- },
- "c25-9/16:html": {
+ "c25-9/17:html": {
   "src": "cf985df758cb",
   "en": "<p>Restrictions: transition tables exist only in <code>AFTER</code> triggers; a trigger with a transition table can have only one event (<code>AFTER INSERT OR UPDATE</code> with <code>REFERENCING</code> gives <code>0A000</code>), so create one trigger per event pointing to the same function and use <code>TG_OP</code>.</p>"
  },
- "c25-9/17:num": {
+ "c25-9/18:num": {
   "src": "644f4852b1bb",
   "en": "Exercise 13"
  },
- "c25-9/17:title": {
+ "c25-9/18:title": {
   "src": "e5b2f697fbac",
   "en": "Normalizing account holders"
  },
- "c25-9/17:task": {
+ "c25-9/18:task": {
   "src": "2630aa711ebf",
   "en": "<p>Create a <code>BEFORE INSERT OR UPDATE</code> trigger on <code>contas</code> that writes <code>titular</code> without leading or trailing spaces and with the first letter of each word capitalized (<code>initcap(btrim(…))</code>). Then insert the account <code>(20, '  maria   da silva ')</code> and update account 2 to the holder <code>'BRUNO LIMA '</code>.</p>"
  },
- "c25-9/17:hints/0": {
+ "c25-9/18:hints/0": {
   "src": "3d490c6f6f2a",
   "en": "The function: <code>NEW.titular := initcap(btrim(NEW.titular)); RETURN NEW;</code>"
  },
- "c25-9/17/x0:html": {
+ "c25-9/18/x0:html": {
   "src": "1e9621a66597",
   "en": "<p>Note that the duplicated inner spaces remain (<code>'Maria   Da Silva'</code>): <code>btrim</code> only cleans the ends. <code>regexp_replace(…, '\\s+', ' ', 'g')</code> would fix that. Normalization is one of the defensible uses of a <code>BEFORE</code> trigger, but consider the alternatives: a <code>CHECK (titular = initcap(btrim(titular)))</code> rejects dirty data instead of fixing it, and that forces the application to be explicit.</p>"
  },
- "c25-9/18:num": {
+ "c25-9/19:num": {
   "src": "9de7c5678468",
   "en": "Exercise 14"
  },
- "c25-9/18:title": {
+ "c25-9/19:title": {
   "src": "4cfd4940b715",
   "en": "A per-statement summary with a transition table"
  },
- "c25-9/18:task": {
+ "c25-9/19:task": {
   "src": "13ad7400156f",
   "en": "<p>Create a table <code>cargas (tabela text, linhas bigint, total numeric)</code> and an <code>AFTER INSERT … FOR EACH STATEMENT</code> trigger on <code>movimentos</code>, with a transition table, that writes one row into <code>cargas</code> per statement: the table name (<code>TG_TABLE_NAME</code>), the number of rows and the sum of <code>valor</code>. Then run two <code>INSERT</code>s into <code>movimentos</code>: one with 3 rows (values 10, 20 and 30 on account 1) and another with 1 row (value 5 on account 2), all with the description <code>'x'</code>.</p>"
  },
- "c25-9/18:hints/1": {
+ "c25-9/19:hints/1": {
   "src": "c98ff68afc34",
   "en": "In the function: <code>INSERT INTO cargas SELECT TG_TABLE_NAME, count(*), sum(valor) FROM novos; RETURN NULL;</code>"
  },
- "c25-9/18/x0:html": {
+ "c25-9/19/x0:html": {
   "src": "b6126427c862",
   "en": "<p>A statement-level trigger fires even for an <code>INSERT … SELECT</code> that inserts nothing; in that case <code>novos</code> is empty and the function would write <code>(movimentos, 0, NULL)</code>. If that's noise, start with <code>IF NOT EXISTS (SELECT 1 FROM novos) THEN RETURN NULL; END IF;</code>. The transition table is materialized in a tuplestore, so for a load of millions of rows it takes up memory (and disk, beyond <code>work_mem</code>) until the end of the statement.</p>"
  },
- "c25-9/19:label": {
+ "c25-9/20:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c25-9/19:question": {
+ "c25-9/20:question": {
   "src": "2449457a3fee",
   "en": "A table has two <code>BEFORE INSERT … FOR EACH ROW</code> triggers: <code>valida</code>, which raises an exception if <code>NEW.valor &lt; 0</code>, and <code>ajusta</code>, which does <code>NEW.valor := abs(NEW.valor)</code>. What happens with <code>INSERT … VALUES (-5)</code>?"
  },
- "c25-9/19:why": {
+ "c25-9/20:why": {
   "src": "0aef98a832e1",
   "en": "<p>Triggers of the same kind run in alphabetical order of name, and each <code>BEFORE ROW</code> trigger receives the <code>NEW</code> returned by the previous one. Renaming <code>ajusta</code> to <code>zz_ajusta</code> flips the result. Depending on names for ordering is fragile; if two triggers need an order, they should probably be a single function.</p>"
  },
- "c25-9/19:options/A": {
+ "c25-9/20:options/A": {
   "src": "dcdc28308c87",
   "en": "It writes 5: PostgreSQL runs the triggers that modify the row first."
  },
- "c25-9/19:options/C": {
+ "c25-9/20:options/C": {
   "src": "726a9add31a4",
   "en": "It fails: triggers run in creation order, and <code>valida</code> was created first."
  },
- "c25-9/19:options/D": {
+ "c25-9/20:options/D": {
   "src": "f04c3b10e8f6",
   "en": "It fails: each <code>BEFORE</code> trigger receives the original <code>NEW</code>, so <code>valida</code> sees -5."
  },
- "c25-9/19:options/B": {
+ "c25-9/20:options/B": {
   "src": "9e42c963e8c9",
   "en": "It writes 5: <code>ajusta</code> runs before <code>valida</code> in alphabetical order, and <code>valida</code> already receives the positive value."
  },
@@ -1429,66 +1435,162 @@
   "en": "<p>A <code>FOR EACH ROW</code> trigger in PL/pgSQL costs one interpreter call per row, plus whatever queries it runs. <code>EXPLAIN ANALYZE</code> shows the time spent in each trigger on its own line, after the plan:</p>"
  },
  "c25-11/8:title": {
-  "src": "533c5c63dbe8",
-  "en": "An empty trigger, a real cost"
+  "src": "a79665fd922d",
+  "en": "An empty trigger, one per row and one per statement"
+ },
+ "c25-11/8:sql": {
+  "src": "24828820cd00",
+  "en": "CREATE TABLE carga_a (id int, v int);\nCREATE TABLE carga_b (id int, v int);\nCREATE FUNCTION tg_nada() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;\nCREATE TRIGGER nada BEFORE INSERT ON carga_b FOR EACH ROW EXECUTE FUNCTION tg_nada();\n\n-- the same audit done two ways: a copy of each row in carga_aud\nCREATE TABLE carga_c (id int, v int);\nCREATE TABLE carga_d (id int, v int);\nCREATE TABLE carga_aud (id int, v int, em timestamptz);\nCREATE FUNCTION tg_por_linha() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN\n  INSERT INTO carga_aud VALUES (NEW.id, NEW.v, now());\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION tg_por_instrucao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN\n  INSERT INTO carga_aud SELECT id, v, now() FROM novas;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER por_linha AFTER INSERT ON carga_c FOR EACH ROW EXECUTE FUNCTION tg_por_linha();\nCREATE TRIGGER por_instrucao AFTER INSERT ON carga_d\n  REFERENCING NEW TABLE AS novas FOR EACH STATEMENT EXECUTE FUNCTION tg_por_instrucao();\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO carga_a SELECT g, g FROM generate_series(1, 30000) g;\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO carga_b SELECT g, g FROM generate_series(1, 30000) g;\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO carga_c SELECT g, g FROM generate_series(1, 30000) g;\n\nEXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)\nINSERT INTO carga_d SELECT g, g FROM generate_series(1, 30000) g;"
  },
  "c25-11/9:html": {
-  "src": "4b28fc26ec4b",
-  "en": "<p>Compare the <code>Execution Time</code> of the two and the <code>Trigger nada: time=… calls=30000</code> line. A trigger that does nothing already has a measurable cost; one that does an <code>UPDATE</code> on another table multiplies the work of every inserted row. For bulk loads, the options are: disable user triggers during the load (<code>ALTER TABLE … DISABLE TRIGGER USER</code>, which takes a <code>SHARE ROW EXCLUSIVE</code> lock on the table and blocks concurrent writes until the end of the transaction) and do the equivalent work in a batch afterward; use <code>SET session_replication_role = replica</code> (superuser; turns off the session's triggers and FK checks, with all the risk that implies); or replace the row-level trigger with a statement-level one with a transition table.</p>"
+  "src": "176d2e7e3558",
+  "en": "<p>Compare the <code>Execution Time</code> and the trigger line in each plan. <code>Trigger nada</code> does nothing at all and already costs almost as much as the whole load without a trigger. <code>Trigger por_linha</code> has <code>calls=30000</code>, one call and one <code>INSERT</code> per row, and that is where most of the time goes. <code>Trigger por_instrucao</code> writes the same audit with <code>calls=1</code> and usually takes half that time or less. Run it two or three times, because the measurement moves with whatever else the machine is doing. It is cheaper, not free: the 30 thousand rows are still written twice, and the <em>transition table</em> takes up memory until the statement ends.</p>"
  },
- "c25-11/10:text": {
+ "c25-11/10:html": {
+  "src": "042a87b059bc",
+  "en": "<p>For bulk loads, the options are: disable user triggers during the load (<code>ALTER TABLE … DISABLE TRIGGER USER</code>, which takes a <code>SHARE ROW EXCLUSIVE</code> lock on the table and blocks concurrent writes until the end of the transaction) and do the equivalent work in a batch afterward; use <code>SET session_replication_role = replica</code> (superuser; turns off the session's triggers and FK checks, with all the risk that implies); or replace the row-level trigger with a statement-level one with a transition table.</p>"
+ },
+ "c25-11/11:text": {
   "src": "61519c7cf4f6",
   "en": "When not to use triggers"
  },
- "c25-11/11:html": {
+ "c25-11/12:html": {
   "src": "17baf1c81e2c",
   "en": "<ul>\n  <li><strong>Business logic the application should see.</strong> An <code>INSERT</code> that writes to five tables behind the scenes is invisible to whoever reads the code, to the unit tests and to whoever debugs a deadlock. If the rule belongs to the domain, an explicit function (<code>SELECT registrar_venda(…)</code>) or the application layer keeps the flow in plain sight.</li>\n  <li><strong>External effects.</strong> Sending email, calling HTTP or publishing to a queue from a trigger happens before the <code>COMMIT</code>; if the transaction aborts, the effect is already out. Use the <em>outbox</em> pattern: the trigger (or the application) writes to a table, and a consumer processes it after the commit. <code>NOTIFY</code> is transactional and only delivered on commit.</li>\n  <li><strong>Trigger cascades.</strong> A trigger that fires a trigger that fires a trigger: hard-to-predict order, deadlocks across tables, recursion.</li>\n  <li><strong>Things the database already does.</strong> Values derived from the row itself are <code>GENERATED ALWAYS AS (…) STORED</code> (or <code>VIRTUAL</code>, in PG 18); referential integrity is <code>FOREIGN KEY</code>; conditional uniqueness is a partial unique index; overlap is <code>EXCLUDE</code>.</li>\n</ul>"
  },
- "c25-11/12:html": {
-  "src": "580cbb03e124",
-  "en": "<p>And when to use them: auditing, <code>updated_at</code>, simple normalization, invariants that must hold for any client that writes to the database (including a DBA's psql at 3 a.m.), and maintaining derived tables when keeping them up to date costs less than recomputing them.</p>"
+ "c25-11/13:html": {
+  "src": "ad43132aa4f7",
+  "en": "<p>When you are torn between a constraint, a trigger, a function, a procedure and the application, start from what the rule has to guarantee. Each choice loses something:</p>"
  },
- "c25-11/13:num": {
+ "c25-11/14:head/0": {
+  "src": "0743f7ca943d",
+  "en": "The rule…"
+ },
+ "c25-11/14:head/1": {
+  "src": "41078da28c0d",
+  "en": "Where to put it"
+ },
+ "c25-11/14:head/2": {
+  "src": "77c0f006a51f",
+  "en": "What you lose"
+ },
+ "c25-11/14:rows/0/0": {
+  "src": "cdeba2a26737",
+  "en": "holds for any client that writes to the database"
+ },
+ "c25-11/14:rows/0/1": {
+  "src": "cc1b3a9b782a",
+  "en": "a constraint; if it can't express the rule, a trigger"
+ },
+ "c25-11/14:rows/0/2": {
+  "src": "4e9e21b8551f",
+  "en": "the error arrives with a database code, and the application has to translate it"
+ },
+ "c25-11/14:rows/1/0": {
+  "src": "60a0aa9da6f0",
+  "en": "combines several statements, with a network round trip between them"
+ },
+ "c25-11/14:rows/1/1": {
+  "src": "fb8e741418db",
+  "en": "a function called by the application"
+ },
+ "c25-11/14:rows/1/2": {
+  "src": "6e5c40728a7d",
+  "en": "the code lives in the database, and the new version of the function has to coexist with the application's during the deploy"
+ },
+ "c25-11/14:rows/2/0": {
+  "src": "a09294cf9d08",
+  "en": "processes millions of rows in batches, with a <code>COMMIT</code> in between"
+ },
+ "c25-11/14:rows/2/1": {
+  "src": "d0b5fd347939",
+  "en": "a procedure"
+ },
+ "c25-11/14:rows/2/2": {
+  "src": "2df4c928cda6",
+  "en": "the operation is no longer all or nothing, and has to know how to resume"
+ },
+ "c25-11/14:rows/3/0": {
+  "src": "72d2d7ad2921",
+  "en": "talks to the outside world, or changes every week"
+ },
+ "c25-11/14:rows/3/1": {
+  "src": "5df362ba5ca5",
+  "en": "the application"
+ },
+ "c25-11/14:rows/3/2": {
+  "src": "831e22eabde2",
+  "en": "whoever writes straight to the database doesn't go through it"
+ },
+ "c25-11/15:html": {
+  "src": "9af5cd17c94f",
+  "en": "<p>And when to use triggers: auditing, <code>updated_at</code>, simple normalization, invariants that must hold for any client that writes to the database (including a DBA's psql at 3 a.m.), and maintaining derived tables when keeping them up to date costs less than recomputing them.</p>"
+ },
+ "c25-11/16:num": {
   "src": "7b2ad5d56360",
   "en": "Exercise 17"
  },
- "c25-11/13:title": {
+ "c25-11/16:title": {
+  "src": "2a585ddc7d06",
+  "en": "The same rule, with two connections"
+ },
+ "c25-11/16:task": {
+  "src": "11f4e7a0bfb2",
+  "en": "<p>The trigger from the exercise “A rule across rows” counts the movements and then decides. With two transactions running at once, both count 2, both let the row through, and the account ends up with 4. The starter code contains the trigger: change the function so that the second transaction <strong>waits</strong> for the first before counting, by locking the account row. Then insert a <code>'pix'</code> movement of 10 into account 2.</p>"
+ },
+ "c25-11/16:hints/0": {
+  "src": "377fe363e2c8",
+  "en": "Locking rows of <code>movimentos</code> is not enough: the one that will cause the trouble does not exist yet. What the two transactions share is the account."
+ },
+ "c25-11/16:hints/1": {
+  "src": "0e4181f8d970",
+  "en": "<code>PERFORM 1 FROM contas WHERE id = NEW.conta_id FOR UPDATE;</code>, before the <code>IF</code>."
+ },
+ "c25-11/16/x0:html": {
+  "src": "2d1b1f485981",
+  "en": "<p>The second transaction stops at the <code>FOR UPDATE</code> until the first commits. Only then does it count, and under <code>READ COMMITTED</code> the next <code>SELECT</code> takes a fresh snapshot and sees the movement that has just gone in. The order matters: counting before locking brings the original problem back. The foreign key already locks the account, but with <code>FOR KEY SHARE</code>, which two transactions can hold at the same time, so it does not make anyone queue. The price is that all inserts into one account now go one at a time. Different accounts do not wait for each other.</p>"
+ },
+ "c25-11/17:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c25-11/17:title": {
   "src": "5ff68f5a2d1a",
   "en": "Trigger or generated column?"
  },
- "c25-11/13:task": {
+ "c25-11/17:task": {
   "src": "22b2458ecbc0",
   "en": "<p>Instead of a trigger, add to <code>contas</code> a generated column <code>disponivel numeric GENERATED ALWAYS AS (saldo + limite) STORED</code>. Then increase the balance of account 2 by 100 and return <code>id</code>, <code>saldo</code>, <code>limite</code> and <code>disponivel</code> for all accounts.</p>"
  },
- "c25-11/13/x0:html": {
+ "c25-11/17/x0:html": {
   "src": "9e2ab423f898",
   "en": "<p>The generated column is recomputed on every <code>INSERT</code>/<code>UPDATE</code>, can't be written directly and doesn't depend on anyone remembering to create a trigger. It can only use its own row and <code>IMMUTABLE</code> functions (volatility again). Adding a <code>STORED</code> column rewrites the whole table under an exclusive lock; in PG 18, <code>VIRTUAL</code> (the new default) computes on read and rewrites nothing, at the cost of not being directly indexable.</p>"
  },
- "c25-11/14:label": {
+ "c25-11/18:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c25-11/14:question": {
+ "c25-11/18:question": {
   "src": "e89ce5e4ebe0",
   "en": "An <code>AFTER INSERT … FOR EACH ROW</code> trigger publishes a message to an external queue through an HTTP extension for each order. What is the main problem?"
  },
- "c25-11/14:why": {
+ "c25-11/18:why": {
   "src": "64b6e228727b",
   "en": "<p><code>AFTER</code> triggers run at the end of the <em>statement</em>, not of the transaction. Any effect outside the database happens even if the transaction is rolled back later (because of another error, a deadlock, a timeout). The <em>transactional outbox</em> pattern solves it: write the event to a table in the same transaction and publish from there after the commit (or use <code>NOTIFY</code>, which is only delivered on commit). And <code>COPY</code> fires triggers normally.</p>"
  },
- "c25-11/14:options/C": {
+ "c25-11/18:options/C": {
   "src": "a11e3a872c4f",
   "en": "The message goes out before the <code>COMMIT</code>: if the transaction aborts afterward, the consumer receives an order that never existed."
  },
- "c25-11/14:options/A": {
+ "c25-11/18:options/A": {
   "src": "100c0b8a72f2",
   "en": "<code>AFTER</code> triggers can't call extension functions."
  },
- "c25-11/14:options/B": {
+ "c25-11/18:options/B": {
   "src": "67471fdb91e8",
   "en": "The message goes out after the <code>COMMIT</code>, so it may be delayed."
  },
- "c25-11/14:options/D": {
+ "c25-11/18:options/D": {
   "src": "2ca68c0aa7e3",
   "en": "Row-level triggers are automatically disabled during <code>COPY</code> loads."
  },

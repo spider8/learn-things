@@ -163,5 +163,17 @@
   "rejects": [
    "DO $$ BEGIN RAISE EXCEPTION 'pix demais' USING ERRCODE = 'LJ003'; END $$;"
   ]
+ },
+ "c25-e18": {
+  "rejects": [
+   "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');",
+   "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003';\n  END IF;\n  PERFORM 1 FROM contas WHERE id = NEW.conta_id FOR UPDATE;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');",
+   "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM 1 FROM contas WHERE id = NEW.conta_id FOR SHARE;\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');",
+   "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM 1 FROM movimentos WHERE conta_id = NEW.conta_id FOR UPDATE;\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');",
+   "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM 1 FROM contas WHERE id = NEW.conta_id FOR UPDATE;\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\n"
+  ],
+  "accepts": [
+   "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM id FROM c25.contas c WHERE c.id = NEW.conta_id FOR NO KEY UPDATE;\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');"
+  ]
  }
 }

@@ -137,5 +137,25 @@
   "rejects": [
    "SET ROLE c27_app;\nSET LOCAL app.tenant_id = '12';\nDELETE FROM public.clientes;"
   ]
+ },
+ "c27-e15": {
+  "cases": [
+   {
+    "pt": "com o Bruno, no tenant 3",
+    "en": "with Bruno, in tenant 3",
+    "verify": "SET LOCAL app.tenant_id = '3';\nSET LOCAL app.usuario = 'bruno';\nSET ROLE c27_app;\nWITH u AS (UPDATE documentos SET titulo = 'mudou' WHERE id IN (2, 5, 8, 11) RETURNING id)\nSELECT string_agg(id::text, ', ' ORDER BY id) AS alterados FROM u;"
+   }
+  ],
+  "rejects": [
+   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON documentos FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY muda ON documentos FOR UPDATE TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int AND autor = current_setting('app.usuario', true));",
+   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON documentos FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY muda ON documentos FOR UPDATE TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int AND autor = current_setting('app.usuario', true)) WITH CHECK (true);",
+   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tudo ON documentos TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);",
+   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tudo ON documentos TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int AND autor = current_setting('app.usuario', true)) WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);",
+   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON documentos FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n"
+  ],
+  "accepts": [
+   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY muda ON documentos FOR UPDATE TO c27_app USING (autor = current_setting('app.usuario', true) AND tenant_id = nullif(current_setting('app.tenant_id', true), '')::int) WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY le ON documentos FOR SELECT TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n",
+   "ALTER TABLE documentos ADD COLUMN autor text;\nUPDATE documentos SET autor = CASE WHEN id % 2 = 0 THEN 'ana' ELSE 'bruno' END;\nALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos TO c27_app USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY so_autor ON documentos AS RESTRICTIVE FOR UPDATE TO c27_app USING (autor = current_setting('app.usuario', true)) WITH CHECK (true);"
+  ]
  }
 }

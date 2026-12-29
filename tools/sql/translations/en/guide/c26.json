@@ -147,99 +147,107 @@
   "src": "631d7f27ea34",
   "en": "<p>Since the view becomes a subquery, the question “is the view slow?” becomes “can the planner push my filters into it?”. For a view that is just <code>SELECT … FROM … JOIN … WHERE</code>, the subquery is <em>flattened</em> (<em>pulled up</em>) into the outer query and everything is optimized together. When the view has aggregation, window functions, <code>DISTINCT</code>, <code>LIMIT</code>, <code>UNION</code> or volatile functions, it cannot be flattened, and the planner only pushes a filter into it if it can prove that this does not change the result.</p>"
  },
- "c26-2/1:text": {
+ "c26-2/1:title": {
+  "src": "7f623d57df59",
+  "en": "How far down the filter goes"
+ },
+ "c26-2/1:caption": {
+  "src": "45d93638a428",
+  "en": "The filter goes down as long as it does not change the answer. Removing a whole customer does not renumber the others; removing dates does."
+ },
+ "c26-2/2:text": {
   "src": "cb34e11f9797",
   "en": "Aggregation: only filters on the GROUP BY columns"
  },
- "c26-2/2:title": {
+ "c26-2/3:title": {
   "src": "3274016119e9",
   "en": "A filter on the group key goes down; a filter on the aggregate does not"
  },
- "c26-2/3:html": {
+ "c26-2/4:html": {
   "src": "dfd91585db11",
   "en": "<p>In the first plan, <code>cliente_id = 42</code> appears as an <code>Index Cond</code> on the <code>vendas</code> index, below the aggregate: filtering before or after grouping gives the same result, because the condition holds equally for every row in the group. In the second, <code>total &gt; 9000</code> became a <code>Filter</code> on the aggregation node itself (it is an implicit <code>HAVING</code>) and the whole table was grouped.</p>"
  },
- "c26-2/4:text": {
+ "c26-2/5:text": {
   "src": "46fa2ea0a120",
   "en": "Window functions: only filters on the PARTITION BY"
  },
- "c26-2/5:title": {
+ "c26-2/6:title": {
   "src": "93309c03904e",
   "en": "The partition lets it through, the rest does not"
  },
- "c26-2/6:html": {
+ "c26-2/7:html": {
   "src": "386e2155b4a7",
   "en": "<p>Filtering on <code>cliente_id</code> removes entire partitions, and the ones that remain keep the same numbering: the filter goes down to the index. Filtering on <code>vendido_em</code> would change the numbering (the most recent sale “in December” is not the most recent of all), so the filter stays in a <code>Subquery Scan</code> above the <code>WindowAgg</code>, after computing the window function over the 80,000 rows. Also notice the <code>recencia &lt;= 3</code> in the first plan: since PostgreSQL 15, it becomes a <code>Run Condition</code> that stops the <code>WindowAgg</code> as soon as the numbering goes past 3.</p>"
  },
- "c26-2/7:text": {
+ "c26-2/8:text": {
   "src": "6a0b040bef05",
   "en": "LIMIT, DISTINCT and UNION"
  },
- "c26-2/8:title": {
+ "c26-2/9:title": {
   "src": "7e8f275dba04",
   "en": "LIMIT blocks; DISTINCT lets it through"
  },
- "c26-2/9:html": {
+ "c26-2/10:html": {
   "src": "d0b0827f6746",
   "en": "<p>With <code>LIMIT</code>, the semantics are “the 1000 most recent and, <em>among them</em>, those of customer 42”. Pushing the filter down would give “customer 42's 1000 most recent”, a different question. So the plan reads the first 1000 through the <code>vendido_em</code> index and only then filters. <code>DISTINCT</code>, on the other hand, accepts filters on columns that are part of the distinct list (the plan filters before deduplicating); <code>DISTINCT ON</code> only accepts filters on the <code>ON</code> columns; and <code>UNION ALL</code> copies the filter into each branch.</p>"
  },
- "c26-2/10:label": {
+ "c26-2/11:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c26-2/10:title": {
+ "c26-2/11:title": {
   "src": "208563edd034",
   "en": "Stacked views"
  },
- "c26-2/10/0:html": {
+ "c26-2/11/0:html": {
   "src": "26622e77f408",
   "en": "<p>The typical performance problem is not one view, it is a stack: <code>v_relatorio</code> uses <code>v_vendas_enriquecidas</code>, which uses <code>v_clientes_ativos</code>, which has a <code>DISTINCT ON</code> “just to be safe”. A single node that cannot be flattened (aggregation, window, <code>LIMIT</code>, <code>DISTINCT ON</code>) in the middle of the stack cuts off pushdown for everything above it. Before blaming the planner, run <code>EXPLAIN</code> and look for a <code>Subquery Scan</code> with a <code>Filter</code>: that is the sign that a filter was left outside.</p>"
  },
- "c26-2/11:text": {
+ "c26-2/12:text": {
   "src": "49c9742e8ce4",
   "en": "Join removal: a view with columns you do not use"
  },
- "c26-2/12:html": {
+ "c26-2/13:html": {
   "src": "ae61d282f5bf",
   "en": "<p>“Wide” views often join tables that many queries do not need. If the join is a <code>LEFT JOIN</code> on a unique key and no column of the right-hand table is used, the planner removes the join. With <code>INNER JOIN</code> it cannot (the join also filters out unmatched rows):</p>"
  },
- "c26-2/13:title": {
+ "c26-2/14:title": {
   "src": "01a624fceba0",
   "en": "The LEFT JOIN disappears from the plan; the INNER JOIN stays"
  },
- "c26-2/14:num": {
+ "c26-2/15:num": {
   "src": "0d7c3f08e1f3",
   "en": "Exercise 2"
  },
- "c26-2/14:title": {
+ "c26-2/15:title": {
   "src": "17f96cdef177",
   "en": "A view that does not hide the index"
  },
- "c26-2/14:task": {
+ "c26-2/15:task": {
   "src": "333220dab77b",
   "en": "<p>Create the view <code>v_ultima_venda</code> with one row per customer: <code>cliente_id</code>, <code>vendido_em</code> and <code>valor</code> of their most recent sale (ties broken by the highest <code>id</code>). The query below must use the <code>vendas_cliente_idx</code> index, without reading the whole table.</p>\n    <p><code>SELECT * FROM v_ultima_venda WHERE cliente_id = 1234;</code></p>"
  },
- "c26-2/14:hints/0": {
+ "c26-2/15:hints/0": {
   "src": "c532745f0610",
   "en": "Two common forms: <code>DISTINCT ON (cliente_id)</code> or <code>row_number() OVER (PARTITION BY cliente_id …)</code> in a subquery. Think about which column the filter uses and whether it allows pushdown."
  },
- "c26-2/14/x0:html": {
+ "c26-2/15/x0:html": {
   "src": "575b5aa21eb8",
   "en": "<p>The filter is on the <code>DISTINCT ON</code> column, so the planner can push it down. The version with <code>row_number() OVER (PARTITION BY cliente_id …)</code> and <code>WHERE rn = 1</code> also passes, for the same reason (a filter on the partition). What would not pass: a view that does <code>ORDER BY vendido_em DESC LIMIT …</code>, or one in which the user's filter is on <code>vendido_em</code>. For this pattern at scale, an index on <code>(cliente_id, vendido_em DESC, id DESC)</code> would turn the lookup into a single access.</p>"
  },
- "c26-2/15:num": {
+ "c26-2/16:num": {
   "src": "c0e119a10855",
   "en": "Exercise 3"
  },
- "c26-2/15:title": {
+ "c26-2/16:title": {
   "src": "695a3c9b54ba",
   "en": "Why does this filter not go down?"
  },
- "c26-2/15:task": {
+ "c26-2/16:task": {
   "src": "3226fb9a6993",
   "en": "<p>Without running it, predict: in the <code>v_ranking_cliente</code> view from the example above, can the query <code>SELECT * FROM v_ranking_cliente WHERE recencia = 1 AND valor &gt; 400</code> apply any filter before the <code>WindowAgg</code>? Then check with <code>EXPLAIN</code>.</p>"
  },
- "c26-2/15/x0:html": {
+ "c26-2/16/x0:html": {
   "src": "4eff8c748041",
   "en": "<p>Neither goes down. <code>valor &gt; 400</code> is not a partition column: filtering earlier would change which sale is “number 1”. <code>recencia = 1</code> is the window function's own output, so it only exists after it. What appears is a <code>Run Condition</code> on the <code>WindowAgg</code> (it stops numbering each partition after 1) and a <code>Filter</code> with <code>valor &gt; 400</code> on top. The question “each customer's last sale, if it was over 400” is different from “each customer's last sale over 400”; the view answers the first.</p>"
  },
@@ -453,102 +461,110 @@
   "en": "<p>Now the messages show only the Tecnologia team (we removed <code>cargo = 'ninguém'</code> from the query so that the function is called on every visible row). The plan, which keeps the condition, explains the cost: a <code>Subquery Scan</code> with the user's filter on top of a <code>Seq Scan</code> that applies the view's filter first. Notice that <code>cargo = 'ninguém'</code> went down to the scan, next to the view's condition: <code>texteq</code> is <code>LEAKPROOF</code>, so it can be evaluated in any order and still use indexes. Only the user's function was held above the barrier.</p>"
  },
  "c26-5/9:title": {
+  "src": "7cec4c01d4cd",
+  "en": "Who sees the row first"
+ },
+ "c26-5/9:caption": {
+  "src": "cd7d214ee8d2",
+  "en": "The planner runs the cheapest filter first. If the cheapest one belongs to the attacker, it sees the rows before the view hides them."
+ },
+ "c26-5/10:title": {
   "src": "0da8fe9a5567",
   "en": "Which functions are LEAKPROOF"
  },
- "c26-5/10:html": {
+ "c26-5/11:html": {
   "src": "cf60cd1b1772",
   "en": "<p>Notice that the <code>numeric</code> comparisons are not <code>LEAKPROOF</code>: a user filter <code>salario &gt; 10000</code> would stay above the barrier. <code>int4div</code> is not <code>LEAKPROOF</code> for an instructive reason: it can raise <em>division by zero</em>, and an error that depends on the value is already a channel (the attacker learns whether a value is zero). <code>textlike</code> is not either, which means that a <code>WHERE nome LIKE 'A%'</code> on a view with a barrier stays above it and does not use an index. Security costs plans.</p>"
  },
- "c26-5/11:text": {
+ "c26-5/12:text": {
   "src": "7510b2d39bbf",
   "en": "security_invoker (PostgreSQL 15+)"
  },
- "c26-5/12:html": {
+ "c26-5/13:html": {
   "src": "b135a371213c",
   "en": "<p>By default, the view accesses the tables with the privileges of the view's <strong>owner</strong>. With <code>security_invoker = true</code>, it uses the privileges of <strong>whoever is querying</strong>, and the RLS policies of the base tables are evaluated for that user. That is the right behavior for views that are just a convenience (a ready-made join) and should not open access to anything:</p>"
  },
- "c26-5/13:title": {
+ "c26-5/14:title": {
   "src": "ec68bfcfa919",
   "en": "With security_invoker, the view does not lend privileges"
  },
- "c26-5/14:label": {
+ "c26-5/15:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c26-5/14:title": {
+ "c26-5/15:title": {
   "src": "0eb2c167bc73",
   "en": "Views, RLS and the superuser owner"
  },
- "c26-5/14/0:html": {
+ "c26-5/15/0:html": {
   "src": "e10a9443f966",
   "en": "<p>Without <code>security_invoker</code>, a view created by a superuser (or by the table's owner) reads the base table <em>ignoring RLS</em>, because the policies are evaluated for the view's owner. This is a common source of leaks in multi-tenant applications that use RLS: someone creates a report view in a migration run as a superuser, and the view shows every tenant's data. We come back to this in chapter 28. Rule: views over tables with RLS should be <code>security_invoker = true</code>.</p>"
  },
- "c26-5/15:num": {
+ "c26-5/16:num": {
   "src": "f2a01a932e34",
   "en": "Exercise 7"
  },
- "c26-5/15:title": {
+ "c26-5/16:title": {
   "src": "bc4b8a564d7f",
   "en": "What the reader sees"
  },
- "c26-5/15:task": {
+ "c26-5/16:task": {
   "src": "38d7b18d3627",
   "en": "<p>As <code>c26_leitor</code> (use <code>SET ROLE</code>), return the number of rows and the sum of the salaries visible in <code>v_equipe_tecnologia</code> (columns <code>pessoas</code> and <code>folha</code>).</p>"
  },
- "c26-5/15:hints/0": {
+ "c26-5/16:hints/0": {
   "src": "935c965a2a0d",
   "en": "<code>SET ROLE c26_leitor;</code> and then a <code>SELECT count(*), sum(salario)</code> on the view. The exercise runs in a rolled-back transaction, so the <code>SET ROLE</code> is undone at the end."
  },
- "c26-5/15/x0:html": {
+ "c26-5/16/x0:html": {
   "src": "c082340fb99e",
   "en": "<p>The reader has no privilege on <code>funcionarios</code>, but the view accesses the table with the owner's privileges (the superuser who ran the setup). Note that nothing prevents the reader from aggregating: whoever can see the rows can compute any statistic over them. If the policy is “see the team but not the payroll total”, a view is not the right mechanism; hide the <code>salario</code> column.</p>"
  },
- "c26-5/16:num": {
+ "c26-5/17:num": {
   "src": "31d774355b16",
   "en": "Exercise 8"
  },
- "c26-5/16:title": {
+ "c26-5/17:title": {
   "src": "28527af24a02",
   "en": "Close the view"
  },
- "c26-5/16:task": {
+ "c26-5/17:task": {
   "src": "9914c66e685c",
   "en": "<p>Alter <code>v_equipe_tecnologia</code> so that the cheap-function trick does not reveal employees outside Tecnologia. Do not recreate the view.</p>"
  },
- "c26-5/16:hints/0": {
+ "c26-5/17:hints/0": {
   "src": "e09a5c4f0fdc",
   "en": "It is a view option, set with <code>ALTER VIEW … SET (…)</code>."
  },
- "c26-5/16/x0:html": {
+ "c26-5/17/x0:html": {
   "src": "269baa3b3d1a",
   "en": "<p>The options live in <code>pg_class.reloptions</code>. Another possible fix is <code>security_invoker = true</code> with RLS on the base table: then the filtering is done by policies, which already behave as a barrier (RLS policies are always evaluated before the user's non-<code>LEAKPROOF</code> functions). For the checker, the expected answer is the barrier.</p>"
  },
- "c26-5/17:label": {
+ "c26-5/18:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c26-5/17:question": {
+ "c26-5/18:question": {
   "src": "94b250934096",
   "en": "A <code>security_barrier</code> view filters <code>WHERE tenant_id = 7</code>. A user queries <code>SELECT * FROM v WHERE nome ILIKE '%silva%'</code>. What happens to the plan compared with the same query without the barrier?"
  },
- "c26-5/17:why": {
+ "c26-5/18:why": {
   "src": "f239352db34b",
   "en": "<p>The barrier only lets through what is <code>LEAKPROOF</code>. Most integer, text and date comparisons are; <code>LIKE</code>, <code>ILIKE</code>, <code>numeric</code> comparisons, division and casts that can fail are not. The practical effect is that indexes that would depend on those conditions (a trigram index for <code>ILIKE</code>, for example) are not used through the barrier.</p>"
  },
- "c26-5/17:options/A": {
+ "c26-5/18:options/A": {
   "src": "4bccd09bcb46",
   "en": "Nothing changes: <code>ILIKE</code> is a built-in operator and can always be pushed down."
  },
- "c26-5/17:options/C": {
+ "c26-5/18:options/C": {
   "src": "0b05844bb598",
   "en": "The query fails: views with a barrier do not accept filters with functions."
  },
- "c26-5/17:options/D": {
+ "c26-5/18:options/D": {
   "src": "dcc3fa35c786",
   "en": "The <code>ILIKE</code> is evaluated first, because it is more selective."
  },
- "c26-5/17:options/B": {
+ "c26-5/18:options/B": {
   "src": "0c5ae9d856b4",
   "en": "The <code>ILIKE</code> filter stays above the barrier, applied after the view's filter, because the function behind the operator is not <code>LEAKPROOF</code>."
  },
@@ -1026,12 +1042,12 @@
   "en": "Quick check"
  },
  "c26-9/18:question": {
-  "src": "517dfaa05f2e",
-  "en": "A dashboard reads an MV refreshed with <code>REFRESH … CONCURRENTLY</code> every 5 minutes. The refresh now takes 7 minutes. What happens?"
+  "src": "36d04aae6012",
+  "en": "A dashboard reads an MV, and the system's cron fires <code>REFRESH … CONCURRENTLY</code> every 5 minutes. The refresh now takes 7 minutes. What happens?"
  },
  "c26-9/18:why": {
-  "src": "71fb98df75b8",
-  "en": "<p>The concurrent refresh's <code>EXCLUSIVE</code> lock conflicts with itself, so refreshes of the same MV are serialized. Reads are not affected. A naive scheduler piles up jobs; use an advisory lock (<code>pg_try_advisory_lock</code>) to skip the round if the previous one is still running, and treat the refresh duration as a metric to monitor.</p>"
+  "src": "279e3c05aa8b",
+  "en": "<p>The concurrent refresh's <code>EXCLUSIVE</code> lock conflicts with itself, so refreshes of the same MV are serialized. Reads are not affected. The system's cron piles up jobs, because it doesn't know whether the previous one has finished. With <code>pg_cron</code> the pile doesn't grow: it never opens the same task twice, and the second waits for the first to end. The delay stays, because each round takes 7 minutes. Outside it, use an advisory lock (<code>pg_try_advisory_lock</code>) to skip the round if the previous one is still running, and treat the refresh duration as a metric to monitor.</p>"
  },
  "c26-9/18:options/C": {
   "src": "ee18f1d8da91",

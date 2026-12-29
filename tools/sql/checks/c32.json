@@ -27,5 +27,41 @@
    "SELECT date_trunc('month', ts)::date AS mes, count(*) FILTER (WHERE tipo = 'compra') AS compras, count(DISTINCT sessao_id) FILTER (WHERE tipo = 'carrinho') AS sessoes_com_carrinho\nFROM eventos\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1 DESC;"
   ],
   "accepts": ["SELECT date_trunc('month', ts)::date AS mes, sum(CASE WHEN tipo = 'compra' THEN 1 ELSE 0 END) AS compras, count(DISTINCT CASE WHEN tipo = 'carrinho' THEN sessao_id END) AS sessoes_com_carrinho\nFROM c32.eventos\nWHERE ts < timestamptz '2025-04-01 00:00-03'\nGROUP BY mes ORDER BY mes;"]
+ },
+ "c32-e23": {
+  "cases": [
+   {
+    "pt": "com outro pedido cancelado na origem",
+    "en": "with another order canceled at the source",
+    "setup": "UPDATE pedidos SET status = 'cancelado' WHERE id = 171;"
+   }
+  ],
+  "rejects": [
+   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;",
+   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fato_vendas WHERE status = 'cancelado';",
+   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fato_vendas WHERE pedido_id = 189;"
+  ],
+  "accepts": [
+   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fato_vendas f USING pedidos p WHERE p.id = f.pedido_id AND p.status = 'cancelado';",
+   "UPDATE pedidos SET status = 'cancelado' WHERE id = 189;\nDELETE FROM fato_vendas WHERE pedido_id IN (SELECT id FROM pedidos WHERE status = 'cancelado');"
+  ]
+ },
+ "c32-e24": {
+  "cases": [
+   {
+    "pt": "sem uma parte das sessões",
+    "en": "with some of the sessions removed",
+    "setup": "DELETE FROM eventos WHERE sessao_id % 3 = 0;"
+   }
+  ],
+  "rejects": [
+   "WITH a AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256), j AS (SELECT u FROM a UNION ALL SELECT u FROM b ORDER BY u LIMIT 256) SELECT round(255 / max(u)) AS estimativa FROM j;",
+   "WITH a AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256) SELECT (SELECT round(255 / max(u)) FROM a) + (SELECT round(255 / max(u)) FROM b) AS estimativa;",
+   "WITH a AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256), j AS (SELECT u FROM a UNION SELECT u FROM b) SELECT round(255 / max(u)) AS estimativa FROM j;",
+   "SELECT count(DISTINCT sessao_id) AS estimativa FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-06-01';"
+  ],
+  "accepts": [
+   "WITH a AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-03-01' AND ts < '2025-05-01' ORDER BY u LIMIT 256), b AS (SELECT DISTINCT (hashint4(sessao_id)::bigint + 2147483648) / 4294967296.0 AS u FROM eventos WHERE ts >= '2025-04-01' AND ts < '2025-06-01' ORDER BY u LIMIT 256), j AS (SELECT DISTINCT u FROM (SELECT u FROM a UNION ALL SELECT u FROM b) x ORDER BY u LIMIT 256) SELECT round(255 / max(u)) AS estimativa FROM j;"
+  ]
  }
 }

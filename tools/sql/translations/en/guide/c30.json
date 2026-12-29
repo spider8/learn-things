@@ -316,94 +316,110 @@
   "en": "The generic plan takes over"
  },
  "c30-3/8:html": {
-  "src": "996bd74dc673",
-  "en": "<p>Compare the two <code>EXPLAIN</code>s. The first one is still custom: a <code>Seq Scan</code> with <code>Filter: (conta_id = 1)</code>, with the literal value. The expensive executions for account 1 pushed up the average cost of the custom plans, and the generic plan, estimated for an average account, came to look cheap by comparison. In the next one, PostgreSQL has already settled on the generic plan: an <code>Index Scan</code> with <code>Index Cond: (conta_id = $1)</code>. The <code>$1</code> in the plan is the signature of the generic plan. It was made for an \"average\" account (few rows, the index pays off) and now reads 108 thousand rows through the index, in random page order. In production, it is the query that \"suddenly got slow\" a few minutes after every deploy (each new connection starts the count over).</p>"
+  "src": "0e124acb314f",
+  "en": "<p>Compare the two <code>EXPLAIN</code>s. The first one is still custom: a <code>Seq Scan</code> with <code>Filter: (conta_id = 1)</code>, with the literal value, and an estimate that is almost dead on for the 108 thousand rows. The expensive executions for account 1 pushed up the average cost of the custom plans, and the generic plan, estimated for an average account, came to look cheap by comparison. In the next one, PostgreSQL has already settled on the generic plan: an <code>Index Scan</code> with <code>Index Cond: (conta_id = $1)</code>. The <code>$1</code> in the plan is the signature of the generic plan. The estimate is now <code>rows=597</code>, the same for any account: 120 thousand rows divided by 201 accounts.</p>"
  },
- "c30-3/9:title": {
+ "c30-3/9:html": {
+  "src": "357892c76597",
+  "en": "<p>Here the mistake is cheap. The index reads 857 pages and the <code>Seq Scan</code> reads 765, in almost the same time: within a single account, the index keeps the row addresses in order, and the read never goes back to an earlier page. The damage shows up when another node of the plan believes the estimate. Put a table of receipts next to it, one per entry. For 597 rows, 597 lookups in its index are cheaper than reading the whole table, and that's what the generic plan picks:</p>"
+ },
+ "c30-3/10:title": {
+  "src": "ce8265188b17",
+  "en": "The same mistake, with a join on top"
+ },
+ "c30-3/10:sql": {
+  "src": "8b0b245c129e",
+  "en": "CREATE TABLE comprovantes (lancamento_id int PRIMARY KEY, texto text NOT NULL);\nINSERT INTO comprovantes SELECT g, rpad('comprovante ' || g, 400, '.') FROM generate_series(1, 120000) g;\nANALYZE comprovantes;\nDEALLOCATE ALL;\nPREPARE recibos(int) AS\n  SELECT sum(l.valor), sum(length(c.texto))\n  FROM lancamentos l JOIN comprovantes c ON c.lancamento_id = l.id\n  WHERE l.conta_id = $1;\n-- the big account is the one that calls the most\nEXECUTE recibos(1); EXECUTE recibos(1); EXECUTE recibos(1); EXECUTE recibos(1);\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE recibos(1);   -- the fifth: still custom\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE recibos(1);   -- the sixth: generic"
+ },
+ "c30-3/11:html": {
+  "src": "6eea9d92b7a6",
+  "en": "<p>Look at the <code>Buffers</code> under the first line of each plan. The custom one does a <code>Hash Join</code> and reads each table once: 7,432 pages. The generic one does a <code>Nested Loop</code> with 108 thousand lookups in the index of <code>comprovantes</code>, three pages each: 324,857, 44 times as many. With everything in memory, the clock shows a difference of about two times. With the receipts on disk, every lookup may be a read. In production, it's the query that \"suddenly got slow\" a few minutes after every deploy (each new connection restarts the count).</p>"
+ },
+ "c30-3/12:title": {
   "src": "16e8ca64fd44",
   "en": "plan_cache_mode: forcing custom (or generic)"
  },
- "c30-3/10:html": {
+ "c30-3/13:html": {
   "src": "4da061bd8903",
   "en": "<p>With <code>force_custom_plan</code>, every execution replans. It can be set per session, per role, per database, or only in the transaction (<code>SET LOCAL</code>) of the problem query. The opposite, <code>force_generic_plan</code>, saves planning on very frequent queries with a stable plan. To see the generic plan without preparing anything, PostgreSQL 16+ has <code>EXPLAIN (GENERIC_PLAN)</code>:</p>"
  },
- "c30-3/11:title": {
+ "c30-3/14:title": {
   "src": "9848bc676303",
   "en": "EXPLAIN (GENERIC_PLAN)"
  },
- "c30-3/12:label": {
+ "c30-3/15:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c30-3/12:title": {
+ "c30-3/15:title": {
   "src": "2104de713fd2",
   "en": "Parameters have types"
  },
- "c30-3/12/0:html": {
-  "src": "9ba850a7ed06",
-  "en": "<p>At <code>Parse</code>, each <code>$n</code> gets a type: the one the client provided or the one PostgreSQL inferred from context. <code>pg</code> sends parameters untyped and lets the server infer. When the context does not decide (<code>SELECT $1 IS NULL</code>), the error is <code>42P18</code> (<code>could not determine data type of parameter</code>); when the same parameter appears in two contexts that deduce different types, it is <code>42P08</code>. The fix is an explicit cast in the SQL: <code>$1::int</code>, <code>$2::timestamptz</code>, <code>$3::text[]</code>. The cast also prevents comparison surprises, such as an id compared as text.</p>"
+ "c30-3/15/0:html": {
+  "src": "55ebf05ab858",
+  "en": "<p>At <code>Parse</code>, each <code>$n</code> gets a type: the one the client provided or the one PostgreSQL inferred from context. <code>pg</code> sends parameters untyped and lets the server infer. When the context does not decide (<code>SELECT $1 IS NULL</code>), the error is <code>42P18</code> (<code>could not determine data type of parameter</code>); when the same parameter appears in two contexts that deduce different types, it is <code>42P08</code>. The text of the error can be the same in both cases, as in the example below. The code is what tells apart the parameter that never had a type from the one that only got it after being used without one. The fix is an explicit cast in the SQL: <code>$1::int</code>, <code>$2::timestamptz</code>, <code>$3::text[]</code>. The cast also prevents comparison surprises, such as an id compared as text.</p>"
  },
- "c30-3/13:title": {
+ "c30-3/16:title": {
   "src": "6c8e9a37ce2c",
   "en": "The classic optional filter"
  },
- "c30-3/13:sql": {
+ "c30-3/16:sql": {
   "src": "318f884db678",
   "en": "DEALLOCATE ALL;\n-- \"if the parameter comes in null, do not filter\": $1 is 'unknown' in IS NULL and int in the comparison\nPREPARE busca AS SELECT count(*) FROM clientes WHERE $1 IS NULL OR id = $1;"
  },
- "c30-3/14:title": {
+ "c30-3/17:title": {
   "src": "4b61e021b6f4",
   "en": "With a cast, the type is decided"
  },
- "c30-3/15:num": {
+ "c30-3/18:num": {
   "src": "84b7cbb05181",
   "en": "Exercise 4"
  },
- "c30-3/15:title": {
+ "c30-3/18:title": {
   "src": "18e39a6ed73b",
   "en": "Count the plan cache's decisions"
  },
- "c30-3/15:task": {
+ "c30-3/18:task": {
   "src": "27bdcadff35b",
   "en": "<p>Prepare <code>por_conta(int)</code> as <code>SELECT count(*) FROM lancamentos WHERE conta_id = $1</code>, execute it seven times with accounts 100 to 106 and return its <code>generic_plans</code> and <code>custom_plans</code> from <code>pg_prepared_statements</code>. Start with <code>DEALLOCATE ALL</code>.</p>"
  },
- "c30-3/15:hints/0": {
+ "c30-3/18:hints/0": {
   "src": "45fae08f35ad",
   "en": "Seven <code>EXECUTE por_conta(100);</code> … <code>EXECUTE por_conta(106);</code> and then <code>SELECT generic_plans, custom_plans FROM pg_prepared_statements WHERE name = 'por_conta'</code>."
  },
- "c30-3/15:starter": {
+ "c30-3/18:starter": {
   "src": "5eb20742ca34",
   "en": "DEALLOCATE ALL;\nPREPARE por_conta(int) AS SELECT count(*) FROM lancamentos WHERE conta_id = $1;\n-- execute it 7 times and query pg_prepared_statements"
  },
- "c30-3/15/x0:html": {
+ "c30-3/18/x0:html": {
   "src": "8f01bc72f044",
   "en": "<p>Seven custom plans and no generic one. From the sixth execution on, PostgreSQL computes the generic plan and compares its cost with the average of the custom ones; here, none of the accounts queried has more than a few dozen rows (several have no entries at all), the custom plans are extremely cheap, and the generic one (estimated for an \"average\" account, with hundreds of rows) looks more expensive: rejected. In the section's example, the first execution with account 1 was expensive and pushed the custom average up, and that is why the generic plan came to look advantageous. In other words, the plan a connection ends up using depends on the <em>sequence</em> of values it received in its first executions, which explains why the problem shows up on some connections in the pool and not on others.</p>"
  },
- "c30-3/16:label": {
+ "c30-3/19:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c30-3/16:question": {
+ "c30-3/19:question": {
   "src": "27d22df46731",
   "en": "A route that lists entries by <code>tenant_id</code> gets slow for the largest customer a few minutes after every deploy, and fast again after a restart. A manual <code>EXPLAIN</code> (with the literal value) shows a good plan. What is the strongest hypothesis?"
  },
- "c30-3/16:why": {
+ "c30-3/19:why": {
   "src": "2f81abfdd7d2",
   "en": "<p>\"Good in a manual <code>EXPLAIN</code>, bad in the application\" with skewed data is the signature of the generic plan. An <code>EXPLAIN</code> with a literal always produces a custom plan. Confirm it with <code>EXPLAIN EXECUTE</code> (or <code>auto_explain</code> in the application), looking for <code>$1</code> in the plan. Fixes: <code>plan_cache_mode = force_custom_plan</code> for that query or role, or turning off named statements for it.</p>"
  },
- "c30-3/16:options/A": {
+ "c30-3/19:options/A": {
   "src": "3b73369c7e50",
   "en": "Autovacuum runs right after the deploy and locks the table."
  },
- "c30-3/16:options/C": {
+ "c30-3/19:options/C": {
   "src": "71dddad13333",
   "en": "The connection pool is too small."
  },
- "c30-3/16:options/D": {
+ "c30-3/19:options/D": {
   "src": "70a08f08c63e",
   "en": "The table's statistics are wiped on every deploy."
  },
- "c30-3/16:options/B": {
+ "c30-3/19:options/B": {
   "src": "f954b40d98ca",
   "en": "The driver uses named statements; after five executions PostgreSQL adopted a generic plan, good for small tenants and bad for the large one."
  },
@@ -471,138 +487,146 @@
   "src": "d02463c0fd70",
   "en": "<p>In <code>transaction</code> mode, two consecutive transactions from the same client can land on different real connections, and the connection you used will serve another client next. Everything that lives in the <strong>session</strong>, rather than in the transaction, leaks or disappears:</p>"
  },
- "c30-4/7:html": {
-  "src": "72519b037a7a",
-  "en": "<ul>\n  <li><code>SET</code> (without <code>LOCAL</code>): stays on the real connection and contaminates the next client.</li>\n  <li>Named prepared statements: created on one connection, executed on another (error <code>prepared statement \"x\" does not exist</code>). PgBouncer 1.21+ solves this with <code>max_prepared_statements</code>, tracking and re-preparing extended protocol statements (not those from <code>PREPARE</code> in SQL).</li>\n  <li>Session advisory locks (<code>pg_advisory_lock</code>): stay stuck on the real connection after your client has already left.</li>\n  <li><code>LISTEN</code>: the notification arrives on a connection another client is using.</li>\n  <li>Temporary tables and <code>WITH HOLD</code> cursors: exist only on the connection where they were created.</li>\n</ul>"
+ "c30-4/7:title": {
+  "src": "237ce028fb19",
+  "en": "What stays on the connection you gave back"
+ },
+ "c30-4/7:caption": {
+  "src": "0dd2b6cb9dcd",
+  "en": "The client thinks it has a connection. It has a transaction; whatever it leaves on the connection stays for the next one."
  },
  "c30-4/8:html": {
+  "src": "944713ab4bc7",
+  "en": "<ul>\n  <li><code>SET</code> (without <code>LOCAL</code>): stays on the real connection and contaminates the next client. The exceptions are the parameters PostgreSQL reports to the client when they change, because PgBouncer can track them and put them back: <code>TimeZone</code>, <code>DateStyle</code>, <code>client_encoding</code>, <code>application_name</code> and, since PgBouncer 1.26 (September 2026) with PostgreSQL 18, <code>search_path</code>. <code>work_mem</code>, <code>statement_timeout</code> and <code>lock_timeout</code> are not reported, and they leak in any version.</li>\n  <li>Named prepared statements: created on one connection, executed on another (error <code>prepared statement \"x\" does not exist</code>). PgBouncer 1.21+ solves this with <code>max_prepared_statements</code>, tracking and re-preparing extended protocol statements (not those from <code>PREPARE</code> in SQL).</li>\n  <li>Session advisory locks (<code>pg_advisory_lock</code>): stay stuck on the real connection after your client has already left.</li>\n  <li><code>LISTEN</code>: the notification arrives on a connection another client is using.</li>\n  <li>Temporary tables and <code>WITH HOLD</code> cursors: exist only on the connection where they were created.</li>\n</ul>"
+ },
+ "c30-4/9:html": {
   "src": "aa4d4c7903d2",
   "en": "<p>The first item is the most common. See the difference between <code>SET</code> and <code>SET LOCAL</code> on the same connection (the example controls the transaction, so it runs without the guide's wrapper and the settings persist in your session; that is why it cleans up at the end):</p>"
  },
- "c30-4/9:title": {
+ "c30-4/10:title": {
   "src": "099ed5170d49",
   "en": "SET leaks into the session, SET LOCAL does not"
  },
- "c30-4/9:sql": {
+ "c30-4/10:sql": {
   "src": "ea70582c2d30",
   "en": "BEGIN;\nSET LOCAL statement_timeout = '5s';    -- this transaction only\nSET work_mem = '256MB';                -- the whole session, from here on\nSHOW statement_timeout;\nCOMMIT;\nSHOW statement_timeout;   -- back to the default\nSHOW work_mem;            -- still 256MB: the next \"client\" of this connection inherits it\nRESET work_mem;"
  },
- "c30-4/10:html": {
+ "c30-4/11:html": {
   "src": "c40305b52e27",
   "en": "<p>Behind a PgBouncer in transaction mode, that <code>SET work_mem</code> would start applying to random requests from other services. The rule: per-request settings always with <code>SET LOCAL</code> inside a transaction, or fixed per role (<code>ALTER ROLE … SET</code>), which apply to every connection of that user regardless of the pooler.</p>"
  },
- "c30-4/11:title": {
+ "c30-4/12:title": {
   "src": "52194d51e85e",
   "en": "A session advisory lock outlives the end of the transaction"
  },
- "c30-4/11:sql": {
+ "c30-4/12:sql": {
   "src": "5e1eec43ff27",
   "en": "BEGIN;\nSELECT pg_advisory_lock(42);             -- session: released only by unlock or disconnect\nSELECT pg_advisory_xact_lock(43);        -- transaction: released at COMMIT/ROLLBACK\nCOMMIT;\nSELECT objid, mode, granted FROM pg_locks WHERE locktype = 'advisory' ORDER BY objid;\nSELECT pg_advisory_unlock(42);"
  },
- "c30-4/12:html": {
+ "c30-4/13:html": {
   "src": "6b962db15c91",
   "en": "<p>After the <code>COMMIT</code>, only lock 42 is still there. In a pooler in transaction mode, it would be stuck on a real connection that is already serving another client, and your <code>pg_advisory_unlock</code> would probably run on another connection, returning <code>false</code> with a <code>WARNING</code>. With PgBouncer in transaction mode, use only the <code>_xact_</code> variants.</p>"
  },
- "c30-4/13:lang": {
+ "c30-4/14:lang": {
   "src": "a41cd377728c",
   "en": "pgbouncer.ini"
  },
- "c30-4/13:caption": {
+ "c30-4/14:caption": {
   "src": "a41cd377728c",
   "en": "pgbouncer.ini"
  },
- "c30-4/13:text": {
+ "c30-4/14:text": {
   "src": "70c7a0411161",
   "en": "[databases]\nloja = host=10.0.0.11 port=5432 dbname=loja\n\n[pgbouncer]\npool_mode = transaction\nmax_client_conn = 5000          ; application connections accepted\ndefault_pool_size = 20          ; real connections per (database, user)\nmax_prepared_statements = 200   ; 1.21+: support for the protocol's named statements\nserver_reset_query = DISCARD ALL ; session mode only"
  },
- "c30-4/14:text": {
+ "c30-4/15:text": {
   "src": "39069a3fa0d1",
   "en": "How many connections?"
  },
- "c30-4/15:html": {
+ "c30-4/16:html": {
   "src": "cb9ded05a9d6",
   "en": "<p>A classic starting point (from the PostgreSQL wiki and HikariCP) for the number of <strong>active</strong> connections: <code>connections ≈ cores × 2 + effective disks</code>. On a 16-vCPU server with an SSD (count it as 1), that gives ~33. The intuition: a connection only uses CPU when it is not waiting on I/O; beyond a few per core, they just get in each other's way. By Little's law, what fits through those ~33 connections is throughput ≈ connections ÷ average transaction duration: with 5 ms transactions, ~6,600 transactions per second. If a transaction stays open 200 ms waiting on an HTTP call in the middle of it, the same pool serves 165 per second. A short transaction is worth more than a large pool.</p>",
   "allow": "code"
  },
- "c30-4/16:label": {
+ "c30-4/17:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c30-4/16:title": {
+ "c30-4/17:title": {
   "src": "6041da77ff7c",
   "en": "A transaction left open waiting on the network"
  },
- "c30-4/16/0:html": {
+ "c30-4/17/0:html": {
   "src": "11677acc6793",
   "en": "<p>The antipattern that exhausts pools most often: <code>BEGIN</code>, a <code>SELECT … FOR UPDATE</code>, a call to the payment gateway (300 ms), <code>UPDATE</code>, <code>COMMIT</code>. During the external call, the connection is busy, the row locks are held and the transaction's <em>xmin</em> holds back VACUUM. Make the external call outside the transaction (before it, or after it with an outbox, section 6), and set <code>idle_in_transaction_session_timeout</code> so that a bug like this kills the session instead of jamming the database.</p>"
  },
- "c30-4/17:label": {
+ "c30-4/18:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c30-4/17:question": {
+ "c30-4/18:question": {
   "src": "4075ac4253b6",
   "en": "Behind a PgBouncer in transaction mode, a reporting endpoint runs <code>SET statement_timeout = '10min'</code> before its heavy query. What happens to the rest of the system?"
  },
- "c30-4/17:why": {
+ "c30-4/18:why": {
   "src": "4e549818e3e4",
   "en": "<p>In transaction mode PgBouncer runs no reset between clients (<code>server_reset_query</code> only applies in session mode, by default). The <code>SET</code> stays on the server connection. The right way is <code>BEGIN; SET LOCAL statement_timeout = '10min'; …; COMMIT;</code>, or a dedicated role for reports with <code>ALTER ROLE relatorios SET statement_timeout = '10min'</code>.</p>"
  },
- "c30-4/17:options/A": {
+ "c30-4/18:options/A": {
   "src": "323829a5a73b",
   "en": "Nothing: PgBouncer discards settings at the end of each transaction."
  },
- "c30-4/17:options/C": {
+ "c30-4/18:options/C": {
   "src": "fd87e5bbd4ca",
   "en": "The <code>SET</code> fails, because PgBouncer in transaction mode blocks <code>SET</code>."
  },
- "c30-4/17:options/B": {
+ "c30-4/18:options/B": {
   "src": "1045eb4c7cdd",
   "en": "The real connection goes back to the pool with <code>statement_timeout = 10min</code>, and requests from other clients that get it inherit the value."
  },
- "c30-4/17:options/D": {
+ "c30-4/18:options/D": {
   "src": "3984e6664243",
   "en": "It applies only to the report, because PgBouncer keeps one connection per client."
  },
- "c30-4/18:num": {
+ "c30-4/19:num": {
   "src": "846513e669a2",
   "en": "Exercise 5"
  },
- "c30-4/18:title": {
+ "c30-4/19:title": {
   "src": "34042adeef0e",
   "en": "Size the pool"
  },
- "c30-4/18:task": {
+ "c30-4/19:task": {
   "src": "137aa2524fda",
   "en": "<p>A server has 32 vCPUs and an SSD volume (count it as 1 effective disk). The application runs in 12 pods. Compute <code>conexoes_banco</code> with the starting-point formula and <code>por_pod</code> (the split among the pods, rounded down) for a pool without PgBouncer.</p>"
  },
- "c30-4/18:hints/0": {
+ "c30-4/19:hints/0": {
   "src": "e0e4ef9c8468",
   "en": "<code>32 * 2 + 1</code>; to divide rounding down, use integer division or <code>floor</code>."
  },
- "c30-4/18/x0:html": {
+ "c30-4/19/x0:html": {
   "src": "40443aa095f0",
   "en": "<p>65 connections and 5 per pod. It looks like little, and that is intentional: if each pod opened 20, there would be 240 connections competing for 32 cores. When the number of pods varies (autoscaling), a central pooler is the way to keep the real connections constant. The formula is a starting point; the real tuning is done by measuring latency and throughput while varying the pool size, and by reserving connections for migrations, jobs and for you to be able to get in during an incident (<code>superuser_reserved_connections</code>, <code>reserved_connections</code> in PG 16+).</p>"
  },
- "c30-4/19:num": {
+ "c30-4/20:num": {
   "src": "a986db88d593",
   "en": "Exercise 6"
  },
- "c30-4/19:title": {
+ "c30-4/20:title": {
   "src": "4ad2f32b961a",
   "en": "What breaks in transaction mode"
  },
- "c30-4/19:task": {
+ "c30-4/20:task": {
   "src": "58f0f159a317",
   "en": "<p>A service is about to start connecting through a PgBouncer with <code>pool_mode = transaction</code>. It uses: <code>SET search_path TO tenant_42</code> at the start of each request; a job that takes <code>pg_advisory_lock(1)</code> so it does not run twice; <code>LISTEN pedidos_novos</code> in a worker; and Prisma with the default pool. For each one, say whether it breaks and how to fix it.</p>"
  },
- "c30-4/19:solution": {
+ "c30-4/20:solution": {
   "src": "894e85b89182",
   "en": "-- search_path per request\nBEGIN; SET LOCAL search_path TO tenant_42, public; ...; COMMIT;\n-- exclusive job\nBEGIN; SELECT pg_try_advisory_xact_lock(1); ...; COMMIT;\n-- LISTEN: a dedicated direct connection to PostgreSQL (no pooler)\n-- Prisma: ?pgbouncer=true in the URL (turns off named statements) or PgBouncer 1.21+ with max_prepared_statements"
  },
- "c30-4/19/x0:html": {
-  "src": "c268d25982a8",
-  "en": "<p><code>SET search_path</code> without <code>LOCAL</code> leaks between tenants: a data leak, not just a bug. With <code>SET LOCAL</code> inside the transaction, the value goes away at <code>COMMIT</code>. The session advisory lock gets stuck on a real connection; the <code>_xact_</code> version lasts for the transaction, which forces the job to run inside a transaction (or use a direct connection). <code>LISTEN</code> needs a long-lived connection of its own: connect directly to the database, without a pooler. Prisma historically needed <code>pgbouncer=true</code> to avoid named statements; with PgBouncer 1.21+ and <code>max_prepared_statements</code>, that is no longer necessary.</p>"
+ "c30-4/20/x0:html": {
+  "src": "a6560e3824bb",
+  "en": "<p>Up to PgBouncer 1.25, <code>SET search_path</code> without <code>LOCAL</code> leaks between tenants: a data leak, not just a bug. Version 1.26 started tracking that parameter with PostgreSQL 18, but don't bet tenant isolation on the version of the pooler. With <code>SET LOCAL</code> inside the transaction, the value goes away at <code>COMMIT</code> in any of them. The session advisory lock gets stuck on a real connection; the <code>_xact_</code> version lasts for the transaction, which forces the job to run inside a transaction (or use a direct connection). <code>LISTEN</code> needs a long-lived connection of its own: connect directly to the database, without a pooler. Prisma historically needed <code>pgbouncer=true</code> to avoid named statements; with PgBouncer 1.21+ and <code>max_prepared_statements</code>, that is no longer necessary.</p>"
  },
  "c30-5:title": {
   "src": "8cc291247920",
@@ -661,158 +685,166 @@
   "en": "<p>The first returns the created row; the second, no rows (the <code>RETURNING</code> of <code>DO NOTHING</code> only returns what it inserted). The API needs to respond the same way to both, so the second attempt has to fetch the existing charge. One query does both:</p>"
  },
  "c30-5/9:title": {
+  "src": "9d3b2d926528",
+  "en": "The reply that got lost"
+ },
+ "c30-5/9:caption": {
+  "src": "248c896a0ef3",
+  "en": "Whoever lost the reply does not know whether the database wrote. The key turns the second attempt into a question."
+ },
+ "c30-5/10:title": {
   "src": "549d596a83a0",
   "en": "Insert or return the existing one, in one query"
  },
- "c30-5/10:html": {
-  "src": "659e784973a6",
-  "en": "<p><code>req-7f3a</code> already existed (from the setup): the CTE does not insert and the second branch returns the old row, with <code>criada = false</code>. Change the key to a new one and run it again to see the other branch. A subtle pitfall: the outer <code>SELECT</code> uses the snapshot from the start of the statement, so it sees the existing row if it was committed before the statement began. If two requests with the same key arrive at the same time, the second waits for the first on the unique index (the lab below) and, in <code>READ COMMITTED</code>, a new query after that already sees the row. In that race, the single query above returns <strong>zero rows</strong>: the CTE did not insert, and the second branch, with the snapshot taken before the other request's commit, does not see the row. Handle the empty result by retrying just the lookup.</p>"
+ "c30-5/11:html": {
+  "src": "c683ea05a1e2",
+  "en": "<p><code>req-7f3a</code> already existed (from the setup): the CTE does not insert and the second branch returns the old row, with <code>criada = false</code>. Change the key to a new one and run it again to see the other branch. A subtle pitfall: the outer <code>SELECT</code> uses the snapshot from the start of the statement, so it sees the existing row if it was committed before the statement began. If two requests with the same key arrive at the same time, the second waits for the first on the unique index (the lab below) and, in <code>READ COMMITTED</code>, a new query after that already sees the row. In that race, the single query above returns <strong>zero rows</strong>: the CTE did not insert, and the second branch, with the snapshot taken before the other request's commit, does not see the row. Handle the empty result by retrying just the lookup. PostgreSQL 19 has a command for this, <code>INSERT … ON CONFLICT (chave_idempotencia) DO SELECT RETURNING …</code>, which returns the new row or the one that was already there.</p>"
  },
- "c30-5/11:title": {
+ "c30-5/12:title": {
   "src": "6213e51fad80",
   "en": "Two requests with the same idempotency key"
  },
- "c30-5/12:html": {
+ "c30-5/13:html": {
   "src": "bb1edd99fd58",
   "en": "<p>If A had done a <code>ROLLBACK</code> at step 5, B would have inserted the row. In <code>REPEATABLE READ</code> (or <code>SERIALIZABLE</code>), the behavior changes: A's row is not visible in B's snapshot, and B's own <code>INSERT … ON CONFLICT DO NOTHING</code> fails with <code>40001</code> instead of becoming a no-op (and, even if it did not fail, the <code>SELECT</code> at step 6 would use the snapshot from the start of the transaction and would not see the row). That is why the idempotent operation usually runs in <code>READ COMMITTED</code>; at higher levels, <code>40001</code> goes into the retry, and the new attempt, with a fresh snapshot, finds the existing row.</p>"
  },
- "c30-5/13:text": {
+ "c30-5/14:text": {
   "src": "147915aa59c9",
   "en": "Timeouts: in the database and in the client"
  },
- "c30-5/14:head/0": {
+ "c30-5/15:head/0": {
   "src": "cfe85a6c6212",
   "en": "Setting"
  },
- "c30-5/14:head/1": {
+ "c30-5/15:head/1": {
   "src": "5302d005edce",
   "en": "Protects against"
  },
- "c30-5/14:head/2": {
+ "c30-5/15:head/2": {
   "src": "4694a622baf3",
   "en": "Where to set it"
  },
- "c30-5/14:rows/0/1": {
+ "c30-5/15:rows/0/1": {
   "src": "2393c422191a",
   "en": "a query that never finishes"
  },
- "c30-5/14:rows/0/2": {
+ "c30-5/15:rows/0/2": {
   "src": "010e99db0db3",
   "en": "per application role; <code>SET LOCAL</code> for exceptions"
  },
- "c30-5/14:rows/1/1": {
+ "c30-5/15:rows/1/1": {
   "src": "bb06d37c5732",
   "en": "waiting for a lock forever (queues, chapter 29)"
  },
- "c30-5/14:rows/1/2": {
+ "c30-5/15:rows/1/2": {
   "src": "0f1121dffaae",
   "en": "per role; mandatory in migrations"
  },
- "c30-5/14:rows/2/1": {
+ "c30-5/15:rows/2/1": {
   "src": "c109c50558ff",
   "en": "a forgotten open transaction holding locks and VACUUM"
  },
- "c30-5/14:rows/2/2": {
+ "c30-5/15:rows/2/2": {
   "src": "65a13c1a1bd5",
   "en": "server or role"
  },
- "c30-5/14:rows/3/0": {
+ "c30-5/15:rows/3/0": {
   "src": "cef9c8bf1b78",
   "en": "<code>transaction_timeout</code> (PG 17+)"
  },
- "c30-5/14:rows/3/1": {
+ "c30-5/15:rows/3/1": {
   "src": "457fbfc895cf",
   "en": "a transaction that is too long, even if active"
  },
- "c30-5/14:rows/3/2": {
+ "c30-5/15:rows/3/2": {
   "src": "8dca46428d00",
   "en": "role"
  },
- "c30-5/14:rows/4/0": {
+ "c30-5/15:rows/4/0": {
   "src": "f74d85571fba",
   "en": "driver / pool timeout (<code>connectionTimeoutMillis</code>, <code>query_timeout</code>)"
  },
- "c30-5/14:rows/4/1": {
+ "c30-5/15:rows/4/1": {
   "src": "16c3b7218b15",
   "en": "network, exhausted pool"
  },
- "c30-5/14:rows/4/2": {
+ "c30-5/15:rows/4/2": {
   "src": "083626e843b4",
   "en": "in the application"
  },
- "c30-5/15:html": {
+ "c30-5/16:html": {
   "src": "1649bd882445",
   "en": "<p>A client-side timeout alone is not enough: when the driver gives up, the query keeps running on the server until it finishes (<code>pg</code> does not cancel it on its own). Set the server timeouts per role, so they apply to any connection:</p>"
  },
- "c30-5/16:title": {
+ "c30-5/17:title": {
   "src": "180dddaf7fed",
   "en": "Timeouts per role"
  },
- "c30-5/17:html": {
+ "c30-5/18:html": {
   "src": "0e169defdfa9",
   "en": "<p>The example runs in a rolled-back transaction, so the role is not left behind (roles are cluster-wide objects, but <code>CREATE ROLE</code> is transactional). On a connection as <code>app_web</code>, a query that goes over 5 s fails with <code>57014</code> (<code>query_canceled</code>), which should <strong>not</strong> go on the automatic retry list.</p>"
  },
- "c30-5/18:num": {
+ "c30-5/19:num": {
   "src": "f2a01a932e34",
   "en": "Exercise 7"
  },
- "c30-5/18:title": {
+ "c30-5/19:title": {
   "src": "9de11bf5dac9",
   "en": "Idempotent charge"
  },
- "c30-5/18:task": {
+ "c30-5/19:task": {
   "src": "5d62e0821601",
   "en": "<p>Write a single query that tries to create the charge with key <code>'req-91bc'</code> for order 102 for the amount 89.90 and returns <code>id</code>, <code>pedido_id</code>, <code>valor</code> and <code>criada</code> (boolean): the new row with <code>true</code>, or the existing one with <code>false</code>.</p>"
  },
- "c30-5/18:hints/0": {
+ "c30-5/19:hints/0": {
   "src": "7ad88c55cad7",
   "en": "A CTE with <code>INSERT … ON CONFLICT DO NOTHING RETURNING</code>, and a <code>UNION ALL</code> with the lookup of the existing row when the CTE is empty."
  },
- "c30-5/18/x0:html": {
+ "c30-5/19/x0:html": {
   "src": "6220dd37c537",
   "en": "<p>A popular alternative is <code>ON CONFLICT (chave_idempotencia) DO UPDATE SET chave_idempotencia = EXCLUDED.chave_idempotencia RETURNING *</code>, which always returns the row, new or old. It works, but every retry becomes a real <code>UPDATE</code>: a new row version, WAL, update triggers firing, a row lock. The <code>DO NOTHING</code> + lookup version only writes the first time. And validate that the repeated request is <em>the same</em> one: if the key matches but the amount is different, the right answer is an error (the client reused the key by mistake).</p>"
  },
- "c30-5/19:num": {
+ "c30-5/20:num": {
   "src": "31d774355b16",
   "en": "Exercise 8"
  },
- "c30-5/19:title": {
+ "c30-5/20:title": {
   "src": "f5031a91ee73",
   "en": "Without ON CONFLICT, the retry becomes an error"
  },
- "c30-5/19:task": {
+ "c30-5/20:task": {
   "src": "991965bcef50",
   "en": "<p>Show what the client gets on a retry when the API does not use <code>ON CONFLICT</code>: insert a charge with the existing key <code>'req-7f3a'</code>.</p>"
  },
- "c30-5/19/x0:html": {
+ "c30-5/20/x0:html": {
   "src": "62bec16030b5",
   "en": "<p><code>23505</code> (<code>unique_violation</code>) with the constraint name (<code>cobrancas_chave_idempotencia_key</code>) in the error. Handling the 23505 in the application (catching the error and fetching the row) is also idempotency, but it has a hidden cost: inside a transaction, the error aborts the whole transaction, and everything that came before is lost. <code>ON CONFLICT</code> resolves it without aborting. Note also that the <code>id</code> sequence advanced even with the error: sequences do not go back.</p>"
  },
- "c30-5/20:label": {
+ "c30-5/21:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c30-5/20:question": {
+ "c30-5/21:question": {
   "src": "fef10a02ed59",
   "en": "The retry function redoes the transaction when it gets <code>40001</code>. Inside it, the code calls the email API to notify the customer and then writes the order. What can go wrong?"
  },
- "c30-5/20:why": {
+ "c30-5/21:why": {
   "src": "a7b1c874c3c6",
   "en": "<p><code>ROLLBACK</code> only undoes what is in the database. External effects inside a retryable transaction happen once per attempt. The solution is to record the intent in the database (a row in <code>outbox</code>, in the same transaction) and let a consumer send the email after the commit: the next section.</p>"
  },
- "c30-5/20:options/B": {
+ "c30-5/21:options/B": {
   "src": "15c46b15c0f2",
   "en": "The email may go out two or more times, once per attempt, and even go out for an order that in the end was not saved."
  },
- "c30-5/20:options/A": {
+ "c30-5/21:options/A": {
   "src": "219541e1f161",
   "en": "Nothing: the retry only happens if the transaction fails, so the email only goes out once."
  },
- "c30-5/20:options/C": {
+ "c30-5/21:options/C": {
   "src": "8319ac674546",
   "en": "PostgreSQL undoes sending the email on ROLLBACK."
  },
- "c30-5/20:options/D": {
+ "c30-5/21:options/D": {
   "src": "d989b0dd8e67",
   "en": "<code>40001</code> never happens in transactions that call external APIs."
  },
@@ -829,8 +861,8 @@
   "en": "<p>PostgreSQL has a built-in pub/sub. A session runs <code>LISTEN canal</code>; any transaction runs <code>NOTIFY canal, 'payload'</code> (or <code>pg_notify(canal, payload)</code>), and every listening session receives the message <strong>when the transaction commits</strong>. If it is rolled back, nothing is sent. It is great for \"waking up\" consumers and invalidating caches. The limits:</p>"
  },
  "c30-6/2:html": {
-  "src": "fa53691133cd",
-  "en": "<ul>\n  <li>There is no persistence: whoever was not listening at that moment never receives it. It does not work as a queue.</li>\n  <li>Payload smaller than 8000 bytes; the notification queue is global (8 GB) and, if a listener stops consuming, it fills up and <code>NOTIFY</code> starts failing.</li>\n  <li>The listener needs a dedicated, long-lived connection: it does not work behind PgBouncer in transaction mode.</li>\n  <li>The <code>COMMIT</code> of transactions with <code>NOTIFY</code> goes through a global lock: with thousands of notifications per second, it becomes a bottleneck.</li>\n</ul>"
+  "src": "f0950d77700a",
+  "en": "<ul>\n  <li>There is no persistence: whoever was not listening at that moment never receives it. It does not work as a queue.</li>\n  <li>Payload smaller than 8000 bytes; the notification queue is global (8 GB) and, if a listener stops consuming, it fills up and <code>NOTIFY</code> starts failing.</li>\n  <li>The listener needs a dedicated, long-lived connection: it does not work behind PgBouncer in transaction mode.</li>\n  <li>The <code>COMMIT</code> of transactions with <code>NOTIFY</code> goes through a global lock: with thousands of notifications per second, it becomes a bottleneck. And, up to PostgreSQL 18, each one wakes every session of the database that is listening to anything, even on another channel; version 19 wakes only the ones on that channel.</li>\n</ul>"
  },
  "c30-6/3:title": {
   "src": "b00d301e2191",
@@ -865,70 +897,78 @@
   "en": "<p>The problem: saving an order in the database and publishing \"order created\" to a queue (Kafka, SQS, RabbitMQ) are two writes to two systems, with no shared transaction. Publishing before the commit risks publishing something that was rolled back; publishing afterwards risks losing the publication if the process dies in between. The way out is the <em>transactional outbox</em>: the event becomes a row in a table in the database itself, written <strong>in the same transaction</strong> as the order. A separate consumer reads the table, publishes and marks the row as processed. Atomicity is guaranteed by the database; publication is \"at least once\".</p>"
  },
  "c30-6/9:title": {
+  "src": "cd489695970f",
+  "en": "The process dies between two systems"
+ },
+ "c30-6/9:caption": {
+  "src": "83027ccb15ed",
+  "en": "Two systems cannot commit together. The outbox writes to only one, and accepts delivering twice."
+ },
+ "c30-6/10:title": {
   "src": "cc9db140189e",
   "en": "Order and event in the same transaction"
  },
- "c30-6/10:html": {
+ "c30-6/11:html": {
   "src": "5c464c142ecd",
   "en": "<p>The consumer grabs a batch of pending events, locking the rows so another consumer does not grab the same ones, and skips those already locked by someone else (<code>SKIP LOCKED</code>). Several consumer instances work in parallel without coordination and without waiting for each other:</p>"
  },
- "c30-6/11:title": {
+ "c30-6/12:title": {
   "src": "450f77086847",
   "en": "Consumer: grab a batch with FOR UPDATE SKIP LOCKED"
  },
- "c30-6/12:html": {
+ "c30-6/13:html": {
   "src": "d65cf2bb3fc0",
   "en": "<p>In practice the consumer does: <code>BEGIN</code>; selects the batch with <code>FOR UPDATE SKIP LOCKED</code>; publishes to the queue; sets <code>processado_em</code>; <code>COMMIT</code>. If it dies before the commit, the locks go away and another consumer grabs the batch: the event is published again, which is why whoever consumes the queue has to be idempotent (by the event's <code>id</code>). The partial index <code>outbox_pendentes_idx … WHERE processado_em IS NULL</code> keeps the lookup cheap even with millions of old events, and processed events should be deleted or moved periodically (in batches).</p>"
  },
- "c30-6/13:title": {
+ "c30-6/14:title": {
   "src": "9f58a9a5ef7f",
   "en": "Two outbox consumers with SKIP LOCKED"
  },
- "c30-6/14:html": {
+ "c30-6/15:html": {
   "src": "aba0313e9757",
   "en": "<p>At step 4, A and B work in parallel on disjoint batches. C, without <code>SKIP LOCKED</code>, stalls on the first locked row (A's) and, after A's <code>COMMIT</code>, on B's rows; when it finally gets the locks, the rows have already been processed and PostgreSQL re-evaluates the <code>WHERE</code> against the new version (in <code>READ COMMITTED</code>): it returns nothing that is already processed. A consumer with <code>NOWAIT</code> instead of <code>SKIP LOCKED</code> would fail right away with <code>55P03</code>.</p>"
  },
- "c30-6/15:num": {
+ "c30-6/16:num": {
   "src": "8d6060ede114",
   "en": "Exercise 9"
  },
- "c30-6/15:title": {
+ "c30-6/16:title": {
   "src": "457c1fa0d6be",
   "en": "The consumer's next batch"
  },
- "c30-6/15:task": {
+ "c30-6/16:task": {
   "src": "5708b6509036",
   "en": "<p>Write a consumer's query that grabs the <strong>2</strong> oldest pending events (by <code>id</code>) of type <code>'pedido.criado'</code>, locks them skipping those already locked, sets <code>processado_em = '2025-11-03 12:00-03'</code> and returns <code>id</code> and <code>agregado_id</code>.</p>"
  },
- "c30-6/15:hints/0": {
+ "c30-6/16:hints/0": {
   "src": "8848fd834aca",
   "en": "A CTE with <code>SELECT id … WHERE processado_em IS NULL AND tipo = 'pedido.criado' ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED</code>, and an <code>UPDATE … FROM</code> the CTE with <code>RETURNING</code>."
  },
- "c30-6/15/x0:html": {
+ "c30-6/16/x0:html": {
   "src": "a324a11bceec",
   "en": "<p>Note that the <code>LIMIT</code> is in the CTE, before the <code>UPDATE</code>: an <code>UPDATE</code> does not accept <code>LIMIT</code> in PostgreSQL. A common variation is <code>DELETE FROM outbox WHERE id IN (…) RETURNING *</code>, which consumes and removes in one go, keeping the table small; the downside is losing the history for auditing. And order: with several consumers and <code>SKIP LOCKED</code>, the global publication order is not guaranteed; if order matters per aggregate (events of the same order in sequence), partition the work by <code>agregado_id</code>.</p>"
  },
- "c30-6/16:num": {
+ "c30-6/17:num": {
   "src": "92ca2f1402eb",
   "en": "Exercise 10"
  },
- "c30-6/16:title": {
+ "c30-6/17:title": {
   "src": "ae5ee7036eeb",
   "en": "Cancel the order and record the event"
  },
- "c30-6/16:task": {
+ "c30-6/17:task": {
   "src": "563dc2e9b86c",
   "en": "<p>In a single statement, change the status of order <code>108</code> to <code>'cancelado'</code> and write to <code>outbox</code> an event with <code>agregado = 'pedido'</code>, <code>agregado_id = 108</code>, <code>tipo = 'pedido.cancelado'</code>, <code>payload = {\"pedido_id\": 108, \"status_anterior\": …}</code> (the status the order had before) and <code>criado_em = '2025-11-03 12:30-03'</code>.</p>"
  },
- "c30-6/16:hints/0": {
+ "c30-6/17:hints/0": {
   "src": "c21a1a8613be",
   "en": "To get the previous status, the <code>UPDATE</code> CTE needs to read the old row: do a <code>SELECT … FOR UPDATE</code> in a CTE beforehand, or use a self-join in the <code>UPDATE … FROM</code>."
  },
- "c30-6/16:hints/1": {
+ "c30-6/17:hints/1": {
   "src": "65640981bd03",
   "en": "In PostgreSQL 18, <code>RETURNING old.status</code> returns the old value directly."
  },
- "c30-6/16/x0:html": {
+ "c30-6/17/x0:html": {
   "src": "486823b114ab",
   "en": "<p><code>RETURNING old.*</code> and <code>new.*</code> arrived in PostgreSQL 18 and cleanly solve the \"I need the value from before\" problem in auditing and outbox code. Before 18, the way was a CTE <code>SELECT status FROM pedidos WHERE id = 108 FOR UPDATE</code> with the <code>UPDATE</code> after it, or a trigger. The single statement guarantees that order and event are committed together; if the application did this in two calls without a transaction, a crash between them would leave the order canceled with no event.</p>"
  },
