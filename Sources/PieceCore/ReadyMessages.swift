@@ -63,6 +63,8 @@ enum ReadyMessages {
         (#"data after the end of the request"#, "há dados depois do fim da requisição"),
         (#"body longer than Content-Length"#, "o corpo é maior que o Content-Length"),
         (#"invalid Content-Length: (.+)"#, "Content-Length inválido: $1"),
+        (#"missing Host"#, "falta o Host"),
+        (#"Transfer-Encoding is not supported"#, "o servidor não aceita Transfer-Encoding"),
         (#"cannot write the (.+) now: the writer is at (.+)"#, "não dá para escrever $1 agora: o escritor está em $2"),
         (#"chunked body already ended"#, "o corpo em chunks já terminou"),
     ]
