@@ -1,0 +1,36 @@
+{
+  "title": "After the return",
+  "concept": "defer runs between writing the result and handing it over",
+  "kind": "predict",
+  "summary": "Two functions return 21 and defer a calculation that doubles `r`. In one, `r` is the name of the result; in the other, an ordinary variable. Say what the program prints.",
+  "hints": [
+    "A `return` writes the result, runs the deferred calls and only then goes back. In which of the two does the deferred call touch what was written?",
+    "In the second, `return r` copies the value of `r` to the result. Does what happens to `r` after that still matter?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "nenhuma",
+        "label": "`21 21`"
+      },
+      {
+        "id": "as-duas",
+        "label": "`42 42`"
+      },
+      {
+        "id": "com-nome",
+        "label": "`42 21`"
+      },
+      {
+        "id": "sem-nome",
+        "label": "`21 42`"
+      }
+    ],
+    "answer": "com-nome",
+    "expect": {
+      "output": "42 21\n"
+    },
+    "explanation": "The `return 21` in the first one writes 21 to `r`, which is the result itself; the deferred call runs next, doubles `r`, and the caller receives 42. In the second, the result has no name: `return r` copies the 21 to it, and the deferred call doubles only the local variable, which disappears right after."
+  },
+  "file": "defer_after_return"
+}

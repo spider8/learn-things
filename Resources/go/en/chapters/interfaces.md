@@ -62,6 +62,24 @@ fmt.Println(sh)
 
 When a type exists precisely to satisfy an interface, one line at package level makes the compiler check it right at the declaration, and not only on the day someone tries to use it: `var _ Shape = Square{}`. The value goes to the blank identifier and is discarded; what matters is the error, if there is one.
 
+## Two halves: the type and the value
+
+A variable of type `Shape` has to be able to hold a rectangle now and a circle later, and they take different sizes. Go solves this with a value of fixed size, two words of memory, 16 bytes on a 64-bit computer. The first half says what the **type** of the thing inside is. The second points to the **value**. An interface with nothing inside has both empty, and that is what `nil` means for it:
+
+```figure interface-pair
+Assign to `f` and watch both halves. It is only `nil` when both are empty.
+```
+
+Storing a value in an interface **copies** it, like any assignment: `f` keeps its own rectangle, and changing the variable it came from afterwards doesn't touch the copy. The rest of the chapter uses these two halves. Finding the type inside is reading the first one, comparing two interfaces is comparing both, and calling a method is using the first to find the code and the second to find the data.
+
+In an interface with methods, the first half points to a table that Go builds once for each pair of interface and type. It says the type and holds the address of each method the interface asks for. Calling `f.Area()` means reading the address of `Area` in the table and calling what is there, with the value as the receiver:
+
+```figure dynamic-dispatch
+The same line calls two different functions. The table inside the interface says which.
+```
+
+The cost is one extra read and a jump to an address that is only known at that moment. What can weigh more is what the compiler no longer does: without knowing which function will run, it usually can't replace the call with the function's body, and the copy stored in the interface often goes to the heap. You only notice this in a loop that runs millions of times; in the rest of the program, choose the interface for clarity.
+
 ## One type, many interfaces
 
 Since nothing is declared, a type can satisfy as many interfaces as it likes, as long as it has the methods of each one:
@@ -146,7 +164,7 @@ In the first form, you have to guess which string is which and what the number m
 
 ## Finding the type inside
 
-An interface value holds, underneath, a concrete value and its type. To get the concrete value back, you use a **type assertion**, `x.(T)`, in its two-result form, `v, ok := x.(T)`:
+The first half of an interface knows the type of what is inside, and you can ask. To get the concrete value back, you use a **type assertion**, `x.(T)`, in its two-result form, `v, ok := x.(T)`:
 
 ```go
 # type Shape interface {
@@ -185,6 +203,25 @@ fmt.Println(n + 1)
 
 Use the short form only when a different type would be a programming error, something that should never happen. In any other situation, ask for the `ok`.
 
+Another **interface** can go in place of the type, and then the question changes: instead of "are you a `Rectangle`?", it is "do you have these methods too?". That is how `fmt` finds out whether the thing it is about to print can describe itself:
+
+```go
+type Celsius float64
+
+func (c Celsius) String() string { return fmt.Sprintf("%.1f °C", float64(c)) }
+
+func Show(v any) {
+	if s, ok := v.(fmt.Stringer); ok {
+		fmt.Println("has String:", s.String())
+		return
+	}
+	fmt.Println("default format:", v)
+}
+
+Show(Celsius(21.5))
+Show(21.5)
+```
+
 ## The type switch
 
 When there are several possible types, a chain of assertions gets repetitive. The **type switch** tests them all at once, with the keyword `type` in place of the assertion's type:
@@ -211,6 +248,10 @@ fmt.Println(Describe(Describe))
 
 Inside each `case` with a single type, `x` already has that type: in the `case int`, you can do math with it. In a `case` with several types, like `bool, float64`, `x` keeps the interface type, because the compiler doesn't know which of the two arrived. And there is a `case nil`, which catches the interface with nothing inside; without it, a `nil` falls into `default`.
 
+```figure type-switch
+Which case catches each value, and what type `x` has inside it.
+```
+
 A type switch is the right tool when the possible types are few and known, as when handling the values of a JSON document. When the list of `case`s grows with every new type, it is a sign that the behavior should be a method of an interface, and each type should take care of its own.
 
 ## any
@@ -226,6 +267,15 @@ fmt.Printf("%v %T\n", anything, anything)
 ```
 
 That is how `fmt.Println` accepts values of any type: its parameters are `any`. The price is that an `any` offers no methods at all. To do anything with the value besides passing it along, you need an assertion or a type switch, and the check the compiler would have done becomes a check at run time. Use `any` when the type really can be anything, as in printing; when the function needs something specific, an interface with the right methods lets the compiler work for you.
+
+Two interface values are equal when both halves are equal: the same type **and** the same value. The number 1 stored as an `int` is different from the 1 stored as a `float64`. And there are types that can't be compared, like slices, which come later. With one of them inside, `==` compiles, because the compiler doesn't know what will arrive, and panics when it runs:
+
+```go,should_panic
+var a, b any = 1, 1.0
+fmt.Println(a == b)
+a, b = []int{1}, []int{1}
+fmt.Println(a == b)
+```
 
 ## The nil interface
 
@@ -259,7 +309,7 @@ var sh Shape = s
 fmt.Println(s == nil, sh == nil)
 ```
 
-The pointer is `nil`, but the interface carries the type `*Square`, and `sh == nil` is false. The classic case is a function that returns an interface and, on one of its paths, returns a `nil` pointer stored in a variable of a concrete type: the caller checks `!= nil`, thinks it got something, and the program crashes right after. The chapter on errors comes back to this, because `error` is an interface.
+The pointer is `nil`, but the first half of the interface holds the type `*Square`, as in the fourth button of the figure with the two halves, and `sh == nil` is false. The classic case is a function that returns an interface and, on one of its paths, returns a `nil` pointer stored in a variable of a concrete type: the caller checks `!= nil`, thinks it got something, and the program crashes right after. The chapter on errors comes back to this, because `error` is an interface.
 
 ## Good practices
 

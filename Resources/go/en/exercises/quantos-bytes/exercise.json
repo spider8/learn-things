@@ -1,0 +1,11 @@
+{
+  "title": "How many bytes?",
+  "concept": "the contract of Read: use the n bytes, then look at the error",
+  "kind": "write",
+  "summary": "`Size` reads the source to the end with an 8-byte bucket, without keeping the content, and returns how many bytes went by.\n\n- Reaching the end is not an error: return `nil`.\n- On any other failure, return what has been counted so far and the error.\n- A source may deliver bytes in the same call in which it returns the error, and they count.",
+  "hints": [
+    "There are three steps in each iteration, in this order: read, add `n`, look at the error.",
+    "`io.EOF` needs an `if` of its own, before `if err != nil`."
+  ],
+  "file": "how_many_bytes"
+}

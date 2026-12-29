@@ -68,6 +68,8 @@ a, b = b, a
 fmt.Println(a, b)
 ```
 
+A name with more than one word joins them with capital letters in the middle: `unitPrice`, not `unit_price`. And the length of the name follows the size of the stretch of code where it lives. An `n` is enough in a three-line function; a variable used through the whole function deserves a word that says what it holds.
+
 ## The zero value
 
 In Go, there is no such thing as a variable without a value. A variable declared without an initial value gets the **zero value** of its type: `0` for numbers, `false` for `bool`, `""` (empty text) for `string`, and `nil` for pointers, slices, maps and other types you will meet later.
@@ -107,6 +109,16 @@ The number is the count of bits. An `int8` goes from -128 to 127, a `uint8` from
 
 The practical rule is simple: use `int`, `float64`, `string` and `bool`, unless you have a good reason for another type. A "good reason" is something concrete, like a file format that defines a 16-bit field, or an array with millions of values where half the memory makes a difference.
 
+A `float64` is almost exact, and the almost matters. It keeps 53 bits of precision, some 15 to 17 digits, and writes the number in binary. There, 0.1 never ends, the way 1/3 never ends in decimal, and what gets stored is the nearest neighbor that fits. The sum of two neighbors may not be the neighbor of the sum:
+
+```go
+a, b := 0.1, 0.2
+fmt.Println(a + b)
+fmt.Println(a+b == 0.3)
+```
+
+That is why you shouldn't compare two `float64`s with `==`: check whether the difference between them is smaller than some small value you choose. And don't keep money in a `float64`. Keep the cents, in an `int`, and put the decimal point in only when you show it.
+
 ## Static typing
 
 Every variable has a fixed type, decided at compile time. An `int` variable never holds text:
@@ -136,6 +148,15 @@ average := 7.9
 fmt.Println(int(average))
 ```
 
+Converting to a smaller type also cuts, and what it cuts is bits: the low end of the number stays, the part that fits. 300 needs nine bits, and a `uint8` holds eight:
+
+```go
+n := 300
+fmt.Println(uint8(n))
+```
+
+The result is 44, which is 300 without the 256 of the ninth bit. Go gives no warning, not when compiling and not when running, and checking that the value fits is up to you. A `float64` too big for the target integer gives a result that depends on the machine.
+
 Dividing two integers gives an integer too, with the decimal part cut off, and `%` gives the remainder. To keep the decimal places, convert **before** dividing:
 
 ```go
@@ -143,6 +164,10 @@ liters, bottles := 7, 2
 fmt.Println(liters/bottles, liters%bottles)
 fmt.Println(float64(liters) / float64(bottles))
 fmt.Println(-7/2, -7%2)
+```
+
+```figure where-to-convert
+The same math, converting after and before the division.
 ```
 
 The cut always goes toward zero, and the remainder takes the sign of the number being divided: `-7/2` is `-3`, and `-7%2` is `-1`. That is why the test for an odd number is `n%2 != 0`, not `n%2 == 1`.
@@ -178,6 +203,17 @@ decimal := 1.25 * twice
 fmt.Println(whole, decimal)
 ```
 
+When nothing around it asks for a type, the value's **default type** applies. A whole number becomes an `int`, a number with a point becomes a `float64`, a letter in single quotes becomes a `rune`, text becomes a `string`, and `true` becomes a `bool`. That is why `n := 3` creates an `int`.
+
+Expressions between untyped constants are worked out by the compiler with the exact value, without going through the rounding of `float64`. The comparison that failed with variables works here:
+
+```go
+fmt.Println(0.1+0.2 == 0.3)
+fmt.Println(7/2*2.0, 7/2.0*2)
+```
+
+The second line has a trap. `7/2` is a division between two integers, even with no variable in sight, and it gives 3 before the `2.0` comes in: the total is 6. A point on either side of the division itself is enough for it to keep the decimal places, and then the total is 7.
+
 The compiler also checks that the value fits in the target type. A number too big for a `uint8`, for example, doesn't even compile:
 
 ```go,compile_fail,erro:overflows
@@ -193,4 +229,12 @@ level += 10
 fmt.Println(level)
 ```
 
-250 plus 10 would be 260, which doesn't fit in the 8 bits of a `uint8`, and what is left is 4. The compiler only catches what it can see: with both constants in the same expression, `uint8(250) + 10`, it would do the sum itself and refuse the program.
+250 plus 10 would be 260, which doesn't fit in the 8 bits of a `uint8`, and what is left is 4.
+
+```figure integer-wrap
+Add past the limit: the bit that doesn't fit is lost, and the number wraps around.
+```
+
+In a signed type, like `int8`, the same eight bits are read another way: the first one is worth -128, not 128. A sum that goes past 127 lights that bit, and the number falls on the negative side.
+
+None of this is an error for Go: the program goes on with the wrong number. The compiler only catches what it can see: with both constants in the same expression, `uint8(250) + 10`, it would do the sum itself and refuse the program.

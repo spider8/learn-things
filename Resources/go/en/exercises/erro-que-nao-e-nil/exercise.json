@@ -1,0 +1,12 @@
+{
+  "title": "The right password that fails",
+  "concept": "a nil pointer inside an error is not nil",
+  "kind": "write",
+  "summary": "`LogIn` rejects every password: the caller checks `if err != nil`, and the condition is true even for a good password. The file compiles, and `validate` looks right. Fix it so that `LogIn` returns `nil` when the password is accepted, and still returns a `*PasswordError` when it is rejected.",
+  "hints": [
+    "What does `validate` return for a good password? And what type does that value have when it goes into the result of `LogIn`?",
+    "An `error` is only `nil` when it has no type and no value. Here it carries the type `*PasswordError`, with a `nil` pointer inside.",
+    "Make `validate` return `error`: then its `return nil` is already a real `nil` error."
+  ],
+  "file": "typed_nil_error"
+}

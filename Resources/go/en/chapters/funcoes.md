@@ -102,14 +102,11 @@ fmt.Println(Sum(1, 2))
 
 ## Returning early
 
-The return-early style, from the chapter on conditionals, feels even more natural with several results: each special case returns everything the function promises and leaves, and the main path stays at the end, with no indentation.
+Returning early, as in the chapter on conditionals, goes well with several results: the special case returns everything the function promises and leaves. The most common pattern hands over the value together with a `bool` that says whether it is any good:
 
 ```go
 func Installment(total, count int) (int, bool) {
 	if count <= 0 {
-		return 0, false
-	}
-	if total < 0 {
 		return 0, false
 	}
 	return total / count, true
@@ -152,6 +149,31 @@ Reset
 When `Reset` returns, its space goes away, and the `x` in `main` was never touched. For a function to change a caller's value, the simplest way is to return the new value and let the caller assign it: `x = Double(x)`. The other way is to pass the address of the variable, a pointer, which has its own chapter.
 
 This rule holds for every type, including the bigger ones, like structs, which have their own chapter. It is why a Go function never replaces the value of one of your variables by surprise: without the variable's address, all it has is a copy. Watch out for two types that come later, slices and maps. Their copy is small and points to the same data, so the function can change the elements you see.
+
+## A function that calls itself
+
+A function can call itself, and that is called **recursion**. It is for problems that contain a smaller version of themselves: the factorial of 4 is 4 times the factorial of 3, a folder has other folders inside, a comment has replies that are comments too. Every recursive function has two parts: the **base case**, which answers without calling itself, and the step, which calls itself with a smaller problem.
+
+```go
+func Factorial(n int) int {
+	if n <= 1 {
+		return 1
+	}
+	return n * Factorial(n-1)
+}
+
+fmt.Println(Factorial(4), Factorial(10))
+```
+
+There isn't a single `n`. Each call gets its own space on the stack, with its own copy of the parameter, and stays stopped at the multiplication until the next call returns a number. In `Factorial(4)` there are, at one point, four `n`s at the same time, and no multiplication happens before the base case answers:
+
+```figure call-stack
+Each call has its own `n` and waits for the one above. Step through and watch the results come down.
+```
+
+The cost is in those spaces: memory grows with the depth, while a loop that does the same calculation uses a single `n`. Go's stack starts with a few kilobytes and grows when it needs to, so a million nested calls work. The ceiling is 1 GB. Without a base case, or with a step that doesn't make the problem smaller, the function gets there in a few seconds, and the program dies with `goroutine stack exceeds 1000000000-byte limit` and `fatal error: stack overflow`. Nothing in the program can catch that fall.
+
+So, in Go, a loop is usually the first choice when the data is a line, one item after another. Recursion wins when the data is shaped like a tree, like folders inside folders: there the loop would need a hand-made stack, and the one for calls is already there.
 
 ## Functions are values
 
@@ -242,6 +264,31 @@ Stack()
 
 The first two `defer`s saved the value of `level` at the moment they were written, 1 and 2. The anonymous function takes no argument at all: it reads the variable `level` when it runs, and by the end it holds 3.
 
+```figure defer-stack
+Deferred calls stack up with their arguments already computed and come out last to first.
+```
+
+What is missing is when, exactly, they run. A `return 21` happens in three beats: first the 21 is written to the function's result, then the deferred calls run, and only then does the function go back to the caller. If the result has a name, a deferred call can change it in that gap. If it doesn't, the `return` has already copied the value, and what the deferred call changes is just a variable about to disappear:
+
+```go
+func Named() (r int) {
+	defer func() { r *= 2 }()
+	return 21
+}
+
+func Unnamed() int {
+	r := 21
+	defer func() { r *= 2 }()
+	return r
+}
+
+fmt.Println(Named(), Unnamed())
+```
+
+The first returns 42, and the second, 21. The chapter on errors uses that gap to turn a panic into an error.
+
+There are two places where `defer` misleads. `os.Exit` ends the program right away, without running any deferred call, and `log.Fatal` calls `os.Exit` inside: the cleanup that depended on the `defer` doesn't happen. And `defer` waits for the end of the **function**, not of the block: in a loop that opens a thousand files with `defer file.Close()`, all thousand stay open until the function ends. The fix is to put the body of the loop in a function of its own, which closes its file on every iteration.
+
 ## Closures
 
 An anonymous function sees the variables of the place where it was written, and keeps seeing them after that place has finished. The function together with the variables it keeps is called a **closure**. The classic example is a counter:
@@ -263,16 +310,10 @@ fmt.Println(other(), next())
 
 `Counter` has already returned when `next()` is called, and even so `n` keeps existing and changing from one call to the next. Each call to `Counter` creates a new `n`, and that is why `other` starts from zero without touching the one in `next`.
 
-Since that `n` has to outlive the end of `Counter`, the compiler doesn't keep it on the stack, which is torn down when the function returns, but on the heap, the memory area the garbage collector manages:
+Since that `n` has to outlive the end of `Counter`, the compiler doesn't keep it on the stack, which is torn down when the function returns, but on the heap, the memory area the garbage collector manages. The variable `next` holds the address of a pair, the function's code and the address of `n`; the drawing takes a shortcut and connects the two directly:
 
-```memoria
---- after the three calls to `next()` and `other := Counter()`
-main
-  next: -> n1  closure
-  other: -> n2  closure
-heap
-  n1: 3
-  n2: 0
+```figure closure-variable
+`n` stays alive after `Counter` ends, because the closure points to it.
 ```
 
 `n` is only freed when no closure points to it anymore. You don't have to ask for any of this: the compiler decides on its own what goes to the heap, and the command `go build -gcflags=-m` shows those decisions if you are curious.
@@ -310,14 +351,14 @@ The discount rule is built once, in one place, and whoever applies it doesn't ne
 
 ## Block scope
 
-Each pair of braces creates a scope, and a name declared inside it only exists until the closing brace. There are three levels you will always run into: the **package**, where the declarations outside any function live and which every function can see; the **function**, with its parameters and local variables; and the inner **blocks**, of an `if`, a `for`, or a bare pair of braces.
+The chapter on conditionals showed that a name declared between braces only exists until the closing brace. Above functions there is one more level, the **package**: what is declared outside any function is seen by all of them, and lives as long as the program runs.
 
 ```go
 package main
 
 import "fmt"
 
-var calls int // package level: every function sees it
+var calls int
 
 func Record() {
 	calls++
@@ -326,10 +367,6 @@ func Record() {
 func main() {
 	Record()
 	Record()
-	{
-		double := calls * 2 // only exists inside these braces
-		fmt.Println("double:", double)
-	}
 	fmt.Println("calls:", calls)
 }
 ```

@@ -28,9 +28,20 @@ if !(age >= 18) {
 }
 ```
 
+That stop is good for protecting one expression with another. Below, the division only happens when `n` is not zero. With the order swapped, `total/n > 10 && n != 0`, the program would divide by zero before checking, and die right there:
+
+```go
+total, n := 100, 0
+if n != 0 && total/n > 10 {
+	fmt.Println("high average")
+} else {
+	fmt.Println("nothing to divide")
+}
+```
+
 ## Only bool
 
-The condition of an `if` has to be a `bool`. In C, JavaScript or Python, a non-zero number or a non-empty string counts as true; in Go, it doesn't:
+The condition of an `if` has to be a `bool`. In C, a non-zero number counts as true; in JavaScript and Python, so does a non-empty string. In Go, neither does:
 
 ```go,compile_fail,erro:non-boolean condition in if statement
 stock := 3
@@ -82,6 +93,12 @@ fmt.Println("outside:", total)
 
 This shadowing with `:=` is a classic trap: the intent was to change the outer `total`, and `:=` created another one. Inside a block, when the goal is to change a variable that already exists, use `=`.
 
+```figure shadowing-scopes
+One character decides which `total` changes. Compare `:=` and `=`.
+```
+
+The compiler gives no warning, because both forms are valid, and neither does `go vet`. The clue is usually a value that changes inside the block and is back to what it was after it.
+
 ## switch
 
 `switch` compares a value against a series of cases and runs the first one that matches. In Go, unlike C and Java, **only** the chosen case runs: you don't need a `break` at the end of each one, and a case can list several values separated by commas:
@@ -98,7 +115,7 @@ default:
 }
 ```
 
-`default` runs when no case matches, and you can leave it out.
+`default` runs when no case matches, and you can leave it out. Repeating the same value in two cases is a compile error, `duplicate case`: the second one would never run.
 
 With no value after the word `switch`, each `case` is a full condition, and the first true one wins. It is the clean way to write a chain of `if`/`else if`:
 
@@ -116,7 +133,11 @@ default:
 }
 ```
 
-The order of the cases matters: with 82, the first true case is `score >= 75`. If it came before `score >= 90`, a 95 would also land on B.
+The order of the cases matters: with 82, the first true case is `score >= 75`. If it came before `score >= 90`, a 95 would also land on B. Once a case wins, the ones below it aren't even evaluated, which matters when a `case` calls a function.
+
+```figure switch-walk
+Move the value and swap the cases: the first true one wins.
+```
 
 When you really want to carry on into the next case, there is the `fallthrough` keyword, which jumps to the body of the next case **without testing** its condition. It is rare, and a case with several values is almost always a better fit.
 

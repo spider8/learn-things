@@ -1,0 +1,11 @@
+{
+  "title": "Do pânico ao erro",
+  "concept": "recover num defer que escreve no resultado com nome",
+  "kind": "write",
+  "summary": "Implemente `Proteger`, que roda a função recebida e devolve um `error`. Se ela terminar bem, o erro é `nil`. Se entrar em pânico, `Proteger` segura a queda e devolve um erro com a mensagem `pânico: ` seguida do valor do pânico, seja ele um texto, um número ou um erro do próprio Go.",
+  "hints": [
+    "O `recover` só funciona chamado direto por uma função adiada.",
+    "Depois do pânico, nenhum `return` do corpo roda. Como a função adiada pode mudar o que `Proteger` devolve?",
+    "Dê nome ao resultado, `(err error)`, e no `defer` faça `if r := recover(); r != nil { err = fmt.Errorf(\"pânico: %v\", r) }`."
+  ]
+}

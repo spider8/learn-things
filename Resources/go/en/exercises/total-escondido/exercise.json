@@ -1,0 +1,35 @@
+{
+  "title": "The deposit that vanished",
+  "concept": ":= in a block creates another variable with the same name",
+  "kind": "predict",
+  "summary": "A deposit goes into the balance inside an `if`, and the balance is printed inside and outside of it. Say what shows up on the screen.",
+  "hints": [
+    "In the line `balance := balance + deposit`, which `balance` is on the right, and which one is born on the left?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "os-dois",
+        "label": "`inside: 150` and `outside: 150`"
+      },
+      {
+        "id": "escondido",
+        "label": "`inside: 150` and `outside: 100`"
+      },
+      {
+        "id": "nenhum",
+        "label": "`inside: 100` and `outside: 100`"
+      },
+      {
+        "id": "nao-compila",
+        "label": "Doesn't compile: `balance` already exists"
+      }
+    ],
+    "answer": "escondido",
+    "expect": {
+      "output": "inside: 150\noutside: 100\n"
+    },
+    "explanation": "The right side is worked out first, and there `balance` is still the outer one: 100 + 50. The `:=` keeps the 150 in a new variable, which only exists in the block. When it ends, `balance` is the outer one again, which nobody changed. With `balance = balance + deposit`, both would print 150. And `:=` is only an error when the name already exists in the **same** block."
+  },
+  "file": "hidden_balance"
+}

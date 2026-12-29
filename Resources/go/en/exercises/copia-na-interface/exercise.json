@@ -1,0 +1,35 @@
+{
+  "title": "The rectangle that grew later",
+  "concept": "storing a value in an interface copies the value",
+  "kind": "predict",
+  "summary": "A `Rectangle` goes into a variable of type `Shape`, and then the width of the original changes. Say what the program prints.",
+  "hints": [
+    "An interface holds the type and the value. Is the stored value `r` itself or a copy of it?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "os-dois",
+        "label": "`20 20`"
+      },
+      {
+        "id": "nenhum",
+        "label": "`6 6`"
+      },
+      {
+        "id": "nao-compila",
+        "label": "Doesn't compile: `r` can't change after being stored in `s`"
+      },
+      {
+        "id": "copia",
+        "label": "`6 20`"
+      }
+    ],
+    "answer": "copia",
+    "expect": {
+      "output": "6 20\n"
+    },
+    "explanation": "The assignment `var s Shape = r` copies the 3 by 2 rectangle into the interface. `r.Width = 10` changes only the variable `r`: `s.Area()` still computes 3 × 2, and `r.Area()` computes 10 × 2. For both to see the same width, the interface would have to hold a pointer."
+  },
+  "file": "interface_copy"
+}

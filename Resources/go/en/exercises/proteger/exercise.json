@@ -1,0 +1,12 @@
+{
+  "title": "From panic to error",
+  "concept": "recover in a defer that writes to the named result",
+  "kind": "write",
+  "summary": "Implement `Protect`, which runs the function it receives and returns an `error`. If it ends well, the error is `nil`. If it panics, `Protect` catches the fall and returns an error with the message `panic: ` followed by the value of the panic, whether it is a string, a number or an error from Go itself.",
+  "hints": [
+    "`recover` only works when a deferred function calls it directly.",
+    "After the panic, no `return` in the body runs. How can the deferred function change what `Protect` returns?",
+    "Name the result, `(err error)`, and in the `defer` write `if r := recover(); r != nil { err = fmt.Errorf(\"panic: %v\", r) }`."
+  ],
+  "file": "protect"
+}

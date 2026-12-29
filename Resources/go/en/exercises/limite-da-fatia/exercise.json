@@ -1,0 +1,12 @@
+{
+  "title": "The podium and fourth place",
+  "concept": "a slice returned with spare capacity lets an append outside write into the array inside",
+  "kind": "write",
+  "summary": "`Podium` returns the first three of the ranking, or everyone if there are fewer than three. As it is, whoever calls `append` on the podium erases fourth place from the original list. Fix `Podium` so that this doesn't happen.",
+  "hints": [
+    "The podium and the ranking share the same array. What is the `cap` of the podium?",
+    "An `append` only copies when it doesn't fit. The third number, in `s[i:j:k]`, decides how much fits.",
+    "With fewer than three names there can be spare capacity too: limit the slice in both cases."
+  ],
+  "file": "podium"
+}

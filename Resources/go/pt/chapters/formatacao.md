@@ -29,6 +29,8 @@ Os mais comuns:
 | `%.2f` | com duas casas | `3.14` |
 | `%s` | texto | `Rita` |
 | `%q` | texto entre aspas, com escapes | `"Rita"` |
+| `%x` | inteiro ou texto em hexadecimal | `2a` |
+| `%#v` | o valor como se escreve em Go | `[]int{1, 2, 3}` |
 | `%t` | `bool` | `true` |
 | `%T` | o **tipo** do valor | `float64` |
 | `%%` | um sinal de porcento | `%` |
@@ -53,6 +55,12 @@ fmt.Printf("%-8s|%6.2f\n", "pão", 0.75)
 fmt.Printf("%03d\n", 7) // zeros à esquerda
 ```
 
+A largura conta runas, e é um mínimo: um valor maior que ela sai inteiro. O número depois do ponto muda de sentido com o verbo. No `%f`, ele diz quantas casas decimais; no `%s`, quantas runas saem no máximo, e aí ele corta.
+
+```figure verb-anatomy
+Mude cada parte do verbo e veja o texto que sai.
+```
+
 ## Sprintf monta o texto sem imprimir
 
 Toda função de impressão tem uma irmã com `S` na frente (de *string*), que devolve o texto em vez de escrevê-lo na tela. O `fmt.Sprintf` é como se monta texto formatado em Go:
@@ -75,7 +83,7 @@ nome := "Rita"
 fmt.Printf("olá, %d\n", nome)
 ```
 
-O `%!d(string=Rita)` quer dizer: o verbo `%d` recebeu um valor do tipo `string`. É aqui que entra o `go vet`, que conhece os verbos do `fmt` e aponta o problema antes de o programa rodar. Neste app, o aviso aparece no editor. Nos exercícios, o `go test` roda essa parte do `go vet` antes dos testes, e um verbo errado impede os testes de rodar.
+O `%!d(string=Rita)` quer dizer: o verbo `%d` recebeu um valor do tipo `string`. Um verbo sem valor imprime `%!s(MISSING)`, e um valor sem verbo, `%!(EXTRA string=x)`. É aqui que entra o `go vet`, que conhece os verbos do `fmt` e aponta o problema antes de o programa rodar. Neste app, o aviso aparece no editor. Nos exercícios, o `go test` roda essa parte do `go vet` antes dos testes, e um verbo errado impede os testes de rodar.
 
 ## Texto são bytes
 
@@ -97,6 +105,14 @@ fmt.Printf("%c %x\n", s[0], s[1])
 
 O `p` é o byte 112. O `ã` ocupa dois bytes, `c3` e `a3` em hexadecimal, e nenhum dos dois, sozinho, é uma letra.
 
+Por dentro, uma `string` são duas palavras de memória, 16 bytes: o endereço dos bytes e a quantidade deles. Isso explica o que é barato. `len(s)` só lê o segundo número, sem percorrer nada. Passar um texto de um megabyte a uma função copia 16 bytes, e não o megabyte. E um pedaço, como `s[1:]`, é outro par que aponta para dentro dos mesmos bytes. Compartilhar os bytes só é seguro porque ninguém pode mudá-los, e o compilador garante isso:
+
+```go,compile_fail,erro:cannot assign to s[0]
+s := "pão"
+s[0] = 'm'
+fmt.Println(s)
+```
+
 ## Runas
 
 Para falar de letras, Go tem a **runa**: o tipo `rune`, que é um `int32` com o número Unicode de um caractere. Um literal de runa usa aspas simples:
@@ -106,6 +122,14 @@ letra := 'ã'
 fmt.Println(letra)
 fmt.Printf("%c %T %U\n", letra, letra, letra)
 ```
+
+Falta saber como quem lê os bytes descobre onde uma letra começa. O começo de cada byte diz. Um byte que começa com `0` é uma runa inteira. O primeiro byte de uma runa de dois bytes começa com `110`, o de três com `1110` e o de quatro com `11110`, e todo byte de continuação começa com `10`. O que sobra depois dessas marcas são os bits do número. O `ã` é `c3 a3`, que em binário é `11000011 10100011`: tirando o `110` e o `10`, ficam `00011` e `100011`, que juntos dão 227, o `U+00E3` do exemplo.
+
+```figure utf8-bytes
+Digite um texto: a mesma palavra contada em letras, runas e bytes.
+```
+
+Duas coisas saem daí. Um texto só com ASCII, o conjunto antigo das letras sem acento, já é UTF-8, byte por byte. E de qualquer ponto de um texto dá para achar o começo da letra: basta voltar enquanto o byte começar com `10`.
 
 Duas formas de contar letras em vez de bytes: converter o texto para uma lista de runas, `[]rune(s)`, ou usar o pacote `unicode/utf8`, que conta sem criar a lista:
 
@@ -121,13 +145,39 @@ familia := "👨‍👩‍👧"
 fmt.Println(len(familia), utf8.RuneCountInString(familia))
 ```
 
-São três pessoas e dois caracteres invisíveis que as juntam: cinco runas, em 18 bytes. Para texto comum em português, contar runas costuma bastar.
+São três pessoas e dois caracteres invisíveis que as juntam: cinco runas, em 18 bytes. Para texto comum em português, contar runas costuma bastar, com uma exceção que aparece no Mac. O `é` tem duas formas em Unicode: uma runa só, `U+00E9`, ou um `e` seguido de um acento solto, `U+0301`. Na tela elas são iguais, e para o `==` são textos diferentes:
+
+```go
+junto, separado := "\u00e9", "e\u0301"
+fmt.Println(junto, separado, junto == separado)
+fmt.Println(len(junto), len(separado))
+```
+
+Nomes de arquivo podem vir na segunda forma. Antes de comparar textos de origens diferentes, é preciso **normalizar** os dois, isto é, passá-los para a mesma forma, trabalho do pacote `golang.org/x/text/unicode/norm`.
 
 O capítulo sobre laços mostra o `for range` sobre um texto, que anda de runa em runa e é o jeito comum de percorrer letras.
 
 ## Juntar e transformar
 
-O `+` junta textos. Como uma `string` é imutável, cada `+` cria um texto novo, o que é perfeitamente bom para poucas partes. Para montar um texto grande aos poucos, dentro de um laço, existe o `strings.Builder`, que vai juntando as partes sem criar um texto novo a cada passo. O pacote `strings` tem as operações do dia a dia:
+O `+` junta textos. Como uma `string` é imutável, cada `+` cria um texto novo e copia para ele tudo o que já existia. Para uma palavra ou uma linha, isso não pesa, e o `+` é o mais claro. Num laço, pesa. Juntar mil letras com `s += "a"` copia 1 byte, depois 2, depois 3, até 999: quase meio milhão de bytes para montar um texto de mil.
+
+O `strings.Builder` guarda as partes num bloco com sobra, e só copia quando o bloco enche e é trocado por um maior:
+
+```go
+var b strings.Builder
+b.WriteString("pão")
+b.WriteString(", ")
+b.WriteString("café")
+fmt.Println(b.String(), b.Len())
+```
+
+```figure concat-cost
+Bytes copiados para montar um texto aos poucos, com `+` e com `strings.Builder`.
+```
+
+Num Mac com chip da Apple, as mil voltas levaram 96 microssegundos com o `+=` e 3 com o Builder.
+
+O pacote `strings` tem as outras operações do dia a dia:
 
 ```go
 nome := "  Rita Lee  "

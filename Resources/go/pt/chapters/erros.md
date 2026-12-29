@@ -128,6 +128,10 @@ A mensagem final lê como uma trilha, do mais geral ao mais específico. É o pa
 
 Com `%v` no lugar de `%w`, a mensagem sai igual, mas o erro de dentro vira só texto. A diferença aparece na próxima seção.
 
+Embrulhar também é uma promessa. Com `%w`, quem chama pode perguntar pelo erro de dentro e passa a depender dele: no dia em que você trocar a biblioteca que o gerava, o código dessa pessoa quebra. Quando o erro de dentro é um detalhe seu, que pode mudar, use `%v`, e só a mensagem sai.
+
+E trate cada erro uma vez só. Ou a função o registra num log e resolve a situação, ou o devolve com contexto para quem chamou. Registrar **e** devolver faz a mesma falha aparecer uma vez por camada no log, como se fossem várias.
+
 ## errors.Is e errors.As
 
 Alguns erros são valores fixos, exportados por um pacote para serem comparados: `io.EOF`, `strconv.ErrSyntax`, `os.ErrNotExist`. São os **erros sentinela**. Para perguntar se um erro é um deles, mesmo embrulhado, use `errors.Is`, que desembrulha camada por camada:
@@ -140,7 +144,11 @@ fmt.Println(errors.Is(embrulhado, strconv.ErrSyntax))
 fmt.Println(errors.Is(comoTexto, strconv.ErrSyntax))
 ```
 
-O `%v` perdeu a ligação com o erro original: a mensagem é a mesma, mas o `errors.Is` não acha mais nada lá dentro.
+O `%v` perdeu a ligação com o erro original: a mensagem é a mesma, mas o `errors.Is` não acha mais nada lá dentro. Por baixo, embrulhar é guardar um erro num campo do outro, e procurar é seguir esses campos até achar ou até acabar:
+
+```figure error-chain
+`errors.Is` desce camada por camada. Troque um `%w` por `%v` e a corrente se rompe.
+```
 
 Para um tipo de erro, como o `ErroDeSaldo`, a pergunta é outra: "este erro é desse tipo? Se for, me dê os detalhes". Isso é o `errors.As`, que recebe o endereço de uma variável do tipo procurado (o `&` é assunto do capítulo de ponteiros) e a preenche:
 
@@ -159,6 +167,37 @@ if errors.As(err, &saldo) {
 O tipo da variável precisa ser exatamente o que a função devolveu. Um erro devolvido como `&ErroDeSaldo{...}` tem o tipo `*ErroDeSaldo`, e procurar por `ErroDeSaldo` não o encontra.
 
 Comparar com `==` só funciona com o erro exato, sem embrulho. Prefira `errors.Is` e `errors.As` sempre que o erro puder ter passado por outras funções.
+
+Um erro também pode embrulhar vários. O `errors.Join` junta os que receber, descarta os `nil` e devolve `nil` se não sobrar nenhum; o `fmt.Errorf` aceita mais de um `%w` na mesma mensagem. O `errors.Is` e o `errors.As` procuram em todos. Serve para conferir um formulário inteiro e devolver todas as falhas de uma vez:
+
+```go
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+var ErrNome = errors.New("falta o nome")
+var ErrIdade = errors.New("a idade é negativa")
+
+func Conferir(nome string, idade int) error {
+	var erroNome, erroIdade error
+	if nome == "" {
+		erroNome = ErrNome
+	}
+	if idade < 0 {
+		erroIdade = ErrIdade
+	}
+	return errors.Join(erroNome, erroIdade)
+}
+
+func main() {
+	err := Conferir("", -1)
+	fmt.Println(err)
+	fmt.Println(errors.Is(err, ErrIdade), Conferir("Ana", 30) == nil)
+}
+```
 
 O Go 1.26 trouxe uma forma mais curta, `errors.AsType`, que dispensa a variável declarada antes: `if saldo, ok := errors.AsType[ErroDeSaldo](err); ok { ... }`. O tipo entre colchetes é um parâmetro de tipo, assunto do capítulo de genéricos. Os módulos deste app declaram `go 1.25`: aqui ela até roda, se o Go instalado for o 1.26 ou mais novo, mas o `go vet` avisa que `errors.AsType` pede um módulo que declare `go 1.26`.
 
@@ -230,5 +269,13 @@ func Seguro(f func()) (problema string) {
 fmt.Printf("%q\n", Seguro(func() { fmt.Println("tudo certo") }))
 fmt.Printf("%q\n", Seguro(func() { panic("deu ruim") }))
 ```
+
+O `Seguro` funciona porque o resultado tem nome. Como o capítulo de funções mostrou, os adiados rodam antes de a função voltar, e o `defer` ainda consegue escrever em `problema`; no caso do pânico, o `return ""` do fim nem chega a rodar.
+
+```figure panic-unwind
+O pânico desce a pilha rodando os adiados, até alguém recuperar ou o programa acabar.
+```
+
+Nem tudo dá para segurar. O `recover` só enxerga o pânico da própria goroutine, a linha de execução em que ele roda, assunto do capítulo de canais. E ele não vale para os erros fatais do runtime, como a pilha que estourou ou o programa em que todos esperam para sempre: esses encerram o processo na hora, sem rodar nenhum adiado.
 
 Isso existe para fronteiras: um servidor web usa `recover` para que o pânico de uma requisição não derrube as outras. No código do dia a dia, quase nunca é a ferramenta certa. Se a falha é esperada, devolva um `error`.

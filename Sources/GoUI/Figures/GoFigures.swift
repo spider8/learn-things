@@ -2,5 +2,17 @@ import LearnUI
 
 /// Os desenhos dos capítulos, um grupo por arquivo desta pasta.
 package enum GoFigures {
-    package static let all = CourseFigures(course: .go, groups: [])
+    package static let all = CourseFigures(course: .go, groups: [
+        BuildFigures.self,
+        NumberFigures.self,
+        TextFigures.self,
+        BranchFigures.self,
+        FunctionFigures.self,
+        LoopFigures.self,
+        StructFigures.self,
+        InterfaceFigures.self,
+        ErrorFigures.self,
+        SliceFigures.self,
+        ReadingFigures.self,
+    ])
 }

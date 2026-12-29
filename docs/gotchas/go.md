@@ -94,6 +94,17 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 
 - **Um exercício que pede uma slice nova precisa mexer no resultado e olhar a original.** Só chamar a
   função e conferir `v` deixava passar quem devolve a própria `v` quando não há o que tirar.
+- **Toda figura com programa entra em `CheckedPrograms.all`** (`Sources/GoCore/Figures/CheckedProgram.swift`), com
+  a saída que ela mostra: o `FigureProgramTests` roda cada um no `go` e compara. O que a figura calcula
+  sozinha (bits de uma runa, tamanho de uma struct, onde entra o `;`) tem um teste que faz a mesma conta em Go.
+- **Um exercício de consertar precisa não compilar.** `erro com tipo e valor nil` e `limite da fatia` são
+  defeitos que compilam: viraram exercícios de escrever, com o código errado no ponto de partida.
+- **Uma figura pode entregar um exercício do mesmo capítulo.** A da variável do laço usava `defer` e
+  mostrava a saída de `defer-no-laco`. Antes de escolher o programa de uma figura, leia os exercícios do capítulo.
+- **`encoding/json` casa o nome do campo sem olhar maiúsculas.** Um exercício sobre tags em que a chave é só o
+  nome em minúsculas passa sem tag nenhuma; a chave precisa ser outra (`num_paginas` para `Paginas`).
+- **As chaves de um teste precisam fechar até dentro dos textos.** O `everyTestCanShowItsCode` conta `{` e `}` da
+  função inteira: um JSON cortado, ou a mensagem `invalid character '}'`, o reprova. Use um JSON errado de outro jeito.
 - **Proibir o `switch` não proíbe perguntar o tipo.** `if r, ok := f.(Retangulo)` é o mesmo switch; a
   asserção de tipo é proibida pelo `pattern` `\.\s*\(`.
 

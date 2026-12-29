@@ -1,0 +1,11 @@
+{
+  "title": "Almost a Writer",
+  "concept": "the exact signature of Write",
+  "kind": "fix",
+  "summary": "The type `Meter` throws away what it receives and keeps only how many bytes went by, to measure a text without building it in memory. The idea is right, but `fmt.Fprintf` doesn't accept a `*Meter`.\n\nMake it compile. `Meter` accepts everything that arrives, so each write succeeds in full.",
+  "hints": [
+    "The compiler says `*Meter does not implement io.Writer (wrong type for method Write)`, and below it shows what the method has and what it should have.",
+    "A `Write` that accepted everything returns `len(p)` and `nil`."
+  ],
+  "file": "crooked_writer"
+}

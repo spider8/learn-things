@@ -1,0 +1,25 @@
+{
+  "title": "Digit sum",
+  "concept": "recursion: a base case and a smaller problem",
+  "kind": "write",
+  "summary": "Implement `DigitSum`, which adds up the digits of a whole number: 1984 gives 1 + 9 + 8 + 4 = 22, and 0 gives 0. Solve it with recursion, with no loop. The number is never negative.",
+  "hints": [
+    "Which numbers have an answer that needs no calculation? That is the base case.",
+    "`n % 10` is the last digit, and `n / 10` is the number without it.",
+    "The digit sum of `n` is the last digit plus the digit sum of `n / 10`."
+  ],
+  "forbidden": [
+    {
+      "word": "for",
+      "reason": "This exercise is about recursion: instead of the loop, the function calls itself with a smaller number."
+    }
+  ],
+  "required": [
+    {
+      "word": "DigitSum(…)",
+      "reason": "The function calls itself with a smaller number.",
+      "pattern": "(?<!\\bfunc )\\bDigitSum\\s*\\("
+    }
+  ],
+  "file": "digit_sum"
+}

@@ -28,9 +28,20 @@ if !(idade >= 18) {
 }
 ```
 
+Essa parada serve para proteger uma conta com outra. Abaixo, a divisão só acontece quando `n` não é zero. Com a ordem trocada, `total/n > 10 && n != 0`, o programa dividiria por zero antes de conferir, e morreria ali:
+
+```go
+total, n := 100, 0
+if n != 0 && total/n > 10 {
+	fmt.Println("média alta")
+} else {
+	fmt.Println("nada para dividir")
+}
+```
+
 ## Só bool
 
-A condição de um `if` tem de ser um `bool`. Em C, JavaScript ou Python, um número diferente de zero ou um texto não vazio contam como verdadeiro; em Go, não:
+A condição de um `if` tem de ser um `bool`. Em C, um número diferente de zero conta como verdadeiro; em JavaScript e Python, um texto não vazio também. Em Go, nenhum dos dois:
 
 ```go,compile_fail,erro:non-boolean condition in if statement
 estoque := 3
@@ -82,6 +93,12 @@ fmt.Println("fora:", total)
 
 Esse sombreamento com `:=` é uma armadilha clássica: a intenção era mudar o `total` de fora, e o `:=` criou outro. Dentro de um bloco, quando o objetivo é alterar uma variável que já existe, use `=`.
 
+```figure shadowing-scopes
+Um caractere decide qual `total` muda. Compare `:=` e `=`.
+```
+
+O compilador não avisa, porque as duas formas são válidas, e o `go vet` também não. A pista costuma ser um valor que muda dentro do bloco e volta ao que era depois dele.
+
 ## switch
 
 O `switch` compara um valor com uma série de casos e executa o primeiro que bate. Em Go, ao contrário de C e Java, **só** o caso escolhido roda: não é preciso `break` no fim de cada um, e um caso pode listar vários valores separados por vírgula:
@@ -98,7 +115,7 @@ default:
 }
 ```
 
-O `default` roda quando nenhum caso bate, e pode ficar de fora.
+O `default` roda quando nenhum caso bate, e pode ficar de fora. Repetir o mesmo valor em dois casos é erro de compilação, `duplicate case`: o segundo nunca rodaria.
 
 Sem nenhum valor depois da palavra `switch`, cada `case` é uma condição completa, e o primeiro verdadeiro vence. É o jeito limpo de escrever uma cadeia de `if`/`else if`:
 
@@ -116,7 +133,11 @@ default:
 }
 ```
 
-A ordem dos casos importa: com 82, o primeiro caso verdadeiro é `nota >= 75`. Se ele viesse antes do `nota >= 90`, um 95 também cairia no B.
+A ordem dos casos importa: com 82, o primeiro caso verdadeiro é `nota >= 75`. Se ele viesse antes do `nota >= 90`, um 95 também cairia no B. Depois que um caso vence, os de baixo nem são calculados, o que importa quando um `case` chama uma função.
+
+```figure switch-walk
+Mova o valor e troque a ordem dos casos: o primeiro verdadeiro vence.
+```
 
 Quando você quer mesmo continuar no caso seguinte, existe a palavra `fallthrough`, que pula para o corpo do próximo caso **sem testar** a condição dele. É raro, e quase sempre um caso com vários valores resolve melhor.
 

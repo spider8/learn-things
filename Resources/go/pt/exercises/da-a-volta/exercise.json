@@ -1,0 +1,34 @@
+{
+  "title": "Passou do limite",
+  "concept": "um inteiro que passa do limite dá a volta",
+  "kind": "predict",
+  "summary": "Duas somas não cabem no tipo da variável, uma sem sinal e outra com sinal. Diga o que o programa imprime.",
+  "hints": [
+    "Oito bits guardam 256 valores. Quanto sobra de 290 e de 200 quando o que passa se perde? E como o `int8` lê o primeiro bit?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "volta",
+        "label": "`34 -56`"
+      },
+      {
+        "id": "soma",
+        "label": "`290 200`"
+      },
+      {
+        "id": "limite",
+        "label": "`255 127`, porque cada um para no seu limite"
+      },
+      {
+        "id": "panico",
+        "label": "Nada: a primeira soma entra em pânico"
+      }
+    ],
+    "answer": "volta",
+    "expect": {
+      "output": "34 -56\n"
+    },
+    "explanation": "No `uint8`, 290 pede um nono bit, que se perde: 290 - 256 = 34. No `int8`, 200 cabe nos oito bits, mas o primeiro deles vale -128: os mesmos bits do 200 são lidos como 200 - 256 = -56. O Go não para no limite nem entra em pânico."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "title": "The brace that fell to the next line",
+  "concept": "the automatic semicolon at the end of a line",
+  "kind": "fix",
+  "summary": "`Triple` returns three times the value it receives. The math is right, but whoever wrote it put the brace on the next line, as other languages do, and the file doesn't compile.\n\nMake it compile without changing the math.",
+  "hints": [
+    "The compiler says `syntax error: unexpected semicolon or newline before {`. Where did that semicolon come from, if nobody wrote it?",
+    "The function line ends in `int`, which is a name, and Go puts a `;` after it. Move the brace up to the end of that line."
+  ],
+  "file": "brace_below"
+}

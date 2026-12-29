@@ -1,0 +1,12 @@
+{
+  "title": "Lines with something in them",
+  "concept": "Scan finishes the same way at the end and on failure; Err tells them apart",
+  "kind": "write",
+  "summary": "`FullLines` counts the lines that have some text. Empty lines, or lines with only spaces, don't count.\n\nIf reading fails halfway, return the error together with what has been counted so far. Half a count with no warning is worse than none.",
+  "hints": [
+    "`bufio.NewScanner(r)` and a `for s.Scan()` give you one line per iteration, in `s.Text()`.",
+    "`strings.TrimSpace` removes the spaces at both ends: what is left of a line with only spaces is an empty text.",
+    "After the loop, `s.Err()` is `nil` if the source ended, and the error if it failed."
+  ],
+  "file": "full_lines"
+}

@@ -49,3 +49,9 @@ func TestEdges(t *testing.T) {
 	check(t, `ReadPort("65535")`, n, 65535)
 	check(t, `the error of ReadPort("65535") is nil`, err == nil, true)
 }
+
+// A number that doesn't even fit in an int
+func TestHuge(t *testing.T) {
+	_, err := ReadPort("99999999999999999999")
+	check(t, `errors.Is(err, strconv.ErrRange) for "99999999999999999999"`, errors.Is(err, strconv.ErrRange), true)
+}

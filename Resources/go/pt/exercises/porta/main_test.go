@@ -49,3 +49,9 @@ func TestBordas(t *testing.T) {
 	confira(t, `LerPorta("65535")`, n, 65535)
 	confira(t, `o erro de LerPorta("65535") é nil`, err == nil, true)
 }
+
+// Um número que nem cabe num int
+func TestGigante(t *testing.T) {
+	_, err := LerPorta("99999999999999999999")
+	confira(t, `errors.Is(err, strconv.ErrRange) para "99999999999999999999"`, errors.Is(err, strconv.ErrRange), true)
+}

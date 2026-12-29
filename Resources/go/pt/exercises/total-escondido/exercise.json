@@ -1,0 +1,34 @@
+{
+  "title": "O depósito que sumiu",
+  "concept": "o := num bloco cria outra variável com o mesmo nome",
+  "kind": "predict",
+  "summary": "Um depósito entra no saldo dentro de um `if`, e o saldo é impresso dentro e fora dele. Diga o que sai na tela.",
+  "hints": [
+    "Na linha `saldo := saldo + deposito`, qual `saldo` está à direita, e qual nasce à esquerda?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "os-dois",
+        "label": "`dentro: 150` e `fora: 150`"
+      },
+      {
+        "id": "escondido",
+        "label": "`dentro: 150` e `fora: 100`"
+      },
+      {
+        "id": "nenhum",
+        "label": "`dentro: 100` e `fora: 100`"
+      },
+      {
+        "id": "nao-compila",
+        "label": "Não compila: `saldo` já existe"
+      }
+    ],
+    "answer": "escondido",
+    "expect": {
+      "output": "dentro: 150\nfora: 100\n"
+    },
+    "explanation": "O lado direito é calculado primeiro, e ali `saldo` ainda é o de fora: 100 + 50. O `:=` guarda os 150 numa variável nova, que só existe no bloco. Quando ele acaba, `saldo` volta a ser o de fora, que ninguém mudou. Com `saldo = saldo + deposito`, sairia 150 nos dois. E o `:=` só é erro quando o nome já existe no **mesmo** bloco."
+  }
+}

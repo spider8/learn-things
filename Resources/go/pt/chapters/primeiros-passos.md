@@ -52,7 +52,15 @@ $ go run .               # compila num lugar temporário e roda em seguida
 Olá, Gopher!
 ```
 
+O `go build` trabalha em quatro etapas. Primeiro lê o texto e confere a **sintaxe**: as chaves, os parênteses, a forma de cada comando. Depois confere os **nomes e os tipos**: se cada nome existe e é usado, e se os valores combinam. Só então gera o **código de máquina**, um pacote de cada vez. Por fim, a **ligação** junta o seu código, o dos pacotes que ele usa e o do próprio Go num arquivo só.
+
+```figure build-pipeline
+Escolha um programa e veja em que etapa ele para, ou o que vai dentro do executável.
+```
+
 Compilar antes tem duas consequências que você vai sentir o tempo todo. A primeira é velocidade: o programa compilado roda sem ninguém no meio do caminho, e costuma ser bem mais rápido que o mesmo programa numa linguagem interpretada. A segunda é que muitos erros aparecem **antes** de o programa rodar. Uma função chamada com o tipo errado de argumento nunca chega a executar: o compilador recusa o programa e diz onde está o problema.
+
+E a compilação é rápida porque a linguagem ajuda. Um `import` sem uso é erro, e dois pacotes não podem importar um ao outro. Assim, cada pacote é compilado uma vez só, depois dos que ele importa, e o resultado fica num cache, para não refazer o que não mudou. Num Mac com chip da Apple, compilar o "Olá" do zero, com os 57 pacotes da biblioteca padrão que ele acaba usando, levou 2,4 segundos. Com o cache, 0,07.
 
 O executável carrega junto um pequeno *runtime*, o código do Go que cuida do coletor de lixo e das goroutines. É por isso que um "olá mundo" em Go ocupa uns 2 MB, mas também é por isso que ele roda em qualquer Mac da mesma arquitetura sem instalar nada.
 
@@ -118,7 +126,7 @@ func Dobro(n int) int {
 
 Todo código Go do mundo tem a mesma cara, porque existe uma ferramenta, o `gofmt`, que decide a formatação: recuo com tabulação, chave de abertura na mesma linha, espaços em volta dos operadores conforme a precedência. Não há discussão sobre estilo, e você lê o código de qualquer projeto como se fosse seu.
 
-A chave na mesma linha não é só estilo: o Go põe ponto e vírgula automaticamente no fim de certas linhas, e uma chave sozinha na linha de baixo vira um erro de sintaxe.
+A chave na mesma linha não é só estilo. Em Go, como em C, os comandos terminam em ponto e vírgula, mas quem os escreve é o compilador. No fim de uma linha, ele põe um `;` se o último símbolo dela for um nome, um número, um texto, uma das palavras `break`, `continue`, `fallthrough` e `return`, ou um destes sinais: `++`, `--`, `)`, `]` e `}`. A linha `func main()` termina em `)`. Com a chave embaixo, a função acaba antes de começar:
 
 ```go,compile_fail,erro:syntax error
 package main
@@ -129,6 +137,12 @@ func main()
 {
 	fmt.Println("chave na linha errada")
 }
+```
+
+A mesma regra explica outros dois tropeços que voltam nos próximos capítulos: o `else` tem de ficar na linha da chave que fecha, e uma lista escrita em várias linhas precisa de vírgula também depois do último item.
+
+```figure semicolon-insertion
+Onde o Go põe os pontos e vírgulas que você não escreve.
 ```
 
 Ao lado do `gofmt` existe o `go vet`, que procura erros que compilam mas quase certamente estão errados, como um `Printf` com o número errado de argumentos. Neste app, o `go vet` roda junto com cada programa, e o que ele encontra aparece como aviso.

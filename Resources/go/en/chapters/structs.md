@@ -19,6 +19,19 @@ The declaration `type Book struct { ... }` creates the type, and each line insid
 
 The capital letter rule from the first chapter applies to fields too: `Title` can be used from outside the package, and a field called `title` only from inside. The examples in this chapter use capitals because that is what you will see in most library types.
 
+In other people's code, you will often see a text in backquotes after a field's type. It is a **tag**:
+
+```go
+type Book struct {
+	Title string `json:"title"`
+	Pages int    `json:"pages"`
+}
+
+fmt.Println(Book{Title: "Vidas Secas", Pages: 176})
+```
+
+The compiler keeps the tag next to the field and does nothing with it. The ones that read it, while the program runs, are packages like `encoding/json`, which uses that name in the file instead of `Title`. The chapter on reading and writing shows it in use.
+
 ## Literals and the zero value
 
 In a literal with field names, the order doesn't matter, and the fields left out get the zero value of their type. A variable declared without a value is a struct with every field at its zero value:
@@ -105,6 +118,10 @@ fmt.Println(e.Person.Email)
 
 The embedded field is named after its type: `e.Person` is the whole struct, and `e.Name` is a shortcut for `e.Person.Name`. If the outer struct has a field with the same name as a promoted field, the outer one wins, and the inner one is still reachable through the full path.
 
+```figure method-promotion
+Where Go looks for each name: the outer struct first, then the embedded ones.
+```
+
 In a literal, up to Go 1.26, the embedded field had to be filled in through the type name, as in the example above. Go 1.27 started accepting promoted fields directly in the literal, but only in modules that declare that version. The exercises in this app declare `go 1.25`, and here the compiler still refuses:
 
 ```go,compile_fail,erro:promoted field
@@ -186,13 +203,8 @@ fmt.Println("after:", coffee.Price)
 
 In the middle of the call, there are two structs in memory, each in its own stack frame:
 
-```memoria
---- inside Raise, after `p.Price += amount`
-main
-  coffee: {Name: coffee, Price: 5}
-Raise
-  p: {Name: coffee, Price: 15}
-  amount: 10
+```figure receiver-copy
+The method works on a copy, which is gone when it returns.
 ```
 
 For a method to change the original struct, the receiver has to be a **pointer**, written with an asterisk before the type. The chapter on pointers explains what happens underneath; for now, it is enough to recognize the shape:
@@ -242,6 +254,8 @@ b := Button{Label: "Save"}
 fmt.Println(a == b)
 ```
 
+A field of an interface type, the topic of the next chapter, escapes that check, because the compiler doesn't know what will be in there. The `==` compiles, and if both sides hold a value that can't be compared, the program panics when it gets to that line.
+
 ## Structs in memory
 
 A struct's fields sit side by side in memory, in the order they were declared. But not necessarily packed together: the processor reads an 8-byte number faster when it starts at an address that is a multiple of 8, and the compiler inserts empty bytes, the **padding**, to keep each field aligned. That is why the order of the fields changes the size of the struct:
@@ -262,21 +276,13 @@ type Compact struct {
 fmt.Println(unsafe.Sizeof(Scattered{}), unsafe.Sizeof(Compact{}))
 ```
 
-The same three fields take 24 bytes in one order and 16 in the other. Each `bool` takes one byte, and the `int64` has to start at a multiple of 8:
+The same three fields take 24 bytes in one order and 16 in the other. In the first one, `Active` alone leaves 7 empty bytes before `Balance`, and `Paused` leaves another 7 at the end, because the size of the whole struct is also rounded up to a multiple of 8: that way, in a list of structs, the next one also starts aligned. In the second one, the two `bool` fields share the same leftover space.
 
-```alinhamento
---- Scattered
-Active: bool 1
-Balance: int64 8
-Paused: bool 1
+The rule holds for any type. A number or a `bool` starts at a multiple of its own size: 4 for an `int32`, 1 for a `bool`, which fits anywhere. And the whole struct follows the most demanding of its fields. If the biggest one is an `int32`, everything turns around 4, not 8. Here is the same struct with one more field, a 4-byte `Level`:
 
---- Compact
-Balance: int64 8
-Active: bool 1
-Paused: bool 1
+```figure struct-padding
+Reorder the fields and see where Go puts empty bytes.
 ```
-
-In the first one, `Active` alone leaves 7 empty bytes before `Balance`, and `Paused` leaves another 7 at the end, because the size of the whole struct is also rounded up to a multiple of 8: that way, in a list of structs, the next one also starts aligned. In the second one, the two `bool` fields share the same leftover space.
 
 `unsafe.Sizeof` is computed by the compiler and is only for looking. In practice, the rule is to write the fields in the order that makes the code clearest, and only reorder them, from largest to smallest, when millions of copies of the struct go into memory and measuring shows it is worth it.
 

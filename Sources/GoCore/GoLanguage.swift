@@ -156,7 +156,7 @@ public struct GoLanguage: CodeLanguage {
         "sync": "sync", "os": "os", "sort": "sort", "slices": "slices", "maps": "maps", "math": "math",
         "unicode": "unicode", "utf8": "unicode/utf8", "unsafe": "unsafe", "rand": "math/rand/v2",
         "bytes": "bytes", "bufio": "bufio", "io": "io", "atomic": "sync/atomic", "context": "context",
-        "reflect": "reflect", "cmp": "cmp", "iter": "iter",
+        "reflect": "reflect", "cmp": "cmp", "iter": "iter", "json": "encoding/json",
     ]
 
     /// Um arquivo `package main` completo a partir do código de um bloco.

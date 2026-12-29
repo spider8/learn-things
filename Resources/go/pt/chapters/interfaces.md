@@ -62,6 +62,24 @@ fmt.Println(f)
 
 Quando um tipo existe justamente para satisfazer uma interface, uma linha no nível do pacote faz o compilador conferir isso logo na declaração, e não só no dia em que alguém tentar usar: `var _ Forma = Quadrado{}`. O valor vai para o identificador em branco e é descartado; o que interessa é o erro, se houver.
 
+## Duas metades: o tipo e o valor
+
+Uma variável do tipo `Forma` tem de poder guardar um retângulo agora e um círculo depois, que ocupam tamanhos diferentes. O Go resolve isso com um valor de tamanho fixo, duas palavras de memória, 16 bytes num computador de 64 bits. A primeira metade diz qual é o **tipo** do que está dentro. A segunda aponta para o **valor**. Uma interface sem nada dentro tem as duas vazias, e é isso que `nil` quer dizer para ela:
+
+```figure interface-pair
+Atribua a `f` e veja as duas metades. Ela só é `nil` com as duas vazias.
+```
+
+Guardar um valor numa interface o **copia**, como qualquer atribuição: `f` fica com o seu retângulo, e mudar depois a variável de onde ele veio não mexe na cópia. O resto do capítulo usa essas duas metades. Descobrir o tipo de dentro é ler a primeira, comparar duas interfaces é comparar as duas, e chamar um método é usar a primeira para achar o código e a segunda para achar os dados.
+
+Numa interface com métodos, a primeira metade aponta para uma tabela que o Go monta uma vez para cada par de interface e tipo. Ela diz o tipo e guarda o endereço de cada método que a interface pede. Chamar `f.Area()` é ler na tabela o endereço de `Area` e chamar o que está lá, com o valor como receptor:
+
+```figure dynamic-dispatch
+A mesma linha chama duas funções diferentes. A tabela dentro da interface diz qual.
+```
+
+O custo é uma leitura a mais e um salto para um endereço que só se conhece na hora. O que pode pesar mais é o que o compilador deixa de fazer: sem saber qual função vai rodar, em geral ele não consegue trocar a chamada pelo corpo dela, e a cópia guardada na interface muitas vezes vai para o heap. Isso só se nota num laço que roda milhões de vezes; no resto do programa, escolha a interface pela clareza.
+
 ## Um tipo, várias interfaces
 
 Como nada é declarado, um tipo pode satisfazer quantas interfaces quiser, desde que tenha os métodos de cada uma:
@@ -146,7 +164,7 @@ Na primeira forma, é preciso adivinhar qual texto é qual e o que o número med
 
 ## Descobrir o tipo de dentro
 
-Um valor de interface guarda, por baixo, um valor concreto e o tipo dele. Para recuperar o valor concreto, usa-se uma **asserção de tipo**, `x.(T)`, com a forma de dois resultados, `v, ok := x.(T)`:
+A primeira metade de uma interface sabe o tipo do que está dentro, e dá para perguntar. Para recuperar o valor concreto, usa-se uma **asserção de tipo**, `x.(T)`, com a forma de dois resultados, `v, ok := x.(T)`:
 
 ```go
 # type Forma interface {
@@ -185,6 +203,25 @@ fmt.Println(n + 1)
 
 Use a forma curta só quando um tipo diferente for um erro de programação, que não deveria acontecer nunca. Em qualquer outra situação, peça o `ok`.
 
+No lugar do tipo pode ir outra **interface**, e aí a pergunta muda: em vez de "você é um `Retangulo`?", ela é "você também tem estes métodos?". É assim que o `fmt` descobre se o que vai imprimir sabe se descrever:
+
+```go
+type Celsius float64
+
+func (c Celsius) String() string { return fmt.Sprintf("%.1f °C", float64(c)) }
+
+func Mostra(v any) {
+	if s, ok := v.(fmt.Stringer); ok {
+		fmt.Println("tem String:", s.String())
+		return
+	}
+	fmt.Println("formato padrão:", v)
+}
+
+Mostra(Celsius(21.5))
+Mostra(21.5)
+```
+
 ## O switch de tipos
 
 Quando há vários tipos possíveis, uma sequência de asserções fica repetitiva. O **switch de tipos** testa todos de uma vez, com a palavra `type` no lugar do tipo da asserção:
@@ -211,6 +248,10 @@ fmt.Println(Descreve(Descreve))
 
 Dentro de cada `case` com um tipo só, `x` já tem aquele tipo: no `case int`, dá para fazer conta com ele. Num `case` com vários tipos, como `bool, float64`, o `x` continua com o tipo da interface, porque o compilador não sabe qual dos dois chegou. E existe um `case nil`, que pega a interface sem nada dentro; sem ele, um `nil` cai no `default`.
 
+```figure type-switch
+Qual caso pega cada valor, e que tipo `x` tem lá dentro.
+```
+
 Um switch de tipos é a ferramenta certa quando os tipos possíveis são poucos e conhecidos, como ao tratar os valores de um JSON. Quando a lista de `case` cresce a cada tipo novo, é sinal de que o comportamento deveria ser um método de uma interface, e cada tipo deveria cuidar do seu.
 
 ## any
@@ -226,6 +267,15 @@ fmt.Printf("%v %T\n", qualquer, qualquer)
 ```
 
 É assim que o `fmt.Println` aceita valores de qualquer tipo: os parâmetros dele são `any`. O preço é que um `any` não oferece método nenhum. Para fazer qualquer coisa com o valor além de passá-lo adiante, é preciso uma asserção ou um switch de tipos, e a conferência que o compilador faria vira uma conferência na execução. Use `any` quando o tipo realmente pode ser qualquer um, como na impressão; quando a função precisa de algo específico, uma interface com os métodos certos deixa o compilador trabalhar por você.
+
+Dois valores de interface são iguais quando as duas metades são iguais: o mesmo tipo **e** o mesmo valor. O número 1 guardado como `int` é diferente do 1 guardado como `float64`. E há tipos que não têm comparação, como as slices, que vêm mais adiante. Com um deles dentro, o `==` compila, porque o compilador não sabe o que vai chegar, e entra em pânico quando roda:
+
+```go,should_panic
+var a, b any = 1, 1.0
+fmt.Println(a == b)
+a, b = []int{1}, []int{1}
+fmt.Println(a == b)
+```
 
 ## Interface nil
 
@@ -259,7 +309,7 @@ var f Forma = q
 fmt.Println(q == nil, f == nil)
 ```
 
-O ponteiro é `nil`, mas a interface carrega o tipo `*Quadrado`, e o `f == nil` dá falso. O caso clássico é uma função que devolve uma interface e, num dos caminhos, devolve um ponteiro `nil` guardado numa variável de tipo concreto: quem chama confere `!= nil`, acha que recebeu algo, e o programa cai logo depois. O capítulo de erros volta a isso, porque `error` é uma interface.
+O ponteiro é `nil`, mas a primeira metade da interface tem o tipo `*Quadrado`, como no quarto botão da figura das duas metades, e o `f == nil` dá falso. O caso clássico é uma função que devolve uma interface e, num dos caminhos, devolve um ponteiro `nil` guardado numa variável de tipo concreto: quem chama confere `!= nil`, acha que recebeu algo, e o programa cai logo depois. O capítulo de erros volta a isso, porque `error` é uma interface.
 
 ## Boas práticas
 

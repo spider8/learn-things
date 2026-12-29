@@ -1,0 +1,34 @@
+{
+  "title": "O retângulo que cresceu depois",
+  "concept": "guardar um valor numa interface copia o valor",
+  "kind": "predict",
+  "summary": "Um `Retangulo` vai para uma variável do tipo `Forma`, e depois a largura do original muda. Diga o que o programa imprime.",
+  "hints": [
+    "Uma interface guarda o tipo e o valor. O valor guardado é o próprio `r` ou uma cópia dele?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "os-dois",
+        "label": "`20 20`"
+      },
+      {
+        "id": "nenhum",
+        "label": "`6 6`"
+      },
+      {
+        "id": "nao-compila",
+        "label": "Não compila: `r` não pode mudar depois de guardado em `f`"
+      },
+      {
+        "id": "copia",
+        "label": "`6 20`"
+      }
+    ],
+    "answer": "copia",
+    "expect": {
+      "output": "6 20\n"
+    },
+    "explanation": "A atribuição `var f Forma = r` copia o retângulo de 3 por 2 para dentro da interface. O `r.Largura = 10` muda só a variável `r`: `f.Area()` continua calculando 3 × 2, e `r.Area()` calcula 10 × 2. Para as duas verem a mesma largura, a interface teria de guardar um ponteiro."
+  }
+}

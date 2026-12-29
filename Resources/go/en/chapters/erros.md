@@ -128,6 +128,10 @@ The final message reads like a trail, from the most general to the most specific
 
 With `%v` instead of `%w`, the message comes out the same, but the inner error becomes just text. The difference shows up in the next section.
 
+Wrapping is also a promise. With `%w`, the caller can ask about the inner error and starts to depend on it: the day you swap the library that produced it, that person's code breaks. When the inner error is a detail of yours, which may change, use `%v`, and only the message goes out.
+
+And handle each error only once. Either the function logs it and deals with the situation, or it returns it with context to the caller. Logging **and** returning makes the same failure show up once per layer in the log, as if there were several.
+
 ## errors.Is and errors.As
 
 Some errors are fixed values, exported by a package to be compared against: `io.EOF`, `strconv.ErrSyntax`, `os.ErrNotExist`. These are **sentinel errors**. To ask whether an error is one of them, even when wrapped, use `errors.Is`, which unwraps layer by layer:
@@ -140,7 +144,11 @@ fmt.Println(errors.Is(wrapped, strconv.ErrSyntax))
 fmt.Println(errors.Is(asText, strconv.ErrSyntax))
 ```
 
-The `%v` lost the link to the original error: the message is the same, but `errors.Is` no longer finds anything inside.
+The `%v` lost the link to the original error: the message is the same, but `errors.Is` no longer finds anything inside. Underneath, wrapping means keeping one error in a field of the other, and searching means following those fields until it finds something or runs out:
+
+```figure error-chain
+`errors.Is` walks down layer by layer. Swap one `%w` for `%v` and the chain breaks.
+```
 
 For an error type, like `BalanceError`, the question is a different one: "is this error of that type? If it is, give me the details". That is `errors.As`, which takes the address of a variable of the type you are looking for (the `&` is a topic for the chapter on pointers) and fills it in:
 
@@ -159,6 +167,37 @@ if errors.As(err, &be) {
 The type of the variable has to be exactly the one the function returned. An error returned as `&BalanceError{...}` has the type `*BalanceError`, and looking for `BalanceError` doesn't find it.
 
 Comparing with `==` only works with the exact error, unwrapped. Prefer `errors.Is` and `errors.As` whenever the error may have passed through other functions.
+
+An error can also wrap several. `errors.Join` joins the ones it gets, drops the `nil`s and returns `nil` if none is left; `fmt.Errorf` accepts more than one `%w` in the same message. `errors.Is` and `errors.As` look in all of them. It is good for checking a whole form and returning every failure at once:
+
+```go
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+var ErrName = errors.New("the name is missing")
+var ErrAge = errors.New("the age is negative")
+
+func Check(name string, age int) error {
+	var nameErr, ageErr error
+	if name == "" {
+		nameErr = ErrName
+	}
+	if age < 0 {
+		ageErr = ErrAge
+	}
+	return errors.Join(nameErr, ageErr)
+}
+
+func main() {
+	err := Check("", -1)
+	fmt.Println(err)
+	fmt.Println(errors.Is(err, ErrAge), Check("Ana", 30) == nil)
+}
+```
 
 Go 1.26 brought a shorter form, `errors.AsType`, which does away with the variable declared beforehand: `if be, ok := errors.AsType[BalanceError](err); ok { ... }`. The type in square brackets is a type parameter, a topic for the chapter on generics. This app's modules declare `go 1.25`: here it does run, if the installed Go is 1.26 or newer, but `go vet` warns that `errors.AsType` needs a module that declares `go 1.26`.
 
@@ -230,5 +269,13 @@ func Safe(f func()) (problem string) {
 fmt.Printf("%q\n", Safe(func() { fmt.Println("all good") }))
 fmt.Printf("%q\n", Safe(func() { panic("something broke") }))
 ```
+
+`Safe` works because the result has a name. As the chapter on functions showed, deferred calls run before the function goes back, and the `defer` can still write to `problem`; in the case of the panic, the `return ""` at the end never runs.
+
+```figure panic-unwind
+The panic goes down the stack running deferred calls, until someone recovers or the program ends.
+```
+
+Not everything can be caught. `recover` only sees a panic of its own goroutine, the thread of execution it runs in, a topic for the chapter on channels. And it doesn't work for the runtime's fatal errors, like the stack that overflowed or the program where everyone waits forever: those end the process on the spot, without running any deferred call.
 
 This exists for boundaries: a web server uses `recover` so that the panic of one request doesn't bring down the others. In everyday code, it is almost never the right tool. If the failure is expected, return an `error`.

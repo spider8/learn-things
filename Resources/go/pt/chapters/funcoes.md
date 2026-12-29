@@ -102,14 +102,11 @@ fmt.Println(Soma(1, 2))
 
 ## Sair cedo
 
-O estilo de sair cedo, do capítulo de condicionais, fica ainda mais natural com vários resultados: cada caso especial devolve tudo o que a função promete e sai, e o caminho principal fica no fim, sem recuo.
+Sair cedo, como no capítulo de condicionais, combina com vários resultados: o caso especial devolve tudo o que a função promete e sai. O padrão mais comum entrega o valor junto com um `bool` que diz se ele serve:
 
 ```go
 func Parcela(total, vezes int) (int, bool) {
 	if vezes <= 0 {
-		return 0, false
-	}
-	if total < 0 {
 		return 0, false
 	}
 	return total / vezes, true
@@ -152,6 +149,31 @@ Zera
 Quando `Zera` termina, o espaço dela some, e o `x` de `main` nunca foi tocado. Para a função mudar um valor de quem chama, o caminho mais simples é devolver o valor novo e deixar quem chamou atribuir: `x = Dobro(x)`. O outro caminho é passar o endereço da variável, um ponteiro, que tem um capítulo próprio.
 
 Essa regra vale para todos os tipos, inclusive os maiores, como as structs, que têm um capítulo próprio. Ela é o motivo de uma função em Go nunca trocar por surpresa o valor de uma variável sua: sem o endereço dela, a função só tem uma cópia. Fique atento a dois tipos que vêm adiante, as slices e os mapas. A cópia deles é pequena e aponta para os mesmos dados, e por isso a função consegue mudar os elementos que você enxerga.
+
+## Uma função que chama a si mesma
+
+Uma função pode chamar a si mesma, e isso se chama **recursão**. Ela serve para problemas que contêm uma versão menor deles próprios: o fatorial de 4 é 4 vezes o fatorial de 3, uma pasta tem outras pastas dentro, um comentário tem respostas que também são comentários. Toda função recursiva tem duas partes: o **caso base**, que responde sem se chamar, e o passo, que se chama com um problema menor.
+
+```go
+func Fatorial(n int) int {
+	if n <= 1 {
+		return 1
+	}
+	return n * Fatorial(n-1)
+}
+
+fmt.Println(Fatorial(4), Fatorial(10))
+```
+
+Não existe um `n` só. Cada chamada ganha o seu espaço na pilha, com a sua cópia do parâmetro, e fica parada na multiplicação até a chamada seguinte devolver um número. Em `Fatorial(4)` chegam a existir quatro `n` ao mesmo tempo, e nenhuma conta é feita antes de o caso base responder:
+
+```figure call-stack
+Cada chamada tem o seu `n` e espera a de cima. Avance e veja os resultados descerem.
+```
+
+O custo está nesses espaços: a memória cresce com a profundidade, enquanto um laço que faz a mesma conta usa um `n` só. A pilha do Go começa com poucos kilobytes e cresce quando precisa, por isso um milhão de chamadas encaixadas funciona. O teto é 1 GB. Sem caso base, ou com um passo que não diminui o problema, a função chega lá em poucos segundos, e o programa morre com `goroutine stack exceeds 1000000000-byte limit` e `fatal error: stack overflow`. Nada no programa consegue segurar essa queda.
+
+Por isso, em Go, o laço costuma ser a primeira escolha quando os dados são uma fila, um item depois do outro. A recursão ganha quando eles têm a forma de uma árvore, como as pastas dentro de pastas: ali o laço precisaria de uma pilha feita à mão, e a das chamadas já está pronta.
 
 ## Funções são valores
 
@@ -242,6 +264,31 @@ Pilha()
 
 Os dois primeiros `defer` guardaram o valor de `nivel` no momento em que foram escritos, 1 e 2. A função anônima não recebe argumento nenhum: ela lê a variável `nivel` quando roda, e no fim ela vale 3.
 
+```figure defer-stack
+Os adiados empilham com os argumentos já calculados e saem do último para o primeiro.
+```
+
+Falta dizer quando, exatamente, eles rodam. Um `return 21` acontece em três tempos: primeiro o 21 é gravado no resultado da função, depois rodam os adiados, e só então a função volta para quem chamou. Se o resultado tem nome, um adiado consegue mudá-lo nesse intervalo. Se não tem, o `return` já copiou o valor, e o que o adiado muda é só uma variável que vai sumir:
+
+```go
+func ComNome() (r int) {
+	defer func() { r *= 2 }()
+	return 21
+}
+
+func SemNome() int {
+	r := 21
+	defer func() { r *= 2 }()
+	return r
+}
+
+fmt.Println(ComNome(), SemNome())
+```
+
+A primeira devolve 42, e a segunda, 21. O capítulo de erros usa esse intervalo para transformar um pânico em erro.
+
+Em dois lugares o `defer` engana. O `os.Exit` encerra o programa na hora, sem rodar nenhum adiado, e o `log.Fatal` chama o `os.Exit` por dentro: a limpeza que dependia do `defer` não acontece. E o `defer` espera o fim da **função**, não do bloco: num laço que abre mil arquivos com `defer arquivo.Close()`, os mil ficam abertos até a função acabar. O conserto é pôr o corpo do laço numa função própria, que fecha o seu arquivo a cada volta.
+
 ## Closures
 
 Uma função anônima enxerga as variáveis do lugar em que foi escrita, e continua enxergando depois que esse lugar termina. A função junto com as variáveis que ela guarda se chama **closure**. O exemplo clássico é um contador:
@@ -263,16 +310,10 @@ fmt.Println(outro(), proximo())
 
 `Contador` já terminou quando `proximo()` é chamada, e mesmo assim o `n` continua existindo e mudando de uma chamada para a outra. Cada chamada a `Contador` cria um `n` novo, e por isso `outro` começa do zero sem mexer no de `proximo`.
 
-Como esse `n` precisa sobreviver ao fim de `Contador`, o compilador não o guarda na pilha, que é desfeita quando a função termina, e sim no heap, a área de memória que o coletor de lixo administra:
+Como esse `n` precisa sobreviver ao fim de `Contador`, o compilador não o guarda na pilha, que é desfeita quando a função termina, e sim no heap, a área de memória que o coletor de lixo administra. A variável `proximo` guarda o endereço de um par, o código da função e o endereço de `n`; o desenho encurta o caminho e liga as duas direto:
 
-```memoria
---- depois das três chamadas a `proximo()` e de `outro := Contador()`
-main
-  proximo: -> n1  closure
-  outro: -> n2  closure
-heap
-  n1: 3
-  n2: 0
+```figure closure-variable
+O `n` continua vivo depois que `Contador` termina, porque a closure aponta para ele.
 ```
 
 O `n` só é liberado quando nenhuma closure aponta mais para ele. Você não precisa pedir nada disso: o compilador decide sozinho o que vai para o heap, e o comando `go build -gcflags=-m` mostra essas decisões para quem tiver curiosidade.
@@ -310,14 +351,14 @@ A regra de desconto é montada uma vez, num lugar, e quem aplica não precisa sa
 
 ## Escopo de bloco
 
-Cada par de chaves cria um escopo, e um nome declarado dentro dele só existe até a chave que fecha. Há três níveis que você vai encontrar sempre: o **pacote**, onde ficam as declarações fora de qualquer função e que todas as funções enxergam; a **função**, com os parâmetros e as variáveis locais; e os **blocos** internos, de um `if`, de um `for`, ou um par de chaves solto.
+O capítulo de condicionais mostrou que um nome declarado entre chaves só existe até a chave que fecha. Acima das funções há mais um nível, o **pacote**: o que é declarado fora de qualquer função é visto por todas elas, e vive enquanto o programa roda.
 
 ```go
 package main
 
 import "fmt"
 
-var chamadas int // do pacote: todas as funções enxergam
+var chamadas int
 
 func Registra() {
 	chamadas++
@@ -326,10 +367,6 @@ func Registra() {
 func main() {
 	Registra()
 	Registra()
-	{
-		dobro := chamadas * 2 // só existe dentro destas chaves
-		fmt.Println("dobro:", dobro)
-	}
 	fmt.Println("chamadas:", chamadas)
 }
 ```

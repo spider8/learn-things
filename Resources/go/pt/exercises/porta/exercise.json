@@ -2,7 +2,7 @@
   "title": "Ler uma porta",
   "concept": "embrulhar com %w e erros sentinela",
   "kind": "write",
-  "summary": "Implemente `LerPorta`, que converte um texto como `\"8080\"` no número da porta.\n\n- Se o texto não for um número, devolva o erro do `strconv.Atoi` **embrulhado** com `fmt.Errorf`, com o prefixo `porta: `. Quem chama precisa conseguir perguntar `errors.Is(err, strconv.ErrSyntax)`.\n- Se o número estiver fora de 1 a 65535, devolva `ErrForaDoIntervalo` (já declarado no arquivo).\n- Se der tudo certo, devolva a porta e `nil`.",
+  "summary": "Implemente `LerPorta`, que converte um texto como `\"8080\"` no número da porta.\n\n- Se o texto não for um número, devolva o erro do `strconv.Atoi` **embrulhado** com `fmt.Errorf`, com o prefixo `porta: `. Quem chama precisa conseguir perguntar `errors.Is(err, strconv.ErrSyntax)`. Um número comprido demais para um `int` também é um erro do `Atoi`, e segue a mesma regra.\n- Se o número estiver fora de 1 a 65535, devolva `ErrForaDoIntervalo` (já declarado no arquivo).\n- Se der tudo certo, devolva a porta e `nil`.",
   "hints": [
     "Comece com `n, err := strconv.Atoi(texto)` e trate o erro logo abaixo.",
     "`fmt.Errorf(\"porta: %w\", err)` embrulha o erro. Com `%v`, a mensagem fica igual, mas o `errors.Is` deixa de achar o erro original.",

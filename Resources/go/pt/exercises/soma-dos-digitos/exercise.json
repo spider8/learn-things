@@ -1,0 +1,24 @@
+{
+  "title": "Soma dos dígitos",
+  "concept": "recursão: um caso base e um problema menor",
+  "kind": "write",
+  "summary": "Implemente `SomaDosDigitos`, que soma os dígitos de um número inteiro: 1984 dá 1 + 9 + 8 + 4 = 22, e 0 dá 0. Resolva com recursão, sem laço. O número nunca é negativo.",
+  "hints": [
+    "Qual número tem uma resposta que não precisa de conta? Esse é o caso base.",
+    "`n % 10` é o último dígito, e `n / 10` é o número sem ele.",
+    "A soma dos dígitos de `n` é o último dígito mais a soma dos dígitos de `n / 10`."
+  ],
+  "forbidden": [
+    {
+      "word": "for",
+      "reason": "O exercício é de recursão: no lugar do laço, a função se chama com um número menor."
+    }
+  ],
+  "required": [
+    {
+      "word": "SomaDosDigitos(…)",
+      "reason": "A função se chama com um número menor.",
+      "pattern": "(?<!\\bfunc )\\bSomaDosDigitos\\s*\\("
+    }
+  ]
+}

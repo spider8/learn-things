@@ -1,0 +1,10 @@
+{
+  "title": "Quase um Writer",
+  "concept": "a assinatura exata do Write",
+  "kind": "fix",
+  "summary": "O tipo `Medidor` joga fora o que recebe e guarda só quantos bytes passaram, para medir um texto sem montá-lo na memória. A ideia está certa, mas o `fmt.Fprintf` não aceita um `*Medidor`.\n\nFaça compilar. O `Medidor` aceita tudo o que chega, então cada escrita dá certo por inteiro.",
+  "hints": [
+    "O compilador diz `*Medidor does not implement io.Writer (wrong type for method Write)`, e embaixo mostra o que o método tem e o que deveria ter.",
+    "Um `Write` que aceitou tudo devolve `len(p)` e `nil`."
+  ]
+}

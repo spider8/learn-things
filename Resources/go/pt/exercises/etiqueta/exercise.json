@@ -2,7 +2,7 @@
   "title": "Etiqueta de preço",
   "concept": "fmt.Sprintf e as casas decimais",
   "kind": "write",
-  "summary": "Implemente `Etiqueta`, que monta a linha de um item no cupom: a quantidade, um `x`, o nome do item, dois-pontos e o **total** com duas casas decimais.\n\nPara 3 cafés de 4,50, o resultado é `3x café: R$ 13.50`.",
+  "summary": "Implemente `Etiqueta`, que monta a linha de um item no cupom: a quantidade, um `x`, o nome do item, dois-pontos e o **total** com duas casas decimais.\n\nPara 3 cafés de 4,50, o resultado é `3x café: R$ 13.50`. O `%.2f` escreve sempre com ponto, e não com vírgula.",
   "hints": [
     "O total é o preço vezes a quantidade, e a quantidade é `int`: converta com `float64(qtd)`.",
     "Os verbos são `%d` para a quantidade, `%s` para o item e `%.2f` para o total.",

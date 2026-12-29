@@ -2,7 +2,7 @@
   "title": "Price tag",
   "concept": "fmt.Sprintf and decimal places",
   "kind": "write",
-  "summary": "Implement `PriceTag`, which builds the line for one item on a receipt: the quantity, an `x`, the item name, a colon and the **total** with two decimal places.\n\nFor 3 coffees at 4.50, the result is `3x coffee: $13.50`.",
+  "summary": "Implement `PriceTag`, which builds the line for one item on a receipt: the quantity, an `x`, the item name, a colon and the **total** with two decimal places.\n\nFor 3 coffees at 4.50, the result is `3x coffee: $13.50`. `%.2f` always writes a point, never a comma.",
   "hints": [
     "The total is the price times the quantity, and the quantity is an `int`: convert it with `float64(qty)`.",
     "The verbs are `%d` for the quantity, `%s` for the item and `%.2f` for the total.",

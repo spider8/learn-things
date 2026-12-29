@@ -1,0 +1,12 @@
+{
+  "title": "Which field was missing?",
+  "concept": "a custom error type, wrapped with %w and found with errors.As",
+  "kind": "write",
+  "summary": "The type `FieldError` already exists. Implement both ends:\n\n- `SignUp` checks the name first and then the email. At the first one that is empty, it returns a `FieldError` with `Field` set to `\"name\"` or `\"email\"`, **wrapped** with the prefix `sign-up: `. With both filled in, it returns `nil`.\n- `FailedField` takes any error and says which field failed, even if the `FieldError` is wrapped several times. For another error, or for `nil`, it returns an empty string.",
+  "hints": [
+    "`fmt.Errorf(\"sign-up: %w\", FieldError{Field: \"name\"})` creates the error and wraps it in one go.",
+    "An assertion like `err.(FieldError)` only looks at the outer layer. `errors.As` goes down through all of them.",
+    "`var field FieldError` and then `if errors.As(err, &field) { return field.Field }`."
+  ],
+  "file": "empty_field"
+}

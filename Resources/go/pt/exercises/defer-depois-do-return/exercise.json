@@ -1,0 +1,35 @@
+{
+  "title": "Depois do return",
+  "concept": "o defer roda entre gravar o resultado e devolvê-lo",
+  "kind": "predict",
+  "summary": "Duas funções devolvem 21 e adiam uma conta que dobra `r`. Numa, `r` é o nome do resultado; na outra, uma variável comum. Diga o que o programa imprime.",
+  "hints": [
+    "Um `return` grava o resultado, roda os adiados e só depois volta. Em qual das duas o adiado mexe no que foi gravado?",
+    "Na segunda, `return r` copia o valor de `r` para o resultado. O que acontece com `r` depois disso ainda importa?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "nenhuma",
+        "label": "`21 21`"
+      },
+      {
+        "id": "as-duas",
+        "label": "`42 42`"
+      },
+      {
+        "id": "com-nome",
+        "label": "`42 21`"
+      },
+      {
+        "id": "sem-nome",
+        "label": "`21 42`"
+      }
+    ],
+    "answer": "com-nome",
+    "expect": {
+      "output": "42 21\n"
+    },
+    "explanation": "O `return 21` da primeira grava 21 em `r`, que é o próprio resultado; o adiado roda em seguida, dobra `r`, e quem chamou recebe 42. Na segunda, o resultado não tem nome: o `return r` copia o 21 para ele, e o adiado dobra só a variável local, que some logo depois."
+  }
+}

@@ -19,6 +19,19 @@ A declaração `type Livro struct { ... }` cria o tipo, e cada linha dentro dela
 
 A regra da maiúscula do primeiro capítulo vale também para os campos: `Titulo` pode ser usado de fora do pacote, e um campo chamado `titulo` só de dentro. Os exemplos deste capítulo usam maiúsculas porque é o que você vai ver na maior parte dos tipos de bibliotecas.
 
+No código dos outros, é comum haver um texto entre crases depois do tipo de um campo. É uma **tag**:
+
+```go
+type Livro struct {
+	Titulo  string `json:"titulo"`
+	Paginas int    `json:"paginas"`
+}
+
+fmt.Println(Livro{Titulo: "Vidas Secas", Paginas: 176})
+```
+
+O compilador guarda a tag junto do campo e não faz nada com ela. Quem a lê, com o programa rodando, são pacotes como o `encoding/json`, que usa aquele nome no arquivo no lugar de `Titulo`. O capítulo sobre ler e escrever mostra o uso.
+
 ## Literais e valor zero
 
 Num literal com os nomes dos campos, a ordem não importa, e os campos que ficam de fora recebem o valor zero do seu tipo. Uma variável declarada sem valor é uma struct com todos os campos no valor zero:
@@ -105,6 +118,10 @@ fmt.Println(f.Pessoa.Email)
 
 O campo embutido tem como nome o nome do tipo: `f.Pessoa` é a struct inteira, e `f.Nome` é um atalho para `f.Pessoa.Nome`. Se a struct de fora tiver um campo com o mesmo nome de um campo promovido, o de fora vence, e o de dentro continua acessível pelo caminho completo.
 
+```figure method-promotion
+Onde o Go procura cada nome: primeiro na struct de fora, depois nas embutidas.
+```
+
 No literal, até o Go 1.26, o campo embutido precisava ser preenchido pelo nome do tipo, como no exemplo acima. O Go 1.27 passou a aceitar os campos promovidos direto no literal, mas só em módulos que declaram essa versão. Os exercícios deste app declaram `go 1.25`, e aqui o compilador ainda recusa:
 
 ```go,compile_fail,erro:promoted field
@@ -186,13 +203,8 @@ fmt.Println("depois:", cafe.Preco)
 
 No meio da chamada, há duas structs na memória, cada uma no seu quadro da pilha:
 
-```memoria
---- dentro de Reajusta, depois de `p.Preco += aumento`
-main
-  cafe: {Nome: café, Preco: 5}
-Reajusta
-  p: {Nome: café, Preco: 15}
-  aumento: 10
+```figure receiver-copy
+O método trabalha numa cópia, que some quando ele termina.
 ```
 
 Para um método mudar a struct original, o receptor precisa ser um **ponteiro**, escrito com um asterisco antes do tipo. O capítulo de ponteiros explica o que acontece por baixo; por enquanto, basta reconhecer a forma:
@@ -242,6 +254,8 @@ b := Botao{Rotulo: "Salvar"}
 fmt.Println(a == b)
 ```
 
+Um campo de interface, assunto do próximo capítulo, escapa dessa conferência, porque o compilador não sabe o que vai estar lá dentro. O `==` compila, e, se os dois lados guardarem ali um valor sem comparação, o programa entra em pânico ao chegar à linha.
+
 ## Structs na memória
 
 Os campos de uma struct ficam lado a lado na memória, na ordem em que foram declarados. Mas não necessariamente colados: o processador lê mais rápido um número de 8 bytes que começa num endereço múltiplo de 8, e o compilador insere bytes vazios, o **preenchimento**, para deixar cada campo alinhado. Por isso a ordem dos campos muda o tamanho da struct:
@@ -262,21 +276,13 @@ type Compacta struct {
 fmt.Println(unsafe.Sizeof(Espalhada{}), unsafe.Sizeof(Compacta{}))
 ```
 
-Os mesmos três campos ocupam 24 bytes numa ordem e 16 na outra. Cada `bool` ocupa um byte, e o `int64` precisa começar num múltiplo de 8:
+Os mesmos três campos ocupam 24 bytes numa ordem e 16 na outra. Na primeira, o `Ativo` sozinho deixa 7 bytes vazios antes do `Saldo`, e o `Pausado` deixa mais 7 no fim, porque o tamanho da struct inteira também é arredondado para um múltiplo de 8: assim, numa lista de structs, a próxima também começa alinhada. Na segunda, os dois `bool` dividem a mesma sobra.
 
-```alinhamento
---- Espalhada
-Ativo: bool 1
-Saldo: int64 8
-Pausado: bool 1
+A regra vale para qualquer tipo. Um número ou um `bool` começa num múltiplo do próprio tamanho: 4 para um `int32`, 1 para um `bool`, que cabe em qualquer lugar. E a struct inteira segue o mais exigente dos seus campos. Se o maior deles é um `int32`, tudo gira em torno de 4, e não de 8. Aqui está a mesma struct com um campo a mais, um `Nivel` de 4 bytes:
 
---- Compacta
-Saldo: int64 8
-Ativo: bool 1
-Pausado: bool 1
+```figure struct-padding
+Mude a ordem dos campos e veja onde o Go põe bytes vazios.
 ```
-
-Na primeira, o `Ativo` sozinho deixa 7 bytes vazios antes do `Saldo`, e o `Pausado` deixa mais 7 no fim, porque o tamanho da struct inteira também é arredondado para um múltiplo de 8: assim, numa lista de structs, a próxima também começa alinhada. Na segunda, os dois `bool` dividem a mesma sobra.
 
 O `unsafe.Sizeof` é calculado pelo compilador e só serve para olhar. Na prática, a regra é escrever os campos na ordem que deixa o código mais claro e só reorganizá-los, do maior para o menor, quando milhões de cópias da struct vão para a memória e a medição mostra que vale a pena.
 

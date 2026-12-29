@@ -1,0 +1,35 @@
+{
+  "title": "The whole bucket",
+  "concept": "only the first n bytes of the bucket belong to the last read",
+  "kind": "predict",
+  "summary": "The text `abcdef` is read with a 4-byte bucket, and the program prints the **whole** bucket after each read. Say what shows up on the screen.",
+  "hints": [
+    "The second read brings 2 bytes. Which slots do they land in, and what was in the other two?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "so-dois",
+        "label": "`abcd` and `ef`"
+      },
+      {
+        "id": "resto",
+        "label": "`abcd` and `efcd`"
+      },
+      {
+        "id": "tudo",
+        "label": "`abcd` and `abcdef`"
+      },
+      {
+        "id": "fim",
+        "label": "`abcd` and `cdef`"
+      }
+    ],
+    "answer": "resto",
+    "expect": {
+      "output": "abcd\nefcd\n"
+    },
+    "explanation": "The second read wrote `ef` into the first two slots and returned `n` equal to 2. The other two kept the `cd` of the first read, because `Read` doesn't clean the bucket. With `n, _ := r.Read(b)` and `string(b[:n])`, only `ef` would come out."
+  },
+  "file": "old_bucket"
+}

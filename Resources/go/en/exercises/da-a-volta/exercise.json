@@ -1,0 +1,35 @@
+{
+  "title": "Past the limit",
+  "concept": "an integer that goes past its limit wraps around",
+  "kind": "predict",
+  "summary": "Two sums don't fit in the variable's type, one unsigned and one signed. Say what the program prints.",
+  "hints": [
+    "Eight bits hold 256 values. What is left of 290 and of 200 when the excess is lost? And how does `int8` read the first bit?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "volta",
+        "label": "`34 -56`"
+      },
+      {
+        "id": "soma",
+        "label": "`290 200`"
+      },
+      {
+        "id": "limite",
+        "label": "`255 127`, because each one stops at its limit"
+      },
+      {
+        "id": "panico",
+        "label": "Nothing: the first sum panics"
+      }
+    ],
+    "answer": "volta",
+    "expect": {
+      "output": "34 -56\n"
+    },
+    "explanation": "In the `uint8`, 290 needs a ninth bit, which is lost: 290 - 256 = 34. In the `int8`, 200 fits in the eight bits, but the first of them is worth -128: the same bits as 200 are read as 200 - 256 = -56. Go doesn't stop at the limit and doesn't panic."
+  },
+  "file": "wraps_around"
+}

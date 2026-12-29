@@ -52,7 +52,15 @@ $ go run .               # compiles into a temporary place and runs it right awa
 Hello, Gopher!
 ```
 
+`go build` works in four stages. First it reads the text and checks the **syntax**: the braces, the parentheses, the form of each statement. Then it checks the **names and types**: whether each name exists and is used, and whether the values fit together. Only then does it generate the **machine code**, one package at a time. Finally, **linking** joins your code, the code of the packages it uses and Go's own code into a single file.
+
+```figure build-pipeline
+Pick a program and see at which stage it stops, or what goes into the executable.
+```
+
 Compiling first has two consequences you will feel all the time. The first is speed: the compiled program runs with nothing in between, and is usually much faster than the same program in an interpreted language. The second is that many errors show up **before** the program runs. A function called with the wrong type of argument never gets to execute: the compiler rejects the program and tells you where the problem is.
+
+And the build is fast because the language helps. An unused `import` is an error, and two packages can't import each other. So each package is compiled only once, after the ones it imports, and the result goes into a cache, so that what hasn't changed isn't done again. On a Mac with an Apple chip, compiling the "Hello" from scratch, with the 57 packages of the standard library it ends up using, took 2.4 seconds. With the cache, 0.07.
 
 The executable carries a small *runtime* with it, the Go code that takes care of the garbage collector and the goroutines. That is why a "hello world" in Go takes about 2 MB, but it is also why it runs on any Mac with the same architecture without installing anything.
 
@@ -118,7 +126,7 @@ func Double(n int) int {
 
 All Go code in the world looks the same, because there is a tool, `gofmt`, that decides the formatting: tabs for indentation, the opening brace on the same line, spaces around operators according to precedence. There is no arguing about style, and you read the code of any project as if it were your own.
 
-The brace on the same line is not just style: Go inserts semicolons automatically at the end of certain lines, and a brace alone on the next line becomes a syntax error.
+The brace on the same line is not just style. In Go, as in C, statements end with a semicolon, but the compiler is the one that writes them. At the end of a line, it puts a `;` if the last symbol there is a name, a number, a text, one of the words `break`, `continue`, `fallthrough` and `return`, or one of these signs: `++`, `--`, `)`, `]` and `}`. The line `func main()` ends in `)`. With the brace below it, the function ends before it starts:
 
 ```go,compile_fail,erro:syntax error
 package main
@@ -129,6 +137,12 @@ func main()
 {
 	fmt.Println("brace on the wrong line")
 }
+```
+
+The same rule explains two other stumbles that come back in the next chapters: the `else` has to stay on the line of the closing brace, and a list written over several lines needs a comma after the last item too.
+
+```figure semicolon-insertion
+Where Go puts the semicolons you don't write.
 ```
 
 Next to `gofmt` there is `go vet`, which looks for mistakes that compile but are almost certainly wrong, like a `Printf` with the wrong number of arguments. In this app, `go vet` runs with every program, and what it finds shows up as a warning.

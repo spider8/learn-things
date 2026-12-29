@@ -77,6 +77,10 @@ fmt.Println()
 
 No `for` de três partes, o `continue` ainda roda a última parte: o `i++` acontece, e o laço não fica preso no mesmo número.
 
+```figure for-anatomy
+O caminho de cada volta, e para onde o `continue` e o `break` pulam.
+```
+
 O `continue` funciona bem como o "sair cedo" do capítulo de condicionais, só que para uma volta: os casos que não interessam são descartados no topo, e o trabalho de verdade fica no fim do corpo, sem recuo.
 
 ## Laços dentro de laços
@@ -127,7 +131,7 @@ fmt.Println()
 
 Quando o número da volta não interessa, a variável pode ficar de fora, como no segundo laço. O `i` tem o tipo do número que vem depois do `range`: com `range 4`, é um `int`.
 
-O `range` também percorre slices, mapas, canais e certas funções, que vêm em capítulos próprios. O mais comum deles, por enquanto, é o texto.
+O `range` também percorre slices, mapas e canais, que vêm em capítulos próprios, e até funções escritas para isso, assunto do capítulo de iteradores. O mais comum, por enquanto, é o texto.
 
 ## Percorrer um texto
 
@@ -141,6 +145,10 @@ fmt.Println()
 ```
 
 O `é` de "pé" começa na posição `1` e ocupa também a `2`, e por isso a posição seguinte é a `3`. A runa sempre vem inteira.
+
+```figure range-over-string
+O mesmo texto percorrido de byte em byte e de runa em runa.
+```
 
 Quando só a runa interessa, troque a posição por `_`. Uma variável declarada no `for` e nunca usada é erro, como qualquer outra:
 
@@ -172,5 +180,9 @@ fmt.Println(primeira())
 ```
 
 Hoje o programa imprime `0`: a closure guardou o `i` da primeira volta, que nunca mudou. Até o Go 1.21, ele imprimia `3`, o valor da variável única depois da última volta. Era um dos erros mais comuns da linguagem, principalmente com goroutines criadas dentro de laços, e a mudança veio para eliminá-lo.
+
+```figure loop-variable
+Duas funções e o `i` que cada uma guardou, na regra nova e na antiga.
+```
 
 A regra vale de acordo com a versão declarada no `go.mod` do módulo, e não com a versão do compilador instalado. Os módulos dos exercícios deste app declaram `go 1.25`, e todo projeto novo começa com uma versão recente. Mas, ao ler código antigo, lembre que ele pode ter sido escrito com a outra regra em mente, com linhas como `i := i` dentro do laço, que hoje não fazem diferença.

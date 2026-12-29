@@ -77,6 +77,10 @@ fmt.Println()
 
 In the three-part `for`, `continue` still runs the last part: the `i++` happens, and the loop doesn't get stuck on the same number.
 
+```figure for-anatomy
+The path of each iteration, and where `continue` and `break` jump to.
+```
+
 `continue` works well as the "return early" from the chapter on conditionals, only for one iteration: the cases you don't care about are discarded at the top, and the real work stays at the end of the body, with no indentation.
 
 ## Loops inside loops
@@ -127,7 +131,7 @@ fmt.Println()
 
 When the iteration number doesn't matter, you can leave the variable out, as in the second loop. `i` has the type of the number after `range`: with `range 4`, it is an `int`.
 
-`range` also walks over slices, maps, channels and certain functions, which come in chapters of their own. The most common one, for now, is text.
+`range` also walks over slices, maps and channels, which come in chapters of their own, and even over functions written for it, the topic of the chapter on iterators. The most common one, for now, is text.
 
 ## Walking through a string
 
@@ -141,6 +145,10 @@ fmt.Println()
 ```
 
 The `é` in "café" starts at position `3` and also takes `4`, which is why the next position is `5`. The rune always comes whole.
+
+```figure range-over-string
+The same text walked byte by byte and rune by rune.
+```
 
 When you only care about the rune, replace the position with `_`. A variable declared in the `for` and never used is an error, like any other:
 
@@ -172,5 +180,9 @@ fmt.Println(first())
 ```
 
 Today the program prints `0`: the closure kept the `i` from the first iteration, which never changed. Up to Go 1.21, it printed `3`, the value of the single variable after the last iteration. It was one of the most common mistakes in the language, especially with goroutines created inside loops, and the change came to get rid of it.
+
+```figure loop-variable
+Two functions and the `i` each one kept, under the new rule and the old one.
+```
 
 The rule follows the version declared in the module's `go.mod`, not the version of the installed compiler. The exercise modules in this app declare `go 1.25`, and every new project starts with a recent version. But when you read old code, remember that it may have been written with the other rule in mind, with lines like `i := i` inside the loop, which make no difference today.

@@ -6,7 +6,8 @@
     "exercises": [
       "ola",
       "sem-uso",
-      "import-sobrando"
+      "import-sobrando",
+      "chave-embaixo"
     ]
   },
   {
@@ -17,7 +18,8 @@
       "valor-zero",
       "recontagem",
       "media",
-      "lugares"
+      "lugares",
+      "da-a-volta"
     ]
   },
   {
@@ -39,6 +41,7 @@
       "estoque",
       "conceito",
       "escopo-do-if",
+      "total-escondido",
       "nivel-de-acesso",
       "frete"
     ]
@@ -49,8 +52,10 @@
     "summary": "Parameters and multiple results, _ to discard, named results, copies in the arguments, functions as values, defer, closures and functions that build functions.",
     "exercises": [
       "divide",
+      "soma-dos-digitos",
       "amplitude",
       "ordem-do-defer",
+      "defer-depois-do-return",
       "compoe",
       "acumulador"
     ]
@@ -85,6 +90,7 @@
     "summary": "Method contracts satisfied without declaring anything, small interfaces like Stringer and Writer, type assertions and type switches, any, the nil interface and where each interface should live.",
     "exercises": [
       "assinatura-errada",
+      "copia-na-interface",
       "moeda",
       "para-texto",
       "assercao-sem-ok",
@@ -100,7 +106,10 @@
       "erro-ignorado",
       "retorno-faltando",
       "porta",
-      "tentar-de-novo"
+      "campo-vazio",
+      "tentar-de-novo",
+      "proteger",
+      "erro-que-nao-e-nil"
     ]
   },
   {
@@ -112,7 +121,9 @@
       "append-compartilhado",
       "pares",
       "guardar-o-append",
-      "inverter"
+      "limite-da-fatia",
+      "inverter",
+      "remover"
     ]
   },
   {
@@ -148,6 +159,18 @@
       "ordem-do-init",
       "slug",
       "bissexto"
+    ]
+  },
+  {
+    "id": "leitura-e-escrita",
+    "title": "Reading and writing",
+    "summary": "io.Reader and io.Writer, the bucket of Read and io.EOF, lines with bufio.Scanner, files with defer Close, the Flush of whoever writes and structs as JSON with tags.",
+    "exercises": [
+      "balde-velho",
+      "quantos-bytes",
+      "linhas-cheias",
+      "escritor-torto",
+      "ficha-json"
     ]
   },
   {

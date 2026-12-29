@@ -1,0 +1,12 @@
+{
+  "title": "The book's card",
+  "concept": "tags, Unmarshal and checking what came",
+  "kind": "write",
+  "summary": "A bookstore sends cards like this: `{\"title\": \"Dune\", \"page_count\": 412}`. Implement `ReadBook`, and change whatever the struct needs for both fields to arrive.\n\n- Malformed JSON, or a value of the wrong type, returns an empty `Book` and the error.\n- A card without a title is an error too, with the text `book without a title`.\n- Missing pages are not an error: the field stays at zero.",
+  "hints": [
+    "`json.Unmarshal` takes the bytes and the address of the struct: `&b`.",
+    "`page_count` doesn't look like `Pages`. What connects the two is the tag `` `json:\"page_count\"` ``.",
+    "The package doesn't complain about a missing field. Checking that the title came is up to you, after `Unmarshal`."
+  ],
+  "file": "json_card"
+}

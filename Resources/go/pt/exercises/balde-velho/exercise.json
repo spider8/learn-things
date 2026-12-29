@@ -1,0 +1,34 @@
+{
+  "title": "O balde inteiro",
+  "concept": "só os n primeiros bytes do balde são da última leitura",
+  "kind": "predict",
+  "summary": "O texto `abcdef` é lido com um balde de 4 bytes, e o programa imprime o balde **inteiro** depois de cada leitura. Diga o que sai na tela.",
+  "hints": [
+    "A segunda leitura traz 2 bytes. Em que casas eles caem, e o que havia nas outras duas?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "so-dois",
+        "label": "`abcd` e `ef`"
+      },
+      {
+        "id": "resto",
+        "label": "`abcd` e `efcd`"
+      },
+      {
+        "id": "tudo",
+        "label": "`abcd` e `abcdef`"
+      },
+      {
+        "id": "fim",
+        "label": "`abcd` e `cdef`"
+      }
+    ],
+    "answer": "resto",
+    "expect": {
+      "output": "abcd\nefcd\n"
+    },
+    "explanation": "A segunda leitura escreveu `ef` nas duas primeiras casas e devolveu `n` igual a 2. Nas outras duas ficou o `cd` da primeira leitura, porque o `Read` não limpa o balde. Com `n, _ := r.Read(b)` e `string(b[:n])`, sairia só `ef`."
+  }
+}

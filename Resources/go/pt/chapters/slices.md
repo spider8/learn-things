@@ -77,6 +77,10 @@ heap
 
 A capacidade de `meio` é 3, e não 2: ela vai do começo da janela até o fim do array por baixo. Por isso `meio[:3]` é válido, e volta a mostrar o 10.
 
+```figure slice-window
+Arraste as bordas da fatia. `len` é a janela; `cap` vai até o fim do array.
+```
+
 ## make e o valor zero
 
 Para criar uma slice de um tamanho conhecido, use `make`, com o comprimento e, se quiser, a capacidade:
@@ -100,6 +104,8 @@ nomes = append(nomes, "Ana")
 fmt.Println(nomes)
 ```
 
+Um literal vazio, `[]int{}`, também tem comprimento 0 e se comporta igual, mas não é `nil`: compará-lo com `nil` dá `false`. Por isso, para saber se uma slice está vazia, pergunte `len(s) == 0`, que vale para as duas.
+
 ## append
 
 O `append` acrescenta elementos no fim e devolve a slice resultante. Sempre guarde o resultado, normalmente na mesma variável:
@@ -113,7 +119,11 @@ pilha = append(pilha, outra...)
 fmt.Println(pilha)
 ```
 
-O que o `append` faz depende da capacidade. Se ainda cabe, ele escreve no mesmo array e devolve uma slice mais comprida sobre ele. Se não cabe, aloca um array maior (o dobro, enquanto a slice é pequena; as grandes crescem em passos menores), copia tudo para lá e devolve uma slice sobre o array novo. O array velho fica para o coletor de lixo.
+O que o `append` faz depende da capacidade. Se ainda cabe, ele escreve no mesmo array e devolve uma slice mais comprida sobre ele. Se não cabe, aloca um array maior, copia tudo para lá e devolve uma slice sobre o array novo. O array velho fica para o coletor de lixo, se mais ninguém aponta para ele.
+
+```figure slice-append
+Aperte o botão até faltar espaço: o cabeçalho passa a apontar para um array novo.
+```
 
 ```go
 x := []int{1, 2, 3}
@@ -122,17 +132,17 @@ y[0] = 100
 fmt.Println(x, y, cap(x), cap(y))
 ```
 
-```memoria
---- depois de y := append(x, 4): não cabia, array novo
-main
-  x: -> a  len 3, cap 3
-  y: -> b  len 4, cap 6
-heap
-  a: [1 2 3]
-  b: [100 2 3 4 · ·]
+Aqui `x` tinha capacidade 3, o `append` precisou de um array novo, e mudar `y[0]` não afeta `x`.
+
+Trocar de array custa uma cópia inteira, e por isso o array novo vem com folga. Até 256 elementos a capacidade dobra; daí em diante o passo encolhe aos poucos, até perto de 1,25 vez, e o resultado é arredondado para um dos tamanhos de bloco que o alocador tem. Num laço que começa de uma slice `nil`, as capacidades são 4, 8, 16, 32, 64, 128, 256, 512, 848 e 1280 (1, 2 e 4 no começo, se a slice sai da função). Mil `append` usam dez arrays e copiam 1.868 elementos, menos de dois por elemento: por isso ele é barato em média, e caro numa chamada azarada.
+
+```figure append-growth
+A capacidade cresce em degraus, e o total copiado fica em poucas cópias por elemento.
 ```
 
-Aqui `x` tinha capacidade 3, o `append` precisou de um array novo, e mudar `y[0]` não afeta `x`. Agora o caso perigoso: quando sobra capacidade, duas slices criadas com `append` a partir da mesma base escrevem no **mesmo lugar**:
+Esses números são do Go 1.27 e mudam entre versões; conte com os degraus, e não com os valores. Quando você já sabe quantos elementos vêm, `make([]int, 0, 1000)` reserva tudo de uma vez: nenhuma troca, nenhuma cópia, e o mesmo laço leva metade do tempo.
+
+Agora o caso perigoso: quando sobra capacidade, duas slices criadas com `append` a partir da mesma base escrevem no **mesmo lugar**:
 
 ```go
 base := make([]int, 3, 5)
@@ -141,14 +151,8 @@ b := append(base, 9)
 fmt.Println(a, b)
 ```
 
-```memoria
---- depois dos dois append: cabia, o mesmo array
-main
-  base: -> a  len 3, cap 5
-  a: -> a  len 4, cap 5
-  b: -> a  len 4, cap 5
-heap
-  a: [0 0 0 9 ·]
+```figure shared-append
+Dois `append` na mesma base: quando sobra lugar, o segundo escreve por cima do primeiro.
 ```
 
 O segundo `append` escreveu 9 na mesma posição em que o primeiro tinha escrito 4. A regra que evita isso: depois de `append`, use só a slice que ele devolveu, e não a original.
@@ -195,6 +199,23 @@ for i := range precos {
 }
 fmt.Println(precos)
 ```
+
+A expressão depois do `range` é calculada uma vez só, antes da primeira volta. Com uma slice, o que se guarda é o cabeçalho: o número de voltas é o comprimento do começo, mesmo que o corpo faça `append`, e os elementos mudados no caminho aparecem. Com um array, o que se guarda é uma cópia dele inteiro, e as mudanças não aparecem:
+
+```go
+array := [3]int{1, 2, 3}
+for _, n := range array {
+	array[2] = 10
+	fmt.Print(n, " ")
+}
+slice := []int{1, 2, 3}
+for _, n := range slice {
+	slice[2] = 10
+	fmt.Print(n, " ")
+}
+```
+
+O array dá `1 2 3`, e a slice, `1 2 10`.
 
 ## Funções com número variável de argumentos
 
@@ -261,6 +282,18 @@ ordenada := slices.Clone(v)
 slices.Sort(ordenada)
 fmt.Println(v, ordenada, slices.Max(v))
 ```
+
+O `slices.Clone` também resolve um problema de memória. Um pedaço pequeno aponta para o array inteiro, e enquanto o pedaço existir o array inteiro fica na memória. Uma função que lê um arquivo de 50 MB e devolve `dados[:3]` prende os 50 MB por causa de três bytes; se devolver `slices.Clone(dados[:3])`, o coletor libera o resto. Textos funcionam do mesmo jeito, e para eles existe `strings.Clone`.
+
+Para tirar elementos do meio, `slices.Delete(s, i, j)` puxa os que vêm depois para a esquerda e devolve a slice mais curta. Ela trabalha no próprio array, e zera os lugares que sobram no fim:
+
+```go
+letras := []string{"a", "b", "c", "d", "e"}
+menor := slices.Delete(letras, 1, 2)
+fmt.Printf("%q\n%q\n", menor, letras)
+```
+
+Em código mais antigo aparece `append(letras[:1], letras[2:]...)`, que faz a mesma mudança sem zerar a sobra: o `"e"` ficaria repetido no fim do array. Nos dois jeitos, quem ainda usa `letras` vê a lista mexida. Se a original tem de ficar intacta, clone antes.
 
 ## Slices de slices
 

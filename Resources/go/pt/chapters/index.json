@@ -6,7 +6,8 @@
     "exercises": [
       "ola",
       "sem-uso",
-      "import-sobrando"
+      "import-sobrando",
+      "chave-embaixo"
     ]
   },
   {
@@ -17,7 +18,8 @@
       "valor-zero",
       "recontagem",
       "media",
-      "lugares"
+      "lugares",
+      "da-a-volta"
     ]
   },
   {
@@ -39,6 +41,7 @@
       "estoque",
       "conceito",
       "escopo-do-if",
+      "total-escondido",
       "nivel-de-acesso",
       "frete"
     ]
@@ -49,8 +52,10 @@
     "summary": "Parâmetros e vários resultados, o _ para descartar, retornos com nome, cópias nos argumentos, funções como valores, defer, closures e funções que fabricam funções.",
     "exercises": [
       "divide",
+      "soma-dos-digitos",
       "amplitude",
       "ordem-do-defer",
+      "defer-depois-do-return",
       "compoe",
       "acumulador"
     ]
@@ -85,6 +90,7 @@
     "summary": "Contratos de métodos satisfeitos sem declarar nada, interfaces pequenas como Stringer e Writer, asserção e switch de tipos, any, a interface nil e onde cada interface deve morar.",
     "exercises": [
       "assinatura-errada",
+      "copia-na-interface",
       "moeda",
       "para-texto",
       "assercao-sem-ok",
@@ -100,7 +106,10 @@
       "erro-ignorado",
       "retorno-faltando",
       "porta",
-      "tentar-de-novo"
+      "campo-vazio",
+      "tentar-de-novo",
+      "proteger",
+      "erro-que-nao-e-nil"
     ]
   },
   {
@@ -112,7 +121,9 @@
       "append-compartilhado",
       "pares",
       "guardar-o-append",
-      "inverter"
+      "limite-da-fatia",
+      "inverter",
+      "remover"
     ]
   },
   {
@@ -148,6 +159,18 @@
       "ordem-do-init",
       "slug",
       "bissexto"
+    ]
+  },
+  {
+    "id": "leitura-e-escrita",
+    "title": "Ler e escrever",
+    "summary": "io.Reader e io.Writer, o balde do Read e o io.EOF, linhas com bufio.Scanner, arquivos com defer Close, o Flush de quem escreve e structs em JSON com tags.",
+    "exercises": [
+      "balde-velho",
+      "quantos-bytes",
+      "linhas-cheias",
+      "escritor-torto",
+      "ficha-json"
     ]
   },
   {
