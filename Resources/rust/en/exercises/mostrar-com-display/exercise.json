@@ -1,0 +1,36 @@
+{
+  "title": "Where does to_string come from?",
+  "concept": "Display, Debug and the implementation for everyone",
+  "kind": "predict",
+  "summary": "`Degrees` has a `Display` written by hand and a `Debug` from the `derive`. What does each one show?",
+  "hints": [
+    "`impl<T: Display> ToString for T`: which format does `to_string()` use?",
+    "The `Debug` from the `derive` shows the name of the type and the value of the field."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`Degrees(21.5) | Degrees(21.5)`"
+      },
+      {
+        "id": "1",
+        "label": "`21.5 °C | 21.5 °C`"
+      },
+      {
+        "id": "2",
+        "label": "`21.5 °C | Degrees(21.5)`"
+      },
+      {
+        "id": "3",
+        "label": "Does not compile: `ToString` is not implemented"
+      }
+    ],
+    "answer": "2",
+    "expect": {
+      "output": "21.5 °C | Degrees(21.5)\n"
+    },
+    "explanation": "Nobody wrote a `to_string()` for `Degrees`, and it exists: the standard library implements `ToString` for every type that has `Display`, and the method returns the text that `Display` produces. `{:?}`, on the other hand, asks for `Debug`, which came from the `derive` and shows the name of the type with the field inside. They are two traits, and implementing one does not change the other."
+  },
+  "file": "two_formats"
+}

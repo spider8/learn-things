@@ -1,6 +1,6 @@
 ## Why Rust
 
-Rust is a systems language: it compiles to machine code, has no garbage collector, and gives you control over where each value lives in memory, like C and C++. The difference is in what the compiler checks. Before it produces an executable, it proves that the program never reads memory that has already been freed, never writes to memory that another part of the code is reading, and never shares data between threads in a way that causes a data race. These are the causes of most security bugs in software written in C and C++, and in Rust they become compile errors. The exception is code marked `unsafe`, where the responsibility moves to whoever writes it; that is left for the last chapter.
+Rust is a systems language: it compiles to machine code, has no garbage collector, and gives you control over where each value lives in memory, like C and C++. The difference is in what the compiler checks. Before it produces an executable, it proves that the program never reads memory that has already been freed, never writes to memory that another part of the code is reading, and never shares data between threads in a way that causes a data race. This matters because memory errors are around 70% of the serious security bugs in Chromium, a browser written mostly in C++, and half of those are uses of memory that had already been freed. In Rust that kind of error does not compile, and an index out of bounds, which can only be found at runtime, stops the program instead of reading someone else's memory. The exception is code marked `unsafe`, where the responsibility moves to whoever writes it; that is left for the last chapter.
 
 Version 1.0 came out in 2015, born at Mozilla. Today the language is maintained by an open community and by the Rust Foundation, and it shows up where memory bugs are expensive: browsers, the Linux kernel, Android, cloud services, and command-line tools you may already use.
 
@@ -30,6 +30,14 @@ $ ./main
 Hello, Rust!
 ```
 
+The work is done in stages, and each one only gets what the previous one accepted. First it reads the text and checks the syntax; then it finds out what each name and each macro means, checks the types and checks who owns each value. Only then does it generate machine code, with the help of LLVM, the same generator the `clang` compiler uses for C, and one last program, the *linker*, puts everything together in a single file.
+
+```figure compile-pipeline
+Each error shows up at the stage that finds it. Fix the three and see how far the program gets.
+```
+
+That is why it is normal to fix one error and see another one appear that was there all along.
+
 Day to day, hardly anyone calls `rustc` directly. That job belongs to **Cargo**, the project manager that ships with Rust: it creates the folder structure, downloads dependencies (the *crates*), compiles, and runs the tests.
 
 ```console
@@ -42,7 +50,9 @@ $ cargo run
 Hello, world!
 ```
 
-`cargo new` generates a `Cargo.toml`, which describes the project, and a `src/main.rs` with a ready-made `main`. `cargo run` compiles in debug mode and runs the program. To measure performance, use `cargo run --release`, which optimizes the code.
+`cargo new` generates a `Cargo.toml`, which describes the project, and a `src/main.rs` with a ready-made `main`. `cargo run` compiles in debug mode and runs the program.
+
+There are two modes. Debug compiles quickly, does not optimize, and checks whether integer arithmetic overflows; the executable goes to `target/debug`. Release, with `cargo run --release`, takes longer to compile, optimizes, does not check for overflow, and writes to `target/release`: that is the one to measure performance with. There is also `cargo check`, which stops before generating machine code. Since that is the slowest stage, it is what you use while writing, just to see the errors.
 
 `Cargo.toml` also states the project's **edition**. Editions are versions of the language that can change details of the syntax without breaking old code: each crate picks its own, and crates from different editions work together. The latest is 2024, and that is the edition the app compiles everything with.
 
@@ -67,10 +77,13 @@ let name = "Ana";
 println!("pi to two decimal places: {pi:.2}");
 println!("[{name:>6}] right-aligned in 6 columns");
 println!("[{name:<6}] left-aligned");
+println!("[{pi:*>8.2}] with asterisks in the space left over");
 println!("{:?}", (1, "two", 3.0));
 ```
 
-`{:?}` uses debug formatting, which works with tuples, lists, and many other types that `{}` does not know how to show. You will see it a lot.
+The parts of the format have a fixed order, and all of them are optional: the character that fills, the alignment (`<`, `^` for the center or `>`), the width, a dot with the number of decimal places and the type. So `{pi:*>8.2}` reads as "fill with `*`, to the right, in 8 columns, with 2 decimal places", and gives `****3.14`.
+
+The type changes how the value is written: `x` shows an integer in hexadecimal and `b` in binary. `?` uses debug formatting, which works with tuples, lists, and many other types that `{}` does not know how to show. You will see it a lot.
 
 The `format!` macro takes the same placeholders, but instead of printing, it returns the assembled text as a `String`. It is what you use when the text is the result of a function:
 
@@ -96,10 +109,9 @@ fn main() {
 
 The message always has the same anatomy:
 
-- The first line says what went wrong: `` cannot find macro `prinltn` in this scope ``, that is, there is no macro with that name here.
-- The `-->` arrow says where: file, line, and column.
-- Below it comes the snippet of code with the spot underlined. When there are labels, they explain the role of each underlined part.
-- Finally, `help:` suggests a fix. Here the compiler noticed that a macro with a similar name exists, `println`, and shows the line already corrected.
+```figure error-anatomy
+Tap each part of the message.
+```
 
 Many errors come with a code, like `E0382`. The command `rustc --explain E0382` shows a long explanation with examples; in the app, that explanation opens with one click on the error card itself, and the most common errors also have a short plain-language summary.
 

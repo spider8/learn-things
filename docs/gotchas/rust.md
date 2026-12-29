@@ -39,6 +39,15 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `Diagnostic.resolvingLinks` os troca por links comuns; sem isso apareciam os colchetes.
 - **O Clippy não roda o programa.** `RustRunner.clippy` devolve `process` nil mesmo quando dá certo; um
   processo fingido fazia o Rascunho dizer "rodou em 0 ms".
+- **Um `f64` como chave de `HashMap` dá E0277 já no `insert`.** O E0599 ("method cannot be called due to
+  unsatisfied trait bounds") só aparece quando a primeira chamada é o `get`.
+- **A ordem dos campos na memória se mede, não se deduz.** Para `{ a: u8, b: u64, c: u8 }`, este rustc põe
+  `b` em 0 e os `u8` na ordem escrita, `a` em 8 e `c` em 9. O `RustBasicsFigureTests` confere as seis ordens
+  com `offset_of!`; se um rustc novo mudar, é ele que avisa.
+- **Um `;` a menos não esconde os erros seguintes**: o rustc se recupera e segue. Um `)` a menos esconde, e é
+  ele que serve para mostrar que a etapa seguinte não rodou (`compile-pipeline`).
+- **`dyn PartialOrd` não existe** (E0393: a trait recebe o próprio tipo como parâmetro). Um exemplo que compara
+  genérico com `dyn` precisa de outra trait.
 
 ## Testes do pacote
 
@@ -82,6 +91,12 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **`-test` grava o progresso num arquivo temporário** (`LearnResources.testProgressURL`), por
   isso cada foto feita com ele começa de zero exercícios resolvidos, e a barra lateral mostra
   "0 de …" mesmo com progresso salvo. Não é perda de progresso.
+- **`lineLimit(3, reservesSpace: true)` não reserva nada para um texto vazio.** Ponha embaixo, escondido, o maior
+  texto que o lugar vai receber (`WrappedOutput`, na figura do `?`).
+- **O programa de uma figura também tem idioma.** As figuras em inglês mostravam `String::from("oi")`, porque só os
+  nomes passavam pelo `lang.t`. Textos entre aspas entram junto; o teste das figuras roda nos dois idiomas.
+- **Os arquivos de figuras deste curso dividem um módulo.** Um nome comum (`LinkArrow`, `CodeText`) pode já
+  existir em outro arquivo: procure antes de criar. O que várias figuras usam está em `BasicsKit.swift`.
 
 ## Conteúdo
 
@@ -166,6 +181,11 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   recusa avisos.
 - **Desenho de memória ao lado de código tem de ser daquele código.** Um desenho mostrava
   `dados` no heap e o exemplo usava um array, que fica na pilha.
+- **Negrito e itálico na mesma linha confundem o `portugueseHasNoEnglish`.** Ele tira o `*itálico*` por pares de
+  asteriscos, e os do `**negrito**` desencontram os pares: a mensagem do rustc citada depois conta como inglês
+  esquecido. Separe os dois em parágrafos.
+- **Um `while n >= 0` com `n: u32` compila**, com o aviso `unused_comparisons`, e por isso não serve de arquivo
+  inicial de um Faça compilar. `contagem-ate-zero` parte de `while i`, que é E0308, e o `n >= 0` ficou nas dicas.
 
 ## Dois idiomas
 

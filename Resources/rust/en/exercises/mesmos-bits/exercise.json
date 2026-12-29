@@ -1,0 +1,36 @@
+{
+  "title": "The same eight bits",
+  "concept": "as between integers of the same size",
+  "kind": "predict",
+  "summary": "`as` changes the type without changing the bits. What shows up?",
+  "hints": [
+    "An `i8` goes from -128 to 127. Which number does it read when the first bit is 1?",
+    "Between two 8-bit types, add or subtract 256 until the number fits."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`-56 255`"
+      },
+      {
+        "id": "1",
+        "label": "`127 0`"
+      },
+      {
+        "id": "2",
+        "label": "`200 -1`"
+      },
+      {
+        "id": "3",
+        "label": "Does not compile: 200 does not fit in an `i8`"
+      }
+    ],
+    "answer": "0",
+    "expect": {
+      "output": "-56 255\n"
+    },
+    "explanation": "A `u8` and an `i8` have the same 8 bits, and `as` between them touches none of them. What changes is the weight of the first one: in a `u8` it is worth 128, in an `i8` it is worth -128. So 200 becomes 200 - 256 = -56, and -1, which has all eight bits on, becomes 255. Picking `127 0` expects the value to stop at the limit, which is what `as` does from an `f64`, and not between integers. And it refuses nothing: to get an error when the number does not fit, use `try_from`."
+  },
+  "file": "same_bits"
+}

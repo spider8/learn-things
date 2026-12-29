@@ -1,0 +1,35 @@
+{
+  "title": "Os mesmos oito bits",
+  "concept": "as entre inteiros do mesmo tamanho",
+  "kind": "predict",
+  "summary": "O `as` troca o tipo sem trocar os bits. O que aparece?",
+  "hints": [
+    "Um `i8` vai de -128 a 127. Que número ele lê quando o primeiro bit é 1?",
+    "Entre dois tipos de 8 bits, some ou subtraia 256 até o número caber."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`-56 255`"
+      },
+      {
+        "id": "1",
+        "label": "`127 0`"
+      },
+      {
+        "id": "2",
+        "label": "`200 -1`"
+      },
+      {
+        "id": "3",
+        "label": "Não compila: 200 não cabe num `i8`"
+      }
+    ],
+    "answer": "0",
+    "expect": {
+      "output": "-56 255\n"
+    },
+    "explanation": "Um `u8` e um `i8` têm os mesmos 8 bits, e o `as` entre eles não mexe em nenhum. O que muda é o peso do primeiro: num `u8` ele vale 128, num `i8` vale -128. Por isso 200 vira 200 - 256 = -56, e -1, que tem os oito bits ligados, vira 255. Quem marcou `127 0` esperava que o valor parasse no limite, que é o que o `as` faz a partir de um `f64`, e não entre inteiros. E ele não recusa nada: para receber um erro quando o número não cabe, use `try_from`."
+  }
+}

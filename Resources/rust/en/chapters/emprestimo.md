@@ -80,21 +80,15 @@ println!("first: {first}");
 
 `vec!` creates a `Vec`, a list that grows and that keeps its items on the heap the way a `String` keeps its characters. It gets a proper introduction in the collections chapter; here all that matters is that `push` adds an item at the end. The error is E0502, *cannot borrow `grades` as mutable because it is also borrowed as immutable*.
 
-Why would this be dangerous? When the `Vec` runs out of reserved space, `push` asks for a bigger chunk of memory, copies the items there and gives the old chunk back. If the program compiled, `first` would still point to the old chunk, which has already been freed:
+Why would this be dangerous? When the `Vec` runs out of reserved space, `push` asks for a bigger chunk of memory, copies the items there and gives the old chunk back. If the program compiled, `first` would still point to the old chunk:
 
-```memoria
---- what would happen if it compiled: after the `push`
-main
-  grades: -> b  len 4, cap 6
-  first: -> a
-heap
-  a: freed
-  b: [7 9 4 10]
+```figure push-moves-the-buffer
+`push` may move the items, and `first` would still point at the old place.
 ```
 
-The dashed red arrow is a pointer to freed memory, a *dangling pointer*. In C, reading through it sometimes works, sometimes returns garbage and sometimes crashes the program, and the result changes from one run to the next. In Rust, the program doesn't compile. The "many readers or one writer" rule is what guarantees that nobody changes a value while another part of the code is looking at it.
+A pointer to freed memory is called a *dangling pointer*. In C, reading through it sometimes works, sometimes returns garbage and sometimes crashes the program, and the result changes from one run to the next. In Rust, the program doesn't compile, even when there is room to spare and nothing would move: the rule guards against the worst case, because the capacity is only known at runtime.
 
-Two mutable references at the same time are rejected too, for the same reason:
+Two mutable references at the same time are rejected too:
 
 ```rust,compile_fail,E0499
 let mut score = String::from("0-0");
@@ -104,11 +98,27 @@ a.push_str(" (half-time)");
 b.push_str(" (full time)");
 ```
 
-That's E0499, *cannot borrow `score` as mutable more than once at a time*.
+That's E0499, *cannot borrow `score` as mutable more than once at a time*. In this program `a` and `b` point at the variable `score`, which stays put even if the text moves to another chunk, and both writes would have worked. The rule is there for the other cases. One writer can hold a pointer into the text while the other makes it grow and move to another chunk. If each one were in its own thread, both would write to the same byte at the same time, a data race. And the compiler optimizes on the strength of the rule: since nobody else touches what is behind a `&mut`, it can keep the value in a register instead of reading memory again.
+
+What the rule forbids is two writers in the **same** place. Two different fields of a struct can each have a `&mut`, because the compiler sees that they are separate. It can't see that with the items of a `Vec`: `&mut grades[0]` and `&mut grades[1]` give E0499, since an index can be any number. That is what `split_at_mut` is for. It cuts the list into two parts that don't overlap:
+
+```rust
+let mut grades = [7, 9, 4, 10];
+let (start, end) = grades.split_at_mut(2);
+start[0] = end[1];
+end[0] += 1;
+println!("{grades:?}");   // [10, 9, 5, 10]
+```
 
 ## How long a borrow lasts
 
-A borrow doesn't last until the end of the block. It lasts from the moment the reference is created until its **last use**. That's why this compiles:
+A borrow doesn't last until the end of the block. It lasts from the moment the reference is created until its **last use**:
+
+```figure borrow-lifelines
+The bar is the life of the reference: from the `&` to its last use.
+```
+
+The second program in the figure, in full, compiles:
 
 ```rust
 let mut grades = vec![7, 9, 4];
@@ -118,26 +128,28 @@ grades.push(10);              // the borrow is already over
 println!("{grades:?}");
 ```
 
-It's the same code as the E0502 example with two lines swapped. The compiler sees that `first` isn't used after the `println!` and considers the borrow over at that point. This behavior has a name, *non-lexical lifetimes*, and often the fix for a borrowing error is just that: finish using the reference before you change the value.
+It's the same code as the E0502 example with two lines swapped. This behavior has a name, *non-lexical lifetimes*, and often the fix for a borrowing error is just that: finish using the reference before you change the value.
 
 The `{grades:?}`, with a colon and a question mark, prints the whole `Vec` in debug format, `[7, 9, 4, 10]`. It works with almost every type in the standard library.
 
+Two cases stretch the bar without the last use showing in the code. The first is the loop in the figure: `for` uses the reference on every turn. The second is values that do something when they are dropped: the drop counts as a use, and the borrow goes on until the `}`. That is how it works with the lock of a `Mutex`, which you will meet in the chapter on concurrency.
+
 ## A reference can't outlive its owner
 
-The other half of the safety story is that a reference can never outlive the value it points to. A function that tries to return a reference to one of its own variables doesn't compile:
+The other half of the safety story is that a reference can never outlive the value it points to. Here `r` is born outside the block and ends up pointing to a text that only exists inside it:
 
-```rust,compile_fail,E0106
-fn greeting() -> &String {
+```rust,compile_fail,E0597
+let r;
+{
     let text = String::from("hi");
-    &text
+    r = &text;
 }
-
-fn main() {
-    println!("{}", greeting());
-}
+println!("{r}");
 ```
 
-When `greeting` returns, `text` goes out of scope and the `String` is dropped. The returned reference would point to nothing. The error is E0106, *missing lifetime specifier*, and the message talks about *lifetimes*, the subject of a later chapter. For now, the fix is the one from the previous chapter: return the whole `String`, with ownership, instead of a reference to it.
+The error is E0597, *`text` does not live long enough*. At the `}`, `text` goes out of scope and the `String` is dropped; the `println!` would read freed memory. The message shows the three lines that matter: where the borrow started, where the owner was dropped and where the reference is still used.
+
+A function that returns a reference to one of its own variables has the same flaw, because the variable ends along with the function. The number is a different one, E0515, *cannot return reference to local variable*. The fix is the one from the previous chapter: return the whole `String`, with ownership, instead of a reference to it. The chapter on lifetimes comes back to this case.
 
 ## When to use each one
 
@@ -147,6 +159,25 @@ When you write the type of a parameter, ask what the function does with the valu
 - Changes it, but the caller stays the owner? `&mut T`.
 - Stores it, returns it or consumes it? `T`, with ownership.
 
-A `&T` is `Copy`: passing the same reference to two functions copies the pointer, and it stays valid. A `&mut T` is not, because two copies of it would be two writers.
+A `&T` is `Copy`: passing the same reference to two functions copies the pointer, and it stays valid. A `&mut T` is not, because two copies of it would be two writers. Even so, you can pass a `&mut` to two functions, one after the other:
 
-And when the compiler rejects a borrow, before you reach for `.clone()`, see whether you can reorder the code so that the reference is done being used before the change. Most of the time, you can.
+```rust
+fn exclaim(text: &mut String) {
+    text.push('!');
+}
+
+fn insist(text: &mut String) {
+    exclaim(text);
+    exclaim(text);   // text is still valid
+}
+
+fn main() {
+    let mut shout = String::from("look");
+    insist(&mut shout);
+    println!("{shout}");
+}
+```
+
+When you pass `text`, Rust doesn't hand it over: it makes a new, shorter borrow out of it, as if you had written `&mut *text`, and `text` sits still until that borrow ends. This is called a *reborrow*. A plain assignment doesn't do it: `let other = text;` moves the reference, and using `text` afterwards is E0382.
+
+And when the compiler rejects a borrow, before you reach for `.clone()`, see whether you can reorder the code so that the reference is done being used before the change. Most of the time, you can. There is a famous case where you can't, and the code is right: look up a key in a map with `get_mut`, return what you found and, if there was nothing, insert. The compiler still rejects it, with E0499, and the `entry` method, from the collections chapter, does it in one line.

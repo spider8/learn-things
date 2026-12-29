@@ -1,0 +1,11 @@
+{
+  "title": "Pares sem fim",
+  "concept": "devolver impl Iterator",
+  "kind": "write",
+  "summary": "`pares` devolve um iterador com os números pares a partir do 0: `0, 2, 4, 6…`, **sem fim**. Quem chama decide quantos quer, como o `take(5)` do `main`. O retorno já está escrito; falta o corpo, que hoje devolve um iterador vazio.",
+  "hints": [
+    "Um intervalo sem o segundo lado não acaba: `(0..)` percorre 0, 1, 2, 3…",
+    "`(0..).filter(|n| n % 2 == 0)` só deixa passar os pares. `(0..).step_by(2)` anda de dois em dois.",
+    "Não é preciso saber o nome do tipo que sai: `impl Iterator<Item = u32>` já diz o que importa."
+  ]
+}

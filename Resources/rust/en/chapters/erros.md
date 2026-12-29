@@ -16,6 +16,28 @@ fn main() {
 }
 ```
 
+A panic does not drop everything on the floor. After showing the message, it **unwinds the stack**: it leaves each function, from the newest to the oldest, and drops their values, as if each one had come to its end. Memory is given back and files are closed. The `Notice` from the ownership chapter, which prints a line when it is dropped, makes it visible:
+
+```rust,should_panic
+# struct Notice(&'static str);
+# impl Drop for Notice {
+#     fn drop(&mut self) {
+#         println!("goodbye, {}", self.0);
+#     }
+# }
+fn divide(total: i32, parts: i32) -> i32 {
+    let _bill = Notice("the bill");
+    total / parts
+}
+
+fn main() {
+    let _till = Notice("the till");
+    println!("{}", divide(100, 0));
+}
+```
+
+The message talks about dividing by zero, and still `goodbye, the bill` and `goodbye, the till` show up. In the end the program exits with code 101, which is how the terminal or another program finds out. Running it with the variable `RUST_BACKTRACE=1` shows the list of calls up to the point of the panic. In a program with several threads, only the one that panicked stops, and whoever waits for it with `join` gets an `Err`. A project can also turn the cleanup off, with `panic = "abort"` in `Cargo.toml`: the executable gets smaller, and the program ends on the spot.
+
 ## Result
 
 `Result` is an enum from the standard library, with two variants, and it is in the prelude:
@@ -107,6 +129,10 @@ fn main() {
 }
 ```
 
+```figure question-mark-climbs
+On `Err`, `?` leaves the function at once and hands the error to the caller.
+```
+
 `?` only works in a function that also returns a `Result` (or an `Option`, when used on an `Option`): it needs somewhere to send the error. In `main`, which returns nothing, it does not compile:
 
 ```rust,compile_fail,E0277
@@ -128,7 +154,7 @@ fn main() -> Result<(), ParseIntError> {
 }
 ```
 
-`Ok(())` is success with no value: `()` is the empty tuple, the "nothing" that a function with no return value returns.
+`Ok(())` is success with no value: `()` is the empty tuple, the "nothing" that a function with no return value returns. With a text that is not a number, the output would be `Error: ParseIntError { kind: InvalidDigit }`, and the code, 1. Notice that this is the `{:?}` format, `Debug`, and not the `{}` one: an error type of yours that may come out of `main` needs a `Debug` that people can read.
 
 ## An error type of your own
 
@@ -168,6 +194,37 @@ fn main() {
 
 `map_err` transforms the error of a `Result` and leaves the `Ok` as it is. Here, it wraps the `ParseIntError` in the `InvalidAge` variant, and `?` then returns a `SignupError`, which is the function's error type. The traits chapter shows how to teach `?` to do that conversion by itself.
 
+## Any error will do
+
+An enum makes you list every cause. In a program that is only going to show the error and exit, that is work with no use. The standard library has a type that holds any error, `Box<dyn Error>`, and `?` converts to it by itself:
+
+```rust,playground
+use std::error::Error;
+
+fn final_price(price: &str, quantity: &str) -> Result<f64, Box<dyn Error>> {
+    let price: f64 = price.parse()?;         // ParseFloatError
+    let quantity: u32 = quantity.parse()?;   // ParseIntError
+    if quantity == 0 {
+        return Err("the quantity is zero".into());
+    }
+    Ok(price * f64::from(quantity))
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    println!("{}", final_price("2.5", "4")?);
+    for (price, quantity) in [("two", "4"), ("2.5", "x"), ("2.5", "0")] {
+        if let Err(error) = final_price(price, quantity) {
+            println!("{error}");
+        }
+    }
+    Ok(())
+}
+```
+
+Read `Box<dyn Error>` as "an error, of a type only known at run time"; the chapter on trait objects explains `dyn`. `Error` is a trait, a behavior that a type declares it has: it requires the error to know how to show itself with `{}` and with `{:?}`, and it can say which other error caused it, in the `source` method. The errors of the standard library already have it.
+
+The price is that whoever receives it no longer knows what may have gone wrong, and can only show the message. Hence the custom: in a library, an enum, so the caller can decide; in the program that uses it, `Box<dyn Error>`. Two widely used crates help on each side: `thiserror` writes the repetitive code of the enum, and `anyhow` brings a type similar to `Box<dyn Error>` that also keeps which step the error happened in.
+
 ## Converting between Option and Result
 
 The two show up together all the time, and there are methods to go from one to the other:
@@ -194,8 +251,8 @@ A rule that works in most cases:
 
 ## Summary
 
-- Panic for bugs, `Result<T, E>` for failures that are part of the world.
+- Panic for bugs, `Result<T, E>` for failures that are part of the world. A panic unwinds the stack and drops the values before ending the program.
 - `match` handles both cases; `unwrap` and `expect` panic on `Err`.
 - `?` returns the error to the caller and only works in a function that also returns a `Result` (or an `Option`).
-- An error enum describes the possible causes; `map_err` converts one error into another.
+- An error enum describes the possible causes; `map_err` converts one error into another. `Box<dyn Error>` takes any error.
 - `ok_or` goes from `Option` to `Result`, and `ok` goes back.

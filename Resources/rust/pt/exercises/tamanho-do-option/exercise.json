@@ -1,0 +1,35 @@
+{
+  "title": "Quanto custa um None?",
+  "concept": "niche: a etiqueta de graça",
+  "kind": "predict",
+  "summary": "O tamanho, em bytes, de três `Option`. Um `u32` ocupa 4, um `bool` ocupa 1, e uma referência, 8.",
+  "hints": [
+    "Todo valor de um `u32` é um número válido. Sobra algum para dizer `None`?",
+    "Um `bool` só usa dois dos 256 valores de um byte, e uma referência nunca é o endereço zero."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`5 2 9`"
+      },
+      {
+        "id": "1",
+        "label": "`4 1 8`"
+      },
+      {
+        "id": "2",
+        "label": "`8 2 16`"
+      },
+      {
+        "id": "3",
+        "label": "`8 1 8`"
+      }
+    ],
+    "answer": "3",
+    "expect": {
+      "output": "8 1 8\n"
+    },
+    "explanation": "Num `u32` todos os valores já querem dizer alguma coisa, então o `Option` precisa de um lugar à parte para a etiqueta. Um byte bastaria, mas o tamanho tem de ser múltiplo do alinhamento, 4, e o total vai a 8. Um `bool` só usa 0 e 1, e o `None` fica com um dos valores que sobram. Uma referência nunca é zero, e o zero é o `None`. Quem marcou `5 2 9` somou um byte de etiqueta a cada um, sem o enchimento e sem o *niche*."
+  }
+}

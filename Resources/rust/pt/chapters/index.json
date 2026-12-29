@@ -31,7 +31,8 @@
       "volume",
       "tuplas",
       "cast-tardio",
-      "sem-temporaria"
+      "sem-temporaria",
+      "mesmos-bits"
     ]
   },
   {
@@ -44,6 +45,7 @@
       "collatz",
       "fibonacci",
       "intervalo-fechado",
+      "contagem-ate-zero",
       "revisao-tarifa"
     ]
   },
@@ -56,7 +58,8 @@
       "tupla-movida",
       "enfatizar",
       "medir",
-      "array-copy"
+      "array-copy",
+      "ordem-do-descarte"
     ]
   },
   {
@@ -105,7 +108,9 @@
       "formas",
       "sinal-esquecido",
       "dividir",
-      "opcao-direta"
+      "opcao-direta",
+      "olhar-sem-mover",
+      "tamanho-do-option"
     ]
   },
   {
@@ -118,7 +123,8 @@
       "contar-palavras",
       "palindromo",
       "sem-indice",
-      "limpar-fila"
+      "limpar-fila",
+      "bloco-reservado"
     ]
   },
   {
@@ -132,6 +138,7 @@
       "somar-linhas",
       "valor-padrao",
       "propagar",
+      "dois-erros",
       "revisao-pedido"
     ]
   },
@@ -156,6 +163,17 @@
       "ponto-na-tela",
       "converter-erro",
       "conversao-segura"
+    ]
+  },
+  {
+    "id": "traits-na-pratica",
+    "title": "Traits na prática",
+    "summary": "De quem pode ser uma implementação, tipos associados, implementações para todos, operadores num tipo seu e funções que devolvem uma trait.",
+    "exercises": [
+      "lista-na-tela",
+      "mostrar-com-display",
+      "somar-dinheiro",
+      "pares"
     ]
   },
   {

@@ -59,7 +59,7 @@ let x = x + 1;      // um x novo, calculado a partir do antigo
 println!("fora do bloco: {x}");
 ```
 
-Dentro das chaves, o `x` vale 12; quando o bloco termina, o `x` de dentro deixa de existir e o de fora, que vale 6, volta a ser o visível.
+Dentro das chaves, o `x` vale 12; quando o bloco termina, o `x` de dentro deixa de existir e o de fora, que vale 6, volta a ser o visível. O primeiro `x`, o que vale 5, também continua na memória até o fim: ele perdeu o nome, não o lugar. Com um número isso não custa nada, mas com um texto grande é memória ocupada, e o capítulo de ownership mostra quando ela é devolvida.
 
 Sombrear é diferente de mudar. Com `let`, cada versão do nome continua imutável, e a nova pode até ter **outro tipo**. Isso é útil quando um mesmo dado passa por etapas, como um texto que vira número:
 
@@ -78,7 +78,11 @@ espacos = espacos.len();
 println!("{espacos}");
 ```
 
-O erro é o E0308, *mismatched types*: o compilador esperava um `&str`, que é o tipo do texto, e recebeu um `usize`, o tipo de um tamanho.
+O erro é o E0308, *mismatched types*: o compilador esperava um `&str`, que é o tipo do texto, e recebeu um `usize`, o tipo de um tamanho. A figura mostra de onde vem a diferença:
+
+```figure shadow-vs-mut
+Um novo `let` cria outro lugar; `mut` escreve no mesmo.
+```
 
 > O `.unwrap()` do exemplo acima diz "se a conversão falhar, pare o programa". O `parse` pode falhar com um texto como `"trinta"`, e o capítulo sobre tratamento de erros mostra as alternativas. Por enquanto, `unwrap` serve.
 
@@ -96,6 +100,8 @@ fn main() {
 ```
 
 Três coisas separam uma constante de uma variável imutável. A constante nunca aceita `mut`. O valor dela precisa ser calculável durante a compilação, então pode ser uma conta como `60 * 60`, mas não o resultado de ler um arquivo. E ela pode ser declarada fora de qualquer função, valendo para o arquivo inteiro. Use constantes para os números com significado no seu programa, em vez de espalhar `3600` pelo código.
+
+Uma `const` não ocupa um lugar fixo na memória: o compilador copia o valor para cada ponto em que ela é usada. Existe também `static`, que se declara do mesmo jeito e é o contrário disso: um lugar só, com um endereço que vale do começo ao fim do programa. É o que se usa quando todas as partes do programa precisam olhar para o mesmo dado, e não para cópias iguais.
 
 ## Escopo
 

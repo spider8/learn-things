@@ -90,6 +90,10 @@ With nested loops, `break` and `continue` apply to the innermost one. To get out
 }
 ```
 
+```figure labelled-break
+`break` leaves the inner loop; with the label, it leaves both.
+```
+
 ## while
 
 `while` repeats as long as the condition is true. It is the right loop when you don't know how many iterations it will take, only when to stop:
@@ -105,6 +109,8 @@ println!("{months} months");
 ```
 
 Watch the type: if `balance` were a `u32`, the fourth subtraction would try to reach −20, and a `u32` has no negative values. In debug mode that is a `panic!`, as in the previous chapter. With `i32`, the arithmetic goes through −20 without trouble and the loop ends.
+
+The condition can also be "as long as there is an item to take from the list". That is written `while let`, and it is left for the enums chapter, together with `if let`.
 
 ## for
 
@@ -131,7 +137,11 @@ for grade in grades {
 println!();
 ```
 
-A range only moves forward. When its start is greater than its end, as in `for i in 5..=1`, it is empty and the body never runs, with no error. To count down, use `.rev()`, as in the third loop.
+A range only moves forward. When its start is greater than its end, as in `for i in 5..=1`, it is empty and the body never runs, with no error. To count down, use `.rev()`, as in the third loop; to go four by four, `.step_by(4)`.
+
+```figure range-stepper
+Pick a range and see which numbers the body gets.
+```
 
 You can walk through an array with a `while` and an index, but `for` is better for two reasons. First, there is no index to get wrong: with `while i <= grades.len()` instead of `<`, the last iteration reads past the end of the array and the program panics. Second, `for` doesn't need to check the bounds on every access, because it only produces valid positions in the first place.
 

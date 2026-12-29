@@ -16,7 +16,20 @@ println!("{populacao} {byte} {mascara}");
 println!("u8 vai de {} a {}", u8::MIN, u8::MAX);
 ```
 
-Os números com vírgula são `f64` (o padrão) e `f32`. O `bool` é `true` ou `false`. E o `char` guarda um **valor escalar Unicode**, entre aspas simples, ocupando 4 bytes. Uma letra acentuada como `é` e a maioria dos emojis cabem num `char`; alguns desenhos que parecem um só, como as bandeiras, são sequências de vários:
+Num `u8`, os oito bits valem 128, 64, 32, 16, 8, 4, 2 e 1, e o número é a soma dos que estão ligados. Um `i8` tem os mesmos oito bits, com uma diferença só: o da esquerda vale −128. Daí o intervalo de −128 a 127, e daí o −1 ser `11111111`, que é −128 mais 127. Esse jeito de guardar negativos se chama *complemento de dois*, e todos os tipos `i` o usam.
+
+Os números com vírgula são `f64` (o padrão) e `f32`. Eles guardam a parte decimal como uma soma de metades: 1/2, 1/4, 1/8 e assim por diante. Alguns números simples em base 10 não cabem numa soma dessas, e `0.1` é um deles. O que fica guardado é o valor mais próximo, e o erro aparece numa conta:
+
+```rust
+let soma = 0.1 + 0.2;
+println!("{soma}");                             // 0.30000000000000004
+println!("{}", soma == 0.3);                    // false
+println!("{}", (soma - 0.3_f64).abs() < 1e-9);  // true
+```
+
+Por isso não se comparam decimais com `==`, e sim com uma tolerância, como na última linha. E dinheiro se guarda em centavos, num inteiro: R$ 0,10 é o número 10, exato.
+
+O `bool` é `true` ou `false`. E o `char` guarda um **valor escalar Unicode**, entre aspas simples, ocupando 4 bytes. Uma letra acentuada como `é` e a maioria dos emojis cabem num `char`; alguns desenhos que parecem um só, como as bandeiras, são sequências de vários:
 
 ```rust
 let media = 7.5;            // f64
@@ -50,6 +63,10 @@ println!("{}", a.saturating_add(100));   // 255: para no limite
 println!("{}", a.wrapping_add(100));     // 44: dá a volta, de propósito
 ```
 
+```figure overflow-ring
+Passe do 255 e veja o que cada método decide.
+```
+
 O `checked_` devolve um `Option`, que é `Some(valor)` ou `None`. É o jeito de Rust de dizer "talvez não tenha resultado", e ganha um capítulo próprio mais adiante.
 
 ## Conversões são explícitas
@@ -66,7 +83,13 @@ println!("{}", nota.round() as i32); // 9: arredonda antes
 println!("{}", 300_i32 as u8);       // 44: guarda só os 8 bits de baixo
 ```
 
-O `as` nunca falha, e por isso pode perder informação: de decimal para inteiro ele corta a parte decimal e para no limite do tipo (`300.0 as u8` é `255`), e de um inteiro grande para um pequeno ele descarta os bits que não cabem. Quando a conversão não perde nada, prefira `u32::from(idade)`, que só compila nesses casos. E divisão entre inteiros dá inteiro: `7 / 2` é `3`. Para ter `3.5`, converta antes de dividir.
+O `as` nunca falha, e por isso pode perder informação. De um inteiro grande para um pequeno, ele guarda os bits de baixo e descarta os outros; entre um tipo com sinal e um sem sinal do mesmo tamanho, os bits ficam iguais e muda só a leitura. De decimal para inteiro a regra é outra: ele corta a parte decimal e para no limite do tipo.
+
+```figure cast-bits
+Entre inteiros, o `as` guarda os bits de baixo e joga fora o resto. Toque num bit para virá-lo.
+```
+
+Quando a conversão não perde nada, prefira `u32::from(idade)`, que só compila nesses casos. E divisão entre inteiros dá inteiro: `7 / 2` é `3`. Para ter `3.5`, converta antes de dividir.
 
 ## Tuplas e arrays
 
@@ -130,6 +153,10 @@ println!("{total}");
 ```
 
 Uma **instrução** faz algo e não produz valor. O `let` é uma instrução, e o ponto e vírgula transforma uma expressão em instrução, descartando o valor dela. É por isso que a última linha do bloco acima não tem ponto e vírgula: ela é o valor do bloco.
+
+```figure block-value
+O valor sai pela última linha sem ponto e vírgula.
+```
 
 A mesma regra vale para o corpo de uma função. Um ponto e vírgula a mais no fim, e a função passa a não devolver nada:
 

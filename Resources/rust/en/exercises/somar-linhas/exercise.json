@@ -8,5 +8,12 @@
     "`let n: i64 = line.parse()?;` gives you the number or leaves the function with the error.",
     "At the end, the sum goes wrapped: `Ok(total)`."
   ],
-  "file": "sum_lines"
+  "file": "sum_lines",
+  "required": [
+    {
+      "word": "?",
+      "pattern": "\\?",
+      "reason": "Use `?` to pass on the error from `parse`."
+    }
+  ]
 }

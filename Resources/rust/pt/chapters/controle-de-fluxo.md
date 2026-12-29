@@ -90,6 +90,10 @@ Com laços um dentro do outro, `break` e `continue` valem para o mais interno. P
 }
 ```
 
+```figure labelled-break
+`break` sai do laço de dentro; com o rótulo, sai dos dois.
+```
+
 ## while
 
 O `while` repete enquanto a condição for verdadeira. É o laço certo quando você não sabe quantas voltas vai dar, só quando parar:
@@ -105,6 +109,8 @@ println!("{meses} meses");
 ```
 
 Cuidado com o tipo: se `saldo` fosse `u32`, a quarta subtração tentaria chegar a −20, e um `u32` não tem negativos. Em modo de depuração isso é um `panic!`, como no capítulo anterior. Com `i32`, a conta passa por −20 sem problema e o laço termina.
+
+A condição também pode ser "enquanto houver um item para tirar da lista". Isso se escreve `while let`, e fica para o capítulo de enums, junto com o `if let`.
 
 ## for
 
@@ -131,7 +137,11 @@ for nota in notas {
 println!();
 ```
 
-Um intervalo só anda para a frente. Com o começo maior que o fim, como em `for i in 5..=1`, ele é vazio e o corpo não roda nenhuma vez, sem erro. Para descer, use `.rev()`, como no terceiro laço.
+Um intervalo só anda para a frente. Com o começo maior que o fim, como em `for i in 5..=1`, ele é vazio e o corpo não roda nenhuma vez, sem erro. Para descer, use `.rev()`, como no terceiro laço; para andar de quatro em quatro, `.step_by(4)`.
+
+```figure range-stepper
+Escolha um intervalo e veja que números o corpo recebe.
+```
 
 Dá para percorrer um array com um `while` e um índice, mas o `for` é melhor por dois motivos. Primeiro, não há índice para errar: com `while i <= notas.len()` em vez de `<`, a última volta lê fora do array e o programa entra em pânico. Segundo, o `for` não precisa conferir o limite a cada acesso, porque ele mesmo produz só posições válidas.
 

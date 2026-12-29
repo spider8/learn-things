@@ -1,0 +1,35 @@
+{
+  "title": "Quem sai primeiro?",
+  "concept": "quando cada valor é descartado",
+  "kind": "predict",
+  "summary": "`Aviso` imprime o próprio nome ao ser descartado. Em que ordem as linhas aparecem? As respostas trazem as cinco numa linha só.",
+  "hints": [
+    "O `b` muda de dono na chamada. Quando esse dono novo acaba?",
+    "No fim do `main`, o último a ser criado é o primeiro a sair."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`guardou, fim, c, b, a`"
+      },
+      {
+        "id": "1",
+        "label": "`guardou, b, fim, c, a`"
+      },
+      {
+        "id": "2",
+        "label": "`guardou, b, fim, a, c`"
+      },
+      {
+        "id": "3",
+        "label": "`b, guardou, fim, c, a`"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "guardou\nb\nfim\nc\na\n"
+    },
+    "explanation": "A chamada move `b` para o parâmetro `_aviso`, e a partir daí o dono é a função. Ela imprime `guardou`, chega ao `}` e descarta o que é dela: `b`. De volta ao `main`, `fim` sai antes de tudo o que ainda vive até o `}` dele, e ali a ordem é a contrária da criação, `c` e depois `a`. Marcar `fim, c, b, a` é esquecer que o `b` já não era do `main`."
+  }
+}

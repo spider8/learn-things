@@ -1,0 +1,36 @@
+{
+  "title": "What does a None cost?",
+  "concept": "niche: the tag for free",
+  "kind": "predict",
+  "summary": "The size, in bytes, of three `Option`s. A `u32` takes 4, a `bool` takes 1, and a reference, 8.",
+  "hints": [
+    "Every value of a `u32` is a valid number. Is there one left to say `None`?",
+    "A `bool` only uses two of the 256 values of a byte, and a reference is never address zero."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`5 2 9`"
+      },
+      {
+        "id": "1",
+        "label": "`4 1 8`"
+      },
+      {
+        "id": "2",
+        "label": "`8 2 16`"
+      },
+      {
+        "id": "3",
+        "label": "`8 1 8`"
+      }
+    ],
+    "answer": "3",
+    "expect": {
+      "output": "8 1 8\n"
+    },
+    "explanation": "In a `u32` every value already means something, so the `Option` needs a separate place for the tag. One byte would do, but the size has to be a multiple of the alignment, 4, and the total goes to 8. A `bool` only uses 0 and 1, and `None` takes one of the values left over. A reference is never zero, and zero is the `None`. Picking `5 2 9` adds one byte of tag to each, without the padding and without the *niche*."
+  },
+  "file": "option_size"
+}

@@ -1,5 +1,5 @@
 {
-  "title": "Quem sai primeiro?",
+  "title": "Quem sai antes do fim?",
   "concept": "ordem do descarte",
   "kind": "predict",
   "summary": "Cada `Aviso` escreve o seu nome quando é descartado. Em que ordem as linhas saem?",

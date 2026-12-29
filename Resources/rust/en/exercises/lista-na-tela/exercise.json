@@ -1,0 +1,19 @@
+{
+  "title": "A list on the screen",
+  "concept": "the orphan rule and the newtype",
+  "kind": "fix",
+  "summary": "`show` returns the items of a list separated by commas, `bread, milk`, or `(empty)`. The `Display` is already written, but it was given straight to `Vec<String>`, and the compiler does not allow it. Create a type of yours around the `Vec` and give the `Display` to it.",
+  "hints": [
+    "E0117 is the orphan rule: `Display` and `Vec` both belong to the standard library.",
+    "A newtype solves it: `struct List(Vec<String>);`, and `impl fmt::Display for List`.",
+    "Inside `fmt`, the list is now `self.0`. In `show`, wrap the items: `List(items).to_string()`."
+  ],
+  "required": [
+    {
+      "word": "Display",
+      "pattern": "impl\\b[^{]*Display\\s+for",
+      "reason": "The text must come from a `Display` implemented on a type of yours."
+    }
+  ],
+  "file": "list_display"
+}

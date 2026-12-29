@@ -1,0 +1,18 @@
+{
+  "title": "Look without moving",
+  "concept": "patterns that borrow",
+  "kind": "fix",
+  "summary": "`badge` builds the text of a name tag: `hello, Ana (3)`, with the number of letters in the name, or `hello (0)` for those who gave no name. It looks at the `Option` twice, and the compiler refuses the second time. Fix it without copying the text.",
+  "hints": [
+    "E0382 points at the `if let`: the pattern `Some(n)` gave the text a new owner, which ends at the end of the block.",
+    "`if let` and `match` also take a reference: `if let Some(n) = &name`. Then `n` is a `&String`.",
+    "The number is of letters, and `len()` counts bytes."
+  ],
+  "forbidden": [
+    {
+      "word": "clone",
+      "reason": "Looking does not need a copy: lend the `Option` to the pattern."
+    }
+  ],
+  "file": "look_dont_move"
+}

@@ -18,20 +18,15 @@ println!("{} tasks, {} grades: {grades:?}", tasks.len(), grades.len());
 
 The annotation on `tasks` states the type, but here the compiler would infer it from the `push` calls. It is only required when nothing in the rest of the code says what the empty `Vec` will hold. With `vec![7, 9, 4]`, the compiler infers `Vec<i32>`.
 
-Inside, a `Vec` is like a `String`: on the stack, a pointer, `len` and `cap`; on the heap, the items side by side. `cap` is the space already reserved. As long as `len` does not go past it, a `push` just writes into the next free slot. When it does, the `Vec` reserves a bigger block, copies the items over and gives back the old one, as the borrowing chapter showed. If you already know how many items are coming, you can reserve the space up front with `Vec::with_capacity(4)`. In the diagram, `_` is a slot that is reserved but still empty:
+Inside, a `Vec` is like a `String`: on the stack, a pointer, `len` and `cap`; on the heap, the items side by side. `cap` is the space already reserved. As long as there is room, a `push` just writes into the next free slot. When it runs out, the `Vec` asks for a bigger block, and usually that means copying every item over and giving back the old one, as the borrowing chapter showed:
 
-```memoria
---- `Vec::with_capacity(4)` after three `push` calls
-main
-  grades: -> a  len 3, cap 4
-heap
-  a: [7 9 4 _]
---- after the fourth `push`: it fit in the reserved space
-main
-  grades: -> a  len 4, cap 4
-heap
-  a: [7 9 4 10]
+```figure vec-growth
+Press `push` and count: almost always cheap, now and then it copies everything.
 ```
+
+The capacity doubles with each change: for an `i32`, it goes from 0 to 4, 8, 16, 32. Doubling is what keeps the bill low. By the time the list has n items, all the copies put together come to less than 2n, so each `push` costs a fixed amount of time on average, even if one of them, now and then, copies everything. A cost that does not depend on the size of the list is written O(1), and when it only holds as the average of many calls it is called *amortized*. A cost that grows along with the list is O(n).
+
+The library guarantees that average, and not the number 2, which may change. If you already know how many items are coming, you can reserve the space up front with `Vec::with_capacity(9)`, and no item changes places.
 
 ## Reading an item from a Vec
 
@@ -81,14 +76,14 @@ A `String` is a `Vec<u8>` with a promise: the bytes form valid UTF-8. That is wh
 ```rust,playground
 let word = String::from("café");
 println!("{} bytes", word.len());
-println!("{} letters", word.chars().count());
+println!("{} characters", word.chars().count());
 for c in word.chars() {
     print!("[{c}]");
 }
 println!();
 ```
 
-`chars()` goes over the characters, each one a `char`, which takes 1 to 4 bytes in the text. `bytes()` goes over the bytes. To join text, there are three tools:
+`chars()` goes over the characters, each one a `char`, which takes 1 to 4 bytes in the text and is almost always a whole letter; the slices chapter showed the exceptions. `bytes()` goes over the bytes. To join text, there are three tools:
 
 ```rust
 let mut greeting = String::from("good");
@@ -148,9 +143,34 @@ fn main() {
 
 The last part is there for a reason: **the order of a `HashMap` is not defined**. Going over the same map twice in the same program gives the same order, but another run may give a different one. To show the result the same way every time, collect the pairs into a `Vec` and sort it. `Vec<_>` lets the compiler infer the item type, `(&&str, &u32)`, and `collect` gathers what `iter` goes over; both come back in the iterators chapter.
 
+## How a HashMap finds the key
+
+The idea is to turn the key into a place. A function, the *hash*, mixes the bytes of the key and returns a number, and the remainder of dividing it by the size of the table says where to store the pair. To search, the map does the sum again and goes straight to that place, without looking at the others. The figure uses a toy sum in place of the hash:
+
+```figure hashmap-buckets
+A sum over the key says where to look.
+```
+
+Two different keys can land in the same place, a **collision**. That is why the map stores the key along with the value and, once it gets to the place, still compares with `==`. Hence the two requirements on the type of the key, the `Hash` and `Eq` traits. An `f64` has neither, because `NaN` is not even equal to itself, and using it as a key is E0277.
+
+With few keys per place, finding one costs the same in a map of ten pairs and in one of a million: O(1) on average. In the worst case, with all of them in the same place, the search becomes that of a list, O(n). To keep that from happening, the map grows when it fills up, and the keys spread out again, because the division is now by another number. That is why the order of a map means nothing.
+
+Rust's hash, SipHash 1-3, is slower than one built only for speed, and there is a reason. It mixes in numbers that change from one map to another, so nobody can send your server a list of keys that all land in the same place. The real table is also smarter than the one in the figure: it is a port of Google's SwissTable, where a pair that collides goes to another free place, and not to a list.
+
+## Which collection to use
+
+| Collection | Cheap | Expensive | Order |
+|---|---|---|---|
+| `Vec` | reading by index and adding or removing at the end, O(1) | adding or removing at the start or in the middle, O(n) | order of arrival |
+| `VecDeque` | adding or removing at both ends, O(1) | adding or removing in the middle, O(n) | order of arrival |
+| `HashMap` | finding, adding and removing by key, O(1) on average | going through it in order: only by sorting separately | none |
+| `BTreeMap` | finding, adding and removing by key, O(log n), and going through it in order | a little slower than `HashMap` on each lookup | order of the keys |
+
+When in doubt, start with `Vec`. The common mistake with it is removing several items one by one: each `remove(i)` shifts everything after it by one place, and in a loop that gives O(n²), a million steps for a thousand items. `retain`, which takes the condition for an item to stay, does the same in a single pass.
+
 ## Summary
 
 - `Vec<T>`: a list that grows. Index for what must exist, `get` for what may be missing.
 - `for x in &v` reads, `for x in &mut v` changes with `*x`, `for x in v` consumes.
-- `String`: UTF-8 in bytes. `len` counts bytes, `chars` goes over letters, `format!` joins without moving.
-- `HashMap<K, V>`: value by key, `get` returns `Option`, `entry(...).or_insert(...)` to count and accumulate. No defined order.
+- `String`: UTF-8 in bytes. `len` counts bytes, `chars` goes over characters, `format!` joins without moving.
+- `HashMap<K, V>`: value by key, `get` returns `Option`, `entry(...).or_insert(...)` to count and accumulate. The key needs `Hash` and `Eq`, and the order is not defined.

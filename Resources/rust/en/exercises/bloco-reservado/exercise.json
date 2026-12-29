@@ -1,0 +1,36 @@
+{
+  "title": "Does the address change?",
+  "concept": "reserved capacity",
+  "kind": "predict",
+  "summary": "`as_ptr()` gives the address of the first item on the heap. After filling the `Vec`, is it still the same?",
+  "hints": [
+    "How many items fit in the block requested on the first line?",
+    "`len` counts the items, and `capacity`, the places."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`4 8 false`"
+      },
+      {
+        "id": "1",
+        "label": "`4 4 true`"
+      },
+      {
+        "id": "2",
+        "label": "`4 4 false`"
+      },
+      {
+        "id": "3",
+        "label": "`1 4 true`"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "4 4 true\n"
+    },
+    "explanation": "`with_capacity(4)` asked for a block with four places before the first item. The four `push` calls fit in it, no item was copied, and the start of the list is where it was. The block would only be changed on the fifth. Picking `4 8 false` expects that filling the `Vec` already makes it grow: it grows when there is no room, and not when the last place is taken."
+  },
+  "file": "reserved_block"
+}

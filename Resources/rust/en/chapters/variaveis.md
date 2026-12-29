@@ -59,7 +59,7 @@ let x = x + 1;      // a new x, computed from the old one
 println!("outside the block: {x}");
 ```
 
-Inside the braces, `x` is 12; when the block ends, the inner `x` ceases to exist and the outer one, which is 6, becomes visible again.
+Inside the braces, `x` is 12; when the block ends, the inner `x` ceases to exist and the outer one, which is 6, becomes visible again. The first `x`, the one that is 5, also stays in memory until the end: it lost its name, not its place. With a number that costs nothing, but with a large text it is memory in use, and the ownership chapter shows when it is given back.
 
 Shadowing is not the same as changing. With `let`, each version of the name stays immutable, and the new one can even have a **different type**. That is useful when the same piece of data goes through stages, like text that becomes a number:
 
@@ -78,7 +78,11 @@ spaces = spaces.len();
 println!("{spaces}");
 ```
 
-The error is E0308, *mismatched types*: the compiler expected a `&str`, which is the type of the text, and got a `usize`, the type of a length.
+The error is E0308, *mismatched types*: the compiler expected a `&str`, which is the type of the text, and got a `usize`, the type of a length. The figure shows where the difference comes from:
+
+```figure shadow-vs-mut
+A new `let` makes another place; `mut` writes into the same one.
+```
 
 > The `.unwrap()` in the example above means "if the conversion fails, stop the program". `parse` can fail on text like `"thirty"`, and the chapter on error handling shows the alternatives. For now, `unwrap` will do.
 
@@ -96,6 +100,8 @@ fn main() {
 ```
 
 Three things set a constant apart from an immutable variable. A constant never accepts `mut`. Its value must be computable at compile time, so it can be arithmetic like `60 * 60`, but not the result of reading a file. And it can be declared outside any function, so it applies to the whole file. Use constants for the numbers that mean something in your program, instead of scattering `3600` through the code.
+
+A `const` does not take up a fixed place in memory: the compiler copies the value to every spot where it is used. There is also `static`, which is declared the same way and is the opposite: a single place, with an address that holds from the beginning to the end of the program. It is what you use when every part of the program has to look at the same piece of data, and not at equal copies.
 
 ## Scope
 

@@ -93,7 +93,9 @@ fn main() {
 }
 ```
 
-Careful: `..ana` works like a field-by-field assignment. `logins` is a `u32`, which is `Copy`, so it is copied. `name` is a `String`, so it is **moved** into `copy`. After that, `ana.name` is no longer valid, and the last `println!` gives E0382. `ana.email` and `ana.logins` are still valid, because the email did not come from `ana` and the number was copied.
+Careful: `..ana` works like a field-by-field assignment. `logins` is a `u32`, which is `Copy`, so it is copied. `name` is a `String`, so it is **moved** into `copy`. After that, `ana.name` is no longer valid, and the last `println!` gives E0382.
+
+`ana.email` and `ana.logins` are still valid, because the email did not come from `ana` and the number was copied. `ana` as a whole is not: passing it to a function also gives E0382, with the message *use of partially moved value*, until the missing field gets another value.
 
 ## Tuple structs
 
@@ -224,20 +226,9 @@ A function inside the `impl` without `self`, like `square`, is an **associated f
 
 ## Where the fields live
 
-A struct holds its fields inside itself, in a single piece of memory; here, on the stack. A `String` field brings its pointer, `len` and `cap` into the struct, and the characters stay on the heap, as always:
+A struct holds its fields inside itself, in a single piece of memory; here, on the stack. A `String` field brings its pointer, `len` and `cap` into the struct, and the characters stay on the heap, as always. A struct owns its fields: when it is dropped, the text of the name is given back along with it.
 
-```memoria
-main
-  name: -> a  len 3, cap 3
-  logins: 1
-  active: true
-heap
-  a: [A n a]
-```
-
-The diagram shows the fields of `ana` as if they were variables: a piece of the stack each. The `email` is left out to keep the diagram small; it is another `String`, with its own block on the heap. When `ana` goes out of scope, the `String` holding the name is dropped along with it. A struct owns its fields.
-
-The size of a struct is not always the sum of its fields. Each type has an **alignment**, the multiples of an address where it can start, and the compiler pads the struct with empty bytes to respect it. It may also move the fields around to waste less, so the order you write them in is not a promise about memory:
+The size of a struct is not always the sum of its fields. This `User` is the one from the start of the chapter without the `email`, to keep the arithmetic short:
 
 ```rust
 use std::mem::size_of;
@@ -256,4 +247,14 @@ fn main() {
 }
 ```
 
-On a 64-bit machine this prints 29 and 32: the three extra bytes are padding, because a `String` has to start at a multiple of 8.
+On a 64-bit machine this prints 29 and 32. The three extra bytes are **padding**, and they are at the end of the struct. Each type has an *alignment*, the number its address has to be a multiple of: 8 for `String`, 4 for `u32`, and for the struct the largest among its fields, here 8. The size of a type is always a multiple of its alignment, so that in a list the next item also starts at an allowed place:
+
+```figure struct-bytes
+The 32 bytes of a `User`, and what the three at the end are for.
+```
+
+Padding can also show up between fields, and then their order matters. The compiler moves them around to waste less, so the order you write is not a promise about memory. In C it is, and whoever passes a struct to a C library asks for that rule with `#[repr(C)]`:
+
+```figure field-order
+Change the order of the fields and watch the padding.
+```

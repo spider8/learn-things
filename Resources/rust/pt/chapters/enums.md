@@ -66,6 +66,10 @@ fn main() {
 
 Repare em três coisas. O padrão `Pix { chave }` cria uma variável `chave` com o dado da variante, pronta para o braço usar. Um padrão pode exigir um valor, como `parcelas: 1`, e a ordem dos braços importa: o cartão à vista vem antes do caso geral. E o `match` é uma expressão, como o `if`: todos os braços devolvem um `String`, e o `match` inteiro vale o braço que rodou.
 
+```figure match-funnel
+O valor desce pelos braços e para no primeiro que serve.
+```
+
 O `match` precisa cobrir **todas** as possibilidades. Esquecer uma variante é erro de compilação:
 
 ```rust,compile_fail,E0004
@@ -103,6 +107,22 @@ println!("{conceito}");
 ```
 
 O `match` funciona com qualquer valor, não só enums: aqui, um intervalo `7..=9` e duas opções com `|`. Sem o `_`, este também seria E0004, porque um `i32` tem muitos outros valores.
+
+Um padrão ainda pode fazer duas coisas: dar nome ao valor que passou por ele, com `@`, e exigir uma condição, com um `if` depois do padrão, a *guarda*:
+
+```rust
+let codigo = 404;
+let resposta = match codigo {
+    200 | 201 | 204 => String::from("deu certo"),
+    n @ 400..=499 => format!("erro {n}, de quem pediu"),
+    n if n >= 500 => format!("erro {n}, do servidor"),
+    _ => String::from("outra coisa"),
+};
+println!("{resposta}");
+println!("{}", matches!(codigo, 500..=599));   // false
+```
+
+O compilador não conta com as guardas para saber se tudo foi coberto, porque a condição só se conhece rodando. Por isso o `_` continua necessário aqui. E quando a única pergunta é se o valor serve num padrão, a macro `matches!` responde com um `bool`.
 
 ## Option: um valor que pode não existir
 
@@ -180,6 +200,40 @@ fn main() {
 
 O bloco do `else` precisa sair dali, com `return`, `break`, `continue` ou um `panic!`: depois do `let else`, `primeiro` tem de existir.
 
+O mesmo teste também move um laço. O `while let` repete enquanto o padrão servir, e é o jeito de esvaziar uma lista, porque `pop` tira o último item e devolve `None` quando não há mais nenhum:
+
+```rust
+let mut pilha = vec![1, 2, 3];
+while let Some(topo) = pilha.pop() {
+    print!("{topo} ");   // 3 2 1
+}
+println!();
+```
+
+## Um padrão também move
+
+Um padrão que dá nome a um dado segue as regras de posse. Quando o `match` ou o `if let` recebe a própria variável, o dado é movido para o nome novo:
+
+```rust,compile_fail,E0382
+let nome: Option<String> = Some(String::from("Ana"));
+if let Some(n) = nome {
+    println!("olá, {n}");
+}
+println!("{nome:?}");
+```
+
+O E0382 diz *borrow of partially moved value: `nome`*. O texto saiu de dentro do `Option`, `n` virou o dono, e no fim do `if let` ele foi descartado. Em `descrever`, no começo do capítulo, isso não acontece porque o `match` recebe uma referência, e `chave` é uma referência também. A saída é a mesma aqui: `if let Some(n) = &nome` só olha. Quando uma função pede um `Option<&str>` e você tem um `Option<String>`, `nome.as_deref()` faz essa troca.
+
+Às vezes o que se quer é tirar o valor, mas deixando a variável em ordem. O `take` faz isso: leva o que havia e põe `None` no lugar.
+
+```rust
+let mut nome = Some(String::from("Ana"));
+let tirado = nome.take();
+println!("{tirado:?} {nome:?}");   // Some("Ana") None
+```
+
+Ele é a saída quando o `Option` está dentro de uma struct a que você só tem acesso por `&mut`, como o próximo nó de uma lista ligada: mover o campo de lá é o E0507, porque deixaria um buraco.
+
 ## Métodos de Option
 
 Para os casos mais comuns, há métodos que evitam escrever o `match`:
@@ -195,6 +249,20 @@ println!("{:?}", achou.map(|n| n * 10));  // Some(30)
 
 O `map` recebe uma *closure*, uma função curta escrita no lugar: `|n| n * 10` recebe `n` e devolve `n * 10`. Elas têm um capítulo próprio adiante.
 
+Quando o passo seguinte também pode não ter resposta, o `map` daria um `Option` dentro de outro, e o certo é o `and_then`. Numa função que devolve `Option`, o operador `?` faz o mesmo com menos símbolos: tira o valor do `Some`, ou sai da função devolvendo `None`.
+
+```rust
+fn primeiro_digito(texto: &str) -> Option<u32> {
+    let letra = texto.chars().next()?;   // sem letra, a função acaba aqui
+    letra.to_digit(10)
+}
+
+fn main() {
+    println!("{:?} {:?} {:?}", primeiro_digito("7 de ouros"), primeiro_digito("ás"), primeiro_digito(""));
+    println!("{:?}", "7 de ouros".chars().next().and_then(|letra| letra.to_digit(10)));
+}
+```
+
 E há o `unwrap()`, que tira o valor do `Some` e entra em pânico no `None`. Ele é útil em exemplos e testes, quando o `None` seria um erro do próprio programa. Num código que trata dados de fora, cada `unwrap` é um pânico esperando o dia em que o dado faltar.
 
 ```rust,should_panic
@@ -202,3 +270,15 @@ let vazia: Vec<i32> = Vec::new();
 let maior = vazia.iter().max().unwrap();
 println!("{maior}");
 ```
+
+## Um enum na memória
+
+Um valor de um enum pode ter formas de tamanhos diferentes, e o tipo precisa de um tamanho só, conhecido ao compilar. A solução é guardar duas coisas: um número pequeno que diz qual variante é, o *discriminante* ou etiqueta, e espaço para os dados da **maior** variante. As menores não economizam nada: o que elas não usam fica lá, vazio.
+
+A etiqueta nem sempre precisa de um lugar próprio. Muitos tipos têm valores impossíveis: um `bool` só pode ser 0 ou 1, uma referência nunca é o endereço zero. O compilador usa um desses valores para dizer "é a outra variante", e a etiqueta sai de graça. O nome disso é *niche*, uma brecha:
+
+```figure enum-layout
+Troque o tipo e o valor: onde fica a informação de qual variante é.
+```
+
+`Box`, que aparece na figura, é um ponteiro para um valor no heap, e tem um capítulo adiante. Para ele, para as referências e para poucos outros tipos, a biblioteca padrão garante que o `Option` tem o mesmo tamanho do valor; os outros casos da figura são o que este `rustc` faz, e podem mudar. O resultado prático é que um `Option<&T>` custa o mesmo que um ponteiro que pode ser nulo em C, com a diferença de que o compilador não deixa você esquecer do `None`.

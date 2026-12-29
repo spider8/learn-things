@@ -97,9 +97,23 @@ fn main() {
 }
 ```
 
+```figure three-strings
+Onde ficam os bytes de cada texto, e o que chega a uma função que pede `&str`.
+```
+
+A `primeira_palavra` lá de cima melhora com a mesma regra. Trocando o parâmetro por `texto: &str`, o corpo não muda em nada, e ela passa a aceitar também um texto entre aspas e o resultado de outro corte.
+
+Às vezes uma função devolve o texto como veio na maioria dos casos e uma cópia alterada nos outros. Para isso a biblioteca padrão tem o `Cow<str>`, um tipo que é uma `&str` ou um `String`, conforme o que aconteceu; um dos programas do playground mostra um.
+
 ## Cortar no meio de uma letra
 
-Como os intervalos contam bytes, dá para pedir um corte que cai no meio de uma letra de dois bytes. Rust não deixa uma `&str` com UTF-8 inválido existir, então o programa entra em pânico:
+Como os intervalos contam bytes, dá para pedir um corte que cai no meio de uma letra de dois bytes:
+
+```figure slice-cutter
+Arraste o começo e o fim. A slice é um endereço e um tamanho em bytes.
+```
+
+Rust não deixa uma `&str` com UTF-8 inválido existir, então o programa entra em pânico:
 
 ```rust,should_panic
 let ceu = String::from("céu");
@@ -118,6 +132,17 @@ println!("{primeira}");
 ```
 
 O E0277 diz que *the type `str` cannot be indexed by `{integer}`*. Para a primeira letra, `nome.chars().next()`, que vai fazer sentido no capítulo de enums.
+
+"Letra", aqui, é um jeito de falar. Há três níveis: o byte, que é o que os intervalos contam; o `char`, que é o que o `chars` percorre; e o desenho que a pessoa vê na tela, chamado *grafema*, que pode juntar vários `char`:
+
+```rust
+let familia = "👨‍👩‍👧";
+let acento = "e\u{301}";     // um e seguido de um acento solto
+println!("{} bytes, {} chars: {familia}", familia.len(), familia.chars().count());
+println!("{} bytes, {} chars: {acento}", acento.len(), acento.chars().count());
+```
+
+A família é um desenho só, feito de 5 `char` e 18 bytes. A biblioteca padrão para no `char`; quem precisa contar ou cortar o que o leitor vê, como um editor de texto, usa o crate `unicode-segmentation`.
 
 ## Slices de arrays
 

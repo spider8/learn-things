@@ -40,6 +40,8 @@ fn main() {
 }
 ```
 
+Between the two extremes there is `pub(crate)`: visible in the whole program and nowhere else. In a program of its own it changes almost nothing, but in a library it is the difference between what your other parts use and what you promise to whoever installs it.
+
 Starting private is deliberate. Whatever is public becomes a promise: other parts of the program come to depend on it, and changing it breaks all of them. Whatever is private can be rewritten freely, because nothing outside uses it.
 
 ## Paths
@@ -54,11 +56,17 @@ A module can have other modules inside it. The path to an item starts from one o
 ```rust,playground
 mod restaurant {
     pub fn open() -> String {
-        format!("{} and {}", dining_room::set_up(), self::dining_room::tables())
+        format!("{}, {}", kitchen::light(), self::dining_room::set_up())
     }
 
     fn name() -> &'static str {
         "Ana's Place"
+    }
+
+    mod kitchen {
+        pub fn light() -> String {
+            String::from("stove lit")
+        }
     }
 
     pub mod dining_room {
@@ -78,7 +86,11 @@ fn main() {
 }
 ```
 
-`dining_room` sees `name` even though it is private, because it is inside `restaurant`: private means "of this module and the ones inside it". For `main` to reach `tables`, both steps of the path have to be public, the `pub mod dining_room` and the `pub fn tables`.
+`dining_room` sees `name` even though it is private, because it is inside `restaurant`: private means "of this module and the ones inside it". For `main` to reach `tables`, both steps of the path have to be public, the `pub mod dining_room` and the `pub fn tables`. `light` has a `pub` too, but it is behind `kitchen`, which does not.
+
+```figure module-tree
+Pick where you look from: what you can see, and the path to it.
+```
 
 `&'static str` is the type of a text in quotes; the lifetimes chapter explains the `'static`.
 
@@ -111,6 +123,24 @@ fn main() {
 ```
 
 For functions, the convention is to bring in the module, as in the example: `length::cm_to_inches(…)` makes it clear where the function comes from. A `use` of the function itself compiles too. For types, like `HashMap`, you bring in the type itself. `as` gives what you brought in another name; `as _` brings in a trait only to use its methods, without taking up a name (`write!` on a `String` needs the `Write` trait, and traits are the next chapter). Several items from the same place fit in a single `use`: `use std::collections::{HashMap, HashSet};`.
+
+A `use` is private too: the short name only holds in the module where it was written. With `pub use`, the name also holds for those outside, as if the item had been born there. That is how a library organizes its code in many modules and shows its users a short path:
+
+```rust
+mod store {
+    mod stock {
+        pub fn total() -> u32 {
+            42
+        }
+    }
+
+    pub use stock::total;   // from outside, it is store::total
+}
+
+fn main() {
+    println!("{}", store::total());
+}
+```
 
 ## Structs with private fields
 
@@ -164,12 +194,37 @@ fn main() {
 }
 
 // src/kitchen.rs
+mod oven;
+
 pub fn prepare(dish: &str) -> String {
-    format!("{dish} ready")
+    oven::bake(dish)
+}
+
+// src/kitchen/oven.rs
+pub fn bake(dish: &str) -> String {
+    format!("baked {dish}")
 }
 ```
 
-Projects like this are created and built with **Cargo**, the tool that comes with Rust: `cargo new name` creates the folder with `Cargo.toml` and `src/main.rs`, and `cargo run` compiles and runs it. `Cargo.toml` lists the dependencies, which are other *crates* (libraries) downloaded from [crates.io](https://crates.io). The exercises in this app are a single file, compiled directly by rustc, so the modules here are all written with braces.
+The folders follow the tree of modules. The ones `kitchen` declares live in a folder with its name:
+
+```pastas
+restaurant/
+  Cargo.toml
+  src/
+    main.rs        mod kitchen;
+    kitchen.rs     mod oven;
+    kitchen/
+      oven.rs      pub fn bake
+```
+
+This is where beginners slip most often: treating `mod` as an `import`. `mod kitchen;` **puts** the file in the tree, and that happens only once, in the module above it. Whoever needs it elsewhere writes `use crate::kitchen;` or the whole path.
+
+Writing `mod kitchen;` again in another file looks for a second file, in the place that corresponds to that one, and usually gives E0583, *file not found for module*.
+
+The opposite mistake is quieter. A file that no `mod` declares is not part of the program: the compiler does not even open it, and an error inside it does not show up. If you created the file and the function "does not exist", the `mod` is missing.
+
+Projects like this are created and built with **Cargo**, the tool that comes with Rust: `cargo new name` creates the folder with `Cargo.toml` and `src/main.rs`, and `cargo run` compiles and runs it. `Cargo.toml` lists the dependencies, libraries downloaded from [crates.io](https://crates.io). Three words get mixed up here. A *module* is a piece of the tree. A *crate* is a whole tree, which the compiler reads at once and turns into a program or a library. A *package* is what a `Cargo.toml` describes, with one crate or more. The exercises in this app are a single file, compiled directly by rustc, so the modules here are all written with braces.
 
 ## Summary
 

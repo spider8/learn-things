@@ -1,0 +1,12 @@
+{
+  "title": "Money that adds up",
+  "concept": "implementing operators",
+  "kind": "fix",
+  "summary": "`main` works out two coffees and a bread, `coffee * 2 + bread`, and `Money` does not have either operator yet. Implement:\n\n- `Add`, to add two `Money` values;\n- `Mul<i64>`, to multiply a `Money` by a quantity.\n\nBoth return a new `Money`.",
+  "hints": [
+    "E0369 says you cannot multiply a `Money` by an integer. The `use` of both traits is already at the top.",
+    "The shape is that of `Point` in the chapter: `impl Add for Money`, with `type Output = Money;` and `fn add(self, other: Money) -> Money`.",
+    "In `Mul`, the right side is another type, and it goes between `<` and `>`: `impl Mul<i64> for Money`, with `fn mul(self, times: i64) -> Money`."
+  ],
+  "file": "add_money"
+}

@@ -35,9 +35,29 @@
     "text": "Uma função devolve (ou uma struct guarda) uma referência, e o compilador não tem como saber de qual entrada ela vem. Anote com um lifetime (`fn f<'a>(x: &'a str) -> &'a str`) ou devolva um valor com dono, como `String`."
   },
   {
+    "id": "E0117",
+    "title": "Trait de fora num tipo de fora",
+    "text": "Um `impl Trait for Tipo` só vale se a trait ou o tipo for do seu crate; é a regra do órfão. `Display` e `Vec`, por exemplo, são os dois da biblioteca padrão. Embrulhe o tipo num seu, `struct Lista(Vec<i32>);`, e implemente a trait para ele."
+  },
+  {
+    "id": "E0119",
+    "title": "A trait já está implementada para o tipo",
+    "text": "Duas implementações da mesma trait valem para o mesmo tipo. Pode ser um `impl` repetido, um `derive` junto com um escrito à mão, ou um `impl<T: …> Trait for T`, que já cobre o tipo. Fique com um só; se a trait é genérica, como `From<T>`, implementações com um `T` diferente convivem."
+  },
+  {
     "id": "E0133",
     "title": "Operação exige bloco unsafe",
     "text": "Desreferenciar um ponteiro cru (`*const T` ou `*mut T`) ou chamar uma `unsafe fn` envolve invariantes que o compilador não consegue provar sozinho. Garanta as pré-condições (ponteiro válido, alinhado e sem aliasing ilegal), documente num comentário `// SAFETY:` e envolva apenas o trecho mínimo em `unsafe { … }`."
+  },
+  {
+    "id": "E0184",
+    "title": "Copy e Drop no mesmo tipo",
+    "text": "Um tipo `Copy` é copiado bit a bit, e cada cópia rodaria o `drop`: o mesmo recurso seria devolvido duas vezes. Escolha um dos dois: tire o `Copy` do `derive`, ou tire o `impl Drop`."
+  },
+  {
+    "id": "E0204",
+    "title": "Copy num tipo que não pode ser copiado",
+    "text": "Um tipo só pode ser `Copy` se todos os campos dele forem. Um `String`, um `Vec` ou uma `Box` têm dono e não são. Use `#[derive(Clone)]` e chame `.clone()` quando quiser outra cópia."
   },
   {
     "id": "E0277",
@@ -110,9 +130,19 @@
     "text": "Pela referência dá para ler, não para tirar o valor do dono. Clone o campo (`.clone()`), troque por outro com `std::mem::take`, ou trabalhe com uma referência ao campo (`&x.campo`)."
   },
   {
+    "id": "E0515",
+    "title": "Devolver referência a uma variável local",
+    "text": "A função devolve uma referência a algo que ela mesma criou, e que é descartado quando ela acaba. Devolva o próprio valor (`String` em vez de `&str`), e a posse passa para quem chamou."
+  },
+  {
     "id": "E0521",
     "title": "Um empréstimo sai da função",
     "text": "Uma referência recebida como parâmetro foi parar num lugar que pode durar mais que a chamada, quase sempre uma thread: `thread::spawn` exige valores sem prazo (`'static`). Use `thread::scope`, que espera as threads antes de devolver, ou entregue à thread um valor com dono, como um `Vec` ou um `Arc`."
+  },
+  {
+    "id": "E0583",
+    "title": "Arquivo do módulo não encontrado",
+    "text": "Um `mod nome;` manda procurar `nome.rs`, ou `nome/mod.rs`, ao lado do arquivo que o declara. Confira o nome e a pasta. Se o módulo já foi declarado em outro lugar, aqui o que você quer é um `use crate::nome;`."
   },
   {
     "id": "E0594",
@@ -138,6 +168,16 @@
     "id": "E0603",
     "title": "Item privado",
     "text": "O item existe, mas é privado no módulo dele: só o próprio módulo e os de dentro o enxergam. Se ele deve ser usado de fora, declare-o com `pub`; se não, use a função pública que o módulo oferece."
+  },
+  {
+    "id": "E0608",
+    "title": "O tipo não aceita índice",
+    "text": "O `x[i]` vale para tipos que implementam `Index`: `Vec`, arrays, slices, `HashMap`. Para um campo de struct, use o ponto (`x.campo`); para uma letra de um texto, `texto.chars().nth(i)`. Num tipo seu, implemente `std::ops::Index`."
+  },
+  {
+    "id": "E0614",
+    "title": "O tipo não é uma referência",
+    "text": "O `*x` segue uma referência ou um ponteiro até o valor, e `x` já é o valor. Tire o `*`. Num tipo seu que guarda outro, quem dá o `*` é a trait `std::ops::Deref`."
   },
   {
     "id": "E0616",

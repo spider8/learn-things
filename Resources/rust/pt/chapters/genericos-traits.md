@@ -66,7 +66,13 @@ fn main() {
 
 Agora a função serve para qualquer tipo comparável, e só para eles: chamá-la com uma lista de um tipo que não implementa `PartialOrd` é um erro de compilação no lugar da chamada.
 
-Genéricos não custam nada ao rodar. O compilador gera uma cópia da função para cada tipo usado, `maior` para `i32`, para `char` e para `&str`, como se você as tivesse escrito à mão. O preço aparece antes: compilar demora mais e o executável cresce.
+Ela só não serve para uma lista vazia. O `lista[0]` da primeira linha entra em pânico, e a assinatura não avisa quem chama. O jeito honesto é devolver um `Option<&T>`, com `None` para a lista vazia, que é o que o `iter().max()` da biblioteca padrão faz.
+
+Genéricos não custam nada ao rodar. O compilador gera uma cópia da função para cada tipo usado, `maior` para `i32`, para `char` e para `&str`, como se você as tivesse escrito à mão. O preço aparece antes: compilar demora mais e o executável cresce. O nome disso é *monomorfização*:
+
+```figure monomorphization
+Uma função genérica vira uma cópia para cada tipo que o programa usa.
+```
 
 Structs e enums também podem ser genéricos, e você já usou vários: `Vec<T>`, `Option<T>`, `Result<T, E>`, `HashMap<K, V>`.
 
@@ -271,7 +277,7 @@ fn main() {
 }
 ```
 
-Quem implementa `Display` ganha também o `to_string()`.
+Quem implementa `Display` ganha também o `to_string()`; o próximo capítulo mostra de onde ele vem.
 
 ## O ? converte erros com From
 
@@ -292,7 +298,7 @@ impl From<ParseIntError> for ErroDeIdade {
 }
 
 fn ler_idade(texto: &str) -> Result<i32, ErroDeIdade> {
-    let idade: i32 = texto.trim().parse()?;
+    let idade = texto.trim().parse::<i32>()?;
     if idade < 0 {
         return Err(ErroDeIdade::Negativa(idade));
     }
@@ -310,7 +316,11 @@ fn main() {
 }
 ```
 
-Quando o erro do `parse` não é do tipo de erro da função, o `?` procura uma implementação de `From` que faça a conversão. Sem ela, o `?` não compila.
+O `?` passa o erro por `From::from` sempre, antes de devolver. Quando os dois tipos são iguais, a conversão devolve o próprio valor. Quando não são, ele precisa de uma implementação que leve de um ao outro, e sem ela o programa não compila:
+
+```figure question-from
+O `?` passa o erro por `From` antes de devolver.
+```
 
 ## Resumo
 

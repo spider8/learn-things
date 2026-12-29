@@ -10,7 +10,7 @@ To understand ownership, it helps to know where values live. A program uses two 
 
 The **stack** holds the variables of each function that is running. When a function is called, it gets a frame on the stack with room for its variables; when it returns, the whole frame goes away at once. The stack is fast and orderly, but it only holds things whose size is known at compile time: an `i32` is 4 bytes, a `bool` is 1, an array `[u8; 3]` is 3.
 
-The **heap** holds things that can grow, or whose size is only known at runtime, like text the user typed. The program asks for a chunk of the size it needs and gets back an address; that address, a pointer, lives on the stack.
+The **heap** holds things that can grow, or whose size is only known at runtime, like text the user typed. The program asks for a chunk of the size it needs and gets back an address; that address, a pointer, lives on the stack. This costs more: reserving space on the stack means adding a number to a register, while on the heap it means finding a free block, marking it as taken and, later, following the pointer to reach the data.
 
 `String` is the example we'll use throughout the chapter. The characters live on the heap, and on the stack there is a small, fixed-size structure: the pointer to the characters, the length (`len`) and how much space is already reserved (`cap`).
 
@@ -32,7 +32,7 @@ The diagram shows memory right after those two lines. `year` lives entirely on t
 
 ## The three rules
 
-1. Each value has an owner, which is a variable.
+1. Each value has an owner, which is a variable or another value.
 2. Each value has only one owner at a time.
 3. When the owner goes out of scope, the value is dropped and its memory is given back.
 
@@ -45,6 +45,16 @@ You have already seen the third one happen without noticing. At the end of a blo
 }   // note goes out of scope: the bytes on the heap are given back here
 // note no longer exists
 ```
+
+The owner is another value when one thing holds another. A list of texts, a `Vec<String>`, owns the `String`s in it, and the variable owns the list. Ownership forms a tree with a variable at the root, and dropping the root drops the whole tree. That is why you can't walk away with one item and leave the rest as it was:
+
+```rust,compile_fail,E0507
+let names = vec![String::from("Ana"), String::from("Bia")];
+let first = names[0];
+println!("{first}");
+```
+
+E0507, *cannot move out of index of `Vec<String>`*, says that the list would be left with a hole: it would still think it owns a text that now belongs to someone else. The ways out are to copy the item with `.clone()`, which you will see shortly, or just to look at it, with the `&` of the next chapter.
 
 ## Move: ownership changes hands
 
@@ -72,7 +82,13 @@ heap
   a: [r u s t a c e a n]
 ```
 
-Why not keep both valid? Because of the third rule. If `s1` and `s2` both still owned the same bytes, at the end of the scope both would try to give them back, and freeing the same memory twice is exactly one of C's bugs. With a single owner, only one `drop` happens.
+Why not keep both valid? Because of the third rule. If `s1` and `s2` both still owned the same bytes, at the end of the scope both would give them back, and freeing the same memory twice is one of C's classic bugs. The damage shows up later, when the same block is handed to two new texts:
+
+```figure double-free
+One owner, one return. With two owners, the same block goes back to the free list twice.
+```
+
+Today's allocators usually notice the simplest case and stop the program right away; when they don't, you get what the figure shows. With a single owner, only one `drop` happens.
 
 A move is cheap: three numbers are copied, however long the text is. And it happens everywhere a value goes from one name to another, including when you call a function.
 
@@ -107,9 +123,34 @@ let b = a;
 println!("{a} and {b}");
 ```
 
-The type of `a` is `i32`. It implements the `Copy` trait, so Rust copies the value on assignment and both names stay valid. What matters is whether the type implements `Copy`. Size and storage location alone can be misleading.
+Assignment does the same thing in both cases: it copies the bytes that are on the stack. The difference is what those bytes are. The four bytes of an `i32` are the whole number, and copying them gives two independent numbers. Those of a `String` are a pointer, and copying them would give two owners of the same block, the case in the figure above. So Rust keeps both names valid only when the type declares that copying the bytes is enough, by implementing the `Copy` trait.
 
-The integers, `f32` and `f64`, `bool`, `char`, and tuples and arrays made only of `Copy` types, like `(i32, bool)` or `[u8; 4]`, are all `Copy`. A `String` owns its buffer and does not implement `Copy`. When in doubt, the compiler tells you: the E0382 message comes with a note, *move occurs because `s1` has type `String`, which does not implement the `Copy` trait*.
+The integers, `f32` and `f64`, `bool`, `char`, and tuples and arrays made only of `Copy` types, like `(i32, bool)` or `[u8; 4]`, are all `Copy`. A `String` is not, and the E0382 message says so in a note: *move occurs because `s1` has type `String`, which does not implement the `Copy` trait*. A type of your own can be `Copy` too, and the compiler checks that the claim is true: it rejects a type with a field that isn't `Copy` (E0204) and a type that has code of its own to run when it is dropped (E0184).
+
+## When a value is dropped
+
+The third rule talks about the end of the scope, and that is not the only moment. Here, `Notice` is a type that prints a line when it is dropped; how to write one of those is left for the chapter on `Box` and `Rc`:
+
+```rust
+# struct Notice(&'static str);
+# impl Drop for Notice {
+#     fn drop(&mut self) {
+#         println!("goodbye, {}", self.0);
+#     }
+# }
+# fn main() {
+let _a = Notice("a");
+let mut b = Notice("b");
+println!("created: {} and {}", _a.0, b.0);
+b = Notice("new b");         // goodbye, b
+let _ = Notice("no name");   // goodbye, no name
+println!("end: {}", b.0);
+# }
+```
+
+The output shows three things. Assigning to a variable drops the value that was in it right away. `let _ = …` keeps nothing, and the value is dropped on the same line; `let _a = …`, with a name, keeps it until the end. And at the `}` the order is the reverse of creation: first `b`, then `_a`, because a value created later may depend on one created earlier.
+
+And what if the value is only moved in one branch of an `if`? At compile time there is no telling whether it will still be there at the end. So the compiler sets aside a bit on the stack, the *drop flag*, which says whether the value has already left, and checks it at the `}`.
 
 ## Functions take ownership too
 
@@ -127,22 +168,13 @@ fn main() {
 }
 ```
 
-The first call takes ownership of `greeting` into `print`, and the text is dropped when that call returns. On the second call there is nothing left to pass: E0382. In the diagram, the moment inside the first call shows two frames on the stack, the one for `main` and the one for `print`:
+The first call takes ownership of `greeting` into `print`, and the text is dropped when that call returns. On the second call there is nothing left to pass: E0382. The figure puts everything the chapter has shown so far into one program:
 
-```memoria
---- inside the first call to `print`
-main
-  greeting: moved
-print
-  text: -> a  len 12, cap 12
-heap
-  a: [g o o d · m o r n i n g]
---- back in main
-main
-  greeting: moved
-heap
-  a: freed
+```figure ownership-line-by-line
+Go line by line: who owns each block on the heap, and which line gives it back.
 ```
+
+The same error shows up in a common disguise, the loop. With `for _ in 0..2 { print(greeting); }` there is only one call in the code, and the second turn finds the variable empty. The E0382 message says *value moved here, in previous iteration of loop*, and the fix is to lend the text instead of handing it over.
 
 It works the other way too: a function can return a value, and ownership goes with it back to the caller. A function that needs a `String` and wants to hand it back afterwards can take it and return it:
 

@@ -1,6 +1,6 @@
 {
-  "file": "drop_order",
-  "title": "Who goes first?",
+  "file": "early_drops",
+  "title": "Which ones leave early?",
   "concept": "drop order",
   "kind": "predict",
   "summary": "Each `Notice` prints its name when it is dropped. In what order do the lines come out?",

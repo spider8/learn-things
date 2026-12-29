@@ -16,7 +16,20 @@ println!("{population} {byte} {mask}");
 println!("u8 goes from {} to {}", u8::MIN, u8::MAX);
 ```
 
-Numbers with a decimal point are `f64` (the default) and `f32`. A `bool` is `true` or `false`. And a `char` holds one **Unicode scalar value**, in single quotes, and takes up 4 bytes. An accented letter like `é` and most emoji fit in a `char`; some symbols that look like one, such as flags, are sequences of several:
+In a `u8`, the eight bits are worth 128, 64, 32, 16, 8, 4, 2 and 1, and the number is the sum of the ones that are on. An `i8` has the same eight bits, with a single difference: the leftmost one is worth −128. Hence the range from −128 to 127, and hence −1 being `11111111`, which is −128 plus 127. This way of storing negatives is called *two's complement*, and every `i` type uses it.
+
+Numbers with a decimal point are `f64` (the default) and `f32`. They store the fraction as a sum of halves: 1/2, 1/4, 1/8 and so on. Some numbers that are simple in base 10 do not fit in such a sum, and `0.1` is one of them. What gets stored is the closest value, and the error shows up in a calculation:
+
+```rust
+let sum = 0.1 + 0.2;
+println!("{sum}");                             // 0.30000000000000004
+println!("{}", sum == 0.3);                    // false
+println!("{}", (sum - 0.3_f64).abs() < 1e-9);  // true
+```
+
+That is why floats are not compared with `==`, but with a tolerance, as in the last line. And money is stored in cents, in an integer: $0.10 is the number 10, exact.
+
+A `bool` is `true` or `false`. And a `char` holds one **Unicode scalar value**, in single quotes, and takes up 4 bytes. An accented letter like `é` and most emoji fit in a `char`; some symbols that look like one, such as flags, are sequences of several:
 
 ```rust
 let average = 7.5;          // f64
@@ -50,6 +63,10 @@ println!("{}", a.saturating_add(100));   // 255: stops at the limit
 println!("{}", a.wrapping_add(100));     // 44: wraps around, on purpose
 ```
 
+```figure overflow-ring
+Go past 255 and see what each method decides.
+```
+
 `checked_` returns an `Option`, which is either `Some(value)` or `None`. It is Rust's way of saying "there may be no result", and it gets a chapter of its own later on.
 
 ## Conversions are explicit
@@ -66,7 +83,13 @@ println!("{}", grade.round() as i32); // 9: rounds first
 println!("{}", 300_i32 as u8);        // 44: keeps only the low 8 bits
 ```
 
-`as` never fails, and that is why it can lose information: from a float to an integer it drops the fractional part and stops at the limit of the type (`300.0 as u8` is `255`), and from a large integer to a small one it throws away the bits that do not fit. When the conversion loses nothing, prefer `u32::from(age)`, which only compiles in those cases. And integer division gives an integer: `7 / 2` is `3`. To get `3.5`, convert before dividing.
+`as` never fails, and that is why it can lose information. From a large integer to a small one, it keeps the low bits and throws away the others; between a signed and an unsigned type of the same size, the bits stay the same and only the reading changes. From a float to an integer the rule is different: it drops the fractional part and stops at the limit of the type.
+
+```figure cast-bits
+Between integers, `as` keeps the low bits and drops the rest. Tap a bit to flip it.
+```
+
+When the conversion loses nothing, prefer `u32::from(age)`, which only compiles in those cases. And integer division gives an integer: `7 / 2` is `3`. To get `3.5`, convert before dividing.
 
 ## Tuples and arrays
 
@@ -130,6 +153,10 @@ println!("{total}");
 ```
 
 A **statement** does something and produces no value. `let` is a statement, and a semicolon turns an expression into a statement, discarding its value. That is why the last line of the block above has no semicolon: it is the value of the block.
+
+```figure block-value
+The value leaves through the last line without a semicolon.
+```
 
 The same rule applies to a function body. One extra semicolon at the end, and the function no longer returns anything:
 

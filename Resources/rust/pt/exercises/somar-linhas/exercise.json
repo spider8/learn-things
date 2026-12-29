@@ -7,5 +7,12 @@
     "`texto.lines()` percorre as linhas. Para cada uma, `trim()` e, se ficar vazia, `continue`.",
     "`let n: i64 = linha.parse()?;` dá o número ou sai da função com o erro.",
     "No fim, a soma vai embrulhada: `Ok(total)`."
+  ],
+  "required": [
+    {
+      "word": "?",
+      "pattern": "\\?",
+      "reason": "Use o `?` para passar o erro do `parse` adiante."
+    }
   ]
 }

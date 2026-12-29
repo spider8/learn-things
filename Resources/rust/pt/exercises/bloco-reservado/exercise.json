@@ -1,0 +1,35 @@
+{
+  "title": "O endereço muda?",
+  "concept": "capacidade reservada",
+  "kind": "predict",
+  "summary": "`as_ptr()` dá o endereço do primeiro item no heap. Depois de encher o `Vec`, ele ainda é o mesmo?",
+  "hints": [
+    "Quantos itens cabem no bloco pedido na primeira linha?",
+    "`len` conta os itens, e `capacity`, os lugares."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`4 8 false`"
+      },
+      {
+        "id": "1",
+        "label": "`4 4 true`"
+      },
+      {
+        "id": "2",
+        "label": "`4 4 false`"
+      },
+      {
+        "id": "3",
+        "label": "`1 4 true`"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "4 4 true\n"
+    },
+    "explanation": "`with_capacity(4)` pediu um bloco com quatro lugares antes do primeiro item. Os quatro `push` couberam nele, nenhum item foi copiado, e o começo da lista está onde estava. O bloco só seria trocado no quinto. Quem marcou `4 8 false` esperava que encher o `Vec` já o fizesse crescer: ele cresce quando falta lugar, e não quando o último é ocupado."
+  }
+}

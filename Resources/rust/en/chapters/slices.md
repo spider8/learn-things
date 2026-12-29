@@ -97,9 +97,23 @@ fn main() {
 }
 ```
 
+```figure three-strings
+Where the bytes of each text live, and what reaches a function that asks for `&str`.
+```
+
+The `first_word` from earlier gets better with the same rule. With `text: &str` as the parameter, nothing in the body changes, and it now also accepts a string literal and the result of another cut.
+
+Sometimes a function returns the text as it came in most cases and a modified copy in the others. For that, the standard library has `Cow<str>`, a type that is either a `&str` or a `String`, depending on what happened; one of the playground programs shows one.
+
 ## Cutting in the middle of a letter
 
-Since ranges count bytes, you can ask for a cut that lands in the middle of a two-byte letter. Rust does not let a `&str` with invalid UTF-8 exist, so the program panics:
+Since ranges count bytes, you can ask for a cut that lands in the middle of a two-byte letter:
+
+```figure slice-cutter
+Drag the start and the end. A slice is an address and a length in bytes.
+```
+
+Rust does not let a `&str` with invalid UTF-8 exist, so the program panics:
 
 ```rust,should_panic
 let word = String::from("café");
@@ -118,6 +132,17 @@ println!("{first}");
 ```
 
 E0277 says that *the type `str` cannot be indexed by `{integer}`*. For the first letter, use `name.chars().next()`, which will make sense in the enums chapter.
+
+"Letter" is a manner of speaking here. There are three levels: the byte, which is what ranges count; the `char`, which is what `chars` goes through; and the drawing a person sees on the screen, called a *grapheme*, which can join several `char`s:
+
+```rust
+let family = "👨‍👩‍👧";
+let accent = "e\u{301}";     // an e followed by a loose accent
+println!("{} bytes, {} chars: {family}", family.len(), family.chars().count());
+println!("{} bytes, {} chars: {accent}", accent.len(), accent.chars().count());
+```
+
+The family is a single drawing, made of 5 `char`s and 18 bytes. The standard library stops at the `char`; whoever needs to count or cut what the reader sees, such as a text editor, uses the `unicode-segmentation` crate.
 
 ## Array slices
 

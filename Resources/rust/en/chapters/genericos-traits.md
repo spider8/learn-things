@@ -66,7 +66,13 @@ fn main() {
 
 Now the function works for any type that can be compared, and only for those: calling it with a list of a type that does not implement `PartialOrd` is a compile error at the call site.
 
-Generics cost nothing at run time. The compiler generates a copy of the function for each type you use, `largest` for `i32`, for `char` and for `&str`, as if you had written them by hand. The price is paid earlier: compiling takes longer and the executable grows.
+It just does not work for an empty list. The `list[0]` on the first line panics, and the signature does not warn the caller. The honest way is to return an `Option<&T>`, with `None` for the empty list, which is what `iter().max()` from the standard library does.
+
+Generics cost nothing at run time. The compiler generates a copy of the function for each type you use, `largest` for `i32`, for `char` and for `&str`, as if you had written them by hand. The price is paid earlier: compiling takes longer and the executable grows. This is called *monomorphization*:
+
+```figure monomorphization
+A generic function becomes one copy for each type the program uses.
+```
 
 Structs and enums can be generic too, and you have already used several: `Vec<T>`, `Option<T>`, `Result<T, E>`, `HashMap<K, V>`.
 
@@ -271,7 +277,7 @@ fn main() {
 }
 ```
 
-A type that implements `Display` also gets `to_string()`.
+A type that implements `Display` also gets `to_string()`; the next chapter shows where it comes from.
 
 ## The ? operator converts errors with From
 
@@ -292,7 +298,7 @@ impl From<ParseIntError> for AgeError {
 }
 
 fn parse_age(text: &str) -> Result<i32, AgeError> {
-    let age: i32 = text.trim().parse()?;
+    let age = text.trim().parse::<i32>()?;
     if age < 0 {
         return Err(AgeError::Negative(age));
     }
@@ -310,7 +316,11 @@ fn main() {
 }
 ```
 
-When the error from `parse` is not the function's error type, `?` looks for an implementation of `From` that does the conversion. Without one, the `?` does not compile.
+`?` always runs the error through `From::from` before returning it. When the two types are the same, the conversion returns the value itself. When they are not, it needs an implementation that goes from one to the other, and without one the program does not compile:
+
+```figure question-from
+`?` runs the error through `From` before returning it.
+```
 
 ## Summary
 

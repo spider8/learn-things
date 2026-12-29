@@ -35,9 +35,29 @@
     "text": "A function returns (or a struct holds) a reference, and the compiler cannot tell which input it comes from. Annotate it with a lifetime (`fn f<'a>(x: &'a str) -> &'a str`) or return an owned value, such as `String`."
   },
   {
+    "id": "E0117",
+    "title": "Outside trait on an outside type",
+    "text": "An `impl Trait for Type` only holds if the trait or the type belongs to your crate; it is the orphan rule. `Display` and `Vec`, for example, both belong to the standard library. Wrap the type in one of yours, `struct List(Vec<i32>);`, and implement the trait for it."
+  },
+  {
+    "id": "E0119",
+    "title": "The trait is already implemented for the type",
+    "text": "Two implementations of the same trait hold for the same type. It may be a repeated `impl`, a `derive` along with one written by hand, or an `impl<T: …> Trait for T` that already covers the type. Keep only one; if the trait is generic, like `From<T>`, implementations with a different `T` live side by side."
+  },
+  {
     "id": "E0133",
     "title": "Operation requires an unsafe block",
     "text": "Dereferencing a raw pointer (`*const T` or `*mut T`) or calling an `unsafe fn` depends on invariants the compiler cannot prove on its own. Verify the preconditions (valid, aligned pointer without aliasing violations), document them in a `// SAFETY:` comment and wrap only the minimal operation in `unsafe { … }`."
+  },
+  {
+    "id": "E0184",
+    "title": "Copy and Drop on the same type",
+    "text": "A `Copy` type is copied bit by bit, and each copy would run `drop`: the same resource would be given back twice. Pick one of the two: take `Copy` out of the `derive`, or remove the `impl Drop`."
+  },
+  {
+    "id": "E0204",
+    "title": "Copy on a type that cannot be copied",
+    "text": "A type can only be `Copy` if all of its fields are. A `String`, a `Vec` or a `Box` have an owner and are not. Use `#[derive(Clone)]` and call `.clone()` when you want another copy."
   },
   {
     "id": "E0277",
@@ -110,9 +130,19 @@
     "text": "Through a reference you can read, but not take the value away from its owner. Clone the field (`.clone()`), swap it for another value with `std::mem::take`, or work with a reference to the field (`&x.field`)."
   },
   {
+    "id": "E0515",
+    "title": "Returning a reference to a local variable",
+    "text": "The function returns a reference to something it created itself, and which is dropped when it ends. Return the value itself (`String` instead of `&str`), and ownership goes to the caller."
+  },
+  {
     "id": "E0521",
     "title": "A borrow leaves the function",
     "text": "A reference received as a parameter ended up somewhere that may outlast the call, almost always a thread: `thread::spawn` requires values with no deadline (`'static`). Use `thread::scope`, which waits for the threads before it returns, or give the thread a value it owns, such as a `Vec` or an `Arc`."
+  },
+  {
+    "id": "E0583",
+    "title": "Module file not found",
+    "text": "A `mod name;` asks for `name.rs`, or `name/mod.rs`, next to the file that declares it. Check the name and the folder. If the module was already declared elsewhere, what you want here is a `use crate::name;`."
   },
   {
     "id": "E0594",
@@ -138,6 +168,16 @@
     "id": "E0603",
     "title": "Private item",
     "text": "The item exists, but it is private to its module: only that module and the ones inside it can see it. If it is meant to be used from outside, declare it `pub`; if not, use the public function the module offers."
+  },
+  {
+    "id": "E0608",
+    "title": "The type does not take an index",
+    "text": "`x[i]` works for types that implement `Index`: `Vec`, arrays, slices, `HashMap`. For a struct field, use the dot (`x.field`); for a letter of a text, `text.chars().nth(i)`. On a type of yours, implement `std::ops::Index`."
+  },
+  {
+    "id": "E0614",
+    "title": "The type is not a reference",
+    "text": "`*x` follows a reference or a pointer to the value, and `x` already is the value. Remove the `*`. On a type of yours that holds another one, the `*` comes from the `std::ops::Deref` trait."
   },
   {
     "id": "E0616",

@@ -1,0 +1,12 @@
+{
+  "title": "Two errors, one return",
+  "concept": "Box<dyn Error>",
+  "kind": "fix",
+  "summary": "`total` reads a price and a quantity and multiplies them. Each `parse` fails with a different type of error, `ParseFloatError` and `ParseIntError`, and the return only takes one of them. Change the return so that both `?` work, and the message of each error reaches the caller whole.",
+  "hints": [
+    "E0277 says that `?` did not know how to convert a `ParseFloatError` into a `ParseIntError`.",
+    "One type holds any error: `Box<dyn Error>`, with `use std::error::Error;` at the top.",
+    "The body of the function can stay as it is."
+  ],
+  "file": "two_errors"
+}

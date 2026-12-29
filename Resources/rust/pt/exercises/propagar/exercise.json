@@ -20,5 +20,12 @@
       "word": "expect",
       "reason": "Deixe o operador `?` propagar as falhas."
     }
+  ],
+  "required": [
+    {
+      "word": "?",
+      "pattern": "\\?",
+      "reason": "Deixe o operador `?` propagar as falhas."
+    }
   ]
 }

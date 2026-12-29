@@ -93,7 +93,9 @@ fn main() {
 }
 ```
 
-Cuidado: `..ana` funciona como uma atribuição campo a campo. `acessos` é `u32`, que é `Copy`, e é copiado. `nome` é `String`, e é **movido** para `copia`. Depois disso, `ana.nome` não vale mais, e o último `println!` dá E0382. `ana.email` e `ana.acessos` continuam valendo, porque o email não veio de `ana` e o número foi copiado.
+Cuidado: `..ana` funciona como uma atribuição campo a campo. `acessos` é `u32`, que é `Copy`, e é copiado. `nome` é `String`, e é **movido** para `copia`. Depois disso, `ana.nome` não vale mais, e o último `println!` dá E0382.
+
+`ana.email` e `ana.acessos` continuam valendo, porque o email não veio de `ana` e o número foi copiado. A `ana` inteira é que não: passá-la a uma função também dá E0382, com a mensagem *use of partially moved value*, até que o campo que falta receba outro valor.
 
 ## Structs de tupla
 
@@ -224,20 +226,9 @@ Uma função dentro do `impl` sem `self`, como `quadrado`, é uma **função ass
 
 ## Onde moram os campos
 
-Uma struct guarda os campos dentro dela, num pedaço só de memória; aqui, na pilha. Um campo `String` traz para dentro dela o ponteiro, o `len` e o `cap`, e os caracteres ficam no heap, como sempre:
+Uma struct guarda os campos dentro dela, num pedaço só de memória; aqui, na pilha. Um campo `String` traz para dentro dela o ponteiro, o `len` e o `cap`, e os caracteres ficam no heap, como sempre. Uma struct é dona dos seus campos: quando ela é descartada, o texto do nome é devolvido junto.
 
-```memoria
-main
-  nome: -> a  len 3, cap 3
-  acessos: 1
-  ativo: true
-heap
-  a: [A n a]
-```
-
-O desenho mostra os campos de `ana` como se fossem variáveis: um pedaço da pilha cada um. O `email` ficou de fora para o desenho não crescer; ele é outro `String`, com o próprio bloco no heap. Quando `ana` sai de escopo, o `String` do nome é descartado junto. Uma struct é dona dos seus campos.
-
-O tamanho da struct nem sempre é a soma dos campos. Cada tipo tem um **alinhamento**, os múltiplos de endereço em que pode começar, e o compilador completa a struct com bytes vazios para respeitá-lo. Ele também pode trocar os campos de lugar para desperdiçar menos, então a ordem em que você os escreve não é uma promessa sobre a memória:
+O tamanho da struct nem sempre é a soma dos campos. Este `Usuario` é o do começo do capítulo sem o `email`, para a conta ficar curta:
 
 ```rust
 use std::mem::size_of;
@@ -256,4 +247,14 @@ fn main() {
 }
 ```
 
-Numa máquina de 64 bits sai 29 e 32: os três bytes de diferença são o enchimento, porque o `String` tem de começar num múltiplo de 8.
+Numa máquina de 64 bits sai 29 e 32. Os três bytes de diferença são **enchimento**, e estão no fim da struct. Cada tipo tem um *alinhamento*, o número de que o endereço dele tem de ser múltiplo: 8 para o `String`, 4 para o `u32`, e para a struct o maior entre os campos, aqui 8. O tamanho de um tipo é sempre múltiplo do alinhamento, para que numa lista o item seguinte também comece num lugar permitido:
+
+```figure struct-bytes
+Os 32 bytes de um `Usuario`, e para que servem os três do fim.
+```
+
+O enchimento também pode aparecer entre os campos, e aí a ordem deles pesa. O compilador os troca de lugar para desperdiçar menos, então a ordem em que você escreve não é uma promessa sobre a memória. Em C ela é, e quem passa uma struct para uma biblioteca em C pede essa regra com `#[repr(C)]`:
+
+```figure field-order
+Mude a ordem dos campos e veja o enchimento.
+```

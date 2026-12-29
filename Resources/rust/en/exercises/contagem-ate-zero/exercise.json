@@ -1,0 +1,12 @@
+{
+  "title": "Counting to zero",
+  "concept": "while conditions and going down to zero",
+  "kind": "fix",
+  "summary": "`count_down(n)` returns the numbers from `n` to 0, **including zero**: `count_down(3)` is `[3, 2, 1, 0]`. The loop was written the way it is done in C, and the compiler refuses it. Changing only the condition is not enough: run the tests and see what is missing.\n\n`Vec` is a list that grows, and `push` puts a number at the end of it. The collections chapter covers it.",
+  "hints": [
+    "E0308 says the `while` expected a `bool` and got a `u32`: in Rust, a number does not count as a condition.",
+    "With `i > 0`, zero is left out. With `i >= 0`, the condition is always true, and the `i -= 1` at zero stops the program.",
+    "A range knows how to go backwards: `for i in (0..=n).rev()`."
+  ],
+  "file": "count_to_zero"
+}

@@ -21,5 +21,12 @@
       "word": "expect",
       "reason": "Let `?` propagate the failures."
     }
+  ],
+  "required": [
+    {
+      "word": "?",
+      "pattern": "\\?",
+      "reason": "Let `?` propagate the failures."
+    }
   ]
 }

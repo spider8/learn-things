@@ -1,0 +1,17 @@
+{
+  "title": "Olhar sem mover",
+  "concept": "padrões que emprestam",
+  "kind": "fix",
+  "summary": "`cartao` monta o texto de um crachá: `olá, Ana (3)`, com o número de letras do nome, ou `olá (0)` para quem não deu o nome. Ela olha o `Option` duas vezes, e o compilador recusa a segunda. Conserte sem copiar o texto.",
+  "hints": [
+    "O E0382 aponta para o `if let`: o padrão `Some(n)` deu ao texto um dono novo, que acaba no fim do bloco.",
+    "O `if let` e o `match` também aceitam uma referência: `if let Some(n) = &nome`. Aí `n` é um `&String`.",
+    "O número é de letras, e `len()` conta bytes."
+  ],
+  "forbidden": [
+    {
+      "word": "clone",
+      "reason": "Para olhar não é preciso copiar: empreste o `Option` ao padrão."
+    }
+  ]
+}

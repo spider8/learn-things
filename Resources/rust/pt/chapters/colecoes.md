@@ -18,20 +18,15 @@ println!("{} tarefas, {} notas: {notas:?}", tarefas.len(), notas.len());
 
 A anotação em `tarefas` diz o tipo, mas aqui o compilador o deduziria pelos `push`. Ela só é obrigatória quando nada no resto do código diz o que o `Vec` vazio vai guardar. Com `vec![7, 9, 4]`, o compilador deduz `Vec<i32>`.
 
-Por dentro, um `Vec` é como um `String`: na pilha, ponteiro, `len` e `cap`; no heap, os itens lado a lado. O `cap` é o espaço já reservado. Enquanto `len` não passa dele, um `push` só escreve no próximo espaço livre. Quando passa, o `Vec` reserva um pedaço maior, copia os itens e devolve o antigo, como o capítulo de empréstimos mostrou. Quem já sabe quantos itens vêm pode reservar o espaço de uma vez, com `Vec::with_capacity(4)`. No desenho, `_` é um espaço reservado e ainda vazio:
+Por dentro, um `Vec` é como um `String`: na pilha, ponteiro, `len` e `cap`; no heap, os itens lado a lado. O `cap` é o espaço já reservado. Enquanto há lugar, um `push` só escreve no próximo espaço livre. Quando acaba, o `Vec` pede um bloco maior, e em geral isso quer dizer copiar todos os itens para lá e devolver o antigo, como o capítulo de empréstimos mostrou:
 
-```memoria
---- `Vec::with_capacity(4)` depois de três `push`
-main
-  notas: -> a  len 3, cap 4
-heap
-  a: [7 9 4 _]
---- depois do quarto `push`: coube no espaço reservado
-main
-  notas: -> a  len 4, cap 4
-heap
-  a: [7 9 4 10]
+```figure vec-growth
+Aperte `push` e conte: quase sempre é barato, de vez em quando copia tudo.
 ```
+
+A capacidade dobra a cada troca: para um `i32`, vai de 0 a 4, 8, 16, 32. É o dobro que deixa a conta barata. Até a lista ter n itens, todas as cópias somadas dão menos de 2n, então cada `push` custa em média um tempo fixo, mesmo que um deles, de vez em quando, copie tudo. Um custo que não depende do tamanho da lista se escreve O(1), e quando ele só vale na média de muitas chamadas se diz *amortizado*. Um custo que cresce junto com a lista é O(n).
+
+A biblioteca garante essa média, e não o número 2, que pode mudar. Quem já sabe quantos itens vêm pode reservar o espaço de uma vez, com `Vec::with_capacity(9)`, e nenhum item muda de lugar.
 
 ## Ler um item do Vec
 
@@ -81,14 +76,14 @@ Um `String` é um `Vec<u8>` com uma promessa: os bytes formam UTF-8 válido. Por
 ```rust,playground
 let palavra = String::from("ação");
 println!("{} bytes", palavra.len());
-println!("{} letras", palavra.chars().count());
+println!("{} caracteres", palavra.chars().count());
 for c in palavra.chars() {
     print!("[{c}]");
 }
 println!();
 ```
 
-`chars()` percorre os caracteres, cada um um `char`, que no texto ocupa de 1 a 4 bytes. `bytes()` percorre os bytes. Para juntar textos, há três ferramentas:
+`chars()` percorre os caracteres, cada um um `char`, que no texto ocupa de 1 a 4 bytes e que quase sempre é uma letra inteira; o capítulo de slices mostrou as exceções. `bytes()` percorre os bytes. Para juntar textos, há três ferramentas:
 
 ```rust
 let mut saudacao = String::from("bom");
@@ -148,9 +143,34 @@ fn main() {
 
 A última parte existe por um motivo: **a ordem de um `HashMap` não é definida**. Percorrer o mesmo mapa duas vezes no mesmo programa dá a mesma ordem, mas outra execução pode dar outra. Para mostrar o resultado sempre igual, junte os pares num `Vec` e ordene. O `Vec<_>` deixa o compilador deduzir o tipo dos itens, `(&&str, &u32)`, e o `collect` junta o que o `iter` percorre; os dois voltam no capítulo de iteradores.
 
+## Como o HashMap acha a chave
+
+A ideia é transformar a chave num lugar. Uma função, a de *hash*, mistura os bytes da chave e devolve um número, e o resto da divisão dele pelo tamanho da tabela diz onde guardar o par. Para procurar, o mapa refaz a conta e vai direto àquele lugar, sem olhar os outros. A figura usa uma conta de brinquedo no lugar do hash:
+
+```figure hashmap-buckets
+A conta sobre a chave diz em que lugar procurar.
+```
+
+Duas chaves diferentes podem cair no mesmo lugar, uma **colisão**. Por isso o mapa guarda a chave junto com o valor e, ao chegar no lugar, ainda compara com `==`. Vêm daí as duas exigências sobre o tipo da chave, as traits `Hash` e `Eq`. Um `f64` não tem nenhuma das duas, porque `NaN` não é igual nem a si mesmo, e usá-lo como chave é E0277.
+
+Com poucas chaves por lugar, achar uma custa o mesmo num mapa de dez pares e num de um milhão: O(1) em média. No pior caso, com todas no mesmo lugar, a busca vira a de uma lista, O(n). Para isso não acontecer, o mapa cresce quando enche, e as chaves se espalham de novo, porque a divisão agora é por outro número. É por isso que a ordem de um mapa não quer dizer nada.
+
+O hash do Rust, o SipHash 1-3, é mais lento que um feito só para ser rápido, e há um motivo. Ele mistura na conta números que mudam de um mapa para outro, e assim ninguém consegue mandar ao seu servidor uma lista de chaves que caiam todas no mesmo lugar. A tabela de verdade também é mais esperta que a da figura: é um porte da SwissTable, do Google, em que o par que colide vai para outro lugar livre, e não para uma lista.
+
+## Qual coleção usar
+
+| Coleção | Barato | Caro | Ordem |
+|---|---|---|---|
+| `Vec` | ler pelo índice e pôr ou tirar no fim, O(1) | pôr ou tirar no começo ou no meio, O(n) | a de chegada |
+| `VecDeque` | pôr ou tirar nas duas pontas, O(1) | pôr ou tirar no meio, O(n) | a de chegada |
+| `HashMap` | achar, pôr e tirar pela chave, O(1) em média | percorrer em ordem: só ordenando à parte | nenhuma |
+| `BTreeMap` | achar, pôr e tirar pela chave, O(log n), e percorrer em ordem | um pouco mais lento que o `HashMap` em cada busca | a das chaves |
+
+Na dúvida, comece com `Vec`. O erro comum com ele é tirar vários itens um a um: cada `remove(i)` empurra todos os seguintes uma casa, e num laço isso dá O(n²), um milhão de passos para mil itens. O `retain`, que recebe a condição para um item ficar, faz o mesmo em uma passada só.
+
 ## Resumo
 
 - `Vec<T>`: lista que cresce. Índice para o que tem de existir, `get` para o que pode faltar.
 - `for x in &v` lê, `for x in &mut v` altera com `*x`, `for x in v` consome.
-- `String`: UTF-8 em bytes. `len` conta bytes, `chars` percorre letras, `format!` junta sem mover.
-- `HashMap<K, V>`: valor pela chave, `get` devolve `Option`, `entry(...).or_insert(...)` para contar e acumular. Sem ordem definida.
+- `String`: UTF-8 em bytes. `len` conta bytes, `chars` percorre caracteres, `format!` junta sem mover.
+- `HashMap<K, V>`: valor pela chave, `get` devolve `Option`, `entry(...).or_insert(...)` para contar e acumular. A chave precisa de `Hash` e `Eq`, e a ordem não é definida.

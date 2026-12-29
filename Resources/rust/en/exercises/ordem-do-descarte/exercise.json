@@ -1,0 +1,36 @@
+{
+  "title": "Who leaves first?",
+  "concept": "when each value is dropped",
+  "kind": "predict",
+  "summary": "`Notice` prints its own name when it is dropped. In which order do the lines appear? The answers show the five on a single line.",
+  "hints": [
+    "`b` changes owner in the call. When does that new owner end?",
+    "At the end of `main`, the last one created is the first to leave."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`stored, end, c, b, a`"
+      },
+      {
+        "id": "1",
+        "label": "`stored, b, end, c, a`"
+      },
+      {
+        "id": "2",
+        "label": "`stored, b, end, a, c`"
+      },
+      {
+        "id": "3",
+        "label": "`b, stored, end, c, a`"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "stored\nb\nend\nc\na\n"
+    },
+    "explanation": "The call moves `b` into the parameter `_notice`, and from then on the owner is the function. It prints `stored`, reaches the `}` and drops what belongs to it: `b`. Back in `main`, `end` comes out before everything that still lives until its `}`, and there the order is the reverse of creation, `c` and then `a`. Picking `end, c, b, a` forgets that `b` no longer belonged to `main`."
+  },
+  "file": "drop_order"
+}

@@ -1,6 +1,6 @@
 ## Por que Rust
 
-Rust é uma linguagem de sistemas: compila para código de máquina, não tem coletor de lixo e dá controle sobre onde cada valor mora na memória, como C e C++. A diferença está no que o compilador confere. Antes de gerar o executável, ele prova que o programa não lê memória já liberada, não escreve em memória que outra parte do código está lendo e não compartilha dados entre threads de um jeito que dê corrida. Essas são as causas da maior parte das falhas de segurança em software escrito em C e C++, e em Rust elas viram erro de compilação. A exceção é o código marcado com `unsafe`, em que a responsabilidade passa a ser de quem escreve; ele fica para o último capítulo.
+Rust é uma linguagem de sistemas: compila para código de máquina, não tem coletor de lixo e dá controle sobre onde cada valor mora na memória, como C e C++. A diferença está no que o compilador confere. Antes de gerar o executável, ele prova que o programa não lê memória já liberada, não escreve em memória que outra parte do código está lendo e não compartilha dados entre threads de um jeito que dê corrida. Isso importa porque erros de memória são cerca de 70% das falhas graves de segurança do Chromium, um navegador escrito quase todo em C++, e metade deles é usar memória já liberada. Em Rust esse tipo de erro não compila, e um índice fora do limite, que só se descobre rodando, para o programa em vez de ler memória alheia. A exceção é o código marcado com `unsafe`, em que a responsabilidade passa a ser de quem escreve; ele fica para o último capítulo.
 
 A versão 1.0 saiu em 2015, nascida na Mozilla. Hoje a linguagem é mantida por uma comunidade aberta e pela Rust Foundation, e aparece em lugares onde erro de memória custa caro: navegadores, o núcleo do Linux, o Android, serviços de nuvem e ferramentas de linha de comando que você talvez já use.
 
@@ -30,6 +30,14 @@ $ ./main
 Olá, Rust!
 ```
 
+O trabalho é feito em etapas, e cada uma só recebe o que a anterior aceitou. Primeiro ele lê o texto e confere a sintaxe; depois acha o que cada nome e cada macro quer dizer, confere os tipos e confere quem é dono de cada valor. Só então gera código de máquina, com a ajuda do LLVM, o mesmo gerador que o compilador `clang` usa para C, e um último programa, o *linker*, junta tudo num arquivo só.
+
+```figure compile-pipeline
+Cada erro aparece na etapa que o descobre. Conserte os três e veja até onde o programa vai.
+```
+
+Por isso é normal consertar um erro e ver aparecer outro que já estava lá.
+
 No dia a dia quase ninguém chama o `rustc` direto. Quem faz isso é o **Cargo**, o gerenciador de projetos que vem junto: ele cria a estrutura de pastas, baixa as dependências (as *crates*), compila e roda os testes.
 
 ```console
@@ -42,7 +50,9 @@ $ cargo run
 Hello, world!
 ```
 
-O `cargo new` gera um `Cargo.toml`, que descreve o projeto, e um `src/main.rs` com um `main` pronto. O `cargo run` compila em modo de depuração e roda. Para medir desempenho, use `cargo run --release`, que otimiza o código.
+O `cargo new` gera um `Cargo.toml`, que descreve o projeto, e um `src/main.rs` com um `main` pronto. O `cargo run` compila em modo de depuração e roda.
+
+São dois modos. O de depuração compila rápido, não otimiza e confere se as contas com inteiros estouram; o executável vai para `target/debug`. O de lançamento, com `cargo run --release`, demora mais para compilar, otimiza, não confere estouros e grava em `target/release`: é nele que se mede desempenho. Há ainda o `cargo check`, que para antes de gerar código de máquina. Como essa é a etapa mais demorada, é ele que se usa enquanto se escreve, só para ver os erros.
 
 O `Cargo.toml` também diz a **edição** do projeto. Edições são versões da linguagem que podem mudar detalhes de sintaxe sem quebrar o código antigo: cada crate escolhe a sua, e crates de edições diferentes funcionam juntas. A mais recente é a 2024, e é com ela que o app compila tudo.
 
@@ -67,10 +77,13 @@ let nome = "Ana";
 println!("pi com duas casas: {pi:.2}");
 println!("[{nome:>6}] alinhado à direita em 6 colunas");
 println!("[{nome:<6}] alinhado à esquerda");
+println!("[{pi:*>8.2}] com asteriscos no espaço que sobra");
 println!("{:?}", (1, "dois", 3.0));
 ```
 
-O `{:?}` usa a formatação de depuração, que funciona com tuplas, listas e muitos outros tipos que o `{}` não sabe mostrar. Ela vai aparecer bastante.
+As peças do formato têm ordem fixa, e todas são opcionais: o caractere que preenche, o alinhamento (`<`, `^` no centro ou `>`), a largura, um ponto com o número de casas e o tipo. Assim, `{pi:*>8.2}` se lê "preencha com `*`, à direita, em 8 colunas, com 2 casas", e dá `****3.14`.
+
+O tipo muda o jeito de escrever o valor: `x` mostra um inteiro em hexadecimal e `b`, em binário. O `?` usa a formatação de depuração, que funciona com tuplas, listas e muitos outros tipos que o `{}` não sabe mostrar. Ela vai aparecer bastante.
 
 A macro `format!` aceita os mesmos marcadores, mas em vez de imprimir ela devolve o texto montado, como um `String`. É o que você usa quando o texto é o resultado de uma função:
 
@@ -96,10 +109,9 @@ fn main() {
 
 A mensagem tem sempre a mesma anatomia:
 
-- A primeira linha diz o que deu errado: `` cannot find macro `prinltn` in this scope ``, ou seja, não existe uma macro com esse nome aqui.
-- A seta `-->` diz onde: arquivo, linha e coluna.
-- Embaixo vem o trecho do código com o lugar sublinhado. Quando há rótulos, eles explicam o papel de cada parte sublinhada.
-- Por fim, `help:` sugere um conserto. Aqui, o compilador notou que existe uma macro com nome parecido, `println`, e mostra a linha já corrigida.
+```figure error-anatomy
+Toque em cada parte da mensagem.
+```
 
 Muitos erros vêm com um código, como `E0382`. O comando `rustc --explain E0382` mostra uma explicação longa, com exemplos; no app, essa explicação abre num clique no próprio cartão do erro, e os erros mais comuns têm também um resumo em português.
 

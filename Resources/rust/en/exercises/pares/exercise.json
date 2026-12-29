@@ -1,0 +1,12 @@
+{
+  "title": "Endless even numbers",
+  "concept": "returning impl Iterator",
+  "kind": "write",
+  "summary": "`evens` returns an iterator with the even numbers starting at 0: `0, 2, 4, 6…`, **with no end**. The caller decides how many it wants, like the `take(5)` in `main`. The return is already written; the body is missing, and today it returns an empty iterator.",
+  "hints": [
+    "A range without its second side never ends: `(0..)` goes over 0, 1, 2, 3…",
+    "`(0..).filter(|n| n % 2 == 0)` only lets the even ones through. `(0..).step_by(2)` walks two by two.",
+    "You do not need to know the name of the type that comes out: `impl Iterator<Item = u32>` already says what matters."
+  ],
+  "file": "evens"
+}
