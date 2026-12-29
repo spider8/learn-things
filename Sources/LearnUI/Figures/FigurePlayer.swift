@@ -18,31 +18,10 @@ package struct FigurePlayer: View {
     }
 
     package var body: some View {
-        HStack(spacing: 10) {
-            Button { playing.toggle() } label: {
-                // Os dois rótulos ocupam o mesmo lugar: o botão não muda de largura ao tocar.
-                ZStack {
-                    label(lang.t("Pause", "Pausar"), "pause.fill").opacity(playing ? 1 : 0)
-                    label(lang.t("Play", "Reproduzir"), "play.fill").opacity(playing ? 0 : 1)
-                }
-            }
-            .accessibilityLabel(playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
-            ControlGroup {
-                jump(lang.t("Back to start", "Voltar ao início"), "backward.end.fill", to: 0)
-                jump(lang.t("Previous step", "Passo anterior"), "backward.frame.fill", to: step - 1)
-                jump(lang.t("Next step", "Próximo passo"), "forward.frame.fill", to: step + 1)
-            }
-            .fixedSize()
-            Slider(value: Binding(get: { Double(step) }, set: { go(Int($0.rounded())) }), in: 0...Double(max(1, count - 1)), step: 1)
-                .labelsHidden()
-                .frame(minWidth: 60, maxWidth: 260)
-                .accessibilityLabel(lang.t("Step", "Passo"))
-                .accessibilityValue(lang.t("\(step + 1) of \(count)", "\(step + 1) de \(count)"))
-            Text("\(step + 1)/\(count)")
-                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, design: .monospaced))
-                .monospacedDigit()
-                .foregroundStyle(Theme.secondary)
-                .fixedSize()
+        // No painel de um checkpoint o rótulo não cabe, e o botão fica só com o símbolo.
+        ViewThatFits(in: .horizontal) {
+            transport(titled: true)
+            transport(titled: false)
         }
         .controlSize(.small)
         .task(id: playing) {
@@ -58,7 +37,40 @@ package struct FigurePlayer: View {
         .onChange(of: count) { playing = false }
     }
 
-    private func label(_ title: String, _ symbol: String) -> some View { Label(title, systemImage: symbol) }
+    private func transport(titled: Bool) -> some View {
+        HStack(spacing: 10) {
+            Button { playing.toggle() } label: {
+                // Os dois rótulos ocupam o mesmo lugar: o botão não muda de largura ao tocar.
+                ZStack {
+                    label(lang.t("Pause", "Pausar"), "pause.fill", titled).opacity(playing ? 1 : 0)
+                    label(lang.t("Play", "Reproduzir"), "play.fill", titled).opacity(playing ? 0 : 1)
+                }
+                .fixedSize()
+            }
+            .help(playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
+            .accessibilityLabel(playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
+            ControlGroup {
+                jump(lang.t("Back to start", "Voltar ao início"), "backward.end.fill", to: 0)
+                jump(lang.t("Previous step", "Passo anterior"), "backward.frame.fill", to: step - 1)
+                jump(lang.t("Next step", "Próximo passo"), "forward.frame.fill", to: step + 1)
+            }
+            .fixedSize()
+            Slider(value: Binding(get: { Double(step) }, set: { go(Int($0.rounded())) }), in: 0...Double(max(1, count - 1)), step: 1)
+                .labelsHidden()
+                .frame(minWidth: 60, idealWidth: 80, maxWidth: 260)
+                .accessibilityLabel(lang.t("Step", "Passo"))
+                .accessibilityValue(lang.t("\(step + 1) of \(count)", "\(step + 1) de \(count)"))
+            Text("\(step + 1)/\(count)")
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, design: .monospaced))
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondary)
+                .fixedSize()
+        }
+    }
+
+    @ViewBuilder private func label(_ title: String, _ symbol: String, _ titled: Bool) -> some View {
+        if titled { Label(title, systemImage: symbol) } else { Image(systemName: symbol) }
+    }
 
     private func jump(_ title: String, _ symbol: String, to target: Int) -> some View {
         Button { go(target) } label: { Image(systemName: symbol) }

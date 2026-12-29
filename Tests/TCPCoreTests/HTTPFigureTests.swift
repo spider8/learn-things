@@ -18,25 +18,28 @@ private func served(_ scenario: String, _ language: AppLanguage) async throws ->
     return HTTPMessage.parse(try #require(sim.flows.first?.http).response)
 }
 
-@Test func requestLineFigureCutsLikeThePiece() async throws {
-    struct Parsed: Decodable {
-        struct Line: Decodable { let method: String, target: String, version: String }
-        let line: Line?
-        let consumed: Int
-    }
-    for sketch in [RequestLineSketch.half, .whole] {
-        let output = await runner.pieces.perform { () -> String? in
-            guard let ctx = JSContext() else { return nil }
-            for (name, source) in [("stack", sources.stack), ("http", sources.http)] {
-                try? runner.pieces.load(PieceScript(name: name, source: source), into: ctx)
-            }
-            return ctx.evaluateScript("JSON.stringify(parseRequestLine(\(PieceRunner.jsString(sketch.arrived))))")?.toString()
+/// Os dois pedidos da figura da gramática passam no parser de referência, com as partes que ela mostra.
+@Test(arguments: [GrammarSample.request, .withBody])
+func grammarFigureShowsValidRequests(sample: GrammarSample) async throws {
+    struct Parsed: Decodable, Equatable { let done: Bool, start: String, fields: [String], body: String }
+    let output = await runner.pieces.perform { () -> String? in
+        guard let ctx = JSContext() else { return nil }
+        for (name, source) in [("stack", sources.stack), ("http", sources.http)] {
+            try? runner.pieces.load(PieceScript(name: name, source: source), into: ctx)
         }
-        let parsed = try JSONDecoder().decode(Parsed.self, from: Data(try #require(output).utf8))
-        #expect(parsed.consumed == sketch.consumed)
-        #expect(parsed.line.map { [$0.method, $0.target, "HTTP/\($0.version)"] } ?? [] == sketch.parts)
-        #expect(String(sketch.arrived.utf8.dropFirst(parsed.consumed)) == sketch.rest)
+        return ctx.evaluateScript("""
+            const p = new RequestParser();
+            p.push(\(PieceRunner.jsString(sample.wire(.en))));
+            const r = p.request();
+            JSON.stringify({ done: p.done(), start: `${r.method} ${r.target} HTTP/${r.version}`, fields: r.headers.entries().map(e => e.join(': ')), body: r.body });
+            """)?.toString()
     }
+    let parsed = try JSONDecoder().decode(Parsed.self, from: Data(try #require(output).utf8))
+    let fields = sample.fields(.en).map { field in
+        let parts = field.split(separator: ": ", maxSplits: 1)
+        return "\(parts[0].lowercased()): \(parts[1])"
+    }
+    #expect(parsed == Parsed(done: true, start: sample.start, fields: fields, body: sample.content))
 }
 
 @Test(arguments: AppLanguage.allCases)

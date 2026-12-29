@@ -270,3 +270,14 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   apareciam na lista e mudavam o resumo que invalida uma vitória.
 - **O autocomplete explica as peças prontas com os pares `// en:` e `// pt:`.** Um par logo acima de um método
   em `Resources/<curso>/js` vira a documentação dele, e aparece também na solução. Os outros comentários não saem.
+- **`"\r\n"` é um `Character` só em Swift.** Contar posições de um pedido com `for c in texto` perde um byte por linha,
+  e o corte da figura cai no lugar errado. As figuras do HTTP andam por `unicodeScalars` e contam com `utf8.count`.
+- **`(lista, pergunta() ? a : b)` copia a lista antes da pergunta.** Swift avalia a tupla da esquerda para a direita:
+  o caminho de `BodyLength` saía sem a última pergunta, com o veredito certo. Chame antes, guarde numa constante, e
+  teste o caminho inteiro, e não só o fim dele.
+- **Quem finge ser o servidor lê o que é cifrado para ele.** No aperto de mãos com r1 no lugar de web, "cifrada" não
+  quer dizer "r1 não vê": a chave foi combinada com ele. `Message.sealed` é "r1 não tem a chave", e não "vai cifrada".
+- **O detector de português acusa `é`, `ã` e afins em qualquer texto em inglês**, até em "café" e "brûlée" num exemplo
+  de UTF-8. Nos textos em inglês, use outra língua com letras fora do ASCII (`Grüße`).
+- **Dois pedidos num pedaço só passam pelo checkpoint `server` sem erro.** Ele fecha depois do primeiro, e a sobra some.
+  Isso fica dito na leitura do `request`; quem trata a sobra é o `persistent`. Um teste novo ali desfaria peças resolvidas.

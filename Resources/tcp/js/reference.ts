@@ -19,9 +19,11 @@ type TestPieces = {
   ResponseWriter: typeof ResponseWriter;
   ChunkedBody: typeof ChunkedBody;
   HTTPConnection: typeof HTTPConnection;
+  PersistentConnection: typeof PersistentConnection;
 };
 
 var __reference: TestPieces = {
   ByteStream, Reassembler, wrap, unwrap, TCPReceiver, TCPSender, NetworkInterface, Router,
   parseRequestLine, Headers, RequestParser, defaultHeaders, ResponseWriter, ChunkedBody, HTTPConnection,
+  PersistentConnection,
 };

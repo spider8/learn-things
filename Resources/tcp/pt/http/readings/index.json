@@ -12,16 +12,26 @@
   {
     "id": "http-mensagem",
     "title": "A requisição por dentro",
-    "summary": "Métodos, alvos, cabeçalhos e o tamanho do corpo, e por que um espaço fora do lugar vira falha de segurança."
+    "summary": "Métodos, alvos, cabeçalhos e o tamanho do corpo, o que pode ser repetido, e por que um espaço fora do lugar vira falha de segurança."
   },
   {
     "id": "http-respostas",
     "title": "Respostas e status",
-    "summary": "Os códigos de três dígitos, o tipo do corpo e as três maneiras de dizer onde uma resposta acaba."
+    "summary": "Os códigos de três dígitos, as três maneiras de dizer onde uma resposta acaba, e a conta das conexões que ficam abertas."
+  },
+  {
+    "id": "http-cache",
+    "title": "Cache e cookies",
+    "summary": "A cópia que evita um pedido, a pergunta que evita um download, e o cookie que diz de quem é a conversa."
   },
   {
     "id": "http-alem",
     "title": "Bytes, HTTP/2 e HTTP/3",
     "summary": "Texto que vira bytes, arquivos binários, e o que as versões novas mudaram no fio sem mudar o significado."
+  },
+  {
+    "id": "http-tls",
+    "title": "HTTPS: TLS por baixo do HTTP",
+    "summary": "O que r1 consegue ler, como duas máquinas combinam uma chave em público, e quem garante que é web do outro lado."
   }
 ]

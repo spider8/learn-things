@@ -64,7 +64,7 @@ interface FrameView {
 /* var, e não const: o Swift lê __net como propriedade do objeto global. */
 var __net = (() => {
   const REF: Pieces = { ByteStream, Reassembler, TCPReceiver, TCPSender, NetworkInterface, Router };
-  const HTTP_REF: Record<string, unknown> = { parseRequestLine, Headers, RequestParser, defaultHeaders, ResponseWriter, ChunkedBody, HTTPConnection };
+  const HTTP_REF: Record<string, unknown> = { parseRequestLine, Headers, RequestParser, defaultHeaders, ResponseWriter, ChunkedBody, HTTPConnection, PersistentConnection };
   const ownUnwrap = unwrap;
   const seqLen = sequenceLength;
   const ipNum = ipToNumber;

@@ -41,8 +41,8 @@ private func piece(_ id: String, _ change: (String) -> String) throws -> SourceF
 @Test(arguments: AppLanguage.allCases)
 func httpBookLoadsInOrder(language: AppLanguage) throws {
     let book = try #require(books[language])
-    #expect(book.checkpoints.map(\.id) == ["requestline", "headers", "request", "response", "chunked", "server"])
-    #expect(book.checkpoints.map(\.number) == Array(1...6))
+    #expect(book.checkpoints.map(\.id) == ["requestline", "headers", "request", "response", "chunked", "server", "persistent"])
+    #expect(book.checkpoints.map(\.number) == Array(1...7))
     for checkpoint in book.checkpoints {
         #expect(checkpoint.part == Part.http.rawValue)
         #expect(checkpoint.badge == "HTTP \(checkpoint.number)")
@@ -51,7 +51,7 @@ func httpBookLoadsInOrder(language: AppLanguage) throws {
         #expect(!checkpoint.solution.contains("__useHTTP"))
     }
     let chapters = try Reading.loadAll(from: resources, part: .http, language: language)
-    #expect(chapters.map(\.id) == ["http-intro", "http-fluxo", "http-mensagem", "http-respostas", "http-alem"])
+    #expect(chapters.map(\.id) == ["http-intro", "http-fluxo", "http-mensagem", "http-respostas", "http-cache", "http-alem", "http-tls"])
 }
 
 @Test(arguments: scenarios)

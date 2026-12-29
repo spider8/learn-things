@@ -35,6 +35,7 @@ function __useHTTP(mine: Record<string, any>): void {
   if (mine.ResponseWriter) ResponseWriter = mine.ResponseWriter;
   if (mine.ChunkedBody) ChunkedBody = mine.ChunkedBody;
   if (mine.HTTPConnection) HTTPConnection = mine.HTTPConnection;
+  if (mine.PersistentConnection) PersistentConnection = mine.PersistentConnection;
 }
 
 /* ---------- Checkpoint 1 ---------- */
@@ -288,6 +289,99 @@ class HTTPConnection {
     if (this.finished) return;
     if (this.received > 0) return this.fail(400, 'Bad Request');
     this.close();
+  }
+
+  private fail(code: number, message: string): void {
+    const w = new ResponseWriter(this.out);
+    w.writeStatusLine(code);
+    w.writeHeaders(defaultHeaders(message.length));
+    w.writeBody(message);
+    this.close();
+  }
+
+  private close(): void {
+    this.finished = true;
+    this.out.close();
+  }
+}
+
+/* ---------- Checkpoint 7 ---------- */
+
+class PersistentConnection {
+  private buffer = '';
+  private finished = false;
+
+  constructor(private readonly handler: Handler, private readonly out: Sink) {}
+
+  receive(data: string): void {
+    if (this.finished) return;
+    this.buffer += data;
+    while (!this.finished) {
+      let next: { request: HTTPRequest; consumed: number } | null;
+      try {
+        next = this.take();
+      } catch {
+        return this.fail(400, 'Bad Request');
+      }
+      if (!next) return;
+      // en: What is left in the buffer is the start of the next request.
+      // pt: O que sobra no buffer é o começo do próximo pedido.
+      this.buffer = this.buffer.slice(next.consumed);
+      this.answer(next.request);
+    }
+  }
+
+  // en: The client closed sending: with half a request in the buffer, 400; between requests, just close.
+  // pt: O cliente fechou o envio: com meio pedido no buffer, 400; entre dois pedidos, só fecha.
+  end(): void {
+    if (this.finished) return;
+    if (this.buffer.length > 0) return this.fail(400, 'Bad Request');
+    this.close();
+  }
+
+  // en: The request at the start of the buffer and how many bytes it takes, or null if some are missing.
+  // pt: O pedido no começo do buffer e quantos bytes ele ocupa, ou null se ainda faltam bytes.
+  private take(): { request: HTTPRequest; consumed: number } | null {
+    const { line, consumed } = parseRequestLine(this.buffer);
+    if (!line) return null;
+    const headers = new Headers();
+    let at = consumed;
+    for (;;) {
+      const { n, done } = headers.parse(this.buffer.slice(at));
+      if (n === 0) return null;
+      at += n;
+      if (done) break;
+    }
+    // en: Judged as soon as the headers end: an ambiguous body is not worth waiting for.
+    // pt: Julgado assim que os cabeçalhos acabam: não se espera um corpo de tamanho ambíguo.
+    if (headers.get('host') === undefined) throw new Error('missing Host');
+    if (headers.get('transfer-encoding') !== undefined) throw new Error('Transfer-Encoding is not supported');
+    const length = headers.get('content-length') ?? '0';
+    if (!/^\d+$/.test(length)) throw new Error('invalid Content-Length: ' + JSON.stringify(length));
+
+    const end = at + Number(length);
+    if (this.buffer.length < end) return null;
+    return { request: { ...line, headers, body: this.buffer.slice(at, end) }, consumed: end };
+  }
+
+  private answer(request: HTTPRequest): void {
+    let wrote = false;
+    const w = new ResponseWriter({
+      push: bytes => {
+        wrote = true;
+        this.out.push(bytes);
+      },
+      close: () => this.out.close(),
+    });
+    try {
+      this.handler(request, w);
+    } catch {
+      // en: Half a response has no known end: nothing else fits on this connection.
+      // pt: Meia resposta não tem fim conhecido: nada mais cabe nesta conexão.
+      return wrote ? this.close() : this.fail(500, 'Internal Server Error');
+    }
+    const options = (request.headers.get('connection') ?? '').toLowerCase().split(',');
+    if (options.some(option => option.trim() === 'close')) this.close();
   }
 
   private fail(code: number, message: string): void {

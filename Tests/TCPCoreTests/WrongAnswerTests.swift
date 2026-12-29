@@ -120,6 +120,18 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("server", "continua depois de responder", "if (this.finished || data.length === 0) return;", "if (data.length === 0) return;"),
     .init("server", "responde antes do pedido completo", "if (!this.parser.done()) return;", ""),
     .init("server", "end sem dados não marca como fechado", "if (this.received > 0) return this.fail(400, 'Bad Request');\n    this.close();", "if (this.received > 0) return this.fail(400, 'Bad Request');\n    this.out.close();"),
+
+    .init("persistent", "joga fora a sobra", "this.buffer = this.buffer.slice(next.consumed);", "this.buffer = '';"),
+    .init("persistent", "um pedido por receive", "while (!this.finished) {", "for (let i = 0; i < 1 && !this.finished; i++) {"),
+    .init("persistent", "o corpo vira o próximo pedido", "consumed: end }", "consumed: at }"),
+    .init("persistent", "ignora Connection: close", "if (options.some(option => option.trim() === 'close')) this.close();", ""),
+    .init("persistent", "close só quando é o valor inteiro", "options.some(option => option.trim() === 'close')", "request.headers.get('connection') === 'close'"),
+    .init("persistent", "aceita pedido sem Host", "if (headers.get('host') === undefined) throw new Error('missing Host');", ""),
+    .init("persistent", "só recusa Transfer-Encoding junto com Content-Length", "if (headers.get('transfer-encoding') !== undefined)", "if (headers.get('transfer-encoding') !== undefined && headers.get('content-length') !== undefined)"),
+    .init("persistent", "espera o corpo para recusar", "if (headers.get('transfer-encoding') !== undefined) throw new Error('Transfer-Encoding is not supported');\n    const length",
+          "if (headers.get('transfer-encoding') !== undefined && this.buffer.length >= at + Number(headers.get('content-length') ?? '0')) throw new Error('Transfer-Encoding is not supported');\n    const length"),
+    .init("persistent", "fecha calado no meio de um pedido", "if (this.buffer.length > 0) return this.fail(400, 'Bad Request');", ""),
+    .init("persistent", "continua depois de meia resposta", "return wrote ? this.close() : this.fail(500, 'Internal Server Error');", "return wrote ? undefined : this.fail(500, 'Internal Server Error');"),
 ]
 
 @Test func everyCheckpointHasWrongAnswers() {

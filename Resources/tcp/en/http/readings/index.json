@@ -12,16 +12,26 @@
   {
     "id": "http-mensagem",
     "title": "Inside the request",
-    "summary": "Methods, targets, headers, and the size of the body, and why a misplaced space becomes a security hole."
+    "summary": "Methods, targets, headers, and the size of the body, what can be repeated, and why a misplaced space becomes a security hole."
   },
   {
     "id": "http-respostas",
     "title": "Responses and status",
-    "summary": "The three-digit codes, the type of the body, and the three ways to say where a response ends."
+    "summary": "The three-digit codes, the three ways to say where a response ends, and the arithmetic of connections that stay open."
+  },
+  {
+    "id": "http-cache",
+    "title": "Caching and cookies",
+    "summary": "The copy that saves a request, the question that saves a download, and the cookie that says whose conversation it is."
   },
   {
     "id": "http-alem",
     "title": "Bytes, HTTP/2, and HTTP/3",
     "summary": "Text that becomes bytes, binary files, and what the newer versions changed on the wire without changing the meaning."
+  },
+  {
+    "id": "http-tls",
+    "title": "HTTPS: TLS under HTTP",
+    "summary": "What r1 can read, how two machines agree on a key in public, and who vouches that it is web on the other side."
   }
 ]

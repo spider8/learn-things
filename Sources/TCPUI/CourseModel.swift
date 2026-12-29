@@ -301,9 +301,10 @@ extension CourseModel: PieceCourse {
     func openCheckpoint(_ id: String) { route = .checkpoint(id) }
     func openReading(_ id: String) { route = .reading(id) }
 
-    /// Every checkpoint opens the Pocket Network with the student's pieces turned on.
+    /// Every checkpoint opens the Pocket Network with the student's pieces turned on, except the
+    /// persistent connection: web still serves one request per connection there.
     func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
-        PieceAction(
+        checkpoint.id == "persistent" ? nil : PieceAction(
             title: t("View in network", "Ver na rede"),
             menuTitle: t("View in Network", "Ver na rede"),
             symbol: "point.3.connected.trianglepath.dotted",

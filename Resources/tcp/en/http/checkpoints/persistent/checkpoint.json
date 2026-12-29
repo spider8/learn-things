@@ -1,0 +1,24 @@
+{
+  "number": 7,
+  "title": "Persistent connection",
+  "concept": "several requests on one connection, where the leftovers of one start the next",
+  "pieces": ["PersistentConnection"],
+  "summary": "`HTTPConnection` serves one request and closes. HTTP/1.1 does the opposite by default: the connection stays open, and the client sends its next request on it. Write `PersistentConnection`, with the same `handler` and the same destination `out`.\n\n`receive(data)` gets bytes in pieces of any size. A piece may hold half a request, a whole one, or three stuck together. For each **complete** request, in the order they arrived, call `handler(request, writer)` once, with a new `ResponseWriter` over `out`. Whatever is left after the body is the start of the next request: keep it. How the network cut the bytes must not change what goes to `out`.\n\nAfter a response the connection goes on, unless the request carries `Connection: close`. That field is a comma-separated, case-insensitive list: `Foo, Close` closes too. When you close, call `out.close()` and ignore everything that comes later, even if it is already in the buffer.\n\nA request is refused with **400** (status, the `defaultHeaders` for the body length, and the body `Bad Request`), and the connection closes, when the request line, a field, or `Content-Length` is malformed, when `Host` is missing, or when there is a `Transfer-Encoding`, alone or together with `Content-Length`. The refusal does not wait for the body: it goes out when the headers end, at the latest. The requests before it have already been answered.\n\nIf the `handler` throws, the rule from checkpoint 6 applies: **500** if it has not written anything yet, and the connection closes either way. In `end()`, with half a request in the buffer, answer 400 and close; between two requests, just close. `out.close()` is called only once.",
+  "hints": [
+    "The `RequestParser` from checkpoint 3 throws when bytes are left over after the body. What would it have to return for you to know where the next request starts?",
+    "Write a method that looks at the start of the buffer and returns the request **and** how many bytes it takes, or `null` if any are missing: `parseRequestLine`, then `headers.parse` until `done`, then `Content-Length` bytes. It is the contract of checkpoint 1, now for the whole request.",
+    "In `receive`, append `data` to the buffer and repeat while the connection is open: take a request, cut its bytes off the buffer, answer it. The loop stops when the method returns `null`. Refusals are a `throw` inside it, and the `catch` around it answers 400."
+  ],
+  "reading": {
+    "title": "The leftovers start the next request",
+    "text": "In checkpoints 3 and 6, extra bytes after the body are an error, because each connection there carries a single request. On a persistent connection they are the normal case: a client that does not wait for the response sends the second request right behind the first, and TCP delivers the two stuck together. That explains an odd behavior of `HTTPConnection`: two `GET`s in one piece get a 400, and the same bytes in two pieces get a 200. It does no harm there, since the connection closes anyway. Here it would be a bug.\n\n```figure persistent-buffer\nTwo requests in the stream, cut wherever you like: each complete request leaves the buffer with its response, and what is left waits for the rest.\n```\n\nThe end of each request has to be exact. One byte too many or too few and the next request starts in the wrong place, and the server ends up reading the body of one as the request line of another. That is why anything that cannot be measured with certainty is refused and takes the connection down: after an ambiguous request, nobody knows where the next one starts. RFC 9112, section 6.3, says to close when `Content-Length` is invalid, and section 6.1, whenever it comes together with a `Transfer-Encoding`.\n\nThis piece runs only in the tests: in the pocket network, web keeps using `HTTPConnection`. It also simplifies. A real server reads chunked requests (the RFC requires it) and answers 501 to a coding it does not know; refuses two `Host` fields as well; puts `Connection: close` in the last response, so the client knows it is over; and closes a connection that has been idle for too long.",
+    "rules": [
+      "Each complete request is answered once, in order of arrival.",
+      "The leftovers are kept: any way of cutting the bytes gives the same output.",
+      "`Connection: close` in the request: answer, close, and ignore the rest.",
+      "A malformed request, one without `Host`, or one with `Transfer-Encoding`: 400 at the end of the headers, and close.",
+      "A handler that breaks: 500 if nothing went out, and close.",
+      "`end()` with half a request: 400; between requests: just close."
+    ]
+  }
+}
