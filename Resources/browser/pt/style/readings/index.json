@@ -1,12 +1,17 @@
 [
   {
+    "id": "reading-a-stylesheet",
+    "title": "Ler uma folha de estilo",
+    "summary": "Como uma folha vira tokens e regras, por que um erro leva só o pedaço em que está, por que o seletor se lê da direita para a esquerda, e o atalho que evita milhares de perguntas."
+  },
+  {
     "id": "the-cascade",
     "title": "A cascata",
-    "summary": "Por que três partes opinam sobre uma página, e o caminho de uma propriedade: origem e importância, a especificidade em três colunas, a ordem, a inversão do !important e a herança."
+    "summary": "Por que três partes opinam sobre uma página, e o caminho de uma propriedade: os degraus de origem e importância, a especificidade em três colunas e o problema que ela cria, a ordem e a herança."
   },
   {
     "id": "specified-computed-used",
     "title": "Valor especificado, computado e usado",
-    "summary": "Quatro nomes para um valor, por que o filho herda o computado, em e porcentagens, line-height com e sem unidade, as cores e o 1/64 de pixel em que o WebKit monta o layout."
+    "summary": "Por que um valor tem quatro nomes e o filho herda o computado, em e porcentagens e do que elas são parte, line-height com e sem unidade, as cores e o 1/64 de pixel em que o WebKit monta o layout."
   }
 ]

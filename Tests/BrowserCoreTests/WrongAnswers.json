@@ -696,6 +696,12 @@
     "replace": ""
   },
   {
+    "checkpoint": "cascade",
+    "mistake": "os quatro lados usam a cor da borda de cima",
+    "find": "    const borderColor = get(`border-${side}-color`);",
+    "replace": "    const borderColor = get('border-top-color');"
+  },
+  {
     "checkpoint": "boxes",
     "mistake": "display: none ainda gera caixa",
     "find": "    if (style.display === 'none') return null;\n",

@@ -1,99 +1,258 @@
 import Foundation
-import JavaScriptCore
 import LearnCore
-import PieceCore
 import Testing
 @testable import BrowserCore
 @testable import BrowserUI
 
 /// As figuras do estilo mostram o que o motor de referência calcula.
 
-private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
-    let output = await engine.pieces.perform { () -> String? in
-        guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
-        for (name, source) in [("fonts", sources.fonts), ("kernel", sources.kernel), ("pieces", sources.pieces), ("reference", sources.reference)] {
-            guard let js = try? engine.pieces.compiled(PieceScript(name: name, source: source)) else { return nil }
-            ctx.evaluateScript(js)
-        }
-        let value = ctx.evaluateScript("""
-            const P = __reference;
-            const find = (node, tag) => node.tag === tag ? node : (node.children || []).map(c => find(c, tag)).find(Boolean);
-            JSON.stringify((function () { \(script) })())
-            """)
-        return ctx.exception.map { "exception: \($0)" } ?? value?.toString()
+@Test(arguments: CascadeSketch.Question.allCases)
+func cascadeFigureSortsLikeTheEngine(question: CascadeSketch.Question) async throws {
+    let author: [CascadeSketch.RuleID] = [.gray, .teal, .note, .inDiv]
+    func subsets(_ ids: [CascadeSketch.RuleID]) -> [Set<CascadeSketch.RuleID>] {
+        ids.reduce([[]]) { sets, id in sets + sets.map { $0.union([id]) } }
     }
-    return try JSONDecoder().decode(type, from: Data(try #require(output).utf8))
+    // Cada interruptor, cada `!` e a troca das duas primeiras regras do autor.
+    var sketches: [CascadeSketch] = []
+    for on in subsets(CascadeSketch.RuleID.allCases) {
+        for important in subsets(author + [.inline]) where important.isSubset(of: on) {
+            for swapped in [false, true] { sketches.append(CascadeSketch(on: on, important: important, swapped: swapped)) }
+        }
+    }
+    struct Case: Encodable { let agent, author, inline: String }
+    let cases = sketches.map { sketch in
+        func css(_ origin: CascadeSketch.Origin) -> String {
+            sketch.rules.filter { $0.origin == origin && sketch.on.contains($0.id) }.map { rule in
+                let block = rule.declarations.map { sketch.text($0, of: rule) }.joined(separator: "; ")
+                return origin == .inline ? block : "\(rule.selector) { \(block) }"
+            }.joined(separator: "\n")
+        }
+        return Case(agent: css(.agent), author: css(.author), inline: css(.inline))
+    }
+    let winners = try await reference("""
+        return \(String(decoding: JSONEncoder().encode(cases), as: UTF8.self)).map(c => {
+          const p = '<p class="note" style="' + c.inline + '">x</p>';
+          const el = find(P.buildTree(P.tokenize('<!DOCTYPE html>' + (\(question.inDiv) ? '<div>' + p + '</div>' : p))), 'p');
+          const sheets = [{ origin: 'agent', rules: P.parseStylesheet(c.agent) }, { origin: 'author', rules: P.parseStylesheet(c.author) }];
+          const won = P.cascade(el, sheets, P)['\(question.property)'];
+          return won ? cssText(won) : '';
+        });
+        """, as: [String].self)
+    for (sketch, winner) in zip(sketches, winners) {
+        #expect(sketch.candidates(question).last?.value ?? "" == winner, "\(sketch)")
+    }
 }
 
 /// Tirada a vencedora, vence a de cima na fila: assim cada lugar dela é conferido, e não só o último.
 @Test(arguments: CascadeSketch.Question.allCases)
-func cascadeFigureSortsLikeTheEngine(question: CascadeSketch.Question) async throws {
-    func css(_ origin: CascadeSketch.Origin, _ rules: [CascadeSketch.Rule]) -> String {
-        rules.filter { $0.origin == origin }
-            .map { "\($0.selector) { \($0.declarations.map(\.text).joined(separator: "; ")) }" }.joined(separator: "\n")
-    }
-    let queue = CascadeSketch.candidates(question)
-    var rules = CascadeSketch.rules
+func cascadeQueueIsTheOrderOfDefeat(question: CascadeSketch.Question) {
+    var sketch = CascadeSketch(on: Set(CascadeSketch.RuleID.allCases))
+    let queue = sketch.candidates(question)
     for candidate in queue.reversed() {
-        let style = rules.first { $0.origin == .inline }?.declarations.map(\.text).joined(separator: "; ") ?? ""
-        let p = "<p class=\"note\" style=\"\(style)\">x</p>"
-        let page = "<!DOCTYPE html>" + (question.inDiv ? "<div>\(p)</div>" : p)
-        let winner = try await evaluate("""
-            const el = find(P.buildTree(P.tokenize(\(PieceRunner.jsString(page)))), 'p');
-            const sheets = [
-              { origin: 'agent', rules: P.parseStylesheet(\(PieceRunner.jsString(css(.agent, rules)))) },
-              { origin: 'author', rules: P.parseStylesheet(\(PieceRunner.jsString(css(.author, rules)))) },
-            ];
-            return [cssText(P.cascade(el, sheets, P)['\(question.property)'])];
-            """, as: [String].self)
-        #expect(winner == [candidate.declaration.value])
-        rules.removeAll { rule in
-            rule.origin == candidate.origin && rule.specificity == candidate.specificity
-        }
+        #expect(sketch.candidates(question).last == candidate)
+        sketch.on.remove(candidate.id)
     }
+    #expect(sketch.candidates(question).isEmpty)
 }
 
 @Test func cascadeFigureCountsSpecificity() async throws {
-    for rule in CascadeSketch.rules where rule.origin != .inline {
-        let counts = try await evaluate("return P.parseSelectors(P.tokenizeCSS(\(PieceRunner.jsString(rule.selector))))[0].specificity;", as: [Int].self)
+    for rule in CascadeSketch.all where rule.origin != .inline {
+        let counts = try await reference("return P.parseSelectors(P.tokenizeCSS(\(js(rule.selector))))[0].specificity;", as: [Int].self)
         #expect(counts == rule.specificity, "\(rule.selector)")
     }
-    for (name, hex) in CascadeSketch.colors {
-        let color = try await evaluate("return NAMED_COLORS['\(name)'];", as: String?.self)
+    for (name, hex) in CascadeSketch.colors.merging(InheritSketch.colors, uniquingKeysWith: { $1 }) {
+        let color = try await reference("return NAMED_COLORS['\(name)'];", as: String?.self)
         #expect(color.flatMap { UInt32($0, radix: 16) } == hex, "\(name)")
     }
 }
 
+// MARK: seletores
+
+private let selectorPieces = [".a", ".b", ".c", ".x", "div", "p", "span", "body", "html", "*", "#main", "section", " ", " ", " > ", ">", ",", ":hover", "DIV", "-x", "[a]", "+"]
+
+/// Combinações curtas dos pedaços acima, as boas e as ruins.
+private let selectorsToTry: [String] = {
+    var all = SelectorMatchFigure.examples.map(\.selector) + SpecificityFigure.pairs(.pt).flatMap { [$0.0, $0.1] } + SpecificityFigure.pairs(.en).flatMap { [$0.0, $0.1] }
+    for a in selectorPieces {
+        for b in selectorPieces {
+            all.append(a + b)
+            for c in selectorPieces { all.append(a + b + c) }
+        }
+    }
+    let simple = [".a", ".b", ".c", "div", "p", "span", "*"]
+    for a in simple { for b in simple { for c in simple { for (x, y) in [(" ", " "), (" > ", " "), (" ", " > "), (" > ", " > ")] { all.append(a + x + b + y + c) } } } }
+    return all
+}()
+
+@Test func selectorFiguresReadLikeTheEngine() async throws {
+    let engine = try await reference("""
+        return \(js(selectorsToTry)).map(text => {
+          const list = P.parseSelectors(P.tokenizeCSS(text));
+          return list && list.length === 1 ? list[0].specificity : null;
+        });
+        """, as: [[Int]?].self)
+    var wrong: [String] = []
+    for (text, counts) in zip(selectorsToTry, engine) where SelectorSketch(text)?.specificity != counts {
+        // Uma lista com vírgula o motor lê, e estas figuras, que comparam um seletor de cada vez, não.
+        wrong.append("\(text): \(String(describing: SelectorSketch(text)?.specificity)), e não \(String(describing: counts))")
+    }
+    #expect(wrong.isEmpty, "\(wrong.count)\n\(wrong.prefix(20).joined(separator: "\n"))")
+}
+
+/// Cada pergunta da figura, na ordem: o teste grava as chamadas de `matchesCompound` do motor.
+@Test func selectorMatchFigureAsksTheEnginesQuestions() async throws {
+    struct Asked: Decodable, Sendable { let checks: [String]; let matches: Bool }
+    let sketches = selectorsToTry.compactMap { text in SelectorSketch(text).map { (text, $0) } }
+    let answers = try await reference("""
+        const nodes = [];
+        const collect = node => { if (node.kind === 'element' && node.tag !== 'head') nodes.push(node); node.children && node.children.forEach(collect); };
+        collect(P.buildTree(P.tokenize(\(js(SelectorMatchFigure.page)))));
+        const original = matchesCompound;
+        return \(js(sketches.map(\.0))).map(text => nodes.map((el, i) => {
+          const selector = P.parseSelectors(P.tokenizeCSS(text))[0];
+          const calls = [];
+          matchesCompound = (e, compound, ...rest) => {
+            const fits = original(e, compound, ...rest);
+            calls.push([selector.compounds.indexOf(compound), nodes.indexOf(e), fits].join(' '));
+            return fits;
+          };
+          return { matches: P.matches(el, selector), checks: calls };
+        }));
+        """, as: [[Asked]].self)
+    #expect(answers.first?.count == SelectorMatchFigure.tree.count)
+    for ((text, sketch), perElement) in zip(sketches, answers) {
+        for (id, asked) in perElement.enumerated() {
+            let (checks, matches) = sketch.checks(id, in: SelectorMatchFigure.tree)
+            #expect(matches == asked.matches, "\(text) em \(id)")
+            #expect(checks.map { "\($0.compound) \($0.element) \($0.fits)" } == asked.checks, "\(text) em \(id)")
+        }
+    }
+}
+
+// MARK: valores
+
 @Test func valueStagesFigureMatchesTheEngine() async throws {
-    struct Values: Decodable { let cascaded, computed, used: [String] }
-    // Os 8px de margem do body deixam 784 dos 800px da janela.
-    let values = try await evaluate("""
-        const page = render('<!DOCTYPE html><p style="width: 50%; margin-left: 2em">x</p>', \(ValueStages.parentWidth + 16), P);
-        const el = find(page.document, 'p');
-        const names = \(ValueStages.properties);
-        const boxOf = box => box.node === el ? box : box.children.map(boxOf).find(Boolean);
-        const box = boxOf(page.root);
-        const px = v => typeof v === 'number' ? v + 'px' : v;
-        const declared = P.cascade(el, page.sheets, P);
-        const style = page.styles.get(el);
-        return {
-          cascaded: names.map(n => declared[n] ? cssText(declared[n]) : '—'),
-          computed: names.map(n => px(style[n])),
-          used: [px(box.width), px(box.margin.left), px(box.style['font-size'])],
-        };
-        """, as: Values.self)
-    #expect(values.cascaded == ValueStages.cascaded)
-    #expect(values.computed == ValueStages.computed)
-    #expect(values.used == ValueStages.used)
+    struct Values: Decodable, Sendable { let cascaded, computed: [String?]; let used: [Double] }
+    var sketches: [ValueStages] = []
+    for parentWidth in [200, 333, 555, 784] {
+        for parentFont in [10, 13, 16, 17, 32] {
+            for width in ValueStages.Width.allCases {
+                for font in ValueStages.Font.allCases {
+                    sketches.append(ValueStages(parentWidth: parentWidth, parentFont: parentFont, width: width, font: font))
+                }
+            }
+        }
+    }
+    let pages = sketches.map { "<!DOCTYPE html><div style=\"width: \($0.parentWidth)px; font-size: \($0.parentFont)px\"><p style=\"\($0.style)\">x</p></div>" }
+    let answers = try await reference("""
+        const names = \(js(ValueStages.properties));
+        return \(js(pages)).map(html => {
+          const page = render(html, 1200, P);
+          const el = find(page.document, 'p');
+          const box = boxFor(page.root, el);
+          const declared = P.cascade(el, page.sheets, P);
+          return {
+            cascaded: names.map(n => declared[n] ? cssText(declared[n]) : null),
+            computed: names.map(n => String(page.styles.get(el)[n])),
+            used: [box.width, box.margin.left, box.style['font-size']],
+          };
+        });
+        """, as: [Values].self)
+    func text(_ value: ValueStages.Value) -> String? {
+        switch value {
+        case .word(let word): word
+        case .pixels(let pixels): shortNumber(pixels, .en)
+        case .none: nil
+        }
+    }
+    for (sketch, values) in zip(sketches, answers) {
+        #expect(sketch.values(.cascaded).map(text) == values.cascaded, "\(sketch)")
+        #expect(sketch.values(.computed).map(text) == values.computed, "\(sketch)")
+        #expect(sketch.values(.used) == values.used.map { .pixels($0) }, "\(sketch)")
+    }
+}
+
+/// O que cada um declara, herda ou recomeça, e onde a caixa começa.
+@Test func inheritFigureMatchesTheEngine() async throws {
+    struct Element: Decodable, Sendable { let color: [Double]; let margin: Double; let left: Double? }
+    var sketches: [InheritSketch] = [InheritSketch()]
+    for gift in InheritSketch.Gift.allCases {
+        for node in InheritSketch.tags.indices {
+            for before in [InheritSketch(), InheritSketch(color: [nil, nil, nil, nil], margin: [nil, nil, nil, nil])] {
+                var sketch = before
+                sketch.give(gift, to: node)
+                sketches.append(sketch)
+                sketch.give(.inheritMargin, to: 3)
+                sketches.append(sketch)
+            }
+        }
+    }
+    // "E se a margem se herdasse?" é cada um pedir `inherit` por conta própria.
+    let asInherited = sketches.map { sketch in
+        var all = sketch
+        for i in all.margin.indices where all.margin[i] == nil { all.margin[i] = -1 }
+        return all
+    }
+    for (sketch, all) in zip(sketches, asInherited) {
+        var toggled = sketch
+        toggled.marginInherits = true
+        #expect(toggled.computed.map(\.margin) == all.computed.map(\.margin))
+        #expect(toggled.computed.map(\.color) == all.computed.map(\.color))
+    }
+    sketches += asInherited
+    let pages = sketches.map { sketch -> String in
+        // O body do curso começa sem margem: a do exemplo é a que o aluno dá.
+        let tags: [String] = InheritSketch.tags.enumerated().map { "<\($1) style=\"\(sketch.style($0))\">" }
+        return "<!DOCTYPE html><style>body, p { margin: 0 }</style>\(tags.joined(separator: ""))x"
+    }
+    let answers = try await reference("""
+        return \(js(pages)).map(html => {
+          const page = render(html, 800, P);
+          return \(js(InheritSketch.tags)).map(tag => {
+            const el = find(page.document, tag), style = page.styles.get(el), box = boxFor(page.root, el);
+            return { color: style.color, margin: style['margin-left'], left: tag === 'b' ? null : box.x };
+          });
+        });
+        """, as: [[Element]].self)
+    for (sketch, elements) in zip(sketches, answers) {
+        let computed = sketch.computed
+        #expect(computed.map { Double($0.margin) } == elements.map(\.margin), "\(sketch)")
+        #expect(computed.map { InheritSketch.colors[$0.color] } == elements.map { UInt32($0.color[0]) << 16 | UInt32($0.color[1]) << 8 | UInt32($0.color[2]) }, "\(sketch)")
+        for i in 0..<3 { #expect(Double(computed[...i].map(\.margin).reduce(0, +)) == elements[i].left, "\(sketch)") }
+    }
+}
+
+@Test func emFigureMatchesTheEngine() async throws {
+    var sketches: [EmSketch] = []
+    // `rem` o curso não lê: a figura faz a conta da especificação, sempre sobre os 16px do html.
+    for unit in [EmSketch.Unit.em, .percent] {
+        for tenths in 8...15 { for onlyFirst in [false, true] { sketches.append(EmSketch(unit: unit, tenths: tenths, onlyFirst: onlyFirst)) } }
+    }
+    let pages = sketches.map { sketch -> String in
+        let tags: [String] = EmSketch.tags.enumerated().map { "<\($1)\(sketch.onlyFirst && $0 > 0 ? "" : " style=\"font-size: \(sketch.css)\"")>" }
+        return "<!DOCTYPE html>\(tags.joined(separator: ""))x"
+    }
+    let sizes = try await reference("""
+        return \(js(pages)).map(html => { const page = render(html, 800, P); return \(js(EmSketch.tags)).map(tag => page.styles.get(find(page.document, tag))['font-size']); });
+        """, as: [[Double]].self)
+    for (sketch, sizes) in zip(sketches, sizes) {
+        for (mine, engine) in zip(sketch.sizes, sizes) { #expect(abs(mine - engine) < 1e-9, "\(sketch)") }
+    }
+    #expect(EmSketch().sizes == [24, 36, 54])
+    #expect(EmSketch(unit: .rem).sizes == [24, 24, 24])
+}
+
+@Test func rulerFigureCutsLikeTheEngine() async throws {
+    let values = (0...1000).map { 2 + Double($0) / 1000 } + (0...62).map { 120 + Double($0) / 1000 }
+    let cut = try await reference("return \(values).map(layoutUnit);", as: [Double].self)
+    #expect(values.map(SixtyFourths.cut) == cut)
 }
 
 @Test func lineHeightFigureMatchesTheEngine() async throws {
-    let heights = try await evaluate("""
+    let heights = try await reference("""
         return ['150%', '1.5'].map(value => {
           const page = render('<!DOCTYPE html><div style="font-size: 10px; line-height: ' + value + '"><h1 style="font-size: 32px">x</h1></div>', 800, P);
-          const h1 = find(page.document, 'h1');
-          const boxOf = box => box.node === h1 ? box : box.children.map(boxOf).find(Boolean);
-          return boxOf(page.root).height;
+          return boxFor(page.root, find(page.document, 'h1')).height;
         });
         """, as: [Double].self)
     #expect(heights == [Double(InheritedLineHeight.fromPercent), Double(InheritedLineHeight.fromNumber)])

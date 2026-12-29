@@ -1,0 +1,137 @@
+import Foundation
+
+/// Um seletor do curso em pedaços, com a especificidade, e o caminho da comparação com um elemento.
+/// O teste compara a leitura, a conta e cada comparação com as do motor de referência.
+nonisolated struct SelectorSketch: Equatable, Sendable {
+    enum Kind: Sendable { case id, className, type, universal, combinator }
+
+    struct Part: Equatable, Sendable {
+        let text: String
+        let kind: Kind
+    }
+
+    struct Compound: Equatable, Sendable {
+        var tag: String?
+        var ids: [String] = []
+        var classes: [String] = []
+        /// Como ele se liga ao da esquerda: `>` ou espaço; nulo no primeiro.
+        var child: Bool?
+
+        var text: String { (tag ?? "") + ids.map { "#" + $0 }.joined() + classes.map { "." + $0 }.joined() }
+    }
+
+    let compounds: [Compound]
+    /// Os pedaços na ordem em que foram escritos.
+    let parts: [Part]
+    var specificity: [Int] {
+        [.id, .className, .type].map { kind in parts.filter { $0.kind == kind }.count }
+    }
+
+    /// Nulo para o que o curso não lê, uma lista com vírgula inclusive.
+    init?(_ source: String) {
+        let text = Array(source.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars)
+        var compounds: [Compound] = [], parts: [Part] = []
+        var current: Compound?, combinator: Bool?
+        var i = 0
+
+        func name(at start: Int) -> String? {
+            func opens(_ k: Int) -> Bool { k < text.count && (isNameStart(text[k])) }
+            guard opens(start) || start < text.count && text[start] == "-" && (opens(start + 1) || start + 1 < text.count && text[start + 1] == "-") else { return nil }
+            return String(String.UnicodeScalarView(text[start...].prefix { isNameStart($0) || ("0"..."9").contains($0) || $0 == "-" }))
+        }
+
+        while i < text.count {
+            let c = text[i]
+            if isSpace(c) || c == ">" {
+                guard let done = current else { return nil }
+                compounds.append(done)
+                current = nil
+                let run = text[i...].prefix { isSpace($0) || $0 == ">" }
+                let arrows = run.filter { $0 == ">" }.count
+                guard arrows < 2 else { return nil }
+                combinator = arrows == 1
+                parts.append(Part(text: arrows == 1 ? ">" : " ", kind: .combinator))
+                i += run.count
+                continue
+            }
+            var compound = current ?? Compound(child: combinator)
+            let bare = compound.tag == nil && compound.ids.isEmpty && compound.classes.isEmpty
+            if c == "*", bare {
+                compound.tag = "*"
+                parts.append(Part(text: "*", kind: .universal))
+                i += 1
+            } else if c == "#" || c == ".", let word = name(at: i + 1) {
+                if c == "#" { compound.ids.append(word) } else { compound.classes.append(word) }
+                parts.append(Part(text: String(c) + word, kind: c == "#" ? .id : .className))
+                i += 1 + word.unicodeScalars.count
+            } else if bare, let word = name(at: i) {
+                compound.tag = word.lowercased()
+                parts.append(Part(text: word, kind: .type))
+                i += word.unicodeScalars.count
+                // `rgb(` é uma função, e não um nome.
+                if i < text.count, text[i] == "(" { return nil }
+            } else {
+                return nil
+            }
+            current = compound
+        }
+        guard let last = current else { return nil }
+        self.compounds = compounds + [last]
+        self.parts = parts
+    }
+
+    // MARK: casar
+
+    struct Element: Identifiable, Sendable {
+        let id: Int
+        let parent: Int?
+        let tag: String
+        var classes: [String] = []
+        var label: String { tag + classes.map { "." + $0 }.joined() }
+    }
+
+    /// Uma pergunta: o composto `compound` serve para o elemento `element`?
+    struct Check: Equatable, Sendable {
+        let compound: Int
+        let element: Int
+        let fits: Bool
+        /// Os pares que valem até aqui, este inclusive se serviu.
+        let chosen: [Int: Int]
+        /// O composto à esquerda falhou, e este tenta um ancestral mais acima.
+        let returned: Bool
+    }
+
+    /// As perguntas na ordem em que o motor as faz, e a resposta.
+    func checks(_ element: Int, in tree: [Element]) -> (checks: [Check], matches: Bool) {
+        var checks: [Check] = []
+        var chosen: [Int: Int] = [:]
+
+        func fits(_ element: Element, _ compound: Compound) -> Bool {
+            (compound.tag == nil || compound.tag == "*" || compound.tag == element.tag)
+                && compound.ids.isEmpty && compound.classes.allSatisfy(element.classes.contains)
+        }
+        func go(_ id: Int, _ k: Int) -> Bool {
+            guard let element = tree.first(where: { $0.id == id }) else { return false }
+            let ok = fits(element, compounds[k])
+            let returned = checks.last.map { $0.compound < k } ?? false
+            chosen = chosen.filter { $0.key > k }
+            if ok { chosen[k] = id }
+            checks.append(Check(compound: k, element: id, fits: ok, chosen: chosen, returned: returned))
+            if !ok || k == 0 { return ok }
+            var parent = element.parent
+            if compounds[k].child == true { return parent.map { go($0, k - 1) } ?? false }
+            while let above = parent {
+                if go(above, k - 1) { return true }
+                parent = tree.first { $0.id == above }?.parent
+            }
+            return false
+        }
+        let matches = go(element, compounds.count - 1)
+        return (checks, matches)
+    }
+}
+
+nonisolated private func isNameStart(_ c: Unicode.Scalar) -> Bool {
+    ("a"..."z").contains(c) || ("A"..."Z").contains(c) || c == "_" || c.value >= 0x80
+}
+nonisolated private func isSpace(_ c: Unicode.Scalar) -> Bool { [" ", "\t", "\n"].contains(c) }

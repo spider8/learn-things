@@ -188,6 +188,7 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
     const mine = {
       display: s.display, 'font-size': s['font-size'], 'font-weight': String(s['font-weight']), 'font-style': s['font-style'],
       color: colorText(s.color), 'background-color': colorText(s['background-color']), 'text-align': s['text-align'] === 'left' ? 'start' : s['text-align'],
+      'border-top-color': colorText(s['border-top-color']), 'border-left-color': colorText(s['border-left-color']),
     };
     for (const [k, v] of Object.entries(mine)) {
       const theirs = w.style[k];

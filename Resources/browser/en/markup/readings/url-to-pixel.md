@@ -6,7 +6,7 @@ The second job is the **rendering engine**. Safari's is WebKit, Chrome's is Blin
 
 ## The stages
 
-The engine is a line of stages, and each one reads only what the one before it produced.
+The engine is a line of stages. Each one reads only what the earlier ones have already produced, and none goes back to change what it was given.
 
 Follow one small page through them:
 
@@ -17,8 +17,10 @@ Follow one small page through them:
 ```
 
 ```figure url-to-pixel
-What each stage hands to the next one, from the URL to the pixels of this page. The style of each element comes from two inputs, the DOM tree and the CSS rules, and the boxes come from the tree with its styles. A click goes the other way: from a point, x and y, to an element, and from the element's link to the next URL.
+What each stage hands to the next. Pick a piece of the page and follow it: the `<style>` is gone before the boxes, and the `<html>` nobody wrote is born in the tree.
 ```
+
+Before the first stage, bytes become characters. The network delivers numbers from 0 to 255, and the same numbers are different letters depending on the **encoding**: `C3 A9` is `é` in UTF-8 and `Ã©` in windows-1252, which is where the garbled text of so many old pages comes from. The browser goes by a mark at the start of the file, the BOM; without one, by the `charset` in the `Content-Type` header; and without that, by a `<meta charset>` it looks for in the first 1024 bytes. The course gets the page already decoded, so no piece reads the `<meta charset="utf-8">` that the site's pages carry.
 
 The **tokenizer** cuts the characters into tokens: `<!DOCTYPE html>`, a newline, `<style>`, the text `p { color: navy }`, `</style>`, a newline, `<p>`, `Hello, `, `<b>`, `world`, `</b>`, `!` and `</p>`. Quotes, `&amp;` and line endings are settled here, and no later stage sees them again.
 
@@ -32,9 +34,36 @@ The **CSS parser** reads `p { color: navy }` into a rule, and the **cascade** de
 
 **Hit testing** runs the other way. Given the point of a click, it finds the deepest element painted there. If that element is inside a link, **navigation** resolves the link against the page's URL, and the history remembers where you were, so Back works.
 
+## How much work each stage does
+
+These are the numbers for the home page of the pocket site, in an 800 px window, counted in the course's engine:
+
+| Stage | Takes | Gives |
+|---|---|---|
+| Tokenizer | 2,990 characters | 160 tokens |
+| Tree | 160 tokens | 44 elements |
+| CSS parser | two sheets, the browser's and the page's | 29 rules, with 56 selectors |
+| Cascade | 44 elements and 56 selectors | 44 styles |
+| Layout | 44 styled elements | 65 boxes, with 158 pieces of text on 20 lines |
+| Paint | 65 boxes | 194 items in the display list |
+
+The tokenizer trades almost three thousand characters for 160 tokens, and the tree already works with the second number. Most stages grow along with the page: twice the text gives twice the tokens and twice the lines. The cascade is the exception, because it multiplies. Asking every element whether every selector fits it would take 44 × 56 = 2,464 questions on a small page, and the chapter on reading a style sheet shows the shortcut that brings them down.
+
+## In a browser, the stages do not wait for the whole page
+
+The course runs the stages once, with the complete page in hand. A browser cannot wait that long. Its parser consumes the bytes as they come in, the tree is a valid document at every moment, and so the top of a long page shows up before its end has arrived.
+
+Two things hold that race back. An external style sheet holds back **painting**: without it, the page would show up bare and change clothes a moment later. A `<script>` with neither `defer` nor `async` holds back the **parser**, because a script can call `document.write` and add characters right there, in the middle of what is still to be read.
+
+## The doctype asks for the standard rules
+
+The first line of the page, `<!doctype html>`, does not become an element. It is a request. Pages from the 1990s were written around the bugs of the browsers of their day, and fixing the bugs would break the pages. The way out was to keep both behaviors: without the doctype, the browser turns on **quirks mode**. In it, for example, the class `.a` of a sheet matches `class="A"`, and the `body` takes the full height of the window even with a single line of text.
+
+The course has only the standard mode. That is why every test page that goes to WebKit to be checked starts with the doctype.
+
 ## What each piece gets for free
 
-Because each stage reads only the one before it, any stage can be swapped. That is how the course works: every piece starts as the reference one, and when yours passes its tests it takes the reference's place. The engine runs from the first minute, and you can start from any piece. Your tokenizer feeds the reference tree builder, and the tests check what comes out the far end.
+Because each stage only reads what it is given, any stage can be swapped. That is how the course works: every piece starts as the reference one, and when yours passes its tests it takes the reference's place. The engine runs from the first minute, and you can start from any piece. Your tokenizer feeds the reference tree builder, and the tests check what comes out the far end.
 
 ## What this course leaves out
 
@@ -52,4 +81,4 @@ Matching a real engine to the fraction of a pixel takes care in places you might
 
 ## The first stage
 
-Everything starts with the tokenizer, because every other stage wants something the characters do not give directly. The tree builder wants to know that `<p class=big>` is a start tag named `p` with one attribute, not thirteen characters in a row. The next checkpoint writes it.
+Everything starts with the tokenizer, because every other stage wants something the characters do not give directly. The tree builder wants to know that `<p class=big>` is a start tag named `p` with one attribute, not thirteen characters in a row. The next chapter shows the machine that makes that cut, one character at a time.

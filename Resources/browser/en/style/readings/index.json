@@ -1,12 +1,17 @@
 [
   {
+    "id": "reading-a-stylesheet",
+    "title": "Reading a style sheet",
+    "summary": "How a sheet becomes tokens and rules, why a mistake takes down only its own piece, why a selector is read from right to left, and the shortcut that saves thousands of questions."
+  },
+  {
     "id": "the-cascade",
     "title": "The cascade",
-    "summary": "Why three parties get a say about one page, and the path of one property: origin and importance, specificity as three columns, order, the reversal of !important, and inheritance."
+    "summary": "Why three parties get a say about one page, and the path of one property: the steps of origin and importance, specificity as three columns and the trouble it causes, order, and inheritance."
   },
   {
     "id": "specified-computed-used",
     "title": "Specified, computed and used values",
-    "summary": "Four names for one value, why a child inherits the computed one, em and percentages, line-height with and without a unit, colors, and the 1/64 pixel WebKit lays out in."
+    "summary": "Why one value has four names and a child inherits the computed one, em and percentages and what they are a part of, line-height with and without a unit, colors, and the 1/64 pixel WebKit lays out in."
   }
 ]

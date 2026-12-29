@@ -5,6 +5,9 @@ import PieceUI
 enum BrowserFigures {
     static let all = CourseFigures(course: .browser, groups: [
         MarkupFigures.self,
+        MachineFigures.self,
         StyleFigures.self,
+        SheetFigures.self,
+        ValueFigures.self,
     ])
 }

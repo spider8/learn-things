@@ -266,3 +266,24 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
 - **O testkit mostra o objeto quando a resposta não tem a forma esperada.** Um `shown…` que lê o campo de um
   token errado escreve `undefined`, e o painel não diz o que veio. `shownToken` e `shownCSSToken` devolvem o
   objeto; listas de textos chegam ao painel uma linha por item (`lines`, em `harness.ts`).
+
+## As figuras e as leituras do HTML e do CSS (29 de dezembro)
+
+- **Uma figura que roda uma máquina tem um motor próprio em Swift, e o teste o compara com o de
+  referência.** `TokenizerSketch`, `TreeSketch`, `SelectorSketch`, `CssSketch` e os dos valores passam
+  por todos os casos do html5lib do curso e por milhares de páginas embaralhadas
+  (`MachineFigureTests`, `StyleFigureTests`). Mudou a referência, rode os dois.
+- **A pilha de abertos não é um caminho da árvore.** Um `<title>` depois do `</head>` entra no `head`,
+  que já saiu da pilha. O que vale sempre é que cada elemento da pilha está dentro do de baixo.
+- **Margens de cima não servem para mostrar o que aconteceria se `margin` se herdasse**: elas colapsam,
+  e o resultado é o mesmo. A figura usa `margin-left`.
+- **Uma aspa que falta não é um bom exemplo de recuperação no curso**: a `valid` aceita uma
+  `font-family` estranha, e o estrago não aparece. A figura usa o comentário que não fecha.
+- **`currentcolor` herdado difere do WebKit de propósito.** A `computeStyle` o resolve na hora, e num
+  navegador ele se herda como palavra. A leitura diz isso; não grave página de teste com
+  `border: inherit` sobre um `currentcolor`.
+- **As cores de borda estavam na foto do WebKit e ninguém as comparava**: usar a cor de cima nos quatro
+  lados passava em tudo. Hoje `webkitDifferences` compara a de cima e a da esquerda.
+- **Os números da página inicial citados nas leituras vêm de um teste**
+  (`readingsCountTheHomePageRight`). Mexeu em `site/*/index.html` ou no que a pintura gera, o teste diz
+  qual número da tabela mudou.
