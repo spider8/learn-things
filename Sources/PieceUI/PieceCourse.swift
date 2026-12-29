@@ -46,9 +46,11 @@ package struct PiecePart {
     package var finished: String
     /// "Experimente no laboratório", no painel das leituras da parte.
     package var lab: PieceAction?
+    /// Uma parte a mais, fora do caminho do curso: acabar a parte anterior não leva a ela.
+    package var isOptional: Bool
 
     package init(book: CheckpointBook, readings: [Reading], readingsTitle: String, readingsEnd: String, startLabel: String,
-                 finished: String, lab: PieceAction?) {
+                 finished: String, lab: PieceAction?, isOptional: Bool = false) {
         self.book = book
         self.readings = readings
         self.readingsTitle = readingsTitle
@@ -56,6 +58,7 @@ package struct PiecePart {
         self.startLabel = startLabel
         self.finished = finished
         self.lab = lab
+        self.isOptional = isOptional
     }
 }
 
@@ -141,7 +144,7 @@ extension PieceCourse {
         if let next = part.book.next(after: checkpoint.id) { return .piece(next) }
         let missing = part.book.checkpoints.filter { $0.id != checkpoint.id && !progress.progress($0.id).solved }
         if let first = missing.first { return .missing(first, count: missing.count) }
-        return .partFinished(part, next: index + 1 < parts.count ? parts[index + 1] : nil)
+        return .partFinished(part, next: parts.dropFirst(index + 1).first { !$0.isOptional })
     }
 
     /// Os capítulos da parte de um capítulo.

@@ -15,9 +15,11 @@ private let en = try! CheckpointBook.load(from: resources, sources: sources, lan
 private let pt = try! CheckpointBook.load(from: resources, sources: sources, language: .pt)
 private let httpEN = try! CheckpointBook.load(from: resources, sources: sources, part: .http, language: .en)
 private let httpPT = try! CheckpointBook.load(from: resources, sources: sources, part: .http, language: .pt)
-/// As duas partes juntas, na mesma ordem nos dois idiomas.
-private let allEN = en.checkpoints + httpEN.checkpoints
-private let allPT = pt.checkpoints + httpPT.checkpoints
+private let beyondEN = try! CheckpointBook.load(from: resources, sources: sources, part: .beyond, language: .en)
+private let beyondPT = try! CheckpointBook.load(from: resources, sources: sources, part: .beyond, language: .pt)
+/// As partes juntas, na mesma ordem nos dois idiomas.
+private let allEN = en.checkpoints + httpEN.checkpoints + beyondEN.checkpoints
+private let allPT = pt.checkpoints + httpPT.checkpoints + beyondPT.checkpoints
 
 /// Os textos das telas que não são checkpoint nem capítulo.
 private let screenFiles = ["challenges.json", "scenarios.json", "screens.json"]
@@ -97,6 +99,9 @@ func everyTestExistsInBothLanguages(id: String) async throws {
         #expect(a.chapter == b.chapter, "\(a.id): capítulo")
         #expect(a.chapter.map(chapterIDs.contains) == true, "\(a.id): capítulo \(a.chapter ?? "nenhum")")
     }
+    for (a, b) in zip(beyondEN.checkpoints, beyondPT.checkpoints) {
+        #expect(a.chapter == b.chapter && a.chapter.map(chapterIDs.contains) == true, "\(a.id): capítulo")
+    }
 }
 
 /// Todo cenário do motor tem nome e resumo, como cenário ou como desafio, e nenhum texto sobra.
@@ -150,13 +155,15 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 
 @Test func englishContentHasNoPortuguese() throws {
     var texts: [(String, String)] = []
-    for (part, book) in [("", en), ("http/", httpEN)] {
+    for (part, book) in [("", en), ("http/", httpEN), ("beyond/", beyondEN)] {
         for checkpoint in book.checkpoints {
             let dir = part + "checkpoints/\(checkpoint.id)/"
             for name in ["checkpoint.json", "starter.ts", "tests.ts"] {
                 texts.append((dir + name, try file(.en, dir + name)))
             }
         }
+        // As peças opcionais são dos capítulos do TCP: a parte não tem leituras.
+        guard part != "beyond/" else { continue }
         let readings = resources.appendingPathComponent(AppLanguage.en.rawValue).appendingPathComponent(part + "readings").path
         for name in try FileManager.default.contentsOfDirectory(atPath: readings) {
             texts.append((part + "readings/" + name, try file(.en, part + "readings/" + name)))
@@ -198,7 +205,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     let overview = screens.overview, shortcuts = overview.shortcuts
     texts.append(("screens.json", [
         overview.noCheckpoint4, overview.application,
-        shortcuts.fundamentals, shortcuts.network, shortcuts.sender, shortcuts.challenges, shortcuts.http, shortcuts.httpClient,
+        shortcuts.fundamentals, shortcuts.network, shortcuts.sender, shortcuts.challenges, shortcuts.http, shortcuts.httpClient, shortcuts.beyond,
         screens.challenges.guide, screens.challenges.tip, screens.httpClient.guide, screens.httpClient.requestHint,
     ].joined(separator: "\n")))
     for (place, text) in texts {

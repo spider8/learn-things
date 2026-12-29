@@ -108,7 +108,13 @@ extension Simulation {
         case .drop:
             guard let frame else { break }
             let isLinkLoss = event.reason == "link loss" || event.reason == "perda no enlace"
-            let reason = isLinkLoss
+            let isQueueFull = event.reason == "queue full" || event.reason == "fila cheia"
+            let reason = isQueueFull
+                ? language.t(
+                    "The queue in front of the link is full, and the frame is discarded. The sender receives no notice.",
+                    "A fila antes do enlace está cheia, e o quadro é descartado. Quem mandou não recebe aviso nenhum."
+                )
+                : isLinkLoss
                 ? language.t(
                     "The scenario drops this frame. The sender receives no notice.",
                     "O cenário derruba este quadro. Quem mandou não recebe aviso nenhum."

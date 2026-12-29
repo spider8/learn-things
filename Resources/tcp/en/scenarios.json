@@ -15,6 +15,10 @@
     "title": "Routing",
     "summary": "bia talks to web while ana tries 8.8.8.8. r1's table decides who gets through and who is dropped."
   },
+  "gargalo": {
+    "title": "Bottleneck",
+    "summary": "ana sends 40,000 bytes across a wan that takes one frame every 4 ms, with a queue of 10. See how many are lost, then run it with your CongestionControl."
+  },
   "http-get": {
     "title": "GET /",
     "summary": "ana asks web for its home page. The HTML page comes back with Content-Length and Connection: close."

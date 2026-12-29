@@ -184,6 +184,34 @@ test('FIN alone when it does not fit with data', (t, P) => {
   inFlight(t, d, 4);
 });
 
+test('FIN only after the last byte', (t, P) => {
+  /* The input is already closed at the first push, yet it still holds bytes: closed is not finished. */
+  const c = open(t, P, 2718);
+  connect(t, c, 5000);
+  write(t, c, 'a'.repeat(1000) + 'b'.repeat(1000) + 'c'.repeat(500), true);
+  push(t, c, [
+    "seq 1 'aaaa…' (1000 bytes)",
+    "seq 1001 'bbbb…' (1000 bytes)",
+    "seq 2001 'cccc…' (500 bytes) FIN",
+  ]);
+  inFlight(t, c, 2501);
+  receive(t, c, 2502, 5000);
+  inFlight(t, c, 0);
+  push(t, c, []);
+
+  /* With a window smaller than what is left, FIN waits for the last byte to go out, and still needs room. */
+  const d = open(t, P, 2718);
+  connect(t, d, 10);
+  write(t, d, 'abcdefghijklmnopqrst', true);
+  push(t, d, ["seq 1 'abcdefghij'"]);
+  receive(t, d, 11, 10);
+  push(t, d, ["seq 11 'klmnopqrst'"]);
+  push(t, d, []);
+  receive(t, d, 21, 10);
+  push(t, d, ['seq 21 FIN']);
+  inFlight(t, d, 1);
+});
+
 test('SYN and FIN in the same segment', (t, P) => {
   /* With initial window 1, only SYN fits; FIN waits for the ack. */
   const c = open(t, P, 1500);

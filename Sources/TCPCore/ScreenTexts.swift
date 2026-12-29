@@ -36,6 +36,7 @@ public struct ScreenTexts: Hashable, Sendable, Decodable {
         public let challenges: String
         public let http: String
         public let httpClient: String
+        public let beyond: String
     }
 
     public struct Challenges: Hashable, Sendable, Decodable {

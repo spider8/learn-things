@@ -59,6 +59,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("sender", "retransmite tudo o que está pendente", "transmit(this.outstanding[0]);", "for (const m of this.outstanding) transmit(m);"),
     .init("sender", "ack parcial reinicia o temporizador", "if (!newData) return;", ""),
     .init("sender", "FIN sem espaço na janela", "this.input.isFinished() && room > msg.payload.length", "this.input.isFinished()"),
+    .init("sender", "FIN quando o input fechou, e não quando terminou", "this.input.isFinished() && room", "this.input.isClosed() && room"),
     .init("sender", "segmento maior que o máximo", "Math.min(MAX_PAYLOAD_SIZE, room)", "room"),
     .init("sender", "o RTO nunca volta ao inicial", "this.rto = this.initialRTO;", ""),
     .init("sender", "janela que encolhe vira espaço negativo", "while (this.next < rightEdge && !this.finSent) {", "while (this.next !== rightEdge && !this.finSent) {"),
@@ -70,6 +71,9 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("interface", "só aprende com respostas",
           "this.arpCache.set(arp.senderIp, { mac: arp.senderMac, age: 0 });",
           "if (arp.op === 'reply') this.arpCache.set(arp.senderIp, { mac: arp.senderMac, age: 0 });"),
+    .init("interface", "só aprende se perguntou ou se é com ela",
+          "this.arpCache.set(arp.senderIp, { mac: arp.senderMac, age: 0 });",
+          "if (this.requested.has(arp.senderIp) || arp.targetIp === this.ip) this.arpCache.set(arp.senderIp, { mac: arp.senderMac, age: 0 });"),
     .init("interface", "guarda para sempre o que ninguém respondeu", "this.waiting.delete(ip);", ""),
     .init("interface", "um pedido vencido derruba os outros", "this.requested.delete(ip);\n      this.waiting.delete(ip);", "this.requested.clear();\n      this.waiting.clear();"),
 
@@ -132,6 +136,33 @@ private let wrongAnswers: [WrongAnswer] = [
           "if (headers.get('transfer-encoding') !== undefined && this.buffer.length >= at + Number(headers.get('content-length') ?? '0')) throw new Error('Transfer-Encoding is not supported');\n    const length"),
     .init("persistent", "fecha calado no meio de um pedido", "if (this.buffer.length > 0) return this.fail(400, 'Bad Request');", ""),
     .init("persistent", "continua depois de meia resposta", "return wrote ? this.close() : this.fail(500, 'Internal Server Error');", "return wrote ? undefined : this.fail(500, 'Internal Server Error');"),
+
+    .init("checksum", "um vai-um só", "while (sum > 0xffff) sum = (sum & 0xffff) + (sum >>> 16);", "sum = ((sum & 0xffff) + (sum >>> 16)) & 0xffff;"),
+    .init("checksum", "joga fora o vai-um", "while (sum > 0xffff) sum = (sum & 0xffff) + (sum >>> 16);", "sum &= 0xffff;"),
+    .init("checksum", "bytes trocados na palavra", "bytes[i] * 256 + (bytes[i + 1] ?? 0)", "bytes[i] + (bytes[i + 1] ?? 0) * 256"),
+    .init("checksum", "o byte que sobra vai para baixo", "bytes[i] * 256 + (bytes[i + 1] ?? 0)", "(i + 1 < bytes.length ? bytes[i] * 256 + bytes[i + 1] : bytes[i])"),
+    .init("checksum", "não vira os bits", "return 0xffff - onesComplementSum(bytes);", "return onesComplementSum(bytes);"),
+    .init("checksum", "sem os endereços no pseudocabeçalho", "...address(src), ...address(dst), 0, 6", "0, 6"),
+    .init("checksum", "tamanho em um byte só", "[segment.length >>> 8, segment.length & 0xff]", "[0, segment.length & 0xff]"),
+
+    .init("rtt", "a média antes da variação",
+          "this.variation = (3 / 4) * this.variation + (1 / 4) * Math.abs(this.smoothed - rtt);", "this.smoothed = (7 / 8) * this.smoothed + (1 / 8) * rtt;\n      this.variation = (3 / 4) * this.variation + (1 / 4) * Math.abs(this.smoothed - rtt);\n      this.smoothed = (this.smoothed - (1 / 8) * rtt) / (7 / 8);"),
+    .init("rtt", "diferença sem módulo", "Math.abs(this.smoothed - rtt)", "(rtt - this.smoothed)"),
+    .init("rtt", "mede a retransmissão", "if (retransmitted) return;", ""),
+    .init("rtt", "a retransmissão desfaz a dobra", "if (retransmitted) return;", "if (retransmitted) {\n      if (this.smoothed !== null) this.current = this.clamp(this.smoothed + 4 * this.variation);\n      return;\n    }"),
+    .init("rtt", "o mínimo entra na média", "this.smoothed = rtt;", "this.smoothed = Math.max(rtt, this.minRTO);"),
+    .init("rtt", "a dobra não tem teto", "Math.min(this.current * 2, this.maxRTO)", "this.current * 2"),
+    .init("rtt", "a primeira medida sem variação", "this.variation = rtt / 2;", "this.variation = 0;"),
+
+    .init("congestion", "nunca sai da partida lenta", "if (this.cwnd < this.ssthresh) {", "if (true) {"),
+    .init("congestion", "corta a cada repetido depois do terceiro", "if (this.duplicates !== 3) return;", "if (this.duplicates < 3) return;"),
+    .init("congestion", "metade da cwnd, e não do que está em voo", "Math.floor(inFlight / 2)", "Math.floor(this.cwnd / 2)"),
+    .init("congestion", "sem o mínimo de 2", "Math.max(Math.floor(inFlight / 2), 2)", "Math.floor(inFlight / 2)"),
+    .init("congestion", "timeout tratado como três repetidos", "this.cut(inFlight);\n    this.cwnd = 1;", "this.cwnd = this.cut(inFlight);"),
+    .init("congestion", "ack novo não zera os repetidos", "onAck(): void {\n    this.duplicates = 0;", "onAck(): void {"),
+    .init("congestion", "o timeout não zera os repetidos", "this.cwnd = 1;\n    this.duplicates = 0;", "this.cwnd = 1;"),
+    .init("congestion", "o corte guarda os acks contados", "this.credit = 0;\n    return this.ssthresh;", "return this.ssthresh;"),
+    .init("congestion", "conta os acks sem recomeçar", "this.credit = 0;\n    this.cwnd++;", "this.cwnd++;"),
 ]
 
 @Test func everyCheckpointHasWrongAnswers() {

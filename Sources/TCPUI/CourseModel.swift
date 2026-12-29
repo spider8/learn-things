@@ -63,6 +63,8 @@ final class CourseModel {
     /// The HTTP from scratch part: its checkpoints and chapters.
     private(set) var httpBook: CheckpointBook
     private(set) var httpReadings: [Reading]
+    /// The optional pieces: arithmetic of real TCP that CS 144 leaves out.
+    private(set) var beyondBook: CheckpointBook
     /// The fixed paragraphs of the Overview, Challenges, and HTTP Client.
     private(set) var texts: ScreenTexts
     let progress: PieceProgressStore
@@ -92,8 +94,11 @@ final class CourseModel {
     }
 
     func checkpoint(id: String) -> Checkpoint? {
-        book.checkpoint(id: id) ?? httpBook.checkpoint(id: id)
+        [book, httpBook, beyondBook].lazy.compactMap { $0.checkpoint(id: id) }.first
     }
+
+    /// The pieces that count as the course done: the stack and the server. The optional ones do not.
+    var requiredCheckpoints: [Checkpoint] { book.checkpoints + httpBook.checkpoints }
 
     func reading(id: String) -> Reading? {
         (readings + httpReadings).first { $0.id == id }
@@ -122,6 +127,7 @@ final class CourseModel {
         httpBook = content.httpBook
         readings = content.readings
         httpReadings = content.httpReadings
+        beyondBook = content.beyondBook
         texts = content.texts
 
         if !isEphemeralProgress {
@@ -130,7 +136,7 @@ final class CourseModel {
             Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
         }
 
-        lab.reload(books: [content.book, content.httpBook], scenarios: content.scenarios, challenges: content.challenges, language: next)
+        lab.reload(books: content.networkBooks, scenarios: content.scenarios, challenges: content.challenges, language: next)
         challenges.reload(language: next)
         httpLab.reload(language: next)
     }
@@ -171,9 +177,10 @@ final class CourseModel {
         httpBook = content.httpBook
         readings = content.readings
         httpReadings = content.httpReadings
+        beyondBook = content.beyondBook
         texts = content.texts
         self.progress = progress
-        lab = NetworkLab(runner: runner, books: [content.book, content.httpBook], scenarios: content.scenarios,
+        lab = NetworkLab(runner: runner, books: content.networkBooks, scenarios: content.scenarios,
                          challenges: content.challenges, progress: progress, language: initialLanguage, launch: launch)
         challenges = ChallengeBoard(runner: runner, lab: lab, progress: progress, language: initialLanguage)
         httpLab = HTTPLab(runner: runner, lab: lab, language: initialLanguage, launch: launch)
@@ -181,7 +188,7 @@ final class CourseModel {
         // `-route tcp/network` on the command line opens directly on a screen; otherwise the last visited one.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
         switch saved {
-        case .checkpoint(let id) where content.book.checkpoint(id: id) == nil && content.httpBook.checkpoint(id: id) == nil: route = .overview
+        case .checkpoint(let id) where ![content.book, content.httpBook, content.beyondBook].contains(where: { $0.checkpoint(id: id) != nil }): route = .overview
         case .reading(let id) where !(content.readings + content.httpReadings).contains(where: { $0.id == id }): route = .overview
         default: route = saved ?? .overview
         }
@@ -197,6 +204,7 @@ final class CourseModel {
         let httpBook: CheckpointBook
         let readings: [Reading]
         let httpReadings: [Reading]
+        let beyondBook: CheckpointBook
         let scenarios: [String: ScenarioText]
         let challenges: [Challenge]
         let texts: ScreenTexts
@@ -206,11 +214,20 @@ final class CourseModel {
             httpBook = try CheckpointBook.load(from: resources, sources: sources, part: .http, language: language)
             readings = try Reading.loadAll(from: resources, language: language)
             httpReadings = try Reading.loadAll(from: resources, part: .http, language: language)
+            beyondBook = try CheckpointBook.load(from: resources, sources: sources, part: .beyond, language: language)
             scenarios = try ScenarioText.loadAll(from: resources, language: language)
             challenges = try Challenge.loadAll(from: resources, language: language)
             texts = try ScreenTexts.load(from: resources, language: language)
         }
+
+        /// The pieces the Pocket Network runs. Of the optional ones, only `CongestionControl`: headers are
+        /// objects there, with no checksum, and `TCPSender` fixes its RTO.
+        var networkBooks: [CheckpointBook] {
+            [book, httpBook, CheckpointBook(checkpoints: beyondBook.checkpoints.filter { $0.id == CourseModel.congestion })]
+        }
     }
+
+    private nonisolated static let congestion = "congestion"
 
     /// `-test starter`, `-test solution`, or `-test <file.ts>` on the command line.
     private func runAtLaunch(_ what: String) {
@@ -266,7 +283,7 @@ final class CourseModel {
 extension CourseModel: PieceCourse {
     var pieces: PieceRunner { runner.pieces }
 
-    /// TCP first (the stack of CS 144), then HTTP from scratch on top of it.
+    /// TCP first (the stack of CS 144), then HTTP from scratch on top of it, then the optional pieces.
     var parts: [PiecePart] {
         [
             PiecePart(
@@ -295,21 +312,40 @@ extension CourseModel: PieceCourse {
                     self.route = .httpClient
                 }
             ),
+            PiecePart(
+                book: beyondBook, readings: [],
+                readingsTitle: "", readingsEnd: "", startLabel: "",
+                finished: t("The optional pieces are complete too.", "As peças opcionais também estão completas."),
+                lab: PieceAction(title: t("Open Pocket Network", "Abrir a Rede de bolso"), symbol: "point.3.connected.trianglepath.dotted") {
+                    self.openBottleneck()
+                },
+                isOptional: true
+            ),
         ]
     }
 
     func openCheckpoint(_ id: String) { route = .checkpoint(id) }
     func openReading(_ id: String) { route = .reading(id) }
 
-    /// Every checkpoint opens the Pocket Network with the student's pieces turned on, except the
-    /// persistent connection: web still serves one request per connection there.
+    /// The scenario where the student's `CongestionControl` makes a difference.
+    private func openBottleneck() {
+        lab.choose(.gargalo)
+        lab.myPieces = true
+        route = .network
+    }
+
+    /// Every checkpoint that runs there opens the Pocket Network with the student's pieces turned on. The
+    /// persistent connection does not: web still serves one request per connection there.
     func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
-        checkpoint.id == "persistent" ? nil : PieceAction(
+        let optional = checkpoint.part == Part.beyond.rawValue
+        if checkpoint.id == "persistent" || (optional && checkpoint.id != Self.congestion) { return nil }
+        return PieceAction(
             title: t("View in network", "Ver na rede"),
             menuTitle: t("View in Network", "Ver na rede"),
             symbol: "point.3.connected.trianglepath.dotted",
             help: t("Run the Pocket Network with your pieces", "Rodar a Rede de bolso com as suas peças")
         ) {
+            if optional { return self.openBottleneck() }
             self.lab.myPieces = true
             self.route = .network
         }

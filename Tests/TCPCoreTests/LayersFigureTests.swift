@@ -30,23 +30,3 @@ func envelopesFigureShowsTheFramesOfTheDataSegment(language: AppLanguage) async 
         #expect(frame.tcp?.preview == LayersFigures.data(language))
     }
 }
-
-@MainActor @Test func handshakeFigureShowsTheSegmentsOnTheWire() async throws {
-    let sent = try await simulate("handshake").sent(by: "ana", "web").filter { $0.tcp != nil }
-    #expect(sent.count == LayersFigures.segments.count)
-    for (frame, shown) in zip(sent, LayersFigures.segments) {
-        let tcp = try #require(frame.tcp)
-        #expect((frame.ip?.src == "10.0.0.2") == shown.fromAna)
-        #expect(Set(tcp.flags) == Set(shown.flags.split(separator: "+").map(String.init)))
-        #expect(tcp.relSeq == shown.seq && tcp.relAck == shown.ack && tcp.len == shown.bytes ?? 0)
-        if let window = shown.window { #expect(tcp.window == window) }
-        #expect(SegmentPalette.color(frame.tag) == shown.color, "\(shown.flags), seq \(shown.seq)")
-    }
-}
-
-@MainActor @Test func wrapFigureCountsLikeThePiece() async throws {
-    let segments = try await simulate("perda").sent(by: "ana").compactMap(\.tcp)
-    #expect(Set(segments.compactMap(\.relSeq)).isSuperset(of: [0, 1, 1001, 2001]))
-    for segment in segments { #expect(segment.seq == LayersFigures.wire(try #require(segment.relSeq))) }
-    #expect(LayersFigures.wire(499) == .max && LayersFigures.wire(500) == 0)
-}

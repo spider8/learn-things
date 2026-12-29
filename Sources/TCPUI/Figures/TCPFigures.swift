@@ -13,7 +13,15 @@ enum TCPFigures {
         HTTPTLSFigures.self,
         HTTPCheckpointFigures.self,
         LayersFigures.self,
+        HeaderFigures.self,
         AddressesFigures.self,
+        ConnectionFigures.self,
+        StateFigures.self,
+        WindowFigures.self,
         LossFigures.self,
+        CongestionFigures.self,
+        RealFigures.self,
+        InternetFigures.self,
+        CheckpointFigures.self,
     ])
 }

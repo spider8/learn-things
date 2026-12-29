@@ -1,0 +1,26 @@
+{
+  "number": 2,
+  "title": "RTTEstimator",
+  "concept": "RTO medido: média, variação e o algoritmo de Karn",
+  "chapter": "real",
+  "pieces": [
+    "RTTEstimator"
+  ],
+  "summary": "O `TCPSender` recebe um RTO fixo no construtor. Um TCP de verdade o calcula a partir do tempo que cada ack leva para voltar, com as regras da RFC 6298. Escreva o `RTTEstimator`, que recebe essas medidas e diz quanto esperar. Todos os tempos são em milissegundos e podem ter fração: não arredonde.\n\n`new RTTEstimator(initialRTO, minRTO, maxRTO)` começa sem medida nenhuma: `srtt()` é `null`, `rttvar()` é 0 e `rto()` é o `initialRTO`.\n\n`sample(rtt, retransmitted)` recebe uma medida. A primeira, *R*, faz `SRTT = R` e `RTTVAR = R / 2`. Cada uma das seguintes faz, **nesta ordem**, `RTTVAR = 3/4 × RTTVAR + 1/4 × |SRTT − R|` e `SRTT = 7/8 × SRTT + 1/8 × R`. Depois de cada medida, o RTO passa a ser `SRTT + 4 × RTTVAR`, nunca abaixo de `minRTO` nem acima de `maxRTO`. Se `retransmitted` é `true`, o segmento tinha sido enviado mais de uma vez e a medida é ignorada por inteiro: é o algoritmo de Karn.\n\n`timeout()` avisa que o temporizador venceu: o RTO dobra, sem passar de `maxRTO`, e o `srtt()` e o `rttvar()` ficam como estão. O valor dobrado vale até a próxima medida aceita, que recalcula o RTO pela fórmula.",
+  "hints": [
+    "Os limites valem para o RTO, e não para as médias. Se você guardar o `SRTT` já limitado, as contas seguintes saem erradas.",
+    "A ordem importa porque a variação compara a medida nova com a média **de antes** dela. Se o `SRTT` for atualizado primeiro, parte da diferença some.",
+    "Guarde o RTO atual num campo, em vez de recalculá-lo dentro de `rto()`. Assim `timeout()` só dobra o campo, e `sample()` o escreve de novo."
+  ],
+  "reading": {
+    "title": "Quanto esperar por um ack",
+    "text": "Entre ana e web a ida e volta leva 42 ms. A primeira medida dá `SRTT = 42`, `RTTVAR = 21` e um RTO de 126 ms. A segunda, igual, não muda a média, mas reduz a variação para 15,75, e o RTO cai para 105. Com medidas iguais ele desce em direção aos 42.\n\nSe a segunda medida fosse 82, a diferença de 40 entraria na variação: `3/4 × 21 + 1/4 × 40 = 25,75`. A média andaria um oitavo do caminho, até 47, e o RTO subiria para 150. É a variação que faz o RTO reagir depressa quando o caminho começa a oscilar.\n\nO timeout é o caso em que as medidas acabam. Depois de uma retransmissão, o ack que chega pode responder à primeira cópia ou à segunda, e nenhuma das duas contas é segura. O emissor não mede, e fica com o RTO dobrado até um segmento passar de primeira. O `TCPSender` do curso volta ao RTO inicial assim que um segmento é confirmado, porque nele não há medida para esperar.",
+    "rules": [
+      "Sem medida, o RTO é o inicial.",
+      "Primeiro a variação, com a média antiga; depois a média.",
+      "O mínimo e o máximo limitam o RTO, nunca as médias.",
+      "Uma medida de segmento retransmitido não muda nada, nem o RTO dobrado.",
+      "Cada timeout dobra o RTO atual, até o máximo."
+    ]
+  }
+}

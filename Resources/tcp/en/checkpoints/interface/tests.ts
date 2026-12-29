@@ -236,6 +236,15 @@ test('Learns from requests, even for another IP', (t, P) => {
   sent(t, w, [`IPv4 ${ME_IP}→${PEER_IP} ttl=10 → ${PEER_MAC}`]);
 });
 
+test("Learns from a neighbor's ARP without having asked", (t, P) => {
+  const w = open(t, P);
+  /* 10.0.0.3 asks for 10.0.0.9, and the question passes by everyone: its MAC comes for free. */
+  recv(t, w, arpRequest(PEER_MAC, PEER_IP, '10.0.0.9'));
+  sent(t, w, []);
+  send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
+  sent(t, w, [`IPv4 ${ME_IP}→${PEER_IP} ttl=64 → ${PEER_MAC}`]);
+});
+
 test('Replies to ARP request for own IP', (t, P) => {
   const w = open(t, P);
   recv(t, w, arpRequest(PEER_MAC, PEER_IP, ME_IP));

@@ -184,6 +184,34 @@ test('O FIN sozinho quando não cabe', (t, P) => {
   inFlight(t, d, 4);
 });
 
+test('FIN só depois do último byte', (t, P) => {
+  /* O input já está fechado no primeiro push, mas ainda tem bytes: fechado não é terminado. */
+  const c = open(t, P, 2718);
+  connect(t, c, 5000);
+  write(t, c, 'a'.repeat(1000) + 'b'.repeat(1000) + 'c'.repeat(500), true);
+  push(t, c, [
+    "seq 1 'aaaa…' (1000 bytes)",
+    "seq 1001 'bbbb…' (1000 bytes)",
+    "seq 2001 'cccc…' (500 bytes) FIN",
+  ]);
+  inFlight(t, c, 2501);
+  receive(t, c, 2502, 5000);
+  inFlight(t, c, 0);
+  push(t, c, []);
+
+  /* Com a janela menor que o que falta, o FIN espera o último byte sair e ainda precisa de espaço. */
+  const d = open(t, P, 2718);
+  connect(t, d, 10);
+  write(t, d, 'abcdefghijklmnopqrst', true);
+  push(t, d, ["seq 1 'abcdefghij'"]);
+  receive(t, d, 11, 10);
+  push(t, d, ["seq 11 'klmnopqrst'"]);
+  push(t, d, []);
+  receive(t, d, 21, 10);
+  push(t, d, ['seq 21 FIN']);
+  inFlight(t, d, 1);
+});
+
 test('SYN e FIN no mesmo segmento', (t, P) => {
   /* Com a janela inicial de 1, só o SYN cabe; o FIN espera o ack. */
   const c = open(t, P, 1500);

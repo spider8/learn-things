@@ -217,6 +217,35 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **A solução vem de `Resources/tcp/js/stack.ts`, que é um só para os dois idiomas.** Os
   comentários dentro de um checkpoint vão em pares `// en:` e `// pt:`; `CheckpointBook.section`
   deixa só a linha do idioma. Comentário sem etiqueta aparece igual nos dois.
+- **As leituras desenham tabelas de Markdown**, com `|`. Um `|` dentro de uma célula quebra a linha:
+  escreva a conta de outro jeito. O tópico em "HTTP do zero" que diz o contrário é mais velho que elas.
+- **A nota de uma figura também é uma afirmação.** O texto de `window-fills` dizia que, com o aviso de
+  janela, o maior silêncio caía para 145 ms. O modelo dá 834: ana manda o byte 2501 como sonda, web o
+  descarta porque a fila está cheia, e os 499 bytes seguintes esperam atrás desse buraco até o RTO. O
+  Linux escapa porque a sonda dele não leva byte novo (vai com seq `SND.UNA − 1`). Todo número que um
+  capítulo ou uma nota cita tem uma linha em `ExchangeTests`, `RealModelTests` ou `RealFigureTests`.
+- **`isClosed()` não é `isFinished()`.** O emissor que punha o FIN no primeiro segmento só porque o fluxo
+  já estava fechado, com bytes ainda por mandar, passava em todos os testes do `sender`: em nenhum deles
+  um fluxo fechado precisava de mais de um segmento. O teste "FIN só depois do último byte" fecha antes do
+  primeiro `push` e manda 2.500 bytes.
+- **`x >>> 32` é `x >>> 0`.** Só os 5 bits de baixo do deslocamento contam, então a rota /0 compararia o
+  endereço inteiro. A figura `prefix-match` mostra isso, e o `PrefixCheck` é conferido contra o motor.
+- **Uma figura com `.animation(value:)` sai na foto no meio do caminho** quando o estado muda no
+  `onAppear`. Com `\.figureStep` presente, passe `nil` como animação.
+- **Os casos de um seletor não aparecem na foto**, só o inicial. Troque o valor do `@State`, fotografe e
+  volte com `git checkout`. Fotografe também o último passo: só nele o relógio de `time-wait` chega a
+  60.042 ms, e saía cortado a 388 pt.
+- **O arrasto de um ponto se mede no gráfico, e não no ponto**, que anda junto com o dedo. `PlotArea` já dá
+  nome ao espaço de coordenadas (`PlotScale.space`).
+- **Peça a mais entra em `Part.beyond`, e não no livro do TCP.** O "n de 6 peças são suas", a barra de
+  progresso e o "A pilha está completa" contam o livro inteiro: três peças opcionais nele fariam um
+  curso acabado voltar a 6 de 9. `requiredCheckpoints` é o que conta, e `networkBooks` diz quais peças
+  rodam na rede. Sem ele, a rede anunciaria como "Suas" um checksum que ninguém chama.
+- **O quadro que espera na fila só vira evento quando sai dela.** A tela anima do `send` até o `arrive`:
+  com o `send` na hora em que ele entrou na fila, 11 quadros atravessariam a wan juntos e cada vez mais
+  devagar. O descartado registra os dois eventos na hora.
+- **Repetir a perda com o mesmo `inFlight` não prova que o segundo corte não houve**, porque a metade dá o
+  mesmo número. O teste "Os repetidos seguintes são da mesma perda" muda o valor no meio.
 
 ## HTTP do zero
 

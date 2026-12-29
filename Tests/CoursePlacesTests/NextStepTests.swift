@@ -59,6 +59,17 @@ struct NextStepTests {
         #expect(end.button?.title == second.lab?.title)
     }
 
+    /// As peças opcionais do TCP não puxam ninguém para elas; quem as acaba vai ver a última na rede.
+    @Test func theOptionalPartEndsInTheBottleneck() throws {
+        let model = try Self.model()
+        let extra = try #require(model.parts.last)
+        #expect(extra.isOptional && !model.requiredCheckpoints.contains { extra.book.checkpoint(id: $0.id) != nil })
+        let step = try Self.step(after: try #require(extra.book.checkpoints.last).id, in: model)
+        #expect(step.text == extra.finished)
+        try #require(step.button).perform()
+        #expect(model.route == .network && model.lab.scenario == .gargalo && model.lab.myPieces)
+    }
+
     /// O veredito é do código testado: trocado o código inteiro, ele sai da tela.
     @Test func restoringTheCodeForgetsTheRun() async throws {
         let model = try Self.model()

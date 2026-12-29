@@ -18,21 +18,31 @@ The three envelopes have different scopes, and that is what makes the separation
 
 This split explains why the router is simple and TCP is intricate. Nodes in the middle only need to know where to forward. Guaranteeing that bytes arrive intact and in order belongs to the two endpoints, the only ones that know what is being transmitted.
 
+Why not guarantee delivery on each link and spare the endpoints? Because it would not be enough. r1 can receive the whole frame and then drop the datagram because its queue filled up, or damage a byte in its own memory. No link saw an error, and web did not get what ana sent. Only the endpoints can check, and since they have to check anyway, a guarantee in the middle is duplicated work. A link can still help: Wi-Fi retransmits a frame lost in the air, because waiting for the endpoint to notice would cost more. That is performance, not a guarantee. This is the **end-to-end** argument, from a 1984 paper by Saltzer, Reed, and Clark.
+
+In the pocket network, headers are objects. On a real card they are bytes at fixed positions, and ana's first SYN would look like this. Each IP and TCP row is 32 bits wide, as in the RFC drawings:
+
+```figure tcp-header-bytes
+ana's first SYN, byte by byte. Tap a field to see what it says and who reads it; past r1, only the MACs, the TTL and the IP checksum change.
+```
+
+Switch links and compare. Both MACs change, because it is a different frame. In IP, the TTL goes from `40` to `3F` (64 and 63 in hexadecimal), and so does the checksum, which covers the TTL. The 20 bytes of TCP are identical: r1 had no reason to look at any of them. The padding at the end is there because Ethernet does not accept a frame with less than 46 bytes of payload, and a SYN without data has only 40.
+
 ## The stack pieces, top to bottom
 
 The stack you will build has six pieces. Each lives at one layer and talks only to its neighbors.
 
-- `ByteStream`: the queue between the application and TCP. Every connection has two, one per direction.
+- `ByteStream`: the queue between the application and TCP. Each end of a connection has two, one outbound and one inbound: what ana writes to its outbound stream reappears, byte for byte, in web's inbound stream.
 - `Reassembler`: inside TCP on the receiving side. Puts out-of-order substrings back together and pushes them to `ByteStream` in order.
 - `TCPReceiver`: turns arriving segments into substrings for `Reassembler` and replies with ack and window.
 - `TCPSender`: reads the outbound `ByteStream`, slices it into segments, tracks what is in flight, and retransmits losses.
 - `NetworkInterface`: the boundary between IP and Ethernet. Wraps datagrams in frames and uses ARP to discover the next hop's MAC address.
 - `Router`: the IP layer, running only on r1. Decides which interface each datagram leaves through.
 
-The diagram below shows where each piece runs when ana talks to web. Both endpoints have a sender and a receiver because a connection carries bytes in both directions.
+The diagram below shows where each piece runs, and the path the 24 bytes take through them. Both endpoints have a sender and a receiver because a connection carries bytes in both directions.
 
 ```figure layers-by-machine
-ana and web hold the application, the TCP pieces and one NetworkInterface. r1 has only the Router and three NetworkInterfaces, one of them on the lan and another on the wan.
+The 24 bytes go down ana's layers, climb only as far as IP in r1, and climb all of them in web.
 ```
 
 The glue connecting the pieces belongs to the course and stays fixed: the connection pairing sender and receiver (CS 144's `TCPPeer`), hosts, links, and the virtual clock. Hosts have no router: they only check whether a destination is on their own subnet or goes to the gateway, and that glue is part of the course too.
@@ -41,7 +51,15 @@ The glue connecting the pieces belongs to the course and stays fixed: the connec
 
 Each layer stays oblivious to the others. `TCPSender` receives a `transmit` callback and never knows whether messages travel over Ethernet, radio, or carrier pigeon. `NetworkInterface` does not know there is a TCP segment inside the datagram. That isolation lets the course swap any single reference piece for yours while everything else keeps running: if the network breaks, you can see exactly which layer caused it.
 
-The cost is overhead. On a real Ethernet link, a frame carries at most 1,500 bytes of datagram; subtracting 20 bytes for IP and 20 for TCP leaves 1,460 bytes for data. In the pocket network, headers are objects rather than raw bytes, and the per-segment payload limit is a round number: `MAX_PAYLOAD_SIZE`, 1,000 bytes. That is why the 3,000 bytes in Mid-stream loss travel as three segments.
+The cost is overhead. On a real Ethernet link, a frame carries at most 1,500 bytes of datagram, a limit called the **MTU** (*maximum transmission unit*). Subtracting 20 bytes for IP and 20 for TCP leaves 1,460 bytes for data, the **MSS** (*maximum segment size*). In the pocket network, the per-segment limit is a round number: `MAX_PAYLOAD_SIZE`, 1,000 bytes. That is why the 3,000 bytes in Mid-stream loss travel as three segments.
+
+The cost is nearly the same for a full segment and for an empty one. Besides the headers, the card sends 8 bytes of preamble before the frame and 4 of CRC after it, and leaves a gap of 12 before the next one. That is 78 bytes of wire per segment, not counting the data.
+
+```figure mss-overhead
+How much of the wire is data: drag the segment size. The headers cost the same for 1 byte as for 1,460.
+```
+
+A full segment puts 94.9% of the wire to use. A 1-byte segment manages 1.2%, because it also carries 5 zero bytes to bring the frame up to the minimum. That is why a real TCP gathers small writes before sending, as the chapter "What a real TCP adds" shows.
 
 ## Try it
 

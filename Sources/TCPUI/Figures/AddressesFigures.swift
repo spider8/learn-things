@@ -37,44 +37,17 @@ nonisolated extension AddressesFigures {
         Interface(node: "web", name: "eth0", ip: "192.168.7.10", mac: "02:00:00:00:00:10", link: "wan"),
     ]
 
-    /// Um quadro posto no fio, do nó que manda ao que responde ou recebe.
-    struct Sent: Hashable {
-        enum Content: Hashable {
-            case request(ip: String)
-            case reply(ip: String, mac: String)
-            case syn(ttl: Int)
-        }
-
-        let time: Int
-        let from: String
-        let to: String
-        let link: String
-        let content: Content
-    }
-
-    static let handshake = [
-        Sent(time: 0, from: "ana", to: "r1", link: "lan", content: .request(ip: "10.0.0.1")),
-        Sent(time: 1, from: "r1", to: "ana", link: "lan", content: .reply(ip: "10.0.0.1", mac: "02:00:00:00:00:01")),
-        Sent(time: 2, from: "ana", to: "r1", link: "lan", content: .syn(ttl: 64)),
-        Sent(time: 3, from: "r1", to: "web", link: "wan", content: .request(ip: "192.168.7.10")),
-        Sent(time: 23, from: "web", to: "r1", link: "wan", content: .reply(ip: "192.168.7.10", mac: "02:00:00:00:00:10")),
-        Sent(time: 43, from: "r1", to: "web", link: "wan", content: .syn(ttl: 63)),
-    ]
-    static let synArrival = 63
-
     struct Route: Hashable {
         let prefix: String
-        /// Em bits; as rotas da rede de bolso param sempre no fim de um octeto.
+        /// Em bits, a partir do começo do endereço.
         let length: Int
         let interface: String
         let nextHop: String?
 
         var name: String { "\(prefix)/\(length)" }
-        var fixedOctets: Int { length / 8 }
 
-        func matches(_ destination: String) -> Bool {
-            octets(destination).prefix(fixedOctets) == octets(prefix).prefix(fixedOctets)
-        }
+        /// O primeiro bit fixo que difere do destino, a contar de 1; `nil` se a rota casa.
+        func mismatch(_ destination: UInt32) -> Int? { IPv4.mismatch(destination, IPv4.number(prefix), length: length) }
     }
 
     static let routingTable = [
@@ -83,13 +56,16 @@ nonisolated extension AddressesFigures {
         Route(prefix: "10.0.0.0", length: 24, interface: "eth0", nextHop: nil),
         Route(prefix: "192.168.7.0", length: 24, interface: "eth1", nextHop: nil),
     ]
-    static let destinations = ["192.168.7.10", "10.0.0.3", "8.8.8.8"]
+    /// Rotas que r1 não tem: servem para ver um prefixo que acaba no meio de um octeto.
+    static let experiments = [
+        Route(prefix: "172.16.0.0", length: 12, interface: "eth2", nextHop: "172.16.0.2"),
+        Route(prefix: "192.168.0.0", length: 20, interface: "eth2", nextHop: "172.16.0.2"),
+    ]
+    static let destinations = ["192.168.7.10", "10.0.0.3", "8.8.8.8", "172.31.255.254", "172.32.0.1"]
 
-    static func winner(for destination: String) -> Route? {
-        routingTable.filter { $0.matches(destination) }.max { $0.length < $1.length }
+    static func winner(for destination: UInt32, among routes: [Route] = routingTable) -> Route? {
+        routes.filter { $0.mismatch(destination) == nil }.max { $0.length < $1.length }
     }
-
-    fileprivate static func octets(_ ip: String) -> [String] { ip.split(separator: ".").map(String.init) }
 }
 
 /// r1 com uma interface em cada rede, e quem está na outra ponta de cada fio.
@@ -227,173 +203,124 @@ private struct Cable: Shape {
     }
 }
 
-/// O começo do Handshake: em cada enlace, uma pergunta e uma resposta ARP antes do SYN.
-private struct ARPFigure: View {
+/// A tabela de r1 comparada, bit a bit, com o destino escolhido.
+private struct RoutesFigure: View {
+    private typealias Route = AddressesFigures.Route
+
     @Environment(\.appLanguage) private var lang
-    private let lanes = ["ana", "r1", "web"]
+    @Environment(\.textScale) private var scale
+    @State private var destination = IPv4.number(AddressesFigures.destinations[0])
+    @State private var enabled = Set(AddressesFigures.routingTable)
 
     var body: some View {
-        LaneDiagram(lanes: lanes, events: AddressesFigures.handshake.enumerated().map(event) + [
-            .note(AddressesFigures.handshake.count, time: "\(AddressesFigures.synArrival) ms", at: 2,
-                  lang.t("SYN arrived", "o SYN chegou"), tint: SegmentPalette.color(.syn)),
-        ])
+        let winner = AddressesFigures.winner(for: destination, among: Array(enabled)), s = scale.figureScale
+        VStack(spacing: 16) {
+            FigureGuess(
+                question: lang.t("Suppose r1 loses the 192.168.7.0/24 route. Where does a datagram for 192.168.7.10 go?", "Suponha que r1 perca a rota 192.168.7.0/24. Para onde vai um datagrama para 192.168.7.10?"),
+                options: ["eth1", "eth2", lang.t("it is dropped", "é descartado")], answer: 1,
+                why: lang.t("Out eth2, to the ISP. The /16 still matches, with 16 fixed bits, and beats the /0. Nothing warns r1 that this is the wrong way. Turn the /24 off below and check.",
+                            "Pela eth2, para o provedor. A /16 ainda casa, com 16 bits fixos, e vence a /0. Nada avisa r1 de que esse é o caminho errado. Desligue a /24 aqui embaixo e confira."))
+            FigurePicker(label: lang.t("Destination", "Destino"), selection: $destination,
+                         options: AddressesFigures.destinations.map { (IPv4.number($0), $0) })
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        FigureTitle(lang.t("destination", "destino"), color: Theme.secondary)
+                        FigureTitle(IPv4.text(destination), color: TokenPalette.identifier, mono: true)
+                        FigureNote(lang.t("click a bit to flip it", "clique num bit para trocá-lo"))
+                    }
+                    BitRow { bit in
+                        Button { destination ^= 1 << (31 - bit) } label: { cell(value(destination, bit), TokenPalette.identifier, .full) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(lang.t("bit \(bit + 1): \(value(destination, bit))", "bit \(bit + 1): \(value(destination, bit))"))
+                    }
+                }
+                ForEach(AddressesFigures.routingTable + AddressesFigures.experiments, id: \.self) { route in row(route, winner) }
+            }
+            .frame(maxWidth: 560 * s)
+            FigureNote(note(winner), reserving: reserved, lines: .center).frame(maxWidth: 560 * s)
+        }
     }
 
-    private func event(_ id: Int, _ sent: AddressesFigures.Sent) -> LaneEvent {
-        let title: String, detail: String, tag: FrameTag
-        switch sent.content {
-        case .request(let ip):
-            title = lang.t("ARP: who has \(ip)?", "ARP: quem tem \(ip)?")
-            detail = lang.t("to everyone on the \(sent.link)", "para todos na \(sent.link)")
-                + (sent.from == "ana" ? lang.t(", reply to 10.0.0.2", ", responda a 10.0.0.2") : "")
-            tag = .arp
-        case .reply(let ip, let mac):
-            title = lang.t("ARP: \(ip) is at", "ARP: \(ip) está em")
-            detail = "`\(mac)`"
-            tag = .arp
-        case .syn(let ttl):
-            title = ttl == 64 ? "SYN, TTL 64" : lang.t("same SYN, TTL \(ttl)", "o mesmo SYN, TTL \(ttl)")
-            detail = lang.t("IPv4 to 192.168.7.10", "IPv4 para 192.168.7.10")
-            tag = .syn
+    private func row(_ route: Route, _ winner: Route?) -> some View {
+        let on = enabled.contains(route), miss = route.mismatch(destination), prefix = IPv4.number(route.prefix)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Toggle(isOn: Binding(get: { on }, set: { if $0 { enabled.insert(route) } else { enabled.remove(route) } })) {
+                    FigureTitle(route.name, color: on ? Theme.text : Theme.secondary, mono: true)
+                }
+                .toggleStyle(.checkbox)
+                .controlSize(.small)
+                FigureNote(lang.t("out \(route.interface)", "sai pela \(route.interface)"))
+                Spacer(minLength: 0)
+                if !on {
+                    FigureNote(lang.t("off", "desligada"))
+                } else if let miss {
+                    Pill(text: lang.t("differs at bit \(miss)", "difere no bit \(miss)"), color: Theme.fail, symbol: "xmark")
+                } else if route == winner {
+                    Pill(text: lang.t("wins", "vence"), color: Theme.pass, symbol: "checkmark")
+                } else {
+                    Pill(text: lang.t("matches", "casa"), color: Theme.secondary, symbol: "equal")
+                }
+            }
+            BitRow { bit in
+                if bit >= route.length {
+                    cell("", Theme.tertiary, .free)
+                } else if let miss, bit + 1 >= miss {
+                    cell(value(prefix, bit), bit + 1 == miss ? Theme.fail : Theme.tertiary, bit + 1 == miss ? .full : .skipped)
+                } else {
+                    cell(value(prefix, bit), Theme.pass, .full)
+                }
+            }
+            .opacity(on ? 1 : 0.4)
+            .accessibilityHidden(true)
         }
-        return .message(id, time: "\(sent.time) ms", from: lanes.firstIndex(of: sent.from)!, to: lanes.firstIndex(of: sent.to)!,
-                        title, detail: detail, tint: SegmentPalette.color(tag))
+    }
+
+    private func value(_ number: UInt32, _ bit: Int) -> String { number >> (31 - bit) & 1 == 1 ? "1" : "0" }
+
+    private enum Look { case full, skipped, free }
+
+    /// Um bit. Livre fica vazio; o que a comparação nem chegou a olhar fica apagado.
+    private func cell(_ text: String, _ tint: Color, _ look: Look) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+        return Text(text)
+            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
+            .foregroundStyle(look == .full ? tint : Theme.secondary)
+            .fixedSize()
+            .frame(maxWidth: .infinity)
+            .frame(height: 18 * scale.figureScale)
+            .background(tint.opacity(look == .full ? 0.2 : 0), in: shape)
+            .overlay(shape.strokeBorder(tint.opacity(look == .free ? 0.45 : 0.6), style: StrokeStyle(lineWidth: 0.8, dash: look == .free ? [2, 2] : [])))
+            .contentShape(.rect)
+    }
+
+    private func note(_ winner: Route?) -> String {
+        guard let winner else { return lang.t("No route matches. r1 drops the datagram.", "Nenhuma rota casa. r1 descarta o datagrama.") }
+        let lengths = Set(enabled.filter { $0.mismatch(destination) == nil }.map(\.length)).sorted().map { "/\($0)" }
+        let choice = lengths.count == 1
+            ? lang.t("Only \(lengths[0]) matches.", "Só a \(lengths[0]) casa.")
+            : lang.t("\(lengths.formatted(.list(type: .and).locale(lang.locale))) match, and **/\(winner.length)** has the most fixed bits.",
+                     "Casam \(lengths.formatted(.list(type: .and).locale(lang.locale))), e a **/\(winner.length)** tem mais bits fixos.")
+        return choice + " " + lang.t("It leaves via \(winner.interface), and the next hop is `\(winner.nextHop ?? IPv4.text(destination))`.",
+                                     "Sai pela \(winner.interface), e o próximo salto é `\(winner.nextHop ?? IPv4.text(destination))`.")
+    }
+
+    private var reserved: [String] {
+        [lang.t("/0, /16, /20, and /24 match, and **/24** has the most fixed bits. It leaves via eth1, and the next hop is `192.168.7.10`.",
+                "Casam /0, /16, /20 e /24, e a **/24** tem mais bits fixos. Sai pela eth1, e o próximo salto é `192.168.7.10`.")]
     }
 }
 
-/// A tabela de r1 comparada, octeto a octeto, com o destino escolhido.
-private struct RoutesFigure: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    @State private var destination = AddressesFigures.destinations[0]
-
-    private typealias Route = AddressesFigures.Route
-    private enum Verdict: CaseIterable { case wins, matches, fails }
+/// Trinta e duas casas em quatro grupos de oito.
+private struct BitRow<Cell: View>: View {
+    @ViewBuilder let cell: (Int) -> Cell
 
     var body: some View {
-        VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Destination", "Destino"), selection: $destination,
-                         options: AddressesFigures.destinations.map { ($0, $0) })
-            ViewThatFits(in: .horizontal) { wide; narrow }
-            FigureNote(note(destination), reserving: AddressesFigures.destinations.map(note), lines: .center)
-                .frame(maxWidth: 600 * scale.figureScale)
-        }
-    }
-
-    private var wide: some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-            GridRow {
-                LabelText(lang.t("Route", "Rota"))
-                LabelText(lang.t("Fixed octets", "Octetos fixos"))
-                LabelText(lang.t("Out", "Saída"))
-                LabelText(lang.t("Next hop", "Próximo salto"))
-                Color.clear.frame(width: 1, height: 1)
-            }
-            GridRow {
-                FigureTitle(lang.t("destination", "destino"), color: Theme.secondary)
-                destinationCells
-            }
-            ForEach(AddressesFigures.routingTable, id: \.self) { route in
-                GridRow {
-                    FigureTitle(route.name, mono: true).fixedSize()
-                    cells(route)
-                    FigureTitle(route.interface, mono: true).fixedSize()
-                    hop(route)
-                    pill(route)
-                }
+        HStack(spacing: 5) {
+            ForEach(0..<4, id: \.self) { octet in
+                HStack(spacing: 1) { ForEach(0..<8, id: \.self) { cell(octet * 8 + $0) } }
             }
         }
-    }
-
-    private var narrow: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                FigureTitle(lang.t("destination", "destino"), color: Theme.secondary)
-                destinationCells
-            }
-            ForEach(AddressesFigures.routingTable, id: \.self) { route in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 10) {
-                        FigureTitle(route.name, mono: true)
-                        pill(route)
-                    }
-                    cells(route)
-                    FigureNote(route.nextHop.map { lang.t("out \(route.interface), next hop `\($0)`", "sai pela \(route.interface), próximo salto `\($0)`") }
-                        ?? lang.t("out \(route.interface), direct", "sai pela \(route.interface), direto"))
-                }
-            }
-        }
-    }
-
-    private var destinationCells: some View {
-        HStack(spacing: 3) {
-            ForEach(Array(AddressesFigures.octets(destination).enumerated()), id: \.offset) { cell($1, tint: TokenPalette.identifier) }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(destination)
-    }
-
-    private func cells(_ route: Route) -> some View {
-        let wanted = AddressesFigures.octets(destination)
-        return HStack(spacing: 3) {
-            ForEach(Array(AddressesFigures.octets(route.prefix).enumerated()), id: \.offset) { index, octet in
-                if index < route.fixedOctets {
-                    cell(octet, tint: octet == wanted[index] ? Theme.pass : Theme.fail)
-                } else {
-                    cell("∗", tint: nil)
-                }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    /// Um octeto; sem cor, vale qualquer número.
-    private func cell(_ text: String, tint: Color?) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-        return Text(text)
-            .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .medium, design: .monospaced))
-            .foregroundStyle(tint == nil ? Theme.secondary : Theme.text)
-            // O asterisco assenta abaixo do meio da linha.
-            .offset(y: tint == nil ? -2.5 * scale.figureScale : 0)
-            .frame(width: 38 * scale.figureScale, height: 27 * scale.figureScale)
-            .background((tint ?? .clear).opacity(0.2), in: shape)
-            .overlay(shape.strokeBorder((tint ?? Theme.tertiary).opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: tint == nil ? [3, 3] : [])))
-    }
-
-    private func hop(_ route: Route) -> some View {
-        FigureNote(route.nextHop.map { "`\($0)`" } ?? lang.t("direct", "direto"), color: Theme.text).fixedSize()
-    }
-
-    /// Os três textos ocupam o mesmo lugar, para o desenho não mudar de largura com o destino.
-    private func pill(_ route: Route) -> some View {
-        ZStack(alignment: .leading) {
-            ForEach(Verdict.allCases, id: \.self) { label($0).hidden() }
-            label(verdict(route))
-        }
-    }
-
-    private func label(_ verdict: Verdict) -> some View {
-        switch verdict {
-        case .wins: Pill(text: lang.t("wins", "vence"), color: Theme.pass, symbol: "checkmark")
-        case .matches: Pill(text: lang.t("matches", "casa"), color: Theme.secondary, symbol: "equal")
-        case .fails: Pill(text: lang.t("no match", "não casa"), color: Theme.fail, symbol: "xmark")
-        }
-    }
-
-    private func verdict(_ route: Route) -> Verdict {
-        if route == AddressesFigures.winner(for: destination) { return .wins }
-        return route.matches(destination) ? .matches : .fails
-    }
-
-    private func note(_ destination: String) -> String {
-        guard let winner = AddressesFigures.winner(for: destination) else { return "" }
-        let lengths = AddressesFigures.routingTable.filter { $0.matches(destination) }.map(\.length).sorted().map { "/\($0)" }
-        let hop = winner.nextHop ?? destination
-        let choice = lengths.count == 1
-            ? lang.t("Only \(lengths[0]) matches.", "Só a \(lengths[0]) casa.")
-            : lang.t("\(lengths.formatted(.list(type: .and).locale(lang.locale))) match, and **/\(winner.length)** is the longest.",
-                     "Casam \(lengths.formatted(.list(type: .and).locale(lang.locale))), e a **/\(winner.length)** é a mais longa.")
-        return choice + " " + lang.t("It leaves via \(winner.interface), and the next hop is `\(hop)`.",
-                                     "Sai pela \(winner.interface), e o próximo salto é `\(hop)`.")
     }
 }

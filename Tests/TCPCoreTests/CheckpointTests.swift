@@ -12,8 +12,10 @@ private let httpEN = try! CheckpointBook.load(from: StackSources.resourceDirecto
 private let httpPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .http, language: .pt)
 private let challengesEN = try! Challenge.loadAll(from: StackSources.resourceDirectory, language: .en)
 private let challengesPT = try! Challenge.loadAll(from: StackSources.resourceDirectory, language: .pt)
-/// As peças das duas partes: a pilha TCP e o servidor HTTP.
-private let allIDs = (bookEN.checkpoints + httpEN.checkpoints).map(\.id)
+private let beyondEN = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .beyond, language: .en)
+private let beyondPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .beyond, language: .pt)
+/// As peças de todas as partes: a pilha TCP, o servidor HTTP e as opcionais.
+private let allIDs = (bookEN.checkpoints + httpEN.checkpoints + beyondEN.checkpoints).map(\.id)
 
 private func book(for language: AppLanguage) -> CheckpointBook {
     language == .pt ? bookPT : bookEN
@@ -24,7 +26,7 @@ private func challenges(for language: AppLanguage) -> [Challenge] {
 }
 
 private func checkpoint(_ id: String, _ language: AppLanguage) -> Checkpoint? {
-    book(for: language).checkpoint(id: id) ?? (language == .pt ? httpPT : httpEN).checkpoint(id: id)
+    (language == .pt ? [bookPT, httpPT, beyondPT] : [bookEN, httpEN, beyondEN]).lazy.compactMap { $0.checkpoint(id: id) }.first
 }
 
 private func results(_ id: String, _ code: String, language: AppLanguage = .en) async throws -> [TestResult] {
@@ -176,7 +178,7 @@ func everyCheckpointAndChapterHasItsReading(language: AppLanguage) throws {
         #expect(!reading.rules.isEmpty)
     }
     let chapters = try Reading.loadAll(from: StackSources.resourceDirectory, language: language)
-    #expect(chapters.map(\.id) == ["camadas", "enderecos", "conexao", "perda", "real"])
+    #expect(chapters.map(\.id) == ["camadas", "enderecos", "conexao", "perda", "congestionamento", "real", "internet"])
     let http = try Reading.loadAll(from: StackSources.resourceDirectory, part: .http, language: language)
     for chapter in chapters + http {
         #expect(chapter.text.contains("## "))

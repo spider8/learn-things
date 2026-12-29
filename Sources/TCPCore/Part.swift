@@ -2,14 +2,18 @@ import Foundation
 import LearnCore
 import PieceCore
 
-/// A parte do curso: a pilha TCP/IP do CS 144, ou o HTTP/1.1 construído em cima dela.
+/// A parte do curso: a pilha TCP/IP do CS 144, o HTTP/1.1 construído em cima dela, e as contas do TCP
+/// que o CS 144 deixa de fora, opcionais.
 public enum Part: String, Sendable, CaseIterable {
-    case tcp, http
+    case tcp, http, beyond
 
     /// Where the part's `checkpoints/` and `readings/` live inside `<lang>/`.
     func directory(in languageDirectory: URL) -> URL {
-        self == .tcp ? languageDirectory : languageDirectory.appendingPathComponent("http")
+        self == .tcp ? languageDirectory : languageDirectory.appendingPathComponent(rawValue)
     }
+
+    /// As peças de `beyond` são dos capítulos do TCP: a parte não tem os seus.
+    var hasReadings: Bool { self != .beyond }
 
     func folder(_ name: String, in resources: URL, language: AppLanguage) -> URL {
         directory(in: resources.appendingPathComponent(language.rawValue)).appendingPathComponent(name)
@@ -17,11 +21,21 @@ public enum Part: String, Sendable, CaseIterable {
 
     /// The TypeScript file with the part's reference pieces, split by `Checkpoint N` markers.
     func reference(in sources: StackSources) -> String {
-        self == .tcp ? sources.stack : sources.http
+        switch self {
+        case .tcp: sources.stack
+        case .http: sources.http
+        case .beyond: sources.beyond
+        }
     }
 
-    /// "Checkpoint 3" in the TCP part, "HTTP 3" in the HTTP part.
-    var badge: String { self == .tcp ? "Checkpoint" : "HTTP" }
+    /// "Checkpoint 3" in the TCP part, "HTTP 3" in the HTTP part, "Extra 3" in the optional one.
+    var badge: String {
+        switch self {
+        case .tcp: "Checkpoint"
+        case .http: "HTTP"
+        case .beyond: "Extra"
+        }
+    }
 }
 
 public extension CheckpointBook {
@@ -39,7 +53,8 @@ public extension CheckpointBook {
 public extension Reading {
     /// Reads `<lang>/readings/index.json` (or `<lang>/http/readings/`) and one `<id>.md` per entry, in index order.
     static func loadAll(from resources: URL, part: Part = .tcp, language: AppLanguage = .en) throws -> [Reading] {
-        try load(folder: part.folder("readings", in: resources, language: language))
+        guard part.hasReadings else { return [] }
+        return try load(folder: part.folder("readings", in: resources, language: language))
     }
 }
 

@@ -11,7 +11,7 @@ import TCPCore
 @Observable
 final class NetworkLab {
     enum Scenario: String, CaseIterable, Identifiable {
-        case handshake, perda, janela, roteamento
+        case handshake, perda, janela, roteamento, gargalo
         case rajada = "desafio-rajada"
         case leitor = "desafio-leitor"
         case rush = "desafio-rush"
@@ -26,7 +26,7 @@ final class NetworkLab {
         case httpCustom = "http-custom"
 
         /// Lesson scenarios shown in the Pocket Network picker. Others are challenges or HTTP.
-        static let lessons: [Scenario] = [.handshake, .perda, .janela, .roteamento]
+        static let lessons: [Scenario] = [.handshake, .perda, .janela, .roteamento, .gargalo]
 
         /// Requests in the HTTP Client, in menu order.
         static let http: [Scenario] = [.httpGet, .httpPost, .httpErrors, .httpChunked, .httpBinary, .httpLong, .httpBad, .httpCustom]
@@ -54,7 +54,7 @@ final class NetworkLab {
     static let stepDuration = 0.8
 
     private let runner: NetworkRunner
-    /// Both parts: the HTTP pieces run on web in the HTTP scenarios.
+    /// The pieces the network can run: the HTTP ones run on web in the HTTP scenarios.
     private var books: [CheckpointBook]
     private let progress: PieceProgressStore
     private(set) var language: AppLanguage

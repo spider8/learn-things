@@ -15,6 +15,10 @@
     "title": "Roteamento",
     "summary": "bia fala com web enquanto ana tenta 8.8.8.8. A tabela de r1 decide quem chega e quem se perde."
   },
+  "gargalo": {
+    "title": "Gargalo",
+    "summary": "ana manda 40.000 bytes por uma wan que leva um quadro a cada 4 ms, com uma fila de 10. Veja quantos se perdem e depois rode com o seu CongestionControl."
+  },
   "http-get": {
     "title": "GET /",
     "summary": "ana pede a página inicial a web. A página em HTML volta com Content-Length e Connection: close."

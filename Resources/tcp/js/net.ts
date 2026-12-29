@@ -8,6 +8,8 @@ interface Pieces {
   TCPSender: typeof TCPSender;
   NetworkInterface: typeof NetworkInterface;
   Router: typeof Router;
+  /* Só existe quando é do aluno: a pilha do curso não controla congestionamento. */
+  CongestionControl?: typeof CongestionControl;
 }
 
 interface Flow {
@@ -32,6 +34,9 @@ interface LossContext { link: string; from: string }
 interface Scenario {
   title: string;
   limit: number;
+  /* A wan entrega um quadro a cada tantos ms, com lugar para queue quadros à espera em cada ponta.
+     Sem isso, cabe nela qualquer quantidade ao mesmo tempo. */
+  bottleneck?: { every: number; queue: number };
   flows: Flow[];
   lose?: (v: FrameView, ctx: LossContext) => boolean;
 }
@@ -75,6 +80,8 @@ var __net = (() => {
   const INITIAL_RTO = 1000;
   const CAPACITY = 32000;
   const MAX_RETX = 8;
+  /* A janela inicial de um TCP de hoje, em segmentos (RFC 6928). */
+  const INITIAL_WINDOW = 10;
   const TEXT_EN = 'Anyone who wants to learn TCP sends bytes across a real network and checks every one that arrives. ';
   const TEXT_PT = 'Quem quer aprender TCP manda bytes por uma rede de verdade e confere cada um que chega. ';
 
@@ -153,6 +160,12 @@ var __net = (() => {
           { client: 'bia', server: 'web', port: 80, bytes: 2000, at: 0 },
           { client: 'ana', server: t('isp', 'provedor'), dstIp: '8.8.8.8', port: 80, bytes: 100, at: 50, expectFailure: true },
         ],
+      },
+      gargalo: {
+        title: t('Bottleneck', 'Gargalo'),
+        limit: 60000,
+        flows: [{ client: 'ana', server: 'web', port: 80, bytes: 40000, at: 0 }],
+        bottleneck: { every: 4, queue: 10 },
       },
 
       /* Challenges: the full stack under harsher conditions than unit tests. */
@@ -370,7 +383,7 @@ var __net = (() => {
     /* Monta a topologia. Fica fora do construtor porque já chama as peças do aluno. */
     private build(): void {
       this.links.lan = new Link('lan', 1);
-      this.links.wan = new Link('wan', 20);
+      this.links.wan = new Link('wan', 20, this.scenario.bottleneck);
       this.links.isp = new Link('isp', 20);
       this.hosts.ana = new Host(this, 'ana', '10.0.0.2', '02:00:00:00:00:02', '10.0.0.1', 24, this.links.lan);
       this.hosts.bia = new Host(this, 'bia', '10.0.0.3', '02:00:00:00:00:03', '10.0.0.1', 24, this.links.lan);
@@ -466,9 +479,19 @@ var __net = (() => {
       const copy = clone(frame);
       const view = this.describe(copy, node);
       this.frames.push(view);
-      this.log.push({ t: this.now, kind: 'send', node, iface, link: link.name, frame: view.id });
 
-      const lostAt = this.now + Math.max(1, Math.floor(link.latency / 2));
+      const leaves = link.enqueue(node, this.now);
+      const send = () => this.log.push({ t: this.now, kind: 'send', node, iface, link: link.name, frame: view.id });
+      if (leaves === null) {
+        send();
+        this.schedule(this.now + 1, () => this.log.push({ t: this.now, kind: 'drop', frame: view.id, link: link.name, reason: t('queue full', 'fila cheia') }));
+        return;
+      }
+      /* Quem espera na fila só aparece no fio quando sai dela. */
+      if (leaves > this.now) this.schedule(leaves, send);
+      else send();
+
+      const lostAt = leaves + Math.max(1, Math.floor(link.latency / 2));
       const others = link.ends.filter(e => !(e.node === node && e.iface === iface));
       if (others.length === 0) {
         this.schedule(lostAt, () => this.log.push({ t: this.now, kind: 'drop', frame: view.id, link: link.name, reason: t('no one on the other side', 'ninguém do outro lado') }));
@@ -479,7 +502,7 @@ var __net = (() => {
         return;
       }
       for (const end of others) {
-        this.schedule(this.now + link.latency, () => end.receive(clone(copy), view.id));
+        this.schedule(leaves + link.latency, () => end.receive(clone(copy), view.id));
       }
     }
 
@@ -652,7 +675,22 @@ var __net = (() => {
 
   class Link {
     ends: LinkEnd[] = [];
-    constructor(readonly name: string, readonly latency: number) {}
+    /* Quando sai cada quadro que ainda está na fila, por ponta. */
+    private leaving: Record<string, number[]> = {};
+
+    constructor(readonly name: string, readonly latency: number, readonly bottleneck?: Scenario['bottleneck']) {}
+
+    /* Quando o quadro sai, ou null se a fila está cheia. */
+    enqueue(node: string, now: number): number | null {
+      if (!this.bottleneck) return now;
+      const line = this.leaving[node] ??= [];
+      const last = line.at(-1) ?? -Infinity;
+      const waiting = line.filter(at => at > now);
+      if (waiting.length >= this.bottleneck.queue) return null;
+      const leaves = Math.max(now, last + this.bottleneck.every);
+      this.leaving[node] = [...waiting, leaves];
+      return leaves;
+    }
   }
 
   class Host {
@@ -766,6 +804,8 @@ var __net = (() => {
     synAcked = false;
     aborted = false;
     private transmitted = false;
+    private readonly congestion: CongestionControl | null;
+    private heard: TCPReceiverMessage | null = null;
 
     constructor(
       readonly sim: Simulation,
@@ -783,6 +823,7 @@ var __net = (() => {
       this.reassembler = new P.Reassembler(this.inbound);
       this.receiver = new P.TCPReceiver(this.reassembler, this.inbound);
       this.sender = new P.TCPSender(this.outbound, isn, INITIAL_RTO);
+      this.congestion = P.CongestionControl ? new P.CongestionControl(INITIAL_WINDOW) : null;
       sim.isnOf.set(host.ip + ':' + localPort + '>' + remoteIp + ':' + remotePort, isn);
     }
 
@@ -805,15 +846,41 @@ var __net = (() => {
       const needsAck = seqLen(seg.sender) > 0;
       if (seg.receiver.ackno !== null && ownUnwrap(seg.receiver.ackno, this.isn, 0) >= 1) this.synAcked = true;
       this.receiver.receive(seg.sender);
-      this.sender.receive(seg.receiver);
+      this.hear(seg.receiver, needsAck);
       this.transmitted = false;
       this.sender.push(this.transmit);
       if (needsAck && !this.transmitted) this.transmit(this.sender.makeEmptyMessage());
     }
 
+    /* O emissor só conhece uma janela. Com o controle de congestionamento do aluno, ela é a menor das duas. */
+    private hear(msg: TCPReceiverMessage, hasData: boolean): void {
+      const last = this.heard?.ackno ?? null;
+      this.heard = msg;
+      if (this.congestion && last !== null && msg.ackno !== null) {
+        const advanced = ownUnwrap(msg.ackno, last, 0);
+        if (msg.ackno !== last && advanced < 2 ** 31) this.congestion.onAck();
+        else if (msg.ackno === last && !hasData && this.sender.sequenceNumbersInFlight() > 0) this.congestion.onDuplicateAck(this.segmentsInFlight());
+      }
+      this.sender.receive({ ...msg, windowSize: this.allowed(msg.windowSize) });
+    }
+
+    private allowed(rwnd: number): number {
+      if (!this.congestion) return rwnd;
+      return Math.min(rwnd, count(this.congestion.window(), 'CongestionControl.window') * MAX_PAYLOAD_SIZE);
+    }
+
+    private segmentsInFlight(): number {
+      return Math.ceil(this.sender.sequenceNumbersInFlight() / MAX_PAYLOAD_SIZE);
+    }
+
     tick(ms: number): void {
       if (this.aborted) return;
+      const before = this.sender.consecutiveRetransmissions();
       this.sender.tick(ms, this.transmit);
+      if (this.congestion && this.heard && this.sender.consecutiveRetransmissions() > before) {
+        this.congestion.onTimeout(this.segmentsInFlight());
+        this.sender.receive({ ...this.heard, windowSize: this.allowed(this.heard.windowSize) });
+      }
       if (this.sender.consecutiveRetransmissions() > MAX_RETX) {
         this.aborted = true;
         const n = this.sender.consecutiveRetransmissions();

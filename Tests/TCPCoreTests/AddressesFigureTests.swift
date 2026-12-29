@@ -1,3 +1,4 @@
+import LearnCore
 import Testing
 @testable import TCPCore
 @testable import TCPUI
@@ -21,28 +22,69 @@ private struct NotFinished: Error {}
     #expect(real.count == AddressesFigures.network.count)
 }
 
-@Test func arpFigureFollowsTheHandshake() async throws {
-    let sim = try await reference("handshake")
-    let sends = sim.events.filter { $0.kind == .send }.prefix(AddressesFigures.handshake.count)
-    #expect(sends.count == AddressesFigures.handshake.count)
-    for (event, drawn) in zip(sends, AddressesFigures.handshake) {
-        let frame = sim.frames[try #require(event.frame)]
-        #expect(event.t == drawn.time && event.node == drawn.from && event.link == drawn.link)
-        switch drawn.content {
-        case .request(let ip):
-            #expect(frame.arp?.op == "request" && frame.arp?.targetIp == ip)
-            #expect(sim.topology.node(drawn.to)?.ifaces.contains { $0.ip == ip } == true)
-            #expect(sim.topology.owner(ofMAC: frame.dst) == nil)
-        case .reply(let ip, let mac):
-            #expect(frame.arp?.op == "reply" && frame.arp?.senderIp == ip && frame.arp?.senderMac == mac)
-            #expect(sim.topology.owner(ofMAC: frame.dst)?.name == drawn.to)
-        case .syn(let ttl):
-            #expect(frame.tcp?.kind == .syn && frame.ip?.ttl == ttl && frame.ip?.dst == "192.168.7.10")
-            #expect(sim.topology.owner(ofMAC: frame.dst)?.name == drawn.to)
-        }
+/// Os quadros do cenário entre ana, r1 e web, sem os de bia, contra os da figura.
+@Test(arguments: [("handshake", Delivery.Case.first), ("handshake", .second), ("roteamento", .nobody)])
+func deliveriesHappenInTheNetwork(scenario: String, chosen: Delivery.Case) async throws {
+    let sim = try await reference(scenario), delivery = Delivery.of(chosen), lanes = ["ana", "r1", "web"]
+    let span = delivery.moments[0].time...delivery.moments.last!.time
+    func ours(_ frame: Frame) -> Bool {
+        let ips = [frame.arp?.senderIp, frame.arp?.targetIp, frame.ip?.src, frame.ip?.dst].compactMap(\.self)
+        return chosen == .nobody ? ips.contains { ["10.0.0.2", "172.16.0.2"].contains($0) } : true
     }
-    let arrival = sim.events.first { $0.kind == .arrive && $0.node == "web" && $0.frame.map { sim.frames[$0].tcp?.kind == .syn } == true }
-    #expect(arrival?.t == AddressesFigures.synArrival)
+    let sends = sim.events.filter { $0.kind == .send && span.contains($0.t) && ours(sim.frames[$0.frame!]) }.prefix(delivery.frames.count)
+    #expect(sends.count == delivery.frames.count)
+    for (event, drawn) in zip(sends, delivery.frames) {
+        let frame = sim.frames[try #require(event.frame)]
+        #expect(event.t == drawn.sent && event.node == lanes[drawn.from])
+        switch drawn.content {
+        case .request(let ip): #expect(frame.arp?.op == "request" && frame.arp?.targetIp == ip)
+        case .reply(let ip, let mac): #expect(frame.arp?.op == "reply" && frame.arp?.senderIp == ip && frame.arp?.senderMac == mac)
+        case .datagram(let name): #expect(name == "SYN" ? frame.tcp?.kind == .syn : frame.tcp?.len == 24 && frame.tcp?.flags.contains("FIN") == true)
+        }
+        // O quadro que ana manda a r1 e o que r1 manda a web chegam a quem a figura diz.
+        let arrival = sim.events.first { $0.kind == .arrive && $0.frame == event.frame && $0.node == lanes[drawn.to] }
+        #expect(arrival?.t == drawn.arrival)
+    }
+    for (ip, mac) in Delivery.macs { #expect(AddressesFigures.network.contains { $0.ip == ip && $0.mac == mac }) }
+}
+
+private struct Desks: Decodable { let t: Int, known: [[String]], waiting: [Int] }
+
+/// As tabelas e as filas, com a `NetworkInterface` e o `Router` do curso nos mesmos instantes.
+@Test(arguments: Delivery.Case.allCases)
+func desksFollowTheInterfaces(chosen: Delivery.Case) throws {
+    let delivery = Delivery.of(chosen), start = delivery.moments[0].time
+    let real: [Desks] = try StackScript().run("""
+    const flying = [], log = [], isp = \(chosen == .nobody);
+    let now = 0;
+    const wire = (delay, to) => frame => { if (to) flying.push({ at: now + delay, to, frame }); };
+    let ana, eth0, eth1, eth2, web;
+    ana = new NetworkInterface('ana', '\(Delivery.macs["10.0.0.2"]!)', '10.0.0.2', f => wire(1, eth0)(f));
+    eth0 = new NetworkInterface('eth0', '\(Delivery.macs["10.0.0.1"]!)', '10.0.0.1', f => wire(1, ana)(f));
+    eth1 = new NetworkInterface('eth1', '\(Delivery.macs["192.168.7.1"]!)', '192.168.7.1', f => wire(20, web)(f));
+    eth2 = new NetworkInterface('eth2', '02:00:00:00:00:21', '172.16.0.1', () => {});
+    web = new NetworkInterface('web', '\(Delivery.macs["192.168.7.10"]!)', '192.168.7.10', f => wire(20, eth1)(f));
+    const router = new Router([eth0, eth1, eth2]);
+    router.addRoute('0.0.0.0', 0, '172.16.0.2', 2);
+    router.addRoute('10.0.0.0', 24, null, 0);
+    router.addRoute('192.168.7.0', 24, null, 1);
+    const go = () => ana.sendDatagram({ src: '10.0.0.2', dst: isp ? '8.8.8.8' : '192.168.7.10', ttl: 64, payload: {} }, '10.0.0.1');
+    const known = l => l.flatMap(n => [...n.arpCache.keys()]).sort(), waiting = l => l.flatMap(n => [...n.waiting.values()].flat()).length;
+    const times = isp ? [50, 1050, 3050] : [0, 84], last = \(delivery.moments.last!.time);
+    for (now = 0; now <= last; now++) {
+      if (now) for (const n of [ana, eth0, eth1, eth2, web]) n.tick(1);
+      while (flying.length && flying[0].at <= now) { const { to, frame } = flying.shift(); to.recvFrame(frame); router.route(); }
+      if (times.includes(now)) go();
+      log.push({ t: now, known: [known([ana]), known([eth0, eth1, eth2]), known([web])], waiting: [waiting([ana]), waiting([eth0, eth1, eth2]), waiting([web])] });
+    }
+    return log;
+    """)
+    for moment in delivery.moments {
+        let desk = try #require(real.first { $0.t == moment.time })
+        #expect(desk.known == moment.known && desk.waiting == moment.waiting, "\(chosen), \(moment.time) ms")
+    }
+    #expect(start <= real.count)
+    for lang in AppLanguage.allCases { #expect(Delivery.notes(chosen, lang).count == delivery.moments.count) }
 }
 
 @Test func routesFigureChoosesLikeTheRouter() async throws {
@@ -51,13 +93,21 @@ private struct NotFinished: Error {}
         AddressesFigures.Route(prefix: $0.prefix, length: $0.length, interface: "eth\($0.iface)", nextHop: $0.nextHop)
     }
     #expect(table == AddressesFigures.routingTable)
-    for destination in AddressesFigures.destinations {
-        let expected = try #require(sim.events.first { event in
-            event.node == "r1" && event.expectedRoute != nil && event.frame.map { sim.frames[$0].ip?.dst == destination } == true
-        }?.expectedRoute, "r1 não recebeu nada para \(destination)")
-        let winner = try #require(AddressesFigures.winner(for: destination))
-        #expect(expected.route == winner.name)
-        #expect(expected.iface.map { "eth\($0)" } == winner.interface)
-        #expect(expected.nextHop == winner.nextHop ?? destination)
+
+    // Todo conjunto de rotas ligadas, contra o `Router` do curso.
+    struct Hop: Decodable, Equatable { let iface: String, hop: String }
+    let script = try StackScript(), routes = AddressesFigures.routingTable + AddressesFigures.experiments
+    let destinations = AddressesFigures.destinations + ["172.15.255.255", "192.168.16.1", "192.168.15.1", "10.0.1.3"]
+    for mask in 0..<(1 << routes.count) {
+        let enabled = routes.enumerated().filter { mask >> $0.offset & 1 == 1 }.map(\.element)
+        let adds = enabled.map { "r.addRoute('\($0.prefix)', \($0.length), \($0.nextHop.map { "'\($0)'" } ?? "null"), \($0.interface.last!));" }.joined()
+        let real: [Hop?] = try script.run("""
+        const r = new Router([]); \(adds)
+        return \(destinations.debugDescription).map(d => { const m = r.match(ipToNumber(d)); return m && { iface: 'eth' + m.interfaceNum, hop: m.nextHop ?? d }; });
+        """)
+        let drawn = destinations.map { destination in
+            AddressesFigures.winner(for: IPv4.number(destination), among: enabled).map { Hop(iface: $0.interface, hop: $0.nextHop ?? destination) }
+        }
+        #expect(drawn == real, "\(enabled.map(\.name))")
     }
 }

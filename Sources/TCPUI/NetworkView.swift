@@ -74,17 +74,21 @@ struct LabControls: View {
             if stacked {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
-                        scenarioPicker
+                        scenarioPicker.pickerStyle(.segmented)
                         piecesPicker
                     }
                     VStack(alignment: .leading, spacing: 6) {
-                        scenarioPicker
+                        scenarioPicker.pickerStyle(.segmented)
+                        piecesPicker
+                    }
+                    HStack(spacing: 8) {
+                        scenarioPicker.pickerStyle(.menu)
                         piecesPicker
                     }
                 }
             } else {
                 VStack(alignment: .trailing, spacing: 8) {
-                    scenarioPicker
+                    scenarioPicker.pickerStyle(.segmented)
                     piecesPicker
                 }
             }
@@ -99,7 +103,6 @@ struct LabControls: View {
                 Text(lab.title(of: lab.scenario)).tag(lab.scenario)
             }
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
     }

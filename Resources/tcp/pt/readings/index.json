@@ -20,8 +20,18 @@
     "summary": "Quanto mandar sem resposta, quanto esperar antes de repetir e o que fazer quando o outro lado enche."
   },
   {
+    "id": "congestionamento",
+    "title": "Controle de congestionamento",
+    "summary": "Quanto a rede do meio aguenta: a fila do roteador, a janela que ninguém escreve no fio e por que cortar pela metade divide o enlace."
+  },
+  {
     "id": "real",
     "title": "O que um TCP real tem a mais",
-    "summary": "Controle de congestionamento, checksum, MSS e Nagle, RTO medido, TIME_WAIT e as opções do cabeçalho: o que a rede de bolso deixou de fora."
+    "summary": "Checksum, MSS e Nagle, ack atrasado, RTO medido, TIME_WAIT e as opções do cabeçalho: o que a rede de bolso deixou de fora."
+  },
+  {
+    "id": "internet",
+    "title": "Da rede de bolso à internet",
+    "summary": "O NAT que esconde uma casa atrás de um endereço, os avisos do ICMP, o traceroute, o datagrama que não cabe no enlace, o DHCP e o DNS."
   }
 ]

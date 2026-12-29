@@ -15,7 +15,7 @@ public enum TCPCourse {
     static func places(_ language: AppLanguage) -> [CoursePlace] {
         let resources = StackSources.resourceDirectory
         let parts = Part.allCases.flatMap { part in
-            let name = part == .tcp ? "TCP" : "HTTP"
+            let name = part == .http ? "HTTP" : "TCP"
             let readings = ((try? Reading.loadAll(from: resources, part: part, language: language)) ?? []).map {
                 CoursePlace(route: Route.reading($0.id).key, title: $0.title, place: name, sections: CourseSection.markdown($0.text))
             }
@@ -38,10 +38,11 @@ public enum TCPCourse {
         let resources = StackSources.resourceDirectory
         let tcp = (try? CheckpointBook.items(from: resources, language: language)) ?? []
         let http = (try? CheckpointBook.items(from: resources, part: .http, language: language)) ?? []
-        return (tcp + http).map { StudyItem(id: $0.id, title: $0.title, review: .never) }
+        let beyond = (try? CheckpointBook.items(from: resources, part: .beyond, language: language)) ?? []
+        return (tcp + http + beyond).map { StudyItem(id: $0.id, title: $0.title, review: .never) }
     }
 
-    /// Pieces built: the checkpoints of both parts, TCP and HTTP.
+    /// Pieces built: the checkpoints of TCP and HTTP. The optional ones do not count toward the course.
     static func summary(_ language: AppLanguage) -> CourseSummary {
         let unit = language.t("pieces", "peças")
         let resources = StackSources.resourceDirectory
@@ -345,7 +346,7 @@ struct Sidebar: View {
 
     /// How many pieces, of the stack and of HTTP, have passed every test.
     private var progress: some View {
-        let all = app.allCheckpoints
+        let all = app.requiredCheckpoints
         let solved = all.filter { app.progress.progress($0.id).solved }.count
         return SidebarProgress(
             value: Double(solved), total: Double(max(all.count, 1)),
@@ -412,6 +413,14 @@ struct Sidebar: View {
                         SidebarLabel(title: app.t("HTTP Client", "Cliente HTTP"), symbol: "paperplane")
                     }
                     .id(Route.httpClient)
+                }
+                Section(app.t("Beyond CS 144 (Optional)", "Além do CS 144 (opcional)")) {
+                    ForEach(app.beyondBook.checkpoints) { checkpoint in
+                        NavigationLink(value: Route.checkpoint(checkpoint.id)) {
+                            CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
+                        }
+                        .id(Route.checkpoint(checkpoint.id))
+                    }
                 }
             }
             .listStyle(.sidebar)

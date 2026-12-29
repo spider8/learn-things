@@ -1,0 +1,26 @@
+{
+  "number": 2,
+  "title": "RTTEstimator",
+  "concept": "measured RTO: average, variation, and Karn's algorithm",
+  "chapter": "real",
+  "pieces": [
+    "RTTEstimator"
+  ],
+  "summary": "`TCPSender` receives a fixed RTO in its constructor. Real TCP computes it from how long each ack takes to come back, following RFC 6298. Write `RTTEstimator`, which receives those measurements and tells how long to wait. All times are in milliseconds and may have a fraction: do not round.\n\n`new RTTEstimator(initialRTO, minRTO, maxRTO)` starts with no measurement at all: `srtt()` is `null`, `rttvar()` is 0, and `rto()` is `initialRTO`.\n\n`sample(rtt, retransmitted)` receives one measurement. The first one, *R*, sets `SRTT = R` and `RTTVAR = R / 2`. Each later one sets, **in this order**, `RTTVAR = 3/4 × RTTVAR + 1/4 × |SRTT − R|` and `SRTT = 7/8 × SRTT + 1/8 × R`. After each measurement the RTO becomes `SRTT + 4 × RTTVAR`, never below `minRTO` nor above `maxRTO`. If `retransmitted` is `true`, the segment had been sent more than once and the measurement is ignored entirely: this is Karn's algorithm.\n\n`timeout()` reports that the timer expired: the RTO doubles, without going past `maxRTO`, and `srtt()` and `rttvar()` stay as they are. The doubled value holds until the next accepted measurement, which computes the RTO from the formula again.",
+  "hints": [
+    "The limits apply to the RTO, not to the averages. If you store an `SRTT` that was already clamped, every later step comes out wrong.",
+    "Order matters because the variation compares the new measurement with the average **before** it. Update `SRTT` first and part of the difference disappears.",
+    "Keep the current RTO in a field instead of computing it inside `rto()`. Then `timeout()` just doubles the field, and `sample()` writes it again."
+  ],
+  "reading": {
+    "title": "How long to wait for an ack",
+    "text": "A round trip between ana and web takes 42 ms. The first measurement gives `SRTT = 42`, `RTTVAR = 21`, and an RTO of 126 ms. The second, identical, leaves the average alone but cuts the variation to 15.75, and the RTO drops to 105. As equal measurements keep coming, it falls toward 42.\n\nHad the second measurement been 82, the difference of 40 would have entered the variation: `3/4 × 21 + 1/4 × 40 = 25.75`. The average would move one eighth of the way, to 47, and the RTO would rise to 150. The variation is what makes the RTO react quickly once the path starts to wobble.\n\nA timeout is where measurements stop. After a retransmission, the ack that arrives may answer either the first copy or the second, and neither reading is safe. The sender takes no measurement and keeps the doubled RTO until a segment gets through on its first try. The course's `TCPSender` returns to the initial RTO as soon as a segment is acknowledged, because it has no measurement to wait for.",
+    "rules": [
+      "With no measurement, the RTO is the initial one.",
+      "Variation first, using the old average; then the average.",
+      "The minimum and maximum limit the RTO, never the averages.",
+      "A measurement from a retransmitted segment changes nothing, not even a doubled RTO.",
+      "Each timeout doubles the current RTO, up to the maximum."
+    ]
+  }
+}

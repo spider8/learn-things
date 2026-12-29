@@ -29,7 +29,7 @@ private extension Simulation {
     #expect(Watchdog.isAvailable)
 }
 
-@Test(arguments: ["handshake", "perda", "janela", "roteamento"])
+@Test(arguments: ["handshake", "perda", "janela", "roteamento", "gargalo"])
 func referenceStackCompletesEveryScenario(scenario: String) async throws {
     let sim = try #require(await simulate(scenario))
     #expect(sim.status == .ok, "\(scenario): \(sim.flows)")

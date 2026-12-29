@@ -20,8 +20,18 @@
     "summary": "How much to send without waiting, how long to wait before retrying, and what to do when the other side fills up."
   },
   {
+    "id": "congestionamento",
+    "title": "Congestion control",
+    "summary": "How much the network in between can take: the router's queue, the window nobody writes on the wire, and why halving shares the link."
+  },
+  {
     "id": "real",
     "title": "What a real TCP adds",
-    "summary": "Congestion control, checksums, MSS and Nagle, measured RTO, TIME_WAIT, and header options: what the pocket network leaves out."
+    "summary": "Checksum, MSS and Nagle, delayed acks, a measured RTO, TIME_WAIT, and the header options: what the pocket network left out."
+  },
+  {
+    "id": "internet",
+    "title": "From the pocket network to the internet",
+    "summary": "NAT hiding a house behind one address, ICMP's notices, traceroute, the datagram that does not fit the link, DHCP, and DNS."
   }
 ]

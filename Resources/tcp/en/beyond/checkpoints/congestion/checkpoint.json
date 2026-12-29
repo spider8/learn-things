@@ -1,0 +1,26 @@
+{
+  "number": 3,
+  "title": "CongestionControl",
+  "concept": "slow start, congestion avoidance, and the response to loss",
+  "chapter": "congestionamento",
+  "pieces": [
+    "CongestionControl"
+  ],
+  "summary": "The receiver's window protects the receiver. Nothing in `TCPSender` protects the network: in the Bottleneck scenario, ana sends 32 segments at once into a queue that holds 10. Write `CongestionControl`, the sender's second window, following Reno's rules. Everything here is counted in whole **segments**.\n\n`new CongestionControl(initialWindow)` starts with `cwnd` at `initialWindow` and no limit: `threshold()`, the `ssthresh`, is `Infinity`. `window()` returns `cwnd`.\n\n`onAck()` is called once for each ack that acknowledges new data. While `cwnd` is below `ssthresh`, slow start applies: each ack adds 1. From there on congestion avoidance applies: `cwnd` adds 1 only after as many acks as its own size, and the count starts over from zero.\n\n`onDuplicateAck(inFlight)` is called for each duplicate ack, with the number of segments in flight. The **third** in a row signals a loss: `ssthresh` becomes half of what is in flight, rounded down and never less than 2, and `cwnd` drops to it. From the fourth on nothing changes, because it is the same loss. A new ack resets that count.\n\n`onTimeout(inFlight)` reports that the timer expired. `ssthresh` is computed the same way, but `cwnd` goes back to 1. The duplicate count also returns to zero. In both kinds of loss, acks already counted toward the next increase are discarded.",
+  "hints": [
+    "There are two independent counts: duplicate acks in a row, and acks still missing before the window grows by 1. Use one variable for each.",
+    "The phase needs no variable of its own. Comparing `cwnd` with `ssthresh` already tells you which one you are in.",
+    "`onDuplicateAck` and `onTimeout` start with the same expression, `Math.max(Math.floor(inFlight / 2), 2)`, and differ only in where `cwnd` goes."
+  ],
+  "reading": {
+    "title": "Finding out how much fits",
+    "text": "In Bottleneck, the wan delivers one segment every 4 ms, and r1 has room for 10 waiting. ana's first 32 segments reach r1 at the same instant: one leaves, ten wait, and 21 are discarded. `TCPSender` repairs one hole per RTO, and 40,000 bytes that would occupy the wire for 160 ms take 22 seconds.\n\nWith `cwnd`, ana starts with 10. Each ack releases two segments, one for the space it opened and one for the increase, and the window doubles every round trip until it passes what fits. Losses still happen, because that is how the sender discovers the limit, but there are 5 instead of 21, and the transfer ends in 5.5 seconds. The rest of that wait is the fault of `TCPSender`, which repairs only on the RTO.\n\nOnce this piece passes its tests, the pocket network's connection uses it: it calls `onAck`, `onDuplicateAck`, and `onTimeout`, and hands your `TCPSender` the smaller of the two windows. Open Bottleneck with the reference pieces and then with yours.",
+    "rules": [
+      "Below `ssthresh`, each new ack adds 1.",
+      "At or above `ssthresh`, the window adds 1 for each full window of acks.",
+      "Halve what is in flight, not `cwnd`, with a minimum of 2.",
+      "Only the third duplicate ack cuts; later ones belong to the same loss.",
+      "A timeout takes the window to 1; three duplicates, to `ssthresh`."
+    ]
+  }
+}

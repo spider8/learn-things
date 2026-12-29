@@ -10,6 +10,8 @@ public struct StackSources: Sendable {
     public let stack: String
     /// As peças de referência do HTTP/1.1, que rodam em cima da pilha.
     public let http: String
+    /// As peças de referência da parte opcional. A rede não as usa.
+    public let beyond: String
     public let net: String
     /// A lista das peças que o aluno troca, em `__reference`.
     public let reference: String
@@ -25,6 +27,7 @@ public struct StackSources: Sendable {
             sucrase: try String(contentsOf: LearnResources.sucrase, encoding: .utf8),
             stack: try read("stack.ts"),
             http: try read("http.ts"),
+            beyond: try read("beyond.ts"),
             net: try read("net.ts"),
             reference: try read("reference.ts"),
             harness: try String(contentsOf: LearnResources.pieceHarness, encoding: .utf8)
@@ -63,7 +66,8 @@ public final class NetworkRunner: Sendable {
         http = PieceScript(name: "http", source: sources.http)
         net = PieceScript(name: "net", source: sources.net)
         pieces = PieceRunner(sucrase: sources.sucrase,
-                             references: [stack, http, PieceScript(name: "reference", source: sources.reference)],
+                             references: [stack, http, PieceScript(name: "beyond", source: sources.beyond),
+                                          PieceScript(name: "reference", source: sources.reference)],
                              harness: sources.harness)
     }
 

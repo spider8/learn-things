@@ -1,0 +1,26 @@
+{
+  "number": 3,
+  "title": "CongestionControl",
+  "concept": "partida lenta, prevenção de congestionamento e a resposta à perda",
+  "chapter": "congestionamento",
+  "pieces": [
+    "CongestionControl"
+  ],
+  "summary": "A janela do receptor protege quem recebe. Nada no `TCPSender` protege a rede: no cenário Gargalo, ana manda 32 segmentos de uma vez para uma fila em que cabem 10. Escreva o `CongestionControl`, a segunda janela do emissor, com as regras do Reno. Tudo aqui é contado em **segmentos** inteiros.\n\n`new CongestionControl(initialWindow)` começa com a `cwnd` em `initialWindow` e sem limite: `threshold()`, o `ssthresh`, é `Infinity`. `window()` devolve a `cwnd`.\n\n`onAck()` é chamado uma vez para cada ack que confirma dados novos. Enquanto a `cwnd` está abaixo do `ssthresh`, vale a partida lenta: cada ack soma 1. A partir daí vale a prevenção de congestionamento: a `cwnd` soma 1 só depois de tantos acks quanto ela mede, e a contagem recomeça do zero.\n\n`onDuplicateAck(inFlight)` é chamado para cada ack repetido, com o número de segmentos em voo. O **terceiro** seguido é sinal de perda: o `ssthresh` vira metade do que está em voo, arredondada para baixo e nunca menor que 2, e a `cwnd` desce até ele. Do quarto em diante nada muda, porque é a mesma perda. Um ack novo zera essa contagem.\n\n`onTimeout(inFlight)` avisa que o temporizador venceu. O `ssthresh` é calculado do mesmo jeito, mas a `cwnd` volta a 1. A contagem de repetidos também volta a zero. Nas duas perdas, os acks já contados para o próximo aumento são descartados.",
+  "hints": [
+    "São duas contagens independentes: os acks repetidos seguidos e os acks que faltam para a janela crescer 1. Uma variável para cada uma.",
+    "A fase não precisa de uma variável. A comparação entre a `cwnd` e o `ssthresh` já diz em qual das duas você está.",
+    "`onDuplicateAck` e `onTimeout` começam com a mesma conta, `Math.max(Math.floor(inFlight / 2), 2)`, e só diferem no lugar para onde a `cwnd` vai."
+  ],
+  "reading": {
+    "title": "Descobrir quanto cabe",
+    "text": "No Gargalo, a wan entrega um segmento a cada 4 ms, e r1 tem lugar para 10 à espera. Os 32 primeiros segmentos de ana chegam a r1 no mesmo instante: um sai, dez esperam e 21 são descartados. O `TCPSender` conserta um buraco por RTO, e 40.000 bytes que ocupariam o fio por 160 ms levam 22 segundos.\n\nCom a `cwnd`, ana começa com 10. Cada ack libera dois segmentos, o do espaço que ele abriu e o do aumento, e a janela dobra a cada ida e volta até passar do que cabe. As perdas ainda acontecem, porque é assim que o emissor descobre o limite, mas são 5 e não 21, e a transferência acaba em 5,5 segundos. O que sobra dessa espera é culpa do `TCPSender`, que só conserta no RTO.\n\nQuando esta peça passa nos testes, a conexão da rede de bolso a usa: ela chama `onAck`, `onDuplicateAck` e `onTimeout`, e entrega ao seu `TCPSender` a menor das duas janelas. Abra o Gargalo com as peças de referência e depois com as suas.",
+    "rules": [
+      "Abaixo do `ssthresh`, cada ack novo soma 1.",
+      "No `ssthresh` ou acima dele, a janela soma 1 a cada janela inteira de acks.",
+      "A metade é do que está em voo, e não da `cwnd`, com um mínimo de 2.",
+      "Só o terceiro ack repetido corta; os seguintes são da mesma perda.",
+      "Um timeout leva a janela a 1; três repetidos, ao `ssthresh`."
+    ]
+  }
+}

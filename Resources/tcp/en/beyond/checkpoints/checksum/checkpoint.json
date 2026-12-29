@@ -1,0 +1,28 @@
+{
+  "number": 1,
+  "title": "internetChecksum",
+  "concept": "16-bit sum, carries, and the pseudo-header",
+  "chapter": "real",
+  "pieces": [
+    "internetChecksum",
+    "checksumHolds",
+    "tcpChecksum"
+  ],
+  "summary": "In the pocket network headers are objects and no bit ever flips. A real header carries a 16-bit checksum, and IPv4 and TCP share the same arithmetic. Here headers arrive as lists of bytes, numbers from 0 to 255.\n\n`internetChecksum(bytes)` reads the list two bytes at a time, the first byte of each pair being the high half, and adds up those 16-bit words. Whatever spills past 16 bits, the carry, is added back at the bottom, as many times as it takes. The result is that sum with every bit flipped. When the number of bytes is odd, the math works as if a zero byte followed the last one.\n\n`checksumHolds(bytes)` is the receiving side: it adds everything up, with the checksum field already filled in, and tells whether the sum came to `0xFFFF`.\n\n`tcpChecksum(src, dst, segment)` computes the checksum of a TCP segment. `src` and `dst` are IP addresses as text, such as `\"10.0.0.2\"`, and `segment` holds the bytes of the header and the data, with zero in the checksum field. Ahead of the segment, the sum takes in the 12 bytes of the **pseudo-header**: the 4 bytes of `src`, the 4 of `dst`, a zero, the protocol number, which is 6 for TCP, and the segment length in 2 bytes.",
+  "hints": [
+    "A carry can produce another carry. Work out what happens with three words: `FFFF`, `FFFF`, and `0001`.",
+    "In a number wider than 16 bits, `n & 0xffff` is the low part and `n >>> 16` is the carry. Flipping the bits of a 16-bit number is the same as `0xffff - n`; JavaScript's `~` flips 32 bits and returns a negative number.",
+    "All three functions start the same way, with the sum and its carries added back. Write that part once. In `tcpChecksum`, build one list with the pseudo-header and the segment, and call `internetChecksum` on it."
+  ],
+  "reading": {
+    "title": "A sum anyone can redo",
+    "text": "ana's SYN has a 20-byte IP header, ten words: `4500 0028 0000 4000 4006 0000 0A00 0002 C0A8 070A`. The sixth is the checksum itself, zero while the math is done. The sum comes to `196E2`. The leading 1 goes back to the bottom, the sum becomes `96E3`, and with its bits flipped it is `691C`.\n\nThe receiver adds the ten words with `691C` in place. The sum without it was `96E3`, and a number added to its own inverse gives all ones. Any single flipped bit changes the result. Swapping two words does not, because a sum ignores order.\n\nr1 subtracts 1 from the TTL, so it has to redo the math: `4006` becomes `3F06`, and the checksum becomes `6A1C`. No router redoes the TCP one, with a single exception. Its checksum covers the IP addresses, through the pseudo-header, and NAT rewrites exactly one address and one port. The home router has to open the segment and write a new checksum, or the destination throws everything away.",
+    "rules": [
+      "The first byte of each pair is the high half of the word.",
+      "Keep adding the carry back until the result fits in 16 bits.",
+      "With an odd length, the last byte is the high half of a word that ends in zero.",
+      "With the checksum in place, an intact header sums to `0xFFFF`.",
+      "The length in the pseudo-header is that of the whole segment, header and data, without the padding byte."
+    ]
+  }
+}

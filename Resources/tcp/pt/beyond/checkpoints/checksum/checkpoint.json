@@ -1,0 +1,28 @@
+{
+  "number": 1,
+  "title": "internetChecksum",
+  "concept": "soma de 16 bits, vai-um e pseudocabeçalho",
+  "chapter": "real",
+  "pieces": [
+    "internetChecksum",
+    "checksumHolds",
+    "tcpChecksum"
+  ],
+  "summary": "Na rede de bolso os cabeçalhos são objetos e nenhum bit vira. Num cabeçalho de verdade há um checksum de 16 bits, e a mesma conta serve ao IPv4 e ao TCP. Aqui os cabeçalhos chegam como listas de bytes, números de 0 a 255.\n\n`internetChecksum(bytes)` lê a lista de dois em dois, com o primeiro byte de cada par na metade alta, e soma essas palavras de 16 bits. O que passa de 16 bits, o vai-um, é somado de volta embaixo, quantas vezes for preciso. O resultado é essa soma com todos os bits virados. Se o número de bytes é ímpar, a conta é feita como se houvesse um byte zero no fim.\n\n`checksumHolds(bytes)` é o lado de quem recebe: soma tudo, com o campo do checksum já preenchido, e diz se deu `0xFFFF`.\n\n`tcpChecksum(src, dst, segment)` calcula o checksum de um segmento TCP. `src` e `dst` são os endereços IP em texto, como `\"10.0.0.2\"`, e `segment` são os bytes do cabeçalho e dos dados, com zero no campo do checksum. Antes do segmento entram na soma os 12 bytes do **pseudocabeçalho**: os 4 bytes de `src`, os 4 de `dst`, um zero, o número do protocolo, que no TCP é 6, e o tamanho do segmento em 2 bytes.",
+  "hints": [
+    "O vai-um pode gerar outro vai-um. Pense no que acontece com três palavras: `FFFF`, `FFFF` e `0001`.",
+    "Num número maior que 16 bits, `n & 0xffff` é a parte de baixo e `n >>> 16` é o vai-um. Virar os bits de um número de 16 bits é o mesmo que `0xffff - n`; o `~` do JavaScript vira 32 bits e devolve um número negativo.",
+    "As três funções dividem o mesmo começo, a soma com o vai-um de volta. Escreva essa parte uma vez. Em `tcpChecksum`, monte uma lista só com o pseudocabeçalho e o segmento, e chame `internetChecksum` com ela."
+  ],
+  "reading": {
+    "title": "Uma soma que qualquer um refaz",
+    "text": "O SYN de ana tem um cabeçalho IP de 20 bytes, dez palavras: `4500 0028 0000 4000 4006 0000 0A00 0002 C0A8 070A`. A sexta é o próprio checksum, em zero enquanto a conta é feita. A soma dá `196E2`. O 1 da frente volta para baixo, a soma vira `96E3`, e com os bits virados ela é `691C`.\n\nQuem recebe soma as dez palavras com o `691C` no lugar. A soma sem ele era `96E3`, e um número somado ao seu avesso dá todos os bits em 1. Qualquer bit virado sozinho muda o resultado. Trocar duas palavras de lugar não muda, porque a soma não olha a ordem.\n\nr1 tira 1 do TTL e por isso refaz a conta: `4006` vira `3F06`, e o checksum vira `6A1C`. O TCP não é refeito por roteador nenhum, com uma exceção. O checksum dele cobre os endereços IP, pelo pseudocabeçalho, e o NAT troca justamente um endereço e uma porta. O roteador da casa precisa abrir o segmento e escrever um checksum novo, ou o destino joga tudo fora.",
+    "rules": [
+      "O primeiro byte de cada par é a metade alta da palavra.",
+      "Some o vai-um de volta até o resultado caber em 16 bits.",
+      "Com tamanho ímpar, o último byte é a metade alta de uma palavra que termina em zero.",
+      "Com o checksum no lugar, a soma de um cabeçalho intacto é `0xFFFF`.",
+      "O tamanho no pseudocabeçalho é o do segmento inteiro, cabeçalho e dados, sem o byte de enchimento."
+    ]
+  }
+}

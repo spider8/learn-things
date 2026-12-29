@@ -236,6 +236,15 @@ test('Aprende com um pedido, mesmo por outro IP', (t, P) => {
   sent(t, w, [`IPv4 ${ME_IP}→${PEER_IP} ttl=10 → ${PEER_MAC}`]);
 });
 
+test('Aprende com o ARP de um vizinho, sem ter perguntado', (t, P) => {
+  const w = open(t, P);
+  /* 10.0.0.3 pergunta por 10.0.0.9, e a pergunta passa por todos: dá para aprender o MAC dele de graça. */
+  recv(t, w, arpRequest(PEER_MAC, PEER_IP, '10.0.0.9'));
+  sent(t, w, []);
+  send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
+  sent(t, w, [`IPv4 ${ME_IP}→${PEER_IP} ttl=64 → ${PEER_MAC}`]);
+});
+
 test('Responde a pedido pelo próprio IP', (t, P) => {
   const w = open(t, P);
   recv(t, w, arpRequest(PEER_MAC, PEER_IP, ME_IP));

@@ -18,21 +18,31 @@ Os três envelopes têm alcances diferentes, e é isso que faz a separação val
 
 Essa divisão explica por que o roteador é simples e o TCP é complicado. Quem está no meio só precisa saber para onde mandar. Garantir que os bytes chegam inteiros e em ordem fica para as duas pontas, que são as únicas que sabem o que está sendo transmitido.
 
+Por que não garantir a entrega em cada enlace, e poupar as pontas? Porque não bastaria. r1 pode receber o quadro inteiro e depois descartar o datagrama porque a fila encheu, ou estragar um byte na própria memória. Nenhum enlace viu erro, e web não recebeu o que ana mandou. Só quem está nas pontas consegue conferir, e se elas precisam conferir de qualquer jeito, a garantia do meio é trabalho repetido. Um enlace ainda pode ajudar: o Wi-Fi retransmite o quadro que se perde no ar, porque esperar a ponta perceber sairia mais caro. Isso é desempenho, e não garantia. O argumento se chama **fim a fim**, e vem de um artigo de Saltzer, Reed e Clark, de 1984.
+
+Na rede de bolso os cabeçalhos são objetos. Numa placa de verdade eles são bytes em posições fixas, e o primeiro SYN da ana ficaria assim. Cada linha do IP e do TCP tem 32 bits, como nos desenhos das RFCs:
+
+```figure tcp-header-bytes
+O primeiro SYN da ana, byte a byte. Toque num campo para ver o que ele diz e quem o lê; depois de r1, só os MACs, o TTL e o checksum do IP mudam.
+```
+
+Troque o enlace e compare. Os dois MACs mudam, porque o quadro é outro. No IP mudam o TTL, de `40` para `3F` (64 e 63 em hexadecimal), e o checksum, que cobre o TTL. Os 20 bytes do TCP são idênticos: r1 não teve motivo para olhar nenhum deles. O enchimento do fim existe porque o Ethernet não aceita quadro com menos de 46 bytes de carga, e um SYN sem dados tem só 40.
+
 ## As peças da pilha, de cima para baixo
 
 A pilha que você vai escrever tem seis peças. Cada uma mora numa camada e só conversa com as vizinhas.
 
-- `ByteStream`: a fila entre a aplicação e o TCP. Cada conexão tem duas, uma em cada sentido.
+- `ByteStream`: a fila entre a aplicação e o TCP. Cada ponta da conexão tem duas, uma de saída e uma de entrada: o que ana escreve na saída dela reaparece, byte a byte, na entrada de web.
 - `Reassembler`: dentro do TCP, do lado que recebe. Junta pedaços que chegam fora de ordem e escreve no `ByteStream` na ordem certa.
 - `TCPReceiver`: transforma segmentos que chegam em pedaços para o `Reassembler` e responde com o ack e a janela.
 - `TCPSender`: lê o `ByteStream` de saída, corta em segmentos, guarda o que está no ar e retransmite o que se perde.
 - `NetworkInterface`: a fronteira entre IP e Ethernet. Põe datagramas em quadros e usa o ARP para descobrir o MAC do próximo salto.
 - `Router`: camada IP, só em r1. Decide por qual interface sai cada datagrama.
 
-O desenho abaixo mostra onde cada peça roda quando ana fala com web. Cada ponta tem emissor e receptor, porque a conexão leva bytes nos dois sentidos.
+O desenho abaixo mostra onde cada peça roda, e o caminho dos 24 bytes por elas. Cada ponta tem emissor e receptor, porque a conexão leva bytes nos dois sentidos.
 
 ```figure layers-by-machine
-ana e web têm a aplicação, as peças do TCP e uma NetworkInterface. r1 tem só o Router e três NetworkInterface, uma delas na lan e outra na wan.
+Os 24 bytes descem as camadas da ana, sobem só até o IP em r1 e sobem todas em web.
 ```
 
 O que liga as peças é do curso e não muda: a conexão que junta emissor e receptor (o `TCPPeer` do CS 144), os hosts, os enlaces e o relógio. Os hosts não têm roteador: eles só decidem se o destino está na própria rede ou se vai para o gateway, e isso também é cola do curso.
@@ -41,7 +51,15 @@ O que liga as peças é do curso e não muda: a conexão que junta emissor e rec
 
 Cada camada ignora o que acontece nas outras. O `TCPSender` recebe uma função `transmit` e nunca sabe se a mensagem vai por Ethernet, por rádio ou por um pombo. A `NetworkInterface` não sabe que há um segmento TCP dentro do datagrama. É essa ignorância que permite ao curso trocar uma peça de referência pela sua e deixar todo o resto funcionando: se a rede quebra, dá para ver em qual camada.
 
-O preço é que cada envelope ocupa espaço. Numa rede Ethernet de verdade, um quadro carrega no máximo 1.500 bytes de datagrama; tirando 20 bytes do cabeçalho IP e 20 do TCP, sobram 1.460 para dados. Na rede de bolso, os cabeçalhos são objetos e não bytes, e o limite de dados por segmento é redondo: `MAX_PAYLOAD_SIZE`, 1.000 bytes. É por isso que os 3.000 bytes do cenário Perda no meio saem em três segmentos.
+O preço é que cada envelope ocupa espaço. Numa rede Ethernet de verdade, um quadro carrega no máximo 1.500 bytes de datagrama, e esse limite é a **MTU** (*maximum transmission unit*). Tirando 20 bytes do cabeçalho IP e 20 do TCP, sobram 1.460 para dados, que são o **MSS** (*maximum segment size*). Na rede de bolso, o limite de dados por segmento é redondo: `MAX_PAYLOAD_SIZE`, 1.000 bytes. É por isso que os 3.000 bytes do cenário Perda no meio saem em três segmentos.
+
+O custo é quase o mesmo para um segmento cheio e para um vazio. Além dos cabeçalhos, a placa manda 8 bytes de preâmbulo antes do quadro, 4 de CRC no fim, e deixa um intervalo de 12 até o próximo. São 78 bytes de fio por segmento, fora os dados.
+
+```figure mss-overhead
+Quanto do fio é dado: arraste o tamanho do segmento. O cabeçalho custa o mesmo para 1 byte e para 1.460.
+```
+
+Um segmento cheio aproveita 94,9% do fio. Um de 1 byte aproveita 1,2%, porque ainda leva 5 bytes de zeros para o quadro chegar ao mínimo. Por isso um TCP de verdade junta escritas pequenas antes de mandar, como mostra o capítulo “O que um TCP real tem a mais”.
 
 ## Para ver
 
