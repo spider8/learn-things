@@ -248,97 +248,13 @@
   "src": "686ca9e389f1",
   "en": "set difference"
  },
- "c09-2/2:label": {
-  "src": "05efee78f58b",
-  "en": "Multiplicities in set operations"
+ "c09-2/2:title": {
+  "src": "4fdc06c23e8b",
+  "en": "Copies that cancel out"
  },
  "c09-2/2:caption": {
-  "src": "026e9d33ba2c",
-  "en": "The <code>ALL</code> variants match copies one to one; the variants without <code>ALL</code> work with distinct values. <code>NULL</code> matches <code>NULL</code> in all of them."
- },
- "c09-2/2:svg/0": {
-  "src": "6dcd4ce23d88",
-  "en": "A"
- },
- "c09-2/2:svg/1": {
-  "src": "eef19c54306d",
-  "en": "NULL"
- },
- "c09-2/2:svg/2": {
-  "src": "eef19c54306d",
-  "en": "NULL"
- },
- "c09-2/2:svg/3": {
-  "src": "ae4f281df5a5",
-  "en": "B"
- },
- "c09-2/2:svg/4": {
-  "src": "eef19c54306d",
-  "en": "NULL"
- },
- "c09-2/2:svg/5": {
-  "src": "870570f8556d",
-  "en": "each copy in B matches at most"
- },
- "c09-2/2:svg/6": {
-  "src": "49072fae92c6",
-  "en": "one copy in A (NULL matches NULL)"
- },
- "c09-2/2:svg/7": {
-  "src": "ad42ae8398ca",
-  "en": "INTERSECT ALL"
- },
- "c09-2/2:svg/8": {
-  "src": "e53fc6f81620",
-  "en": "1, 1, NULL"
- },
- "c09-2/2:svg/9": {
-  "src": "68b1a1770fcb",
-  "en": "the copies joined by the lines"
- },
- "c09-2/2:svg/10": {
-  "src": "3e2b7ebbb9e7",
-  "en": "EXCEPT ALL"
- },
- "c09-2/2:svg/11": {
-  "src": "6cb9bb1190ea",
-  "en": "1, 2, NULL"
- },
- "c09-2/2:svg/12": {
-  "src": "835575420a6e",
-  "en": "the copies of A left without a pair"
- },
- "c09-2/2:svg/13": {
-  "src": "3230de938114",
-  "en": "INTERSECT"
- },
- "c09-2/2:svg/14": {
-  "src": "e0c7e81ee511",
-  "en": "1, NULL"
- },
- "c09-2/2:svg/15": {
-  "src": "37c3c17314c7",
-  "en": "values present on both sides"
- },
- "c09-2/2:svg/16": {
-  "src": "c23142c6f147",
-  "en": "EXCEPT"
- },
- "c09-2/2:svg/17": {
-  "src": "49d372938259",
-  "en": "1 and NULL are in B, so every copy goes"
- },
- "c09-2/2:svg/18": {
-  "src": "900530bc7949",
-  "en": "UNION ALL"
- },
- "c09-2/2:svg/19": {
-  "src": "e6acbd4efea0",
-  "en": "10 rows"
- },
- "c09-2/2:svg/20": {
-  "src": "829ab54b7a37",
-  "en": "6 + 4, no matching at all"
+  "src": "07f40d9749c0",
+  "en": "With <code>ALL</code>, copies cancel one by one. Without <code>ALL</code>, a single copy in B removes every copy in A."
  },
  "c09-2/3:html": {
   "src": "dd5b7b6db0c5",
@@ -903,24 +819,20 @@
   "en": "any column of A"
  },
  "c09-5/4:title": {
+  "src": "269947b40ce8",
+  "en": "Five forms, the same input"
+ },
+ "c09-5/4:caption": {
+  "src": "e02da443a5ce",
+  "en": "Five ways to say “in A but not in B”: three different answers and one empty one. What changes is how they treat duplicates and <code>NULL</code>."
+ },
+ "c09-5/5:title": {
   "src": "ca3c02134562",
   "en": "The five forms side by side"
  },
- "c09-5/5:html": {
-  "src": "ef23cd2d02a5",
-  "en": "<p>Read it row by row. <code>EXCEPT</code> returns <code>{1,4}</code>: the duplicated 1 becomes a single one and A's <code>NULL</code> was canceled by B's <code>NULL</code>. <code>NOT EXISTS</code> and the <code>LEFT JOIN</code> return both 1s, the 4 and the <code>NULL</code>, because <code>NULL = NULL</code> is not true and A's <code>NULL</code> never finds a match. And <code>NOT IN</code> returns nothing (the <code>array_agg</code> of zero rows is <code>NULL</code>): for each value of A, <code>x NOT IN (2, NULL)</code> means <code>x &lt;&gt; 2 AND x &lt;&gt; NULL</code>, which is never true.</p>"
- },
- "c09-5/6:label": {
-  "src": "f270bd9cc0b8",
-  "en": "Pitfall"
- },
- "c09-5/6:title": {
-  "src": "ef6a95bb49a3",
-  "en": "NOT IN with a subquery that can contain NULL"
- },
- "c09-5/6/0:html": {
-  "src": "359bd182c667",
-  "en": "<p>It is one of the most expensive bugs in SQL because it raises no error: the query returns zero rows and the report comes out empty. One <code>NULL</code> in the subquery's column is enough, and columns that “are never null” tend to get a <code>NULL</code> the day someone runs a load without validation. Prefer <code>NOT EXISTS</code> for anti-joins and <code>EXCEPT</code> when set semantics is what you want. Besides the risk, <code>NOT IN</code> with a subquery does not become an <code>Anti Join</code> in PostgreSQL 18, not even when the columns are <code>NOT NULL</code>: the semantics only coincide when there are no <code>NULL</code>s on either side, the planner does not prove that, and it ends up using a <code>hashed SubPlan</code> (or, if the subquery does not fit in memory, a <code>SubPlan</code> re-executed row by row).</p>"
+ "c09-5/6:html": {
+  "src": "cb36f44a7eaa",
+  "en": "<p>Read it row by row. <code>EXCEPT</code> returns <code>{1,4}</code>: the duplicated 1 becomes a single one, and the <code>NULL</code> in A was canceled by the <code>NULL</code> in B. <code>NOT EXISTS</code> and the <code>LEFT JOIN</code> return both 1s, the 4 and the <code>NULL</code>, because <code>NULL = NULL</code> is not true and the <code>NULL</code> in A never finds a match. And <code>NOT IN</code> returns nothing (the <code>array_agg</code> of zero rows is <code>NULL</code>), because of the trap from chapter 1: one <code>NULL</code> in the subquery is enough. Prefer <code>NOT EXISTS</code> for an anti-join, and <code>EXCEPT</code> when set semantics are what you want.</p>"
  },
  "c09-5/7:html": {
   "src": "442e11f85908",
@@ -1128,102 +1040,105 @@
   "src": "6d08954d64b7",
   "en": "Surrogate key versus natural key"
  },
- "c09-6/19:html": {
+ "c09-6/19:title": {
+  "src": "02a5d81f7daa",
+  "en": "What each method sees"
+ },
+ "c09-6/19:caption": {
+  "src": "3834ef0d7f51",
+  "en": "<code>EXCEPT</code> compares whole rows; <code>FULL JOIN</code> matches on the key and can tell what changed."
+ },
+ "c09-6/20:html": {
   "src": "260233799ea0",
   "en": "<p>Look at ids 14 (removed) and 36 (inserted): both are called “Fone com fio” (wired headphones). By the primary key, they are different products. By the name (the natural key, from the business point of view), it may be the same product registered again, with different stock and status. The reconciliation depends on the chosen key, and that is a business decision, not an SQL one:</p>",
   "allow": "portuguese"
  },
- "c09-6/20:title": {
+ "c09-6/21:title": {
   "src": "f96e7e8472ac",
   "en": "Reconciling by name"
  },
- "c09-6/20:sql": {
-  "src": "c3472bea2c91",
-  "en": "SELECT 'only in v1' AS lado, nome FROM (SELECT nome FROM public.produtos EXCEPT SELECT nome FROM produtos_v2) a\nUNION ALL\nSELECT 'only in v2', nome FROM (SELECT nome FROM produtos_v2 EXCEPT SELECT nome FROM public.produtos) b\nORDER BY lado, nome;",
-  "allow": "literals"
- },
- "c09-6/21:html": {
+ "c09-6/22:html": {
   "src": "8a16ed8e9508",
   "en": "<p>By name, the headphones do not appear on either side, and the name changes (the collector's edition of Duna) show up as if they were a removal and an insertion. Neither view is wrong. They answer different questions.</p>"
  },
- "c09-6/22:label": {
+ "c09-6/23:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c09-6/22:title": {
+ "c09-6/23:title": {
   "src": "cf37927820ac",
   "en": "Reconciliation on large tables"
  },
- "c09-6/22/0:html": {
+ "c09-6/23/0:html": {
   "src": "8309c387b2c8",
   "en": "<p><code>EXCEPT</code> over the whole row builds a hash table (or sorts) with all the columns of one of the sides. With millions of rows and wide columns, that spills out of <code>work_mem</code>. Two tactics: first compare a per-row <em>hash</em> (<code>md5(t::text)</code> or <code>hashtext(t::text)</code>) along with the key, and only fetch the columns of the diverging keys; or split by key ranges (<code>WHERE id BETWEEN …</code>) and reconcile in batches. For databases on different servers, compute hashes per range on each side and compare only the summaries.</p>"
  },
- "c09-6/23:num": {
+ "c09-6/24:num": {
   "src": "644f4852b1bb",
   "en": "Exercise 13"
  },
- "c09-6/23:title": {
+ "c09-6/24:title": {
   "src": "88a0ad3acdb3",
   "en": "New products in the catalog"
  },
- "c09-6/23:task": {
+ "c09-6/24:task": {
   "src": "d4c278d11361",
   "en": "<p>List the <code>id</code> and <code>nome</code> of the products that exist in <code>produtos_v2</code> and do not exist (by <code>id</code>) in <code>public.produtos</code>.</p>"
  },
- "c09-6/23:hints/0": {
+ "c09-6/24:hints/0": {
   "src": "b8bbd896fe27",
   "en": "The new ids are <code>SELECT id FROM produtos_v2 EXCEPT SELECT id FROM public.produtos</code>."
  },
- "c09-6/23/x0:html": {
+ "c09-6/24/x0:html": {
   "src": "b1e3b5eaab0b",
   "en": "<p>Equivalent alternatives here (the key is <code>NOT NULL</code>): <code>NOT EXISTS (SELECT 1 FROM public.produtos o WHERE o.id = n.id)</code> and <code>LEFT JOIN … WHERE o.id IS NULL</code>. On the other hand, <code>SELECT id, nome FROM produtos_v2 EXCEPT SELECT id, nome FROM public.produtos</code> would answer something else: it would include product 27, whose name changed.</p>"
  },
- "c09-6/24:num": {
+ "c09-6/25:num": {
   "src": "9de7c5678468",
   "en": "Exercise 14"
  },
- "c09-6/24:title": {
+ "c09-6/25:title": {
   "src": "b1ba00c541b8",
   "en": "Price changes"
  },
- "c09-6/24:task": {
+ "c09-6/25:task": {
   "src": "9f08f3d8a08f",
   "en": "<p>List the products that exist in both versions and whose <strong>price</strong> changed. Columns: <code>id</code>, <code>preco_antes</code>, <code>preco_depois</code>, <code>variacao_pct</code> (percentage change rounded to 1 decimal place).</p>"
  },
- "c09-6/24:hints/0": {
+ "c09-6/25:hints/0": {
   "src": "297538bd3259",
   "en": "Use <code>EXCEPT</code> over the pair (<code>id</code>, <code>preco</code>): a row of v2 that does not exist in v1 is a new price or a new product."
  },
- "c09-6/24:hints/1": {
+ "c09-6/25:hints/1": {
   "src": "1bb12fd10a58",
   "en": "Join the result with <code>public.produtos</code> by id to eliminate the new ones and bring in the old price."
  },
- "c09-6/24/x0:html": {
+ "c09-6/25/x0:html": {
   "src": "1823b48b32ad",
   "en": "<p>Comparing only (<code>id</code>, <code>preco</code>) isolates one kind of change: product 7, which was only deactivated, does not appear. The inner join with the old version eliminates the new products (35 and 36), which have no previous price. With <code>FULL JOIN … WHERE o.preco IS DISTINCT FROM n.preco</code> you would get the same result, plus the inserted and removed ones.</p>"
  },
- "c09-6/25:num": {
+ "c09-6/26:num": {
   "src": "4f752f8ee69c",
   "en": "Exercise 15"
  },
- "c09-6/25:title": {
+ "c09-6/26:title": {
   "src": "bc9cd91bb4ea",
   "en": "Per-column audit report"
  },
- "c09-6/25:task": {
+ "c09-6/26:task": {
   "src": "d170f1d65083",
   "en": "<p>For each changed product (it exists in both versions with different content), return one row per column that changed. Columns: <code>id</code> and <code>coluna</code> (the name of the changed column, as text). Do not include inserted or removed products.</p>"
  },
- "c09-6/25:hints/0": {
+ "c09-6/26:hints/0": {
   "src": "d6f0cee099ec",
   "en": "<code>to_jsonb(row)</code> turns the row into an object; <code>jsonb_each</code> expands it into (<code>key</code>, <code>value</code>) pairs.",
   "allow": "code"
  },
- "c09-6/25:hints/1": {
+ "c09-6/26:hints/1": {
   "src": "8f1670c86c23",
   "en": "For each pair of rows with the same id, do <code>jsonb_each(to_jsonb(n)) EXCEPT jsonb_each(to_jsonb(o))</code> inside a <code>LATERAL</code>."
  },
- "c09-6/25/x0:html": {
+ "c09-6/26/x0:html": {
   "src": "77c93af5c41d",
   "en": "<p>The <code>LATERAL</code> runs the <code>EXCEPT</code> once per pair of rows. The comparison of <code>value</code> is between <code>jsonb</code> values, so <code>8999.00</code> and <code>8999</code> would be equal (jsonb compares numbers by value), and the order of the keys inside <code>atributos</code> does not matter. That is a useful side effect: the comparison is semantic, not textual. The same pattern works for audit triggers that record only the changed fields of an <code>UPDATE</code> (with <code>to_jsonb(NEW)</code> and <code>to_jsonb(OLD)</code>).</p>"
  },

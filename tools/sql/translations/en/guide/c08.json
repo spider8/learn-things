@@ -23,115 +23,123 @@
   "src": "fafcf279d42d",
   "en": "-- One row per category\nSELECT categoria_id, round(avg(preco), 2) AS media\nFROM produtos\nWHERE categoria_id IN (3, 5)\nGROUP BY categoria_id;\n\n-- One row per product, with the category average alongside\nSELECT nome, categoria_id, preco,\n       round(avg(preco) OVER (PARTITION BY categoria_id), 2) AS media_categoria,\n       preco - round(avg(preco) OVER (PARTITION BY categoria_id), 2) AS diferenca\nFROM produtos\nWHERE categoria_id IN (3, 5)\nORDER BY categoria_id, preco DESC;"
  },
- "c08-1/2:html": {
+ "c08-1/2:title": {
+  "src": "395cc8c9268d",
+  "en": "The summary in place of the rows, or next to them"
+ },
+ "c08-1/2:caption": {
+  "src": "d987ed5e4ece",
+  "en": "<code>GROUP BY</code> replaces the rows with the summary; a window puts the summary next to each row."
+ },
+ "c08-1/3:html": {
   "src": "11fe9a96683f",
   "en": "<p>The <code>OVER (…)</code> clause is what makes a function a window function. Inside it there are three parts, all optional:</p>"
  },
- "c08-1/3:html": {
+ "c08-1/4:html": {
   "src": "a251bac1577f",
   "en": "<ul>\n  <li><code>PARTITION BY</code>: splits the rows into partitions; the function never sees past the current row's partition. Without it, the partition is the whole result.</li>\n  <li><code>ORDER BY</code>: sorts the rows <em>within</em> the partition. It is required for functions that depend on order (<code>row_number</code>, <code>lag</code>…) and it changes the meaning of aggregates (we will see that it turns on a default “from the start up to here” frame).</li>\n  <li>The <em>frame</em> (<code>ROWS</code>/<code>RANGE</code>/<code>GROUPS</code> …): the subset of the partition used by aggregates and by <code>first_value</code>/<code>last_value</code>/<code>nth_value</code>. Section 4.</li>\n</ul>"
  },
- "c08-1/4:title": {
+ "c08-1/5:title": {
   "src": "6c1caadf21d5",
   "en": "Three different windows in the same query"
  },
- "c08-1/5:html": {
+ "c08-1/6:html": {
   "src": "deadda1ab3f4",
   "en": "<p>Empty <code>OVER ()</code>: the window is the whole result (after the <code>WHERE</code>, so 8 products, not 34). <code>PARTITION BY categoria_id</code>: the window is the category. With <code>ORDER BY</code> inside the partition, <code>row_number()</code> numbers the rows in that order. Notice that the <code>ORDER BY</code> inside <code>OVER</code> does not sort the result: what sorts the output is the final <code>ORDER BY</code>.</p>"
  },
- "c08-1/6:text": {
+ "c08-1/7:text": {
   "src": "91b1c3ffc1a7",
   "en": "Where window functions sit in the logical order"
  },
- "c08-1/7:html": {
+ "c08-1/8:html": {
   "src": "4d16ed22b8ac",
   "en": "<p>As we saw in <a href=\"#c04-5\">chapter 4</a>, window functions are evaluated after <code>FROM</code>, <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>, and before <code>DISTINCT</code>, <code>ORDER BY</code> and <code>LIMIT</code>. Three consequences you will use all the time:</p>"
  },
- "c08-1/8:html": {
+ "c08-1/9:html": {
   "src": "4a12b7609143",
   "en": "<ol>\n  <li>The window only sees the rows that survived the <code>WHERE</code>. Filtering changes the functions' results.</li>\n  <li>In a query with <code>GROUP BY</code>, the window operates on the <em>grouped</em> rows: <code>sum(count(*)) OVER ()</code> is valid and adds up the groups' counts.</li>\n  <li>You cannot use a window function in <code>WHERE</code>, <code>GROUP BY</code> or <code>HAVING</code> (error <code>42P20</code>). To filter on one, compute it in a subquery or CTE and filter in the outer layer.</li>\n</ol>"
  },
- "c08-1/9:title": {
+ "c08-1/10:title": {
   "src": "896d12aabee2",
   "en": "A window over the grouped result"
  },
- "c08-1/10:title": {
+ "c08-1/11:title": {
   "src": "d310ced11c20",
   "en": "A window function in WHERE"
  },
- "c08-1/11:title": {
+ "c08-1/12:title": {
   "src": "459a9ef92200",
   "en": "Compute inside, filter outside"
  },
- "c08-1/12:label": {
+ "c08-1/13:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c08-1/12:title": {
+ "c08-1/13:title": {
   "src": "8072f1526d2f",
   "en": "PostgreSQL has no QUALIFY"
  },
- "c08-1/12/0:html": {
+ "c08-1/13/0:html": {
   "src": "54e966d232ae",
   "en": "<p>Snowflake, BigQuery, DuckDB and Teradata have <code>QUALIFY</code>, a “<code>WHERE</code> for window functions” that makes the outer layer unnecessary. PostgreSQL 18 does not: the subquery (or CTE) is mandatory. The planner flattens that layer at no cost, and in some cases even uses the filter to stop early (the <em>Run Condition</em>, section 8).</p>"
  },
- "c08-1/13:lang": {
+ "c08-1/14:lang": {
   "src": "30c6f21ab943",
   "en": "duckdb"
  },
- "c08-1/13:caption": {
+ "c08-1/14:caption": {
   "src": "2b611cf92462",
   "en": "DuckDB"
  },
- "c08-1/14:num": {
+ "c08-1/15:num": {
   "src": "f5b9babc8778",
   "en": "Exercise 1"
  },
- "c08-1/14:title": {
+ "c08-1/15:title": {
   "src": "a8aa4ce2afcf",
   "en": "Each employee against their department"
  },
- "c08-1/14:task": {
+ "c08-1/15:task": {
   "src": "871c27e9cfc6",
   "en": "<p>For each employee, show <code>nome</code>, <code>departamento</code>, <code>salario</code> and the highest salary in their department (<code>maior_do_depto</code>). Use a window function, no subqueries.</p>"
  },
- "c08-1/14/x0:html": {
+ "c08-1/15/x0:html": {
   "src": "c862cf074b82",
   "en": "<p>Without <code>ORDER BY</code> inside the <code>OVER</code>, the frame is the whole partition, so every row in the department gets the same value. If you add <code>ORDER BY salario</code> inside the <code>OVER</code>, the result changes: the <code>max</code> becomes “the highest up to this row”, which is the row's own salary. This effect of <code>ORDER BY</code> on the frame is the subject of section 4.</p>"
  },
- "c08-1/15:num": {
+ "c08-1/16:num": {
   "src": "0d7c3f08e1f3",
   "en": "Exercise 2"
  },
- "c08-1/15:title": {
+ "c08-1/16:title": {
   "src": "8c43c581b689",
   "en": "Customers by state, with share"
  },
- "c08-1/15:task": {
+ "c08-1/16:task": {
   "src": "b046ae002be0",
   "en": "<p>For each customer <code>uf</code> (ignore customers whose <code>uf</code> is null), show <code>uf</code>, the number of customers (<code>clientes</code>) and that state's share of the total of customers with a known state (<code>pct</code>, as a percentage, with 1 decimal place). One query, no subqueries.</p>"
  },
- "c08-1/15:hints/0": {
+ "c08-1/16:hints/0": {
   "src": "ead1a943da05",
   "en": "Group by state and, over the grouped result, use <code>sum(count(*)) OVER ()</code>."
  },
- "c08-1/15/x0:html": {
+ "c08-1/16/x0:html": {
   "src": "c3ff5eef9fea",
   "en": "<p>The <code>WHERE uf IS NOT NULL</code> runs before the window, so the total that <code>sum(count(*)) OVER ()</code> sees already excludes the customer with no state. Here there is no risk of integer division even with <code>100</code>: <code>count(*)</code> is <code>bigint</code>, but <code>sum(bigint)</code> returns <code>numeric</code>, and <code>bigint / numeric</code> gives <code>numeric</code>. The <code>100.0</code> is a defensive habit that pays off handsomely when both sides are integers, as in <code>count(*) FILTER (…) / count(*)</code>.</p>"
  },
- "c08-1/16:num": {
+ "c08-1/17:num": {
   "src": "c0e119a10855",
   "en": "Exercise 3"
  },
- "c08-1/16:title": {
+ "c08-1/17:title": {
   "src": "7f1b916fa3da",
   "en": "Trigger the 42P20"
  },
- "c08-1/16:task": {
+ "c08-1/17:task": {
   "src": "53b4a67484ef",
   "en": "<p>Write a query over <code>pedidos</code> that tries to filter, in the <code>WHERE</code>, on the result of <code>row_number() OVER (ORDER BY criado_em)</code>, to watch PostgreSQL reject it with <code>42P20</code>.</p>"
  },
- "c08-1/16/x0:html": {
+ "c08-1/17/x0:html": {
   "src": "d99e76e3216f",
   "en": "<p><code>42P20</code> is <code>windowing_error</code>. The message says exactly what is going on: window functions are not allowed in <code>WHERE</code>. The same code shows up for other window errors, such as nesting window functions or overriding the <code>ORDER BY</code> of a window that already has one. (Referencing a named window that does not exist is a different code: <code>42704</code>, <code>undefined_object</code>.)</p>"
  },
@@ -196,8 +204,8 @@
   "en": "same value"
  },
  "c08-2/1:rows/5/1": {
-  "src": "cf5bbeaccdcf",
-  "en": "fraction of rows with a value ≤ the row's (including tied rows)"
+  "src": "7943512ed748",
+  "en": "fraction of rows that come before this one in the window's order, or tie with it"
  },
  "c08-2/1:rows/5/2": {
   "src": "fadffdd7dd63",
@@ -252,76 +260,84 @@
   "src": "6e9ee187e087",
   "en": "<p>With <code>rn &lt;= 5</code>, five rows come back, and the fifth is one of the three players with 80 points, chosen arbitrarily: two tied players are left out with no criterion. With <code>rk &lt;= 5</code>, seven come back: the three with 80 are in position 5. With <code>drk &lt;= 5</code>, all eight come back, because there are only five distinct scores. None of the three is wrong; they answer different questions.</p>"
  },
- "c08-2/12:label": {
+ "c08-2/12:title": {
+  "src": "f9b594276b5f",
+  "en": "The same cutoff in three numberings"
+ },
+ "c08-2/12:caption": {
+  "src": "caca1a0f1957",
+  "en": "Without ties the three agree. With ties, the cutoff decides who gets in. Drag the cutoff and compare the counts."
+ },
+ "c08-2/13:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c08-2/12:question": {
+ "c08-2/13:question": {
   "src": "578155b2c1f1",
   "en": "On a scoreboard with scores 100, 90, 90, 80, what are the <code>rank()</code> and the <code>dense_rank()</code> of the row with 80 points (descending order)?"
  },
- "c08-2/12:why": {
+ "c08-2/13:why": {
   "src": "675ecf77d77a",
   "en": "<p><code>rank</code> is 1 + the number of rows that come strictly before (three: 100, 90, 90), so 4. <code>dense_rank</code> is 1 + the number of <em>distinct values</em> that come before (two: 100 and 90), so 3.</p>"
  },
- "c08-2/13:num": {
+ "c08-2/14:num": {
   "src": "84b7cbb05181",
   "en": "Exercise 4"
  },
- "c08-2/13:title": {
+ "c08-2/14:title": {
   "src": "fc6a48ea7313",
   "en": "Salary position within the department"
  },
- "c08-2/13:task": {
+ "c08-2/14:task": {
   "src": "89d5994c206c",
   "en": "<p>For each employee, show <code>departamento</code>, <code>nome</code>, <code>salario</code> and <code>posicao</code>: the salary's position within the department, from lowest to highest, <strong>with no gaps</strong> in the numbering when there are ties.</p>"
  },
- "c08-2/13:hints/0": {
+ "c08-2/14:hints/0": {
   "src": "7aff3c361475",
   "en": "“No gaps” is <code>dense_rank()</code>."
  },
- "c08-2/13/x0:html": {
+ "c08-2/14/x0:html": {
   "src": "a515a22b5d0e",
   "en": "<p>In Operações, Júlia and Kleber both earn 4,800.00 and share position 1. With <code>dense_rank()</code>, Laura, who comes next, gets 2; with <code>rank()</code>, it would be 3. Neither is “the right one”: it depends on whether the number means “how many people come before me” (<code>rank</code>) or “how many distinct salaries come before mine” (<code>dense_rank</code>).</p>",
   "allow": "portuguese"
  },
- "c08-2/14:num": {
+ "c08-2/15:num": {
   "src": "846513e669a2",
   "en": "Exercise 5"
  },
- "c08-2/14:title": {
+ "c08-2/15:title": {
   "src": "0236e2d50de9",
   "en": "Customer podium, with ties"
  },
- "c08-2/14:task": {
+ "c08-2/15:task": {
   "src": "0b1d90e9f79f",
   "en": "<p>Consider the number of orders of each customer (all statuses). List the customers in the <strong>top three positions</strong> of the “Olympic” ranking (tied customers share a position, and the next position skips). Columns: <code>posicao</code>, <code>cliente_id</code>, <code>pedidos</code>. Sort by <code>posicao</code> and then by <code>cliente_id</code>.</p>"
  },
- "c08-2/14:hints/0": {
+ "c08-2/15:hints/0": {
   "src": "1422b39db2e5",
   "en": "Group by customer, apply <code>rank() OVER (ORDER BY count(*) DESC)</code> and filter <code>posicao &lt;= 3</code> in an outer layer."
  },
- "c08-2/14/x0:html": {
+ "c08-2/15/x0:html": {
   "src": "5624dba669b2",
   "en": "<p>Run it and look: the tie at the top is large, and “the top three” by <code>rank</code> may be more (or fewer) than three customers. With <code>rank</code>, if four customers tie for first, no one is second or third, and the filter returns only those four. With <code>dense_rank</code>, you would get the top four plus everyone tied at the next two values. Choose the function by the question.</p>"
  },
- "c08-2/15:num": {
+ "c08-2/16:num": {
   "src": "a986db88d593",
   "en": "Exercise 6"
  },
- "c08-2/15:title": {
+ "c08-2/16:title": {
   "src": "4f64a923c010",
   "en": "Spending quartiles"
  },
- "c08-2/15:task": {
+ "c08-2/16:task": {
   "src": "8cfe7a5c4f12",
   "en": "<p>For each customer with completed payments (<code>pago_em IS NOT NULL</code>), compute the total spent (<code>total</code>) and distribute the customers into 4 groups of nearly equal size (<code>quartil</code>: 1 for the biggest spenders). To make the result deterministic, sort by <code>total</code> descending with <code>cliente_id</code> ascending as the tie-breaker. Columns: <code>cliente_id</code>, <code>total</code>, <code>quartil</code>.</p>"
  },
- "c08-2/15:hints/0": {
+ "c08-2/16:hints/0": {
   "src": "4eb989faa8d0",
   "en": "<code>ntile(4) OVER (ORDER BY sum(g.valor) DESC, p.cliente_id)</code> over the result grouped by customer."
  },
- "c08-2/15/x0:html": {
+ "c08-2/16/x0:html": {
   "src": "a6998a733273",
   "en": "<p><code>ntile</code> divides by row count, not by value: with 27 customers, the buckets have 7, 7, 7 and 6. If you want quartiles in the statistical sense (value cutoffs), use <code>percentile_cont(ARRAY[0.25, 0.5, 0.75]) WITHIN GROUP (ORDER BY total)</code> to find the cutoffs and classify each customer by comparing against them.</p>"
  },
@@ -494,57 +510,13 @@
   "src": "835b2e0d4930",
   "en": "<ul>\n  <li><code>ROWS</code>: physical rows. <code>1 PRECEDING</code> is the row immediately before, tied or not.</li>\n  <li><code>RANGE</code>: distance in <em>value</em> in the <code>ORDER BY</code> column. <code>1 PRECEDING</code> is every row with a value between <code>x - 1</code> and <code>x</code>. It requires exactly one column in the <code>ORDER BY</code> when there is a numeric offset, and it works with intervals for dates and timestamps.</li>\n  <li><code>GROUPS</code>: groups of tied rows (peers). <code>1 PRECEDING</code> is the immediately preceding group of values, in full.</li>\n</ul>"
  },
- "c08-4/4:label": {
-  "src": "0938f9ffada9",
-  "en": "ROWS, RANGE and GROUPS with 1 PRECEDING AND CURRENT ROW"
+ "c08-4/4:title": {
+  "src": "ac2f4f9ae444",
+  "en": "The frame of each row"
  },
  "c08-4/4:caption": {
-  "src": "417ff60650ac",
-  "en": "The same “1 PRECEDING” in three units: one physical row (<code>ROWS</code>), a distance in value (<code>RANGE</code>: <code>x - 1</code> up to <code>x</code>, with all the peers) and a group of peers (<code>GROUPS</code>: the whole previous group and the whole current one)."
- },
- "c08-4/4:svg/0": {
-  "src": "f754e4def07c",
-  "en": "current row: the second 2"
- },
- "c08-4/4:svg/1": {
-  "src": "11f6ad8ec52a",
-  "en": "x"
- },
- "c08-4/4:svg/2": {
-  "src": "35c47b79dc3c",
-  "en": "ROWS"
- },
- "c08-4/4:svg/3": {
-  "src": "578e6dad8d99",
-  "en": "RANGE"
- },
- "c08-4/4:svg/4": {
-  "src": "1f8969d43657",
-  "en": "GROUPS"
- },
- "c08-4/4:svg/5": {
-  "src": "72bdc6a6f23e",
-  "en": "current row: the 5"
- },
- "c08-4/4:svg/6": {
-  "src": "11f6ad8ec52a",
-  "en": "x"
- },
- "c08-4/4:svg/7": {
-  "src": "35c47b79dc3c",
-  "en": "ROWS"
- },
- "c08-4/4:svg/8": {
-  "src": "578e6dad8d99",
-  "en": "RANGE"
- },
- "c08-4/4:svg/9": {
-  "src": "1f8969d43657",
-  "en": "GROUPS"
- },
- "c08-4/4:svg/10": {
-  "src": "779fba6c591a",
-  "en": "Frame: BETWEEN 1 PRECEDING AND CURRENT ROW, ORDER BY x. On top, highlighted, the current row; in each row, the values in the frame, and sum(x)."
+  "src": "e11173cd0336",
+  "en": "The frame is the part of the partition the function sees. <code>ROWS</code> counts rows, <code>RANGE</code> measures distance in the value, <code>GROUPS</code> counts tie groups. Change the unit and the limits, and move the current row along. In the sales per day, 7 rows and 7 days give different averages."
  },
  "c08-4/5:title": {
   "src": "1a48215089f7",
@@ -1032,207 +1004,219 @@
   "en": "Technique 1: the difference that stays constant"
  },
  "c08-7/2:html": {
-  "src": "130b7d4ab679",
-  "en": "<p>In a sequence of consecutive days, the day increases by 1 each step, and so does <code>row_number()</code>. The difference <code>dia - row_number()</code> is <strong>constant within each island</strong> and changes at every gap. That difference becomes the <code>GROUP BY</code> key:</p>"
+  "src": "51d77bd80f4f",
+  "en": "<p>In a run of consecutive days, the day grows 1 by 1, and so does <code>row_number()</code>. The difference <code>dia - row_number()</code> is <strong>constant inside each island</strong> and changes at every gap. That difference becomes the <code>GROUP BY</code> key.</p>"
  },
  "c08-7/3:title": {
+  "src": "7e0fa3416c95",
+  "en": "Consecutive days land in the same place"
+ },
+ "c08-7/3:caption": {
+  "src": "a2c4a47fd166",
+  "en": "Consecutive days minus consecutive numbers always give the same date. That date becomes the group key. The other technique, flag and sum, comes just below in the text."
+ },
+ "c08-7/4:html": {
+  "src": "950055a5f48a",
+  "en": "<p>In SQL, the key is a subtraction:</p>"
+ },
+ "c08-7/5:title": {
   "src": "2768785a0c10",
   "en": "Inside the technique"
  },
- "c08-7/4:html": {
+ "c08-7/6:html": {
   "src": "9a62624a0afb",
   "en": "<p>In the first days of January the islands are short (4 and 5, 7, 10, 12 and 13, 17 to 19): the <code>ilha</code> key changes at every gap. From January 22 on, four consecutive days have the same key. Now you just group:</p>"
  },
- "c08-7/5:title": {
+ "c08-7/7:title": {
   "src": "e59cb58b80d4",
   "en": "The longest runs of days with sales"
  },
- "c08-7/6:html": {
+ "c08-7/8:html": {
   "src": "dee17dec079b",
   "en": "<p>The technique requires the sequence to have no repeats (two records on the same day would break the arithmetic; use <code>dense_rank</code> in that case) and the step to be fixed and known (1 day, 1 month). For months, convert to a continuous integer: <code>extract(year FROM mes) * 12 + extract(month FROM mes)</code>.</p>"
  },
- "c08-7/7:text": {
+ "c08-7/9:text": {
   "src": "a615ce81aa07",
   "en": "Technique 2: flag the start and sum"
  },
- "c08-7/8:html": {
+ "c08-7/10:html": {
   "src": "c89ace7fe328",
   "en": "<p>The general form, which works for any “new island” rule, has two steps. First, flag with 1 each row that <em>starts</em> an island (comparing with the previous one via <code>lag</code>). Then, a running total of those flags numbers the islands.</p>"
  },
- "c08-7/9:title": {
+ "c08-7/11:title": {
   "src": "a320c5a71da5",
   "en": "Flagging starts and numbering islands"
  },
- "c08-7/10:html": {
+ "c08-7/12:html": {
   "src": "076ed432c229",
   "en": "<p>In the first row, <code>lag</code> is <code>NULL</code>, the comparison yields <code>NULL</code>, and the <code>CASE</code> falls through to <code>ELSE 1</code>: the first row always starts an island. This technique is more verbose, but the break rule can be any expression: “more than 30 days since the previous one”, “the status changed”, “the value dropped below the threshold”.</p>"
  },
- "c08-7/11:text": {
+ "c08-7/13:text": {
   "src": "93c9c95bd8e9",
   "en": "Sessionization"
  },
- "c08-7/12:html": {
+ "c08-7/14:html": {
   "src": "462ba361bb7c",
   "en": "<p>Applying technique 2 with a partition per customer and the rule “more than 30 days since the previous order opens a new purchase session”:</p>"
  },
- "c08-7/13:title": {
+ "c08-7/15:title": {
   "src": "bd22cd1a7988",
   "en": "Purchase sessions per customer"
  },
- "c08-7/14:html": {
+ "c08-7/16:html": {
   "src": "85c6ad7b665a",
   "en": "<p>Two details that tend to cause bugs. The condition is written as “<code>&lt;= 30 days</code> continues the session, otherwise open a new one”, so that the first order's <code>NULL</code> falls into the <code>ELSE</code> and opens the first session. And the running sum uses the same order (with tie-breaker) as the <code>lag</code>; different orders produce meaningless sessions. It is the same algorithm analytics tools use for browsing sessions (with 30 minutes instead of 30 days).</p>",
   "allow": "code"
  },
- "c08-7/15:label": {
+ "c08-7/17:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c08-7/15:question": {
+ "c08-7/17:question": {
   "src": "2206146a11e8",
   "en": "In the “flag the start and sum” technique, what happens if the running sum is written as <code>sum(nova_ilha) OVER (ORDER BY dia ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)</code>?"
  },
- "c08-7/15:why": {
+ "c08-7/17:why": {
   "src": "ac88d2b9ae74",
   "en": "<p>Numbering the islands depends on the frame ending at the current row: each row adds up the start flags that came up to it. With the whole-partition frame, every row adds up every flag. That is why the default frame with <code>ORDER BY</code> (up to the current row) is the right one here, and why understanding frames is not optional.</p>"
  },
- "c08-7/15:options/A": {
+ "c08-7/17:options/A": {
   "src": "2f9709500e23",
   "en": "Nothing changes: the running sum is the same with any frame."
  },
- "c08-7/15:options/C": {
+ "c08-7/17:options/C": {
   "src": "f85805c0a109",
   "en": "The query fails, because <code>UNBOUNDED FOLLOWING</code> is not allowed with <code>ORDER BY</code>."
  },
- "c08-7/15:options/B": {
+ "c08-7/17:options/B": {
   "src": "83d28b05ea5d",
   "en": "Every row gets the same number (the total number of islands), and the grouping collapses everything into a single island."
  },
- "c08-7/15:options/D": {
+ "c08-7/17:options/D": {
   "src": "e13608f41c37",
   "en": "Each row gets the number of the next island, shifting the islands by one position."
  },
- "c08-7/16:text": {
+ "c08-7/18:text": {
   "src": "5ab03e51ec38",
   "en": "Moving median: it doesn't exist, but there are alternatives"
  },
- "c08-7/17:html": {
+ "c08-7/19:html": {
   "src": "4ba6df861fa8",
   "en": "<p>Moving averages come from <code>avg(…) OVER (frame)</code>. Medians don't: <code>percentile_cont</code> and <code>percentile_disc</code> are <em>ordered-set</em> aggregates (<code>WITHIN GROUP</code>), and PostgreSQL does not accept them with <code>OVER</code>.</p>"
  },
- "c08-7/18:title": {
+ "c08-7/20:title": {
   "src": "fb956d5dfd82",
   "en": "percentile_cont with OVER"
  },
- "c08-7/19:html": {
+ "c08-7/21:html": {
   "src": "dee345e8322e",
   "en": "<p>Two alternatives. The first is a correlated subquery (or <code>LATERAL</code>) that recomputes the median over each row's interval: simple and exact, at a cost proportional to rows × window size (with an index on the date column, each execution is a range scan). The second is to collect the frame into an array with <code>array_agg(…) OVER (frame)</code> and compute the array's median.</p>"
  },
- "c08-7/20:title": {
+ "c08-7/22:title": {
   "src": "ad295fe017fd",
   "en": "7-day moving median, two ways"
  },
- "c08-7/20:sql": {
+ "c08-7/22:sql": {
   "src": "9156ca09d489",
   "en": "-- 1. Correlated subquery over the interval\nSELECT v.dia, v.receita,\n       (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY v2.receita)\n        FROM vendas_diarias v2\n        WHERE v2.dia BETWEEN v.dia - 6 AND v.dia)::numeric(12,2) AS mediana_7d\nFROM vendas_diarias v\nWHERE v.dia < date '2025-01-20'\nORDER BY v.dia;\n\n-- 2. The frame in an array, with the median computed over it\nSELECT dia, receita,\n       (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY x) FROM unnest(janela) AS x)::numeric(12,2) AS mediana_7d\nFROM (\n  SELECT dia, receita,\n         array_agg(receita) OVER (ORDER BY dia RANGE BETWEEN interval '6 days' PRECEDING AND CURRENT ROW) AS janela\n  FROM vendas_diarias\n) t\nWHERE dia < date '2025-01-20'\nORDER BY dia;"
  },
- "c08-7/21:html": {
+ "c08-7/23:html": {
   "src": "fc07182fd280",
   "en": "<p>In the second form, the date filter stays outside, for the reason given in section 4: inside, it would cut off the frame of the first days. For large series, form 1 with an index on <code>dia</code> scales better; form 2 materializes one array per row.</p>"
  },
- "c08-7/22:num": {
+ "c08-7/24:num": {
   "src": "52ca9178491f",
   "en": "Exercise 20"
  },
- "c08-7/22:title": {
+ "c08-7/24:title": {
   "src": "1b241e2be749",
   "en": "Long runs of days with sales"
  },
- "c08-7/22:task": {
+ "c08-7/24:task": {
   "src": "06cc7dde9ce1",
   "en": "<p>List every run of <strong>at least 5 consecutive days</strong> with sales in <code>vendas_diarias</code>. Columns: <code>inicio</code>, <code>fim</code> and <code>dias</code>.</p>"
  },
- "c08-7/22:hints/0": {
+ "c08-7/24:hints/0": {
   "src": "0fd44b3f9c83",
   "en": "<code>dia - (row_number() OVER (ORDER BY dia))::int</code> is the key of each island."
  },
- "c08-7/22:hints/1": {
+ "c08-7/24:hints/1": {
   "src": "75bc53e2cced",
   "en": "Group by the key and filter with <code>HAVING count(*) &gt;= 5</code>."
  },
- "c08-7/22/x0:html": {
+ "c08-7/24/x0:html": {
   "src": "1b1997e9c192",
   "en": "<p>The <code>::int</code> is needed because <code>row_number()</code> returns <code>bigint</code>, and PostgreSQL only has <code>date - integer</code>. Notice that the <code>HAVING</code> can sit at the same level as the aggregation because the window function is in an earlier layer (the CTE): the logical order is the window in the CTE, then <code>GROUP BY</code> and <code>HAVING</code> outside.</p>"
  },
- "c08-7/23:num": {
+ "c08-7/25:num": {
   "src": "25266529ac63",
   "en": "Exercise 21"
  },
- "c08-7/23:title": {
+ "c08-7/25:title": {
   "src": "4edb8ef991b0",
   "en": "Consecutive months of buying"
  },
- "c08-7/23:task": {
+ "c08-7/25:task": {
   "src": "03f7d8eda3fa",
   "en": "<p>For each customer, compute the <strong>longest run of consecutive months</strong> in which they placed at least one order (any status). Show only customers whose longest run is 4 months or more. Columns: <code>cliente_id</code>, <code>meses</code>.</p>"
  },
- "c08-7/23:hints/0": {
+ "c08-7/25:hints/0": {
   "src": "e539a2fc3e42",
   "en": "First, the distinct (customer, month) pairs. Convert the month into a continuous integer: <code>extract(year FROM mes) * 12 + extract(month FROM mes)</code>."
  },
- "c08-7/23:hints/1": {
+ "c08-7/25:hints/1": {
   "src": "e0a2b49c6c68",
   "en": "Island = month integer − <code>row_number() OVER (PARTITION BY cliente_id ORDER BY mes)</code>. Count by (customer, island), then take the <code>max</code> per customer."
  },
- "c08-7/23/x0:html": {
+ "c08-7/25/x0:html": {
   "src": "b641c8945164",
   "en": "<p>The <code>DISTINCT</code> in the first CTE is essential: with two orders in the same month, the difference technique would break (<code>row_number</code> would advance without the month advancing). Another option is to replace <code>row_number</code> with <code>dense_rank</code> over the raw orders and count <code>count(DISTINCT mes)</code> per island, instead of <code>count(*)</code>. Subtracting dates to get months doesn't work (<code>date - date</code> gives days), hence the conversion to a month counter.</p>"
  },
- "c08-7/24:num": {
+ "c08-7/26:num": {
   "src": "fa4b000c7954",
   "en": "Exercise 22"
  },
- "c08-7/24:title": {
+ "c08-7/26:title": {
   "src": "948973ba0637",
   "en": "How many purchase sessions"
  },
- "c08-7/24:task": {
+ "c08-7/26:task": {
   "src": "b965239291d5",
   "en": "<p>A customer's purchase session is a sequence of orders in which each order comes at most 30 days after the previous one (more than 30 days opens a new session). For each customer with orders, show <code>cliente_id</code>, <code>sessoes</code> (how many sessions they had) and <code>maior_sessao</code> (how many orders their largest session has).</p>"
  },
- "c08-7/24:hints/0": {
+ "c08-7/26:hints/0": {
   "src": "4f12a798e322",
   "en": "Flag the start of a session with <code>lag(criado_em) OVER (PARTITION BY cliente_id ORDER BY criado_em, id)</code> and number the sessions with the running sum of the flags."
  },
- "c08-7/24:hints/1": {
+ "c08-7/26:hints/1": {
   "src": "b06d456c1b33",
   "en": "Then count orders per (customer, session) and aggregate per customer: <code>count(*)</code> of the sessions and <code>max</code> of the size."
  },
- "c08-7/24/x0:html": {
+ "c08-7/26/x0:html": {
   "src": "76bc6b10f926",
   "en": "<p>Three layers, each with one logical step: window (<code>lag</code>), window over the previous result (running sum), and aggregation. Window functions cannot be nested (<code>sum(lag(…) OVER …) OVER …</code> is rejected), so the flag needs its own layer. A valid shortcut for the number of sessions: <code>sum(nova)</code> per customer directly from the first CTE, without numbering.</p>"
  },
- "c08-7/25:num": {
+ "c08-7/27:num": {
   "src": "1a5d98ccd399",
   "en": "Exercise 23"
  },
- "c08-7/25:title": {
+ "c08-7/27:title": {
   "src": "fb5bf938f6ee",
   "en": "Moving median for March"
  },
- "c08-7/25:task": {
+ "c08-7/27:task": {
   "src": "2034914a6586",
   "en": "<p>For each day of <strong>March 2025</strong> in <code>vendas_diarias</code>, show <code>dia</code> and <code>mediana_7d</code>: the median (<code>percentile_cont(0.5)</code>) of the revenue of the days with sales in the interval made up of the day itself and the 6 previous days (which may be in February), <strong>rounded to 2 decimal places</strong> (<code>::numeric(12,2)</code> or <code>round(…::numeric, 2)</code>).</p>"
  },
- "c08-7/25:hints/0": {
+ "c08-7/27:hints/0": {
   "src": "20ad58ff4c6d",
   "en": "A correlated subquery with <code>WHERE v2.dia BETWEEN v.dia - 6 AND v.dia</code>."
  },
- "c08-7/25:hints/1": {
+ "c08-7/27:hints/1": {
   "src": "7e9fb34bf919",
   "en": "<code>percentile_cont</code> returns <code>double precision</code>; cast to <code>numeric</code> before rounding."
  },
- "c08-7/25/x0:html": {
+ "c08-7/27/x0:html": {
   "src": "bfc6851c9a91",
   "en": "<p>With the correlated subquery, the March filter in the outer <code>WHERE</code> does no harm: the subquery reads <code>vendas_diarias</code> again, unfiltered, and reaches into February. That is a real advantage over the <code>array_agg … OVER</code> form, which would require the outer layer. The rounding is there because <code>percentile_cont</code> works in floating point, and values such as <code>1889.3999999999999</code> are not equal to <code>1889.40</code> in an exact comparison.</p>"
  },

@@ -85,5 +85,39 @@
   "rejects": [
    "INSERT INTO reservas VALUES (20, 2, 'Você', '[2025-03-10 11:00-03, 2025-03-10 11:30-03)');"
   ]
+ },
+ "c10-e10": {
+  "rejects": [
+   "CREATE INDEX ON eventos USING gin (doc jsonb_path_ops);",
+   "CREATE INDEX ON eventos (id) WHERE doc ? 'valor';"
+  ],
+  "accepts": [
+   "CREATE INDEX ON eventos (id) WHERE doc ? 'flags';"
+  ]
+ },
+ "c10-e14": {
+  "rejects": [
+   "CREATE INDEX ON artigos (tags);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON artigos (id) WHERE tags @> '{destaque,postgres}';"
+  ]
+ },
+ "c10-e18": {
+  "rejects": [
+   "CREATE INDEX ON artigos USING gin (to_tsvector('simple', corpo));"
+  ],
+  "accepts": [
+   "CREATE INDEX ON artigos USING gist (to_tsvector('portuguese', corpo));"
+  ]
+ },
+ "c10-e20": {
+  "rejects": [
+   "CREATE INDEX ON pessoas (nome);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON pessoas USING gist (nome gist_trgm_ops);",
+   "CREATE INDEX ON pessoas (id) INCLUDE (nome) WHERE nome ILIKE '%quintan%';"
+  ]
  }
 }

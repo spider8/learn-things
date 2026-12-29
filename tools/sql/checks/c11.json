@@ -58,5 +58,36 @@
    "INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');",
    "INSERT INTO atendimentos (cliente, area, analista) VALUES ('Bruno', 'financeiro', 'Ninguém');"
   ]
+ },
+ "c11-e8": {
+  "rejects": [
+   "SELECT * FROM (VALUES ('data_pedido', 'parcial'), ('cliente_email', 'parcial'), ('cliente_nome', 'parcial'), ('cliente_cidade', 'parcial'), ('cliente_uf', 'parcial'), ('produto_nome', 'parcial'), ('categoria', 'parcial'), ('preco_tabela', 'parcial'), ('quantidade', 'total'), ('preco_unitario', 'total')) AS t(atributo, tipo);",
+   "SELECT * FROM (VALUES ('data_pedido', 'parcial'), ('cliente_email', 'parcial'), ('cliente_nome', 'transitiva'), ('cliente_cidade', 'transitiva'), ('cliente_uf', 'transitiva'), ('produto_nome', 'parcial'), ('categoria', 'parcial'), ('preco_tabela', 'parcial'), ('quantidade', 'total'), ('preco_unitario', 'parcial')) AS t(atributo, tipo);"
+  ],
+  "accepts": [
+   "SELECT a.coluna, CASE WHEN a.coluna IN ('quantidade', 'preco_unitario') THEN 'total' WHEN a.coluna LIKE 'cliente\\_%' AND a.coluna <> 'cliente_email' THEN 'transitiva' ELSE 'parcial' END FROM (SELECT attname::text AS coluna FROM pg_attribute WHERE attrelid = 'planilhao'::regclass AND attnum > 0 AND attname NOT IN ('pedido_id', 'sku')) a;"
+  ]
+ },
+ "c11-e21": {
+  "cases": [
+   {
+    "pt": "conferindo as colunas e a chave primária de cada tabela",
+    "en": "checking the columns and the primary key of each table",
+    "verify": "SELECT t.tabela, (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_attribute a WHERE a.attrelid = t.tabela::regclass AND a.attnum > 0 AND NOT a.attisdropped) AS colunas,\n       (SELECT string_agg(a.attname, ', ' ORDER BY a.attname) FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey) WHERE i.indrelid = t.tabela::regclass AND i.indisprimary) AS chave_primaria\nFROM (VALUES ('professores'), ('disciplinas'), ('notas')) AS t(tabela) ORDER BY 1;"
+   },
+   {
+    "pt": "conferindo as chaves estrangeiras",
+    "en": "checking the foreign keys",
+    "verify": "SELECT DISTINCT conrelid::regclass::text AS tabela, confrelid::regclass::text AS referencia FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('professores'::regclass, 'disciplinas'::regclass, 'notas'::regclass) ORDER BY 1, 2;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores (professor text PRIMARY KEY, sala text NOT NULL); CREATE TABLE disciplinas (disciplina text PRIMARY KEY, professor text NOT NULL REFERENCES professores, sala text); CREATE TABLE notas (aluno text, disciplina text REFERENCES disciplinas, nota numeric(3,1), PRIMARY KEY (aluno, disciplina)); INSERT INTO professores SELECT DISTINCT professor, sala FROM matriculas; INSERT INTO disciplinas (disciplina, professor) SELECT DISTINCT disciplina, professor FROM matriculas; INSERT INTO notas (aluno, disciplina, nota) SELECT aluno, disciplina, nota FROM matriculas;",
+   "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores (professor text PRIMARY KEY, sala text NOT NULL); CREATE TABLE disciplinas (disciplina text PRIMARY KEY, professor text NOT NULL); CREATE TABLE notas (aluno text, disciplina text, nota numeric(3,1), PRIMARY KEY (aluno, disciplina)); INSERT INTO professores SELECT DISTINCT professor, sala FROM matriculas; INSERT INTO disciplinas (disciplina, professor) SELECT DISTINCT disciplina, professor FROM matriculas; INSERT INTO notas (aluno, disciplina, nota) SELECT aluno, disciplina, nota FROM matriculas;",
+   "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores (professor text PRIMARY KEY, sala text NOT NULL); CREATE TABLE disciplinas (disciplina text PRIMARY KEY, professor text NOT NULL REFERENCES professores); CREATE TABLE notas (aluno text, disciplina text REFERENCES disciplinas, nota numeric(3,1)); INSERT INTO professores SELECT DISTINCT professor, sala FROM matriculas; INSERT INTO disciplinas (disciplina, professor) SELECT DISTINCT disciplina, professor FROM matriculas; INSERT INTO notas (aluno, disciplina, nota) SELECT aluno, disciplina, nota FROM matriculas;"
+  ],
+  "accepts": [
+   "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores AS SELECT DISTINCT professor, sala FROM matriculas; ALTER TABLE professores ADD PRIMARY KEY (professor); CREATE TABLE disciplinas AS SELECT DISTINCT professor, disciplina FROM matriculas; ALTER TABLE disciplinas ADD PRIMARY KEY (disciplina), ADD FOREIGN KEY (professor) REFERENCES professores; CREATE TABLE notas AS SELECT disciplina, aluno, nota FROM matriculas; ALTER TABLE notas ADD PRIMARY KEY (disciplina, aluno), ADD FOREIGN KEY (disciplina) REFERENCES disciplinas;"
+  ]
  }
 }

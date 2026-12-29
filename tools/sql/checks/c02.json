@@ -55,6 +55,24 @@
   ],
   "accepts": ["ALTER TABLE cadastro ALTER saldo SET DATA TYPE decimal(12,2) USING translate(saldo, ',.', '.')::decimal; ALTER TABLE cadastro ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (NOT saldo < 0) NOT VALID;"]
  },
+ "c02-e28": {
+  "cases": [
+   {
+    "pt": "tentando gravar um saldo negativo",
+    "en": "when a negative balance is written",
+    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES ('saldo zero', 101, 0), ('um centavo negativo', 102, -0.01)) AS v(tentativa, id, saldo) LOOP\n    BEGIN\n      INSERT INTO cadastro (id, nome, saldo) VALUES (r.id, 'Teste', r.saldo);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"
+   }
+  ],
+  "rejects": [
+   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; UPDATE cadastro SET saldo = 0 WHERE saldo < 0;",
+   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; UPDATE cadastro SET saldo = abs(saldo); ALTER TABLE cadastro VALIDATE CONSTRAINT cadastro_saldo_nao_negativo;",
+   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; DELETE FROM cadastro WHERE saldo < 0; ALTER TABLE cadastro VALIDATE CONSTRAINT cadastro_saldo_nao_negativo;",
+   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; ALTER TABLE cadastro VALIDATE CONSTRAINT cadastro_saldo_nao_negativo; UPDATE cadastro SET saldo = 0 WHERE saldo < 0;"
+  ],
+  "accepts": [
+   "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID; UPDATE cadastro SET saldo = greatest(saldo, 0); ALTER TABLE cadastro VALIDATE CONSTRAINT cadastro_saldo_nao_negativo;"
+  ]
+ },
  "c02-e27": {
   "expectOn": "(?m)^(materialized )?view [^.\\s]+ depends on column preco of table produtos$",
   "rejects": [

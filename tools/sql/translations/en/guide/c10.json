@@ -12,150 +12,154 @@
   "en": "json and jsonb: what gets stored"
  },
  "c10-1/0:html": {
-  "src": "3fa7d5db3c92",
-  "en": "<p>PostgreSQL has two types for JSON, and they are quite different inside. <code>json</code> stores the <strong>text</strong> you sent, validated but intact: whitespace, key order, duplicate keys. Every operation has to reparse that text. <code>jsonb</code> parses once, on write, and stores a binary representation: a header with offsets that lets it find a key or an element without reading the whole document. The price is fidelity to the original text.</p>"
+  "src": "9d2a1c3c2fca",
+  "en": "<p>PostgreSQL has two types for JSON, and they are quite different inside. <code>json</code> stores the <strong>text</strong> you sent, validated but intact: whitespace, key order, duplicate keys. Every operation has to reparse that text. <code>jsonb</code> parses once, on write, and stores a binary representation: a header with offsets that lets it find a key or an element without scanning the whole document. The price is fidelity to the original text.</p>"
  },
- "c10-1/1:title": {
+ "c10-1/1:html": {
+  "src": "694190b98d7a",
+  "en": "<p>That shortcut holds while the document fits in the row. Above roughly 2 KB it is compressed and may be moved out of the row, into TOAST (chapter 22). From then on, reading one key fetches and decompresses the whole document. Section 5 measures the difference.</p>"
+ },
+ "c10-1/2:title": {
   "src": "88a6b5f76940",
   "en": "The same text in both types"
  },
- "c10-1/2:html": {
+ "c10-1/3:html": {
   "src": "aa96a3cfec8c",
   "en": "<p>Look at the <code>jsonb</code>: the extra whitespace is gone, the duplicate key <code>\"a\"</code> kept only the <strong>last</strong> value, and the keys were reordered. The number <code>1.50</code>, on the other hand, kept its scale: numbers in <code>jsonb</code> are stored as <code>numeric</code>, so there is no loss of precision as with JavaScript's <code>double</code>.</p>"
  },
- "c10-1/3:html": {
+ "c10-1/4:html": {
   "src": "840baefe4414",
   "en": "<p>The key order in <code>jsonb</code> is not alphabetical. It is defined by the implementation (keys are sorted first by length and then by bytes, to speed up binary search) and you should not depend on it. If the order matters to whoever consumes it (a signature hash, for example), <code>jsonb</code> will not do as the source of the exact text.</p>"
  },
- "c10-1/4:title": {
+ "c10-1/5:title": {
   "src": "257e482c0ee4",
   "en": "Internal key order"
  },
- "c10-1/5:text": {
+ "c10-1/6:text": {
   "src": "74d347fa2f56",
   "en": "Equality, size and when to use json"
  },
- "c10-1/6:title": {
+ "c10-1/7:title": {
   "src": "23c4a5a33ab9",
   "en": "Semantic equality and size on disk"
  },
- "c10-1/7:html": {
+ "c10-1/8:html": {
   "src": "09249751fc74",
   "en": "<p><code>jsonb</code> has equality (and ordering, and hashing), which allows <code>DISTINCT</code>, <code>GROUP BY</code>, B-tree indexes and the set operations from the previous chapter. <code>json</code> has no equality at all. Notice also that, for small documents, <code>jsonb</code> takes up <em>more</em> bytes than the text: the offset header and the type of each value cost space. Its advantage is CPU on reads, not storage.</p>"
  },
- "c10-1/8:html": {
+ "c10-1/9:html": {
   "src": "4f5caba3c444",
   "en": "<p>Use <code>json</code> only when you need to return exactly the text received (a webhook log for auditing, for example) and will not query inside it. For everything else, <code>jsonb</code>.</p>"
  },
- "c10-1/9:text": {
+ "c10-1/10:text": {
   "src": "5175c19678e6",
   "en": "Access operators"
  },
- "c10-1/10:head/0": {
+ "c10-1/11:head/0": {
   "src": "7a16ea42cab1",
   "en": "Operator"
  },
- "c10-1/10:head/1": {
+ "c10-1/11:head/1": {
   "src": "779f99dadff6",
   "en": "Returns"
  },
- "c10-1/10:head/2": {
+ "c10-1/11:head/2": {
   "src": "6fbc0aa5c138",
   "en": "Example"
  },
- "c10-1/10:rows/0/1": {
+ "c10-1/11:rows/0/1": {
   "src": "521e53ab7121",
   "en": "<code>jsonb</code> (object key or array index)"
  },
- "c10-1/10:rows/0/2": {
+ "c10-1/11:rows/0/2": {
   "src": "fdc4f2e4036d",
   "en": "<code>atributos -&gt; 'marca'</code> → <code>\"Orion\"</code>"
  },
- "c10-1/10:rows/1/2": {
+ "c10-1/11:rows/1/2": {
   "src": "d81471176ad0",
   "en": "<code>atributos -&gt;&gt; 'marca'</code> → <code>Orion</code>"
  },
- "c10-1/10:rows/2/1": {
+ "c10-1/11:rows/2/1": {
   "src": "c8ada629b6d0",
   "en": "<code>jsonb</code> by path"
  },
- "c10-1/10:rows/3/1": {
+ "c10-1/11:rows/3/1": {
   "src": "a0b6ed4b06a3",
   "en": "<code>text</code> by path"
  },
- "c10-1/10:rows/4/0": {
+ "c10-1/11:rows/4/0": {
   "src": "3f2e9acebeb7",
   "en": "<code>[ ]</code> (PG 14+)"
  },
- "c10-1/10:rows/4/1": {
+ "c10-1/11:rows/4/1": {
   "src": "441efab27fe9",
   "en": "<code>jsonb</code>, also in <code>UPDATE … SET col['k'] = …</code>"
  },
- "c10-1/11:title": {
+ "c10-1/12:title": {
   "src": "d3d446b7dbea",
   "en": "Accessing produtos.atributos"
  },
- "c10-1/12:html": {
+ "c10-1/13:html": {
   "src": "164a8b91b758",
   "en": "<p>A missing key returns <code>NULL</code>, without an error. That is convenient and dangerous: a typo (<code>'ram_GB'</code>) also returns <code>NULL</code> silently. And <code>-&gt;&gt;</code> returns <strong>text</strong>, even for numbers and booleans, which causes the most common bug with JSON in SQL:</p>"
  },
- "c10-1/13:title": {
+ "c10-1/14:title": {
   "src": "e3c0e696a248",
   "en": "Comparing text instead of numbers"
  },
- "c10-1/14:html": {
+ "c10-1/15:html": {
   "src": "880b5f49a38a",
   "en": "<p>As text, <code>'16' &gt; '8'</code> is false (the character <code>1</code> comes before <code>8</code>), so the 16 GB notebook “does not have more than 8 GB”. The other two columns get it right: the comparison between <code>jsonb</code> values is numeric when both sides are numbers (the literal <code>'8'</code> was converted to <code>jsonb</code>), and so is the explicit cast to <code>int</code>. The cast is the clearest form and the one an expression index can serve, as we will see.</p>"
  },
- "c10-1/15:label": {
+ "c10-1/16:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c10-1/15:title": {
+ "c10-1/16:title": {
   "src": "336c27c3d8bd",
   "en": "Booleans and nulls in ->>"
  },
- "c10-1/15/0:html": {
+ "c10-1/16/0:html": {
   "src": "e49473be5ac5",
   "en": "<p><code>atributos -&gt;&gt; 'cancelamento_ruido'</code> returns the text <code>'true'</code>, not a <code>boolean</code>. Compare with <code>(…)::boolean</code> or use containment (<code>atributos @&gt; '{\"cancelamento_ruido\": true}'</code>). And a JSON <code>null</code> (<code>{\"cor\": null}</code>) becomes SQL <code>NULL</code> in <code>-&gt;&gt;</code>, but <code>-&gt;</code> returns the <code>jsonb</code> value <code>null</code>, which is <strong>not</strong> <code>NULL</code>: <code>('{\"cor\":null}'::jsonb -&gt; 'cor') IS NULL</code> is false.</p>"
  },
- "c10-1/16:num": {
+ "c10-1/17:num": {
   "src": "f5b9babc8778",
   "en": "Exercise 1"
  },
- "c10-1/16:title": {
+ "c10-1/17:title": {
   "src": "a0f1a458ad59",
   "en": "Notebooks by memory"
  },
- "c10-1/16:task": {
+ "c10-1/17:task": {
   "src": "e4a5e1f9bc53",
   "en": "<p>List the <code>nome</code> and the memory (<code>ram_gb</code>, as <code>integer</code>) of all products that have the <code>ram_gb</code> key in their attributes, from the most memory to the least. Columns: <code>nome</code>, <code>ram_gb</code>. Break ties by <code>id</code>.</p>"
  },
- "c10-1/16:hints/0": {
+ "c10-1/17:hints/0": {
   "src": "c9a27ce82f0e",
   "en": "<code>(atributos -&gt;&gt; 'ram_gb')::int</code>. To filter the ones that have the key, <code>atributos ? 'ram_gb'</code> or <code>IS NOT NULL</code> on the expression."
  },
- "c10-1/16/x0:html": {
+ "c10-1/17/x0:html": {
   "src": "53200748b429",
   "en": "<p>Without the cast, <code>ORDER BY atributos -&gt;&gt; 'ram_gb' DESC</code> would sort as text and put <code>8</code> before <code>32</code> and <code>16</code>. Sorting by <code>atributos -&gt; 'ram_gb'</code> (the <code>jsonb</code>) would also work, because <code>jsonb</code> numbers sort numerically, but it would mix types confusingly if some product had <code>\"ram_gb\": \"16GB\"</code>, since <code>jsonb</code> sorts by type before sorting by value.</p>"
  },
- "c10-1/17:num": {
+ "c10-1/18:num": {
   "src": "0d7c3f08e1f3",
   "en": "Exercise 2"
  },
- "c10-1/17:title": {
+ "c10-1/18:title": {
   "src": "dfec71a0d656",
   "en": "Long books"
  },
- "c10-1/17:task": {
+ "c10-1/18:task": {
   "src": "bda75c81b25e",
   "en": "<p>List the books (products with the <code>autor</code> key) with more than 350 pages. Columns: <code>nome</code>, <code>autor</code> (text) and <code>paginas</code> (integer).</p>"
  },
- "c10-1/17:hints/0": {
+ "c10-1/18:hints/0": {
   "src": "5b33c6f1afe9",
   "en": "Two accesses with <code>-&gt;&gt;</code>, one of them cast to <code>int</code> in the <code>SELECT</code> and in the <code>WHERE</code>."
  },
- "c10-1/17/x0:html": {
+ "c10-1/18/x0:html": {
   "src": "d98f0c456de8",
   "en": "<p>Watch out for evaluation order (chapter 4): if some product that is not a book had <code>\"paginas\": \"várias\"</code>, the cast could fail even with <code>atributos ? 'autor'</code> written first. For dirty data, use <code>JSON_VALUE(atributos, '$.paginas' RETURNING int)</code>, which returns <code>NULL</code> instead of an error (SQL/JSON section), or <code>jsonb_typeof(atributos -&gt; 'paginas') = 'number'</code> in a <code>CASE</code>.</p>"
  },
@@ -553,8 +557,8 @@
   "en": "Exercise 8"
  },
  "c10-4/23:title": {
-  "src": "74024c775e35",
-  "en": "Expensive items with jsonpath"
+  "src": "1663ebaf2ccf",
+  "en": "Storage with jsonpath"
  },
  "c10-4/23:task": {
   "src": "5fc433bb5a5b",
@@ -593,139 +597,155 @@
   "en": "GIN indexes for jsonb, and when not to use jsonb"
  },
  "c10-5/0:html": {
+  "src": "8be1c1388df7",
+  "en": "<p>An index is a separate structure that leads from a value to the rows that have it, without going through the table. The default type, the <strong>B-tree</strong>, keeps the values in order, and that is why it serves equality, ranges and sorting. Chapter 14 opens both types up; here it is enough to know which question each one answers.</p>"
+ },
+ "c10-5/1:html": {
   "src": "e709eddccf45",
   "en": "<p>A B-tree indexes one value per row. A <strong>GIN</strong> index (<em>Generalized Inverted Index</em>) indexes several <em>items</em> per row: for each item, it keeps the (compressed) list of rows that contain it, like the index at the back of a book. For <code>jsonb</code> there are two operator classes, which decide what an “item” is:</p>"
  },
- "c10-5/1:html": {
+ "c10-5/2:html": {
   "src": "f7702cc804b5",
   "en": "<ul>\n  <li><strong><code>jsonb_ops</code></strong> (default): one item for each key and one for each value, separately, at every level. Speeds up <code>@&gt;</code>, <code>?</code>, <code>?|</code>, <code>?&amp;</code>, <code>@?</code> and <code>@@</code>.</li>\n  <li><strong><code>jsonb_path_ops</code></strong>: one item for each leaf value, which is a <em>hash</em> of the full path to it plus the value. Speeds up only <code>@&gt;</code>, <code>@?</code> and <code>@@</code>. It is smaller and more selective for containment, but cannot answer “does the key exist?”, because keys are not items.</li>\n</ul>"
  },
- "c10-5/2:html": {
+ "c10-5/3:title": {
+  "src": "93badceb536a",
+  "en": "One list per item"
+ },
+ "c10-5/3:caption": {
+  "src": "400be6391754",
+  "en": "For each item, the index keeps the list of documents that contain it. The search intersects the lists; whatever the index can't tell apart, the recheck throws away. These are the first six documents of <code>eventos</code>, without the <code>usuario</code> and <code>app</code> fields, and an invented seventh."
+ },
+ "c10-5/4:html": {
   "src": "cbb705027046",
   "en": "<p>The <code>eventos</code> table from the <code>setup</code> has 24 thousand documents with type, user, country, device and, sometimes, value and flags. Without an index, any filter inside the document is a <code>Seq Scan</code>:</p>"
  },
- "c10-5/3:title": {
+ "c10-5/5:title": {
   "src": "cdbf451b0f53",
   "en": "Without an index"
  },
- "c10-5/4:title": {
+ "c10-5/6:title": {
   "src": "91c398b315fa",
   "en": "The two classes, side by side"
  },
- "c10-5/4:sql": {
+ "c10-5/6:sql": {
   "src": "f9389f6b0aeb",
   "en": "CREATE INDEX eventos_gin_ops  ON eventos USING gin (doc);\nCREATE INDEX eventos_gin_path ON eventos USING gin (doc jsonb_path_ops);\n\nSELECT relname, pg_size_pretty(pg_relation_size(oid)) AS tamanho\nFROM pg_class WHERE oid IN ('eventos'::regclass, 'eventos_gin_ops'::regclass, 'eventos_gin_path'::regclass);\n\n-- Containment: both work; the planner picks the smaller one\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE doc @> '{\"flags\": [\"fraude\"]}';\n\n-- Key existence: only jsonb_ops works\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE doc ? 'flags';"
  },
- "c10-5/5:html": {
-  "src": "5e0731689718",
-  "en": "<p>Compare the sizes: the <code>jsonb_path_ops</code> index is smaller, because it stores one hash per leaf value and not one item per key. In the first plan the planner picks <code>eventos_gin_path</code> for the containment; in the second, the <code>?</code> can only be served by <code>eventos_gin_ops</code>. The plan always has two stages: <code>Bitmap Index Scan</code> builds a bitmap of the candidate pages and <code>Bitmap Heap Scan</code> reads those pages and reapplies the condition (<code>Recheck Cond</code>), because GIN can return false positives (with <code>jsonb_path_ops</code>, hash collisions; with <code>jsonb_ops</code>, a key and a value that match in different places in the document).</p>"
+ "c10-5/7:html": {
+  "src": "038e8bcfce38",
+  "en": "<p>Compare the sizes: the <code>jsonb_path_ops</code> index is smaller, because it stores one hash per leaf value and not one item per key. In the first plan the planner picks <code>eventos_gin_path</code> for the containment; in the second, the <code>?</code> can only be served by <code>eventos_gin_ops</code>. The plan always has two stages: <code>Bitmap Index Scan</code> builds a bitmap of the candidate pages and <code>Bitmap Heap Scan</code> reads those pages and reapplies the condition (<code>Recheck Cond</code>), because GIN can return false positives (with <code>jsonb_path_ops</code>, hash collisions; with <code>jsonb_ops</code>, a key and a value that match in different places in the document, like document 7 in the figure).</p>"
  },
- "c10-5/6:title": {
+ "c10-5/8:html": {
+  "src": "ea0fa11c8169",
+  "en": "<p>The price of GIN shows up on writes: each new document goes into several lists. To avoid paying for all of them on every <code>INSERT</code>, the server gathers the entries in a pending list and merges them later; chapter 14 shows what that costs the queries.</p>"
+ },
+ "c10-5/9:title": {
   "src": "f50722f0502e",
   "en": "What GIN does not speed up"
  },
- "c10-5/6:sql": {
+ "c10-5/9:sql": {
   "src": "5f7ac0e4f002",
   "en": "CREATE INDEX eventos_gin_ops ON eventos USING gin (doc);\n\n-- Equality via ->> : not a jsonb operator, GIN does not help\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE doc ->> 'tipo' = 'compra';\n\n-- Range of values: GIN only answers equality/existence\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE (doc ->> 'valor')::numeric > 490;\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE doc @@ '$.valor > 490';"
  },
- "c10-5/7:html": {
+ "c10-5/10:html": {
   "src": "e88eb0c1cf82",
   "en": "<p>All three stay as <code>Seq Scan</code>. The <code>jsonb</code> GIN index knows how to answer “the document contains this path/value pair” and “this key exists”, nothing like “greater than”. Rewriting <code>doc -&gt;&gt; 'tipo' = 'compra'</code> as <code>doc @&gt; '{\"tipo\": \"compra\"}'</code> makes the GIN index usable. For ranges, the way to go is a <strong>B-tree expression index</strong>:</p>"
  },
- "c10-5/8:title": {
+ "c10-5/11:title": {
   "src": "bbc15d7cfc17",
   "en": "An expression index for ranges"
  },
- "c10-5/9:html": {
+ "c10-5/12:html": {
   "src": "c516826ff9a0",
   "en": "<p>The query's expression must be <strong>exactly</strong> the index's: <code>(doc -&gt;&gt; 'valor')::numeric</code>. Writing <code>(doc -&gt;&gt; 'valor')::float</code> or <code>doc['valor']</code> does not use that index.</p>"
  },
- "c10-5/10:text": {
+ "c10-5/13:text": {
   "src": "154f58496f5c",
   "en": "Statistics: the invisible problem"
  },
- "c10-5/11:html": {
+ "c10-5/14:html": {
   "src": "9d65dfc389a1",
   "en": "<p><code>ANALYZE</code> collects statistics for the <code>doc</code> column as a whole, not for each key. For <code>doc -&gt;&gt; 'tipo' = 'compra'</code>, the planner has no idea of the selectivity and uses a fixed estimate. With an expression index, <code>ANALYZE</code> starts collecting statistics on the indexed expression:</p>"
  },
- "c10-5/12:title": {
+ "c10-5/15:title": {
   "src": "514ddbc150ff",
   "en": "Estimate before and after the expression index"
  },
- "c10-5/13:html": {
+ "c10-5/16:html": {
   "src": "02d79547b19f",
   "en": "<p>Compare the <code>rows=</code> of the two plans with the real count. In the first estimate, the planner guesses 0.5% of the rows (the default for equality without statistics); after the index and the <code>ANALYZE</code>, the estimate matches reality. In a join, this estimation error turns into the wrong choice of algorithm. When you do not want the index, only the statistics, <code>CREATE STATISTICS … ON ((doc -&gt;&gt; 'tipo')) FROM eventos</code> (expression statistics, PG 14+) does the job without the index's maintenance cost.</p>"
  },
- "c10-5/14:text": {
+ "c10-5/17:text": {
   "src": "0b0aa9dc5064",
   "en": "When not to use jsonb"
  },
- "c10-5/15:html": {
+ "c10-5/18:html": {
   "src": "336c847e8e3b",
   "en": "<p><code>jsonb</code> is great for truly variable attributes: product specs per category, integration payloads, settings, metadata that only the application interprets. It is the wrong choice when:</p>"
  },
- "c10-5/16:html": {
-  "src": "dd86298c5016",
-  "en": "<ul>\n  <li><strong>The attribute is always queried.</strong> If every query filters by <code>doc -&gt;&gt; 'tipo'</code>, <code>tipo</code> is a column. A column has statistics, a type, <code>NOT NULL</code>, <code>CHECK</code>, a simple B-tree index, and does not repeat the key name in every row.</li>\n  <li><strong>You need integrity.</strong> There is no foreign key into a <code>jsonb</code>. A <code>\"cliente_id\": 99</code> that does not exist gets through.</li>\n  <li><strong>It changes often, in pieces.</strong> Every change rewrites the whole document (section 2).</li>\n  <li><strong>The volume is large and the documents are homogeneous.</strong> The name of each key is stored in every row. Across 100 million rows, a repeated <code>\"usuario_id\"</code> costs gigabytes that an <code>int</code> column would not.</li>\n</ul>"
+ "c10-5/19:html": {
+  "src": "257bf8295335",
+  "en": "<ul>\n  <li><strong>The attribute is always queried.</strong> If every query filters by <code>doc -&gt;&gt; 'tipo'</code>, <code>tipo</code> is a column. A column has statistics, a type, <code>NOT NULL</code>, <code>CHECK</code>, a simple B-tree index, and does not repeat the key name in every row.</li>\n  <li><strong>You need integrity.</strong> There is no foreign key into a <code>jsonb</code>. A <code>\"cliente_id\": 99</code> that does not exist gets through.</li>\n  <li><strong>It changes often, in pieces.</strong> Every change rewrites the whole document (section 2).</li>\n  <li><strong>The document is large and the filter looks at a small field.</strong> Outside the row, one key costs the whole document. On a table with 2,000 documents of 17 KB, filtering by a <code>tipo</code> column read 15 pages. Filtering by <code>doc -&gt;&gt; 'tipo'</code> read 9,255.</li>\n  <li><strong>The volume is large and the documents are homogeneous.</strong> The name of each key is stored in every row. Across 100 million rows, a repeated <code>\"usuario_id\"</code> costs gigabytes that an <code>int</code> column would not.</li>\n</ul>"
  },
- "c10-5/17:html": {
+ "c10-5/20:html": {
   "src": "b2fa162ecc8b",
   "en": "<p>The common middle ground is hybrid: columns for what is structural and queried, <code>jsonb</code> for the rest. And when a JSON field starts being queried all the time, a <strong>generated column</strong> extracts it without changing the application's write contract (see the last section).</p>"
  },
- "c10-5/18:num": {
+ "c10-5/21:num": {
   "src": "92ca2f1402eb",
   "en": "Exercise 10"
  },
- "c10-5/18:title": {
+ "c10-5/21:title": {
   "src": "757ea73ca533",
   "en": "An index for key existence"
  },
- "c10-5/18:task": {
+ "c10-5/21:task": {
   "src": "29f763acba3e",
   "en": "<p>Create the right index so that the query below stops doing a <code>Seq Scan</code> on <code>eventos</code>.</p>\n    <p><code>SELECT count(*) FROM eventos WHERE doc ? 'flags'</code></p>"
  },
- "c10-5/18:hints/0": {
+ "c10-5/21:hints/0": {
   "src": "93cbf55bba7b",
   "en": "Which of the two GIN operator classes indexes keys?"
  },
- "c10-5/18/x0:html": {
+ "c10-5/21/x0:html": {
   "src": "0d8f07c3eeeb",
   "en": "<p>If you created <code>USING gin (doc jsonb_path_ops)</code>, the plan did not change: that class does not support the <code>?</code> operator, and PostgreSQL does not even consider the index. If this is the only question, a partial B-tree index is even smaller: <code>CREATE INDEX ON eventos (id) WHERE doc ? 'flags'</code> (the planner uses partial indexes when the query's <code>WHERE</code> implies the index's).</p>"
  },
- "c10-5/19:num": {
+ "c10-5/22:num": {
   "src": "1cea257ee243",
   "en": "Exercise 11"
  },
- "c10-5/19:title": {
+ "c10-5/22:title": {
   "src": "08531c1209dd",
   "en": "A user's events"
  },
- "c10-5/19:task": {
+ "c10-5/22:task": {
   "src": "c624c401e154",
   "en": "<p>The application looks up a user's events with the query below, and you cannot change it. Create an index so that it does not do a <code>Seq Scan</code>.</p>\n    <p><code>SELECT id FROM eventos WHERE (doc -&gt;&gt; 'usuario')::int = 42</code></p>"
  },
- "c10-5/19:hints/0": {
+ "c10-5/22:hints/0": {
   "src": "6704349287c3",
   "en": "GIN does not help with <code>-&gt;&gt;</code> or with casts. The whole expression has to be in the index."
  },
- "c10-5/19:hints/1": {
+ "c10-5/22:hints/1": {
   "src": "5cf58de51755",
   "en": "An expression index needs double parentheses: <code>CREATE INDEX ON t ((expression))</code>.",
   "allow": "code"
  },
- "c10-5/19/x0:html": {
+ "c10-5/22/x0:html": {
   "src": "f214fcebea10",
   "en": "<p>A GIN index with containment would also work, but it would require rewriting the query as <code>doc @&gt; '{\"usuario\": 42}'</code>. With the expression index, besides the access path, the planner gains statistics on the expression, and the estimate of rows per user becomes correct. Note that <code>(doc -&gt;&gt; 'usuario')::bigint = 42</code> would not use this index: it is a different expression.</p>"
  },
- "c10-5/20:label": {
+ "c10-5/23:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c10-5/20:question": {
+ "c10-5/23:question": {
   "src": "203e6099d759",
   "en": "You created <code>CREATE INDEX ON eventos USING gin (doc jsonb_path_ops)</code>. Which of these queries can use the index?"
  },
- "c10-5/20:why": {
+ "c10-5/23:why": {
   "src": "cbb72da52311",
   "en": "<p><code>jsonb_path_ops</code> stores hashes of (path, leaf value) and only serves <code>@&gt;</code>, <code>@?</code> and <code>@@</code> with equalities. Key existence (<code>?</code>) needs <code>jsonb_ops</code>. <code>-&gt;&gt;</code> with equality and ranges with a cast are not GIN operators: they need a B-tree expression index.</p>"
  },
@@ -961,223 +981,231 @@
   "allow": "portuguese"
  },
  "c10-7/2:title": {
+  "src": "b15f2016459c",
+  "en": "The same funnel for both sides"
+ },
+ "c10-7/2:caption": {
+  "src": "7d58d40afcb1",
+  "en": "Document and query go through the same funnel. What gets compared is what comes out."
+ },
+ "c10-7/3:title": {
   "src": "640e01fef2e1",
   "en": "Lexemes in three configurations"
  },
- "c10-7/3:html": {
+ "c10-7/4:html": {
   "src": "44939f931978",
   "en": "<p>In the <code>portuguese</code> configuration, “pedidos” became <code>ped</code>, “cancelados” became <code>cancel</code>, and “os” and “não” disappeared as stop words (positions keep counting, for phrase searches). <code>simple</code> only lowercases. And look at the third column: without an explicit configuration, <code>default_text_search_config</code> applies, which on this server (and on most installations) is <code>english</code>. Portuguese text processed as English gets almost no stemming. Always pass the configuration.</p>",
   "allow": "portuguese"
  },
- "c10-7/4:title": {
+ "c10-7/5:title": {
   "src": "98471bc05cfd",
   "en": "ts_debug shows the dictionary chain"
  },
- "c10-7/5:html": {
+ "c10-7/6:html": {
   "src": "b88af39ea6f7",
   "en": "<p>Two real surprises in that output. “São” was discarded as a stop word (it is a form of the verb “ser”, to be), so “São Paulo” becomes just <code>paul</code>. And “notebooks” went through intact: the Portuguese stemmer does not know how to strip the plural from foreign words, so a search for “notebook” does not find “notebooks”. Synonym dictionaries or an extra <code>simple</code> step solve cases like these; the first step is always to look at <code>ts_debug</code>.</p>",
   "allow": "portuguese"
  },
- "c10-7/6:text": {
+ "c10-7/7:text": {
   "src": "c9cb973095bc",
   "en": "Building queries"
  },
- "c10-7/7:head/0": {
+ "c10-7/8:head/0": {
   "src": "c44388293804",
   "en": "Function"
  },
- "c10-7/7:head/1": {
+ "c10-7/8:head/1": {
   "src": "73f83108cf33",
   "en": "Input"
  },
- "c10-7/7:head/2": {
+ "c10-7/8:head/2": {
   "src": "2483c704cdf5",
   "en": "Use"
  },
- "c10-7/7:rows/0/1": {
+ "c10-7/8:rows/0/1": {
   "src": "23ea14dc4892",
   "en": "its own syntax: <code>&amp;</code>, <code>|</code>, <code>!</code>, <code>&lt;-&gt;</code>, <code>:*</code>"
  },
- "c10-7/7:rows/0/2": {
+ "c10-7/8:rows/0/2": {
   "src": "0c43942c01e5",
   "en": "queries built by code; syntax error if malformed"
  },
- "c10-7/7:rows/1/1": {
+ "c10-7/8:rows/1/1": {
   "src": "3ced289239ec",
   "en": "free text"
  },
- "c10-7/7:rows/1/2": {
+ "c10-7/8:rows/1/2": {
   "src": "3240aad8a4f3",
   "en": "all the words with <code>&amp;</code>"
  },
- "c10-7/7:rows/2/1": {
+ "c10-7/8:rows/2/1": {
   "src": "3ced289239ec",
   "en": "free text"
  },
- "c10-7/7:rows/2/2": {
+ "c10-7/8:rows/2/2": {
   "src": "5673350b5057",
   "en": "words in sequence (<code>&lt;-&gt;</code>)"
  },
- "c10-7/7:rows/3/1": {
+ "c10-7/8:rows/3/1": {
   "src": "dd88f1a3fa37",
   "en": "search-engine syntax: <code>\"phrase\"</code>, <code>-exclude</code>, <code>or</code>",
   "allow": "code"
  },
- "c10-7/7:rows/3/2": {
+ "c10-7/8:rows/3/2": {
   "src": "edb23a4ce7ba",
   "en": "the user's search box; never raises a syntax error"
  },
- "c10-7/8:title": {
+ "c10-7/9:title": {
   "src": "c3bc68a1c1ff",
   "en": "Queries over the FAQ"
  },
- "c10-7/9:html": {
+ "c10-7/10:html": {
   "src": "da003e9aa1e9",
   "en": "<p>“cartão” (card) became <code>cartã</code> (the stemmer also applies to the query, which is why document and query need the same configuration), <code>\"prazo de entrega\"</code> became <code>'praz' &lt;2&gt; 'entreg'</code> (distance 2, because the stop word “de” takes up a position), and <code>cancel:*</code> is a prefix search. The <code>-débito</code> excluded the FAQ about debit cards.</p>",
   "allow": "portuguese"
  },
- "c10-7/10:text": {
+ "c10-7/11:text": {
   "src": "917b93a0a912",
   "en": "Relevance, weights and highlighting"
  },
- "c10-7/11:html": {
+ "c10-7/12:html": {
   "src": "336a64da6604",
   "en": "<p><code>ts_rank</code> scores by term frequency; <code>ts_rank_cd</code> (<em>cover density</em>) also takes the proximity between them into account. Both respect <strong>weights</strong>: <code>setweight</code> marks the lexemes of one part of the document with A, B, C or D, and the ranking values the higher ones more (by default, 1.0, 0.4, 0.2 and 0.1). The classic setup is the title with weight A and the body with weight B. <code>ts_headline</code> returns an excerpt of the original text with the terms highlighted.</p>"
  },
- "c10-7/12:title": {
+ "c10-7/13:title": {
   "src": "ead8440e47b0",
   "en": "Ranking with weights and ts_headline"
  },
- "c10-7/13:html": {
+ "c10-7/14:html": {
   "src": "8aa707cadce6",
   "en": "<p>FAQ 11 has “cartão” in the question (weight A) and comes first; the others only have the word in the answer (weight B). Change <code>'A'</code> to <code>'D'</code>: its score drops from 0.6687 to 0.3040. It still comes first, but only just, because the word is in its answer too. <code>ts_headline</code> is expensive (it reprocesses the original text); apply it only to the rows you are going to display, after the <code>LIMIT</code>, in an outer layer.</p>",
   "allow": "portuguese"
  },
- "c10-7/14:text": {
+ "c10-7/15:text": {
   "src": "607c5cfc1bee",
   "en": "Accents: unaccent in a custom configuration"
  },
- "c10-7/15:html": {
+ "c10-7/16:html": {
   "src": "a04594b9b059",
   "en": "<p>Users type “cartao”, “eletronicos”, “debito”. The <code>unaccent</code> extension has a filtering dictionary that removes accents and passes the token along. The <code>setup</code> created the <code>pt_sem_acento</code> configuration, a copy of <code>portuguese</code> with <code>unaccent</code> before the stemmer:</p>",
   "allow": "portuguese"
  },
- "c10-7/16:lang": {
+ "c10-7/17:lang": {
   "src": "0e8cacd28704",
   "en": "sql (already run in the setup)"
  },
- "c10-7/16:caption": {
+ "c10-7/17:caption": {
   "src": "b56a062ca25b",
   "en": "SQL (already run in the setup)"
  },
- "c10-7/17:title": {
+ "c10-7/18:title": {
   "src": "2271004011a4",
   "en": "With and without accents"
  },
- "c10-7/18:html": {
+ "c10-7/19:html": {
   "src": "3f8d59bd1b1c",
   "en": "<p>The first search finds nothing; the second finds the warranty FAQ. But look at the last query: in the original configuration, “programação” and “programar” become the same lexeme; without accents, the stemmer (which was written for accented Portuguese) receives “programacao” and produces a different stem. Removing accents improves tolerance to typing and makes stemming slightly worse. It is a trade-off worth measuring against your users' real searches.</p>",
   "allow": "portuguese"
  },
- "c10-7/19:text": {
+ "c10-7/20:text": {
   "src": "eb90d60e07fe",
   "en": "Indexing: generated tsvector column + GIN"
  },
- "c10-7/20:html": {
+ "c10-7/21:html": {
   "src": "d2e62b043b6a",
   "en": "<p>Computing <code>to_tsvector</code> on every row for every search is prohibitive. The two ways to index: a GIN expression index on <code>to_tsvector('portuguese', texto)</code>, or a generated <code>tsvector</code> column with a GIN index on it. The generated column lets you combine weights and several columns without repeating the expression in every query, and the ranking does not need to recompute the vector.</p>"
  },
- "c10-7/21:title": {
+ "c10-7/22:title": {
   "src": "f64bf4023308",
   "en": "A generated, indexed tsvector"
  },
- "c10-7/22:html": {
+ "c10-7/23:html": {
   "src": "b513f92858e5",
   "en": "<p>The <code>Bitmap Index Scan</code> on <code>artigos_busca</code> finds the candidates; ranking and sorting happen only on them. The generated column's expression must be immutable. <code>to_tsvector('portuguese', …)</code> with the explicit configuration is; <code>to_tsvector(texto)</code>, which depends on <code>default_text_search_config</code>, is not, and PostgreSQL refuses it:</p>"
  },
- "c10-7/23:title": {
+ "c10-7/24:title": {
   "src": "c03136c1a4c7",
   "en": "Without an explicit configuration it will not index"
  },
- "c10-7/24:num": {
+ "c10-7/25:num": {
   "src": "4f752f8ee69c",
   "en": "Exercise 15"
  },
- "c10-7/24:title": {
+ "c10-7/25:title": {
   "src": "9905c0d98056",
   "en": "Searching the FAQ"
  },
- "c10-7/24:task": {
+ "c10-7/25:task": {
   "src": "f7623e187f26",
   "en": "<p>Using <code>websearch_to_tsquery</code> with the <code>portuguese</code> configuration, find the FAQs whose question or answer mentions <strong>boleto or Pix</strong>. Columns: <code>id</code>, <code>pergunta</code>.</p>",
   "allow": "portuguese"
  },
- "c10-7/24:hints/0": {
+ "c10-7/25:hints/0": {
   "src": "6ee1a6f0b033",
   "en": "The user's query would be <code>'boleto or pix'</code>."
  },
- "c10-7/24/x0:html": {
+ "c10-7/25/x0:html": {
   "src": "6ffd31a400b1",
   "en": "<p>In <code>websearch_to_tsquery</code>, terms separated by spaces are <code>&amp;</code>, and <code>or</code> is <code>|</code>. The same with <code>to_tsquery('portuguese', 'boleto | pix')</code>. Concatenating question and answer with a space matters: <code>pergunta || resposta</code> without a separator would glue the last word of one to the first word of the other.</p>"
  },
- "c10-7/25:num": {
+ "c10-7/26:num": {
   "src": "97ca0730c880",
   "en": "Exercise 16"
  },
- "c10-7/25:title": {
+ "c10-7/26:title": {
   "src": "d7c94e044b98",
   "en": "FAQ sorted by relevance"
  },
- "c10-7/25:task": {
+ "c10-7/26:task": {
   "src": "744f61e20289",
   "en": "<p>Search for <code>'entrega or rastreamento'</code> (via <code>websearch_to_tsquery</code>, <code>portuguese</code> configuration) in the FAQs, giving weight <code>A</code> to the question and <code>B</code> to the answer. Return <code>id</code> and <code>rank</code> (<code>ts_rank</code> rounded to 4 decimal places, as <code>numeric</code>), sorting by <code>rank</code> descending and then by <code>id</code>. Only the ones that satisfy the query.</p>"
  },
- "c10-7/25:hints/0": {
+ "c10-7/26:hints/0": {
   "src": "ae0c188ca348",
   "en": "The vector is <code>setweight(to_tsvector('portuguese', pergunta), 'A') || setweight(to_tsvector('portuguese', resposta), 'B')</code>; use the same vector in the filter and in the ranking."
  },
- "c10-7/25/x0:html": {
+ "c10-7/26/x0:html": {
   "src": "2c578c3b2fb4",
   "en": "<p>The <code>LATERAL</code> computes the vector once per row and makes it available to the filter and the ranking. On a large table, this vector would be the section's generated column, and the <code>ORDER BY rank</code> happens only on the rows the index returned. For relevance, the absolute scale of <code>ts_rank</code> means nothing; only the order matters.</p>"
  },
- "c10-7/26:num": {
+ "c10-7/27:num": {
   "src": "7b2ad5d56360",
   "en": "Exercise 17"
  },
- "c10-7/26:title": {
+ "c10-7/27:title": {
   "src": "f8549cf9d161",
   "en": "Accent-tolerant search"
  },
- "c10-7/26:task": {
+ "c10-7/27:task": {
   "src": "11dbee0d8bab",
   "en": "<p>A user typed <code>cartao debito</code>, without accents. Find the FAQs that satisfy this search using the <code>pt_sem_acento</code> configuration on both the document and the query. Columns: <code>id</code>, <code>pergunta</code>.</p>"
  },
- "c10-7/26:hints/0": {
+ "c10-7/27:hints/0": {
   "src": "b84b33297f53",
   "en": "Same structure as the previous search, switching the configuration on both sides."
  },
- "c10-7/26/x0:html": {
+ "c10-7/27/x0:html": {
   "src": "1768d83b799d",
   "en": "<p>With <code>portuguese</code> on both sides, “cartao” becomes a different stem from “cartão” and the search finds nothing. Mixing configurations (document in <code>portuguese</code>, query in <code>pt_sem_acento</code>) also fails. When you change the configuration of a generated column in production, every vector has to be recomputed (changing the expression rewrites the table).</p>",
   "allow": "portuguese"
  },
- "c10-7/27:num": {
+ "c10-7/28:num": {
   "src": "2418af01c72c",
   "en": "Exercise 18"
  },
- "c10-7/27:title": {
+ "c10-7/28:title": {
   "src": "36ee4b7f800f",
   "en": "Index the existing search"
  },
- "c10-7/27:task": {
+ "c10-7/28:task": {
   "src": "8b7b11abc244",
   "en": "<p>The application already runs this search and you cannot change the SQL. Create an index that speeds it up.</p>\n    <p><code>SELECT id FROM artigos WHERE to_tsvector('portuguese', corpo) @@ to_tsquery('portuguese', 'pgbouncer')</code></p>"
  },
- "c10-7/27:hints/0": {
+ "c10-7/28:hints/0": {
   "src": "7b72c929d222",
   "en": "A GIN expression index, with the expression identical to the one in the <code>WHERE</code>."
  },
- "c10-7/27/x0:html": {
+ "c10-7/28/x0:html": {
   "src": "544145d96cfb",
   "en": "<p>An index on <code>to_tsvector('portuguese', titulo || ' ' || corpo)</code> would not work: it is a different expression. This fragility (the index depends on the application writing exactly the same expression) is the main argument in favor of the generated column, where the query uses just <code>busca @@ q</code>. The cost of the generated column is storing the <code>tsvector</code> in the heap.</p>"
  },
@@ -1186,8 +1214,8 @@
   "en": "pg_trgm: similarity and LIKE with a leading wildcard"
  },
  "c10-8/0:html": {
-  "src": "f2a0844e44dd",
-  "en": "<p>Full-text search works with whole, normalized words. For proper names, codes, typos and the eternal <code>ILIKE '%termo%'</code>, the tool is the <code>pg_trgm</code> extension. A <em>trigram</em> is a sequence of three characters. The extension splits each word (lowercased, with two spaces before and one after) into trigrams and measures the similarity between two texts by the fraction of trigrams they share.</p>"
+  "src": "9b13e40ccb9b",
+  "en": "<p>Full-text search works with whole, normalized words. For proper names, codes, typos and the eternal <code>ILIKE '%termo%'</code>, the tool is the <code>pg_trgm</code> extension. A <em>trigram</em> is a sequence of three characters. The extension splits each word (lowercased, with two spaces before and one after) into trigrams. The similarity between two texts is the number of trigrams they share divided by the number of different trigrams that appear in either one.</p>"
  },
  "c10-8/1:title": {
   "src": "db441bd80f51",
@@ -1198,92 +1226,100 @@
   "en": "<p><code>similarity</code> compares the whole texts; <code>word_similarity(a, b)</code> measures how much <code>a</code> resembles the best stretch of words in <code>b</code>, which is the right thing for “does the typed term appear in the name?”. The operators <code>%</code> and <code>&lt;%</code> compare against configurable thresholds (<code>pg_trgm.similarity_threshold</code>, default 0.3, and <code>pg_trgm.word_similarity_threshold</code>, default 0.6) and are the ones indexes speed up. Look at <code>word_acima</code>: the similarity of 0.55 fell below the 0.6 threshold.</p>"
  },
  "c10-8/3:title": {
+  "src": "9bc2600a1714",
+  "en": "The trigrams of two words"
+ },
+ "c10-8/3:caption": {
+  "src": "c9f152f1e840",
+  "en": "Similarity is what the two share divided by everything that appears in either. The ␣ is a space."
+ },
+ "c10-8/4:title": {
   "src": "1aaa0d329da6",
   "en": "Products similar to a misspelled term"
  },
- "c10-8/4:text": {
+ "c10-8/5:text": {
   "src": "860e3bb63c0c",
   "en": "GIN index for LIKE and ILIKE"
  },
- "c10-8/5:html": {
+ "c10-8/6:html": {
   "src": "11c49c60f40c",
   "en": "<p>A B-tree only works for <code>LIKE 'prefixo%'</code> (and, with a collation other than <code>C</code>, only with the <code>text_pattern_ops</code> class). With a leading wildcard, the B-tree does not help. A GIN index with <code>gin_trgm_ops</code> indexes the trigrams and serves <code>LIKE</code>, <code>ILIKE</code>, regular expressions (<code>~</code>, <code>~*</code>) and <code>%</code>: the pattern is split into trigrams, the index returns the rows that have all of them, and the recheck confirms.</p>"
  },
- "c10-8/6:title": {
+ "c10-8/7:title": {
   "src": "5dea5557f3d4",
   "en": "ILIKE '%…%' over 30 thousand names"
  },
- "c10-8/7:html": {
+ "c10-8/8:html": {
   "src": "c0c5cc61fb27",
   "en": "<p>Compare the <code>Buffers</code> of the two plans: the <code>Seq Scan</code> reads the whole table and applies the filter to every row; the <code>Bitmap Heap Scan</code> only visits the pages the index pointed to. Patterns with fewer than three characters do not produce useful trigrams (<code>'%ab%'</code>) and the index returns almost everything; the planner usually goes back to the <code>Seq Scan</code>.</p>"
  },
- "c10-8/8:text": {
+ "c10-8/9:text": {
   "src": "4c3911e8e3aa",
   "en": "Nearest neighbors with GiST"
  },
- "c10-8/9:html": {
+ "c10-8/10:html": {
   "src": "e09f1ca92a7a",
   "en": "<p>The <code>gist_trgm_ops</code> class (a GiST index) supports, besides the GIN operators, the distance operator <code>&lt;-&gt;</code> (1 − similarity) in <code>ORDER BY</code>. The index returns the rows already in order of proximity, and the <code>LIMIT</code> stops early: it is the “did you mean…?” search without reading the table.</p>"
  },
- "c10-8/10:title": {
+ "c10-8/11:title": {
   "src": "2d48cc0ca972",
   "en": "KNN: the closest names"
  },
- "c10-8/11:html": {
+ "c10-8/12:html": {
   "src": "a0577cfaac43",
   "en": "<p>In the plan, the <code>Index Scan</code> shows <code>Order By: (nome &lt;-&gt; …)</code>: the sorting is done by the index. GIN does not do this. In exchange, GiST is slower to build and, in general, for <code>ILIKE</code> searches. Choose by the dominant query pattern.</p>"
  },
- "c10-8/12:label": {
+ "c10-8/13:label": {
   "src": "f270bd9cc0b8",
   "en": "Pitfall"
  },
- "c10-8/12:title": {
+ "c10-8/13:title": {
   "src": "f7ab84a168b0",
   "en": "Accents and trigrams"
  },
- "c10-8/12/0:html": {
-  "src": "2834babdf857",
-  "en": "<p>Trigrams compare characters: “Joao” and “João” have different trigrams. Normalizing with <code>unaccent</code> helps, but <code>unaccent()</code> is <code>STABLE</code> (it depends on the configured dictionary), and PostgreSQL refuses to use it in an expression index. The usual solution is an <code>IMMUTABLE</code> wrapper function that calls <code>unaccent('unaccent', texto)</code> with the dictionary given explicitly, or a generated column with the normalized name.</p>",
+ "c10-8/13/0:html": {
+  "src": "b52575cb5a56",
+  "en": "<p>Trigrams compare characters: “Joao” and “João” have different trigrams. Normalizing with <code>unaccent</code> helps, but <code>unaccent()</code> is <code>STABLE</code> (it depends on the configured dictionary), and PostgreSQL refuses to use it in an expression index. The usual solution is an <code>IMMUTABLE</code> wrapper function that calls <code>unaccent('unaccent', texto)</code> with the dictionary given explicitly. The same function works for a generated column with the normalized name, as long as it is <code>STORED</code> (section 10).</p>",
   "allow": "portuguese"
  },
- "c10-8/13:title": {
+ "c10-8/14:title": {
   "src": "2c801a0f4e45",
   "en": "unaccent is not immutable"
  },
- "c10-8/14:num": {
+ "c10-8/15:num": {
   "src": "e815d4ec5460",
   "en": "Exercise 19"
  },
- "c10-8/14:title": {
+ "c10-8/15:title": {
   "src": "90efb0b7c9e7",
   "en": "Did you mean"
  },
- "c10-8/14:task": {
+ "c10-8/15:task": {
   "src": "3f316159d663",
   "en": "<p>The user searched for <code>'fritadeira'</code> (fryer). Return the <code>nome</code> of the product whose name has the highest <code>word_similarity</code> with that term (break ties by <code>id</code>). One row, one column.</p>"
  },
- "c10-8/14/x0:html": {
+ "c10-8/15/x0:html": {
   "src": "21e5f3a8062f",
   "en": "<p>Trigram similarity does not understand meaning. The winner is the “Cadeira ergonômica” (ergonomic chair), which shares the stretch <code>adeira</code>, and the “Air fryer” falls behind the cafeteira (coffee maker). Run the query showing the similarity of the top 5 to see it. For synonyms, full-text search with a synonym dictionary is the right tool; trigrams solve spelling, not semantics.</p>",
   "allow": "portuguese"
  },
- "c10-8/15:num": {
+ "c10-8/16:num": {
   "src": "52ca9178491f",
   "en": "Exercise 20"
  },
- "c10-8/15:title": {
+ "c10-8/16:title": {
   "src": "b786cdf94341",
   "en": "Indexed ILIKE"
  },
- "c10-8/15:task": {
+ "c10-8/16:task": {
   "src": "7726bfb1ff0a",
   "en": "<p>Create an index that makes this query use a <code>Bitmap Index Scan</code>:</p>\n    <p><code>SELECT id, nome FROM pessoas WHERE nome ILIKE '%quintan%'</code></p>"
  },
- "c10-8/15:hints/0": {
+ "c10-8/16:hints/0": {
   "src": "245eaf44a925",
   "en": "A B-tree does not help with a leading wildcard. Which operator class indexes trigrams for GIN?"
  },
- "c10-8/15/x0:html": {
+ "c10-8/16/x0:html": {
   "src": "5b15aec317ff",
   "en": "<p>The pattern <code>quintan</code> produces trigrams such as <code>qui</code>, <code>uin</code>, <code>int</code>, <code>nta</code>, <code>tan</code>; GIN intersects the row lists of each one. A GiST index with <code>gist_trgm_ops</code> would also pass (it shows up as <code>Index Scan</code> or <code>Bitmap Index Scan</code>), but it tends to be slower for this use. In production, create it with <code>CREATE INDEX CONCURRENTLY</code> so it does not block writes.</p>"
  },
@@ -1396,96 +1432,104 @@
   "src": "742b9c7f3f56",
   "en": "<p>The <code>DETAIL</code> of the <code>23P01</code> error (<em>exclusion_violation</em>) shows the new key and the existing booking it conflicts with. In the “Touching is allowed” box, the first insert goes through because <code>[10:00, 11:30)</code> and <code>[11:30, 12:30)</code> are adjacent, not overlapping: the exclusive upper bound is what allows back-to-back bookings.</p>"
  },
- "c10-9/16:text": {
+ "c10-9/16:title": {
+  "src": "ce7994593a28",
+  "en": "Drag a booking"
+ },
+ "c10-9/16:caption": {
+  "src": "99fcabf0ddc0",
+  "en": "Two periods conflict when they share an instant. With an open end, one finishes where the next begins and there is no conflict. These are the bookings of rooms 1 and 2 on March 10, 2025."
+ },
+ "c10-9/17:text": {
   "src": "a258ba5ee93a",
   "en": "Free time slots with multiranges"
  },
- "c10-9/17:html": {
+ "c10-9/18:html": {
   "src": "b5e3097fc9e7",
   "en": "<p>The question “which time slots are free in room 1 between 8 a.m. and 6 p.m.?” is a difference of sets of intervals: business hours minus the union of the bookings. With multiranges, it is one line:</p>"
  },
- "c10-9/18:title": {
+ "c10-9/19:title": {
   "src": "4f591f957460",
   "en": "Business hours minus bookings"
  },
- "c10-9/19:html": {
+ "c10-9/20:html": {
   "src": "baab7a10f1ea",
   "en": "<p>Notice that Ana's and Bruno's bookings, which are adjacent, leave no gap between them. To get one row per free interval, apply <code>unnest</code> to the multirange.</p>"
  },
- "c10-9/20:label": {
+ "c10-9/21:label": {
   "src": "23ff506b610f",
   "en": "Deep dive"
  },
- "c10-9/20:title": {
+ "c10-9/21:title": {
   "src": "0e1b244cf4bd",
   "en": "Partial exclusion constraints and WITHOUT OVERLAPS"
  },
- "c10-9/20/0:html": {
+ "c10-9/21/0:html": {
   "src": "8b88527b21b5",
   "en": "<p><code>EXCLUDE</code> accepts <code>WHERE</code>: <code>EXCLUDE USING gist (sala_id WITH =, periodo WITH &amp;&amp;) WHERE (status &lt;&gt; 'cancelada')</code> ignores canceled bookings. And PostgreSQL 18 brought the standard syntax for temporal keys: <code>PRIMARY KEY (sala_id, periodo WITHOUT OVERLAPS)</code> and <code>UNIQUE (…, periodo WITHOUT OVERLAPS)</code>, implemented with the same exclusion and GiST mechanism, plus temporal foreign keys with <code>PERIOD</code>.</p>"
  },
- "c10-9/21:num": {
+ "c10-9/22:num": {
   "src": "25266529ac63",
   "en": "Exercise 21"
  },
- "c10-9/21:title": {
+ "c10-9/22:title": {
   "src": "94104ae8329f",
   "en": "Who is using a room at 11 a.m."
  },
- "c10-9/21:task": {
+ "c10-9/22:task": {
   "src": "fee7b79c1d8f",
   "en": "<p>List the <code>id</code> and <code>responsavel</code> of the bookings in progress at 11:00 on March 10, 2025 (Brasília time, <code>-03</code>).</p>",
   "allow": "portuguese"
  },
- "c10-9/21:hints/0": {
+ "c10-9/22:hints/0": {
   "src": "30c9dc92f8fb",
   "en": "Element containment: <code>periodo @&gt; timestamptz '…'</code>."
  },
- "c10-9/21/x0:html": {
+ "c10-9/22/x0:html": {
   "src": "878ead003aee",
   "en": "<p>Bruno (10:00–11:30), Diego (09:30–12:00) and Felipe (all day in the auditorium). If Ana's booking ended at 11:00, it would not appear: the end is exclusive. With separate <code>inicio</code>/<code>fim</code> columns, you would write <code>inicio &lt;= t AND t &lt; fim</code> and would have to remember the convention in every query.</p>"
  },
- "c10-9/22:num": {
+ "c10-9/23:num": {
   "src": "fa4b000c7954",
   "en": "Exercise 22"
  },
- "c10-9/22:title": {
+ "c10-9/23:title": {
   "src": "30935a25a7f7",
   "en": "Trigger the conflict"
  },
- "c10-9/22:task": {
+ "c10-9/23:task": {
   "src": "e5ab548066fb",
   "en": "<p>Try to insert a booking (id 20) in the Jardim (room 2) from 11:00 to 12:30 on March 10, 2025 and watch the exclusion constraint reject it with <code>23P01</code>.</p>"
  },
- "c10-9/22:hints/0": {
+ "c10-9/23:hints/0": {
   "src": "944031185e9e",
   "en": "It overlaps Diego's booking (09:30–12:00)."
  },
- "c10-9/22/x0:html": {
+ "c10-9/23/x0:html": {
   "src": "917473e05789",
   "en": "<p>In the application, handle <code>23P01</code> the way you handle <code>23505</code>: it is an expected business conflict (“time slot unavailable”), not a system error. Checking first with <code>SELECT … WHERE periodo &amp;&amp; …</code> and inserting afterward has a race condition; the constraint is the only guarantee.</p>"
  },
- "c10-9/23:num": {
+ "c10-9/24:num": {
   "src": "1a5d98ccd399",
   "en": "Exercise 23"
  },
- "c10-9/23:title": {
+ "c10-9/24:title": {
   "src": "8415b6444822",
   "en": "Free windows in the Jardim"
  },
- "c10-9/23:task": {
+ "c10-9/24:task": {
   "src": "df45229927da",
   "en": "<p>List the free intervals of room 2 (Jardim) between 08:00 and 18:00 on March 10, 2025, one per row, with the columns <code>inicio</code> and <code>fim</code> (<code>timestamptz</code>).</p>"
  },
- "c10-9/23:hints/0": {
+ "c10-9/24:hints/0": {
   "src": "8412a4b03f45",
   "en": "Business hours as a <code>tstzmultirange</code>, minus the <code>range_agg(periodo)</code> of room 2's bookings that day."
  },
- "c10-9/23:hints/1": {
+ "c10-9/24:hints/1": {
   "src": "0052933f0a52",
   "en": "Then <code>unnest</code> the multirange and take <code>lower</code>/<code>upper</code> of each range."
  },
- "c10-9/23/x0:html": {
+ "c10-9/24/x0:html": {
   "src": "c62b4435e401",
   "en": "<p>Watch out for the case with no bookings: <code>range_agg</code> over zero rows is <code>NULL</code>, and business hours minus <code>NULL</code> is <code>NULL</code>. Protect it with <code>coalesce(range_agg(periodo), '{}'::tstzmultirange)</code>. Without multiranges, this query would require window functions (<code>lag(upper(periodo))</code>) to find the gaps between sorted bookings, plus special cases for the start and end of business hours.</p>"
  },
@@ -1534,8 +1578,8 @@
   "en": "Rules for the expression"
  },
  "c10-10/10:html": {
-  "src": "ec7045603379",
-  "en": "<ul>\n  <li>It can only use columns of its own row (no subqueries, no other tables).</li>\n  <li>It must be <code>IMMUTABLE</code>: <code>now()</code>, <code>unaccent()</code>, <code>to_tsvector(texto)</code> without a configuration, and casts that depend on the time zone or on <code>DateStyle</code> are rejected with <code>42P17</code>.</li>\n  <li>It cannot reference another generated column or be part of the partition key.</li>\n</ul>"
+  "src": "a331269f824b",
+  "en": "<ul>\n  <li>It can only use columns of its own row (no subqueries, no other tables).</li>\n  <li>It must be <code>IMMUTABLE</code>: <code>now()</code>, <code>unaccent()</code>, <code>to_tsvector(texto)</code> without a configuration, and casts that depend on the time zone or on <code>DateStyle</code> are rejected with <code>42P17</code>.</li>\n  <li>It cannot reference another generated column or be part of the partition key.</li>\n  <li>If the column is virtual, it cannot use functions or types you created (<code>0A000</code> in PostgreSQL 18). For those, declare it <code>STORED</code>.</li>\n</ul>"
  },
  "c10-10/11:title": {
   "src": "a43c506b5e9b",

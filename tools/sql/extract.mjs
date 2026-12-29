@@ -146,7 +146,11 @@ function example(el) {
   };
 }
 
+// O número sai da ordem no capítulo, não do HTML: um exercício novo no meio renumera os de baixo.
+const exerciseCount = new Map();
+
 function exercise(el, chapter) {
+  exerciseCount.set(chapter, (exerciseCount.get(chapter) ?? 0) + 1);
   const get = (c) => { const n = byClass(el, c); return n ? codeText(n) : ''; };
   const tpl = (c) => find(el, (n) => n.tag === 'template' && hasClass(n, c));
   const hintsTpl = tpl('x-hints');
@@ -156,7 +160,7 @@ function exercise(el, chapter) {
   return {
     type: 'exercise',
     id: el.attrs.id,
-    num: clean(textOf(byClass(el, 'x-ex-num'))),
+    num: `Exercício ${exerciseCount.get(chapter)}`,
     title: clean(textOf(byClass(el, 'x-ex-title'))),
     level: Number(el.attrs['data-level'] || 1),
     check: el.attrs['data-check'] || 'result',

@@ -121,5 +121,95 @@
   "accepts": [
    "WITH RECURSIVE sub AS (\n  SELECT id FROM categorias WHERE id = 1\n  UNION ALL\n  SELECT c.id FROM categorias c LEFT JOIN sub s ON c.pai_id = s.id\n)\nSELECT * FROM sub;"
   ]
+ },
+ "c07-e33": {
+  "cases": [
+   {
+    "pt": "com um cliente que faz o primeiro pedido",
+    "en": "with a customer who places a first order",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES (9001, 23, '2025-12-30 12:00-03', 'pago');",
+    "verify": "SELECT id, nome, pedidos, ultimo FROM resumo_clientes ORDER BY id;"
+   }
+  ],
+  "rejects": [
+   "CREATE VIEW resumo_clientes AS SELECT c.id, c.nome, t.n AS pedidos, t.ultimo FROM clientes c LEFT JOIN (SELECT cliente_id, count(*) AS n, max(criado_em) AS ultimo FROM pedidos GROUP BY cliente_id) t ON t.cliente_id = c.id;",
+   "CREATE VIEW resumo_clientes AS SELECT c.id, c.nome, t.n AS pedidos, t.ultimo FROM clientes c JOIN (SELECT cliente_id, count(*) AS n, max(criado_em) AS ultimo FROM pedidos GROUP BY cliente_id) t ON t.cliente_id = c.id;",
+   "CREATE VIEW resumo_clientes AS SELECT c.id, c.nome, count(*) AS pedidos, max(p.criado_em) AS ultimo FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id, c.nome;",
+   "CREATE VIEW resumo_clientes AS SELECT c.id, c.nome, t.n AS pedidos, t.ultimo FROM clientes c CROSS JOIN LATERAL (SELECT count(*) AS n, max(criado_em) AS ultimo FROM pedidos p WHERE p.cliente_id = c.id) t;"
+  ],
+  "accepts": [
+   "CREATE VIEW resumo_clientes AS SELECT c.id, c.nome, count(p.id) AS pedidos, max(p.criado_em) AS ultimo FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id;",
+   "CREATE VIEW resumo_clientes AS WITH t AS (SELECT cliente_id, count(*) AS n, max(criado_em) AS ultimo FROM pedidos GROUP BY cliente_id) SELECT c.id, c.nome, CASE WHEN t.n IS NULL THEN 0 ELSE t.n END AS pedidos, t.ultimo FROM t RIGHT JOIN clientes c ON c.id = t.cliente_id;"
+  ]
+ },
+ "c07-e34": {
+  "cases": [
+   {
+    "pt": "quando o usuário 42 e o cliente 7 também são do Amazonas",
+    "en": "when user 42 and customer 7 are also from Amazonas",
+    "setup": "UPDATE clientes SET uf = 'AM' WHERE id = 7;\nINSERT INTO clientes (id, nome, email, cidade, uf, criado_em) VALUES (42, 'Zoe Prado', 'zoe.prado@example.com', 'Manaus', 'AM', '2025-06-01');",
+    "verify": "SELECT id, usuario_id, tipo FROM eventos_vigiados ORDER BY id;"
+   }
+  ],
+  "rejects": [
+   "CREATE VIEW eventos_vigiados AS SELECT id, usuario_id, tipo FROM eventos WHERE usuario_id = 42 UNION ALL SELECT e.id, e.usuario_id, e.tipo FROM eventos e WHERE EXISTS (SELECT 1 FROM clientes c WHERE c.id = e.usuario_id AND c.uf = 'AM');",
+   "CREATE VIEW eventos_vigiados AS SELECT e.id, e.usuario_id, e.tipo FROM eventos e WHERE e.usuario_id = 42 OR e.usuario_id IN (SELECT id FROM clientes WHERE uf = 'AM');",
+   "CREATE VIEW eventos_vigiados AS SELECT id, usuario_id, tipo FROM eventos WHERE usuario_id IN (16, 42);"
+  ],
+  "accepts": [
+   "CREATE VIEW eventos_vigiados AS SELECT e.id, e.usuario_id, e.tipo FROM eventos e JOIN clientes c ON c.id = e.usuario_id AND c.uf = 'AM' UNION SELECT id, usuario_id, tipo FROM eventos WHERE usuario_id = 42;",
+   "CREATE VIEW eventos_vigiados AS SELECT id, usuario_id, tipo FROM eventos WHERE usuario_id = ANY (ARRAY(SELECT id FROM clientes WHERE uf = 'AM') || 42);"
+  ]
+ },
+ "c07-e35": {
+  "cases": [
+   {
+    "pt": "somando a comparação inteira",
+    "en": "adding up the whole comparison",
+    "verify": "SELECT count(*) AS meses, sum(usuario_7) AS usuario_7, sum(usuario_42) AS usuario_42 FROM comparacao;"
+   }
+  ],
+  "rejects": [
+   "CREATE VIEW comparacao AS WITH mensal AS MATERIALIZED (SELECT usuario_id, date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos GROUP BY 1, 2) SELECT a.mes, a.total AS usuario_7, b.total AS usuario_42 FROM mensal a JOIN mensal b ON b.mes = a.mes WHERE a.usuario_id = 7 AND b.usuario_id = 42;",
+   "CREATE VIEW comparacao AS WITH mensal AS (SELECT usuario_id, date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id IN (7, 42) GROUP BY 1, 2) SELECT a.mes, a.total AS usuario_7, b.total AS usuario_42 FROM mensal a JOIN mensal b ON b.mes = a.mes WHERE a.usuario_id = 7 AND b.usuario_id = 42;"
+  ],
+  "accepts": [
+   "CREATE VIEW comparacao AS WITH a AS (SELECT date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id = 7 GROUP BY 1), b AS (SELECT date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id = 42 GROUP BY 1) SELECT mes, a.total AS usuario_7, b.total AS usuario_42 FROM a JOIN b USING (mes);"
+  ]
+ },
+ "c07-e36": {
+  "cases": [
+   {
+    "pt": "com categorias novas em vários níveis",
+    "en": "with new categories at several levels",
+    "setup": "INSERT INTO categorias (id, nome, pai_id) VALUES (90, 'Banho', 7), (91, 'Toalhas', 90), (92, 'Acessórios', 3), (93, 'Automotivo', NULL);"
+   }
+  ],
+  "rejects": [
+   "WITH RECURSIVE arvore AS (SELECT id, nome, 1 AS nivel FROM categorias WHERE pai_id IS NULL UNION ALL SELECT c.id, c.nome, a.nivel + 1 FROM categorias c JOIN arvore a ON c.pai_id = a.id) SELECT nivel, nome FROM arvore ORDER BY nivel, nome;",
+   "WITH RECURSIVE arvore AS (SELECT id, nome, 1 AS nivel FROM categorias WHERE pai_id IS NULL UNION ALL SELECT c.id, c.nome, a.nivel + 1 FROM categorias c JOIN arvore a ON c.pai_id = a.id) SEARCH BREADTH FIRST BY nome SET ordem SELECT nivel, nome FROM arvore ORDER BY ordem;",
+   "WITH RECURSIVE arvore AS (SELECT id, nome, 1 AS nivel FROM categorias WHERE pai_id IS NULL UNION ALL SELECT c.id, c.nome, a.nivel + 1 FROM categorias c JOIN arvore a ON c.pai_id = a.id) SEARCH DEPTH FIRST BY id SET ordem SELECT nivel, nome FROM arvore ORDER BY ordem;"
+  ],
+  "accepts": [
+   "WITH RECURSIVE arvore AS (SELECT id, nome, 1 AS nivel, ARRAY[nome] AS caminho FROM categorias WHERE pai_id IS NULL UNION ALL SELECT c.id, c.nome, a.nivel + 1, a.caminho || c.nome FROM categorias c JOIN arvore a ON c.pai_id = a.id) SELECT nivel, nome FROM arvore ORDER BY caminho;",
+   "WITH RECURSIVE arvore AS (SELECT id, nome, ARRAY[nome] AS caminho FROM categorias WHERE pai_id IS NULL UNION ALL SELECT c.id, c.nome, a.caminho || c.nome FROM categorias c JOIN arvore a ON c.pai_id = a.id) SELECT cardinality(caminho) AS nivel, nome FROM arvore ORDER BY caminho;"
+  ]
+ },
+ "c07-e37": {
+  "cases": [
+   {
+    "pt": "com um ciclo de três pacotes",
+    "en": "with a cycle of three packages",
+    "setup": "INSERT INTO dependencias (pacote, depende_de) VALUES ('net', 'web');"
+   }
+  ],
+  "rejects": [
+   "SELECT a.pacote AS de, a.depende_de AS para FROM dependencias a JOIN dependencias b ON b.pacote = a.depende_de AND b.depende_de = a.pacote;",
+   "WITH RECURSIVE d(de, para) AS (SELECT pacote, depende_de FROM dependencias WHERE pacote = 'app' UNION SELECT x.pacote, x.depende_de FROM d JOIN dependencias x ON x.pacote = d.para) SELECT de, para FROM d;",
+   "WITH RECURSIVE d(de, para) AS (SELECT NULL::text, 'app' UNION ALL SELECT x.pacote, x.depende_de FROM d JOIN dependencias x ON x.pacote = d.para) CYCLE para SET em_ciclo USING caminho SELECT de, para FROM d WHERE em_ciclo;"
+  ],
+  "accepts": [
+   "WITH RECURSIVE d(de, para, caminho) AS (SELECT NULL::text, 'app', ARRAY['app'] UNION ALL SELECT x.pacote, x.depende_de, d.caminho || x.depende_de FROM d JOIN dependencias x ON x.pacote = d.para WHERE cardinality(array_positions(d.caminho, d.para)) = 1) SELECT DISTINCT de, para FROM d WHERE cardinality(array_positions(caminho, para)) = 2;"
+  ]
  }
 }

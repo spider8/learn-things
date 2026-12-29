@@ -339,3 +339,17 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `::date` direto passava como se o fuso estivesse no código.
 - **Bloco novo no meio de uma seção desloca as traduções dela.** A chave leva a posição do bloco
   (`c25-10/16`): renumere as seguintes no `cNN.json` antes do `build`, senão todas aparecem como mudadas.
+- **O SVG do `guide.html` já foi corrigido pelo `native.mjs`, e o original não.** Um `find` copiado do original
+  não casa. Regra: `svgFigure(rótulo)` para trocar uma figura, e conferir em `native.mjs` se o trecho foi mexido.
+- **`expect: "Index Scan"` num plano recusa `Index Only Scan`.** E a palavra SubPlan nunca aparece nas linhas que a
+  correção lê (`guideLines`). Para exigir que a subconsulta vire join, peça o nó do join (`Hash Join`).
+- **Exercício novo no meio do capítulo muda o número dos seguintes, não o id.** O progresso vai pelo id; as frases que
+  citam “Exercício N” precisam ser conferidas nas duas línguas.
+- **`FigureSteps(tallest:)` desenha o passo mais alto junto, e o `matchedGeometryEffect` acha dois donos.** Regra:
+  posição calculada (`.position`) quando a peça anda entre passos.
+- **Um `BEGIN` no meio de um envio com vários comandos engole os anteriores.** O `ROLLBACK` desfaz também o que veio
+  antes dele no mesmo envio. Regra: preparo e transação em duas chamadas de `execNow`.
+- **`lang.cents` recebe centavos.** Um preço em reais sai cem vezes menor, sem erro nenhum.
+- **`MERGE` com uma cláusula inalcançável é recusado com `42601`.** Um `WHEN MATCHED` sem condição antes de outro não é
+  ignorado: o comando nem roda.
+- **A soma dos exercícios do guia está fixa em `ContentTests.guideLoads`.** Quem junta duas frentes soma os dois aumentos.

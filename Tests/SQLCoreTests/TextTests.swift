@@ -85,7 +85,7 @@ import LearnCore
         let g = try Guide.load(from: dir)
         #expect(g.chapters.count == 33)
         #expect(g.parts.count == 8)
-        #expect(g.chapters.reduce(0) { $0 + $1.exercises.count } == 734)
+        #expect(g.chapters.reduce(0) { $0 + $1.exercises.count } == 742)
         #expect(g.section(id: "c04-3")?.section.title.hasPrefix("WHERE") == true)
     }
 

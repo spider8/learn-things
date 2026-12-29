@@ -191,142 +191,202 @@
   "src": "4d72d0058821",
   "en": "<p>The node shows up as <code>SubPlan 1</code>, hanging off the scan of <code>clientes</code>, and the detail that matters is <code>loops=30</code>: the subquery ran 30 times, once per customer, each time reading <code>pedidos</code>. With 30 customers and 240 orders this is nothing. With 1 million customers and a subquery without an index, it is a quadratic disaster. With an index, it can be perfectly acceptable: each execution becomes a point lookup.</p>"
  },
- "c07-2/5:title": {
+ "c07-2/5:html": {
+  "src": "89754a9e0430",
+  "en": "<p>The figure does the same with five products from two categories: which ones cost more than the average of their own category?</p>"
+ },
+ "c07-2/6:title": {
+  "src": "e9f2299ed995",
+  "en": "How many times the inner query runs"
+ },
+ "c07-2/6:caption": {
+  "src": "8a9ad2948460",
+  "en": "A correlated subquery runs again for each outer row, with that row's value. Without the outer reference, it runs once."
+ },
+ "c07-2/7:title": {
   "src": "18e95bf649c5",
   "en": "Correlated with an index: 100 point lookups"
  },
- "c07-2/6:html": {
+ "c07-2/8:html": {
   "src": "f70eb9aa2c45",
   "en": "<p>The <code>eventos</code> table (created in the chapter setup, 50 thousand rows) has an index on <code>usuario_id</code>. The SubPlan runs 100 times, and each time it uses the index to find the user's rows. The total cost is proportional to 100 lookups, not to 100 × 50 thousand.</p>"
  },
- "c07-2/7:text": {
+ "c07-2/9:text": {
   "src": "a440688c538b",
   "en": "What the planner rewrites, and what it does not"
  },
- "c07-2/8:html": {
+ "c07-2/10:html": {
   "src": "974bd2ea2879",
   "en": "<p>PostgreSQL tries to turn subqueries into joins (<em>sublink pull-up</em>), because joins can use any algorithm (hash, merge, nested loop) in any order. The rule of thumb:</p>"
  },
- "c07-2/9:html": {
+ "c07-2/11:html": {
   "src": "09feca70c243",
   "en": "<ul>\n  <li><code>EXISTS</code> and <code>IN (subquery)</code> in the <code>WHERE</code>, connected by <code>AND</code> at the top level: become a <strong>semi-join</strong>.</li>\n  <li><code>NOT EXISTS</code>: becomes an <strong>anti-join</strong>.</li>\n  <li><code>NOT IN (subquery)</code>: does <strong>not</strong> become an anti-join (because of <code>NULL</code>, as we will see in the next section). It stays a SubPlan, usually in the <em>hashed</em> form.</li>\n  <li>Scalar subqueries (in the <code>SELECT</code> list or compared with <code>=</code>, <code>&gt;</code>…), <code>ALL</code>, and <code>EXISTS</code> inside an <code>OR</code>: stay SubPlans. PostgreSQL does not “decorrelate” scalar subqueries with an aggregate.</li>\n</ul>",
   "allow": "code"
  },
- "c07-2/10:title": {
+ "c07-2/12:title": {
   "src": "cd629e5928f2",
   "en": "EXISTS became a join; the scalar stayed a SubPlan"
  },
- "c07-2/11:html": {
+ "c07-2/13:html": {
   "src": "179f0067c797",
   "en": "<p>In the first plan there is no subquery at all: there is a <code>Hash Join</code> with a <code>HashAggregate</code> over <code>pedidos</code>. The planner turned the semi-join into “join with the distinct <code>cliente_id</code> values of pedidos”, one of the semi-join strategies (<em>unique-ify</em> the inner side and do an ordinary join). In the second, <code>SubPlan 1</code> is still there, re-executed for each row of <code>produtos</code>.</p>"
  },
- "c07-2/12:title": {
+ "c07-2/14:title": {
   "src": "5f3ff81f6edb",
   "en": "EXISTS inside OR: no pull-up"
  },
- "c07-2/13:html": {
+ "c07-2/15:html": {
   "src": "458f29d9eba4",
   "en": "<p>With the <code>OR</code>, the <code>EXISTS</code> cannot become a join (a customer row can get through the other side of the <code>OR</code>). The planner does the best it can: since the correlation is a simple equality, it turns the <code>EXISTS</code> into a membership test against a hash table (<code>hashed SubPlan</code>), built once. If the correlation were more complex, it would be a SubPlan re-executed for each row. When this hurts, rewrite it as a <code>UNION</code> of two queries, each with its own efficient path.</p>"
  },
- "c07-2/14:text": {
+ "c07-2/16:text": {
   "src": "c71de35c84b6",
   "en": "Rewriting the correlated scalar"
  },
- "c07-2/15:html": {
+ "c07-2/17:html": {
   "src": "085760d1834f",
   "en": "<p>For the scalar with an aggregate, you do the decorrelation yourself. Two common forms: aggregate first and then join (one pass over each table), or <code>LATERAL</code> (which is, explicitly, a loop per row, but lets you return several columns at once):</p>"
  },
- "c07-2/16:title": {
+ "c07-2/18:title": {
   "src": "c260da3eb580",
   "en": "Same question, three plans"
  },
- "c07-2/16:sql": {
+ "c07-2/18:sql": {
   "src": "c419f113c1ca",
   "en": "-- 1. Correlated scalar: SubPlan per customer\nEXPLAIN (COSTS OFF)\nSELECT c.id, (SELECT count(*) FROM pedidos p WHERE p.cliente_id = c.id) AS n\nFROM clientes c;\n\n-- 2. LEFT JOIN + GROUP BY: one pass over each table\nEXPLAIN (COSTS OFF)\nSELECT c.id, count(p.id) AS n\nFROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id\nGROUP BY c.id;\n\n-- 3. LATERAL: explicit loop, several columns per iteration\nEXPLAIN (COSTS OFF)\nSELECT c.id, x.n, x.ultimo\nFROM clientes c\nCROSS JOIN LATERAL (SELECT count(*) AS n, max(criado_em) AS ultimo\n                    FROM pedidos p WHERE p.cliente_id = c.id) x;"
  },
- "c07-2/17:html": {
+ "c07-2/19:html": {
   "src": "031a070318e0",
   "en": "<p>Version 2 is the one that scales to large tables without an index: a <code>Hash Right Join</code> and an aggregation. Version 3 shows up as a <code>Nested Loop</code> with the aggregate on the inner side: it is the same strategy as the SubPlan, except that both columns are computed in a single pass (the two scalar subqueries of the first example would read <code>pedidos</code> twice per customer). None is always the best: with an index and few customers in the output (a <code>LIMIT</code>, a selective filter), the loop wins; for reports over the whole table, aggregating first wins.</p>"
  },
- "c07-2/18:label": {
+ "c07-2/20:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c07-2/18:title": {
+ "c07-2/20:title": {
   "src": "6f890b039269",
   "en": "Memoize"
  },
- "c07-2/18/0:html": {
+ "c07-2/20/0:html": {
   "src": "2d216c50354b",
   "en": "<p>Since PostgreSQL 14, a <code>Nested Loop</code> (including one from <code>LATERAL</code>) can get a <code>Memoize</code> node on the inner side: a cache of results per parameter value. If the same <code>cliente_id</code> appears many times on the outer side, the inner side runs only once per distinct value. Look for <code>Memoize</code> with <code>Hits</code> and <code>Misses</code> in <code>EXPLAIN ANALYZE</code> when the outer side has many repeats.</p>"
  },
- "c07-2/19:num": {
+ "c07-2/21:num": {
   "src": "84b7cbb05181",
   "en": "Exercise 4"
  },
- "c07-2/19:title": {
+ "c07-2/21:title": {
   "src": "4cd40a9521aa",
   "en": "Above the average of its own category"
  },
- "c07-2/19:task": {
+ "c07-2/21:task": {
   "src": "6f1a6a480e5c",
   "en": "<p>List <code>nome</code>, <code>categoria_id</code> and <code>preco</code> of the products whose price is <strong>greater than the average price of their own category</strong>. Use a correlated subquery.</p>"
  },
- "c07-2/19:hints/0": {
+ "c07-2/21:hints/0": {
   "src": "2b7e4590a743",
   "en": "Inside the subquery, use another alias for <code>produtos</code> and correlate on the category: <code>q.categoria_id = p.categoria_id</code>."
  },
- "c07-2/19/x0:html": {
+ "c07-2/21/x0:html": {
   "src": "bcaac5b5b16a",
   "en": "<p>Categories with a single product never show up (the price is not greater than its own average). The version without correlation, with a window function, is <code>SELECT … FROM (SELECT *, avg(preco) OVER (PARTITION BY categoria_id) AS m FROM produtos) t WHERE preco &gt; m</code>: a single pass, no SubPlan. We will see window functions in the next chapter.</p>"
  },
- "c07-2/20:num": {
+ "c07-2/22:num": {
   "src": "846513e669a2",
   "en": "Exercise 5"
  },
- "c07-2/20:title": {
+ "c07-2/22:title": {
   "src": "54a93ffc8764",
   "en": "The status of the latest order"
  },
- "c07-2/20:task": {
+ "c07-2/22:task": {
   "src": "b1f6e87ea7ec",
   "en": "<p>For each customer who has orders, show <code>nome</code> and the <code>status</code> of their most recent order (column <code>ultimo_status</code>). If two orders have the same <code>criado_em</code>, the one with the higher <code>id</code> wins. Use a correlated subquery in the <code>SELECT</code> list.</p>"
  },
- "c07-2/20:hints/0": {
+ "c07-2/22:hints/0": {
   "src": "ad31d749bac2",
   "en": "A scalar subquery with <code>ORDER BY criado_em DESC, id DESC LIMIT 1</code> returns exactly one row (or zero)."
  },
- "c07-2/20:hints/1": {
+ "c07-2/22:hints/1": {
   "src": "87ac43daddc5",
   "en": "To exclude customers without orders, use <code>WHERE EXISTS (…)</code> in the outer query."
  },
- "c07-2/20/x0:html": {
+ "c07-2/22/x0:html": {
   "src": "69ada759d49e",
   "en": "<p>Here <code>LIMIT 1</code> is legitimate, because it comes with an <code>ORDER BY</code> that defines which row is “the latest” (with a unique tie-breaker). With the index on <code>pedidos(cliente_id)</code>, each execution of the SubPlan is a point lookup. An index on <code>(cliente_id, criado_em DESC, id DESC)</code> would let each execution read exactly one index entry, without sorting.</p>"
  },
- "c07-2/21:num": {
+ "c07-2/23:num": {
   "src": "a986db88d593",
   "en": "Exercise 6"
  },
- "c07-2/21:title": {
+ "c07-2/23:title": {
   "src": "5c7eb571ba16",
   "en": "Order and share of the customer's total"
  },
- "c07-2/21:task": {
+ "c07-2/23:task": {
   "src": "4826c090a1fe",
   "en": "<p>For the orders of customer 8, show <code>id</code>, the payment amount (<code>valor</code>) and that payment's share of the total the customer paid across all their orders (<code>pct</code>, as a percentage with 1 decimal place). Use only <code>pagamentos</code> and <code>pedidos</code> and a correlated subquery for the total. Orders without a payment do not appear.</p>"
  },
- "c07-2/21:hints/0": {
+ "c07-2/23:hints/0": {
   "src": "1927af0bcb83",
   "en": "Join <code>pedidos</code> and <code>pagamentos</code>; the customer's total is a subquery that sums <code>pagamentos</code> over all of that customer's orders."
  },
- "c07-2/21:hints/1": {
+ "c07-2/23:hints/1": {
   "src": "5fd34722d7ea",
   "en": "Inside the subquery you also need a join: <code>pagamentos pg2 JOIN pedidos p2 ON p2.id = pg2.pedido_id WHERE p2.cliente_id = p.cliente_id</code>."
  },
- "c07-2/21/x0:html": {
+ "c07-2/23/x0:html": {
   "src": "51914a61dee1",
   "en": "<p>The correlation is on <code>p.cliente_id</code>, not on <code>p.id</code>: we want the customer's total, not the order's. With 10 orders, the SubPlan runs 10 times, recomputing the same total. That waste is the argument for the window function version (<code>sum(pg.valor) OVER (PARTITION BY p.cliente_id)</code>), which computes the total once per partition.</p>"
+ },
+ "c07-2/24:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c07-2/24:title": {
+  "src": "14ac092cf52e",
+  "en": "Get the scalars out of SELECT"
+ },
+ "c07-2/24:task": {
+  "src": "8031a4c29b7c",
+  "en": "<p>The view <code>resumo_clientes</code> in the starter code rereads <code>pedidos</code> twice per customer. Rewrite it to read <code>pedidos</code> <strong>only once</strong>, with the same columns (<code>id</code>, <code>nome</code>, <code>pedidos</code>, <code>ultimo</code>) and the same rows: whoever never bought anything is still there, with <code>0</code> and <code>NULL</code>. The check reads the plan of <code>SELECT * FROM resumo_clientes</code> and looks for a <code>Hash Join</code>.</p>"
+ },
+ "c07-2/24:hints/0": {
+  "src": "3018bf43225f",
+  "en": "Compute the count and the latest date for all customers at once, grouping <code>pedidos</code> by <code>cliente_id</code>, and join the result with <code>clientes</code>."
+ },
+ "c07-2/24:hints/1": {
+  "src": "81d79c187aa3",
+  "en": "Customers without orders don't show up in the grouping. Which join keeps them, and what do you do with the count that comes back null?"
+ },
+ "c07-2/24/x0:html": {
+  "src": "b875c9120ba4",
+  "en": "<p>The two subqueries became two columns of the same grouping, and the plan now reads each table once. The <code>coalesce</code> is the part that is easy to forget: the scalar with <code>count(*)</code> returns <code>0</code> for a customer with no orders, because an aggregate without <code>GROUP BY</code> always returns one row; the <code>LEFT JOIN</code> returns <code>NULL</code>, because it found no row at all. <code>LEFT JOIN pedidos … GROUP BY c.id</code> with <code>count(p.id)</code> works too; with <code>count(*)</code>, customers who never bought would show 1. The <code>LATERAL</code> version doesn't pass: it puts the two columns in a single subquery, but it still rereads <code>pedidos</code> for each customer.</p>"
+ },
+ "c07-2/25:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c07-2/25:title": {
+  "src": "05a08acae22c",
+  "en": "Get the EXISTS out of the OR"
+ },
+ "c07-2/25:task": {
+  "src": "2c1ce77bf893",
+  "en": "<p>The view <code>eventos_vigiados</code> puts together the events of user 42 and those of every user who is also a customer from Amazonas (<code>clientes.id = eventos.usuario_id</code>, with <code>uf = 'AM'</code>). The <code>EXISTS</code> is inside an <code>OR</code>, so every query reads all 50 thousand events to keep 100. Rewrite the view with the same columns and the same rows, each event <strong>only once</strong>, so that the plan uses the index <code>eventos_usuario_id_idx</code> and has no <code>Seq Scan</code> on <code>eventos</code>.</p>"
+ },
+ "c07-2/25:hints/0": {
+  "src": "19b6a7d03515",
+  "en": "Write one query for each side of the <code>OR</code>. On its own, each side has a path through the index."
+ },
+ "c07-2/25:hints/1": {
+  "src": "d97bb030a5d6",
+  "en": "One day, user 42 may also be a customer from Amazonas. Which operation puts the two queries together without repeating that user's events?"
+ },
+ "c07-2/25/x0:html": {
+  "src": "fabb087c2fe2",
+  "en": "<p>Alone in the <code>WHERE</code>, the <code>EXISTS</code> is a semi-join again, and the planner starts from the only customer from Amazonas and fetches that customer's events through the index. <code>UNION</code> discards the duplicate of an event that qualifies on both sides. With <code>UNION ALL</code> today's result is the same, and it changes the day user 42 becomes a customer from Amazonas. The swap is safe here because <code>id</code> is among the columns: without a key, <code>UNION</code> would merge different events that have the same values.</p>"
  },
  "c07-3:title": {
   "src": "fd3c242b748a",
@@ -392,209 +452,138 @@
   "en": "SELECT\n  1 IN (1, NULL)                        AS in_achou,         -- true\n  5 IN (1, NULL)                        AS in_nao_achou,     -- NULL, not false\n  5 NOT IN (1, NULL)                    AS not_in,           -- NULL, not true\n  5 > ALL (VALUES (1), (NULL))          AS all_com_null,     -- NULL\n  0 > ALL (VALUES (1), (NULL))          AS all_falso,        -- false: 0 > 1 is already false\n  5 > ALL (SELECT 1 WHERE false)        AS all_vazio,        -- true: vacuous truth\n  EXISTS (SELECT NULL)                  AS exists_null;      -- true: a row exists"
  },
  "c07-3/5:html": {
-  "src": "1254438d7e0d",
-  "en": "<p>Now the effect of this on real data. The question is “which customers have not referred anyone?”. The <code>indicado_por</code> (referred by) column holds <code>NULL</code> for customers who came on their own. Compare:</p>"
+  "src": "53e469c3073b",
+  "en": "<p>The third column is the one that empties reports: a <code>NOT IN (subquery)</code> works until the day the first <code>NULL</code> shows up in the subquery, and from then on it returns nothing, with no error. Chapter 1 shows the case in the shop's data (section 8), and chapter 5 shows that it never becomes an <code>Anti Join</code> either (section 6). Prefer <code>NOT EXISTS</code>. A literal list without nulls, such as <code>status NOT IN ('cancelado', 'pendente')</code>, is safe.</p>",
+  "allow": "code,portuguese,literals"
  },
- "c07-3/6:title": {
-  "src": "e56ba774d3ae",
-  "en": "The NOT IN that returns zero"
- },
- "c07-3/7:html": {
-  "src": "471cfc14afe0",
-  "en": "<p>The first query returns <strong>zero</strong> rows. For any customer who has not referred anyone, <code>id NOT IN (…, NULL, …)</code> gives <code>NULL</code>, and the <code>WHERE</code> discards it. <code>NOT EXISTS</code> does not have this problem: the subquery only looks for rows with <code>x.indicado_por = c.id</code>, and rows with <code>NULL</code> simply do not match.</p>"
- },
- "c07-3/8:label": {
-  "src": "f270bd9cc0b8",
-  "en": "Pitfall"
- },
- "c07-3/8:title": {
-  "src": "a82394263b43",
-  "en": "NOT IN with a subquery is a time bomb"
- },
- "c07-3/8/0:html": {
-  "src": "4b12902c6675",
-  "en": "<p>The query with <code>NOT IN</code> works as long as the subquery's column has no <code>NULL</code>. The day someone inserts a row with <code>NULL</code> there, the report starts coming back empty, with no error. Always prefer <code>NOT EXISTS</code>. If you have to keep <code>NOT IN</code>, filter explicitly: <code>NOT IN (SELECT col FROM t WHERE col IS NOT NULL)</code>. <code>NOT IN</code> with a literal list of non-null constants (<code>status NOT IN ('cancelado', 'pendente')</code>) is safe.</p>"
- },
- "c07-3/9:html": {
-  "src": "b696e5982855",
-  "en": "<p>There is also a difference in the plan. Since <code>NOT IN</code> and <code>NOT EXISTS</code> are not equivalent in the presence of <code>NULL</code>, the planner cannot turn the <code>NOT IN</code> into an anti-join:</p>"
- },
- "c07-3/10:title": {
-  "src": "6cf1b0ef5310",
-  "en": "NOT IN: hashed SubPlan. NOT EXISTS: Anti Join"
- },
- "c07-3/11:html": {
-  "src": "a2b38db4de0d",
-  "en": "<p>The <code>hashed SubPlan</code> builds a hash table with the subquery's result and tests each outer row against it. That works well as long as the hash fits in <code>work_mem</code> × <code>hash_mem_multiplier</code>. If the planner estimates it will not fit, it picks the plain SubPlan, re-executed (and re-read) for each outer row: the <code>NOT IN</code> that was fast in staging turns quadratic in production as the subquery's table grows. The <code>Hash Anti Join</code> knows how to spill to disk in parts (<em>batches</em>).</p>"
- },
- "c07-3/12:text": {
+ "c07-3/6:text": {
   "src": "8250e44e5cf8",
   "en": "IN with a list and = ANY(array)"
  },
- "c07-3/13:html": {
+ "c07-3/7:html": {
   "src": "31a59ea17afc",
   "en": "<p>A literal list in <code>IN</code> is converted to <code>= ANY</code> over an array. This matters in the application: with a driver such as <code>node-postgres</code>, you pass an array as a single parameter (<code>WHERE id = ANY($1)</code>) instead of building <code>IN ($1, $2, …)</code> with a variable number of placeholders (which produces a different prepared plan for each list size).</p>"
  },
- "c07-3/14:title": {
+ "c07-3/8:title": {
   "src": "bd37172da6c9",
   "en": "The list becomes an array"
  },
- "c07-3/14:sql": {
+ "c07-3/8:sql": {
   "src": "d02668339d7d",
   "en": "EXPLAIN (COSTS OFF)\nSELECT * FROM produtos WHERE id IN (1, 2, 3);\n\n-- ANY with other operators, including LIKE\nSELECT id, nome FROM produtos\nWHERE nome LIKE ANY (ARRAY['Notebook%', 'Fone%'])\nORDER BY id;\n\n-- ANY over an array column\nSELECT id, nome, tags FROM produtos\nWHERE 'gamer' = ANY (tags)\nORDER BY id;"
  },
- "c07-3/15:text": {
+ "c07-3/9:text": {
   "src": "f81a1072b379",
   "en": "ALL and the empty set"
  },
- "c07-3/16:html": {
+ "c07-3/10:html": {
   "src": "1301dfa18b48",
   "en": "<p><code>preco &gt; ALL (subquery)</code> means “greater than the maximum”, with two differences from <code>preco &gt; (SELECT max(...))</code>: an empty set gives <code>TRUE</code> (with <code>max</code>, it gives <code>NULL</code>), and a <code>NULL</code> in the set contaminates the result. Choose deliberately.</p>",
   "allow": "code"
  },
- "c07-3/17:title": {
+ "c07-3/11:title": {
   "src": "72434706f283",
   "en": "ALL versus max() on the empty set"
  },
- "c07-3/18:text": {
+ "c07-3/12:text": {
   "src": "eeccb2cded7e",
   "en": "EXISTS ignores the SELECT list"
  },
- "c07-3/19:html": {
+ "c07-3/13:html": {
   "src": "4b0b57b4a22f",
   "en": "<p>In <code>EXISTS</code>, all that matters is whether there is a row. The planner discards the subquery's output list; that is why <code>SELECT 1</code>, <code>SELECT *</code> and <code>SELECT NULL</code> are equivalent, and the example below, which would divide by zero, runs without error:</p>"
  },
- "c07-3/20:title": {
+ "c07-3/14:title": {
   "src": "a2cd278bf3ba",
   "en": "The division by zero that is never evaluated"
  },
- "c07-3/21:label": {
+ "c07-3/15:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c07-3/21:question": {
+ "c07-3/15:question": {
   "src": "0f6dd4bf328b",
   "en": "Table <code>t</code> has a column <code>x</code> with the values 1, 2 and <code>NULL</code>. How many rows does <code>SELECT * FROM generate_series(1, 5) g WHERE g NOT IN (SELECT x FROM t)</code> return?"
  },
- "c07-3/21:why": {
+ "c07-3/15:why": {
   "src": "ef2c4b7c0cfa",
   "en": "<p><code>3 NOT IN (1, 2, NULL)</code> is <code>3 &lt;&gt; 1 AND 3 &lt;&gt; 2 AND 3 &lt;&gt; NULL</code> = <code>true AND true AND NULL</code> = <code>NULL</code>. The <code>WHERE</code> keeps only <code>TRUE</code>. With <code>NOT EXISTS (SELECT 1 FROM t WHERE t.x = g)</code>, the result would be 3, 4 and 5.</p>"
  },
- "c07-3/21:options/C": {
+ "c07-3/15:options/C": {
   "src": "b5e425ff966b",
   "en": "0: for 3, 4 and 5 the condition gives <code>NULL</code>, and for 1 and 2 it gives <code>false</code>."
  },
- "c07-3/21:options/A": {
+ "c07-3/15:options/A": {
   "src": "2d9d18308e34",
   "en": "3: the values 3, 4 and 5."
  },
- "c07-3/21:options/B": {
+ "c07-3/15:options/B": {
   "src": "ccbf4eb5400b",
   "en": "5: the <code>NULL</code> is ignored and nothing is excluded."
  },
- "c07-3/21:options/D": {
+ "c07-3/15:options/D": {
   "src": "bb43e842e645",
   "en": "Error: you cannot compare with <code>NULL</code> in <code>NOT IN</code>."
  },
- "c07-3/22:num": {
-  "src": "f2a01a932e34",
-  "en": "Exercise 7"
- },
- "c07-3/22:title": {
-  "src": "5b8b6102a45a",
-  "en": "Customers who never wrote a review"
- },
- "c07-3/22:task": {
-  "src": "482d07abb39e",
-  "en": "<p>List <code>id</code> and <code>nome</code> of the customers who have <strong>never</strong> written a review.</p>"
- },
- "c07-3/22:hints/0": {
-  "src": "f2b62a8f1681",
-  "en": "Anti-join: <code>NOT EXISTS</code> correlated on <code>a.cliente_id = c.id</code>."
- },
- "c07-3/22/x0:html": {
-  "src": "422df4de5b55",
-  "en": "<p>Here <code>NOT IN (SELECT cliente_id FROM avaliacoes)</code> would give the same result, because <code>avaliacoes.cliente_id</code> is <code>NOT NULL</code>. Even so, <code>NOT EXISTS</code> is the right choice: the plan becomes an <code>Anti Join</code>, and the query does not break if the column ever becomes nullable. A third form, <code>LEFT JOIN avaliacoes a … WHERE a.id IS NULL</code>, also becomes an anti-join in the plan.</p>"
- },
- "c07-3/23:num": {
-  "src": "31d774355b16",
-  "en": "Exercise 8"
- },
- "c07-3/23:title": {
-  "src": "95e5a033a4a0",
-  "en": "Who has not referred anyone"
- },
- "c07-3/23:task": {
-  "src": "10296beb0353",
-  "en": "<p>List <code>id</code> and <code>nome</code> of the customers who have not referred any other customer. The starter code uses <code>NOT IN</code> and returns zero rows. Fix it.</p>"
- },
- "c07-3/23:hints/0": {
-  "src": "c67d835d8562",
-  "en": "The <code>indicado_por</code> column has <code>NULL</code>s. Either you filter out the nulls inside the subquery, or you switch to <code>NOT EXISTS</code>."
- },
- "c07-3/23/x0:html": {
-  "src": "0eb2a3782c55",
-  "en": "<p>Both fixes give the same result: <code>NOT EXISTS</code>, or <code>NOT IN (SELECT indicado_por FROM clientes WHERE indicado_por IS NOT NULL)</code>. The first is better for two reasons: it is immune to <code>NULL</code> by construction, and the planner turns it into an <code>Anti Join</code>. Run <code>EXPLAIN</code> on both to see the difference.</p>"
- },
- "c07-3/24:num": {
+ "c07-3/16:num": {
   "src": "8d6060ede114",
   "en": "Exercise 9"
  },
- "c07-3/24:title": {
+ "c07-3/16:title": {
+  "src": "5b8b6102a45a",
+  "en": "Customers who never wrote a review"
+ },
+ "c07-3/16:task": {
+  "src": "482d07abb39e",
+  "en": "<p>List <code>id</code> and <code>nome</code> of the customers who have <strong>never</strong> written a review.</p>"
+ },
+ "c07-3/16:hints/0": {
+  "src": "f2b62a8f1681",
+  "en": "Anti-join: <code>NOT EXISTS</code> correlated on <code>a.cliente_id = c.id</code>."
+ },
+ "c07-3/16/x0:html": {
+  "src": "422df4de5b55",
+  "en": "<p>Here <code>NOT IN (SELECT cliente_id FROM avaliacoes)</code> would give the same result, because <code>avaliacoes.cliente_id</code> is <code>NOT NULL</code>. Even so, <code>NOT EXISTS</code> is the right choice: the plan becomes an <code>Anti Join</code>, and the query does not break if the column ever becomes nullable. A third form, <code>LEFT JOIN avaliacoes a … WHERE a.id IS NULL</code>, also becomes an anti-join in the plan.</p>"
+ },
+ "c07-3/17:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c07-3/17:title": {
   "src": "331004a9ef6d",
   "en": "Pricier than everything in Áudio",
   "allow": "portuguese"
  },
- "c07-3/24:task": {
+ "c07-3/17:task": {
   "src": "672371890b94",
   "en": "<p>List <code>nome</code> and <code>preco</code> of the products that are more expensive than <strong>all</strong> products in the Áudio category (<code>categoria_id = 6</code>). Use <code>ALL</code>.</p>",
   "allow": "portuguese"
  },
- "c07-3/24/x0:html": {
+ "c07-3/17/x0:html": {
   "src": "0648ef8b0c85",
   "en": "<p>It is equivalent to <code>preco &gt; (SELECT max(preco) …)</code> as long as the category has products and no null price. If category 6 became empty, the <code>ALL</code> form would return the whole catalog (vacuous truth) and the <code>max</code> form would return nothing. In the plan, <code>ALL</code> shows up as a filter <code>ALL (preco &gt; (SubPlan 1).col1)</code> over a materialized SubPlan.</p>"
  },
- "c07-3/25:num": {
-  "src": "92ca2f1402eb",
-  "en": "Exercise 10"
- },
- "c07-3/25:title": {
-  "src": "516fed248f23",
-  "en": "A view the planner can optimize"
- },
- "c07-3/25:task": {
-  "src": "ada7ffff0339",
-  "en": "<p>Create the view <code>clientes_sem_pedido</code> (columns <code>id</code>, <code>nome</code>) with the customers who have never placed an order, written so that the planner can turn it into an <strong>anti-join</strong>. The check runs <code>EXPLAIN</code> on <code>SELECT * FROM clientes_sem_pedido</code> and looks for a join node (<code>Hash Join</code>; in text <code>EXPLAIN</code> it shows up as <code>Hash Anti Join</code>) instead of a SubPlan.</p>"
- },
- "c07-3/25:hints/0": {
-  "src": "5237e2f83d9b",
-  "en": "With <code>NOT IN</code> the plan shows a <code>hashed SubPlan</code>. Which form does the planner convert into an anti-join?"
- },
- "c07-3/25/x0:html": {
-  "src": "84a6635951e3",
-  "en": "<p>Views are expanded into the query text before planning, so the way you write the view decides the plans of everyone who uses it. <code>LEFT JOIN pedidos p ON … WHERE p.id IS NULL</code> also passes: the planner recognizes the pattern and converts it into an anti-join.</p>"
- },
- "c07-3/26:num": {
+ "c07-3/18:num": {
   "src": "1cea257ee243",
   "en": "Exercise 11"
  },
- "c07-3/26:title": {
+ "c07-3/18:title": {
   "src": "09c20991b70b",
   "en": "Customers present in every quarter"
  },
- "c07-3/26:task": {
+ "c07-3/18:task": {
   "src": "1f41c2ac42c4",
   "en": "<p>List <code>id</code> and <code>nome</code> of the customers who placed at least one order (of any status) in <strong>each</strong> of the four quarters of 2025. Try to solve it with <em>relational division</em>: “there is no quarter in which there is no order from the customer”.</p>"
  },
- "c07-3/26:hints/0": {
+ "c07-3/18:hints/0": {
   "src": "d83b2a7eb57d",
   "en": "Generate the quarters with <code>generate_series(1, 4) AS q</code> and compare with <code>extract(quarter FROM p.criado_em)</code>."
  },
- "c07-3/26:hints/1": {
+ "c07-3/18:hints/1": {
   "src": "668e140920ba",
   "en": "Double <code>NOT EXISTS</code>: <code>NOT EXISTS (SELECT 1 FROM generate_series(1,4) q WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND extract(year FROM p.criado_em) = 2025 AND extract(quarter FROM p.criado_em) = q))</code>."
  },
- "c07-3/26/x0:html": {
+ "c07-3/18/x0:html": {
   "src": "25e58331a40d",
   "en": "<p>Relational division (“customers who bought <em>all</em> the X”) has no operator of its own in SQL. The double <code>NOT EXISTS</code> is the literal translation of the logic “for every quarter, there is an order”. The counting alternative is shorter: <code>GROUP BY cliente_id HAVING count(DISTINCT extract(quarter FROM criado_em)) = 4</code>. Both forms need to filter the year: in the <code>WHERE</code> of the counting version, or in the innermost subquery of the <code>NOT EXISTS</code> one. Today all orders are from 2025, but without the filter an order from 2024 would fill in a missing quarter.</p>"
  },
@@ -647,97 +636,44 @@
   "en": "Aggregate before joining: the fan-out bug"
  },
  "c07-4/8:html": {
-  "src": "8b388fe33ad3",
-  "en": "<p>The most important use of derived tables in reports is avoiding row multiplication. An order has several items and one payment. When you join the order with its items <em>and</em> with its payments, each payment repeats once per item, and the sum of payments comes out multiplied:</p>"
+  "src": "6fdaba54d032",
+  "en": "<p>The most important use of derived tables in reports is to avoid multiplying rows. Joining an order with its items <em>and</em> with its payments repeats each payment once per item, and the sum comes out wrong; chapter 5 works through the numbers (section 5). The fix is one derived table for each side, reducing it to the join's granularity <em>before</em> joining:</p>"
  },
  "c07-4/9:title": {
-  "src": "b4aa3f1f2ed3",
-  "en": "Fan-out: the amount paid comes out multiplied"
- },
- "c07-4/9:sql": {
-  "src": "b905555217fd",
-  "en": "SELECT p.id,\n       sum(i.quantidade * i.preco_unitario) AS total_itens,\n       sum(pg.valor)                        AS total_pago   -- wrong\nFROM pedidos p\nJOIN itens_pedido i ON i.pedido_id = p.id\nJOIN pagamentos pg  ON pg.pedido_id = p.id\nWHERE p.cliente_id = 1\nGROUP BY p.id\nORDER BY p.id;"
- },
- "c07-4/10:html": {
-  "src": "4c4a9bcc7c41",
-  "en": "<p>Note that <code>total_pago</code> is an exact multiple of <code>total_itens</code> for orders with more than one item: the payment was added once per item. The fix is to reduce each side to the join's granularity <em>before</em> joining:</p>"
- },
- "c07-4/11:title": {
   "src": "c317e5a580bd",
   "en": "Each side aggregated at its own granularity"
  },
- "c07-4/12:label": {
-  "src": "f270bd9cc0b8",
-  "en": "Pitfall"
- },
- "c07-4/12:title": {
-  "src": "2c853ea651bc",
-  "en": "DISTINCT does not fix fan-out"
- },
- "c07-4/12/0:html": {
-  "src": "a47453c36648",
-  "en": "<p>The “fix” <code>sum(DISTINCT pg.valor)</code> seems to work until two different payments have the same amount: then one of them drops out of the sum. If a join multiplies rows, aggregate first; do not try to deduplicate afterward.</p>"
- },
- "c07-4/13:text": {
+ "c07-4/10:text": {
   "src": "fc7d433b971a",
   "en": "LATERAL: the derived table that sees the row on its left"
  },
- "c07-4/14:html": {
-  "src": "fb8a26105674",
-  "en": "<p>An ordinary derived table cannot reference other tables in the same <code>FROM</code>. With <code>LATERAL</code>, it can: it is evaluated for each row of the tables to its left. It is the natural tool for “the first N of each group” with <code>ORDER BY … LIMIT</code>, and for returning several columns from a correlated subquery at once:</p>"
+ "c07-4/11:html": {
+  "src": "ce303360f958",
+  "en": "<p>An ordinary derived table cannot reference other tables in the same <code>FROM</code>. With <code>LATERAL</code>, it can: it is evaluated for each row of the tables to its left, like the correlated subquery of section 2, except that it can return several rows and several columns. It is the way to ask for “the first N of each group”, and chapter 5 follows it row by row (section 8).</p>"
  },
- "c07-4/15:title": {
-  "src": "784393cf3f86",
-  "en": "The two most recent orders of a few customers"
- },
- "c07-4/16:html": {
-  "src": "b0845428f9ea",
-  "en": "<p><code>CROSS JOIN LATERAL</code> discards customers for whom the subquery returns nothing (like an inner join). To keep them, use <code>LEFT JOIN LATERAL (…) ult ON true</code>.</p>"
- },
- "c07-4/17:num": {
+ "c07-4/12:num": {
   "src": "2d52d196a987",
   "en": "Exercise 12"
  },
- "c07-4/17:title": {
+ "c07-4/12:title": {
   "src": "94764f5ea69e",
   "en": "Items and payments per customer, without fan-out"
  },
- "c07-4/17:task": {
+ "c07-4/12:task": {
   "src": "a7ad3ee5d035",
   "en": "<p>For each customer, <strong>including those who never bought anything</strong>, show <code>cliente_id</code>, the item total across all their orders (<code>total_itens</code>, the sum of <code>quantidade * preco_unitario</code>) and the total paid (<code>total_pago</code>, the sum of <code>pagamentos.valor</code>, counting every payment, with or without <code>pago_em</code>). Customers without orders appear with both totals null (which is what the <code>LEFT JOIN</code> naturally produces).</p>"
  },
- "c07-4/17:hints/0": {
+ "c07-4/12:hints/0": {
   "src": "15a0df33bd39",
   "en": "Aggregate items per customer in one derived table and payments per customer in another; only then join each one to <code>clientes</code>."
  },
- "c07-4/17:hints/1": {
+ "c07-4/12:hints/1": {
   "src": "59fd53e57587",
   "en": "To get to the customer, each derived table needs to join with <code>pedidos</code>: <code>FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id GROUP BY p.cliente_id</code>."
  },
- "c07-4/17/x0:html": {
+ "c07-4/12/x0:html": {
   "src": "a78e514f9d90",
   "en": "<p>Joining everything in a single <code>FROM</code> and grouping by customer would multiply the payments by the number of items in each order. By aggregating each side at the “customer” granularity before the join, the relationship becomes 1:1 and nothing is multiplied. The same technique, with named CTEs in place of the derived tables, is more readable; that is the subject of the next section.</p>"
- },
- "c07-4/18:num": {
-  "src": "644f4852b1bb",
-  "en": "Exercise 13"
- },
- "c07-4/18:title": {
-  "src": "3dce6e57f952",
-  "en": "The two most expensive in each category"
- },
- "c07-4/18:task": {
-  "src": "a4b6485ff684",
-  "en": "<p>For each category that has products, list the <strong>two</strong> most expensive products: columns <code>categoria</code> (the category name), <code>produto</code> (the product name) and <code>preco</code>. Break ties between equal prices by the lowest product <code>id</code>. Use <code>LATERAL</code>.</p>"
- },
- "c07-4/18:hints/0": {
-  "src": "cd4c4c2917af",
-  "en": "Start from <code>categorias</code> and use <code>CROSS JOIN LATERAL (SELECT … FROM produtos p WHERE p.categoria_id = c.id ORDER BY … LIMIT 2)</code>."
- },
- "c07-4/18/x0:html": {
-  "src": "607215b13a41",
-  "en": "<p>Categories without direct products (Casa, Livros and Computadores) disappear because of the <code>CROSS JOIN</code>, which is what was asked; Eletrônicos shows up with a single row, because it has only the Kindle. With the index on <code>produtos(categoria_id)</code> and many categories, each iteration is a point lookup. The version with <code>row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id)</code> and the filter <code>rn &lt;= 2</code> reads the whole table once; choose based on volume and indexes.</p>",
-  "allow": "portuguese"
  },
  "c07-5:title": {
   "src": "597159178f15",
@@ -768,179 +704,211 @@
   "en": "<p>Since 12, a CTE that is non-recursive, side-effect free (no <code>INSERT/UPDATE/DELETE</code>, no volatile functions) and referenced <strong>only once</strong> is <em>inlined</em>: treated as a subquery in <code>FROM</code>, and optimized together with the rest. You control this explicitly with <code>AS MATERIALIZED</code> and <code>AS NOT MATERIALIZED</code>.</p>"
  },
  "c07-5/6:title": {
+  "src": "ef67906e84f8",
+  "en": "The filter before or after the CTE"
+ },
+ "c07-5/6:caption": {
+  "src": "151f7fe2ace5",
+  "en": "A CTE used once dissolves into the query, and the filter moves down. Used twice, or with <code>MATERIALIZED</code>, it becomes a fence: everything is computed before filtering."
+ },
+ "c07-5/7:title": {
   "src": "ca5d1d4861c9",
   "en": "The same CTE, inlined and materialized"
  },
- "c07-5/6:sql": {
+ "c07-5/7:sql": {
   "src": "3301624ba5ce",
   "en": "-- Inlined (default): the filter reaches the table and the index is used\nEXPLAIN (COSTS OFF)\nWITH e AS (SELECT * FROM eventos)\nSELECT * FROM e WHERE usuario_id = 42;\n\n-- Materialized: the whole CTE is computed, then filtered\nEXPLAIN (COSTS OFF)\nWITH e AS MATERIALIZED (SELECT * FROM eventos)\nSELECT * FROM e WHERE usuario_id = 42;"
  },
- "c07-5/7:html": {
+ "c07-5/8:html": {
   "src": "42bb78c63f71",
   "en": "<p>In the first plan there is no CTE at all: there is an index access on <code>eventos_usuario_id_idx</code>. In the second, <code>CTE e</code> (a <code>Seq Scan</code> over the whole table) and a <code>CTE Scan on e</code> with the filter show up. With <code>ANALYZE</code> the difference becomes concrete:</p>"
  },
- "c07-5/8:title": {
+ "c07-5/9:title": {
   "src": "e98dc364f43a",
   "en": "The real cost of the fence"
  },
- "c07-5/9:html": {
+ "c07-5/10:html": {
   "src": "78a12ed16af4",
   "en": "<p>In the materialized version, look for three things: <code>Rows Removed by Filter</code> on the <code>CTE Scan</code> (almost the whole table was read and discarded), the <code>Storage</code> line (PostgreSQL 18 shows where the CTE's result was stored and how much space it took; above <code>work_mem</code> it goes to disk) and the <code>Buffers</code> (every page of the table). In the inlined version, a few buffers and only the user's rows.</p>"
  },
- "c07-5/10:text": {
+ "c07-5/11:text": {
   "src": "58d1fdca5a66",
   "en": "When the CTE is materialized without you asking"
  },
- "c07-5/11:html": {
+ "c07-5/12:html": {
   "src": "accbb94974dd",
   "en": "<p>A CTE referenced two or more times is materialized by default: PostgreSQL computes it once and reads the result at each reference. That is usually good (it avoids recomputing), but it keeps filters specific to each reference from getting into the CTE. <code>NOT MATERIALIZED</code> forces inlining, and each reference becomes an independent copy:</p>"
  },
- "c07-5/12:title": {
+ "c07-5/13:title": {
   "src": "1ef356d1e77e",
   "en": "Two references: materialized vs. duplicated"
  },
- "c07-5/12:sql": {
+ "c07-5/13:sql": {
   "src": "d08bf48c5264",
   "en": "-- Default: computed once (CTE t), read twice (CTE Scan on t a / b)\nEXPLAIN (COSTS OFF)\nWITH t AS (SELECT usuario_id, count(*) AS n FROM eventos GROUP BY usuario_id)\nSELECT * FROM t a JOIN t b ON b.usuario_id = a.usuario_id + 1\nWHERE a.n > 25;\n\n-- NOT MATERIALIZED: two full aggregations, but the filter n > 25 got into one of them\nEXPLAIN (COSTS OFF)\nWITH t AS NOT MATERIALIZED (SELECT usuario_id, count(*) AS n FROM eventos GROUP BY usuario_id)\nSELECT * FROM t a JOIN t b ON b.usuario_id = a.usuario_id + 1\nWHERE a.n > 25;"
  },
- "c07-5/13:html": {
+ "c07-5/14:html": {
   "src": "7d1b5c80f125",
   "en": "<p>In the inlined version, note the <code>Filter: (count(*) &gt; 25)</code> inside one of the <code>HashAggregate</code> nodes: the filter became a <code>HAVING</code>. And note the cost: <code>eventos</code> is read and aggregated twice. Which version wins depends on how much computing the CTE costs versus how much the filter saves.</p>"
  },
- "c07-5/14:html": {
+ "c07-5/15:html": {
   "src": "4354dc1c3e32",
   "en": "<p>CTEs with volatile functions (<code>random()</code>, <code>nextval()</code>, <code>clock_timestamp()</code>) are never inlined either: the result has to be computed once, so that every read sees the same values.</p>"
  },
- "c07-5/15:title": {
+ "c07-5/16:title": {
   "src": "3109b6be59f8",
   "en": "Volatile: always materialized"
  },
- "c07-5/16:text": {
+ "c07-5/17:text": {
   "src": "2969ab9c38c1",
   "en": "When materializing helps"
  },
- "c07-5/17:html": {
+ "c07-5/18:html": {
   "src": "aaac2dead8b2",
   "en": "<p>Inlining replaces references to the subquery's columns with the expressions that define them. If a column computed by an expensive function is used several times outside, the function can be evaluated several times per row. The example creates a function that emits a notice each time it is called:</p>"
  },
- "c07-5/18:title": {
+ "c07-5/19:title": {
   "src": "54a89cc26df3",
   "en": "How many times does the function run?"
  },
- "c07-5/18:sql": {
+ "c07-5/19:sql": {
   "src": "3db76ba7dc44",
   "en": "CREATE FUNCTION lento(x int) RETURNS int\nLANGUAGE plpgsql STABLE AS $$\nBEGIN\n  RAISE NOTICE 'lento(%) called', x;\n  RETURN x * 2;\nEND $$;\n\n-- Flattened subquery: y appears in three places, lento() runs three times per row\nSELECT id, y, y + 1 AS y_mais_1\nFROM (SELECT id, lento(id) AS y FROM categorias WHERE id <= 2) t\nWHERE y > 0;\n\n-- Materialized CTE: one call per row\nWITH t AS MATERIALIZED (SELECT id, lento(id) AS y FROM categorias WHERE id <= 2)\nSELECT id, y, y + 1 AS y_mais_1 FROM t WHERE y > 0;",
   "allow": "literals"
  },
- "c07-5/19:html": {
+ "c07-5/20:html": {
   "src": "31ad5838aa89",
   "en": "<p>Count the notices: six in the first query (three per row: in the filter, in column <code>y</code> and in <code>y + 1</code>), two in the second. The list of cases where materializing pays off is short and concrete:</p>"
  },
- "c07-5/20:html": {
+ "c07-5/21:html": {
   "src": "e800c8ba4f9b",
   "en": "<ul>\n  <li><strong>An expensive result reused</strong> several times in the same query (the default already does this when there are two references).</li>\n  <li><strong>An expensive expression</strong> used in several places, as in the example above.</li>\n  <li><strong>A deliberate fence</strong> against a bad plan: when the planner misestimates a filter pushed down inside and picks an unsuitable index, materializing the selective part first forces the order of evaluation. It is a plan hint in disguise; document the why in the code, because the next reader will want to “optimize” it by removing it.</li>\n</ul>"
  },
- "c07-5/21:html": {
+ "c07-5/22:html": {
   "src": "e6d0a34d34c7",
   "en": "<p>And when it hurts: whenever the outer query filters, joins or limits the result in a way that an index or an early reduction would help. The materialized result has no indexes, and outer filters do not get into it. Up to PostgreSQL 16 there were no column statistics either, and joins over a <code>CTE Scan</code> were planned with generic estimates; since 17, the planner uses the source column's statistics when the CTE's column is a simple reference to it.</p>"
  },
- "c07-5/22:label": {
+ "c07-5/23:label": {
   "src": "23ff506b610f",
   "en": "Deep dive"
  },
- "c07-5/22:title": {
+ "c07-5/23:title": {
   "src": "b23ed1b5cad7",
   "en": "Old migrations to PG 12+"
  },
- "c07-5/22/0:html": {
+ "c07-5/23/0:html": {
   "src": "77c2e1c92096",
   "en": "<p>When you upgrade from 11 to 12 or later, queries that relied on the fence behavior may change plans, for the better (almost always) or for the worse (sometimes). If a plan got worse after the upgrade and the query uses CTEs, the first thing to try is <code>AS MATERIALIZED</code> on the suspect CTE. The <code>MATERIALIZED</code> syntax does not exist before 12; code that has to run on old versions uses the <code>OFFSET 0</code> trick in a subquery, which also prevents flattening.</p>"
  },
- "c07-5/23:label": {
+ "c07-5/24:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
- "c07-5/23:question": {
+ "c07-5/24:question": {
   "src": "6113e4bf81be",
   "en": "In PostgreSQL 18, which of these CTEs <strong>is inlined</strong> (treated as an ordinary subquery) without any extra keyword?"
  },
- "c07-5/23:why": {
+ "c07-5/24:why": {
   "src": "f27e7e56f52e",
   "en": "<p>The criteria are: non-recursive, no side effects, no volatile functions, a single reference. <code>GROUP BY</code> does not prevent inlining (the CTE becomes a subquery with aggregation, into which the planner can still push filters on the grouping columns). Two references, <code>random()</code> and <code>DELETE</code> force materialization.</p>"
  },
- "c07-5/23:options/A": {
+ "c07-5/24:options/A": {
   "src": "963f510360b0",
   "en": "A CTE referenced twice in the main query."
  },
- "c07-5/23:options/C": {
+ "c07-5/24:options/C": {
   "src": "5c0b1ea7831f",
   "en": "A CTE with <code>GROUP BY</code>, referenced once."
  },
- "c07-5/23:options/B": {
+ "c07-5/24:options/B": {
   "src": "ae25fb210818",
   "en": "A CTE that calls <code>random()</code>, referenced once."
  },
- "c07-5/23:options/D": {
+ "c07-5/24:options/D": {
   "src": "941b94711d36",
   "en": "A CTE with <code>DELETE … RETURNING</code>, referenced once."
  },
- "c07-5/24:num": {
-  "src": "9de7c5678468",
-  "en": "Exercise 14"
+ "c07-5/25:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
  },
- "c07-5/24:title": {
+ "c07-5/25:title": {
   "src": "95921a3d74ab",
   "en": "Customers above the average, in steps"
  },
- "c07-5/24:task": {
+ "c07-5/25:task": {
   "src": "46a252e0299d",
   "en": "<p>Using chained CTEs, list the customers whose <strong>total spent</strong> (the sum of <code>pagamentos.valor</code> with <code>pago_em</code> filled in) is greater than the average total spent per customer (counting only customers with some completed payment). Columns: <code>nome</code>, <code>total</code>.</p>"
  },
- "c07-5/24:hints/0": {
+ "c07-5/25:hints/0": {
   "src": "75dbbffd046c",
   "en": "First CTE: the total per <code>cliente_id</code> (join <code>pagamentos</code> with <code>pedidos</code>). Second: the average of those totals."
  },
- "c07-5/24:hints/1": {
+ "c07-5/25:hints/1": {
   "src": "129a630997ab",
   "en": "In the final query, join the first CTE with <code>clientes</code> and with the second (a <code>CROSS JOIN</code> with a single row)."
  },
- "c07-5/24/x0:html": {
+ "c07-5/25/x0:html": {
   "src": "bcb98f0ad1e5",
   "en": "<p>The <code>gasto</code> CTE is referenced twice (in <code>media</code> and in the final query), so it is materialized: the payments are aggregated only once. Run <code>EXPLAIN</code> and look for <code>CTE gasto</code> and two <code>CTE Scan on gasto</code> nodes. In this case materialization is exactly what you want.</p>"
  },
- "c07-5/25:num": {
-  "src": "4f752f8ee69c",
-  "en": "Exercise 15"
+ "c07-5/26:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
  },
- "c07-5/25:title": {
+ "c07-5/26:title": {
   "src": "7ef9f7ea0e55",
   "en": "Remove the fence from the view"
  },
- "c07-5/25:task": {
+ "c07-5/26:task": {
   "src": "f556c9d27740",
   "en": "<p>The view <code>v_eventos</code> (from the chapter setup) was written as <code>WITH e AS MATERIALIZED (SELECT * FROM eventos) SELECT * FROM e</code>. Any query over it reads the whole table. Redefine the view with <code>CREATE OR REPLACE VIEW</code>, keeping the same columns, so that <code>SELECT * FROM v_eventos WHERE usuario_id = 42</code> uses the index <code>eventos_usuario_id_idx</code>.</p>"
  },
- "c07-5/25:hints/0": {
+ "c07-5/26:hints/0": {
   "src": "23091420aaa8",
   "en": "Just remove the <code>MATERIALIZED</code> (or the whole CTE)."
  },
- "c07-5/25/x0:html": {
+ "c07-5/26/x0:html": {
   "src": "8816180e0579",
   "en": "<p>Without <code>MATERIALIZED</code>, the CTE is inlined, the view becomes a plain <code>SELECT * FROM eventos</code> and the caller's filter goes down to the scan, where the index helps. <code>CREATE OR REPLACE VIEW</code> requires the new definition to have the same columns, in the same order and with the same types (it may add columns at the end). Views with hidden fences are a common source of slowness: whoever queries them does not see the CTE.</p>"
  },
- "c07-5/26:num": {
+ "c07-5/27:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c07-5/27:title": {
+  "src": "8b170dfdb35b",
+  "en": "Two references, two filters"
+ },
+ "c07-5/27:task": {
+  "src": "fba74787e7a2",
+  "en": "<p>The view <code>comparacao</code> puts the event totals of users 7 and 42 side by side, month by month. The CTE is used twice, so PostgreSQL adds up all 50 thousand events of every user and then uses 24 rows. Change <strong>as little as possible</strong> in the view so that each reference takes its own filter down to the index <code>eventos_usuario_id_idx</code>.</p>"
+ },
+ "c07-5/27:hints/0": {
+  "src": "1732544adaaf",
+  "en": "The filter is on <code>usuario_id</code>, which is in the <code>GROUP BY</code>: it can move down to before the sum. The CTE just has to let it."
+ },
+ "c07-5/27:hints/1": {
+  "src": "c59bea6151b0",
+  "en": "There is a keyword that asks for one copy of the CTE per reference."
+ },
+ "c07-5/27/x0:html": {
+  "src": "4b583cb650bc",
+  "en": "<p>With <code>NOT MATERIALIZED</code>, each reference becomes a copy of the CTE with its own <code>WHERE</code>. Since <code>usuario_id</code> is a grouping column, the filter moves down to before the sum and reaches the index: 80 events read instead of 50 thousand. Repeating the work is cheap here, because each copy is small. If both references needed the whole table, the materialized version, which adds everything up once, would win.</p>"
+ },
+ "c07-5/28:num": {
   "src": "97ca0730c880",
   "en": "Exercise 16"
  },
- "c07-5/26:title": {
+ "c07-5/28:title": {
   "src": "50f921a73f37",
   "en": "Predict the plan"
  },
- "c07-5/26:task": {
+ "c07-5/28:task": {
   "src": "aa151309011e",
   "en": "<p>Without running them, say whether each CTE below will show up in the plan as a <code>CTE Scan</code> (materialized) or not. Then check with <code>EXPLAIN (COSTS OFF)</code>.</p>\n    <ol>\n      <li><code>WITH a AS (SELECT * FROM pedidos WHERE status = 'pago') SELECT count(*) FROM a;</code></li>\n      <li><code>WITH a AS (SELECT * FROM pedidos) SELECT * FROM a x JOIN a y ON y.id = x.id + 1;</code></li>\n      <li><code>WITH a AS (SELECT id, clock_timestamp() AS t FROM pedidos) SELECT * FROM a WHERE id = 1;</code></li>\n      <li><code>WITH a AS NOT MATERIALIZED (SELECT id, clock_timestamp() AS t FROM pedidos) SELECT * FROM a WHERE id = 1;</code></li>\n    </ol>"
  },
- "c07-5/26/x0:html": {
+ "c07-5/28/x0:html": {
   "src": "9032a1bd0401",
   "en": "<p>(1) Inlined: one reference, nothing volatile. (2) Materialized: two references. (3) Materialized: <code>clock_timestamp()</code> is volatile. (4) Also materialized: <code>NOT MATERIALIZED</code> is ignored when the CTE is not side-effect free, and a volatile function counts as a side effect. The plan is identical to that of (3), with the filter <code>id = 1</code> on the <code>CTE Scan</code>, above a full <code>Seq Scan</code>. The lesson: <code>NOT MATERIALIZED</code> is a request, not an order, and the planner does not honor it when inlining could change how many times the volatile function is evaluated.</p>"
  },
@@ -968,61 +936,13 @@
   "src": "04815bcb592d",
   "en": "<p>The name “recursive” is a bit misleading: the evaluation is <strong>iterative</strong>. PostgreSQL keeps a <em>working table</em> with the rows produced in the last iteration, and at each step the recursive term sees only those rows (not the whole accumulated result):</p>"
  },
- "c07-6/3:label": {
-  "src": "49526808f5b6",
-  "en": "Iterative evaluation of a recursive CTE"
+ "c07-6/3:title": {
+  "src": "57c124c035bc",
+  "en": "The rounds of a recursive CTE"
  },
  "c07-6/3:caption": {
-  "src": "8c1bec53d1da",
-  "en": "A recursive CTE is a loop: the anchor, then the recursive term applied to the working table until it produces no new rows."
- },
- "c07-6/3:svg/0": {
-  "src": "f4bfec545208",
-  "en": "non-recursive term"
- },
- "c07-6/3:svg/1": {
-  "src": "da37cfac687e",
-  "en": "runs only once"
- },
- "c07-6/3:svg/2": {
-  "src": "714c2823ebdb",
-  "en": "working table"
- },
- "c07-6/3:svg/3": {
-  "src": "fda0ffcdc588",
-  "en": "rows from the last iteration"
- },
- "c07-6/3:svg/4": {
-  "src": "1d788a3e0f67",
-  "en": "recursive term"
- },
- "c07-6/3:svg/5": {
-  "src": "c53c0916ab3c",
-  "en": "reads only the working table"
- },
- "c07-6/3:svg/6": {
-  "src": "ece455937839",
-  "en": "intermediate"
- },
- "c07-6/3:svg/7": {
-  "src": "e62e12c527fa",
-  "en": "new rows"
- },
- "c07-6/3:svg/8": {
-  "src": "b0b3f7131e78",
-  "en": "becomes the new working table; if it comes back empty, done"
- },
- "c07-6/3:svg/9": {
-  "src": "07a1e1aefd06",
-  "en": "accumulated result"
- },
- "c07-6/3:svg/10": {
-  "src": "7f65978b4576",
-  "en": "anchor + new rows of each iteration (UNION drops those already seen)"
- },
- "c07-6/3:svg/11": {
-  "src": "f1d349a05069",
-  "en": "adds the new rows"
+  "src": "0d71de2ae70c",
+  "en": "Each round reads only the new rows from the previous one. When no new row appears, the recursion stops. With <code>UNION ALL</code> on a cycle, one always does. The packages are the ones in the <code>dependencias</code> table, which the next section uses."
  },
  "c07-6/4:html": {
   "src": "9dfcba057364",
@@ -1477,6 +1397,55 @@
   "src": "6d5440a1589f",
   "en": "<p><code>CYCLE atual</code> stops the traversal when a node repeats on the path; the row in which the traversal comes back to the origin is produced before the stop (it is the row that closes the cycle), so the filter <code>atual = origem</code> finds it. Note that <code>origem</code> is not in the clause's visited array, only the values of <code>atual</code>: the traversal can come back to the origin once, and that is what we detect. On a large graph, prefer strongly connected component algorithms in the application; recursion in SQL enumerates paths and can blow up.</p>"
  },
+ "c07-7/27:num": {
+  "src": "8a0f7bbbeccf",
+  "en": "Exercise 26"
+ },
+ "c07-7/27:title": {
+  "src": "f6a905822749",
+  "en": "The categories in reading order"
+ },
+ "c07-7/27:task": {
+  "src": "6cd5c6d64a33",
+  "en": "<p>List the categories like the table of contents of a book: each one followed by everything inside it, before moving on to the next one at the same level. Among siblings, follow the order of <code>nome</code>. Columns: <code>nivel</code> (1 for the roots) and <code>nome</code>. The order is checked.</p>"
+ },
+ "c07-7/27:hints/0": {
+  "src": "555c05fcad59",
+  "en": "Sorting by <code>nivel, nome</code> puts all the roots at the start: that is breadth-first order. Here the order is depth-first."
+ },
+ "c07-7/27:hints/1": {
+  "src": "5e606226cd2a",
+  "en": "Carry <code>nivel</code> through the recursion and add <code>SEARCH DEPTH FIRST BY … SET …</code> after the CTE's closing parenthesis."
+ },
+ "c07-7/27/x0:html": {
+  "src": "cb9f9b78af72",
+  "en": "<p>The <code>ordem</code> column holds the path of names from the root, and comparing paths gives the reading order: a parent is the beginning of its children's paths, so it comes before them. Building the path by hand, with <code>ARRAY[nome]</code> in the anchor and <code>a.caminho || c.nome</code> in the recursive term, gives the same result. A single string with a separator is more fragile, because the comparison runs through the separator and through names that start the same way. “Áudio” comes after “Computadores” because of this database's <code>C</code> collation, which sorts by code point and puts accented letters at the end.</p>",
+  "allow": "portuguese,code"
+ },
+ "c07-7/28:num": {
+  "src": "8c62bada6284",
+  "en": "Exercise 27"
+ },
+ "c07-7/28:title": {
+  "src": "eb9063973f85",
+  "en": "The dependencies that close a cycle"
+ },
+ "c07-7/28:task": {
+  "src": "81461facfe4e",
+  "en": "<p>Starting from <code>app</code> and following the <code>dependencias</code> table, list the dependencies that <strong>close a cycle</strong>: the ones that lead to a package that path has already been through. Columns: <code>de</code> and <code>para</code>, without duplicates.</p>"
+ },
+ "c07-7/28:hints/0": {
+  "src": "6ea9183bd6c5",
+  "en": "Each row of the recursion is a dependency, not just a package: carry both ends."
+ },
+ "c07-7/28:hints/1": {
+  "src": "78daf9e713d8",
+  "en": "With <code>CYCLE</code> on the arrival end, the row that closes the cycle comes out marked and goes no further. Start with a row that arrives at <code>app</code>, so that it also counts as visited."
+ },
+ "c07-7/28/x0:html": {
+  "src": "ad3a551943f9",
+  "en": "<p>The marked rows are the ones <code>CYCLE</code> returns and doesn't expand, and each of them is the dependency that went back to a package on its own path. There are two because there are two ways into the cycle: a path that arrives through <code>util</code> goes to <code>log</code> and comes back; one that arrives through <code>log</code> goes to <code>util</code> and comes back. Joining the table with itself, looking for pairs that depend on each other, is right today and misses any cycle of three packages or more. The <code>DISTINCT</code> is needed because several paths reach the same cycle.</p>"
+ },
  "c07-8:title": {
   "src": "db655f9f6fb1",
   "en": "Series, calendars and graph paths"
@@ -1498,164 +1467,136 @@
   "en": "-- Recursion\nWITH RECURSIVE dias(d) AS (\n  SELECT date '2025-01-01'\n  UNION ALL\n  SELECT d + 1 FROM dias WHERE d < date '2025-01-31'\n)\nSELECT count(*), min(d), max(d) FROM dias;\n\n-- generate_series (with timestamps and an interval; the cast to date goes in the SELECT)\nSELECT count(*), min(d)::date, max(d)::date\nFROM generate_series(timestamp '2025-01-01', timestamp '2025-01-31', interval '1 day') AS d;"
  },
  "c07-8/3:html": {
-  "src": "2a54324f548e",
-  "en": "<p>The most common pattern with series is the <strong>calendar</strong>: per-day reports also need to show the days with no activity, and a <code>GROUP BY</code> over <code>pedidos</code> only produces the days that have orders. Generate the days and do a <code>LEFT JOIN</code>:</p>"
+  "src": "a02c1b4c7950",
+  "en": "<p>The most common use of a series is the <strong>calendar</strong>: generate every day of the period and <code>LEFT JOIN</code> the facts onto them, so that days with no activity show up too. Chapter 5 builds these reports, taking care of the time zone and of two dimensions (section 9).</p>"
  },
- "c07-8/4:title": {
-  "src": "557b671ac289",
-  "en": "Orders per day, including the empty days"
- },
- "c07-8/5:html": {
-  "src": "0ec91b4a4bd9",
-  "en": "<p>Note the join condition: a half-open interval on <code>criado_em</code> instead of <code>p.criado_em::date = d</code>. It works the same here, but the interval form can use the index on <code>pedidos(criado_em)</code>; the cast on the column cannot.</p>"
- },
- "c07-8/6:text": {
+ "c07-8/4:text": {
   "src": "b4d339b3dc68",
   "en": "When recursion wins: the next value depends on the previous one"
  },
- "c07-8/7:html": {
+ "c07-8/5:html": {
   "src": "91efb45a9005",
   "en": "<p><code>generate_series</code> only generates regular progressions. When each step depends on the result of the previous step in a non-trivial way (an outstanding balance, simulations, iterative conversions), recursion is the tool. A debt of 10,000 at 2% a month, paid in installments of 1,000:</p>"
  },
- "c07-8/8:title": {
+ "c07-8/6:title": {
   "src": "28e90baad8c5",
   "en": "Outstanding balance month by month"
  },
- "c07-8/9:html": {
+ "c07-8/7:html": {
   "src": "3ba2e8698f74",
   "en": "<p>The last row has a negative balance: it is the change from the last installment. Note that the column's type was fixed in the anchor (<code>10000.00::numeric</code>). If the anchor were <code>10000</code> (an <code>integer</code>), the recursive term would produce <code>numeric</code>, and PostgreSQL would refuse it, as we will see in the next section.</p>"
  },
- "c07-8/10:text": {
+ "c07-8/8:text": {
   "src": "690ba814a518",
   "en": "Graph paths: the shortest path between cities"
  },
- "c07-8/11:html": {
+ "c07-8/9:html": {
   "src": "12d5633335bf",
   "en": "<p>The setup's <code>rotas</code> table is a road network with distances, stored in both directions. To find the shortest path from São Paulo to each city, enumerate the simple paths (no repeated city) with an array and pick the shortest one per destination:</p>",
   "allow": "portuguese"
  },
- "c07-8/12:title": {
+ "c07-8/10:title": {
   "src": "f216582adef8",
   "en": "Shortest path from São Paulo to each city",
   "allow": "portuguese"
  },
- "c07-8/13:html": {
+ "c07-8/11:html": {
   "src": "f0e4b400b64d",
   "en": "<p>This is exhaustive search, not Dijkstra: the CTE produces <em>all</em> simple paths starting from São Paulo, and only at the end do we pick the shortest. With 11 cities it is instantaneous. On a graph with thousands of nodes, the number of simple paths is astronomical, and the approach is not viable. Recursion in SQL has no way to “prune” a path by comparing it with the best one already found for the same node, because the recursive term sees only the current working table (not the accumulated result, nor aggregates over it). For real graphs, use the pgRouting extension, or load the graph into the application.</p>",
   "allow": "portuguese"
  },
- "c07-8/14:title": {
+ "c07-8/12:title": {
   "src": "a4fd1a906fa9",
   "en": "How many simple paths the search enumerated"
  },
- "c07-8/15:num": {
-  "src": "8a0f7bbbeccf",
-  "en": "Exercise 26"
- },
- "c07-8/15:title": {
-  "src": "08bbadf225fe",
-  "en": "Days without a single order"
- },
- "c07-8/15:task": {
-  "src": "94bfa79449e1",
-  "en": "<p>How many days of 2025 (from January 1 to December 31, in the session's time zone) had <strong>no</strong> orders at all, of any status? One column, one row.</p>"
- },
- "c07-8/15:hints/0": {
-  "src": "ae94c280e0b5",
-  "en": "Generate the 365 days with <code>generate_series</code> and count the ones without orders using <code>NOT EXISTS</code>."
- },
- "c07-8/15/x0:html": {
-  "src": "4604f1914145",
-  "en": "<p>Comparing a <code>timestamp</code> (without time zone) with <code>criado_em</code> (<code>timestamptz</code>) converts the former using the session's time zone (<code>America/Sao_Paulo</code>): that is what we want, local days. On a server set to UTC, the same SQL would count UTC days. To not depend on that, use <code>timestamptz '2025-01-01 00:00-03'</code> or <code>AT TIME ZONE</code> explicitly.</p>"
- },
- "c07-8/16:num": {
-  "src": "8c62bada6284",
-  "en": "Exercise 27"
- },
- "c07-8/16:title": {
-  "src": "f1842de33b47",
-  "en": "May calendar"
- },
- "c07-8/16:task": {
-  "src": "2299ebc93026",
-  "en": "<p>Show every day of <strong>May 2025</strong> with the number of non-canceled orders on each day (zero on days with no orders, or only canceled ones). Columns: <code>dia</code> (type <code>date</code>) and <code>pedidos</code>, sorted by <code>dia</code>.</p>"
- },
- "c07-8/16:hints/0": {
-  "src": "5a08423be513",
-  "en": "The status condition goes in the <code>ON</code> of the <code>LEFT JOIN</code>, not in the <code>WHERE</code> (remember chapter 4)."
- },
- "c07-8/16/x0:html": {
-  "src": "ea39c01ed196",
-  "en": "<p>With <code>p.status &lt;&gt; 'cancelado'</code> in the <code>WHERE</code>, the days without orders (which arrive with a null <code>p.status</code>) would be discarded, and the calendar would have holes again. An alternative is to generate the days with recursion (<code>WITH RECURSIVE dias(d) AS (SELECT date '2025-05-01' UNION ALL SELECT d + 1 FROM dias WHERE d &lt; '2025-05-31')</code>): same result, more code.</p>"
- },
- "c07-8/17:num": {
+ "c07-8/13:num": {
   "src": "61cba2ad62bf",
   "en": "Exercise 28"
  },
- "c07-8/17:title": {
+ "c07-8/13:title": {
+  "src": "f1842de33b47",
+  "en": "May calendar"
+ },
+ "c07-8/13:task": {
+  "src": "2299ebc93026",
+  "en": "<p>Show every day of <strong>May 2025</strong> with the number of non-canceled orders on each day (zero on days with no orders, or only canceled ones). Columns: <code>dia</code> (type <code>date</code>) and <code>pedidos</code>, sorted by <code>dia</code>.</p>"
+ },
+ "c07-8/13:hints/0": {
+  "src": "5a08423be513",
+  "en": "The status condition goes in the <code>ON</code> of the <code>LEFT JOIN</code>, not in the <code>WHERE</code> (remember chapter 4)."
+ },
+ "c07-8/13/x0:html": {
+  "src": "ea39c01ed196",
+  "en": "<p>With <code>p.status &lt;&gt; 'cancelado'</code> in the <code>WHERE</code>, the days without orders (which arrive with a null <code>p.status</code>) would be discarded, and the calendar would have holes again. An alternative is to generate the days with recursion (<code>WITH RECURSIVE dias(d) AS (SELECT date '2025-05-01' UNION ALL SELECT d + 1 FROM dias WHERE d &lt; '2025-05-31')</code>): same result, more code.</p>"
+ },
+ "c07-8/14:num": {
+  "src": "8c0688772ff6",
+  "en": "Exercise 29"
+ },
+ "c07-8/14:title": {
   "src": "16b20ba2f67c",
   "en": "Up to two legs from Brasília",
   "allow": "portuguese"
  },
- "c07-8/17:task": {
+ "c07-8/14:task": {
   "src": "f8782d601157",
   "en": "<p>List the cities that can be reached from <strong>Brasília</strong> in <strong>at most two legs</strong> of road, not including Brasília itself. One column: <code>cidade</code>, without repetition.</p>",
   "allow": "portuguese"
  },
- "c07-8/17:hints/0": {
+ "c07-8/14:hints/0": {
   "src": "176fcdb4aa51",
   "en": "Carry the number of legs and stop the recursion at 2: <code>WHERE c.trechos &lt; 2</code> in the recursive term."
  },
- "c07-8/17/x0:html": {
+ "c07-8/14/x0:html": {
   "src": "d3b9ca9fc4bf",
   "en": "<p>The depth limit on its own already guarantees termination, so we do not need cycle detection (the path Brasília → Goiânia → Brasília shows up and is filtered out at the end). A query without recursion also solves it: a two-level self-join of <code>rotas</code>. Recursion pays off when the limit is variable or large.</p>",
   "allow": "portuguese"
  },
- "c07-8/18:num": {
-  "src": "8c0688772ff6",
-  "en": "Exercise 29"
- },
- "c07-8/18:title": {
-  "src": "9af187a6c394",
-  "en": "From Porto Alegre to Recife"
- },
- "c07-8/18:task": {
-  "src": "825fa654703c",
-  "en": "<p>Find the shortest road path from <strong>Porto Alegre</strong> to <strong>Recife</strong> in the <code>rotas</code> table. Return one row with <code>km</code> (the total distance) and <code>rota</code> (the cities separated by <code>' -&gt; '</code>, starting at Porto Alegre and ending at Recife).</p>"
- },
- "c07-8/18:hints/0": {
-  "src": "0040f5c7871c",
-  "en": "Enumerate the simple paths starting from Porto Alegre, carrying the route in an array and the accumulated distance."
- },
- "c07-8/18:hints/1": {
-  "src": "948762a1871e",
-  "en": "At the end, filter the destination Recife and take the one with the smallest <code>km</code> with <code>ORDER BY km LIMIT 1</code>."
- },
- "c07-8/18/x0:html": {
-  "src": "f4e96a8f5a7e",
-  "en": "<p>A legitimate optimization: do not expand paths that go past Recife (<code>WHERE c.destino &lt;&gt; 'Recife'</code> in the recursive term), because no simple path that has already reached the destination can improve by going further. Another is to cut paths above a known limit (<code>c.km + r.km &lt; 5000</code>). Pruning of this kind, based on constants, is the most recursion in SQL allows; Dijkstra's pruning (comparing with the best distance already seen for the node) would require seeing the accumulated result, which the recursive term cannot do.</p>"
- },
- "c07-8/19:num": {
+ "c07-8/15:num": {
   "src": "b39a7b323191",
   "en": "Exercise 30"
  },
- "c07-8/19:title": {
+ "c07-8/15:title": {
+  "src": "9af187a6c394",
+  "en": "From Porto Alegre to Recife"
+ },
+ "c07-8/15:task": {
+  "src": "825fa654703c",
+  "en": "<p>Find the shortest road path from <strong>Porto Alegre</strong> to <strong>Recife</strong> in the <code>rotas</code> table. Return one row with <code>km</code> (the total distance) and <code>rota</code> (the cities separated by <code>' -&gt; '</code>, starting at Porto Alegre and ending at Recife).</p>"
+ },
+ "c07-8/15:hints/0": {
+  "src": "0040f5c7871c",
+  "en": "Enumerate the simple paths starting from Porto Alegre, carrying the route in an array and the accumulated distance."
+ },
+ "c07-8/15:hints/1": {
+  "src": "948762a1871e",
+  "en": "At the end, filter the destination Recife and take the one with the smallest <code>km</code> with <code>ORDER BY km LIMIT 1</code>."
+ },
+ "c07-8/15/x0:html": {
+  "src": "f4e96a8f5a7e",
+  "en": "<p>A legitimate optimization: do not expand paths that go past Recife (<code>WHERE c.destino &lt;&gt; 'Recife'</code> in the recursive term), because no simple path that has already reached the destination can improve by going further. Another is to cut paths above a known limit (<code>c.km + r.km &lt; 5000</code>). Pruning of this kind, based on constants, is the most recursion in SQL allows; Dijkstra's pruning (comparing with the best distance already seen for the node) would require seeing the accumulated result, which the recursive term cannot do.</p>"
+ },
+ "c07-8/16:num": {
+  "src": "80e8d3b6d4f0",
+  "en": "Exercise 31"
+ },
+ "c07-8/16:title": {
   "src": "0b4426c5919a",
   "en": "When the debt is paid off"
  },
- "c07-8/19:task": {
+ "c07-8/16:task": {
   "src": "33a5041c401a",
   "en": "<p>A debt of 5,000.00 grows 3% a month and receives a payment of 600.00 at the end of each month: <code>saldo_novo = round(saldo * 1.03 - 600, 2)</code>, starting with <code>saldo = 5000.00</code> in month 0. Return one row with the <strong>first month</strong> in which the balance is less than or equal to zero (<code>mes</code>) and the balance in that month (<code>saldo</code>, which will be zero or negative).</p>"
  },
- "c07-8/19:hints/0": {
+ "c07-8/16:hints/0": {
   "src": "0ae93d035de1",
   "en": "The recursion continues while <code>saldo &gt; 0</code>; the first row with a non-positive balance is produced and the recursion stops there."
  },
- "c07-8/19:hints/1": {
+ "c07-8/16:hints/1": {
   "src": "82b28e171057",
   "en": "Fix the type in the anchor: <code>SELECT 0, 5000.00::numeric</code>."
  },
- "c07-8/19/x0:html": {
+ "c07-8/16/x0:html": {
   "src": "d3fa471c577f",
   "en": "<p>The stop condition is in the recursive term and is evaluated on the <em>previous</em> row: as long as the previous balance is positive, the next one is computed. That is why the row with a negative balance exists (and it is the only one with <code>saldo &lt;= 0</code>). If the payment were smaller than the first month's interest (150.00), the balance would never go down and the recursion would be infinite: in simulations, always add a limit (<code>AND mes &lt; 600</code>).</p>"
  },
@@ -1761,8 +1702,8 @@
   "en": "<p>Data-modifying CTEs are always executed to completion, exactly once, even if the main query does not read their result. Details, pitfalls (two CTEs modifying the same row, execution order, <code>MERGE … RETURNING</code> from PostgreSQL 17) and usage patterns are in <a href=\"#c03\">chapter 3</a>.</p>"
  },
  "c07-9/21:num": {
-  "src": "80e8d3b6d4f0",
-  "en": "Exercise 31"
+  "src": "26fe54042220",
+  "en": "Exercise 32"
  },
  "c07-9/21:title": {
   "src": "af64a8604485",
@@ -1781,8 +1722,8 @@
   "en": "<p><code>42P19</code> is <code>invalid_recursion</code>. The allowed version of the same idea is the direct join: <code>FROM categorias c JOIN sub s ON c.pai_id = s.id</code>. In queries that would need aggregation over the iteration (such as “stop when the sum goes past X”), carry an accumulator as a column instead of aggregating.</p>"
  },
  "c07-9/22:num": {
-  "src": "26fe54042220",
-  "en": "Exercise 32"
+  "src": "3d767332bec3",
+  "en": "Exercise 33"
  },
  "c07-9/22:title": {
   "src": "a968d8c73296",
@@ -1812,5 +1753,94 @@
  "c07-10/2:html": {
   "src": "b34ef20a4746",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-with.html\">PostgreSQL documentation: WITH Queries</a>, with the rules for materialization, <code>SEARCH</code>, <code>CYCLE</code> and data-modifying CTEs.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/functions-subquery.html\">Subquery Expressions</a>: the exact semantics of <code>EXISTS</code>, <code>IN</code>, <code>ANY</code>, <code>ALL</code> and row comparisons, including the cases with <code>NULL</code>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/using-explain.html\">Using EXPLAIN</a>: InitPlan, SubPlan and how to read <code>loops</code>.</li>\n  <li>Joe Celko, <em>Trees and Hierarchies in SQL for Smarties</em>: the adjacency list, nested sets, materialized path and their trade-offs.</li>\n</ul>"
+ },
+ "c07-10/3:text": {
+  "src": "c05deea0114d",
+  "en": "Review: chapter 5 once more"
+ },
+ "c07-10/4:html": {
+  "src": "64730e2738ce",
+  "en": "<p>The four exercises below return to the anti-join, <code>LATERAL</code> and the calendar. If you solved chapter 5's recently, leave these for a few weeks from now.</p>"
+ },
+ "c07-10/5:num": {
+  "src": "d46bbf9e3e61",
+  "en": "Exercise 34"
+ },
+ "c07-10/5:title": {
+  "src": "95e5a033a4a0",
+  "en": "Who has not referred anyone"
+ },
+ "c07-10/5:task": {
+  "src": "10296beb0353",
+  "en": "<p>List <code>id</code> and <code>nome</code> of the customers who have not referred any other customer. The starter code uses <code>NOT IN</code> and returns zero rows. Fix it.</p>"
+ },
+ "c07-10/5:hints/0": {
+  "src": "c67d835d8562",
+  "en": "The <code>indicado_por</code> column has <code>NULL</code>s. Either you filter out the nulls inside the subquery, or you switch to <code>NOT EXISTS</code>."
+ },
+ "c07-10/5/x0:html": {
+  "src": "0eb2a3782c55",
+  "en": "<p>Both fixes give the same result: <code>NOT EXISTS</code>, or <code>NOT IN (SELECT indicado_por FROM clientes WHERE indicado_por IS NOT NULL)</code>. The first is better for two reasons: it is immune to <code>NULL</code> by construction, and the planner turns it into an <code>Anti Join</code>. Run <code>EXPLAIN</code> on both to see the difference.</p>"
+ },
+ "c07-10/6:num": {
+  "src": "62f8d9931806",
+  "en": "Exercise 35"
+ },
+ "c07-10/6:title": {
+  "src": "516fed248f23",
+  "en": "A view the planner can optimize"
+ },
+ "c07-10/6:task": {
+  "src": "ada7ffff0339",
+  "en": "<p>Create the view <code>clientes_sem_pedido</code> (columns <code>id</code>, <code>nome</code>) with the customers who have never placed an order, written so that the planner can turn it into an <strong>anti-join</strong>. The check runs <code>EXPLAIN</code> on <code>SELECT * FROM clientes_sem_pedido</code> and looks for a join node (<code>Hash Join</code>; in text <code>EXPLAIN</code> it shows up as <code>Hash Anti Join</code>) instead of a SubPlan.</p>"
+ },
+ "c07-10/6:hints/0": {
+  "src": "5237e2f83d9b",
+  "en": "With <code>NOT IN</code> the plan shows a <code>hashed SubPlan</code>. Which form does the planner convert into an anti-join?"
+ },
+ "c07-10/6/x0:html": {
+  "src": "84a6635951e3",
+  "en": "<p>Views are expanded into the query text before planning, so the way you write the view decides the plans of everyone who uses it. <code>LEFT JOIN pedidos p ON … WHERE p.id IS NULL</code> also passes: the planner recognizes the pattern and converts it into an anti-join.</p>"
+ },
+ "c07-10/7:num": {
+  "src": "52a62a0f39e1",
+  "en": "Exercise 36"
+ },
+ "c07-10/7:title": {
+  "src": "3dce6e57f952",
+  "en": "The two most expensive in each category"
+ },
+ "c07-10/7:task": {
+  "src": "a4b6485ff684",
+  "en": "<p>For each category that has products, list the <strong>two</strong> most expensive products: columns <code>categoria</code> (the category name), <code>produto</code> (the product name) and <code>preco</code>. Break ties between equal prices by the lowest product <code>id</code>. Use <code>LATERAL</code>.</p>"
+ },
+ "c07-10/7:hints/0": {
+  "src": "cd4c4c2917af",
+  "en": "Start from <code>categorias</code> and use <code>CROSS JOIN LATERAL (SELECT … FROM produtos p WHERE p.categoria_id = c.id ORDER BY … LIMIT 2)</code>."
+ },
+ "c07-10/7/x0:html": {
+  "src": "607215b13a41",
+  "en": "<p>Categories without direct products (Casa, Livros and Computadores) disappear because of the <code>CROSS JOIN</code>, which is what was asked; Eletrônicos shows up with a single row, because it has only the Kindle. With the index on <code>produtos(categoria_id)</code> and many categories, each iteration is a point lookup. The version with <code>row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id)</code> and the filter <code>rn &lt;= 2</code> reads the whole table once; choose based on volume and indexes.</p>",
+  "allow": "portuguese"
+ },
+ "c07-10/8:num": {
+  "src": "8bfbb4d938f4",
+  "en": "Exercise 37"
+ },
+ "c07-10/8:title": {
+  "src": "08bbadf225fe",
+  "en": "Days without a single order"
+ },
+ "c07-10/8:task": {
+  "src": "94bfa79449e1",
+  "en": "<p>How many days of 2025 (from January 1 to December 31, in the session's time zone) had <strong>no</strong> orders at all, of any status? One column, one row.</p>"
+ },
+ "c07-10/8:hints/0": {
+  "src": "ae94c280e0b5",
+  "en": "Generate the 365 days with <code>generate_series</code> and count the ones without orders using <code>NOT EXISTS</code>."
+ },
+ "c07-10/8/x0:html": {
+  "src": "4604f1914145",
+  "en": "<p>Comparing a <code>timestamp</code> (without time zone) with <code>criado_em</code> (<code>timestamptz</code>) converts the former using the session's time zone (<code>America/Sao_Paulo</code>): that is what we want, local days. On a server set to UTC, the same SQL would count UTC days. To not depend on that, use <code>timestamptz '2025-01-01 00:00-03'</code> or <code>AT TIME ZONE</code> explicitly.</p>"
  }
 }
