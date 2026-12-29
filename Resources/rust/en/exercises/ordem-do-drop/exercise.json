@@ -1,0 +1,37 @@
+{
+  "file": "drop_order",
+  "title": "Who goes first?",
+  "concept": "drop order",
+  "kind": "predict",
+  "summary": "Each `Notice` prints its name when it is dropped. In what order do the lines come out?",
+  "hints": [
+    "When `_b` receives the second notice, what happens to the first one?",
+    "`let _ = …` is not a variable: it doesn't keep the value.",
+    "At the end of the block, the variables that are left go from the last created to the first."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`a`, `end`, `b1`, `no name`, `c`, `b2`"
+      },
+      {
+        "id": "1",
+        "label": "`b1`, `no name`, `a`, `end`, `b2`, `c`"
+      },
+      {
+        "id": "2",
+        "label": "`b1`, `no name`, `a`, `end`, `c`, `b2`"
+      },
+      {
+        "id": "3",
+        "label": "`b1`, `a`, `end`, `c`, `no name`, `b2`"
+      }
+    ],
+    "answer": "2",
+    "expect": {
+      "output": "b1\nno name\na\nend\nc\nb2\n"
+    },
+    "explanation": "Three notices go before the end of the block. `b1` goes the moment `_b` receives another value; the one with no name goes on its own line, because `_` keeps nothing; `a` goes at `drop(a)`. After `end`, `_b` and `_c` are left, and the block drops them in the reverse order of their creation: `c` and then `b2`. The last option treats `_` as an ordinary variable. That is what would happen with `_x`, which has a name even if nobody uses it."
+  }
+}

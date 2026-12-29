@@ -58,6 +58,33 @@ fn main() {
 
 A palavra `move` antes das barras faz a closure tomar a posse de tudo o que usa, mesmo que só leia. É o que se usa quando a closure vai viver mais que a função que a criou, como no capítulo de threads. Um valor `Copy` é copiado para dentro: com `move`, um `cliques += 1` mudaria a cópia da closure, e o `cliques` de fora continuaria em 0.
 
+A captura é por campo. Usar `config.nome` dentro da closure empresta só esse campo, e o resto de `config` continua livre.
+
+## A closure é uma struct
+
+Onde ficam essas capturas? O compilador escreve, para cada closure do seu código, uma **struct** com um campo para cada coisa capturada, e o corpo vira um método dela. Troque o corpo e veja o que entra na struct:
+
+```figure closure-capture
+O corpo decide o que cabe dentro da closure e como ela pode ser chamada.
+```
+
+Duas perguntas que se confundem ficam separadas aí. O `move` decide **como** a variável entra, emprestada ou inteira. O que o corpo **faz** com ela decide quantas vezes a closure pode ser chamada, que é o assunto da próxima seção.
+
+Como cada closure é uma struct própria, cada uma tem um tipo que só o compilador sabe escrever, mesmo que duas tenham o mesmo texto. Para devolver uma, diga o que ela faz em vez do tipo: `impl Fn(i32) -> i32`.
+
+```rust
+fn somador(k: i32) -> impl Fn(i32) -> i32 {
+    move |x| x + k
+}
+
+fn main() {
+    let mais_dez = somador(10);
+    println!("{} {}", mais_dez(1), size_of_val(&mais_dez));
+}
+```
+
+Ela ocupa 4 bytes, os do `k` que levou consigo. Sem o `move`, o campo seria um `&k`, e `k` morre quando `somador` termina: é o erro E0373.
+
 ## Closures como parâmetro
 
 Para receber uma closure, a função diz que tipo de chamada ela aceita, com uma destas três traits:
@@ -113,6 +140,20 @@ fn main() {
 }
 ```
 
+O `for` é isso escrito de um jeito curto. Quando você escreve `for x in v { … }`, o compilador entende:
+
+```rust
+fn main() {
+    let v = vec![7, 9];
+    let mut it = v.into_iter();
+    while let Some(x) = it.next() {
+        println!("{x}");
+    }
+}
+```
+
+O `into_iter` recebe `v` por valor. É por isso que `for x in v` consome o vetor e `for x in &v` não: neste, quem é consumida é a referência.
+
 Um `Vec` dá três iteradores, que correspondem aos três jeitos do `for` do capítulo de coleções: `iter()` entrega `&T`, `iter_mut()` entrega `&mut T`, e `into_iter()` consome o `Vec` e entrega cada `T`.
 
 ## Adaptadores e consumidores
@@ -136,6 +177,18 @@ O `**p` e o `*p` aparecem porque `iter()` entrega referências, e `filter` empre
 
 O `collect` precisa saber em que coleção juntar, e é por isso que `com_desconto` tem o tipo escrito. Ele também sabe juntar texto: `.collect::<String>()` cola uma sequência de letras ou de textos.
 
+E sabe juntar `Result`. Se cada item pode falhar, peça um `Result` com a lista dentro, e o `collect` para no primeiro erro:
+
+```rust
+fn main() {
+    let boas: Result<Vec<i32>, _> = ["7", "9"].iter().map(|s| s.parse::<i32>()).collect();
+    let ruins: Result<Vec<i32>, _> = ["7", "x", "9"].iter().map(|s| s.parse::<i32>()).collect();
+    println!("{boas:?} {ruins:?}");
+}
+```
+
+O tipo escrito à esquerda é que escolhe. Com `Vec<Result<i32, _>>` sairia uma lista com os acertos e os erros misturados. Com `Result<Vec<i32>, _>`, um `?` no fim já deixa você com a lista limpa ou devolve o erro.
+
 ## Iteradores são preguiçosos
 
 Um adaptador sozinho não faz nada. `map` só monta o iterador; a closure roda quando alguém pede os itens, um por vez. Um iterador montado e não consumido é quase sempre um engano, e o compilador avisa:
@@ -148,6 +201,24 @@ fn main() {
 ```
 
 Por isso os encadeamentos terminam num consumidor. E por isso dá para encadear vários adaptadores sem criar listas intermediárias: cada item passa pelo encadeamento inteiro antes do próximo começar.
+
+```rust
+fn main() {
+    let v = vec![1, 2, 3, 4, 5, 6];
+    let r: Vec<i32> = v.iter().filter(|x| **x % 2 == 0).map(|x| x * 10).take(2).collect();
+    println!("{r:?}");
+}
+```
+
+Leia o encadeamento de trás para a frente: quem manda é o último. Acompanhe os pedidos subindo e os itens descendo, e compare com um laço para cada etapa:
+
+```figure iterator-pull
+O `collect` pede e os itens vêm um a um; quem não é pedido nunca é visitado.
+```
+
+A diferença cresce com a lista. Com um milhão de números, o encadeamento pararia no mesmo quarto item.
+
+Com textos é a mesma coisa. Este junta as iniciais das palavras de mais de duas letras, sem montar nenhuma lista no caminho:
 
 ```rust
 fn main() {
@@ -196,6 +267,7 @@ Compilados com otimização, os dois costumam dar código equivalente: o compila
 ## Resumo
 
 - `|x| x + 1` é uma closure; ela enxerga e captura as variáveis de onde foi escrita, por `&`, `&mut` ou posse (`move`).
+- Uma closure é uma struct com o que capturou, e cada uma tem um tipo próprio. Para devolver uma, use `impl Fn(…)`.
 - `Fn`, `FnMut` e `FnOnce` dizem como uma closure pode ser chamada; `impl Fn(i32) -> i32` recebe uma.
 - Um iterador tem `next`, que devolve `Option`. `iter`, `iter_mut` e `into_iter` dão `&T`, `&mut T` e `T`.
 - Adaptadores (`map`, `filter`, `enumerate`, `zip`…) montam; consumidores (`sum`, `count`, `collect`, `any`…) pedem os itens.

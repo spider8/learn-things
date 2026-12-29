@@ -10,22 +10,22 @@ Um nome já existe na entrada. Enquanto ela estiver viva, podemos trabalhar com 
 
 ```rust
 fn main() {
-    let input = String::from("Sol,12");
-    let (name, raw) = input.split_once(',').unwrap();
-    println!("{name} => {raw}");
+    let entrada = String::from("Sol,12");
+    let (nome, numero) = entrada.split_once(',').unwrap();
+    println!("{nome} => {numero}");
 }
 ```
 
 ```memoria
 main
-  input: -> a  String
-  name: -> a[0]  len 3
-  raw: -> a[4]  len 2
+  entrada: -> a  String
+  nome: -> a[0]  len 3
+  numero: -> a[4]  len 2
 heap
   a: [S o l , 1 2]
 ```
 
-Experimente inserir `drop(input);` antes do `println!`. O que o E0505 protege? Se o relatório precisar sobreviver ao texto de entrada, escolha `String` para as chaves e faça a cópia quando guardar o nome.
+Experimente inserir `drop(entrada);` antes do `println!`. O que o E0505 protege? Se o relatório precisar sobreviver ao texto de entrada, escolha `String` para as chaves e faça a cópia quando guardar o nome.
 
 ## O primeiro erro importa
 
@@ -33,41 +33,49 @@ O `unwrap` acima depende de uma constante conhecida. Dados recebidos podem ter c
 
 ```rust
 #[derive(Debug)]
-enum Error { MissingComma, EmptyName, Number }
+enum Erro { SemVirgula, NomeVazio, Numero }
 
-fn read(line: &str) -> Result<(&str, i32), Error> {
-    let (name, raw) = line.split_once(',').ok_or(Error::MissingComma)?;
-    let name = name.trim();
-    if name.is_empty() {
-        return Err(Error::EmptyName);
+fn ler(linha: &str) -> Result<(&str, i32), Erro> {
+    let (nome, numero) = linha.split_once(',').ok_or(Erro::SemVirgula)?;
+    let nome = nome.trim();
+    if nome.is_empty() {
+        return Err(Erro::NomeVazio);
     }
-    let value = raw.trim().parse().map_err(|_| Error::Number)?;
-    Ok((name, value))
+    let valor = numero.trim().parse().map_err(|_| Erro::Numero)?;
+    Ok((nome, valor))
 }
 
 fn main() {
-    for line in ["Sol,12", " ,x", "Lua,1,2", "Sol"] {
-        println!("{:?}", read(line));
+    for linha in ["Sol,12", " ,x", "Lua,1,2", "Sol"] {
+        println!("{:?}", ler(linha));
     }
 }
 ```
 
-O segundo caso viola duas regras. Verificamos o nome antes do número, por isso sai `EmptyName`. Agora imagine uma sequência de linhas. Em `lines().enumerate()` o índice começa em zero. Calcule a linha visível antes de descartar linhas em branco.
+O segundo caso viola duas regras. Verificamos o nome antes do número, por isso sai `NomeVazio`. A ordem das verificações é uma decisão, e quem lê a mensagem de erro percebe. Troque a linha e veja onde ela para:
+
+```figure line-to-record
+Cada linha para na primeira regra que ela quebra.
+```
+
+Agora imagine uma sequência de linhas. Em `lines().enumerate()` o índice começa em zero. Calcule a linha visível antes de descartar linhas em branco.
 
 ## Agregar e ordenar
 
-Uma tabela `HashMap` junta chaves repetidas, mas a ordem de iteração pode variar. Uma opção é coletar pares em um vetor e ordená-los. Outra é usar `BTreeMap`, que já percorre as chaves em ordem. Compare a saída para dois conjuntos de leituras em ordens diferentes.
+Uma tabela `HashMap` junta chaves repetidas, mas a ordem de iteração pode variar. Uma opção é coletar pares em um vetor e ordená-los uma vez, no fim. Outra é usar `BTreeMap`, que guarda as chaves sempre em ordem.
+
+As duas pagam pela ordem em momentos diferentes. O `BTreeMap` procura o lugar da chave a cada leitura, descendo por uma árvore: numa medição, foram umas 13 comparações por linha com mil estações e 30 com um milhão. O `HashMap` acha a chave quase direto, e a conta de ordenar vem uma vez só. Para um relatório que sai no fim, os dois servem. Quando alguém consulta a lista em ordem enquanto ela muda, ou quer só um intervalo de nomes (`range`), o `BTreeMap` é a escolha. Compare a saída para dois conjuntos de leituras em ordens diferentes.
 
 ```rust
 use std::collections::BTreeMap;
 
 fn main() {
-    let mut totals = BTreeMap::new();
-    for (name, n) in [("Sol", 12), ("Lua", -3), ("Sol", 8)] {
-        *totals.entry(name).or_insert(0_i64) += i64::from(n);
+    let mut totais = BTreeMap::new();
+    for (nome, n) in [("Sol", 12), ("Lua", -3), ("Sol", 8)] {
+        *totais.entry(nome).or_insert(0_i64) += i64::from(n);
     }
-    for (name, total) in totals {
-        println!("{name}={total}");
+    for (nome, total) in totais {
+        println!("{nome}={total}");
     }
 }
 ```

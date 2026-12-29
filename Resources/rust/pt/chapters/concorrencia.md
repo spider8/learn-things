@@ -25,6 +25,23 @@ fn main() {
 }
 ```
 
+A exigência é geral: o que vai para um `spawn` não pode ter nada emprestado com prazo. Ela aparece na assinatura como `'static`, e explica o erro seguinte de quem começa. Uma fatia recebida como parâmetro também é um empréstimo, e o `move` só moveria a referência:
+
+```rust,compile_fail,E0521
+use std::thread;
+
+fn soma(numeros: &[i32]) -> i32 {
+    let t = thread::spawn(move || numeros.iter().sum::<i32>());
+    t.join().unwrap()
+}
+
+fn main() {
+    println!("{}", soma(&[1, 2, 3]));
+}
+```
+
+O `join` está ali, mas a assinatura do `spawn` não sabe disso. Para emprestar é preciso a ferramenta da próxima seção.
+
 A ordem em que threads diferentes imprimem não é garantida: duas execuções do mesmo programa podem intercalar as linhas de outro jeito.
 
 No primeiro exemplo, `move` entrega o vetor à closure. O desenho mostra os dois contextos de execução. Os quatro números ficam no mesmo bloco durante a transferência.
@@ -53,31 +70,31 @@ heap
 use std::thread;
 
 fn main() {
-    let data = vec![2, 4, 6, 8];
-    let (left, right) = data.split_at(2);
-    let sum = thread::scope(|s| {
-        let a = s.spawn(|| left.iter().sum::<i32>());
-        let b = s.spawn(|| right.iter().sum::<i32>());
+    let dados = vec![2, 4, 6, 8];
+    let (esquerda, direita) = dados.split_at(2);
+    let soma = thread::scope(|s| {
+        let a = s.spawn(|| esquerda.iter().sum::<i32>());
+        let b = s.spawn(|| direita.iter().sum::<i32>());
         a.join().unwrap() + b.join().unwrap()
     });
-    println!("{data:?} => {sum}");
+    println!("{dados:?} => {soma}");
 }
 ```
 
 ```memoria
 main
-  data: -> v  Vec
+  dados: -> v  Vec
 worker A
-  left: -> v[0]  len 2
+  esquerda: -> v[0]  len 2
 worker B
-  right: -> v[2]  len 2
+  direita: -> v[2]  len 2
 heap
   v: [2 4 6 8]
 ```
 
 ## Mensagens entre threads
 
-Um jeito de threads trabalharem juntas é mandar valores umas para as outras por um **canal**. `mpsc::channel()` devolve as duas pontas: quem envia (`tx`) e quem recebe (`rx`). Enviar um valor move a posse dele para o outro lado:
+Um jeito de threads trabalharem juntas é mandar valores umas para as outras por um **canal**. `mpsc::channel()` devolve as duas pontas: quem envia (`tx`) e quem recebe (`rx`). O nome diz o que cabe em cada uma: *multiple producer, single consumer*, vários que mandam e um só que recebe. Por isso o `tx` pode ser clonado e o `rx` não. Enviar um valor move a posse dele para o outro lado:
 
 ```rust
 use std::sync::mpsc;
@@ -100,7 +117,13 @@ fn main() {
 }
 ```
 
-Cada thread ganha um clone do `tx`. O `rx.iter()` entrega cada mensagem e termina quando todos os `tx` foram descartados; por isso o `drop(tx)` do original. A ordem de chegada varia, e o `sort` deixa a saída sempre igual.
+Cada thread ganha um clone do `tx`. O `rx.iter()` entrega cada mensagem e termina quando todos os `tx` foram descartados; por isso o `drop(tx)` do original. A ordem de chegada varia, e o `sort` deixa a saída sempre igual. Acompanhe uma ordem possível, e depois tire o `drop(tx)`:
+
+```figure channel-queue
+O `iter` acaba quando não há mais ninguém que possa mandar.
+```
+
+A fila desse canal não tem limite. Se quem produz é mais rápido que quem consome, ela cresce até acabar a memória. `mpsc::sync_channel(2)` cria uma fila de dois lugares, e o terceiro `send` espera até alguém tirar um item.
 
 ## Estado compartilhado: Arc e Mutex
 
@@ -132,26 +155,90 @@ fn main() {
 }
 ```
 
-O resultado é sempre 8000. Sem o `Mutex`, duas threads poderiam ler o mesmo valor, somar um e escrever o mesmo resultado, e contagens se perderiam. Em Rust esse programa sem trava nem compila.
+O resultado é sempre 8000. Para ver o que a trava evita, separe o `+= 1` no que ele é: ler o número, somar um, escrever de volta. Seja você quem decide qual thread anda, e tente perder uma soma:
 
-Imagine duas threads do exemplo com um incremento cada. O desenho mostra o instante em que A tem a trava. B pode já ter seu próprio `Arc`, mas só terá acesso ao número depois que A liberar a guarda.
-
-```memoria
-main
-  contador: -> m  Arc
-worker A
-  contador: -> m  Arc + guard
-worker B
-  contador: -> m  Arc
-heap
-  m: Mutex(1)
+```figure lost-update
+Somar um são três passos: ler, somar, escrever. Sem trava, outro pode entrar no meio.
 ```
 
-Solte a guarda antes de esperar outra thread com `join`. Se ela precisar da mesma trava para terminar, ambas ficarão esperando. Esse impasse é um *deadlock*. Ao testar concorrência, confira os resultados depois dos `join` ou do fechamento do canal. Evite usar um atraso fixo como garantia de término.
+Isso acontece de verdade. Com 8 threads somando 100 mil vezes cada, lendo e escrevendo em operações separadas, uma execução deu 161.733 no lugar de 800.000, e cada execução dá outro número. Em Rust, o caminho mais curto até esse erro não compila. Um `Arc` sozinho, como o `Rc`, só entrega `&T`:
+
+```rust,compile_fail,E0594
+use std::sync::Arc;
+use std::thread;
+
+fn main() {
+    let contador = Arc::new(0);
+    let mut c = Arc::clone(&contador);
+    thread::spawn(move || {
+        *c += 1;
+    })
+    .join()
+    .unwrap();
+    println!("{contador}");
+}
+```
+
+Uma trava tem o seu próprio perigo. Quem a segura e fica esperando outra coisa pode estar esperando justamente quem espera por ela. Com duas travas, basta que duas threads as peguem em ordens diferentes. Esse impasse é um *deadlock*:
+
+```figure deadlock-two-locks
+Duas travas em ordem contrária: cada uma espera pela outra. Na mesma ordem, não.
+```
+
+O `join` entra na mesma conta: solte a guarda antes de esperar por outra thread, que pode precisar daquela trava para terminar. E guarde a guarda numa variável com nome, porque `let _ = m.lock();` a soltaria na mesma linha. O compilador trata esse caso como erro.
+
+## Outras peças
+
+O `Mutex` resolve quase tudo, e às vezes há algo mais justo para o caso:
+
+| Peça | Quando usar |
+|---|---|
+| `AtomicU32` e parentes | um número só: `n.fetch_add(1, Ordering::Relaxed)` lê, soma e escreve num passo indivisível, sem trava |
+| `RwLock<T>` | muita leitura e pouca escrita: vários leem juntos, e quem escreve fica sozinho |
+| `Condvar` | esperar uma condição sem ficar perguntando: a thread dorme até outra avisar |
+| `LazyLock<T>` | um valor global montado no primeiro uso, uma vez só, mesmo que várias threads cheguem juntas |
+
+O contador da seção anterior ficaria melhor com o primeiro deles:
+
+```rust
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::thread;
+
+fn main() {
+    let contador = AtomicU32::new(0);
+    thread::scope(|s| {
+        for _ in 0..8 {
+            s.spawn(|| {
+                for _ in 0..1000 {
+                    contador.fetch_add(1, Ordering::Relaxed);
+                }
+            });
+        }
+    });
+    println!("{}", contador.into_inner());
+}
+```
+
+Para dividir uma lista grande entre os núcleos da máquina, os projetos costumam usar a crate Rayon, que troca `iter()` por `par_iter()` e cuida das threads.
+
+Ao testar concorrência, confira os resultados depois dos `join` ou do fechamento do canal. Um atraso fixo não garante que alguém terminou.
 
 ## Send e Sync
 
-O compilador sabe o que pode ir para outra thread por duas traits que ele implementa sozinho: `Send` (a posse pode passar para outra thread) e `Sync` (dá para compartilhar uma referência entre threads). Um `Rc` não é nenhuma das duas, porque a contagem dele não é atômica, e tentar mandá-lo para uma thread é um erro de compilação:
+O compilador sabe o que pode ir para outra thread por duas traits que ele implementa sozinho. `Send`: a posse do valor pode passar para outra thread. `Sync`: várias threads podem ter uma referência a ele ao mesmo tempo. As duas são uma ideia só, porque `T` é `Sync` exatamente quando `&T` é `Send`.
+
+Uma struct é `Send` se todos os campos dela são, e o mesmo com `Sync`. Por isso quase tudo é as duas coisas, e o que interessa são as exceções:
+
+| Tipo | `Send` | `Sync` | Por quê |
+|---|---|---|---|
+| `i32`, `String`, `Vec<i32>` | sim | sim | por uma `&` ninguém os altera |
+| `Rc<T>` | não | não | a contagem é uma soma comum, que duas threads perderiam |
+| `Cell<T>`, `RefCell<T>` | sim | não | mudam por uma `&`, sem trava |
+| `Arc<T>` | se `T` for as duas | se `T` for as duas | conta sem se perder, mas não protege o valor |
+| `Mutex<T>` | se `T` for `Send` | se `T` for `Send` | uma thread de cada vez |
+| `MutexGuard<T>` | não | se `T` for `Sync` | quem travou é quem destrava |
+
+A linha do `Arc` explica por que `Arc<RefCell<T>>` não serve e `Arc<Mutex<T>>` sim. Um `Rc` não é nenhuma das duas, e tentar mandá-lo para uma thread é um erro de compilação:
 
 ```rust,compile_fail,E0277
 use std::rc::Rc;
@@ -164,12 +251,11 @@ fn main() {
 }
 ```
 
-Um `RefCell` fica no meio do caminho: pode mudar de thread, mas não ser compartilhado, porque a conferência dele também não é atômica. Entre threads, quem faz o papel dele é o `Mutex`.
-
 É o que se chama de *concorrência sem medo*: duas escritas ao mesmo tempo ou um dado liberado enquanto outra thread o usa viram erros de compilação. O que o compilador não vê é a lógica: um deadlock, ou uma conta que depende de qual thread chegou primeiro, continua sendo problema seu.
 
 ## Resumo
 
-- `thread::spawn(move || …)` roda numa thread nova; `join` espera o resultado.
+- `thread::spawn(move || …)` roda numa thread nova; `join` espera o resultado. Para emprestar, use `thread::scope`.
 - Canais (`mpsc`) mandam valores entre threads; `Arc<Mutex<T>>` compartilha um valor que todas podem alterar, uma de cada vez.
+- Somar sem trava perde contagens; travas pegas em ordens diferentes podem prender todo mundo.
 - `Send` e `Sync` deixam o compilador recusar o que não é seguro entre threads.

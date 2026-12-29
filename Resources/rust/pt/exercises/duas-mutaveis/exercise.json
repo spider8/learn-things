@@ -1,0 +1,34 @@
+{
+  "title": "O unsafe desliga o verificador?",
+  "concept": "o que unsafe não libera",
+  "kind": "predict",
+  "summary": "Duas referências mutáveis para o mesmo `n`, dentro de um bloco `unsafe`. O que acontece?",
+  "hints": [
+    "Algum dos cinco superpoderes é \"ter duas `&mut` para o mesmo lugar\"?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "Imprime `3`"
+      },
+      {
+        "id": "1",
+        "label": "Imprime `2`"
+      },
+      {
+        "id": "2",
+        "label": "Compila, mas é comportamento indefinido"
+      },
+      {
+        "id": "3",
+        "label": "Não compila"
+      }
+    ],
+    "answer": "3",
+    "expect": {
+      "error": "E0499"
+    },
+    "explanation": "O `unsafe` libera cinco operações, e nenhuma delas é quebrar as regras de empréstimo. `&mut n` é uma referência comum, e o compilador a confere dentro do bloco como conferiria fora: E0499. Ele ainda avisa que o bloco é desnecessário, porque ali não há nada que o exija. A terceira opção seria a certa se as duas viessem de um ponteiro cru, com `&mut *p`: aí o compilador não teria como ver que são a mesma, e a regra passaria a ser responsabilidade sua."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "title": "A trava na espera",
+  "concept": "guarda de Mutex viva num .await",
+  "kind": "fix",
+  "summary": "`registrar` soma `n` a um total compartilhado, espera uma vez e devolve o total que viu logo depois de somar. `agendar` pede um futuro que possa mudar de thread, como o `tokio::spawn`, e recusa este: *future cannot be sent between threads safely*.\n\nFaça compilar mexendo só em `registrar`. Ela continua esperando na `Pausa`, e enquanto espera a trava tem de estar livre para as outras tarefas.",
+  "hints": [
+    "A mensagem mostra duas linhas: a da guarda (`total`) e a do `.await` em que ela ainda está viva.",
+    "`drop(total)` antes da pausa não resolve: o compilador olha o bloco em que a variável foi declarada, e não a última vez em que ela é usada.",
+    "Ponha a trava num bloco que devolve o número: `let agora = { let mut total = TOTAL.lock().unwrap(); *total += n; *total };`."
+  ]
+}

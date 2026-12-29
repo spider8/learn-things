@@ -2,7 +2,9 @@
 
 Os programas anteriores perdiam os dados ao terminar. O módulo `std::fs` lê e grava arquivos no disco, enquanto `std::path::Path` e `PathBuf` manipulam caminhos sem depender de barras fixas (`/` ou `\`).
 
-Para arquivos pequenos, `fs::write` e `fs::read_to_string` resolvem o problema em uma linha. Quando o arquivo pode ser grande, `BufReader` e `BufWriter` evitam chamadas de sistema a cada byte.
+`Path` está para o nome de um arquivo como `str` está para um texto, e não são a mesma coisa. Um nome no disco pode ter bytes que não formam UTF-8 válido. Por isso `caminho.to_str()` devolve um `Option`, e para mostrar um caminho na tela existe `caminho.display()`, que troca o que não conseguir ler por `�`.
+
+Para arquivos pequenos, `fs::write` e `fs::read_to_string` resolvem o problema em uma linha:
 
 ```rust,playground
 use std::fs;
@@ -19,7 +21,9 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
-Com o `BufReader`, o laço lê uma linha por vez e reaproveita a mesma `String`:
+Um arquivo grande não precisa caber inteiro na memória, e lê-lo aos poucos traz um custo novo. O programa não toca no disco: a cada `read` ou `write` ele para, passa o controle ao sistema operacional, que faz o trabalho e devolve. Essa ida e volta é uma **chamada de sistema**, e custa muito mais que copiar um byte.
+
+O `BufReader` troca muitas idas por poucas. Ele pede um pedaço grande de uma vez, guarda num **buffer** e entrega dali. O laço lê uma linha por vez e reaproveita a mesma `String`:
 
 ```rust,playground
 use std::fs::{self, File};
@@ -41,26 +45,68 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
-```memoria
---- BufReader::new(...)
-main
-  reader: -> buf  pos 0, cap 8192
-heap
-  buf: vazio
---- primeiro read_line
-main
-  reader: -> buf  pos 12, cap 8192
-  linha: -> s  len 12
-heap
-  buf: [t e m a = e s c u r o \n]
-  s: [t e m a = e s c u r o \n]
+Criar o `BufReader` não lê nada. A primeira leitura enche o buffer com o que couber, e as seguintes saem da memória até ele esvaziar. No desenho ele tem 16 bytes, para caber na tela. O de verdade tem hoje 8 KiB, um tamanho que a biblioteca padrão não promete manter.
+
+```figure buffered-reader
+O buffer pede de muito em muito e entrega de linha em linha.
 ```
 
-Criar o `BufReader` não lê nada. A primeira leitura enche o buffer com o que couber, e as seguintes saem da memória até ele esvaziar; o desenho mostra só a primeira linha do arquivo. Os 8 KiB são o tamanho atual da biblioteca padrão, não uma promessa.
+A diferença se mede. Lendo um arquivo de 1 milhão de bytes, um de cada vez, um `File` sozinho levou 304 milissegundos nesta máquina, e o mesmo laço com um `BufReader` levou 3.
+
+Para gravar existe o `BufWriter`, que junta as escritas pequenas e as manda de uma vez. Ele traz um cuidado novo: até o buffer encher, o que você gravou está só na memória do programa. Ao ser descartado, o `BufWriter` grava o que falta, mas o `drop` não tem como devolver um erro, e um disco cheio passaria em silêncio. Termine sempre com `flush()?`:
+
+```rust,playground
+use std::fs::{self, File};
+use std::io::{BufWriter, Write};
+
+fn main() -> std::io::Result<()> {
+    let caminho = std::env::temp_dir().join(format!("learnrust-bufwriter-{}.txt", std::process::id()));
+    let mut saida = BufWriter::new(File::create(&caminho)?);
+    for i in 1..=3 {
+        writeln!(saida, "linha {i}")?;
+    }
+    println!("antes do flush: {} bytes", fs::metadata(&caminho)?.len());
+    saida.flush()?;
+    println!("depois: {} bytes", fs::metadata(&caminho)?.len());
+    fs::remove_file(&caminho)
+}
+```
 
 > Cuidado com `Path::join`: se o argumento for um caminho absoluto (como `"/etc/hosts"`), `join` substitui o caminho base em vez de concatenar.
 
-Para não corromper um arquivo salvo caso o programa seja interrompido no meio da escrita, escreva primeiro em um arquivo temporário na mesma pasta e troque pelo definitivo com `fs::rename`.
+## Gravar sem estragar
+
+Gravar por cima de um arquivo tem um intervalo perigoso: abri-lo para escrita já o esvazia, e se o programa parar antes do fim, não sobra nem a versão antiga nem a nova. A saída é escrever em um arquivo temporário na mesma pasta e, com ele pronto, trocar o nome com `fs::rename`. A troca é indivisível: quem abrir o arquivo encontra uma versão ou a outra.
+
+Contra uma queda de energia falta um passo. O sistema também tem o seu buffer, e um `write` que deu certo pode ainda não ter chegado ao disco. `arquivo.sync_all()?` espera até chegar, e precisa vir **antes** do `rename`.
+
+```figure safe-save
+Avance um passo de cada vez e leia o que sobraria se tudo parasse ali.
+```
+
+```rust,playground
+use std::fs::{self, File};
+use std::io::{self, Write};
+use std::path::Path;
+
+fn salvar(caminho: &Path, texto: &str) -> io::Result<()> {
+    let temporario = caminho.with_extension("json.tmp");
+    let mut arquivo = File::create(&temporario)?;
+    arquivo.write_all(texto.as_bytes())?;
+    arquivo.sync_all()?;
+    fs::rename(&temporario, caminho)
+}
+
+fn main() -> io::Result<()> {
+    let caminho = std::env::temp_dir().join(format!("learnrust-config-{}.json", std::process::id()));
+    salvar(&caminho, "{\"tema\":\"claro\"}")?;
+    salvar(&caminho, "{\"tema\":\"escuro\"}")?;
+    println!("{}", fs::read_to_string(&caminho)?);
+    fs::remove_file(&caminho)
+}
+```
+
+O `sync_all` é lento, porque espera o disco de verdade. Use-o no que não pode se perder, uma vez por gravação, e não a cada linha.
 
 ## Serde e JSON
 
@@ -122,7 +168,7 @@ Esse exemplo é um recorte didático, e não um escape completo: ele trata só o
 Escrever Rust idiomático fica muito mais rápido quando você deixa duas ferramentas oficiais revisarem seu código:
 
 - **Rustfmt (`cargo fmt`)** formata recuos, espaços e quebras de linha segundo o padrão da comunidade. Em pipelines de CI, `cargo fmt --check` verifica se tudo está formatado sem modificar arquivos.
-- **Clippy (`cargo clippy`)** analisa centenas de padrões comuns e sugere trocas mais limpas, seguras ou rápidas — como preferir `.is_empty()` a `.len() == 0`, evitar `.clone()` desnecessário em tipos `Copy` e simplificar `match` que só olha uma variante.
+- **Clippy (`cargo clippy`)** analisa centenas de padrões comuns e sugere trocas mais limpas, seguras ou rápidas, como preferir `.is_empty()` a `.len() == 0`, evitar `.clone()` desnecessário em tipos `Copy` e simplificar `match` que só olha uma variante.
 
 ```console
 $ cargo fmt

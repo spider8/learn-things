@@ -52,11 +52,19 @@ fn main() {
 }
 ```
 
-The second input breaks two rules. We check the name first, so it yields `EmptyName`. Now imagine a sequence of lines. In `lines().enumerate()` indexing starts at zero. Calculate the visible line number before skipping blank lines.
+The second input breaks two rules. We check the name first, so it yields `EmptyName`. The order of the checks is a decision, and whoever reads the error message notices it. Change the line and see where it stops:
+
+```figure line-to-record
+Each line stops at the first rule it breaks.
+```
+
+Now imagine a sequence of lines. In `lines().enumerate()` indexing starts at zero. Calculate the visible line number before skipping blank lines.
 
 ## Group and order
 
-A `HashMap` groups repeated keys, but iteration order can vary. One option is to collect pairs into a vector and sort them. Another is `BTreeMap`, which already visits keys in order. Compare the output for two different orders of the same readings.
+A `HashMap` groups repeated keys, but iteration order can vary. One option is to collect pairs into a vector and sort them once, at the end. Another is `BTreeMap`, which always keeps its keys in order.
+
+The two pay for the order at different moments. `BTreeMap` looks for the key's place on every reading, going down a tree: in one measurement, that took about 13 comparisons per line with a thousand stations and 30 with a million. `HashMap` finds the key almost directly, and the bill for sorting comes only once. For a report that comes out at the end, either works. When someone reads the list in order while it changes, or wants just a range of names (`range`), `BTreeMap` is the choice. Compare the output for two different orders of the same readings.
 
 ```rust
 use std::collections::BTreeMap;

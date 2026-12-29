@@ -1,0 +1,12 @@
+{
+  "file": "guard_across_await",
+  "title": "The lock while waiting",
+  "concept": "a Mutex guard alive across an .await",
+  "kind": "fix",
+  "summary": "`record` adds `n` to a shared total, waits once and returns the total it saw right after adding. `schedule` asks for a future that can change threads, like `tokio::spawn`, and rejects this one: *future cannot be sent between threads safely*.\n\nMake it compile by changing only `record`. It still waits on the `Pause`, and while it waits the lock has to be free for the other tasks.",
+  "hints": [
+    "The message shows two lines: the one with the guard (`total`) and the one with the `.await` where it is still alive.",
+    "`drop(total)` before the pause doesn't fix it: the compiler looks at the block where the variable was declared, not at the last time it is used.",
+    "Put the lock in a block that returns the number: `let now = { let mut total = TOTAL.lock().unwrap(); *total += n; *total };`."
+  ]
+}

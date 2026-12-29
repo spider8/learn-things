@@ -1,0 +1,17 @@
+{
+  "title": "O dono que não viaja",
+  "concept": "E0277: Rc não é Send",
+  "kind": "fix",
+  "summary": "Cada thread conta as letras de uma frase, e todas dividem a mesma lista. O compilador não deixa o `Rc` atravessar para outra thread.\n\nFaça compilar mantendo uma lista só, sem copiar as frases para cada thread.",
+  "hints": [
+    "Leia o E0277 até o fim: ele diz qual tipo não pode ser mandado para outra thread.",
+    "O que falta ao `Rc` é contar os donos sem se perder quando duas threads contam juntas. Há um tipo igual que faz isso, em `std::sync`."
+  ],
+  "required": [
+    {
+      "word": "Arc",
+      "pattern": "\\b(?:Arc|scope)\\b",
+      "reason": "As threads dividem a mesma lista. Quem permite isso é o `Arc`, e não uma cópia para cada uma."
+    }
+  ]
+}

@@ -46,13 +46,19 @@ fn main() {
 
 The loop walks byte by byte, and only moves past ASCII bytes. That way `i` is always at the start of a character, and `input[i..]` never cuts a letter in half when building the error.
 
-In the evaluation, operators of the same precedence group from left to right: `10 - 3 - 2` is `(10 - 3) - 2`, that is, 5. A function that reads the first term and calls itself for the rest computes `10 - (3 - 2)`; a loop that accumulates the result gets it right.
+In the evaluation, each level of precedence gets a function. `expression` handles `+` and `-`, `term` handles `*` and `/`, and `factor` reads a number or a parenthesis. Each one asks the function below for its two sides, and that alone is what makes `2 + 3 * 4` come out as 14: when `expression` asks for what follows the `+`, `term` returns `3 * 4` already done.
+
+Operators of the same precedence group from left to right: `10 - 3 - 2` is `(10 - 3) - 2`, that is, 5. A function that reads the first term and calls itself for the rest computes `10 - (3 - 2)`, which is 9; a loop that accumulates the result gets it right.
+
+```figure expression-eval
+Each function handles one level of precedence.
+```
 
 Keeping lexing separate from evaluation makes tests much clearer: a division by zero is never confused with an unclosed parenthesis.
 
 ## 2. Banking system
 
-In financial code, floating point (`f64`) accumulates rounding errors. We store balances and transfers as integer cents (`i64`) and validate every rule before mutating any account: strictly positive amounts, existing accounts, distinct source and destination, and sufficient balance.
+In financial code, floating point (`f64`) accumulates rounding errors. Ten cents has no exact form in binary, just as a third has none in decimal: adding `0.1` ten times gives `0.9999999999999999`, and comparing that total with `1.0` gives false. We store balances and transfers as integer cents (`i64`) and validate every rule before mutating any account: strictly positive amounts, existing accounts, distinct source and destination, and sufficient balance.
 
 ```rust
 use std::collections::BTreeMap;
@@ -80,7 +86,13 @@ fn main() {
 }
 ```
 
-The example checks both accounts before debiting the source: if the destination is missing, no balance changes. The `unwrap` calls cannot fail, because `allowed` already made sure both exist. The exercise adds one more check, for a credit that would go past the largest `i64`.
+The example checks both accounts before debiting the source: if the destination is missing, no balance changes. Checking everything before touching anything is what makes the transfer happen whole or not at all:
+
+```figure atomic-transfer
+Check everything before touching any balance.
+```
+
+The `unwrap` calls cannot fail, because `allowed` already made sure both exist. The exercise adds one more check, for a credit that would go past the largest `i64`.
 
 ## 3. Text analyzer
 
@@ -110,7 +122,7 @@ Sorting by descending frequency with alphabetical tie-breaking (`then_with`) kee
 
 ## 4. Task manager
 
-A useful task manager survives restarts. Instead of inventing a brittle binary format, a simple line-based format — one task per line with `|` separators — is human-readable, easy to debug and straightforward to round-trip test.
+A useful task manager survives restarts. Instead of inventing a brittle binary format, a simple line-based format, one task per line with `|` separators, is human-readable, easy to debug and straightforward to round-trip test.
 
 ```rust
 #[derive(Debug, PartialEq, Eq)]
@@ -156,3 +168,11 @@ fn main() {
 ```
 
 Notice the pattern: each thread gets a batch of its own, and only at the end do we collect and sort the final report.
+
+The batch size is the division rounded **up**, because rounding down would leave files behind. The rounding has a surprising effect: sometimes you get fewer batches than the threads you asked for.
+
+```figure chunks-to-threads
+Batches of `ceil(files / threads)`: sometimes a thread is left over.
+```
+
+That is not a mistake, and an empty list needs care: `chunks(0)` panics, so deal with zero files before dividing.

@@ -1,21 +1,74 @@
+## Esperar sem prender uma thread
+
+Um servidor de bate-papo com dez mil pessoas conectadas passa quase o tempo todo sem fazer nada: cada conexão espera que alguém escreva. Com o que você viu até aqui, cada espera ocupa uma thread. Cada thread criada por `std::thread` reserva 2 MiB de pilha por padrão, e dez mil delas reservam 20 GB de endereços; e a cada mensagem o sistema operacional precisa parar uma thread e retomar outra.
+
+Com `async`, o que espera é um valor de algumas dezenas ou centenas de bytes, chamado de *futuro*, e uma thread só cuida de milhares deles: enquanto um espera, ela anda com outro. O preço é que a função deixa de ser uma chamada comum, e alguém no programa precisa dizer a cada futuro quando continuar.
+
+Isso resolve **espera**, não conta. Comprimir um vídeo ou somar um bilhão de números ocupa o processador do começo ao fim, e aí o que ajuda são as threads do capítulo de concorrência.
+
 ## O que `async fn` realmente faz
 
-Em Rust, chamar uma função `async fn` **não executa** o corpo dela imediatamente. Ela devolve um valor que implementa a trait `std::future::Future`: uma máquina de estados preguiçosa que só avança quando um executor chama `poll` (ou quando alguém faz `.await`). O desenho acompanha uma `async fn` que recebe `n = 3`, espera uma vez e devolve o dobro:
+Chamar uma `async fn` **não executa** o corpo dela. A chamada devolve na hora um valor que implementa a trait `std::future::Future`, e o corpo só anda quando alguém chama o método `poll` desse valor. Cada `poll` avança até o corpo terminar ou até ele precisar esperar por algo, e responde qual dos dois aconteceu.
 
-```memoria
---- criada (ainda não rodou)
-main
-  fut: Estado::Inicio  n = 3
---- 1º poll() -> Pending
-main
-  fut: Estado::Aguardando  n = 3
---- 2º poll() -> Ready(6)
-main
-  fut: Estado::Concluido
-  resultado: 6
+Para ver isso sem rede nem relógio, este programa tem uma `Pausa`, um futuro que pede para esperar na primeira consulta e fica pronto na segunda. O `main` faz o papel de quem consulta:
+
+```rust,playground
+use std::future::Future;
+use std::pin::{Pin, pin};
+use std::task::{Context, Poll, Waker};
+
+struct Pausa(bool);
+
+impl Future for Pausa {
+    type Output = ();
+
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        if self.0 {
+            return Poll::Ready(());
+        }
+        self.0 = true;
+        cx.waker().wake_by_ref();
+        Poll::Pending
+    }
+}
+
+async fn dobrar(n: i32) -> i32 {
+    println!("começa com {n}");
+    Pausa(false).await;
+    println!("retoma com {n}");
+    n * 2
+}
+
+fn main() {
+    let mut fut = pin!(dobrar(3));
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    let r = fut.as_mut().poll(&mut cx);
+    println!("{r:?}");
+    let r = fut.as_mut().poll(&mut cx);
+    println!("{r:?}");
+}
 ```
 
-A biblioteca padrão define a trait `Future` e a sintaxe `async`/`await`, mas deixa a escolha do *runtime* (como **Tokio**) fora da `std`. Ainda assim, você pode rodar futuros simples usando um mini executor de poucas linhas na própria `std`:
+`Poll::Pending` quer dizer "ainda não", e `Poll::Ready(6)` traz o resultado. Por que a segunda consulta continua do meio da função, com o `n` ainda valendo 3, se entre uma e outra o `main` rodou outras linhas? Ande pelo programa e repare na pilha e em `fut`:
+
+```figure async-state-machine
+Uma `async fn` vira um valor que lembra onde parou e o que ainda vai usar.
+```
+
+O compilador transforma a função numa **máquina de estados**: um enum com uma variante para cada lugar em que ela pode estar parada, e em cada variante só as variáveis que ainda serão usadas dali em diante. O quadro da pilha existe enquanto o `poll` roda e some quando ele volta. O que precisa atravessar um `.await` mora dentro do futuro.
+
+Daí sai uma conta que vale fazer: o tamanho de um futuro é o da maior dessas variantes. Troque o que atravessa a pausa:
+
+```figure future-size
+O que ainda será usado depois do `.await` ocupa lugar dentro do futuro. A barra está em escala.
+```
+
+## O que o `.await` faz
+
+Um futuro pode esperar por outro, e é para isso que serve o `.await`. Dentro de uma `async fn`, `dobrar(a).await` é um laço escondido: ele consulta o futuro de dentro; se a resposta é `Ready(v)`, a expressão vale `v` e o corpo segue; se é `Pending`, a função de fora também devolve `Pending` a quem a consultou. O "ainda não" sobe assim de futuro em futuro até quem começou tudo, e a thread fica livre sem que nenhuma função no caminho precise saber por quê.
+
+Quem começa tudo é o **executor**, o laço que chama `poll` no futuro de fora. A biblioteca padrão define a trait `Future` e a sintaxe, e deixa o executor por sua conta ou por conta de uma biblioteca, como o **Tokio**. Um de poucas linhas já roda futuros simples:
 
 ```rust,playground
 use std::future::Future;
@@ -45,14 +98,14 @@ fn main() {
 }
 ```
 
-Esse executor é uma demonstração de consulta repetida: ele chama `poll` sem parar até o futuro ficar pronto, ocupando a CPU enquanto espera. O `Waker::noop()` não avisa ninguém, então o laço também não tem o que esperar. Um executor de verdade guarda a tarefa depois de um `Poll::Pending` e só a consulta de novo quando o `Waker` dela for acordado; é por isso que a [documentação de `Future::poll`](https://doc.rust-lang.org/std/future/trait.Future.html#tymethod.poll) exige que um futuro pendente garanta que o waker será acordado quando ele puder avançar.
+Esse executor é uma demonstração de consulta repetida: ele chama `poll` sem parar até o futuro ficar pronto, ocupando a CPU enquanto espera. O `Waker::noop()` não avisa ninguém, então o laço também não tem o que esperar.
 
 ## Por dentro de `Poll::Pending` e `Poll::Ready`
 
-Cada chamada a `poll` devolve uma de duas respostas:
+Cada chamada a `poll` devolve uma de duas respostas, e cada uma é uma promessa:
 
-- `Poll::Pending`: a operação ainda não terminou (por exemplo, um socket esperando bytes da rede); o executor libera a thread para outra tarefa e volta quando o `Waker` acordar o futuro.
-- `Poll::Ready(valor)`: o futuro produziu o resultado final e não deve ser consultado novamente.
+- `Poll::Ready(valor)`: acabou, aqui está o resultado. O futuro não deve ser consultado de novo.
+- `Poll::Pending`: ainda não, **e eu aviso quando valer a pena perguntar de novo**. O aviso é o `Waker` que vem dentro do `Context`: antes de responder `Pending`, o futuro o entrega a quem vai saber que a espera acabou, ou, se já pode continuar, o aciona na hora com `wake_by_ref()`.
 
 ```rust
 use std::future::Future;
@@ -84,6 +137,14 @@ fn main() {
 }
 ```
 
+Um executor de verdade confia nesse aviso. Depois de um `Pending` ele tira a tarefa da fila e, com a fila vazia, põe a própria thread para dormir. Quando o `Waker` é acionado, a tarefa volta para a fila e só então é consultada. Compare com o executor daqui de cima:
+
+```figure executor-and-waker
+Quem devolve `Pending` tem de garantir que alguém chame o `wake`.
+```
+
+É por isso que a [documentação de `Future::poll`](https://doc.rust-lang.org/std/future/trait.Future.html#tymethod.poll) exige que um futuro pendente cuide do aviso. Um futuro que responde `Pending` e esquece dele funciona no executor que consulta sem parar e fica parado para sempre num executor de verdade.
+
 O `Pin` na assinatura responde a um problema. Entre um `.await` e outro, o futuro de uma `async fn` guarda as variáveis locais dentro de si, e uma delas pode ser uma referência a outra. Se ele fosse movido depois de começar, essa referência apontaria para o endereço antigo. `Pin<&mut F>` é a garantia de que o valor não sai mais do lugar, e por isso `poll` só aceita um futuro assim. O `pin!` fixa o futuro na pilha; `Box::pin`, no heap. Tipos sem referência a si mesmos, como `Contagem`, são `Unpin`: neles o `Pin` não restringe nada, e o `self.0 -= 1` compila.
 
 ## Concorrência assíncrona com Tokio
@@ -105,8 +166,55 @@ async fn main() {
 }
 ```
 
-- `tokio::join!` avança vários futuros concorrentemente na mesma tarefa e espera todos terminarem.
-- `tokio::spawn` agenda uma tarefa independente que pode rodar em outra thread do *pool* (exige `Send + 'static`). Um `Rc` que atravessa um `.await` já basta para o futuro deixar de ser `Send`.
-- `tokio::select!` espera o primeiro futuro que ficar pronto e cancela os demais.
+As duas tarefas terminam em 120 ms, e não em 200. O que faz as esperas correrem juntas é alguém consultar os dois futuros, e é fácil escrever um código que parece fazer isso e não faz. Mude o jeito de esperar e os tempos:
 
-> Regra de ouro: nunca chame `std::thread::sleep` nem I/O bloqueante pesado dentro de uma `async fn`. Isso trava a thread inteira do executor. Use `tokio::time::sleep` ou mova trabalho bloqueante para `tokio::task::spawn_blocking`.
+```figure join-timeline
+Só o `join!` e o `spawn` fazem duas esperas correrem ao mesmo tempo.
+```
+
+- `tokio::join!` consulta vários futuros na mesma tarefa e espera todos terminarem.
+- `tokio::spawn` cria uma tarefa independente, que pode continuar em outra thread do *pool*. Por isso ele exige `Send + 'static`: o futuro inteiro, com tudo o que atravessa um `.await`, precisa poder mudar de thread.
+- `tokio::select!` espera o primeiro futuro que ficar pronto e **cancela** os demais.
+
+Cancelar um futuro é só descartá-lo: ele para no `.await` em que estava, as variáveis que guardava passam pelo `drop`, e o resto do corpo nunca roda. O que ele já fez continua feito. Uma tarefa que grava o cabeçalho, espera e grava o conteúdo pode ser cancelada no meio e deixar só o cabeçalho no arquivo.
+
+## A trava que atravessa um `.await`
+
+A exigência de `Send` aparece cedo, e quase sempre pelo mesmo motivo: uma guarda de `std::sync::Mutex` viva durante um `.await`. A guarda precisa ser solta na thread que a pegou, então ela não é `Send`, e o futuro que a guarda dentro de si também não. Esta `agendar` pede o mesmo que o `tokio::spawn`:
+
+```rust,compile_fail
+# use std::future::Future;
+# use std::pin::Pin;
+# use std::task::{Context, Poll};
+#
+# struct Pausa(bool);
+#
+# impl Future for Pausa {
+#     type Output = ();
+#     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+#         if self.0 { return Poll::Ready(()); }
+#         self.0 = true;
+#         cx.waker().wake_by_ref();
+#         Poll::Pending
+#     }
+# }
+use std::sync::Mutex;
+
+static TOTAL: Mutex<i32> = Mutex::new(0);
+
+async fn registrar(n: i32) {
+    let mut total = TOTAL.lock().unwrap();
+    *total += n;
+    Pausa(false).await;
+}
+
+fn agendar<F: Future + Send + 'static>(_futuro: F) {}
+
+fn main() {
+    agendar(registrar(1));
+}
+```
+
+O erro, *future cannot be sent between threads safely*, aponta o `.await` e a guarda viva nele. O compilador olha o bloco em que a variável foi declarada, e um `drop(total)` antes da pausa não o convence: ponha as duas linhas da trava num bloco próprio, que termina antes do `.await`. Isso também evita um defeito que o compilador não vê, o de segurar a trava durante a espera inteira enquanto as outras tarefas ficam na porta.
+
+> Regra de ouro: nunca chame `std::thread::sleep` nem I/O bloqueante pesado dentro de uma `async fn`. Isso trava a thread inteira do executor, e com ela todas as tarefas que estavam na fila. Use `tokio::time::sleep` ou mova o trabalho bloqueante para `tokio::task::spawn_blocking`.

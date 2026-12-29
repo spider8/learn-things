@@ -37,7 +37,7 @@ package enum CodePalette {
 
     /// Código colorido para mostrar fora do editor: a solução, os exemplos dos capítulos. O `Text`
     /// do SwiftUI não segue as paradas de tabulação, então elas viram quatro espaços.
-    static func attributed(_ code: String, size: CGFloat, language: (any CodeLanguage)?) -> AttributedString {
+    package static func attributed(_ code: String, size: CGFloat, language: (any CodeLanguage)?) -> AttributedString {
         let code = code.replacingOccurrences(of: "\t", with: "    ")
         return editor.attributed(code, spans: language?.highlight(code) ?? [], size: size)
     }

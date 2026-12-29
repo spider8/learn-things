@@ -1,0 +1,15 @@
+use std::thread;
+
+fn sum_in_two(numbers: &[i32]) -> i64 {
+    let (left, right) = numbers.split_at(numbers.len() / 2);
+    thread::scope(|s| {
+        let a = s.spawn(|| left.iter().sum::<i32>());
+        let b = s.spawn(|| right.iter().sum::<i32>());
+        i64::from(a.join().unwrap() + b.join().unwrap())
+    })
+}
+
+fn main() {
+    let numbers = vec![2, 4, 6, 8];
+    println!("{} {}", sum_in_two(&numbers), numbers.len());
+}

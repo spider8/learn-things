@@ -8,6 +8,13 @@
     "With both indices within the length, `ptr.add(i)` and `ptr.add(j)` point to valid, aligned elements, which is what `std::ptr::swap` requires. It even accepts two equal pointers; the one that forbids overlap is `ptr::swap_nonoverlapping`."
   ],
   "file": "safe_swap",
+  "forbidden": [
+    {
+      "word": "[T]::swap",
+      "pattern": "\\bslice\\s*\\.\\s*swap\\b",
+      "reason": "`slice.swap` already does the whole swap. Swap through the pointers, with `std::ptr::swap`."
+    }
+  ],
   "required": [
     {
       "word": "as_mut_ptr",

@@ -1,0 +1,36 @@
+{
+  "title": "Quem sai primeiro?",
+  "concept": "ordem do descarte",
+  "kind": "predict",
+  "summary": "Cada `Aviso` escreve o seu nome quando é descartado. Em que ordem as linhas saem?",
+  "hints": [
+    "Quando `_b` recebe o segundo aviso, o que acontece com o primeiro?",
+    "`let _ = …` não é uma variável: ele não guarda o valor.",
+    "No fim do bloco, as variáveis que sobraram saem da última criada para a primeira."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`a`, `fim`, `b1`, `sem nome`, `c`, `b2`"
+      },
+      {
+        "id": "1",
+        "label": "`b1`, `sem nome`, `a`, `fim`, `b2`, `c`"
+      },
+      {
+        "id": "2",
+        "label": "`b1`, `sem nome`, `a`, `fim`, `c`, `b2`"
+      },
+      {
+        "id": "3",
+        "label": "`b1`, `a`, `fim`, `c`, `sem nome`, `b2`"
+      }
+    ],
+    "answer": "2",
+    "expect": {
+      "output": "b1\nsem nome\na\nfim\nc\nb2\n"
+    },
+    "explanation": "Três avisos saem antes do fim do bloco. `b1` sai na hora em que `_b` recebe outro valor; o sem nome sai na própria linha, porque `_` não guarda nada; `a` sai no `drop(a)`. Depois do `fim` restam `_b` e `_c`, e o bloco os descarta na ordem contrária à da criação: `c` e depois `b2`. A última opção trata `_` como uma variável comum. É o que aconteceria com `_x`, que tem um nome, mesmo que ninguém o use."
+  }
+}

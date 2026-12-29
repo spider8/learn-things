@@ -190,6 +190,7 @@
     "exercises": [
       "pasta-infinita",
       "lista-ligada",
+      "ordem-do-drop",
       "donos-do-rc",
       "ultimo-dono",
       "atalhos"
@@ -212,10 +213,12 @@
     "summary": "Split work, send results over channels and share state with Arc and Mutex.",
     "exercises": [
       "mover-para-thread",
+      "soma-emprestada",
       "soma-em-threads",
       "canal-fechado",
       "canal-em-ordem",
-      "dobrar-em-thread"
+      "dobrar-em-thread",
+      "sem-rc-na-thread"
     ]
   },
   {
@@ -226,6 +229,7 @@
       "teste-de-limite",
       "testar-capacidade",
       "testar-faixa",
+      "teste-que-nao-testa",
       "testar-estado",
       "testar-erro"
     ]
@@ -259,6 +263,7 @@
     "summary": "Persist data with std::fs, learn Serde and JSON, and use Clippy and Rustfmt for idiomatic Rust.",
     "exercises": [
       "caminho-join",
+      "flush-esquecido",
       "salvar-config",
       "json-escapar",
       "clippy-idiomatico"
@@ -281,18 +286,29 @@
     "exercises": [
       "futuro-preguicoso",
       "executar-futuro",
+      "guarda-no-await",
       "combinar-futuros"
     ]
   },
   {
     "id": "macros-unsafe",
-    "title": "Macros and Unsafe Rust",
-    "summary": "Write hygienic declarative macros with macro_rules! and wrap raw pointers inside safe abstractions.",
+    "title": "Macros",
+    "summary": "Write declarative macros with macro_rules!, understand what they generate and fix the ones that do not match.",
     "exercises": [
       "macro-higiene",
       "macro-mapa",
+      "maior-de-varios"
+    ]
+  },
+  {
+    "id": "unsafe",
+    "title": "Unsafe Rust",
+    "summary": "What the compiler cannot prove, what undefined behavior is and how to wrap raw pointers in a safe function.",
+    "exercises": [
       "bloco-unsafe",
-      "trocar-ponteiro"
+      "duas-mutaveis",
+      "trocar-ponteiro",
+      "safety-falso"
     ]
   }
 ]

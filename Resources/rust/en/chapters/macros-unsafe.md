@@ -20,71 +20,39 @@ fn main() {
 }
 ```
 
+To the left of `=>` there is a **pattern**, and to the right the **code** that takes the place of the call. `$( … ),*` means "this, repeated, with a comma in between". Change the number of pairs and see what the macro writes:
+
+```figure macro-expansion
+The macro matches the call against the pattern and copies the body once per repetition.
+```
+
+The last option in the figure shows why a Rust macro is not text pasted in. `double!(1 + 2)` captures `1 + 2` as a whole **expression** and multiplies it by 2, which gives 6. A C macro, which pastes text, would produce `1 + 2 * 2`, which gives 5.
+
 Each capture uses a fragment specifier: `$x:expr` (expression), `$n:ident` (identifier), `$t:ty` (type) or `$tok:tt` (token tree). Declarative macros are **hygienic**: a local binding created inside a macro (such as `m` above) never collides with a caller variable of the same name. Hygiene covers local variables; a function or type declared by the macro is visible under the name it wrote.
+
+## When the macro doesn't do what you wanted
+
+A macro can have several rules, separated by `;`. The compiler tries them from top to bottom and keeps the first one that matches, so the most specific goes first. That is how you write a macro that calls itself: one rule for the case that ends, another for the one that goes on.
+
+```rust
+macro_rules! sum {
+    ($only:expr) => { $only };
+    ($first:expr, $($rest:expr),+) => { $first + sum!($($rest),+) };
+}
+
+fn main() {
+    println!("{}", sum!(1, 2, 3)); // becomes 1 + (2 + 3)
+}
+```
+
+Without the first rule, the final call `sum!(3)` would match nothing, and the error would be *unexpected end of macro invocation*.
+
+That search has a limit. Once a `$x:expr` starts reading, it goes to the end of the expression or fails on the spot: the compiler doesn't go back to try the rule below. If a rule starts with a fixed word, such as `(empty)`, put it before the one that starts with `$x:expr`.
+
+To see the generated code, use `cargo expand`, a tool you install separately. It prints your program with every macro already replaced, and the mistake is nearly always plain to see. And if the macro will be used in another crate, write your crate's names with `$crate::` in front, as in `$crate::Map`: without it they would be looked up in the caller's crate.
+
+## Derive and procedural macros
 
 For complex code generation on structs and enums (such as `#[derive(Serialize)]`), Rust also supports **procedural macros**, written in a separate crate with `proc-macro = true` in `Cargo.toml`.
 
 > Reach for functions, generics and traits whenever they fit. Save macros for variable arity or syntax that functions cannot express.
-
-## The five superpowers of `unsafe`
-
-Rust's borrow checker rejects some valid programs when it cannot statically prove memory safety (for example, splitting a mutable slice into two disjoint halves or calling C libraries). For those cases, Rust provides `unsafe` blocks.
-
-An `unsafe` block does **not** turn off the borrow checker. It only unlocks five extra operations:
-
-- Dereferencing raw pointers (`*const T` and `*mut T`).
-- Calling `unsafe fn` functions or methods (including C FFI).
-- Accessing or modifying `static mut` variables (in the 2024 edition, creating a reference to one is denied by default; prefer a `Mutex` or an atomic type).
-- Implementing an `unsafe trait` (such as `Send` or `Sync`).
-- Reading fields of a `union`.
-
-In these operations, you are the one who upholds the rules. Breaking them is **undefined behavior**: the compiler optimizes on the assumption that it never happens, and the program may work today, give another result tomorrow or corrupt memory somewhere else. There is no panic to warn you.
-
-Dereferencing a raw pointer outside `unsafe` fails to compile with `E0133`:
-
-```rust,compile_fail,E0133
-fn main() {
-    let x = 10;
-    let p: *const i32 = &x;
-    println!("{}", *p);
-}
-```
-
-## Safe abstractions over `unsafe`
-
-The idiomatic way to use `unsafe` is to isolate the minimal operation inside a **safe** function that checks all preconditions upfront and documents the proof in a `// SAFETY:` comment.
-
-```memoria
-main
-  data: -> buf  len 4
-  left: -> buf[0]  len 2 (&mut)
-  right: -> buf[2]  len 2 (&mut)
-heap
-  buf: [10 20 30 40]
-```
-
-```rust
-fn split_mut(slice: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {
-    assert!(mid <= slice.len());
-    let ptr = slice.as_mut_ptr();
-    let len = slice.len();
-    // SAFETY: `mid <= len`, so both halves stay within the original allocation
-    // and cover disjoint ranges of memory.
-    unsafe {
-        (
-            std::slice::from_raw_parts_mut(ptr, mid),
-            std::slice::from_raw_parts_mut(ptr.add(mid), len - mid),
-        )
-    }
-}
-
-fn main() {
-    let mut data = vec![10, 20, 30, 40];
-    let (left, right) = split_mut(&mut data, 2);
-    left[0] += 1;
-    right[1] += 5;
-    println!("{data:?}");
-}
-```
-
-Callers of `split_mut` never write `unsafe`: the function's contract guarantees the two returned mutable slices never alias the same element. The standard library already provides this function, `split_at_mut`; in real code, use that one.

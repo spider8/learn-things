@@ -1,0 +1,17 @@
+{
+  "title": "Um SAFETY que não é verdade",
+  "concept": "funções sound e unsound",
+  "kind": "write",
+  "summary": "`dividir` é uma função segura: quem a chama não escreve `unsafe`. O comentário `// SAFETY:` diz que as duas metades ficam dentro da slice, e isso só é verdade quando `meio` não passa do comprimento.\n\nTorne o comentário verdadeiro para qualquer chamada: devolva `None` quando `meio` for grande demais, antes de montar qualquer slice. Pedir todos os itens é válido, e o resto fica vazio.",
+  "hints": [
+    "Com que valor de `meio` a conta `len - meio` deixa de fazer sentido? E `meio == len`?",
+    "A conferência vem antes do bloco `unsafe`: depois dela, a primeira slice já teria sido criada além do fim.",
+    "`if meio > len { return None; }`, e o comentário pode dizer por que vale: `meio <= len`."
+  ],
+  "required": [
+    {
+      "word": "from_raw_parts_mut",
+      "reason": "O exercício é tornar seguro o bloco `unsafe` que já existe, e não trocá-lo por outra função."
+    }
+  ]
+}

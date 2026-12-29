@@ -20,71 +20,39 @@ fn main() {
 }
 ```
 
+À esquerda do `=>` está um **padrão**, e à direita o **código** que entra no lugar da chamada. `$( … ),*` quer dizer "isto, repetido, com vírgula no meio". Mude o número de pares e veja o que a macro escreve:
+
+```figure macro-expansion
+A macro casa a chamada com o padrão e copia o corpo uma vez para cada repetição.
+```
+
+A última opção da figura mostra por que uma macro do Rust não é uma colagem de texto. `dobro!(1 + 2)` captura `1 + 2` como uma **expressão** inteira e a multiplica por 2, o que dá 6. Numa macro de C, que cola texto, sairia `1 + 2 * 2`, que dá 5.
+
 Cada fragmento tem um especificador: `$x:expr` (expressão), `$n:ident` (identificador), `$t:ty` (tipo) ou `$tok:tt` (árvore de tokens). Macros declarativas são **higiênicas**: uma variável criada dentro da macro (como `m` acima) não colide com uma variável de mesmo nome no código de quem chamou. A higiene vale para variáveis locais; uma função ou um tipo declarado pela macro fica visível com o nome que ela escreveu.
+
+## Quando a macro não faz o que você queria
+
+Uma macro pode ter várias regras, separadas por `;`. O compilador as tenta de cima para baixo e fica com a primeira que casa, então a mais específica vem antes. É assim que se escreve uma macro que chama a si mesma: uma regra para o caso que acaba, outra para o que continua.
+
+```rust
+macro_rules! soma {
+    ($unico:expr) => { $unico };
+    ($primeiro:expr, $($resto:expr),+) => { $primeiro + soma!($($resto),+) };
+}
+
+fn main() {
+    println!("{}", soma!(1, 2, 3)); // vira 1 + (2 + 3)
+}
+```
+
+Sem a primeira regra, a chamada `soma!(3)` do fim não casaria com nada, e o erro seria *unexpected end of macro invocation*.
+
+Há um limite nessa busca. Quando um `$x:expr` começa a ler, ele vai até o fim da expressão ou dá erro na hora: o compilador não volta atrás para tentar a regra de baixo. Se uma regra começa com uma palavra fixa, como `(vazio)`, ponha-a antes da que começa com `$x:expr`.
+
+Para ver o código gerado, use `cargo expand`, uma ferramenta instalada à parte. Ela imprime o seu programa com todas as macros já trocadas, e quase sempre o engano fica evidente. E se a macro vai ser usada em outro crate, escreva os nomes do seu crate com `$crate::` na frente, como `$crate::Mapa`: sem isso eles seriam procurados no crate de quem chama.
+
+## Derive e as macros procedurais
 
 Para gerar código complexo a partir de structs e enums (como `#[derive(Serialize)]`), existem também as **macros procedurais**, escritas em um crate separado com `proc-macro = true` no `Cargo.toml`.
 
 > Prefira funções, genéricos e traits sempre que eles resolverem o problema. Recorra a macros quando precisar de aridade variável ou sintaxe que funções não expressam.
-
-## Os cinco superpoderes de `unsafe`
-
-O verificador de empréstimos do Rust rejeita alguns programas válidos quando não consegue provar estaticamente que são seguros (por exemplo, dividir um slice mutável em duas metades disjuntas ou conversar com código em C). Para esses casos, Rust oferece blocos `unsafe`.
-
-Um bloco `unsafe` **não desliga** o borrow checker. Ele apenas libera cinco operações extras:
-
-- Desreferenciar ponteiros crus (`*const T` e `*mut T`).
-- Chamar funções ou métodos marcados como `unsafe fn` (incluindo FFI em C).
-- Acessar ou modificar variáveis `static mut` (na edição 2024, criar uma referência a uma delas é recusado por padrão; prefira `Mutex` ou um tipo atômico).
-- Implementar uma `unsafe trait` (como `Send` ou `Sync`).
-- Ler campos de uma `union`.
-
-Nessas operações, quem garante as regras é você. Quebrá-las é **comportamento indefinido** (*undefined behavior*): o compilador otimiza supondo que isso nunca acontece, e o programa pode funcionar hoje, dar outro resultado amanhã ou corromper memória longe dali. Não há pânico para avisar.
-
-Tentar desreferenciar um ponteiro cru fora de `unsafe` falha na compilação com `E0133`:
-
-```rust,compile_fail,E0133
-fn main() {
-    let x = 10;
-    let p: *const i32 = &x;
-    println!("{}", *p);
-}
-```
-
-## Abstrações seguras sobre `unsafe`
-
-O jeito idiomático de usar `unsafe` é isolar o trecho mínimo dentro de uma função **segura** que valida todas as pré-condições antes e documenta a prova num comentário `// SAFETY:`.
-
-```memoria
-main
-  dados: -> buf  len 4
-  esq: -> buf[0]  len 2 (&mut)
-  dir: -> buf[2]  len 2 (&mut)
-heap
-  buf: [10 20 30 40]
-```
-
-```rust
-fn dividir_mut(itens: &mut [i32], meio: usize) -> (&mut [i32], &mut [i32]) {
-    assert!(meio <= itens.len());
-    let ptr = itens.as_mut_ptr();
-    let len = itens.len();
-    // SAFETY: `meio <= len`, portanto as duas metades estão dentro da alocação
-    // original e apontam para intervalos disjuntos da memória.
-    unsafe {
-        (
-            std::slice::from_raw_parts_mut(ptr, meio),
-            std::slice::from_raw_parts_mut(ptr.add(meio), len - meio),
-        )
-    }
-}
-
-fn main() {
-    let mut dados = vec![10, 20, 30, 40];
-    let (esq, dir) = dividir_mut(&mut dados, 2);
-    esq[0] += 1;
-    dir[1] += 5;
-    println!("{dados:?}");
-}
-```
-
-Quem chama `dividir_mut` não precisa escrever `unsafe`: a assinatura da função garante que as duas referências mutáveis devolvidas nunca apontam para o mesmo elemento. A biblioteca padrão já oferece essa função, `split_at_mut`; em código de verdade, use a dela.

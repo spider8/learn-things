@@ -15,7 +15,7 @@ fn main() {
 }
 ```
 
-`x` lives only until the end of the inner block, and `r` is used after that. If the program ran, `r` would point to a spot on the stack that has already been reused.
+`x` lives only until the end of the inner block, and `r` is used after that. If the program ran, `r` would point to a spot on the stack that may already hold something else.
 
 ## Functions that return references
 
@@ -96,6 +96,12 @@ fn main() {
 
 Tying everything to the same `'a` "just to be safe" would make the function stricter than it needs to be: with `separator: &'a str`, this `main` would not compile.
 
+Compare the two functions side by side. Switch the signature and move the `println!`, and watch how far `'a` goes:
+
+```figure lifetime-overlap
+`'a` is the stretch where the references tied to it are valid. The result has to fit inside it.
+```
+
 ## When you do not have to write it
 
 The first programs in this course returned references without any `'a`, like `first_word(text: &str) -> &str`. The compiler applies three rules, called *lifetime elision*, that cover the common cases:
@@ -105,6 +111,12 @@ The first programs in this course returned references without any `'a`, like `fi
 3. In a method with `&self` or `&mut self`, the output gets the lifetime of `self`.
 
 If the output still has no lifetime after the rules, you get E0106, and you write it yourself. That is what happened with `longest`: two input references, and no rule decides.
+
+```figure elision-rules
+The three rules, one at a time.
+```
+
+Notice that none of the three looks at the body of the function. They are a guess about the signature, and the body is checked afterwards against what they wrote.
 
 ## Structs that hold references
 
@@ -141,6 +153,32 @@ heap
 
 If the book is dropped before the excerpt is used, it is E0597 again. The struct carries the same rule as any reference.
 
+In a method of that struct, rule 3 can write less than you wanted. This one returns a piece of the text:
+
+```rust,compile_fail,E0597
+struct Excerpt<'a> {
+    part: &'a str,
+}
+
+impl<'a> Excerpt<'a> {
+    fn start(&self) -> &str {
+        &self.part[..2]
+    }
+}
+
+fn main() {
+    let book = String::from("It was dark. End.");
+    let start;
+    {
+        let e = Excerpt { part: &book };
+        start = e.start();
+    }
+    println!("{start}");
+}
+```
+
+The book is still alive, and yet it doesn't compile. With no lifetime written, the output got the one from `&self`: the result ended up tied to the excerpt `e`, which dies at the `}`, when it really points into the book. Say where it comes from, with `fn start(&self) -> &'a str`, and the program compiles. The `'a` is that of the text, and the excerpt is free to go.
+
 ## 'static
 
 One lifetime has a reserved name: `'static`, for something that is valid until the program ends. Every string literal is a `&'static str`, because its bytes live inside the executable itself:
@@ -155,6 +193,21 @@ fn main() {
 }
 ```
 
+The word also shows up as a bound, in `T: 'static`, and there it means something else. It doesn't ask for the value to last the whole program: it asks that the value **hold no borrowed reference**, so that whoever receives it can keep it for as long as they like.
+
+```rust,compile_fail,E0597
+fn keep<T: 'static>(_value: T) {}
+
+fn main() {
+    let name = String::from("Ana");
+    keep(5);
+    keep(name.clone());
+    keep(&name);
+}
+```
+
+The number and the `String` pass, even though they were created just now and are dropped right after. The reference `&name` doesn't, because it depends on a variable in `main`. This is the bound `thread::spawn` puts on what a thread takes with it, and you will meet it in the concurrency chapter.
+
 When the compiler suggests `'static` to fix an error, be suspicious. Almost always the problem is a reference to something that dies too soon, and the way out is to return an owned value (a `String` instead of a `&str`) or to make the value live longer, not to promise that it lasts forever.
 
 ## Summary
@@ -163,5 +216,5 @@ When the compiler suggests `'static` to fix an error, be suspicious. Almost alwa
 - A function that returns a reference and takes more than one has to say which one it comes from: `fn f<'a>(x: &'a str, y: &'a str) -> &'a str`.
 - Annotations describe relationships; they do not change how long anything lives. Tie only the parameters the output can come from.
 - With one input reference, or with `&self`, the elision rules write the lifetime for you.
-- A struct that holds a reference takes a lifetime: `struct Excerpt<'a>`.
-- `'static` is the lifetime of string literals. It is not a fix for a short borrow.
+- A struct that holds a reference takes a lifetime: `struct Excerpt<'a>`. A method that returns a piece of the text, not of the struct, says `-> &'a str`.
+- `'static` is the lifetime of string literals, and `T: 'static` means "holds nothing borrowed". It is not a fix for a short borrow.

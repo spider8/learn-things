@@ -1,0 +1,34 @@
+{
+  "file": "borrowed_sum",
+  "title": "Sum without copying",
+  "concept": "thread::scope and borrowing",
+  "kind": "write",
+  "summary": "Write `sum_in_two(numbers: &[i32]) -> i64`, which splits the slice in half, sums each half on its own thread and returns the total. The list is borrowed: don't copy the numbers and don't use `Arc`.\n\nThe slice can have any length, including zero, and the total may not fit in an `i32`.",
+  "hints": [
+    "`thread::spawn` refuses a borrow with a deadline (E0521). `thread::scope` waits for the threads before it returns, and that is why it accepts one.",
+    "`split_at(numbers.len() / 2)` works with 0 items and with 1: one of the halves is empty.",
+    "Save both handles before the first `join`, or the second thread only starts when the first one ends."
+  ],
+  "forbidden": [
+    {
+      "word": "Arc",
+      "pattern": "\\bArc\\b",
+      "reason": "There is no need to share ownership: the threads of a `scope` can borrow the slice."
+    },
+    {
+      "word": "clone / to_vec",
+      "pattern": "\\.\\s*(?:clone|to_vec|to_owned)\\s*\\(",
+      "reason": "The list doesn't need to be copied for two threads to read it."
+    }
+  ],
+  "required": [
+    {
+      "word": "scope",
+      "reason": "`thread::scope` is what lets a thread borrow."
+    },
+    {
+      "word": "spawn",
+      "reason": "Each half is summed on its own thread, created with `s.spawn`."
+    }
+  ]
+}

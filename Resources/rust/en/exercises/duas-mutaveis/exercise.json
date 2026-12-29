@@ -1,0 +1,35 @@
+{
+  "file": "two_mutable_refs",
+  "title": "Does unsafe turn off the checker?",
+  "concept": "what unsafe doesn't unlock",
+  "kind": "predict",
+  "summary": "Two mutable references to the same `n`, inside an `unsafe` block. What happens?",
+  "hints": [
+    "Is \"having two `&mut` to the same place\" one of the five superpowers?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "It prints `3`"
+      },
+      {
+        "id": "1",
+        "label": "It prints `2`"
+      },
+      {
+        "id": "2",
+        "label": "It compiles, but it is undefined behavior"
+      },
+      {
+        "id": "3",
+        "label": "It doesn't compile"
+      }
+    ],
+    "answer": "3",
+    "expect": {
+      "error": "E0499"
+    },
+    "explanation": "`unsafe` unlocks five operations, and none of them is breaking the borrowing rules. `&mut n` is an ordinary reference, and the compiler checks it inside the block just as it would outside: E0499. It also warns that the block is unnecessary, because nothing in it calls for one. The third option would be right if the two came from a raw pointer, with `&mut *p`: the compiler would then have no way of seeing that they are the same, and the rule would become your responsibility."
+  }
+}

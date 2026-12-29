@@ -1,0 +1,18 @@
+{
+  "file": "rc_across_threads",
+  "title": "The owner that can't travel",
+  "concept": "E0277: Rc is not Send",
+  "kind": "fix",
+  "summary": "Each thread counts the letters of one phrase, and they all share the same list. The compiler doesn't let the `Rc` cross over to another thread.\n\nMake it compile keeping a single list, without copying the phrases for each thread.",
+  "hints": [
+    "Read E0277 to the end: it says which type can't be sent to another thread.",
+    "What `Rc` lacks is a way of counting owners that doesn't get mixed up when two threads count together. There is a type just like it that does that, in `std::sync`."
+  ],
+  "required": [
+    {
+      "word": "Arc",
+      "pattern": "\\b(?:Arc|scope)\\b",
+      "reason": "The threads share the same list. `Arc` is what allows that, not a copy for each one."
+    }
+  ]
+}

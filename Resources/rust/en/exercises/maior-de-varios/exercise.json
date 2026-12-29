@@ -1,0 +1,12 @@
+{
+  "file": "largest_of_many",
+  "title": "The macro that can't stop",
+  "concept": "a recursive macro and the case that ends",
+  "kind": "fix",
+  "summary": "`largest!(3, 9, 4)` compares the first value with the largest of the rest, calling itself. The compiler stops with *unexpected end of macro invocation*: at some point a single value is left, and no rule accepts it.\n\nAdd the missing rule. `largest!` works with one or more values, and each argument is computed only once.",
+  "hints": [
+    "Follow the calls: `largest!(3, 9, 4)` asks for `largest!(9, 4)`, which asks for `largest!(4)`. Which rule matches `largest!(4)`?",
+    "The largest of a single value is that value. Rules are separated by `;`.",
+    "`($only:expr) => { $only };` before the rule that is already there."
+  ]
+}

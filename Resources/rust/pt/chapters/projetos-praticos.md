@@ -46,13 +46,19 @@ fn main() {
 
 O laço anda byte a byte, e só avança por bytes ASCII. Por isso `i` está sempre no começo de um caractere, e `entrada[i..]` nunca corta uma letra ao meio na hora de montar o erro.
 
-Na avaliação, operadores da mesma precedência agrupam da esquerda para a direita: `10 - 3 - 2` é `(10 - 3) - 2`, ou seja, 5. Uma função que lê o primeiro termo e chama a si mesma para o resto calcula `10 - (3 - 2)`; um laço que acumula o resultado acerta.
+Na avaliação, cada nível de precedência ganha uma função. `expressao` cuida de `+` e `-`, `termo` cuida de `*` e `/`, e `fator` lê um número ou um parêntese. Cada uma pede os seus dois lados à função de baixo, e é só isso que faz `2 + 3 * 4` dar 14: quando `expressao` pede o que vem depois do `+`, `termo` já devolve `3 * 4` pronto.
+
+Operadores da mesma precedência agrupam da esquerda para a direita: `10 - 3 - 2` é `(10 - 3) - 2`, ou seja, 5. Uma função que lê o primeiro termo e chama a si mesma para o resto calcula `10 - (3 - 2)`, que é 9; um laço que acumula o resultado acerta.
+
+```figure expression-eval
+Cada função cuida de um nível de precedência.
+```
 
 Separar a análise léxica da avaliação deixa os testes muito mais claros: um erro de divisão por zero nunca se confunde com um parêntese sem fechar.
 
 ## 2. Sistema bancário
 
-Em sistemas financeiros, ponto flutuante (`f64`) acumula erros de arredondamento. Guardamos saldos e movimentações em centavos inteiros (`i64`) e validamos todas as regras antes de alterar qualquer conta: valor estritamente positivo, contas existentes, origem diferente do destino e saldo suficiente.
+Em sistemas financeiros, ponto flutuante (`f64`) acumula erros de arredondamento. Dez centavos não têm escrita exata em binário, como um terço não tem em decimal: somar `0.1` dez vezes dá `0.9999999999999999`, e comparar esse total com `1.0` dá falso. Guardamos saldos e movimentações em centavos inteiros (`i64`) e validamos todas as regras antes de alterar qualquer conta: valor estritamente positivo, contas existentes, origem diferente do destino e saldo suficiente.
 
 ```rust
 use std::collections::BTreeMap;
@@ -80,7 +86,13 @@ fn main() {
 }
 ```
 
-O exemplo confere as duas contas antes de debitar a origem: se a de destino não existir, nenhum saldo muda. Os `unwrap` não falham porque `pode` já garantiu que as duas existem. No exercício há mais uma conferência, a do crédito que passaria do maior `i64`.
+O exemplo confere as duas contas antes de debitar a origem: se a de destino não existir, nenhum saldo muda. Conferir tudo antes de mexer em qualquer coisa é o que faz a transferência acontecer inteira ou não acontecer:
+
+```figure atomic-transfer
+Confira tudo antes de mexer em qualquer saldo.
+```
+
+Os `unwrap` não falham porque `pode` já garantiu que as duas existem. No exercício há mais uma conferência, a do crédito que passaria do maior `i64`.
 
 ## 3. Analisador de texto
 
@@ -110,7 +122,7 @@ Ordenar por frequência decrescente com desempate alfabético (`then_with`) gara
 
 ## 4. Gerenciador de tarefas
 
-Um gerenciador útil sobrevive ao fechamento do programa. Em vez de inventar um formato binário frágil, um formato textual simples — uma linha por tarefa com campos separados por `|` — é legível por humanos, fácil de depurar e simples de testar em ida e volta (*round-trip*).
+Um gerenciador útil sobrevive ao fechamento do programa. Em vez de inventar um formato binário frágil, um formato textual simples, com uma linha por tarefa e campos separados por `|`, é legível por humanos, fácil de depurar e simples de testar em ida e volta (*round-trip*).
 
 ```rust
 #[derive(Debug, PartialEq, Eq)]
@@ -156,3 +168,11 @@ fn main() {
 ```
 
 Repare no padrão: cada thread recebe um lote só dela, e só no final reunimos e ordenamos o relatório.
+
+O tamanho do lote é a divisão arredondada **para cima**, porque para baixo sobrariam arquivos. O arredondamento tem um efeito que surpreende: às vezes saem menos lotes do que as threads pedidas.
+
+```figure chunks-to-threads
+Lotes de `teto(arquivos / threads)`: às vezes sobra thread.
+```
+
+Isso não é erro, e uma lista vazia pede cuidado: `chunks(0)` entra em pânico, então trate zero arquivos antes de dividir.

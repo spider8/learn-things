@@ -5,7 +5,8 @@ import SwiftUI
 
 /// A vida de um dono ou de uma referência: da linha em que nasce à do último uso, a contar de 1.
 package struct Lifeline: Identifiable {
-    package enum Kind { case owner, shared, exclusive }
+    /// `limit` não é de ninguém: é o trecho em que uma referência pode valer, o `'a` de uma assinatura.
+    package enum Kind { case owner, shared, exclusive, limit }
 
     package let name: String
     package let from: Int
@@ -25,6 +26,7 @@ package struct Lifeline: Identifiable {
         case .owner: TokenPalette.type
         case .shared: TokenPalette.identifier
         case .exclusive: TokenPalette.keyword
+        case .limit: TokenPalette.number
         }
     }
 }
@@ -109,7 +111,13 @@ package struct Lifelines: View {
             let middle = space.size.height / 2
             let top = line == life.from ? middle : 0
             let bottom = line == life.to ? middle : space.size.height
-            if (life.from...life.to).contains(line) {
+            if life.kind == .limit, (life.from...life.to).contains(line) {
+                Rectangle().fill(life.tint.opacity(0.22))
+                    .overlay(alignment: .leading) { Rectangle().fill(life.tint.opacity(0.7)).frame(width: 1) }
+                    .overlay(alignment: .trailing) { Rectangle().fill(life.tint.opacity(0.7)).frame(width: 1) }
+                    .frame(width: 18, height: max(bottom - top, 0))
+                    .position(x: space.size.width / 2, y: (top + bottom) / 2)
+            } else if (life.from...life.to).contains(line) {
                 Rectangle().fill(life.tint.opacity(0.75))
                     .frame(width: 3, height: max(bottom - top, 0))
                     .position(x: space.size.width / 2, y: (top + bottom) / 2)
@@ -128,6 +136,7 @@ package struct Lifelines: View {
         case .owner: lang.t("owner", "dono")
         case .shared: "&"
         case .exclusive: "&mut"
+        case .limit: lang.t("limit", "limite")
         }
     }
 

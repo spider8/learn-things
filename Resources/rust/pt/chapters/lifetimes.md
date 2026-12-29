@@ -15,7 +15,7 @@ fn main() {
 }
 ```
 
-`x` vive só até o fim do bloco interno, e `r` é usada depois disso. Se o programa rodasse, `r` apontaria para um lugar da pilha que já foi reaproveitado.
+`x` vive só até o fim do bloco interno, e `r` é usada depois disso. Se o programa rodasse, `r` apontaria para um lugar da pilha que pode já guardar outra coisa.
 
 ## Funções que devolvem referências
 
@@ -96,6 +96,12 @@ fn main() {
 
 Ligar tudo ao mesmo `'a` "por garantia" deixaria a função mais restrita que o necessário: com `separador: &'a str`, este `main` não compilaria.
 
+Compare as duas funções lado a lado. Troque a assinatura e mude o `println!` de lugar, e repare até onde vai o `'a`:
+
+```figure lifetime-overlap
+`'a` é o trecho em que as referências amarradas valem. O resultado tem de caber nele.
+```
+
 ## Quando não é preciso escrever
 
 Os primeiros programas deste curso devolveram referências sem nenhum `'a`, como `primeira_palavra(texto: &str) -> &str`. O compilador aplica três regras, chamadas de *elisão*, que cobrem os casos comuns:
@@ -105,6 +111,12 @@ Os primeiros programas deste curso devolveram referências sem nenhum `'a`, como
 3. Num método com `&self` ou `&mut self`, a saída ganha o lifetime de `self`.
 
 Se depois das regras a saída continua sem lifetime, é o E0106, e você escreve. Foi o que aconteceu com `mais_longo`: duas referências de entrada, nenhuma regra decide.
+
+```figure elision-rules
+As três regras, uma de cada vez.
+```
+
+Repare que nenhuma das três olha o corpo da função. Elas são um palpite sobre a assinatura, e o corpo é conferido depois contra o que elas escreveram.
 
 ## Structs que guardam referências
 
@@ -141,6 +153,32 @@ heap
 
 Se o livro for descartado antes da citação ser usada, é de novo o E0597. A struct carrega a mesma regra de qualquer referência.
 
+Num método dessa struct, a regra 3 pode escrever menos do que você queria. Este devolve um pedaço do texto:
+
+```rust,compile_fail,E0597
+struct Citacao<'a> {
+    trecho: &'a str,
+}
+
+impl<'a> Citacao<'a> {
+    fn inicio(&self) -> &str {
+        &self.trecho[..3]
+    }
+}
+
+fn main() {
+    let livro = String::from("Era uma vez. Fim.");
+    let inicio;
+    {
+        let c = Citacao { trecho: &livro };
+        inicio = c.inicio();
+    }
+    println!("{inicio}");
+}
+```
+
+O livro continua vivo, e mesmo assim não compila. Sem lifetime escrito, a saída ganhou o de `&self`: o resultado ficou preso à citação `c`, que morre no `}`, quando na verdade ele aponta para dentro do livro. Diga de onde ele vem, com `fn inicio(&self) -> &'a str`, e o programa compila. O `'a` é o do texto, e a citação pode ir embora.
+
 ## 'static
 
 Um lifetime tem nome reservado: `'static`, o de algo que vale até o fim do programa. Todo texto entre aspas é um `&'static str`, porque os bytes ficam dentro do próprio executável:
@@ -155,6 +193,21 @@ fn main() {
 }
 ```
 
+A palavra aparece também como restrição, em `T: 'static`, e ali quer dizer outra coisa. Ela não pede que o valor dure o programa todo: pede que ele **não guarde referência emprestada**, para que quem o recebe possa ficar com ele o tempo que quiser.
+
+```rust,compile_fail,E0597
+fn guardar<T: 'static>(_valor: T) {}
+
+fn main() {
+    let nome = String::from("Ana");
+    guardar(5);
+    guardar(nome.clone());
+    guardar(&nome);
+}
+```
+
+O número e o `String` passam, mesmo criados agora e descartados logo depois. A referência `&nome` não, porque ela depende de uma variável do `main`. É a restrição que `thread::spawn` faz ao que uma thread leva consigo, e você a verá no capítulo de concorrência.
+
 Quando o compilador sugere `'static` para resolver um erro, desconfie. Quase sempre o problema é uma referência para algo que morre cedo, e a saída é devolver um valor com dono (um `String` em vez de `&str`) ou fazer o valor viver mais, não prometer que ele dura para sempre.
 
 ## Resumo
@@ -163,5 +216,5 @@ Quando o compilador sugere `'static` para resolver um erro, desconfie. Quase sem
 - Uma função que devolve uma referência e recebe mais de uma precisa dizer de qual ela vem: `fn f<'a>(x: &'a str, y: &'a str) -> &'a str`.
 - Anotações descrevem relações, não mudam quanto nada vive. Ligue só os parâmetros de onde a saída pode vir.
 - Com uma referência de entrada, ou com `&self`, as regras de elisão escrevem o lifetime por você.
-- Uma struct com referência leva um lifetime: `struct Citacao<'a>`.
-- `'static` é o do texto entre aspas. Não é conserto para um empréstimo curto.
+- Uma struct com referência leva um lifetime: `struct Citacao<'a>`. Um método que devolve um pedaço do texto, e não da struct, diz `-> &'a str`.
+- `'static` é o do texto entre aspas, e `T: 'static` quer dizer "não guarda nada emprestado". Não é conserto para um empréstimo curto.

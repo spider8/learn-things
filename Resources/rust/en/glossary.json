@@ -110,14 +110,19 @@
     "text": "Through a reference you can read, but not take the value away from its owner. Clone the field (`.clone()`), swap it for another value with `std::mem::take`, or work with a reference to the field (`&x.field`)."
   },
   {
+    "id": "E0521",
+    "title": "A borrow leaves the function",
+    "text": "A reference received as a parameter ended up somewhere that may outlast the call, almost always a thread: `thread::spawn` requires values with no deadline (`'static`). Use `thread::scope`, which waits for the threads before it returns, or give the thread a value it owns, such as a `Vec` or an `Arc`."
+  },
+  {
     "id": "E0594",
     "title": "Changing something immutable",
-    "text": "You tried to change a variable, or one of its fields, that was not declared with `mut`. If it is yours, declare it with `let mut`; that includes what a closure changes. If the value came in through a `&T` reference, the function can only read it: ask for `&mut T`."
+    "text": "You tried to change a variable, or one of its fields, that was not declared with `mut`. If it is yours, declare it with `let mut`; that includes what a closure changes. If the value came in through a `&T` reference, the function can only read it: ask for `&mut T`. Inside an `Rc` or an `Arc` the value can only be read too: keep a `RefCell`, a `Mutex` or an atomic in it."
   },
   {
     "id": "E0596",
     "title": "Mutable borrow of something immutable",
-    "text": "To borrow with `&mut`, the owning variable has to be `let mut`, and a parameter has to be declared as `&mut T`. A closure that changes what it captured also needs `let mut` to be called."
+    "text": "To borrow with `&mut`, the owning variable has to be `let mut`, and a parameter has to be declared as `&mut T`. A closure that changes what it captured also needs `let mut` to be called. What is inside an `Rc` or `Arc` can only be read: keep a `RefCell` or a `Mutex` in it."
   },
   {
     "id": "E0597",

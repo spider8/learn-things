@@ -1,0 +1,23 @@
+{
+  "file": "forgotten_flush",
+  "title": "What stayed in the buffer",
+  "concept": "BufWriter, flush and borrowing",
+  "kind": "fix",
+  "summary": "`report` writes the lines into `target` through a `BufWriter` and returns the bytes. The compiler refuses: the `BufWriter` is still borrowing `target`, and it may hold data that hasn't got there yet.\n\nMake it compile and return **all** the bytes, without removing the `BufWriter`. An error while writing what is left must come out in the `Result`.",
+  "hints": [
+    "E0505 points at `Drop`: when it is dropped, the `BufWriter` still writes into `target`. It has to end before `Ok(target)`.",
+    "First make sure everything got there, with `flush()?`. Then end the borrow, with `drop(output)` or with a block around it.",
+    "The compiler's suggestion, `target.clone()`, compiles and writes into a copy that nobody returns."
+  ],
+  "required": [
+    {
+      "word": "BufWriter",
+      "reason": "The point is to use the `BufWriter` all the way through, not to write straight into the `Vec`."
+    },
+    {
+      "word": "flush",
+      "pattern": "\\.\\s*(?:flush|into_inner)\\s*\\(",
+      "reason": "`drop` writes what is left, but ignores the error. Call `flush()?` before it."
+    }
+  ]
+}

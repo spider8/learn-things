@@ -1,0 +1,18 @@
+{
+  "file": "false_safety",
+  "title": "A SAFETY comment that isn't true",
+  "concept": "sound and unsound functions",
+  "kind": "write",
+  "summary": "`split` is a safe function: its callers don't write `unsafe`. The `// SAFETY:` comment says that both halves stay inside the slice, and that is only true when `mid` doesn't go past the length.\n\nMake the comment true for every call: return `None` when `mid` is too large, before building any slice. Asking for all the items is valid, and the rest is empty.",
+  "hints": [
+    "For which value of `mid` does the sum `len - mid` stop making sense? And what about `mid == len`?",
+    "The check goes before the `unsafe` block: after it, the first slice would already have been created past the end.",
+    "`if mid > len { return None; }`, and the comment can say why it holds: `mid <= len`."
+  ],
+  "required": [
+    {
+      "word": "from_raw_parts_mut",
+      "reason": "The exercise is to make the existing `unsafe` block safe, not to replace it with another function."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "file": "never_failing_test",
+  "title": "The test that never fails",
+  "concept": "independent expected value",
+  "kind": "write",
+  "summary": "The store's rule: purchases of 100 dollars or more get a 10% discount; smaller ones pay the full price.\n\nThis test works out the expected value by calling the function itself, so it approves any version of it. Rewrite `check_discount` so that it accepts the right version and fails with the wrong ones.",
+  "hints": [
+    "The expected value is a number you work out from the rule and write in the test. How much does a purchase of 200 pay?",
+    "One value with the discount and one without are not enough. Where does the rule change?",
+    "The boundary has two sides: 99 and 100."
+  ]
+}

@@ -212,6 +212,22 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   exercício virava "c…". Agora ele some quando não cabe inteiro (`ViewThatFits`, no
   `ExerciseView`). Confira a janela mínima em inglês depois de mexer em cabeçalhos.
 
+## Figuras e fatos conferidos
+
+- **`drop(guarda)` antes do `.await` não deixa o futuro `Send`.** O compilador olha o bloco em que
+  a guarda foi declarada, não a última vez que ela foi usada: só um bloco próprio, fechado antes do
+  `.await`, resolve. O conselho de usar `drop` aparece em muito material e não compila.
+- **Contagem de `Rc`, tamanho de futuro, bandeira do `RefCell`: a figura afirma, o rustc confere.**
+  O dado mora num tipo `nonisolated` da figura, e o teste (`RustProbe`, em `RustCoreTests`) monta o
+  programa com os mesmos valores, roda e compara a saída. Mudou o exemplo da figura, rode o
+  `*FigureTests` do capítulo.
+- **O tamanho de um futuro e de uma closure é escolha do compilador**, sem promessa entre versões.
+  Se o teste da figura quebrar depois de um `rustup update`, corrija o número da figura.
+- **A lista de `Box` longa só estoura a pilha sem `-O`.** Com otimização o `drop` vira laço. O texto
+  diz "compilado sem otimização"; não tire.
+- **`fix` quer dizer "não compila"**: o teste do curso recusa um `fix` cujo começo compila. Um
+  exercício que compila e está errado é `write`.
+
 ## VM do VMPal
 
 - **Um aviso de outro app travado na VM faz o `screencapture -l` falhar** com "could not create
