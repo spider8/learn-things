@@ -16,6 +16,8 @@ The pair `(240, 70)` is the **vector** from A to B. It has the same shape as a p
 
 The rule for not getting lost is short: point minus point gives a vector, point plus vector gives a point. The piece `subtract(b, a)` does the first half of it.
 
+Adding two points means nothing: where is Paris plus Rome? The average of two points does have a meaning, and it is the spot halfway between them. It fits the rule, because it is A plus half of the vector from A to B: point plus vector.
+
 ## The order of the subtraction
 
 `subtract(b, a)` is the step from `a` to `b`. The destination comes first, as in "B minus A". Swapping the order gives the step back: from B to A the vector is `(−240, −70)`, the same sizes with the signs flipped.

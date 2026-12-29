@@ -37,6 +37,11 @@ test("De frente, de costas e de perfil", (t, P) => {
   t.expect("uma face minúscula virada para o olho continua de frente: isFacing([0, 0, 0.001], [1, 1, 1])", () => near(P.isFacing([0, 0, 0.001], [1, 1, 1]), true), true);
 });
 
+test("A resposta depende de onde o olho está", (t, P) => {
+  t.expect("o olho está do outro lado da parede: isFacing([2, 0, 0], [-3, 4, 5])", () => near(P.isFacing([2, 0, 0], [-3, 4, 5]), false), false);
+  t.expect("a base, com o olho abaixo do chão: isFacing([0, 0, -6], [1, 1, -1])", () => near(P.isFacing([0, 0, -6], [1, 1, -1]), true), true);
+});
+
 test("Uma caixa vista de cima mostra três faces", (t, P) => {
   t.do("const shape = box(2, 3, 5)", () => {});
   const shape = P.box(2, 3, 5);

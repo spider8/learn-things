@@ -85,7 +85,7 @@ private struct GuideCard: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(app.t("YOUR GUESS", "SUA APOSTA")).font(Theme.label(10)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
             Text(card.question).font(.headline).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
-            ForEach(card.options.indices, id: \.self) { index in
+            ForEach(card.order, id: \.self) { index in
                 // Depois da aposta a opção deixa de ser botão: um botão desligado apagaria o texto do resultado.
                 if chosen == nil {
                     Button { choose(index) } label: { option(index) }.buttonStyle(.plain)

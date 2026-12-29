@@ -30,10 +30,12 @@ O nome dessa projeção é **isométrica**, "de mesma medida": uma unidade ao lo
 Olhe a fórmula como uma tabela. Cada coordenada da tela é uma soma de x, y e z, cada um com um peso:
 
 ```figure iso-weights
-A matriz, cada coluna embaixo da seta do seu eixo: x pesa √3/2 em u e 1/2 em v, y pesa −√3/2 e 1/2, e z pesa 0 e −1.
+A matriz de duas linhas: cada coluna é a seta de um eixo, e o ponto na tela é a soma das três, cada uma multiplicada pela sua coordenada.
 ```
 
 Essa tabela é uma **matriz** de duas linhas e três colunas. Cada coluna é a seta de um eixo, e cada linha é a receita de uma coordenada da tela. Aplicar a matriz a um ponto é multiplicar cada linha por `(x, y, z)` e somar. Não há nada novo nela: é a soma das três setas, arrumada. Vale a pena conhecer a forma porque a câmera da etapa 10 é outra tabela dessas, com pesos que mudam quando você gira.
+
+Uma soma de pesos tem uma propriedade que o desenho usa o tempo todo: ela respeita a média. O meio da aresta de `(0, 0, 0)` a `(40, 40, 15)` é `(20, 20, 7,5)`, que cai em (0; 12,5), e esse é também o meio entre (0; 0) e (0; 25), as duas pontas na tela. O mesmo vale para um quarto do caminho ou qualquer outra fração. Por isso basta projetar os dois cantos de uma aresta e ligá-los com uma reta. Na etapa 11, com perspectiva, a reta continua reta, mas o meio deixa de cair no meio.
 
 ## Centro, escala e origem
 
@@ -51,4 +53,12 @@ O caminho reto mistura as duas posições prontas com um `lerp`. Para o ponto `(
 
 ## O que se perde
 
-Três números entraram e dois saíram. O ponto `(1, 1, 1)` cai em `(0, 0)`, o mesmo lugar da origem do mundo. Toda uma fila de pontos, um atrás do outro na direção do olho, ocupa um único ponto da tela. A projeção não tem como desfazer isso, e as etapas da parte 3 existem por causa dessa perda: decidir o que fica na frente e o que fica escondido.
+Três números entraram e dois saíram. O ponto `(1, 1, 1)` cai em `(0, 0)`, o mesmo lugar da origem do mundo. Toda uma fila de pontos, um atrás do outro na direção do olho, ocupa um único ponto da tela.
+
+```figure line-of-sight
+Cinco pontos na direção do olho: na isométrica todos caem no mesmo lugar da tela, e basta girar a vista para eles se separarem.
+```
+
+A direção que se perde é sempre a do olho. Vistos de cima, os mesmos cinco pontos caem em cinco lugares, e quem some é a altura: dois pontos um em cima do outro viram um só. Trocar de vista troca a direção perdida, e nenhuma vista mostra as três.
+
+A projeção não tem como desfazer isso, e as etapas da parte 3 existem por causa dessa perda: decidir o que fica na frente e o que fica escondido.

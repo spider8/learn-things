@@ -128,3 +128,12 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   que passa disso, e a sobra fica sem o `//`.
 - **As fotos das etapas 5, 7 e 10 com `-test starter` saem antes da aposta,** com a cena que esconde a
   resposta. A legenda do README tem de descrever essa cena, ou a foto é tirada depois de apostar.
+- **Vista reta é o pior caso de uma silhueta.** Com a órbita em 0° ou 90°, cantos da mesma vertical chegam com
+  x a 1e−15 um do outro, a ordem por x os embaralha e o contorno perdia um canto. A figura do pintor deixava de
+  marcar um erro de 132 unidades. `FigureMath.hull` arredonda antes de ordenar, e o teste gira de 15 em 15 graus.
+- **O que uma figura prevê se confere por outro caminho.** O pintor prevê onde a pintura erra só com as
+  silhuetas, e o teste mede a profundidade ponto a ponto. Foi essa comparação que achou o canto perdido.
+- **O quanto a direita da câmera sobe não é o quanto o horizonte entorta.** O primeiro é asin(sen a · sen e), e o
+  que se vê na tela é atan(sen a · tan e): 24,1° e 26,6° na isométrica.
+- **O marcador de uma seção é guardado pela posição do `##`.** Texto novo numa leitura que já existe entra dentro
+  das seções dela; um `##` no meio leva o marcador do aluno para outro assunto.

@@ -1,5 +1,10 @@
 [
   {
+    "id": "see-rotation",
+    "title": "Girar um ponto",
+    "summary": "De onde vêm os senos e cossenos de um giro: para onde vai cada eixo, por que um sinal é negativo, a ordem dos giros e por que girar e mover não é o mesmo que mover e girar."
+  },
+  {
     "id": "see-camera",
     "title": "Uma câmera são três direções",
     "summary": "Da fórmula fixa à câmera: o olho, a base de três direções, os produtos escalares que medem cada ponto, a órbita e a elevação, e a diferença entre os 30° do desenho e os 35,264° da câmera isométrica."
@@ -18,5 +23,10 @@
     "id": "see-clip",
     "title": "O que fica à frente da câmera",
     "summary": "O que a divisão faz com um ponto atrás do olho, o plano próximo, como cortar uma aresta e uma face nele e por que o recorte vem sempre antes da projeção."
+  },
+  {
+    "id": "see-depth-buffer",
+    "title": "Um número por pixel",
+    "summary": "Quando nenhuma ordem de pintura serve: guardar a profundidade de cada pixel, por que quem anda em linha reta na tela é 1 dividido pela profundidade, e o preço de um plano próximo pequeno demais."
   }
 ]

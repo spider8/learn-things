@@ -235,6 +235,18 @@
   },
   {
     "checkpoint": "visibility",
+    "mistake": "ignora a direção do olho e usa sempre a isométrica",
+    "find": "return dot(normal, toEye) > 1e-9;",
+    "replace": "return dot(normal, [1, 1, 1]) > 1e-9;"
+  },
+  {
+    "checkpoint": "visibility",
+    "mistake": "decide pela altura da normal, como se o olho estivesse sempre em cima",
+    "find": "return dot(normal, toEye) > 1e-9;",
+    "replace": "return Math.abs(normal[2]) > 1e-9 ? normal[2] > 0 : dot(normal, toEye) > 1e-9;"
+  },
+  {
+    "checkpoint": "visibility",
     "mistake": "folga grande demais: uma face quase de perfil some",
     "find": "return dot(normal, toEye) > 1e-9;",
     "replace": "return dot(normal, toEye) > 0.01;"

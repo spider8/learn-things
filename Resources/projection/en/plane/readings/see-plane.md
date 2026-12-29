@@ -22,6 +22,8 @@ The window of the app changes size. If points were stored in panel pixels, a dra
 
 The circle is at the center, at `(320, 200)`, whatever the size of the panel. In this course the drawing is always 640 by 400 units, and the constant `VIEW` holds those two numbers.
 
+SVG takes corners as numbers with decimals. Deciding which screen pixels fall inside each outline is up to the program that opens the file, and that job is called **rasterization**. Our engine stops right before it, and the reading **One number per pixel**, in the camera part, shows what happens next.
+
 ## From the drawing to the panel
 
 Fitting the drawing into the panel takes one scale and two margins. The scale is how many panel units each drawing unit takes up. There is one candidate for the width and another for the height, and the **smaller** one wins: with the larger one, the drawing would spill out of the panel in the other direction.

@@ -283,6 +283,10 @@ export const cases = {
       ['P.isFacing([0.1, 0.2, -0.3], [1, 1, 1])', 'false', ['edge-on too: what is left over is only rounding', 'também de perfil: o que sobra é só arredondamento']],
       ['P.isFacing([0, 0, 0.001], [1, 1, 1])', 'true', ['a tiny face turned to the eye still faces it', 'uma face minúscula virada para o olho continua de frente']],
     ]),
+    test('The answer depends on where the eye is', 'A resposta depende de onde o olho está', [
+      ['P.isFacing([2, 0, 0], [-3, 4, 5])', 'false', ['the eye is on the other side of the wall', 'o olho está do outro lado da parede']],
+      ['P.isFacing([0, 0, -6], [1, 1, -1])', 'true', ['the base, with the eye below the floor', 'a base, com o olho abaixo do chão']],
+    ]),
     test('A box seen from above shows three faces', 'Uma caixa vista de cima mostra três faces', [
       'const shape = P.box(2, 3, 5);',
       'const seen = face => { const [a, b, c] = face.map(i => shape.vertices[i]); return P.isFacing(P.faceNormal(a, b, c), [1, 1, 1]); };',

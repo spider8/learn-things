@@ -22,6 +22,8 @@ A janela do app muda de tamanho. Se os pontos fossem guardados em pixels do pain
 
 O círculo está no centro, em `(320, 200)`, seja o painel do tamanho que for. Neste curso o desenho tem sempre 640 por 400 unidades, e a constante `VIEW` guarda esses dois números.
 
+O SVG recebe os cantos em números com vírgula. Quem decide quais pixels da tela ficam dentro de cada contorno é o programa que abre o arquivo, e esse trabalho se chama **rasterização**. O nosso motor para antes dela, e a leitura **Um número por pixel**, na parte da câmera, mostra o que acontece depois.
+
 ## Do desenho ao painel
 
 Encaixar o desenho no painel pede uma escala e duas margens. A escala é quantas unidades do painel cada unidade do desenho ocupa. Há uma candidata para a largura e outra para a altura, e vale a **menor**: com a maior, o desenho passaria do painel na outra direção.

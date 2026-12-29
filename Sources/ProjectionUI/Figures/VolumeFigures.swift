@@ -4,95 +4,15 @@ import PieceUI
 import SwiftUI
 
 enum VolumeFigures: String, FigureGroup {
-    case boxCorners = "box-corners"
     case facingSign = "facing-sign"
     case lightAngle = "light-angle"
     case unitLength = "unit-length"
 
     var body: some View {
         switch self {
-        case .boxCorners: BoxCornersFigure()
         case .facingSign: FacingSignFigure()
         case .lightAngle: LightAngleFigure()
         case .unitLength: UnitLengthFigure()
-        }
-    }
-}
-
-private struct BoxCornersFigure: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    @State private var height = 5.0
-    @State private var corner = 1
-    private let baseInk = TokenPalette.number, topInk = TokenPalette.identifier
-
-    var body: some View {
-        let vertices = FigureMath.boxVertices(2, 3, height)
-        VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Pair of corners", "Par de cantos"), selection: $corner, options: (0..<4).map { ($0, lang.t("\($0) and \($0 + 4)", "\($0) e \($0 + 4)")) })
-            FigureScene(240, 306, label: lang.t(
-                "The box of width 2, depth 3 and height \(lang.number(height)). Corner \(corner + 4) is above corner \(corner).",
-                "A caixa de largura 2, profundidade 3 e altura \(lang.number(height)). O canto \(corner + 4) fica em cima do canto \(corner).")) { draw($0, vertices) }
-            FigureSlider(label: lang.t("Height", "Altura"), value: $height, range: 0...5, step: 0.5, text: lang.number(height))
-            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-                row(lang.t("base", "base"), vertices[0..<4], baseInk)
-                row(lang.t("top", "tampo"), vertices[4..<8], topInk)
-            }
-        }
-    }
-
-    private func row(_ title: String, _ vertices: ArraySlice<[Double]>, _ tint: Color) -> some View {
-        GridRow {
-            Text(title)
-                .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold))
-                .foregroundStyle(tint)
-                .gridColumnAlignment(.trailing)
-            ForEach(vertices.indices, id: \.self) { i in
-                let chosen = i % 4 == corner
-                VStack(spacing: 2) {
-                    Text("\(i)").fontWeight(.bold).foregroundStyle(tint)
-                    ZStack {
-                        Text("[0, 0, 4.5]").hidden()
-                        Text(codeList(vertices[i])).foregroundStyle(Theme.text)
-                    }
-                }
-                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, design: .monospaced))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 5)
-                .background(tint.opacity(chosen ? 0.2 : 0.06), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-
-    private func draw(_ pen: FigurePen, _ vertices: [[Double]]) {
-        let points = vertices.map { p in let q = FigureMath.iso(p); return CGPoint(x: 135 + q[0] * 34, y: 192 + q[1] * 34) }
-        let base = Array(points[0..<4]), top = Array(points[4..<8])
-        pen.fill(base, baseInk.opacity(0.14))
-        // O canto 0 e as três arestas dele ficam atrás.
-        for (a, b) in [(0, 1), (0, 3), (0, 4)] { pen.line([points[a], points[b]], Theme.tertiary, width: 1.2, dash: [4, 4]) }
-        pen.fill([points[1], points[2], points[6], points[5]], Theme.text.opacity(0.05))
-        pen.fill([points[2], points[3], points[7], points[6]], Theme.text.opacity(0.09))
-        pen.fill(top, topInk.opacity(0.2))
-        pen.line([points[1], points[2], points[3]], baseInk, width: 2)
-        for i in 1...3 { pen.line([points[i], points[i + 4]], Theme.secondary, width: 1.5) }
-        pen.line(top, topInk, width: 2, closed: true)
-        pen.arrow(points[corner], points[corner + 4], AxisPalette.z, width: 3.5)
-        for (i, p) in points.enumerated() {
-            let isTop = i > 3, middle = isTop ? top : base
-            let center = CGPoint(x: (middle[0].x + middle[2].x) / 2, y: (middle[0].y + middle[2].y) / 2)
-            let away = hypot(p.x - center.x, p.y - center.y)
-            pen.dot(p, isTop ? topInk : baseInk, radius: i % 4 == corner ? 6 : 4)
-            if height == 0 {
-                // Os dois cantos ocupam o mesmo lugar e dividem o nome, como no laboratório.
-                if isTop { pen.text("\(i - 4)/\(i)", CGPoint(x: p.x + (p.x - center.x) / away * 20, y: p.y + (p.y - center.y) / away * 16), Theme.text, strong: true) }
-                continue
-            }
-            // Pelos cantos de trás e da frente passa uma aresta em pé: o nome sai para o lado dela.
-            let direction = i % 4 == 0 ? CGPoint(x: -0.75, y: -0.65) : i % 4 == 2 ? CGPoint(x: -0.75, y: 0.65) : CGPoint(x: (p.x - center.x) / away, y: (p.y - center.y) / away)
-            pen.text("\(i)", CGPoint(x: p.x + direction.x * 15, y: p.y + direction.y * 15 + (height < 1 && i % 4 != 0 ? (isTop ? -9 : 9) : 0) + (height < 1 && i == 0 ? 22 : 0)), isTop ? topInk : baseInk, strong: true)
         }
     }
 }

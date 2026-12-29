@@ -32,6 +32,8 @@ Se cada coordenada usasse um `t` diferente, o ponto sairia do segmento. Com o me
 
 A fórmula não para em 0 nem em 1. `lerp(10, 30, 1.5)` é 40 e `lerp(10, 30, -0.5)` é 0: o ponto continua na mesma reta, depois de B ou antes de A. A sua peça não deve cortar `t`. Quem decide se um valor fora do intervalo faz sentido é quem chama.
 
+Na ponta há um detalhe dos números com vírgula. `lerp(0.2, 0.9, 1)` devolve 0,8999999999999999 em vez de 0,9, porque `0.9 - 0.2` já saiu arredondado. Os testes comparam com folga por causa disso, e quem precisa do valor exato na chegada usa `b` direto.
+
 ## O relógio
 
 Até aqui é você quem escolhe `t`. Para o ponto andar sozinho, troque a mão por um relógio: se a viagem dura 4 segundos e já passaram 1,5, então `t` vale 1,5 / 4 = 0,375. O app faz essa divisão e chama a sua peça a cada quadro.
@@ -40,7 +42,15 @@ Existe outro jeito de animar, que parece mais simples: a cada quadro, some um po
 
 Um exemplo com números: somando 2 unidades por quadro, uma tela de 60 quadros por segundo anda 120 unidades em um segundo, e uma de 120 quadros anda 240. Com o relógio, as duas perguntam onde o ponto está no segundo 1 e recebem a mesma resposta; a tela mais rápida só pergunta mais vezes.
 
-Calcular a posição a partir do instante não tem nenhum dos dois. Pausar é parar o relógio. Voltar é pedir um `t` menor. Pular para o fim é pedir `t = 1`. A mesma pergunta dá sempre a mesma resposta, e por isso as peças desta etapa não guardam nada entre uma chamada e outra.
+O primeiro defeito tem conserto: em vez de somar um número fixo, multiplique a velocidade pela duração do quadro, que costuma se chamar `dt`. Com `x = x + 120 * dt`, um quadro de 1/60 de segundo soma 2, um de 1/120 soma 1, e as duas telas andam 120 por segundo. O segundo defeito continua, porque a posição ainda depende de todas as somas anteriores.
+
+```figure frame-or-clock
+O mesmo segundo em duas telas: somar por quadro anda distâncias diferentes, e só a posição tirada do relógio volta no tempo sem guardar nada.
+```
+
+Jogos usam `dt` e aceitam a memória, porque o jogador muda a velocidade a cada instante e não existe fórmula para o que ele ainda vai fazer. Aqui o trajeto é conhecido do começo ao fim, e dá para perguntar por qualquer instante dele.
+
+Calcular a posição a partir do instante não tem nenhum dos dois defeitos. Pausar é parar o relógio. Voltar é pedir um `t` menor. Pular para o fim é pedir `t = 1`. A mesma pergunta dá sempre a mesma resposta, e por isso as peças desta etapa não guardam nada entre uma chamada e outra.
 
 ## Onde isso volta
 

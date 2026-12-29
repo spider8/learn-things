@@ -5,5 +5,6 @@ import PieceUI
 enum ProjectionFigures {
     static let all = CourseFigures(course: .projection, groups: [
         PlaneFigures.self, TiltFigures.self, VolumeFigures.self, CameraFigures.self, ViewFigures.self, GlobeFigures.self,
+        ClockFigures.self, IsoFigures.self, BoxFigures.self, FacingFigures.self, ConvexFigures.self, PaintFigures.self, TurnFigures.self, DepthFigures.self,
     ])
 }

@@ -34,13 +34,19 @@ function ringEdges(count: number): number[][] {
 
 For 4 corners, `(3 + 1) % 4` is 0, and the list is `[[0, 1], [1, 2], [2, 3], [3, 0]]`. For 3, it is the edges of a triangle. Each corner shows up once as a start and once as an end.
 
-Keeping points and indices apart has a practical advantage. The projection works only on the list of points, four calculations for four corners, and does not even know they form a square. The edges say which results to join.
+Keeping points and indices apart has a practical advantage. The projection works only on the list of points, four calculations for four corners, and does not even know they form a square. The edges say which results to join. In step 7, with a whole box, you can count how much memory this split saves.
 
 ## Swapping two indices
 
 The lab has a control that swaps two indices in the joining order: instead of 0 → 1 → 2 → 3, the outline becomes 0 → 2 → 1 → 3. No point moves. The drawing turns into a crossed loop, and in the numbers two edges go from 100 to 141.4, the size of the diagonal of the square.
 
+```figure ring-order
+The same four points in another order: swapping two indices crosses the outline, and walking the list backwards only changes the direction.
+```
+
 This is the most common mistake of anyone building shapes by hand, and it does not show when you look at the points one by one. They are all correct. What is wrong is the second list.
+
+Leaving aside which corner the list starts from, two orders do not cross: the one from `square` and the same list read backwards. Both draw the same outline, one clockwise and the other counterclockwise. For now it makes no difference which one you use.
 
 ## Where this comes back
 

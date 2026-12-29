@@ -28,7 +28,7 @@ Esses dois números têm nome. Para um ângulo qualquer, o **cosseno** é quanto
 Um passo de comprimento 1 em qualquer ângulo: o cosseno é quanto ele anda para o lado e o seno é quanto ele desce. Arraste a seta ou escolha um eixo.
 ```
 
-Repare na simetria entre X e Y: os dois descem a mesma coisa e andam para lados opostos. A etapa seguinte depende disso. E todo resultado tem comprimento 1, em qualquer ângulo, porque o seno e o cosseno são os dois lados menores de um triângulo cujo lado maior mede 1.
+Repare na simetria entre X e Y: os dois descem a mesma coisa e andam para lados opostos. A etapa seguinte depende disso. E todo resultado tem comprimento 1, em qualquer ângulo, porque o seno e o cosseno são os dois lados menores de um triângulo cujo lado maior mede 1. Escrito com Pitágoras: cosseno ao quadrado mais seno ao quadrado dá 1. Em 30°, 0,75 + 0,25 = 1.
 
 ## Graus e radianos
 
@@ -44,4 +44,4 @@ Trinta graus são π/6, cerca de 0,5236. Esquecer a conversão é um erro que n�
 
 ## Onde isso volta
 
-A etapa 5 multiplica as três direções pelas coordenadas de um ponto e soma. A câmera da etapa 10 troca as três setas fixas por direções calculadas com senos e cossenos de dois ângulos. O campo de visão da etapa 11 chega em radianos. E no globo a mesma ideia ganha um segundo ângulo: a latitude dá a altura e o raio do paralelo, e a longitude gira em volta dele.
+A etapa 5 multiplica as três direções pelas coordenadas de um ponto e soma. Antes da câmera, a leitura **Girar um ponto** usa o seno e o cosseno para girar qualquer coisa: um ponto é x passos numa seta e y passos noutra, e girar o ponto é girar as duas setas. A câmera da etapa 10 troca as três setas fixas por direções calculadas com senos e cossenos de dois ângulos. O campo de visão da etapa 11 chega em radianos. E no globo a mesma ideia ganha um segundo ângulo: a latitude dá a altura e o raio do paralelo, e a longitude gira em volta dele.

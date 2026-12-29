@@ -28,7 +28,7 @@ Those two numbers have names. For any angle, the **cosine** is how far a step of
 A step of length 1 at any angle: the cosine is how far it goes sideways and the sine is how far it goes down. Drag the arrow, or choose an axis.
 ```
 
-Notice the symmetry between X and Y: both go down by the same amount and move to opposite sides. The next step depends on it. And every result has length 1, at any angle, because the sine and the cosine are the two shorter sides of a triangle whose longest side measures 1.
+Notice the symmetry between X and Y: both go down by the same amount and move to opposite sides. The next step depends on it. And every result has length 1, at any angle, because the sine and the cosine are the two shorter sides of a triangle whose longest side measures 1. Written with Pythagoras: cosine squared plus sine squared is 1. At 30°, 0.75 + 0.25 = 1.
 
 ## Degrees and radians
 
@@ -44,4 +44,4 @@ Thirty degrees are π/6, about 0.5236. Forgetting the conversion is a mistake th
 
 ## Where this comes back
 
-Step 5 multiplies the three directions by the coordinates of a point and adds them. The camera of step 10 swaps the three fixed arrows for directions computed with sines and cosines of two angles. The field of view of step 11 arrives in radians. And on the globe the same idea gains a second angle: the latitude gives the height and the radius of the parallel, and the longitude turns around it.
+Step 5 multiplies the three directions by the coordinates of a point and adds them. Before the camera, the reading **Turning a point** uses the sine and the cosine to turn anything: a point is x steps along one arrow and y steps along another, and turning the point is turning the two arrows. The camera of step 10 swaps the three fixed arrows for directions computed with sines and cosines of two angles. The field of view of step 11 arrives in radians. And on the globe the same idea gains a second angle: the latitude gives the height and the radius of the parallel, and the longitude turns around it.

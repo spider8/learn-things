@@ -5,18 +5,20 @@ import SwiftUI
 // O que as figuras do curso dividem: a área de desenho, o traço e os controles.
 
 /// Um desenho de tamanho natural fixo que cabe na largura que houver. `onDrag` recebe o lugar do
-/// ponteiro em unidades do desenho.
+/// ponteiro em unidades do desenho; `onRelease` avisa que ele soltou.
 struct FigureScene: View {
     @Environment(\.textScale) private var scale
     let natural: CGSize
     let label: String
     var onDrag: ((CGPoint) -> Void)?
+    var onRelease: () -> Void
     let draw: (FigurePen) -> Void
 
-    init(_ width: CGFloat, _ height: CGFloat, label: String, onDrag: ((CGPoint) -> Void)? = nil, draw: @escaping (FigurePen) -> Void) {
+    init(_ width: CGFloat, _ height: CGFloat, label: String, onDrag: ((CGPoint) -> Void)? = nil, onRelease: @escaping () -> Void = {}, draw: @escaping (FigurePen) -> Void) {
         natural = CGSize(width: width, height: height)
         self.label = label
         self.onDrag = onDrag
+        self.onRelease = onRelease
         self.draw = draw
     }
 
@@ -28,7 +30,7 @@ struct FigureScene: View {
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0).onChanged {
                     onDrag?(CGPoint(x: $0.location.x / zoom, y: $0.location.y / zoom))
-                }, isEnabled: onDrag != nil)
+                }.onEnded { _ in onRelease() }, isEnabled: onDrag != nil)
         }
         .frame(idealWidth: full, maxWidth: full)
         .accessibilityElement(children: .ignore)
@@ -53,12 +55,38 @@ struct FigurePen {
         context.fill(Path { $0.addLines(points.map(at)); $0.closeSubpath() }, with: .color(color))
     }
 
+    /// O mesmo traço, só dentro de um contorno.
+    func inside(_ points: [CGPoint]) -> FigurePen {
+        var clipped = context
+        clipped.clip(to: Path { $0.addLines(points.map(at)); $0.closeSubpath() })
+        return FigurePen(context: clipped, zoom: zoom)
+    }
+
+    /// Uma área riscada na diagonal, para o erro se ler também sem a cor.
+    func hatch(_ points: [CGPoint], _ color: Color) {
+        guard let left = points.map(\.x).min(), let right = points.map(\.x).max(), let top = points.map(\.y).min(), let bottom = points.map(\.y).max() else { return }
+        let pen = inside(points), height = bottom - top
+        pen.fill(points, color.opacity(0.45))
+        for x in stride(from: left - height, to: right, by: 6) { pen.line([CGPoint(x: x, y: bottom), CGPoint(x: x + height, y: top)], color, width: 1.4) }
+        line(points, Theme.text, width: 1.2, closed: true)
+    }
+
     func arrow(_ from: CGPoint, _ to: CGPoint, _ color: Color, width: CGFloat = 2.5) {
         let length = hypot(to.x - from.x, to.y - from.y)
         guard length > 0.5 else { return }
         let head = min(10, length), angle = atan2(to.y - from.y, to.x - from.x)
         line([from, CGPoint(x: to.x - head * 0.8 * cos(angle), y: to.y - head * 0.8 * sin(angle))], color, width: width)
         fill([to] + [-0.45, 0.45].map { CGPoint(x: to.x - head * cos(angle + $0), y: to.y - head * sin(angle + $0)) }, color)
+    }
+
+    /// Um trecho de contorno com uma ponta na fração `spot` dele: para onde a lista de cantos anda.
+    func track(_ a: CGPoint, _ b: CGPoint, _ color: Color, at spot: CGFloat = 0.5) {
+        line([a, b], color, width: 2.5)
+        let length = hypot(b.x - a.x, b.y - a.y)
+        guard length > 14 else { return }
+        let way = CGPoint(x: (b.x - a.x) / length, y: (b.y - a.y) / length), tip = length * spot + 6
+        func at(_ along: CGFloat, _ side: CGFloat) -> CGPoint { CGPoint(x: a.x + way.x * along - way.y * side, y: a.y + way.y * along + way.x * side) }
+        fill([at(tip, 0), at(tip - 12, 6), at(tip - 12, -6)], color)
     }
 
     func dot(_ p: CGPoint, _ color: Color, radius: CGFloat = 4.5, hollow: Bool = false) {
@@ -121,6 +149,18 @@ extension AppLanguage {
     func number(_ value: Double, _ digits: Int = 6) -> String {
         let text = codeNumber(value, digits).replacingOccurrences(of: "-", with: "−")
         return self == .pt ? text.replacingOccurrences(of: ".", with: ",") : text
+    }
+
+    /// O mesmo número de casas em todas as linhas de uma coluna; o zero exato sai como "0".
+    func fixed(_ value: Double, _ digits: Int) -> String {
+        guard value != 0 else { return "0" }
+        let text = value.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(digits)))
+        return text.replacingOccurrences(of: "-", with: "−")
+    }
+
+    /// Um lugar da tela como o texto o escreve: em português o ponto e vírgula separa o que já tem vírgula.
+    func point(_ values: [Double], _ digits: Int = 2) -> String {
+        "(" + values.map { number($0, digits) }.joined(separator: self == .pt ? "; " : ", ") + ")"
     }
 }
 

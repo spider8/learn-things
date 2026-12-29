@@ -48,6 +48,6 @@ The last two controls ask different questions.
 
 Turning the light with the view still changes the tones. The faces you see are the same, and the brightest tone passes from one wall to the other as the light goes around. The top does not change, because the light turns around it without rising or falling.
 
-Turning the view with the light still changes no tone at all. Each face carries its own, and what changes is which faces show: a bright wall leaves the scene and a dark one enters. This reveals something about the calculation. The normal and the direction of the light go into it, and both are in the world. The eye does not appear. This model, in which the tone does not depend on where you look from, is **diffuse** lighting, the one of matte surfaces such as paper and plaster. The shine of polished metal depends on the eye, and it stays outside this course.
+Turning the view with the light still changes no tone at all. Each face carries its own, and what changes is which faces show: a bright wall leaves the scene and a dark one enters. This reveals something about the calculation. The normal and the direction of the light go into it, and both are in the world. The eye does not appear. This model, in which the tone does not depend on where you look from, is **diffuse** lighting, the kind matte surfaces such as paper and plaster show. The shine of polished metal depends on the eye, and it stays outside this course.
 
 The same separation organizes the next step: the scene and the light stay in the world, and the camera is only a way of looking at them.

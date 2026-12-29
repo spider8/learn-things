@@ -5,8 +5,8 @@ import Testing
 @testable import ProjectionUI
 
 @Test func isoWeightsAreTheProjectionOfOneStepOnEachAxis() async throws {
-    #expect(CameraFigures.isoColumns.map(\.axis) == ["x", "y", "z"])
-    for (step, column) in zip(["[1, 0, 0]", "[0, 1, 0]", "[0, 0, 1]"], CameraFigures.isoColumns) {
+    #expect(IsoFigures.columns.map(\.axis) == ["x", "y", "z"])
+    for (step, column) in zip(["[1, 0, 0]", "[0, 1, 0]", "[0, 0, 1]"], IsoFigures.columns) {
         let value = try #require(try await engine.evaluate("projectIso(\(step))").array?.compactMap(\.number))
         #expect(abs(value[0] - column.u) < 1e-9 && abs(value[1] - column.v) < 1e-9, "\(column.axis): \(value)")
     }

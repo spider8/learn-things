@@ -8,6 +8,7 @@
       "Stuck to the top corner, with all the spare room on the right"
     ],
     "answer": 1,
+    "order": [1, 0, 2],
     "why": "The whole drawing fits and keeps its shape: the scale is the smaller of the two ratios between panel and drawing, and the spare room becomes two equal margins. Change the window width and follow the scale and the margins in the math.",
     "try": [
       "Click in several places and read the coordinates: x grows to the right, y grows downward.",
@@ -25,6 +26,7 @@
       "35"
     ],
     "answer": 1,
+    "order": [0, 1, 2],
     "why": "The two steps make a right angle, and the straight path is the long side of that triangle: √(30² + 40²) = 50. Mark A and B and see the same math with your own numbers.",
     "try": [
       "Mark A with one click and B with another.",
@@ -42,6 +44,7 @@
       "175"
     ],
     "answer": 1,
+    "order": [0, 1, 2],
     "why": "A quarter of the way: 100 + (300 − 100) × 0.25 = 150. Drag t and see the same math, once for x and once for y.",
     "try": [
       "Drag t from 0 to 1.",
@@ -59,6 +62,7 @@
       "60°"
     ],
     "answer": 1,
+    "order": [2, 0, 1],
     "why": "X has to sit 120° from Z, and Z is 90° from the horizontal: 30° are left below it. Move the control until all three gaps read 120°.",
     "try": [
       "Start at 0°: X and Y become a single line, and depth disappears.",
@@ -76,6 +80,7 @@
       "Back at the origin"
     ],
     "answer": 0,
+    "order": [0, 1, 2],
     "why": "The X arrow is (+34.64, +20) and the Y arrow is (−34.64, +20). The horizontal parts cancel and the vertical parts add up: (0, 40). Show the Y arrow and check.",
     "try": [
       "Show the X arrow and then the Y arrow.",
@@ -94,6 +99,7 @@
       "A triangle"
     ],
     "answer": 1,
+    "order": [0, 2, 1],
     "why": "The points are right, but the order says who is next to whom, and 0 → 2 cuts through the diamond along its diagonal. Swap the two indices and see.",
     "try": [
       "Project one corner at a time and follow each calculation.",
@@ -111,6 +117,7 @@
       "None"
     ],
     "answer": 1,
+    "order": [0, 1, 2],
     "why": "The top falls exactly on the base: each upper corner shares its place with the one below, and the labels become 0/4, 1/5, 2/6 and 3/7. Raise the height and watch each pair split vertically.",
     "try": [
       "Raise the height little by little.",
@@ -128,6 +135,7 @@
       "Always 2"
     ],
     "answer": 1,
+    "order": [0, 2, 1],
     "why": "Of each pair of opposite faces, only one can be turned toward the eye. The math: the dot product between the face normal and the direction to the eye is positive for the ones that show.",
     "try": [
       "Start with edges only: there are 12 lines, and no way to tell which corner is in front.",
@@ -146,6 +154,7 @@
       "Only the tone on top changes"
     ],
     "answer": 1,
+    "order": [1, 0, 2],
     "why": "Brightness depends on the angle between the face and the light, and neither one moved. Turning the view only changes which faces show. Turning the light does the opposite: same faces, new tones on the walls.",
     "try": [
       "Go through the four paints: wireframe, one flat color, three fixed tones and computed light.",
@@ -164,6 +173,7 @@
       "At 45°"
     ],
     "answer": 1,
+    "order": [0, 1, 2],
     "why": "30° is the angle drawn on screen. The camera sits higher, at asin(1/√3) ≈ 35.264°, turned 45°: from there the three axes shrink equally. Orbit freely, then try to land on the dashed outline again.",
     "try": [
       "Orbit and change the elevation by dragging the drawing.",
@@ -182,6 +192,7 @@
       "A quarter"
     ],
     "answer": 1,
+    "order": [0, 2, 1],
     "why": "Similar triangles: size on screen equals f × size / depth, and doubling the depth halves it. The far box in this scene is not twice as far: read the two depths in the numbers and do the same division. In the orthographic projection depth does not even enter the math.",
     "try": [
       "Switch between orthographic and perspective using the same camera.",
@@ -199,6 +210,7 @@
       "It stays put at the border"
     ],
     "answer": 1,
+    "order": [1, 0, 2],
     "why": "A negative depth flips the sign of u and v, and close to zero the division blows up. So clipping comes before dividing: the edge is cut where it crosses the near plane.",
     "try": [
       "Drag corner A across the near plane, keeping clipping off.",
@@ -216,6 +228,7 @@
       "It depends on how many frames were drawn"
     ],
     "answer": 1,
+    "order": [0, 2, 1],
     "why": "The signal travels in the world, at 32 units per second along a route of 137: 137 / 32 = 4.28125 s. The camera only decides where it is seen from. Pause, rewind, change the view: the same instant always gives the same state.",
     "try": [
       "Play, pause and step frame by frame.",
@@ -234,6 +247,7 @@
       "B lands outside the circle"
     ],
     "answer": 1,
+    "order": [0, 1, 2],
     "why": "At the equator the parallel has radius 1. Seen from above, A and B have the same eastward component because sin 30° = sin 150° = ½. Compare their screen positions in the next stage.",
     "try": [
       "Pick A, B and P and compare the math.",
@@ -252,6 +266,7 @@
       "cosc"
     ],
     "answer": 2,
+    "order": [0, 1, 2],
     "why": "u = cx + R × sin λ, and sin 30° = sin 150° = ½: at R = 100 both land on (cx + 50, cy). What separates them is the third calculation, cosc: +√3/2 for A, −√3/2 for B.",
     "try": [
       "Pick A and then B: same u and v, cosc of opposite signs.",
@@ -269,6 +284,7 @@
       "It depends on the zoom"
     ],
     "answer": 1,
+    "order": [1, 0, 2],
     "why": "cosc = 0 marks the rim, and the rule says cosc ≥ 0. But cos 90° in floating point gives 6 × 10⁻¹⁷, sometimes negative: so a leftover stuck to zero becomes zero before the comparison. And notice it differs from the camera's near plane: nothing gets cut here, the whole point shows or hides.",
     "try": [
       "Hide the back side and turn the globe: B shows up as A goes away.",
@@ -287,6 +303,7 @@
       "At t = 1"
     ],
     "answer": 1,
+    "order": [0, 1, 2],
     "why": "deadline = 1 + cosc = 0.5. Until then it travels from the map to the rim of the globe at the fraction t / deadline: at t = 0.25 it sits halfway. With a single deadline it would have vanished right at t = 0.01.",
     "try": [
       "Drag t slowly near 0: with a single deadline, half the points vanish at once.",
@@ -306,6 +323,7 @@
       "In the brightness of each face"
     ],
     "answer": 1,
+    "order": [1, 0, 2],
     "why": "Unit direction: the camera basis and the light. Dot product: taking a point to camera space, telling whether a face looks at the eye, computing brightness. Interpolation: clipping at the near plane and the signal on its route. Same three calculations, different numbers.",
     "try": [
       "Where on the board do you project a vertex, decide whether a face is visible and interpolate between positions?",

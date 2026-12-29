@@ -1,5 +1,9 @@
 import Foundation
 
+struct CameraBasis: Equatable {
+    var right, up, forward: [Double]
+}
+
 /// As contas que as figuras desenham. São as das peças de referência, e o `FigureMathTests` compara
 /// uma com a outra: uma figura não pode ensinar um número que a peça não devolve.
 enum FigureMath {
@@ -9,6 +13,10 @@ enum FigureMath {
 
     static func subtract(_ a: [Double], _ b: [Double]) -> [Double] { zip(a, b).map { $0 - $1 } }
 
+    static func add(_ a: [Double], _ b: [Double]) -> [Double] { zip(a, b).map { $0 + $1 } }
+
+    static func scale(_ v: [Double], _ factor: Double) -> [Double] { v.map { $0 * factor } }
+
     static func dot(_ a: [Double], _ b: [Double]) -> Double { zip(a, b).map { $0 * $1 }.reduce(0, +) }
 
     static func length(_ v: [Double]) -> Double { dot(v, v).squareRoot() }
@@ -16,6 +24,57 @@ enum FigureMath {
     static func normalize(_ v: [Double]) -> [Double] {
         let size = length(v)
         return size == 0 ? v : v.map { $0 / size }
+    }
+
+    static func cross(_ a: [Double], _ b: [Double]) -> [Double] {
+        [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    }
+
+    static func faceNormal(_ a: [Double], _ b: [Double], _ c: [Double]) -> [Double] { cross(subtract(b, a), subtract(c, a)) }
+
+    static func shade(_ normal: [Double], toLight: [Double], ambient: Double) -> Double {
+        ambient + (1 - ambient) * max(0, dot(normalize(normal), normalize(toLight)))
+    }
+
+    /// A área de um contorno na tela, com sinal: positiva quando a lista de cantos anda no sentido do
+    /// relógio, porque v desce.
+    static func signedArea(_ points: [[Double]]) -> Double {
+        points.indices.reduce(0) { sum, i in
+            let a = points[i], b = points[(i + 1) % points.count]
+            return sum + (a[0] * b[1] - b[0] * a[1]) / 2
+        }
+    }
+
+    /// O contorno convexo de uma nuvem de pontos da tela, no sentido do relógio: a silhueta de uma caixa.
+    static func hull(_ points: [[Double]]) -> [[Double]] {
+        // Numa vista reta, cantos na mesma vertical chegam com x a 1e−15 um do outro, e a ordem por x perderia um deles.
+        let sorted = points.map { $0.map { ($0 * 1e6).rounded() / 1e6 } }.sorted { ($0[0], $0[1]) < ($1[0], $1[1]) }
+        func chain(_ points: [[Double]]) -> [[Double]] {
+            var kept: [[Double]] = []
+            for p in points {
+                while kept.count > 1, turn(kept[kept.count - 2], kept[kept.count - 1], p) <= 1e-9 { kept.removeLast() }
+                kept.append(p)
+            }
+            return kept.dropLast()
+        }
+        return chain(sorted) + chain(sorted.reversed())
+    }
+
+    /// Para que lado `p` fica de quem anda de `a` até `b`: positivo no sentido do relógio.
+    private static func turn(_ a: [Double], _ b: [Double], _ p: [Double]) -> Double {
+        (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+    }
+
+    /// O pedaço que dois contornos convexos têm em comum: um é cortado pela reta de cada lado do outro.
+    static func overlap(_ shape: [[Double]], _ window: [[Double]]) -> [[Double]] {
+        window.indices.reduce(shape) { shape, i in
+            let a = window[i], b = window[(i + 1) % window.count]
+            return shape.indices.flatMap { k -> [[Double]] in
+                let p = shape[k], q = shape[(k + 1) % shape.count], inP = turn(a, b, p), inQ = turn(a, b, q)
+                let kept = inP >= 0 ? [p] : []
+                return (inP >= 0) == (inQ >= 0) ? kept : kept + [lerp(p, q, inP / (inP - inQ))]
+            }
+        }
     }
 
     static func lerp(_ a: [Double], _ b: [Double], _ t: Double) -> [Double] { zip(a, b).map { $0 + ($1 - $0) * t } }
@@ -28,16 +87,69 @@ enum FigureMath {
         [0, height].flatMap { z in [[0, 0, z], [width, 0, z], [width, depth, z], [0, depth, z]] }
     }
 
+    /// As seis faces de `box`: a base, o tampo e as paredes y = 0, x = largura, y = profundidade e x = 0.
+    static let boxFaces = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]
+
     /// A escala e as duas margens do desenho de 640 × 400 dentro do painel.
     static func fit(width: Double, height: Double) -> (scale: Double, left: Double, top: Double) {
         let scale = min(width / 640, height / 400)
         return (scale, (width - 640 * scale) / 2, (height - 400 * scale) / 2)
     }
 
+    /// A elevação da câmera isométrica: a do ponto (1, 1, 1) visto da origem.
+    static let isoElevation = asin(1 / 3.0.squareRoot()) * 180 / .pi
+
+    static func cameraBasis(_ azimuth: Double, _ elevation: Double) -> CameraBasis {
+        let a = direction(azimuth), e = direction(elevation)
+        return CameraBasis(right: [a[0], -a[1], 0], up: [-a[1] * e[1], -a[0] * e[1], e[0]], forward: [-a[1] * e[0], -a[0] * e[0], -e[1]])
+    }
+
+    /// A mesma câmera com as duas voltas na ordem errada: dá a volta em Z e só depois inclina em torno do X do mundo.
+    static func swappedBasis(_ azimuth: Double, _ elevation: Double) -> CameraBasis {
+        let flat = cameraBasis(azimuth, 0)
+        return CameraBasis(right: turnX(flat.right, elevation), up: turnX(flat.up, elevation), forward: turnX(flat.forward, elevation))
+    }
+
+    /// Quanto o horizonte se inclina na imagem, em graus: o ângulo do Z do mundo com o alto da tela.
+    static func horizonTilt(_ basis: CameraBasis) -> Double { abs(atan2(basis.right[2], basis.up[2])) * 180 / .pi }
+
+    static func turnZ(_ p: [Double], _ degrees: Double) -> [Double] { turned(p, 0, 1, degrees) }
+
+    static func turnX(_ p: [Double], _ degrees: Double) -> [Double] { turned(p, 1, 2, degrees) }
+
+    /// O giro num par de eixos: x passos na primeira seta girada e y passos na segunda.
+    private static func turned(_ p: [Double], _ i: Int, _ j: Int, _ degrees: Double) -> [Double] {
+        let first = direction(degrees), second = direction(degrees + 90)
+        var q = p
+        q[i] = p[i] * first[0] + p[j] * second[0]
+        q[j] = p[i] * first[1] + p[j] * second[1]
+        return q
+    }
+
+    static func toCamera(_ p: [Double], eye: [Double], basis: CameraBasis) -> [Double] {
+        let step = subtract(p, eye)
+        return [dot(step, basis.right), dot(step, basis.up), dot(step, basis.forward)]
+    }
+
+    static func projectOrtho(_ p: [Double], scale: Double, center: [Double]) -> [Double] {
+        [center[0] + scale * p[0], center[1] - scale * p[1]]
+    }
+
+    static func projectPerspective(_ p: [Double], focal: Double, center: [Double]) -> [Double] {
+        [center[0] + focal * p[0] / p[2], center[1] - focal * p[1] / p[2]]
+    }
+
     /// O que `toCamera` devolve com a base de azimute e elevação zero.
     static func toFrontCamera(_ p: [Double], eye: [Double]) -> [Double] {
         let step = subtract(p, eye)
         return [step[0], step[2], -step[1]]
+    }
+
+    static func clipSegment(_ a: [Double], _ b: [Double], near: Double) -> [[Double]]? {
+        guard a[2] >= near || b[2] >= near else { return nil }
+        guard a[2] < near || b[2] < near else { return [a, b] }
+        let cut = lerp(a, b, (near - a[2]) / (b[2] - a[2]))
+        return a[2] >= near ? [a, cut] : [cut, b]
     }
 
     static func clipPolygon(_ polygon: [[Double]], near: Double) -> [[Double]] {

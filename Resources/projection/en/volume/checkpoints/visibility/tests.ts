@@ -37,6 +37,11 @@ test("Facing, turned away and edge-on", (t, P) => {
   t.expect("a tiny face turned to the eye still faces it: isFacing([0, 0, 0.001], [1, 1, 1])", () => near(P.isFacing([0, 0, 0.001], [1, 1, 1]), true), true);
 });
 
+test("The answer depends on where the eye is", (t, P) => {
+  t.expect("the eye is on the other side of the wall: isFacing([2, 0, 0], [-3, 4, 5])", () => near(P.isFacing([2, 0, 0], [-3, 4, 5]), false), false);
+  t.expect("the base, with the eye below the floor: isFacing([0, 0, -6], [1, 1, -1])", () => near(P.isFacing([0, 0, -6], [1, 1, -1]), true), true);
+});
+
 test("A box seen from above shows three faces", (t, P) => {
   t.do("const shape = box(2, 3, 5)", () => {});
   const shape = P.box(2, 3, 5);

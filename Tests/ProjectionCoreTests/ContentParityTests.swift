@@ -83,7 +83,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 
 @Test func chaptersMatchAcrossLanguages() throws {
     let a = try chapters(.en), b = try chapters(.pt)
-    #expect(a.count == 14)
+    #expect(a.count == 16)
     #expect(a.map(\.id) == b.map(\.id))
     for (x, y) in zip(a, b) {
         let headings = { (text: String) in text.split(separator: "\n").filter { $0.hasPrefix("## ") }.count }
@@ -162,7 +162,30 @@ func searchFindsChaptersAndCheckpoints(language: AppLanguage) {
         #expect(a.answer == b.answer, "\(a.id)")
         #expect(a.options.count == 3 && b.options.count == 3, "\(a.id)")
         #expect(a.options.indices.contains(a.answer), "\(a.id)")
+        #expect(a.order == b.order && a.order.sorted() == Array(a.options.indices), "\(a.id): ordem das opções")
         #expect(a.tryThis.count == b.tryThis.count && !a.tryThis.isEmpty, "\(a.id)")
         for text in [a.question, a.why, a.name, b.question, b.why, b.name] { #expect(!text.isEmpty, "\(a.id)") }
+    }
+}
+
+/// Com a certa quase sempre no meio, dava para acertar a aposta sem pensar nela.
+@Test func theRightGuessIsNotAlwaysInTheSamePlace() throws {
+    let cards = try Guide.load(from: resources, language: .en).cards
+    let places = Dictionary(grouping: cards) { $0.order.firstIndex(of: $0.answer) }
+    #expect(places.count == 3)
+    for (place, same) in places { #expect(same.count * 2 <= cards.count, "\(place ?? -1): \(same.map(\.id))") }
+}
+
+/// As apostas gravadas antes de `order` existir são índices de `options`: mexer nessa lista trocaria
+/// a resposta de quem já apostou.
+@Test func aRecordedGuessStillPointsToTheSameOption() throws {
+    let recorded = ["plane": "No mesmo lugar do desenho", "line": "50", "motion": "150", "axes": "30°", "iso": "Bem abaixo",
+                    "diamond": "Uma gravata", "box": "4", "visibility": "No máximo 3", "light": "Não", "camera": "A cerca de 35,3°",
+                    "perspective": "A metade", "clip": "Reaparece", "signal": "No mesmo instante", "globe-1": "Os dois", "globe-2": "cosc",
+                    "globe-3": "Sim", "globe-4": "Em t = 0,5", "return": "No sinal"]
+    let first = ["iso": 0, "globe-2": 2]
+    for card in try Guide.load(from: resources, language: .pt).cards {
+        #expect(card.answer == first[card.id] ?? 1, "\(card.id)")
+        #expect(card.options[card.answer].hasPrefix(recorded[card.id] ?? "?"), "\(card.id)")
     }
 }

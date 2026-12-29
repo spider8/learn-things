@@ -5,22 +5,15 @@ import SwiftUI
 
 enum CameraFigures: String, FigureGroup {
     case similarTriangles = "similar-triangles"
-    case isoWeights = "iso-weights"
 
     var body: some View {
         switch self {
         case .similarTriangles: SimilarTrianglesFigure()
-        case .isoWeights: IsoWeightsFigure()
         }
     }
 
     /// Onde a linha do olho até o ponto fura o vidro, contado a partir do eixo.
     nonisolated static func glassOffset(x: Double, focal: Double, depth: Double) -> Double { focal * x / depth }
-
-    /// As colunas da matriz: para onde vai, na tela, um passo de comprimento 1 em cada eixo.
-    nonisolated static let isoColumns: [(axis: String, u: Double, v: Double)] = [
-        ("x", 3.0.squareRoot() / 2, 0.5), ("y", -3.0.squareRoot() / 2, 0.5), ("z", 0, -1),
-    ]
 }
 
 private enum TriangleInk {
@@ -161,101 +154,5 @@ private struct Fraction: View {
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(over) / \(under)")
-    }
-}
-
-/// A matriz da isométrica: em cima de cada coluna, a seta que ela descreve.
-private struct IsoWeightsFigure: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    private let tints = [AxisPalette.x, AxisPalette.y, AxisPalette.z]
-
-    var body: some View {
-        let s = scale.figureScale
-        HStack(spacing: 8) {
-            VStack(spacing: 0) {
-                Color.clear.frame(width: 1, height: 124 * s)
-                rowName("u", "arrow.right")
-                rowName("v", "arrow.down")
-            }
-            .fixedSize(horizontal: true, vertical: false)
-            ForEach(CameraFigures.isoColumns.indices, id: \.self) { i in
-                column(CameraFigures.isoColumns[i], tints[i])
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func rowName(_ name: String, _ symbol: String) -> some View {
-        HStack(spacing: 4) {
-            Text(name).font(Theme.scaled(16, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.text)
-            FigureArrow(symbol: symbol)
-        }
-        .frame(height: 36 * scale.figureScale)
-        .accessibilityHidden(true)
-    }
-
-    private func column(_ column: (axis: String, u: Double, v: Double), _ tint: Color) -> some View {
-        let s = scale.figureScale
-        let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
-        return VStack(spacing: 0) {
-            Text(column.axis)
-                .font(Theme.scaled(16, scale: scale, maxFactor: 1.4, weight: .bold, design: .monospaced))
-                .foregroundStyle(tint)
-                .frame(height: 32 * s)
-            Canvas { context, size in draw(&context, size, column, tint) }
-                .frame(height: 91 * s)
-            Rectangle().fill(tint.opacity(0.4)).frame(height: 1)
-            ForEach([column.u, column.v].indices, id: \.self) { row in
-                Text(weight([column.u, column.v][row]))
-                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(Theme.text)
-                    .frame(height: 36 * s)
-            }
-        }
-        .frame(minWidth: 70, idealWidth: 118 * s, maxWidth: 118 * s)
-        .background(tint.opacity(0.1), in: shape)
-        .overlay(shape.strokeBorder(tint.opacity(0.45)))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("Column \(column.axis): \(weight(column.u)) in u, \(weight(column.v)) in v",
-                                   "Coluna \(column.axis): \(weight(column.u)) em u, \(weight(column.v)) em v"))
-    }
-
-    private func weight(_ value: Double) -> String {
-        let size = switch abs(value) {
-        case 0: "0"
-        case 0.5: "1/2"
-        case 1: "1"
-        default: "√3/2"
-        }
-        return (value < 0 ? "−" : "") + size
-    }
-
-    /// A seta de comprimento 1 e, tracejado, quanto dela vai para o lado e quanto vai para baixo.
-    private func draw(_ context: inout GraphicsContext, _ size: CGSize, _ column: (axis: String, u: Double, v: Double), _ tint: Color) {
-        let s = scale.figureScale
-        let length = min(60 * s, size.width * 0.62)
-        let step = CGSize(width: column.u * length, height: column.v * length)
-        let from = CGPoint(x: (size.width - step.width) / 2, y: (size.height - step.height) / 2)
-        let to = CGPoint(x: from.x + step.width, y: from.y + step.height)
-        let font = Theme.scaled(11, scale: scale, maxFactor: 1.4, design: .monospaced)
-        func letter(_ text: String, _ point: CGPoint) {
-            context.draw(Text(text).font(font).foregroundStyle(Theme.secondary), at: point)
-        }
-        if step.width != 0 {
-            let corner = CGPoint(x: to.x, y: from.y)
-            context.stroke(Path { $0.addLines([from, corner, to]) }, with: .color(Theme.secondary), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            letter("u", CGPoint(x: (from.x + to.x) / 2, y: from.y - 9 * s))
-        }
-        letter("v", CGPoint(x: to.x + (step.width < 0 ? -9 : 9) * s, y: (from.y + to.y) / 2))
-        let angle = atan2(step.height, step.width), head = 10 * s
-        let neck = CGPoint(x: to.x - head * 0.8 * cos(angle), y: to.y - head * 0.8 * sin(angle))
-        context.stroke(Path { $0.move(to: from); $0.addLine(to: neck) }, with: .color(tint), style: StrokeStyle(lineWidth: 3 * s, lineCap: .round))
-        context.fill(Path {
-            $0.move(to: to)
-            for side in [-0.45, 0.45] { $0.addLine(to: CGPoint(x: to.x - head * cos(angle + side), y: to.y - head * sin(angle + side))) }
-            $0.closeSubpath()
-        }, with: .color(tint))
-        context.fill(Path(ellipseIn: CGRect(x: from.x - 3 * s, y: from.y - 3 * s, width: 6 * s, height: 6 * s)), with: .color(Theme.secondary))
     }
 }

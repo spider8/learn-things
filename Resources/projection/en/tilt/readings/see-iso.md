@@ -30,10 +30,12 @@ The name of this projection is **isometric**, "of equal measure": one unit along
 Look at the formula as a table. Each screen coordinate is a sum of x, y and z, each one with a weight:
 
 ```figure iso-weights
-The matrix, each column under the arrow of its axis: x weighs √3/2 in u and 1/2 in v, y weighs −√3/2 and 1/2, and z weighs 0 and −1.
+The two-row matrix: each column is the arrow of one axis, and the point on screen is the sum of the three, each one times its coordinate.
 ```
 
 This table is a **matrix** of two rows and three columns. Each column is the arrow of one axis, and each row is the recipe of one screen coordinate. Applying the matrix to a point means multiplying each row by `(x, y, z)` and adding. There is nothing new in it: it is the sum of the three arrows, tidied up. The shape is worth knowing because the camera of step 10 is another table like this one, with weights that change as you turn.
+
+A weighted sum has a property the drawing relies on all the time: it respects averages. The middle of the edge from `(0, 0, 0)` to `(40, 40, 15)` is `(20, 20, 7.5)`, which lands on (0, 12.5), and that is also the middle between (0, 0) and (0, 25), the two ends on screen. The same holds for a quarter of the way or any other fraction. That is why it is enough to project the two corners of an edge and join them with a straight line. In step 11, with perspective, the line stays straight, but the middle no longer lands in the middle.
 
 ## Center, scale and origin
 
@@ -51,4 +53,12 @@ The straight path blends the two finished positions with a `lerp`. For the point
 
 ## What is lost
 
-Three numbers went in and two came out. The point `(1, 1, 1)` lands on `(0, 0)`, the same place as the origin of the world. A whole row of points, one behind the other in the direction of the eye, takes up a single point of the screen. The projection has no way to undo that, and the steps of part 3 exist because of this loss: deciding what stays in front and what stays hidden.
+Three numbers went in and two came out. The point `(1, 1, 1)` lands on `(0, 0)`, the same place as the origin of the world. A whole row of points, one behind the other in the direction of the eye, takes up a single point of the screen.
+
+```figure line-of-sight
+Five points along the direction of the eye: in the isometric view they all land on the same spot, and turning the view is enough to pull them apart.
+```
+
+The direction that gets lost is always the direction of the eye. Seen from above, the same five points land on five spots, and what disappears is the height: two points one on top of the other become one. Changing the view changes the lost direction, and no view shows all three.
+
+The projection has no way to undo that, and the steps of part 3 exist because of this loss: deciding what stays in front and what stays hidden.

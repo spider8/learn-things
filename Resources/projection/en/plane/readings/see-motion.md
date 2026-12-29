@@ -32,6 +32,8 @@ If each coordinate used a different `t`, the point would leave the segment. With
 
 The formula does not stop at 0 or at 1. `lerp(10, 30, 1.5)` is 40 and `lerp(10, 30, -0.5)` is 0: the point stays on the same line, beyond B or before A. Your piece should not clamp `t`. Whoever calls it decides whether a value outside the range makes sense.
 
+At the far end there is a detail about decimal numbers. `lerp(0.2, 0.9, 1)` returns 0.8999999999999999 instead of 0.9, because `0.9 - 0.2` was already rounded. That is why the tests compare with a little slack, and code that needs the exact value on arrival uses `b` directly.
+
 ## The clock
 
 So far you are the one choosing `t`. For the point to move on its own, swap your hand for a clock: if the trip lasts 4 seconds and 1.5 have gone by, then `t` is 1.5 / 4 = 0.375. The app does that division and calls your piece on every frame.
@@ -40,7 +42,15 @@ There is another way to animate, which looks simpler: on every frame, add a litt
 
 An example with numbers: adding 2 units per frame, a display running at 60 frames per second covers 120 units in one second, and one running at 120 covers 240. With the clock, both ask where the point is at second 1 and get the same answer; the faster display only asks more often.
 
-Computing the position from the instant has neither. Pausing is stopping the clock. Going back is asking for a smaller `t`. Jumping to the end is asking for `t = 1`. The same question always gets the same answer, and that is why the pieces of this step keep nothing between one call and the next.
+The first flaw can be fixed: instead of adding a fixed number, multiply the speed by how long the frame lasted, usually called `dt`. With `x = x + 120 * dt`, a frame of 1/60 of a second adds 2, one of 1/120 adds 1, and both displays cover 120 per second. The second flaw stays, because the position still depends on every addition before it.
+
+```figure frame-or-clock
+The same second on two displays: adding per frame covers different distances, and only the position read from the clock goes back without storing anything.
+```
+
+Games use `dt` and live with the memory, because the player changes the speed all the time and there is no formula for what they will do next. Here the path is known from start to finish, so you can ask about any instant of it.
+
+Computing the position from the instant has neither flaw. Pausing is stopping the clock. Going back is asking for a smaller `t`. Jumping to the end is asking for `t = 1`. The same question always gets the same answer, and that is why the pieces of this step keep nothing between one call and the next.
 
 ## Where this comes back
 

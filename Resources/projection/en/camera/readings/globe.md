@@ -2,7 +2,7 @@
 
 Step 5 ended with a warning: three numbers go in, two come out, and different points of the world can land on the same point of the screen. On a globe that becomes impossible to ignore. Mark two places on the equator, A at 30° east and B at 150° east. On the map they are well apart. On a globe seen facing Greenwich, where does each one show up? Make a prediction before opening part B.
 
-This reading follows the four parts of **From map to globe**. None of them asks for a new piece: in go `radians` and `direction` from step 4, `dot` from step 8, `sphere` and `cameraBasis` from step 10 and `lerp` from step 3.
+This reading follows the four parts of **From map to globe**. None of them asks for a new piece. They use `radians` and `direction` from step 4, `dot` from step 8, `sphere` and `cameraBasis` from step 10 and `lerp` from step 3.
 
 ## A · From rectangle to sphere
 
@@ -32,7 +32,7 @@ const v = cy - R * dot(p, up);
 const cosc = dot(p, toEye);
 ```
 
-With R = 100, the product of A with right is 0.5, and A lands on (cx + 50, cy). The one of B is also 0.5, and B lands on the same place. Two places 120° apart take up the same pixel. What separates them is the third product: +0.866 for A and −0.866 for B. That number is the cosine of the angle between the place and the center of the view.
+With R = 100, the product of A with right is 0.5, and A lands on (cx + 50, cy). B's product is also 0.5, and B lands on the same place. Two places 120° apart take up the same pixel. What separates them is the third product: +0.866 for A and −0.866 for B. That number is the cosine of the angle between the place and the center of the view.
 
 To look from another point, with the center of the view at `λ₀` and `φ₀`, the three vectors come from the same `cameraBasis` as the board, with one caveat. The geographic trio, Greenwich, east and north, is right-handed, and the drawn world of the board is left-handed. The app swaps the first two components, putting east on X and Greenwich on Y, and with that `cameraBasis(λ₀, φ₀)` returns the right, the up and the forward of whoever is looking at the globe. Forward goes from the viewer to the sphere, and `toEye` is forward with its three signs flipped. Written out in full, the third product is the formula cartography books give ready-made:
 

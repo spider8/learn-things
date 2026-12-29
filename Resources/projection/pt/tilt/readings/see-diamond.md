@@ -34,13 +34,19 @@ function ringEdges(count: number): number[][] {
 
 Para 4 cantos, `(3 + 1) % 4` é 0, e a lista fica `[[0, 1], [1, 2], [2, 3], [3, 0]]`. Para 3, são as arestas de um triângulo. Cada canto aparece uma vez como começo e uma vez como fim.
 
-Separar pontos e índices tem uma vantagem prática. A projeção trabalha só na lista de pontos, quatro contas para quatro cantos, e nem sabe que eles formam um quadrado. As arestas dizem quais resultados ligar.
+Separar pontos e índices tem uma vantagem prática. A projeção trabalha só na lista de pontos, quatro contas para quatro cantos, e nem sabe que eles formam um quadrado. As arestas dizem quais resultados ligar. Na etapa 7, com uma caixa inteira, dá para contar quanto essa separação economiza de memória.
 
 ## Trocar dois índices
 
 O laboratório tem um controle que troca dois índices na ordem de ligação: em vez de 0 → 1 → 2 → 3, o contorno passa a ser 0 → 2 → 1 → 3. Nenhum ponto se mexe. O desenho vira um laço cruzado, e nas contas duas arestas passam de 100 para 141,4, o tamanho da diagonal do quadrado.
 
+```figure ring-order
+Os mesmos quatro pontos em outra ordem: trocar dois índices cruza o contorno, e percorrer a lista ao contrário só muda o sentido.
+```
+
 Esse é o erro mais comum de quem monta formas à mão, e ele não aparece olhando os pontos um por um. Todos estão certos. O que está errado é a segunda lista.
+
+Sem contar por qual canto a lista começa, há duas ordens que não cruzam: a de `square` e a mesma lista lida de trás para a frente. As duas desenham o mesmo contorno, uma no sentido horário e a outra no anti-horário. Por enquanto tanto faz qual delas você usa.
 
 ## Onde isso volta
 

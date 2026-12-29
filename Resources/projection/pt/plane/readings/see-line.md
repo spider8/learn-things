@@ -16,6 +16,8 @@ O par `(240, 70)` é o **vetor** de A até B. Ele tem a mesma forma de um ponto,
 
 A regra para não se perder é curta: ponto menos ponto dá vetor, ponto mais vetor dá ponto. A peça `subtract(b, a)` faz a primeira metade dela.
 
+Somar dois pontos não quer dizer nada: onde fica São Paulo mais Recife? Já a média de dois pontos tem sentido, e é o meio do caminho entre eles. Ela cabe na regra, porque é A mais metade do vetor de A até B: ponto mais vetor.
+
 ## A ordem da subtração
 
 `subtract(b, a)` é o passo de `a` até `b`. O destino vem primeiro, como em "B menos A". Trocar a ordem dá o passo de volta: de B para A o vetor é `(−240, −70)`, os mesmos tamanhos com os sinais invertidos.

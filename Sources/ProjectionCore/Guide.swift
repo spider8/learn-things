@@ -9,8 +9,11 @@ package struct Guide: Sendable {
         /// na volta para a placa.
         package let id: String
         package let question: String
+        /// O progresso guarda a aposta como um índice desta lista: ela não muda de ordem. O lugar de
+        /// cada opção na tela é `order`.
         package let options: [String]
         package let answer: Int
+        package let order: [Int]
         /// A conta que explica a resposta, mostrada depois da aposta.
         package let why: String
         /// O que mexer para conferir.
@@ -19,7 +22,7 @@ package struct Guide: Sendable {
         package let name: String
 
         enum CodingKeys: String, CodingKey {
-            case id, question, options, answer, why, name
+            case id, question, options, answer, order, why, name
             case tryThis = "try"
         }
     }
