@@ -145,7 +145,7 @@ import Testing
             for left in [false, true] {
                 for zeros in [false, true] {
                     for width in 0...10 {
-                        for precision in value == .integer ? [nil] : [nil, 0, 1, 2, 3, 4] {
+                        for precision in [nil, 0, 1, 2, 3, 4] {
                             sketches.append(VerbSketch(value: value, left: left, zeros: zeros, width: width, precision: precision))
                         }
                     }
@@ -155,6 +155,35 @@ import Testing
         let calls = sketches.map { "fmt.Printf(\"\($0.verb)|\", \($0.value.literal))" }.joined(separator: "\n")
         let text = try await Self.output(calls)
         #expect(text == sketches.map { $0.result + "|" }.joined())
+        #expect(sketches.allSatisfy { $0.value != .integer || !$0.verb.contains(".") })
+        // Escolhidas num decimal, as casas voltam depois de passar pelo inteiro.
+        var sketch = VerbSketch(value: .decimal, zeros: true, precision: 2)
+        sketch.value = .integer
+        #expect(sketch.result == "00012345")
+        sketch.value = .decimal
+        #expect(sketch.result == "00004.50")
+    }
+
+    /// Os contadores são os do Go para o texto inteiro, por mais longo que seja; o desenho é que para.
+    @Test(.enabled(if: toolchain != nil))
+    func aTypedTextIsCountedWhole() async throws {
+        let texts = ["", "a", "pão", "programação", "jalapeño purée", "12345678", "123456789", "não há ação sem reação, né?",
+                     "👨‍👩‍👧👍🏽🇧🇷 família", "e\u{301}e\u{301}e\u{301}e\u{301}e\u{301}e\u{301}e\u{301}e\u{301}e\u{301}", "日本語のとても長い文章です", "مرحبا بالعالم",
+                     String(repeating: "ção ", count: 200), String(repeating: "🐹", count: 50)]
+        let list = texts.map { text in "\"" + text.unicodeScalars.map { String(format: "\\U%08x", $0.value) }.joined() + "\"" }.joined(separator: ", ")
+        let text = try await Self.output("for _, s := range []string{\(list)} {\n\tfmt.Print(len(s), \" \", utf8.RuneCountInString(s), \"|\")\n}")
+        #expect(text == texts.map { "\(TypedText($0).byteCount) \(TypedText($0).runeCount)|" }.joined())
+        for typed in texts.map(TypedText.init) {
+            #expect(typed.shown.count + typed.hidden == typed.letterCount && typed.shown.count <= TypedText.drawn)
+            #expect(typed.text.hasPrefix(typed.shown.map(\.text).joined()))
+        }
+    }
+
+    /// A linha pintada no programa é a que o compilador acusa.
+    @Test(.enabled(if: toolchain != nil), arguments: BuildPipeline.allCases)
+    func theBuildStopsAtThePaintedLine(_ build: BuildPipeline) async {
+        let outcome = await GoRunner(toolchain: toolchain!, language: .pt).run(build.program(.pt).code)
+        #expect(outcome.errors.first?.line == build.line, "\(outcome.errors.map(\.message))")
     }
 
     @Test(.enabled(if: toolchain != nil))

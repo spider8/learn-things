@@ -22,5 +22,8 @@ struct FittingTests {
         let text = MarkdownText.attributed("divide `a / 24` e **soma** `b + 1`", size: 13)
         #expect(String(text.characters) == "divide a\u{00A0}/\u{00A0}24 e soma b\u{00A0}+\u{00A0}1")
         #expect(!String(MarkdownText.attributed("`a / 24`", size: 13, joinsCode: false).characters).contains("\u{00A0}"))
+        // Um prefixo de rede fica inteiro na linha; uma fração e um caminho seguem como estão.
+        let prefix = MarkdownText.attributed("a /16 e a **/24**, em `/24`, 1/2 e /etc", size: 13)
+        #expect(String(prefix.characters) == "a /\u{2060}16 e a /\u{2060}24, em /24, 1/2 e /etc")
     }
 }

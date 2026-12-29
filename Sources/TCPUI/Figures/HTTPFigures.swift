@@ -96,7 +96,7 @@ private struct GrammarFigure: View {
                     message
                 }
             }
-            FigureNote(meaning(part), reserving: GrammarSample.Part.allCases.map(meaning), lines: .center)
+            FigureNote(meaning(part), reserving: GrammarSample.Part.allCases.map(meaning) + [bodiless], lines: .center)
                 .frame(maxWidth: 520)
         }
         .animation(still ? nil : .smooth(duration: 0.25), value: part)
@@ -152,6 +152,10 @@ private struct GrammarFigure: View {
         }
     }
 
+    private var bodiless: String {
+        lang.t("**Maybe a body.** This request has none: it ends at the empty line.", "**Talvez um corpo.** Este pedido não tem: ele acaba na linha vazia.")
+    }
+
     private func meaning(_ part: GrammarSample.Part) -> String {
         switch part {
         case .start: lang.t("**One start line.** It is the only part with a different form: a request says what it wants, and a response says how it went.",
@@ -160,6 +164,7 @@ private struct GrammarFigure: View {
                              "**Zero ou mais linhas de campo**, cada uma fechada pelo seu CR LF.")
         case .empty: lang.t("**An empty line**: a CR LF with nothing before it. The headers end here.",
                             "**Uma linha vazia**: um CR LF sem nada antes. Os cabeçalhos acabam aqui.")
+        case .body where sample.lines(.body, lang).isEmpty: bodiless
         case .body: lang.t("**Maybe a body.** Nothing marks its end: some field has to say how long it is.",
                            "**Talvez um corpo.** Nada marca o fim dele: algum campo tem de dizer o tamanho.")
         }

@@ -55,6 +55,28 @@ private let allowed: [TCPState: Set<TCPState>] = [
     #expect(reset.last.ana == .closed && reset.last.web == .closed && reset.last.finished)
 }
 
+/// O ack que web devia ao FIN de ana sai uma vez só: sozinho, ou dentro do FIN dela.
+@Test func anOwedAckLeavesOnce() {
+    var machine = ConnectionStates()
+    for action in ConnectionStates.actions(.together).prefix(6) { machine.perform(action) }
+    #expect(machine.web == .closeWait && machine.wire.map(\.kind) == [.ack] && machine.wire[0].held)
+    machine.perform(.close(.web))
+    #expect(machine.wire.map(\.kind) == [.finAck] && !machine.wire[0].held)
+}
+
+/// RFC 9293, 3.10.5: em SYN_SENT, desistir só apaga a conexão; depois disso sai um RST.
+@Test func abortingBeforeTheAnswerSendsNoReset() {
+    var machine = ConnectionStates()
+    machine.perform(.connect)
+    machine.perform(.abort(.ana))
+    #expect(machine.ana == .closed && machine.wire.map(\.kind) == [.syn])
+    // O SYN ainda chega, e o SYN+ACK encontra uma conexão que não existe mais: aí, sim, um RST.
+    for side in [ConnectionStates.Side.ana, .web] { machine.perform(.deliver(from: side)) }
+    #expect(machine.wire.map(\.kind) == [.rst] && machine.web == .synReceived)
+    machine.perform(.deliver(from: .ana))
+    #expect(machine.web == .listen && machine.finished)
+}
+
 // MARK: Congestionamento
 
 @Test func renoFollowsTheTableInTheText() {

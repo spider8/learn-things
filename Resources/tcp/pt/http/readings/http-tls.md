@@ -30,7 +30,7 @@ r1 viu 5, 23, 8 e 19. Para achar a chave, precisa descobrir a que potência 5 fo
 
 ## Quem está do outro lado
 
-Falta um furo. r1 pode fazer o Diffie-Hellman com ana, no lugar de web, e outro com web, no lugar de ana. Fica com as duas chaves, lê tudo e repassa. A conta não diz com quem foi feita.
+Sobra um furo. r1 pode fazer o Diffie-Hellman com ana, no lugar de web, e outro com web, no lugar de ana. Fica com as duas chaves, lê tudo e repassa. A conta não diz com quem foi feita.
 
 É para isso que serve o **certificado**: um documento que diz "a chave pública de web é esta", assinado por uma **autoridade certificadora**, alguém em quem ana já confia. O navegador e o sistema trazem uma lista de mais de cem dessas autoridades. Quase sempre há um intermediário: a autoridade assina o certificado dele, e ele assina o de web. É a **cadeia**.
 
@@ -39,7 +39,7 @@ ana confere quatro coisas:
 - a cadeia de assinaturas chega a uma autoridade da lista;
 - o nome no certificado é o que ela pediu, e não outro;
 - hoje está dentro do prazo;
-- quem mandou o certificado tem a chave privada dele: web assina a conversa até ali (o `CertificateVerify`), e ana confere a assinatura com a chave pública do certificado.
+- quem mandou o certificado tem a chave privada desse certificado: web assina a conversa até ali (o `CertificateVerify`), e ana confere a assinatura com a chave pública do certificado.
 
 O certificado é público, e r1 pode copiá-lo. O que ele não pode é assinar com a chave privada de web. Se qualquer conferência falha, a conexão cai antes de o pedido sair, e é essa a tela de aviso do navegador. Clicar em "continuar mesmo assim" é abrir mão da terceira garantia, e com ela das outras duas.
 

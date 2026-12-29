@@ -208,7 +208,7 @@ private struct LookupSteps: View {
         return [
             lang.t("The key `\(key)` goes through the hash function and becomes a 64-bit number. The same key always gives the same number.",
                    "A chave `\(key)` passa pela função de hash e vira um número de 64 bits. A mesma chave dá sempre o mesmo número."),
-            lang.t("The top 57 bits pick the group. The others aren't even looked at.", "Os 57 bits de cima escolhem o grupo. Os outros nem são olhados."),
+            lang.t("The top 57 bits pick the group. The other groups aren't even looked at.", "Os 57 bits de cima escolhem o grupo. Os outros grupos nem são olhados."),
             matches == 0
                 ? lang.t("The bottom 7 bits are the tag, \(tag). Go compares it with all eight tags at once, and none is equal.", "Os 7 bits de baixo são a etiqueta, \(tag). O Go a compara com as oito de uma vez, e nenhuma é igual.")
                 : lang.t("The bottom 7 bits are the tag, \(tag). Go compares it with all eight tags at once, and one is equal.", "Os 7 bits de baixo são a etiqueta, \(tag). O Go a compara com as oito de uma vez, e uma é igual."),

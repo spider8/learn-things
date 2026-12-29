@@ -53,7 +53,7 @@ $ go test -race
 ==================
 WARNING: DATA RACE
 Read at 0x00c000012345 by goroutine 8:
-  exercicio.Increment.func1()
+  exercise.Increment.func1()
       counter.go:12 +0x3c
 Previous write at 0x00c000012345 by goroutine 7:
   ...

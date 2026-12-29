@@ -2,7 +2,7 @@
   "title": "Tirar do meio",
   "concept": "remover um elemento sem mexer na slice de quem chamou",
   "kind": "write",
-  "summary": "Implemente `Remover`, que devolve uma slice sem o elemento da posição `i`, com os outros na mesma ordem. A slice recebida tem de continuar como estava. O índice é sempre válido.",
+  "summary": "Implemente `Remover`, que devolve uma slice sem o elemento da posição `i`, com os outros na mesma ordem. A slice recebida tem de continuar como estava, mesmo que depois alguém mude a devolvida. O índice é sempre válido.",
   "hints": [
     "`slices.Delete` e `append(nomes[:i], nomes[i+1:]...)` mexem no array que recebem.",
     "Faça uma cópia primeiro, e tire da cópia.",

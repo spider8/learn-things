@@ -11,6 +11,11 @@ struct LanguageTests {
         return defaults
     }
 
+    @Test func listsReadLikeASentence() {
+        #expect(AppLanguage.pt.list([]) == "" && AppLanguage.pt.list(["a"]) == "a" && AppLanguage.en.list(["a", "b"]) == "a and b")
+        #expect(AppLanguage.pt.list(["a", "b", "c"]) == "a, b e c")
+    }
+
     @Test func systemLanguagePicksPortugueseFromAnyRegion() {
         #expect(AppLanguage.resolve(defaults: defaults([:]), preferred: ["pt-BR", "en-US"]) == .pt)
         #expect(AppLanguage.resolve(defaults: defaults([:]), preferred: ["pt-PT"]) == .pt)

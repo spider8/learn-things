@@ -1097,7 +1097,7 @@ var __net = (() => {
       s.push();
       if (!this.reported && this.settled() && !this.flow.expectFailure) {
         this.reported = true;
-        this.app(this.client.name, t('sees the connection closed', 'vê a conexão encerrada'));
+        this.app(this.server!.name, t('sees the connection closed', 'vê a conexão encerrada'));
       }
     }
 

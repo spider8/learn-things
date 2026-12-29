@@ -32,7 +32,7 @@ public struct Challenge: Hashable, Sendable, Identifiable, Decodable {
     public func verdict(_ simulation: Simulation, language: AppLanguage = .en) -> Verdict {
         let delivered = simulation.flows.reduce(0) { $0 + $1.delivered }
         let total = simulation.flows.reduce(0) { $0 + $1.bytes }
-        let retransmissions = simulation.frames.filter { $0.tcp?.retransmit == true }.count
+        let retransmissions = simulation.retransmissions
         let passed: Bool
         let reason: String
         if let crash = simulation.crash {

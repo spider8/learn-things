@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // Do meio, e os outros na mesma ordem
 func TestMeio(t *testing.T) {
@@ -29,8 +32,12 @@ func TestOriginal(t *testing.T) {
 
 // A devolvida não divide o array com a recebida
 func TestIndependente(t *testing.T) {
-	nomes := []string{"Ana", "Bia", "Caio"}
-	menor := Remover(nomes, 2)
-	menor[0] = "Zeca"
-	confira(t, "a original depois de mudar a devolvida", nomes, []string{"Ana", "Bia", "Caio"})
+	for i := range 3 {
+		nomes := []string{"Ana", "Bia", "Caio"}
+		menor := Remover(nomes, i)
+		for j := range menor {
+			menor[j] = "Zeca"
+		}
+		confira(t, fmt.Sprintf("a original depois de tirar a posição %d e mudar a devolvida", i), nomes, []string{"Ana", "Bia", "Caio"})
+	}
 }

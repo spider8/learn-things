@@ -123,6 +123,10 @@ struct ExchangeStory {
                 return lang.t("This ack also lists the blocks web already has. Three segments arrived above \(hole.seq), so \(hole.seq) is lost too, and it leaves **now**.",
                               "Este ack também lista os blocos que web já tem. Três segmentos chegaram acima do \(hole.seq), então ele também se perdeu, e sai **agora**.")
             }
+            if exchange.setup.recovery != .timeout, count > 3 {
+                return lang.t("Ack \(packet.ack) again: duplicate number **\(count)**. The resend has already left, so this one changes nothing.",
+                              "O ack \(packet.ack) de novo: repetido número **\(count)**. O reenvio já saiu, e este não muda nada.")
+            }
             return exchange.setup.recovery == .timeout
                 ? lang.t("Ack \(packet.ack) again. It acknowledges nothing new: the list stays as it is and the timer keeps running.",
                          "O ack \(packet.ack) de novo. Ele não confirma nada novo: a lista fica como está e o temporizador continua.")

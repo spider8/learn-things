@@ -40,6 +40,8 @@ package struct ConnectionStates: Hashable, Sendable {
         package let kind: Kind
         /// O ack deste segmento cobre o FIN de quem o recebe.
         package let coversFIN: Bool
+        /// Um ack que ainda não saiu: ele espera um instante por uma carona no segmento seguinte.
+        package var held = false
     }
 
     package enum Action: Hashable, Sendable {
@@ -85,16 +87,18 @@ package struct ConnectionStates: Hashable, Sendable {
             send(.ana, .syn)
         case .close(let side):
             move(side, to: state(side) == .established ? .finWait1 : .lastAck)
-            // O ack que ainda não saiu do fio pega carona no FIN, como num ack atrasado.
-            if let index = wire.lastIndex(where: { $0.from == side }), wire[index].kind == .ack, wire[index].coversFIN {
+            if let index = wire.firstIndex(where: { $0.from == side && $0.held }) {
                 wire.remove(at: index)
                 send(side, .finAck)
             } else {
                 send(side, .fin)
             }
         case .abort(let side):
+            // Em SYN_SENT o outro lado não tem conexão para derrubar: a RFC 9293 (3.10.5) só apaga a daqui.
+            let alone = state(side) == .synSent
             move(side, to: .closed)
-            send(side, .rst)
+            wire.removeAll { $0.from == side && $0.held }
+            if !alone { send(side, .rst) }
         case .expire(let side):
             move(side, to: .closed)
         case .deliver(let side):
@@ -138,18 +142,19 @@ package struct ConnectionStates: Hashable, Sendable {
 
     private mutating func finArrives(at side: Side) {
         gotFIN.insert(side)
+        let open = state(side) == .established
         switch state(side) {
         case .established: move(side, to: .closeWait)
         case .finWait1: move(side, to: .closing)
         case .finWait2: move(side, to: .timeWait)
         default: break
         }
-        send(side, .ack)
+        send(side, .ack, held: open)
     }
 
-    private mutating func send(_ side: Side, _ kind: Segment.Kind) {
+    private mutating func send(_ side: Side, _ kind: Segment.Kind, held: Bool = false) {
         sent += 1
-        wire.append(Segment(id: sent, from: side, kind: kind, coversFIN: gotFIN.contains(side) && kind != .rst))
+        wire.append(Segment(id: sent, from: side, kind: kind, coversFIN: gotFIN.contains(side) && kind != .rst, held: held))
     }
 
     private mutating func move(_ side: Side, to state: TCPState) {

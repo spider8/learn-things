@@ -25,9 +25,14 @@ function seg(fields: Fields): TCPSenderMessage {
   return { SYN: false, payload: '', FIN: false, RST: false, ...fields };
 }
 
+/* A long payload, always a single repeated letter, shows as "x" × 40000. */
+function brief(payload: string): string {
+  return payload.length > 60 ? `${JSON.stringify(payload[0])} × ${payload.length}` : JSON.stringify(payload);
+}
+
 /* receive(SYN seqno=4294967290 "abc" FIN) */
 function label(m: TCPSenderMessage): string {
-  const parts = [m.RST ? 'RST' : '', m.SYN ? 'SYN' : '', 'seqno=' + m.seqno, m.payload ? JSON.stringify(m.payload) : '', m.FIN ? 'FIN' : ''];
+  const parts = [m.RST ? 'RST' : '', m.SYN ? 'SYN' : '', 'seqno=' + m.seqno, m.payload ? brief(m.payload) : '', m.FIN ? 'FIN' : ''];
   return 'receive(' + parts.filter(Boolean).join(' ') + ')';
 }
 

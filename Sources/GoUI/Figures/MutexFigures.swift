@@ -468,16 +468,18 @@ private struct MutexQueueFigure: View {
                 CountLabel(value: "\(queue.end) ms", name: lang.t("until the last one leaves", "até a última sair"))
                 CountLabel(value: "\(queue.waited) ms", name: lang.t("waiting, all added up", "de espera, somando todas"), tint: queue.waited > 0 ? Theme.warn : Theme.text)
             }
-            FigureNote(note(lock, inside), reserving: LockQueueSketch.Lock.allCases.map { note($0, 1) + " " }, lines: .center).frame(maxWidth: 560)
+            FigureNote(note(queue.story), reserving: [.nobodyMeets, .oneAtATime, .readersTogether].map(note), lines: .center).frame(maxWidth: 560)
         }
         .animation(still ? nil : .smooth(duration: 0.35), value: queue)
     }
 
-    private func note(_ lock: LockQueueSketch.Lock, _ inside: Int) -> String {
-        switch lock {
-        case .mutex:
+    private func note(_ story: LockQueueSketch.Story) -> String {
+        switch story {
+        case .nobodyMeets:
+            lang.t("One arrives every millisecond and stays only 1 ms: each one leaves as the next arrives. Nobody waits, and here a `Mutex` and an `RWMutex` give the same result.", "Chega uma a cada milissegundo e fica só 1 ms: cada uma sai quando a próxima chega. Ninguém espera, e aqui o `Mutex` e o `RWMutex` dão no mesmo.")
+        case .oneAtATime:
             lang.t("One arrives every millisecond. With a `Mutex`, readers also go in one at a time, and each extra millisecond inside is paid by everyone in line.", "Chega uma a cada milissegundo. Com o `Mutex`, quem lê também entra um por vez, e cada milissegundo a mais lá dentro é pago por toda a fila.")
-        case .readWrite:
+        case .readersTogether:
             lang.t("g1 and g2 read together. g3 wants to write and waits for them to leave, and g4 and g5, which arrived later, wait for g3.", "g1 e g2 leem juntas. A g3 quer escrever e espera as duas saírem, e a g4 e a g5, que chegaram depois, esperam a g3.")
         }
     }

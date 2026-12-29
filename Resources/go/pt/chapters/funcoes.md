@@ -168,7 +168,7 @@ fmt.Println(Fatorial(4), Fatorial(10))
 Não existe um `n` só. Cada chamada ganha o seu espaço na pilha, com a sua cópia do parâmetro, e fica parada na multiplicação até a chamada seguinte devolver um número. Em `Fatorial(4)` chegam a existir quatro `n` ao mesmo tempo, e nenhuma conta é feita antes de o caso base responder:
 
 ```figure call-stack
-Cada chamada tem o seu `n` e espera a de cima. Avance e veja os resultados descerem.
+Cada chamada tem o seu `n` e espera a de cima. A pilha cresce para cima: avance e veja os resultados descerem.
 ```
 
 O custo está nesses espaços: a memória cresce com a profundidade, enquanto um laço que faz a mesma conta usa um `n` só. A pilha do Go começa com poucos kilobytes e cresce quando precisa, por isso um milhão de chamadas encaixadas funciona. O teto é 1 GB. Sem caso base, ou com um passo que não diminui o problema, a função chega lá em poucos segundos, e o programa morre com `goroutine stack exceeds 1000000000-byte limit` e `fatal error: stack overflow`. Nada no programa consegue segurar essa queda.
@@ -310,7 +310,7 @@ fmt.Println(outro(), proximo())
 
 `Contador` já terminou quando `proximo()` é chamada, e mesmo assim o `n` continua existindo e mudando de uma chamada para a outra. Cada chamada a `Contador` cria um `n` novo, e por isso `outro` começa do zero sem mexer no de `proximo`.
 
-Como esse `n` precisa sobreviver ao fim de `Contador`, o compilador não o guarda na pilha, que é desfeita quando a função termina, e sim no heap, a área de memória que o coletor de lixo administra. A variável `proximo` guarda o endereço de um par, o código da função e o endereço de `n`; o desenho encurta o caminho e liga as duas direto:
+Como esse `n` precisa sobreviver ao fim de `Contador`, o compilador não o guarda na pilha, que é desfeita quando a função termina, e sim no heap, a área de memória que o coletor de lixo administra. A variável `proximo` guarda o endereço de um par, o código da função e o endereço de `n`; o desenho encurta o caminho e liga as duas direto. Aqui a `main` fica no alto e a chamada mais nova entra embaixo dela, ao contrário da pilha do `Fatorial`:
 
 ```figure closure-variable
 O `n` continua vivo depois que `Contador` termina, porque a closure aponta para ele.

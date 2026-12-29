@@ -102,23 +102,36 @@ struct HTTPSlider: View {
     var widest: String?
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(label).foregroundStyle(Theme.secondary).fixedSize()
-            Slider(value: Binding(get: { Double(value) }, set: { value = min(max(Int(($0 / Double(step)).rounded()) * step, range.lowerBound), range.upperBound) }),
-                   in: Double(range.lowerBound)...Double(range.upperBound))
-                .frame(minWidth: 80, maxWidth: 220)
-                .accessibilityLabel(label)
-                .accessibilityValue(text)
-            ZStack(alignment: .leading) {
-                Text(widest ?? text).hidden()
-                Text(text).foregroundStyle(Theme.text)
+        // Com letra grande o nome sobe para cima da régua: numa linha só ele alargava o capítulo.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { name; ruler; amount }
+            VStack(alignment: .leading, spacing: 4) {
+                name
+                HStack(spacing: 10) { ruler; amount }
             }
-            .fontWeight(.semibold)
-            .monospacedDigit()
-            .fixedSize()
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
         .controlSize(.small)
+    }
+
+    private var name: some View { Text(label).foregroundStyle(Theme.secondary).fixedSize() }
+
+    private var ruler: some View {
+        Slider(value: Binding(get: { Double(value) }, set: { value = min(max(Int(($0 / Double(step)).rounded()) * step, range.lowerBound), range.upperBound) }),
+               in: Double(range.lowerBound)...Double(range.upperBound))
+            .frame(minWidth: 80, idealWidth: 80, maxWidth: 220)
+            .accessibilityLabel(label)
+            .accessibilityValue(text)
+    }
+
+    private var amount: some View {
+        ZStack(alignment: .leading) {
+            Text(widest ?? text).hidden()
+            Text(text).foregroundStyle(Theme.text)
+        }
+        .fontWeight(.semibold)
+        .monospacedDigit()
+        .fixedSize()
     }
 }
 

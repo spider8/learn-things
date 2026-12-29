@@ -1,4 +1,5 @@
 import Darwin
+import Foundation
 import Testing
 @testable import CodeCore
 
@@ -24,6 +25,12 @@ import Testing
         }
         #expect(opened.count == 2)
         #expect(closed.sorted() == opened.sorted())
+    }
+
+    /// Quem mostra o `localizedDescription` mostra o motivo, e não o nome do tipo.
+    @Test func aSpawnErrorSaysWhy() {
+        let error: any Error = ProcessRunner.SpawnError.failed(EACCES)
+        #expect(error.localizedDescription == "Permission denied")
     }
 
     @Test func withoutInputTheInputPipeStaysUnopened() throws {

@@ -112,6 +112,60 @@ func everyCodeFenceHasColor(course: String) throws {
     }
 }
 
+/// A coluna de uma leitura na janela mínima com a letra a 150%: 460 pt, menos a margem dos lados e a do cartão.
+/// Uma figura que pede mais encolhe a letra dela até 100%, e é nesse tamanho que ela tem de caber.
+@MainActor
+@Test(arguments: (courses + codeCourses).map(\.id))
+func everyFigureFitsTheNarrowestColumn(course: String) throws {
+    let figures = try #require((courses + codeCourses).first { $0.id == course }?.figures)
+    // As do TCP cabem sem encolher. As outras pedem o que o cartão resolve.
+    let scale: CGFloat = course == "tcp" ? 1.5 : 1, room: CGFloat = 376
+    for language in AppLanguage.allCases {
+        for block in try fences(course, language) where !block.panel {
+            guard let name = block.figure else { continue }
+            for step in [0, 99] {
+                let view = try #require(figures.draw(name))
+                    .environment(\.courseFigures, figures)
+                    .environment(\.codeLanguage, languages[course])
+                    .environment(\.appLanguage, language)
+                    .environment(\.textScale, scale)
+                    .environment(\.figureStep, step)
+                let width = NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: room, height: 100_000)).width
+                #expect(width <= room + 1, "\(language.rawValue)/\(name), passo \(step == 0 ? "primeiro" : "último"): pede \(width) pt")
+            }
+        }
+    }
+}
+
+/// Um desenho largo demais não alarga a página: a letra dele encolhe até ele caber, e volta quando há lugar.
+@MainActor
+@Test func aWideDrawingShrinksInsteadOfWideningThePage() async throws {
+    final class Seen { var width: CGFloat = 0 }
+    struct Wide: View {
+        @Environment(\.textScale) private var scale
+        let seen: Seen
+        var body: some View {
+            Color.gray.frame(width: 330 * scale.figureScale, height: 20)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { seen.width = $0 }
+        }
+    }
+    let seen = Seen()
+    let host = NSHostingView(rootView: FigureCard(AnyView(Wide(seen: seen)), caption: "x", size: 17, margin: 18).environment(\.textScale, 1.5))
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 412, height: 200), styleMask: .borderless, backing: .buffered, defer: false)
+    window.contentView = host
+    func settle(_ width: CGFloat) async throws {
+        window.setContentSize(NSSize(width: width, height: 200))
+        for _ in 0..<5 {
+            host.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+    try await settle(412)
+    #expect(seen.width > 330 && seen.width <= 376.5, "\(seen.width)")
+    try await settle(700)
+    #expect(abs(seen.width - 330 * 1.4) < 1, "\(seen.width)")
+}
+
 /// Com `FIGURES=<pasta>`, grava uma foto de cada figura, nas larguras de um capítulo ou do painel.
 /// `ONLY=<ids separados por vírgula>` fotografa só essas, e `COURSE=<curso>`, só as de um curso.
 /// `STEPS=<n,n>` mostra as figuras de passos (`FigureSteps`) em cada um deles, a contar de 0.
@@ -129,7 +183,7 @@ func photographFigures() async throws {
                 guard let name = block.figure, only?.contains(name) ?? true else { continue }
                 let shots: [(width: CGFloat, dark: Bool, scale: CGFloat)] = block.panel
                     ? [(290, true, 1), (240, false, 1), (290, false, 1.5)]
-                    : [(780, true, 1), (388, language == .pt, 1), (780, false, 1.5)]
+                    : [(780, true, 1), (388, language == .pt, 1), (780, false, 1.5), (412, false, 1.5)]
                 for shot in shots {
                     for step in steps {
                         let view = FigureCard(try #require(figures.draw(name)), caption: block.body, size: block.panel ? 13.5 : 17)

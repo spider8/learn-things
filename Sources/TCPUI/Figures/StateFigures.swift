@@ -104,8 +104,8 @@ private struct StateMachineFigure: View {
     }
 
     static func longest(_ lang: AppLanguage) -> String {
-        lang.t("ana's FIN+ACK reaches web, which goes from ESTABLISHED to CLOSE_WAIT and answers with ACK. It stays there until its program closes.",
-               "O FIN+ACK de ana chega a web, que vai de ESTABLISHED a CLOSE_WAIT e responde com ACK. Ela fica ali até o programa dela fechar.")
+        lang.t("web's program closes: it sends FIN+ACK, with the ack it owed, and goes from CLOSE_WAIT to LAST_ACK. It stays there until its program closes.",
+               "O programa de web fecha: ela manda FIN+ACK, com o ack que devia, e vai de CLOSE_WAIT a LAST_ACK. Ela fica ali até o programa dela fechar.")
     }
 
     static func button(_ action: Machine.Action, _ machine: Machine, _ lang: AppLanguage) -> String {
@@ -125,9 +125,12 @@ private struct StateMachineFigure: View {
         case .connect:
             return lang.t("ana's program connects: ana sends **SYN** and waits in SYN_SENT.", "O programa de ana conecta: ana manda **SYN** e espera em SYN_SENT.")
         case .close(let side):
-            let kind = after.wire.last { $0.from == side }?.kind.rawValue ?? "FIN"
-            return lang.t("\(name(side))'s program closes: it sends **\(kind)** and goes from \(before.state(side).rawValue) to \(after.state(side).rawValue).",
-                          "O programa de \(name(side)) fecha: ela manda **\(kind)** e vai de \(before.state(side).rawValue) a \(after.state(side).rawValue).")
+            let kind = after.wire.last { $0.from == side }?.kind.rawValue ?? "FIN", owed = before.wire.contains { $0.from == side && $0.held }
+            return lang.t("\(name(side))'s program closes: it sends **\(kind)**\(owed ? ", with the ack it owed," : "") and goes from \(before.state(side).rawValue) to \(after.state(side).rawValue).",
+                          "O programa de \(name(side)) fecha: ela manda **\(kind)**\(owed ? ", com o ack que devia," : "") e vai de \(before.state(side).rawValue) a \(after.state(side).rawValue).")
+        case .abort(let side) where before.state(side) == .synSent:
+            return lang.t("\(name(side)) gives up and forgets everything right away. No **RST** leaves: \(name(side.other)) has not answered yet.",
+                          "\(name(side)) desiste e esquece tudo na hora. Nenhum **RST** sai: \(name(side.other)) ainda não respondeu.")
         case .abort(let side):
             return lang.t("\(name(side)) gives up: it sends **RST** and forgets everything right away.", "\(name(side)) desiste: manda **RST** e esquece tudo na hora.")
         case .expire(let side):
@@ -142,7 +145,9 @@ private struct StateMachineFigure: View {
             } else {
                 text += lang.t(", which stays in \(new.rawValue)", ", que continua em \(new.rawValue)")
             }
-            if let answer { text += lang.t(" and answers with **\(answer.kind.rawValue)**", " e responde com **\(answer.kind.rawValue)**") }
+            if let answer, answer.held {
+                text += lang.t(" and owes an **\(answer.kind.rawValue)**", " e deve um **\(answer.kind.rawValue)**")
+            } else if let answer { text += lang.t(" and answers with **\(answer.kind.rawValue)**", " e responde com **\(answer.kind.rawValue)**") }
             text += "."
             if new == .closeWait, old != new { text += lang.t(" It stays there until its program closes.", " Ela fica ali até o programa dela fechar.") }
             return text
@@ -333,12 +338,13 @@ private struct StateBoard: View {
             .fixedSize()
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .background(color.opacity(0.15), in: .rect(cornerRadius: Theme.chipRadius))
+            .background(color.opacity(segment.held ? 0 : 0.15), in: .rect(cornerRadius: Theme.chipRadius))
+            .overlay { if segment.held { RoundedRectangle(cornerRadius: Theme.chipRadius).strokeBorder(color, style: StrokeStyle(lineWidth: 1, dash: [3, 2])) } }
             .transition(.opacity.combined(with: .offset(x: segment.from == .ana ? -18 : 18)))
     }
 
     private var spoken: String {
-        let wire = machine.wire.map { "\($0.kind.rawValue) \(lang.t("from", "de")) \($0.from == .ana ? "ana" : "web")" }.joined(separator: ", ")
+        let wire = machine.wire.map { "\($0.kind.rawValue) \(lang.t("from", "de")) \($0.from == .ana ? "ana" : "web")\($0.held ? lang.t(", not sent yet", ", que ainda não saiu") : "")" }.joined(separator: ", ")
         return "ana: \(machine.ana.rawValue); web: \(machine.web.rawValue); " + lang.t("on the wire: ", "no fio: ") + (wire.isEmpty ? lang.t("nothing", "nada") : wire)
     }
 }

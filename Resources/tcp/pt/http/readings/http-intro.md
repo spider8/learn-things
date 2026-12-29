@@ -26,7 +26,7 @@ Por baixo, cada linha termina com dois bytes, CR e LF (`\r\n`), e uma linha vazi
 
 O HTTP não sabe nada de pacotes, perdas ou rotas. Ele supõe um canal que entrega bytes em ordem, sem buracos, nos dois sentidos, e esse canal é o TCP. Na rede de bolso, o pedido de ana vira segmentos no `TCPSender`, atravessa r1, é remontado pelo `Reassembler` de web e só então chega ao parser de HTTP. A resposta faz o caminho de volta.
 
-Essa divisão é o motivo de existir uma pilha. Quem escreve o servidor HTTP não precisa pensar em retransmissão, e quem escreve o TCP não precisa saber que os bytes são uma página. No checkpoint 6 você liga as duas metades: o `HTTPConnection` lê do `ByteStream` que o TCP encheu e escreve no que o TCP vai esvaziar.
+Essa divisão é o motivo de existir uma pilha. Quem escreve o servidor HTTP não precisa pensar em retransmissão, e quem escreve o TCP não precisa saber que os bytes são uma página. Em HTTP 6 · Servidor você liga as duas metades: o `HTTPConnection` lê do `ByteStream` que o TCP encheu e escreve no que o TCP vai esvaziar.
 
 ## De 0.9 a 3
 

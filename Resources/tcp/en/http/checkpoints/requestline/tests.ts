@@ -69,6 +69,11 @@ test('Lowercase method', (t, P) => {
   parse(t, P, 'get / HTTP/1.1\r\n', ERROR);
 });
 
+test('Empty method', (t, P) => {
+  /* The line starts with the space: there are three parts, and the first one is empty. */
+  parse(t, P, ' / HTTP/1.1\r\n', ERROR);
+});
+
 test('Method with a digit or symbol', (t, P) => {
   parse(t, P, 'G3T / HTTP/1.1\r\n', ERROR);
   parse(t, P, 'GET-X / HTTP/1.1\r\n', ERROR);

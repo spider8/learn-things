@@ -198,6 +198,23 @@ func unansweredRequestSaysWhatIsMissing(typed: String, missing: String) async th
     #expect(text.contains(missing), "\(text)")
 }
 
+/// O que o 400 e o 200 não dizem sozinhos: um corpo maior que o anunciado, e o limite do /stream.
+@Test func theAnswerExplainsARefusalAndALimit() async throws {
+    func remark(_ typed: String) async throws -> (HTTPMessage, String?) {
+        let http = try await exchange("http-custom", request: HTTPMessage.wire(typed: typed))
+        let response = HTTPMessage.parse(http.response)
+        return (response, HTTPMessage.parse(http.request).remark(on: response, language: .pt))
+    }
+    let long = try await remark("POST /echo HTTP/1.1\nHost: web\nContent-Length: 5\n\nação")
+    #expect(long.0.statusCode == 400)
+    #expect(long.1?.contains("diz 5 e o corpo tem 6 bytes") == true)
+
+    let many = try await remark("GET /stream/500 HTTP/1.1\nHost: web\n\n")
+    #expect(many.0.chunks?.count == HTTPMessage.streamLimit)
+    #expect(many.1?.contains("no máximo 50") == true)
+    #expect(try await remark("GET /stream/50 HTTP/1.1\nHost: web\n\n").1 == nil)
+}
+
 @Test func wholeRequestHasNothingMissing() {
     let request = HTTPMessage.wire(typed: "POST /echo HTTP/1.1\nHost: web\nContent-Length: 3\n\nabc")
     #expect(HTTPMessage.parse(request).missingPart(language: .en) == nil)

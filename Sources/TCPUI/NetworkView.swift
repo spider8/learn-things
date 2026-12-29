@@ -16,6 +16,7 @@ struct NetworkView: View {
                 ScreenHeader(
                     title: lang.t("Pocket Network", "Rede de bolso"),
                     subtitle: lab.summary(of: lab.scenario),
+                    reserving: NetworkLab.Scenario.lessons.map(lab.summary),
                     stacksBelow: 700
                 ) { LabControls() }
                 if lab.myPieces { PiecesNote() }

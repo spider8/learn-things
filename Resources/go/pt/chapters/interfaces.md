@@ -137,7 +137,7 @@ fmt.Println("agora:", temperatura)
 fmt.Printf("%v e %v\n", temperatura, Celsius(-3))
 ```
 
-O `io.Writer` é a interface de tudo o que recebe dados: um arquivo, a tela, uma conexão de rede, um bloco de memória, um compactador. O `[]byte` na assinatura é uma sequência de bytes, um slice, que tem capítulo próprio. Funções como `fmt.Fprintln` escrevem em qualquer `io.Writer`, e por isso o mesmo código de formatação serve para a tela e para um arquivo:
+O `io.Writer` é a interface de tudo o que recebe dados: um arquivo, a tela, uma conexão de rede, um bloco de memória, um compactador. O `[]byte` na assinatura é uma sequência de bytes, uma slice, que tem capítulo próprio. Funções como `fmt.Fprintln` escrevem em qualquer `io.Writer`, e por isso o mesmo código de formatação serve para a tela e para um arquivo:
 
 ```go
 fmt.Fprintln(os.Stdout, "o os.Stdout é um io.Writer")

@@ -34,6 +34,7 @@ public actor GoRunner: CodeRunner {
     public func test(_ exercise: Exercise, code: String, course: Course) async -> SuiteOutcome {
         let violations = GoLanguage().violations(of: exercise, in: code)
         if !violations.isEmpty { return .rejected(violations) }
+        if let other = Self.notMain(code, fileName: exercise.fileName) { return .compileFailed([other]) }
         let dir: URL
         do { dir = try makeWorkDirectory() } catch { return .failed(t("Could not create the temporary folder: ", "Não deu para criar a pasta temporária: ") + error.localizedDescription) }
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -129,14 +130,16 @@ public actor GoRunner: CodeRunner {
     }
 
     public func run(example: CodeExample, course: Course) async -> RunOutcome {
-        example.localize(await run(example.source, race: CodeExample.tags(example.info).contains("corrida")))
+        example.localize(await run(example.source, race: CodeExample.tags(example.info).contains("corrida"), shownLine: { line in
+            example.shownLine.indices.contains(line - 1) ? example.shownLine[line - 1].map { $0 + 1 } : nil
+        }))
     }
 
     public func reveal(_ exercise: Exercise, course: Course) async -> RunOutcome {
         await run(exercise.starter, fileName: exercise.fileName)
     }
 
-    func run(_ code: String, fileName: String = "main.go", race: Bool = false) async -> RunOutcome {
+    func run(_ code: String, fileName: String = "main.go", race: Bool = false, shownLine: (Int) -> Int? = { $0 }) async -> RunOutcome {
         let clock = ContinuousClock()
         let start = clock.now
         guard let dir = try? makeWorkDirectory() else {
@@ -160,14 +163,23 @@ public actor GoRunner: CodeRunner {
                 }
                 return RunOutcome(diagnostics: diagnostics, process: nil, compileTime: compileTime, panic: nil)
             }
+            // De outro pacote, o `go build` compila e grava um arquivo que não é um programa.
+            if let other = Self.notMain(code, fileName: fileName) {
+                return RunOutcome(diagnostics: [other], process: nil, compileTime: compileTime, panic: nil)
+            }
             async let vet = try? go(["vet", "."], in: dir)
             var process = TestOutput.withoutFloodedStack(
                 try await ProcessRunner.run(binary, in: dir, environment: ["GOTRACEBACK": "single"],
                                             timeout: Self.runTimeLimit, outputLimit: 128 * 1024))
             if race { process = TestOutput.withoutFolder(dir, process) }
             let warnings = await vet.map { Diagnostic.parseGo($0.stderr, sources: sources, vetIsWarning: true) } ?? []
+            let finding = race ? DataRace(in: process.stderr, file: fileName, source: code)?.renumbered(shownLine) : nil
             return RunOutcome(diagnostics: warnings.filter { $0.file != nil }, process: process, compileTime: compileTime,
-                              panic: TestOutput.panic(in: process.stderr, file: fileName, language: language))
+                              panic: TestOutput.panic(in: process.stderr, file: fileName, language: language),
+                              finding: finding.map { race in
+                                  RunOutcome.Finding(message: race.message(in: language),
+                                                     location: race.culprit.map { SourceLocation(file: fileName, line: $0.line, column: nil) })
+                              })
         } catch {
             return RunOutcome(diagnostics: [Self.appError(t("Could not run go: ", "Não deu para rodar o go: ") + error.localizedDescription)],
                               process: nil, compileTime: clock.now - start, panic: nil)
@@ -176,10 +188,22 @@ public actor GoRunner: CodeRunner {
 
     // MARK: Apoio
 
+    /// O arquivo é de outro pacote. A frase é a do `go run`, que o `go build` e o `go test` não dizem.
+    static func notMain(_ code: String, fileName: String) -> Diagnostic? {
+        let lines = GoLanguage().withoutCommentsAndStrings(code).components(separatedBy: "\n")
+        guard let index = lines.firstIndex(where: { !$0.allSatisfy(\.isWhitespace) }),
+              let match = lines[index].firstMatch(of: /^\s*package\s+([\p{L}_][\p{L}\p{N}_]*)/), match.output.1 != "main" else { return nil }
+        let column = lines[index].prefix(upTo: match.output.1.startIndex).utf8.count + 1
+        return Diagnostic(id: 0, level: .error, source: .compiler, message: "package \(match.output.1) is not a main package",
+                          file: fileName, line: index + 1, column: column,
+                          rendered: Diagnostic.snippet(code, line: index + 1, column: column, counting: .bytes) ?? "")
+    }
+
     /// `confira(t, "Dobro(2)", Dobro(2), 4)`, ou `check(t, "Double(2)", Double(2), 4)` no inglês:
     /// compara com `reflect.DeepEqual` e, se diferem, escreve as linhas `obtido:` e `esperado:`
     /// (`got:` e `want:`) que o app lê. Os `%#v` mostram as aspas de um texto e o tipo de um
-    /// slice; o prefixo `main.` dos tipos do aluno sai.
+    /// slice; o prefixo `main.` dos tipos do aluno sai. Dois `error` saem pelo texto deles, a não ser
+    /// que seja o mesmo: `&errors.errorString{s:"…"}` é o Go por dentro.
     static func helper(_ language: AppLanguage) -> String {
         let (check, what, got, want, show) = language == .en
             ? ("check", "what", "got", "want", "show")
@@ -196,9 +220,27 @@ public actor GoRunner: CodeRunner {
 
         func \(check)[T any](t *testing.T, \(what) string, \(got), \(want) T) {
         \tt.Helper()
-        \tif !reflect.DeepEqual(\(got), \(want)) {
-        \t\tt.Errorf("%s\\n\(got): %s\\n\(want): %s", \(what), \(show)(\(got)), \(show)(\(want)))
+        \tif reflect.DeepEqual(\(got), \(want)) {
+        \t\treturn
         \t}
+        \tg, w := \(show)(\(got)), \(show)(\(want))
+        \tif _, ok := any(&\(got)).(*error); ok {
+        \t\ttext := func(v any) (s string) {
+        \t\t\tdefer func() {
+        \t\t\t\tif recover() != nil {
+        \t\t\t\t\ts = \(show)(v)
+        \t\t\t\t}
+        \t\t\t}()
+        \t\t\tif err, ok := v.(error); ok {
+        \t\t\t\treturn fmt.Sprintf("%q", err.Error())
+        \t\t\t}
+        \t\t\treturn "nil"
+        \t\t}
+        \t\tif a, b := text(\(got)), text(\(want)); a != b {
+        \t\t\tg, w = a, b
+        \t\t}
+        \t}
+        \tt.Errorf("%s\\n\(got): %s\\n\(want): %s", \(what), g, w)
         }
 
         func \(show)(v any) string {
@@ -218,14 +260,14 @@ public actor GoRunner: CodeRunner {
     }
 
     private func go(_ arguments: [String], in dir: URL) async throws -> ProcessResult {
-        try await ProcessRunner.run(
+        TestOutput.withoutFolder(dir, try await ProcessRunner.run(
             toolchain.go,
             arguments: arguments,
             in: dir,
             environment: toolchain.environment(),
             timeout: Self.compileTimeLimit,
             outputLimit: 1024 * 1024
-        )
+        ))
     }
 
     private func makeWorkDirectory() throws -> URL {
@@ -376,10 +418,12 @@ enum TestOutput {
         return stopped.allSatisfy { $0.state.contains("Mutex.") || $0.state.contains("WaitGroup.") } ? locks.first?.calls : nil
     }
 
-    /// O relatório do `-race` sem o caminho da pasta temporária: `main.go:9` em vez de
-    /// `/var/folders/…/main.go:9`.
+    /// O relatório do `-race` e as mensagens do `go` sem o caminho da pasta temporária: `main.go:9`
+    /// em vez de `/var/folders/…/main.go:9`.
     static func withoutFolder(_ dir: URL, _ result: ProcessResult) -> ProcessResult {
-        let stderr = ["/private" + dir.path, dir.path].reduce(result.stderr) { $0.replacingOccurrences(of: $1 + "/", with: "") }
+        let stderr = ["/private" + dir.path, dir.path].reduce(result.stderr) {
+            $0.replacingOccurrences(of: $1 + "/", with: "").replacingOccurrences(of: " in " + $1, with: "")
+        }
         return ProcessResult(status: result.status, stdout: result.stdout, stderr: stderr, timedOut: result.timedOut,
                              truncated: result.truncated, duration: result.duration)
     }

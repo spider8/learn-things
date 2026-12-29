@@ -21,7 +21,9 @@ const all = names.length ? names : vm.runInContext('__net.scenarios()', fresh())
 
 for (const name of all) {
   const out = JSON.parse(vm.runInContext(`__net.run(${JSON.stringify(name)}, [])`, fresh()));
-  const retx = out.frames.filter(f => f.tcp?.retransmit).length;
+  // O roteador põe o mesmo segmento num quadro novo em cada enlace: só conta o que saiu de quem o escreveu.
+  const ipOf = Object.fromEntries(out.topology.nodes.flatMap(n => n.ifaces.map(i => [i.mac, i.ip])));
+  const retx = out.frames.filter(f => f.tcp?.retransmit && ipOf[f.src] === f.ip.src).length;
   const drops = out.events.filter(e => e.kind === 'drop').length;
   console.log(`${name}: ${out.status} em ${out.endedAt} ms, ${out.events.length} eventos, ${retx} retransmissões, ${drops} perdas`);
   for (const f of out.flows) {

@@ -55,7 +55,7 @@ fmt.Printf("%-8s|%6.2f\n", "bread", 0.75)
 fmt.Printf("%03d\n", 7) // leading zeros
 ```
 
-The width counts runes, and it is a minimum: a value bigger than it comes out whole. The number after the point changes meaning with the verb. In `%f`, it says how many decimal places; in `%s`, how many runes come out at most, and there it cuts.
+The width counts runes, and it is a minimum: a value bigger than it comes out whole. The number after the point changes meaning with the verb. In `%f`, it says how many decimal places; in `%s`, how many runes come out at most, and there it cuts. In `%d`, it is the minimum number of digits: `%.3d` writes 7 as `007`, and then the `0` of the width stops counting. That is why the figure turns it off for the integer.
 
 ```figure verb-anatomy
 Change each part of the verb and watch the text it produces.

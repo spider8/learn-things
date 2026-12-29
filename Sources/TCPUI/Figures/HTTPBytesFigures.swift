@@ -26,13 +26,14 @@ private struct UTF8Figure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @State private var typed: String?
+    /// As contas são do texto inteiro; as fichas, só das primeiras letras.
     private static let limit = 12
 
     var body: some View {
-        let text = typed ?? "a\(lang.t("ñ", "á"))€🙂"
+        let text = typed ?? "a\(lang.t("ñ", "á"))€🙂", points = UTF8Point.points(text), more = points.count - Self.limit
         VStack(spacing: 14) {
             LabeledControl(label: lang.t("Type here", "Digite aqui")) {
-                TextField(lang.t("Text", "Texto"), text: Binding(get: { text }, set: { typed = String($0.prefix(Self.limit)) }))
+                TextField(lang.t("Text", "Texto"), text: Binding(get: { text }, set: { typed = $0 }))
                     .accessibilityLabel(lang.t("Text", "Texto"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(14, scale: scale, maxFactor: 1.4))
@@ -44,7 +45,11 @@ private struct UTF8Figure: View {
                 ValueChip(name: "Content-Length", value: "\(text.utf8.count)", tint: TokenPalette.type)
             }
             FlowLayout(spacing: 10) {
-                ForEach(Array(UTF8Point.points(text).enumerated()), id: \.offset) { _, point in tile(point) }
+                ForEach(Array(points.prefix(Self.limit).enumerated()), id: \.offset) { _, point in tile(point) }
+            }
+            if more > 0 {
+                FigureNote(more == 1 ? lang.t("and 1 more, counted above", "e mais 1, contado lá em cima")
+                    : lang.t("and \(more) more, counted above", "e mais \(more), contados lá em cima"))
             }
             FlowLayout(spacing: 14) {
                 InkKey(name: lang.t("marks how many bytes", "marca quantos bytes são"), tint: TokenPalette.number)

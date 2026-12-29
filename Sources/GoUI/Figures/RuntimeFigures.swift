@@ -127,11 +127,21 @@ private struct MarkSweepSteps: View {
         .tintedBox(TokenPalette.identifier, lit: !empty, dashed: empty)
     }
 
-    private func tint(_ color: HeapSketch.Color) -> Color {
+    /// Branco, cinza e preto de verdade, no claro e no escuro: são os nomes que o texto usa.
+    private func fill(_ color: HeapSketch.Color) -> Color {
         switch color {
-        case .white, .freed: Theme.tertiary
-        case .gray: Theme.warn
-        case .black: Theme.pass
+        case .white: Color(white: 1)
+        case .gray: Color(white: 0.62)
+        case .black: Color(white: 0.08)
+        case .freed: .clear
+        }
+    }
+
+    private func ink(_ color: HeapSketch.Color) -> Color {
+        switch color {
+        case .white, .gray: Color(white: 0.08)
+        case .black: Color(white: 1)
+        case .freed: Theme.secondary
         }
     }
 
@@ -145,17 +155,14 @@ private struct MarkSweepSteps: View {
     }
 
     private func circle(_ object: Int, step: HeapSketch.Step, side: CGFloat) -> some View {
-        let color = step.colors[object], tint = tint(color)
-        let hollow = color == .white || color == .freed
+        let color = step.colors[object]
         return Text(verbatim: HeapSketch.names[object])
             .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
-            .foregroundStyle(color == .freed ? Theme.tertiary : Theme.text)
+            .foregroundStyle(ink(color))
             .strikethrough(color == .freed)
             .frame(width: side, height: side)
-            .background(Theme.panel, in: Circle())
-            .background { Circle().fill(tint) }
-            .overlay { Circle().fill(tint.opacity(hollow ? 0 : 0.3)) }
-            .overlay { Circle().strokeBorder(tint, style: StrokeStyle(lineWidth: hollow ? 1.4 : 2, dash: color == .freed ? [3, 3] : [])) }
+            .background { Circle().fill(fill(color)) }
+            .overlay { Circle().strokeBorder(Theme.secondary, style: StrokeStyle(lineWidth: 1.4, dash: color == .freed ? [3, 3] : [])) }
             .overlay { if step.scanning == object { Circle().strokeBorder(Theme.text, lineWidth: 2).padding(-4) } }
             .opacity(color == .freed ? 0.55 : 1)
     }
@@ -165,7 +172,7 @@ private struct MarkSweepSteps: View {
             ForEach(Array([HeapSketch.Color.white, .gray, .black].enumerated()), id: \.offset) { index, color in
                 let count = step.colors.count { $0 == color || (color == .white && $0 == .freed) }
                 HStack(spacing: 5) {
-                    Circle().fill(tint(color).opacity(color == .white ? 0 : 0.5)).overlay { Circle().strokeBorder(tint(color), lineWidth: 1.4) }
+                    Circle().fill(fill(color)).overlay { Circle().strokeBorder(Theme.secondary, lineWidth: 1.2) }
                         .frame(width: 11 * scale.figureScale, height: 11 * scale.figureScale)
                     Text([lang.t("white", "branco"), lang.t("gray", "cinza"), lang.t("black", "preto")][index] + ": " + word(color == .white && step.sweeping ? .freed : color))
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary)

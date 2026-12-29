@@ -60,9 +60,14 @@
     "text": "O Go deduz os parâmetros de tipo pelos argumentos. Quando nenhum argumento usa o parâmetro, não há de onde tirar: escreva o tipo na chamada, como em `Zero[int]()`."
   },
   {
+    "id": "comparar-com-nil",
+    "title": "Comparar com nil o que nunca é nil",
+    "text": "Só ponteiro, slice, mapa, canal, função e interface podem valer `nil`. Um número, um texto, um `bool` ou uma struct sempre têm um valor: compare com o valor zero do tipo, como `n == 0` ou `s == \"\"`."
+  },
+  {
     "id": "tipos-misturados",
     "title": "Tipos diferentes na mesma conta",
-    "text": "O Go não converte números sozinho: `int` com `float64`, ou `int` com `int64`, não se somam nem se comparam. Converta um dos lados de propósito, como `float64(n)` ou `int64(x)`."
+    "text": "O Go não converte sozinho: `int` com `float64`, ou `int` com `int64`, não se somam nem se comparam. Converta um dos lados de propósito, como `float64(n)` ou `int64(x)`. Para juntar um texto e um número, escreva o número como texto: `\"total: \" + strconv.Itoa(n)`."
   },
   {
     "id": "falta-til",
@@ -95,6 +100,41 @@
     "text": "O Go não troca uma struct por outra, nem quando uma está embutida na outra. Se a sua struct embute a que o lugar pede, passe só essa parte, pelo nome do tipo: `f.Pessoa`. Se o lugar pede um ponteiro (`*Pessoa`), passe o endereço: `&p`."
   },
   {
+    "id": "declaracao-na-condicao",
+    "title": "Um := no lugar da condição",
+    "text": "O `:=` cria uma variável e não diz sim nem não, e o `if` e o `for` precisam de um `bool`. Para comparar, use `==`. Para criar a variável e testá-la na mesma linha, separe as duas partes com `;`: `if n := len(s); n > 2`."
+  },
+  {
+    "id": "atribuicao-como-valor",
+    "title": "= guarda, == compara",
+    "text": "Um `=` sozinho grava um valor na variável; para comparar são dois, `if x == 2`. No Go, a atribuição é um comando e não tem valor: não cabe numa condição, num argumento, nem à direita de outra, como em `a = b = 1`."
+  },
+  {
+    "id": "casas-na-constante",
+    "title": "Uma constante com casas não vira inteiro",
+    "text": "O número tem casas decimais e o lugar pede um inteiro. O Go não corta as casas de uma constante por conta própria: escreva o inteiro que você quer, ou declare a variável como `float64`. Já numa variável, a conversão `int(x)` corta as casas."
+  },
+  {
+    "id": "generico-sem-tipo",
+    "title": "Falta dizer o tipo do genérico",
+    "text": "O tipo é genérico, e sozinho ainda não está completo: diga com que tipo ele trabalha, entre colchetes, como em `Pilha[int]`. Numa variável não há argumento de onde o Go possa deduzir."
+  },
+  {
+    "id": "restricao-como-tipo",
+    "title": "Uma restrição usada como tipo",
+    "text": "Uma interface com uma lista de tipos (`int | float64`), ou o `comparable`, só serve entre os colchetes de um genérico: `func Soma[T Numero](a, b T) T`. Uma variável precisa de um tipo de verdade, ou de uma interface só com métodos."
+  },
+  {
+    "id": "sublinhado-como-valor",
+    "title": "O _ não guarda nada",
+    "text": "O `_` serve para descartar um valor, e só aparece à esquerda do `=` ou do `:=`. Para usar o valor depois, dê um nome à variável."
+  },
+  {
+    "id": "nil-sem-tipo",
+    "title": "nil sem dizer de que tipo",
+    "text": "O Go deduz o tipo da variável pelo valor, e o `nil` serve para muitos tipos. Escreva o tipo: `var p *Conta`, `var err error`. Sem valor inicial, elas já valem `nil`."
+  },
+  {
     "id": "tipos-incompativeis",
     "title": "Tipos incompatíveis",
     "text": "O valor tem um tipo e o lugar espera outro. O Go só converte quando você pede: `string(r)` para uma runa, `strconv.Itoa(n)` para escrever um número, `float64(n)` entre números. Um tipo definido (`type Celsius float64`) também precisa de conversão explícita. E o `nil` só serve para ponteiro, slice, mapa, canal, função e interface."
@@ -115,6 +155,16 @@
     "text": "A linha `go` do `go.mod` diz de que versão do Go o código pode depender, e os módulos deste app declaram `go 1.25`, mesmo com um Go mais novo instalado. Aqui, use a forma antiga. Num projeto seu, `go mod edit -go=1.26` muda a versão declarada."
   },
   {
+    "id": "metodo-de-ponteiro",
+    "title": "O método precisa de um ponteiro",
+    "text": "O método tem receptor de ponteiro, e este valor não está numa variável, então não tem endereço para o Go passar. Guarde-o numa variável antes de chamar, ou crie já com `&`: `(&Conta{}).Deposita(10)`."
+  },
+  {
+    "id": "literal-de-struct",
+    "title": "O literal da struct não bate com os campos",
+    "text": "Confira o nome de cada campo na declaração da struct; maiúscula e minúscula contam. Com nomes, `Ponto{X: 1}`, os que faltam ficam com o valor zero. Sem nomes, `Ponto{1, 2}`, é preciso dar todos, na ordem. Os dois jeitos não se misturam."
+  },
+  {
     "id": "sem-campo-ou-metodo",
     "title": "Campo ou método que não existe",
     "text": "O tipo não tem esse campo nem esse método: erro de digitação, maiúscula trocada (`nome` e `Nome` são nomes diferentes), ou método definido para o ponteiro e chamado num valor que não pode ter o endereço tirado."
@@ -130,9 +180,149 @@
     "text": "Dentro deste bloco, um `:=` ou um `var` criou outra variável com o nome do resultado, e o `return` sem valores devolveria o resultado, não ela. Troque o `:=` por `=` para usar o resultado, ou escreva o valor no `return`. A segunda linha da mensagem mostra onde a outra variável nasce."
   },
   {
+    "id": "redeclarado",
+    "title": "O nome já existe aqui",
+    "text": "Neste mesmo bloco, ou no pacote, o nome já foi declarado: a segunda linha da mensagem diz onde. Para mudar o valor de uma variável, use `=`, sem `var` nem `:=`. Para uma coisa diferente, escolha outro nome. O Go não aceita duas funções com o mesmo nome, nem com parâmetros diferentes."
+  },
+  {
+    "id": "sem-main",
+    "title": "Falta a função main",
+    "text": "O programa começa a rodar pela `func main()`, e o arquivo não tem uma. O nome é todo em minúsculas, sem parâmetros e sem resultado. A mensagem não traz número de linha porque o problema é algo que falta."
+  },
+  {
+    "id": "main-com-parametros",
+    "title": "A main não recebe nem devolve nada",
+    "text": "A `main` é sempre `func main()`. Os argumentos do programa chegam em `os.Args`, e um código de saída diferente de zero se dá com `os.Exit(1)`."
+  },
+  {
+    "id": "pacote-nao-main",
+    "title": "Só o package main roda",
+    "text": "Um programa que roda é `package main`, com uma `func main`. Um arquivo de outro pacote compila, mas é uma biblioteca: existe para ser importado por um programa, e não gera nada que se possa executar. Troque a linha por `package main`."
+  },
+  {
     "id": "indefinido",
     "title": "Nome não definido",
     "text": "O nome não existe neste escopo: erro de digitação, variável declarada dentro de um bloco `{}` que já fechou, ou um nome de outro pacote escrito com minúscula. Só o que começa com letra maiúscula sai do pacote."
+  },
+  {
+    "id": "nome-invalido-na-declaracao",
+    "title": ":= só cria variáveis",
+    "text": "O `:=` declara nomes novos, e um campo ou um elemento, como `p.Nome` ou `v[0]`, não é uma variável nova. Para gravar nele, use `=`."
+  },
+  {
+    "id": "fora-de-laco",
+    "title": "break ou continue fora de um laço",
+    "text": "O `continue` só existe dentro de um `for`, e o `break`, dentro de um `for`, `switch` ou `select`. Um `if` não conta. Para sair da função, use `return`."
+  },
+  {
+    "id": "rotulo-sem-uso",
+    "title": "Rótulo que ninguém usa",
+    "text": "Um rótulo (`fora:`) só serve de destino para `break`, `continue` ou `goto`, e o Go recusa um que nenhum deles cita. Escreva `break fora` onde queria sair do laço de fora, ou apague o rótulo."
+  },
+  {
+    "id": "rotulo-invalido",
+    "title": "O rótulo não é de um laço em volta",
+    "text": "O rótulo precisa estar na linha logo antes do `for` (ou `switch`, ou `select`) de que se quer sair, e o `break` ou o `continue`, dentro dele. Confira também a grafia."
+  },
+  {
+    "id": "fallthrough-fora-do-lugar",
+    "title": "fallthrough fora do lugar",
+    "text": "O `fallthrough` passa para o próximo `case` de um `switch`: é o último comando de um `case`, e não existe no último deles, nem num `switch` de tipos."
+  },
+  {
+    "id": "caso-repetido",
+    "title": "O mesmo caso duas vezes",
+    "text": "O `switch` para no primeiro `case` que serve, e um valor repetido nunca chegaria ao segundo. Apague um deles, ou junte os valores que fazem a mesma coisa numa linha só: `case 1, 2:`. O `default` também é um só."
+  },
+  {
+    "id": "chave-repetida",
+    "title": "A mesma chave duas vezes",
+    "text": "Um mapa guarda um valor por chave, e o literal traz a mesma chave constante duas vezes: a segunda apagaria a primeira. Apague uma, ou confira se a chave era outra."
+  },
+  {
+    "id": "metodo-em-tipo-alheio",
+    "title": "Método num tipo que não é seu",
+    "text": "Só se dá método a um tipo declarado no próprio pacote, e `int`, `string` ou `strings.Builder` não são. Crie o seu tipo a partir dele, `type Centavos int`, e ponha o método nele; ou escreva uma função comum, que recebe o valor."
+  },
+  {
+    "id": "nao-e-ponteiro",
+    "title": "* em quem não é ponteiro",
+    "text": "O `*p` segue um ponteiro até o valor, e esta variável já é o valor: use-a sem o `*`. Para ter um ponteiro para ela, é o contrário, `&x`."
+  },
+  {
+    "id": "sem-endereco",
+    "title": "Isso não tem endereço",
+    "text": "O `&` pede algo guardado num lugar fixo da memória: uma variável, um campo, um elemento de slice. Uma constante, o resultado de uma função e o valor dentro de um mapa não têm. Guarde numa variável antes: `x := 3` e `p := &x`. O literal de struct é a exceção: `&Ponto{1, 2}` vale."
+  },
+  {
+    "id": "divisao-constante",
+    "title": "Divisão por zero escrita no código",
+    "text": "O divisor é a constante 0, e o compilador já sabe que a conta não existe, mesmo com `float64`. Se o divisor vier de uma variável, o programa compila, e aí é você quem testa se ela é zero antes de dividir."
+  },
+  {
+    "id": "direcao-do-canal",
+    "title": "O canal só vai num sentido",
+    "text": "A seta no tipo diz o que se pode fazer: num `<-chan int` só se recebe, num `chan<- int` só se envia ou se fecha. A função prometeu um lado e usou o outro. Confira a seta do parâmetro, ou faça a operação em quem tem o canal inteiro."
+  },
+  {
+    "id": "nao-comparavel",
+    "title": "Valores que o == não compara",
+    "text": "Slices, mapas e funções só se comparam com `nil`, e uma struct ou um array que tenha um deles dentro também não aceita `==`. Dentro de um `any`, o programa compila e o pânico vem na execução. Use `slices.Equal` ou `maps.Equal`, ou compare campo a campo. Num genérico, a restrição precisa ser `comparable`."
+  },
+  {
+    "id": "operador-sem-sentido",
+    "title": "Este tipo não tem esse operador",
+    "text": "O operador não existe para o tipo: `-` não funciona com textos, `%` não funciona com `float64` (use `math.Mod`), `!` só com `bool`, e `true + true` não é uma conta. Confira o tipo da variável, que a mensagem mostra."
+  },
+  {
+    "id": "nao-e-funcao",
+    "title": "Chamar o que não é função",
+    "text": "Os parênteses depois do nome fazem uma chamada, e este nome é de um valor comum. Tire os parênteses. Se você criou uma variável com o nome de uma função ou de um tipo, como `string` ou `len`, ela esconde o original: troque o nome dela."
+  },
+  {
+    "id": "sem-resultado",
+    "title": "A função não devolve nada",
+    "text": "A função não declara resultado, então a chamada não tem valor para guardar nem para passar adiante. Chame-a sozinha na linha, ou declare o tipo do resultado depois dos parênteses e devolva algo com `return`."
+  },
+  {
+    "id": "varios-resultados",
+    "title": "Dois resultados onde cabe um",
+    "text": "A função devolve mais de um valor, e aqui só cabe um. Receba todos antes, `n, err := strconv.Atoi(s)`, e use a variável na linha seguinte."
+  },
+  {
+    "id": "nao-e-constante",
+    "title": "O valor precisa ser conhecido na compilação",
+    "text": "Uma `const` e o tamanho de um array são decididos quando o programa é compilado: servem números, textos e contas entre constantes, e não uma variável, uma slice ou o resultado de uma função. Use `var` no lugar de `const`, e `make([]int, n)` no lugar de `[n]int`."
+  },
+  {
+    "id": "tipo-e-valor-trocados",
+    "title": "Um tipo e um valor trocados",
+    "text": "Há um tipo onde o Go esperava um valor, ou o contrário. Para declarar sem valor inicial, use `var x int`, e não `x := int`. Num parâmetro, o nome vem antes do tipo: `func f(n int)`."
+  },
+  {
+    "id": "nao-e-interface",
+    "title": "Asserção em quem não é interface",
+    "text": "O `x.(T)` pergunta que tipo está guardado numa interface, como um `any` ou um `error`. Esta variável tem tipo fixo, e não há o que perguntar. Para trocar o tipo de um número, a conversão é `float64(x)`."
+  },
+  {
+    "id": "falta-a-chamada",
+    "title": "defer e go pedem uma chamada",
+    "text": "Depois do `defer` ou do `go` vem uma chamada de função, com os parênteses: `defer fechar()`. Numa função anônima, eles ficam depois da chave final: `defer func() { … }()`."
+  },
+  {
+    "id": "ciclo-na-declaracao",
+    "title": "Uma declaração que depende de si mesma",
+    "text": "Para montar isto, o Go precisaria do próprio resultado: duas variáveis do pacote que se usam, ou uma struct com um campo do seu próprio tipo, que teria tamanho infinito. Na struct, o campo deve ser um ponteiro, `proximo *No`, que tem tamanho fixo e pode valer `nil`."
+  },
+  {
+    "id": "range-invalido",
+    "title": "O range não percorre isso",
+    "text": "O `range` percorre slices, arrays, textos, mapas, canais, inteiros e iteradores. Sobre um inteiro ou um canal, ele entrega um valor por volta, e não dois. Um `float64` ou uma struct não têm o que percorrer: escolha o campo ou o número inteiro que diz quantas voltas dar."
+  },
+  {
+    "id": "nao-indexavel",
+    "title": "Isso não aceita [i]",
+    "text": "Só slices, arrays, textos e mapas aceitam colchetes. Um ponteiro para slice também não: siga o ponteiro antes, `(*p)[0]`."
   },
   {
     "id": "nao-atribuivel",
@@ -150,6 +340,16 @@
     "text": "Uma conta, uma comparação ou um `append` sozinho numa linha não muda nada, e o Go recusa. Guarde o resultado numa variável, ou use-o num `if` ou num `return`."
   },
   {
+    "id": "indice-negativo",
+    "title": "Número negativo onde não cabe",
+    "text": "Um índice e um tamanho começam em 0, e o Go não conta a partir do fim, como `s[-1]` faz em outras linguagens. O último elemento é `s[len(s)-1]`."
+  },
+  {
+    "id": "tamanho-maior-que-capacidade",
+    "title": "Tamanho maior que a capacidade",
+    "text": "No `make([]int, tamanho, capacidade)`, o tamanho vem primeiro e não pode passar da capacidade, que é o espaço reservado. Troque os dois de lugar."
+  },
+  {
     "id": "indice-fixo",
     "title": "Índice fora do array",
     "text": "O índice é uma constante e o compilador já sabe que ele passa do tamanho do array. Os índices vão de `0` a `len(a)-1`."
@@ -165,6 +365,21 @@
     "text": "Um texto entre aspas duplas precisa fechar na mesma linha em que abriu: falta o `\"` do fim. Para um texto de várias linhas, use crases, que também precisam fechar. Outros erros na mesma linha costumam sumir junto com este."
   },
   {
+    "id": "caractere-estranho",
+    "title": "Um caractere que o Go não conhece",
+    "text": "Aspas curvas (`“ ”`), que vêm num texto colado de uma página ou de um documento, não servem: troque por aspas retas. O `?` não existe no Go, que não tem `cond ? a : b`: use `if` e `else`. E um comentário começa com `//`, e não com `#`."
+  },
+  {
+    "id": "escape-desconhecido",
+    "title": "Barra invertida que não forma nada",
+    "text": "Dentro de aspas duplas, a `\\` começa um código, como `\\n` ou `\\t`, e o que veio depois dela não é um deles. Para a barra em si, escreva `\\\\`, ou use crases no lugar das aspas, onde ela vale o que é."
+  },
+  {
+    "id": "runa-vazia",
+    "title": "Aspas simples sem um caractere dentro",
+    "text": "Aspas simples guardam exatamente uma runa, como `'a'`, e fecham na mesma linha. Um texto vazio usa aspas duplas: `\"\"`."
+  },
+  {
     "id": "runa-longa",
     "title": "Aspas simples com mais de um caractere",
     "text": "No Go, aspas simples guardam uma runa só, como `'a'`. Um texto, mesmo curto, vai entre aspas duplas: `\"oi\"`."
@@ -175,14 +390,44 @@
     "text": "No Go, `i++` é um comando, e não uma expressão: fica sozinho na linha e não cabe numa atribuição, num argumento nem num `return`. Separe em duas linhas, `proximo := i` e `i++`, na ordem de que você precisa. A forma `++i` não existe."
   },
   {
+    "id": "parametro-com-padrao",
+    "title": "Parâmetro não tem valor padrão",
+    "text": "O Go não tem valor padrão para parâmetro. Peça todos na chamada, ou crie outra função que chame esta com o valor mais comum."
+  },
+  {
+    "id": "fora-de-funcao",
+    "title": "Comando fora de uma função",
+    "text": "Fora das funções só cabem declarações: `var`, `const`, `func`, `type` e `import`. O `:=` só existe dentro de uma função: no nível do pacote, escreva `var limite = 10`. Um `if`, um laço ou uma chamada vão para dentro da `main` ou de outra função. Se a linha devia estar dentro de uma, procure uma `}` a mais antes dela."
+  },
+  {
+    "id": "else-embaixo",
+    "title": "O else precisa ficar na linha da }",
+    "text": "O Go põe um `;` no fim da linha que termina em `}`, e o `if` acaba ali: o `else` da linha de baixo fica sozinho. Escreva `} else {` na mesma linha."
+  },
+  {
     "id": "sintaxe",
     "title": "Erro de sintaxe",
-    "text": "O compilador nem conseguiu ler o código. Os casos mais comuns: a `{` de um `func`, `if` ou `for` na linha de baixo (o Go insere um `;` no fim da linha e a separa do comando), falta de vírgula no fim de uma linha de uma lista que continua, e parênteses ou chaves que não fecham."
+    "text": "O compilador nem conseguiu ler o código. Os casos mais comuns: a `{` de um `func`, `if` ou `for` na linha de baixo (o Go insere um `;` no fim da linha e a separa do comando), falta de vírgula no fim de uma linha de uma lista que continua, e parênteses ou chaves que não fecham. Palavras de outras linguagens também caem aqui: o Go não tem `while` (use `for`), e a variável vem antes do tipo, `var x int`."
   },
   {
     "id": "vet-recursao",
     "title": "O método chama a si mesmo",
     "text": "Para escrever um valor, o `fmt` chama o método `String()` dele (ou `Error()`). Se esse método passa o próprio valor ao `fmt`, ele se chama de novo, sem fim. Converta para o tipo de base antes: num `type Dia int`, use `int(d)`; numa struct, passe os campos."
+  },
+  {
+    "id": "vet-texto-de-numero",
+    "title": "string(n) não escreve o número",
+    "text": "A conversão `string(65)` cria o texto com a runa de número 65, `\"A\"`. Para escrever o número, use `strconv.Itoa(n)` ou `fmt.Sprint(n)`."
+  },
+  {
+    "id": "vet-resultado-ignorado",
+    "title": "O resultado da chamada se perdeu",
+    "text": "A função só devolve um valor, e sozinha na linha não faz nada: o `fmt.Sprintf` monta um texto e não o imprime. Guarde o resultado numa variável, ou use `fmt.Printf` para mostrá-lo."
+  },
+  {
+    "id": "vet-cancelar",
+    "title": "Falta chamar o cancel do contexto",
+    "text": "O `WithCancel`, o `WithTimeout` e o `WithDeadline` devolvem uma função que solta o que o contexto guarda. Se ninguém a chama, isso fica preso até o prazo vencer ou o contexto de cima acabar. Receba a função e escreva `defer cancelar()` na linha seguinte."
   },
   {
     "id": "vet-formato",
@@ -205,9 +450,14 @@
     "text": "Há linhas depois de um `return` ou de um `panic` no mesmo bloco. Elas nunca executam: apague, ou reveja a lógica."
   },
   {
+    "id": "pilha-estourada",
+    "title": "A função se chama sem parar",
+    "text": "Cada chamada ocupa um pedaço da pilha, e ela passou do limite de 1 GB. Falta o caso que encerra a recursão, um `if` que devolve sem se chamar de novo, ou o valor passado adiante nunca chega nele. Em `n/10`, por exemplo, o fim é `n == 0`, e é preciso testá-lo antes da chamada."
+  },
+  {
     "id": "panico-nil",
-    "title": "Ponteiro nil",
-    "text": "O código seguiu um ponteiro (ou chamou um método por uma interface) que vale `nil`. Confira com `if p == nil` antes de usar, ou garanta que o valor seja criado antes, com `&Tipo{}` ou `new(Tipo)`."
+    "title": "Uso de um valor nil",
+    "text": "O código seguiu um ponteiro que vale `nil`, chamou um método por uma interface `nil`, ou chamou uma variável de função que ainda não recebeu nenhuma. Confira com `if p == nil` antes de usar, ou garanta o valor antes: `&Tipo{}` ou `new(Tipo)` para o ponteiro, uma função para a variável de função."
   },
   {
     "id": "panico-mapa-nil",
@@ -215,14 +465,34 @@
     "text": "Um mapa declarado com `var m map[K]V` vale `nil`: dá para ler (volta o valor zero), mas escrever entra em pânico. Crie o mapa com `make(map[K]V)` ou com `map[K]V{}`."
   },
   {
+    "id": "panico-fatia",
+    "title": "Intervalo que não cabe na slice",
+    "text": "Em `s[a:b]`, vale `0 <= a <= b <= cap(s)`; num texto, o limite é `len(s)`. Os números da mensagem dizem qual parte falhou: `[3:2]` é um começo maior que o fim, e `[:5] with capacity 2`, um fim que passou da capacidade. Confira os dois índices antes de cortar."
+  },
+  {
     "id": "panico-indice",
-    "title": "Índice fora do slice",
-    "text": "O índice passou do fim (ou veio negativo). Os índices válidos vão de `0` a `len(s)-1`, e um intervalo `s[a:b]` precisa de `b <= cap(s)`. Confira o tamanho antes, ou percorra com `range`."
+    "title": "Índice fora da slice",
+    "text": "O índice passou do fim, ou veio negativo. Os válidos vão de `0` a `len(s)-1`, e numa slice vazia não há nenhum: para acrescentar, use `append`. Confira o tamanho antes, ou percorra com `range`."
+  },
+  {
+    "id": "panico-tamanho",
+    "title": "Tamanho impossível no make",
+    "text": "O número que chegou ao `make` é negativo, é grande demais para a memória, ou a capacidade é menor que o tamanho. Veja de onde ele vem: muitas vezes é uma subtração que passou de zero."
   },
   {
     "id": "panico-divisao",
     "title": "Divisão inteira por zero",
     "text": "Dividir um inteiro por zero entra em pânico (com `float64`, o resultado seria `+Inf`). Teste o divisor antes e devolva um erro."
+  },
+  {
+    "id": "panico-unlock-sobrando",
+    "title": "Unlock sem o Lock dele",
+    "text": "O mutex já estava aberto. Cada `Unlock` fecha a conta de um `Lock`: procure um `Unlock` a mais, muitas vezes um `defer mu.Unlock()` junto com outro no meio da função, ou um `RUnlock` no lugar de `Unlock`. O `recover` não segura esta queda."
+  },
+  {
+    "id": "panico-waitgroup",
+    "title": "Done a mais no WaitGroup",
+    "text": "O contador do `WaitGroup` ficou abaixo de zero: houve mais `Done` do que o `Add` contou. Chame `Add(1)` antes de cada `go`, e `defer wg.Done()` uma vez dentro dela. O `wg.Go(f)` faz os dois por você."
   },
   {
     "id": "panico-deadlock-mutex",
@@ -248,6 +518,16 @@
     "id": "corrida",
     "title": "Corrida de dados",
     "text": "O detector viu duas goroutines na mesma variável ao mesmo tempo, com pelo menos uma escrevendo. O relatório traz a linha de cada acesso: o de agora e o anterior (`Previous`). Proteja os dois com o mesmo `sync.Mutex`, use um tipo de `sync/atomic`, ou passe o valor por um canal."
+  },
+  {
+    "id": "panico-chave-sem-hash",
+    "title": "Esta chave não serve num mapa",
+    "text": "O mapa aceita `any` como chave, e a que chegou guarda uma slice, um mapa ou uma função, que não se comparam com `==`. Como o tipo só é conhecido na execução, o compilador não avisa. Use como chave um texto, um número, um array ou uma struct só com eles."
+  },
+  {
+    "id": "panico-iterador",
+    "title": "O iterador não parou quando devia",
+    "text": "O `yield` devolve `false` quando o laço acabou, por um `break` ou um `return`, e chamá-lo de novo depois disso é um pânico. Teste cada chamada: `if !yield(v) { return }`."
   },
   {
     "id": "panico-conversao",

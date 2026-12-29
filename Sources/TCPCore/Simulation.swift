@@ -34,6 +34,14 @@ public struct Simulation: Decodable, Hashable, Sendable {
     public func connections(after event: NetEvent) -> [ConnectionState] {
         states.indices.contains(event.state) ? states[event.state].conns : []
     }
+
+    /// Quantas vezes um emissor repetiu um segmento. O roteador põe o mesmo segmento num quadro novo em cada
+    /// enlace, e a marca de repetido vai junto: só conta o quadro que saiu de quem escreveu o datagrama.
+    public var retransmissions: Int {
+        frames.count { frame in
+            frame.tcp?.retransmit == true && topology.owner(ofMAC: frame.src)?.ifaces.contains { $0.ip == frame.ip?.src } == true
+        }
+    }
 }
 
 /// A rede que rodou: nós, interfaces, enlaces e a tabela do roteador.

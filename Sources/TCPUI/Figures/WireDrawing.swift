@@ -139,7 +139,7 @@ struct WireRuler {
 /// `reach` é a altura até onde o tempo já passou, e anima entre um passo e outro: os pacotes andam.
 struct WireDrawing: View {
     @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
+    @Environment(\.textScale) private var textScale
     let script: WireScript
     /// O índice da última entrada que já aconteceu.
     let reached: Int
@@ -148,19 +148,29 @@ struct WireDrawing: View {
     var patience = 120
     /// A altura máxima; uma conversa mais alta rola sozinha para acompanhar o presente.
     var viewport: CGFloat = 330
+    @State private var width = CGFloat.infinity
 
     var body: some View {
-        let s = scale.figureScale
+        let s = fitting
         let ruler = WireRuler(script, unit: unit, patience: patience, fall: script.lanes.count == 2 ? 14 : 27, scale: s)
         let shown = min(max(reached, 0), script.entries.count - 1)
         VStack(spacing: 0) {
             heads(s)
-            WireCanvas(script: script, ruler: ruler, reach: ruler.y[shown], language: lang, scale: scale, margins: margins(s))
+            WireCanvas(script: script, ruler: ruler, reach: ruler.y[shown], language: lang, scale: s, margins: margins(s))
                 .frame(height: min(ruler.height, viewport * s))
                 .clipped()
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel((max(0, shown - 2)...shown).map { script.spoken($0, lang) }.joined(separator: "; "))
+    }
+
+    /// Os rótulos de fora crescem com a letra e comeriam o meio, até ana e web ficarem uma em cima da outra.
+    /// Quando falta lugar, a letra desta figura para de crescer antes, sem ficar menor que a normal.
+    private var fitting: CGFloat {
+        let s = textScale.figureScale, sides = margins(1)
+        guard script.lanes.count == 2 else { return s }
+        return min(s, max(width / (sides.0 + sides.1 + 100), 1))
     }
 
     /// O lugar dos rótulos de fora: com duas raias eles ficam ao lado delas, e o meio é só das setas.
@@ -184,11 +194,11 @@ struct WireDrawing: View {
             ForEach(script.lanes.indices, id: \.self) { lane in
                 VStack(spacing: 3) {
                     Text(script.lanes[lane])
-                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
+                        .font(Theme.scaled(13, scale: s, maxFactor: 1.4, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Theme.text)
                     if lane < states.count, let state = states[lane] {
                         Text(state)
-                            .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
+                            .font(Theme.scaled(10.5, scale: s, maxFactor: 1.4, weight: .semibold, design: .monospaced))
                             .foregroundStyle(TokenPalette.type)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
@@ -273,7 +283,8 @@ private struct WireCanvas: View, @preconcurrency Animatable {
         // Onde uma espera leva o nome e o tamanho dela, o número do espaço só confundiria.
         for gap in ruler.breaks where gap.top < reach && !script.waits.contains(where: { ruler.y[$0.from] <= gap.top && ruler.y[$0.to] >= gap.bottom }) {
             let text = ctx.resolve(Text(Numbers.ms(gap.duration, language: language)).font(font(12, mono: false)).foregroundStyle(Theme.secondary))
-            ctx.draw(text, at: CGPoint(x: (xs[0] + xs[xs.count - 1]) / 2, y: (gap.top + gap.bottom) / 2))
+            // Entre as duas primeiras raias: no meio do desenho, com três, passa a raia do meio.
+            ctx.draw(text, at: CGPoint(x: (xs[0] + xs[1]) / 2, y: (gap.top + gap.bottom) / 2))
         }
     }
 
@@ -355,7 +366,8 @@ private struct WireCanvas: View, @preconcurrency Animatable {
             var turned = ctx
             turned.translateBy(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
             turned.rotate(by: .radians(right ? angle : angle - .pi))
-            turned.draw(text, at: CGPoint(x: 0, y: -2), anchor: .bottom)
+            // O × de uma viagem perdida fica no meio da seta, bem debaixo do rótulo.
+            turned.draw(text, at: CGPoint(x: 0, y: trip.lost ? -8 : -2), anchor: .bottom)
         }
     }
 

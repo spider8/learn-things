@@ -460,7 +460,7 @@ test('RST', (t, P) => {
   write(t, c, 'ab');
   push(t, c, ["seq 1 'ab'"]);
   t.expect('makeEmptyMessage().RST', () => c.s.makeEmptyMessage().RST, false);
-  t.do('receive(RST)', () => c.s.receive({ ackno: null, windowSize: 0, RST: true }));
+  t.do('receive(ackno=null, windowSize=0, RST)', () => c.s.receive({ ackno: null, windowSize: 0, RST: true }));
   t.expect('input.hasError()', () => c.input.hasError(), true);
   t.expect('makeEmptyMessage().RST', () => c.s.makeEmptyMessage().RST, true);
   write(t, c, 'cd');

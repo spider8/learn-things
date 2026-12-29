@@ -69,9 +69,13 @@ package struct LockQueueSketch: Equatable, Sendable {
     package static let writer = 2
     package static let count = 5
 
+    /// O que a legenda conta: ninguém se encontrou, uma por vez, ou leitoras juntas até a escritora chegar.
+    package enum Story: Sendable { case nobodyMeets, oneAtATime, readersTogether }
+
     package let rows: [[TimeSpan]]
     package let end: Int
     package let waited: Int
+    package let story: Story
 
     /// - inside: quanto cada uma fica com a trava.
     package init(_ lock: Lock, inside: Int) {
@@ -90,6 +94,7 @@ package struct LockQueueSketch: Equatable, Sendable {
         self.rows = rows
         end = max(readersEnd, writerEnd)
         waited = rows.joined().filter(\.waiting).reduce(0) { $0 + $1.end - $1.start }
+        story = waited == 0 ? .nobodyMeets : lock == .mutex ? .oneAtATime : .readersTogether
     }
 }
 

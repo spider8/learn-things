@@ -167,6 +167,13 @@ public actor RustRunner: CodeRunner {
                         : t("rustc failed without saying why.", "O rustc falhou sem dizer por quê."))]
                 return RunOutcome(diagnostics: shown, process: nil, compileTime: compileTime, panic: nil)
             }
+            // Com `#![crate_type = "lib"]`, o rustc compila e grava uma biblioteca, que não é um programa.
+            guard FileManager.default.isExecutableFile(atPath: binary.path) else {
+                return RunOutcome(diagnostics: diagnostics + [Self.appError(t(
+                    "It compiled, but as a library, which can't run: remove the #![crate_type] line. A program needs a fn main.",
+                    "Compilou, mas como biblioteca, que não roda: apague a linha #![crate_type]. Um programa precisa de uma fn main."))],
+                                  process: nil, compileTime: compileTime, panic: nil)
+            }
             let process = try await ProcessRunner.run(binary, in: dir, environment: ["RUST_BACKTRACE": "0"],
                                                       stdin: test ? nil : workspace.stdin,
                                                       timeout: Self.runTimeLimit, outputLimit: 128 * 1024)

@@ -34,8 +34,8 @@ private struct ResponseEndFigure: View {
         let whole = point > 12, got = min(point, 12)
         VStack(spacing: 14) {
             HTTPSlider(label: lang.t("the connection drops after", "a conexão cai depois de"), value: $point, range: 0...13,
-                       text: whole ? lang.t("nothing: it closes normally", "nada: fecha normal") : lang.t("\(got) of 12", "\(got) de 12"),
-                       widest: lang.t("nothing: it closes normally", "nada: fecha normal"))
+                       text: whole ? lang.t("everything: it closes normally", "tudo: fecha normal") : lang.t("\(got) of 12", "\(got) de 12"),
+                       widest: lang.t("everything: it closes normally", "tudo: fecha normal"))
             VStack(spacing: 10) {
                 ForEach(ResponseTape.allCases, id: \.self) { tape in row(tape, got: got, whole: whole) }
             }

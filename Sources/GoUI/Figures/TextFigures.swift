@@ -30,14 +30,14 @@ private struct UTF8BytesFigure: View {
 
     private static let split = "e\u{301}"
     private var word: String { lang.t("née", "pão") }
-    private var text: String { photographed.map { [word, "👨‍👩‍👧", Self.split][min($0, 2)] } ?? typed ?? word }
+    private var text: String { photographed.map { [word, "👨‍👩‍👧", Self.split, lang.t("jalapeño purée", "programação")][min($0, 3)] } ?? typed ?? word }
 
     var body: some View {
-        let runes = RuneSketch.runes(of: text)
+        let whole = TypedText(text), letters = whole.shown, runes = letters.flatMap(\.runes)
         let selected = runes.first { $0.offset == chosen } ?? runes.first { $0.bytes.count > 1 } ?? runes.first
         VStack(spacing: 14) {
             VStack(spacing: 8) {
-                TextField(lang.t("Text", "Texto"), text: Binding(get: { text }, set: { show(String($0.prefix(8))) }))
+                TextField(lang.t("Text", "Texto"), text: Binding(get: { text }, set: { show($0) }))
                     .accessibilityLabel(lang.t("Text", "Texto"))
                     .textFieldStyle(.roundedBorder)
                     .labelsHidden()
@@ -54,7 +54,7 @@ private struct UTF8BytesFigure: View {
                 .controlSize(.small)
             }
             FlowLayout(spacing: 10) {
-                ForEach(Array(RuneSketch.letters(of: text).enumerated()), id: \.offset) { _, letter in
+                ForEach(Array(letters.enumerated()), id: \.offset) { _, letter in
                     VStack(spacing: 5) {
                         Text(verbatim: letter.text == " " ? "␣" : letter.text)
                             .font(Theme.scaled(21, scale: scale, maxFactor: 1.4, weight: .medium))
@@ -69,10 +69,15 @@ private struct UTF8BytesFigure: View {
                     .overlay(RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous).strokeBorder(Theme.hairline))
                 }
             }
+            if whole.hidden > 0 {
+                Text(verbatim: lang.t("… and \(whole.hidden) more, counted below", "… e mais \(whole.hidden), já na conta de baixo"))
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
+            }
             FlowLayout(spacing: 8) {
-                counter(lang.t("letters on screen", "letras na tela"), text.count)
-                counter("utf8.RuneCountInString(s)", runes.count)
-                counter("len(s)", text.utf8.count)
+                counter(lang.t("letters on screen", "letras na tela"), whole.letterCount)
+                counter("utf8.RuneCountInString(s)", whole.runeCount)
+                counter("len(s)", whole.byteCount)
             }
             if let selected { opened(selected) }
         }

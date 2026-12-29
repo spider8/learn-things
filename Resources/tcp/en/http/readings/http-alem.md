@@ -73,9 +73,9 @@ The reason to build this on UDP, instead of changing TCP, is practical. TCP live
 
 The server in this part is a study version. A real server also:
 
-- keeps the connection open for several requests and decides when to close it, which is checkpoint 7;
+- keeps the connection open for several requests and decides when to close it, which is the exercise HTTP 7 · Persistent connection;
 - reads chunked bodies and answers `100 Continue` to clients that ask for it;
-- requires `Host` and rejects `Content-Length` together with `Transfer-Encoding`, which checkpoint 7 also does;
+- requires `Host` and rejects `Content-Length` together with `Transfer-Encoding`, which the piece in HTTP 7 also does;
 - rejects CR, LF, and NUL in a header value;
 - limits the size of the line, the headers, and the body, and the time of each read, against clients that send one byte a minute to hold connections open;
 - speaks TLS on port 443, so nobody along the way can read or alter the bytes, which is the next chapter.

@@ -1,8 +1,8 @@
 // Um corpo com Transfer-Encoding: chunked, escrito em pedaços por um ResponseWriter.
 //
 // Já existe na pilha, pronto para usar:
-//   ResponseWriter, a do checkpoint 4, já depois dos cabeçalhos: writeBody(data)
-//   Headers, a do checkpoint 2: entries()
+//   ResponseWriter, de HTTP 4 · Resposta, já depois dos cabeçalhos: writeBody(data)
+//   Headers, de HTTP 2 · Cabeçalhos: entries()
 
 class ChunkedBody {
   constructor(private readonly writer: ResponseWriter) {}

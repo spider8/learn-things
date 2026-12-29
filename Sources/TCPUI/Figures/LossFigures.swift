@@ -177,7 +177,6 @@ private struct BackoffFigure: View {
                 }
                 ending
             }
-            .fixedSize(horizontal: true, vertical: false)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -191,9 +190,7 @@ private struct BackoffFigure: View {
                 .background(tint.opacity(pending ? 0 : 0.5), in: .circle)
                 .frame(width: dot, height: dot)
             FigureTitle(again ? lang.t("SYN again", "SYN de novo") : "SYN", color: tint)
-            if pending {
-                FigureNote(lang.t("after the scenario ends", "depois do fim do cenário"))
-            } else {
+            if !pending {
                 FigureArrow()
                 FigureNote(lang.t("no answer", "sem resposta"))
             }
@@ -214,16 +211,23 @@ private struct BackoffFigure: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 clock("")
-                Rectangle().fill(.clear).frame(width: dot, height: 26 * scale.figureScale)
-                    .overlay {
-                        Line().stroke(Theme.tertiary, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
-                    }
-                FigureNote("8, 16, 32, 64, 128, 256 s")
+                Line().stroke(Theme.tertiary, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
+                    .frame(width: dot)
+                VStack(alignment: .leading, spacing: 3) {
+                    FigureNote(lang.t("after the scenario ends", "depois do fim do cenário"))
+                    FigureNote("8, 16, 32, 64, 128, 256 s")
+                }
+                .padding(.bottom, 5)
             }
+            .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 clock("\(BackoffStep.givesUp) s")
                 Image(systemName: "xmark").font(.system(size: dot * 0.85, weight: .bold)).foregroundStyle(SegmentPalette.lost).frame(width: dot)
                 FigureTitle(lang.t("gives up", "desiste"), color: SegmentPalette.lost)
+            }
+            HStack(spacing: 10) {
+                clock("")
+                Color.clear.frame(width: dot, height: 1)
                 FigureNote(lang.t("more than 8 repeats in a row", "mais de 8 repetições seguidas"))
             }
         }

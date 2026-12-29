@@ -14,6 +14,12 @@ import LearnCore
         #expect(outcome.process?.status == 0)
     }
 
+    /// O rustc compila uma biblioteca com o nome do programa, e abri-la seria um erro de dentro do app.
+    @Test(.enabled(if: toolchain != nil)) func aLibraryIsExplainedAndNotOpened() async {
+        let outcome = await runner!.run("#![crate_type = \"lib\"]\n\npub fn dobro(n: i32) -> i32 { n * 2 }\n")
+        #expect(!outcome.ran && outcome.errors.map(\.message) == ["Compilou, mas como biblioteca, que não roda: apague a linha #![crate_type]. Um programa precisa de uma fn main."])
+    }
+
     @Test(.enabled(if: toolchain != nil)) func runsTestHarnessInPlayground() async {
         let passing = await runner!.run("""
         // rustc --test

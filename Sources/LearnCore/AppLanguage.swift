@@ -24,6 +24,12 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
 
+    /// `a`, `a e b`, `a, b e c`.
+    public func list(_ items: [String]) -> String {
+        guard items.count > 1, let last = items.last else { return items.joined() }
+        return items.dropLast().joined(separator: ", ") + t(" and ", " e ") + last
+    }
+
     public func t(_ en: String, _ pt: String) -> String {
         self == .pt ? pt : en
     }

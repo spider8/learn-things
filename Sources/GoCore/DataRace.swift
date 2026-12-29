@@ -16,6 +16,17 @@ struct DataRace: Equatable {
     /// Os dois lados têm uma linha do aluno. Num mapa, a pilha de um deles às vezes só tem o runtime.
     private let complete: Bool
 
+    /// Os mesmos acessos com as linhas de um exemplo de capítulo, onde o app mudou algumas de lugar.
+    func renumbered(_ line: (Int) -> Int?) -> DataRace {
+        DataRace(accesses: accesses.map { Access(function: $0.function, line: line($0.line) ?? $0.line, writes: $0.writes, locked: $0.locked) },
+                 complete: complete)
+    }
+
+    private init(accesses: [Access], complete: Bool) {
+        self.accesses = accesses
+        self.complete = complete
+    }
+
     /// O relatório que mais ajuda, porque uma execução traz vários: um com os dois lados e um deles sem
     /// trava, se houver. Nil quando a saída não tem relatório nenhum.
     init?(in output: String, file: String, source: String) {

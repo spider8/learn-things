@@ -287,7 +287,10 @@ private struct ExerciseHeader: View {
         } else if session.running {
             Pill(text: app.spec.runningPill(app.language), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.finishedOnce, let violations = session.violations {
-            Pill(((violations[0].line == nil ? app.t("Missing ", "Falta ") : app.t("Uses ", "Usa ")) + violations[0].word.ruleMarkdown).inlineMarkdown,
+            // O nome da primeira, e quantas outras: a frase inteira está no painel.
+            let others = Set(violations.map(\.word)).count - 1
+            Pill(((violations[0].line == nil ? app.t("Missing ", "Falta ") : app.t("Uses ", "Usa ")) + violations[0].word.ruleMarkdown
+                  + (others > 0 ? app.t(" and \(others) more", " e mais \(others)") : "")).inlineMarkdown,
                  color: Theme.fail, symbol: "nosign")
         } else if session.emptyFile {
             Pill(text: app.t("Empty file", "Arquivo vazio"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")

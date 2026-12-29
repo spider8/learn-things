@@ -1,5 +1,9 @@
 ## Uma carta em três envelopes
 
+A rede deste curso tem três máquinas que importam agora. **ana** é o cliente, **web** é o servidor, e **r1** é o roteador entre as duas. ana e r1 estão na mesma rede local, a `lan`; r1 e web se ligam por outro enlace, a `wan`. Por isso r1 tem uma placa de rede em cada lado: `eth0` na lan e `eth1` na wan. Ele é o **gateway** de ana, a máquina a quem ela entrega o que vai para fora da lan.
+
+Três siglas aparecem antes de serem explicadas a fundo. O endereço **IP** diz onde uma máquina está na internet, e vale de ponta a ponta. O **MAC** é o endereço de uma placa de rede, e só serve dentro de um enlace. O **TTL** é um contador que cada roteador diminui, para que um datagrama perdido não circule para sempre.
+
 No cenário Handshake, o programa em ana escreve 24 bytes para web. Esses bytes não viajam sozinhos. Cada camada da pilha põe um envelope em volta do que recebeu da camada de cima, escreve nele o que ela precisa saber, e passa para a camada de baixo. Do outro lado, cada camada abre o seu envelope e entrega o conteúdo para cima.
 
 ```figure layer-envelopes

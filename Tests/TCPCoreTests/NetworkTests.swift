@@ -61,6 +61,14 @@ func referenceStackCompletesEveryScenario(scenario: String) async throws {
     #expect(segments.allSatisfy { ($0.relSeq ?? 0) < 1_000_000 && ($0.relAck ?? 0) < 1_000_000 })
 }
 
+/// Um segmento repetido passa por dois enlaces, em dois quadros, e é uma retransmissão só.
+@Test(arguments: [("handshake", 0), ("perda", 1), ("desafio-rajada", 5)])
+func aRetransmissionCountsOnce(scenario: String, expected: Int) async throws {
+    let sim = try #require(await simulate(scenario))
+    #expect(sim.retransmissions == expected)
+    #expect(sim.frames.count { $0.tcp?.retransmit == true } >= sim.retransmissions)
+}
+
 @Test func lostSegmentIsRetransmittedWhenTheTimerExpires() async throws {
     let sim = try #require(await simulate("perda"))
 

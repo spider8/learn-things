@@ -12,12 +12,26 @@ public struct RunOutcome: Sendable {
     public let compileTime: Duration?
     /// O pânico que derrubou o programa, se foi isso.
     public let panic: Panic?
+    /// O que o app leu num relatório da saída de erro que sozinho não se explica: a corrida de dados do Go.
+    public let finding: Finding?
 
-    public init(diagnostics: [Diagnostic], process: ProcessResult?, compileTime: Duration? = nil, panic: Panic? = nil) {
+    public init(diagnostics: [Diagnostic], process: ProcessResult?, compileTime: Duration? = nil, panic: Panic? = nil,
+                finding: Finding? = nil) {
         self.diagnostics = diagnostics
         self.process = process
         self.compileTime = compileTime
         self.panic = panic
+        self.finding = finding
+    }
+
+    public struct Finding: Sendable, Hashable {
+        public let message: String
+        public let location: SourceLocation?
+
+        public init(message: String, location: SourceLocation?) {
+            self.message = message
+            self.location = location
+        }
     }
 
     public struct Panic: Sendable, Hashable {

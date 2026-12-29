@@ -272,7 +272,7 @@ extension CodeExample {
                                      fatal: p.fatal)
         }
         return RunOutcome(diagnostics: diagnostics, process: outcome.process, compileTime: outcome.compileTime,
-                          panic: panic)
+                          panic: panic, finding: outcome.finding)
     }
 
 }

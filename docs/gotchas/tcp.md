@@ -310,3 +310,12 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   de UTF-8. Nos textos em inglês, use outra língua com letras fora do ASCII (`Grüße`).
 - **Dois pedidos num pedaço só passam pelo checkpoint `server` sem erro.** Ele fecha depois do primeiro, e a sobra some.
   Isso fica dito na leitura do `request`; quem trata a sobra é o `persistent`. Um teste novo ali desfaria peças resolvidas.
+- **Um segmento passa por um quadro novo em cada enlace, e a marca de repetido vai junto.** Contar quadros com
+  `retransmit` dobrava as retransmissões dos Desafios. `Simulation.retransmissions` só conta o quadro que saiu da placa
+  que tem o IP de origem do datagrama; faça o mesmo em qualquer conta feita sobre `frames`.
+- **Uma figura que não cabe alargava o capítulo inteiro.** Um `fixedSize` numa linha de rótulos, com a letra a 150% na
+  janela mínima, cortava as duas pontas de todo o texto. Agora o `FigureCard` encolhe a letra do desenho até ele caber,
+  sem passar de 100% para baixo. `everyFigureFitsTheNarrowestColumn` mede: as do TCP cabem a 150%, as dos outros
+  cursos a 100%. Ele só vê a primeira escolha de cada controle: numa régua, o texto mais comprido vai em `widest`.
+- **O RST vem antes do ack.** Na RFC 9293 (3.10.7.4) a ordem é seq, RST, SYN, ack, e um RST encerra ali. O CS 144 só marca o
+  erro e segue mandando com RST: o enunciado do `sender` diz onde os dois se separam. Em SYN_SENT, desistir não manda RST (3.10.5).

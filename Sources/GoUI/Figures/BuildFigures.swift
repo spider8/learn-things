@@ -46,19 +46,27 @@ private struct BuildPipelineFigure: View {
     }
 
     var body: some View {
-        let build = build, program = build.program(lang)
+        let build = build
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Program", "Programa"), selection: Binding(get: { build }, set: { chosen = $0 }), options: BuildPipeline.allCases.map { ($0, label($0)) })
-            CodeStage(program.code, line: build.line, fails: true) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(0..<4, id: \.self) { index in stage(index, build) }
-                }
-                .frame(width: 330 * scale.figureScale, alignment: .leading)
+            // O lugar do maior programa: trocar de um para outro não empurra o texto do capítulo.
+            ZStack(alignment: .top) {
+                ForEach(BuildPipeline.allCases, id: \.self) { stages($0).hidden().accessibilityHidden(true) }
+                stages(build)
             }
             executable(build)
             FigureNote(note(build), reserving: BuildPipeline.allCases.map(note), lines: .center).frame(maxWidth: 520)
         }
         .glides(build, over: 0.35)
+    }
+
+    private func stages(_ build: BuildPipeline) -> some View {
+        CodeStage(build.program(lang).code, line: build.line, fails: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<4, id: \.self) { index in stage(index, build) }
+            }
+            .frame(width: 330 * scale.figureScale, alignment: .leading)
+        }
     }
 
     private func stage(_ index: Int, _ build: BuildPipeline) -> some View {

@@ -149,7 +149,7 @@ private struct HandshakeFigure: View {
         if names == ["SYN"] || names == ["SYN, ACK"] {
             return names == ["SYN"]
                 ? lang.t("TCP first: ana asks for a connection.", "Primeiro o TCP: ana pede uma conexão.")
-                : impostor ? lang.t("r1 answers, saying it is web. TCP has no way of checking.", "r1 responde dizendo que é web. O TCP não tem como conferir.")
+                : impostor ? lang.t("r1 answers, saying it is web. TCP has no way of checking. In this drawing r1 sits halfway, 10.5 ms from ana.", "r1 responde dizendo que é web. O TCP não tem como conferir. Neste desenho r1 fica no meio do caminho, a 10,5 ms de ana.")
                 : lang.t("The connection is open: one round trip, and nothing about HTTP yet.", "A conexão está aberta: uma ida e volta, e nada de HTTP ainda.")
         }
         if impostor { return impostorNote(flights, index) }
@@ -170,13 +170,15 @@ private struct HandshakeFigure: View {
         if names.contains("ServerHello") {
             return start == .tls12
                 ? lang.t("web picks the cipher and sends its certificate and its half of the key. In TLS 1.2 all this goes in the clear.",
-                         "web escolhe a cifra e manda o certificado e a metade dele da chave. No TLS 1.2, tudo isso vai às claras.")
+                         "web escolhe a cifra e manda o certificado e a metade dela da chave. No TLS 1.2, tudo isso vai às claras.")
                 : lang.t("web sends its half in `ServerHello`. From there on both have the key: the certificate is already encrypted, and r1 sees only sizes.",
-                         "web manda a metade dele no `ServerHello`. Daí em diante os dois têm a chave: o certificado já vai cifrado, e r1 só vê tamanhos.")
+                         "web manda a metade dela no `ServerHello`. Daí em diante as duas têm a chave: o certificado já vai cifrado, e r1 só vê tamanhos.")
         }
         if names.contains("GET /") {
             return start == .plain
                 ? lang.t("The request goes with the last ACK. r1 reads the path, the cookies, everything.", "O pedido vai com o último ACK. r1 lê o caminho, os cookies, tudo.")
+                : start == .tls12
+                ? lang.t("ana's `Finished` left with her half of the key. Now only the request goes, encrypted.", "O `Finished` de ana já foi com a metade dela da chave. Agora vai só o pedido, cifrado.")
                 : lang.t("ana checked the certificate, says `Finished`, and the request goes along, encrypted.", "ana conferiu o certificado, diz `Finished`, e o pedido vai junto, cifrado.")
         }
         return flights[index].from == .ana

@@ -282,6 +282,16 @@ public struct MarkdownText: View {
             .map { String($0.characters) } ?? markdown
     }
 
+    /// Um prefixo como /24 não se parte depois da barra. Dentro de `código` nada muda: ele se copia como está.
+    nonisolated static func glueSlashes(_ text: inout AttributedString) {
+        for run in text.runs.reversed() where run.inlinePresentationIntent?.contains(.code) != true {
+            let words = String(text[run.range].characters)
+            guard words.contains("/") else { continue }
+            let glued = words.replacing(#/(^|[\s(])/(\d)/#) { "\($0.1)/\u{2060}\($0.2)" }
+            if glued != words { text.replaceSubrange(run.range, with: AttributedString(glued, attributes: run.attributes)) }
+        }
+    }
+
     public static func attributed(_ markdown: String, size: CGFloat, design: Font.Design = .default, joinsCode: Bool = true) -> AttributedString {
         var out = (try? AttributedString(markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
             ?? AttributedString(markdown)
@@ -293,6 +303,7 @@ public struct MarkdownText: View {
                 if joined != code { out.replaceSubrange(run.range, with: AttributedString(joined, attributes: run.attributes)) }
             }
         }
+        glueSlashes(&out)
         for run in out.runs {
             guard let intent = run.inlinePresentationIntent else { continue }
             if intent.contains(.code) {

@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // From the middle, with the others in the same order
 func TestMiddle(t *testing.T) {
@@ -29,8 +32,12 @@ func TestOriginal(t *testing.T) {
 
 // The returned slice doesn't share the array with the received one
 func TestIndependent(t *testing.T) {
-	names := []string{"Ana", "Bill", "Cora"}
-	shorter := RemoveAt(names, 2)
-	shorter[0] = "Zed"
-	check(t, "the original after changing the returned one", names, []string{"Ana", "Bill", "Cora"})
+	for i := range 3 {
+		names := []string{"Ana", "Bill", "Cora"}
+		shorter := RemoveAt(names, i)
+		for j := range shorter {
+			shorter[j] = "Zed"
+		}
+		check(t, fmt.Sprintf("the original after removing position %d and changing the returned one", i), names, []string{"Ana", "Bill", "Cora"})
+	}
 }

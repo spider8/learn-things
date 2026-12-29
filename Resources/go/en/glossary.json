@@ -60,9 +60,14 @@
     "text": "Go infers type parameters from the arguments. When no argument uses the parameter, there's nothing to infer from: write the type in the call, as in `Zero[int]()`."
   },
   {
+    "id": "comparar-com-nil",
+    "title": "Comparing with nil something that is never nil",
+    "text": "Only a pointer, slice, map, channel, function or interface can be `nil`. A number, a string, a `bool` or a struct always has a value: compare with the zero value of the type, as in `n == 0` or `s == \"\"`."
+  },
+  {
     "id": "tipos-misturados",
     "title": "Different types in the same expression",
-    "text": "Go doesn't convert numbers on its own: `int` with `float64`, or `int` with `int64`, can't be added or compared. Convert one side on purpose, as in `float64(n)` or `int64(x)`."
+    "text": "Go doesn't convert on its own: `int` with `float64`, or `int` with `int64`, can't be added or compared. Convert one side on purpose, as in `float64(n)` or `int64(x)`. To join a string and a number, write the number as text: `\"total: \" + strconv.Itoa(n)`."
   },
   {
     "id": "falta-til",
@@ -95,6 +100,41 @@
     "text": "Go doesn't swap one struct for another, not even when one is embedded in the other. If your struct embeds the one this place asks for, pass just that part, by the type's name: `e.Person`. If the place asks for a pointer (`*Person`), pass the address: `&p`."
   },
   {
+    "id": "declaracao-na-condicao",
+    "title": "A := where the condition goes",
+    "text": "`:=` creates a variable and answers neither yes nor no, and `if` and `for` need a `bool`. To compare, use `==`. To create the variable and test it on the same line, separate the two parts with `;`: `if n := len(s); n > 2`."
+  },
+  {
+    "id": "atribuicao-como-valor",
+    "title": "= stores, == compares",
+    "text": "A single `=` stores a value in the variable; comparing takes two, `if x == 2`. In Go, an assignment is a statement and has no value: it doesn't fit in a condition, in an argument, or on the right of another one, as in `a = b = 1`."
+  },
+  {
+    "id": "casas-na-constante",
+    "title": "A constant with decimals doesn't become an integer",
+    "text": "The number has decimal places, and an integer goes here. Go won't cut the decimals off a constant on its own: write the integer you want, or declare the variable as `float64`. Once it is in a variable, the conversion `int(x)` does cut them."
+  },
+  {
+    "id": "generico-sem-tipo",
+    "title": "The generic type still needs a type",
+    "text": "The type is generic, and on its own it isn't complete yet: say which type it works with, in square brackets, as in `Stack[int]`. In a variable there is no argument for Go to infer it from."
+  },
+  {
+    "id": "restricao-como-tipo",
+    "title": "A constraint used as a type",
+    "text": "An interface with a list of types (`int | float64`), or `comparable`, only works inside the brackets of a generic: `func Add[T Number](a, b T) T`. A variable needs an actual type, or an interface with nothing but methods."
+  },
+  {
+    "id": "sublinhado-como-valor",
+    "title": "_ holds nothing",
+    "text": "`_` is for throwing a value away, and only appears on the left of `=` or `:=`. To use the value later, give the variable a name."
+  },
+  {
+    "id": "nil-sem-tipo",
+    "title": "nil without saying of which type",
+    "text": "Go infers the variable's type from the value, and `nil` fits many types. Write the type: `var p *Account`, `var err error`. With no initial value, they are already `nil`."
+  },
+  {
     "id": "tipos-incompativeis",
     "title": "Mismatched types",
     "text": "The value has one type and the place expects another. Go only converts when you ask: `string(r)` for a rune, `strconv.Itoa(n)` to write a number, `float64(n)` between numbers. A defined type (`type Celsius float64`) also needs an explicit conversion. And `nil` only works for a pointer, slice, map, channel, function or interface."
@@ -115,6 +155,16 @@
     "text": "The `go` line in `go.mod` says which Go version the code may depend on, and this app's modules declare `go 1.25`, even with a newer Go installed. Here, use the older form. In a project of your own, `go mod edit -go=1.26` changes the declared version."
   },
   {
+    "id": "metodo-de-ponteiro",
+    "title": "The method needs a pointer",
+    "text": "The method has a pointer receiver, and this value isn't in a variable, so there is no address for Go to pass. Store it in a variable before the call, or create it with `&`: `(&Account{}).Deposit(10)`."
+  },
+  {
+    "id": "literal-de-struct",
+    "title": "The struct literal doesn't match the fields",
+    "text": "Check each field's name in the struct's declaration; upper and lower case count. With names, `Point{X: 1}`, the missing ones get their zero value. Without names, `Point{1, 2}`, you have to give all of them, in order. The two forms don't mix."
+  },
+  {
     "id": "sem-campo-ou-metodo",
     "title": "No such field or method",
     "text": "The type has no field or method with that name: a typo, a different case (`name` and `Name` are different names), or a method defined on the pointer and called on a value whose address can't be taken."
@@ -130,9 +180,149 @@
     "text": "Inside this block, a `:=` or a `var` created another variable with the result's name, and the bare `return` would return the result, not that variable. Change `:=` to `=` to use the result, or write the value in the `return`. The second line of the message shows where the other variable is created."
   },
   {
+    "id": "redeclarado",
+    "title": "The name already exists here",
+    "text": "The name was already declared in this same block, or in the package: the second line of the message says where. To change a variable's value, use `=`, without `var` or `:=`. For something different, pick another name. Go doesn't accept two functions with the same name, not even with different parameters."
+  },
+  {
+    "id": "sem-main",
+    "title": "The main function is missing",
+    "text": "A program starts running at `func main()`, and the file doesn't have one. The name is all lower case, with no parameters and no result. The message has no line number because the problem is something missing."
+  },
+  {
+    "id": "main-com-parametros",
+    "title": "main takes nothing and returns nothing",
+    "text": "`main` is always `func main()`. The program's arguments arrive in `os.Args`, and a non-zero exit status is given with `os.Exit(1)`."
+  },
+  {
+    "id": "pacote-nao-main",
+    "title": "Only package main runs",
+    "text": "A program that runs is `package main`, with a `func main`. A file from another package compiles, but it is a library: it exists to be imported by a program, and produces nothing you can run. Change the line to `package main`."
+  },
+  {
     "id": "indefinido",
     "title": "Undefined name",
     "text": "The name doesn't exist in this scope: a typo, a variable declared inside a `{}` block that has already closed, or a name from another package written in lowercase. Only what starts with an uppercase letter leaves the package."
+  },
+  {
+    "id": "nome-invalido-na-declaracao",
+    "title": ":= only creates variables",
+    "text": "`:=` declares new names, and a field or an element, such as `p.Name` or `v[0]`, isn't a new variable. To store into it, use `=`."
+  },
+  {
+    "id": "fora-de-laco",
+    "title": "break or continue outside a loop",
+    "text": "`continue` only exists inside a `for`, and `break`, inside a `for`, `switch` or `select`. An `if` doesn't count. To leave the function, use `return`."
+  },
+  {
+    "id": "rotulo-sem-uso",
+    "title": "A label nobody uses",
+    "text": "A label (`outer:`) is only a target for `break`, `continue` or `goto`, and Go refuses one that none of them mentions. Write `break outer` where you wanted to leave the outer loop, or delete the label."
+  },
+  {
+    "id": "rotulo-invalido",
+    "title": "The label isn't on a surrounding loop",
+    "text": "The label has to be on the line right before the `for` (or `switch`, or `select`) you want to leave, with the `break` or `continue` inside it. Check the spelling too."
+  },
+  {
+    "id": "fallthrough-fora-do-lugar",
+    "title": "fallthrough out of place",
+    "text": "`fallthrough` moves on to the next `case` of a `switch`: it is the last statement of a `case`, and doesn't exist in the last one, or in a type switch."
+  },
+  {
+    "id": "caso-repetido",
+    "title": "The same case twice",
+    "text": "A `switch` stops at the first `case` that matches, so a repeated value would never reach the second. Delete one of them, or put the values that do the same thing on one line: `case 1, 2:`. There is only one `default` too."
+  },
+  {
+    "id": "chave-repetida",
+    "title": "The same key twice",
+    "text": "A map holds one value per key, and the literal has the same constant key twice: the second would erase the first. Delete one, or check whether it was meant to be another key."
+  },
+  {
+    "id": "metodo-em-tipo-alheio",
+    "title": "A method on a type that isn't yours",
+    "text": "You can only give methods to a type declared in the same package, and `int`, `string` or `strings.Builder` aren't. Create your own type from it, `type Cents int`, and put the method there; or write an ordinary function that takes the value."
+  },
+  {
+    "id": "nao-e-ponteiro",
+    "title": "* on something that isn't a pointer",
+    "text": "`*p` follows a pointer to the value, and this variable already is the value: use it without the `*`. To get a pointer to it, it is the other way around, `&x`."
+  },
+  {
+    "id": "sem-endereco",
+    "title": "This has no address",
+    "text": "`&` needs something stored at a fixed place in memory: a variable, a field, a slice element. A constant, a function's result and a value inside a map don't have one. Store it in a variable first: `x := 3` and `p := &x`. A struct literal is the exception: `&Point{1, 2}` works."
+  },
+  {
+    "id": "divisao-constante",
+    "title": "Division by zero written in the code",
+    "text": "The divisor is the constant 0, and the compiler already knows the result doesn't exist, even with `float64`. If the divisor comes from a variable, the program compiles, and then it is up to you to test for zero before dividing."
+  },
+  {
+    "id": "direcao-do-canal",
+    "title": "The channel only goes one way",
+    "text": "The arrow in the type says what is allowed: from a `<-chan int` you only receive, to a `chan<- int` you only send, or close it. The function promised one side and used the other. Check the arrow in the parameter, or do the operation where the whole channel is."
+  },
+  {
+    "id": "nao-comparavel",
+    "title": "Values that == can't compare",
+    "text": "Slices, maps and functions only compare with `nil`, and a struct or array with one of them inside doesn't accept `==` either. Inside an `any`, the program compiles and the panic comes when it runs. Use `slices.Equal` or `maps.Equal`, or compare field by field. In a generic, the constraint has to be `comparable`."
+  },
+  {
+    "id": "operador-sem-sentido",
+    "title": "This type doesn't have that operator",
+    "text": "The operator doesn't exist for the type: `-` doesn't work with strings, `%` doesn't work with `float64` (use `math.Mod`), `!` only works with `bool`, and `true + true` isn't an operation. Check the variable's type, which the message shows."
+  },
+  {
+    "id": "nao-e-funcao",
+    "title": "Calling something that isn't a function",
+    "text": "Parentheses after a name make a call, and this name belongs to an ordinary value. Remove the parentheses. If you created a variable with the name of a function or a type, such as `string` or `len`, it hides the original: rename it."
+  },
+  {
+    "id": "sem-resultado",
+    "title": "The function returns nothing",
+    "text": "The function declares no result, so the call has no value to store or pass along. Call it on a line of its own, or declare the result type after the parentheses and `return` something."
+  },
+  {
+    "id": "varios-resultados",
+    "title": "Two results where one fits",
+    "text": "The function returns more than one value, and only one fits here. Receive them all first, `n, err := strconv.Atoi(s)`, and use the variable on the next line."
+  },
+  {
+    "id": "nao-e-constante",
+    "title": "The value has to be known at compile time",
+    "text": "A `const` and the length of an array are decided when the program is compiled: numbers, strings and arithmetic between constants work; a variable, a slice or a function's result don't. Use `var` instead of `const`, and `make([]int, n)` instead of `[n]int`."
+  },
+  {
+    "id": "tipo-e-valor-trocados",
+    "title": "A type and a value swapped",
+    "text": "There is a type where Go expected a value, or the other way around. To declare without an initial value, use `var x int`, not `x := int`. In a parameter, the name comes before the type: `func f(n int)`."
+  },
+  {
+    "id": "nao-e-interface",
+    "title": "An assertion on something that isn't an interface",
+    "text": "`x.(T)` asks which type is stored in an interface, such as an `any` or an `error`. This variable has a fixed type, and there is nothing to ask. To change a number's type, the conversion is `float64(x)`."
+  },
+  {
+    "id": "falta-a-chamada",
+    "title": "defer and go need a call",
+    "text": "After `defer` or `go` comes a function call, with its parentheses: `defer closeIt()`. In an anonymous function, they go after the final brace: `defer func() { … }()`."
+  },
+  {
+    "id": "ciclo-na-declaracao",
+    "title": "A declaration that depends on itself",
+    "text": "To build this, Go would need its own result: two package variables that use each other, or a struct with a field of its own type, which would have infinite size. In the struct, the field should be a pointer, `next *Node`, which has a fixed size and can be `nil`."
+  },
+  {
+    "id": "range-invalido",
+    "title": "range can't go through this",
+    "text": "`range` goes through slices, arrays, strings, maps, channels, integers and iterators. Over an integer or a channel, it gives one value per round, not two. A `float64` or a struct has nothing to go through: pick the field, or the integer that says how many rounds to do."
+  },
+  {
+    "id": "nao-indexavel",
+    "title": "This doesn't accept [i]",
+    "text": "Only slices, arrays, strings and maps accept brackets. A pointer to a slice doesn't either: follow the pointer first, `(*p)[0]`."
   },
   {
     "id": "nao-atribuivel",
@@ -150,6 +340,16 @@
     "text": "Arithmetic, a comparison or an `append` alone on a line changes nothing, and Go refuses it. Store the result in a variable, or use it in an `if` or a `return`."
   },
   {
+    "id": "indice-negativo",
+    "title": "A negative number where none fits",
+    "text": "An index and a length start at 0, and Go doesn't count from the end, as `s[-1]` does in other languages. The last element is `s[len(s)-1]`."
+  },
+  {
+    "id": "tamanho-maior-que-capacidade",
+    "title": "Length greater than the capacity",
+    "text": "In `make([]int, length, capacity)`, the length comes first and can't be greater than the capacity, which is the space set aside. Swap the two."
+  },
+  {
     "id": "indice-fixo",
     "title": "Index out of the array",
     "text": "The index is a constant, and the compiler already knows it's past the array's length. Indexes go from `0` to `len(a)-1`."
@@ -165,6 +365,21 @@
     "text": "A string in double quotes has to close on the same line where it opened: the final `\"` is missing. For text that spans several lines, use backquotes, which have to close too. Other errors on the same line usually go away along with this one."
   },
   {
+    "id": "caractere-estranho",
+    "title": "A character Go doesn't know",
+    "text": "Curly quotes (`“ ”`), which come with text pasted from a page or a document, don't work: replace them with straight quotes. `?` doesn't exist in Go, which has no `cond ? a : b`: use `if` and `else`. And a comment starts with `//`, not with `#`."
+  },
+  {
+    "id": "escape-desconhecido",
+    "title": "A backslash that means nothing",
+    "text": "Inside double quotes, `\\` starts a code, such as `\\n` or `\\t`, and what comes after it isn't one of them. For the backslash itself, write `\\\\`, or use backquotes instead of quotes, where it stands for itself."
+  },
+  {
+    "id": "runa-vazia",
+    "title": "Single quotes without one character inside",
+    "text": "Single quotes hold exactly one rune, such as `'a'`, and close on the same line. An empty string uses double quotes: `\"\"`."
+  },
+  {
     "id": "runa-longa",
     "title": "Single quotes with more than one character",
     "text": "In Go, single quotes hold a single rune, like `'a'`. A string, even a short one, goes in double quotes: `\"hi\"`."
@@ -175,14 +390,44 @@
     "text": "In Go, `i++` is a statement, not an expression: it stands alone on its line and doesn't fit in an assignment, an argument or a `return`. Split it into two lines, `next := i` and `i++`, in the order you need. The form `++i` doesn't exist."
   },
   {
+    "id": "parametro-com-padrao",
+    "title": "A parameter has no default value",
+    "text": "Go has no default values for parameters. Ask for all of them in the call, or create another function that calls this one with the usual value."
+  },
+  {
+    "id": "fora-de-funcao",
+    "title": "A statement outside a function",
+    "text": "Outside functions only declarations fit: `var`, `const`, `func`, `type` and `import`. `:=` only exists inside a function: at package level, write `var limit = 10`. An `if`, a loop or a call goes inside `main` or another function. If the line was meant to be inside one, look for an extra `}` before it."
+  },
+  {
+    "id": "else-embaixo",
+    "title": "else has to be on the line of the }",
+    "text": "Go puts a `;` at the end of a line that ends in `}`, and the `if` finishes there: an `else` on the line below is left alone. Write `} else {` on one line."
+  },
+  {
     "id": "sintaxe",
     "title": "Syntax error",
-    "text": "The compiler couldn't even read the code. The most common causes: the `{` of a `func`, `if` or `for` on the next line (Go inserts a `;` at the end of the line and splits it from the statement), a missing comma at the end of a line in a list that goes on, and parentheses or braces that don't close."
+    "text": "The compiler couldn't even read the code. The most common cases: the `{` of a `func`, `if` or `for` on the line below (Go inserts a `;` at the end of the line and separates it from the statement), a missing comma at the end of a line in a list that continues, and parentheses or braces that don't close. Words from other languages end up here too: Go has no `while` (use `for`), and the variable comes before the type, `var x int`."
   },
   {
     "id": "vet-recursao",
     "title": "The method calls itself",
     "text": "To write a value, `fmt` calls its `String()` method (or `Error()`). If that method passes the value itself to `fmt`, it gets called again, without end. Convert to the underlying type first: for a `type Day int`, use `int(d)`; for a struct, pass its fields."
+  },
+  {
+    "id": "vet-texto-de-numero",
+    "title": "string(n) doesn't write the number",
+    "text": "The conversion `string(65)` creates the text with rune number 65, `\"A\"`. To write the number, use `strconv.Itoa(n)` or `fmt.Sprint(n)`."
+  },
+  {
+    "id": "vet-resultado-ignorado",
+    "title": "The result of the call was lost",
+    "text": "The function only returns a value, and on a line of its own it does nothing: `fmt.Sprintf` builds a text and doesn't print it. Store the result in a variable, or use `fmt.Printf` to show it."
+  },
+  {
+    "id": "vet-cancelar",
+    "title": "The context's cancel is never called",
+    "text": "`WithCancel`, `WithTimeout` and `WithDeadline` return a function that lets go of what the context holds. If nobody calls it, that stays held until the deadline arrives or the context above ends. Receive the function and write `defer cancel()` on the next line."
   },
   {
     "id": "vet-formato",
@@ -205,9 +450,14 @@
     "text": "There are lines after a `return` or a `panic` in the same block. They never run: delete them, or rethink the logic."
   },
   {
+    "id": "pilha-estourada",
+    "title": "The function calls itself forever",
+    "text": "Each call takes a piece of the stack, and it went past the 1 GB limit. The case that ends the recursion is missing, an `if` that returns without calling again, or the value passed along never gets there. With `n/10`, for example, the end is `n == 0`, and it has to be tested before the call."
+  },
+  {
     "id": "panico-nil",
-    "title": "Nil pointer",
-    "text": "The code followed a pointer (or called a method through an interface) that is `nil`. Check with `if p == nil` before using it, or make sure the value is created first, with `&Type{}` or `new(Type)`."
+    "title": "Using a nil value",
+    "text": "The code followed a pointer that is `nil`, called a method through a `nil` interface, or called a function variable that hasn't received any function yet. Check with `if p == nil` before using it, or make sure the value exists first: `&Type{}` or `new(Type)` for the pointer, a function for the function variable."
   },
   {
     "id": "panico-mapa-nil",
@@ -215,14 +465,34 @@
     "text": "A map declared with `var m map[K]V` is `nil`: you can read from it (you get the zero value), but writing panics. Create the map with `make(map[K]V)` or `map[K]V{}`."
   },
   {
+    "id": "panico-fatia",
+    "title": "A range that doesn't fit the slice",
+    "text": "In `s[a:b]`, `0 <= a <= b <= cap(s)` has to hold; in a string, the limit is `len(s)`. The numbers in the message say which part failed: `[3:2]` is a start greater than the end, and `[:5] with capacity 2`, an end past the capacity. Check both indexes before slicing."
+  },
+  {
     "id": "panico-indice",
     "title": "Index out of the slice",
-    "text": "The index went past the end (or was negative). Valid indexes go from `0` to `len(s)-1`, and a range `s[a:b]` needs `b <= cap(s)`. Check the length first, or loop with `range`."
+    "text": "The index went past the end, or came out negative. The valid ones go from `0` to `len(s)-1`, and in an empty slice there are none: to add, use `append`. Check the length first, or go through it with `range`."
+  },
+  {
+    "id": "panico-tamanho",
+    "title": "An impossible size in make",
+    "text": "The number that got to `make` is negative, too big for memory, or a capacity smaller than the length. See where it comes from: often it is a subtraction that went below zero."
   },
   {
     "id": "panico-divisao",
     "title": "Integer division by zero",
     "text": "Dividing an integer by zero panics (with `float64`, the result would be `+Inf`). Check the divisor first and return an error."
+  },
+  {
+    "id": "panico-unlock-sobrando",
+    "title": "An Unlock without its Lock",
+    "text": "The mutex was already open. Each `Unlock` settles one `Lock`: look for an extra `Unlock`, often a `defer mu.Unlock()` together with another one in the middle of the function, or an `RUnlock` where `Unlock` belongs. `recover` can't catch this fall."
+  },
+  {
+    "id": "panico-waitgroup",
+    "title": "One Done too many in the WaitGroup",
+    "text": "The `WaitGroup` counter went below zero: there were more `Done` calls than `Add` had counted. Call `Add(1)` before each `go`, and `defer wg.Done()` once inside it. `wg.Go(f)` does both for you."
   },
   {
     "id": "panico-deadlock-mutex",
@@ -248,6 +518,16 @@
     "id": "corrida",
     "title": "Data race",
     "text": "The detector saw two goroutines on the same variable at the same time, with at least one writing. The report gives the line of each access: the current one and the `Previous` one. Protect both with the same `sync.Mutex`, use a `sync/atomic` type, or pass the value through a channel."
+  },
+  {
+    "id": "panico-chave-sem-hash",
+    "title": "This key doesn't work in a map",
+    "text": "The map takes `any` as its key, and the one that arrived holds a slice, a map or a function, which can't be compared with `==`. Since the type is only known when the program runs, the compiler doesn't warn. Use a string, a number, an array or a struct made only of them as the key."
+  },
+  {
+    "id": "panico-iterador",
+    "title": "The iterator didn't stop when it should",
+    "text": "`yield` returns `false` when the loop is over, because of a `break` or a `return`, and calling it again after that is a panic. Test each call: `if !yield(v) { return }`."
   },
   {
     "id": "panico-conversao",

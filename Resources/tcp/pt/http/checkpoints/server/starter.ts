@@ -1,8 +1,8 @@
 // Uma conexão HTTP/1.1 do lado do servidor: lê a requisição, chama o handler e fecha.
 //
 // Já existem na pilha, prontos para usar:
-//   RequestParser, a do checkpoint 3: push(data), done(), request()
-//   ResponseWriter e defaultHeaders, os do checkpoint 4
+//   RequestParser, de HTTP 3 · Requisição inteira: push(data), done(), request()
+//   ResponseWriter e defaultHeaders, de HTTP 4 · Resposta
 //   type Handler = (req: HTTPRequest, w: ResponseWriter) => void
 //   interface Sink { push(data: string): void; close(): void }   (o ByteStream de saída)
 

@@ -69,6 +69,11 @@ test('Método em minúsculas', (t, P) => {
   parse(t, P, 'get / HTTP/1.1\r\n', ERRO);
 });
 
+test('Método vazio', (t, P) => {
+  /* A linha começa pelo espaço: são três partes, e a primeira não tem nada. */
+  parse(t, P, ' / HTTP/1.1\r\n', ERRO);
+});
+
 test('Método com dígito ou símbolo', (t, P) => {
   parse(t, P, 'G3T / HTTP/1.1\r\n', ERRO);
   parse(t, P, 'GET-X / HTTP/1.1\r\n', ERRO);

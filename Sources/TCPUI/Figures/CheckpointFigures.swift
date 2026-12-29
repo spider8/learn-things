@@ -321,9 +321,10 @@ private struct PrefixFigure: View {
         if check.length == 0 {
             return lang.t("The /0 must match everything, but in JavaScript shifting by 32 is not shifting at all. **It needs its own case.**", "A /0 tem de casar com tudo, mas em JavaScript deslocar 32 é não deslocar. **Ela precisa de um caso à parte.**")
         }
+        let one = check.length == 1
         return check.matches
-            ? lang.t("The shift threw the free bits away, and nothing is left: the first \(check.length) are equal. **It matches.**", "O deslocamento jogou fora os bits livres, e não sobrou nada: os \(check.length) primeiros são iguais. **Casa.**")
-            : lang.t("A 1 is left, so one of the first \(check.length) bits differs. **It does not match.**", "Sobrou algum 1: um dos \(check.length) primeiros bits difere. **Não casa.**")
+            ? lang.t("The shift threw the free bits away, and nothing is left: \(one ? "the first one is equal" : "the first \(check.length) are equal"). **It matches.**", "O deslocamento jogou fora os bits livres, e não sobrou nada: \(one ? "o primeiro é igual" : "os \(check.length) primeiros são iguais"). **Casa.**")
+            : lang.t("A 1 is left, so \(one ? "the first bit" : "one of the first \(check.length) bits") differs. **It does not match.**", "Sobrou algum 1: \(one ? "o primeiro bit" : "um dos \(check.length) primeiros bits") difere. **Não casa.**")
     }
 
     private var reserved: [String] { [0, 24].map { note(PrefixCheck(Self.prefix, against: Self.prefix, length: $0)) } }

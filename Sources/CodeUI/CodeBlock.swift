@@ -342,7 +342,7 @@ package struct RunOutput: View {
                 if let panic = outcome.panic {
                     PanicBox(panic: panic, fileName: fileName, files: files, onReveal: onReveal, onRevealFile: onRevealFile)
                 } else if !process.stderr.isEmpty {
-                    ErrorOutput(process: process, diagnostics: outcome.errors, onReveal: onReveal)
+                    ErrorOutput(process: process, diagnostics: outcome.errors, finding: outcome.finding, onReveal: onReveal)
                 }
                 if process.stdout.isEmpty, process.stderr.isEmpty {
                     Text(lang.t("The \(app.spec.program(.en)) printed nothing.", "O \(app.spec.program(.pt)) não imprimiu nada."))
@@ -430,7 +430,7 @@ struct PanicBox: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                LabelText(panic.fatal ? "fatal error" : "panic", color: Theme.fail)
+                LabelText(panic.fatal ? lang.t("fatal error", "erro fatal") : lang.t("panic", "pânico"), color: Theme.fail)
                 if let location = panic.location {
                     Text("\(location.file):\(location.line)" + (location.column.map { ":\($0)" } ?? ""))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
@@ -470,10 +470,27 @@ struct ErrorOutput: View {
     @Environment(\.textScale) private var scale
     let process: ProcessResult
     let diagnostics: [Diagnostic]
+    var finding: RunOutcome.Finding?
     var onReveal: ((Int) -> Void)?
 
     var body: some View {
+        let known = codeLanguage?.glossary(inOutput: OutputHead(process.stderr, size: .compared).text, in: lang) ?? []
         VStack(alignment: .leading, spacing: 8) {
+            // O que o app leu vem antes do relatório cru, que pode ter páginas.
+            if let finding {
+                VStack(alignment: .leading, spacing: 8) {
+                    OutputText(text: finding.message, color: Theme.text, size: .full)
+                    if let line = finding.location?.line, let onReveal {
+                        Button(lang.t("Go to Line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
+                            .buttonStyle(.link)
+                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+                    }
+                    ForEach(known) { GlossaryNote(entry: $0) }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card(radius: Theme.innerRadius, fill: Theme.fail.opacity(0.08))
+            }
             Block(label: lang.t("standard error", "saída de erro"), text: process.stderr, color: Theme.fail, size: process.truncated ? .endless : .full)
             ForEach(diagnostics.filter { $0.line != nil }) { d in
                 if let line = d.line, let onReveal {
@@ -483,8 +500,8 @@ struct ErrorOutput: View {
                         .lineLimit(1)
                 }
             }
-            ForEach(codeLanguage?.glossary(inOutput: OutputHead(process.stderr, size: .compared).text, in: lang) ?? []) { entry in
-                GlossaryNote(entry: entry)
+            if finding == nil {
+                ForEach(known) { GlossaryNote(entry: $0) }
             }
         }
     }

@@ -201,7 +201,7 @@ coffee.Raise(10)
 fmt.Println("after:", coffee.Price)
 ```
 
-In the middle of the call, there are two structs in memory, each in its own stack frame:
+In the middle of the call, there are two structs in memory, each in its own stack frame, the caller's on top and the method's below:
 
 ```figure receiver-copy
 The method works on a copy, which is gone when it returns.

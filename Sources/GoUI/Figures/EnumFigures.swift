@@ -34,7 +34,7 @@ private struct IotaLinesFigure: View {
                     .controlSize(.small)
             }
             ZStack(alignment: .top) {
-                table(sketch(rule, inserted: true), before: nil).hidden().accessibilityHidden(true)
+                ForEach(IotaSketch.Rule.allCases, id: \.self) { table(sketch($0, inserted: true), before: nil).hidden().accessibilityHidden(true) }
                 table(sketch(rule, inserted: inserted), before: inserted ? sketch(rule, inserted: false) : nil)
             }
             .animation(still ? nil : .smooth(duration: 0.4), value: inserted)

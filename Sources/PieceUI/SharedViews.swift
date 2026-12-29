@@ -70,13 +70,16 @@ package struct ScreenHeader<Trailing: View>: View {
     @Environment(\.textScale) private var scale
     let title: String
     let subtitle: String
+    /// Os outros subtítulos que esta tela pode ter: a altura do maior fica guardada, e o que vem embaixo não anda.
+    let reserving: [String]
     /// Abaixo desta largura o título e os controles não cabem lado a lado.
     var stacksBelow: CGFloat = 0
     @ViewBuilder var trailing: Trailing
 
-    package init(title: String, subtitle: String, stacksBelow: CGFloat = 0, @ViewBuilder trailing: () -> Trailing) {
+    package init(title: String, subtitle: String, reserving: [String] = [], stacksBelow: CGFloat = 0, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.subtitle = subtitle
+        self.reserving = reserving
         self.stacksBelow = stacksBelow
         self.trailing = trailing()
     }
@@ -117,7 +120,12 @@ package struct ScreenHeader<Trailing: View>: View {
         .background(alignment: .leading) {
             Text(title).font(Theme.screenTitle(scale)).fixedSize().hidden()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = $0 }
-            Text(subtitle).font(subtitleFont).fixedSize().hidden()
+            ZStack {
+                Text(subtitle).fixedSize()
+                ForEach(reserving, id: \.self) { Text($0).fixedSize() }
+            }
+            .font(subtitleFont)
+            .hidden()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { subtitleWidth = $0 }
         }
     }
@@ -127,11 +135,12 @@ package struct ScreenHeader<Trailing: View>: View {
     private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
-            Text(subtitle)
-                .font(subtitleFont)
-                .foregroundStyle(Theme.secondary)
-                .lineLimit(3)
-                .help(subtitle)
+            ZStack(alignment: .topLeading) {
+                ForEach(reserving, id: \.self) { Text($0).hidden().accessibilityHidden(true) }
+                Text(subtitle).foregroundStyle(Theme.secondary).help(subtitle)
+            }
+            .font(subtitleFont)
+            .lineLimit(3)
         }
     }
 }

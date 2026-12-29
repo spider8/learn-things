@@ -400,6 +400,8 @@ private struct LapChooser: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var checkpoint = 0.3
     private let laps = 2.6
+    /// Dali em diante o candidato mais perto é o da volta 3, que não cabe na reta.
+    private let last = 2.49
 
     var body: some View {
         let s = scale.figureScale, chosen = Lap.chosen(checkpoint: checkpoint)
@@ -437,7 +439,7 @@ private struct LapChooser: View {
                 }
                 .contentShape(.rect)
                 .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                    checkpoint = min(max((value.location.x - left) / unit, 0), laps)
+                    checkpoint = min(max((value.location.x - left) / unit, 0), last)
                 })
                 .animation(still ? nil : .smooth(duration: 0.25), value: chosen)
             }
@@ -449,7 +451,7 @@ private struct LapChooser: View {
         .accessibilityLabel(lang.t("Checkpoint for seqno 501", "Referência para o seqno 501"))
         .accessibilityValue(MarkdownText.plain(note(chosen)))
         .accessibilityAdjustableAction { direction in
-            checkpoint = min(max(checkpoint + (direction == .increment ? 0.1 : -0.1), 0), laps)
+            checkpoint = min(max(checkpoint + (direction == .increment ? 0.1 : -0.1), 0), last)
         }
     }
 

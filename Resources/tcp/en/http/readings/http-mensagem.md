@@ -29,7 +29,7 @@ For a `POST` that must not happen twice, such as a payment, APIs ask for an **id
 
 After the request line comes one line per field. The name is a *token*: letters, digits, and a few symbols, with no spaces. The value comes after the colon, and the whitespace around it does not count. Names are case-insensitive, and a repeated field is equivalent to a comma-separated list. The well-known exception is `Set-Cookie`, in responses, which cannot be merged: its value already has a comma, in the date of `Expires=Wed, 09 Jun 2027 10:18:14 GMT`.
 
-One field is mandatory in HTTP/1.1: `Host`. With it, a server on a single IP can serve several sites, because it knows which one was requested. RFC 9112 says to answer 400 to an HTTP/1.1 request without `Host`; the server in checkpoint 6 leaves this rule out, to keep the tests short, and the connection in checkpoint 7 enforces it.
+One field is mandatory in HTTP/1.1: `Host`. With it, a server on a single IP can serve several sites, because it knows which one was requested. RFC 9112 says to answer 400 to an HTTP/1.1 request without `Host`; the server in HTTP 6 leaves this rule out, to keep the tests short, and the connection in HTTP 7 enforces it.
 
 Some fields that show up in almost every request:
 
@@ -69,4 +69,4 @@ There is no fourth option. Unlike a response, a request cannot say "read until I
 Where the body ends: turn headers on and follow the decision. Only a response may end when the connection closes.
 ```
 
-The order matters. Someone who looked at `Content-Length` first would read 29 bytes where the rule says to stop at the fifth, which is the disagreement from the previous section. Our `RequestParser` implements the last two cases; a chunked `POST` from a browser is rare, and the connection in checkpoint 7 refuses it.
+The order matters. Someone who looked at `Content-Length` first would read 29 bytes where the rule says to stop at the fifth, which is the disagreement from the previous section. Our `RequestParser` implements the last two cases; a chunked `POST` from a browser is rare, and the connection in HTTP 7 refuses it.

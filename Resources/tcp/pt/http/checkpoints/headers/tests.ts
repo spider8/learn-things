@@ -130,3 +130,11 @@ test('A ordem é a da primeira aparição', (t, P) => {
   t.do('set("b", "3")', () => h.set('b', '3'));
   t.expect('entries()', () => h.entries(), [['b', '1, 3'], ['a', '2']]);
 });
+
+test('replace não muda a ordem', (t, P) => {
+  const h = open(t, P);
+  t.do('set("Host", "web")', () => h.set('Host', 'web'));
+  t.do('set("Accept", "text/html")', () => h.set('Accept', 'text/html'));
+  t.do('replace("Host", "bia")', () => h.replace('Host', 'bia'));
+  t.expect('entries()', () => h.entries(), [['host', 'bia'], ['accept', 'text/html']]);
+});

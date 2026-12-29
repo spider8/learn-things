@@ -1,8 +1,8 @@
 // A server-side HTTP/1.1 connection: reads the request, calls the handler, and closes.
 //
 // Already in the stack, ready to use:
-//   RequestParser, from checkpoint 3: push(data), done(), request()
-//   ResponseWriter and defaultHeaders, from checkpoint 4
+//   RequestParser, from HTTP 3 · Whole request: push(data), done(), request()
+//   ResponseWriter and defaultHeaders, from HTTP 4 · Response
 //   type Handler = (req: HTTPRequest, w: ResponseWriter) => void
 //   interface Sink { push(data: string): void; close(): void }   (the outbound ByteStream)
 

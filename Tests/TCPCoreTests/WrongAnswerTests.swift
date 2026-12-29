@@ -85,6 +85,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("router", "compara o destino com o prefixo sem máscara", "(dst ^ r.prefix) >>> (32 - r.length) === 0", "dst - (dst % 2 ** (32 - r.length)) === r.prefix"),
 
     .init("requestline", "aceita método minúsculo", "if (!/^[A-Z]+$/.test(method))", "if (method === '')"),
+    .init("requestline", "aceita método vazio", "/^[A-Z]+$/", "/^[A-Z]*$/"),
     .init("requestline", "aceita HTTP/1.0", "if (version !== 'HTTP/1.1')", "if (!version.startsWith('HTTP/'))"),
     .init("requestline", "não consome o CRLF", "consumed: end + 2 }", "consumed: end }"),
     .init("requestline", "guarda a versão com o prefixo", "version: '1.1' }", "version }"),
@@ -92,6 +93,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("requestline", "aceita alvo vazio", "if (target === '') throw new Error('empty request target');", ""),
 
     .init("headers", "aceita espaço antes dos dois-pontos", "if (!TOKEN.test(name))", "if (name.trim() === '')"),
+    .init("headers", "replace manda o campo para o fim", "this.fields.set(name.toLowerCase(), value);\n  }\n\n  delete", "this.fields.delete(name.toLowerCase());\n    this.fields.set(name.toLowerCase(), value);\n  }\n\n  delete"),
     .init("headers", "get diferencia maiúsculas", "return this.fields.get(name.toLowerCase());", "return this.fields.get(name);"),
     .init("headers", "campo repetido substitui o anterior", "old === undefined ? value : old + ', ' + value", "value"),
     .init("headers", "linha vazia não consome o CRLF", "return { n: 2, done: true };", "return { n: 0, done: true };"),

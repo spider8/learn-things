@@ -73,9 +73,9 @@ O motivo de construir isso sobre o UDP, em vez de mudar o TCP, é prático: o TC
 
 O servidor desta parte é uma versão de estudo. Um servidor de verdade também:
 
-- mantém a conexão aberta para vários pedidos e escolhe quando fechar, que é o checkpoint 7;
+- mantém a conexão aberta para vários pedidos e escolhe quando fechar, que é o exercício HTTP 7 · Conexão persistente;
 - lê corpos em chunked e responde `100 Continue` a quem pede;
-- exige o `Host` e recusa `Content-Length` junto com `Transfer-Encoding`, que o checkpoint 7 também faz;
+- exige o `Host` e recusa `Content-Length` junto com `Transfer-Encoding`, o que a peça do HTTP 7 também faz;
 - recusa CR, LF e NUL no valor de um cabeçalho;
 - limita o tamanho da linha, dos cabeçalhos e do corpo, e o tempo de cada leitura, contra quem manda um byte por minuto para segurar conexões abertas;
 - fala TLS na porta 443, para ninguém no caminho ler ou alterar os bytes, que é o próximo capítulo.

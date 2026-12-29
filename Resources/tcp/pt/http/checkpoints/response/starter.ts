@@ -1,7 +1,7 @@
 // Escreve uma resposta HTTP/1.1 em out: linha de status, cabeçalhos e corpo, nessa ordem.
 //
 // Já existem na pilha, prontos para usar:
-//   Headers, a do checkpoint 2: set(nome, valor) e entries()
+//   Headers, de HTTP 2 · Cabeçalhos: set(nome, valor) e entries()
 //   interface Sink { push(data: string): void; close(): void }   (um ByteStream serve)
 
 class ResponseWriter {

@@ -118,17 +118,17 @@ private struct ChecksumFigure: View {
 
     private var heads: some View {
         columns { label(" ", Theme.secondary) } bits: {
-            label(lang.t("click a bit to flip it", "clique num bit para virá-lo"), Theme.secondary, mono: false).frame(maxWidth: .infinity, alignment: .leading)
+            label(lang.t("click to flip", "clique para virar"), Theme.secondary, mono: false).frame(maxWidth: .infinity, alignment: .leading)
         } value: { label(lang.t("word", "palavra"), Theme.secondary, mono: false) } sum: { label(lang.t("sum", "soma"), Theme.secondary, mono: false) }
     }
 
     private func columns(@ViewBuilder name: () -> some View, @ViewBuilder bits: () -> some View, @ViewBuilder value: () -> some View, @ViewBuilder sum: () -> some View) -> some View {
         let s = scale.figureScale
-        return HStack(spacing: 6) {
+        return HStack(spacing: 4) {
             name().frame(width: 54 * s, alignment: .trailing)
             HStack(spacing: 1) { bits() }.frame(maxWidth: .infinity)
-            value().frame(width: 40 * s, alignment: .trailing)
-            sum().frame(width: 40 * s, alignment: .trailing)
+            value().frame(width: 38 * s, alignment: .trailing)
+            sum().frame(width: 38 * s, alignment: .trailing)
         }
     }
 
@@ -392,11 +392,11 @@ private struct EstimatorFigure: View {
         let sums: (String, String, String) = if current.discarded {
             (out, out, "2 × \(number(current.before))")
         } else if let before, before.smoothed > 0 {
-            ("3/4 × \(number(before.variation)) + 1/4 × |\(number(before.smoothed)) − \(r)|", "7/8 × \(number(before.smoothed)) + 1/8 × \(r)", timeoutSum(current))
+            ("3/4 × \(number(before.variation)) + 1/4\u{A0}×\u{A0}|\u{2060}\(number(before.smoothed))\u{A0}−\u{A0}\(r)|", "7/8 × \(number(before.smoothed)) + 1/8 × \(r)", timeoutSum(current))
         } else {
             ("\(r) ÷ 2", r, timeoutSum(current))
         }
-        return Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
+        return Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 4) {
             sumRow("RTTVAR", sums.0, current.variation, Theme.text)
             sumRow("SRTT", sums.1, current.smoothed, Ink.smoothed)
             sumRow("RTO", sums.2, current.timeout, Ink.timeout)
@@ -408,9 +408,23 @@ private struct EstimatorFigure: View {
     private func sumRow(_ name: String, _ sum: String, _ result: Double, _ tint: Color) -> some View {
         GridRow {
             text(name, tint)
-            text(sum, Theme.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            // A conta da variação quebra com letra grande, e o lugar das duas linhas já fica guardado.
+            ZStack(alignment: .topLeading) {
+                if name == "RTTVAR" { term(Self.longestSum).hidden().accessibilityHidden(true) }
+                term(sum)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             text(number(result), tint).gridColumnAlignment(.trailing)
         }
+    }
+
+    private static let longestSum = "3/4 × 59,06 + 1/4\u{A0}×\u{A0}|\u{2060}61,55\u{A0}−\u{A0}120|"
+
+    private func term(_ sum: String) -> some View {
+        Text(verbatim: sum)
+            .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .medium, design: .monospaced))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func timeoutSum(_ step: RetransmissionTimeout.Step) -> String {

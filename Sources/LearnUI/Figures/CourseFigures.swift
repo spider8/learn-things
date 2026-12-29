@@ -50,6 +50,11 @@ package struct FigureCard: View {
     /// O corpo do texto em volta, já na escala.
     let size: CGFloat
     let margin: CGFloat
+    @Environment(\.textScale) private var scale
+    /// O lugar que o cartão dá ao desenho, a largura que ele pediu, e o teto da letra dele quando pede demais.
+    @State private var room = CGFloat.infinity
+    @State private var drawn: CGFloat = 0
+    @State private var ceiling = CGFloat.infinity
 
     package init(_ drawing: AnyView, caption: String, size: CGFloat, margin: CGFloat = 15) {
         self.drawing = drawing
@@ -62,9 +67,17 @@ package struct FigureCard: View {
         VStack(alignment: .leading, spacing: 10) {
             drawing
                 .environment(\.figureAccent, figures?.course.accessibleColor ?? TokenPalette.identifier)
+                .environment(\.textScale, min(scale, ceiling))
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { drawn = $0; fit() }
                 .padding(margin)
-                // Um desenho mais estreito que o cartão fica no centro dele.
-                .frame(maxWidth: .infinity)
+                // Um desenho mais estreito que o cartão fica no centro dele. Um mais largo não alarga a página,
+                // que perderia as duas pontas do texto inteiro: a letra dele encolhe até caber.
+                .frame(minWidth: 0, maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width - margin * 2 } action: { now in
+                    let grew = now > room
+                    room = now
+                    if grew, ceiling < .infinity { ceiling = .infinity } else { fit() }
+                }
                 .card()
             Text(MarkdownText.attributed(caption, size: max(size * 0.78, 11.5)).highlighting(highlight))
                 .foregroundStyle(Theme.secondary)
@@ -72,5 +85,11 @@ package struct FigureCard: View {
                 .padding(.horizontal, margin)
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// Só com letra grande: em 100% toda figura cabe na coluna mais estreita, e há teste para isso.
+    private func fit() {
+        guard drawn > room + 0.5 else { return }
+        ceiling = max(min(scale, ceiling).figureScale * room / drawn, 1)
     }
 }

@@ -100,6 +100,22 @@ public struct HTTPMessage: Hashable, Sendable {
         }
     }
 
+    /// Quantas linhas o `/stream/<n>` de web manda, por mais que se peça: o mesmo número que está no `net.ts`.
+    static let streamLimit = 50
+
+    /// O que a resposta sozinha não explica: por que web recusou este pedido, ou mandou menos do que ele pedia.
+    public func remark(on response: HTTPMessage, language: AppLanguage) -> String? {
+        if case .longBody(let expected, let got) = problem, response.statusCode == 400 {
+            return language.t("The request's Content-Length says \(expected) and its body has \(Self.count(got, language)), so web refused it.",
+                              "O Content-Length do pedido diz \(expected) e o corpo tem \(Self.count(got, language)), então web o recusou.")
+        }
+        if let lines = startLine.firstMatch(of: #/^\S+ /stream/(\d+) /#), Int(lines.1).map({ $0 > Self.streamLimit }) ?? true, response.statusCode == 200 {
+            return language.t("The application on web sends at most \(Self.streamLimit) lines at this address.",
+                              "A aplicação de web manda no máximo \(Self.streamLimit) linhas neste endereço.")
+        }
+        return nil
+    }
+
     private static func count(_ bytes: Int, _ language: AppLanguage) -> String {
         bytes == 1 ? "1 byte" : "\(bytes) bytes"
     }

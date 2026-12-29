@@ -26,7 +26,7 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   O `go vet .` rodado sozinho não escreve cabeçalho nem `./`. O `Diagnostic.parseGo` recebe
   `vetIsWarning: true` quando a saída inteira é do vet; sem isso, os avisos do Rascunho viravam
   erros e sumiam do filtro.
-- **Índice fora do array (compilação) e índice fora do slice (pânico) se parecem.** O compilador
+- **Índice fora do array (compilação) e índice fora da slice (pânico) se parecem.** O compilador
   diz `invalid argument: index 5 out of bounds [0:3]`; o runtime, `index out of range [3] with
   length 3`. O padrão `out of range [` casava os dois: o da compilação ficou só com
   `out of bounds`.
@@ -42,6 +42,16 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `Diagnostic.snippet(..., counting: .bytes)` do `CodeCore`.
 - **`int(7.9)` não compila.** Converter uma constante com casas para inteiro é erro
   (`truncated`); o exemplo do capítulo usa uma variável.
+
+- **`go build` de outro pacote sai com 0 e grava um arquivo.** Com `package util`, o `-o` recebe uma
+  biblioteca sem permissão de execução, e abri-la dava um `SpawnError` na tela. O `GoRunner.notMain`
+  olha a linha do `package` antes de rodar e usa a frase do `go run` (`is not a main package`). O
+  rustc faz o mesmo com `#![crate_type = "lib"]`, e o `RustRunner` confere se o arquivo é executável.
+- **Cada explicação nova é provocada no `go` real.** O `GlossaryProgramTests` guarda o trecho que causa
+  cada mensagem: quando o Go muda uma frase, é ele que falha, e não o aluno que fica sem explicação.
+- **`cannot use` é também começo de erro de sintaxe.** `if x = 2` dá `cannot use assignment x = 2 as
+  value`, e `if x := 2`, `cannot use x := 2 as value`, com o código do aluno no meio: este só uma
+  expressão regular separa (`definesInCondition`).
 
 ## Exemplos dos capítulos
 
@@ -131,6 +141,12 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **A cópia escondida que reserva a altura precisa do seu próprio `Namespace`.** Com o mesmo do
   desenho visível, o `matchedGeometryEffect` leva as peças para a cópia, e a figura fica vazia.
 
+- **Com precisão, o `%d` desliga o `0`.** `%08.2d` de 12345 completa com espaços, porque num inteiro o
+  `.2` é o mínimo de algarismos. O `VerbSketch` não põe casas num inteiro.
+- **A legenda sai do modelo, e não do último botão.** "Só esse parou" aparecia para o registro, que
+  segue rodando, e o RWMutex descrevia esperas que com 1 ms não existem. `ContextSketch.story` e
+  `LockQueueSketch.story` dizem o que houve, e o teste confere cada história contra o desenho.
+
 ## Corretor
 
 - **Pacote `main` sem `func main` compila no `go test`.** Os arquivos dos exercícios de escrever
@@ -181,6 +197,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `race` pega o total compartilhado; o que é correto de outro jeito (`atomic`, `sync.Map`) só o
   texto do código mostra. "Sem criar outra slice" se mede com `testing.AllocsPerRun` e uma slice
   grande: uma pequena fica na pilha e conta zero.
+- **"Não divide o array" se testa em cada posição.** O `remover` só conferia o último índice, e
+  `nomes[1:]` no primeiro passava. O teste muda a devolvida inteira depois de tirar cada um.
 - **Deadlock é `fatal error`, não `panic`.** O corretor guarda os dois como pânico
   (`RunOutcome.Panic.fatal` diz qual), então `should_panic` e `"panics": true` cobrem o
   deadlock.

@@ -19,6 +19,7 @@ struct HTTPClientView: View {
                 ScreenHeader(
                     title: app.t("HTTP Client", "Cliente HTTP"),
                     subtitle: app.lab.summary(of: http.scenario),
+                    reserving: NetworkLab.Scenario.http.map(app.lab.summary),
                     stacksBelow: 700
                 ) { PiecesSwitch() }
                 RequestBar()
@@ -370,6 +371,9 @@ private struct ResponseCard: View {
                 .font(.callout)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            }
+            if let remark = exchange.request.remark(on: response, language: app.language) {
+                Text(remark).font(.callout).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
             }
             bodyView(response)
             if !response.trailers.isEmpty {

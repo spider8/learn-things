@@ -29,7 +29,7 @@ Para um `POST` que não pode acontecer duas vezes, como um pagamento, as APIs pe
 
 Depois da linha de pedido vem uma linha por campo. O nome é um *token*: letras, dígitos e alguns símbolos, sem espaço. O valor vai depois dos dois-pontos, e o espaço em volta dele não conta. Nomes não diferenciam maiúsculas, e um campo repetido equivale a uma lista separada por vírgulas. A exceção conhecida é o `Set-Cookie`, das respostas, que não pode ser juntado: o valor dele já tem vírgula, na data de `Expires=Wed, 09 Jun 2027 10:18:14 GMT`.
 
-Um campo é obrigatório no HTTP/1.1: o `Host`. Com ele, um servidor num único IP atende vários sites, porque sabe qual foi pedido. A RFC 9112 manda responder 400 a um pedido HTTP/1.1 sem `Host`; o servidor do checkpoint 6 deixa essa regra de fora, para os testes ficarem curtos, e a conexão do checkpoint 7 a cobra.
+Um campo é obrigatório no HTTP/1.1: o `Host`. Com ele, um servidor num único IP atende vários sites, porque sabe qual foi pedido. A RFC 9112 manda responder 400 a um pedido HTTP/1.1 sem `Host`; o servidor do HTTP 6 deixa essa regra de fora, para os testes ficarem curtos, e a conexão do HTTP 7 a cobra.
 
 Alguns campos que aparecem em quase todo pedido:
 
@@ -69,4 +69,4 @@ Não há uma quarta opção. Ao contrário de uma resposta, um pedido não pode 
 Onde o corpo acaba: ligue os cabeçalhos e siga a decisão. Só uma resposta pode acabar quando a conexão fecha.
 ```
 
-A ordem importa. Quem olhasse primeiro o `Content-Length` leria 29 bytes onde a regra manda parar no quinto, que é a discordância da seção anterior. O nosso `RequestParser` implementa os dois últimos casos; um `POST` em chunked é raro vindo de um navegador, e a conexão do checkpoint 7 o recusa.
+A ordem importa. Quem olhasse primeiro o `Content-Length` leria 29 bytes onde a regra manda parar no quinto, que é a discordância da seção anterior. O nosso `RequestParser` implementa os dois últimos casos; um `POST` em chunked é raro vindo de um navegador, e a conexão do HTTP 7 o recusa.

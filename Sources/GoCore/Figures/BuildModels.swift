@@ -27,8 +27,7 @@ package enum BuildPipeline: CaseIterable, Sendable {
     package var line: Int? {
         switch self {
         case .right: nil
-        case .brace: 5
-        case .unused: 6
+        case .brace, .unused: 6
         case .extraImport: 5
         }
     }

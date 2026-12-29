@@ -168,7 +168,7 @@ fmt.Println(Factorial(4), Factorial(10))
 There isn't a single `n`. Each call gets its own space on the stack, with its own copy of the parameter, and stays stopped at the multiplication until the next call returns a number. In `Factorial(4)` there are, at one point, four `n`s at the same time, and no multiplication happens before the base case answers:
 
 ```figure call-stack
-Each call has its own `n` and waits for the one above. Step through and watch the results come down.
+Each call has its own `n` and waits for the one above. The stack grows upwards: step through and watch the results come down.
 ```
 
 The cost is in those spaces: memory grows with the depth, while a loop that does the same calculation uses a single `n`. Go's stack starts with a few kilobytes and grows when it needs to, so a million nested calls work. The ceiling is 1 GB. Without a base case, or with a step that doesn't make the problem smaller, the function gets there in a few seconds, and the program dies with `goroutine stack exceeds 1000000000-byte limit` and `fatal error: stack overflow`. Nothing in the program can catch that fall.
@@ -310,7 +310,7 @@ fmt.Println(other(), next())
 
 `Counter` has already returned when `next()` is called, and even so `n` keeps existing and changing from one call to the next. Each call to `Counter` creates a new `n`, and that is why `other` starts from zero without touching the one in `next`.
 
-Since that `n` has to outlive the end of `Counter`, the compiler doesn't keep it on the stack, which is torn down when the function returns, but on the heap, the memory area the garbage collector manages. The variable `next` holds the address of a pair, the function's code and the address of `n`; the drawing takes a shortcut and connects the two directly:
+Since that `n` has to outlive the end of `Counter`, the compiler doesn't keep it on the stack, which is torn down when the function returns, but on the heap, the memory area the garbage collector manages. The variable `next` holds the address of a pair, the function's code and the address of `n`; the drawing takes a shortcut and connects the two directly. Here `main` is at the top and the newest call goes in below it, the other way around from the `Factorial` stack:
 
 ```figure closure-variable
 `n` stays alive after `Counter` ends, because the closure points to it.

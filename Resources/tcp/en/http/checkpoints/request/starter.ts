@@ -1,8 +1,8 @@
 // Assembles a whole HTTP/1.1 request from pieces of any size.
 //
 // Already in the stack, ready to use:
-//   parseRequestLine(data), from checkpoint 1: { line, consumed }
-//   Headers, from checkpoint 2: parse(data) returns { n, done }; get, set, entries
+//   parseRequestLine(data), from HTTP 1 · Request line: { line, consumed }
+//   Headers, from HTTP 2 · Headers: parse(data) returns { n, done }; get, set, entries
 //   interface HTTPRequest { method; target; version; headers: Headers; body: string }
 
 class RequestParser {

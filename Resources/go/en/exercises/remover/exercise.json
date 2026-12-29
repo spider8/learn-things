@@ -2,7 +2,7 @@
   "title": "Out of the middle",
   "concept": "removing an element without touching the caller's slice",
   "kind": "write",
-  "summary": "Implement `RemoveAt`, which returns a slice without the element at position `i`, with the others in the same order. The slice it receives has to stay as it was. The index is always valid.",
+  "summary": "Implement `RemoveAt`, which returns a slice without the element at position `i`, with the others in the same order. The slice it receives has to stay as it was, even if someone changes the returned one later. The index is always valid.",
   "hints": [
     "`slices.Delete` and `append(names[:i], names[i+1:]...)` change the array they receive.",
     "Make a copy first, and remove from the copy.",

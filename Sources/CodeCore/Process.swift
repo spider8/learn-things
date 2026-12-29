@@ -39,7 +39,8 @@ public struct ProcessResult: Sendable, Hashable {
 /// sem fim dentro de um pipeline, não fica rodando depois que a rodada termina. O grupo só não
 /// basta: com `set -m`, o bash põe cada comando em segundo plano num grupo dele.
 public enum ProcessRunner {
-    public enum SpawnError: Error, CustomStringConvertible {
+    /// `LocalizedError` para o `localizedDescription` dizer o motivo, e não o nome deste tipo.
+    public enum SpawnError: LocalizedError, CustomStringConvertible {
         case failed(Int32)
 
         public var description: String {
@@ -47,6 +48,8 @@ public enum ProcessRunner {
             case .failed(let code): String(cString: strerror(code))
             }
         }
+
+        public var errorDescription: String? { description }
     }
 
     /// Sem `environment`, o processo herda o ambiente do app.

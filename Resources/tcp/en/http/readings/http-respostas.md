@@ -76,7 +76,7 @@ An idle connection takes up memory, and the server will not wait forever: by def
 
 One race remains. The server decides to close the idle connection at the same moment the client sends a request on it, and the two cross on the way. The client sees the connection drop with no response and does not know whether the request was read. It is the case from the previous chapter: the client repeats on its own what is idempotent, on a new connection, and does not repeat a `POST`.
 
-Checkpoint 7 is this connection. The hard part is telling the requests apart: what is left after one is the start of the next.
+The exercise HTTP 7 · Persistent connection is this connection. The hard part is telling the requests apart: what is left after one is the start of the next.
 
 ## Try it
 

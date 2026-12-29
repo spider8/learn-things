@@ -160,7 +160,7 @@ final class ExerciseSession {
         if let errors = compileErrors { return app.spec.summary(ofRejected: errors)(app.language) }
         if let violations {
             func words(_ list: [Exercise.Violation]) -> String {
-                Set(list.map(\.word)).sorted().map(\.ruleMarkdown).joined(separator: t(" and ", " e "))
+                app.language.list(Set(list.map(\.word)).sorted().map(\.ruleMarkdown))
             }
             let used = violations.filter { $0.line != nil }
             return used.isEmpty
@@ -170,7 +170,8 @@ final class ExerciseSession {
         }
         if failure != nil { return t("The tests did not run.", "Os testes não rodaram.") }
         if allPassed {
-            return total == 1 ? t("The test passed.", "O teste passou.") : t("All \(total) tests passed.", "Todos os \(total) testes passaram.")
+            return total == 1 ? t("The test passed.", "O teste passou.")
+                : total == 2 ? t("Both tests passed.", "Os dois testes passaram.") : t("All \(total) tests passed.", "Os \(total) testes passaram.")
         }
         if total == 1 { return t("The test failed.", "O teste falhou.") }
         return app.language.tests(passedCount, of: total) + t(" passed.", " passaram.")

@@ -76,7 +76,7 @@ Uma conexão parada ocupa memória, e o servidor não espera para sempre: por pa
 
 Sobra uma corrida. O servidor decide fechar a conexão parada no mesmo instante em que o cliente manda um pedido por ela, e os dois se cruzam no caminho. O cliente vê a conexão cair sem resposta e não sabe se o pedido foi lido. É o caso do capítulo anterior: ele repete sozinho o que é idempotente, numa conexão nova, e não repete um `POST`.
 
-O checkpoint 7 é essa conexão. A dificuldade está em separar os pedidos: o que sobra depois de um é o começo do próximo.
+O exercício HTTP 7 · Conexão persistente é essa conexão. A dificuldade está em separar os pedidos: o que sobra depois de um é o começo do próximo.
 
 ## Para ver
 

@@ -55,7 +55,7 @@ fmt.Printf("%-8s|%6.2f\n", "pão", 0.75)
 fmt.Printf("%03d\n", 7) // zeros à esquerda
 ```
 
-A largura conta runas, e é um mínimo: um valor maior que ela sai inteiro. O número depois do ponto muda de sentido com o verbo. No `%f`, ele diz quantas casas decimais; no `%s`, quantas runas saem no máximo, e aí ele corta.
+A largura conta runas, e é um mínimo: um valor maior que ela sai inteiro. O número depois do ponto muda de sentido com o verbo. No `%f`, ele diz quantas casas decimais; no `%s`, quantas runas saem no máximo, e aí ele corta. No `%d`, é o mínimo de algarismos: `%.3d` escreve o 7 como `007`, e nesse caso o `0` da largura deixa de valer. Por isso a figura o desliga para o inteiro.
 
 ```figure verb-anatomy
 Mude cada parte do verbo e veja o texto que sai.

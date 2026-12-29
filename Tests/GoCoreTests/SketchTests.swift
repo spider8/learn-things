@@ -291,6 +291,22 @@ import Testing
         for inside in 1...10 {
             #expect(LockQueueSketch(.readWrite, inside: inside).end <= LockQueueSketch(.mutex, inside: inside).end)
         }
+        // A legenda sai do que aconteceu na fila, e não da trava escolhida.
+        for lock in LockQueueSketch.Lock.allCases {
+            for inside in 1...10 {
+                let queue = LockQueueSketch(lock, inside: inside)
+                let within = queue.rows.map { $0.last! }
+                let together = (0..<4).filter { within[$0].end > within[$0 + 1].start }
+                switch queue.story {
+                case .nobodyMeets: #expect(queue.waited == 0 && together.isEmpty)
+                case .oneAtATime: #expect(queue.waited > 0 && together.isEmpty)
+                case .readersTogether:
+                    #expect(together == [0, 3])
+                    #expect(within[2].start == within[1].end && within[3].start == within[2].end && within[4].start == within[2].end)
+                }
+            }
+        }
+        #expect(LockQueueSketch(.mutex, inside: 1).rows == LockQueueSketch(.readWrite, inside: 1).rows)
         let output = try go(["run", "."], ["main.go": """
         package main
 
@@ -438,6 +454,38 @@ import Testing
         }
         #expect(real == sketched)
         #expect(ContextSketch.deadline(.query) == 20 && ContextSketch.deadline(.cache) == 5)
+    }
+
+    /// Cada legenda da árvore só aparece quando o que ela afirma está no desenho: todos os pares de
+    /// cancelamentos, em todos os instantes.
+    @Test func contextStoriesAreTrue() {
+        let nodes = ContextSketch.Node.allCases, times = [0, 3, 4, 5, 6, 19, 20, 25]
+        var told: Set<ContextSketch.Story> = []
+        for first in nodes { for second in nodes { for a in times { for b in times where b >= a {
+            var tree = ContextSketch()
+            tree.cancel(first, at: a)
+            tree.cancel(second, at: b)
+            for now in b...ContextSketch.end {
+                let story = tree.story(at: now), stopped = { (node: ContextSketch.Node) in tree.reason(node, at: now) }
+                told.insert(story)
+                let request = stopped(.request)
+                switch story {
+                case .nothingYet: #expect(nodes.allSatisfy { stopped($0) == nil })
+                case .requestDeadline: #expect(request == .deadline && nodes.dropFirst().allSatisfy { stopped($0) != nil })
+                case .requestCanceled: #expect(request == .canceled && nodes.dropFirst().allSatisfy { stopped($0) != nil })
+                case .cacheDeadline: #expect(request == nil && stopped(.cache) == .deadline)
+                case .databaseCanceled(let tookQuery):
+                    #expect(request == nil && stopped(.database) == .canceled && stopped(.query) == .canceled)
+                    #expect(tookQuery == !(tree.canceledAt[.query] != nil && first == .query), "\(first) \(a) \(second) \(b)")
+                case .logTold: #expect(request == nil && stopped(.log) == .canceled && !ContextSketch.listens(.log))
+                case .leafCanceled(let node):
+                    #expect(request == nil && stopped(node) == .canceled && ContextSketch.listens(node))
+                    #expect(!nodes.contains { ContextSketch.parent($0) == node })
+                }
+            }
+        } } } }
+        #expect(told == [.nothingYet, .cacheDeadline, .requestDeadline, .requestCanceled, .databaseCanceled(tookQuery: true),
+                         .databaseCanceled(tookQuery: false), .logTold, .leafCanceled(.query), .leafCanceled(.cache)])
     }
 
     // MARK: Mapas

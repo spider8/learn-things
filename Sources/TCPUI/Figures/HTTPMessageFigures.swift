@@ -297,7 +297,7 @@ private struct BodyLengthFigure: View {
                     Text(answer.map { $0 ? lang.t("yes", "sim") : lang.t("no", "não") } ?? "–")
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold))
                         .foregroundStyle(answer == nil ? Theme.tertiary : answer == true ? Theme.pass : Theme.secondary)
-                        .frame(width: 32 * scale.figureScale, alignment: .trailing)
+                        .frame(width: 27 * scale.figureScale, alignment: .trailing)
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
@@ -321,9 +321,18 @@ private struct BodyLengthFigure: View {
     private func text(_ verdict: BodyLength.Verdict) -> String {
         switch verdict {
         case .noBody: lang.t("**No body.** The message ends at the empty line.", "**Sem corpo.** A mensagem acaba na linha vazia.")
-        case .untilZeroChunk: lang.t("**Up to the zero-size chunk.** `Content-Length`, if any, is ignored.", "**Até o pedaço de tamanho zero.** O `Content-Length`, se houver, é ignorado.")
+        case .untilZeroChunk:
+            // Num pedido, os dois campos juntos dão `refuse`, então só uma resposta chega aqui com os dois.
+            if message.length == .none {
+                lang.t("**Up to the zero-size chunk.** It says the body is over.", "**Até o pedaço de tamanho zero.** Ele diz que o corpo acabou.")
+            } else {
+                lang.t("**Up to the zero-size chunk.** In a response, the `Content-Length` is ignored.", "**Até o pedaço de tamanho zero.** Numa resposta, o `Content-Length` é ignorado.")
+            }
         case .bytes(let count): lang.t("**Exactly \(lang.many(count, "byte", "bytes", "byte", "bytes")).**", "**Exatamente \(lang.many(count, "byte", "bytes", "byte", "bytes")).**")
         case .untilClose: lang.t("**Until the connection closes.** Only a response can end this way.", "**Até a conexão fechar.** Só uma resposta pode acabar assim.")
+        case .refuse where message.chunked:
+            lang.t("**400, and close.** A request with both fields is an error: each program could stop at a different byte.",
+                   "**400, e fecha.** Um pedido com os dois campos é um erro: cada programa poderia parar num byte diferente.")
         case .refuse: lang.t("**400, and close.** Nobody knows where the next request starts.", "**400, e fecha.** Ninguém sabe onde começa o próximo pedido.")
         case .broken: lang.t("**The client throws the response away** and closes.", "**O cliente joga a resposta fora** e fecha.")
         }

@@ -110,7 +110,6 @@ private struct ContextTreeFigure: View {
     @State private var tree = ContextSketch()
     @State private var now = 0
     @State private var running = false
-    @State private var last: Node?
 
     /// O centro de cada caixa, em frações da largura e em andares.
     private static let places: [Node: (x: CGFloat, floor: CGFloat)] = [
@@ -151,7 +150,7 @@ private struct ContextTreeFigure: View {
                     .accessibilityLabel(lang.t("Start over", "Recomeçar"))
             }
             .controlSize(.small)
-            FigureNote(note, reserving: notes, lines: .center).frame(maxWidth: 560)
+            FigureNote(note(tree.story(at: now)), reserving: notes, lines: .center).frame(maxWidth: 560)
         }
         .animation(still ? nil : .smooth(duration: 0.4), value: Node.allCases.map { tree.reason($0, at: now) })
         .task(id: running) {
@@ -235,29 +234,36 @@ private struct ContextTreeFigure: View {
     private func cancel(_ node: Node) {
         guard node != .background, tree.reason(node, at: now) == nil else { return }
         tree.cancel(node, at: now)
-        last = node
     }
 
     private func restart() {
         running = false
         tree = ContextSketch()
         now = 0
-        last = nil
-    }
-
-    private var note: String {
-        // O pedido parado explica todos os de baixo, seja quem for o último clicado.
-        if let reason = tree.reason(.request, at: now) { return notes[reason == .deadline ? 2 : 3] }
-        if let last, tree.reason(last, at: now) == .canceled { return notes[last == .database ? 4 : 5] }
-        return tree.reason(.cache, at: now) == .deadline ? notes[1] : notes[0]
     }
 
     private var notes: [String] {
-        [lang.t("Click a context to cancel it, or let the clock run and see the deadlines arrive.", "Clique num contexto para cancelá-lo, ou solte o relógio e veja os prazos vencerem."),
-         lang.t("The 0.5 s of `cache` are up. Only it stopped: the request and its siblings go on.", "Venceram os 0,5 s do `cache`. Só ele parou: o pedido e os irmãos seguem."),
-         lang.t("The 2 s of the request are up, and everything below stops. `database` had asked for 10 s: a child never gets more time than its parent.", "Venceram os 2 s do pedido, e tudo abaixo para. O `banco` tinha pedido 10 s: um filho nunca tem mais tempo que o pai."),
-         lang.t("Canceling the request reaches everyone below at once. `log` was told too, but it never looks at `Done`, and keeps running.", "Cancelar o pedido alcança todos os de baixo de uma vez. O `registro` também foi avisado, mas nunca olha o `Done`, e segue rodando."),
-         lang.t("`database` stopped and took `query` with it. The request, above, didn't even notice.", "O `banco` parou e levou a `consulta` junto. O pedido, acima, nem percebeu."),
-         lang.t("Only that one stopped: the ones above and beside it go on.", "Só esse parou: os de cima e os do lado seguem.")]
+        [.nothingYet, .cacheDeadline, .requestDeadline, .requestCanceled, .databaseCanceled(tookQuery: true), .databaseCanceled(tookQuery: false), .logTold, .leafCanceled(.query)].map(note)
+    }
+
+    private func note(_ story: ContextSketch.Story) -> String {
+        switch story {
+        case .nothingYet:
+            lang.t("Click a context to cancel it, or let the clock run and see the deadlines arrive.", "Clique num contexto para cancelá-lo, ou solte o relógio e veja os prazos vencerem.")
+        case .cacheDeadline:
+            lang.t("The 0.5 s of `cache` are up, and it stops. Its deadline doesn't touch the request or its siblings.", "Venceram os 0,5 s do `cache`, e ele para. O prazo dele não mexe no pedido nem nos irmãos.")
+        case .requestDeadline:
+            lang.t("The 2 s of the request are up, and everyone below is told. `database` had asked for 10 s: a child never gets more time than its parent.", "Venceram os 2 s do pedido, e todos os de baixo são avisados. O `banco` tinha pedido 10 s: um filho nunca tem mais tempo que o pai.")
+        case .requestCanceled:
+            lang.t("Canceling the request reaches everyone below at once. `log` was told too, but it never looks at `Done`, and keeps running.", "Cancelar o pedido alcança todos os de baixo de uma vez. O `registro` também foi avisado, mas nunca olha o `Done`, e segue rodando.")
+        case .databaseCanceled(tookQuery: true):
+            lang.t("`database` stopped and took `query` with it. The request, above, didn't even notice.", "O `banco` parou e levou a `consulta` junto. O pedido, acima, nem percebeu.")
+        case .databaseCanceled(tookQuery: false):
+            lang.t("`database` stopped. `query`, below it, had already stopped, and the request, above, didn't even notice.", "O `banco` parou. A `consulta`, embaixo dele, já tinha parado, e o pedido, acima, nem percebeu.")
+        case .logTold:
+            lang.t("`log` was told and keeps running: its goroutine never looks at `Done`. Canceling is a notice, and whoever receives it has to stop on its own.", "O `registro` foi avisado e segue rodando: a goroutine dele nunca olha o `Done`. Cancelar é um aviso, e quem o recebe é que tem de parar.")
+        case .leafCanceled(let node):
+            lang.t("`\(name(node))` stopped, and nobody else because of it: canceling goes down the tree, never up or sideways.", "\(node == .query ? "A" : "O") `\(name(node))` parou, e mais ninguém por causa disso: o cancelamento desce pela árvore, e nunca sobe nem vai para o lado.")
+        }
     }
 }

@@ -120,7 +120,7 @@ extension PlaygroundSpec {
                     - No input: `os.Stdin` is empty.
                     - The program is stopped after \(limit) s.
                     """, """
-                    - Compilado com `go build`, como num `go run`: índice fora do slice e ponteiro `nil` viram pânico.
+                    - Compilado com `go build`, como num `go run`: índice fora da slice e ponteiro `nil` viram pânico.
                     - O `go vet` roda junto; o que ele aponta aparece como aviso, e o programa roda assim mesmo.
                     - Para procurar corridas de dados, ponha `// go run -race` na primeira linha: o programa passa a rodar com o detector.
                     - Só a biblioteca padrão: sem internet, nada de `go get`.

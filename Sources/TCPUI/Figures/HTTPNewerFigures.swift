@@ -263,6 +263,10 @@ private struct HeadOfLineFigure: View {
         let run = HeadOfLine(lost: lost, step: step)
         let tcp = run.tcp.count { $0 == .held }, quic = run.quic.count { $0 == .held }
         if tcp == 0 { return lang.t("Packet \(step) arrives, and both deliver it.", "O pacote \(step) chega, e os dois o entregam.") }
+        if quic == 0 {
+            return lang.t("Packet \(step) arrives. TCP is holding \(tcp), because packet \(lost + 1) comes before them; QUIC is holding nothing.",
+                          "O pacote \(step) chega. O TCP segura \(tcp), porque o pacote \(lost + 1) vem antes; o QUIC não segura nada.")
+        }
         return lang.t("Packet \(step) arrives. TCP is holding \(tcp), because packet \(lost + 1) comes before them; QUIC is holding \(quic), only what belongs to the \(stream).",
                       "O pacote \(step) chega. O TCP segura \(tcp), porque o pacote \(lost + 1) vem antes; o QUIC segura \(quic), só o que é de \(stream).")
     }

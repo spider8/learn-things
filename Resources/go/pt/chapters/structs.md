@@ -201,7 +201,7 @@ cafe.Reajusta(10)
 fmt.Println("depois:", cafe.Preco)
 ```
 
-No meio da chamada, há duas structs na memória, cada uma no seu quadro da pilha:
+No meio da chamada, há duas structs na memória, cada uma no seu quadro da pilha, o de quem chamou em cima e o do método embaixo:
 
 ```figure receiver-copy
 O método trabalha numa cópia, que some quando ele termina.

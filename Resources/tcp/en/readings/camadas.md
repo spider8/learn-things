@@ -1,5 +1,9 @@
 ## A letter in three envelopes
 
+Three machines on this course's network matter for now. **ana** is the client, **web** is the server, and **r1** is the router between them. ana and r1 share a local network, the `lan`; r1 and web are joined by another link, the `wan`. That is why r1 has a network card on each side: `eth0` on the lan and `eth1` on the wan. It is ana's **gateway**, the machine ana hands anything bound outside the lan.
+
+Three abbreviations appear before they are explained in depth. An **IP** address says where a machine is on the internet, and it holds from end to end. A **MAC** is the address of a network card, and it only works within one link. The **TTL** is a counter that every router lowers, so that a lost datagram does not circulate forever.
+
 In the Handshake scenario, the program on ana writes 24 bytes to web. Those bytes do not travel alone. Each layer of the stack wraps what it received from above in its own envelope, writes down what it needs to know on the outside, and hands it to the layer below. On the other side, each layer opens its envelope and passes the contents upward.
 
 ```figure layer-envelopes

@@ -26,7 +26,7 @@ Underneath, every line ends with two bytes, CR and LF (`\r\n`), and an empty lin
 
 HTTP knows nothing about packets, losses, or routes. It assumes a channel that delivers bytes in order, without gaps, in both directions, and that channel is TCP. In the pocket network, ana's request becomes segments in the `TCPSender`, crosses r1, is put back together by web's `Reassembler`, and only then reaches the HTTP parser. The response takes the same path back.
 
-This split is the reason a stack exists. Whoever writes the HTTP server does not have to think about retransmission, and whoever writes TCP does not have to know the bytes are a page. In checkpoint 6 you connect the two halves: `HTTPConnection` reads from the `ByteStream` that TCP filled and writes to the one TCP will drain.
+This split is the reason a stack exists. Whoever writes the HTTP server does not have to think about retransmission, and whoever writes TCP does not have to know the bytes are a page. In HTTP 6 · Server you connect the two halves: `HTTPConnection` reads from the `ByteStream` that TCP filled and writes to the one TCP will drain.
 
 ## From 0.9 to 3
 
