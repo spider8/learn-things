@@ -9,8 +9,8 @@ struct LRDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
-    @State private var source = "1 + 2 * 3"
-    @State private var step = 0
+    @State var source = "1 + 2 * 3"
+    @State var step = 0
     /// O tamanho da maior floresta do rastro de cada entrada, medido uma vez.
     @State private var forests = BoundedCache<String, CGSize>(capacity: 8)
 
@@ -58,6 +58,7 @@ struct LRDemo: View {
                     .frame(minHeight: 40 * scale, alignment: .topLeading)
                 }
             }
+            pathPanel(current, after: trace.steps.indices.contains(step + 1) ? trace.steps[step + 1] : nil)
             let trees = treesPanel(current, forest: forest)
             let items = itemsPanel(lr, state: current.state)
             let tables = tablesPanel(lr, step: current)
@@ -90,6 +91,31 @@ struct LRDemo: View {
     /// A largura do painel das tabelas e a menor do painel dos itens, no tamanho de sempre.
     private static let tablesWidth: CGFloat = 410
     private static let itemsWidth: CGFloat = 170
+
+    /// A pilha é um caminho no autômato: o shift anda uma aresta, o reduce volta tantas quantos símbolos tem a
+    /// regra e anda uma pelo não-terminal.
+    private func pathPanel(_ current: LRStep, after: LRStep?) -> some View {
+        let path = current.stack.map(\.state)
+        let reduces = current.type == .reduce && after != nil
+        let base = max((after?.stack.count ?? 0) - 2, 0)
+        let undone = reduces ? Array(path.dropFirst(base)) : []
+        let note = if reduces, let top = after?.stack.last {
+            app.t(
+                "dotted: \(undone.count - 1) back to \(path[base]); then \(top.sym ?? "") leads to \(top.state)",
+                "pontilhado: \(undone.count - 1) para trás, até o \(path[base]); depois, \(top.sym ?? "") leva ao \(top.state)"
+            )
+        } else {
+            app.t("the stack is the lit path", "a pilha é o caminho aceso")
+        }
+        return DemoPanel {
+            PanelLabel(app.t("Path in the automaton", "Caminho no autômato"), note: note)
+            ExpressionAutomaton(
+                ExpressionAutomaton.table.automaton, edges: ExpressionAutomaton.table.automaton.edges, path: path, undone: undone,
+                active: path.last, numbersOnly: true
+            )
+            .motionSafeAnimation(.smooth(duration: 0.4), value: step)
+        }
+    }
 
     private func treesPanel(_ current: LRStep, forest: CGSize) -> some View {
         DemoPanel {

@@ -212,7 +212,7 @@ public struct GuideTree: Decodable, Sendable, Hashable, Identifiable {
     public let kind: String
     public let tag: String?
     public let badge: Int?
-    /// Marca visual do original: is-ghost, is-dim, is-hidden.
+    /// Marca visual do original: is-ghost, is-dim.
     public let cls: String?
     public let children: [GuideTree]
 

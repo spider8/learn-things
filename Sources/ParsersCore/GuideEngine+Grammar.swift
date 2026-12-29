@@ -8,19 +8,6 @@ public struct SyntaxTreePair: Decodable, Sendable {
     public let ast: GuideTree
 }
 
-/// Um símbolo de uma forma sentencial. `target` marca o que a linha seguinte substitui.
-public struct DerivationSymbol: Decodable, Sendable, Hashable {
-    public let label: String
-    public let kind: String
-    public let target: Bool
-}
-
-public struct Derivations: Decodable, Sendable {
-    public typealias Line = [DerivationSymbol]
-    public let left: [Line]
-    public let right: [Line]
-}
-
 /// Uma das leituras de um texto ambíguo `a o1 b o2 c`.
 public struct AmbiguousReading: Decodable, Sendable {
     /// O texto com os parênteses que essa leitura põe.
@@ -30,24 +17,10 @@ public struct AmbiguousReading: Decodable, Sendable {
     public let value: String
 }
 
-/// A árvore de 1 + 2 * 3 numerada nas duas ordens em que um parser pode criar os nós.
-public struct BuildOrderTrees: Decodable, Sendable {
-    public let topDown: GuideTree
-    public let bottomUp: GuideTree
-    public let total: Int
-}
-
 extension GuideEngine {
     public func syntaxTrees(_ source: String) throws -> SyntaxTreePair {
         define(Self.grammarBridge)
         return try evaluate("__syntaxTrees(\(Self.literal(source)))")
-    }
-
-    /// As derivações mais à esquerda e mais à direita, tiradas da árvore que o parser SLR monta.
-    public func derivations(of source: String) throws -> Derivations {
-        define(Self.slrBridge)
-        define(Self.grammarBridge)
-        return try evaluate("__derivations(\(Self.literal(source)))")
     }
 
     /// As duas leituras de `a o1 b o2 c`: agrupando à esquerda e agrupando à direita.
@@ -63,12 +36,7 @@ extension GuideEngine {
         return try evaluate("__journeyTree(Engine.getLang())")
     }
 
-    public func buildOrderTrees() throws -> BuildOrderTrees {
-        define(Self.grammarBridge)
-        return try evaluate("__orderTrees")
-    }
-
-    // As árvores fixas são criadas uma vez só, para manterem os mesmos ids entre chamadas.
+    // A árvore fixa é criada uma vez só, para manter os mesmos ids entre chamadas.
     private static let grammarBridge = """
     const __journeyTrees = {};
     function __journeyTree(lang) {
@@ -87,36 +55,6 @@ extension GuideEngine {
       __journeyTrees[key] = tree;
       return tree;
     }
-    const __orderTrees = (() => {
-      const mk = () => {
-        const leaf = (t, kind) => ({ label: t, kind });
-        const F = (v) => ({ label: 'F', kind: 'nt', children: [leaf(v, 'num')] });
-        return {
-          label: 'E', kind: 'nt', children: [
-            { label: 'T', kind: 'nt', children: [F('1')] },
-            leaf('+', 'op'),
-            { label: 'E', kind: 'nt', children: [{ label: 'T', kind: 'nt', children: [F('2'), leaf('*', 'op'), { label: 'T', kind: 'nt', children: [F('3')] }] }] },
-          ],
-        };
-      };
-      const number = (root, pre) => {
-        let k = 0;
-        (function walk(n) {
-          if (pre) n.badge = ++k;
-          (n.children || []).forEach(walk);
-          if (!pre) n.badge = ++k;
-        })(root);
-        return k;
-      };
-      const topDown = mk(), bottomUp = mk();
-      const total = number(topDown, true);
-      number(bottomUp, false);
-      return { topDown, bottomUp, total };
-    })();
-    function __derivations(src) {
-      const tree = Engine.lrTrace(Engine.lex(src), __slr).tree;
-      return { left: Engine.derivation(tree, 'left'), right: Engine.derivation(tree, 'right') };
-    }
     function __syntaxTrees(src) {
       const toks = Engine.lex(src);
       return { cst: Engine.cst(toks), ast: Engine.astToTree(Engine.pratt(toks)) };
@@ -131,16 +69,4 @@ extension GuideEngine {
       ];
     }
     """
-}
-
-extension GuideTree {
-    /// A mesma árvore com os nós de número maior que `step` apagados, como o diagrama de ordem
-    /// de construção faz enquanto reproduz.
-    public func revealed(upTo step: Int) -> GuideTree {
-        GuideTree(
-            id: id, label: label, kind: kind, tag: tag, badge: badge,
-            cls: (badge ?? 0) > step ? "is-hidden" : cls,
-            children: children.map { $0.revealed(upTo: step) }
-        )
-    }
 }

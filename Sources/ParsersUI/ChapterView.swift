@@ -97,7 +97,7 @@ struct ChapterBlockView: View {
             content.frame(maxWidth: Theme.measure * scale, alignment: .leading)
         case .glossary, .prosCons, .columns, .facts:
             content.frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
-        case .code, .table, .grammarPair:
+        case .code, .table:
             content.wideBlock(minimum: Theme.wideWidth * scale)
         case .figure, .demo:
             content
@@ -146,8 +146,6 @@ struct ChapterBlockView: View {
             GuideTableView(table: table)
         case .columns(let columns):
             ColumnsView(columns: columns)
-        case .grammarPair(let pair):
-            GrammarPairView(pair: pair)
         case .refs(let refs):
             ReferencesView(refs: refs)
         case .figure(let figure):
@@ -533,7 +531,7 @@ private struct TableCell: View {
             if let tone = cell.tone {
                 Circle().fill(color(tone)).frame(width: 6, height: 6).offset(y: -1)
             }
-            if cell.header {
+            if cell.header, !cell.html.contains("<code>") {
                 Text(RichText.plain(cell.html))
                     .font(Theme.scaled(13, scale: scale, weight: .semibold))
                     .foregroundStyle(Theme.text)
@@ -586,39 +584,6 @@ private struct ColumnsView: View {
         .fixedSize(horizontal: false, vertical: true)
         .overlay(alignment: .top) { Divider().overlay(Theme.hairline) }
         .overlay(alignment: .bottom) { Divider().overlay(Theme.hairline) }
-    }
-}
-
-private struct GrammarPairView: View {
-    @Environment(\.textScale) private var scale
-    let pair: GrammarPair
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 16) {
-                side(pair.before)
-                arrow.multilineTextAlignment(.center).frame(width: 90 * scale)
-                side(pair.after)
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                side(pair.before)
-                arrow
-                side(pair.after)
-            }
-        }
-    }
-
-    private var arrow: some View {
-        Text(pair.arrow)
-            .font(.system(size: 11 * scale, design: .monospaced))
-            .foregroundStyle(Theme.secondary)
-    }
-
-    private func side(_ side: GrammarPair.Side) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            LabelText(side.caption, tracking: 1)
-            CodeBlock(snippet: side.code, size: 12.5)
-        }
     }
 }
 

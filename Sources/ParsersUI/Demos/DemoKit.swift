@@ -267,6 +267,8 @@ struct TreeView: View {
     /// O tamanho (de `size(of:)`) da maior floresta que pode aparecer aqui. Num passo a passo, a
     /// escala e a altura saem dela, e a árvore não muda de tamanho a cada passo.
     var reserving = CGSize.zero
+    /// O nó em que o ponteiro está ou em que se clicou, para acender o que corresponde a ele noutro lugar.
+    var point: ((Int?) -> Void)?
 
     private static let pad: CGFloat = 11
 
@@ -325,28 +327,39 @@ struct TreeView: View {
 
     private func drawing(_ layout: TreeLayout, zoom: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            let hidden = Set(layout.nodes.filter { $0.tree.cls == "is-hidden" }.map(\.id))
             Canvas { ctx, _ in
                 for edge in layout.edges {
                     var path = Path()
                     path.move(to: edge.from)
                     path.addLine(to: edge.to)
-                    // Aresta que toca um nó ainda não criado fica tão apagada quanto ele.
-                    let faded = hidden.contains(edge.parent) || hidden.contains(edge.child)
                     ctx.stroke(
                         path.applying(CGAffineTransform(scaleX: zoom, y: zoom)),
-                        with: .color(Theme.edge.opacity(faded ? 0.1 : 1)),
+                        with: .color(Theme.edge),
                         style: StrokeStyle(lineWidth: 1.4 * zoom, dash: edge.dashed ? [4 * zoom, 3 * zoom] : [])
                     )
                 }
             }
             ForEach(layout.nodes) { node in
                 TreeNodeBox(node: node, fresh: fresh.contains(node.id), zoom: zoom)
+                    .modifier(PointedNode(id: node.id, point: point))
                     .offset(x: node.frame.minX * zoom, y: node.frame.minY * zoom)
             }
         }
         .frame(width: layout.size.width * zoom, height: layout.size.height * zoom, alignment: .topLeading)
         .padding(Self.pad * zoom)
+    }
+}
+
+private struct PointedNode: ViewModifier {
+    let id: Int
+    let point: ((Int?) -> Void)?
+
+    func body(content: Content) -> some View {
+        if let point {
+            content.onHover { point($0 ? id : nil) }.onTapGesture { point(id) }
+        } else {
+            content
+        }
     }
 }
 
@@ -385,7 +398,7 @@ private struct TreeNodeBox: View {
                     .offset(x: -9 * zoom, y: -9 * zoom)
             }
         }
-        .opacity(t.cls == "is-hidden" ? 0.1 : t.cls == "is-dim" ? 0.6 : 1)
+        .opacity(t.cls == "is-dim" ? 0.6 : 1)
         .scaleEffect(fresh ? 1.04 : 1)
     }
 }
@@ -395,11 +408,12 @@ private struct TreeNodeBox: View {
 struct StepperBar: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
-    @Environment(\.demoRoom) private var room
     @Binding var index: Int
     let count: Int
     let message: String
     var kind: StepKind = .other
+    /// As mensagens dos outros passos: o lugar da maior fica guardado, e o desenho embaixo não pula.
+    var reserving: [String] = []
 
     @State private var playing = false
 
@@ -444,18 +458,7 @@ struct StepperBar: View {
             }
             .controlSize(.demo(scale))
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(kind == .error ? "✗" : kind == .accept ? "✓" : "▸")
-                    .font(.system(size: 13 * scale, weight: .bold, design: .monospaced))
-                    .foregroundStyle(kind == .error ? Theme.fail : kind == .accept ? Theme.pass : Theme.link)
-                GuideText(html: message, size: 14)
-            }
-            // Na largura estreita a mensagem ocupa duas linhas em metade dos passos: o espaço
-            // delas fica sempre reservado, para o resto não pular.
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, minHeight: (room < 600 ? 62 : 44) * scale, alignment: .leading)
-            .inset()
+            StepMessage(html: message, kind: kind, reserving: reserving)
         }
         .task(id: playing) {
             guard playing else { return }
@@ -477,6 +480,36 @@ struct StepperBar: View {
     private func togglePlay() {
         playing.toggle()
     }
+}
+
+/// O que acabou de acontecer num diagrama, com o lugar da maior das mensagens guardado.
+struct StepMessage: View {
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
+    let html: String
+    var kind: StepKind = .other
+    var reserving: [String] = []
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(kind == .error ? "✗" : kind == .accept ? "✓" : "▸")
+                .font(.system(size: 13 * scale, weight: .bold, design: .monospaced))
+                .foregroundStyle(kind == .error ? Theme.fail : kind == .accept ? Theme.pass : Theme.link)
+            ZStack(alignment: .topLeading) {
+                ForEach(longest, id: \.self) { GuideText(html: $0, size: 14).hidden() }
+                GuideText(html: html, size: 14)
+            }
+        }
+        // Na largura estreita a mensagem ocupa duas linhas em metade dos passos: o espaço
+        // delas fica sempre reservado, para o resto não pular.
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, minHeight: (room < 600 ? 62 : 44) * scale, alignment: .leading)
+        .inset()
+    }
+
+    /// Só as três mais compridas: uma delas é a que ocupa mais linhas.
+    private var longest: [String] { Array(Set(reserving).sorted { ($0.count, $0) > ($1.count, $1) }.prefix(3)) }
 }
 
 /// Campo de entrada dos diagramas, monoespaçado, com exemplos prontos ao lado.

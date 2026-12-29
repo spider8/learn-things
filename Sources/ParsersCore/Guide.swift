@@ -124,17 +124,6 @@ public struct GuideColumn: Decodable, Sendable, Hashable {
     public let links: [[String]]
 }
 
-public struct GrammarPair: Decodable, Sendable, Hashable {
-    public struct Side: Decodable, Sendable, Hashable {
-        public let caption: String
-        public let code: CodeSnippet
-    }
-
-    public let before: Side
-    public let after: Side
-    public let arrow: String
-}
-
 public struct GuideReference: Decodable, Sendable, Hashable {
     public let title: String
     public let url: String
@@ -184,7 +173,6 @@ public enum ChapterBlock: Decodable, Sendable, Hashable {
     case prosCons(ProsCons)
     case table(GuideTable)
     case columns([GuideColumn])
-    case grammarPair(GrammarPair)
     case refs([GuideReference])
     case figure(GuideFigure)
     case demo(GuideDemo)
@@ -213,7 +201,6 @@ public enum ChapterBlock: Decodable, Sendable, Hashable {
         case "proscons": self = .prosCons(try single.decode(ProsCons.self))
         case "table": self = .table(try single.decode(GuideTable.self))
         case "columns": self = .columns(try c.decode([GuideColumn].self, forKey: .items))
-        case "grammarPair": self = .grammarPair(try single.decode(GrammarPair.self))
         case "refs": self = .refs(try c.decode([GuideReference].self, forKey: .items))
         case "figure": self = .figure(try single.decode(GuideFigure.self))
         case "demo": self = .demo(try single.decode(GuideDemo.self))

@@ -107,8 +107,8 @@ struct BenchView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.t("Left recursion in \(rule)", "Recursão à esquerda em \(rule)")).font(Theme.cardTitle(scale)).foregroundStyle(Theme.text)
                     Text(app.t(
-                        "Recursive descent would enter an infinite loop. Pratt and shift-reduce accept the grammar as is.",
-                        "Descida recursiva entraria em laço infinito. Pratt e shift-reduce aceitam a gramática como está."
+                        "Recursive descent would enter an infinite loop. Pratt doesn’t use the grammar, only the operator table; shift-reduce accepts left recursion.",
+                        "Descida recursiva entraria em laço infinito. Pratt não usa a gramática, só a tabela de operadores; shift-reduce aceita a recursão à esquerda."
                     ))
                         .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)

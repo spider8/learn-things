@@ -44,8 +44,7 @@ import LearnCore
     #expect(engine.evaluations == count)
 }
 
-/// As pontes das derivações e do LR declaravam o mesmo `__slr`; a que fosse instalada depois
-/// falhava inteira, e o diagrama LR sumia depois de abrir o capítulo da jornada.
+/// Duas pontes que declarem o mesmo nome não convivem: a instalada depois falha inteira, e o diagrama dela some.
 @MainActor
 @Test func grammarAndLRBridgesWorkInEitherOrder() throws {
     let grammarFirst = try GuideEngine(language: .en)
@@ -55,8 +54,6 @@ import LearnCore
 
     let lrFirst = try GuideEngine(language: .en)
     #expect(lrFirst.slrTables() != nil)
-    let derivations = try lrFirst.derivations(of: "1 + 2 * 3")
-    #expect(!derivations.left.isEmpty)
     #expect(try lrFirst.syntaxTrees("(1 + 2) * 3").ast.label == "*")
 }
 

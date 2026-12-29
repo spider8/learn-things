@@ -321,3 +321,11 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   trackpad voltava à seção, mesmo segundos depois: o SwiftUI refaz a animação até o alvo que o `ReadingTracker`
   já tinha soltado. Ele agora repete o salto sem animação antes de soltar, se o aluno não rolou nesse meio
   tempo. `parsersLibrary` confere. Repetir o movimento no teste até ele ficar esconde o defeito.
+- **Rótulo de aresta mora na aresta, e a posição dele depende do desenho.** No autômato de doze estados, o
+  mesmo `labelAt` que serve aos cartões cai em cima de outra seta quando os estados viram discos, porque a
+  aresta fica mais comprida. `ExpressionAutomaton` tem uma tabela por disposição (`wideLabels`, `discLabels`,
+  `tallLabels`); mudou um estado de lugar, fotografe as três.
+- **Zero conflitos não prova a precedência.** `%left '+' '*'` numa linha só cala os quatro conflitos e calcula
+  `1 + 2 * 3` como 9. Teste de tabela com precedência confere também a árvore, e não só `conflicts.isEmpty`.
+- **O símbolo inicial aumentado se chama `S'`.** Com o nome tirado do inicial, ele virava `E'`, que o capítulo
+  de LL(1) já usa para o resto da soma.

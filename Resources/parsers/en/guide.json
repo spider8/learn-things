@@ -16,11 +16,10 @@
      "note": false
     },
     {
-     "type": "figure",
-     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 900 126\" width=\"900\" height=\"126\"><line stroke=\"{ink2}\" stroke-width=\"1.4\" fill=\"none\" x1=\"2\" y1=\"64\" x2=\"82\" y2=\"64\"></line><path d=\"M75.70 60.50L82.70 64.00L75.70 67.50Z\" fill=\"{ink2}\"></path><line stroke=\"{ink2}\" stroke-width=\"1.4\" fill=\"none\" x1=\"204\" y1=\"64\" x2=\"286\" y2=\"64\"></line><path d=\"M279.70 60.50L286.70 64.00L279.70 67.50Z\" fill=\"{ink2}\"></path><line stroke=\"{ink2}\" stroke-width=\"1.4\" fill=\"none\" x1=\"408\" y1=\"64\" x2=\"490\" y2=\"64\"></line><path d=\"M483.70 60.50L490.70 64.00L483.70 67.50Z\" fill=\"{ink2}\"></path><line stroke=\"{ink2}\" stroke-width=\"1.4\" fill=\"none\" x1=\"612\" y1=\"64\" x2=\"694\" y2=\"64\"></line><path d=\"M687.70 60.50L694.70 64.00L687.70 67.50Z\" fill=\"{ink2}\"></path><line stroke=\"{ink2}\" stroke-width=\"1.4\" fill=\"none\" x1=\"816\" y1=\"64\" x2=\"896\" y2=\"64\"></line><path d=\"M889.70 60.50L896.70 64.00L889.70 67.50Z\" fill=\"{ink2}\"></path><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"500\" fill=\"{ink2}\" x=\"41\" y=\"55\" text-anchor=\"middle\">characters</text><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"500\" fill=\"{ink2}\" x=\"245\" y=\"55\" text-anchor=\"middle\">tokens</text><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"500\" fill=\"{ink2}\" x=\"449\" y=\"55\" text-anchor=\"middle\">AST</text><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"500\" fill=\"{ink2}\" x=\"653\" y=\"55\" text-anchor=\"middle\">typed AST</text><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"500\" fill=\"{ink2}\" x=\"856\" y=\"55\" text-anchor=\"middle\">output</text><rect fill=\"{surface}\" stroke=\"{ruleStrong}\" stroke-width=\"1.4\" x=\"84\" y=\"40\" width=\"120\" height=\"48\" rx=\"5\"></rect><rect fill=\"{accentFill}\" stroke=\"{accent}\" stroke-width=\"1.8\" x=\"288\" y=\"40\" width=\"120\" height=\"48\" rx=\"5\"></rect><rect fill=\"{surface}\" stroke=\"{ruleStrong}\" stroke-width=\"1.4\" x=\"492\" y=\"40\" width=\"120\" height=\"48\" rx=\"5\"></rect><rect fill=\"{surface}\" stroke=\"{ruleStrong}\" stroke-width=\"1.4\" x=\"696\" y=\"40\" width=\"120\" height=\"48\" rx=\"5\"></rect><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"144\" y=\"69\" text-anchor=\"middle\">lexer</text><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"700\" fill=\"{ink}\" x=\"348\" y=\"69\" text-anchor=\"middle\">parser</text><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"552\" y=\"61\" text-anchor=\"middle\">semantic</text><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"552\" y=\"78\" text-anchor=\"middle\">analysis</text><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"756\" y=\"61\" text-anchor=\"middle\">code</text><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"756\" y=\"78\" text-anchor=\"middle\">generation</text><path stroke=\"{ruleStrong}\" stroke-width=\"1.2\" fill=\"none\" d=\"M84 98v7h324v-7\"></path><text font-family=\"Menlo\" font-size=\"11\" fill=\"{muted}\" x=\"246\" y=\"121\" text-anchor=\"middle\">syntax analysis: the subject of this guide</text></svg>",
-     "label": "Stages of a compiler: characters enter the lexer, which produces tokens; the parser produces the AST; semantic analysis annotates the tree; code generation produces the output.",
-     "title": null,
-     "caption": "The parser sits between the lexer and the rest of the compiler. Everything that comes next (types, optimization, code generation) works on the tree rather than raw text."
+     "type": "demo",
+     "id": "pipeline-data",
+     "title": "The same program in five forms",
+     "caption": "Click a piece to find it in every form. The parenthesis lasts until the tokens and vanishes in the tree, because the tree’s shape already says what it said. The parser is the step from the second form to the third; everything after that works on the tree."
     },
     {
      "type": "heading",
@@ -54,7 +53,22 @@
     },
     {
      "type": "prose",
-     "html": "<p>Almost every front end splits the job into two stages. The <strong>lexer</strong> (or scanner, or tokenizer) uses regular rules, the kind a regular expression can handle. The <strong>parser</strong> handles what regex cannot reach: nesting and recursion. In the Chomsky hierarchy, the first works with regular languages (type 3) and the second with context-free languages (type 2). Splitting them keeps the grammar smaller and makes the parser faster, because it decides by looking at whole tokens.</p>",
+     "html": "<p>Almost every front end splits the job into two stages. The <strong>lexer</strong> (or scanner, or tokenizer) uses regular rules, the kind a regular expression can handle, and returns the longest run of characters that forms a token. The <strong>parser</strong> handles what those rules can’t reach: one pair of parentheses inside another, to any depth. The <a href=\"parsers://chapter/lexico\">next chapter</a> opens up the lexer, and the one on <a href=\"parsers://chapter/gramaticas\">grammars</a> shows why the border falls right there.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Without that split, every rule in the grammar would have to accept whitespace and comments between its symbols. The rule <code>sum = term \"+\" term</code> would become <code>sum = term ws \"+\" ws term</code>, and all the others would swell the same way. There would be a quieter bug too: a rule looking for the letters <code>let</code> is satisfied by the start of <code>let1</code>, and the name turns into the word <code>let</code> followed by the number 1.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The gain shows in the numbers from the line above. The lexer goes once over each of the 31 characters, with one simple decision per character, and the parser only has to think about 11 tokens.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The border has known leaks. In <code>List&lt;List&lt;Int&gt;&gt;</code> the lexer hands over <code>&gt;&gt;</code> as a single token, the bit-shift one, and the parser has to split it in two. In a string like <code>\"total: ${a + b}\"</code>, what sits between the braces is a whole expression, and lexer and parser have to take turns. In JavaScript, a slash <code>/</code> can be a division or the start of a regular expression, depending on what came before; that case is covered in <a href=\"parsers://chapter/producao\">production parsers</a>.</p>",
      "note": false
     },
     {
@@ -77,11 +91,483 @@
      "type": "demo",
      "id": "demo-cst",
      "title": "Same input, two trees",
-     "caption": "The CST records the path through the grammar <code>expr → term → factor</code>. The AST keeps only operators and operands. For <code>((7))</code>, the difference is 14 nodes versus 1."
+     "caption": "Each step removes what doesn’t change the meaning: punctuation first, then nodes with a single child. In <code>((7))</code>, 14 nodes become 1. This CST follows the grammar with repetition from the <a href=\"parsers://chapter/descida-recursiva\">Recursive descent</a> chapter, so <code>1 + 2 + 3</code> comes out with its three terms on the same level; with the rule <code>E → E \"+\" T</code>, each <code>+</code> would get a level of its own."
     },
     {
      "type": "prose",
      "html": "<p>Compilers usually go straight to an AST. Tools that rewrite code without losing formatting, such as formatters and IDE refactorings, prefer a full concrete syntax tree with whitespace and comments preserved. We return to this topic in the section on <a href=\"parsers://chapter/producao\">production parsers</a>.</p>",
+     "note": false
+    }
+   ]
+  },
+  {
+   "id": "lexico",
+   "eyebrow": "guide → lexer",
+   "title": "The lexer: from regular expression to automaton",
+   "blocks": [
+    {
+     "type": "prose",
+     "html": "<p>The lexer reads characters and returns tokens. It looks like the easy part, and it usually is, but four questions come up in every language: where does a token end, what to do when two rules fit, why isn’t <code>if</code> a name, and what happens when no rule fits. The answers fit in a small machine called a <strong>finite automaton</strong>, which reads one character at a time and remembers only which state it’s in.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "A token has a class, a text, and a position",
+     "anchor": "um-token-tem-classe-texto-e-posicao"
+    },
+    {
+     "type": "prose",
+     "html": "<p>In <code>x1&lt;=12.5</code> there are three tokens. Each one keeps its <strong>class</strong>, which is what the parser looks at, its <strong>text</strong>, which the rest of the compiler uses, and its <strong>range</strong>, which says where it was in the file.</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "class",
+      "text",
+      "range"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>ID</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>x1</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "0 to 2",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>LE</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>&lt;=</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "2 to 4",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>NUM</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>12.5</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "4 to 8",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>The end of the range isn’t part of it: <code>x1</code> takes up positions 0 and 1. The parser doesn’t need the range to build the tree, and yet it travels along to the very end, because every error message that points at a line and a column depends on it. Throw the position away in the lexer and there’s no getting it back later from the tree alone.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Three operations are enough",
+     "anchor": "tres-operacoes-bastam"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Each token class is described by a <strong>regular expression</strong>. Underneath the notation there are only three operations: <strong>sequence</strong> (<code>ab</code>, first <code>a</code>, then <code>b</code>), <strong>alternation</strong> (<code>a|b</code>), and <strong>repetition</strong> (<code>a*</code>, zero or more times). The rest is shorthand: <code>a+</code> is <code>aa*</code>, <code>a?</code> is <code>a</code> or nothing, and <code>[a-z]</code> is an alternation of 26 letters.</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "class",
+      "regular expression",
+      "examples"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>NUM</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>[0-9]+(\\.[0-9]+)?</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>7</code>, <code>12.5</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>ID</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>[a-z][a-z0-9]*</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>x</code>, <code>x1</code>, <code>rate</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>LT</code>, <code>LE</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>&lt;</code>, <code>&lt;=</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>&lt;</code>, <code>&lt;=</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>SET</code>, <code>EQ</code>, <code>NE</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>=</code>, <code>==</code>, <code>!=</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>=</code>, <code>==</code>, <code>!=</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>None of the three operations puts a pattern inside itself. That’s why a lexer doesn’t match parentheses: repetition knows how to keep going, but not how many are still left to close. The <a href=\"parsers://chapter/gramaticas\">grammars</a> chapter proves that limit.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "From drawing to machine",
+     "anchor": "do-desenho-a-maquina"
+    },
+    {
+     "type": "prose",
+     "html": "<p>A regular expression turns into a drawing of states and arrows with almost no effort: sequence chains arrows, alternation opens paths, repetition returns to the same state. For the rules <code>if</code> and <code>[a-z]+</code>, state 0 has two ways out on the letter <code>i</code>, one per rule. A machine like that is <strong>nondeterministic</strong>: after the <code>i</code> it’s in two states at once.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>To run it with one lookup per character, each set of states is replaced by a single state. This is the <strong>subset construction</strong>. Start from <code>{0}</code>; for each letter, collect every state you can reach; if the set is new, it becomes a new state. The result is <strong>deterministic</strong>, with one lit state at a time.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "subset-construction",
+     "title": "Several states become one",
+     "caption": "The lit states on the left are a single state on the right. When two rules finish together, the one written first wins."
+    },
+    {
+     "type": "prose",
+     "html": "<p>The set <code>{2, L}</code> ends two rules: the word <code>if</code> is also a run of letters. The tie is broken by the order in which the rules were written. With <code>IF</code> before <code>ID</code>, <code>if</code> is a reserved word and <code>iffy</code> is still a name, because the next letter takes the machine to <code>{L}</code>. With the order swapped, <code>if</code> never comes out as a reserved word, and no tool can know that wasn’t what you wanted; flex at least warns you that the rule can never match.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "The lexer goes as far as it can",
+     "anchor": "o-lexer-vai-o-mais-longe-que-pode"
+    },
+    {
+     "type": "prose",
+     "html": "<p>In <code>x1&lt;=12.5</code>, the first character is already a valid name, and <code>&lt;</code> is already a token. The lexer stops at neither. The rule is <strong>maximal munch</strong>: keep going while there’s an arrow for the next character and, when stuck, go back to the last accepting state it passed through. That’s why it has to keep a mark.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "// d says where to go; accepts says which token ends there",
+       "comment"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "function",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "nextToken",
+       "function"
+      ],
+      [
+       "(text, start) {\n  ",
+       null
+      ],
+      [
+       "let",
+       "keyword"
+      ],
+      [
+       " state = ",
+       null
+      ],
+      [
+       "0",
+       "number"
+      ],
+      [
+       ", i = start;\n  ",
+       null
+      ],
+      [
+       "let",
+       "keyword"
+      ],
+      [
+       " mark = ",
+       null
+      ],
+      [
+       "null",
+       "keyword"
+      ],
+      [
+       ";                     ",
+       null
+      ],
+      [
+       "// the last accepting state",
+       "comment"
+      ],
+      [
+       "\n\n  ",
+       null
+      ],
+      [
+       "while",
+       "keyword"
+      ],
+      [
+       " (i < text.length) {\n    state = d[state][",
+       null
+      ],
+      [
+       "classOf",
+       "function"
+      ],
+      [
+       "(text[i])];\n    ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (state === ",
+       null
+      ],
+      [
+       "undefined",
+       "keyword"
+      ],
+      [
+       ") ",
+       null
+      ],
+      [
+       "break",
+       "keyword"
+      ],
+      [
+       ";    ",
+       null
+      ],
+      [
+       "// no arrow: stuck",
+       "comment"
+      ],
+      [
+       "\n    i++;\n    ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (accepts[state]) mark = { type: accepts[state], end: i };\n  }\n  ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (!mark) ",
+       null
+      ],
+      [
+       "throw",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "error",
+       "function"
+      ],
+      [
+       "(",
+       null
+      ],
+      [
+       "\"unexpected character\"",
+       "string"
+      ],
+      [
+       ", start);\n  ",
+       null
+      ],
+      [
+       "return",
+       "keyword"
+      ],
+      [
+       " { ...mark, start, text: text.",
+       null
+      ],
+      [
+       "slice",
+       "function"
+      ],
+      [
+       "(start, mark.end) };\n}",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "demo",
+     "id": "maximal-munch-runner",
+     "title": "Go far and remember where it was safe to stop",
+     "caption": "The lexer always tries to go further and remembers where it was safe to stop. In <code>12.x</code> it overshoots and comes back."
+    },
+    {
+     "type": "prose",
+     "html": "<p>In <code>12.x</code>, the machine reads <code>1</code>, <code>2</code>, and the dot, which could be the start of a fraction. The <code>x</code> has no arrow. The mark sits after the <code>2</code>, so out comes the number <code>12</code>, and reading starts again at the dot, where no rule fits: error at position 2. Maximal munch is also what makes <code>a===b</code> turn into <code>==</code> followed by <code>=</code>, and what forces you to write <code>a - -b</code> with a space in a language that has <code>--</code>.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Going back has a cost when it keeps happening. With the rules <code>a</code> and <code>a*b</code>, a text of n letters <code>a</code> sends the machine to the end looking for a <code>b</code>, makes it give up, hand over one letter, and start again: n + (n − 1) + … + 1 reads, or 500,500 for a thousand letters. In programming languages tokens are short and going back costs a character or two, so the time is proportional to the length of the text.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "The size of the machine",
+     "anchor": "o-tamanho-da-maquina"
+    },
+    {
+     "type": "prose",
+     "html": "<p>The subset construction can create one state per set, and n states make 2ⁿ sets. It does happen: to recognize the texts whose k-th letter from the end is <code>a</code>, k + 1 nondeterministic states are enough, but the deterministic machine has to remember the last k letters, and there are 2ᵏ possibilities.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "subset-growth",
+     "title": "The worst case of the construction",
+     "caption": "Each extra letter to remember doubles the bottom machine and adds a single state to the top one."
+    },
+    {
+     "type": "prose",
+     "html": "<p>A lexer’s rules almost never look like that one. What grows is something else: each reserved word adds states, one per letter. So many lexers leave them out of the automaton. They recognize any name and then look the text up in a table of reserved words.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "By hand or generated",
+     "anchor": "a-mao-ou-gerado"
+    },
+    {
+     "type": "prose",
+     "html": "<p>A <strong>lexer generator</strong> takes the list of regular expressions and writes the machine. lex dates from 1975; flex is its free successor, used by PostgreSQL; re2c generates code instead of tables and is the one behind PHP. The advantage is being able to read the rules as a list, with maximal munch and tie-breaking already taken care of.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Go, Rust, Clang, and TypeScript write their lexers by hand: a <code>switch</code> on the first character and a loop for each class, with the same automaton hidden in the position of the code. They gain control over error messages and over the cases that aren’t regular, such as nested comments and strings with <code>${…}</code>. Both paths run the same machine described in this chapter.</p>",
      "note": false
     }
    ]
@@ -268,7 +754,210 @@
     },
     {
      "type": "prose",
-     "html": "<p>Read it like this: an expression <code>E</code> is an expression, a <code>+</code>, and a term, or just a term. Recursion (<code>E</code> appearing in its own definition) is what lets you describe unbounded nesting, and it is precisely what regular expressions lack. EBNF notation adds shortcuts like <code>*</code> for repetition and <code>?</code> for optional elements.</p>",
+     "html": "<p>Read it like this: an expression <code>E</code> is an expression, a <code>+</code>, and a term, or just a term. The recursion in the first rule only repeats: <code>E → E \"+\" T | T</code> describes the same thing as <code>T (\"+\" T)*</code>, and a regular expression can do that too. The difference is in the last rule, where <code>\"(\" E \")\"</code> puts a whole expression <strong>between</strong> two symbols that have to match. Counting how many parentheses are still left to close, with no limit, is what a regular expression can’t do.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The same grammar shows up written in several ways. BNF has only rules and alternatives; EBNF adds shortcuts for repetition and optional parts, and it has more than one dialect. The exercises in this course use the one with braces.</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "idea",
+      "BNF",
+      "EBNF with <code>* + ?</code>",
+      "EBNF in the exercises",
+      "PEG"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "define",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>E → T</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>E → T</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>e = t ;</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>E ← T</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "alternative",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>a | b</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>a | b</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>a | b</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>a / b</code>, in order",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "zero or more",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>L → L x | ε</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>x*</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>{ x }</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>x*</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "one or more",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>L → L x | x</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>x+</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>x { x }</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>x+</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "optional",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>O → x | ε</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>x?</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>[ x ]</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>x?</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "group",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "another rule",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>( a | b )</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>( a | b )</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>( a / b )</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>The shortcuts add no power: the BNF column shows the rule each one stands for. <code>ε</code> is the empty sequence, and <code>O → ε</code> says that <code>O</code> may generate nothing. yacc writes <code>:</code> instead of the arrow and ends each rule with <code>;</code>.</p>",
      "note": false
     },
     {
@@ -279,14 +968,29 @@
     },
     {
      "type": "prose",
-     "html": "<p>To derive is to start from the start symbol and replace nonterminals until only tokens remain. Always replacing the leftmost nonterminal yields the <strong>leftmost derivation</strong>. Replacing the rightmost one yields the <strong>rightmost derivation</strong>. Both reach the same tree; only the order changes. That order matters because LL parsers trace the first, while LR parsers trace the second in reverse.</p>",
+     "html": "<p>To derive is to start from the start symbol and replace nonterminals until only tokens remain. One step is written <code>E + T ⇒ E + T * F</code>: <strong>one</strong> nonterminal was replaced by the right-hand side of one of its productions. Every sequence reached along the way, with or without nonterminals, is a <strong>sentential form</strong>. The language of the grammar, <code>L(G)</code>, is the set of sentential forms made of terminals only.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The name <strong>context-free</strong> is about that replacement: it doesn’t look at the neighbors. Wherever there’s a <code>T</code>, any production of <code>T</code> will do, whether it sits at the start of the text or inside five parentheses.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Always replacing the leftmost nonterminal yields the <strong>leftmost derivation</strong>. Replacing the rightmost one yields the <strong>rightmost derivation</strong>. Both reach the same tree; only the order changes. That order matters because LL parsers trace the first, while LR parsers trace the second in reverse.</p>",
      "note": false
     },
     {
      "type": "demo",
-     "id": "demo-deriv",
-     "title": "Two derivations of 1 + 2 * 3",
-     "caption": "On each line, the highlighted symbol is the one replaced on the next line. The derivations were generated from the tree produced by this guide’s LR parser."
+     "id": "derivation-player",
+     "title": "From E to 1 + 2 * 3",
+     "caption": "Replace the nonterminals in any order you like. The list of steps changes; the tree doesn’t."
+    },
+    {
+     "type": "prose",
+     "html": "<p>Each tree corresponds to exactly one leftmost derivation and exactly one rightmost derivation. Having two derivations doesn’t mean having two trees, and mixing up the two is a common mistake: <code>1 + 2 * 3</code> has 105 derivations, because the replacements on either side of the <code>+</code> can be interleaved in many ways, and all of them draw the same tree.</p>",
+     "note": false
     },
     {
      "type": "heading",
@@ -296,7 +1000,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>A grammar is <strong>ambiguous</strong> when some input has more than one tree. The naive grammar <code>E → E op E | num</code> is ambiguous for any expression with two or more operators, and the possible trees can produce different results: <code>8 - 3 - 2</code> evaluates to 3 one way and 7 the other.</p>",
+     "html": "<p>A grammar is <strong>ambiguous</strong> when some text has more than one tree or, equivalently, more than one leftmost derivation. The naive grammar <code>E → E op E | num</code> is ambiguous for any expression with two or more operators, and the possible trees can produce different results: <code>8 - 3 - 2</code> evaluates to 3 one way and 7 the other.</p>",
      "note": false
     },
     {
@@ -307,7 +1011,23 @@
     },
     {
      "type": "prose",
-     "html": "<p>There are two ways out. The first is to <strong>rewrite the grammar in layers</strong>, one per precedence level, as in the <code>E / T / F</code> grammar above. Multiplication (<code>*</code>) sits deeper in the tree than addition (<code>+</code>), so it groups first. Left recursion (<code>E → E + T</code>) produces left associativity; right recursion produces right associativity.</p>",
+     "html": "<p>With more operators, the readings multiply fast: 1, 2, 5, 14, 42, and 132 trees for 1 to 6 operators, and 16,796 for 10. These are the Catalan numbers. A parser that tried them all and chose afterward would never finish a long expression.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "ambiguity-counter",
+     "title": "How many trees fit in one expression",
+     "caption": "Each extra operator multiplies the readings: 1, 2, 5, 14, 42. With <code>+</code> the value never changes, and the ambiguity goes unnoticed."
+    },
+    {
+     "type": "prose",
+     "html": "<p>What’s ambiguous is the grammar, not the language. The <code>E / T / F</code> grammar from the start of the chapter accepts the same sums and products and gives each one a single tree. There are exceptions: for some languages, called <strong>inherently ambiguous</strong>, every grammar fails. One of them is the set of texts <code>aⁱbʲcᵏ</code> where i = j or j = k. The text <code>abc</code> fits both cases, and no grammar can always keep them apart.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>For expressions there are two ways out. The first is to <strong>rewrite the grammar in layers</strong>, one per precedence level. A <code>T</code> can’t generate a <code>+</code> outside parentheses, so <code>+</code> never shows up as a child of <code>*</code>, and multiplication groups first. Associativity comes from the side the recursion is on: in <code>E → E \"-\" T</code>, only a term fits to the right of the sign, so <code>8 - 3 - 2</code> can only group to the left. With <code>E → T \"-\" E</code>, it would group to the right.</p>",
      "note": false
     },
     {
@@ -321,8 +1041,423 @@
      "note": false
     },
     {
+     "type": "demo",
+     "id": "dangling-else",
+     "title": "Whose else is it?",
+     "caption": "Drag the <code>else</code>. Both trees are valid under the grammar, and they disagree in three of the four combinations."
+    },
+    {
      "type": "prose",
-     "html": "<p>Deciding whether an arbitrary CFG is ambiguous is an undecidable problem: no algorithm can answer it for all grammars. LL and LR generators work around this by accepting only subsets where the absence of ambiguity is guaranteed.</p>",
+     "html": "<p>You can write a grammar without that doubt, by separating matched statements (<code>m</code>), in which every <code>if</code> has its <code>else</code>, from unmatched ones (<code>u</code>):</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": true,
+     "segments": [
+      [
+       "s",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "m",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "u",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "m",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"if\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"(\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "e",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\")\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "m",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"else\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "m",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "other",
+       "number"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "u",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"if\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"(\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "e",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\")\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "s",
+       "nonterminal"
+      ],
+      [
+       "\n  ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"if\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"(\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "e",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\")\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "m",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"else\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "u",
+       "nonterminal"
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>Between an <code>if</code> and its <code>else</code> only a matched statement fits, so an <code>else</code> can only belong to the nearest open <code>if</code>. In Bison 2.3, the short version reports one conflict and this one reports none. Even so, hardly anyone uses it: every statement that ends in another statement, such as <code>while</code> and <code>for</code>, would need both versions. It’s easier to leave the grammar ambiguous and <a href=\"parsers://chapter/lr\">settle the conflict</a> with a separate rule.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Deciding whether an arbitrary grammar is ambiguous is an <strong>undecidable</strong> problem: an algorithm that always answered would also solve the Post correspondence problem, which is known to have no solution. LL and LR generators test something narrower, whether one token ahead is enough to decide. A grammar that passes isn’t ambiguous; one that fails may or may not be.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "What each kind of grammar can describe",
+     "anchor": "o-que-cada-tipo-de-gramatica-consegue-descrever"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Regular expressions and context-free grammars are two steps on a ladder of four, described by Noam Chomsky in the 1950s. Each type contains the one before it. What changes from one to the next is the form the rules may take and, with it, the memory a machine needs to recognize the texts.</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "type",
+      "form of the rules",
+      "machine",
+      "what only fits from here on"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "3, regular",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>A → a B</code> or <code>A → a</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "finite automaton: just the state",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>a*b*</code>, tokens",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "2, context-free",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>A → α</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "automaton with one stack",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>aⁿbⁿ</code>, parentheses",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "1, context-sensitive",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>α A β → α γ β</code>, with γ not empty",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "tape as long as the input",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>aⁿbⁿcⁿ</code>, <code>ww</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "0, unrestricted",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "any",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "Turing machine",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "the programs that halt",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>The Greek letters stand for any sequence of symbols. <code>aⁿbⁿ</code> is a run of <code>a</code> followed by the same number of <code>b</code>, and <code>ww</code> is a text followed by a copy of itself. The lexer lives in type 3 and the parser in type 2.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "chomsky-ladder",
+     "title": "Where each machine loses count",
+     "caption": "Drop each text on the simplest band you think is enough. The machine shows where it loses count: the finite automaton when it runs out of states, the stack at the first <code>c</code>."
+    },
+    {
+     "type": "prose",
+     "html": "<p>A finite automaton can’t count parentheses, and the reason fits in one example. Take one with 4 states and feed it <code>((((</code>. Counting the initial one, it goes through 5 states, and since there are only 4, one of them repeats; say, after 2 and after 4 parentheses. From then on the machine has no way to tell <code>((</code> from <code>((((</code>. If it accepts <code>(())</code>, it also accepts <code>((((</code> followed by <code>))</code>. With more states the argument is the same, with more parentheses. Its general version is called the <strong>pumping lemma</strong>.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The stack solves that case and fails at the next one. In <code>aⁿbⁿcⁿ</code>, it goes up with the <code>a</code>s and down with the <code>b</code>s; by the time the first <code>c</code> arrives, the count has been spent. The same limit shows up in real rules. “The variable was declared before it was used” asks for two names, far from each other, to be equal, as in <code>ww</code>. That’s why the check lives outside the grammar, in semantic analysis, which has a table of names.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The “regexes” in programming languages go beyond the name. Perl, PCRE, and JavaScript have backreferences, and <code>^(a+)b\\1$</code> only accepts the same number of <code>a</code>s on both sides of the <code>b</code>, which no finite automaton can do. Rust’s <code>regex</code> library leaves backreferences out, and in return guarantees that the time grows in proportion to the text.</p>",
      "note": false
     },
     {
@@ -362,14 +1497,199 @@
     },
     {
      "type": "prose",
-     "html": "<p>A <strong>bottom-up</strong> parser starts at the leaves. It pushes tokens onto a stack and, when the top of the stack matches the complete right-hand side of a production, replaces that span with the nonterminal. The decision comes <em>after</em> seeing the span, which is why it accepts more grammars.</p>",
+     "html": "<p>A <strong>bottom-up</strong> parser starts at the leaves. It pushes tokens onto a stack and, when the top of the stack matches the complete right-hand side of a production, replaces that span with the nonterminal. The decision comes <em>after</em> seeing the span.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>What comes before or after is the <strong>decision</strong>, and not necessarily the node. In the code of the <a href=\"parsers://chapter/descida-recursiva\">next chapter</a>, the call to <code>expr</code> begins when no child exists, and even so the AST node is only assembled on the way back, with the children ready. Bottom-up decides nothing in advance: it finds out there was a sum when it already has both parts in hand.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Deciding late accepts more grammars",
+     "anchor": "decidir-tarde-aceita-mais-gramaticas"
+    },
+    {
+     "type": "prose",
+     "html": "<p>This grammar describes a run of <code>a</code> letters that ends in <code>c</code> or in <code>d</code>. Whoever reads the run only learns which of the two rules of <code>S</code> applied on reaching the last letter.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": true,
+     "segments": [
+      [
+       "S",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "A",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"c\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "B",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"d\"",
+       "terminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "A",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"a\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "A",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"a\"",
+       "terminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "B",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"a\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "B",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"a\"",
+       "terminal"
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>Top-down has to choose between <code>A</code> and <code>B</code> when facing the first <code>a</code>. If it can see k tokens and the run has k or more <code>a</code> letters, the whole window looks the same in both cases. Raising k only postpones the problem, because there’s always room for one more <code>a</code>: this grammar isn’t LL(k) for any k. Bottom-up pushes all the <code>a</code>s without committing and decides at the end, with the <code>c</code> or the <code>d</code> in sight. One token is enough, and Bison accepts the grammar with no conflict.</p>",
      "note": false
     },
     {
      "type": "demo",
-     "id": "demo-order",
-     "title": "Node creation order for 1 + 2 * 3",
-     "caption": "The final tree is the same. The numbers show the order in which each parser creates nodes: pre-order for top-down, post-order for bottom-up. Grammar used: <code>E → T \"+\" E | T</code>, <code>T → F \"*\" T | F</code>, <code>F → num</code>."
+     "id": "two-directions",
+     "title": "Who has to choose first",
+     "caption": "Raise k, then add one more <code>a</code>: the run always outgrows the LL window. LR waits for the last letter before deciding."
+    },
+    {
+     "type": "prose",
+     "html": "<p>That’s the general difference. LL(k) chooses a production seeing only the first k tokens <strong>of what it will generate</strong>; LR(k) chooses having seen <strong>everything</strong> it generated plus k more tokens. Whoever sees more before deciding accepts more grammars, left-recursive ones included.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The price shows up when there’s an error. Top-down knows at every moment which construct it opened and what’s missing from it, and can say “expected the parameter’s type”. Bottom-up has pieces on its stack that could still become several things, so its typical message is just “syntax error”.</p>",
+     "note": false
     },
     {
      "type": "prose",
@@ -411,7 +1731,7 @@
        "links": [
         [
          "LR(0), SLR(1)",
-         "parsers://chapter/lr"
+         "parsers://chapter/lr-automato"
         ],
         [
          "LALR(1): yacc, Bison",
@@ -419,7 +1739,7 @@
         ],
         [
          "Canonical LR(1)",
-         "parsers://chapter/lr"
+         "parsers://chapter/lr-automato"
         ]
        ]
       },
@@ -657,6 +1977,11 @@
     },
     {
      "type": "prose",
+     "html": "<p>The functions fit together because they all honor the same contract. <strong>On entry</strong>, the cursor is at the first token of the construct. <strong>On exit</strong>, it’s at the first token after it. If what’s there doesn’t fit, the function throws an error at the cursor’s position. Whoever calls <code>term()</code> doesn’t need to know how many tokens it read: just carry on from where the cursor stopped.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
      "html": "<p>The grammar below is the same one as before, rewritten in EBNF. The diagram executes the three functions that come out of it. Step through and watch the call stack grow on the way down and the tree assemble on the way back up.</p>",
      "note": false
     },
@@ -665,6 +1990,124 @@
      "id": "demo-rd",
      "title": null,
      "caption": "Each nonterminal became a function. The highlighted function is the one on top of the stack. Type an invalid input, such as <code>1 + * 2</code>, to see the exact point where the parser catches the error."
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Check the end and count the cost",
+     "anchor": "conferir-o-fim-e-contar-o-custo"
+    },
+    {
+     "type": "prose",
+     "html": "<p>The contract leaves a gap. <code>expr()</code> reads the longest expression it can and returns satisfied, even if tokens remain. In <code>1 + 2 3</code> it returns the sum and leaves the <code>3</code> behind, and the wrong program passes as correct. Whoever calls the start rule has to check that the input is over:</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "function",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "parse",
+       "function"
+      ],
+      [
+       "(text) {\n  tokens = ",
+       null
+      ],
+      [
+       "lex",
+       "function"
+      ],
+      [
+       "(text);\n  pos = ",
+       null
+      ],
+      [
+       "0",
+       "number"
+      ],
+      [
+       ";\n  ",
+       null
+      ],
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " tree = ",
+       null
+      ],
+      [
+       "expr",
+       "function"
+      ],
+      [
+       "();\n  ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (pos < tokens.length) ",
+       null
+      ],
+      [
+       "throw",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "new",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "SyntaxError",
+       "function"
+      ],
+      [
+       "(",
+       null
+      ],
+      [
+       "`unexpected ${peek()}`",
+       "string"
+      ],
+      [
+       ");\n  ",
+       null
+      ],
+      [
+       "return",
+       "keyword"
+      ],
+      [
+       " tree;\n}",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>The time is <strong>O(n)</strong>. Each token is consumed only once, and between one and the next the parser climbs and descends at most the three levels of the grammar, which are fixed. The memory is the call stack’s, and it grows with nesting: a thousand open parentheses are three thousand calls waiting. Hostile input can overflow it, which is why production parsers set a depth limit.</p>",
+     "note": false
     },
     {
      "type": "heading",
@@ -678,11 +2121,15 @@
      "note": false
     },
     {
-     "type": "figure",
-     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 680 224\" width=\"680\" height=\"224\"><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"500\" fill=\"{ink2}\" x=\"20\" y=\"18\">E → E \"+\" T, literally</text><rect fill=\"{errFill}\" stroke=\"{err}\" stroke-width=\"1.4\" x=\"20\" y=\"32\" width=\"130\" height=\"30\" rx=\"4\"></rect><rect fill=\"{errFill}\" stroke=\"{err}\" stroke-width=\"1.4\" x=\"20\" y=\"80\" width=\"130\" height=\"30\" rx=\"4\"></rect><rect fill=\"{errFill}\" stroke=\"{err}\" stroke-width=\"1.4\" x=\"20\" y=\"128\" width=\"130\" height=\"30\" rx=\"4\"></rect><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"85\" y=\"52\" text-anchor=\"middle\">expr()</text><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"85\" y=\"100\" text-anchor=\"middle\">expr()</text><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"85\" y=\"148\" text-anchor=\"middle\">expr()</text><line stroke=\"{err}\" stroke-width=\"1.4\" fill=\"none\" x1=\"85\" y1=\"62\" x2=\"85\" y2=\"78\"></line><path d=\"M88.50 71.70L85.00 78.70L81.50 71.70Z\" fill=\"{err}\"></path><line stroke=\"{err}\" stroke-width=\"1.4\" fill=\"none\" x1=\"85\" y1=\"110\" x2=\"85\" y2=\"126\"></line><path d=\"M88.50 119.70L85.00 126.70L81.50 119.70Z\" fill=\"{err}\"></path><line stroke=\"{err}\" stroke-width=\"1.4\" fill=\"none\" stroke-dasharray=\"5 4\" x1=\"85\" y1=\"158\" x2=\"85\" y2=\"184\"></line><text font-family=\"Menlo\" font-size=\"11\" fill=\"{muted}\" x=\"162\" y=\"51\">tokens consumed: 0</text><text font-family=\"Menlo\" font-size=\"11\" fill=\"{muted}\" x=\"162\" y=\"99\">tokens consumed: 0</text><text font-family=\"Menlo\" font-size=\"11\" fill=\"{muted}\" x=\"162\" y=\"147\">tokens consumed: 0</text><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"500\" fill=\"{err}\" x=\"20\" y=\"206\">input never advances: stack overflows</text><line stroke=\"{ruleStrong}\" stroke-width=\"1.2\" fill=\"none\" stroke-dasharray=\"5 4\" x1=\"340\" y1=\"8\" x2=\"340\" y2=\"216\"></line><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"500\" fill=\"{ink2}\" x=\"372\" y=\"18\">expr → term (\"+\" term)*, with a loop</text><rect fill=\"{surface}\" stroke=\"{ruleStrong}\" stroke-width=\"1.4\" x=\"372\" y=\"32\" width=\"130\" height=\"30\" rx=\"4\"></rect><rect fill=\"{accentFill}\" stroke=\"{accent}\" stroke-width=\"1.8\" x=\"372\" y=\"92\" width=\"130\" height=\"30\" rx=\"4\"></rect><rect fill=\"{surface}\" stroke=\"{ruleStrong}\" stroke-width=\"1.4\" x=\"372\" y=\"152\" width=\"130\" height=\"30\" rx=\"4\"></rect><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"437\" y=\"52\" text-anchor=\"middle\">expr()</text><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"437\" y=\"112\" text-anchor=\"middle\">term()</text><text font-family=\"Menlo\" font-size=\"13\" font-weight=\"500\" fill=\"{ink}\" x=\"437\" y=\"172\" text-anchor=\"middle\">consume \"+\"</text><line stroke=\"{ink2}\" stroke-width=\"1.4\" fill=\"none\" x1=\"437\" y1=\"62\" x2=\"437\" y2=\"90\"></line><path d=\"M440.50 83.70L437.00 90.70L433.50 83.70Z\" fill=\"{ink2}\"></path><line stroke=\"{ink2}\" stroke-width=\"1.4\" fill=\"none\" x1=\"437\" y1=\"122\" x2=\"437\" y2=\"150\"></line><path d=\"M440.50 143.70L437.00 150.70L433.50 143.70Z\" fill=\"{ink2}\"></path><text font-family=\"Menlo\" font-size=\"11\" fill=\"{muted}\" x=\"447\" y=\"80\">calls</text><text font-family=\"Menlo\" font-size=\"11\" fill=\"{muted}\" x=\"447\" y=\"140\">if \"+\" follows</text><path stroke=\"{accent}\" stroke-width=\"1.8\" fill=\"none\" d=\"M502 167h52v-60h-50\"></path><path d=\"M510.30 110.50L503.30 107.00L510.30 103.50Z\" fill=\"{accent}\"></path><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"600\" fill=\"{accent}\" x=\"564\" y=\"141\">repeat</text><text font-family=\"Menlo\" font-size=\"11\" font-weight=\"500\" fill=\"{ink2}\" x=\"372\" y=\"206\">each pass consumes tokens: always halts</text></svg>",
-     "label": "On the left, the rule E → E + T translated literally: expr calls expr indefinitely without consuming tokens. On the right, the loop version: expr calls term and repeats while a plus sign follows.",
-     "title": null,
-     "caption": "Left recursion calls itself before reading anything. The loop reads one operand, then pairs of operator and operand, stopping when the next token is not an operator for that rule."
+     "type": "demo",
+     "id": "left-recursion-stack",
+     "title": "The call that goes nowhere",
+     "caption": "The call repeats with the cursor stuck on the same token. Flipping the rule ends the loop but changes the result: <code>8 - 3 - 2</code> becomes 7. The figure stops at 12 calls; in Node, a function like this reaches about ten thousand before the error."
+    },
+    {
+     "type": "prose",
+     "html": "<p>Left recursion also shows up in disguise. In the <strong>indirect</strong> form, two rules call each other with nothing read in between: in <code>A → B \"x\"</code> and <code>B → A \"y\" | \"z\"</code>, <code>A</code> calls <code>B</code>, which calls <code>A</code>, on the same token. In the <strong>hidden</strong> form, something comes before the recursion, but it can be empty: in <code>A → B A \"x\"</code>, if <code>B</code> reads nothing, <code>A</code> calls <code>A</code> again without having advanced. The Grammar screen, under Build your parser, points out all three forms in the grammar you write.</p>",
+     "note": false
     },
     {
      "type": "heading",
@@ -692,7 +2139,77 @@
     },
     {
      "type": "prose",
-     "html": "<p>To choose among alternatives, the function inspects the next token with <code>peek()</code>. When one token is not enough, you can look farther ahead or try an alternative and rewind if it fails. Handwritten parsers do this in specific places. C++ is the extreme case: distinguishing a declaration from an expression can require parsing the span tentatively, saving the position, and starting over.</p>",
+     "html": "<p>When a rule has alternatives, the function has to choose one before consuming anything. In <code>factor</code>, the next token decides on its own:</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "next token",
+      "what <code>factor</code> does"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "a number",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "takes the first alternative and returns the number",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>(</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "takes the second: consumes it, calls <code>expr</code>, and expects <code>)</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "anything else",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "an error right there, with nothing consumed",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>The tokens that can begin an alternative form its <strong>FIRST</strong> set, which the <a href=\"parsers://chapter/ll1\">Table-driven LL(1)</a> chapter shows how to compute. Every <code>if (peek() === …)</code> in a parser like this is a FIRST test written by hand. If the next k tokens are always enough to choose, the parser is <strong>LL(k)</strong> and never goes back.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The trouble starts when two alternatives begin the same way, such as <code>name \"=\" expr</code> and <code>name \"(\" args \")\"</code>. There are two ways out. The first is to <strong>factor</strong>: read the <code>name</code>, which they share, and only then look at the following token. The second is <strong>backtracking</strong>: save the position, try one alternative and, if it fails, move the cursor back and try the other.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Backtracking is convenient, and its price doesn’t show in the code. If each level of parentheses makes the parser reread what it has already read, the work multiplies at every level: the grammar in the <a href=\"parsers://chapter/peg\">PEG and packrat</a> chapter takes 16, 52, and 160 calls for 1, 2, and 3 pairs of parentheses. That’s why handwritten parsers only try and rewind in specific places. C++ is the extreme case: telling a declaration from an expression can require parsing the whole span tentatively.</p>",
      "note": false
     },
     {
@@ -980,7 +2497,468 @@
     },
     {
      "type": "prose",
-     "html": "<p>The table comes from two sets. <strong>FIRST(X)</strong> collects the terminals that can begin anything derived from X. <strong>FOLLOW(A)</strong> collects the terminals that can appear immediately after A. The production <code>A → α</code> goes into cell [A, t] for each t in FIRST(α). If α can derive the empty string, it also goes in for each t in FOLLOW(A). The grammar is LL(1) when no cell receives two productions.</p>",
+     "html": "<p>The table comes from two sets. <strong>FIRST(X)</strong> collects the terminals that can begin anything derived from X. <strong>FOLLOW(A)</strong> collects the terminals that can appear immediately after A. The first answers “which rule starts with this token?”; the second, “can this nonterminal vanish here?”. The grammar this chapter uses is the one for expressions, rewritten without left recursion for a reason that comes up further on:</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": true,
+     "segments": [
+      [
+       "E",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "T",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "E'",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "E'",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"+\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "T",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "E'",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "ε",
+       "punctuation"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "T",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "F",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "T'",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "T'",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"*\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "F",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "T'",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "ε",
+       "punctuation"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "F",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"(\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "E",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\")\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "num",
+       "number"
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p><code>E'</code> is “the rest of the sum”: one more <code>+</code> and a term, or nothing. <code>$</code> marks the end of the input.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "How FIRST and FOLLOW are computed",
+     "anchor": "como-se-calculam-first-e-follow"
+    },
+    {
+     "type": "prose",
+     "html": "<p>FIRST comes from the start of each production:</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<ol> <li>the FIRST of a terminal is the terminal itself;</li> <li>for <code>X → Y₁ Y₂ …</code>, everything in FIRST(Y₁) goes into FIRST(X); if Y₁ can be empty, FIRST(Y₂) goes in too, and so on;</li> <li>if every symbol on the right-hand side can be empty, so can X. X is then called <strong>nullable</strong>.</li> </ol>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>FOLLOW comes from what sits after each nonterminal:</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<ol> <li><code>$</code> goes into the FOLLOW of the start symbol;</li> <li>in <code>A → α B β</code>, everything in FIRST(β) goes into FOLLOW(B);</li> <li>if β is empty or nullable, everything in FOLLOW(A) goes into FOLLOW(B) as well.</li> </ol>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The rules depend on one another: FIRST(E) needs FIRST(T), which needs FIRST(F). The way out is to apply them all, in passes, until a whole pass changes nothing. It always ends, because the sets only grow and can’t hold more than the number of terminals. This kind of computation is called a <strong>fixed point</strong>.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "first-follow-fixpoint",
+     "title": "FIRST and FOLLOW, one pass at a time",
+     "caption": "Each cell lights up once and never goes dark. Click one to see the path its terminal took. The computation ends when a whole pass lights nothing."
+    },
+    {
+     "type": "prose",
+     "html": "<p>The <code>)</code> is worth following. It’s born in a single place, the rule <code>F → \"(\" E \")\"</code>, where it comes right after <code>E</code>. Since <code>E → T E'</code> ends in <code>E'</code>, whatever follows <code>E</code> also follows <code>E'</code>; since <code>E'</code> can vanish, it follows <code>T</code>; and by the same path it reaches <code>T'</code> and <code>F</code>. The result:</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "nonterminal",
+      "FIRST",
+      "nullable",
+      "FOLLOW"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>E</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>(</code> <code>num</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "no",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>)</code> <code>$</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>E'</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>+</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "yes",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>)</code> <code>$</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>T</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>(</code> <code>num</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "no",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>+</code> <code>)</code> <code>$</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>T'</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>*</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "yes",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>+</code> <code>)</code> <code>$</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>F</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>(</code> <code>num</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "no",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "<code>*</code> <code>+</code> <code>)</code> <code>$</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>With that, the table fills itself in. The production <code>A → α</code> goes on row A, in the columns of FIRST(α). If α is nullable, it also goes in the columns of FOLLOW(A). That’s how <code>E' → ε</code> takes the <code>)</code> and <code>$</code> columns: on seeing a closing parenthesis, the parser concludes the sum is over and takes <code>E'</code> off the stack.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "demo-ll",
+     "title": null,
+     "caption": "FIRST, FOLLOW, and the table are computed by the app from the transformed grammar. The highlighted cell is the one consulted at the current step: row for the top of the stack, column for the next token."
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "When a cell gets two productions",
+     "anchor": "quando-uma-celula-recebe-duas-producoes"
+    },
+    {
+     "type": "prose",
+     "html": "<p>The grammar is <strong>LL(1)</strong> when no cell gets two productions. For each pair of alternatives <code>A → α | β</code>, that requires two things, and each one, when it fails, gives its name to a conflict.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<ul> <li><strong>FIRST/FIRST</strong>: FIRST(α) and FIRST(β) share a terminal. In <code>E → E \"+\" T | T</code>, both alternatives start with <code>(</code> or <code>num</code>, and the token doesn’t say which one to follow.</li> <li><strong>FIRST/FOLLOW</strong>: β can be empty, and a terminal in FIRST(α) is also in FOLLOW(A). In the dangling else, <code>R → \"else\" S | ε</code>, <code>else</code> starts the first alternative and can also come after <code>R</code>.</li> </ul>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>If both alternatives can be empty, the conflict shows up in every column of FOLLOW(A).</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "ll1-conflict-lab",
+     "title": "Where the table refuses to decide",
+     "caption": "A cell with two productions is a question one token can’t answer. Rewriting fixes the recursion and the common prefix; the <code>else</code> stays, because the grammar is ambiguous."
+    },
+    {
+     "type": "prose",
+     "html": "<p>Two consequences hold for any grammar. No left-recursive grammar is LL(1), because the recursive alternative starts with everything the others start with. No ambiguous grammar is LL(1), because two trees for the same text force two choices in the same cell. The converse doesn’t hold: some grammars with neither ambiguity nor left recursion aren’t LL(1), such as the run of <code>a</code> letters in <a href=\"parsers://chapter/familias\">Two families</a>.</p>",
      "note": false
     },
     {
@@ -991,433 +2969,307 @@
     },
     {
      "type": "prose",
-     "html": "<p>The <code>E / T / F</code> grammar is not LL(1) because of left recursion. It has to be rewritten like this:</p>",
+     "html": "<p>The recipe for removing left recursion comes from one observation. <code>A → A α | β</code> can only generate a <code>β</code> followed by zero or more <code>α</code>. You can say that starting from the <code>β</code>:</p>",
      "note": false
     },
     {
-     "type": "grammarPair",
-     "before": {
-      "caption": "How you think of it",
-      "code": {
-       "type": "code",
-       "grammar": true,
-       "segments": [
-        [
-         "E",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "→",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "E",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "\"+\"",
-         "terminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "T",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "|",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "T",
-         "nonterminal"
-        ],
-        [
-         "\n",
-         null
-        ],
-        [
-         "T",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "→",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "T",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "\"*\"",
-         "terminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "F",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "|",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "F",
-         "nonterminal"
-        ],
-        [
-         "\n",
-         null
-        ],
-        [
-         "F",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "→",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "\"(\"",
-         "terminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "E",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "\")\"",
-         "terminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "|",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "num",
-         "number"
-        ]
-       ]
-      }
-     },
-     "after": {
-      "caption": "What LL(1) requires",
-      "code": {
-       "type": "code",
-       "grammar": true,
-       "segments": [
-        [
-         "E",
-         "nonterminal"
-        ],
-        [
-         "  ",
-         null
-        ],
-        [
-         "→",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "T",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "E'",
-         "nonterminal"
-        ],
-        [
-         "\n",
-         null
-        ],
-        [
-         "E'",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "→",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "\"+\"",
-         "terminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "T",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "E'",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "|",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "ε",
-         "punctuation"
-        ],
-        [
-         "\n",
-         null
-        ],
-        [
-         "T",
-         "nonterminal"
-        ],
-        [
-         "  ",
-         null
-        ],
-        [
-         "→",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "F",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "T'",
-         "nonterminal"
-        ],
-        [
-         "\n",
-         null
-        ],
-        [
-         "T'",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "→",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "\"*\"",
-         "terminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "F",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "T'",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "|",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "ε",
-         "punctuation"
-        ],
-        [
-         "\n",
-         null
-        ],
-        [
-         "F",
-         "nonterminal"
-        ],
-        [
-         "  ",
-         null
-        ],
-        [
-         "→",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "\"(\"",
-         "terminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "E",
-         "nonterminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "\")\"",
-         "terminal"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "|",
-         "punctuation"
-        ],
-        [
-         " ",
-         null
-        ],
-        [
-         "num",
-         "number"
-        ]
-       ]
-      }
-     },
-     "arrow": "eliminates left recursion →"
+     "type": "code",
+     "grammar": true,
+     "segments": [
+      [
+       "A",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "β",
+       "number"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "A'",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "A'",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "α",
+       "number"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "A'",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "ε",
+       "punctuation"
+      ]
+     ]
     },
     {
      "type": "prose",
-     "html": "<p>The accepted language is identical. The grammar, however, no longer looks like arithmetic expressions, and the resulting tree needs an extra pass to restore left associativity. It was this kind of contortion that led CPython to replace its LL(1) parser with a PEG parser in 2020.</p>",
+     "html": "<p>In <code>E → E \"+\" T | T</code>, <code>α</code> is <code>\"+\" T</code> and <code>β</code> is <code>T</code>, which gives the first two rules of this chapter’s grammar. With more recursive alternatives, each <code>α</code> gets its own line in <code>A'</code>. When the recursion is indirect, one rule is first substituted into the other until it becomes direct.</p>",
      "note": false
     },
     {
      "type": "demo",
-     "id": "demo-ll",
-     "title": null,
-     "caption": "FIRST, FOLLOW, and the table are computed by the app from the transformed grammar. The highlighted cell is the one consulted at the current step: row for the top of the stack, column for the next token."
+     "id": "left-recursion-rewrite",
+     "title": "Same language, different tree",
+     "caption": "The sum that leaned left now leans right, and the parser has to rebuild associativity."
+    },
+    {
+     "type": "prose",
+     "html": "<p>The common prefix has a similar remedy, <strong>left factoring</strong>: what the alternatives share stays in one rule, and the rest goes into another.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": true,
+     "segments": [
+      [
+       "C",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "id",
+       "number"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"=\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "num",
+       "number"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "id",
+       "number"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"(\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\")\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "id",
+       "number"
+      ]
+     ]
+    },
+    {
+     "type": "code",
+     "grammar": true,
+     "segments": [
+      [
+       "C",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "id",
+       "number"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "R",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "R",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"=\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "num",
+       "number"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"(\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\")\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "ε",
+       "punctuation"
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>The accepted language is identical, but the grammar no longer looks like arithmetic expressions, and the tree groups to the right. Associativity comes back if <code>E'</code> receives what has already been read: called with <code>left</code>, it reads the <code>+</code>, reads a <code>T</code>, builds <code>(+ left T)</code>, and passes that node on to the next <code>E'</code>. It’s the <code>while</code> loop from <a href=\"parsers://chapter/descida-recursiva\">recursive descent</a>, written as recursion. Contortions like this weighed on CPython’s decision to replace its LL(1) parser with a PEG parser in 2020.</p>",
+     "note": false
     },
     {
      "type": "proscons",
@@ -11768,14 +13620,19 @@
     },
     {
      "type": "prose",
-     "html": "<p>The loop is short because all the intelligence lives in the tables. The diagram below builds the tables for the <code>E / T / F</code> grammar, left recursion and all, and runs the loop.</p>",
+     "html": "<p>The loop is short because all the intelligence lives in the tables. The diagram below uses the ones for the <code>E / T / F</code> grammar, left recursion and all, and runs the loop. Where they come from is the subject of the <a href=\"parsers://chapter/lr-automato\">next chapter</a>.</p>",
      "note": false
     },
     {
      "type": "demo",
      "id": "demo-lr",
      "title": null,
-     "caption": "12-state SLR(1) table generated by the app. In ACTION, <code>s5</code> means shift to state 5 and <code>r4</code> means reduce by rule 4. Trees grow from the leaves toward the root, in the reverse order of a rightmost derivation."
+     "caption": "12-state SLR(1) table computed by the app. In ACTION, <code>s5</code> means shift to state 5 and <code>r4</code> means reduce by rule 4. In the automaton, the lit path is the stack. Trees grow from the leaves toward the root, in the reverse order of a rightmost derivation."
+    },
+    {
+     "type": "prose",
+     "html": "<p>The stack of states is a path through the automaton: 0, 1, 6, 9 is the path of <code>E</code>, <code>+</code>, and <code>T</code>. Reducing by <code>E → E \"+\" T</code> walks back three edges, one for each symbol on the right-hand side, and lands on the state where the rule had begun. From there, GOTO takes one edge, the one for <code>E</code>. That’s why the parser never has to reread anything: all it knew before the sum is stored in the state where the sum began.</p>",
+     "note": false
     },
     {
      "type": "heading",
@@ -11805,10 +13662,20 @@
      "note": false
     },
     {
+     "type": "prose",
+     "html": "<p>Conflict isn’t another word for ambiguity. It means that one token ahead isn’t enough for <strong>this</strong> machine to decide, and there are two possible reasons. There may really be two trees, as in <code>E → E \"+\" E | num</code>. Or there’s only one tree, but what decides it lies farther than the machine can see: the grammar of even palindromes, <code>S → \"a\" S \"a\" | \"b\" S \"b\" | ε</code>, isn’t ambiguous and gives two conflicts in Bison, because the middle of the text is only known at the end.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The distinction changes the remedy. Ambiguity is settled by declaring which tree counts. Short sight is settled by rewriting the grammar, using a more precise table, or using a <a href=\"parsers://chapter/generalizados\">generalized</a> parser. Silencing a conflict without knowing which of the two it is hides a reading of the text. In the other direction there’s no doubt: a grammar without conflicts isn’t ambiguous.</p>",
+     "note": false
+    },
+    {
      "type": "demo",
-     "id": "demo-conf",
-     "title": "Shift/reduce conflict in E → E \"+\" E | E \"*\" E | num",
-     "caption": "Both actions are valid under the grammar, and each leads to a different tree. In yacc, precedence declarations settle it: since <code>*</code> has higher precedence than <code>+</code>, shift wins."
+     "id": "lr-conflict-lab",
+     "title": "Shift or reduce?",
+     "caption": "You decide: shift or reduce? Then order the declarations and watch yacc make the same call for you."
     },
     {
      "type": "prose",
@@ -11862,8 +13729,136 @@
      ]
     },
     {
+     "type": "heading",
+     "level": 3,
+     "text": "How precedence decides",
+     "anchor": "como-a-precedencia-decide"
+    },
+    {
      "type": "prose",
-     "html": "<p>With no declarations at all, yacc resolves shift/reduce conflicts in favor of shift. The Bison manual justifies the choice with the dangling else: shifting <code>else</code> binds it to the nearest <code>if</code>, which is the convention. In other conflicts the same default can hide a mistake in the grammar, which is why the generator warns.</p>",
+     "html": "<p>Each declaration line creates a level, and lower lines rank higher. Tokens get the level of the line they’re on, and each <strong>rule</strong> gets the level of its last terminal: <code>expr '+' expr</code> has the precedence of <code>+</code>. When that doesn’t fit, as with unary minus, <code>%prec</code> assigns another. In a shift/reduce conflict, the generator compares the rule that is complete on top of the stack with the token coming next:</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "stack",
+      "token",
+      "comparison",
+      "action"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>E + E</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>*</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "the token ranks higher",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "shift",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>E + E</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>+</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "equal, and the line is <code>%left</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "reduce",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>E ^ E</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>^</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "equal, and the line is <code>%right</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "shift",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>E &lt; E</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "<code>&lt;</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "equal, and the line is <code>%nonassoc</code>",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "error",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>If the rule ranks higher, reduce. It’s the same comparison the <a href=\"parsers://chapter/pratt\">Pratt</a> loop makes with <code>rbp</code> and <code>lbp</code>, with one difference: here it happens once, when the table is built, and the finished parser knows nothing about precedence anymore.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>If either side has no precedence, or if there are no declarations at all, yacc chooses shift and warns you. The Bison manual justifies the choice with the dangling else: shifting <code>else</code> binds it to the nearest <code>if</code>, which is the convention. In other conflicts the same default can hide a mistake in the grammar. And zero conflicts doesn’t mean the grammar is right either: <code>%left '+' '*'</code>, on a single line, silences all four conflicts in the figure and computes <code>1 + 2 * 3</code> as 9.</p>",
      "note": false
     },
     {
@@ -11871,7 +13866,7 @@
      "pros": [
       "Accepts more grammars than LL, including left recursion. The grammar stays close to how you think.",
       "Linear and deterministic. Detects errors at the first token that cannot continue any valid sentence.",
-      "The grammar is verified: ambiguities become conflicts before the parser ever runs.",
+      "The grammar is verified: if the table comes out without conflicts, no text has two trees.",
       "The grammar file doubles as a readable specification of the language."
      ],
      "cons": [
@@ -11885,6 +13880,821 @@
      "type": "uses",
      "label": "Where it’s used",
      "html": "PostgreSQL, MySQL, PHP, and bash (Bison or yacc), SQLite (Lemon), OCaml (Menhir), and Ruby up to version 3.3. GCC and Go also started this way before migrating to handwritten parsers."
+    }
+   ]
+  },
+  {
+   "id": "lr-automato",
+   "eyebrow": "technique → bottom-up · inside the table",
+   "title": "How an LR table is built",
+   "blocks": [
+    {
+     "type": "prose",
+     "html": "<p>The loop in the <a href=\"parsers://chapter/lr\">previous chapter</a> obeys a table that came ready-made. This chapter builds it, by hand, for the same expression grammar. There are three steps: find out which question the parser asks at each token, build an automaton that answers it, and turn its arrows into rows of the table.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "The right piece to reduce",
+     "anchor": "o-pedaco-certo-a-reduzir"
+    },
+    {
+     "type": "prose",
+     "html": "<p>After reading <code>1 + 2</code> in <code>1 + 2 * 3</code>, the stack holds <code>E + T</code>, which is the entire right-hand side of <code>E → E \"+\" T</code>. Reducing now would be a mistake: the next token is <code>*</code>, and the <code>2</code> belongs to the multiplication. The piece on top should be reduced only when the swap undoes one step of the rightmost derivation. That piece is called the <strong>handle</strong>, and knowing whether it’s on top yet is the whole LR problem.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Looking at the entire stack at every token would work, but it would be expensive. Knuth showed in 1965 that there’s no need. Call a <strong>viable prefix</strong> anything the stack can hold while the text may still turn out valid: <code>E + T *</code> is one; <code>E T</code> isn’t, because no expression has two parts stuck together. The set of viable prefixes of a grammar is always a <strong>regular</strong> language, even when the grammar’s language isn’t. A <a href=\"parsers://chapter/lexico\">finite automaton</a> can keep track of the stack, and it’s enough to store at each position the state it was in.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Items: where am I in each rule",
+     "anchor": "itens-onde-estou-em-cada-regra"
+    },
+    {
+     "type": "prose",
+     "html": "<p>The state has to remember which rules may be in progress and how far each one has gone. That’s what an <strong>item</strong> is for: a production with a dot. What’s before the dot has been read; what’s after it is expected.</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "item",
+      "what it says"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>T → • T \"*\" F</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "a product may start here",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>T → T • \"*\" F</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "there’s a term already; if <code>*</code> comes, the rule goes on",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>T → T \"*\" F •</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "the right-hand side is complete: it can be reduced",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>A state is a set of items: everything that may still be going on, given what’s been read.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Closure and goto",
+     "anchor": "fecho-e-desvio"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Two operations build all the states. <strong>Closure</strong> completes a set: if the dot is before a nonterminal, its productions may also start there, and they go in with the dot at the beginning. Repeat until nothing goes in. A rule <code>S' → E</code> is added to the grammar so that there’s a single ending, and the closure of the item <code>S' → • E</code> is state 0:</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": true,
+     "segments": [
+      [
+       "S'",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "•",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "E",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "E",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "•",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "E",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"+\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "T",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "E",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "•",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "T",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "T",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "•",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "T",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"*\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "F",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "T",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "•",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "F",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "F",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "•",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"(\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "E",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\")\"",
+       "terminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "F",
+       "nonterminal"
+      ],
+      [
+       "  ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "•",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "num",
+       "number"
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>The first item asks for the two rules of <code>E</code>; <code>E → • T</code> asks for those of <code>T</code>; <code>T → • F</code> asks for those of <code>F</code>, which start with terminals and ask for nothing else. The item that gave rise to the rest is the state’s <strong>core</strong> (or kernel).</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p><strong>Goto</strong> moves. Pick a symbol, take the items waiting for it, move the dot past it, and compute the closure. From state 0 with <code>T</code> you get <code>E → T •</code> and <code>T → T • \"*\" F</code>, which form state 2. If the set has appeared before, the arrow goes back to the state that exists.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "lr0-automaton-builder",
+     "title": "The automaton grows from a single item",
+     "caption": "Each state lists everything that may still be going on. Pick a symbol: the items waiting for it move one place. Eleven of the 22 arrows land on states that already existed."
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Twelve states and no more",
+     "anchor": "doze-estados-e-nada-mais"
+    },
+    {
+     "type": "prose",
+     "html": "<p>The construction ends because there’s a finite number of items, and so of sets of items. Here it stops at 12 states. The <code>(</code> arrow that leaves state 4 and returns to it is the most instructive one: opening one more parenthesis leaves the automaton in the same place. It doesn’t count the parentheses. The stack does, by storing a 4 for each one.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The table comes from the arrows. An arrow with a terminal becomes a shift in ACTION; an arrow with a nonterminal becomes a GOTO entry; and the item <code>S' → E •</code> becomes the accept, in the <code>$</code> column. What’s left is deciding which columns get the reduces, for the items that end in a dot.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Which column to reduce in",
+     "anchor": "em-que-coluna-reduzir"
+    },
+    {
+     "type": "prose",
+     "html": "<p>State 2 has <code>E → T •</code> and <code>T → T • \"*\" F</code>: one item wants to reduce, the other is waiting for a <code>*</code>. There are four methods for deciding. They all use closure and goto, and they part company over this answer.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p><strong>LR(0)</strong> reduces in every column. In state 2, the <code>*</code> column gets two actions, and the expression grammar no longer fits. <strong>SLR(1)</strong> reduces only if the token is in the <a href=\"parsers://chapter/ll1\">FOLLOW</a> of the left-hand side. FOLLOW(E) is <code>+</code>, <code>)</code>, and <code>$</code>; it doesn’t have <code>*</code>, and the conflict goes away.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>FOLLOW, however, holds for the grammar as a whole, and the state knows more than that. In this grammar, for assignment with pointers as in C, <code>*p = q</code> is valid:</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": true,
+     "segments": [
+      [
+       "S",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "L",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"=\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "R",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "R",
+       "nonterminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "L",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"*\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "R",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "id",
+       "number"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "R",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "L",
+       "nonterminal"
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>After reading an <code>L</code> at the start of the text, the state has <code>S → L • \"=\" R</code> and <code>R → L •</code>. The <code>=</code> is in FOLLOW(R), because in <code>* R = …</code> it comes right after an <code>R</code>. SLR sees both and reports a conflict. But <strong>here</strong> nobody has read an asterisk, and an <code>R</code> followed by <code>=</code> doesn’t exist.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p><strong>LR(1)</strong> stores in each item the token that can come after it in that place. The item becomes <code>R → L •</code> with <code>$</code> only, and the doubt is gone. The price is that states equal in everything except those tokens become different states: the expression grammar goes from 12 to 22, and the pointer one from 10 to 14. For large languages the bill gets heavy, and in 1970 it was prohibitive.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p><strong>LALR(1)</strong> goes the other way. It merges the LR(1) states that have the same core and unites the tokens of each item. The number of states goes back to LR(0)’s, 12 and 10, and both grammars stay free of conflicts.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "lr-lookahead-merge",
+     "title": "Four answers for the same state",
+     "caption": "Compare the rows of the table and, in the second grammar, merge the two states: the core is the same, but each answer depended on remembering how you got there."
+    },
+    {
+     "type": "prose",
+     "html": "<p>Merging can do harm, but only in one way. It never creates a shift/reduce conflict, because the shift depends only on the core, and the conflict would already exist in one of the states before merging. But it can create a reduce/reduce one, as in the second grammar in the figure:</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": true,
+     "segments": [
+      [
+       "S",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"a\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "A",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"d\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"b\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "B",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"d\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"a\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "B",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"e\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "|",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"b\"",
+       "terminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "A",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"e\"",
+       "terminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "A",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"c\"",
+       "terminal"
+      ],
+      [
+       "\n",
+       null
+      ],
+      [
+       "B",
+       "nonterminal"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "→",
+       "punctuation"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "\"c\"",
+       "terminal"
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>After <code>a c</code>, a <code>d</code> says to reduce to <code>A</code> and an <code>e</code>, to <code>B</code>; after <code>b c</code>, it’s the other way around. That’s 14 states and no conflict in LR(1). Merged into a single state, the two pairs mix, and LALR ends up with 13 states and two reduce/reduce conflicts. The Bison manual calls cases like this mysterious conflicts, because nothing in the grammar gives them away, and it offers IELR to avoid them.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Reading a conflict report",
+     "anchor": "ler-um-relatorio-de-conflito"
+    },
+    {
+     "type": "prose",
+     "html": "<p>In practice, you meet the automaton when something goes wrong. This is an excerpt from the report that <code>bison -v</code> writes for the dangling else, with the rules <code>s: IF s | IF s ELSE s | X</code>:</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "State 4 conflicts: 1 shift/reduce\n\nstate 4\n\n    1 s: IF s .\n    2  | IF s . ELSE s\n\n    ELSE  shift, and go to state 6\n\n    ELSE      [reduce using rule 1 (s)]\n    $default  reduce using rule 1 (s)",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>These are the items from this chapter, with a plain dot in place of <code>•</code>. The state has read <code>IF s</code> and has two ways to continue when an <code>ELSE</code> comes. The brackets mark the action Bison discarded. Three questions take you from the report to a decision:</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<ol> <li><strong>Which text leads to this state?</strong> Follow the arrows from state 0 and write what they ask for. Here <code>IF IF X</code> is enough, with <code>ELSE</code> coming next. Since version 3.7, Bison’s <code>-Wcounterexamples</code> option writes that example for you.</li> <li><strong>What are the two trees?</strong> Draw the one for shift and the one for reduce. If no text completes both, the conflict comes from short sight, not from ambiguity.</li> <li><strong>Which one do you want?</strong> If the choice is fixed, a precedence declaration settles it. If it depends on what comes later, the grammar has to change.</li> </ol>",
+     "note": false
     }
    ]
   },

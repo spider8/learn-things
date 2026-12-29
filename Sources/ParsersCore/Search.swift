@@ -73,7 +73,6 @@ public enum ParsersSearch {
         case .table(let table): ([table.head.map(RichText.plain)] + table.rows.map { $0.cells.map { RichText.plain($0.html) } })
             .map { $0.joined(separator: " ") }.joined(separator: "\n")
         case .columns(let columns): columns.map { $0.title + "\n" + RichText.plain($0.html) }.joined(separator: "\n")
-        case .grammarPair(let pair): [pair.before.caption, code(pair.before.code), pair.after.caption, code(pair.after.code)].joined(separator: "\n")
         case .refs(let refs): refs.map { $0.title + " " + RichText.plain($0.note) }.joined(separator: "\n")
         case .figure(let figure): [figure.label, figure.title, figure.caption].compactMap { $0.map(RichText.plain) }.joined(separator: " ")
         case .demo(let demo): [demo.title, demo.caption].compactMap { $0.map(RichText.plain) }.joined(separator: " ")

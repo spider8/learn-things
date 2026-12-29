@@ -22,22 +22,6 @@ import LearnCore
 }
 
 @MainActor
-@Test func derivationsMarkTheSymbolToReplace() throws {
-    let engine = try GuideEngine(language: .en)
-    let d = try engine.derivations(of: "1 + 2 * 3")
-    func render(_ line: Derivations.Line) -> String {
-        line.map { $0.target ? "[\($0.label)]" : $0.label }.joined(separator: " ")
-    }
-    #expect(d.left.map(render) == [
-        "[E]", "[E] + T", "[T] + T", "[F] + T", "1 + [T]", "1 + [T] * F", "1 + [F] * F", "1 + 2 * [F]", "1 + 2 * 3",
-    ])
-    #expect(d.right.map(render) == [
-        "[E]", "E + [T]", "E + T * [F]", "E + [T] * 3", "E + [F] * 3", "[E] + 2 * 3", "[T] + 2 * 3", "[F] + 2 * 3", "1 + 2 * 3",
-    ])
-    #expect(d.left.last?.map(\.kind) == ["num", "op", "num", "op", "num"])
-}
-
-@MainActor
 @Test func ambiguousReadingsGroupBothWays() throws {
     let engine = try GuideEngine(language: .en)
     let minus = try engine.readings(8, "-", 3, "-", 2)
@@ -49,29 +33,6 @@ import LearnCore
 
     let power = try engine.readings(2, "^", 3, "^", 2)
     #expect(power.map(\.value) == ["64", "512"])
-}
-
-@MainActor
-@Test func buildOrderNumbersPreAndPostOrder() throws {
-    let engine = try GuideEngine(language: .en)
-    let trees = try engine.buildOrderTrees()
-    #expect(trees.total == 13)
-    #expect(trees.topDown.badge == 1)
-    #expect(trees.bottomUp.badge == 13)
-    // A folha 1 é a quinta a nascer de cima para baixo e a primeira de baixo para cima.
-    let leafTD = trees.topDown.children[0].children[0].children[0]
-    let leafBU = trees.bottomUp.children[0].children[0].children[0]
-    #expect(leafTD.label == "1" && leafTD.badge == 4)
-    #expect(leafBU.label == "1" && leafBU.badge == 1)
-
-    // Chamadas seguidas devolvem os mesmos nós, para a animação reconhecê-los.
-    #expect(try engine.buildOrderTrees().topDown.id == trees.topDown.id)
-
-    let partial = trees.topDown.revealed(upTo: 2)
-    #expect(partial.cls == nil)
-    #expect(partial.children[0].cls == nil)
-    #expect(partial.children[1].cls == "is-hidden")
-    #expect(partial.children[0].id == trees.topDown.children[0].id)
 }
 
 @MainActor

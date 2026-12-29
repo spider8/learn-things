@@ -24,7 +24,7 @@ struct DemoView: View {
     }
 
     /// Desenhos parados, sem nada para o aluno mudar: não entram na lista "Para mexer".
-    static func isInteractive(_ demo: GuideDemo) -> Bool { !["demo-conf", "demo-inc", "demo-comb"].contains(demo.id) }
+    static func isInteractive(_ demo: GuideDemo) -> Bool { !["demo-inc", "demo-comb"].contains(demo.id) }
 
     private static let compact: CGFloat = 620
 
@@ -33,9 +33,9 @@ struct DemoView: View {
     /// comparativo é texto e segue só o ⌘+.
     private var design: CGFloat? {
         switch demo.id {
-        case "demo-deriv", "demo-amb", "demo-conf", "demo-order", "demo-oc", "demo-earley", "demo-inc": Self.compact
+        case "demo-amb", "demo-oc", "demo-earley", "demo-inc": Self.compact
         case "pick-chips": nil
-        default: 920
+        default: GrammarFigure(rawValue: demo.id)?.design ?? 920
         }
     }
 
@@ -46,13 +46,10 @@ struct DemoView: View {
         case "pratt-loop": PrattLoopDemo()
         case "journey": JourneyDemo(demo: demo)
         case "demo-cst": CSTDemo()
-        case "demo-deriv": DerivationDemo()
         case "demo-amb": AmbiguityDemo()
         case "cls-map": GrammarClassesDemo(demo: demo)
-        case "demo-order": BuildOrderDemo()
         case "demo-ll": LL1Demo()
         case "demo-lr": LRDemo()
-        case "demo-conf": ConflictDemo()
         case "demo-oc": OrderedChoiceDemo()
         case "demo-peg": PackratDemo()
         case "demo-comb": CombinatorDemo()
@@ -60,6 +57,7 @@ struct DemoView: View {
         case "demo-err": ErrorRecoveryDemo()
         case "demo-inc": IncrementalEditDemo()
         case "pick-chips": TechniquePickDemo(demo: demo)
+        case _ where GrammarFigure(rawValue: demo.id) != nil: GrammarFigure(rawValue: demo.id)?.view
         default:
             // Um diagrama novo no guia sem view própria ainda mostra o desenho estático.
             if let svg = demo.svg { SVGFigure(svg: svg) }
@@ -70,15 +68,12 @@ struct DemoView: View {
         switch demo.id {
         case "journey": language.t("From stream to tree", "Da fila à árvore")
         case "demo-cst": language.t("CST and AST", "CST e AST")
-        case "demo-deriv": language.t("Derivations", "Derivações")
         case "demo-amb": language.t("Ambiguity", "Ambiguidade")
         case "cls-map": language.t("Grammar classes", "Classes de gramática")
-        case "demo-order": language.t("Construction order", "Ordem de construção")
         case "demo-rd": language.t("Recursive descent, step by step", "Descida recursiva, passo a passo")
         case "demo-ll": language.t("Table-driven LL(1)", "LL(1) por tabela")
         case "demo-pratt": language.t("Binding powers", "Forças de ligação")
         case "demo-lr": language.t("Shift and reduce", "Empilhar e reduzir")
-        case "demo-conf": language.t("Conflicts", "Conflitos")
         case "demo-oc": language.t("Ordered choice", "Escolha ordenada")
         case "demo-peg": "Packrat"
         case "demo-comb": language.t("Combinators", "Combinadores")
@@ -87,7 +82,7 @@ struct DemoView: View {
         case "demo-inc": language.t("Incremental editing", "Edição incremental")
         case "pick-chips": language.t("Which technique fits", "Qual técnica serve")
         case "pratt-loop": language.t("Follow the loop", "Siga o laço")
-        default: demo.id
+        default: GrammarFigure(rawValue: demo.id)?.name(for: language) ?? demo.id
         }
     }
 }

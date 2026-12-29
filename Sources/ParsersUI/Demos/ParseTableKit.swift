@@ -9,13 +9,7 @@ import SwiftUI
 enum GrammarSymbol {
     /// A categoria de cor de um símbolo de gramática, como `termKind` do guia.
     static func kind(_ symbol: String, nonterminal: Bool) -> String {
-        if nonterminal { return "nt" }
-        switch symbol {
-        case "num", "n": return "num"
-        case "$": return "eof"
-        case "+", "-", "*", "/", "^": return "op"
-        default: return "punct"
-        }
+        nonterminal ? "nt" : SymbolKind.of(symbol)
     }
 }
 
@@ -61,7 +55,7 @@ struct StackSymbolChip: View {
 /// Uma célula das tabelas de análise. As linhas da grade são o contorno de cada célula, então
 /// a grade em volta precisa de espaçamento zero.
 struct ParseTableCellView: View {
-    enum Tone { case body, empty, header, group, axis, hot, warm }
+    enum Tone { case body, empty, header, group, axis, hot, warm, clash }
 
     @Environment(\.textScale) private var scale
 
@@ -89,7 +83,7 @@ struct ParseTableCellView: View {
     }
 
     private var weight: Font.Weight {
-        if bold || tone == .hot { return .bold }
+        if bold || tone == .hot || tone == .clash { return .bold }
         switch tone {
         case .header, .group, .axis: return .semibold
         default: return .regular
@@ -103,6 +97,7 @@ struct ParseTableCellView: View {
         case .header, .group: Theme.secondary
         case .axis: Theme.link
         case .hot: Theme.onLink
+        case .clash: Theme.fail
         }
     }
 
@@ -113,6 +108,7 @@ struct ParseTableCellView: View {
         case .axis: Theme.link.opacity(0.14)
         case .hot: Theme.link
         case .warm: Theme.link.opacity(0.22)
+        case .clash: Theme.failWash
         }
     }
 }

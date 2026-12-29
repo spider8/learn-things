@@ -11,6 +11,7 @@ enum Catalog {
             color: Color.adaptive(dark: 0xF5A04A, light: 0x9A5800),
             items: [
                 NavItem(route: .chapter("conceito"), title: language.t("What a parser does", "O que um parser faz"), symbol: "arrow.right"),
+                NavItem(route: .chapter("lexico"), title: language.t("The lexer", "O lexer"), symbol: "character.cursor.ibeam"),
                 NavItem(route: .chapter("gramaticas"), title: language.t("Grammars", "Gramáticas"), symbol: "text.alignleft"),
                 NavItem(route: .chapter("familias"), title: language.t("Two families", "Duas famílias"), symbol: "arrow.triangle.branch"),
             ]
@@ -26,6 +27,7 @@ enum Catalog {
                 NavItem(route: .chapter("ll1"), title: language.t("Table-driven LL(1)", "LL(1) por tabela"), symbol: "tablecells"),
                 NavItem(route: .chapter("pratt"), title: "Pratt", symbol: "chart.bar"),
                 NavItem(route: .chapter("lr"), title: language.t("LR and LALR", "LR e LALR"), symbol: "square.stack.3d.up"),
+                NavItem(route: .chapter("lr-automato"), title: language.t("Building the LR table", "A construção da tabela LR"), symbol: "point.3.filled.connected.trianglepath.dotted"),
                 NavItem(route: .chapter("peg"), title: language.t("PEG and packrat", "PEG e packrat"), symbol: "square.grid.2x2"),
                 NavItem(route: .chapter("combinadores"), title: language.t("Combinators", "Combinadores"), symbol: "curlybraces"),
                 NavItem(route: .chapter("generalizados"), title: language.t("Earley and GLR", "Earley e GLR"), symbol: "point.3.connected.trianglepath.dotted"),

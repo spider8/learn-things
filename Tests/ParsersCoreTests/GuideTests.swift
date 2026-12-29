@@ -14,7 +14,7 @@ func guideHasEveryChapter(_ language: AppLanguage) {
     let guide = loadGuide(language)
     let ids = guide.chapters.map(\.id)
     #expect(ids == [
-        "conceito", "gramaticas", "familias", "descida-recursiva", "ll1", "pratt", "lr", "peg",
+        "conceito", "lexico", "gramaticas", "familias", "descida-recursiva", "ll1", "pratt", "lr", "lr-automato", "peg",
         "combinadores", "generalizados", "producao", "comparativo", "mundo-real", "glossario", "fontes",
     ])
     for chapter in guide.chapters {
@@ -89,7 +89,7 @@ func guideFiguresRenderAsImages(_ language: AppLanguage) {
             #expect(image != nil && image!.size.width > 100, "\(language):\(chapter.id)")
         }
     }
-    #expect(count == 6)
+    #expect(count == 4)
 }
 
 @Test(arguments: AppLanguage.allCases)

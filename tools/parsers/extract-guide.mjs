@@ -23,7 +23,6 @@ const source = readFileSync(join(tools, 'sources/guia-de-parsers.html'), 'utf8')
 const WEB_WORDING = [
   ['Role para acompanhar', 'Avance pelas etapas para acompanhar'],
   ['são calculados no navegador', 'são calculados pelo app'],
-  ['gerada no navegador', 'gerada pelo app'],
   ['Números medidos no navegador', 'Números medidos pelo app'],
   ['executadas nesta página', 'executadas no próprio app'],
 ];
@@ -245,12 +244,6 @@ function chapter(section) {
     } else if (el.tag === 'div' && cls.includes('pc')) {
       const items = (side) => findAll(find(el, (n) => hasClass(n, side)), (n) => n.tag === 'li').map((li) => prose(inner(li)));
       push({ type: 'proscons', pros: items('pro'), cons: items('con') });
-    } else if (el.tag === 'div' && cls.includes('gram-duo')) {
-      const sides = elements(el).filter((n) => n.tag === 'div').map((d) => ({
-        caption: clean(textOf(find(d, (n) => hasClass(n, 'gram-cap')))),
-        code: codeBlock(find(d, (n) => n.tag === 'pre')),
-      }));
-      push({ type: 'grammarPair', before: sides[0], after: sides[1], arrow: clean(textOf(find(el, (n) => hasClass(n, 'to')))) });
     } else if (el.tag === 'div' && cls.includes('map3')) {
       push({
         type: 'columns',
