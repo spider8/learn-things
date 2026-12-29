@@ -71,5 +71,96 @@
   "accepts": [
    "DEALLOCATE ALL; PREPARE a(text) AS SELECT sum(valor) FROM pedidos_g WHERE status = $1; PREPARE b(text) AS SELECT sum(valor) FROM pedidos_g WHERE status = $1; EXECUTE b('estornado'); EXECUTE b('estornado'); EXECUTE b('entregue'); EXECUTE b('entregue'); EXECUTE b('entregue'); EXECUTE b('estornado'); EXECUTE b('estornado'); EXECUTE a('estornado'); EXECUTE a('entregue'); EXECUTE a('entregue'); EXECUTE a('entregue'); EXECUTE a('entregue'); EXECUTE a('estornado'); EXECUTE a('estornado'); SELECT name, generic_plans, custom_plans FROM pg_prepared_statements ORDER BY name;"
   ]
+ },
+ "c15-e14": {
+  "cases": [
+   {
+    "pt": "com os parâmetros do planner de volta aos valores normais",
+    "en": "with the planner settings back to their normal values",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'pedidos_g'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{pedidos_g_cliente_idx,pedidos_g_status_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p LIKE '%\"Nested Loop\"%' AND p !~ '\"Seq Scan\"[^}]*\"pedidos_g\"' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT pr.id, count(*) FROM produtos_g pr JOIN pedidos_g p ON p.valor = pr.preco WHERE pr.id = 7 GROUP BY pr.id$q$) AS p;",
+    "says": [
+     {
+      "column": "escolhido_sem_set",
+      "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
+      "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET enable_hashjoin = off; SET enable_seqscan = off;",
+   "SET enable_hashjoin=off; SET enable_mergejoin=off; SET enable_seqscan=off; CREATE INDEX ON pedidos_g (cliente_id, valor);"
+  ],
+  "accepts": [
+   "SET enable_seqscan = off; CREATE INDEX ON pedidos_g (valor);"
+  ]
+ },
+ "c15-e11": {
+  "cases": [
+   {
+    "pt": "com menos clientes e outras cidades na tabela",
+    "en": "with fewer customers and other cities in the table",
+    "setup": "TRUNCATE clientes_g CASCADE;\nINSERT INTO clientes_g (id, nome, cidade, uf, segmento) SELECT g, 'c' || g, 'Cidade ' || g % 12, 'U' || g % 4, 'x' FROM generate_series(1, 2000) g;\nANALYZE clientes_g;"
+   }
+  ],
+  "rejects": [
+   "SELECT 500 AS estimado, 50 AS real;",
+   "SELECT 500 AS estimado, count(*) AS real FROM (SELECT DISTINCT cidade, uf FROM clientes_g) t;"
+  ]
+ },
+ "c15-e17": {
+  "cases": [
+   {
+    "pt": "conferindo os índices depois do seu script",
+    "en": "checking the indexes after your script",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'pedidos_g'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{pedidos_g_cliente_idx,pedidos_g_status_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$; RESET work_mem;",
+    "verify": "SELECT (SELECT count(*) > 3 FROM pg_index WHERE indrelid = 'pedidos_g'::regclass) OR (SELECT count(*) > 1 FROM pg_index WHERE indrelid = 'clientes_g'::regclass) AS criou_indice;",
+    "says": [
+     {
+      "column": "criou_indice",
+      "pt": "O plano é o pedido, mas o seu script criou um índice, e o enunciado pede para mudar só parâmetros.",
+      "en": "The plan is the one asked for, but your script created an index, and the prompt asks you to change settings only."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON pedidos_g (cliente_id, id); SET enable_hashagg = off;",
+   "CREATE INDEX ON pedidos_g (cliente_id, valor); SET enable_hashagg = off;"
+  ],
+  "accepts": [
+   "SET enable_hashagg = off;",
+   "SET LOCAL enable_hashagg = off;"
+  ]
+ },
+ "c15-e18": {
+  "cases": [
+   {
+    "pt": "conferindo os índices e os parâmetros depois do seu script",
+    "en": "checking the indexes and the settings after your script",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'pedidos_g'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{pedidos_g_cliente_idx,pedidos_g_status_idx}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$; RESET work_mem;",
+    "verify": "SELECT (SELECT count(*) > 3 FROM pg_index WHERE indrelid = 'pedidos_g'::regclass) OR (SELECT count(*) > 1 FROM pg_index WHERE indrelid = 'clientes_g'::regclass) AS criou_indice,\n       (SELECT string_agg(name, ', ' ORDER BY name) FROM pg_settings\n        WHERE (category LIKE 'Query Tuning%' OR name IN ('work_mem', 'hash_mem_multiplier'))\n          AND name NOT LIKE 'enable%' AND setting IS DISTINCT FROM reset_val) AS outros_parametros;",
+    "says": [
+     {
+      "column": "criou_indice",
+      "pt": "O plano é o pedido, mas o seu script criou um índice, e o enunciado pede para mudar só parâmetros.",
+      "en": "The plan is the one asked for, but your script created an index, and the prompt asks you to change settings only."
+     },
+     {
+      "column": "outros_parametros",
+      "pt": "O plano é o pedido, mas o seu script mudou {outros_parametros}. O enunciado pede só parâmetros enable_*.",
+      "en": "The plan is the one asked for, but your script changed {outros_parametros}. The prompt asks for enable_* settings only."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON pedidos_g (cliente_id) INCLUDE (valor); SET enable_hashjoin = off;",
+   "SET work_mem = '64kB'; SET enable_hashjoin = off;"
+  ],
+  "accepts": [
+   "SET enable_hashjoin = off; SET enable_nestloop = off;"
+  ]
  }
 }

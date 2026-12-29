@@ -49,8 +49,8 @@
   "en": "Concatenation and NULL"
  },
  "c03-1/8:html": {
-  "src": "7d55473e5a7d",
-  "en": "<p>The <code>||</code> operator follows the general rule: any NULL operand makes the result NULL. The <code>concat()</code> and <code>concat_ws()</code> functions treat NULL as an empty string (and <code>concat_ws</code> doesn't even add the separator). In a report that builds “city/UF”, the difference decides whether Úrsula's row shows up blank or vanishes:</p>",
+  "src": "47c1abb4fff3",
+  "en": "<p>The <code>||</code> operator follows the general rule: any NULL operand makes the result NULL. The <code>concat()</code> and <code>concat_ws()</code> functions treat NULL as an empty string (and <code>concat_ws</code> doesn't even add the separator). In a report that builds “city/UF”, Úrsula's row comes out in all three forms, and the difference is what her cell shows: <code>NULL</code>, a lone slash or nothing:</p>",
   "allow": "portuguese"
  },
  "c03-1/9:title": {

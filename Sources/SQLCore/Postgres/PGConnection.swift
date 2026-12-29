@@ -82,6 +82,8 @@ final class NoticeBox: @unchecked Sendable {
         var lines = ["\(field("V") ?? "NOTICE"):  \(field("M") ?? "")"]
         if let detail = field("D") { lines.append("DETAIL:  \(detail)") }
         if let hint = field("H") { lines.append("HINT:  \(hint)") }
+        // Um laço com RAISE NOTICE manda milhões; ninguém lê além dos primeiros.
+        guard items.count < 1000 else { return }
         items.append(lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines))
     }
 }
@@ -150,33 +152,123 @@ public final class PGConnection: @unchecked Sendable {
         }
     }
 
-    /// Versão bloqueante, para quem já está na fila da conexão (dentro de `perform`).
+    /// Versão bloqueante, para quem já está na fila da conexão (dentro de `perform`). Com vários comandos
+    /// no texto, vale o último resultado, e o primeiro erro.
+    ///
+    /// As linhas chegam em blocos, e não num `PQexec`, para um resultado sem fim parar em `maxRows` em vez
+    /// de encher a memória. O laço só termina quando a libpq diz que não há mais nada: a conexão sai daqui
+    /// sempre pronta para o próximo comando.
     @discardableResult
     public func execNow(_ sql: String) throws -> (result: PGResult, notices: [String]) {
         notices.items.removeAll()
-        guard let res = pq.exec(conn, sql) else {
-            throw PGError(code: "08006", message: String(cString: pq.errorMessage(conn)).trimmingCharacters(in: .whitespacesAndNewlines))
+        let watchdog = startWatchdog()
+        defer { watchdog?.cancel() }
+        guard pq.sendQuery(conn, sql) == 1 else { throw Self.dropped }
+        _ = pq.setChunkedRowsMode(conn, 1000)
+        var last = PGResult(), partial: PGResult?
+        var failure: PGError?
+        var bytes = 0
+        while let res = pq.getResult(conn) {
+            defer { pq.clear(res) }
+            switch pq.resultStatus(res) {
+            case LibPQ.tuplesChunk, LibPQ.singleTuple, LibPQ.tuplesOK, LibPQ.commandOK, LibPQ.emptyQuery:
+                // Depois de um erro ou do corte, o que ainda chega é descartado.
+                guard failure == nil else { continue }
+                let piece = read(res, &bytes)
+                let status = pq.resultStatus(res)
+                if partial == nil { partial = piece } else {
+                    partial!.rows += piece.rows
+                    partial!.command = piece.command
+                    partial!.affected = piece.affected
+                }
+                if partial!.rows.count > Self.maxRows || bytes > Self.maxBytes {
+                    failure = Self.tooLarge
+                    partial = nil
+                    cancel()
+                } else if status != LibPQ.tuplesChunk, status != LibPQ.singleTuple {
+                    last = partial!
+                    partial = nil
+                }
+            case LibPQ.copyOut:
+                // O `COPY 3` que vem depois completa este resultado, como nos blocos de linhas.
+                do { partial = try copyOut(binary: pq.binaryTuples(res) == 1) } catch let e as PGError { failure = failure ?? e }
+            case LibPQ.copyIn, LibPQ.copyBoth:
+                let lang = AppLanguage.current
+                _ = pq.putCopyEnd(conn, lang.t("COPY via STDIN is not supported in this app", "COPY por STDIN não é suportado neste app"))
+                failure = failure ?? PGError(code: "0A000", message: lang.t(
+                    "COPY … FROM STDIN only works in a client like psql, which sends the lines. Use COPY with a file or INSERT.",
+                    "COPY … FROM STDIN só funciona num cliente como o psql, que envia as linhas. Use COPY com um arquivo ou INSERT."
+                ))
+            default:
+                failure = failure ?? error(res)
+            }
+            // Sem conexão, a libpq pode repetir o mesmo estado: nada mais vai chegar.
+            if !isAlive { break }
         }
-        defer { pq.clear(res) }
-        let seen = notices.items
-        switch pq.resultStatus(res) {
-        case LibPQ.tuplesOK, LibPQ.commandOK, LibPQ.emptyQuery, LibPQ.singleTuple:
-            return (read(res), seen)
-        case LibPQ.copyIn, LibPQ.copyOut, LibPQ.copyBoth:
-            // COPY FROM STDIN / TO STDOUT precisa de um cliente como o psql; aqui encerramos a cópia.
-            let lang = AppLanguage.current
-            _ = pq.putCopyEnd(conn, lang.t("COPY via STDIN/STDOUT is not supported in this app", "COPY por STDIN/STDOUT não é suportado neste app"))
-            while let r = pq.getResult(conn) { pq.clear(r) }
-            throw PGError(
-                code: "0A000",
-                message: lang.t(
-                    "COPY … FROM STDIN and TO STDOUT only work in a client like psql. Use COPY with a file or INSERT.",
-                    "COPY … FROM STDIN e TO STDOUT só funcionam num cliente como o psql. Use COPY com um arquivo ou INSERT."
-                )
-            )
-        default:
-            throw error(res)
+        guard isAlive else { throw Self.dropped }
+        if let failure { throw failure }
+        return (last, notices.items)
+    }
+
+    /// As linhas de um `COPY … TO STDOUT`, como o psql as imprime: uma coluna só, uma linha por registro.
+    /// Lê até o fim mesmo quando recusa, porque a conexão só aceita outro comando depois disso.
+    private func copyOut(binary: Bool) throws -> PGResult {
+        var out = PGResult(fields: [PGField(name: "stdout", type: 25)])
+        var bytes = 0, cut = false
+        var line: UnsafeMutablePointer<CChar>?
+        while case let n = pq.getCopyData(conn, &line, 0), n > 0 {
+            defer { pq.freemem(line.map(UnsafeMutableRawPointer.init)) }
+            guard !binary, !cut, let line else { continue }
+            bytes += Int(n)
+            if out.rows.count >= Self.maxRows || bytes > Self.maxBytes {
+                cut = true
+                out.rows = []
+                cancel()
+                continue
+            }
+            var text = String(decoding: UnsafeRawBufferPointer(start: line, count: Int(n)), as: UTF8.self)
+            if text.hasSuffix("\n") { text.removeLast() }
+            out.rows.append([text])
         }
+        if cut { throw Self.tooLarge }
+        if binary {
+            throw PGError(code: "0A000", message: AppLanguage.current.t(
+                "COPY … TO STDOUT in binary format has nothing readable to show here. Use the text or csv format.",
+                "COPY … TO STDOUT em formato binário não tem o que mostrar aqui. Use o formato text ou csv."
+            ))
+        }
+        return out
+    }
+
+    /// O maior resultado que o app lê. A tela mostra algumas centenas de linhas, e a correção compara poucas mais.
+    static let maxRows = 2_000_000
+    static let maxBytes = 256 << 20
+
+    private static var tooLarge: PGError {
+        PGError(code: "54000", message: AppLanguage.current.t(
+            "The result is too large, and the app stopped reading it. Add a LIMIT, or count the rows with count(*).",
+            "O resultado é grande demais, e o app parou de lê-lo. Ponha um LIMIT, ou conte as linhas com count(*)."
+        ))
+    }
+
+    /// O texto da libpq para isto sai no idioma do sistema e, sem locale no processo, com os acentos
+    /// soltos ("conex~ao"). Quem pede a conexão ao `DatabaseService` ganha outra na execução seguinte.
+    private static var dropped: PGError {
+        PGError(code: "08006", message: AppLanguage.current.t("The database connection dropped. The app opens another one on the next run: run it again.",
+                                                             "A conexão com o banco caiu. O app abre outra na próxima execução: rode de novo."))
+    }
+
+    /// Depois deste tempo num comando só, a conexão o interrompe. É para quem não tem o botão Interromper:
+    /// o `statement_timeout` da correção não basta, porque a resposta do aluno pode desligá-lo.
+    public var longestStatement: DispatchTimeInterval?
+
+    private func startWatchdog() -> DispatchSourceTimer? {
+        guard let longestStatement else { return nil }
+        let timer = DispatchSource.makeTimerSource(queue: .global())
+        timer.schedule(deadline: .now() + longestStatement, repeating: 5)
+        timer.setEventHandler { [weak self] in self?.cancel() }
+        timer.resume()
+        return timer
     }
 
     /// Pede ao servidor para interromper o comando em andamento (vira o erro 57014).
@@ -188,7 +280,7 @@ public final class PGConnection: @unchecked Sendable {
 
     public var isAlive: Bool { pq.status(conn) == LibPQ.connectionOK }
 
-    private func read(_ res: OpaquePointer) -> PGResult {
+    private func read(_ res: OpaquePointer, _ bytes: inout Int) -> PGResult {
         let nf = Int(pq.nfields(res)), nr = Int(pq.ntuples(res))
         var fields: [PGField] = []
         fields.reserveCapacity(nf)
@@ -202,7 +294,11 @@ public final class PGConnection: @unchecked Sendable {
             row.reserveCapacity(nf)
             for f in 0..<nf {
                 if pq.getisnull(res, Int32(r), Int32(f)) == 1 { row.append(nil) }
-                else { row.append(String(cString: pq.getvalue(res, Int32(r), Int32(f)))) }
+                else {
+                    let value = String(cString: pq.getvalue(res, Int32(r), Int32(f)))
+                    bytes += value.utf8.count
+                    row.append(value)
+                }
             }
             rows.append(row)
         }

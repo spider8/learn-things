@@ -115,6 +115,7 @@ struct WindowFigure: View {
         case (.constant, _): return all[5]
         case (.uuid, _), (.bigint, _): return all[4]
         case (.index, .phases): return all[3]
+        case (.index, _): return all[6]
         case (_, .direct): return all[0]
         case (_, .phases): return all[1]
         case (_, .oneTransaction): return all[2]
@@ -132,7 +133,9 @@ struct WindowFigure: View {
          lang.t("It rewrites every row and every index, with everyone outside. No `NOT VALID` solves this one: the way out is a new column, a trigger and batches.",
                 "Regrava todas as linhas e todos os índices, com todo mundo do lado de fora. Nenhum `NOT VALID` resolve este: a saída é coluna nova, trigger e lotes."),
          lang.t("The value goes only to the catalog, and the size of the table doesn't matter. Even so, the lock is the strongest one: waiting for it in the queue is what can hurt.",
-                "O valor vai só para o catálogo, e o tamanho da tabela não importa. Mesmo assim a trava é a mais forte: o que pode doer é esperar por ela na fila.")]
+                "O valor vai só para o catálogo, e o tamanho da tabela não importa. Mesmo assim a trava é a mais forte: o que pode doer é esperar por ela na fila."),
+         lang.t("It reads the whole table and builds the index, with a lock that lets reads through and holds back **every write until the end**.",
+                "Lê a tabela inteira e monta o índice, com uma trava que deixa ler e segura **toda escrita até o fim**.")]
     }
 }
 

@@ -138,8 +138,13 @@ struct ValueSlider: View {
                 .figureControls()
                 .labelsHidden()
                 .frame(minWidth: 90, maxWidth: 260 * scale.figureScale)
-                .accessibilityLabel(label)
-                .accessibilityValue(text)
+                .spoken(label, text) { up in
+                    let low = logarithmic ? log10(range.lowerBound) : range.lowerBound, high = logarithmic ? log10(range.upperBound) : range.upperBound
+                    // Os valores inteiros arredondam o que recebem: um passo menor que 1 não sairia do lugar.
+                    let step = !logarithmic && high - low > 2 ? max(1, (high - low) / 20) : (high - low) / 20
+                    let next = min(max((logarithmic ? log10(value) : value) + (up ? step : -step), low), high)
+                    value = logarithmic ? pow(10, next) : next
+                }
             Text(text)
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
                 .foregroundStyle(AccessInk.now)

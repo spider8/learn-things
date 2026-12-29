@@ -105,4 +105,12 @@ WHERE id IN (20, 21, 22);</pre></div>
     find: `atualizada por <code>ANALYZE</code> e <code>VACUUM</code>: é`,
     replace: `atualizada por <code>ANALYZE</code> e <code>VACUUM</code>, os dois comandos de manutenção de uma tabela: é`,
   },
+  {
+    find: `Repare que o produto 22, que nunca foi vendido, pode ser apagado sem problema (troque o id e rode: o exemplo roda numa transação revertida).`,
+    replace: `Troque o id por 22, um produto que nunca foi vendido, e rode de novo: ele também não sai. Agora quem o segura é <code>eav_produto</code>, uma tabela do capítulo 12 deste curso que aponta para os produtos da loja. O <code>DELETE</code> só passa quando nenhuma FK, de nenhuma tabela e em nenhum schema, aponta para a linha.`,
+  },
+  {
+    find: `O erro reporta a primeira violação encontrada. Para apagar`,
+    replace: `O erro reporta a primeira violação encontrada. (Fora da loja há mais uma: <code>lista_desejos</code>, do capítulo 12, também aponta para clientes, e é ela que segura o cliente 30, que não tem pedidos.) Para apagar`,
+  },
 ];

@@ -1,7 +1,15 @@
 {
  "c02-e17": {
-  "set": {"verify": "SELECT CASE WHEN contype = 'c' THEN conname END AS conname, contype\nFROM pg_constraint\nWHERE conrelid = 'faixa_preco'::regclass AND contype IN ('c', 'p')\nORDER BY contype, conname;"},
-  "cases": [{"pt": "ao inserir faixas válidas e inválidas", "en": "when valid and invalid ranges are inserted", "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('máximo maior que o mínimo', 'a', 10, 20),\n    ('sem teto', 'b', 10, NULL),\n    ('mínimo zero', 'c', 0, 5),\n    ('máximo igual ao mínimo', 'd', 10, 10),\n    ('máximo menor que o mínimo', 'e', 10, 5),\n    ('mínimo negativo', 'f', -1, 5),\n    ('mínimo nulo', 'g', NULL, 5),\n    ('nome repetido', 'a', 30, 40)\n  ) AS v(tentativa, nome, minimo, maximo) LOOP\n    BEGIN\n      INSERT INTO faixa_preco (nome, minimo, maximo) VALUES (r.nome, r.minimo, r.maximo);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || CASE WHEN SQLSTATE = '23514' THEN nome_c ELSE SQLSTATE END);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"}],
+  "set": {
+   "verify": "SELECT CASE WHEN contype = 'c' THEN conname END AS conname, contype\nFROM pg_constraint\nWHERE conrelid = 'faixa_preco'::regclass AND contype IN ('c', 'p')\nORDER BY contype, conname;"
+  },
+  "cases": [
+   {
+    "pt": "ao inserir faixas válidas e inválidas",
+    "en": "when valid and invalid ranges are inserted",
+    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('máximo maior que o mínimo', 'a', 10, 20),\n    ('sem teto', 'b', 10, NULL),\n    ('mínimo zero', 'c', 0, 5),\n    ('máximo igual ao mínimo', 'd', 10, 10),\n    ('máximo menor que o mínimo', 'e', 10, 5),\n    ('mínimo negativo', 'f', -1, 5),\n    ('mínimo nulo', 'g', NULL, 5),\n    ('nome repetido', 'a', 30, 40)\n  ) AS v(tentativa, nome, minimo, maximo) LOOP\n    BEGIN\n      INSERT INTO faixa_preco (nome, minimo, maximo) VALUES (r.nome, r.minimo, r.maximo);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || CASE WHEN SQLSTATE = '23514' THEN nome_c ELSE SQLSTATE END);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"
+   }
+  ],
   "rejects": [
    "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric NOT NULL, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (maximo < minimo), CONSTRAINT faixa_preco_minimo_positivo CHECK (true));",
    "CREATE TABLE faixa_preco (nome text PRIMARY KEY, minimo numeric NOT NULL, maximo numeric, CONSTRAINT faixa_preco_ordem CHECK (maximo >= minimo), CONSTRAINT faixa_preco_minimo_positivo CHECK (minimo >= 0));",
@@ -17,7 +25,13 @@
   ]
  },
  "c02-e19": {
-  "cases": [{"pt": "ao inserir fotos válidas e inválidas", "en": "when valid and invalid photos are inserted", "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('foto completa', 1, 1, 'a.jpg'),\n    ('outra foto da mesma avaliação', 2, 1, 'b.jpg'),\n    ('foto de outra avaliação', 3, 2, 'c.jpg'),\n    ('id repetido', 1, 2, 'd.jpg'),\n    ('id nulo', NULL, 2, 'e.jpg'),\n    ('sem avaliação', 4, NULL, 'f.jpg'),\n    ('avaliação que não existe', 5, -1, 'g.jpg'),\n    ('sem url', 6, 2, NULL)\n  ) AS v(tentativa, id, avaliacao_id, url) LOOP\n    BEGIN\n      INSERT INTO avaliacao_foto (id, avaliacao_id, url) OVERRIDING SYSTEM VALUE VALUES (r.id, r.avaliacao_id, r.url);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nDELETE FROM avaliacoes WHERE id = 1;\nINSERT INTO prova SELECT 'fotos que restam sem a avaliação 1', string_agg(url, ', ' ORDER BY url) FROM avaliacao_foto;\nSELECT tentativa, resultado FROM prova;"}],
+  "cases": [
+   {
+    "pt": "ao inserir fotos válidas e inválidas",
+    "en": "when valid and invalid photos are inserted",
+    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('foto completa', 1, 1, 'a.jpg'),\n    ('outra foto da mesma avaliação', 2, 1, 'b.jpg'),\n    ('foto de outra avaliação', 3, 2, 'c.jpg'),\n    ('id repetido', 1, 2, 'd.jpg'),\n    ('id nulo', NULL, 2, 'e.jpg'),\n    ('sem avaliação', 4, NULL, 'f.jpg'),\n    ('avaliação que não existe', 5, -1, 'g.jpg'),\n    ('sem url', 6, 2, NULL)\n  ) AS v(tentativa, id, avaliacao_id, url) LOOP\n    BEGIN\n      INSERT INTO avaliacao_foto (id, avaliacao_id, url) OVERRIDING SYSTEM VALUE VALUES (r.id, r.avaliacao_id, r.url);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nDELETE FROM avaliacoes WHERE id = 1;\nINSERT INTO prova SELECT 'fotos que restam sem a avaliação 1', string_agg(url, ', ' ORDER BY url) FROM avaliacao_foto;\nSELECT tentativa, resultado FROM prova;"
+   }
+  ],
   "rejects": [
    "CREATE TABLE avaliacao_foto (id int, avaliacao_id int NOT NULL REFERENCES avaliacoes(id) ON DELETE CASCADE, url text); CREATE INDEX ON avaliacao_foto (avaliacao_id);",
    "CREATE TABLE avaliacao_foto (id int PRIMARY KEY, avaliacao_id int NOT NULL REFERENCES avaliacoes(id) ON DELETE CASCADE, url text); CREATE INDEX ON avaliacao_foto (avaliacao_id);",
@@ -26,10 +40,18 @@
    "CREATE TABLE avaliacao_foto (id int PRIMARY KEY, avaliacao_id int NOT NULL REFERENCES avaliacoes(id), url text NOT NULL); CREATE INDEX ON avaliacao_foto (avaliacao_id);",
    "CREATE TABLE avaliacao_foto (id int PRIMARY KEY, avaliacao_id int NOT NULL REFERENCES avaliacoes(id) ON DELETE CASCADE, url text NOT NULL);"
   ],
-  "accepts": ["CREATE TABLE avaliacao_foto (url text NOT NULL, avaliacao_id int NOT NULL, id int GENERATED ALWAYS AS IDENTITY, CONSTRAINT foto_pk PRIMARY KEY (id), CONSTRAINT foto_da_avaliacao FOREIGN KEY (avaliacao_id) REFERENCES avaliacoes ON DELETE CASCADE); CREATE INDEX idx_foto ON avaliacao_foto USING btree (avaliacao_id);"]
+  "accepts": [
+   "CREATE TABLE avaliacao_foto (url text NOT NULL, avaliacao_id int NOT NULL, id int GENERATED ALWAYS AS IDENTITY, CONSTRAINT foto_pk PRIMARY KEY (id), CONSTRAINT foto_da_avaliacao FOREIGN KEY (avaliacao_id) REFERENCES avaliacoes ON DELETE CASCADE); CREATE INDEX idx_foto ON avaliacao_foto USING btree (avaliacao_id);"
+  ]
  },
  "c02-e23": {
-  "cases": [{"pt": "com outros textos que não são e-mail", "en": "with other strings that are not e-mail addresses", "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('ana@ex.com'), ('ana.souza@mail.ex.com'), ('ana.ex.com'), ('ana@ex'),\n    ('@ex.com'), ('ana@bia@ex.com'), ('ana.souza@ex')\n  ) AS v(tentativa) LOOP\n    BEGIN\n      PERFORM r.tentativa::email_simples;\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"}],
+  "cases": [
+   {
+    "pt": "com outros textos que não são e-mail",
+    "en": "with other strings that are not e-mail addresses",
+    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('ana@ex.com'), ('ana.souza@mail.ex.com'), ('ana.ex.com'), ('ana@ex'),\n    ('@ex.com'), ('ana@bia@ex.com'), ('ana.souza@ex')\n  ) AS v(tentativa) LOOP\n    BEGIN\n      PERFORM r.tentativa::email_simples;\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || SQLSTATE);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"
+   }
+  ],
   "rejects": [
    "CREATE DOMAIN email_simples AS text CHECK (VALUE LIKE '%@%');",
    "CREATE DOMAIN email_simples AS text CHECK (VALUE LIKE '%@%.%');",
@@ -43,8 +65,16 @@
  },
  "c02-e25": {
   "cases": [
-   {"pt": "ao inserir saldos novos", "en": "when new balances are inserted", "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('saldo positivo', 101, 10.00),\n    ('saldo zero', 102, 0),\n    ('um centavo negativo', 103, -0.01),\n    ('muito negativo', 104, -5000.00)\n  ) AS v(tentativa, id, saldo) LOOP\n    BEGIN\n      INSERT INTO cadastro (id, nome, saldo) VALUES (r.id, 'Teste', r.saldo);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || CASE WHEN SQLSTATE = '23514' THEN nome_c ELSE SQLSTATE END);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"},
-   {"pt": "conferindo o tipo exato e o saldo de cada pessoa", "en": "checking the exact type and each person's balance", "verify": "SELECT c.id, c.saldo, format_type(a.atttypid, a.atttypmod) AS tipo\nFROM cadastro c JOIN pg_attribute a ON a.attrelid = 'cadastro'::regclass AND a.attname = 'saldo'\nORDER BY c.id;"}
+   {
+    "pt": "ao inserir saldos novos",
+    "en": "when new balances are inserted",
+    "verify": "CREATE TEMP TABLE prova (tentativa text, resultado text);\nDO $$\nDECLARE r record; nome_c text;\nBEGIN\n  FOR r IN SELECT * FROM (VALUES\n    ('saldo positivo', 101, 10.00),\n    ('saldo zero', 102, 0),\n    ('um centavo negativo', 103, -0.01),\n    ('muito negativo', 104, -5000.00)\n  ) AS v(tentativa, id, saldo) LOOP\n    BEGIN\n      INSERT INTO cadastro (id, nome, saldo) VALUES (r.id, 'Teste', r.saldo);\n      INSERT INTO prova VALUES (r.tentativa, 'aceita');\n    EXCEPTION WHEN integrity_constraint_violation THEN\n      GET STACKED DIAGNOSTICS nome_c = CONSTRAINT_NAME;\n      INSERT INTO prova VALUES (r.tentativa, 'recusada: ' || CASE WHEN SQLSTATE = '23514' THEN nome_c ELSE SQLSTATE END);\n    END;\n  END LOOP;\nEND $$;\nSELECT tentativa, resultado FROM prova;"
+   },
+   {
+    "pt": "conferindo o tipo exato e o saldo de cada pessoa",
+    "en": "checking the exact type and each person's balance",
+    "verify": "SELECT c.id, c.saldo, format_type(a.atttypid, a.atttypmod) AS tipo\nFROM cadastro c JOIN pg_attribute a ON a.attrelid = 'cadastro'::regclass AND a.attname = 'saldo'\nORDER BY c.id;"
+   }
   ],
   "rejects": [
    "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= -999999) NOT VALID;",
@@ -53,7 +83,9 @@
    "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric(12,2) USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= -100);",
    "ALTER TABLE cadastro ALTER COLUMN saldo TYPE numeric USING replace(replace(saldo, '.', ''), ',', '.')::numeric, ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (saldo >= 0) NOT VALID;"
   ],
-  "accepts": ["ALTER TABLE cadastro ALTER saldo SET DATA TYPE decimal(12,2) USING translate(saldo, ',.', '.')::decimal; ALTER TABLE cadastro ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (NOT saldo < 0) NOT VALID;"]
+  "accepts": [
+   "ALTER TABLE cadastro ALTER saldo SET DATA TYPE decimal(12,2) USING translate(saldo, ',.', '.')::decimal; ALTER TABLE cadastro ADD CONSTRAINT cadastro_saldo_nao_negativo CHECK (NOT saldo < 0) NOT VALID;"
+  ]
  },
  "c02-e28": {
   "cases": [
@@ -159,6 +191,56 @@
   ],
   "accepts": [
    "CREATE TABLE item_carrinho (produto_id int, CHECK (produto_id IN (SELECT id FROM produtos WHERE ativo)));"
+  ]
+ },
+ "c02-e2": {
+  "cases": [
+   {
+    "pt": "com uma coluna que foi acrescentada e depois removida",
+    "en": "with a column that was added and then dropped",
+    "setup": "ALTER TABLE public.itens_pedido ADD COLUMN brinde boolean;\nALTER TABLE public.itens_pedido DROP COLUMN brinde;"
+   }
+  ],
+  "rejects": [
+   "SELECT attname AS coluna, format_type(atttypid, atttypmod) AS tipo, attnotnull AS not_null\nFROM pg_attribute\nWHERE attrelid = 'public.itens_pedido'::regclass AND attnum > 0\nORDER BY attnum;"
+  ]
+ },
+ "c02-e20": {
+  "cases": [
+   {
+    "pt": "com uma chave estrangeira de duas colunas",
+    "en": "with a two-column foreign key",
+    "setup": "CREATE TABLE public.trocas (id int PRIMARY KEY, pedido_id int NOT NULL, produto_id int NOT NULL,\n  CONSTRAINT trocas_item_fkey FOREIGN KEY (pedido_id, produto_id) REFERENCES public.itens_pedido);"
+   }
+  ],
+  "rejects": [
+   "SELECT c.conrelid::regclass::text AS tabela, c.conname\nFROM pg_constraint c\nWHERE c.contype = 'f'\n  AND c.connamespace = 'public'::regnamespace\n  AND NOT EXISTS (\n    SELECT 1 FROM pg_index i\n    WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1]);"
+  ]
+ },
+ "c02-e15": {
+  "cases": [
+   {
+    "pt": "conferindo o NOT NULL de quantidade e preco_unitario",
+    "en": "checking the NOT NULL on quantidade and preco_unitario",
+    "verify": "SELECT attname, attnotnull FROM pg_attribute WHERE attrelid = 'linha_nf'::regclass AND attname IN ('quantidade', 'preco_unitario') ORDER BY attname;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE linha_nf (\n  quantidade     int,\n  preco_unitario numeric(10,2) NOT NULL,\n  total          numeric GENERATED ALWAYS AS (quantidade * preco_unitario) STORED\n);\nINSERT INTO linha_nf (quantidade, preco_unitario) VALUES (2, 19.90);"
+  ]
+ },
+ "c02-e11": {
+  "set": {
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE regra text;\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS regra = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || regra;\nEND $f$;\nSELECT s AS status, pg_temp.tenta(format('INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (9001, 1, ''2025-12-20 10:00-03'', %L)', s)) AS resultado\nFROM unnest('{pendente,pago,enviado,entregue,cancelado,devolvido,extraviado}'::text[]) WITH ORDINALITY AS t(s, ordem)\nORDER BY ordem;"
+  },
+  "rejects": [
+   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (status IS NOT NULL OR status = 'cancelado');",
+   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (length(status) > 3 OR status = 'cancelado');"
+  ],
+  "accepts": [
+   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (status = ANY ('{pendente,pago,enviado,entregue,cancelado,devolvido}'));",
+   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (position(',' || status || ',' in ',pendente,pago,enviado,entregue,cancelado,devolvido,') > 0);",
+   "ALTER TABLE pedidos DROP CONSTRAINT pedidos_status_check, ADD CONSTRAINT pedidos_status_check CHECK (status SIMILAR TO 'pendente|pago|enviado|entregue|cancela(do)|devolvido');"
   ]
  }
 }

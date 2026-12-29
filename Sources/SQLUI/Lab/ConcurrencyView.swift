@@ -15,7 +15,6 @@ struct ConcurrencyView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header(lab)
-                ConcurrencyBanner(lab: lab)
                 if lab.mode == .free {
                     LabColumns(splitsAt: 680 * max(scale, 1), spacing: 14) {
                         FreeSessionCard(lab: lab, side: .a)
@@ -23,6 +22,8 @@ struct ConcurrencyView: View {
                     }
                     .disabled(!app.db.isReady)
                 }
+                // Embaixo dos editores: em cima, empurrava o COMMIT na hora em que o aluno ia apertá-lo.
+                ConcurrencyBanner(lab: lab)
                 LabColumns(leading: 0.66, splitsAt: 1180) {
                     ConcurrencyTimeline(lab: lab)
                     ConcurrencyStatePanel(lab: lab).inTrailingColumn()
@@ -148,6 +149,7 @@ struct ConcurrencyControls: View {
 /// O aviso de quem está bloqueado, como no protótipo, ou de um problema com as conexões.
 private struct ConcurrencyBanner: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let lab: ConcurrencyLab
 
     var body: some View {
@@ -156,15 +158,15 @@ private struct ConcurrencyBanner: View {
         } else if let entry = lab.entries.first(where: \.isWaiting), case .waiting(let blockers) = entry.state {
             HStack(spacing: 12) {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
                     .foregroundStyle(Theme.link)
-                    .frame(width: 24, height: 24)
+                    .frame(width: 24 * min(max(scale, 1), 1.35), height: 24 * min(max(scale, 1), 1.35))
                     .overlay(Circle().strokeBorder(Theme.link, lineWidth: 1.5))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(lang.t("Session \(entry.side.rawValue) blocked at t\(entry.id + 1)", "Sessão \(entry.side.rawValue) bloqueada em t\(entry.id + 1)"))
-                        .font(.system(size: 13, weight: .bold))
+                        .font(Theme.scaled(13, scale: scale, weight: .bold))
                     Text(detail(entry.side, blockers))
-                        .font(.system(size: 12))
+                        .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -309,7 +311,7 @@ private struct FreeSessionCard: View {
                     .tint(Theme.accent)
                 }
                 .figureControls()
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
                 .disabled(lab.isBusy(side))
             }
         }

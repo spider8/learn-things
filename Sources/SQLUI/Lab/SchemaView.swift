@@ -31,6 +31,7 @@ final class SchemaBrowser {
     var selection: String? = "produtos"
     /// `nil` enquanto o catálogo não foi lido.
     private(set) var tables: [SchemaCatalog.Table]?
+    private(set) var diagram: SchemaDiagram?
     private(set) var details: [String: SchemaCatalog.Detail] = [:]
     private(set) var samples: [String: PGResult] = [:]
     private(set) var error: PGError?
@@ -48,8 +49,27 @@ final class SchemaBrowser {
 
     private func forget() {
         tables = nil
+        diagram = nil
         details = [:]
         samples = [:]
+        error = nil
+    }
+
+    /// O que uma leitura do catálogo traz de um schema.
+    struct Reading: Sendable {
+        let tables: [SchemaCatalog.Table], diagram: SchemaDiagram
+
+        init(_ c: PGConnection, schema: String) throws {
+            tables = try SchemaCatalog.tables(c, schema: schema)
+            diagram = try SchemaCatalog.diagram(c, schema: schema)
+        }
+    }
+
+    func take(_ found: Reading) {
+        tables = found.tables
+        diagram = found.diagram
+        details = [:] // o editor pode ter mudado as tabelas desde a última visita
+        if selected == nil { selection = found.tables.first?.name }
         error = nil
     }
 
@@ -62,12 +82,9 @@ final class SchemaBrowser {
         }
         let schema = schema
         do {
-            let found = try await db.run { try SchemaCatalog.tables($0, schema: schema) }
+            let found = try await db.run { try Reading($0, schema: schema) }
             guard schema == self.schema else { return }
-            tables = found
-            details = [:] // o editor pode ter mudado as tabelas desde a última visita
-            if selected == nil { selection = found.first?.name }
-            error = nil
+            take(found)
         } catch {
             report(error, from: schema)
         }
@@ -130,7 +147,7 @@ struct SchemaView: View {
                     title: lang.t("Store schema", "Esquema da loja"),
                     subtitle: browser.schema == SchemaBrowser.store
                         ? lang.t(
-                            "The \(count) tables in the public schema, read from the loja database catalog. Names and data are in Portuguese; the English meaning is beside each one.",
+                            "The \(lang.many(count, "table", "tables", "tabela", "tabelas")) in the public schema, read from the loja database catalog. Names and data are in Portuguese; the English meaning is beside each one.",
                             "As \(count) tabelas do schema public, lidas do catálogo do banco loja."
                         )
                         : lang.t(
@@ -146,7 +163,7 @@ struct SchemaView: View {
                     .labelsHidden()
                     .fixedSize()
                 }
-                if browser.tab == .tables { schemaPicker(browser) }
+                schemaPicker(browser)
                 if let error = browser.error {
                     ErrorBox(error: error)
                 }
@@ -154,28 +171,7 @@ struct SchemaView: View {
                 case .tables:
                     tables(browser)
                 case .diagram:
-                    Card {
-                        VStack(alignment: .leading, spacing: 12) {
-                            LabelText(lang.t("Entity-relationship diagram", "Diagrama entidade-relacionamento"))
-                            if let image = FigureImage.image(app.info.er(lang), scheme: scheme) {
-                                // O texto do SVG tem 12 pt. A altura é a da janela menos o título da
-                                // tela e o do cartão, para o diagrama aparecer inteiro. O piso é o que
-                                // cabe na largura da janela padrão, com a barra lateral e o painel abertos.
-                                FitDiagram(natural: image.size, maxHeight: pane.size.height - 200,
-                                           readable: 0.79 * min(scale, 1.4), upTo: 1.7 * max(1, min(scale, 1.4))) { _ in
-                                    Image(nsImage: image)
-                                        .resizable()
-                                        .interpolation(.high)
-                                        .accessibilityLabel(lang.t("Diagram of store tables and foreign keys between them", "Diagrama das tabelas da loja e das chaves estrangeiras entre elas"))
-                                }
-                            } else {
-                                Text(lang.t("Could not render the diagram.", "Não foi possível desenhar o diagrama.")).foregroundStyle(Theme.secondary)
-                            }
-                            Text(lang.t("Arrows originate at the foreign key and point to the referenced table.", "As setas saem da chave estrangeira e apontam para a tabela referenciada."))
-                                .font(Theme.scaled(12, scale: scale))
-                                .foregroundStyle(Theme.secondary)
-                        }
-                    }
+                    diagram(browser)
                 }
             }
             .padding(.horizontal, 28)
@@ -206,7 +202,34 @@ extension SchemaView {
             }
         }
         .pickerStyle(.menu)
-        .fixedSize()
+        // Num `fixedSize`, o menu tem a largura do título de capítulo mais comprido e alarga a tela.
+        .frame(maxWidth: 460, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func diagram(_ browser: SchemaBrowser) -> some View {
+        let lang = app.language
+        if let diagram = browser.diagram {
+            Card {
+                VStack(alignment: .leading, spacing: 12) {
+                    LabelText(lang.t("Entity-relationship diagram", "Diagrama entidade-relacionamento"))
+                    SchemaDiagramView(diagram: diagram) { table in
+                        browser.selection = table
+                        browser.tab = .tables
+                    }
+                    Text(diagram.links.isEmpty
+                        ? lang.t("No table here has a foreign key. Click a table to see its details.",
+                                 "Nenhuma tabela daqui tem chave estrangeira. Clique numa tabela para ver o detalhe.")
+                        : lang.t("Arrows originate at the foreign key and point to the referenced table. Click a table to see its details.",
+                                 "As setas saem da chave estrangeira e apontam para a tabela referenciada. Clique numa tabela para ver o detalhe."))
+                        .font(Theme.scaled(12, scale: scale))
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else {
+            tableDetail(browser)
+        }
     }
 
     /// Na janela estreita a lista ao lado espremia o detalhe até quebrar os nomes das colunas no
@@ -278,13 +301,12 @@ private struct SchemaTableList: View {
                                 Text(table.name)
                                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(Theme.text)
-                                let rowsText = Numbers.integer(table.rows, language: lang)
                                 if lang == .en, let meaning = StoreGlossary.table(table.name) {
                                     Text(meaning)
                                         .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                                         .foregroundStyle(Theme.secondary)
                                 }
-                                Text(lang.t("\(rowsText) rows · \(table.columns.count) columns", "\(rowsText) linhas · \(table.columns.count) colunas"))
+                                Text(lang.many(table.rows, "row", "rows", "linha", "linhas") + " · " + lang.many(table.columns.count, "column", "columns", "coluna", "colunas"))
                                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                                     .foregroundStyle(Theme.secondary)
                                     .monospacedDigit()
@@ -324,15 +346,18 @@ private struct SchemaTableDetail: View {
         let lang = app.language
         let detail = browser.details[table.name]
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            // Estreita, a janela põe o botão embaixo do nome em vez de empurrá-lo para fora.
+            let narrow = pane.width(upTo: Theme.labMaxWidth, margins: 56) < 560 * min(max(scale, 1), 1.4)
+            let layout = narrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            layout {
                 Text(table.name).font(Theme.scaled(18, scale: scale, maxFactor: 1.4, weight: .bold, design: .monospaced))
-                let rows = Numbers.integer(table.rows, language: lang)
+                let rows = lang.many(table.rows, "row", "rows", "linha", "linhas")
                 let size = SchemaBrowser.size(table.bytes, language: lang)
-                Text(lang.t("\(rows) rows · \(size) with indexes and TOAST", "\(rows) linhas · \(size) com índices e TOAST"))
+                Text(lang.t("\(rows) · \(size) with indexes and TOAST", "\(rows) · \(size) com índices e TOAST"))
                     .font(Theme.scaled(12, scale: scale))
                     .foregroundStyle(Theme.secondary)
                     .monospacedDigit()
-                Spacer()
+                if !narrow { Spacer() }
                 if browser.samples[table.name] == nil {
                     Button {
                         Task { await browser.loadSample(table.name, app.db) }
@@ -349,7 +374,9 @@ private struct SchemaTableDetail: View {
                 Card {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            LabelText(lang.t("Data · first \(sample.rows.count) rows", "Dados · primeiras \(sample.rows.count) linhas"))
+                            LabelText(sample.rows.count < table.rows
+                                ? lang.t("Data · first \(sample.rows.count) rows", "Dados · primeiras \(sample.rows.count) linhas")
+                                : lang.t("Data · ", "Dados · ") + lang.many(sample.rows.count, "row", "rows", "linha", "linhas"))
                             Spacer()
                             Button(lang.t("Hide", "Esconder")) { browser.hideSample(table.name) }
                                 .buttonStyle(.link)

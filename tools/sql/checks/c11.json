@@ -89,5 +89,73 @@
   "accepts": [
    "CREATE TABLE matriculas (aluno text, disciplina text, professor text NOT NULL, sala text NOT NULL, nota numeric(3,1) NOT NULL, PRIMARY KEY (aluno, disciplina)); INSERT INTO matriculas VALUES ('Ana', 'Banco de dados', 'Olga', 'B12', 9.0), ('Ana', 'Redes', 'Paulo', 'A03', 7.5), ('Bruno', 'Banco de dados', 'Olga', 'B12', 6.0), ('Bruno', 'Compiladores', 'Olga', 'B12', 8.0), ('Carla', 'Redes', 'Paulo', 'A03', 9.5); CREATE TABLE professores AS SELECT DISTINCT professor, sala FROM matriculas; ALTER TABLE professores ADD PRIMARY KEY (professor); CREATE TABLE disciplinas AS SELECT DISTINCT professor, disciplina FROM matriculas; ALTER TABLE disciplinas ADD PRIMARY KEY (disciplina), ADD FOREIGN KEY (professor) REFERENCES professores; CREATE TABLE notas AS SELECT disciplina, aluno, nota FROM matriculas; ALTER TABLE notas ADD PRIMARY KEY (disciplina, aluno), ADD FOREIGN KEY (disciplina) REFERENCES disciplinas;"
   ]
+ },
+ "c11-e2": {
+  "cases": [
+   {
+    "pt": "com um cliente cujo último pedido é de 1º de julho",
+    "en": "with a customer whose last order is from July 1",
+    "setup": "UPDATE planilhao SET data_pedido = '2025-07-01' WHERE cliente_email = 'joao.pereira@email.com';"
+   }
+  ],
+  "rejects": [
+   "SELECT cliente_email\nFROM planilhao\nGROUP BY cliente_email\nHAVING max(data_pedido) <= '2025-07-01';"
+  ]
+ },
+ "c11-e7": {
+  "cases": [
+   {
+    "pt": "com um par de tags que aparece em exatamente dois produtos",
+    "en": "with a pair of tags that appears in exactly two products",
+    "setup": "UPDATE produtos SET tags = '{esporte,viagem}' WHERE id = 33;"
+   }
+  ],
+  "rejects": [
+   "SELECT a AS tag_a, b AS tag_b, count(*) AS produtos\nFROM produtos p, unnest(p.tags) AS a, unnest(p.tags) AS b\nWHERE a < b\nGROUP BY a, b\nHAVING count(*) > 2;"
+  ]
+ },
+ "c11-e18": {
+  "cases": [
+   {
+    "pt": "com itens de várias unidades cujo preço de tabela subiu",
+    "en": "with multi-unit items whose list price went up",
+    "setup": "UPDATE itens_pedido SET quantidade = 3 WHERE pedido_id % 2 = 0;\nUPDATE produtos SET preco = preco + 700 WHERE id IN (4, 11, 14, 29);"
+   }
+  ],
+  "rejects": [
+   "SELECT i.produto_id,\n       sum(pr.preco) - sum(i.quantidade * i.preco_unitario) AS diferenca\nFROM itens_pedido i\nJOIN produtos pr ON pr.id = i.produto_id\nJOIN pedidos p   ON p.id = i.pedido_id\nWHERE p.status <> 'cancelado'\nGROUP BY i.produto_id\nHAVING sum(i.quantidade * pr.preco) - sum(i.quantidade * i.preco_unitario) > 5000;"
+  ]
+ },
+ "c11-e19": {
+  "cases": [
+   {
+    "pt": "conferindo o NOT NULL de unidades_vendidas",
+    "en": "checking the NOT NULL on unidades_vendidas",
+    "verify": "SELECT attname, attnotnull FROM pg_attribute WHERE attrelid = 'produtos_n'::regclass AND attname = 'unidades_vendidas';"
+   }
+  ],
+  "rejects": [
+   "ALTER TABLE produtos_n ADD COLUMN unidades_vendidas int DEFAULT 0;\nUPDATE produtos_n p SET unidades_vendidas = coalesce((SELECT sum(quantidade) FROM itens_n i WHERE i.sku = p.sku), 0);\n\nCREATE FUNCTION trg_unidades() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF TG_OP IN ('DELETE', 'UPDATE') THEN\n    UPDATE produtos_n SET unidades_vendidas = unidades_vendidas - OLD.quantidade WHERE sku = OLD.sku;\n  END IF;\n  IF TG_OP IN ('INSERT', 'UPDATE') THEN\n    UPDATE produtos_n SET unidades_vendidas = unidades_vendidas + NEW.quantidade WHERE sku = NEW.sku;\n  END IF;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER unidades AFTER INSERT OR UPDATE OR DELETE ON itens_n\nFOR EACH ROW EXECUTE FUNCTION trg_unidades();"
+  ]
+ },
+ "c11-e9": {
+  "set": {
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO produtos_2fn (sku, nome, categoria, preco_tabela) ' || linhas) AS resultado\nFROM (VALUES\n  (1, 'um sku novo', 'VALUES (''novo'', ''n'', ''c'', 1)'),\n  (2, 'um sku repetido', 'SELECT sku, nome, categoria, preco_tabela FROM produtos_2fn LIMIT 1'),\n  (3, 'sku NULL', 'VALUES (NULL, ''n'', ''c'', 1)'),\n  (4, 'nome NULL', 'VALUES (''novo'', NULL, ''c'', 1)'),\n  (5, 'categoria NULL', 'VALUES (''novo'', ''n'', NULL, 1)'),\n  (6, 'preco_tabela NULL', 'VALUES (''novo'', ''n'', ''c'', NULL)')\n) AS t(ordem, caso, linhas)\nUNION ALL\nSELECT 'linhas e skus', count(*) || ', ' || count(DISTINCT sku) FROM produtos_2fn\nUNION ALL\nSELECT 'colunas da chave primária', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'produtos_2fn'::regclass AND i.indisprimary;"
+  },
+  "rejects": [
+   "CREATE TABLE produtos_2fn (sku text PRIMARY KEY, nome text NOT NULL, categoria text, preco_tabela numeric(10,2) NOT NULL); INSERT INTO produtos_2fn SELECT DISTINCT sku, produto_nome, categoria, preco_tabela FROM planilhao;"
+  ],
+  "accepts": [
+   "CREATE TABLE produtos_2fn (sku text, nome text NOT NULL, categoria text NOT NULL, preco_tabela numeric(10,2) NOT NULL, CONSTRAINT produtos_2fn_pk PRIMARY KEY (sku)); INSERT INTO produtos_2fn SELECT DISTINCT sku, produto_nome, categoria, preco_tabela FROM planilhao;",
+   "CREATE TABLE produtos_2fn (sku text PRIMARY KEY, nome text NOT NULL, categoria text NOT NULL, preco_tabela numeric(10,2) NOT NULL CHECK (preco_tabela >= 0)); INSERT INTO produtos_2fn SELECT DISTINCT sku, produto_nome, categoria, preco_tabela FROM planilhao;"
+  ]
+ },
+ "c11-e17": {
+  "set": {
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE regra text;\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS regra = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || regra;\nEND $f$;\nSELECT 'categorias' AS caso, count(*)::text AS resultado FROM categorias_n\nUNION ALL\nSELECT 'colunas da chave primária de categorias_n', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'categorias_n'::regclass AND i.indisprimary\nUNION ALL\nSELECT 'produto com uma categoria que não existe', pg_temp.tenta('UPDATE produtos_n SET categoria = ''Inexistente''')\nUNION ALL\nSELECT 'produto com uma categoria nova, já em categorias_n', pg_temp.tenta('WITH c AS (INSERT INTO categorias_n (nome) VALUES (''Nova'') RETURNING nome) UPDATE produtos_n SET categoria = c.nome FROM c')\nUNION ALL\nSELECT 'tabela apontada pela FK', confrelid::regclass::text FROM pg_constraint\nWHERE conrelid = 'produtos_n'::regclass AND conname = 'produtos_n_categoria_fk';"
+  },
+  "accepts": [
+   "CREATE TABLE categorias_n (nome text PRIMARY KEY); INSERT INTO categorias_n SELECT DISTINCT categoria FROM produtos_n; ALTER TABLE produtos_n ADD CONSTRAINT produtos_n_categoria_fk FOREIGN KEY (categoria) REFERENCES categorias_n ON UPDATE CASCADE;"
+  ]
  }
 }

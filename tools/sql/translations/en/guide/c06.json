@@ -89,8 +89,8 @@
   "en": "The state of each aggregate"
  },
  "c06-1/5:caption": {
-  "src": "ec82f2ce6bc1",
-  "en": "Each aggregate is a box that changes with every row. With no rows, the result is the initial state: 0 for <code>count</code>, <code>NULL</code> for the others."
+  "src": "f5fe7731f3bf",
+  "en": "Each aggregate is a box that changes with every row. With no rows, no box changes, and out come 0 for <code>count</code> and <code>NULL</code> for the others."
  },
  "c06-1/6:html": {
   "src": "0054fb69dc21",

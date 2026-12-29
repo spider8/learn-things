@@ -91,11 +91,17 @@
     "pt": "com um cliente que só completa os quatro trimestres com pedidos de 2024",
     "en": "with a customer who only completes the four quarters with orders from 2024",
     "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status)\nSELECT 2000 + q, 30, timestamptz '2024-02-10 10:00-03' + (q - 1) * interval '3 months', 'entregue'\nFROM generate_series(1, 4) AS q;"
+   },
+   {
+    "pt": "com clientes que só completam os trimestres à meia-noite de 1º de janeiro de 2025 e de 2026",
+    "en": "with customers who only complete the quarters at midnight on January 1, 2025 and 2026",
+    "setup": "UPDATE pedidos SET cliente_id = 3 WHERE cliente_id IN (1, 2);\nINSERT INTO pedidos (id, cliente_id, criado_em, status)\nSELECT 2000 + 10 * c + q, c, timestamptz '2025-02-10 10:00-03' + (q - 1) * interval '3 months', 'entregue'\nFROM generate_series(1, 2) AS c, generate_series(2, 4) AS q;\nINSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2025-01-01 00:00-03', 'entregue'), (2002, 2, '2026-01-01 00:00-03', 'entregue');"
    }
   ],
   "rejects": [
    "SELECT c.id, c.nome\nFROM clientes c\nWHERE NOT EXISTS (\n  SELECT 1 FROM generate_series(1, 4) AS q\n  WHERE NOT EXISTS (\n    SELECT 1 FROM pedidos p\n    WHERE p.cliente_id = c.id\n      AND extract(quarter FROM p.criado_em) = q\n  )\n);",
-   "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id HAVING count(DISTINCT extract(quarter FROM p.criado_em)) = 4;"
+   "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id HAVING count(DISTINCT extract(quarter FROM p.criado_em)) = 4;",
+   "SELECT c.id, c.nome\nFROM clientes c\nWHERE NOT EXISTS (\n  SELECT 1 FROM generate_series(1, 4) AS q\n  WHERE NOT EXISTS (\n    SELECT 1 FROM pedidos p\n    WHERE p.cliente_id = c.id\n      AND p.criado_em > '2025-01-01' AND p.criado_em < '2026-01-01'\n      AND extract(quarter FROM p.criado_em) = q\n  )\n);"
   ],
   "accepts": [
    "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE extract(year FROM p.criado_em) = 2025 GROUP BY c.id HAVING count(DISTINCT extract(quarter FROM p.criado_em)) = 4;"
@@ -210,6 +216,55 @@
   ],
   "accepts": [
    "WITH RECURSIVE d(de, para, caminho) AS (SELECT NULL::text, 'app', ARRAY['app'] UNION ALL SELECT x.pacote, x.depende_de, d.caminho || x.depende_de FROM d JOIN dependencias x ON x.pacote = d.para WHERE cardinality(array_positions(d.caminho, d.para)) = 1) SELECT DISTINCT de, para FROM d WHERE cardinality(array_positions(caminho, para)) = 2;"
+  ]
+ },
+ "c07-e10": {
+  "set": {
+   "expect": [
+    "Anti Join"
+   ]
+  },
+  "rejects": [
+   "CREATE VIEW clientes_sem_pedido AS SELECT c.id, c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.id IS NULL;"
+  ],
+  "accepts": [
+   "CREATE VIEW clientes_sem_pedido AS SELECT c.id, c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.cliente_id IS NULL;"
+  ]
+ },
+ "c07-e25": {
+  "cases": [
+   {
+    "pt": "com um pacote que depende dele mesmo e também de outro do ciclo",
+    "en": "with a package that depends on itself and also on another one in the cycle",
+    "setup": "INSERT INTO dependencias (pacote, depende_de) VALUES ('util', 'util');"
+   }
+  ],
+  "rejects": [
+   "WITH RECURSIVE d(origem, atual) AS (\n  SELECT pacote, depende_de FROM dependencias\n  UNION ALL\n  SELECT d.origem, x.depende_de\n  FROM d JOIN dependencias x ON x.pacote = d.atual\n) CYCLE atual SET em_ciclo USING caminho\nSELECT origem AS pacote\nFROM d\nWHERE atual = origem;"
+  ]
+ },
+ "c07-e26": {
+  "cases": [
+   {
+    "pt": "com um pedido à meia-noite de um dia que não tinha pedido",
+    "en": "with an order at midnight on a day that had none",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2025-01-02 00:00-03', 'entregue');"
+   }
+  ],
+  "rejects": [
+   "SELECT count(*)\nFROM generate_series(timestamp '2025-01-01', timestamp '2025-12-31', interval '1 day') AS d\nWHERE NOT EXISTS (\n  SELECT 1 FROM pedidos p\n  WHERE p.criado_em > d AND p.criado_em < d + interval '1 day'\n);"
+  ]
+ },
+ "c07-e27": {
+  "cases": [
+   {
+    "pt": "com pedidos à meia-noite de 5 de maio e de 1º de junho",
+    "en": "with orders at midnight on May 5 and June 1",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2025-05-05 00:00-03', 'entregue'),\n  (2002, 1, '2025-06-01 00:00-03', 'entregue');"
+   }
+  ],
+  "rejects": [
+   "SELECT d::date AS dia, count(p.id) AS pedidos\nFROM generate_series(timestamp '2025-05-01', timestamp '2025-05-31', interval '1 day') AS d\nLEFT JOIN pedidos p\n       ON p.criado_em > d\n      AND p.criado_em <  d + interval '1 day'\n      AND p.status <> 'cancelado'\nGROUP BY d\nORDER BY d;"
   ]
  }
 }

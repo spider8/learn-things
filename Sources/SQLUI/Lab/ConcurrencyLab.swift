@@ -31,7 +31,8 @@ final class ConcurrencyLab {
             case pending
             case running
             case waiting(blockers: [Int32])
-            case done(PGResult)
+            /// Um resultado por comando do texto, nunca vazio.
+            case done([PGResult])
             case failed(PGError)
         }
 
@@ -40,6 +41,8 @@ final class ConcurrencyLab {
         var sql: String
         var note: String?
         var state: State = .pending
+        /// No modo livre, o que os comandos antes do que falhou devolveram.
+        var beforeError: [PGResult] = []
         /// Esperou por um lock antes de terminar ("desbloqueada · UPDATE 1").
         var waited = false
 
@@ -139,6 +142,8 @@ final class ConcurrencyLab {
     private(set) var states: [Side: String] = [:]
     private(set) var waitingLocks = 0
     private(set) var versions: [Version] = []
+    /// Quem está numa transação SERIALIZABLE: o painel não pergunta o que ela vê (`canProbe`), e diz isso.
+    private(set) var unasked: [Side] = []
     private(set) var usesPageInspect = true
     private(set) var problem: String?
     /// Os passos do modo livre depois dos quais o aluno saiu da tela, e as conexões fecharam.
@@ -293,6 +298,7 @@ final class ConcurrencyLab {
         firstXID = nil
         waitingLocks = 0
         versions = []
+        unasked = []
         problem = nil
         restoredNote = nil
         let previous = resetting
@@ -358,25 +364,39 @@ final class ConcurrencyLab {
                 .replacingOccurrences(of: ":lido", with: lastVal)
             self.entries[i].sql = sql
             self.startPolling()
-            let outcome: Result<PGResult, PGError>
-            do {
-                outcome = .success(try await connection.perform { try $0.execNow(sql).result })
-            } catch {
-                outcome = .failure(Self.pgError(error, language: self.language))
-            }
+            // Um de cada vez, como no psql e no Editor: a libpq só devolve o resultado do último.
+            let statements = SQLText.split(sql).map(\.text)
+            let (results, failure) = await Self.run(statements.isEmpty ? [sql] : statements, on: connection)
+            let outcome: Result<[PGResult], PGError> = failure.map { .failure(Self.pgError($0, language: self.language)) } ?? .success(results)
             guard epoch == self.epoch else { return }
+            if failure != nil { self.entries[i].beforeError = results }
             self.finish(i, side, outcome)
             await self.refresh()
             await self.restoreIfFinished()
         }
     }
 
-    private func finish(_ i: Int, _ side: Side, _ outcome: Result<PGResult, PGError>) {
+    /// Os resultados até o primeiro erro, e o erro.
+    nonisolated private static func run(_ statements: [String], on connection: PGConnection) async -> ([PGResult], Error?) {
+        do {
+            return try await connection.perform { c in
+                var results: [PGResult] = []
+                for statement in statements {
+                    do { results.append(try c.execNow(statement).result) } catch { return (results, error) }
+                }
+                return (results, nil)
+            }
+        } catch {
+            return ([], error)
+        }
+    }
+
+    private func finish(_ i: Int, _ side: Side, _ outcome: Result<[PGResult], PGError>) {
         running[side] = nil
         switch outcome {
-        case .success(let result):
-            entries[i].state = .done(result)
-            if result.hasRows, let first = result.rows.first?.first, let value = first {
+        case .success(let results):
+            entries[i].state = .done(results)
+            if let result = results.last(where: \.hasRows), let first = result.rows.first?.first, let value = first {
                 lastRead[side] = value
             }
             track(side, entries[i].sql)
@@ -457,7 +477,8 @@ final class ConcurrencyLab {
             guard capture else { return (ext, []) }
             let ids = watch.ids.map(String.init).joined(separator: ", ")
             let rows = try c.execNow("SELECT id, \(watch.column)::text FROM \(watch.table) WHERE id IN (\(ids))").result.rows
-            return (ext, rows.compactMap { row in row[0].flatMap(Int.init).map { (id: $0, value: row[1]) } })
+            // Na ordem dos ids do roteiro: sem isso, a ordem é a das linhas na página, que os UPDATEs mudam.
+            return (ext, watch.ids.compactMap { id in rows.first { $0[0] == String(id) }.map { (id: id, value: $0[1]) } })
         }
         guard epoch == self.epoch else { throw CancellationError() }
         sessions = opened
@@ -543,6 +564,7 @@ final class ConcurrencyLab {
                 rows[i].seenBy.insert(side)
             }
         }
+        unasked = Side.allCases.filter { tx[$0].map { $0.open && $0.isolation == .serializable } ?? false }
         versions = firstXID.map { first in rows.filter { !$0.isLeftover(before: first) } } ?? rows
     }
 

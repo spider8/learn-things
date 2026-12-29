@@ -1,3 +1,5 @@
+import Foundation
+
 /// O que o Esquema mostra, lido do catálogo: as tabelas da loja (public) ou as próprias de um capítulo.
 public enum SchemaCatalog {
     public struct Table: Sendable, Hashable, Identifiable {
@@ -60,10 +62,48 @@ public enum SchemaCatalog {
         }
     }
 
+    /// As tabelas do schema com as colunas e as chaves estrangeiras, para o diagrama. Uma tabela de outro
+    /// schema que alguma delas referencia entra só com o nome.
+    public static func diagram(_ c: PGConnection, schema: String) throws -> SchemaDiagram {
+        let counts = Dictionary(uniqueKeysWithValues: try tables(c, schema: schema).map { ($0.name, $0.rows) })
+        let columns = try c.execNow("""
+            SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod),
+                   EXISTS (SELECT FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'p' AND a.attnum = ANY (k.conkey)),
+                   EXISTS (SELECT FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'f' AND a.attnum = ANY (k.conkey))
+            FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+            WHERE c.relnamespace = '\(schema)'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition
+            ORDER BY c.relname, a.attnum
+            """).result.rows
+        let links = try c.execNow("""
+            SELECT c.relname, a.attname, r.relname, r.relnamespace::regnamespace::text, ra.attname
+            FROM pg_constraint k
+            JOIN pg_class c ON c.oid = k.conrelid AND NOT c.relispartition
+            JOIN pg_class r ON r.oid = k.confrelid
+            JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = k.conkey[1]
+            JOIN pg_attribute ra ON ra.attrelid = k.confrelid AND ra.attnum = k.confkey[1]
+            WHERE k.contype = 'f' AND k.conparentid = 0 AND c.relnamespace = '\(schema)'::regnamespace
+            ORDER BY 1, a.attnum, 3
+            """).result.rows
+        var tables: [SchemaDiagram.Table] = []
+        for row in columns {
+            let name = row[0] ?? ""
+            if tables.last?.name != name { tables.append(.init(name: name, rows: counts[name])) }
+            tables[tables.count - 1].columns.append(.init(
+                name: row[1] ?? "", type: SchemaDiagram.shortType(row[2] ?? ""), isPrimary: row[3] == "t", isForeign: row[4] == "t"))
+        }
+        var found: [SchemaDiagram.Link] = []
+        for row in links {
+            let home = row[3] ?? "", target = (home == schema ? "" : home + ".") + (row[2] ?? "")
+            if home != schema, !tables.contains(where: { $0.name == target }) { tables.append(.init(name: target, rows: nil)) }
+            found.append(.init(from: row[0] ?? "", column: row[1] ?? "", to: target, toColumn: row[4] ?? ""))
+        }
+        return SchemaDiagram(tables: tables, links: found)
+    }
+
     public static func detail(_ c: PGConnection, schema: String, table: String) throws -> Detail {
         // Com o schema no search_path, as definições saem sem o prefixo dele.
         try c.execNow("SET search_path TO \(schema), public")
-        let oid = "(SELECT oid FROM pg_class WHERE relnamespace = '\(schema)'::regnamespace AND relname = '\(table)')"
+        let oid = "(SELECT oid FROM pg_class WHERE relnamespace = '\(schema)'::regnamespace AND relname = \(literal(table)))"
         let columns = try c.execNow("""
             SELECT a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid),
                    (SELECT string_agg(k.label, ', ' ORDER BY k.label = 'PK' DESC, k.label) FROM (
@@ -107,11 +147,18 @@ public enum SchemaCatalog {
     }
 
     public static func sample(_ c: PGConnection, schema: String, table: String) throws -> PGResult {
-        try c.execNow("SELECT * FROM \(schema).\(table) LIMIT 100").result
+        try c.execNow("SELECT * FROM \(schema).\(identifier(table)) LIMIT 100").result
     }
 
     /// Fora da loja o nome leva o schema: no editor o search_path é só o public.
     public static func select(_ table: Table, in schema: String) -> String {
-        "SELECT " + table.columns.joined(separator: ", ") + "\nFROM " + (schema == "public" ? "" : schema + ".") + table.name + "\nLIMIT 100;"
+        "SELECT " + table.columns.joined(separator: ", ") + "\nFROM " + (schema == "public" ? "" : schema + ".") + identifier(table.name) + "\nLIMIT 100;"
     }
+
+    /// O aluno pode criar `"Minha Tabela"`: sem as aspas o catálogo a mostra, e o SELECT não a acha.
+    private static func identifier(_ name: String) -> String {
+        name.range(of: "^[a-z_][a-z0-9_]*$", options: .regularExpression) != nil ? name : "\"" + name.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
+    private static func literal(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "''") + "'" }
 }

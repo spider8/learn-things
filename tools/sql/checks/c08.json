@@ -67,5 +67,80 @@
   "accepts": [
    "CREATE INDEX ON leituras (lido_em, sensor_id) INCLUDE (valor);"
   ]
+ },
+ "c08-e14": {
+  "cases": [
+   {
+    "pt": "com quantidades diferentes de 1",
+    "en": "with quantities other than 1",
+    "setup": "UPDATE itens_pedido SET quantidade = produto_id % 5 + 2 WHERE pedido_id = 18;"
+   }
+  ],
+  "rejects": [
+   "SELECT produto_id, preco_unitario AS valor, round(100 * preco_unitario / sum(preco_unitario) OVER (), 1) AS pct FROM itens_pedido WHERE pedido_id = 18;"
+  ],
+  "accepts": [
+   "WITH t AS (SELECT sum(quantidade * preco_unitario) AS total FROM itens_pedido WHERE pedido_id = 18) SELECT produto_id, quantidade * preco_unitario AS valor, round(quantidade * preco_unitario * 100 / total, 1) AS pct FROM itens_pedido, t WHERE pedido_id = 18;"
+  ]
+ },
+ "c08-e5": {
+  "cases": [
+   {
+    "pt": "com um primeiro, um segundo e dois terceiros lugares",
+    "en": "with one first, one second and two third places",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 19, '2025-12-28 10:00-03', 'pago'),\n  (2002, 19, '2025-12-29 10:00-03', 'pago'),\n  (2003, 8, '2025-12-28 10:00-03', 'pago');"
+   }
+  ],
+  "rejects": [
+   "SELECT posicao, cliente_id, pedidos\nFROM (\n  SELECT cliente_id, count(*) AS pedidos,\n         rank() OVER (ORDER BY count(*) DESC) AS posicao\n  FROM pedidos\n  GROUP BY cliente_id\n) t\nWHERE posicao < 3\nORDER BY posicao, cliente_id;"
+  ]
+ },
+ "c08-e6": {
+  "cases": [
+   {
+    "pt": "com todos os clientes empatados no total",
+    "en": "with every customer tied on the total",
+    "setup": "UPDATE pagamentos SET valor = 0;"
+   }
+  ],
+  "rejects": [
+   "SELECT p.cliente_id, sum(g.valor) AS total,\n       ntile(4) OVER (ORDER BY sum(g.valor) DESC) AS quartil\nFROM pagamentos g\nJOIN pedidos p ON p.id = g.pedido_id\nWHERE g.pago_em IS NOT NULL\nGROUP BY p.cliente_id;"
+  ]
+ },
+ "c08-e7": {
+  "cases": [
+   {
+    "pt": "com dois pedidos na mesma data e hora",
+    "en": "with two orders on the same date and time",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2002, 12, '2025-12-30 10:00-03', 'pago'), (2001, 12, '2025-12-30 10:00-03', 'pago');"
+   }
+  ],
+  "rejects": [
+   "SELECT id, criado_em::date AS data,\n       criado_em::date - lag(criado_em::date) OVER (ORDER BY criado_em) AS intervalo\nFROM pedidos\nWHERE cliente_id = 12\nORDER BY criado_em, id;"
+  ]
+ },
+ "c08-e17": {
+  "cases": [
+   {
+    "pt": "com uma UF em que quatro clientes empatam",
+    "en": "with a state where four customers tie",
+    "setup": "UPDATE pagamentos SET valor = 0 WHERE pedido_id IN (SELECT id FROM pedidos WHERE cliente_id IN (3, 4, 5, 8));\nUPDATE clientes SET uf = 'AC' WHERE id IN (4, 5, 8);\nUPDATE clientes SET uf = 'AC' WHERE id = 3;"
+   }
+  ],
+  "rejects": [
+   "WITH gasto AS (\n  SELECT c.id, c.nome, c.uf, sum(g.valor) AS total\n  FROM clientes c\n  JOIN pedidos p    ON p.cliente_id = c.id\n  JOIN pagamentos g ON g.pedido_id = p.id\n  WHERE g.pago_em IS NOT NULL AND c.uf IS NOT NULL\n  GROUP BY c.id, c.nome, c.uf\n)\nSELECT uf, nome, total\nFROM (SELECT *, row_number() OVER (PARTITION BY uf ORDER BY total DESC) AS rn FROM gasto) t\nWHERE rn = 1;"
+  ]
+ },
+ "c08-e9": {
+  "cases": [
+   {
+    "pt": "com todos os livros de tecnologia no mesmo preço",
+    "en": "with every technology book at the same price",
+    "setup": "UPDATE produtos SET preco = 199.00 WHERE id = 26;\nUPDATE produtos SET preco = 199.00 WHERE id = 25;\nUPDATE produtos SET preco = 199.00 WHERE id = 24;\nUPDATE produtos SET preco = 199.00 WHERE id = 23;"
+   }
+  ],
+  "rejects": [
+   "SELECT DISTINCT categoria_id,\n       nth_value(nome, 2) OVER (PARTITION BY categoria_id ORDER BY preco DESC\n                                ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS segundo\nFROM produtos;"
+  ]
  }
 }

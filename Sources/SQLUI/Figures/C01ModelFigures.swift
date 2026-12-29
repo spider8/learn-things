@@ -92,7 +92,7 @@ private struct TruthFigure: View {
                             let on = x == a && (y == nil || y == b)
                             Button { a = x; if let y { b = y } } label: { TruthBox(value: value, look: on ? .lit : .idle).contentShape(.rect) }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("\(x.rawValue) \(operation.rawValue) \(y?.rawValue ?? ""): \(value.rawValue)")
+                                .accessibilityLabel((y.map { "\(x.rawValue) \(operation.rawValue) \($0.rawValue)" } ?? "NOT \(x.rawValue)") + ": \(value.rawValue)")
                                 .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }

@@ -205,7 +205,10 @@ private struct LogicalOrderFigure: View {
         case .order:
             return lang.t("`ORDER BY` runs later, so it can use the alias `pedidos`. Ties go by state.", "O `ORDER BY` roda depois, e por isso pode usar o alias `pedidos`. O empate sai pela UF.")
         case .limit:
-            return lang.t("`LIMIT 2` only counts rows, and no column name is valid in it. The first two come out.", "O `LIMIT 2` só conta linhas, e nenhum nome de coluna vale nele. Saem as duas primeiras.")
+            return lang.t("`LIMIT 2` only counts rows, and no column name is valid in it. ", "O `LIMIT 2` só conta linhas, e nenhum nome de coluna vale nele. ")
+                + (sketch.kept.count > 2 ? lang.t("The first two come out.", "Saem as duas primeiras.")
+                    : sketch.kept.count == 1 ? lang.t("There is only one row here, and it cuts nothing.", "Aqui só há uma linha, e ele não corta nada.")
+                    : lang.t("There are only two rows here, and it cuts nothing.", "Aqui só há duas linhas, e ele não corta nada."))
         }
     }
 }

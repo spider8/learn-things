@@ -173,4 +173,9 @@ ORDER BY paginas;`,
     })}
 <div class="x-quiz" id="c24-q6">`,
   },
+  // c24-e10: testar a chave primária não dá anti-join no 18
+  {
+    find: `Uma alternativa equivalente é <code>LEFT JOIN ped p ON p.cli_id = c.id WHERE p.id IS NULL</code>, que o planner também transforma em anti join.`,
+    replace: `Uma alternativa equivalente é <code>LEFT JOIN ped p ON p.cli_id = c.id WHERE p.cli_id IS NULL</code>, que o planner também transforma em anti-join, porque testa a coluna do <code>ON</code>. Com <code>WHERE p.id IS NULL</code> o resultado é o mesmo, mas o plano faz o join inteiro e filtra depois.`,
+  },
 ];

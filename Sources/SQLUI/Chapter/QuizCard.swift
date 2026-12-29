@@ -27,7 +27,7 @@ struct QuizCard: View {
             QuizBody(quiz: quiz, answer: answer, choose: choose) {
                 Button { retrying = true } label: { Label(lang.t("Answer again", "Responder de novo"), systemImage: "arrow.counterclockwise") }
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .figureControls()
             }
         }
     }

@@ -78,4 +78,16 @@ FROM clientes WHERE id NOT IN (SELECT indicado_por FROM clientes WHERE indicado_
     find: `do <code>LEFT + INNER</code> da seção anterior`,
     replace: `do <code>LEFT + INNER</code> da seção 2`,
   },
+  {
+    find: `escrita de forma que o plano use um <strong>Hash Anti Join</strong> em vez do filtro com SubPlan.`,
+    replace: `escrita de forma que o plano use um <strong>anti-join</strong> em vez do filtro com SubPlan.`,
+  },
+  {
+    find: `e procura um <code>Hash Anti Join</code> (no formato JSON, o anti-join é um nó <code>Hash Join</code> com <code>"Join Type": "Anti"</code>; o verificador junta os dois campos).`,
+    replace: `e procura um <code>Anti Join</code>: <code>Hash Anti Join</code> ou <code>Hash Right Anti Join</code>, o mesmo join com os lados trocados (no formato JSON, é um nó <code>Hash Join</code> com <code>"Join Type": "Anti"</code> ou <code>"Right Anti"</code>; o verificador junta os dois campos).`,
+  },
+  {
+    find: `então o <code>Hash Anti Join</code> aparece em quem consulta <code>contas_sem_evento</code>.`,
+    replace: `então o anti-join aparece em quem consulta <code>contas_sem_evento</code>. O planner escolhe pela estimativa de custo qual das tabelas vai para a tabela de hash: com <code>eventos_g</code> nela, o nó se chama <code>Hash Anti Join</code>; com <code>contas_g</code>, <code>Hash Right Anti Join</code>. Aqui os dois custam quase o mesmo, e as linhas são as mesmas.`,
+  },
 ];

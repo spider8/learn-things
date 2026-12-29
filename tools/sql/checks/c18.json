@@ -85,9 +85,24 @@
     "pt": "com 4 unidades de MES-003 já em estoque",
     "en": "with 4 units of MES-003 already in stock",
     "setup": "UPDATE estoque SET quantidade = 4 WHERE sku = 'MES-003';"
+   },
+   {
+    "pt": "contando as linhas que passaram pelo INSERT",
+    "en": "counting the rows that went through the INSERT",
+    "setup": "CREATE SEQUENCE linhas_do_insert;\nCREATE FUNCTION pg_temp.anota_linha() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM nextval('linhas_do_insert');\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER anota_linha BEFORE INSERT ON estoque FOR EACH ROW EXECUTE FUNCTION pg_temp.anota_linha();",
+    "verify": "SELECT CASE WHEN is_called THEN last_value ELSE 0 END AS linhas_no_insert FROM linhas_do_insert;",
+    "says": [
+     {
+      "column": "linhas_no_insert",
+      "pt": "O estoque ficou certo, mas o INSERT recebeu {linhas_no_insert} linha, e não as duas. O exercício pede INSERT … ON CONFLICT para os dois itens: é ele que decide entre inserir e somar.",
+      "en": "The stock is right, but the INSERT received {linhas_no_insert} row, not both. The exercise asks for INSERT … ON CONFLICT for the two items: it is what chooses between inserting and adding."
+     }
+    ]
    }
   ],
   "rejects": [
+   "UPDATE estoque SET quantidade = quantidade + 6, versao = versao + 1 WHERE sku = 'MES-003'; INSERT INTO estoque (sku, quantidade) VALUES ('LUM-004', 2); SELECT sku, quantidade, versao FROM estoque WHERE sku IN ('MES-003','LUM-004');",
+   "MERGE INTO estoque e USING (VALUES ('MES-003',6),('LUM-004',2)) v(s,q) ON v.s=e.sku WHEN MATCHED THEN UPDATE SET quantidade=e.quantidade+v.q, versao=e.versao+1 WHEN NOT MATCHED THEN INSERT (sku,quantidade) VALUES (v.s,v.q) RETURNING e.sku, e.quantidade, e.versao;",
    "INSERT INTO estoque (sku, quantidade) VALUES ('MES-003', 6), ('LUM-004', 2) ON CONFLICT (sku) DO UPDATE SET quantidade = EXCLUDED.quantidade, versao = estoque.versao + 1 RETURNING sku, quantidade, versao;",
    "INSERT INTO estoque (sku, quantidade) VALUES ('MES-003', 6), ('LUM-004', 2) ON CONFLICT (sku) DO UPDATE SET quantidade = estoque.quantidade + EXCLUDED.quantidade RETURNING sku, quantidade, versao;",
    "INSERT INTO estoque (sku, quantidade) VALUES ('MES-003', 6), ('LUM-004', 2) ON CONFLICT (sku) DO NOTHING RETURNING sku, quantidade, versao;"
@@ -121,6 +136,205 @@
   ],
   "accepts": [
    "SELECT caso, upper(nivel) AS nivel FROM (VALUES (1, 'read committed'), (2, 'serializable'), (3, 'REPEATABLE READ'), (4, 'REPEATABLE READ'), (5, 'REPEATABLE READ'), (6, 'SERIALIZABLE')) AS p (caso, nivel) ORDER BY caso;"
+  ]
+ },
+ "c18-e1": {
+  "cases": [
+   {
+    "pt": "lendo também a tabela transferencias",
+    "en": "reading the transferencias table too",
+    "verify": "SELECT de, para, valor FROM transferencias ORDER BY id;",
+    "says": [
+     {
+      "pt": "Os saldos estão certos, mas transferencias não ficou com uma linha só, de 2 para 1, no valor de 300.",
+      "en": "The balances are right, but transferencias did not end up with a single row, from 2 to 1, worth 300."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2; UPDATE contas SET saldo = saldo + 300 WHERE id = 1; SELECT id, saldo FROM contas;",
+   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2; UPDATE contas SET saldo = saldo + 300 WHERE id = 1; INSERT INTO transferencias (de, para, valor) VALUES (1, 2, 300); SELECT id, saldo FROM contas;"
+  ],
+  "accepts": [
+   "BEGIN; INSERT INTO transferencias (de, para, valor) VALUES (2, 1, 300.00); UPDATE contas SET saldo = saldo + CASE id WHEN 1 THEN 300 ELSE -300 END WHERE id IN (1,2); SELECT id, saldo FROM contas ORDER BY id; COMMIT;"
+  ]
+ },
+ "c18-e2": {
+  "cases": [
+   {
+    "pt": "anotando os débitos que foram desfeitos",
+    "en": "noting the debits that were undone",
+    "setup": "CREATE SEQUENCE debitos_do_bruno;\nCREATE TEMP TABLE bruno_antes AS SELECT ctid::text AS versao FROM contas WHERE id = 2;\nCREATE FUNCTION pg_temp.anota_debito() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM nextval('debitos_do_bruno');\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER anota_debito BEFORE UPDATE ON contas FOR EACH ROW WHEN (OLD.id = 2) EXECUTE FUNCTION pg_temp.anota_debito();",
+    "verify": "SELECT (SELECT is_called FROM debitos_do_bruno) AS debitou_o_bruno,\n       (SELECT c.ctid::text = a.versao FROM contas c, bruno_antes a WHERE c.id = 2) AS desfeito_pelo_savepoint;",
+    "says": [
+     {
+      "column": "debitou_o_bruno",
+      "pt": "Os saldos estão certos, mas o Bruno nunca foi debitado. O exercício pede para debitar, perceber o erro e voltar ao savepoint.",
+      "en": "The balances are right, but Bruno was never debited. The exercise asks you to debit, notice the mistake and roll back to the savepoint."
+     },
+     {
+      "column": "desfeito_pelo_savepoint",
+      "pt": "Os saldos estão certos, mas o débito do Bruno foi compensado com outra gravação. O exercício pede para desfazê-lo com ROLLBACK TO SAVEPOINT.",
+      "en": "The balances are right, but Bruno's debit was offset by another write. The exercise asks you to undo it with ROLLBACK TO SAVEPOINT."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "UPDATE contas SET saldo = saldo - 100 WHERE id = 1; UPDATE contas SET saldo = saldo - 100 WHERE id = 3; SELECT id, saldo FROM contas;",
+   "UPDATE contas SET saldo = saldo - 100 WHERE id = 1; UPDATE contas SET saldo = saldo - 100 WHERE id = 2; UPDATE contas SET saldo = saldo + 100 WHERE id = 2; UPDATE contas SET saldo = saldo - 100 WHERE id = 3; SELECT id, saldo FROM contas;"
+  ],
+  "accepts": [
+   "UPDATE contas SET saldo = saldo - 100 WHERE id = 1; SAVEPOINT antes_do_bruno; UPDATE contas SET saldo = saldo - 100 WHERE titular = 'Bruno'; ROLLBACK TO antes_do_bruno; RELEASE antes_do_bruno; UPDATE contas SET saldo = saldo - 100 WHERE id = 3; SELECT id, saldo FROM contas;"
+  ]
+ },
+ "c18-e3": {
+  "cases": [
+   {
+    "pt": "contando também as inserções desfeitas",
+    "en": "counting the undone inserts too",
+    "setup": "CREATE SEQUENCE insercoes;\nCREATE FUNCTION pg_temp.anota_insercao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM nextval('insercoes');\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER anota_insercao BEFORE INSERT ON pessoas FOR EACH ROW EXECUTE FUNCTION pg_temp.anota_insercao();",
+    "verify": "SELECT CASE WHEN is_called THEN last_value ELSE 0 END AS insercoes FROM insercoes;",
+    "says": [
+     {
+      "column": "insercoes",
+      "pt": "Quem sobra está certo, mas o seu script inseriu {insercoes} pessoas. O exercício pede cinco inserções, com os savepoints p1 e p2 desfazendo três delas.",
+      "en": "The people left are right, but your script inserted {insercoes}. The exercise asks for five inserts, with savepoints p1 and p2 undoing three of them."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "INSERT INTO pessoas VALUES (20, 'Hugo', NULL), (24, 'Lia', NULL); SELECT id, nome FROM pessoas;"
+  ]
+ },
+ "c18-e5": {
+  "cases": [
+   {
+    "pt": "conferindo se a constraint ainda é a mesma de antes",
+    "en": "checking that the constraint is still the one from before",
+    "setup": "CREATE TEMP TABLE regra_antes AS SELECT oid FROM pg_constraint WHERE conrelid = 'ranking'::regclass AND contype = 'u';",
+    "verify": "SELECT EXISTS (SELECT 1 FROM pg_constraint JOIN regra_antes USING (oid)) AS mesma_constraint;",
+    "says": [
+     {
+      "column": "mesma_constraint",
+      "pt": "As posições estão certas, mas a constraint UNIQUE (posicao) foi apagada ou trocada. O enunciado pede para não mexer nela.",
+      "en": "The positions are right, but the UNIQUE (posicao) constraint was dropped or replaced. The prompt asks you to leave it alone."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "ALTER TABLE ranking DROP CONSTRAINT ranking_posicao_key; UPDATE ranking SET posicao = posicao + 1;",
+   "ALTER TABLE ranking DROP CONSTRAINT ranking_posicao_key, ADD CONSTRAINT ranking_posicao_key UNIQUE (posicao) DEFERRABLE; UPDATE ranking SET posicao = posicao + 1;"
+  ],
+  "accepts": [
+   "UPDATE ranking SET posicao = posicao + 100; UPDATE ranking SET posicao = posicao - 99;",
+   "UPDATE ranking SET posicao = 5 WHERE posicao = 4; UPDATE ranking SET posicao = 4 WHERE posicao = 3; UPDATE ranking SET posicao = 3 WHERE posicao = 2; UPDATE ranking SET posicao = 2 WHERE posicao = 1;"
+  ]
+ },
+ "c18-e7": {
+  "cases": [
+   {
+    "pt": "contando os comandos UPDATE do seu script",
+    "en": "counting the UPDATE statements in your script",
+    "setup": "CREATE TEMP TABLE comandos (n int);\nCREATE FUNCTION pg_temp.anota_comando() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.comandos VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER anota_comando AFTER UPDATE ON fila FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.anota_comando();",
+    "verify": "SELECT count(*) AS comandos FROM pg_temp.comandos;",
+    "says": [
+     {
+      "column": "comandos",
+      "pt": "A fila ficou certa, mas com {comandos} comandos UPDATE. O enunciado pede um só.",
+      "en": "The queue is right, but it took {comandos} UPDATE statements. The prompt asks for a single one."
+     }
+    ]
+   },
+   {
+    "pt": "repetindo uma posição logo depois do seu script",
+    "en": "repeating a position right after your script",
+    "verify": "CREATE FUNCTION pg_temp.repete() RETURNS boolean LANGUAGE plpgsql AS $$\nBEGIN\n  UPDATE fila SET posicao = 1;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN unique_violation THEN RETURN true;\n  WHEN SQLSTATE 'P0999' THEN RETURN false;\nEND $$;\nSELECT pg_temp.repete() AS confere_na_hora;",
+    "says": [
+     {
+      "column": "confere_na_hora",
+      "pt": "A fila ficou certa, mas o script adiou a conferência da constraint com SET CONSTRAINTS. Um único UPDATE funciona sem isso.",
+      "en": "The queue is right, but the script postponed the constraint check with SET CONSTRAINTS. A single UPDATE works without it."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET CONSTRAINTS ALL DEFERRED; UPDATE fila SET posicao = 3 WHERE paciente = 'Paulo'; UPDATE fila SET posicao = 1 WHERE paciente = 'Renato'; SELECT posicao, paciente FROM fila;",
+   "SET CONSTRAINTS ALL DEFERRED; UPDATE fila SET posicao = 4 - posicao; SELECT posicao, paciente FROM fila;",
+   "UPDATE fila SET posicao = 100 WHERE posicao = 1; UPDATE fila SET posicao = 1 WHERE posicao = 3; UPDATE fila SET posicao = 3 WHERE posicao = 100; SELECT posicao, paciente FROM fila;"
+  ],
+  "accepts": [
+   "UPDATE fila SET posicao = CASE paciente WHEN 'Paulo' THEN 3 ELSE 1 END WHERE paciente IN ('Paulo','Renato'); SELECT posicao, paciente FROM fila;"
+  ]
+ },
+ "c18-e10": {
+  "cases": [
+   {
+    "pt": "com a Carla podendo pagar e o Bruno não",
+    "en": "with Carla able to pay and Bruno not",
+    "setup": "UPDATE contas SET saldo = 100 WHERE id = 2; UPDATE contas SET saldo = 900 WHERE id = 3;"
+   },
+   {
+    "pt": "com os dois podendo pagar, um deles com exatamente 300",
+    "en": "with both able to pay, one of them with exactly 300",
+    "setup": "UPDATE contas SET saldo = 300 WHERE id = 2; UPDATE contas SET saldo = 900 WHERE id = 3;"
+   },
+   {
+    "pt": "lendo a tabela contas depois do seu comando",
+    "en": "reading the contas table after your statement",
+    "verify": "SELECT id, saldo FROM contas ORDER BY id;",
+    "says": [
+     {
+      "pt": "As linhas devolvidas estão certas, mas a tabela contas não ficou com os débitos gravados.",
+      "en": "The returned rows are right, but the debits were not written to the contas table."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SELECT 2 AS id, 200.00 AS saldo;",
+   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2; SELECT id, saldo FROM contas WHERE id = 2;",
+   "UPDATE contas SET saldo = saldo - 300 WHERE id = 2 RETURNING id, saldo;",
+   "SELECT id, saldo - 300 AS saldo FROM contas WHERE id IN (2,3) AND saldo >= 300;"
+  ],
+  "accepts": [
+   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id = ANY ('{2,3}') AND saldo - 300 >= 0 RETURNING id, saldo) SELECT * FROM d;"
+  ]
+ },
+ "c18-e11": {
+  "cases": [
+   {
+    "pt": "com CAD-002 já alterado por outra pessoa e CAN-001 ainda na versão lida",
+    "en": "with CAD-002 already changed by someone else and CAN-001 still at the version that was read",
+    "setup": "UPDATE estoque SET versao = 2 WHERE sku = 'CAD-002'; UPDATE estoque SET versao = 2 WHERE sku = 'CAN-001';"
+   },
+   {
+    "pt": "com os dois itens ainda na versão lida",
+    "en": "with both items still at the version that was read",
+    "setup": "UPDATE estoque SET versao = 2 WHERE sku = 'CAN-001';"
+   },
+   {
+    "pt": "contando os comandos UPDATE do seu script",
+    "en": "counting the UPDATE statements in your script",
+    "setup": "CREATE TEMP TABLE comandos (n int);\nCREATE FUNCTION pg_temp.anota_comando() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.comandos VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER anota_comando AFTER UPDATE ON estoque FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.anota_comando();",
+    "verify": "SELECT count(*) AS comandos FROM pg_temp.comandos;",
+    "says": [
+     {
+      "column": "comandos",
+      "pt": "O estoque ficou certo, mas com {comandos} comandos UPDATE. O enunciado pede um só.",
+      "en": "The stock is right, but it took {comandos} UPDATE statements. The prompt asks for a single one."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku IN ('CAD-002','CAN-001') RETURNING sku, quantidade, versao;",
+   "UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku = 'CAD-002' AND versao = 1; UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku = 'CAN-001' AND versao = 2; SELECT sku, quantidade, versao FROM estoque WHERE xmin = pg_current_xact_id()::xid;",
+   "CREATE TEMP TABLE mudou (sku text, quantidade int, versao int); WITH a AS (UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku = 'CAD-002' AND versao = 1 RETURNING sku, quantidade, versao) INSERT INTO mudou SELECT * FROM a; WITH b AS (UPDATE estoque SET quantidade = quantidade - 3, versao = versao + 1 WHERE sku = 'CAN-001' AND versao = 2 RETURNING sku, quantidade, versao) INSERT INTO mudou SELECT * FROM b; SELECT * FROM mudou;"
   ]
  }
 }

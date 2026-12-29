@@ -4,7 +4,8 @@ import LearnUI
 import SwiftUI
 
 /// Um exercício do guia: enunciado, editor com o rascunho salvo, Executar, Verificar, dicas e
-/// solução. Executar roda na loja e desfaz ao final; Verificar corrige numa cópia dela.
+/// solução. Executar roda na loja e desfaz ao final, ou numa cópia dela quando o script precisa gravar de
+/// verdade; Verificar corrige sempre numa cópia.
 struct GuideExerciseCard: View {
     @Environment(CourseModel.self) private var app
     @Environment(ChapterCards.self) private var cards
@@ -129,7 +130,7 @@ struct GuideExerciseCard: View {
                 helpButtons
             }
         }
-        .controlSize(.small)
+        .figureControls()
     }
 
     private var runButtons: some View {
@@ -176,7 +177,7 @@ struct GuideExerciseCard: View {
 
     private var helpButtons: some View {
         let lang = app.language
-        return HStack(spacing: 8) {
+        return FlowLayout(spacing: 8) {
             Button(action: showNextHint) {
                 Label(exercise.hints.isEmpty ? lang.t("No hints", "Sem dicas") : lang.t("Hint \(hintsShown)/\(exercise.hints.count)", "Dica \(hintsShown)/\(exercise.hints.count)"), systemImage: "lightbulb")
                     .monospacedDigit()
@@ -242,11 +243,11 @@ struct GuideExerciseCard: View {
                         Label(lang.t("Copy to editor", "Copiar para o editor"), systemImage: "arrow.up.doc")
                     }
                     .buttonStyle(.borderless)
-                    .controlSize(.small)
+                    .figureControls()
                     .help(lang.t("Replaces your code with the solution. Press ⌘Z in the editor to undo.", "Troca o seu código pela solução. ⌘Z no editor desfaz."))
                     .disabled(code == exercise.solution)
                 }
-                CodeBlock(code: exercise.solution)
+                CodeBlock(code: exercise.solution, wraps: true)
             }
             if !exercise.explain.isEmpty {
                 LabelText(lang.t("Why", "Por quê")).padding(.top, 4)
@@ -266,7 +267,10 @@ struct GuideExerciseCard: View {
     private func execute() {
         guard last.busy == nil, app.db.isReady, !isProse else { return }
         let source = code
-        let sql = exercise.check == .error || exercise.controlsTransaction ? source : SQLText.stripTxControl(source)
+        let nests = exercise.check != .error && !exercise.controlsTransaction
+        let statements = SQLText.split(source)
+        // O que o app não consegue desfazer roda na cópia dos corretores, como foi escrito.
+        let inCopy = statements.contains { SQLText.needsNoTx($0.text) || (!nests && SQLText.isTxControl($0.text)) }
         let path = app.searchPath(forChapter: chapter.id)
         let ticket = QueryTicket()
         last.ticket = ticket
@@ -275,10 +279,12 @@ struct GuideExerciseCard: View {
         Task {
             defer { last.busy = nil }
             do {
-                let run = try await app.db.run(ticket) { c in
-                    try ScriptRunner.run(c, sql, searchPath: path, mode: .rollback, timeoutMs: 20_000)
+                let script: @Sendable (PGConnection) throws -> ScriptRun = { c in
+                    var run = try ScriptRunner.run(c, source, searchPath: path, mode: .rollback, nestsTx: nests, timeoutMs: 20_000)
+                    run.inCopy = inCopy
+                    return run
                 }
-                show(run, sql: sql, source: source)
+                show(inCopy ? try await app.db.grade(ticket, script) : try await app.db.run(ticket, script), source: source)
             } catch {
                 fail(error)
             }
@@ -289,7 +295,6 @@ struct GuideExerciseCard: View {
         guard exercise.check != .none, last.busy == nil, app.db.isReady else { return }
         let source = code
         let ex = exercise
-        let graded = ex.check == .error ? source : SQLText.stripTxControl(source)
         let path = app.searchPath(forChapter: chapter.id)
         last.busy = .checking
         Task {
@@ -300,7 +305,7 @@ struct GuideExerciseCard: View {
                 last.verdict = v
                 last.checkedCode = source
                 last.count += 1
-                if let user = v.user { show(user, sql: graded, source: source) } else { last.output = nil; last.failure = nil }
+                if let user = v.user { show(user, source: source) } else { last.output = nil; last.failure = nil }
                 if v.ok, let review {
                     review.run.passed()
                 } else if v.ok {
@@ -316,11 +321,11 @@ struct GuideExerciseCard: View {
     }
 
     /// Mostra a saída e marca no editor a linha do erro, quando ele cai no código do aluno (o
-    /// corretor roda a verificação depois dele, e BEGIN/COMMIT retirados mudam as posições).
-    private func show(_ run: ScriptRun, sql: String, source: String) {
+    /// corretor roda a verificação depois dele).
+    private func show(_ run: ScriptRun, source: String) {
         last.output = run
         last.failure = nil
-        guard !(exercise.check == .error && last.verdict?.ok == true), sql.hasPrefix(source), let st = run.errorStatement, st.start < source.utf16.count,
+        guard !(exercise.check == .error && last.verdict?.ok == true), let st = run.errorStatement, st.start < source.utf16.count,
               let mark = run.errorLine(in: source) else {
             last.marks = []
             return

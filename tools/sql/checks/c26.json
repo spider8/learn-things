@@ -1,4 +1,19 @@
 {
+ "c26-e14": {
+  "cases": [
+   {
+    "pt": "olhando se o trigger roda uma vez por instrução",
+    "en": "checking whether the trigger runs once per statement",
+    "verify": "SELECT bool_and(tgtype & 1 = 0 AND tgoldtable IS NOT NULL) AS por_instrucao_com_transition_table\nFROM pg_trigger WHERE tgrelid = 'vendas'::regclass AND NOT tgisinternal AND tgtype & 8 = 8;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE resumo_loja (loja int PRIMARY KEY, vendas bigint NOT NULL, receita numeric NOT NULL); INSERT INTO resumo_loja SELECT loja, count(*), sum(valor) FROM vendas GROUP BY loja; CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE resumo_loja SET vendas = vendas - 1, receita = receita - OLD.valor WHERE loja = OLD.loja; RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON vendas FOR EACH ROW EXECUTE FUNCTION tg(); DELETE FROM vendas WHERE id <= 1000;"
+  ],
+  "accepts": [
+   "CREATE TABLE resumo_loja (loja int PRIMARY KEY, vendas bigint NOT NULL, receita numeric NOT NULL); INSERT INTO resumo_loja SELECT loja, count(*), sum(valor) FROM vendas GROUP BY loja; CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE resumo_loja r SET vendas = vendas - (SELECT count(*) FROM apagadas a WHERE a.loja = r.loja), receita = receita - (SELECT coalesce(sum(valor), 0) FROM apagadas a WHERE a.loja = r.loja); RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON vendas REFERENCING OLD TABLE AS apagadas FOR EACH STATEMENT EXECUTE FUNCTION tg(); DELETE FROM vendas WHERE id <= 1000;"
+  ]
+ },
  "c26-e2": {
   "cases": [
    {

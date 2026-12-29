@@ -6,8 +6,7 @@
 //   pt/guide.json      partes, capítulos, seções e blocos do guia
 //   pt/labs.json       as gravações dos laboratórios de concorrência
 //   pt/exercises.json  os exercícios do playground, com módulos e trechos do manual
-//   database.json      bootstrap, seed, setups dos capítulos, esquema e o diagrama da loja (um
-//                      por idioma: só a contagem de linhas de cada tabela muda)
+//   database.json      bootstrap, seed, setups dos capítulos, e o esquema da loja
 //
 // No fim monta Resources/sql/en/ com tools/sql/i18n.mjs, a partir das traduções guardadas em
 // tools/sql/translations/en/. Se um trecho em português mudou, a tradução dele fica velha: o build
@@ -494,19 +493,12 @@ const schema = Object.entries(PLAY.schema).map(([key, t]) => ({
   rows: t.rows,
   columns: t.columns,
 }));
-const erNode = find(parseHTML(GUIDE.erSvg), (n) => n.tag === 'svg');
-const erPT = staticSVG(erNode);
-// O único texto do diagrama que não é nome do banco é a contagem de cada tabela.
-const erEN = erPT.replace(/>([\d.]+) linhas</g, '>$1 rows<');
-if (erEN.includes('linha')) throw new Error('database.json: o diagrama em inglês ainda tem "linha"');
-
 writeFileSync(join(root, 'Resources/sql/database.json'), JSON.stringify({
   bootstrap: GUIDE.bootstrap,
   seed: GUIDE.seed,
   extensions: GUIDE.extensions,
   setups,
   schema,
-  er: { en: erEN, pt: erPT },
 }));
 
 const kinds = {};

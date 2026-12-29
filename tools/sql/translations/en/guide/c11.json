@@ -1403,8 +1403,8 @@
   "en": "MV: fast and stale until the refresh"
  },
  "c11-8/21:sql": {
-  "src": "07b0ca4d1bdb",
-  "en": "CREATE MATERIALIZED VIEW vendas_por_categoria AS\nSELECT pr.categoria, count(*) AS itens, sum(i.quantidade * i.preco_unitario) AS receita\nFROM itens_n i JOIN produtos_n pr USING (sku)\nGROUP BY pr.categoria;\nCREATE UNIQUE INDEX ON vendas_por_categoria (categoria);   -- required by REFRESH ... CONCURRENTLY\n\nINSERT INTO itens_n (pedido_id, sku, quantidade, preco_unitario) VALUES (1, 'SKU-024', 10, 250.00);\n\nSELECT 'before the refresh' AS momento, * FROM vendas_por_categoria WHERE categoria = 'Tecnologia';\nREFRESH MATERIALIZED VIEW CONCURRENTLY vendas_por_categoria;\nSELECT 'after the refresh', * FROM vendas_por_categoria WHERE categoria = 'Tecnologia';",
+  "src": "7a1ca48c97c7",
+  "en": "CREATE MATERIALIZED VIEW vendas_por_categoria AS\nSELECT pr.categoria, count(*) AS itens, sum(i.quantidade * i.preco_unitario) AS receita\nFROM itens_n i JOIN produtos_n pr USING (sku)\nGROUP BY pr.categoria;\nCREATE UNIQUE INDEX ON vendas_por_categoria (categoria);   -- required by REFRESH ... CONCURRENTLY\n\nINSERT INTO itens_n (pedido_id, sku, quantidade, preco_unitario) VALUES (1, 'SKU-024', 10, 250.00);\n\nSELECT 'before the refresh' AS momento, * FROM vendas_por_categoria WHERE categoria = 'Tecnologia';\nREFRESH MATERIALIZED VIEW CONCURRENTLY vendas_por_categoria;\nSELECT 'after the refresh' AS momento, * FROM vendas_por_categoria WHERE categoria = 'Tecnologia';",
   "allow": "literals"
  },
  "c11-8/22:html": {

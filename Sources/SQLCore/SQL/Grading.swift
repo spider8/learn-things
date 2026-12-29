@@ -16,11 +16,14 @@ public struct TestOutcome: Hashable, Sendable {
     public var got: PGResult?
     public var gotTotal = 0
     public var expected: PGResult?
+    public var expectedTotal = 0
     public var comparison: RowComparison?
     public var probeCode: String?
     public var probeMessage: String?
     public var plan: Plan?
-    public var droppedTx = 0
+    /// O código tem BEGIN, COMMIT ou ROLLBACK, e o ROLLBACK desfez o que veio antes dele.
+    public var controlsTx = false
+    public var undoesTx = false
     public var statementCount = 0
 }
 
@@ -35,7 +38,8 @@ public enum PlaygroundGrader {
         var res = TestOutcome(index: testIndex)
         let all = SQLText.split(code)
         let stmts = all.filter { !SQLText.isTxControl($0.text) }
-        res.droppedTx = all.count - stmts.count
+        res.controlsTx = stmts.count < all.count
+        res.undoesTx = all.contains { SQLText.undoesTx($0.text) }
         res.statementCount = stmts.count
         guard !stmts.isEmpty else {
             res.why = .empty
@@ -86,9 +90,10 @@ public enum PlaygroundGrader {
             var last: PGResult?
             var lastQuery: String?
             try c.execNow("SET LOCAL statement_timeout = \(ex.limitMs)")
-            for s in stmts {
+            var nested = NestedTransaction(all)
+            for s in all {
                 do {
-                    let r = try c.execNow(s.text).result
+                    let r = try nested.execute(s.text, on: c).result
                     if r.hasRows { last = r }
                     if SQLText.isQueryish(s.text) { lastQuery = s.text }
                 } catch let e as PGError {
@@ -96,7 +101,7 @@ public enum PlaygroundGrader {
                     out.error = e
                     out.errorStart = s.start
                     out.reason = e.code == PGError.canceledCode
-                        ? language.t("The statement exceeded \(ex.limitMs) ms and was interrupted.", "O comando passou de \(ex.limitMs) ms e foi interrompido.")
+                        ? language.t("The statement ran past \(language.seconds(ms: ex.limitMs)) and was interrupted.", "O comando passou de \(language.seconds(ms: ex.limitMs)) e foi interrompido.")
                         : e.message
                     return out
                 }
@@ -110,6 +115,7 @@ public enum PlaygroundGrader {
                 let cmp = ResultCompare.compare(user: last, expected: expected, ordered: t.ordered, names: t.names, language: language)
                 out.comparison = cmp
                 out.expected = trimmed(expected)
+                out.expectedTotal = expected.rows.count
                 out.passed = cmp.ok
                 if !cmp.ok { out.why = .rows; out.reason = cmp.reason }
             case .state:
@@ -128,11 +134,16 @@ public enum PlaygroundGrader {
                 out.got = trimmed(r)
                 out.gotTotal = r.rows.count
                 out.expected = trimmed(expected)
+                out.expectedTotal = expected.rows.count
                 out.comparison = cmp
                 out.passed = cmp.ok
                 if !cmp.ok {
                     out.why = .rows
-                    out.reason = language.t("The database state does not match what is expected. ", "O estado do banco não é o esperado. ") + cmp.reason
+                    // O código que só prepara uma consulta não muda o banco: o que saiu errado foi o que ela devolve.
+                    let prepared = SQLText.leadingWords(verify, count: 1) == "EXECUTE"
+                    out.reason = (prepared
+                        ? language.t("The prepared query did not return the expected rows. ", "A consulta preparada não devolveu as linhas esperadas. ")
+                        : language.t("The database state does not match what is expected. ", "O estado do banco não é o esperado. ")) + cmp.reason
                 }
             case .probe:
                 guard let sql = t.sql, let expect = t.expect else { break }
@@ -285,7 +296,7 @@ public enum GuideGrader {
     /// Corrige um exercício do guia: primeiro com os dados da loja, depois em cada caso extra.
     public static func check(_ c: PGConnection, _ ex: GuideExercise, code: String, searchPath: String, language: AppLanguage = .en) throws -> GuideVerdict {
         let verdict = try checkInStore(c, ex, code: code, searchPath: searchPath, language: language)
-        guard verdict.ok else { return verdict }
+        guard verdict.ok else { return undoing(verdict, ex, code, language) }
         for extra in ex.cases {
             if var refused = try refusal(c, ex, in: extra, code: code, searchPath: searchPath, language: language) {
                 refused.inCase = !extra.setup.isEmpty
@@ -295,10 +306,25 @@ public enum GuideGrader {
         return verdict
     }
 
+    /// O ROLLBACK da resposta costuma ser o motivo de o estado não bater, e a comparação das linhas não o diz.
+    private static func undoing(_ verdict: GuideVerdict, _ ex: GuideExercise, _ code: String, _ language: AppLanguage) -> GuideVerdict {
+        guard ex.check == .script || ex.check == .plan, verdict.user?.error == nil, SQLText.split(code).contains(where: { SQLText.undoesTx($0.text) }) else { return verdict }
+        var said = verdict
+        said.reason += language.t(" Your script's ROLLBACK undid what came before it: to keep the change, end the transaction with COMMIT.",
+                                  " O ROLLBACK do seu script desfez o que veio antes dele: para a mudança ficar, termine a transação com COMMIT.")
+        return said
+    }
+
+    /// BEGIN, COMMIT e ROLLBACK da resposta valem dentro de uma transação que o corretor desfaz. Num
+    /// exercício de erro, e quando a própria solução precisa de comandos fora de uma transação, a resposta
+    /// roda como foi escrita: lá importa em quantas transações cada passo ficou.
+    private static func nestsTx(_ ex: GuideExercise) -> Bool {
+        ex.check != .error && !SQLText.split(ex.solution).contains { SQLText.needsNoTx($0.text) }
+    }
+
     /// O veredito que recusa a resposta num caso extra, ou nil se ela passa nele.
-    private static func refusal(_ c: PGConnection, _ ex: GuideExercise, in extra: GuideExercise.Case, code raw: String,
+    private static func refusal(_ c: PGConnection, _ ex: GuideExercise, in extra: GuideExercise.Case, code: String,
                                 searchPath: String, language: AppLanguage) throws -> GuideVerdict? {
-        let code = ex.check == .error ? raw : SQLText.stripTxControl(raw)
         let tail = switch ex.check {
         case .script: extra.verify ?? ex.verify
         case .plan: extra.verify ?? ex.target
@@ -306,11 +332,18 @@ public enum GuideGrader {
         case .result: extra.verify ?? ""
         case .error, .none: ""
         }
+        // Um caso que abre ou fecha a transação de verdade precisa dela de verdade.
+        let nests = nestsTx(ex) && !SQLText.split(extra.setup + "\n;\n" + tail).contains { SQLText.isTxControl($0.text) }
         func run(_ sql: String) throws -> ScriptRun {
-            try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, timeoutMs: 20_000)
+            try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, nestsTx: nests, timeoutMs: 20_000)
         }
-        let prefix = language.t("With the store's data, your answer is right. We also ran a test \(extra.title), and there it fails. ",
-                                "Com os dados da loja, a resposta está certa. Fizemos também um teste \(extra.title), e nele ela falha. ")
+        // Quem cria ou altera uma tabela não responde nada sobre os dados da loja.
+        let defines = ex.check == .script && ex.solution.range(of: #"^\s*(CREATE|ALTER)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        let prefix = defines
+            ? language.t("Your script runs. We also ran a test \(extra.title), and there the result isn't what the exercise asks for. ",
+                         "Seu script roda. Fizemos também um teste \(extra.title), e nele o resultado não é o que o exercício pede. ")
+            : language.t("With the store's data, your answer is right. We also ran a test \(extra.title), and there it fails. ",
+                         "Com os dados da loja, a resposta está certa. Fizemos também um teste \(extra.title), e nele ela falha. ")
         let u = try run(code)
         if let message = u.internalError { return brokenCase(message, language) }
         if ex.check == .error {
@@ -398,15 +431,15 @@ public enum GuideGrader {
         return nil
     }
 
-    private static func checkInStore(_ c: PGConnection, _ ex: GuideExercise, code raw: String, searchPath: String, language: AppLanguage) throws -> GuideVerdict {
-        guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+    private static func checkInStore(_ c: PGConnection, _ ex: GuideExercise, code: String, searchPath: String, language: AppLanguage) throws -> GuideVerdict {
+        guard !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return GuideVerdict(ok: false, reason: language.t(
                 "Write your answer in the editor before checking.",
                 "Escreva sua resposta no editor antes de verificar."
             ))
         }
-        let code = ex.check == .error ? raw : SQLText.stripTxControl(raw)
-        func run(_ sql: String) throws -> ScriptRun { try ScriptRunner.run(c, sql, searchPath: searchPath, timeoutMs: 20_000) }
+        let nests = nestsTx(ex)
+        func run(_ sql: String) throws -> ScriptRun { try ScriptRunner.run(c, sql, searchPath: searchPath, nestsTx: nests, timeoutMs: 20_000) }
 
         switch ex.check {
         case .none:
@@ -429,7 +462,7 @@ public enum GuideGrader {
             }
             // O resultado certo ainda pode ter vindo do que o enunciado proíbe. Vale o último comando,
             // o que devolve a resposta: um EXPLAIN de estudo antes dele não conta.
-            let used = SQLText.used(ex.forbid, in: SQLText.split(code).last?.text ?? "")
+            let used = SQLText.used(ex.forbid, in: SQLText.split(code).last { !SQLText.isTxControl($0.text) }?.text ?? "")
             let verdict = compare(u, s, ex, prefix: "", names: ex.names, verifies: false, language: language)
             guard verdict.ok, !used.isEmpty else {
                 var noted = verdict

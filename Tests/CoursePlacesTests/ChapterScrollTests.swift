@@ -8,6 +8,7 @@ import Testing
 @testable import GoUI
 @testable import ParsersUI
 @testable import PieceUI
+@testable import SQLUI
 @testable import TCPUI
 
 /// A rolagem de um capítulo nas telas de verdade: volta ao ponto de leitura, abre na seção pedida e
@@ -69,6 +70,41 @@ import Testing
             app.openReading(readings[$0].id)
             app.readingJump = $1
         }
+    }
+
+    /// A pilha preguiçosa estima a altura do capítulo, e a estimativa pode encolher para menos do que a página já
+    /// rolou: a coluna ficava em branco. A página volta à linha que estava à vista.
+    @Test(.timeLimit(.minutes(2))) func aSQLPagePastTheEndComesBack() async throws {
+        let app = try SQLUI.CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql))
+        defer { withExtendedLifetime(app) {} }
+        let chapter = try #require(app.guide.chapter(id: "c22"))
+        let page = SQLUI.ChapterView(chapter: chapter, language: .pt, places: app.study.readingPlaces, anchor: "c22-x3")
+            .environment(app).environment(SQLUI.Navigator(start: .chapter("c22"))).environment(\.appLanguage, .pt)
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 890, height: 800), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: page)
+        window.setContentSize(NSSize(width: 890, height: 800))
+        window.orderBack(nil)
+        defer { window.contentView = nil; window.close() }
+        func settle() async throws {
+            for _ in 0..<30 {
+                try await Task.sleep(for: .milliseconds(50))
+                window.contentView?.layoutSubtreeIfNeeded()
+            }
+        }
+        func scrolls(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls) }
+
+        try await settle()
+        let content = try #require(window.contentView)
+        let scroll = try #require(scrolls(content).max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) })
+        let row = app.study.readingPlaces["c22"].row
+        #expect(row != nil)
+        let end = scroll.documentView?.frame.height ?? 0
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: end + 3000))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await settle()
+        #expect(scroll.contentView.bounds.minY < end / 2)
+        #expect(app.study.readingPlaces["c22"].row == row)
     }
 
     /// `open` abre o primeiro ou o segundo capítulo, numa seção ou não.

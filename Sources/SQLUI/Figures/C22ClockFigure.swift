@@ -52,7 +52,7 @@ struct ClockSweepFigure: View {
     // MARK: o círculo
 
     private var circle: some View {
-        let s = scale.figureScale, size = CGSize(width: 330 * s, height: 262 * s), tile = CGSize(width: 112 * s, height: 54 * s)
+        let s = scale.figureScale, size = CGSize(width: 330 * s, height: 296 * s), tile = CGSize(width: 112 * s, height: 54 * s)
         return ZStack {
             Circle().strokeBorder(Theme.hairline, lineWidth: 1).frame(width: 96 * s, height: 96 * s)
             Capsule().fill(Theme.text).frame(width: 3, height: 38 * s).offset(y: -19 * s)

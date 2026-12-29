@@ -121,9 +121,13 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   exercício que pede um `UPDATE`, e 59 dos exercícios de erro só olhavam o SQLSTATE. Regra: exercício de
   `check: error` declara `expectOn` (o que a mensagem diz) ou `expectIn` (o que o comando que falhou
   contém), com uma resposta errada em `rejects`; `errorExercisesSayMoreThanTheCode` cobra.
-- **`CALL`, `BEGIN`, `VACUUM` e `CREATE INDEX CONCURRENTLY` põem o `ScriptRunner` em modo raw, e nada é
-  desfeito.** Cada caso extra roda de novo na mesma cópia e acharia o que a rodada anterior criou. Regra:
-  no `verify`, procedure vai dentro de um `DO`; quando não dá para evitar, o `setup` limpa antes.
+- **`BEGIN`, `COMMIT` e `ROLLBACK` do aluno valem o que ele escreveu, e mesmo assim nada fica.** O `NestedTransaction`
+  os cumpre com savepoints dentro da transação que o app desfaz. Só `CALL`, `VACUUM`, `CREATE INDEX CONCURRENTLY` e os
+  outros de `needsNoTx` rodam crus: no exercício, na cópia `loja_correcao`, jogada fora depois; no exemplo, na loja, com
+  o aviso e o botão de restaurar. Regra: nunca pule um comando de transação sem dizer. O caso extra de um exercício
+  cru acha o que a rodada anterior criou: no `verify`, procedure vai dentro de um `DO`, e o `setup` limpa antes.
+- **Role, slot, `ALTER SYSTEM` e outro banco não somem com a cópia.** São do servidor. `ServerState` guarda o que havia
+  antes da correção e desfaz o que sobrou.
 - **Em exercício de `check: result`, o `verify` de um caso não roda.** Só o resultado é comparado, e um
   passo pulado que não muda o resultado passa. Regra: o `setup` do caso faz o passo aparecer no resultado
   (trigger, papel com RLS, `current_query()`). E `OFFSET … FOR UPDATE` trava também as linhas que pula:
@@ -248,11 +252,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   a largura, use dois itens em `if/else`, não um item com texto que muda.
 - **Na largura mínima, conferir os dois idiomas.** Inglês e português quebram em lugares
   diferentes: o tamanho "104 kB" e "SESSION A · XID" só cortavam num deles.
-- **Figura que mora fora de `en/` e `pt/` não passa pela tradução.** O diagrama da loja ficava em
-  `database.json`, um só para os dois idiomas, e a tela em inglês mostrava "15 linhas" em cada
-  tabela. Os testes de sobras de português olham só `en/`. Regra: texto que aparece na tela, mesmo
-  dentro de um SVG, sai por idioma (`er` em `database.json` tem `en` e `pt`, gerados pelo
-  `extract.mjs`), e um teste cobra a palavra do outro idioma.
+- **Texto fora de `en/` e `pt/` não passa pela tradução.** Os testes de sobras de português olham só `en/`. O que
+  aparece na tela, mesmo gravado em `database.json` ou dentro de um SVG, sai por idioma.
 - **Texto cortado ou riscado numa figura não aparece em teste nenhum.** `tools/figures/check.swift`
   mede as letras de cada SVG de um JSON e aponta texto fora da figura, sobre outro texto ou cruzado
   por um traço. Rode-o nos dois idiomas depois de mexer numa figura do `guide.html`: a tradução pode
@@ -297,11 +298,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Nomes de tabela e de índice se repetem entre os capítulos.** Há oito tabelas `eventos` no banco.
   Consulta em `pg_class` por `relname` compara `oid` com `'nome'::regclass`, que segue o `search_path`.
 - **`ScrollPosition.scrollTo(id:)` prende a página no alvo.** Enquanto ninguém rola com o trackpad, qualquer mudança
-  de layout volta a ele, mesmo depois de uma rolagem feita pelo código ou por acessibilidade. No capítulo o
-  salto usa `ScrollPosition` e a solta logo depois. O `proxy.scrollTo` do `PageScroll.reveal` não guarda o
-  alvo e não precisa ser solto: num app mínimo com a mesma pilha preguiçosa, depois de revelar e rolar por
-  código, mudar a altura de uma linha ou da janela deixou a página onde estava; com o `ScrollPosition`, ela
-  voltou ao alvo.
+  de layout volta a ele, mesmo depois de uma rolagem feita pelo código ou por acessibilidade. O capítulo só o usa
+  para abrir na posição certa e o solta depois. O `proxy.scrollTo` não guarda o alvo.
+- **Um salto na pilha preguiçosa se confere medindo, e não com hora marcada.** Ela só estima a altura do que nunca foi
+  desenhado. Duas rolagens com 150 ms entre elas acertavam num Mac folgado e paravam antes do título num ocupado. O
+  `SectionJump` rola até a medida do alvo dizer que ele está no topo.
 - **Texto que cita um número do banco precisa do banco naquele estado.** O roteiro de concorrência dizia
   "o estoque termina em 10", e o aluno já tinha gravado outro valor. O roteiro põe os valores de
   `watch.start` antes de começar e devolve os do aluno no fim.
@@ -388,3 +389,36 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   de `pg_index`, a cada virada do `CONCURRENTLY`. Igual ao da criação, foi tudo num passo só.
 - **O `ANALYZE` sorteia, e o custo de uma fração pequena anda mais de 12% entre rodadas.** Teste que compara custos usa
   `SET LOCAL default_statistics_target = 1000` antes, e a amostra vira a tabela inteira (até 300 mil linhas).
+- **`accessibilityValue` num `Slider` só preenche a descrição (`AXValueDescription`).** O valor continua a ser a posição,
+  "3" no lugar de "10.000 clientes", e há leitor que só olha o valor. Use `StopSlider`, `ValueSlider` ou o `.spoken(nome, valor)`.
+- **Todo exercício que proíbe algo precisa de um teste que caia quando o aluno o faz.** "Sem `enable_*`", "sem recontar" e
+  "sem injection" eram só frases: a resposta contrária passava. Ponha a resposta proibida em `rejects`.
+- **Onde dois planos custam quase o mesmo, a amostra do `ANALYZE` decide qual sai.** Em 12 bancos montados do zero, a
+  solução oficial do c05-e19 foi recusada em 1 e a do c08-e24 em 2, no app e nos testes, pelo mesmo caminho. O
+  `StoreDatabase` faz o `ANALYZE` dos capítulos 5, 7 e 8 ler a tabela inteira. Exercício novo de plano pede várias
+  montagens (`loja_modelo` refeito), e não várias correções no mesmo banco. Do 13 em diante a amostra é assunto das aulas.
+- **`COPY … TO STDOUT` deixa a libpq esperando quem leia as linhas.** Sem `PQgetCopyData` até o fim, o `PQgetResult`
+  devolve o mesmo estado para sempre, e nem cancelar solta. O `COPY … FROM STDIN` pede `PQputCopyEnd` com erro.
+- **`LEFT JOIN … WHERE p.id IS NULL` não vira anti-join no 18.** O planner só converte quando a coluna testada aparece
+  no `ON` (`p.cliente_id IS NULL`). Com a chave primária o plano é um join externo com `Filter`, e o resultado é igual.
+- **Resposta que esquece um pedaço do enunciado passa quando a loja não tem a linha que a desmente.** Limite de mês
+  (`< '2026-01-01'`), desempate e quantidade eram os piores: os pedidos param em dezembro, e quase não há empates.
+  Troque pedaços da solução de propósito e veja o que ainda passa; o que não for equivalente pede um caso.
+- **Empate só reprova quem esqueceu o desempate se a ordem gravada for a contrária.** Um `UPDATE` na linha de id menor
+  a leva para o fim da tabela, e o `ORDER BY` incompleto devolve a outra primeiro.
+- **Comparar o texto de uma constraint recusa quem acertou.** `pg_get_constraintdef` devolve `num_nonnulls(a, b)`
+  diferente para cada ordem, e `>= 1` diferente de `> 0`. O `verify` insere linhas que têm de passar e linhas que têm
+  de falhar, cada uma numa subtransação desfeita, e o resultado é a lista de aceites e recusas.
+- **Com `enable_*` desligado, qualquer índice vira resposta.** Exercício que pede um índice ganha um caso que faz `RESET`
+  dos parâmetros e pede o plano de novo. No 18, um índice com a coluna do filtro em segundo lugar também serve: é o skip scan.
+- **`Actual Rows` maior que o estimado nem sempre é erro.** O lado interno de um Merge Join conta cada releitura, o
+  `BitmapAnd` mostra 0, o bitmap de um BRIN conta páginas × 10, e quem está embaixo de um semi-join, de um `EXISTS` ou
+  de um `LIMIT` cheio para antes do fim. As regras estão no `Builder` do `Plan.swift`, com planos medidos no teste.
+- **O EXPLAIN pendura a CTE no nó de cima, e o tempo dela está dentro de quem a lê.** Descontar o filho do pai, como nos
+  outros nós, dá o tempo da CTE duas vezes.
+- **A altura de um capítulo é uma estimativa que muda em dezenas de milhares de pontos.** Se ela encolhe para menos do que
+  a página já rolou, a coluna fica em branco com a barra no fim. O `PlaceKeeper` do `ChapterView` guarda a linha e volta a ela.
+- **Num teste fora da tela, `withAnimation { proxy.scrollTo }` não anda.** A janela sem monitor não recebe os quadros da
+  animação. Para conferir a rolagem, tire a animação.
+- **Um cartão que encolhe muito sai da pilha preguiçosa, e os ids de dentro dele somem.** O `scrollTo` para um passo do
+  laboratório não faz nada; role antes até o id da linha, que a pilha sempre conhece.

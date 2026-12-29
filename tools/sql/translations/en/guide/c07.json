@@ -542,8 +542,8 @@
   "en": "Anti-join: <code>NOT EXISTS</code> correlated on <code>a.cliente_id = c.id</code>."
  },
  "c07-3/16/x0:html": {
-  "src": "422df4de5b55",
-  "en": "<p>Here <code>NOT IN (SELECT cliente_id FROM avaliacoes)</code> would give the same result, because <code>avaliacoes.cliente_id</code> is <code>NOT NULL</code>. Even so, <code>NOT EXISTS</code> is the right choice: the plan becomes an <code>Anti Join</code>, and the query does not break if the column ever becomes nullable. A third form, <code>LEFT JOIN avaliacoes a … WHERE a.id IS NULL</code>, also becomes an anti-join in the plan.</p>"
+  "src": "51053d3bfdaa",
+  "en": "<p>Here <code>NOT IN (SELECT cliente_id FROM avaliacoes)</code> would give the same result, because <code>avaliacoes.cliente_id</code> is <code>NOT NULL</code>. Even so, <code>NOT EXISTS</code> is the right choice: the plan becomes an <code>Anti Join</code>, and the query does not break if the column ever becomes nullable. A third form, <code>LEFT JOIN avaliacoes a ON a.cliente_id = c.id WHERE a.cliente_id IS NULL</code>, also becomes an anti-join, because it tests the column in the <code>ON</code>. With <code>WHERE a.id IS NULL</code> the result is the same, but the plan is a <code>Hash Right Join</code> with a filter (<a href=\"#c05-6\">chapter 5</a>).</p>"
  },
  "c07-3/17:num": {
   "src": "92ca2f1402eb",
@@ -1791,16 +1791,16 @@
   "en": "A view the planner can optimize"
  },
  "c07-10/6:task": {
-  "src": "ada7ffff0339",
-  "en": "<p>Create the view <code>clientes_sem_pedido</code> (columns <code>id</code>, <code>nome</code>) with the customers who have never placed an order, written so that the planner can turn it into an <strong>anti-join</strong>. The check runs <code>EXPLAIN</code> on <code>SELECT * FROM clientes_sem_pedido</code> and looks for a join node (<code>Hash Join</code>; in text <code>EXPLAIN</code> it shows up as <code>Hash Anti Join</code>) instead of a SubPlan.</p>"
+  "src": "cb1915b21e33",
+  "en": "<p>Create the view <code>clientes_sem_pedido</code> (columns <code>id</code>, <code>nome</code>) with the customers who have never placed an order, written so that the planner can turn it into an <strong>anti-join</strong>. The check runs <code>EXPLAIN</code> on <code>SELECT * FROM clientes_sem_pedido</code> and looks for an <code>Anti Join</code> node (<code>Hash Anti Join</code> or <code>Hash Right Anti Join</code>) instead of a SubPlan.</p>"
  },
  "c07-10/6:hints/0": {
   "src": "5237e2f83d9b",
   "en": "With <code>NOT IN</code> the plan shows a <code>hashed SubPlan</code>. Which form does the planner convert into an anti-join?"
  },
  "c07-10/6/x0:html": {
-  "src": "84a6635951e3",
-  "en": "<p>Views are expanded into the query text before planning, so the way you write the view decides the plans of everyone who uses it. <code>LEFT JOIN pedidos p ON … WHERE p.id IS NULL</code> also passes: the planner recognizes the pattern and converts it into an anti-join.</p>"
+  "src": "214dd091fa88",
+  "en": "<p>Views are expanded into the query text before planning, so the way you write the view decides the plans of everyone who uses it. <code>LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.cliente_id IS NULL</code> also passes: the <code>ON</code> only matches rows where <code>p.cliente_id</code> is not null, so the planner knows the <code>WHERE</code> keeps only the rows without a match, and converts it. With <code>WHERE p.id IS NULL</code> it doesn't: the rows are the same, and the plan is a <code>Hash Right Join</code> that forms the 240 pairs and discards them with <code>Filter: (p.id IS NULL)</code>.</p>"
  },
  "c07-10/7:num": {
   "src": "52a62a0f39e1",

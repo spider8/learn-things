@@ -25,7 +25,7 @@ export const edits = [
 </tbody>
 </table>
 
-${drawing('aggregate-state', 'O estado de cada agregado', 'Cada agregado é uma caixa que muda a cada linha. Sem linhas, o resultado é o estado inicial: 0 no <code>count</code>, <code>NULL</code> nos outros.')}
+${drawing('aggregate-state', 'O estado de cada agregado', 'Cada agregado é uma caixa que muda a cada linha. Sem linhas, nenhuma caixa muda, e sai 0 no <code>count</code> e <code>NULL</code> nos outros.')}
 
 <p>Assim as regras deixam de ser uma lista para decorar. <code>sum</code> de nada é <code>NULL</code>, e <code>count</code> de nada é 0, porque esses são os estados iniciais. <code>count(x)</code>, <code>max</code> e <code>avg</code> pulam o <code>NULL</code> porque a transição deles é declarada <code>STRICT</code>: com um argumento nulo, ela nem é chamada. A de <code>array_agg</code> não é, e por isso o <code>NULL</code> entra na lista.</p>
 

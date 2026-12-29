@@ -22,6 +22,7 @@ struct LibPQ: @unchecked Sendable {
     static let copyIn: UInt32 = 4
     static let copyBoth: UInt32 = 8
     static let singleTuple: UInt32 = 9
+    static let tuplesChunk: UInt32 = 12
 
     let connectdbParams: @convention(c) (UnsafePointer<UnsafePointer<CChar>?>, UnsafePointer<UnsafePointer<CChar>?>, Int32) -> Conn?
     let status: @convention(c) (Conn) -> UInt32
@@ -32,10 +33,14 @@ struct LibPQ: @unchecked Sendable {
     let freeCancel: @convention(c) (Cancel) -> Void
     let cancel: @convention(c) (Cancel, UnsafeMutablePointer<CChar>, Int32) -> Int32
     let setNoticeReceiver: @convention(c) (Conn, NoticeReceiver?, UnsafeMutableRawPointer?) -> NoticeReceiver?
-    let exec: @convention(c) (Conn, UnsafePointer<CChar>) -> Result?
+    let sendQuery: @convention(c) (Conn, UnsafePointer<CChar>) -> Int32
+    let setChunkedRowsMode: @convention(c) (Conn, Int32) -> Int32
     let clear: @convention(c) (Result) -> Void
     let resultStatus: @convention(c) (Result) -> UInt32
     let putCopyEnd: @convention(c) (Conn, UnsafePointer<CChar>?) -> Int32
+    let getCopyData: @convention(c) (Conn, UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>, Int32) -> Int32
+    let freemem: @convention(c) (UnsafeMutableRawPointer?) -> Void
+    let binaryTuples: @convention(c) (Result) -> Int32
     let getResult: @convention(c) (Conn) -> Result?
     let nfields: @convention(c) (Result) -> Int32
     let ntuples: @convention(c) (Result) -> Int32
@@ -91,10 +96,14 @@ struct LibPQ: @unchecked Sendable {
         freeCancel = try symbol("PQfreeCancel")
         cancel = try symbol("PQcancel")
         setNoticeReceiver = try symbol("PQsetNoticeReceiver")
-        exec = try symbol("PQexec")
+        sendQuery = try symbol("PQsendQuery")
+        setChunkedRowsMode = try symbol("PQsetChunkedRowsMode")
         clear = try symbol("PQclear")
         resultStatus = try symbol("PQresultStatus")
         putCopyEnd = try symbol("PQputCopyEnd")
+        getCopyData = try symbol("PQgetCopyData")
+        freemem = try symbol("PQfreemem")
+        binaryTuples = try symbol("PQbinaryTuples")
         getResult = try symbol("PQgetResult")
         nfields = try symbol("PQnfields")
         ntuples = try symbol("PQntuples")

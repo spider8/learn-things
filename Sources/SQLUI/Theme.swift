@@ -125,8 +125,7 @@ struct ScreenHeader<Trailing: View>: View {
                 Text(subtitle)
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
-                    .lineLimit(3)
-                    .help(subtitle)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             trailing

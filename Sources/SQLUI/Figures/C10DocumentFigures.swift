@@ -446,6 +446,8 @@ private struct ExclusionFigure: View {
     @State private var end = 24
     @State private var room = 1
     @State private var closed = false
+    /// O período no começo do arrasto da barra inteira.
+    @State private var grabbed: Sketch.Period?
 
     var body: some View {
         let sketch = Sketch(period: .init(start, end), room: room, closed: closed)
@@ -455,7 +457,6 @@ private struct ExclusionFigure: View {
                 FigureMenu(lang.t("Room", "Sala"), selection: $room.animation(.smooth), options: [(1, "1"), (2, "2")])
                 FigureMenu(lang.t("Bounds, for all", "Limites, em todas"), selection: $closed.animation(.smooth), options: [(false, lang.t("[ )  end left out", "[ )  sem o fim")), (true, lang.t("[ ]  end included", "[ ]  com o fim"))])
             }
-            .fixedSize()
             timeline(sketch)
             FlowLayout(spacing: 14) {
                 Stepper(value: Binding(get: { start }, set: { new in withAnimation(.smooth) { start = min(max(new, Sketch.day.start), end - 1) } })) { FigureNote(lang.t("starts at **\(Sketch.clock(start))**", "começa às **\(Sketch.clock(start))**"), color: Theme.text) }
@@ -466,7 +467,6 @@ private struct ExclusionFigure: View {
                     .accessibilityValue(Sketch.clock(end))
             }
             .figureControls()
-            .fixedSize()
             table(sketch)
             FigureNote(verdict(sketch), color: Theme.text, reserving: reserving, lines: .center).frame(maxWidth: 560 * scale.figureScale)
         }
@@ -522,7 +522,22 @@ private struct ExclusionFigure: View {
                     Path { $0.move(to: CGPoint(x: x(half), y: y(room - 1))); $0.addLine(to: CGPoint(x: x(half), y: y(2))) }
                         .stroke(RowInk.work.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 }
-                bar(lang.t("new", "nova"), x(start), x(end), y(2), lane, tint: RowInk.work, lit: true)
+                Color.clear.contentShape(.rect)
+                    .frame(width: x(end) - x(start), height: lane + 8)
+                    .pointerStyle(.grabIdle)
+                    .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("day"))
+                        .onChanged { drag in
+                            let from = grabbed ?? Sketch.Period(start, end), length = from.end - from.start
+                            grabbed = from
+                            let moved = from.start + Int((drag.translation.width / slot).rounded())
+                            withAnimation(.snappy(duration: 0.15)) {
+                                start = min(max(moved, day.start), day.end - length)
+                                end = start + length
+                            }
+                        }
+                        .onEnded { _ in grabbed = nil })
+                    .position(x: (x(start) + x(end)) / 2, y: y(2))
+                bar(lang.t("new", "nova"), x(start), x(end), y(2), lane, tint: RowInk.work, lit: true).allowsHitTesting(false)
                 handle(x(start), y(2), lane) { start = min(max(half(at: $0, tag, slot), day.start), end - 1) }
                 handle(x(end), y(2), lane) { end = max(min(half(at: $0, tag, slot), day.end), start + 1) }
             }

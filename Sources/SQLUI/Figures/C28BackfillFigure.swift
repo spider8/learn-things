@@ -21,10 +21,10 @@ struct BackfillFigure: View {
                 VStack(spacing: 12) {
                     PageMix(parts: parts(now), most: Int((BackfillSpace.before + BackfillSpace.written) / Self.unit))
                     FlowLayout(spacing: 12) {
-                        FigureKey(swatch: .fill(TokenPalette.type.opacity(0.7)), text: lang.t("without `nome`", "sem `nome`"))
+                        FigureKey(swatch: .fill(TokenPalette.keyword.opacity(0.75)), text: lang.t("without `nome`", "sem `nome`"))
                         FigureKey(swatch: .fill(Theme.pass.opacity(0.8)), text: lang.t("with `nome`", "com `nome`"))
                         FigureKey(swatch: .fill(Theme.tertiary.opacity(0.45)), text: now.open ? lang.t("old version, held", "versão antiga, presa") : lang.t("dead rows", "linhas mortas"))
-                        FigureKey(swatch: .outline(TokenPalette.type.opacity(0.7)), text: lang.t("free", "livre"))
+                        FigureKey(swatch: .outline(TokenPalette.keyword.opacity(0.75)), text: lang.t("free", "livre"))
                     }
                     ScoreRow {
                         ScoreTile(lang.number(Int((now.pages / 10).rounded()) * 10), lang.t("pages in the file", "páginas no arquivo"), tint: TokenPalette.type)
@@ -73,7 +73,7 @@ private struct PageMix: View {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(12 * s), spacing: 3 * s), count: 20), spacing: 3 * s) {
             ForEach(0..<max(most, kinds.count), id: \.self) { i in
                 let kind = i < kinds.count ? kinds[i] : nil, shape = RoundedRectangle(cornerRadius: 2 * s, style: .continuous)
-                shape.fill(color(kind)).strokeBorder(kind == .free ? TokenPalette.type.opacity(0.7) : kind == nil ? Theme.tertiary.opacity(0.3) : .clear, style: StrokeStyle(lineWidth: 1, dash: kind == nil ? [1.5, 2] : []))
+                shape.fill(color(kind)).strokeBorder(kind == .free ? TokenPalette.keyword.opacity(0.75) : kind == nil ? Theme.tertiary.opacity(0.3) : .clear, style: StrokeStyle(lineWidth: 1, dash: kind == nil ? [1.5, 2] : []))
                     .frame(height: 13 * s)
             }
         }
@@ -83,7 +83,7 @@ private struct PageMix: View {
 
     private func color(_ kind: Kind?) -> Color {
         switch kind {
-        case .old: TokenPalette.type.opacity(0.7)
+        case .old: TokenPalette.keyword.opacity(0.75)
         case .new: Theme.pass.opacity(0.8)
         case .dead: Theme.tertiary.opacity(0.45)
         case .free, nil: .clear

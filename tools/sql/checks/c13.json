@@ -207,5 +207,29 @@
    "ALTER TABLE cupons_char ALTER COLUMN codigo TYPE text USING rtrim(codigo); ALTER TABLE cupons_char ADD CONSTRAINT cupons_codigo_formato CHECK (codigo ~ '^[0-9A-Z]{3,10}$');",
    "ALTER TABLE cupons_char ALTER codigo TYPE text USING trim(codigo), ADD CONSTRAINT cupons_codigo_formato CHECK (length(codigo) BETWEEN 3 AND 10 AND codigo !~ '[^A-Z0-9]');"
   ]
+ },
+ "c13-e6": {
+  "cases": [
+   {
+    "pt": "conferindo para onde cada chave estrangeira aponta",
+    "en": "checking where each foreign key points",
+    "verify": "SELECT c.conname AS nome, a.attname AS coluna, c.confrelid::regclass::text AS tabela, f.attname AS coluna_apontada\nFROM pg_constraint c\nJOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]\nJOIN pg_attribute f ON f.attrelid = c.confrelid AND f.attnum = c.confkey[1]\nWHERE c.conrelid = 'itens_legado'::regclass AND c.contype = 'f'\nORDER BY c.conname;"
+   }
+  ],
+  "rejects": [
+   "DELETE FROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM pedidos_legado p WHERE p.id = i.pedido_id) OR NOT EXISTS (SELECT 1 FROM produtos pr WHERE pr.id = i.produto_id); ALTER TABLE itens_legado ADD CONSTRAINT itens_legado_pedido_fk FOREIGN KEY (pedido_id) REFERENCES pedidos (id), ADD CONSTRAINT itens_legado_produto_fk FOREIGN KEY (produto_id) REFERENCES produtos (id);",
+   "DELETE FROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM pedidos_legado p WHERE p.id = i.pedido_id) OR NOT EXISTS (SELECT 1 FROM produtos pr WHERE pr.id = i.produto_id); ALTER TABLE itens_legado ADD CONSTRAINT itens_legado_produto_fk FOREIGN KEY (pedido_id) REFERENCES pedidos_legado (id), ADD CONSTRAINT itens_legado_pedido_fk FOREIGN KEY (produto_id) REFERENCES produtos (id);"
+  ]
+ },
+ "c13-e16": {
+  "set": {
+   "verify": "CREATE TEMP TABLE situacao AS\n  SELECT id, desconto, indicacao, fim::text AS fim, (SELECT round(avg(desconto), 2) FROM assinaturas) AS media FROM assinaturas;\nINSERT INTO assinaturas (id, cliente_id, inicio) VALUES (9001, 1, '2025-12-20');\nSELECT id::text AS linha, desconto, indicacao, fim, media FROM situacao\nUNION ALL\nSELECT 'gravada só com os defaults', desconto, indicacao, fim::text, NULL FROM assinaturas WHERE id = 9001\nUNION ALL\nSELECT attname || CASE WHEN attnotnull THEN ' é NOT NULL' ELSE ' aceita NULL' END, NULL, NULL, NULL, NULL\nFROM pg_attribute WHERE attrelid = 'assinaturas'::regclass AND attname IN ('desconto', 'indicacao', 'fim')\nORDER BY linha;"
+  },
+  "rejects": [
+   "ALTER TABLE assinaturas ALTER desconto DROP NOT NULL, ALTER indicacao DROP NOT NULL, ALTER fim SET DEFAULT 'infinity'; UPDATE assinaturas SET desconto=nullif(desconto,-1), indicacao=nullif(indicacao,''), fim=CASE WHEN fim='9999-12-31' THEN 'infinity' ELSE fim END;"
+  ],
+  "accepts": [
+   "ALTER TABLE assinaturas ALTER desconto DROP NOT NULL, ALTER desconto SET DEFAULT NULL, ALTER indicacao DROP NOT NULL, ALTER indicacao DROP DEFAULT, ALTER fim SET DEFAULT date 'infinity'; UPDATE assinaturas SET desconto=nullif(desconto,-1), indicacao=nullif(indicacao,''), fim=CASE WHEN fim='9999-12-31' THEN 'infinity' ELSE fim END;"
+  ]
  }
 }

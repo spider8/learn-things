@@ -11,6 +11,9 @@ import SQLCore
 final class QueryTicket {
     fileprivate(set) var waiting = false
     @ObservationIgnored fileprivate var turn: CheckedContinuation<Void, any Error>?
+    /// Num pedido à cópia, a conexão que o roda. Antes de ela existir, cancelar só marca o pedido.
+    @ObservationIgnored fileprivate weak var copy: PGConnection?
+    @ObservationIgnored fileprivate var canceled = false
 }
 
 /// O PostgreSQL do app visto pelas telas: sobe o servidor, guarda as conexões e separa o banco
@@ -46,6 +49,8 @@ final class DatabaseService {
     /// Correções em fila: cada uma espera a anterior e a troca do banco que veio depois dela.
     private var gradingQueue: Task<Void, Never>?
     private var startEpoch = 0
+    /// A restauração em andamento: até ela acabar, o banco loja não existe.
+    private var resetting: Task<Void, any Error>?
 
     init(info: DatabaseInfo, language: AppLanguage = .en) {
         self.info = info
@@ -149,13 +154,21 @@ final class DatabaseService {
 
     /// Interrompe este pedido: o que está rodando para no servidor, o que espera sai da fila.
     func cancel(_ ticket: QueryTicket?) {
-        guard let ticket, let i = line.firstIndex(where: { $0 === ticket }) else { return }
+        guard let ticket else { return }
+        guard let i = line.firstIndex(where: { $0 === ticket }) else {
+            ticket.canceled = true
+            ticket.copy?.cancel()
+            return
+        }
         guard i > 0 else { return cancelRunning() }
         line.remove(at: i)
         ticket.waiting = false
-        ticket.turn?.resume(throwing: PGError(code: PGError.canceledCode, message: language.t(
-            "Canceled before it ran.", "Interrompida antes de rodar.")))
+        ticket.turn?.resume(throwing: canceledEarly)
         ticket.turn = nil
+    }
+
+    private var canceledEarly: PGError {
+        PGError(code: PGError.canceledCode, message: language.t("Canceled before it ran.", "Interrompida antes de rodar."))
     }
 
     private func waitTurn(_ ticket: QueryTicket) async throws {
@@ -176,27 +189,37 @@ final class DatabaseService {
     /// Roda um corretor em `loja_correcao`. Depois de cada correção o banco é trocado por uma
     /// cópia nova do modelo, em segundo plano: a próxima correção vê o estado original, com as
     /// mesmas estimativas do guia. Corretores com vários testes devem rodá-los num só `grade`.
-    func grade<T: Sendable>(_ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
+    /// É também onde roda, a pedido do aluno, um script que grava de verdade: o banco loja não muda.
+    func grade<T: Sendable>(_ ticket: QueryTicket? = nil, _ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
         let previous = gradingQueue
-        let work = Task { @MainActor () async throws -> T in
+        let work = Task { @MainActor () async throws -> (Result<T, any Error>, ServerState) in
             await previous?.value
             let c = try await self.graderConnection()
-            return try await c.perform(body)
+            let before = try await c.perform { try ServerState($0) }
+            if ticket?.canceled == true { throw self.canceledEarly }
+            ticket?.copy = c
+            // Um pedido que falha no meio também pode ter deixado uma role no servidor.
+            do { return (.success(try await c.perform(body)), before) } catch { return (.failure(error), before) }
         }
         gradingQueue = Task { @MainActor in
-            _ = try? await work.value
-            await self.renewGradingCopy()
+            let before = try? await work.value.1
+            await self.renewGradingCopy(restoring: before)
         }
-        return try await work.value
+        return try await work.value.0.get()
     }
 
     /// Volta o banco loja ao estado original (o modelo continua o mesmo).
     func resetStore() async throws {
         guard let store else { return }
+        // O que estiver rodando para agora; quem espera na fila só ganha a conexão com o banco já refeito.
+        sandbox?.cancel()
         sandbox = nil
         busy += 1
         defer { busy -= 1 }
-        try await Task.detached { try store.reset() }.value
+        let work = Task.detached { try store.reset() }
+        resetting = work
+        defer { resetting = nil }
+        try await work.value
         sandbox = try await connect(StoreDatabase.name, purpose: "editor")
         generation += 1
     }
@@ -207,6 +230,7 @@ final class DatabaseService {
     }
 
     private func sandboxConnection() async throws -> PGConnection {
+        _ = try? await resetting?.value
         if let c = sandbox, c.isAlive { return c }
         let c = try await connect(StoreDatabase.name, purpose: "editor")
         sandbox = c
@@ -216,14 +240,16 @@ final class DatabaseService {
     private func graderConnection() async throws -> PGConnection {
         if let c = grader, c.isAlive { return c }
         let c = try await connect(StoreDatabase.gradingName, purpose: language.t("grading", "correção"))
+        // Verificar não tem botão de interromper, e a resposta pode desligar o statement_timeout.
+        c.longestStatement = .seconds(60)
         grader = c
         return c
     }
 
-    private func renewGradingCopy() async {
+    private func renewGradingCopy(restoring before: ServerState?) async {
         guard let store else { return }
         grader = nil
-        try? await Task.detached { try store.renewGradingCopy() }.value
+        try? await Task.detached { try store.renewGradingCopy(restoring: before) }.value
     }
 
     private func connect(_ database: String, purpose: String) async throws -> PGConnection {

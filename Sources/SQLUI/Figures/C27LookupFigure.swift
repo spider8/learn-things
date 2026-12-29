@@ -56,7 +56,7 @@ private struct LookupStack: View {
     var body: some View {
         VStack(spacing: 5) {
             HStack(spacing: 6) {
-                Image(systemName: "person.badge.key.fill")
+                Image(systemName: "person.badge.key.fill").accessibilityHidden(true)
                 Text(verbatim: lang.t("running as c27_dono: ", "rodando como c27_dono: ") + (lookup.target == .function ? "lower(titulo)" : "FROM documentos"))
             }
             .font(.system(size: max(12 * k, 11), weight: .semibold)).foregroundStyle(TokenPalette.keyword).padding(.bottom, 3)

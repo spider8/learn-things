@@ -134,4 +134,25 @@ ${drawing('index-after-delete', 'Para onde vai o espaço apagado',
     replace: `${drawing('bloom-bits', 'Três bits por chave', 'Um bit apagado prova que a chave não está. Todos acesos só dizem talvez: outras chaves podem tê-los acendido. São o filtro e o hash da <code>sstable_2</code> do setup.')}
 <div class="x-example" id="c23-x34"`,
   },
+  // 23.8: run, leveled e tiered antes das contas que dependem deles
+  {
+    find: `<h3>As três amplificações</h3>
+<ul>`,
+    replace: `<h3>As três amplificações</h3>
+<p>As contas a seguir dependem de como a compaction arruma os níveis. Um <em>run</em> é uma sequência ordenada em que cada chave aparece uma vez só, em uma SSTable ou em várias de faixas que não se cruzam: a leitura abre no máximo um arquivo de cada run. Em L0, cada flush é um run. De L1 para baixo há duas políticas. Na <strong>leveled</strong>, cada nível guarda um run só, e o que desce é fundido com o que já estava ali, que é gravado de novo. Na <strong>tiered</strong>, o nível acumula runs e, quando enche, funde todos em um maior, que desce para o nível seguinte.</p>
+<ul>`,
+  },
+  // 23.8: a mesma sstable_2 tem 0,8% na figura e 1,47% na fórmula
+  {
+    find: `<div class="x-example" id="c23-x35"`,
+    replace: `<p>A figura deu 0,8% para a <code>sstable_2</code>, e a fórmula dá 1,47%. Seis chaves com três hashes marcam 18 posições, algumas repetidas, e a fórmula espera uns 16 bits acesos em média. Neste filtro acenderam só 13, e a figura usa os bits contados: (13/64)³. O medido flutua perto disso, porque são só mil tentativas.</p>
+<div class="x-example" id="c23-x35"`,
+  },
+  // c23-e9: a consulta não roda no cartão
+  {
+    find: `SELECT avg_leaf_density FROM pgstatindex('pedidos_criado_em_idx');
+-- 2.`,
+    replace: `SELECT avg_leaf_density FROM pgstatindex('pedidos_criado_em_idx');   -- da extensão pgstattuple
+-- 2.`,
+  },
 ];

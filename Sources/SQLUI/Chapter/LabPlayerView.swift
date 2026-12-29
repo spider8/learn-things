@@ -7,6 +7,7 @@ import SwiftUI
 struct LabPlayerView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.pageScroll) private var pageScroll
     let id: String
     let title: String
     let recording: LabRecording?
@@ -15,6 +16,7 @@ struct LabPlayerView: View {
     @State private var position = 0
     @State private var playing = false
     @State private var width: CGFloat = 0
+    @State private var barHeight: CGFloat = 0
 
     var body: some View {
         TitledCard {
@@ -86,6 +88,9 @@ struct LabPlayerView: View {
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             controls(count: count)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+                .staysInView(within: LabTimeline.space)
+                .zIndex(1)
             VStack(alignment: .leading, spacing: 10) {
                 if !stacked {
                     HStack(spacing: LabTimeline.gap) {
@@ -98,10 +103,13 @@ struct LabPlayerView: View {
                 }
                 ForEach(Array(rec.steps.enumerated()), id: \.offset) { i, step in
                     LabStepRow(index: i, step: step, recording: rec, current: current, stacked: stacked)
+                        .background { mark(i) }
                 }
             }
             .motionSafeAnimation(.smooth, value: position)
         }
+        .coordinateSpace(.named(LabTimeline.space))
+        .onChange(of: position) { old, new in show(step: max(new - 1, 0), from: old - 1) }
         .task(id: playing) {
             guard playing else { return }
             if position >= count { position = 0 }
@@ -154,7 +162,33 @@ struct LabPlayerView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Theme.fill, in: .capsule)
+        // A linha do tempo passa por baixo quando a barra gruda no alto.
+        .background(Theme.fill, in: .capsule)
+        .background(Color(nsColor: .windowBackgroundColor), in: .capsule)
         .overlay(Capsule().strokeBorder(Theme.hairline))
+    }
+
+    private func markID(_ step: Int) -> String { "\(id)/t\(step + 1)" }
+
+    /// O alvo da rolagem: o passo, com o que a barra cobre em cima e uma folga embaixo.
+    private func mark(_ step: Int) -> some View {
+        Color.clear
+            .id(markID(step))
+            .padding(.top, -(barHeight + 24))
+            .padding(.bottom, -16)
+            .accessibilityHidden(true)
+    }
+
+    /// A linha do tempo cresce para baixo: sem isto, do sexto passo em diante o comando novo nascia fora da tela.
+    private func show(step: Int, from old: Int) {
+        guard let pageScroll else { return }
+        Task { @MainActor in
+            // Voltando muito, o cartão encolhe tanto que sai da vista, e a pilha preguiçosa desfaz os passos: o
+            // cartão, que é uma linha dela, sempre se acha.
+            if step < old - 1 { pageScroll.open(id) }
+            try? await Task.sleep(for: .milliseconds(50)) // o passo ainda não tem a altura nova
+            pageScroll.reveal(markID(step))
+        }
     }
 
     private func go(to step: Int) {
@@ -163,7 +197,19 @@ struct LabPlayerView: View {
     }
 }
 
+private extension View {
+    /// Fica no lugar até a página rolar por cima, e daí em diante no alto da vista, sem sair do fim de `space`.
+    func staysInView(within space: String) -> some View {
+        visualEffect { content, geometry in
+            let top = geometry.bounds(of: .scrollView)?.minY ?? 0
+            let end = geometry.bounds(of: .named(space))?.maxY ?? 0
+            return content.offset(y: max(0, min(top + 8, end - geometry.size.height)))
+        }
+    }
+}
+
 enum LabTimeline {
+    static let space = "lab"
     static let badgeWidth: CGFloat = 34
     static let gap: CGFloat = 10
     /// A coluna de uma sessão quando há lugar, e a menor em que o SQL ainda se lê; abaixo dela os

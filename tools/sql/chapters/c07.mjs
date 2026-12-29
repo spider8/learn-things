@@ -173,4 +173,16 @@ WHERE em_ciclo;</pre><template class="x-explain"><p>As linhas marcadas são as q
     find: `CTEs que modificam dados (prévia)`,
     replace: `CTEs que modificam dados`,
   },
+  {
+    find: `Uma terceira forma, <code>LEFT JOIN avaliacoes a … WHERE a.id IS NULL</code>, também vira anti-join no plano.`,
+    replace: `Uma terceira forma, <code>LEFT JOIN avaliacoes a ON a.cliente_id = c.id WHERE a.cliente_id IS NULL</code>, também vira anti-join, porque testa a coluna do <code>ON</code>. Com <code>WHERE a.id IS NULL</code> o resultado é o mesmo, mas o plano é um <code>Hash Right Join</code> com filtro (<a href="#c05-6">capítulo 5</a>).`,
+  },
+  {
+    find: `e procura um nó de join (<code>Hash Join</code>; no <code>EXPLAIN</code> em texto ele aparece como <code>Hash Anti Join</code>) em vez de um SubPlan.`,
+    replace: `e procura um nó <code>Anti Join</code> (<code>Hash Anti Join</code> ou <code>Hash Right Anti Join</code>) em vez de um SubPlan.`,
+  },
+  {
+    find: `<code>LEFT JOIN pedidos p ON … WHERE p.id IS NULL</code> também passa: o planner reconhece o padrão e o converte num anti-join.`,
+    replace: `<code>LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.cliente_id IS NULL</code> também passa: o <code>ON</code> só casa linhas em que <code>p.cliente_id</code> não é nulo, então o planner sabe que o <code>WHERE</code> deixa só as linhas sem par, e converte. Com <code>WHERE p.id IS NULL</code> ele não converte: as linhas são as mesmas, e o plano é um <code>Hash Right Join</code> que forma os 240 pares e os descarta com <code>Filter: (p.id IS NULL)</code>.`,
+  },
 ];

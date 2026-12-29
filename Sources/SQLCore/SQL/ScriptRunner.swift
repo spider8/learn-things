@@ -39,8 +39,10 @@ public struct ScriptRun: Hashable, Sendable {
     public var mode: RunMode = .rollback
     public var notices: [String] = []
     public var ms: Double = 0
-    /// Quantos BEGIN/COMMIT/ROLLBACK foram ignorados.
-    public var droppedTx = 0
+    /// Rodou numa cópia da loja, descartada depois: nada do que o script gravou ficou.
+    public var inCopy = false
+    /// O script gravou no banco em que rodou.
+    public var kept = false
     /// Plano (EXPLAIN ANALYZE, FORMAT JSON) da última consulta ou escrita, quando pedido.
     public var plan: Plan?
     public var planSQL: String?
@@ -58,11 +60,55 @@ public struct ScriptRun: Hashable, Sendable {
         return out
     }
 
+    /// O script fez COMMIT, e ele valeu só dentro da transação que o app desfez.
+    public var undidCommit: Bool { mode == .rollback && statements.contains { $0.command == "COMMIT" } }
+
     /// O último resultado com colunas: é ele que os exercícios comparam.
     public var last: PGResult? { statements.last { $0.result?.hasRows == true }?.result }
 }
 
+extension AppLanguage {
+    /// Um prazo em segundos: 3500 ms é "3,5 s".
+    public func seconds(ms: Int) -> String {
+        (Double(ms) / 1000).formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " s"
+    }
+}
+
 func nowMs() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1_000_000 }
+
+/// BEGIN, COMMIT e ROLLBACK do aluno dentro da transação que o app desfaz no fim. O ROLLBACK desfaz de
+/// verdade o que veio depois do BEGIN, com um savepoint no lugar dele, e o COMMIT confere as constraints
+/// adiadas. Sem ROLLBACK no script não há savepoint, e o `xmin` das linhas é o da transação de fora.
+struct NestedTransaction {
+    private static let savepoint = "app_begin"
+    private let undoes: Bool
+    private var open = false
+
+    init(_ statements: [Statement]) { undoes = statements.contains { SQLText.undoesTx($0.text) } }
+
+    /// Um comando do script: os que não controlam a transação vão direto para o servidor.
+    mutating func execute(_ text: String, on c: PGConnection) throws -> (result: PGResult, notices: [String]) {
+        guard SQLText.isTxControl(text) else { return try c.execNow(text) }
+        if SQLText.opensTx(text) {
+            guard !open else { return (PGResult(command: "BEGIN"), ["WARNING:  there is already a transaction in progress"]) }
+            if undoes { try c.execNow("SAVEPOINT \(Self.savepoint)") }
+            open = true
+            return (PGResult(command: "BEGIN"), [])
+        }
+        let undo = SQLText.undoesTx(text)
+        let result = PGResult(command: undo ? "ROLLBACK" : "COMMIT")
+        guard open else { return (result, ["WARNING:  there is no transaction in progress"]) }
+        open = false
+        if undo {
+            try c.execNow("ROLLBACK TO SAVEPOINT \(Self.savepoint)")
+        } else {
+            // Desfeito em seguida: o SET CONSTRAINTS valeria também para o que vem depois do COMMIT.
+            try c.execNow("SAVEPOINT app_commit; SET CONSTRAINTS ALL IMMEDIATE; ROLLBACK TO SAVEPOINT app_commit; RELEASE SAVEPOINT app_commit")
+        }
+        if undoes { try c.execNow("RELEASE SAVEPOINT \(Self.savepoint)") }
+        return (result, [])
+    }
+}
 
 public enum ScriptRunner {
     public static let displayLimit = 500
@@ -76,25 +122,49 @@ public enum ScriptRunner {
     /// Roda um script dentro de BEGIN … ROLLBACK (ou COMMIT), comando a comando. Se o script
     /// controla a própria transação ou tem comandos que não rodam numa (VACUUM, CREATE INDEX
     /// CONCURRENTLY), roda como veio. `setup` prepara o cenário antes, sem entrar no resultado.
-    /// Com `alwaysUndo` nada fica gravado: o BEGIN e o COMMIT do script são ignorados, e um VACUUM
-    /// falha com o erro do próprio PostgreSQL.
+    /// Com `nestsTx`, BEGIN, COMMIT e ROLLBACK valem dentro da transação do app (`NestedTransaction`),
+    /// e só um comando que não roda numa faz o script rodar como veio. Com `alwaysUndo` nem ele: nada
+    /// fica gravado, e um VACUUM falha com o erro do próprio PostgreSQL.
     public static func run(_ c: PGConnection, _ sql: String, searchPath: String = "public", setup: String = "", mode: RunMode = .rollback, alwaysUndo: Bool = false,
-                           limit: Int = displayLimit, continueOnError: Bool = false, timeoutMs: Int? = nil) throws -> ScriptRun {
-        let all = SQLText.split(sql)
-        let stmts = alwaysUndo ? all.filter { !SQLText.isTxControl($0.text) } : all
+                           nestsTx: Bool = false, limit: Int = displayLimit, continueOnError: Bool = false, timeoutMs: Int? = nil) throws -> ScriptRun {
+        let stmts = SQLText.split(sql)
+        guard !stmts.isEmpty else { return ScriptRun() }
+        let asWritten = nestsTx ? stmts.contains { SQLText.needsNoTx($0.text) } : SQLText.runsAsWritten(stmts)
+        let actual: RunMode = alwaysUndo ? .rollback : asWritten ? .raw : mode
+        let first = actual == .rollback ? nil : nextTransaction(c)
+        var res = try steps(c, stmts, searchPath: searchPath, setup: setup, mode: actual, keepsSession: mode == .commit && !alwaysUndo,
+                            limit: limit, continueOnError: continueOnError, timeoutMs: timeoutMs)
+        if let first { res.kept = hasCommitted(c, since: first) }
+        return res
+    }
+
+    /// O número que a próxima transação que gravar vai receber.
+    private static func nextTransaction(_ c: PGConnection) -> String? {
+        (try? c.execNow("SELECT pg_snapshot_xmax(pg_current_snapshot())"))?.result.rows.first?.first ?? nil
+    }
+
+    /// Se alguma transação que gravou, da `first` em diante, terminou em COMMIT.
+    private static func hasCommitted(_ c: PGConnection, since first: String) -> Bool {
+        (try? c.execNow("""
+            SELECT EXISTS (SELECT FROM generate_series(\(first)::numeric, pg_snapshot_xmax(pg_current_snapshot())::text::numeric - 1) AS x
+                           WHERE pg_xact_status(x::text::xid8) = 'committed')
+            """))?.result.rows.first?.first == "t"
+    }
+
+    private static func steps(_ c: PGConnection, _ stmts: [Statement], searchPath: String, setup: String, mode: RunMode, keepsSession: Bool,
+                              limit: Int, continueOnError: Bool, timeoutMs: Int?) throws -> ScriptRun {
         var res = ScriptRun()
-        res.droppedTx = all.count - stmts.count
-        guard !stmts.isEmpty else { return res }
-        let t0 = nowMs()
-        let controls = stmts.contains { SQLText.isTxControl($0.text) }
-        let keepsSession = mode == .commit && !alwaysUndo
-        let mode = alwaysUndo ? .rollback : SQLText.runsAsWritten(stmts) ? .raw : mode
         res.mode = mode
+        let t0 = nowMs()
+        var nested = NestedTransaction(stmts)
         defer {
             if mode == .commit, res.error == nil { _ = try? c.execNow("COMMIT") }
-            else if mode != .raw || controls { _ = try? c.execNow("ROLLBACK") }
+            else if mode != .raw || stmts.contains(where: { SQLText.isTxControl($0.text) }) { _ = try? c.execNow("ROLLBACK") }
             // O ROLLBACK não desfaz um PREPARE nem um advisory lock de sessão: rodar de novo daria 42P05.
-            if !keepsSession {
+            // Fora de uma transação, nem um SET.
+            if !keepsSession, mode == .raw {
+                _ = try? c.execNow("DISCARD ALL")
+            } else if !keepsSession {
                 _ = try? c.execNow("DEALLOCATE ALL")
                 _ = try? c.execNow("SELECT pg_advisory_unlock_all()")
             }
@@ -113,7 +183,7 @@ public enum ScriptRunner {
             var entry = StatementRun(index: k, sql: s.text, start: s.start, words: SQLText.excerpt(s.text))
             let e0 = nowMs()
             do {
-                let (r, notices) = try c.execNow(s.text)
+                let (r, notices) = mode == .raw ? try c.execNow(s.text) : try nested.execute(s.text, on: c)
                 res.notices += notices
                 entry.total = r.rows.count
                 var shown = r
@@ -137,10 +207,12 @@ public enum ScriptRunner {
     public static func tryRun(_ c: PGConnection, _ sql: String, searchPath: String = "public", prep: String = "", setup: String = "",
                               explain: Bool = true, analyzeOptions: String = "ANALYZE, BUFFERS", limit: Int = displayLimit,
                               timeoutMs: Int? = nil, language: AppLanguage = .en) throws -> ScriptRun {
-        let all = SQLText.split(sql)
-        let stmts = all.filter { !SQLText.isTxControl($0.text) }
+        var stmts = SQLText.split(sql)
+        let candidate = explain ? SQLText.explainTarget(stmts) : nil
+        // O COMMIT ou o ROLLBACK depois do comando medido soltaria o savepoint da medição.
+        if let candidate { stmts = stmts[...candidate] + stmts[(candidate + 1)...].filter { !SQLText.isTxControl($0.text) } }
+        var nested = NestedTransaction(stmts)
         var res = ScriptRun()
-        res.droppedTx = all.count - stmts.count
         guard !stmts.isEmpty else { return res }
         let t0 = nowMs()
         try c.execNow("BEGIN")
@@ -157,14 +229,13 @@ public enum ScriptRunner {
             res.internalError = language.t("Scenario setup failed: \(e.message)", "A preparação do cenário falhou: \(e.message)")
             return res
         }
-        let candidate = explain ? SQLText.explainTarget(stmts) : nil
         var measured: String?
         for (k, s) in stmts.enumerated() {
             var entry = StatementRun(index: k, sql: s.text, start: s.start, words: SQLText.excerpt(s.text))
             if k == candidate { try c.execNow("SAVEPOINT plano") }
             let e0 = nowMs()
             do {
-                let (r, notices) = try c.execNow(s.text)
+                let (r, notices) = try nested.execute(s.text, on: c)
                 res.notices += notices
                 entry.total = r.rows.count
                 var shown = r

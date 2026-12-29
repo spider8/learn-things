@@ -263,6 +263,14 @@ struct RunOutputView: View {
             }
             RunStats(run: run)
                 .asksNoWidth()
+            if run.inCopy {
+                Text(lang.t("It ran as you wrote it, on a copy of the loja database that has already been discarded: the original did not change.",
+                            "Rodou como você escreveu, numa cópia do banco loja que já foi descartada: o original não mudou."))
+                    .font(Theme.scaled(12, scale: scale))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .asksNoWidth()
+            }
         }
     }
 
@@ -273,10 +281,12 @@ struct RunOutputView: View {
         return tail == .plan && run.error == nil ? all.dropLast() : all
     }
 
+    /// O número conta só os resultados à vista: antes do primeiro pode haver um SET e um PREPARE, sem linhas.
     private func label(for st: StatementRun) -> String {
+        let number = shown.count { $0.error == nil && $0.id <= st.id }
         let verifies = tail == .verification && run.error == nil && st.id == shown.last?.id
         let n = verifies ? lang.t("Verification query", "Consulta de verificação")
-            : shown.count { $0.error == nil } > 1 ? lang.t("Result \(st.index + 1)", "Resultado \(st.index + 1)") : lang.t("Result", "Resultado")
+            : shown.count { $0.error == nil } > 1 ? lang.t("Result \(number)", "Resultado \(number)") : lang.t("Result", "Resultado")
         let count = Numbers.integer(st.total, language: lang)
         return st.total == 1 ? lang.t("\(n) · 1 row", "\(n) · 1 linha") : lang.t("\(n) · \(count) rows", "\(n) · \(count) linhas")
     }
@@ -310,17 +320,14 @@ struct RunStats: View {
             }
             stat(lang.t("Transaction", "Transação"), modeText)
             stat(lang.t("Time", "Tempo"), Numbers.ms(run.ms, language: lang))
-            if run.droppedTx > 0 {
-                stat(lang.t("Ignored", "Ignorados"), "\(run.droppedTx) BEGIN/COMMIT")
-            }
         }
     }
 
     private var modeText: String {
         switch run.mode {
-        case .rollback: lang.t("rolled back at end", "desfeita ao final")
+        case .rollback: run.undidCommit ? lang.t("rolled back at end, COMMIT included", "desfeita ao final, com COMMIT e tudo") : lang.t("rolled back at end", "desfeita ao final")
         case .commit: run.error == nil ? lang.t("committed (COMMIT)", "gravada (COMMIT)") : lang.t("rolled back on error", "desfeita pelo erro")
-        case .raw: lang.t("controlled by script", "controlada pelo script")
+        case .raw: run.inCopy ? lang.t("controlled by script, on a copy", "controlada pelo script, numa cópia") : lang.t("controlled by script", "controlada pelo script")
         }
     }
 

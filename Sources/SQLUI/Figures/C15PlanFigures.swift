@@ -231,21 +231,31 @@ private struct JoinChoiceFigure: View {
                 ScoreTile(lang.number(JoinCosts.pages(method)), lang.t("pages read", "páginas lidas"), tint: tint)
                 ScoreTile(lang.number(Int(JoinCosts.cost(method, rows: Double(JoinCosts.realRows)).rounded())), lang.t("cost at the real size", "custo no tamanho real"), tint: tint)
             }
-            FigureNote(note(method), reserving: JoinCosts.Method.allCases.map(note) + [notes.wrong, notes.right], lines: .center)
+            FigureNote(note(estimate), reserving: [20, JoinCosts.blindRows, 700, 20_000].map { note(Double($0)) }, lines: .center)
                 .frame(maxWidth: 560 * scale.figureScale)
         }
         .frame(maxWidth: 640 * scale.figureScale)
         .animation(.snappy, value: method)
     }
 
-    private var notes: (wrong: String, right: String) {
-        (lang.t("Any guess below about 270 customers gives this same plan. The guess is ten times too low **and** on the other side of the crossing: that is why it hurts.",
-                "Qualquer palpite abaixo de uns 270 clientes dá este mesmo plano. O palpite é dez vezes menor **e** está do outro lado do cruzamento: por isso ele pesa."),
-         lang.t("Any guess above about 270 customers gives this same plan. At 700 the planner would be wrong by almost three times, and nothing would change.",
-                "Qualquer palpite acima de uns 270 clientes dá este mesmo plano. Com 700, o planner erraria por quase três vezes, e nada mudaria."))
+    /// O mesmo plano serve a muitos palpites; o que muda é quanto este errou.
+    private func note(_ estimate: Double) -> String {
+        let guess = estimate.rounded(), real = Double(JoinCosts.realRows)
+        let times = max(guess, real) / min(guess, real)
+        let much = lang.fraction(times, digits: times < 10 && times.rounded() != times ? 1 : 0)
+        guard JoinCosts.choice(rows: estimate) == .hashJoin else {
+            return lang.t("Any guess below about 270 customers gives this same plan. This one is \(much) times too low **and** on the other side of the crossing: that is why it hurts.",
+                          "Qualquer palpite abaixo de uns 270 clientes dá este mesmo plano. Este é \(much) vezes menor que o real **e** está do outro lado do cruzamento: por isso ele pesa.")
+        }
+        let same = lang.t("Any guess above about 270 customers gives this same plan. ", "Qualquer palpite acima de uns 270 clientes dá este mesmo plano. ")
+        guard times >= 1.05 else {
+            return same + lang.t("This one is almost exact, but it didn't have to be: being on the right side of the crossing is enough.",
+                                 "Este é quase exato, mas nem precisava: basta estar do lado certo do cruzamento.")
+        }
+        return same + (guess < real
+            ? lang.t("This one is \(much) times too low, and nothing changes.", "Este é \(much) vezes menor que o real, e nada muda.")
+            : lang.t("This one is \(much) times too high, and nothing changes.", "Este é \(much) vezes maior que o real, e nada muda."))
     }
-
-    private func note(_ method: JoinCosts.Method) -> String { method == .nestedLoop ? notes.wrong : notes.right }
 }
 
 // MARK: A grade de cidade por UF

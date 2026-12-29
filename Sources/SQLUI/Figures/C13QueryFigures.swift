@@ -82,7 +82,7 @@ private struct SargableStage: View {
     let step: Int
 
     /// Até que fração da tabela a leitura já foi.
-    private var swept: Double { shown.usesIndex ? 0 : [0, 0.08, max(shown.match.upperBound + 0.2, 0.5), 1][step] }
+    private var swept: Double { shown.usesIndex ? 0 : [0, 0.08, min(max(shown.match.upperBound + 0.2, 0.5), 0.9), 1][step] }
     private var found: Bool { shown.usesIndex ? step >= 1 : step >= 2 }
     private var ended: Bool { shown.usesIndex ? step == 2 : step == 3 }
 
@@ -144,7 +144,7 @@ private struct SargableStage: View {
                     VStack(spacing: 4) {
                         KeyChip(key.key, tint: tint(key), look: look(key), size: 11)
                         if !shown.usesIndex {
-                            Image(systemName: "arrow.down").font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(computed(i) ? AccessInk.now : Theme.tertiary)
+                            Image(systemName: "arrow.down").font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(computed(i) ? AccessInk.now : Theme.tertiary).accessibilityHidden(true)
                             KeyChip(computed(i) ? key.value : "?", tint: computed(i) ? (key.matches ? AccessInk.kept : AccessInk.wasted) : Theme.tertiary, look: computed(i) ? (key.matches ? .lit : .plain) : .ghost, size: 11)
                                 .frame(minWidth: 0)
                         }

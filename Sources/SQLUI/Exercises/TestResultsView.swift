@@ -123,7 +123,7 @@ struct TestResultsView: View {
 }
 
 /// Avisos acima da lista, como no playground: regra proibida, erro de sintaxe, armadilhas,
-/// tempo esgotado e BEGIN/COMMIT ignorados.
+/// tempo esgotado e BEGIN/COMMIT no código.
 private struct TestNotices: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -132,7 +132,7 @@ private struct TestNotices: View {
 
     var hasContent: Bool {
         !session.finishedOnce || session.forbidMessage != nil || session.failure != nil || errorNotice != nil
-            || !session.trapsHit.isEmpty || timedOut || droppedTx
+            || !session.trapsHit.isEmpty || timedOut || controlsTx
     }
 
     var body: some View {
@@ -203,11 +203,14 @@ private struct TestNotices: View {
                     .font(.system(size: 12 * scale))
                 }
             }
-            if droppedTx {
-                Notice(symbol: "info.circle", color: Theme.link) {
-                    Text(lang.t(
-                        "BEGIN, COMMIT, and ROLLBACK in your code were ignored: each test already runs inside a rolled-back transaction.",
-                        "BEGIN, COMMIT e ROLLBACK do seu código foram ignorados: cada teste já roda numa transação desfeita no final."
+            if controlsTx {
+                Notice(symbol: "info.circle", color: undoesTx ? Theme.warn : Theme.link) {
+                    Text(undoesTx ? lang.t(
+                        "The ROLLBACK in your code undid what came before it, and the test looks at what is left. Each test is already rolled back at the end, so you don't need it.",
+                        "O ROLLBACK do seu código desfez o que veio antes dele, e o teste olha o que sobrou. Cada teste já é desfeito no final: você não precisa dele."
+                    ) : lang.t(
+                        "BEGIN and COMMIT in your code only count inside the test: each one runs in a transaction that is rolled back at the end.",
+                        "O BEGIN e o COMMIT do seu código valem só dentro do teste: cada um roda numa transação desfeita no final."
                     ))
                         .font(.system(size: 12 * scale))
                 }
@@ -228,7 +231,8 @@ private struct TestNotices: View {
     private var errorKey: String { session.explainScope + "/error" }
 
     private var timedOut: Bool { session.results.contains { $0?.why == .timeout } }
-    private var droppedTx: Bool { session.results.contains { ($0?.droppedTx ?? 0) > 0 } }
+    private var controlsTx: Bool { session.results.contains { $0?.controlsTx == true } }
+    private var undoesTx: Bool { session.results.contains { $0?.undoesTx == true } }
 }
 
 /// Caixa de aviso dentro do painel: conteúdo, não controle, por isso opaca e discreta.
@@ -454,13 +458,13 @@ private enum TestText {
     static func expected(_ t: ExerciseTest, _ r: TestOutcome?, language lang: AppLanguage) -> String {
         switch t.check {
         case .rows, .state:
-            guard let e = r?.expected else {
+            guard let r, r.expected != nil else {
                 return t.check == .rows
                     ? lang.t("solution result", "resultado da solução")
                     : lang.t("solution state", "estado da solução")
             }
-            return lang.many(e.rows.count, "row", "rows", "linha", "linhas")
-                + (t.ordered && e.rows.count > 1 ? lang.t(", ordered", ", em ordem") : "")
+            return lang.many(r.expectedTotal, "row", "rows", "linha", "linhas")
+                + (t.ordered && r.expectedTotal > 1 ? lang.t(", ordered", ", em ordem") : "")
         case .probe:
             return t.expect == "ok" ? lang.t("accept", "aceitar") : lang.t("reject · ", "recusar · ") + (t.expect ?? "")
         case .plan:
@@ -588,7 +592,7 @@ private struct TestDetail: View {
             pair(sideBySide: gridsFitSideBySide([r.expected, r.got])) {
                 if let e = r.expected {
                     well(lang.t("Expected", "Esperado")) {
-                        ResultGrid(result: e, total: nil, maxRows: Self.maxRows, rowTint: expectedTint(c))
+                        ResultGrid(result: e, total: r.expectedTotal, maxRows: Self.maxRows, rowTint: expectedTint(c))
                     }
                 }
                 if let g = r.got {

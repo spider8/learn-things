@@ -169,10 +169,12 @@ struct TupleLayoutFigure: View {
          lang.t("A `NULL` takes no space in the data. The bitmap fits in the byte that was left over in the header, and it stays at 24.",
                 "Um `NULL` não ocupa lugar nos dados. O bitmap cabe no byte que sobrava no cabeçalho, e ele continua em 24."),
          lang.t("With nine columns the bitmap needs 2 bytes: 23 + 2 = 25, and the header jumps to 32. One `NULL` is enough for the 8 extra bytes.",
-                "Com nove colunas o bitmap precisa de 2 bytes: 23 + 2 = 25, e o cabeçalho pula para 32. Basta um `NULL` para os 8 bytes a mais.")]
+                "Com nove colunas o bitmap precisa de 2 bytes: 23 + 2 = 25, e o cabeçalho pula para 32. Basta um `NULL` para os 8 bytes a mais."),
+         lang.t("Still no gap: the ninth column took one of the 3 bytes that only rounded the tuple, and the row occupies the same 64.",
+                "Continua sem buraco: a nona coluna usou um dos 3 bytes que só arredondavam a tupla, e a linha ocupa os mesmos 64.")]
     }
 
     private func note(_ layout: TupleLayout) -> String {
-        layout.header > 24 ? notes[3] : !nulls.isEmpty ? notes[2] : layout.padding == 0 && columns.count == 8 ? notes[1] : notes[0]
+        layout.header > 24 ? notes[3] : !nulls.isEmpty ? notes[2] : layout.padding == 0 ? (columns.count == 8 ? notes[1] : notes[4]) : notes[0]
     }
 }

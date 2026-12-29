@@ -162,7 +162,10 @@ struct QueryEditorView: View {
                     } else {
                         RunOutputView(run: run, maxHeight: gridHeight(run))
                         if run.mode == .rollback, ["25001", "2D000"].contains(run.error?.code) {
-                            Text(lang.t(
+                            Text(model.history.first?.explained == true ? lang.t(
+                                "Explain runs the script inside a transaction that it rolls back, and this command doesn't run inside one. Take it out to see the plan of the query.",
+                                "O Explicar roda o script dentro de uma transação que ele desfaz, e este comando não roda dentro de uma. Tire-o para ver o plano da consulta."
+                            ) : lang.t(
                                 "This command can't be undone, so it doesn't run with \"Roll back\" selected. To run it, select \"Commit (COMMIT)\".",
                                 "Este comando não pode ser desfeito, então não roda em \"Desfazer ao final\". Para rodar, escolha \"Gravar (COMMIT)\"."
                             ))

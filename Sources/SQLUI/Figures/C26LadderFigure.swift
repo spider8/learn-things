@@ -43,7 +43,7 @@ struct CheckLadderFigure: View {
             }
             FigurePicker(label: "CHECK OPTION", selection: option, options: [(.none, lang.t("no option", "sem opção")), (.local, "LOCAL"), (.cascaded, "CASCADED")])
             HStack(spacing: 6) {
-                Image(systemName: stops ? "xmark.octagon.fill" : checks ? "checkmark.circle.fill" : "eye.slash").foregroundStyle(tint)
+                Image(systemName: stops ? "xmark.octagon.fill" : checks ? "checkmark.circle.fill" : "eye.slash").foregroundStyle(tint).accessibilityHidden(true)
                 FigureNote(!checks ? (fits ? lang.t("doesn't check (it would pass)", "não confere (passaria)") : lang.t("doesn't check, and the row **doesn't fit**", "não confere, e a linha **não cabe**"))
                     : stops ? lang.t("checks, and refuses", "confere, e recusa")
                     : fits ? (option.wrappedValue == .none ? lang.t("checks, because of the `CASCADED` above", "confere, por causa do `CASCADED` de cima") : lang.t("checks, and it passes", "confere, e passa")) : lang.t("would refuse too", "também recusaria"),

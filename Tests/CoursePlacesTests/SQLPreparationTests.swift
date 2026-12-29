@@ -14,7 +14,7 @@ struct SQLPreparationTests {
         let server = try PostgresServer(root: root, port: 54317)
         try server.start()
         defer { server.stop() }
-        let json = #"{"bootstrap":"SELECT 1","seed":"CREATE TABLE t (a int)","extensions":[],"setups":{},"schema":[],"er":{}}"#
+        let json = #"{"bootstrap":"SELECT 1","seed":"CREATE TABLE t (a int)","extensions":[],"setups":{},"schema":[]}"#
         let info = try JSONDecoder().decode(DatabaseInfo.self, from: Data(json.utf8))
         try await withThrowingTaskGroup { group in
             for _ in 0..<3 {

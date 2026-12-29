@@ -184,7 +184,12 @@ public enum SQLText {
         return re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
     }
 
+    private static let txUndo = try! NSRegularExpression(pattern: #"^(ABORT|ROLLBACK(?!\s+(TO|PREPARED)\b))\b"#, options: .caseInsensitive)
+
     public static func isTxControl(_ text: String) -> Bool { matches(txStart, text) || matches(txEnd, text) }
+    static func opensTx(_ text: String) -> Bool { matches(txStart, text) }
+    /// Um ROLLBACK da transação inteira; o `ROLLBACK TO` de um savepoint não conta.
+    static func undoesTx(_ text: String) -> Bool { matches(txUndo, text) }
     public static func needsNoTx(_ text: String) -> Bool { noTx.contains { matches($0, text) } }
     public static func isQueryish(_ text: String) -> Bool { matches(queryish, text) }
     public static func isExplainable(_ text: String) -> Bool { matches(explainable, text) }
@@ -199,13 +204,6 @@ public enum SQLText {
     /// O script controla a própria transação, ou tem um comando que não roda dentro de uma.
     public static func runsAsWritten(_ statements: [Statement]) -> Bool {
         statements.contains { isTxControl($0.text) || needsNoTx($0.text) }
-    }
-
-    /// O script sem BEGIN/COMMIT/ROLLBACK, para rodar dentro da transação do executor.
-    public static func stripTxControl(_ sql: String) -> String {
-        let parts = split(sql)
-        guard parts.contains(where: { isTxControl($0.text) }) else { return sql }
-        return parts.filter { !isTxControl($0.text) }.map(\.text).joined(separator: ";\n")
     }
 
     /// Tira comentários, para os testes de padrão (forbid, armadilhas).

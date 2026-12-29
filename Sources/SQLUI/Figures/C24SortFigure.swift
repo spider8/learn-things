@@ -12,7 +12,7 @@ struct SortRunsFigure: View {
         let sort = SortRuns(memory)
         VStack(spacing: 14) {
             NamedPicker(label: lang.t("Fit in memory", "Cabem na memória"), selection: $memory, options: [
-                (.all, lang.t("all 24", "os 24")), (.some, "8"), (.little, "3"), (.topN, lang.t("3, with LIMIT 3", "3, com LIMIT 3")),
+                (.all, lang.t("all 24", "os 24")), (.some, "8"), (.little, "3"), (.topN, lang.t("3, with DESC LIMIT 3", "3, com DESC LIMIT 3")),
             ])
             FigureSteps(notes: sort.stages.indices.map { note(sort, $0) }, pace: .milliseconds(2600)) { step in
                 VStack(spacing: 14) {
@@ -33,7 +33,8 @@ struct SortRunsFigure: View {
     private func note(_ sort: SortRuns, _ step: Int) -> String {
         let last = step == sort.stages.count - 1
         guard step > 0 else {
-            return lang.t("24 values in file order. The height of each bar is the value.", "24 valores na ordem do arquivo. A altura de cada barra é o valor.")
+            let start = lang.t("24 values in file order. The height of each bar is the value.", "24 valores na ordem do arquivo. A altura de cada barra é o valor.")
+            return memory == .topN ? start + lang.t(" The query wants the **three largest**: `ORDER BY valor DESC LIMIT 3`.", " A consulta quer os **três maiores**: `ORDER BY valor DESC LIMIT 3`.") : start
         }
         if memory == .topN {
             return last ? lang.t("All 24 were read and only three were ever kept. **Nothing to put in order at the end but them**, and nothing on disk.",

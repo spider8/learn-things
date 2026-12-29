@@ -52,8 +52,8 @@
   "en": "The WAL of an UPDATE right after a checkpoint"
  },
  "c29-1/10:html": {
-  "src": "d8510e2069de",
-  "en": "<p>A one-row <code>UPDATE</code> produced kilobytes of WAL. Look at the <code>fpi_length</code> column: almost all of the volume is <em>full page images</em>. On the first modification of a page after a checkpoint, PostgreSQL writes the whole page (8 kB, minus the empty \"hole\" in the middle) to the WAL, because a page write interrupted by a power failure can leave the page half old, half new (a <em>torn page</em>), and only the complete image makes it possible to rebuild it. That is <code>full_page_writes = on</code>. Look at the records too:</p>"
+  "src": "c10192c89398",
+  "en": "<p>A one-row <code>UPDATE</code> produced kilobytes of WAL. Look at the <code>fpi_length</code> column: almost all of the volume is <em>full page images</em>. On the first modification of a page after a checkpoint, PostgreSQL writes the whole page (8 kB, minus the empty “hole” in the middle) to the WAL, because a page write interrupted by a power failure can leave the page half old, half new (a <em>torn page</em>), and only the complete image makes it possible to rebuild it. That is <code>full_page_writes = on</code>. Look at the records too:</p>"
  },
  "c29-1/11:html": {
   "src": "6acef7d3f607",
@@ -68,8 +68,8 @@
   "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS inicio;\nBEGIN;\nUPDATE contas SET obs = 'cliente vip' WHERE id = 2;   -- obs has no index\nCOMMIT;\nSELECT resource_manager AS rmgr, record_type, record_length, fpi_length, description\nFROM pg_get_wal_records_info(current_setting('guia.lsn')::pg_lsn, pg_current_wal_lsn());"
  },
  "c29-1/13:html": {
-  "src": "92bbe36476fc",
-  "en": "<p>Less than 200 bytes in total, and the <code>HOT_UPDATE</code> alone takes less than 100. With no checkpoint in between, the page already has an image in the WAL; since <code>obs</code> isn't indexed and the new version fit on the same page (the setup created <code>contas</code> with <code>fillfactor = 70</code>, leaving free space on each page), the record is <code>HOT_UPDATE</code>, with nothing in the indexes. The <code>Heap2 PRUNE_ON_ACCESS</code> that appears before it is the opportunistic pruning of the dead version left by the previous example: even page cleanup generates WAL, because the replica has to do the same cleanup. This two-orders-of-magnitude difference explains why checkpoint frequency (<code>checkpoint_timeout</code>, <code>max_wal_size</code>) changes WAL volume so much, and why \"extra\" indexes cost WAL on every write, which turns into replication bandwidth and archive space.</p>"
+  "src": "915210a0bf82",
+  "en": "<p>Less than 200 bytes in total, and the <code>HOT_UPDATE</code> alone takes less than 100. With no checkpoint in between, the page already has an image in the WAL; since <code>obs</code> isn't indexed and the new version fit on the same page (the setup created <code>contas</code> with <code>fillfactor = 70</code>, leaving free space on each page), the record is <code>HOT_UPDATE</code>, with nothing in the indexes. The <code>Heap2 PRUNE_ON_ACCESS</code> that appears before it is the opportunistic pruning of the dead version left by the previous example: even page cleanup generates WAL, because the replica has to do the same cleanup. This two-orders-of-magnitude difference explains why checkpoint frequency (<code>checkpoint_timeout</code>, <code>max_wal_size</code>) changes WAL volume so much, and why “extra” indexes cost WAL on every write, which turns into replication bandwidth and archive space.</p>"
  },
  "c29-1/14:title": {
   "src": "a3eab08067aa",
@@ -108,8 +108,8 @@
   "en": "<code>pg_wal_lsn_diff(a, b)</code> returns <code>a - b</code> in bytes, as <code>numeric</code>."
  },
  "c29-1/17/x0:html": {
-  "src": "455cb4f377ad",
-  "en": "<p>That's 0x1D000000 bytes, 464 MB. Lag in bytes is the most robust measure, because it doesn't depend on a clock. Lag in time (<code>replay_lag</code>, or <code>now() - pg_last_xact_replay_timestamp()</code> on the replica) is more intuitive, but misleading during periods with no writes: with no new transactions, the \"time since the last replayed transaction\" grows even with the replica caught up.</p>"
+  "src": "38baa77d57a3",
+  "en": "<p>That's 0x1D000000 bytes, 464 MB. Lag in bytes is the most robust measure, because it doesn't depend on a clock. Lag in time (<code>replay_lag</code>, or <code>now() - pg_last_xact_replay_timestamp()</code> on the replica) is more intuitive, but misleading during periods with no writes: with no new transactions, the “time since the last replayed transaction” grows even with the replica caught up.</p>"
  },
  "c29-1/18:num": {
   "src": "0d7c3f08e1f3",
@@ -128,8 +128,8 @@
   "en": "<code>pg_walfile_name_offset(lsn)</code> returns a record with both fields. Use it in the <code>FROM</code>."
  },
  "c29-1/18/x0:html": {
-  "src": "f4499c6496f3",
-  "en": "<p>The name is <code>TTTTTTTT XXXXXXXX YYYYYYYY</code>: timeline, the high part of the LSN and the segment number within it (the low part divided by 16 MB). <code>A4000028</code> divided by <code>0x1000000</code> gives segment <code>A4</code>, offset <code>0x28</code> = 40. Knowing how to read the file name helps a lot when you're looking at an archive directory at 3 a.m. hunting for \"the first missing WAL\".</p>"
+  "src": "80f2a70c3fde",
+  "en": "<p>The name is <code>TTTTTTTT XXXXXXXX YYYYYYYY</code>: timeline, the high part of the LSN and the segment number within it (the low part divided by 16 MB). <code>A4000028</code> divided by <code>0x1000000</code> gives segment <code>A4</code>, offset <code>0x28</code> = 40. Knowing how to read the file name helps a lot when you're looking at an archive directory at 3 a.m. hunting for “the first missing WAL”.</p>"
  },
  "c29-1/19:label": {
   "src": "50c498779dda",
@@ -140,8 +140,8 @@
   "en": "Right after a checkpoint, a single-row <code>UPDATE</code> generated ~20 kB of WAL. On the second run, ~100 bytes. Why?"
  },
  "c29-1/19:why": {
-  "src": "a48d55e9b7e3",
-  "en": "<p>It's <code>full_page_writes</code>. An 8 kB page is written to disk in several smaller operations; a crash in the middle leaves a \"torn\" page that only the complete image in the WAL can rebuild. That's why very frequent checkpoints increase WAL volume. <code>wal_compression</code> (lz4/zstd) reduces the size of those images.</p>"
+  "src": "5655199e58cb",
+  "en": "<p>It's <code>full_page_writes</code>. An 8 kB page is written to disk in several smaller operations; a crash in the middle leaves a “torn” page that only the complete image in the WAL can rebuild. That's why very frequent checkpoints increase WAL volume. <code>wal_compression</code> (lz4/zstd) reduces the size of those images.</p>"
  },
  "c29-1/19:options/A": {
   "src": "b2ffb503ac37",
@@ -532,8 +532,8 @@
   "en": "No WAIT FOR LSN in 18"
  },
  "c29-4/8/0:html": {
-  "src": "cfc99ffd7155",
-  "en": "<p>PostgreSQL 18 has no native command to \"wait for the replica to reach LSN X\"; the polling above is the standard approach. Proxies such as pgcat split reads from writes, but they don't track each session's LSN: the token is still the application's job (or a library's that implements it). Another option is to use <code>synchronous_commit = remote_apply</code> only in the transactions whose result the user will read next, with a dedicated synchronous replica.</p>"
+  "src": "63583fc6b7dc",
+  "en": "<p>PostgreSQL 18 has no native command to “wait for the replica to reach LSN X”; the polling above is the standard approach. Proxies such as pgcat split reads from writes, but they don't track each session's LSN: the token is still the application's job (or a library's that implements it). Another option is to use <code>synchronous_commit = remote_apply</code> only in the transactions whose result the user will read next, with a dedicated synchronous replica.</p>"
  },
  "c29-4/8/1:html": {
   "src": "49583fe2df78",
@@ -636,8 +636,8 @@
   "en": "relreplident of the chapter's tables"
  },
  "c29-5/10:html": {
-  "src": "90e1941d6820",
-  "en": "<p>They are all <code>d</code>. For <code>eventos_sem_pk</code>, that means \"no identity\". PostgreSQL protects the publisher: since the table is in a publication that publishes updates and deletes, it <strong>rejects</strong> the <code>UPDATE</code> instead of generating a change the subscriber couldn't apply. This happens even with <code>wal_level = replica</code>, because it is a catalog rule:</p>"
+  "src": "6f1dd80d8670",
+  "en": "<p>They are all <code>d</code>. For <code>eventos_sem_pk</code>, that means “no identity”. PostgreSQL protects the publisher: since the table is in a publication that publishes updates and deletes, it <strong>rejects</strong> the <code>UPDATE</code> instead of generating a change the subscriber couldn't apply. This happens even with <code>wal_level = replica</code>, because it is a catalog rule:</p>"
  },
  "c29-5/11:title": {
   "src": "9fe05d112968",
@@ -664,8 +664,8 @@
   "en": "Row filters and column lists"
  },
  "c29-5/16:html": {
-  "src": "9f981621d8b0",
-  "en": "<p>Since PostgreSQL 15, a publication can filter rows (<code>WHERE</code>) and columns. Both interact with the replica identity: to publish updates and deletes, the columns used in the filter and the identity have to be covered, otherwise the subscriber wouldn't know whether the row \"entered\" or \"left\" the filter.</p>"
+  "src": "811416e79ed9",
+  "en": "<p>Since PostgreSQL 15, a publication can filter rows (<code>WHERE</code>) and columns. Both interact with the replica identity: to publish updates and deletes, the columns used in the filter and the identity have to be covered, otherwise the subscriber wouldn't know whether the row “entered” or “left” the filter.</p>"
  },
  "c29-5/17:title": {
   "src": "0bda6bb32da3",
@@ -936,8 +936,8 @@
   "en": "You need to restore a single table deleted by mistake at 3:10 p.m., on a 3 TB database with a daily physical backup and archived WAL. Which path has the least impact?"
  },
  "c29-6/14:why": {
-  "src": "397b8af4e491",
-  "en": "<p>PITR restores the whole cluster, so doing it in production would undo everything that happened after 3:10 p.m. in every table. The way to go is a temporary server. <code>pg_restore</code> only understands logical dumps, and WAL isn't replayed \"backward\".</p>"
+  "src": "9ba57386ceac",
+  "en": "<p>PITR restores the whole cluster, so doing it in production would undo everything that happened after 3:10 p.m. in every table. The way to go is a temporary server. <code>pg_restore</code> only understands logical dumps, and WAL isn't replayed “backward”.</p>"
  },
  "c29-6/14:options/A": {
   "src": "d29a31d40ae2",
@@ -964,8 +964,8 @@
   "en": "Sunday's backup starts in WAL segment 101 and ends in 103. Wednesday's starts in 160 and ends in 162. The archive holds segments 101 to 140 and 142 to 200: number 141, from Tuesday, never arrived. Which moments can you restore to?"
  },
  "c29-6/15:why": {
-  "src": "e8f19eb38b71",
-  "en": "<p>WAL is a sequence of changes to the page as it was, and you cannot skip one. Starting from Sunday, the server applies up to 140 and stops. From 142 on, the segments exist but are of no use to that backup. Wednesday's does not need 141, because it starts after it. So the right question about the archive is not \"do we have yesterday's backup?\" but \"which unbroken stretches of WAL follow each backup?\", and only a rehearsal restore answers it.</p>"
+  "src": "f3ada01601bf",
+  "en": "<p>WAL is a sequence of changes to the page as it was, and you cannot skip one. Starting from Sunday, the server applies up to 140 and stops. From 142 on, the segments exist but are of no use to that backup. Wednesday's does not need 141, because it starts after it. So the right question about the archive is not “do we have yesterday's backup?” but “which unbroken stretches of WAL follow each backup?”, and only a rehearsal restore answers it.</p>"
  },
  "c29-6/15:options/B": {
   "src": "5be6c78eeb78",
@@ -1024,8 +1024,8 @@
   "en": "Timelines"
  },
  "c29-7/5/0:html": {
-  "src": "727efec76b14",
-  "en": "<p>When a recovery finishes and the server is promoted, it starts a new <em>timeline</em> (the first field of the WAL file names changes, for example from <code>00000001</code> to <code>00000002</code>) and writes a <code>.history</code> file saying at which LSN it branched off from the previous one. That is what lets you do PITR several times from the same backup and explore \"alternate futures\" without mixing their WAL. Replicas follow the timeline change automatically with <code>recovery_target_timeline = 'latest'</code> (the default).</p>"
+  "src": "3585e586099d",
+  "en": "<p>When a recovery finishes and the server is promoted, it starts a new <em>timeline</em> (the first field of the WAL file names changes, for example from <code>00000001</code> to <code>00000002</code>) and writes a <code>.history</code> file saying at which LSN it branched off from the previous one. That is what lets you do PITR several times from the same backup and explore “alternate futures” without mixing their WAL. Replicas follow the timeline change automatically with <code>recovery_target_timeline = 'latest'</code> (the default).</p>"
  },
  "c29-7/6:text": {
   "src": "e1c78ffde224",
@@ -1144,8 +1144,8 @@
   "en": "-- 1. Primary + 2 replicas in the same region, synchronous_standby_names = 'ANY 1 (r1, r2)', synchronous_commit = on\n-- 2. Automatic failover (Patroni + etcd), connections through HAProxy/primary endpoint\n-- 3. pgBackRest: weekly full backup + daily differential/incremental, continuous WAL archiving, 14-day retention\n-- 4. Weekly automated restore onto a disposable server, measuring the time"
  },
  "c29-7/12/x0:html": {
-  "src": "d618b976305c",
-  "en": "<p>Each requirement calls for a different mechanism. A zero RPO on server failure requires synchronous replication with a quorum (a single replica would stall the primary when it went down). An RTO of minutes requires a ready replica and automatic failover; restoring 800 GB doesn't fit in 5 minutes. \"Go back to any moment in 14 days\" requires PITR: replicas don't help against a mistaken <code>DELETE</code>, because they replicate the mistake immediately. A deliberately delayed replica (<code>recovery_min_apply_delay = '1h'</code>) is a middle ground for human errors that are quick to detect.</p>"
+  "src": "fbc8a7c7c324",
+  "en": "<p>Each requirement calls for a different mechanism. A zero RPO on server failure requires synchronous replication with a quorum (a single replica would stall the primary when it went down). An RTO of minutes requires a ready replica and automatic failover; restoring 800 GB doesn't fit in 5 minutes. “Go back to any moment in 14 days” requires PITR: replicas don't help against a mistaken <code>DELETE</code>, because they replicate the mistake immediately. A deliberately delayed replica (<code>recovery_min_apply_delay = '1h'</code>) is a middle ground for human errors that are quick to detect.</p>"
  },
  "c29-8:title": {
   "src": "0aae5696db6d",
@@ -1284,8 +1284,8 @@
   "en": "Because PostgreSQL requires an odd number of replicas."
  },
  "c29-8/15:options/B": {
-  "src": "3ba29446b125",
-  "en": "Because decisions require a majority: with two members, losing one prevents any election, and there is no way to tell \"the other one died\" from \"I'm isolated\"."
+  "src": "0d19de249a0a",
+  "en": "Because decisions require a majority: with two members, losing one prevents any election, and there is no way to tell “the other one died” from “I'm isolated”."
  },
  "c29-8/15:options/D": {
   "src": "6db0ad354047",

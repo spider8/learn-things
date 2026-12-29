@@ -58,9 +58,12 @@ struct LeaseFigure: View {
             row(0, lang.t("leader key in etcd", "chave de líder no etcd"), TokenPalette.keyword, 0..<LeaderLease.ttl, lang.t("held by A", "com A"), pitch, title, bar)
             row(1, lang.t("node A accepts writes", "nó A aceita escrita"), TokenPalette.identifier, 0..<lease.oldStops, oldText, pitch, title, bar)
             row(2, lang.t("node B accepts writes", "nó B aceita escrita"), TokenPalette.type, lease.newStarts.map { $0..<LeaderLease.horizon }, lang.t("promoted", "promovido"), pitch, title, bar)
+            // Só dentro das faixas: entre elas passaria por cima dos nomes.
             Path { path in
-                path.move(to: CGPoint(x: x(lease.cut), y: title))
-                path.addLine(to: CGPoint(x: x(lease.cut), y: bottom))
+                for i in 0..<3 {
+                    path.move(to: CGPoint(x: x(lease.cut), y: CGFloat(i) * pitch + title))
+                    path.addLine(to: CGPoint(x: x(lease.cut), y: CGFloat(i) * pitch + title + bar))
+                }
             }
             .stroke(Theme.fail, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
             ForEach(Array(stride(from: 0, through: LeaderLease.horizon, by: 10)), id: \.self) { second in

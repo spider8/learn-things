@@ -134,10 +134,10 @@ private struct TableSampleFigure: View {
             }
             ValueSlider(label: lang.t("seed", "semente"), value: Binding { Double(seed) } set: { chosenSeed = $0 }, range: 1...99, text: "\(seed)")
             ScoreRow {
-                ScoreTile(lang.number(read), lang.t("pages read", "páginas lidas"), tint: method == .system ? AccessInk.kept : AccessInk.wasted, minimum: 84)
-                ScoreTile(lang.number(sample.rows), lang.t("rows", "linhas"), tint: AccessInk.table, minimum: 84)
-                ScoreTile(sample.estimate.map { lang.percent($0, digits: 1) } ?? "?", lang.t("errors, from the sample", "erros, pela amostra"), tint: AccessInk.now, minimum: 84)
-                ScoreTile(lang.percent(TableSample.truth, digits: 1), lang.t("errors, in the table", "erros, na tabela"), tint: AccessInk.now, lit: false, minimum: 84)
+                ScoreTile(lang.number(read), lang.t("pages read", "páginas lidas"), tint: method == .system ? AccessInk.kept : AccessInk.wasted, minimum: 79)
+                ScoreTile(lang.number(sample.rows), lang.t("rows", "linhas"), tint: AccessInk.table, minimum: 79)
+                ScoreTile(sample.estimate.map { lang.percent($0, digits: 1) } ?? "?", lang.t("errors, from the sample", "erros, pela amostra"), tint: AccessInk.now, minimum: 79)
+                ScoreTile(lang.percent(TableSample.truth, digits: 1), lang.t("errors, in the table", "erros, na tabela"), tint: AccessInk.now, lit: false, minimum: 79)
             }
             FigureNote(note(method), reserving: TableSample.Method.allCases.map(note), lines: .center)
                 .frame(maxWidth: 580 * scale.figureScale)
@@ -189,9 +189,9 @@ private struct InjectionFigure: View {
     @Environment(\.figureStep) private var photographed
     @State private var typed = terms[1]
 
-    private static let terms = ["Ana Souza", "x' OR '1'='1", "Joana D'Arc", "x'; DROP TABLE clientes; --"]
+    private static let terms = ["Ana Souza", "x' OR '1'='1", "Joana D'Arc", "x'; DROP TABLE clientes; --", "x' UNION SELECT * FROM clientes --"]
 
-    private var term: String { photographed.map { Self.terms[($0 + 1) % 4] } ?? typed }
+    private var term: String { photographed.map { Self.terms[($0 + 1) % Self.terms.count] } ?? typed }
 
     var body: some View {
         let query = InjectedQuery(term), font = Theme.scaled(12.5, scale: scale, maxFactor: 1.4, design: .monospaced)
@@ -221,7 +221,7 @@ private struct InjectionFigure: View {
                     NodeTree(node: .operation("=", [.leaf("nome", added: false), .leaf("$1", added: false)], added: false))
                     HStack(spacing: 6) {
                         KeyChip("$1", tint: AccessInk.index)
-                        Image(systemName: "arrow.left").foregroundStyle(Theme.secondary)
+                        Image(systemName: "arrow.left").foregroundStyle(Theme.secondary).accessibilityHidden(true)
                         KeyChip(term.isEmpty ? " " : term, tint: AccessInk.now, look: .lit, size: 11)
                     }
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
@@ -261,12 +261,15 @@ private struct InjectionFigure: View {
         switch query.reading {
         case .parsed(let node, let extra):
             NodeTree(node: node)
-            ForEach(extra.indices, id: \.self) { i in
-                VStack(spacing: 3) {
-                    Text(lang.t("another statement", "outro comando")).font(Theme.scaled(11, scale: scale, maxFactor: 1.35)).foregroundStyle(AccessInk.wasted)
-                    KeyChip(extra[i], tint: AccessInk.wasted, look: .lit, size: 11)
-                }
-            }
+            others(extra)
+        case .combined(let node, let operation, let other, let extra):
+            NodeTree(node: node)
+            brought(operation, other)
+            others(extra)
+        case .unread(let from):
+            Label(lang.t("not read by this figure, from \(from) on", "a figura não lê, a partir de \(from)"), systemImage: "questionmark.circle.fill")
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35, weight: .semibold)).foregroundStyle(AccessInk.now)
+                .padding(.top, 14)
         case .syntaxError(let near):
             Label(near.isEmpty ? lang.t("syntax error at end of input", "erro de sintaxe no fim do texto") : lang.t("syntax error near \(near)", "erro de sintaxe perto de \(near)"), systemImage: "xmark.octagon.fill")
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35, weight: .semibold)).foregroundStyle(AccessInk.wasted)
@@ -274,14 +277,36 @@ private struct InjectionFigure: View {
         }
     }
 
+    private func others(_ extra: [String]) -> some View {
+        ForEach(extra.indices, id: \.self) { brought(lang.t("another statement", "outro comando"), extra[$0]) }
+    }
+
+    /// Um comando inteiro que veio no termo.
+    private func brought(_ title: String, _ sql: String) -> some View {
+        VStack(spacing: 3) {
+            Text(title).font(Theme.scaled(11, scale: scale, maxFactor: 1.35)).foregroundStyle(AccessInk.wasted)
+            KeyChip(sql, tint: AccessInk.wasted, look: .lit, size: 11)
+        }
+    }
+
     private func note(_ query: InjectedQuery) -> String {
-        switch query.reading {
+        let parameter = lang.t("As a parameter, the whole text is a name nobody has.", "Como parâmetro, o texto inteiro é um nome que ninguém tem.")
+        return switch query.reading {
         case .syntaxError:
-            lang.t("No attack here: a quote in the text is enough to break the statement. **The value is being read as SQL**; as a parameter, it's just a name.",
-                   "Aqui não há ataque: uma aspa no texto basta para quebrar o comando. **O valor está sendo lido como SQL**; como parâmetro, ele é só um nome.")
+            lang.t("It does not even take an attack: a quote in the wrong place is enough to break the statement. **The value is being read as SQL**; as a parameter, it's just a name.",
+                   "Nem precisa ser um ataque: uma aspa no lugar errado basta para quebrar o comando. **O valor está sendo lido como SQL**; como parâmetro, ele é só um nome.")
+        case .unread:
+            lang.t("This figure only reads comparisons, `UNION` and `;`, and cannot tell what this text does. PostgreSQL would read it all: **what was typed went in as SQL**. \(parameter)",
+                   "Esta figura só lê comparações, `UNION` e `;`, e não sabe dizer o que este texto faz. O PostgreSQL leria tudo: **o que foi digitado entrou como SQL**. \(parameter)")
+        case .combined(_, let operation, _, _):
+            lang.t("The quote closes the string, and `\(operation)` glues on **a query the program never wrote**: its rows come back as if they were customers. If the number or the types of the columns don't match, the server refuses it, and the attacker tries again. \(parameter)",
+                   "A aspa fecha a string, e o `\(operation)` cola **uma consulta que o programa nunca escreveu**: as linhas dela voltam como se fossem clientes. Se o número ou os tipos das colunas não batem, o servidor recusa, e o atacante tenta de novo. \(parameter)")
         case .parsed(_, let extra) where !extra.isEmpty:
-            lang.t("The quote closes the string, the `;` closes the statement, and **what comes next is another one**. The `--` hides the quote left over. As a parameter, the whole text is a name nobody has.",
-                   "A aspa fecha a string, o `;` fecha o comando, e **o que vem depois é outro**. O `--` esconde a aspa que sobrou. Como parâmetro, o texto inteiro é um nome que ninguém tem.")
+            lang.t("The quote closes the string, the `;` closes the statement, and **what comes next is another one**. The `--` hides the quote left over. \(parameter)",
+                   "A aspa fecha a string, o `;` fecha o comando, e **o que vem depois é outro**. O `--` esconde a aspa que sobrou. \(parameter)")
+        case .parsed where query.searchedInstead != nil:
+            lang.t("The tree has the same shape, but **the two sides look for different names**: on the left the quote was read as SQL, and the search is for `\(query.searchedInstead!)`; on the right, for the text exactly as it was typed.",
+                   "A árvore tem a mesma forma, mas **os dois lados procuram nomes diferentes**: à esquerda a aspa foi lida como SQL, e a busca é por `\(query.searchedInstead!)`; à direita, pelo texto exatamente como foi digitado.")
         case .parsed where query.isComparison:
             lang.t("With an ordinary name, both sides do the same thing, and the defect goes unnoticed. Put a quote in the text.",
                    "Com um nome comum, os dois lados fazem a mesma coisa, e o defeito passa despercebido. Ponha uma aspa no texto.")

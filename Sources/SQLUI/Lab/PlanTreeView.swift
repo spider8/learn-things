@@ -258,6 +258,7 @@ private struct PlanRow: View {
         guard !node.neverExecuted else { return lang.t("This node was never executed", "Este nó não chegou a executar (never executed)") }
         let own = node.exclusiveTime.map { Numbers.ms($0, language: lang) } ?? "—"
         var parts = [lang.t("\(own) in this node alone, excluding children", "\(own) só neste nó, sem os filhos")]
+        if node.disabled { parts.append(lang.t("type turned off by enable_*, used anyway", "tipo desligado por enable_*, usado mesmo assim")) }
         if node.estimateIsOff { parts.append(lang.t("estimate off by 10× or more", "estimativa errada por 10× ou mais")) }
         return parts.joined(separator: " · ")
     }
@@ -299,6 +300,9 @@ private struct PlanNodeDetails: View {
             } else if let exclusive = node.exclusiveTime {
                 line(lang.t("self time", "só neste nó"), Numbers.ms(exclusive, language: lang))
             }
+            if node.disabled {
+                line("Disabled", lang.t("true (its enable_* is off, and no other plan was left)", "true (o enable_* dele está desligado, e não sobrou outro plano)"))
+            }
             if let loops = node.loops, loops > 1 {
                 line("loops", Numbers.integer(Int(loops), language: lang) + perLoop)
             }
@@ -319,8 +323,9 @@ private struct PlanNodeDetails: View {
     private var perLoop: String {
         guard let loops = node.loops, loops > 1, let est = node.estimatedRows, let real = node.actualRows else { return "" }
         let e = PlanFormat.rows(est, language: lang)
-        let r = PlanFormat.rows(real / loops, language: lang)
-        return lang.t(" · per loop: \(e) → \(r) rows", " · por loop: \(e) → \(r) linhas")
+        let each = real / loops
+        let r = each < 10 ? each.formatted(.number.precision(.fractionLength(0...2)).locale(lang.locale)) : PlanFormat.rows(each, language: lang)
+        return r == "1" ? lang.t(" · per loop: \(e) → 1 row", " · por loop: \(e) → 1 linha") : lang.t(" · per loop: \(e) → \(r) rows", " · por loop: \(e) → \(r) linhas")
     }
 
     private func line(_ label: String, _ value: String) -> some View {

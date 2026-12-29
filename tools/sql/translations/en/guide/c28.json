@@ -12,8 +12,8 @@
   "en": "Why a migration takes production down"
  },
  "c28-1/0:html": {
-  "src": "c497b29748d3",
-  "en": "<p>A migration \"that took production down\" almost never failed. It worked; it just took a while to get a lock, and while it waited it made everyone else wait along with it. Or it got the lock and held it through a ten-minute rewrite. There are three mechanisms, and every pattern in this chapter exists to neutralize one of them:</p>"
+  "src": "dfc04942b7a3",
+  "en": "<p>A migration “that took production down” almost never failed. It worked; it just took a while to get a lock, and while it waited it made everyone else wait along with it. Or it got the lock and held it through a ten-minute rewrite. There are three mechanisms, and every pattern in this chapter exists to neutralize one of them:</p>"
  },
  "c28-1/1:html": {
   "src": "d2938f0901af",
@@ -28,8 +28,8 @@
   "en": "The eight table lock modes"
  },
  "c28-1/4:html": {
-  "src": "68b572328213",
-  "en": "<p>PostgreSQL has eight table-level lock modes. The names are historical and confusing (\"ROW EXCLUSIVE\" is a table lock, taken by <code>UPDATE</code>); what matters is the conflict matrix. The table below summarizes who takes what and what it conflicts with.</p>"
+  "src": "22eb8b411c32",
+  "en": "<p>PostgreSQL has eight table-level lock modes. The names are historical and confusing (“ROW EXCLUSIVE” is a table lock, taken by <code>UPDATE</code>); what matters is the conflict matrix. The table below summarizes who takes what and what it conflicts with.</p>"
  },
  "c28-1/5:head/0": {
   "src": "0efb19cb80a5",
@@ -208,8 +208,8 @@
   "en": "ALTER TABLE stuck behind a long transaction"
  },
  "c28-2/2:html": {
-  "src": "5b34fe04e6ff",
-  "en": "<p>Step through and watch the panel at step 4: there is a granted <code>AccessShareLock</code> (A), an ungranted <code>AccessExclusiveLock</code> (B) and another ungranted <code>AccessShareLock</code> (C). In production, every HTTP request that touches this table becomes a \"C\", the connection pool is exhausted within seconds and the API goes down, even though no slow statement is running.</p>"
+  "src": "864acee108d3",
+  "en": "<p>Step through and watch the panel at step 4: there is a granted <code>AccessShareLock</code> (A), an ungranted <code>AccessExclusiveLock</code> (B) and another ungranted <code>AccessShareLock</code> (C). In production, every HTTP request that touches this table becomes a “C”, the connection pool is exhausted within seconds and the API goes down, even though no slow statement is running.</p>"
  },
  "c28-2/3:text": {
   "src": "f267c76fa9a6",
@@ -260,8 +260,8 @@
   "en": "The four timeouts that matter for migrations"
  },
  "c28-2/11/0:html": {
-  "src": "8dbe1c069667",
-  "en": "<ul>\n  <li><code>lock_timeout</code>: maximum wait for each lock. The main one.</li>\n  <li><code>statement_timeout</code>: maximum duration of each statement. Catches the rewrite you didn't foresee.</li>\n  <li><code>idle_in_transaction_session_timeout</code>: kills sessions sitting idle inside an open transaction, which are the \"A sessions\" that block migrations. Configure it on the server (for example, a few minutes) so you don't depend on each application.</li>\n  <li><code>transaction_timeout</code> (PostgreSQL 17+): maximum duration of an entire transaction.</li>\n</ul>"
+  "src": "34d6a4a7de78",
+  "en": "<ul>\n  <li><code>lock_timeout</code>: maximum wait for each lock. The main one.</li>\n  <li><code>statement_timeout</code>: maximum duration of each statement. Catches the rewrite you didn't foresee.</li>\n  <li><code>idle_in_transaction_session_timeout</code>: kills sessions sitting idle inside an open transaction, which are the “A sessions” that block migrations. Configure it on the server (for example, a few minutes) so you don't depend on each application.</li>\n  <li><code>transaction_timeout</code> (PostgreSQL 17+): maximum duration of an entire transaction.</li>\n</ul>"
  },
  "c28-2/11/1:html": {
   "src": "d614559a8bf8",
@@ -320,8 +320,8 @@
   "en": "With <code>lock_timeout = '3s'</code>, the migration fails with <code>55P03</code> five times in a row. What is the most sensible next step?"
  },
  "c28-2/19:why": {
-  "src": "f81aca8310e3",
-  "en": "<p>Five failures in a row mean someone is always holding a conflicting lock: a recurring long transaction, a batch job, a connection pool that leaves transactions open. Raising the timeout recreates exactly the incident it prevents. <code>NOWAIT</code> is the extreme case of <code>lock_timeout = 0+</code> (fails immediately), useful but it doesn't fix the cause.</p>"
+  "src": "65e3ce8a3522",
+  "en": "<p>Five failures in a row mean someone is always holding a conflicting lock: a recurring long transaction, a batch job, a connection pool that leaves transactions open. Raising the timeout recreates exactly the incident it prevents. <code>NOWAIT</code> is the extreme case, the one that waits for nothing and fails immediately: useful, but it doesn't fix the cause. And <code>lock_timeout = 0</code> is not that: it turns the limit off, and the wait has no end again.</p>"
  },
  "c28-2/19:options/A": {
   "src": "94eae4b383f3",
@@ -356,16 +356,16 @@
   "en": "ADD COLUMN with a constant default: no rewrite"
  },
  "c28-3/3:html": {
-  "src": "c77857495cfc",
-  "en": "<p>The filenode didn't change. Since PostgreSQL 11, an <code>ADD COLUMN</code> with a <em>non-volatile</em> default writes the value once into the catalog (<code>attmissingval</code>) and sets <code>atthasmissing</code>. The old rows physically don't have the column; when the executor reads a row with fewer attributes than the table, it fills in the \"missing value\". It's instantaneous at any table size, including with <code>NOT NULL</code>.</p>"
+  "src": "a7e6d4b8b7b2",
+  "en": "<p>The filenode didn't change. Since PostgreSQL 11, an <code>ADD COLUMN</code> with a <em>non-volatile</em> default writes the value once into the catalog (<code>attmissingval</code>) and sets <code>atthasmissing</code>. The old rows physically don't have the column; when the executor reads a row with fewer attributes than the table, it fills in the “missing value”. It's instantaneous at any table size, including with <code>NOT NULL</code>.</p>"
  },
  "c28-3/4:title": {
   "src": "4a948fbe04b3",
   "en": "Volatile default: rewrite"
  },
  "c28-3/5:html": {
-  "src": "4bdaf46c5f3c",
-  "en": "<p>Now it changed. <code>gen_random_uuid()</code> is volatile: each row needs a different value, so there is no \"one value\" to store in the catalog, and PostgreSQL rewrites the table computing the default row by row. The same goes for <code>clock_timestamp()</code>, <code>random()</code>, <code>nextval()</code> and <code>GENERATED … AS IDENTITY</code> or <code>GENERATED … STORED</code> columns. <code>now()</code>, on the other hand, is <code>STABLE</code> (the same value for the whole transaction) and doesn't rewrite: all the old rows get the instant of the migration. Check it with <code>DEFAULT now()</code> in place of the <code>uuid</code>.</p>"
+  "src": "facdebab1a6c",
+  "en": "<p>Now it changed. <code>gen_random_uuid()</code> is volatile: each row needs a different value, so there is no “one value” to store in the catalog, and PostgreSQL rewrites the table computing the default row by row. The same goes for <code>clock_timestamp()</code>, <code>random()</code>, <code>nextval()</code> and <code>GENERATED … AS IDENTITY</code> or <code>GENERATED … STORED</code> columns. <code>now()</code>, on the other hand, is <code>STABLE</code> (the same value for the whole transaction) and doesn't rewrite: all the old rows get the instant of the migration. Check it with <code>DEFAULT now()</code> in place of the <code>uuid</code>.</p>"
  },
  "c28-3/6:text": {
   "src": "794f4c842f38",
@@ -617,8 +617,8 @@
   "en": "Which of these changes, on a 500 GB table, is <strong>instantaneous</strong> in PostgreSQL 18?"
  },
  "c28-3/19:why": {
-  "src": "315628e7a9de",
-  "en": "<p>A constant default is written once into the catalog (<code>attmissingval</code>). The other three rewrite: <code>int → bigint</code> changes the physical format, <code>gen_random_uuid()</code> is volatile and <code>text → varchar(500)</code> requires checking the length of every value. For \"text with a limit\" without a rewrite, the way out is a <code>CHECK (length(descricao) &lt;= 500) NOT VALID</code> followed by <code>VALIDATE</code> (section 4).</p>"
+  "src": "56b037e149bd",
+  "en": "<p>A constant default is written once into the catalog (<code>attmissingval</code>). The other three rewrite: <code>int → bigint</code> changes the physical format, <code>gen_random_uuid()</code> is volatile and <code>text → varchar(500)</code> requires checking the length of every value. For “text with a limit” without a rewrite, the way out is a <code>CHECK (length(descricao) &lt;= 500) NOT VALID</code> followed by <code>VALIDATE</code> (section 4).</p>"
  },
  "c28-3/19:options/A": {
   "src": "b2fa3985f5a4",
@@ -681,8 +681,8 @@
   "en": "Save the filenode beforehand (in a temporary table, for example) and compare it with the one afterward."
  },
  "c28-3/22/x0:html": {
-  "src": "1fbc6430ad62",
-  "en": "<p>It returns <code>false</code>: increasing the precision of a <code>numeric</code> while keeping the scale doesn't rewrite. Change it to <code>numeric(6,2)</code> and run it again to see <code>true</code>. This little script is the test worth automating: run every new migration against a copy of the schema in CI and fail the pipeline if a table flagged as \"large\" changes filenode.</p>"
+  "src": "19e8a5a90ba0",
+  "en": "<p>It returns <code>false</code>: increasing the precision of a <code>numeric</code> while keeping the scale doesn't rewrite. Change it to <code>numeric(6,2)</code> and run it again to see <code>true</code>. This little script is the test worth automating: run every new migration against a copy of the schema in CI and fail the pipeline if a table flagged as “large” changes filenode.</p>"
  },
  "c28-3/23:num": {
   "src": "a986db88d593",
@@ -697,8 +697,8 @@
   "en": "<p>Add the column <code>moderado boolean NOT NULL</code> to <code>perfis</code> with the default value <code>false</code>, without rewriting the table. The check verifies the type, the <code>NOT NULL</code>, the default value, <code>atthasmissing</code>, <code>attmissingval</code> and the filenode.</p>"
  },
  "c28-3/23/x0:html": {
-  "src": "23b447db8b06",
-  "en": "<p>The value sits in <code>attmissingval</code> as a one-element array (<code>{f}</code>). If someone later changes the default with <code>SET DEFAULT true</code>, the old rows keep reading <code>false</code>: the \"missing value\" is fixed at the moment of the <code>ADD COLUMN</code> and only goes away when the table is rewritten for some other reason (at that point the value is materialized in every row). The new default applies only to rows inserted afterward.</p>"
+  "src": "f0347dc14bf3",
+  "en": "<p>The value sits in <code>attmissingval</code> as a one-element array (<code>{f}</code>). If someone later changes the default with <code>SET DEFAULT true</code>, the old rows keep reading <code>false</code>: the “missing value” is fixed at the moment of the <code>ADD COLUMN</code> and only goes away when the table is rewritten for some other reason (at that point the value is materialized in every row). The new default applies only to rows inserted afterward.</p>"
  },
  "c28-4:title": {
   "src": "423c9a71277e",
@@ -721,8 +721,8 @@
   "en": "Who waits while the table is read"
  },
  "c28-4/3:caption": {
-  "src": "232f54ac5280",
-  "en": "The table is read in full either way. What changes is who is locked out while it happens."
+  "src": "9b5bdf93a9fc",
+  "en": "Each task asks for a lock, and how you ask for it changes who is left outside, and for how long."
  },
  "c28-4/4:html": {
   "src": "c8bb47c8836d",
@@ -781,8 +781,8 @@
   "en": "Old rows that violate the rule"
  },
  "c28-4/17:html": {
-  "src": "3dd42fb5979f",
-  "en": "<p>The message says the constraint \"is violated by some row\", without saying which one. Before validating in production, find the offenders with the negation of the rule (remembering that <code>CHECK</code> accepts <code>NULL</code>: the violation is <code>NOT (regra)</code>, which discards rows where the rule yields <code>NULL</code>):</p>"
+  "src": "6d8e83e0365b",
+  "en": "<p>The message says the constraint “is violated by some row”, without saying which one. Before validating in production, find the offenders with the negation of the rule (remembering that <code>CHECK</code> accepts <code>NULL</code>: the violation is <code>NOT (regra)</code>, which discards rows where the rule yields <code>NULL</code>):</p>"
  },
  "c28-4/18:title": {
   "src": "f1da29cb492e",
@@ -997,8 +997,8 @@
   "en": "<p>Use PostgreSQL 18 syntax to create the constraint <code>perfis_visto_not_null</code> (<code>NOT NULL</code> on <code>visto</code>) first as <code>NOT VALID</code> and then validate it. Don't use <code>SET NOT NULL</code>.</p>"
  },
  "c28-5/15/x0:html": {
-  "src": "a3442c0fb90c",
-  "en": "<p>The check lists all the <code>n</code> constraints of <code>perfis</code>: the one on <code>id</code> (created by the PK) and yours. Note that <code>pg_attribute.attnotnull</code> is already <code>true</code> at <code>NOT VALID</code>: in 18, it means \"there is a NOT NULL constraint\", not \"it was verified\". Code that read <code>attnotnull</code> to find columns guaranteed to be non-null needs to look at <code>pg_constraint.convalidated</code> too.</p>"
+  "src": "5a0540d3ec08",
+  "en": "<p>The check lists all the <code>n</code> constraints of <code>perfis</code>: the one on <code>id</code> (created by the PK) and yours. Note that <code>pg_attribute.attnotnull</code> is already <code>true</code> at <code>NOT VALID</code>: in 18, it means “there is a NOT NULL constraint”, not “it was verified”. Code that read <code>attnotnull</code> to find columns guaranteed to be non-null needs to look at <code>pg_constraint.convalidated</code> too.</p>"
  },
  "c28-5/16:label": {
   "src": "50c498779dda",
@@ -1221,8 +1221,8 @@
   "en": "Expand/contract: changing the schema in compatible steps"
  },
  "c28-7/0:html": {
-  "src": "6c60f448d4f1",
-  "en": "<p>Some changes have no \"instantaneous\" version: renaming a column the code uses, changing the type of a large column, splitting a table. Doing it all at once (<code>RENAME COLUMN</code> and deploying the new code) breaks halfway through, because during a rolling deploy there are pods with the old code and pods with the new code at the same time, and someone is going to look for the column that no longer exists.</p>"
+  "src": "f89faa4725a5",
+  "en": "<p>Some changes have no “instantaneous” version: renaming a column the code uses, changing the type of a large column, splitting a table. Doing it all at once (<code>RENAME COLUMN</code> and deploying the new code) breaks halfway through, because during a rolling deploy there are pods with the old code and pods with the new code at the same time, and someone is going to look for the column that no longer exists.</p>"
  },
  "c28-7/1:html": {
   "src": "a903f72f70ee",
@@ -1618,8 +1618,8 @@
   "en": "Zero-downtime schema change tools"
  },
  "c28-9/7:html": {
-  "src": "b545c2258351",
-  "en": "<p><strong>pgroll</strong> and <strong>reshape</strong> automate expand/contract: you describe the change (rename a column, change a type, add a constraint), and the tool creates the new column and the sync triggers, runs the backfill, and exposes two versions of the schema at the same time through views in versioned schemas. Each version of the application uses its own <code>search_path</code>. When the deploy finishes, a \"complete\" does the contract.</p>"
+  "src": "766d03a6e16e",
+  "en": "<p><strong>pgroll</strong> and <strong>reshape</strong> automate expand/contract: you describe the change (rename a column, change a type, add a constraint), and the tool creates the new column and the sync triggers, runs the backfill, and exposes two versions of the schema at the same time through views in versioned schemas. Each version of the application uses its own <code>search_path</code>. When the deploy finishes, a “complete” does the contract.</p>"
  },
  "c28-9/8:lang": {
   "src": "05d97e6e9834",

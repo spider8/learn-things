@@ -62,7 +62,7 @@ private struct DecompositionFigure: View {
     private static let gap: CGFloat = 12
 
     private func stage(_ sketch: Sketch) -> some View {
-        let s = scale.figureScale, card = 54 * s, pitch = card + 5 * s, head = 44 * s
+        let s = scale.figureScale, card = 62 * s, pitch = card + 5 * s, head = 44 * s
         return GeometryReader { box in
             let column = (box.size.width - 3 * Self.gap) / 4
             ZStack(alignment: .topLeading) {
@@ -77,7 +77,7 @@ private struct DecompositionFigure: View {
                             .position(x: x, y: head + CGFloat(sketch.slot(row, fact)) * pitch + card / 2)
                     }
                 }
-                if mishap == .insert { newProduct(sketch, column: column, card: card, head: head, pitch: pitch) }
+                if mishap == .insert, sketch.stage != .joined { newProduct(sketch, column: column, card: card, head: head, pitch: pitch) }
             }
         }
         .frame(height: head + (mishap == .insert ? 6 : 5) * pitch + 4 * s)
@@ -135,7 +135,7 @@ private struct DecompositionFigure: View {
             switch fact {
             case .customer:
                 if alone { line(r.email, RowInk.left, key: true) }
-                line(effect == .changed ? "Henrique A. Alves" : r.name)
+                line(effect == .changed ? "Henrique A. Alves" : r.name, wraps: true)
                 line(r.city, Theme.secondary)
             case .order:
                 line(lang.t("order \(r.order)", "pedido \(r.order)"), RowInk.key, key: true)
@@ -149,7 +149,7 @@ private struct DecompositionFigure: View {
                 line("\(r.quantity) × \(lang.cents(Double(r.paid)))")
             case .product:
                 line(r.sku, RowInk.right, key: true)
-                line(r.product)
+                line(r.product, wraps: true)
                 line(lang.cents(Double(r.price)), Theme.secondary)
             }
         }
@@ -162,11 +162,11 @@ private struct DecompositionFigure: View {
         .opacity(copy && effect == .none ? 0.62 : 1)
     }
 
-    private func line(_ text: String, _ color: Color = Theme.text, key: Bool = false) -> some View {
+    private func line(_ text: String, _ color: Color = Theme.text, key: Bool = false, wraps: Bool = false) -> some View {
         Text(text)
             .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, weight: key ? .bold : .medium))
             .foregroundStyle(color)
-            .lineLimit(1)
+            .lineLimit(wraps ? 2 : 1)
             .truncationMode(.tail)
     }
 
@@ -210,6 +210,14 @@ private struct DecompositionFigure: View {
 
     private func outcome(_ sketch: Sketch, _ which: Sketch.Mishap? = nil) -> String {
         let alone = sketch.table(of: .customer) == [.customer]
+        if sketch.stage == .joined {
+            switch which ?? mishap {
+            case .none: break
+            case .rename: return lang.t("The join is a query, and the write still goes to `clientes`: one row changes there, and the join shows the new name in all three.", "O join é uma consulta, e a escrita continua indo para `clientes`: lá muda uma linha, e o join mostra o nome novo nas três.")
+            case .insert: return lang.t("The new product goes into `produtos`. It isn't in this join because no item points at it yet.", "O produto novo entra em `produtos`. Neste join ele não aparece, porque nenhum item aponta para ele ainda.")
+            case .delete: return lang.t("The order leaves `pedidos` and `itens`, and its rows leave the join. Karina is still in `clientes`, and the book in `produtos`.", "O pedido sai de `pedidos` e de `itens`, e as linhas dele saem do join. A Karina continua em `clientes`, e o livro em `produtos`.")
+            }
+        }
         switch which ?? mishap {
         case .none: return lang.t("Pick a write and repeat it at each step.", "Escolha uma escrita e repita-a em cada passo.")
         case .rename:

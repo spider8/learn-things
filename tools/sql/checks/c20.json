@@ -116,5 +116,36 @@
   "rejects": [
    "TRUNCATE public.clientes;"
   ]
+ },
+ "c20-e7": {
+  "cases": [
+   {
+    "pt": "tentando soltar o lock antes do fim da transação",
+    "en": "trying to release the lock before the transaction ends",
+    "setup": "SELECT pg_advisory_unlock_all();",
+    "verify": "CREATE TEMP TABLE travas AS SELECT count(*) AS n FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory' AND classid = 1001 AND objid = 42 AND objsubid = 2;\nSELECT (SELECT n > 0 FROM travas) AS pegou, (SELECT bool_or(pg_advisory_unlock(1001, 42)) FROM generate_series(1, 10)) AS de_sessao;",
+    "says": [
+     {
+      "column": "pegou",
+      "pt": "A resposta mostra os números certos, mas nenhum advisory lock (1001, 42) foi pego.",
+      "en": "The answer shows the right numbers, but no advisory lock (1001, 42) was taken."
+     },
+     {
+      "column": "de_sessao",
+      "pt": "Este lock é de sessão: ele continuaria preso depois do COMMIT. O enunciado pede a forma de transação, que o PostgreSQL solta sozinho.",
+      "en": "This is a session lock: it would still be held after COMMIT. The prompt asks for the transaction form, which PostgreSQL releases by itself."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SELECT pg_advisory_lock(1001,42); SELECT classid, objid, objsubid FROM pg_locks WHERE pid = pg_backend_pid() AND locktype='advisory';",
+   "SELECT 1001 AS classid, 42 AS objid, 2 AS objsubid;",
+   "SELECT pg_advisory_lock(1001, 42), pg_advisory_lock(1001, 42); SELECT classid, objid, objsubid FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory';"
+  ],
+  "accepts": [
+   "SELECT pg_try_advisory_xact_lock(1001,42); SELECT classid, objid, objsubid FROM pg_locks WHERE pid = pg_backend_pid() AND locktype='advisory';",
+   "SELECT pg_advisory_xact_lock(1001, 42);\nSELECT classid, objid, objsubid\nFROM pg_locks\nWHERE pid = pg_backend_pid() AND locktype = 'advisory';"
+  ]
  }
 }

@@ -119,5 +119,41 @@
    "CREATE INDEX ON pessoas USING gist (nome gist_trgm_ops);",
    "CREATE INDEX ON pessoas (id) INCLUDE (nome) WHERE nome ILIKE '%quintan%';"
   ]
+ },
+ "c10-e1": {
+  "cases": [
+   {
+    "pt": "com o empate gravado na tabela na ordem inversa dos ids",
+    "en": "with the tie stored in the table in reverse id order",
+    "setup": "UPDATE produtos SET atributos = atributos || '{\"ram_gb\": 16}' WHERE id = 3;\nUPDATE produtos SET atributos = atributos || '{\"ram_gb\": 16}' WHERE id = 2;\nUPDATE produtos SET atributos = atributos || '{\"ram_gb\": 16}' WHERE id = 1;"
+   }
+  ],
+  "rejects": [
+   "SELECT nome, (atributos ->> 'ram_gb')::int AS ram_gb\nFROM produtos\nWHERE atributos ? 'ram_gb'\nORDER BY ram_gb DESC;"
+  ]
+ },
+ "c10-e16": {
+  "cases": [
+   {
+    "pt": "com duas perguntas iguais",
+    "en": "with two identical questions",
+    "setup": "INSERT INTO faq (id, pergunta, resposta) VALUES\n  (13, 'A entrega atrasou?', 'Veja o rastreamento.'), (12, 'A entrega atrasou?', 'Veja o rastreamento.');"
+   }
+  ],
+  "rejects": [
+   "SELECT id, round(ts_rank(v, q)::numeric, 4) AS rank\nFROM faq,\n     LATERAL (SELECT setweight(to_tsvector('portuguese', pergunta), 'A') ||\n                     setweight(to_tsvector('portuguese', resposta), 'B') AS v) AS d,\n     websearch_to_tsquery('portuguese', 'entrega or rastreamento') AS q\nWHERE v @@ q\nORDER BY rank DESC;"
+  ]
+ },
+ "c10-e19": {
+  "cases": [
+   {
+    "pt": "com dois produtos igualmente parecidos",
+    "en": "with two equally similar products",
+    "setup": "UPDATE produtos SET nome = 'Fritadeira grande' WHERE id = 17;\nUPDATE produtos SET nome = 'Fritadeira pequena' WHERE id = 16;"
+   }
+  ],
+  "rejects": [
+   "SELECT nome FROM produtos ORDER BY word_similarity('fritadeira', nome) DESC LIMIT 1;"
+  ]
  }
 }

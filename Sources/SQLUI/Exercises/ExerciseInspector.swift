@@ -109,8 +109,8 @@ struct ExerciseInspector: View {
             out.append(Fact(symbol: "signpost.right", text: "search_path: \(ex.searchPath)"))
         }
         out.append(Fact(symbol: "clock", text: lang.t(
-            "Each test has up to \(seconds(ex.limitMs)); exceeding it counts as a failure.",
-            "Cada teste tem até \(seconds(ex.limitMs)); passou disso, conta como falha."
+            "Each test has up to \(lang.seconds(ms: ex.limitMs)); exceeding it counts as a failure.",
+            "Cada teste tem até \(lang.seconds(ms: ex.limitMs)); passou disso, conta como falha."
         )))
         out.append(Fact(symbol: "checklist", text: lang.t("Tests ", "Os testes ") + kinds + "."))
         return out
@@ -127,10 +127,6 @@ struct ExerciseInspector: View {
         if checks.contains(.stmts) { what.append(lang.t("count statements", "contam os comandos")) }
         guard what.count > 1 else { return what.first ?? "" }
         return what.dropLast().joined(separator: ", ") + lang.t(" and ", " e ") + what.last!
-    }
-
-    private func seconds(_ ms: Int) -> String {
-        (Double(ms) / 1000).formatted(.number.precision(.fractionLength(0...1)).locale(app.language.locale)) + " s"
     }
 
     private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {

@@ -98,5 +98,63 @@
    "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'executor', '22P02'), (4, 'executor', '22012'), (5, 'planner', '22012'), (6, '-', '00000')) AS r(comando, etapa, sqlstate) ORDER BY comando;",
    "SELECT * FROM (VALUES (1, 'parser', '42601'), (2, 'analyzer', '42P01'), (3, 'analyzer', '22P02'), (4, 'executor', '22012'), (5, 'planner', '22012'), (6, 'planner', '22012')) AS r(comando, etapa, sqlstate) ORDER BY comando;"
   ]
+ },
+ "c21-e3": {
+  "cases": [
+   {
+    "pt": "procurando por_status entre os comandos preparados",
+    "en": "looking for por_status among the prepared statements",
+    "setup": "DEALLOCATE ALL;",
+    "verify": "SELECT count(*) = 1 AS preparado, count(*) FILTER (WHERE parameter_types = '{text}') = 1 AS recebe_text FROM pg_prepared_statements WHERE name = 'por_status';",
+    "says": [
+     {
+      "column": "preparado",
+      "pt": "A contagem está certa, mas nenhum prepared statement ficou com o nome por_status.",
+      "en": "The count is right, but no prepared statement is named por_status."
+     },
+     {
+      "column": "recebe_text",
+      "pt": "O por_status existe, mas não recebe um único parâmetro do tipo text.",
+      "en": "por_status exists, but it does not take a single parameter of type text."
+     }
+    ]
+   },
+   {
+    "pt": "executando por_status para outro status",
+    "en": "executing por_status for another status",
+    "setup": "DEALLOCATE ALL;",
+    "verify": "EXECUTE por_status('pago');"
+   }
+  ],
+  "rejects": [
+   "SELECT count(*) FROM pedidos WHERE status = 'cancelado';",
+   "DEALLOCATE ALL; PREPARE por_status(text) AS SELECT count(*) FROM pedidos WHERE status = 'cancelado' AND $1 IS NOT NULL; EXECUTE por_status('cancelado');",
+   "DEALLOCATE ALL; PREPARE por_status(varchar) AS SELECT count(*) FROM pedidos WHERE status = $1; EXECUTE por_status('cancelado');"
+  ],
+  "accepts": [
+   "DEALLOCATE ALL; PREPARE por_status AS SELECT count(*) FROM pedidos WHERE status = $1::text; EXECUTE por_status('cancelado');",
+   "PREPARE por_status(text) AS SELECT count(*) AS n FROM pedidos p WHERE p.status = $1; EXECUTE por_status('cancelado');"
+  ]
+ },
+ "c21-e11": {
+  "cases": [
+   {
+    "pt": "com a policy do vendedor_sp trocada para mostrar só RJ",
+    "en": "with the vendedor_sp policy changed to show only RJ",
+    "setup": "ALTER POLICY so_sp ON pedidos_uf USING (uf = 'RJ');",
+    "says": [
+     {
+      "pt": "A contagem está certa, mas não veio do papel vendedor_sp: quando a policy dele muda, a sua resposta não muda. Assuma o papel com SET LOCAL ROLE e deixe a policy filtrar.",
+      "en": "The count is right, but it did not come from the vendedor_sp role: when the policy on that role changes, your answer does not. Take the role with SET LOCAL ROLE and let the policy filter."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SELECT status, count(*) AS pedidos FROM pedidos_uf WHERE uf = 'SP' GROUP BY status;"
+  ],
+  "accepts": [
+   "SET ROLE vendedor_sp; SELECT status, count(*) AS pedidos FROM pedidos_uf GROUP BY status;"
+  ]
  }
 }

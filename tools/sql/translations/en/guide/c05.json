@@ -990,16 +990,16 @@
   "en": "A view that becomes an Anti Join"
  },
  "c05-6/24:task": {
-  "src": "2d4e6f25c832",
-  "en": "<p>Create a view <code>contas_sem_evento</code> with the columns of <code>contas_g</code> for the accounts that have no row in <code>eventos_g</code>, written so that the plan uses a <strong>Hash Anti Join</strong> instead of the filter with a SubPlan. The checker runs <code>EXPLAIN (FORMAT JSON)</code> on <code>SELECT * FROM contas_sem_evento</code> and looks for a <code>Hash Anti Join</code> (in JSON format, the anti-join is a <code>Hash Join</code> node with <code>\"Join Type\": \"Anti\"</code>; the checker combines the two fields).</p>"
+  "src": "223fb6bec41a",
+  "en": "<p>Create a view <code>contas_sem_evento</code> with the columns of <code>contas_g</code> for the accounts that have no row in <code>eventos_g</code>, written so that the plan uses an <strong>anti-join</strong> instead of the filter with a SubPlan. The checker runs <code>EXPLAIN (FORMAT JSON)</code> on <code>SELECT * FROM contas_sem_evento</code> and looks for an <code>Anti Join</code>: <code>Hash Anti Join</code> or <code>Hash Right Anti Join</code>, the same join with the sides swapped (in JSON format, it is a <code>Hash Join</code> node with <code>\"Join Type\": \"Anti\"</code> or <code>\"Right Anti\"</code>; the checker combines the two fields).</p>"
  },
  "c05-6/24:hints/0": {
   "src": "b5a1860df9c9",
   "en": "Replace the <code>NOT IN</code> with a correlated <code>NOT EXISTS</code>."
  },
  "c05-6/24/x0:html": {
-  "src": "3e22e3cec1c7",
-  "en": "<p>The view is expanded into the plan of the query that uses it, so the <code>Hash Anti Join</code> appears in whatever queries <code>contas_sem_evento</code>. In text format, the join type comes with the node name; in JSON, it sits in a separate field, <code>Join Type</code> (<code>Inner</code>, <code>Left</code>, <code>Right</code>, <code>Full</code>, <code>Semi</code>, <code>Anti</code>, <code>Right Semi</code>, <code>Right Anti</code>). Plan analysis tools read that field. The form <code>LEFT JOIN … WHERE e.conta_id IS NULL</code> also produces the anti-join; with <code>WHERE e.id IS NULL</code>, you would get a <code>Hash Right Join</code> with a filter, which gives the same result but reads and discards all the pairs (and does not pass this check).</p>"
+  "src": "9ebc52ab04f5",
+  "en": "<p>The view is expanded into the plan of the query that uses it, so the anti-join appears in whatever queries <code>contas_sem_evento</code>. The planner uses its cost estimate to choose which table goes into the hash table: with <code>eventos_g</code> in it, the node is called <code>Hash Anti Join</code>; with <code>contas_g</code>, <code>Hash Right Anti Join</code>. Here the two cost almost the same, and the rows are the same. In text format, the join type comes with the node name; in JSON, it sits in a separate field, <code>Join Type</code> (<code>Inner</code>, <code>Left</code>, <code>Right</code>, <code>Full</code>, <code>Semi</code>, <code>Anti</code>, <code>Right Semi</code>, <code>Right Anti</code>). Plan analysis tools read that field. The form <code>LEFT JOIN … WHERE e.conta_id IS NULL</code> also produces the anti-join; with <code>WHERE e.id IS NULL</code>, you would get a <code>Hash Right Join</code> with a filter, which gives the same result but reads and discards all the pairs (and does not pass this check).</p>"
  },
  "c05-6/25:label": {
   "src": "50c498779dda",

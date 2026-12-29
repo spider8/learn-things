@@ -27,7 +27,7 @@ private struct BTreeSearchFigure: View {
         case .one: .one(5)
         case .range: .range(1000, 1100)
         case .list: .list([5, 6, 900, 70000])
-        case .typed: .one(min(max(typed, 1), EventosTable.rows))
+        case .typed: .one(typed)
         }
     }
 
@@ -49,7 +49,7 @@ private struct BTreeSearchFigure: View {
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 12.5 * min(scale, 1.4), design: .monospaced))
                             .frame(width: 78 * scale.figureScale)
-                            .help(lang.t("From 1 to 200,000", "De 1 a 200.000"))
+                            .help(lang.t("The table has ids 1 to 200,000", "A tabela tem os ids de 1 a 200.000"))
                     }
                 }
             }
@@ -73,7 +73,10 @@ private struct BTreeSearchFigure: View {
             return lang.t("The right pointer is the one with the largest key that does not exceed \(key). It leads to leaf \(block), which keeps ids \(lang.number(keys.lowerBound)) to \(lang.number(keys.upperBound)).",
                           "O ponteiro certo é o da maior chave que não passa de \(key). Ele leva à folha \(block), que guarda os ids de \(lang.number(keys.lowerBound)) a \(lang.number(keys.upperBound)).")
         case .leaf:
-            guard let matches = step.matches else { return "" }
+            guard let matches = step.matches else {
+                return lang.t("This is where \(key) would be, and it isn't: the leaf goes from \(lang.number(keys.lowerBound)) to \(lang.number(keys.upperBound)). The search ends here, with **3 pages, no row**, and no page of the table is read.",
+                              "É aqui que o \(key) estaria, e ele não está: a folha vai de \(lang.number(keys.lowerBound)) a \(lang.number(keys.upperBound)). A busca acaba aqui, com **3 páginas e nenhuma linha**, e nenhuma página da tabela é lida.")
+            }
             if step.followed {
                 return lang.t("No new descent: the leaf points to its neighbour, page \(block). It hands over \(lang.number(matches.lowerBound)) to \(lang.number(matches.upperBound)) and, at \(lang.number(matches.upperBound + 1)), the scan stops.",
                               "Nenhuma descida nova: a folha aponta para a vizinha, a página \(block). Ela entrega de \(lang.number(matches.lowerBound)) a \(lang.number(matches.upperBound)) e, no \(lang.number(matches.upperBound + 1)), a leitura para.")
@@ -275,7 +278,9 @@ private struct BTreeSearchStage: View {
 
     /// As chaves que a folha mostra: as duas pontas do que serve e uma vizinha de cada lado.
     private func cells(_ keys: ClosedRange<Int>) -> [Cell] {
-        let from = step.matches?.lowerBound ?? step.key, to = step.matches?.upperBound ?? step.key
+        // Sem a chave, as da ponta onde ela estaria.
+        let near = min(max(step.key, keys.lowerBound), keys.upperBound)
+        let from = step.matches?.lowerBound ?? near, to = step.matches?.upperBound ?? near
         var shown = Set([keys.lowerBound, from - 1, from, to, to + 1, keys.upperBound].filter(keys.contains))
         if shown.count < 6 { shown.formUnion([from + 1, from + 2, from - 2].filter(keys.contains).prefix(6 - shown.count)) }
         var cells: [Cell] = [], last: Int?
@@ -297,7 +302,7 @@ private struct BTreeSearchStage: View {
     private var table: some View {
         let shared = EventosTable.shared, now = shownPages
         // Uma página que ainda não foi lida guarda o lugar, para o desenho não mudar de altura.
-        let pages = step.heap.isEmpty ? [shared.page(step.key)] : step.heap
+        let pages = step.heap.isEmpty ? [shared.page(min(max(step.key, 1), EventosTable.rows))] : step.heap
         return VStack(spacing: 6) {
             Ribbon(count: shared.pageCount, tint: AccessInk.table, marks: step.heap.map { .init(range: $0..<($0 + 1), tint: now.contains($0) ? AccessInk.now : AccessInk.kept) })
                 .accessibilityHidden(true)

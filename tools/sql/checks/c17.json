@@ -83,5 +83,105 @@
    "SELECT * FROM (VALUES ('a', 'planejar'), ('b', 'iniciar'), ('c', 'iniciar'), ('d', 'nunca'), ('e', 'planejar')) AS t(condicao, momento);",
    "SELECT * FROM (VALUES ('a', 'planejar'), ('b', 'iniciar'), ('c', 'executar'), ('d', 'planejar'), ('e', 'nunca')) AS t(condicao, momento);"
   ]
+ },
+ "c17-e1": {
+  "cases": [
+   {
+    "pt": "conferindo as colunas de acessos",
+    "en": "checking the columns of acessos",
+    "verify": "SELECT attname AS coluna, format_type(atttypid, atttypmod) AS tipo, attnotnull AS not_null FROM pg_attribute WHERE attrelid = 'acessos'::regclass AND attnum > 0 AND NOT attisdropped ORDER BY attname;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE acessos (dia date, usuario_id int) PARTITION BY RANGE (dia); CREATE TABLE acessos_2026_01 PARTITION OF acessos FOR VALUES FROM ('2026-01-01') TO ('2026-02-01'); CREATE TABLE acessos_2026_02 PARTITION OF acessos FOR VALUES FROM ('2026-02-01') TO ('2026-03-01');",
+   "CREATE TABLE acessos (dia date NOT NULL, usuario_id text NOT NULL) PARTITION BY RANGE (dia); CREATE TABLE acessos_2026_01 PARTITION OF acessos FOR VALUES FROM ('2026-01-01') TO ('2026-02-01'); CREATE TABLE acessos_2026_02 PARTITION OF acessos FOR VALUES FROM ('2026-02-01') TO ('2026-03-01');"
+  ]
+ },
+ "c17-e12": {
+  "cases": [
+   {
+    "pt": "conferindo as colunas de metricas",
+    "en": "checking the columns of metricas",
+    "verify": "SELECT attname AS coluna, format_type(atttypid, atttypmod) AS tipo, attnotnull AS not_null FROM pg_attribute WHERE attrelid = 'metricas'::regclass AND attnum > 0 AND NOT attisdropped ORDER BY attname;"
+   },
+   {
+    "pt": "gravando medições de vários hosts, do primeiro ao último dia de janeiro",
+    "en": "writing readings from several hosts, from the first to the last day of January",
+    "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\nEND $f$;\nSELECT dia, pg_temp.tenta(format('INSERT INTO metricas SELECT %L, g, 1 FROM generate_series(1, 50) g', dia)) AS resultado\nFROM (VALUES (date '2025-12-31'), ('2026-01-01'), ('2026-01-31'), ('2026-02-01')) AS t(dia) ORDER BY dia;"
+   },
+   {
+    "pt": "conferindo a coluna que separa as subpartições",
+    "en": "checking the column that splits the subpartitions",
+    "verify": "SELECT p.partstrat = 'h' AS por_hash, string_agg(a.attname, ', ' ORDER BY a.attname) AS coluna\nFROM pg_partitioned_table p JOIN pg_attribute a ON a.attrelid = p.partrelid AND a.attnum = ANY (p.partattrs::int2[])\nWHERE p.partrelid = 'metricas_2026_01'::regclass GROUP BY p.partstrat;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE metricas (dia date NOT NULL, host_id int NOT NULL, valor real) PARTITION BY RANGE (dia); CREATE TABLE metricas_2026_01 PARTITION OF metricas FOR VALUES FROM ('2026-01-01') TO ('2026-01-31') PARTITION BY HASH (host_id); CREATE TABLE metricas_2026_01_h0 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0); CREATE TABLE metricas_2026_01_h1 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 1);",
+   "CREATE TABLE metricas (dia date NOT NULL, host_id int NOT NULL, valor real) PARTITION BY RANGE (dia); CREATE TABLE metricas_2026_01 PARTITION OF metricas FOR VALUES FROM ('2026-01-01') TO ('2026-02-01') PARTITION BY HASH (dia); CREATE TABLE metricas_2026_01_h0 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0); CREATE TABLE metricas_2026_01_h1 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 1);",
+   "CREATE TABLE metricas (dia date NOT NULL, host_id int NOT NULL, valor real) PARTITION BY RANGE (dia); CREATE TABLE metricas_2026_01 PARTITION OF metricas FOR VALUES FROM ('2026-01-01') TO ('2026-02-01') PARTITION BY HASH (host_id); CREATE TABLE metricas_2026_01_h0 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 4, REMAINDER 0); CREATE TABLE metricas_2026_01_h1 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 4, REMAINDER 1);",
+   "CREATE TABLE metricas (dia date, host_id int, valor real) PARTITION BY RANGE (dia); CREATE TABLE metricas_2026_01 PARTITION OF metricas FOR VALUES FROM ('2026-01-01') TO ('2026-02-01') PARTITION BY HASH (host_id); CREATE TABLE metricas_2026_01_h0 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0); CREATE TABLE metricas_2026_01_h1 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 1);"
+  ],
+  "accepts": [
+   "CREATE TABLE metricas (dia date NOT NULL, host_id int NOT NULL, valor real) PARTITION BY RANGE (dia); CREATE TABLE metricas_2026_01 PARTITION OF metricas FOR VALUES FROM ('2026-01-01') TO ('2026-02-01') PARTITION BY HASH (host_id); CREATE TABLE metricas_2026_01_h0 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 1); CREATE TABLE metricas_2026_01_h1 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0);"
+  ]
+ },
+ "c17-e6": {
+  "cases": [
+   {
+    "pt": "contando as leituras de cada partição",
+    "en": "counting the reads of each partition",
+    "setup": "CREATE TEMP TABLE leituras_antes AS\n  SELECT relname, seq_scan + coalesce(idx_scan, 0) AS n FROM pg_stat_xact_user_tables WHERE schemaname = 'c17' AND relname LIKE 'eventos\\_20%';",
+    "verify": "SELECT coalesce(max(d.n) FILTER (WHERE d.relname = 'eventos_2025_08'), 0) > coalesce(max(d.n) FILTER (WHERE d.relname <> 'eventos_2025_08'), 0) AS so_agosto\nFROM (SELECT s.relname, s.seq_scan + coalesce(s.idx_scan, 0) - coalesce(a.n, 0) AS n\n      FROM pg_stat_xact_user_tables s LEFT JOIN leituras_antes a USING (relname)\n      WHERE s.schemaname = 'c17' AND s.relname LIKE 'eventos\\_20%') d;",
+    "says": [
+     {
+      "column": "so_agosto",
+      "pt": "O resultado está certo, mas a consulta leu as outras partições também. Só um filtro direto em criado_em, sem função em volta, deixa o planner descartá-las.",
+      "en": "The result is right, but the query read the other partitions too. Only a filter on criado_em itself, with no function around it, lets the planner discard them."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SELECT tipo, count(*) AS eventos FROM eventos WHERE extract(month FROM criado_em) = 8 GROUP BY tipo;",
+   "SELECT tipo, count(*) AS eventos FROM eventos WHERE date_trunc('month', criado_em) = '2025-08-01' GROUP BY tipo;"
+  ],
+  "accepts": [
+   "SELECT tipo, count(*) FROM eventos_2025_08 GROUP BY tipo;"
+  ]
+ },
+ "c17-e9": {
+  "cases": [
+   {
+    "pt": "conferindo as colunas da chave primária",
+    "en": "checking the columns of the primary key",
+    "verify": "SELECT bool_or(a.attname = 'id') AS tem_id, bool_or(a.attname = 'cliente_id') AS tem_cliente\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'pedidos_h'::regclass AND i.indisprimary;",
+    "says": [
+     {
+      "column": "tem_id",
+      "pt": "O PostgreSQL aceitou a chave, mas o id do pedido não faz parte dela: ela não identifica um pedido.",
+      "en": "PostgreSQL accepted the key, but the order id is not part of it: it does not identify an order."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "ALTER TABLE pedidos_h ADD PRIMARY KEY (cliente_id, criado_em);",
+   "ALTER TABLE pedidos_h ADD PRIMARY KEY (cliente_id, total);"
+  ],
+  "accepts": [
+   "ALTER TABLE pedidos_h ADD PRIMARY KEY (cliente_id, id);",
+   "ALTER TABLE pedidos_h ADD CONSTRAINT x PRIMARY KEY (cliente_id, id);"
+  ]
+ },
+ "c17-e17": {
+  "set": {
+   "forbid": [
+    "avg("
+   ]
+  },
+  "rejects": [
+   "SELECT round(avg(valor), 2) AS media FROM faturas_h;",
+   "SELECT round(avg(m), 2) AS media FROM (SELECT avg(valor) m FROM faturas_h GROUP BY tableoid) t;"
+  ]
  }
 }

@@ -84,5 +84,17 @@
   "accepts": [
    "SELECT count(*) AS pares FROM (SELECT DISTINCT usuario_id, dia FROM acessos_app) a WHERE EXISTS (SELECT 1 FROM acessos_web w WHERE w.usuario_id = a.usuario_id AND w.dia = a.dia);"
   ]
+ },
+ "c09-e3": {
+  "cases": [
+   {
+    "pt": "com um pedido no mesmo instante de uma avaliação",
+    "en": "with an order at the same instant as a review",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 4, '2025-09-10 00:00-03', 'entregue');"
+   }
+  ],
+  "rejects": [
+   "SELECT 'pedido' AS tipo, criado_em AS quando FROM pedidos WHERE cliente_id = 4\nUNION ALL\nSELECT 'avaliacao', criado_em FROM avaliacoes WHERE cliente_id = 4\nORDER BY quando DESC;"
+  ]
  }
 }

@@ -30,7 +30,7 @@ struct FigureView: View {
                         Label(lang.t("Zoom", "Ampliar"), systemImage: "arrow.up.left.and.arrow.down.right")
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .figureControls()
                     .help(lang.t("View figure at full size", "Ver a figura em tamanho completo"))
                 }
             }

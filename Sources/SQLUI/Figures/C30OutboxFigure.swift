@@ -75,8 +75,8 @@ struct OutboxFigure: View {
     private func results(vertical: Bool) -> some View {
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         return layout {
-            light(lang.t("order in the database", "pedido no banco"), run.hasOrder ? 1 : 0, tint: run.hasOrder == (run.events > 0) ? Theme.pass : Theme.fail)
-            light(lang.t("events in the queue", "eventos na fila"), run.events, tint: run.events == 2 ? Theme.warn : run.hasOrder == (run.events > 0) ? Theme.pass : Theme.fail)
+            light(run.hasOrder ? lang.t("order in the database", "pedido no banco") : lang.t("orders in the database", "pedidos no banco"), run.hasOrder ? 1 : 0, tint: run.hasOrder == (run.events > 0) ? Theme.pass : Theme.fail)
+            light(run.events == 1 ? lang.t("event in the queue", "evento na fila") : lang.t("events in the queue", "eventos na fila"), run.events, tint: run.events == 2 ? Theme.warn : run.hasOrder == (run.events > 0) ? Theme.pass : Theme.fail)
         }
     }
 

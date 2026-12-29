@@ -21,7 +21,7 @@ public extension ErrorReport {
         if !outcome.reason.isEmpty, outcome.why != .error { facts.append(Fact(t("Why it failed", "Por que falhou"), outcome.reason)) }
         if let error = outcome.error { facts.append(Fact(t("PostgreSQL error", "Erro do PostgreSQL"), describe(error))) }
         if let message = outcome.probeMessage { facts.append(Fact(t("Probe", "Sonda"), message)) }
-        if let expected = outcome.expected { facts.append(Fact(t("Expected rows", "Linhas esperadas"), table(expected, total: expected.rows.count, lang))) }
+        if let expected = outcome.expected { facts.append(Fact(t("Expected rows", "Linhas esperadas"), table(expected, total: outcome.expectedTotal, lang))) }
         if let got = outcome.got { facts.append(Fact(t("Actual rows", "Linhas obtidas"), table(got, total: outcome.gotTotal, lang))) }
         let line = outcome.errorStart.flatMap { start in
             outcome.error.map { SQLText.lineColumn(code, offset: start + max(0, ($0.position ?? 1) - 1)).line }
@@ -31,7 +31,7 @@ public extension ErrorReport {
     }
 
     /// Um exercício do guia que não passou no Verificar. `line` é a do erro no editor, como o
-    /// cartão a marca (o corretor tira BEGIN e COMMIT antes de rodar, e as posições mudam).
+    /// cartão a marca.
     static func sql(_ verdict: GuideVerdict, exercise: GuideExercise, code: String, line: Int?, language lang: AppLanguage) -> ErrorReport {
         let t = lang.t
         let statement = exercise.task

@@ -62,6 +62,10 @@ package struct DecompositionSketch: Sendable {
     /// `UPDATE … SET nome WHERE pedido_id = 1`, e `DELETE … WHERE pedido_id = 37`.
     package func effect(_ mishap: Mishap, row: Int, _ fact: Fact) -> Effect {
         let r = Self.rows[row], alone = table(of: fact) == [fact]
+        // O join é uma consulta: a escrita é feita nas quatro tabelas, e ele mostra o que elas passaram a ter.
+        if stage == .joined {
+            return mishap == .rename && fact == .customer && r.email == Self.rows[0].email ? .changed : mishap == .delete && r.order == 37 ? .removed : .none
+        }
         switch mishap {
         case .none, .insert: return .none
         case .rename:
@@ -80,7 +84,7 @@ package struct DecompositionSketch: Sendable {
     }
 
     /// Um produto sem pedido só cabe onde o produto é a chave.
-    package var acceptsLoneProduct: Bool { table(of: .product) == [.product] }
+    package var acceptsLoneProduct: Bool { stage == .joined || table(of: .product) == [.product] }
 
     package static let rows = [
         Row(order: 1, date: "2025-02-07", email: "henrique.alves@email.com", name: "Henrique Alves", city: "Recife", sku: "SKU-012", product: "Fone Bluetooth", price: 69_900, quantity: 1, paid: 68_502),

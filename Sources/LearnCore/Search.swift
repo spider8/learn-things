@@ -230,7 +230,12 @@ public struct SearchIndex: Sendable {
             if query.terms.count > 1 {
                 let entry = entries[Int(document)]
                 if entry.title.contains(phrase) { score += 20 * query.terms.count }
-                else if entry.text.contains(phrase) { score += 2 * query.terms.count }
+                else {
+                    // A frase no texto vale mais que as palavras soltas num título, e mais ainda onde ela se repete:
+                    // "DISTINCT ON" é da seção que o ensina, e não de "Agregação e DISTINCT".
+                    let times = Self.count(phrase, in: entry.text, upTo: 10)
+                    if times > 0 { score += 12 * query.terms.count + 2 * times }
+                }
             }
             return (Int(document), score + bonus(entries[Int(document)], for: query))
         }
@@ -312,6 +317,22 @@ public struct SearchIndex: Sendable {
             needle.withUTF8 { needle in
                 guard let start = text.baseAddress, let sought = needle.baseAddress else { return false }
                 return memmem(start, text.count, sought, needle.count) != nil
+            }
+        }
+    }
+
+    private static func count(_ needle: String, in text: String, upTo most: Int) -> Int {
+        var text = text, needle = needle
+        return text.withUTF8 { text in
+            needle.withUTF8 { needle in
+                guard var at = text.baseAddress.map(UnsafeRawPointer.init), let sought = needle.baseAddress else { return 0 }
+                let end = at + text.count
+                var times = 0
+                while times < most, let hit = memmem(at, end - at, sought, needle.count) {
+                    times += 1
+                    at = UnsafeRawPointer(hit) + needle.count
+                }
+                return times
             }
         }
     }

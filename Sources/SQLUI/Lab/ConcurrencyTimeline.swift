@@ -207,7 +207,7 @@ private struct StepCell: View {
                     }
                 }
             }
-            if case .done(let result) = entry.state, result.hasRows {
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, result in
                 ResultGrid(result: result, maxRows: 5, maxHeight: 120)
             }
             if case .failed(let error) = entry.state {
@@ -220,6 +220,14 @@ private struct StepCell: View {
                 .strokeBorder(entry.isWaiting ? Theme.warn : Theme.hairline, lineWidth: entry.isWaiting ? 1.2 : 1)
         )
         .motionSafeAnimation(.smooth, value: entry.isWaiting)
+    }
+
+    private var shown: [PGResult] {
+        switch entry.state {
+        case .done(let results): results.filter(\.hasRows)
+        case .failed: entry.beforeError.filter(\.hasRows)
+        default: []
+        }
     }
 
     private static let expectedCodes: Set<String> = ["40001", "40P01"]
@@ -252,14 +260,23 @@ private struct StepCell: View {
             }
         case .waiting:
             Pill(text: lang.t("waiting for lock…", "aguardando lock…"), color: Theme.warn, symbol: "lock.fill")
-        case .done(let result):
-            if SQLText.leadingWords(entry.sql, count: 1).hasPrefix("COMMIT"), result.command == "ROLLBACK" {
+        case .done(let results):
+            if SQLText.leadingWords(entry.sql, count: 1).hasPrefix("COMMIT"), results.first?.command == "ROLLBACK" {
                 Pill(text: lang.t("ROLLBACK · transaction had already failed", "ROLLBACK · a transação já tinha falhado"), color: Theme.warn, symbol: "arrow.uturn.backward")
             } else {
-                Pill(text: unblocked + (result.command.isEmpty ? "ok" : result.command), color: Theme.pass, symbol: entry.waited ? "lock.open.fill" : nil)
+                Pill(text: unblocked + commands(results), color: Theme.pass, symbol: entry.waited ? "lock.open.fill" : nil)
             }
         case .failed(let error):
             Pill(text: unblocked + lang.t("error ", "erro ") + (error.code ?? ""), color: Theme.fail, symbol: "xmark")
+        }
+    }
+
+    private func commands(_ results: [PGResult]) -> String {
+        let all = results.map(\.command).filter { !$0.isEmpty }
+        return switch all.count {
+        case 0: "ok"
+        case 1...3: all.joined(separator: " · ")
+        default: lang.t("\(all.count) statements", "\(all.count) comandos")
         }
     }
 
@@ -303,6 +320,12 @@ private struct ConcurrencyVersions: View {
                 }
                 .motionSafeAnimation(.smooth, value: lab.versions)
             }
+            if !lab.unasked.isEmpty {
+                Text(unaskedNote)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let note = lab.restoredNote {
                 Label(note, systemImage: "arrow.uturn.backward")
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
@@ -310,6 +333,15 @@ private struct ConcurrencyVersions: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private var unaskedNote: String {
+        let who = lab.unasked.map(\.rawValue)
+        let names = who.count == 1
+            ? lang.t("Session \(who[0]) is in a SERIALIZABLE transaction", "A sessão \(who[0]) está numa transação SERIALIZABLE")
+            : lang.t("Both sessions are in SERIALIZABLE transactions", "As duas sessões estão em transações SERIALIZABLE")
+        return names + lang.t(", and this panel does not ask what a transaction like that sees: the read would become part of it and could change which one fails. It sees the snapshot taken by its first statement, as in REPEATABLE READ.",
+                              ", e este painel não pergunta o que uma transação assim vê: a leitura passaria a fazer parte dela e poderia mudar qual das duas falha. Ela vê a foto tirada no primeiro comando, como em REPEATABLE READ.")
     }
 }
 

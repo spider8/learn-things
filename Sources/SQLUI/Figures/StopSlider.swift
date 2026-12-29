@@ -20,7 +20,17 @@ struct StopSlider: View {
                 .labelsHidden()
                 .figureControls()
                 .frame(maxWidth: 360)
-                .accessibilityLabel(name)
+                .spoken(name, value) { up in stop = min(max(stop + (up ? 1 : -1), 0), max(1, count - 1)) }
+        }
+    }
+}
+
+extension View {
+    /// O valor de um `Slider` é a posição, "3" em vez de "10.000 clientes", e o texto só vai na descrição, que nem todo
+    /// leitor usa. No lugar dele fica um controle de mais e menos, que tem o texto como valor.
+    func spoken(_ name: String, _ value: String, move: @escaping (_ up: Bool) -> Void) -> some View {
+        accessibilityRepresentation {
+            Stepper(name) { move(true) } onDecrement: { move(false) }
                 .accessibilityValue(value)
         }
     }

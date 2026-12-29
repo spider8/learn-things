@@ -18,7 +18,7 @@ struct GuideDrawingView: View {
             VStack(alignment: .leading, spacing: 14) {
                 SQLFigures.all.draw(id)
                     .environment(\.figureAccent, CourseID.sql.accessibleColor)
-                    .frame(maxWidth: .infinity)
+                    .fittingFigure()
                 FigureCaption(html: caption)
             }
         }

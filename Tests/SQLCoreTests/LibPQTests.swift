@@ -11,7 +11,7 @@ struct LibPQTests {
         #expect(path.lastPathComponent == "libpq.5.dylib")
         let first = try LibPQ.load(path)
         let again = try LibPQ.load(path)
-        #expect(unsafeBitCast(first.exec, to: UnsafeRawPointer.self) == unsafeBitCast(again.exec, to: UnsafeRawPointer.self))
+        #expect(unsafeBitCast(first.sendQuery, to: UnsafeRawPointer.self) == unsafeBitCast(again.sendQuery, to: UnsafeRawPointer.self))
     }
 
     @Test func aMissingLibraryIsAnError() {

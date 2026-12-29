@@ -38,7 +38,7 @@ struct SplitWhileSearchingFigure: View {
         if way == .none {
             return [parent, (split, moved),
                     (.message(3, from: 1, to: 0, lang.t("not here", "não está aqui"), detail: lang.t("block 1", "bloco 1"), tint: Theme.fail),
-                     lang.t("In block 1 the last key is 325. The search answers that 600 **doesn't exist**, with the row in the table.", "No bloco 1 a última chave é 325. A busca responde que o 600 **não existe**, com a linha na tabela."))]
+                     lang.t("In block 1 the last key is 324. The search answers that 600 **doesn't exist**, with the row in the table.", "No bloco 1 a última chave é 324. A busca responde que o 600 **não existe**, com a linha na tabela."))]
         }
         return [parent, (split, moved),
             (.message(3, from: 1, to: 0, "high key = 326", detail: lang.t("block 1", "bloco 1"), tint: Theme.warn),

@@ -13,7 +13,9 @@ extension DatabaseTests {
         }
     }
 
-    @Test(arguments: ["Ana Souza", "x' OR '1'='1", "Joana D'Arc", "x'; DROP TABLE clientes; --", "", "'", "''", "x' OR 1=1 --", "a' b", "x' AND ('y' <> nome OR true) --", "x' OR", "x' OR NOT nome = 'Ana Souza", "x';;--", "x' OR (1=1"])
+    @Test(arguments: ["Ana Souza", "x' OR '1'='1", "Joana D'Arc", "x'; DROP TABLE clientes; --", "", "'", "''", "x' OR 1=1 --", "a' b", "x' AND ('y' <> nome OR true) --", "x' OR", "x' OR NOT nome = 'Ana Souza", "x';;--", "x' OR (1=1",
+                      "x' UNION SELECT * FROM clientes --", "x' UNION ALL SELECT 1 --", "' UNION SELECT cpf FROM clientes --", "x' UNION SELECT * FROM clientes", "x' UNION clientes --", "Ana' --", "x'; blah --",
+                      "x' OR nome LIKE 'A%", "x' ORDER BY nome --", "x' ORDER BY nome", "x' OR length(nome) > 1 --", "x' || 'y", "x' OR 1 IN (1) --", "x' OR EXISTS (SELECT 1) --"])
     func theInjectedTextIsReadThatWay(_ term: String) async throws {
         let query = InjectedQuery(term), c = try Self.grader(fresh: false)
         _ = try await c.exec("BEGIN; SET LOCAL search_path = public")
@@ -25,6 +27,9 @@ extension DatabaseTests {
         }
         _ = try await c.exec("ROLLBACK")
         switch query.reading {
+        // Lido e mandado ao servidor: o que ele pode recusar é a coluna que não existe ou a conta de colunas.
+        case .combined: #expect(failure == nil || failure!.contains("42601") == false || failure!.contains("number of columns"), "\(term): \(failure ?? "")")
+        case .unread: #expect(failure == nil, "\(term): a figura disse que não sabe, e é \(failure ?? "")")
         case .parsed: #expect(failure == nil || failure!.contains("2BP01"), "\(term): \(failure ?? "")")
         case .syntaxError(let near): #expect(failure?.contains(near) == true, "\(term): a figura diz perto de \(near), e o servidor \(failure ?? "aceitou")")
         }

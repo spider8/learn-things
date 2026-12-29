@@ -840,8 +840,8 @@
   "en": "<p>A 40 GB index on <code>pedidos(criado_em)</code> dropped to 12% average leaf density after a purge that deleted almost all the orders from 2019 to 2023 and kept only those of corporate customers, scattered across the whole period. Explain why VACUUM did not give the space back, what effect this has on queries for recent periods, and what your plan to fix it would be.</p>"
  },
  "c23-5/23:solution": {
-  "src": "ea90136957a0",
-  "en": "-- 1. measure\nSELECT avg_leaf_density FROM pgstatindex('pedidos_criado_em_idx');\n-- 2. rebuild without blocking writes\nREINDEX INDEX CONCURRENTLY pedidos_criado_em_idx;"
+  "src": "668820ee4293",
+  "en": "-- 1. measure\nSELECT avg_leaf_density FROM pgstatindex('pedidos_criado_em_idx');   -- from the pgstattuple extension\n-- 2. rebuild without blocking writes\nREINDEX INDEX CONCURRENTLY pedidos_criado_em_idx;"
  },
  "c23-5/23/x0:html": {
   "src": "992febef0ce1",
@@ -1316,279 +1316,287 @@
   "en": "The three amplifications"
  },
  "c23-8/22:html": {
+  "src": "a1a9faaaee52",
+  "en": "<p>The sums below depend on how compaction arranges the levels. A <em>run</em> is a sorted sequence in which each key appears only once, in one SSTable or in several whose ranges do not overlap: a read opens at most one file from each run. In L0, each flush is a run. From L1 down there are two policies. In <strong>leveled</strong>, each level holds a single run, and what comes down is merged with what was already there, which gets written again. In <strong>tiered</strong>, the level piles up runs and, when it fills, merges them all into a bigger one, which goes down to the next level.</p>"
+ },
+ "c23-8/23:html": {
   "src": "f83a0d7d08e2",
   "en": "<ul>\n  <li><strong>Write amplification</strong>: bytes written to disk per byte written by the application. In a <em>leveled</em> LSM with a size ratio <code>T</code> between levels (10 in RocksDB), each piece of data is rewritten about <code>T</code> times as it moves down from one level to the next; with 4 or 5 levels, amplification in the tens is common. In a B+tree, changing 100 bytes can cost an 8 KB page plus the WAL's full-page write. The arithmetic for both comes right below.</li>\n  <li><strong>Read amplification</strong>: how many structures a read consults. Leveled: the memtable, the L0 files, and at most one file per level below; with bloom filters, almost always a single data block read. B+tree: one descent.</li>\n  <li><strong>Space amplification</strong>: on-disk size over the size of the live data. Leveled stays close to <code>1 + 1/T</code> (about 1.1); tiered can go above 2, and during a large compaction it needs free space equal to that of the input files.</li>\n</ul>"
  },
- "c23-8/23:html": {
+ "c23-8/24:html": {
   "src": "65be1ee175d7",
   "en": "<p>Do the write arithmetic with 1 TB of data, a 64 MB memtable, a first level of 256 MB and a ratio of 10. The next levels hold 2.5 GB, 25 GB, 250 GB and 2.5 TB: five in all. Each byte goes once to the WAL, once to the flush and up to ten times to each of the four steps that follow, somewhere between 20 and 40 writes, all sequential. In a B+tree, changing 100 bytes on a cold leaf writes the 8,192-byte page, 82 times what changed. If it's the first change after the checkpoint, another copy goes to the WAL and the count reaches 164, at a random position on disk.</p>"
  },
- "c23-8/24:html": {
+ "c23-8/25:html": {
   "src": "5e1342acb3ef",
   "en": "<p>A B+tree does much better when the same leaf takes several changes before going to disk, because the page is written once for all of them. That's the case for keys that arrive in order. The LSM pays off when keys arrive scattered, and then it wins both on the amount written and on the order of the writes.</p>"
  },
- "c23-8/25:text": {
+ "c23-8/26:text": {
   "src": "a7e194220ab6",
   "en": "Leveled versus tiered"
  },
- "c23-8/26:title": {
+ "c23-8/27:title": {
   "src": "14bc5424237e",
   "en": "What each policy pays"
  },
- "c23-8/26:caption": {
+ "c23-8/27:caption": {
   "src": "70074643d477",
   "en": "A simulation in which every flush brings one full memtable. The ratio between levels tunes the trade between writing and reading."
  },
- "c23-8/27:html": {
+ "c23-8/28:html": {
   "src": "2f84f031ac93",
   "en": "<p>Leveled favors reads and space; tiered favors writes. There are hybrids: RocksDB's L0 is tiered (several overlapping files) and the rest is leveled; RocksDB also has <em>universal compaction</em> (tiered); Cassandra 5 introduced the <em>Unified Compaction Strategy</em>, tunable between the two extremes; for time series there is <em>Time Window Compaction</em>, which compacts only within time windows and drops whole windows when they expire.</p>"
  },
- "c23-8/28:text": {
+ "c23-8/29:text": {
   "src": "1a1f903adacb",
   "en": "Bloom filters"
  },
- "c23-8/29:html": {
+ "c23-8/30:html": {
   "src": "1127ba3f55de",
   "en": "<p>A bloom filter is an array of <code>m</code> bits and <code>k</code> hash functions. Inserting a key sets the corresponding <code>k</code> bits; a lookup checks whether all <code>k</code> are set. It never gives a false negative, and it gives a false positive with probability approximately:</p>"
  },
- "c23-8/30:html": {
+ "c23-8/31:html": {
   "src": "344069ca34b3",
   "en": "<p><code>p ≈ (1 − e<sup>−kn/m</sup>)<sup>k</sup></code>, minimized with <code>k = (m/n) · ln 2</code>.</p>"
  },
- "c23-8/31:html": {
+ "c23-8/32:html": {
   "src": "fd69938cc15e",
   "en": "<p>With 10 bits per key and <code>k ≈ 7</code>, <code>p ≈ 0.8%</code>: that is RocksDB's classic default (<code>bits_per_key = 10</code>). The toy uses 64 bits per SSTable and <code>k = 3</code> positions extracted from a single 32-bit hash (6 bits each), a simplified version of the technique of deriving several hash functions from one. Check the formula against measurement by testing a thousand keys that do not exist:</p>",
   "allow": "code"
  },
- "c23-8/32:title": {
+ "c23-8/33:title": {
   "src": "7fb7b739c2bc",
   "en": "Three bits per key"
  },
- "c23-8/32:caption": {
+ "c23-8/33:caption": {
   "src": "a450ea0cfae1",
   "en": "One bit off proves the key is absent. All bits on only says maybe: other keys may have turned them on. This is the filter and the hash of <code>sstable_2</code>, from the setup."
  },
- "c23-8/33:title": {
+ "c23-8/34:title": {
   "src": "f79432c670f5",
   "en": "False positive rate: formula versus measurement"
  },
- "c23-8/34:title": {
+ "c23-8/35:html": {
+  "src": "a52f21ba3b03",
+  "en": "<p>The figure gave 0.8% for <code>sstable_2</code>, and the formula gives 1.47%. Six keys with three hashes mark 18 positions, some of them repeated, and the formula expects about 16 bits set on average. In this filter only 13 were set, and the figure uses the counted bits: (13/64)³. The measured rate wobbles around that, because it is only a thousand tries.</p>"
+ },
+ "c23-8/36:title": {
   "src": "3f88c2e90561",
   "en": "Bits per key versus false positives"
  },
- "c23-8/35:html": {
+ "c23-8/37:html": {
   "src": "68b8e583054c",
   "en": "<p>Each extra bit per key cuts false positives by ~40%, at the cost of memory: 10 bits per key is 1.2 GB for a billion keys. RocksDB keeps the filters cached and, to save memory, can skip building them for the last level (where the “old” and bulkiest data lives) with <code>optimize_filters_for_hits</code>.</p>"
  },
- "c23-8/36:label": {
+ "c23-8/38:label": {
   "src": "23ff506b610f",
   "en": "Deep dive"
  },
- "c23-8/36:title": {
+ "c23-8/38:title": {
   "src": "fe729e943bfa",
   "en": "Where LSM is used"
  },
- "c23-8/36/0:html": {
+ "c23-8/38/0:html": {
   "src": "ffaababf5ba9",
   "en": "<p><strong>RocksDB</strong> (a fork of Google's LevelDB, maintained by Meta) is the most widely used embedded engine: it is in MyRocks (MySQL), TiKV/TiDB, Kafka Streams, Flink (state backend) and many databases. <strong>Pebble</strong> is the Go rewrite used by CockroachDB, compatible with RocksDB's format. <strong>Cassandra</strong> uses LSM with size-tiered compaction by default, and <strong>ScyllaDB</strong> (C++, shard-per-core architecture) uses an incremental variant of it, which compacts in pieces to need less free space. ClickHouse's <strong>MergeTree</strong> is a relative: it writes immutable, sorted “parts” and merges them in the background, except they are columnar. If you set out to write a mini storage engine, an LSM is the shortest path to something correct: a memtable (a skiplist or balanced tree), a WAL with fsync, SSTables with a block index, and an iterator merge. A B+tree demands fine-grained concurrency (latches, concurrent splits), recovery from partially written pages and a lot more care.</p>"
  },
- "c23-8/37:label": {
+ "c23-8/39:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
  },
- "c23-8/37:title": {
+ "c23-8/39:title": {
   "src": "fb82e6f56bf7",
   "en": "What about PostgreSQL?"
  },
- "c23-8/37/0:html": {
+ "c23-8/39/0:html": {
   "src": "3cfe7ac79690",
   "en": "<p>PostgreSQL has no LSM: the heap is updated in place (with MVCC creating new versions) and the indexes are in-place B-trees. What resembles an LSM is the WAL write path: everything goes first to a sequential log and dirty pages are written later, at checkpoint. The difference is that in PostgreSQL the final destination is still an in-place structure; in an LSM, the destination is also sequential and immutable.</p>"
  },
- "c23-8/38:num": {
+ "c23-8/40:num": {
   "src": "9de7c5678468",
   "en": "Exercise 14"
  },
- "c23-8/38:title": {
+ "c23-8/40:title": {
   "src": "c8090801a4e0",
   "en": "Write, delete and flush"
  },
- "c23-8/38:task": {
+ "c23-8/40:task": {
   "src": "bb6c0c910a7c",
   "en": "<p>In the chapter's LSM, write <code>user:050</code> with value <code>'x'</code>, delete <code>user:001</code> and flush. The checker looks at the manifest.</p>"
  },
- "c23-8/38:hints/0": {
+ "c23-8/40:hints/0": {
   "src": "54cb1ed0ef32",
   "en": "Three calls: <code>lsm_put</code>, <code>lsm_del</code> and <code>lsm_flush</code>, each in a <code>SELECT</code>."
  },
- "c23-8/38/x0:html": {
+ "c23-8/40/x0:html": {
   "src": "725993006580",
   "en": "<p>The new SSTable has the 3 keys that were already in the memtable plus the two you wrote (5 rows), with range <code>user:001</code> to <code>user:050</code>. Notice that the tombstone for <code>user:001</code> takes a row like any write: in an LSM, deleting <em>creates</em> data, and the space is only reclaimed when a compaction carries the tombstone down to the last level.</p>"
  },
- "c23-8/39:num": {
+ "c23-8/41:num": {
   "src": "4f752f8ee69c",
   "en": "Exercise 15"
  },
- "c23-8/39:title": {
+ "c23-8/41:title": {
   "src": "6f6f808fe4e4",
   "en": "Read the current state without lsm_get"
  },
- "c23-8/39:task": {
+ "c23-8/41:task": {
   "src": "b4db03735b22",
   "en": "<p>Write a single query that returns the current value of every <strong>live</strong> key in the LSM (no tombstones), combining <code>memtable</code>, <code>sstable_2</code> and <code>sstable_1</code>. Columns: <code>k</code> and <code>v</code>.</p>"
  },
- "c23-8/39:hints/0": {
+ "c23-8/41:hints/0": {
   "src": "ed257e190cf2",
   "en": "Combine the three sources with <code>UNION ALL</code> and use <code>DISTINCT ON (k) ... ORDER BY k, seq DESC</code>."
  },
- "c23-8/39:hints/1": {
+ "c23-8/41:hints/1": {
   "src": "7f14ff2edbc7",
   "en": "The tombstone filter comes <strong>after</strong> choosing the newest version, in an outer layer."
  },
- "c23-8/39/x0:html": {
+ "c23-8/41/x0:html": {
   "src": "9801b3da62a6",
   "en": "<p>Filtering <code>WHERE NOT tombstone</code> <em>before</em> the <code>DISTINCT ON</code> is the classic bug: the tombstone disappears, and the old version in <code>sstable_1</code> becomes “the newest”, resurrecting <code>user:002</code> and <code>user:007</code>. It is the same bug a real engine would have if a compaction discarded tombstones at an intermediate level, with older data still below. Cassandra also has the distributed version of the problem: a replica that was down when the tombstone was purged (after <code>gc_grace_seconds</code>) can bring the value back during a repair.</p>"
  },
- "c23-8/40:num": {
+ "c23-8/42:num": {
   "src": "97ca0730c880",
   "en": "Exercise 16"
  },
- "c23-8/40:title": {
+ "c23-8/42:title": {
   "src": "8a4390ded744",
   "en": "A measured false positive rate"
  },
- "c23-8/40:task": {
+ "c23-8/42:task": {
   "src": "9ad02a7a8ad1",
   "en": "<p>For <code>sstable_2</code>, test the bloom filter against the keys <code>'z' || g</code> for <code>g</code> from 1 to 2000 (none exists). Return one row with: <code>falsos_positivos</code> (how many the filter says “might” exist) and <code>teorico</code> (the rate predicted by the formula, with <code>k = 3</code>, <code>m = 64</code> and <code>n</code> equal to the SSTable's row count, rounded to 4 decimal places).</p>"
  },
- "c23-8/40:hints/0": {
+ "c23-8/42:hints/0": {
   "src": "1291ddbb75bd",
   "en": "<code>lsm_bloom_talvez(bloom, chave)</code> and <code>round((1 - exp(-3.0 * linhas / 64)) ^ 3, 4)</code>, reading <code>bloom</code> and <code>linhas</code> from <code>lsm_manifesto</code>."
  },
- "c23-8/40/x0:html": {
+ "c23-8/42/x0:html": {
   "src": "433d5614e4a1",
   "en": "<p>With 6 keys in 64 bits, the formula predicts ~1.5%, and the measurement for this filter comes out well below that. The formula is an <em>average</em> over random filters: it assumes about <code>1 − e<sup>−kn/m</sup> ≈ 24%</code> of the bits are set, and this particular filter has only 13 of 64 (~20%). For a filter that is already built, the expected rate is <code>(bits ligados / m)<sup>k</sup></code>, here ≈ 0.8%; with 2000 tests and such a small filter, the variance of the measurement is still large. In a real engine, the important choice is <code>m/n</code> (bits per key), not the absolute <code>m</code>: the filter is sized per file, according to its number of keys.</p>"
  },
- "c23-8/41:num": {
+ "c23-8/43:num": {
   "src": "7b2ad5d56360",
   "en": "Exercise 17"
  },
- "c23-8/41:title": {
+ "c23-8/43:title": {
   "src": "8ea0388cc376",
   "en": "Recovery after a crash"
  },
- "c23-8/41:task": {
+ "c23-8/43:task": {
   "src": "92f8399d084d",
   "en": "<p>The memtable lives in memory; in a crash it is lost, and the WAL exists to rebuild it. Create the function <code>lsm_recuperar()</code> (returning <code>void</code>) that empties <code>memtable</code> and rebuilds it from <code>lsm_wal</code>: for each key, the operation with the highest <code>seq</code>, with <code>tombstone = true</code> when the operation is <code>'del'</code>. The checker simulates the crash by wiping the memtable, calls your function twice in a row (repeating the recovery must not change anything) and compares the memtable.</p>"
  },
- "c23-8/41:hints/0": {
+ "c23-8/43:hints/0": {
   "src": "f8bc42a49466",
   "en": "It is an <code>INSERT INTO memtable SELECT DISTINCT ON (k) ... FROM lsm_wal ORDER BY k, seq DESC</code>."
  },
- "c23-8/41/x0:html": {
+ "c23-8/43/x0:html": {
   "src": "1836a3a60f8c",
   "en": "<p>WAL replay is idempotent because each record has a sequence number: reapplying the whole log always yields the same state. A real engine takes more precautions: the WAL is fsynced before the write is acknowledged (or in batches, <em>group commit</em>), records carry checksums to detect a tail that was partially written during the crash, and the WAL can only be deleted after the flushed SSTable has been fsynced and registered in the manifest (which is also a log). PostgreSQL applies the same reasoning with <code>redo</code> from the last checkpoint.</p>"
  },
- "c23-8/42:num": {
+ "c23-8/44:num": {
   "src": "2418af01c72c",
   "en": "Exercise 18"
  },
- "c23-8/42:title": {
+ "c23-8/44:title": {
   "src": "9499d7f0b46f",
   "en": "What the compaction cost"
  },
- "c23-8/42:task": {
+ "c23-8/44:task": {
   "src": "a82051c06a28",
   "en": "<p>Flush the memtable, then run a full compaction, and return from the <code>lsm_metricas</code> view the columns <code>sstables</code>, <code>versoes_guardadas</code>, <code>chaves_vivas</code> and <code>amplif_escrita</code>.</p>"
  },
- "c23-8/42:hints/0": {
+ "c23-8/44:hints/0": {
   "src": "e53436392ca3",
   "en": "<code>SELECT lsm_flush(); SELECT lsm_compactar();</code> and then the query on the view."
  },
- "c23-8/42/x0:html": {
+ "c23-8/44/x0:html": {
   "src": "a39dfb4a2b43",
   "en": "<p>After compaction, stored versions = live keys (space amplification of 1) and a single SSTable (minimal read amplification), but write amplification doubled: every surviving row was written again. In a real LSM this happens in cascade, level by level, and it is why compaction competes with the write workload for disk bandwidth: if it cannot keep up, L0 files pile up and RocksDB starts slowing down writes (<em>write stall</em>).</p>"
- },
- "c23-8/43:label": {
-  "src": "50c498779dda",
-  "en": "Quick check"
- },
- "c23-8/43:question": {
-  "src": "8ab682b3d97e",
-  "en": "A metrics ingestion workload writes 200,000 points per second and almost never reads, except for recent windows. Which compaction strategy makes the most sense?"
- },
- "c23-8/43:why": {
-  "src": "c9577528aa48",
-  "en": "<p>With writes dominating, leveled's write amplification (dozens of rewrites) eats disk bandwidth that should go to ingestion. Tiered rewrites each piece of data only a few times. For time series, window-based compaction (TWCS) also lets you drop whole windows when they expire, with no tombstones. With no compaction at all, space and the number of files to consult grow without bound.</p>"
- },
- "c23-8/43:options/B": {
-  "src": "dca8bfe21f1c",
-  "en": "Tiered (or time-window), because it minimizes rewriting, and the few reads fall on recent data."
- },
- "c23-8/43:options/A": {
-  "src": "d5e12a744d77",
-  "en": "Leveled, because it minimizes read amplification."
- },
- "c23-8/43:options/C": {
-  "src": "e1a41f2fd8f1",
-  "en": "None: without compaction the LSM becomes a pure log, which is ideal for writes."
- },
- "c23-8/43:options/D": {
-  "src": "9f99a85f7217",
-  "en": "Leveled with 16-bits-per-key bloom filters."
- },
- "c23-8/44:label": {
-  "src": "50c498779dda",
-  "en": "Quick check"
- },
- "c23-8/44:question": {
-  "src": "f65368781e8a",
-  "en": "The application writes 20 MB/s without a break, and the disk sustains 200 MB/s of writes. In your test, the LSM wrote 14 bytes per byte received with leveled and 5 with tiered. What happens with leveled?"
- },
- "c23-8/44:why": {
-  "src": "bcbbf927b3b8",
-  "en": "<p>The sum is 20 × 14 = 280 MB/s against 200. With tiered it would be 100, which fits. At first nobody notices, because a write only waits for the WAL and the memtable. The debt grows in the background, and when there are too many files in L0, RocksDB first slows writes down and then stops them (a <em>write stall</em>). Leveled would only be the choice if the load had quiet periods in which compaction could pay off the debt, or with a faster disk.</p>"
- },
- "c23-8/44:options/A": {
-  "src": "5561266501c9",
-  "en": "Compaction never catches up: it would need 280 MB/s. Files pile up in L0 until the database holds writes back."
- },
- "c23-8/44:options/B": {
-  "src": "ea9fd884c6eb",
-  "en": "It works, because the application uses only 20 of the disk's 200 MB/s."
- },
- "c23-8/44:options/C": {
-  "src": "f30d171ad29c",
-  "en": "It works, only with slower reads at peak times."
- },
- "c23-8/44:options/D": {
-  "src": "a0ba9b25d959",
-  "en": "Writes become 14 times slower from the first minute."
  },
  "c23-8/45:label": {
   "src": "50c498779dda",
   "en": "Quick check"
  },
  "c23-8/45:question": {
+  "src": "8ab682b3d97e",
+  "en": "A metrics ingestion workload writes 200,000 points per second and almost never reads, except for recent windows. Which compaction strategy makes the most sense?"
+ },
+ "c23-8/45:why": {
+  "src": "c9577528aa48",
+  "en": "<p>With writes dominating, leveled's write amplification (dozens of rewrites) eats disk bandwidth that should go to ingestion. Tiered rewrites each piece of data only a few times. For time series, window-based compaction (TWCS) also lets you drop whole windows when they expire, with no tombstones. With no compaction at all, space and the number of files to consult grow without bound.</p>"
+ },
+ "c23-8/45:options/B": {
+  "src": "dca8bfe21f1c",
+  "en": "Tiered (or time-window), because it minimizes rewriting, and the few reads fall on recent data."
+ },
+ "c23-8/45:options/A": {
+  "src": "d5e12a744d77",
+  "en": "Leveled, because it minimizes read amplification."
+ },
+ "c23-8/45:options/C": {
+  "src": "e1a41f2fd8f1",
+  "en": "None: without compaction the LSM becomes a pure log, which is ideal for writes."
+ },
+ "c23-8/45:options/D": {
+  "src": "9f99a85f7217",
+  "en": "Leveled with 16-bits-per-key bloom filters."
+ },
+ "c23-8/46:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c23-8/46:question": {
+  "src": "f65368781e8a",
+  "en": "The application writes 20 MB/s without a break, and the disk sustains 200 MB/s of writes. In your test, the LSM wrote 14 bytes per byte received with leveled and 5 with tiered. What happens with leveled?"
+ },
+ "c23-8/46:why": {
+  "src": "bcbbf927b3b8",
+  "en": "<p>The sum is 20 × 14 = 280 MB/s against 200. With tiered it would be 100, which fits. At first nobody notices, because a write only waits for the WAL and the memtable. The debt grows in the background, and when there are too many files in L0, RocksDB first slows writes down and then stops them (a <em>write stall</em>). Leveled would only be the choice if the load had quiet periods in which compaction could pay off the debt, or with a faster disk.</p>"
+ },
+ "c23-8/46:options/A": {
+  "src": "5561266501c9",
+  "en": "Compaction never catches up: it would need 280 MB/s. Files pile up in L0 until the database holds writes back."
+ },
+ "c23-8/46:options/B": {
+  "src": "ea9fd884c6eb",
+  "en": "It works, because the application uses only 20 of the disk's 200 MB/s."
+ },
+ "c23-8/46:options/C": {
+  "src": "f30d171ad29c",
+  "en": "It works, only with slower reads at peak times."
+ },
+ "c23-8/46:options/D": {
+  "src": "a0ba9b25d959",
+  "en": "Writes become 14 times slower from the first minute."
+ },
+ "c23-8/47:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c23-8/47:question": {
   "src": "d3ca967943e0",
   "en": "Why can't a compaction from L1 to L2 simply discard a tombstone if L3 exists?"
  },
- "c23-8/45:why": {
+ "c23-8/47:why": {
   "src": "72daed31f636",
   "en": "<p>The tombstone is the only thing hiding older versions in lower levels. It can only disappear when compaction reaches the last level that can contain the key (or when the engine knows, from file metadata, that no level below has that range). In the toy, L1 is the last level, which is why <code>lsm_compactar</code> discards tombstones.</p>"
  },
- "c23-8/45:options/A": {
+ "c23-8/47:options/A": {
   "src": "740a639e20a1",
   "en": "Because tombstones are needed by the bloom filter."
  },
- "c23-8/45:options/C": {
+ "c23-8/47:options/C": {
   "src": "caf2e6fe64af",
   "en": "Because L3 may have an older version of the same key, which would show up again in reads."
  },
- "c23-8/45:options/B": {
+ "c23-8/47:options/B": {
   "src": "23cc3e4b4f1c",
   "en": "Because the WAL still references the tombstone."
  },
- "c23-8/45:options/D": {
+ "c23-8/47:options/D": {
   "src": "81ec1d4de74b",
   "en": "It can discard it: the tombstone is only needed in the memtable."
  },

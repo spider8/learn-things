@@ -49,7 +49,10 @@ struct EnginesFigure: View {
 
     private var note: String {
         let all = Self.notes(lang)
-        return story.looseMySQL ? all[1] : story.strictSQLite && story.input == .longText ? all[2] : all[0]
+        if story.looseMySQL { return all[1] }
+        guard story.strictSQLite else { return all[0] }
+        if case .refused = story.outcome(.sqlite) { return all[3] }
+        return story.input == .longText ? all[2] : all[4]
     }
     private static func notes(_ lang: AppLanguage) -> [String] {
         [lang.t("Whoever refuses loses the row and finds out right away. SQLite keeps the value as it came, and the surprise is left for whoever reads it later.",
@@ -57,6 +60,10 @@ struct EnginesFigure: View {
          lang.t("Without strict mode MySQL records **something else** and sends a warning that almost no application reads. It's the only answer that leaves no trace of the original value.",
                 "Sem o modo estrito, o MySQL grava **outra coisa** e manda um aviso que quase nenhuma aplicação lê. É a única resposta que não deixa rastro do valor original."),
          lang.t("`STRICT` checks the type, not the length. The column has to be `TEXT`, because `varchar(10)` doesn't exist there, and the long name still goes in.",
-                "`STRICT` confere o tipo, e não o tamanho. A coluna tem de ser `TEXT`, porque lá não existe `varchar(10)`, e o nome comprido continua entrando.")]
+                "`STRICT` confere o tipo, e não o tamanho. A coluna tem de ser `TEXT`, porque lá não existe `varchar(10)`, e o nome comprido continua entrando."),
+         lang.t("Now all four refuse: the row is lost, and whoever sent it finds out right away. `STRICT` is chosen when the table is created, one table at a time.",
+                "Agora os quatro recusam: a linha se perde, e quem a mandou fica sabendo na hora. O `STRICT` se escolhe ao criar a tabela, uma por uma."),
+         lang.t("`STRICT` checks the type, and there are only a few: an `INT` has no `smallint` range, and a date is a `TEXT` that nobody checks against the calendar. The value still goes in.",
+                "`STRICT` confere o tipo, e lá há poucos: um `INT` não tem a faixa do `smallint`, e uma data é um `TEXT` que ninguém confere no calendário. O valor continua entrando.")]
     }
 }

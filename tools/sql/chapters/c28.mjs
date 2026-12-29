@@ -42,7 +42,7 @@ ALTER TABLE contas DROP COLUMN nome_completo;              -- ban-drop-column</c
   {
     find: `<p>O setup criou <code>faturas_conta_fk</code> (FK para`,
     replace: `${drawing('migration-timeline', 'Quem espera enquanto a tabela é lida',
-  'A tabela é lida inteira nos dois jeitos. O que muda é quem fica do lado de fora enquanto isso acontece.')}
+  'Cada tarefa pede uma trava, e o jeito de pedi-la muda quem fica do lado de fora, e por quanto tempo.')}
 <p>O setup criou <code>faturas_conta_fk</code> (FK para`,
   },
   {
@@ -154,5 +154,10 @@ RESET lock_timeout;`,
   {
     find: `o PostgreSQL falha com <code>0A000</code> em vez`,
     replace: `o PostgreSQL falha com <code>0A000</code> (<a href="#c21-10">capítulo 21</a>) em vez`,
+  },
+  // c28-q2: 0 desliga o limite, não falha na hora
+  {
+    find: `<code>NOWAIT</code> é o caso extremo de <code>lock_timeout = 0+</code> (falha na hora), útil mas não resolve a causa.`,
+    replace: `<code>NOWAIT</code> é o caso extremo, o de quem não espera nada e falha na hora: útil, mas não resolve a causa. E <code>lock_timeout = 0</code> não é isso: ele desliga o limite, e a espera volta a não ter fim.`,
   },
 ];

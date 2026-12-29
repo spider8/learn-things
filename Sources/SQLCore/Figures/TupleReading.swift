@@ -65,7 +65,8 @@ package struct TupleReading: Hashable, Sendable {
             guard start + column.length <= bytes.count else { return (bytes.count - start, .beyond(column.length)) }
             let raw = bytes[start..<start + column.length].reversed().reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
             let text = switch column.type {
-            case "bool": raw == 1 ? "true" : "false"
+            // Como o servidor: qualquer byte que não seja zero é verdadeiro.
+            case "bool": raw != 0 ? "true" : "false"
             case "int4": String(Int32(truncatingIfNeeded: raw))
             default: String(Int64(bitPattern: raw))
             }

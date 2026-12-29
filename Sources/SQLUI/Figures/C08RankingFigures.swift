@@ -24,7 +24,7 @@ struct RankingTiesFigure: View {
                 GridRow {
                     FigureNote(lang.t("player", "jogador")).gridColumnAlignment(.leading)
                     FigureNote(lang.t("points", "pontos"))
-                    ForEach(kinds, id: \.self) { FigureTitle($0.rawValue, color: RowInk.work, mono: true).lineLimit(1).minimumScaleFactor(0.8) }
+                    ForEach(kinds, id: \.self) { FigureTitle($0.rawValue.replacingOccurrences(of: "_", with: "_\u{200B}"), color: RowInk.work, mono: true).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8) }
                 }
                 ForEach(RankSketch.board.indices, id: \.self) { i in
                     let row = RankSketch.board[i], tied = RankSketch.board.filter { $0.points == row.points }.count > 1

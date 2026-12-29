@@ -185,7 +185,7 @@ struct RwDependenciesFigure: View {
         let reader = Self.sessions.first { moment.reads[$0]?.contains(.leaf(number)) == true }
         let tint = reader.map { LabTimeline.color(of: $0) } ?? Theme.secondary
         return HStack(spacing: 5) {
-            if reader != nil { Image(systemName: "eye").foregroundStyle(tint) }
+            if reader != nil { Image(systemName: "eye").foregroundStyle(tint).accessibilityLabel(lang.t("read by \(reader!)", "lida por \(reader!)")) }
             Text(lang.t("index leaf \(number)", "folha \(number) do índice")).foregroundStyle(Theme.text)
         }
         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))

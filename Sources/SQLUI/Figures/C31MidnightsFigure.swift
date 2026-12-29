@@ -25,7 +25,7 @@ struct MidnightsFigure: View {
             }
             ruler(now)
             Slider(value: $start, in: 730...2_300).labelsHidden().figureControls().frame(maxWidth: 420)
-                .accessibilityLabel(lang.t("When the order was placed", "Quando o pedido foi feito")).accessibilityValue(moment(now, now.start))
+                .spoken(lang.t("When the order was placed", "Quando o pedido foi feito"), moment(now, now.start)) { start = min(max(start + ($0 ? 30 : -30), 730), 2_300) }
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 7) {
                 answer(lang.t("midnights crossed", "meias-noites no caminho"), [("PostgreSQL", "b::date - a::date"), ("SQL Server", "DATEDIFF(day, a, b)"), ("MySQL", "DATEDIFF(b, a)")], "\(now.crossed)", AccessInk.now)
                 answer(lang.t("full days of 24 h", "dias inteiros de 24 h"), [("MySQL", "TIMESTAMPDIFF(DAY, a, b)")], "\(now.whole)", TokenPalette.identifier)

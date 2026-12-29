@@ -24,7 +24,7 @@ struct ExampleCard: View {
                 CardEditor(text: codeBinding, original: example.sql, marks: marks(for: code), fontSize: 12.5) {
                     execute(explain: false)
                 }
-                actions(edited: code != example.sql, explainable: SQLText.explainTarget(statements) != nil)
+                actions(edited: code != example.sql, explainable: SQLText.explainTarget(statements) != nil && !statements.contains { SQLText.needsNoTx($0.text) })
                     .asksNoWidth()
                 if let output = last.output {
                     outputView(output)
@@ -93,7 +93,7 @@ struct ExampleCard: View {
                 }
             }
         }
-        .controlSize(.small)
+        .figureControls()
     }
 
     private func runButtons(explainable: Bool) -> some View {
@@ -148,6 +148,7 @@ struct ExampleCard: View {
         switch output {
         case .run(let run, let source):
             RunOutputView(run: run, expectError: example.expectError, expectsErrors: example.continueOnError && source == example.sql)
+            if run.kept, !run.inCopy { keptNotice }
         case .plan(let run, _):
             if let plan = run.plan {
                 VStack(alignment: .leading, spacing: 8) {
@@ -168,6 +169,24 @@ struct ExampleCard: View {
             ErrorBox(error: error)
                 .asksNoWidth()
         }
+    }
+
+    /// Só depois de um COMMIT de verdade. Restaurar o banco apaga a saída, e o aviso com ela.
+    private var keptNotice: some View {
+        let lang = app.language
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "externaldrive").foregroundStyle(Theme.warn).accessibilityHidden(true)
+            Text(lang.t("This script committed. Whatever it changed and didn't undo is still in the loja database, for the next examples too.",
+                        "Este script fez COMMIT. O que ele mudou e não desfez continua no banco loja, inclusive para os próximos exemplos."))
+                .font(Theme.scaled(12, scale: scale))
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button(lang.t("Reset Database…", "Restaurar o banco…")) { app.confirmingStoreReset = true }
+                .controlSize(.small)
+                .fixedSize()
+        }
+        .asksNoWidth()
     }
 
     /// Linha do erro no editor, enquanto o código ainda é o que rodou.
@@ -194,6 +213,8 @@ struct ExampleCard: View {
         let alwaysUndo = example.alwaysUndo
         let continueOnError = example.continueOnError
         let timeout = ScriptRunner.exampleTimeout(sql)
+        // Um exemplo que é desfeito ao final e ganhou um VACUUM: na loja ele falharia, na cópia ele roda.
+        let inCopy = alwaysUndo && !explain && SQLText.split(sql).contains { SQLText.needsNoTx($0.text) }
         let last = last
         let ticket = QueryTicket()
         last.ticket = ticket
@@ -207,10 +228,12 @@ struct ExampleCard: View {
                     }
                     last.output = .plan(run, source: sql)
                 } else {
-                    let run = try await app.db.run(ticket) { c in
-                        try ScriptRunner.run(c, sql, searchPath: searchPath, mode: mode, alwaysUndo: alwaysUndo, continueOnError: continueOnError, timeoutMs: timeout)
+                    let script: @Sendable (PGConnection) throws -> ScriptRun = { c in
+                        var run = try ScriptRunner.run(c, sql, searchPath: searchPath, mode: mode, alwaysUndo: alwaysUndo && !inCopy, continueOnError: continueOnError, timeoutMs: timeout)
+                        run.inCopy = inCopy
+                        return run
                     }
-                    last.output = .run(run, source: sql)
+                    last.output = .run(inCopy ? try await app.db.grade(ticket, script) : try await app.db.run(ticket, script), source: sql)
                 }
             } catch let error as PGError {
                 last.output = .failure(error)

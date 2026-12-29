@@ -36,7 +36,7 @@ extension DatabaseTests {
         }
     }
 
-    @Test(arguments: [BTreeWalk.Query.one(5), .one(150_000), .range(1000, 1100), .list([5, 6, 900, 70000])])
+    @Test(arguments: [BTreeWalk.Query.one(5), .one(150_000), .one(500_000), .one(0), .one(-5000), .range(1000, 1100), .list([5, 6, 900, 70000])])
     func theBTreeWalkReadsWhatTheServerReads(_ query: BTreeWalk.Query) async throws {
         let c = try Self.grader(fresh: false)
         let plan = try await c.exec("EXPLAIN (ANALYZE, FORMAT JSON) SELECT * FROM c14.eventos WHERE \(query.condition)").rows[0][0] ?? ""

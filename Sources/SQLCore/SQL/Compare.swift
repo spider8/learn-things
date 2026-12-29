@@ -101,7 +101,8 @@ public enum ResultCompare {
             }
             // Cada linha entra numa frase só: a que difere em uma ou duas colunas não é contada também
             // como a que falta e a que sobra.
-            let near = (1...2).contains(pairs.columns.count) ? pairs.count : 0
+            // Quando a lista de colunas é o resultado inteiro, dizê-la não aponta nada.
+            let near = (1...2).contains(pairs.columns.count) && pairs.columns.count < en.count ? pairs.count : 0
             let capped = near > 0 && max(out.extra.count, out.missing.count) > pairLimit
             if near > 0 {
                 let columns = pairs.columns.map { "\"\(en[$0])\"" }.joined(separator: language.t(" and ", " e "))

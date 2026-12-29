@@ -88,7 +88,7 @@ struct RecheckFigure: View {
                 }
             }
         }
-        .frame(width: 350 * s)
+        .frame(width: 346 * s)
     }
 
     private func heading(_ text: String, _ tint: Color) -> some View {
@@ -147,7 +147,7 @@ struct RecheckFigure: View {
                 : line.passes ? (lang.t("still fits", "ainda serve"), "arrow.right", Theme.pass) : (lang.t("skips it", "pula"), "xmark", Theme.fail)
         }
         return VStack(spacing: 2) {
-            if !word.1.isEmpty { Image(systemName: word.1).font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .bold)) }
+            if !word.1.isEmpty { Image(systemName: word.1).font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .bold)).accessibilityHidden(true) }
             Text(word.0.isEmpty ? " " : word.0).font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, weight: .medium)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(word.2)

@@ -62,6 +62,9 @@ struct WalTapeFigure: View {
                 ? lang.t("The network between the two goes down now. Whoever writes to the primary notices nothing.", "A rede entre os dois cai agora. Quem escreve no primário não percebe nada.")
                 : lang.t("A long query on the replica needs rows that the WAL would remove, and with `max_standby_streaming_delay = -1` the replay waits for it.",
                          "Uma consulta longa na réplica precisa de linhas que o WAL apagaria, e com `max_standby_streaming_delay = -1` o replay espera por ela.")
+        case .waits where trouble == .replay && slot == .none:
+            return lang.t("The WAL keeps arriving and is safe on the replica's disk, and the primary recycles its own as always. The one piling up is **the replica**: \(frame.received - frame.replayed) GB received and not replayed.",
+                          "O WAL continua chegando e está seguro no disco da réplica, e o primário recicla o dele como sempre. Quem acumula é **a réplica**: \(frame.received - frame.replayed) GB recebidos e não reaplicados.")
         case .waits where trouble == .replay:
             return lang.t("The WAL keeps arriving and is safe on the replica's disk, so the slot moves on and the primary lets go. The one piling up is **the replica**: \(frame.received - frame.replayed) GB received and not replayed.",
                           "O WAL continua chegando e está seguro no disco da réplica, então o slot anda e o primário solta. Quem acumula é **a réplica**: \(frame.received - frame.replayed) GB recebidos e não reaplicados.")
@@ -80,9 +83,12 @@ struct WalTapeFigure: View {
         case .primaryFull:
             return lang.t("**The primary's disk is full, and it stops.** `PANIC: could not write to file … No space left on device`. The replica that vanished took down the server that was working.",
                           "**O disco do primário encheu, e ele para.** `PANIC: could not write to file … No space left on device`. A réplica que sumiu derrubou o servidor que funcionava.")
+        case .replicaFull where slot == .none:
+            return lang.t("**The replica's disk is full, and it stops.** Without a slot, the primary goes on recycling and keeps nothing for it: if it takes long to return, the piece it lacks will be gone.",
+                          "**O disco da réplica encheu, e ela para.** Sem slot, o primário segue reciclando e não guarda nada para ela: se demorar a voltar, o pedaço que falta já não existe.")
         case .replicaFull:
-            return lang.t("**The replica's disk is full, and it stops.** The primary goes on, but with a slot it starts piling up from now on, because nobody is receiving.",
-                          "**O disco da réplica encheu, e ela para.** O primário segue, mas com slot começa a acumular daqui em diante, porque ninguém mais recebe.")
+            return lang.t("**The replica's disk is full, and it stops.** The primary goes on, but because of the slot it starts piling up from now on, because nobody is receiving.",
+                          "**O disco da réplica encheu, e ela para.** O primário segue, mas por causa do slot começa a acumular daqui em diante, porque ninguém mais recebe.")
         case .caughtUp:
             return trouble == .network
                 ? lang.t("The network is back. The replica asks for the tape from where it stopped, the primary still has it, and both disks empty.", "A rede voltou. A réplica pede a fita de onde parou, o primário ainda a tem, e os dois discos esvaziam.")

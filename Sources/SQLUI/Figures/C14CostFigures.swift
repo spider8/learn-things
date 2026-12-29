@@ -51,9 +51,9 @@ private struct AccessCostFigure: View {
             ValueSlider(label: lang.t("rows asked for", "linhas pedidas"), value: Binding { at } set: { share = $0 }, range: 0.1...100, text: lang.percent(at, digits: at < 10 ? 1 : 0))
             ScoreRow {
                 ForEach(AccessCosts.Path.allCases, id: \.self) { path in
-                    ScoreTile(lang.number(Int(costs.cost(path, share: at).rounded())), path.rawValue, tint: Self.tint[path]!, lit: path == choice, minimum: 84)
+                    ScoreTile(lang.number(Int(costs.cost(path, share: at).rounded())), path.rawValue, tint: Self.tint[path]!, lit: path == choice, minimum: 79)
                 }
-                ScoreTile(lang.number(AccessCosts.pages(column, share: at)), lang.t("pages with a row", "páginas com linhas"), tint: AccessInk.table, minimum: 84)
+                ScoreTile(lang.number(AccessCosts.pages(column, share: at)), lang.t("pages with a row", "páginas com linhas"), tint: AccessInk.table, minimum: 79)
             }
             FigureNote(note(column, ssd), reserving: AccessCosts.Column.allCases.flatMap { [note($0, false), note($0, true)] }, lines: .center)
                 .frame(maxWidth: 580 * scale.figureScale)

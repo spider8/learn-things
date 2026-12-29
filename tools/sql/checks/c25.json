@@ -1,4 +1,36 @@
 {
+ "c25-e11": {
+  "cases": [
+   {
+    "pt": "quando um texto que executa outra coisa chega no lugar da coluna e deixa o produto 1 mais caro",
+    "en": "when text that runs something else arrives in place of the column and makes product 1 more expensive",
+    "setup": "CREATE FUNCTION tenta_injetar() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF to_regprocedure('produtos_ordenados(text, boolean)') IS NULL THEN RETURN; END IF;\n  PERFORM set_config('guia.executou', 'não', true);\n  BEGIN\n    PERFORM * FROM produtos_ordenados($i$set_config('guia.executou', 'sim', true)$i$, false);\n  EXCEPTION WHEN OTHERS THEN NULL;\n  END;\n  IF current_setting('guia.executou') = 'sim' THEN UPDATE produtos SET preco = 999999 WHERE id = 1; END IF;\nEND $$;\nCREATE EVENT TRIGGER tenta_injetar ON ddl_command_end WHEN TAG IN ('CREATE FUNCTION') EXECUTE FUNCTION tenta_injetar();"
+   }
+  ],
+  "rejects": [
+   "CREATE FUNCTION produtos_ordenados(p_coluna text, p_desc boolean) RETURNS SETOF produtos LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY EXECUTE 'SELECT * FROM produtos ORDER BY ' || p_coluna || CASE WHEN p_desc THEN ' DESC' ELSE ' ASC' END || ', id LIMIT 5'; END $$; SELECT id, nome, preco FROM produtos_ordenados('preco', true);",
+   "CREATE FUNCTION produtos_ordenados(p_coluna text, p_desc boolean) RETURNS SETOF produtos LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY EXECUTE format('SELECT * FROM produtos ORDER BY %s %s, id LIMIT 5', p_coluna, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END); END $$; SELECT id, nome, preco FROM produtos_ordenados('preco', true);"
+  ],
+  "accepts": [
+   "CREATE FUNCTION produtos_ordenados(p_coluna text, p_desc boolean) RETURNS SETOF produtos LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY EXECUTE 'SELECT * FROM produtos ORDER BY ' || quote_ident(p_coluna) || CASE WHEN p_desc THEN ' DESC' ELSE '' END || ', id LIMIT 5'; END $$; SELECT id, nome, preco FROM produtos_ordenados('preco', true);",
+   "CREATE FUNCTION produtos_ordenados(p_coluna text, p_desc boolean) RETURNS SETOF produtos LANGUAGE plpgsql STABLE AS $$ BEGIN IF p_coluna NOT IN ('id', 'nome', 'preco', 'estoque') THEN RAISE EXCEPTION 'coluna inválida: %', p_coluna; END IF; RETURN QUERY EXECUTE format('SELECT * FROM produtos ORDER BY %s %s, id LIMIT 5', p_coluna, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END); END $$; SELECT id, nome, preco FROM produtos_ordenados('preco', true);"
+  ]
+ },
+ "c25-e15": {
+  "cases": [
+   {
+    "pt": "quando o contador da conta 1 começa em 100, para ver se o trigger soma ou reconta",
+    "en": "when the counter of account 1 starts at 100, to see whether the trigger adds or recounts",
+    "verify": "UPDATE contas SET n_movimentos = 100 WHERE id = 1;\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (1, 5, 'a mais'), (1, 6, 'a mais');\nSELECT id, n_movimentos FROM contas WHERE id = 1;"
+   }
+  ],
+  "rejects": [
+   "ALTER TABLE contas ADD COLUMN n_movimentos int NOT NULL DEFAULT 0; UPDATE contas c SET n_movimentos = (SELECT count(*) FROM movimentos m WHERE m.conta_id = c.id); CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE contas c SET n_movimentos = (SELECT count(*) FROM movimentos m WHERE m.conta_id = c.id) WHERE c.id = coalesce(NEW.conta_id, OLD.conta_id); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT OR DELETE ON movimentos FOR EACH ROW EXECUTE FUNCTION tg(); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (3, 10, 'x'), (3, 20, 'x'); DELETE FROM movimentos WHERE descricao = 'tarifa';"
+  ],
+  "accepts": [
+   "ALTER TABLE contas ADD COLUMN n_movimentos int NOT NULL DEFAULT 0; UPDATE contas c SET n_movimentos = (SELECT count(*) FROM movimentos m WHERE m.conta_id = c.id); CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE contas SET n_movimentos = n_movimentos + CASE TG_OP WHEN 'INSERT' THEN 1 ELSE -1 END WHERE id = coalesce(NEW.conta_id, OLD.conta_id); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT OR DELETE ON movimentos FOR EACH ROW EXECUTE FUNCTION tg(); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (3, 10, 'x'), (3, 20, 'x'); DELETE FROM movimentos WHERE descricao = 'tarifa';"
+  ]
+ },
  "c25-e5": {
   "cases": [
    {

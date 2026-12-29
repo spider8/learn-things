@@ -114,5 +114,138 @@
    "ALTER TABLE salas_reservas ADD CONSTRAINT reserva_sem_sobreposicao EXCLUDE USING gist (periodo WITH &&, sala WITH =);",
    "ALTER TABLE c14.salas_reservas ADD CONSTRAINT reserva_sem_sobreposicao EXCLUDE USING gist (sala WITH =, periodo WITH &&) DEFERRABLE INITIALLY DEFERRED;"
   ]
+ },
+ "c14-e5": {
+  "cases": [
+   {
+    "pt": "com os parâmetros do planner de volta aos valores normais",
+    "en": "with the planner settings back to their normal values",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'contatos'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT id, email FROM contatos WHERE email LIKE 'usuario77%'$q$) AS p;",
+    "says": [
+     {
+      "column": "escolhido_sem_set",
+      "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
+      "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET enable_seqscan = off; CREATE INDEX ON contatos (email);",
+   "SET enable_seqscan = off; CREATE INDEX ON contatos (email, id);",
+   "SET enable_seqscan = off; "
+  ],
+  "accepts": [
+   "SET enable_seqscan = off; CREATE INDEX ON contatos (email text_pattern_ops);"
+  ]
+ },
+ "c14-e10": {
+  "cases": [
+   {
+    "pt": "com os parâmetros do planner de volta aos valores normais",
+    "en": "with the planner settings back to their normal values",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'eventos'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set,\n       EXISTS (SELECT 1 FROM pg_index WHERE indrelid = 'eventos'::regclass AND indpred IS NOT NULL) AS parcial FROM pg_temp.plano($q$SELECT id, criado_em FROM eventos WHERE NOT processado AND tipo = 'erro'$q$) AS p;",
+    "says": [
+     {
+      "column": "escolhido_sem_set",
+      "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
+      "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
+     },
+     {
+      "column": "parcial",
+      "pt": "A consulta usa o seu índice, mas ele guarda todas as linhas da tabela. O enunciado pede um índice parcial, com um WHERE que deixe de fora o que o worker nunca procura.",
+      "en": "The query uses your index, but it stores every row of the table. The prompt asks for a partial index, with a WHERE that leaves out what the worker never looks for."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON eventos (tipo);",
+   "CREATE INDEX ON eventos (tipo, processado);",
+   "SET enable_seqscan = off; CREATE INDEX ON eventos (processado);",
+   "SET enable_seqscan = off; CREATE INDEX ON eventos (criado_em, tipo, processado);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON eventos (tipo) WHERE NOT processado;",
+   "CREATE INDEX ON eventos (id) INCLUDE (criado_em) WHERE NOT processado AND tipo = 'erro';",
+   "CREATE INDEX ON eventos (criado_em, id) WHERE tipo = 'erro' AND processado = false;"
+  ]
+ },
+ "c14-e13": {
+  "cases": [
+   {
+    "pt": "com os parâmetros do planner de volta aos valores normais",
+    "en": "with the planner settings back to their normal values",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'eventos'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT count(*) FROM eventos WHERE (criado_em AT TIME ZONE 'America/Sao_Paulo')::date = '2025-03-10'$q$) AS p;",
+    "says": [
+     {
+      "column": "escolhido_sem_set",
+      "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
+      "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET enable_seqscan = off; ",
+   "SET enable_seqscan = off; CREATE INDEX ON eventos (criado_em);"
+  ],
+  "accepts": [
+   "SET enable_seqscan = off; CREATE INDEX ON eventos (((criado_em AT TIME ZONE 'America/Sao_Paulo')::date));"
+  ]
+ },
+ "c14-e14": {
+  "cases": [
+   {
+    "pt": "com os parâmetros do planner de volta aos valores normais",
+    "en": "with the planner settings back to their normal values",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'eventos'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p LIKE '%\"Index Only Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT usuario_id, tipo FROM eventos WHERE usuario_id = 4242$q$) AS p;",
+    "says": [
+     {
+      "column": "escolhido_sem_set",
+      "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
+      "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET enable_bitmapscan = off; CREATE INDEX ON eventos (usuario_id);",
+   "SET enable_bitmapscan = off; SET enable_seqscan = off; CREATE INDEX ON eventos (criado_em, tipo, usuario_id);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON eventos (usuario_id) INCLUDE (tipo);",
+   "CREATE INDEX ON eventos (tipo, usuario_id);"
+  ]
+ },
+ "c14-e25": {
+  "cases": [
+   {
+    "pt": "com uma consulta por intervalo de datas",
+    "en": "with a query over a date range",
+    "verify": "RESET enable_seqscan; RESET enable_bitmapscan;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT pg_temp.plano($q$SELECT count(*) FROM eventos WHERE criado_em >= '2025-03-01' AND criado_em < '2025-03-08'$q$) LIKE '%\"Bitmap Index Scan\"%' AS usa_o_indice;",
+    "says": [
+     {
+      "column": "usa_o_indice",
+      "pt": "O índice é pequeno, mas uma consulta por intervalo de criado_em continua lendo a tabela inteira. Confira em que coluna ele foi criado.",
+      "en": "The index is small, but a query over a range of criado_em still reads the whole table. Check which column it was created on."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "CREATE INDEX ON eventos USING brin (id);",
+   "CREATE INDEX ON eventos USING brin (usuario_id);",
+   "CREATE INDEX ON eventos (criado_em);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON eventos USING brin (criado_em) WITH (pages_per_range = 16);",
+   "CREATE INDEX ON eventos USING brin (criado_em timestamptz_minmax_multi_ops);",
+   "CREATE INDEX ON eventos USING brin (criado_em, id);"
+  ]
  }
 }

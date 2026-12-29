@@ -4,7 +4,7 @@ import LearnUI
 import SQLCore
 
 /// O texto de leitura do plano, escrito a partir do que ele mostra: o nó mais caro pelo tempo só
-/// dele, o maior erro de estimativa e o que o work_mem mudaria.
+/// dele, o maior erro de estimativa, o que não é erro e o que o work_mem mudaria.
 enum PlanReading {
     static func html(_ plan: Plan, language lang: AppLanguage = .en) -> String {
         let nodes = plan.root.flattened.map(\.node)
@@ -30,12 +30,11 @@ enum PlanReading {
 
         if let estimate = estimateParagraph(nodes, language: lang) { parts.append(estimate) }
 
-        if let skipped = nodes.first(where: \.neverExecuted) {
-            parts.append(p(lang.t(
-                "\(code(skipped.displayName)) was never executed: the node above it already had what it needed before asking for any rows.",
-                "O \(code(skipped.displayName)) nem chegou a rodar (never executed): o nó acima dele já tinha o que precisava antes de pedir alguma linha."
-            )))
+        if let reread = nodes.first(where: { $0.rereadByMerge && ($0.actualRows ?? 0) > ($0.estimatedTotalRows ?? 0) }) {
+            parts.append(rereadParagraph(reread, language: lang))
         }
+        if let skipped = skippedParagraph(plan.root, language: lang) { parts.append(skipped) }
+        if let off = nodes.first(where: \.disabled) { parts.append(disabledParagraph(off, language: lang)) }
 
         if let time = timeParagraph(nodes, plan: plan, language: lang) {
             parts.append("<h3>\(lang.t("Time is cumulative", "O tempo é acumulado"))</h3>")
@@ -47,34 +46,128 @@ enum PlanReading {
     }
 
     private static func estimateParagraph(_ nodes: [PlanNode], language lang: AppLanguage) -> String? {
-        // O INSERT, o UPDATE e o DELETE não devolvem linhas: 0 → 0 não é uma boa estimativa.
-        let measured = nodes.filter { $0.estimateError != nil && $0.nodeType != "ModifyTable" }
-        guard let worst = measured.max(by: { ($0.estimateError ?? 1) < ($1.estimateError ?? 1) }),
-              let est = worst.estimatedTotalRows, let real = worst.actualRows, let factor = worst.estimateError
-        else { return nil }
-        let estStr = PlanFormat.rows(est, language: lang)
-        let realStr = PlanFormat.rows(real, language: lang)
-        let pair = lang.t("the planner estimated \(estStr) and got \(realStr)", "o planner estimou \(estStr) e vieram \(realStr)")
+        let measured = nodes.filter { $0.estimateError != nil }
+        func factor(_ node: PlanNode) -> Double { node.estimateError ?? 1 }
+        func isExact(_ node: PlanNode) -> Bool {
+            PlanFormat.rows(node.estimatedTotalRows ?? 0) == PlanFormat.rows(node.actualRows ?? 0)
+        }
+        // Um erro se propaga para cima: dos nós que erraram por 10× ou mais, interessa o mais fundo.
+        let source = measured.filter(\.estimateIsOff).filter { node in
+            !node.flattened.dropFirst().contains { $0.node.estimateIsOff }
+        }
+        guard let worst = (source.isEmpty ? measured : source).max(by: { factor($0) < factor($1) }) else { return nil }
+        let compare = lang.t("Compare the two row columns.", "Compare as duas colunas de linhas.")
         let suspect = lang.t(
             "When these numbers diverge by ten times or more, the whole plan becomes suspect, and the first remedy is usually \(code("ANALYZE")).",
             "Quando esses números divergem por dez vezes ou mais, o plano inteiro fica suspeito, e o primeiro remédio costuma ser um \(code("ANALYZE"))."
         )
-        let fx = factor.formatted(.number.precision(.fractionLength(factor < 10 ? 1 : 0)).locale(lang.locale))
-        if factor < 1.5 {
+        if measured.allSatisfy(isExact) {
             return p(lang.t(
-                "Compare the two row columns. Even in its least accurate node, \(code(worst.displayName)), \(pair): a solid estimate. \(suspect)",
-                "Compare as duas colunas de linhas. Até no nó em que mais errou, o \(code(worst.displayName)), \(pair): uma boa estimativa. \(suspect)"
+                "\(compare) Every estimate matched the actual count. \(suspect)",
+                "\(compare) Todas as estimativas bateram com o que veio. \(suspect)"
             ))
         }
-        if factor < 10 {
+        let times = factor(worst)
+        if times == 1 {
             return p(lang.t(
-                "Compare the two row columns. The largest gap is in \(code(worst.displayName)): \(pair), a \(fx)× error — still tolerable. \(suspect)",
-                "Compare as duas colunas de linhas. O maior desvio está no \(code(worst.displayName)): \(pair), um erro de \(fx)×, ainda tolerável. \(suspect)"
+                "\(compare) The estimates are right: the planner never estimates less than one row per execution, so a node that returned fewer is not an error. \(suspect)",
+                "\(compare) As estimativas estão certas: o planner nunca estima menos de uma linha por execução, e um nó que devolveu menos que isso não errou. \(suspect)"
             ))
         }
+        let loops = worst.loops ?? 1
+        let estStr = perRun(worst.estimatedRows ?? 0, language: lang)
+        let realStr = perRun((worst.actualRows ?? 0) / loops, language: lang)
+        let pair = loops > 1
+            ? lang.t("in each of its \(Numbers.integer(Int(loops), language: lang)) executions the planner estimated \(estStr) and got \(realStr) on average",
+                     "em cada uma das \(Numbers.integer(Int(loops), language: lang)) execuções o planner estimou \(estStr) e vieram \(realStr) em média")
+            : lang.t("the planner estimated \(estStr) and got \(realStr)", "o planner estimou \(estStr) e vieram \(realStr)")
+        let name = code(worst.displayName)
+        let fx = times.formatted(.number.precision(.fractionLength(times < 10 ? 1 : 0)).locale(lang.locale))
+        if times < 1.5 {
+            return p(lang.t(
+                "\(compare) Even in its least accurate node, \(name), \(pair): a solid estimate. \(suspect)",
+                "\(compare) Até no nó em que mais errou, o \(name), \(pair): uma boa estimativa. \(suspect)"
+            ))
+        }
+        if times < 10 {
+            return p(lang.t(
+                "\(compare) The largest gap is in \(name): \(pair), a \(fx)× error, still tolerable. \(suspect)",
+                "\(compare) O maior desvio está no \(name): \(pair), um erro de \(fx)×, ainda tolerável. \(suspect)"
+            ))
+        }
+        let above = worst.id == 0
+            ? lang.t("It is the top of the plan, so nothing else was chosen from this number.",
+                     "Ele é o topo do plano, então nenhuma outra escolha saiu desse número.")
+            : lang.t("Everything above that node (join algorithm, join order, memory allocation) was chosen based on a wrong number.",
+                     "Tudo o que fica acima desse nó (o tipo de join, a ordem, a memória pedida) foi escolhido em cima de um número errado.")
         return p(lang.t(
-            "Compare the two row columns. In \(code(worst.displayName)), \(pair): a \(fx)× error, highlighted in orange. Everything above that node (join algorithm, join order, memory allocation) was chosen based on a wrong number. The first remedy is usually \(code("ANALYZE")); when columns are correlated, \(code("CREATE STATISTICS")).",
-            "Compare as duas colunas de linhas. No \(code(worst.displayName)) \(pair): um erro de \(fx)×, marcado em laranja. Tudo o que fica acima desse nó (o tipo de join, a ordem, a memória pedida) foi escolhido em cima de um número errado. O primeiro remédio costuma ser um \(code("ANALYZE")); quando as colunas são correlacionadas, \(code("CREATE STATISTICS"))."
+            "\(compare) In \(name), \(pair): a \(fx)× error, highlighted in orange. \(above) \(remedy(worst, language: lang))",
+            "\(compare) No \(name), \(pair): um erro de \(fx)×, marcado em laranja. \(above) \(remedy(worst, language: lang))"
+        ))
+    }
+
+    /// Nem todo número errado vem de estatística: para uma função e para uma recursão, o planner usa
+    /// uma conta fixa, e um ANALYZE não muda nada.
+    private static func remedy(_ node: PlanNode, language lang: AppLanguage) -> String {
+        switch node.nodeType {
+        case "Function Scan", "ProjectSet", "Table Function Scan":
+            lang.t(
+                "\(code("ANALYZE")) does not help here: a function has no statistics, and the planner uses the \(code("ROWS")) it was declared with (1,000 when nobody says otherwise). For a function of yours, set that number with \(code("ALTER FUNCTION … ROWS")).",
+                "O \(code("ANALYZE")) não ajuda aqui: uma função não tem estatísticas, e o planner usa o \(code("ROWS")) com que ela foi declarada (1.000 quando ninguém diz outra coisa). Numa função sua, acerte esse número com \(code("ALTER FUNCTION … ROWS"))."
+            )
+        case "Recursive Union", "WorkTable Scan":
+            lang.t(
+                "\(code("ANALYZE")) does not help here: the planner cannot know how many rounds the recursion takes, and assumes that each one works on ten times the rows of the starting query.",
+                "O \(code("ANALYZE")) não ajuda aqui: o planner não tem como saber quantas voltas a recursão dá, e supõe que cada uma trabalha com dez vezes as linhas da consulta inicial."
+            )
+        default:
+            lang.t(
+                "The first remedy is usually \(code("ANALYZE")); when columns are correlated, \(code("CREATE STATISTICS")).",
+                "O primeiro remédio costuma ser um \(code("ANALYZE")); quando as colunas são correlacionadas, \(code("CREATE STATISTICS"))."
+            )
+        }
+    }
+
+    /// Linhas por execução: com loops, a média pode ser 0,9.
+    private static func perRun(_ value: Double, language lang: AppLanguage) -> String {
+        value >= 10 || value.rounded() == value
+            ? PlanFormat.rows(value, language: lang)
+            : value.formatted(.number.precision(.fractionLength(0...2)).locale(lang.locale))
+    }
+
+    private static func rereadParagraph(_ node: PlanNode, language lang: AppLanguage) -> String {
+        let est = PlanFormat.rows(node.estimatedTotalRows ?? 0, language: lang), real = PlanFormat.rows(node.actualRows ?? 0, language: lang)
+        return p(lang.t(
+            "\(code(node.displayName)) shows \(est) → \(real), and that is not an estimate error. It is the inner side of the Merge Join: when the other side repeats a key, the join goes back and reads the matching rows again, and \(code("EXPLAIN")) counts each reread.",
+            "O \(code(node.displayName)) mostra \(est) → \(real), e isso não é erro de estimativa. Ele é o lado interno do Merge Join: quando o outro lado repete uma chave, o join volta e lê de novo as linhas que casam, e o \(code("EXPLAIN")) conta cada releitura."
+        ))
+    }
+
+    private static func skippedParagraph(_ root: PlanNode, language lang: AppLanguage) -> String? {
+        for (parent, _) in root.flattened where !parent.neverExecuted {
+            guard let skipped = parent.children.first(where: \.neverExecuted) else { continue }
+            let empty = parent.children.first { !$0.neverExecuted && $0.actualRows == 0 && !["InitPlan", "SubPlan"].contains($0.parentRelationship) }
+            let isJoin = parent.nodeType.hasSuffix("Join") || parent.nodeType == "Nested Loop" || parent.nodeType == "SetOp"
+            let why: String
+            if parent.raw["One-Time Filter"] != nil {
+                why = lang.t("the condition of \(code(parent.displayName)) does not depend on any row, and it was already false",
+                             "a condição do \(code(parent.displayName)) não depende de linha nenhuma, e já deu falso")
+            } else if isJoin, let empty {
+                why = lang.t("the other side, \(code(empty.displayName)), returned no rows, and there was nothing left to match",
+                             "o outro lado, o \(code(empty.displayName)), não devolveu nenhuma linha, e não havia com o que casar")
+            } else {
+                why = lang.t("the node above it never asked it for a row", "o nó acima dele não chegou a pedir nenhuma linha")
+            }
+            return p(lang.t("\(code(skipped.displayName)) was never executed: \(why).",
+                            "O \(code(skipped.displayName)) nem chegou a rodar (never executed): \(why)."))
+        }
+        return nil
+    }
+
+    private static func disabledParagraph(_ node: PlanNode, language lang: AppLanguage) -> String {
+        p(lang.t(
+            "\(code(node.displayName)) is marked \(code("Disabled: true")): its type is turned off, and it was used anyway. The \(code("enable_*")) settings discourage a node type, they do not forbid it, and the planner falls back to it when no other plan answers the query.",
+            "O \(code(node.displayName)) está marcado com \(code("Disabled: true")): o tipo dele está desligado, e foi usado mesmo assim. Os parâmetros \(code("enable_*")) desencorajam um tipo de nó, não o proíbem, e o planner volta a ele quando nenhum outro plano responde à consulta."
         ))
     }
 
@@ -84,8 +177,10 @@ enum PlanReading {
         else { return nil }
         let share = plan.executionTime.flatMap { $0 > 0 ? Int((own / $0 * 100).rounded()) : nil }
         let shareText = share.map { lang.t(", \($0)% of execution", ", \($0)% da execução") } ?? ""
-        let kids = top.children.compactMap(\.actualTime)
-        if kids.isEmpty {
+        let kids = top.children.filter { $0.parentRelationship != "InitPlan" }.compactMap(\.actualTime)
+        // Uma CTE ou um InitPlan que rodou dentro do nó sai da conta, mas não aparece como filho dele.
+        let adds = abs(total - kids.reduce(0, +) - own) < 0.0005
+        if kids.isEmpty || !adds {
             let ownStr = Numbers.ms(own, language: lang)
             let place = top.relation.map { lang.t(" on \(code($0))", " em \(code($0))") } ?? ""
             return p(lang.t(
@@ -124,7 +219,13 @@ enum PlanReading {
                     "O \(code(node.displayName)) não coube no \(code("work_mem")) e ordenou em disco (\(method)). Aumente o work_mem ao lado e veja o método virar quicksort."
                 ))
             }
-            if let batches = node.raw["Batches"]?.int ?? node.raw["Hash Batches"]?.int, batches > 1 {
+            if node.raw["Storage"]?.string == "Disk" {
+                return p(lang.t(
+                    "\(code(node.displayName)) keeps rows to read them again, and they did not fit in \(code("work_mem")): they went to disk. Increase work_mem in the inspector to keep them in memory.",
+                    "O \(code(node.displayName)) guarda linhas para ler de novo, e elas não couberam no \(code("work_mem")): foram para o disco. Aumente o work_mem ao lado para que fiquem na memória."
+                ))
+            }
+            if let batches = node.raw["Hash Batches"]?.int ?? node.raw["HashAgg Batches"]?.int, batches > 1 {
                 return p(lang.t(
                     "\(code(node.displayName)) did not fit in \(code("work_mem")) and split into \(batches) batches, spilling the excess to disk. Increase work_mem in the inspector to see batches drop back to 1.",
                     "O \(code(node.displayName)) não coube no \(code("work_mem")) e foi dividido em \(batches) lotes, gravando o excedente em disco. Aumente o work_mem ao lado e veja os lotes voltarem a 1."

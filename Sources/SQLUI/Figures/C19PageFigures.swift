@@ -151,7 +151,7 @@ private struct FileAfterVacuumFigure: View {
                         FigureKey(swatch: .dashed(Theme.tertiary), text: lang.t("given back to the system", "devolvida ao sistema"))
                     }
                     HStack(spacing: 6) {
-                        Image(systemName: step.locked ? "lock.fill" : "lock.open").font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                        Image(systemName: step.locked ? "lock.fill" : "lock.open").font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).accessibilityHidden(true)
                         FigureNote(step.locked ? lang.t("`ACCESS EXCLUSIVE`: nobody reads or writes", "`ACCESS EXCLUSIVE`: ninguém lê nem escreve")
                             : lang.t("Reads and writes go on", "Leituras e escritas continuam"), color: step.locked ? Theme.fail : Theme.secondary)
                     }
@@ -228,6 +228,7 @@ private struct VisibilityMapFigure: View {
                         .foregroundStyle(on ? Theme.pass : Theme.fail)
                         .frame(maxWidth: .infinity, minHeight: 22 * scale.figureScale)
                         .background((on ? Theme.pass : Theme.fail).opacity(0.14), in: chip)
+                        .accessibilityLabel(on ? lang.t("page \(page): yes", "página \(page): sim") : lang.t("page \(page): no", "página \(page): não"))
                 }
                 stems { !map.allVisible[$0] }
                 row(lang.t("The heap: touch a page to change a row in it", "O heap: toque numa página para mudar uma linha dela")) { page in

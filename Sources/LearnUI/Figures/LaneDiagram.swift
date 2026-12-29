@@ -100,7 +100,8 @@ package struct LaneDiagram: View {
             .opacity(happened ? 1 : 0)
             LaneArrow(leftwards: event.to < event.from, lost: event.lost)
                 .trim(from: 0, to: happened ? 1 : 0)
-                .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                // Uma linha de tamanho zero com a ponta redonda é um ponto: sobrava um por seta ao voltar ao início.
+                .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: happened ? .round : .butt, lineJoin: .round))
                 .opacity(event.from == event.to ? 0 : 1)
             ForEach(lanes.indices, id: \.self) { _ in Theme.hairline }
         }

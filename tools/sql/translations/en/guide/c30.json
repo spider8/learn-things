@@ -124,8 +124,8 @@
   "en": "<p>Any layer is safe as long as the values go as parameters (<code>$1</code>). It stops being safe the moment someone builds SQL with a plain template string: <code>pool.query(`... WHERE id = ${id}`)</code> with <code>pg</code>, or <code>prisma.$queryRawUnsafe</code>. Identifiers (a column name to sort by, for example) cannot be parameters: validate them against a fixed list or use <code>format('%I', …)</code> / <code>sql.identifier</code>.</p>"
  },
  "c30-1/6:html": {
-  "src": "579ae7ac4d41",
-  "en": "<p>To see what an ORM sends, compare the \"one query per relation\" form (what Prisma does by default with <code>include</code>) with the single-query form, which joins and nests in the database (what Prisma does with <code>relationJoins</code> and Drizzle with <code>query</code>):</p>"
+  "src": "25bc09477fe8",
+  "en": "<p>To see what an ORM sends, compare the “one query per relation” form (what Prisma does by default with <code>include</code>) with the single-query form, which joins and nests in the database (what Prisma does with <code>relationJoins</code> and Drizzle with <code>query</code>):</p>"
  },
  "c30-1/7:title": {
   "src": "793bca24e4df",
@@ -140,8 +140,8 @@
   "en": "The same result nested in a single query (LATERAL + json_agg)"
  },
  "c30-1/9:html": {
-  "src": "77c3c07f326c",
-  "en": "<p>The second form returns exactly the object the API wants to serialize, in one trip to the database. The <code>LEFT JOIN LATERAL</code> runs the subquery for each customer (using the index on <code>pedidos(cliente_id)</code>), and <code>coalesce</code> turns \"no orders\" into an empty list instead of <code>NULL</code>. The cost is CPU in the database to build the JSON; for large responses, two simple queries can be cheaper. Measure.</p>"
+  "src": "38156e978fbb",
+  "en": "<p>The second form returns exactly the object the API wants to serialize, in one trip to the database. The <code>LEFT JOIN LATERAL</code> runs the subquery for each customer (using the index on <code>pedidos(cliente_id)</code>), and <code>coalesce</code> turns “no orders” into an empty list instead of <code>NULL</code>. The cost is CPU in the database to build the JSON; for large responses, two simple queries can be cheaper. Measure.</p>"
  },
  "c30-1/10:num": {
   "src": "f5b9babc8778",
@@ -164,8 +164,8 @@
   "en": "The <code>ORDER BY … LIMIT 3</code> has to be in a subquery <em>inside</em> the LATERAL; aggregate its result with <code>json_agg(id ORDER BY criado_em DESC, id DESC)</code>."
  },
  "c30-1/10/x0:html": {
-  "src": "e342dbc2ae76",
-  "en": "<p>This \"top N per parent\" is exactly what ORMs do badly: <code>include: { pedidos: { take: 3 } }</code> in Prisma, without <code>relationJoins</code>, fetches the orders of every customer and trims them in JavaScript, or issues one query per customer. With <code>LATERAL</code>, each customer does a short range scan on the index. Note that customer 30 (SP, no orders) shows up with <code>[]</code>: <code>json_agg</code> over zero rows returns <code>NULL</code>, and <code>coalesce</code> fixes it.</p>"
+  "src": "d3e402902a3c",
+  "en": "<p>This “top N per parent” is exactly what ORMs do badly: <code>include: { pedidos: { take: 3 } }</code> in Prisma, without <code>relationJoins</code>, fetches the orders of every customer and trims them in JavaScript, or issues one query per customer. With <code>LATERAL</code>, each customer does a short range scan on the index. Note that customer 30 (SP, no orders) shows up with <code>[]</code>: <code>json_agg</code> over zero rows returns <code>NULL</code>, and <code>coalesce</code> fixes it.</p>"
  },
  "c30-2:title": {
   "src": "d9a115f83744",
@@ -216,8 +216,8 @@
   "en": "How to detect it"
  },
  "c30-2/9:html": {
-  "src": "c0024f12d3c5",
-  "en": "<ul>\n  <li><strong>In production</strong>, <code>pg_stat_statements</code>: a query with a huge <code>calls</code> count and <code>rows / calls</code> close to 1, whose number of calls tracks that of another \"parent\" query, is the trail of an N+1.</li>\n  <li><strong>In the APM</strong> (OpenTelemetry, Datadog, Sentry): a request span with dozens of identical query spans.</li>\n  <li><strong>In tests</strong>: count the queries per request and fail above a limit. It is the cheapest detector and the one that catches the problem before the deploy.</li>\n</ul>"
+  "src": "710155707378",
+  "en": "<ul>\n  <li><strong>In production</strong>, <code>pg_stat_statements</code>: a query with a huge <code>calls</code> count and <code>rows / calls</code> close to 1, whose number of calls tracks that of another “parent” query, is the trail of an N+1.</li>\n  <li><strong>In the APM</strong> (OpenTelemetry, Datadog, Sentry): a request span with dozens of identical query spans.</li>\n  <li><strong>In tests</strong>: count the queries per request and fail above a limit. It is the cheapest detector and the one that catches the problem before the deploy.</li>\n</ul>"
  },
  "c30-2/10:lang": {
   "src": "fb9da861bdb8",
@@ -272,8 +272,8 @@
   "en": "DataLoader batch function"
  },
  "c30-2/13:task": {
-  "src": "81b7e9c43afe",
-  "en": "<p>Write the batch function for the \"stock per product\" DataLoader: it receives the keys <code>{22, 7, 404, 1, 7}</code> (with a repeat and a nonexistent key) and returns one row per key, in the order received, with <code>chave</code> and <code>estoque</code> (<code>NULL</code> when the product does not exist).</p>"
+  "src": "f9267cb4987f",
+  "en": "<p>Write the batch function for the “stock per product” DataLoader: it receives the keys <code>{22, 7, 404, 1, 7}</code> (with a repeat and a nonexistent key) and returns one row per key, in the order received, with <code>chave</code> and <code>estoque</code> (<code>NULL</code> when the product does not exist).</p>"
  },
  "c30-2/13/x0:html": {
   "src": "329eca73c8e6",
@@ -332,8 +332,8 @@
   "en": "CREATE TABLE comprovantes (lancamento_id int PRIMARY KEY, texto text NOT NULL);\nINSERT INTO comprovantes SELECT g, rpad('comprovante ' || g, 400, '.') FROM generate_series(1, 120000) g;\nANALYZE comprovantes;\nDEALLOCATE ALL;\nPREPARE recibos(int) AS\n  SELECT sum(l.valor), sum(length(c.texto))\n  FROM lancamentos l JOIN comprovantes c ON c.lancamento_id = l.id\n  WHERE l.conta_id = $1;\n-- the big account is the one that calls the most\nEXECUTE recibos(1); EXECUTE recibos(1); EXECUTE recibos(1); EXECUTE recibos(1);\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE recibos(1);   -- the fifth: still custom\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) EXECUTE recibos(1);   -- the sixth: generic"
  },
  "c30-3/11:html": {
-  "src": "6eea9d92b7a6",
-  "en": "<p>Look at the <code>Buffers</code> under the first line of each plan. The custom one does a <code>Hash Join</code> and reads each table once: 7,432 pages. The generic one does a <code>Nested Loop</code> with 108 thousand lookups in the index of <code>comprovantes</code>, three pages each: 324,857, 44 times as many. With everything in memory, the clock shows a difference of about two times. With the receipts on disk, every lookup may be a read. In production, it's the query that \"suddenly got slow\" a few minutes after every deploy (each new connection restarts the count).</p>"
+  "src": "cc8d032fde74",
+  "en": "<p>Look at the <code>Buffers</code> under the first line of each plan. The custom one does a <code>Hash Join</code> and reads each table once: 7,432 pages. The generic one does a <code>Nested Loop</code> with 108 thousand lookups in the index of <code>comprovantes</code>, three pages each: 324,857, 44 times as many. With everything in memory, the clock shows a difference of about two times. With the receipts on disk, every lookup may be a read. In production, it's the query that “suddenly got slow” a few minutes after every deploy (each new connection restarts the count).</p>"
  },
  "c30-3/12:title": {
   "src": "16e8ca64fd44",
@@ -392,8 +392,8 @@
   "en": "DEALLOCATE ALL;\nPREPARE por_conta(int) AS SELECT count(*) FROM lancamentos WHERE conta_id = $1;\n-- execute it 7 times and query pg_prepared_statements"
  },
  "c30-3/18/x0:html": {
-  "src": "8f01bc72f044",
-  "en": "<p>Seven custom plans and no generic one. From the sixth execution on, PostgreSQL computes the generic plan and compares its cost with the average of the custom ones; here, none of the accounts queried has more than a few dozen rows (several have no entries at all), the custom plans are extremely cheap, and the generic one (estimated for an \"average\" account, with hundreds of rows) looks more expensive: rejected. In the section's example, the first execution with account 1 was expensive and pushed the custom average up, and that is why the generic plan came to look advantageous. In other words, the plan a connection ends up using depends on the <em>sequence</em> of values it received in its first executions, which explains why the problem shows up on some connections in the pool and not on others.</p>"
+  "src": "370c4084cf47",
+  "en": "<p>Seven custom plans and no generic one. From the sixth execution on, PostgreSQL computes the generic plan and compares its cost with the average of the custom ones; here, none of the accounts queried has more than a few dozen rows (several have no entries at all), the custom plans are extremely cheap, and the generic one (estimated for an “average” account, with hundreds of rows) looks more expensive: rejected. In the section's example, the first execution with account 1 was expensive and pushed the custom average up, and that is why the generic plan came to look advantageous. In other words, the plan a connection ends up using depends on the <em>sequence</em> of values it received in its first executions, which explains why the problem shows up on some connections in the pool and not on others.</p>"
  },
  "c30-3/19:label": {
   "src": "50c498779dda",
@@ -404,8 +404,8 @@
   "en": "A route that lists entries by <code>tenant_id</code> gets slow for the largest customer a few minutes after every deploy, and fast again after a restart. A manual <code>EXPLAIN</code> (with the literal value) shows a good plan. What is the strongest hypothesis?"
  },
  "c30-3/19:why": {
-  "src": "2f81abfdd7d2",
-  "en": "<p>\"Good in a manual <code>EXPLAIN</code>, bad in the application\" with skewed data is the signature of the generic plan. An <code>EXPLAIN</code> with a literal always produces a custom plan. Confirm it with <code>EXPLAIN EXECUTE</code> (or <code>auto_explain</code> in the application), looking for <code>$1</code> in the plan. Fixes: <code>plan_cache_mode = force_custom_plan</code> for that query or role, or turning off named statements for it.</p>"
+  "src": "abbbd1fc2e52",
+  "en": "<p>“Good in a manual <code>EXPLAIN</code>, bad in the application” with skewed data is the signature of the generic plan. An <code>EXPLAIN</code> with a literal always produces a custom plan. Confirm it with <code>EXPLAIN EXECUTE</code> (or <code>auto_explain</code> in the application), looking for <code>$1</code> in the plan. Fixes: <code>plan_cache_mode = force_custom_plan</code> for that query or role, or turning off named statements for it.</p>"
  },
  "c30-3/19:options/A": {
   "src": "3b73369c7e50",
@@ -645,8 +645,8 @@
   "en": "Which errors deserve a retry"
  },
  "c30-5/1:html": {
-  "src": "28da6d2e5815",
-  "en": "<p>Some errors mean \"this transaction could not be serialized right now; trying again from scratch will probably work\". The main ones are <code>40001</code> (<code>serialization_failure</code>, in <code>REPEATABLE READ</code>/<code>SERIALIZABLE</code>) and <code>40P01</code> (<code>deadlock_detected</code>). In both, PostgreSQL has already aborted the whole transaction: the retry has to redo <strong>everything</strong>, including the reads, because the values read may have changed. Others, such as <code>55P03</code> (lock timeout) and connection errors, can be retried with care. Data errors (<code>23505</code>, <code>23503</code>, <code>22P02</code>) cannot: the next attempt fails the same way.</p>"
+  "src": "88fd674659e3",
+  "en": "<p>Some errors mean “this transaction could not be serialized right now; trying again from scratch will probably work”. The main ones are <code>40001</code> (<code>serialization_failure</code>, in <code>REPEATABLE READ</code>/<code>SERIALIZABLE</code>) and <code>40P01</code> (<code>deadlock_detected</code>). In both, PostgreSQL has already aborted the whole transaction: the retry has to redo <strong>everything</strong>, including the reads, because the values read may have changed. Others, such as <code>55P03</code> (lock timeout) and connection errors, can be retried with care. Data errors (<code>23505</code>, <code>23503</code>, <code>22P02</code>) cannot: the next attempt fails the same way.</p>"
  },
  "c30-5/2:lang": {
   "src": "fb9da861bdb8",
@@ -865,8 +865,8 @@
   "en": "LISTEN/NOTIFY"
  },
  "c30-6/1:html": {
-  "src": "36f55a21bff4",
-  "en": "<p>PostgreSQL has a built-in pub/sub. A session runs <code>LISTEN canal</code>; any transaction runs <code>NOTIFY canal, 'payload'</code> (or <code>pg_notify(canal, payload)</code>), and every listening session receives the message <strong>when the transaction commits</strong>. If it is rolled back, nothing is sent. It is great for \"waking up\" consumers and invalidating caches. The limits:</p>"
+  "src": "532e923d2b92",
+  "en": "<p>PostgreSQL has a built-in pub/sub. A session runs <code>LISTEN canal</code>; any transaction runs <code>NOTIFY canal, 'payload'</code> (or <code>pg_notify(canal, payload)</code>), and every listening session receives the message <strong>when the transaction commits</strong>. If it is rolled back, nothing is sent. It is great for “waking up” consumers and invalidating caches. The limits:</p>"
  },
  "c30-6/2:html": {
   "src": "f0950d77700a",
@@ -901,8 +901,8 @@
   "en": "The outbox pattern"
  },
  "c30-6/8:html": {
-  "src": "81187f5d34c4",
-  "en": "<p>The problem: saving an order in the database and publishing \"order created\" to a queue (Kafka, SQS, RabbitMQ) are two writes to two systems, with no shared transaction. Publishing before the commit risks publishing something that was rolled back; publishing afterwards risks losing the publication if the process dies in between. The way out is the <em>transactional outbox</em>: the event becomes a row in a table in the database itself, written <strong>in the same transaction</strong> as the order. A separate consumer reads the table, publishes and marks the row as processed. Atomicity is guaranteed by the database; publication is \"at least once\".</p>"
+  "src": "434f1520c3f8",
+  "en": "<p>The problem: saving an order in the database and publishing “order created” to a queue (Kafka, SQS, RabbitMQ) are two writes to two systems, with no shared transaction. Publishing before the commit risks publishing something that was rolled back; publishing afterwards risks losing the publication if the process dies in between. The way out is the <em>transactional outbox</em>: the event becomes a row in a table in the database itself, written <strong>in the same transaction</strong> as the order. A separate consumer reads the table, publishes and marks the row as processed. Atomicity is guaranteed by the database; publication is “at least once”.</p>"
  },
  "c30-6/9:title": {
   "src": "cd489695970f",
@@ -977,20 +977,20 @@
   "en": "In PostgreSQL 18, <code>RETURNING old.status</code> returns the old value directly."
  },
  "c30-6/17/x0:html": {
-  "src": "486823b114ab",
-  "en": "<p><code>RETURNING old.*</code> and <code>new.*</code> arrived in PostgreSQL 18 and cleanly solve the \"I need the value from before\" problem in auditing and outbox code. Before 18, the way was a CTE <code>SELECT status FROM pedidos WHERE id = 108 FOR UPDATE</code> with the <code>UPDATE</code> after it, or a trigger. The single statement guarantees that order and event are committed together; if the application did this in two calls without a transaction, a crash between them would leave the order canceled with no event.</p>"
+  "src": "e35054ba4a8d",
+  "en": "<p><code>RETURNING old.*</code> and <code>new.*</code> arrived in PostgreSQL 18 and cleanly solve the “I need the value from before” problem in auditing and outbox code. Before 18, the way was a CTE <code>SELECT status FROM pedidos WHERE id = 108 FOR UPDATE</code> with the <code>UPDATE</code> after it, or a trigger. The single statement guarantees that order and event are committed together; if the application did this in two calls without a transaction, a crash between them would leave the order canceled with no event.</p>"
  },
  "c30-7:title": {
   "src": "b176ea58ce3d",
   "en": "API pagination: keyset with an opaque cursor"
  },
  "c30-7/0:html": {
-  "src": "42848960a55d",
-  "en": "<p><code>LIMIT 20 OFFSET 4000</code> has two problems in an API. Performance: the database produces and discards 4,000 rows to return 20, and the cost grows with the page number. Consistency: if new items come in at the top while the user is paging, everything shifts by one position and they see repeated items (or miss items, if something is deleted). Paging by key (<em>keyset</em> pagination, measured in <a href=\"#c16-5\">chapter 16</a>) solves both: instead of \"skip N\", the next page asks for \"the 20 after the last one you saw\".</p>"
+  "src": "edc1854e6121",
+  "en": "<p><code>LIMIT 20 OFFSET 4000</code> has two problems in an API. Performance: the database produces and discards 4,000 rows to return 20, and the cost grows with the page number. Consistency: if new items come in at the top while the user is paging, everything shifts by one position and they see repeated items (or miss items, if something is deleted). Paging by key (<em>keyset</em> pagination, measured in <a href=\"#c16-5\">chapter 16</a>) solves both: instead of “skip N”, the next page asks for “the 20 after the last one you saw”.</p>"
  },
  "c30-7/1:html": {
-  "src": "baed5017446a",
-  "en": "<p>The order has to be total, that is, it has to end in a unique column. In <code>feed</code>, there are three posts per instant, so <code>criado_em</code> alone ties, and the tie-breaker is <code>id</code>. The row comparison <code>(criado_em, id) &lt; ($1, $2)</code> expresses \"before this point in the order\" in one go, and an index on <code>(criado_em, id)</code> resolves it with a range scan:</p>"
+  "src": "73a5928cbe6e",
+  "en": "<p>The order has to be total, that is, it has to end in a unique column. In <code>feed</code>, there are three posts per instant, so <code>criado_em</code> alone ties, and the tie-breaker is <code>id</code>. The row comparison <code>(criado_em, id) &lt; ($1, $2)</code> expresses “before this point in the order” in one go, and an index on <code>(criado_em, id)</code> resolves it with a range scan:</p>"
  },
  "c30-7/2:title": {
   "src": "151ac14d9a30",
@@ -1013,8 +1013,8 @@
   "en": "Opaque cursor"
  },
  "c30-7/6:html": {
-  "src": "fa9958ac547f",
-  "en": "<p>The API should not expose \"send <code>criado_em</code> and <code>id</code>\": the format gets locked into the contract and the client starts fabricating cursors. Encode the position in an opaque token (base64 of a JSON object, optionally signed with HMAC to prevent tampering) and return it as <code>next_cursor</code>. The database can even generate and read the token:</p>"
+  "src": "6b9ed1efab6e",
+  "en": "<p>The API should not expose “send <code>criado_em</code> and <code>id</code>”: the format gets locked into the contract and the client starts fabricating cursors. Encode the position in an opaque token (base64 of a JSON object, optionally signed with HMAC to prevent tampering) and return it as <code>next_cursor</code>. The database can even generate and read the token:</p>"
  },
  "c30-7/7:title": {
   "src": "af60ecf7dc2e",
@@ -1053,8 +1053,8 @@
   "en": "The equality column comes first in the index; then the sort columns."
  },
  "c30-7/10/x0:html": {
-  "src": "93f179f13dee",
-  "en": "<p>With <code>(autor_id, criado_em, id)</code>, an author's entries are contiguous and already sorted by the pagination key: the executor positions itself at the cursor's point within author 7 and reads backwards. An index on just <code>(criado_em, id)</code> would also avoid the <code>Sort</code>, but would read the posts of every author and filter for 7, that is, 500 times more entries. The rule \"equality first, then the order (and the range)\" is the same as in the indexes chapter.</p>"
+  "src": "ba7b459fe265",
+  "en": "<p>With <code>(autor_id, criado_em, id)</code>, an author's entries are contiguous and already sorted by the pagination key: the executor positions itself at the cursor's point within author 7 and reads backwards. An index on just <code>(criado_em, id)</code> would also avoid the <code>Sort</code>, but would read the posts of every author and filter for 7, that is, 500 times more entries. The rule “equality first, then the order (and the range)” is the same as in the indexes chapter.</p>"
  },
  "c30-7/11:num": {
   "src": "2d52d196a987",
@@ -1189,8 +1189,8 @@
   "en": "Money in a number"
  },
  "c30-8/6/0:html": {
-  "src": "4a85ada42b8d",
-  "en": "<p>Converting <code>numeric</code> to <code>number</code> \"because it is more convenient\" is the source of cents vanishing in sums and of <code>19.99 * 100</code> giving <code>1998.9999999999998</code>. Keep money as a string or as an integer number of cents (<code>bigint</code>) in the application, do the arithmetic in the database or in a decimal library, and serialize it in the API's JSON as a string (<code>\"259.90\"</code>), which is what clients in any language can read without loss.</p>"
+  "src": "f1cd0210aca6",
+  "en": "<p>Converting <code>numeric</code> to <code>number</code> “because it is more convenient” is the source of cents vanishing in sums and of <code>19.99 * 100</code> giving <code>1998.9999999999998</code>. Keep money as a string or as an integer number of cents (<code>bigint</code>) in the application, do the arithmetic in the database or in a decimal library, and serialize it in the API's JSON as a string (<code>\"259.90\"</code>), which is what clients in any language can read without loss.</p>"
  },
  "c30-8/7:text": {
   "src": "277a77e7a802",
@@ -1378,12 +1378,12 @@
   "en": "<p>The new feature writes <code>pedidos.canal</code> (<code>'web'</code>, <code>'app'</code>, <code>'api'</code>) and the team wants the column to be <code>NOT NULL</code>. Write the sequence of deploys (migrations and code) that never breaks the version in production.</p>"
  },
  "c30-9/9:solution": {
-  "src": "9586acf69b99",
-  "en": "-- deploy 1 (migration): ADD COLUMN canal text  (nullable, no default: catalog only)\n-- deploy 1 (code): starts writing canal in every INSERT/UPDATE\n-- job: backfill the old orders in batches (canal = 'web')\n-- deploy 2 (migration): ADD CONSTRAINT pedidos_canal_not_null NOT NULL canal NOT VALID;\n--                        VALIDATE CONSTRAINT pedidos_canal_not_null (another transaction)\n--                        (optional) CHECK (canal IN ('web','app','api')) NOT VALID + VALIDATE"
+  "src": "ab29f3b4d9b1",
+  "en": "-- deploy 1 (migration): ADD COLUMN canal text  (nullable, no default: catalog only)\n-- deploy 1 (code): starts writing canal in every INSERT/UPDATE\n-- job: backfill the old orders in batches: the canal you can find out (from the logs, for example),\n--      and 'desconhecido' for the rest\n-- deploy 2 (migration): ADD CONSTRAINT pedidos_canal_not_null NOT NULL canal NOT VALID;\n--                        VALIDATE CONSTRAINT pedidos_canal_not_null (another transaction)\n--                        (optional) CHECK (canal IN ('web','app','api','desconhecido')) NOT VALID + VALIDATE"
  },
  "c30-9/9/x0:html": {
-  "src": "a9a1d2d51ccd",
-  "en": "<p>The temptation is <code>ADD COLUMN canal text NOT NULL DEFAULT 'web'</code> in a single step. It is instantaneous (a constant default) and breaks nothing, but it records every old order as <code>'web'</code>, even though some may have come from the app: wrong data that looks right. If the old value is unknown, the honest path is a nullable column, new code writing it, a backfill with what is known, and only then the constraint. The constraint before the new code would break the old version, which does not write <code>canal</code>.</p>"
+  "src": "20d341b2c73a",
+  "en": "<p>The temptation is <code>ADD COLUMN canal text NOT NULL DEFAULT 'web'</code> in a single step. It is instantaneous (a constant default) and breaks nothing, but it records every old order as <code>'web'</code>, even though some may have come from the app: wrong data that looks right. If the old value is unknown, the honest path is a nullable column, new code writing it, a backfill with what is known and a value that owns up to the rest (<code>'desconhecido'</code>, unknown), and only then the constraint. The constraint before the new code would break the old version, which does not write <code>canal</code>.</p>"
  },
  "c30-10:title": {
   "src": "3c7fd301b5d3",
@@ -1398,7 +1398,7 @@
   "en": "Going further"
  },
  "c30-10/2:html": {
-  "src": "58956eb7b03f",
-  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-prepare.html\">Documentation: PREPARE</a> (custom and generic plans) and <a href=\"https://www.postgresql.org/docs/current/protocol-flow.html\">the protocol flow</a> (Parse/Bind/Execute).</li>\n  <li><a href=\"https://www.pgbouncer.org/features.html\">PgBouncer: features by pool mode</a>, the table of what works in each mode.</li>\n  <li><a href=\"https://wiki.postgresql.org/wiki/Number_Of_Database_Connections\">PostgreSQL wiki: Number Of Database Connections</a>.</li>\n  <li><a href=\"https://node-postgres.com/features/types\">node-postgres: data types</a> and <a href=\"https://use-the-index-luke.com/no-offset\">Markus Winand: \"We need tool support for keyset pagination\"</a>.</li>\n  <li>Chris Richardson, <a href=\"https://microservices.io/patterns/data/transactional-outbox.html\">Transactional outbox</a>.</li>\n</ul>"
+  "src": "cbc5c82d8ce0",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-prepare.html\">Documentation: PREPARE</a> (custom and generic plans) and <a href=\"https://www.postgresql.org/docs/current/protocol-flow.html\">the protocol flow</a> (Parse/Bind/Execute).</li>\n  <li><a href=\"https://www.pgbouncer.org/features.html\">PgBouncer: features by pool mode</a>, the table of what works in each mode.</li>\n  <li><a href=\"https://wiki.postgresql.org/wiki/Number_Of_Database_Connections\">PostgreSQL wiki: Number Of Database Connections</a>.</li>\n  <li><a href=\"https://node-postgres.com/features/types\">node-postgres: data types</a> and <a href=\"https://use-the-index-luke.com/no-offset\">Markus Winand: “We need tool support for keyset pagination”</a>.</li>\n  <li>Chris Richardson, <a href=\"https://microservices.io/patterns/data/transactional-outbox.html\">Transactional outbox</a>.</li>\n</ul>"
  }
 }

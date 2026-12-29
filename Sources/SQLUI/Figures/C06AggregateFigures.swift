@@ -68,14 +68,15 @@ private struct AggregateStateFigure: View {
                     .foregroundStyle(value == "NULL" ? RowInk.null : Theme.text)
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
-                FigureNote(caption(function, step: step, effect: effect, final: final))
+                FigureNote(caption(sketch, function, step: step, effect: effect, final: final))
             }
         }
         .opacity(effect == .skipped || step > 0 && !final && !arriving ? 0.55 : 1)
         .accessibilityElement(children: .combine)
     }
 
-    private func caption(_ function: AggregateSketch.Function, step: Int, effect: AggregateSketch.Effect?, final: Bool) -> String {
+    private func caption(_ sketch: AggregateSketch, _ function: AggregateSketch.Function, step: Int, effect: AggregateSketch.Effect?, final: Bool) -> String {
+        if final, function == .avg, sketch.input == .none { return lang.t("count 0: gives NULL", "contagem 0: dá NULL") }
         if final { return function == .avg ? lang.t("sum / count", "soma / contagem") : lang.t("the state itself", "o próprio estado") }
         if step == 0 { return lang.t("initial state", "estado inicial") }
         return switch effect {
@@ -90,7 +91,7 @@ private struct AggregateStateFigure: View {
         if step == 0 { return lang.t("Before any row, each aggregate has a box with its **initial state**. `avg` keeps two numbers: the count and the sum.", "Antes de qualquer linha, cada agregado tem uma caixa com o **estado inicial**. O `avg` guarda dois números: a contagem e a soma.") }
         if step == sketch.rows.count + 1 {
             return sketch.input == .none
-                ? lang.t("No row arrived, so the result is the initial state itself: **0 for `count`, `NULL` for the others**.", "Nenhuma linha chegou, e o resultado é o próprio estado inicial: **0 no `count`, `NULL` nos outros**.")
+                ? lang.t("No row arrived, and no box changed: **0 for `count`, `NULL` for the others**. In `avg`, the final function finds a count of 0 and returns `NULL` instead of dividing by zero.", "Nenhuma linha chegou, e nenhuma caixa mudou: **0 no `count`, `NULL` nos outros**. No `avg`, a função final vê a contagem em 0 e devolve `NULL`, em vez de dividir por zero.")
                 : lang.t("The final function turns the state into the result. Only `avg` has something to compute; the others return what is in the box.", "A função final transforma o estado em resultado. Só o `avg` tem uma conta a fazer; os outros devolvem o que está na caixa.")
         }
         let value = sketch.rows[step - 1]
@@ -381,6 +382,10 @@ struct HashOrSortedFigure: View {
         guard let row = now.row else {
             if !now.waiting.isEmpty {
                 return lang.t("The two boxes are finished and go to the result. The memory is free for **the rows that were waiting**.", "As duas caixas estão prontas e vão para o resultado. A memória fica livre para **as linhas que esperavam**.")
+            }
+            if tight && !sorted {
+                return lang.t("End of the second pass: the last box becomes a row too. The table needed three groups and **never had more than two boxes open**, at the cost of writing rows to disk and reading them back.",
+                              "Fim da segunda passada: a última caixa também vira linha. Eram três grupos, e **nunca houve mais de duas caixas abertas**, ao custo de gravar linhas no disco e lê-las de volta.")
             }
             return sorted
                 ? lang.t("End of the input: the last box closes. There was **never more than one open**, whatever the number of groups.", "Fim da entrada: a última caixa se fecha. **Nunca houve mais de uma aberta**, seja qual for o número de grupos.")

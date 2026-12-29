@@ -99,4 +99,9 @@ export const edits = [
     find: `é um erro conhecido de quem usa pools que preparam statements`,
     replace: `é o erro que o <a href="#c21-10">capítulo 21</a> provocou, e em produção ele aparece em pools que preparam statements`,
   },
+  // decodifica_tupla: para o servidor, qualquer byte diferente de zero é true
+  {
+    find: `(get_byte(chunk, 0) = 1)::text`,
+    replace: `(get_byte(chunk, 0) <> 0)::text`,
+  },
 ];

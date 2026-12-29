@@ -1398,12 +1398,12 @@
   "en": "<p>A table <code>reservas(sala_id, inicio, fim)</code> receives concurrent inserts in <code>READ COMMITTED</code>. The application runs <code>SELECT count(*) FROM reservas WHERE sala_id = $1 AND inicio &lt; $fim AND fim &gt; $inicio</code> and inserts if it returns zero. Explain why <code>SELECT … FOR UPDATE</code> doesn't solve it, and propose two solutions that do.</p>"
  },
  "c18-7/27:solution": {
-  "src": "0460dfaaa56a",
-  "en": "-- 1) Exclusion constraint (the best):\nALTER TABLE reservas ADD COLUMN periodo tstzrange GENERATED ALWAYS AS (tstzrange(inicio, fim)) STORED;\nCREATE EXTENSION IF NOT EXISTS btree_gist;\nALTER TABLE reservas ADD CONSTRAINT sem_sobreposicao EXCLUDE USING gist (sala_id WITH =, periodo WITH &&);\n-- 2) Materialize the conflict in a parent row:\n--    BEGIN; SELECT 1 FROM salas WHERE id = $1 FOR UPDATE; SELECT count(*) ...; INSERT ...; COMMIT;\n--    (or pg_advisory_xact_lock($1) in place of FOR UPDATE)"
+  "src": "72619998f8a3",
+  "en": "CREATE TABLE reservas (sala_id int NOT NULL, inicio timestamptz NOT NULL, fim timestamptz NOT NULL, CHECK (fim > inicio));\n-- 1) Exclusion constraint (the best):\nALTER TABLE reservas ADD COLUMN periodo tstzrange GENERATED ALWAYS AS (tstzrange(inicio, fim)) STORED;\nCREATE EXTENSION IF NOT EXISTS btree_gist;\nALTER TABLE reservas ADD CONSTRAINT sem_sobreposicao EXCLUDE USING gist (sala_id WITH =, periodo WITH &&);\n-- 2) Materialize the conflict in a parent row:\n--    BEGIN; SELECT 1 FROM salas WHERE id = $1 FOR UPDATE; SELECT count(*) ...; INSERT ...; COMMIT;\n--    (or pg_advisory_xact_lock($1) in place of FOR UPDATE)"
  },
  "c18-7/27/x0:html": {
-  "src": "d4acebc0015e",
-  "en": "<p>The conflict is about a row that doesn't exist yet: when the two transactions run the <code>SELECT</code>, there is no overlapping booking to lock, so <code>FOR UPDATE</code> locks zero rows and both insert. The <code>EXCLUDE</code> constraint solves it in the index, which makes the concurrent inserts conflict (the second waits for the first and fails with <code>23P01</code>). The parent row (or advisory lock) serializes all bookings for the same room; it is simpler to understand, but it also serializes bookings that don't overlap. A third option is to run these transactions in <code>SERIALIZABLE</code>, with retry.</p>"
+  "src": "afb3bb2a16f3",
+  "en": "<p>With <code>count(*)</code>, PostgreSQL rejects <code>FOR UPDATE</code>: the result of an aggregate doesn't point back to the table's rows, so there is nothing to lock. Switching the query to <code>SELECT sala_id … FOR UPDATE</code> and counting in the application doesn't solve it either. The conflict is about a row that doesn't exist yet: when the two transactions run the <code>SELECT</code>, there is no overlapping booking, so <code>FOR UPDATE</code> locks zero rows and both insert. The <code>EXCLUDE</code> constraint solves it in the index, which makes the concurrent inserts conflict (the second waits for the first and fails with <code>23P01</code>). The parent row (or advisory lock) serializes all bookings for the same room; it is simpler to understand, but it also serializes bookings that don't overlap. A third option is to run these transactions in <code>SERIALIZABLE</code>, with retry.</p>"
  },
  "c18-7/28:label": {
   "src": "50c498779dda",

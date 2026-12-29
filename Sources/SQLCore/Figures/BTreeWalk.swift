@@ -34,7 +34,7 @@ public struct BTreeWalk: Sendable {
         /// A página interna (0 ou 1) e a folha (0 a 546) do caminho.
         public var inner: Int
         public var leaf: Int
-        /// As chaves aproveitadas na folha, e as páginas da tabela lidas até aqui, na ordem.
+        /// As chaves aproveitadas na folha (nenhuma, se o id não existe), e as páginas da tabela lidas até aqui, na ordem.
         public var matches: ClosedRange<Int>?
         public var heap: [Int] = []
         public var descents = 0
@@ -51,7 +51,8 @@ public struct BTreeWalk: Sendable {
     public static let inners = [3, 289]
     public static let firstInnerLeaves = 284
 
-    public static func leaf(of id: Int) -> Int { (id - 1) / keysPerLeaf }
+    /// A folha onde o id está ou, se não existe, onde estaria: a primeira ou a última.
+    public static func leaf(of id: Int) -> Int { (min(max(id, 1), EventosTable.rows) - 1) / keysPerLeaf }
     public static func inner(of leaf: Int) -> Int { leaf < firstInnerLeaves ? 0 : 1 }
     /// A menor chave de uma folha: é ela que o pai guarda como separadora.
     public static func firstKey(_ leaf: Int) -> Int { leaf * keysPerLeaf + 1 }
@@ -88,6 +89,10 @@ public struct BTreeWalk: Sendable {
             var last = index
             while last + 1 < wanted.count, Self.leaf(of: wanted[last + 1].lowerBound) == now.leaf { last += 1 }
             let end = wanted[last].upperBound
+            guard (1...EventosTable.rows).contains(start) else {
+                enter(.leaf)
+                break
+            }
             var from = start
             while true {
                 now.matches = from...min(end, Self.keys(now.leaf).upperBound)

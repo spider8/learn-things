@@ -207,5 +207,98 @@
   "accepts": [
    "INSERT INTO sm_pedidos VALUES (6, 'pago'); UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2; WITH c AS (UPDATE sm_pedidos SET status = 'cancelado' WHERE id IN (2, 6) AND status = 'pago' RETURNING id) SELECT p.id, c.id IS NOT NULL AS cancelou FROM sm_pedidos p LEFT JOIN c ON c.id = p.id WHERE p.id IN (2, 6);"
   ]
+ },
+ "c12-e4": {
+  "cases": [
+   {
+    "pt": "com uma categoria nova dentro de Móveis, só em cat_path",
+    "en": "with a new category inside Móveis, only in cat_path",
+    "setup": "INSERT INTO cat_path VALUES (99, 'Sofás', '7.9.99');"
+   }
+  ],
+  "rejects": [
+   "SELECT id, nome FROM categorias WHERE pai_id IN (7,9) OR id IN (SELECT id FROM categorias WHERE pai_id=7);"
+  ]
+ },
+ "c12-e9": {
+  "cases": [
+   {
+    "pt": "com uma categoria nova abaixo de Escritório, só em cat_closure",
+    "en": "with a new category below Escritório, only in cat_closure",
+    "setup": "INSERT INTO cat_closure VALUES (99, 99, 0), (10, 99, 1), (9, 99, 2), (7, 99, 3);"
+   }
+  ],
+  "rejects": [
+   "WITH RECURSIVE t AS (SELECT id a, id, 0 p FROM categorias UNION ALL SELECT t.a, c.id, p+1 FROM t JOIN categorias c ON c.pai_id=t.id) SELECT a, count(*)-1, max(p) FROM t GROUP BY a;"
+  ]
+ },
+ "c12-e14": {
+  "cases": [
+   {
+    "pt": "com o produto 2 passando a 64 GB em eav_produto",
+    "en": "with product 2 going up to 64 GB in eav_produto",
+    "setup": "UPDATE eav_produto SET valor = '64' WHERE produto_id = 2 AND atributo = 'ram_gb';"
+   }
+  ],
+  "rejects": [
+   "SELECT id, (atributos->>'ram_gb')::int FROM produtos WHERE (atributos->>'ram_gb')::int >= 16;"
+  ]
+ },
+ "c12-e12": {
+  "set": {
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE regra text;\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN integrity_constraint_violation THEN\n    GET STACKED DIAGNOSTICS regra = CONSTRAINT_NAME;\n    RETURN 'recusado por ' || regra;\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO comentarios_arco (id, texto, produto_id, pedido_id, avaliacao_id) VALUES ' || linha) AS resultado\nFROM (VALUES\n  (1, 'só o produto', '(9001, ''x'', 1, NULL, NULL)'),\n  (2, 'só o pedido', '(9001, ''x'', NULL, 10, NULL)'),\n  (3, 'só a avaliação', '(9001, ''x'', NULL, NULL, 1)'),\n  (4, 'nenhum alvo', '(9001, ''x'', NULL, NULL, NULL)'),\n  (5, 'produto e pedido', '(9001, ''x'', 1, 10, NULL)'),\n  (6, 'produto e avaliação', '(9001, ''x'', 1, NULL, 1)'),\n  (7, 'pedido e avaliação', '(9001, ''x'', NULL, 10, 1)'),\n  (8, 'os três alvos', '(9001, ''x'', 1, 10, 1)')\n) AS t(ordem, caso, linha)\nUNION ALL\nSELECT 'FK de avaliacao_id', string_agg(c.confrelid::regclass::text, ', ')\nFROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)\nWHERE c.conrelid = 'comentarios_arco'::regclass AND c.contype = 'f' AND a.attname = 'avaliacao_id';"
+  },
+  "rejects": [
+   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK (num_nonnulls(produto_id, pedido_id, avaliacao_id) >= 1);",
+   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK (num_nonnulls(produto_id, pedido_id, avaliacao_id) <= 1);",
+   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int, DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK (num_nonnulls(produto_id, pedido_id, avaliacao_id) = 1);",
+   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id);",
+   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo;",
+   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), ADD CONSTRAINT um_alvo_novo CHECK (num_nonnulls(produto_id, pedido_id, avaliacao_id) = 1), DROP CONSTRAINT um_alvo;",
+   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK ((produto_id IS NOT NULL) <> (pedido_id IS NOT NULL) OR avaliacao_id IS NOT NULL);"
+  ],
+  "accepts": [
+   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK (num_nonnulls(avaliacao_id,produto_id,pedido_id)=1);",
+   "ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int REFERENCES avaliacoes (id), DROP CONSTRAINT um_alvo, ADD CONSTRAINT um_alvo CHECK ((produto_id IS NOT NULL)::int+(pedido_id IS NOT NULL)::int+(avaliacao_id IS NOT NULL)::int=1);",
+   "ALTER TABLE comentarios_arco DROP CONSTRAINT um_alvo; ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int; ALTER TABLE comentarios_arco ADD CONSTRAINT fk_avaliacao FOREIGN KEY (avaliacao_id) REFERENCES avaliacoes, ADD CONSTRAINT um_alvo CHECK (num_nulls(produto_id, pedido_id, avaliacao_id) = 2);"
+  ]
+ },
+ "c12-e24": {
+  "set": {
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO mt_itens (tenant_id, pedido_id, produto, quantidade) ' || linhas) AS resultado\nFROM (VALUES\n  (1, 'item de um pedido do tenant', 'SELECT tenant_id, id, ''x'', 1 FROM mt_pedidos LIMIT 1'),\n  (2, 'pedido que o tenant não tem', 'SELECT tenant_id, (SELECT max(id) + 1 FROM mt_pedidos), ''x'', 1 FROM mt_pedidos LIMIT 1'),\n  (3, 'quantidade 0', 'SELECT tenant_id, id, ''x'', 0 FROM mt_pedidos LIMIT 1'),\n  (4, 'quantidade negativa', 'SELECT tenant_id, id, ''x'', -1 FROM mt_pedidos LIMIT 1'),\n  (5, 'quantidade NULL', 'SELECT tenant_id, id, ''x'', NULL FROM mt_pedidos LIMIT 1'),\n  (6, 'o mesmo produto duas vezes no pedido', 'SELECT tenant_id, id, ''x'', 1 FROM (SELECT * FROM mt_pedidos LIMIT 1) p, generate_series(1, 2)'),\n  (7, 'dois produtos no mesmo pedido', 'SELECT tenant_id, id, ''x'' || n, 1 FROM (SELECT * FROM mt_pedidos LIMIT 1) p, generate_series(1, 2) n')\n) AS t(ordem, caso, linhas)\nUNION ALL\nSELECT 'colunas da chave primária', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'mt_itens'::regclass AND i.indisprimary;"
+  },
+  "rejects": [
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade >= 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade <> 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto));",
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL REFERENCES tenants, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto));",
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));"
+  ],
+  "accepts": [
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade >= 1), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (0 < quantidade), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id));",
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (pedido_id, tenant_id) REFERENCES mt_pedidos (id, tenant_id));",
+   "CREATE TABLE mt_itens (tenant_id int NOT NULL, pedido_id int NOT NULL, produto text NOT NULL, quantidade int NOT NULL CHECK (quantidade > 0), PRIMARY KEY (tenant_id, pedido_id, produto), FOREIGN KEY (tenant_id, pedido_id) REFERENCES mt_pedidos (tenant_id, id) ON DELETE CASCADE);"
+  ]
+ },
+ "c12-e34": {
+  "cases": [
+   {
+    "pt": "procurando o trigger pelo nome",
+    "en": "looking the trigger up by name",
+    "verify": "SELECT count(*) = 1 AS com_o_nome FROM pg_trigger WHERE tgrelid = 'lista_desejos'::regclass AND tgname = 'audita_desejos';",
+    "says": [
+     {
+      "column": "com_o_nome",
+      "pt": "A auditoria funciona, mas nenhum trigger de lista_desejos se chama audita_desejos.",
+      "en": "The auditing works, but no trigger on lista_desejos is called audita_desejos."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "CREATE TRIGGER auditoria_da_lista AFTER INSERT OR UPDATE OR DELETE ON lista_desejos FOR EACH ROW EXECUTE FUNCTION audita();"
+  ]
  }
 }

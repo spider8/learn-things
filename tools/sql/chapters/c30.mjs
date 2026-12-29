@@ -92,4 +92,20 @@ ${drawing('pool-queue', 'O que ocupa o pool', 'A conexão fica presa pelo tempo 
     find: `A paginação por chave (<em>keyset</em>, ou <em>seek</em>) resolve`,
     replace: `A paginação por chave (<em>keyset</em>, medida no <a href="#c16-5">capítulo 16</a>) resolve`,
   },
+  // c30-e14: a solução preenchia o passado com 'web', o dado errado que a explicação critica
+  {
+    find: `-- job: backfill em lotes dos pedidos antigos (canal = 'web')`,
+    replace: `-- job: backfill em lotes dos pedidos antigos: o canal que dá para saber (pelos logs, por exemplo),
+--      e 'desconhecido' no resto`,
+  },
+  // c30-e14: o CHECK aceita o valor do backfill
+  {
+    find: `(opcional) CHECK (canal IN ('web','app','api')) NOT VALID + VALIDATE`,
+    replace: `(opcional) CHECK (canal IN ('web','app','api','desconhecido')) NOT VALID + VALIDATE`,
+  },
+  // c30-e14: a explicação diz o que fazer com o resto
+  {
+    find: `código novo gravando, backfill com o que se sabe, e só então a constraint.`,
+    replace: `código novo gravando, backfill com o que se sabe e um valor que confesse o resto (<code>'desconhecido'</code>), e só então a constraint.`,
+  },
 ];

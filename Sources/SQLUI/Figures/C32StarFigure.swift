@@ -90,8 +90,8 @@ struct StarFigure: View {
         }
     }
     private static func notes(_ lang: AppLanguage) -> [String] {
-        [lang.t("Each thread lit is one `JOIN`, and the shape of the query never changes. `count(*)` counts **items**: 573 in all. Order 171 alone has four rows.",
-                "Cada fio aceso é um `JOIN`, e a forma da consulta nunca muda. `count(*)` conta **itens**: 573 ao todo. Só o pedido 171 tem quatro linhas."),
+        [lang.t("Each thread lit is one `JOIN`, and the shape of the query never changes. `count(*)` counts **items**: 573 in all. Order 171 is already four of them.",
+                "Cada fio aceso é um `JOIN`, e a forma da consulta nunca muda. `count(*)` conta **itens**: 573 ao todo. Sozinho, o pedido 171 já vale quatro linhas."),
          lang.t("The 573 rows are only **230 orders**. To count orders in a fact whose grain is the item, you have to ask for the distinct ones.",
                 "As 573 linhas são só **230 pedidos**. Para contar pedidos num fato em que a linha é o item, é preciso pedir os distintos."),
          lang.t("Adding up the four categories gives **484**, and there are only 230 orders. Order 171 bought in three categories and counts in all three.",

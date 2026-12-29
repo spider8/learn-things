@@ -177,5 +177,29 @@
   "rejects": [
    "SELECT (SELECT id FROM public.produtos) AS id;"
   ]
+ },
+ "c03-e6": {
+  "cases": [
+   {
+    "pt": "com pagamentos à meia-noite de 3 e de 8 de fevereiro",
+    "en": "with payments at midnight on February 3 and February 8",
+    "setup": "INSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em) VALUES\n  (2001, 1, 'pix', 250.00, '2025-02-03 00:00-03'),\n  (2002, 1, 'pix', 90.00, '2025-02-08 00:00-03');"
+   }
+  ],
+  "rejects": [
+   "SELECT d::date AS dia, COALESCE(sum(pg.valor), 0) AS receita\nFROM generate_series(date '2025-02-01', date '2025-02-07', interval '1 day') AS d\nLEFT JOIN pagamentos pg ON pg.pago_em > d AND pg.pago_em < d + interval '1 day'\nGROUP BY d\nORDER BY d;"
+  ]
+ },
+ "c03-e22": {
+  "cases": [
+   {
+    "pt": "conferindo o que ficou em itens_pedido e o que foi para pedido_arquivo",
+    "en": "checking what stayed in itens_pedido and what went to pedido_arquivo",
+    "verify": "SELECT (SELECT count(*) FROM itens_pedido) AS itens, (SELECT count(*) FROM pedidos) AS pedidos,\n       (SELECT count(*) FROM pedido_arquivo WHERE status = 'cancelado') AS cancelados_arquivados,\n       (SELECT count(cupom) FROM pedido_arquivo) AS cupons_arquivados;"
+   }
+  ],
+  "rejects": [
+   "WITH p AS (\n  DELETE FROM pedidos WHERE status = 'cancelado' RETURNING *\n),\ni AS (\n  DELETE FROM itens_pedido WHERE true\n),\npg AS (\n  DELETE FROM pagamentos WHERE pedido_id IN (SELECT id FROM p) RETURNING pedido_id\n)\nINSERT INTO pedido_arquivo (id, cliente_id, criado_em, status, cupom)\nSELECT id, cliente_id, criado_em, status, cupom FROM p;"
+  ]
  }
 }

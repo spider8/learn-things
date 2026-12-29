@@ -20,6 +20,20 @@ import Testing
         #expect(Set(ids).count == ids.count)
     }
 
+    /// A janela mínima com a barra e o painel abertos deixa 460 pt para o capítulo. Tirando as margens da página e as
+    /// do cartão, sobram 348 pt no tamanho normal, que é até onde a letra de uma figura encolhe para caber.
+    @Test(arguments: AppLanguage.allCases)
+    func everyDrawingFitsTheSmallestWindow(_ language: AppLanguage) throws {
+        let room: CGFloat = 348
+        for id in SQLFigures.all.ids {
+            for step in [0, 2, 99] {
+                let view = try #require(SQLFigures.all.draw(id)).environment(\.appLanguage, language).environment(\.figureStep, step)
+                let width = NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: room, height: 100_000)).width
+                #expect(width <= room + 0.5, "\(id), passo \(step): pede \(width) pt")
+            }
+        }
+    }
+
     /// Com `FIGURES=<pasta>`, grava as fotos. `ONLY=<ids>` escolhe os desenhos, e `STEPS=<n,n>`, os passos.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["FIGURES"] != nil))
     func photographDrawings() async throws {

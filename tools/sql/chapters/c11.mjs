@@ -177,4 +177,8 @@ SELECT (SELECT count(*) FROM professores) AS professores,
     find: `<code>GENERATED ALWAYS AS (expr)</code>. No PostgreSQL 18 há dois sabores. <code>VIRTUAL</code> (o padrão a partir do 18) calcula na leitura e não ocupa espaço. <code>STORED</code> calcula na escrita e grava no disco, e é o único que pode ser indexado.`,
     replace: `<code>GENERATED ALWAYS AS (expr)</code>, nos dois sabores do <a href="#c10-10">capítulo 10</a>. <code>VIRTUAL</code> calcula na leitura; <code>STORED</code> grava no disco, e é o único que pode ser indexado.`,
   },
+  {
+    find: `SELECT 'depois do refresh', * FROM vendas_por_categoria`,
+    replace: `SELECT 'depois do refresh' AS momento, * FROM vendas_por_categoria`,
+  },
 ];

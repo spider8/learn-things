@@ -60,14 +60,56 @@
     "pt": "com pedidos de 2024 e de 2026",
     "en": "with orders from 2024 and 2026",
     "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2024-12-15 10:00-03', 'entregue'), (2002, 1, '2026-01-15 10:00-03', 'pendente');"
+   },
+   {
+    "pt": "com pedidos à meia-noite de 1º de janeiro de 2025 e de 2026",
+    "en": "with orders at midnight on January 1, 2025 and 2026",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2025-01-01 00:00-03', 'entregue'),\n  (2002, 1, '2026-01-01 00:00-03', 'pendente');"
    }
   ],
   "rejects": [
    "SELECT date_trunc('month', criado_em)::date AS mes,\n       count(*) FILTER (WHERE cupom IS NOT NULL) AS com_cupom,\n       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nGROUP BY 1;",
-   "SELECT date_trunc('month', criado_em)::date AS mes,\n       count(*) FILTER (WHERE cupom IS NOT NULL) AS com_cupom,\n       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nWHERE criado_em >= '2025-01-01'\nGROUP BY 1;"
+   "SELECT date_trunc('month', criado_em)::date AS mes,\n       count(*) FILTER (WHERE cupom IS NOT NULL) AS com_cupom,\n       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nWHERE criado_em >= '2025-01-01'\nGROUP BY 1;",
+   "SELECT date_trunc('month', criado_em)::date AS mes,\n       count(*) FILTER (WHERE cupom IS NOT NULL) AS com_cupom,\n       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nWHERE criado_em > '2025-01-01' AND criado_em < '2026-01-01'\nGROUP BY 1;"
   ],
   "accepts": [
    "SELECT date_trunc('month', criado_em)::date AS mes,\n       count(*) FILTER (WHERE cupom IS NOT NULL) AS com_cupom,\n       count(*) FILTER (WHERE cupom IS NULL)     AS sem_cupom\nFROM pedidos\nWHERE extract(year FROM criado_em) = 2025\nGROUP BY 1;"
+  ]
+ },
+ "c06-e2": {
+  "cases": [
+   {
+    "pt": "com pagamentos em dezembro de 2025, em janeiro e à meia-noite de 1º de fevereiro de 2026",
+    "en": "with payments in December 2025, in January and at midnight on February 1, 2026",
+    "setup": "INSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em) VALUES\n  (2001, 240, 'pix', 80.00, '2025-12-31 23:00-03'),\n  (2002, 240, 'pix', 250.00, '2026-01-01 00:00-03'),\n  (2003, 240, 'pix', 90.00, '2026-02-01 00:00-03');"
+   }
+  ],
+  "rejects": [
+   "SELECT COALESCE(sum(valor), 0) AS receita\nFROM pagamentos\nWHERE pago_em > '2026-01-01' AND pago_em < '2026-02-01';"
+  ]
+ },
+ "c06-e19": {
+  "cases": [
+   {
+    "pt": "com um departamento de exatamente duas pessoas",
+    "en": "with a department of exactly two people",
+    "setup": "UPDATE funcionarios SET departamento = 'Diretoria' WHERE id = 2;"
+   }
+  ],
+  "rejects": [
+   "SELECT departamento, count(*) AS pessoas,\n       round(avg(salario), 2) AS media,\n       round(stddev_samp(salario), 2) AS desvio\nFROM funcionarios\nGROUP BY departamento\nHAVING count(*) > 2;"
+  ]
+ },
+ "c06-e27": {
+  "cases": [
+   {
+    "pt": "com pagamentos à meia-noite de 1º de julho de 2025 e de 1º de janeiro de 2026",
+    "en": "with payments at midnight on July 1, 2025 and January 1, 2026",
+    "setup": "INSERT INTO pagamentos (id, pedido_id, metodo, valor, pago_em) VALUES\n  (2001, 1, 'pix', 250.00, '2025-07-01 00:00-03'),\n  (2002, 1, 'pix', 90.00, '2026-01-01 00:00-03');"
+   }
+  ],
+  "rejects": [
+   "SELECT date_trunc('month', pago_em)::date AS mes,\n       CASE WHEN GROUPING(metodo) = 1 THEN 'total do mês' ELSE metodo END AS metodo,\n       sum(valor) AS receita\nFROM pagamentos\nWHERE pago_em > '2025-07-01' AND pago_em < '2026-01-01'\nGROUP BY GROUPING SETS ((date_trunc('month', pago_em)::date, metodo), (date_trunc('month', pago_em)::date))\nORDER BY 1, GROUPING(pagamentos.metodo), pagamentos.metodo;"
   ]
  }
 }

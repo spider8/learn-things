@@ -1533,8 +1533,8 @@
   "en": "Parent with children"
  },
  "c01-9/11:html": {
-  "src": "51adf4977e61",
-  "en": "<p>The second error's message says which table still references the product. Notice that product 22, which was never sold, can be deleted without trouble (change the id and run it: the example runs in a rolled-back transaction).</p>"
+  "src": "02e604509069",
+  "en": "<p>The second error's message says which table still references the product. Change the id to 22, a product that was never sold, and run it again: it won't go either. This time what holds it is <code>eav_produto</code>, a table from chapter 12 of this course that points at the store's products. The <code>DELETE</code> only goes through when no FK, from any table in any schema, points at the row.</p>"
  },
  "c01-9/12:text": {
   "src": "e706b4992351",
@@ -1593,8 +1593,8 @@
   "en": "She has orders and reviews, and she referred other customers."
  },
  "c01-9/19/x0:html": {
-  "src": "0640740ed032",
-  "en": "<p>Three FKs protect customer 1: <code>pedidos.cliente_id</code>, <code>avaliacoes.cliente_id</code> and the self-reference <code>clientes.indicado_por</code>. The error reports the first violation found. To really delete her, the application would have to decide what to do with the history (cascading deletes are rarely acceptable for orders; the usual approach is to deactivate the customer, or to anonymize the personal data to comply with the LGPD without losing the integrity of the orders).</p>"
+  "src": "1c7a2181f98c",
+  "en": "<p>Three FKs protect customer 1: <code>pedidos.cliente_id</code>, <code>avaliacoes.cliente_id</code> and the self-reference <code>clientes.indicado_por</code>. The error reports the first violation found. (Outside the store there is one more: <code>lista_desejos</code>, from chapter 12, also points at customers, and it is what holds customer 30, who has no orders.) To really delete her, the application would have to decide what to do with the history (cascading deletes are rarely acceptable for orders; the usual approach is to deactivate the customer, or to anonymize the personal data to comply with the LGPD without losing the integrity of the orders).</p>"
  },
  "c01-9/20:num": {
   "src": "25266529ac63",

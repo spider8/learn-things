@@ -83,10 +83,16 @@
     "pt": "com um item de total exatamente 9000",
     "en": "with an item whose total is exactly 9000",
     "setup": "UPDATE itens_pedido SET quantidade = 2, preco_unitario = 4500 WHERE pedido_id = 15 AND produto_id = 3;"
+   },
+   {
+    "pt": "com um item de três unidades que passa de 9000 só no total",
+    "en": "with a three-unit item that only passes 9000 in total",
+    "setup": "UPDATE itens_pedido SET quantidade = 3, preco_unitario = 4500 WHERE pedido_id = 15 AND produto_id = 3;"
    }
   ],
   "rejects": [
-   "SELECT pedido_id, produto_id, total_item FROM (SELECT pedido_id, produto_id, quantidade * preco_unitario AS total_item FROM itens_pedido) t WHERE total_item >= 9000;"
+   "SELECT pedido_id, produto_id, total_item FROM (SELECT pedido_id, produto_id, quantidade * preco_unitario AS total_item FROM itens_pedido) t WHERE total_item >= 9000;",
+   "SELECT pedido_id, produto_id, total_item\nFROM (\n  SELECT pedido_id, produto_id, preco_unitario AS total_item\n  FROM itens_pedido\n) t\nWHERE total_item > 9000;"
   ],
   "accepts": [
    "SELECT i.pedido_id, i.produto_id, t.total_item FROM itens_pedido i CROSS JOIN LATERAL (SELECT i.quantidade * i.preco_unitario AS total_item) t WHERE t.total_item > 9000 ORDER BY t.total_item DESC;"
@@ -117,6 +123,72 @@
   "accepts": [
    "SELECT row_number() OVER (ORDER BY uf) AS n, uf FROM clientes WHERE uf IS NOT NULL GROUP BY uf ORDER BY n;",
    "SELECT DISTINCT dense_rank() OVER (ORDER BY uf) AS n, uf FROM clientes WHERE uf IS NOT NULL ORDER BY n;"
+  ]
+ },
+ "c04-e2": {
+  "cases": [
+   {
+    "pt": "com pedidos à meia-noite de 1º de dezembro de 2025 e de 1º de janeiro de 2026",
+    "en": "with orders at midnight on December 1, 2025 and January 1, 2026",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2025-12-01 00:00-03', 'entregue'),\n  (2002, 2, '2026-01-01 00:00-03', 'pendente');"
+   },
+   {
+    "pt": "com um pedido em dezembro de 2024",
+    "en": "with an order in December 2024",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2024-12-15 10:00-03', 'entregue');"
+   }
+  ],
+  "rejects": [
+   "SELECT c.nome, count(p.id) AS pedidos_dezembro\nFROM clientes c\nLEFT JOIN pedidos p\n       ON p.cliente_id = c.id\n      AND p.criado_em > '2025-12-01'\n      AND p.criado_em <  '2026-01-01'\nGROUP BY c.id, c.nome;",
+   "SELECT c.nome, count(p.id) AS pedidos_dezembro FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND extract(month FROM p.criado_em) = 12 GROUP BY c.id, c.nome;"
+  ]
+ },
+ "c04-e6": {
+  "cases": [
+   {
+    "pt": "com um departamento cuja soma é exatamente 100.000",
+    "en": "with a department whose sum is exactly 100,000",
+    "setup": "UPDATE funcionarios SET salario = 100000 WHERE departamento = 'Diretoria';"
+   }
+  ],
+  "rejects": [
+   "SELECT departamento, sum(salario) AS folha, count(*) AS pessoas\nFROM funcionarios\nWHERE admitido_em < '2023-01-01'\nGROUP BY departamento\nHAVING sum(salario) >= 100000;"
+  ]
+ },
+ "c04-e14": {
+  "cases": [
+   {
+    "pt": "com vários clientes sem UF que fizeram pedidos",
+    "en": "with several customers with no state who placed orders",
+    "setup": "UPDATE clientes SET uf = NULL WHERE id IN (3, 5, 8, 12, 19);"
+   }
+  ],
+  "rejects": [
+   "SELECT nome, uf, pedidos, round(media, 2) AS media_uf\nFROM (\n  SELECT c.nome, c.uf, count(*) AS pedidos,\n         avg(count(*)) OVER (PARTITION BY c.uf) AS media\n  FROM clientes c\n  JOIN pedidos p ON p.cliente_id = c.id\n  WHERE true\n  GROUP BY c.id, c.nome, c.uf\n) t\nWHERE pedidos > media;"
+  ]
+ },
+ "c04-e11": {
+  "cases": [
+   {
+    "pt": "com todos os produtos de mesmo nome",
+    "en": "with every product sharing the same name",
+    "setup": "UPDATE produtos SET nome = 'Edição especial';\nUPDATE produtos SET nome = 'Edição especial' WHERE id <= 16;"
+   }
+  ],
+  "rejects": [
+   "SELECT id, nome\nFROM produtos\nWHERE ativo\nORDER BY nome\nLIMIT 10 OFFSET 10;"
+  ]
+ },
+ "c04-e15": {
+  "cases": [
+   {
+    "pt": "com uma categoria que vendeu o mesmo valor em dois meses",
+    "en": "with a category that sold the same amount in two months",
+    "setup": "INSERT INTO pedidos (id, cliente_id, criado_em, status) VALUES\n  (2001, 1, '2026-02-10 10:00-03', 'entregue'),\n  (2002, 1, '2026-01-10 10:00-03', 'entregue');\nINSERT INTO itens_pedido (pedido_id, produto_id, quantidade, preco_unitario) VALUES (2001, 34, 90, 899.00), (2002, 34, 90, 899.00);"
+   }
+  ],
+  "rejects": [
+   "SELECT DISTINCT ON (pr.categoria_id)\n       pr.categoria_id,\n       date_trunc('month', p.criado_em)::date AS mes,\n       sum(i.quantidade * i.preco_unitario)   AS receita\nFROM itens_pedido i\nJOIN pedidos p   ON p.id = i.pedido_id\nJOIN produtos pr ON pr.id = i.produto_id\nWHERE p.status <> 'cancelado'\nGROUP BY pr.categoria_id, date_trunc('month', p.criado_em)::date\nORDER BY pr.categoria_id, receita DESC;"
   ]
  }
 }

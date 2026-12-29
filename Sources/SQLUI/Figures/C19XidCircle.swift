@@ -16,7 +16,7 @@ struct XidCircleFigure: View {
     private static let half = turn / 2
     private static let stop = half - 3
     private static let marks: [(at: Double, tint: Color)] = [(200, Theme.warn), (1600, Theme.fail), (stop, Theme.fail)]
-    private static let side: CGFloat = 230
+    private static let side: CGFloat = 242
 
     private var current: Double { lets ? age : min(age, Self.stop) }
     private var lost: Bool { !frozen && current > Self.half }
@@ -26,7 +26,7 @@ struct XidCircleFigure: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 26) {
                     circle
-                    readings.frame(width: 280 * scale.figureScale)
+                    readings.frame(width: 268 * scale.figureScale)
                 }
                 VStack(spacing: 14) {
                     circle
@@ -41,8 +41,7 @@ struct XidCircleFigure: View {
                         .labelsHidden()
                         .figureControls()
                         .frame(maxWidth: 260)
-                        .accessibilityLabel(lang.t("Age of the row", "Idade da linha"))
-                        .accessibilityValue(millions(current))
+                        .spoken(lang.t("Age of the row", "Idade da linha"), millions(current)) { age = min(max(age + ($0 ? 50 : -50), 0), lets ? 2600 : 2150) }
                 }
                 FlowLayout(spacing: 14) {
                     FigureCheck(lang.t("`VACUUM FREEZE` on the row", "`VACUUM FREEZE` na linha"), isOn: $frozen)
@@ -60,11 +59,13 @@ struct XidCircleFigure: View {
     private func angle(_ xids: Double) -> Angle { .degrees(xids / Self.turn * 360 - 90) }
 
     private var circle: some View {
-        let s = scale.figureScale, side = Self.side * s, middle = CGPoint(x: side / 2, y: side / 2), radius = side / 2 - 30 * s
+        let s = scale.figureScale, side = Self.side * s, middle = CGPoint(x: side / 2, y: side / 2), radius = side / 2 - 38 * s
         func point(_ xids: Double, _ distance: CGFloat) -> CGPoint {
             CGPoint(x: middle.x + cos(angle(xids).radians) * distance, y: middle.y + sin(angle(xids).radians) * distance)
         }
-        let now = angle(current)
+        let now = angle(current), nowText = lang.t("now", "agora")
+        // Deitada, a palavra é mais larga que alta: a distância muda com o ângulo, para ela não encostar no anel.
+        let nowGap = 11 * s + abs(cos(now.radians)) * CGFloat(nowText.count) * 3.6 * s + abs(sin(now.radians)) * 7 * s
         return ZStack {
             // A metade de trás do xid atual é passado; a da frente, futuro.
             Path { $0.addArc(center: middle, radius: radius, startAngle: now - .degrees(180), endAngle: now, clockwise: false) }
@@ -86,7 +87,7 @@ struct XidCircleFigure: View {
             }
             .stroke(Theme.text, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
             Circle().fill(Theme.text).frame(width: 8 * s, height: 8 * s).position(middle)
-            label(lang.t("now", "agora"), Theme.text).position(point(current, radius + 20 * s))
+            label(nowText, Theme.text).position(point(current, radius + nowGap))
             row.position(frozen ? CGPoint(x: middle.x, y: middle.y - 22 * s) : point(0, radius))
         }
         .frame(width: side, height: side)

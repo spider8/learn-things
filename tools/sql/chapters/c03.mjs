@@ -48,4 +48,8 @@ export const edits = [
     find: `com um único snapshot, e`,
     replace: `com um único snapshot (<a href="#c19-2">capítulo 19</a>), e`,
   },
+  {
+    find: `a diferença decide se a linha da Úrsula aparece em branco ou some:`,
+    replace: `a linha da Úrsula sai nas três formas, e a diferença é o que a célula dela mostra: <code>NULL</code>, uma barra sozinha ou nada:`,
+  },
 ];

@@ -19,6 +19,8 @@ struct ChapterView: View {
     @State private var resume: String?
     @State private var position: ScrollPosition
     @State private var cards = ChapterCards()
+    @State private var jump = SectionJump()
+    @State private var place = PlaceKeeper()
     let chapter: Chapter
 
     init(chapter: Chapter, language: AppLanguage, places: ReadingPlaces, anchor: String?) {
@@ -42,14 +44,17 @@ struct ChapterView: View {
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         .id(ReaderRow.top)
                     ForEach(rows) { row in
-                        switch row.content {
-                        case .section(let section, let number):
-                            SectionTitle(number: number, title: section.title, anchor: section.id, color: color)
-                                .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-                        case .block(let block, let figure):
-                            BlockView(block: block, chapter: chapter, figureNumber: figure)
-                                .modifier(BlockWidth(wide: block.isWide))
+                        Group {
+                            switch row.content {
+                            case .section(let section, let number):
+                                SectionTitle(number: number, title: section.title, anchor: section.id, color: color)
+                                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                            case .block(let block, let figure):
+                                BlockView(block: block, chapter: chapter, figureNumber: figure)
+                                    .modifier(BlockWidth(wide: block.isWide))
+                            }
                         }
+                        .modifier(LandingProbe(id: row.id, jump: jump))
                     }
                     ChapterFooter(chapter: chapter)
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
@@ -70,8 +75,15 @@ struct ChapterView: View {
                 lastSeen.id = section
                 ReadingPosition.shared.update(chapter: chapter.id, section: section)
                 track(visible, in: rows)
+                place.see(visible, in: rows)
+            }
+            .onScrollGeometryChange(for: PageShape.self, of: PageShape.init) { old, new in
+                place.isLost = new.isLost
+                // Durante um salto quem manda é ele.
+                if jump.target == nil, new.isLost || old.width != new.width { place.hold { proxy.scrollTo($0, anchor: .top) } }
             }
             .environment(cards)
+            .onChange(of: jump.target) { _, target in ReadingPosition.shared.heading = target }
             .onChange(of: app.db.generation) { cards.forgetExamples() }
             .onChange(of: app.guideReview?.run.item) { old, new in
                 for id in [old, new].compactMap({ $0 }) { cards.restart(id) }
@@ -81,17 +93,18 @@ struct ChapterView: View {
                 guard nav.route == .chapter(chapter.id), let anchor = anchor ?? resume else { return }
                 nav.anchor = nil
                 resume = nil
-                // A pilha preguiçosa só mede as linhas quando passa por elas: a primeira rolagem
-                // chega perto, a segunda acerta depois que as linhas do caminho ganharam altura.
-                Task { @MainActor in
-                    position.scrollTo(id: anchor, anchor: .top)
-                    try? await Task.sleep(for: .milliseconds(150))
-                    position.scrollTo(id: anchor, anchor: .top)
-                    // Enquanto a posição guarda o alvo, qualquer relayout volta a ele se a rolagem não veio
-                    // do trackpad: o cursor do editor ou um leitor de tela rolavam, e a página voltava ao título.
-                    try? await Task.sleep(for: .milliseconds(50))
+                place.release()
+                jump.start(anchor) { proxy.scrollTo(anchor, anchor: .top) } done: {
+                    // Enquanto a posição guarda o alvo com que a tela abriu, qualquer relayout volta a ele se a
+                    // rolagem não veio do trackpad: o cursor do editor rolava, e a página voltava ao título.
                     position = ScrollPosition(idType: String.self)
                 }
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, top in jump.inset = top }
+            .onScrollPhaseChange { _, phase in
+                guard phase == .tracking || phase == .interacting else { return }
+                place.release()
+                jump.stop()
             }
         }
         .environment(\.openURL, OpenURLAction { url in follow(url) })
@@ -134,6 +147,120 @@ struct ChapterView: View {
     }
 }
 
+/// O salto a uma seção ou exercício. A pilha preguiçosa estima a altura do que nunca foi desenhado, e a
+/// primeira rolagem para perto; num Mac ocupado, a segunda, com hora marcada, chegava antes de as linhas
+/// terem altura, e a página parava no exercício anterior. Aqui quem decide é a medida: rola de novo até o
+/// alvo estar no topo, e ainda corrige o que crescer acima dele logo depois.
+@MainActor
+@Observable
+final class SectionJump {
+    /// O alvo, enquanto o salto não termina.
+    fileprivate(set) var target: String?
+    /// A distância do alvo ao topo da vista, ou `nil` se ele ainda não foi desenhado.
+    @ObservationIgnored var y: CGFloat?
+    /// O que a barra da janela cobre.
+    @ObservationIgnored fileprivate var inset: CGFloat = 0
+    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var done: (() -> Void)?
+
+    private var landed: Bool { y.map { $0 > -2 && $0 < inset + 2 } ?? false }
+
+    func start(_ anchor: String, scroll: @escaping () -> Void, done: @escaping () -> Void) {
+        stop()
+        if target != anchor { y = nil }
+        target = anchor
+        self.done = done
+        task = Task { @MainActor in
+            // Um quadro para o painel acender o item clicado antes do trabalho de desenhar o destino.
+            try? await Task.sleep(for: .milliseconds(20))
+            var still = 0, previous = y
+            // `still` conta as medidas iguais em seguida. No fim do capítulo o alvo não chega ao topo, e é por
+            // elas que o salto termina.
+            for _ in 0..<100 where still < (landed ? 14 : 20) {
+                guard !Task.isCancelled else { return }
+                if !landed { scroll() }
+                try? await Task.sleep(for: .milliseconds(50))
+                still = y != nil && abs((previous ?? .infinity) - (y ?? 0)) < 1 ? still + 1 : 0
+                previous = y
+            }
+            guard !Task.isCancelled else { return }
+            stop()
+        }
+    }
+
+    /// Termina onde estiver: o aluno começou a rolar, ou a página chegou.
+    fileprivate func stop() {
+        task?.cancel()
+        task = nil
+        target = nil
+        done?()
+        done = nil
+    }
+}
+
+/// Mede a linha que é o alvo do salto, e só ela.
+private struct LandingProbe: ViewModifier {
+    let id: String
+    let jump: SectionJump
+
+    func body(content: Content) -> some View {
+        content.background {
+            if jump.target == id {
+                Color.clear
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { jump.y = $0 }
+            }
+        }
+    }
+}
+
+private struct PageShape: Equatable {
+    let width: CGFloat
+    /// A página parou depois do fim do conteúdo, com a coluna em branco. O elástico da rolagem não vai tão longe.
+    let isLost: Bool
+
+    init(_ geometry: ScrollGeometry) {
+        width = geometry.containerSize.width
+        let height = geometry.contentSize.height
+        isLost = height > 0 && geometry.contentOffset.y + geometry.contentInsets.top > height - 64
+    }
+}
+
+/// Segura o trecho que estava na tela quando a largura muda. A pilha preguiçosa só estima a altura do que não
+/// desenhou, e a cada largura a estimativa muda em dezenas de milhares de pontos: se ela encolhe para menos do
+/// que a página já rolou, sobra a coluna em branco, com a barra no fim.
+@MainActor
+private final class PlaceKeeper {
+    var isLost = false
+    private var visible: Set<String> = []
+    private var row: String?
+    private var holding: Task<Void, Never>?
+
+    func see(_ ids: [String], in rows: [ReaderRow]) {
+        visible = Set(ids)
+        guard holding == nil, !isLost, !ids.isEmpty else { return }
+        row = visible.contains(ReaderRow.top) ? ReaderRow.top : rows.first { visible.contains($0.id) }?.id ?? row
+    }
+
+    func hold(_ scroll: @escaping (String) -> Void) {
+        guard holding == nil, let row else { return }
+        holding = Task { @MainActor in
+            var still = 0
+            for _ in 0..<12 where still < 3 {
+                try? await Task.sleep(for: .milliseconds(80))
+                guard !Task.isCancelled else { return }
+                if visible.contains(row), !isLost { still += 1 } else { scroll(row); still = 0 }
+            }
+            holding = nil
+        }
+    }
+
+    /// O aluno começou a rolar: a página é dele.
+    func release() {
+        holding?.cancel()
+        holding = nil
+    }
+}
+
 /// A rolagem do capítulo, para um cartão trazer à vista o que acabou de aparecer nele.
 struct PageScroll {
     let proxy: ScrollViewProxy
@@ -143,6 +270,12 @@ struct PageScroll {
     /// `ScrollPosition`, porque ele não guarda o alvo: um relayout depois não traz a página de volta.
     @MainActor func reveal(_ id: String) {
         withAnimation(animation) { proxy.scrollTo(id) }
+    }
+
+
+    /// Põe o começo de um bloco no alto, também quando ele não está desenhado.
+    @MainActor func open(_ id: String) {
+        withAnimation(animation) { proxy.scrollTo(id, anchor: .top) }
     }
 }
 
@@ -247,6 +380,9 @@ final class ReadingPosition {
 
     private(set) var chapter: String?
     private(set) var section: String?
+
+    /// O item do painel que acabou de ser clicado, até a página chegar nele.
+    var heading: String?
 
     func update(chapter: String, section: String?) {
         if self.chapter != chapter { self.chapter = chapter }
@@ -422,10 +558,11 @@ struct ChapterInspector: View {
 
     private var outline: some View {
         let current = ReadingPosition.shared.section(in: chapter.id)
+        let heading = ReadingPosition.shared.heading.flatMap { id in chapter.sections.first { $0.id == id }?.id }
         return VStack(alignment: .leading, spacing: 2) {
             LabelText(app.language.t("In this chapter", "Neste capítulo")).padding(.bottom, 8)
             ForEach(Array(chapter.sections.enumerated()), id: \.element.id) { i, section in
-                let on = section.id == current
+                let on = section.id == (heading ?? current)
                 Button { nav.go(.chapter(chapter.id), anchor: section.id) } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("\(chapter.num).\(i + 1)")
@@ -476,9 +613,10 @@ struct ChapterInspector: View {
                                 .font(Theme.scaled(11, scale: scale, design: .monospaced))
                                 .foregroundStyle(Theme.secondary)
                                 .frame(width: 16 * min(scale, 1.4), alignment: .trailing)
+                            let heading = ReadingPosition.shared.heading == ex.id
                             Text(ex.title)
-                                .font(Theme.scaled(13, scale: scale))
-                                .foregroundStyle(Theme.prose)
+                                .font(Theme.scaled(13, scale: scale, weight: heading ? .semibold : .regular))
+                                .foregroundStyle(heading ? Theme.text : Theme.prose)
                                 .multilineTextAlignment(.leading)
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)

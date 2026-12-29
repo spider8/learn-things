@@ -33,7 +33,8 @@ import LearnCore
         #expect(SQLText.needsNoTx("VACUUM ANALYZE t"))
         #expect(SQLText.needsNoTx("DO $$ BEGIN UPDATE t SET a = 1; COMMIT; END $$"))
         #expect(!SQLText.needsNoTx("DO $$ BEGIN UPDATE t SET a = 1; END $$"))
-        #expect(SQLText.stripTxControl("BEGIN; SELECT 1; COMMIT;") == "SELECT 1")
+        #expect(SQLText.undoesTx("rollback work") && SQLText.undoesTx("ABORT"))
+        #expect(!SQLText.undoesTx("ROLLBACK TO a") && !SQLText.undoesTx("COMMIT"))
     }
 }
 
@@ -98,9 +99,6 @@ import LearnCore
         #expect(labs.count == 31)
         let db = try DatabaseInfo.load(from: ResourceLocator.directory)
         #expect(db.storeTables.count == 8)
-        // O diagrama da loja diz a contagem de cada tabela no idioma da tela.
-        #expect(db.er(.en).contains("30 rows") && !db.er(.en).contains("linha"))
-        #expect(db.er(.pt).contains("30 linhas") && !db.er(.pt).contains(" rows<"))
         // Todo trecho de manual citado por um exercício existe no guia.
         let g = try Guide.load(from: dir)
         for ex in book.exercises { for m in ex.manual { #expect(g.section(id: m) != nil, "\(ex.id): \(m)") } }
@@ -121,10 +119,14 @@ import LearnCore
         let s = StoreDatabase.statements(ofSetup: setup, schema: "c21")
         #expect(s.count == 4)
         #expect(s[1] == "ANALYZE t")
-        #expect(s[2].contains("'c21'::regnamespace") && s[2].hasPrefix("DO $$"))
+        #expect(s[2].contains("'c21'::regnamespace") && s[2].contains("EXECUTE 'ANALYZE '"))
         #expect(s[3] == "VACUUM ANALYZE t")
         // O bloco DO tem ponto e vírgula dentro: continua um comando só ao ser dividido de novo.
         #expect(SQLText.split(s.joined(separator: ";\n")).count == 4)
+        // Onde dois planos empatam, cada ANALYZE vem entre o comando que aumenta a amostra e o que a devolve.
+        let exact = StoreDatabase.statements(ofSetup: setup, schema: "c05")
+        #expect(exact.count == 10 && exact[2] == s[1] && exact[8] == s[3])
+        #expect(SQLText.split(exact.joined(separator: ";\n")).count == 10)
     }
 }
 

@@ -787,8 +787,8 @@
   "en": "<code>WHERE NOT EXISTS (SELECT 1 FROM ped p WHERE p.cli_id = c.id)</code> and <code>GROUP BY segmento</code>."
  },
  "c24-7/8/x0:html": {
-  "src": "63c20eaa85fb",
-  "en": "<p>Run <code>EXPLAIN ANALYZE</code>: a <code>Hash Right Anti Join</code> under a <code>HashAggregate</code>. An equivalent alternative is <code>LEFT JOIN ped p ON p.cli_id = c.id WHERE p.id IS NULL</code>, which the planner also turns into an anti join. The form with <code>NOT IN (SELECT cli_id FROM ped)</code> gives the same result here only because <code>cli_id</code> is <code>NOT NULL</code>; with a nullable column, it can silently return zero.</p>"
+  "src": "fad10446b7ae",
+  "en": "<p>Run <code>EXPLAIN ANALYZE</code>: a <code>Hash Right Anti Join</code> under a <code>HashAggregate</code>. An equivalent alternative is <code>LEFT JOIN ped p ON p.cli_id = c.id WHERE p.cli_id IS NULL</code>, which the planner also turns into an anti-join, because it tests the column of the <code>ON</code>. With <code>WHERE p.id IS NULL</code> the result is the same, but the plan does the whole join and filters afterwards. The form with <code>NOT IN (SELECT cli_id FROM ped)</code> gives the same result here only because <code>cli_id</code> is <code>NOT NULL</code>; with a nullable column, it can silently return zero.</p>"
  },
  "c24-7/9:num": {
   "src": "2d52d196a987",

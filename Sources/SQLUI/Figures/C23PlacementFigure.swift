@@ -48,7 +48,7 @@ struct RowPlacementFigure: View {
             lang.t("And row 3 is back on page 0. The rows are in arrival order, not in key order.", "E a linha 3, de volta à página 0. As linhas estão na ordem de chegada, não na da chave.")]
         case .update: return [start,
             lang.t("Page 0 is full, so the new version goes to page 1: the address changed. In InnoDB the row changes inside its leaf, and the key is still 1.", "A página 0 está cheia, e a versão nova vai para a página 1: o endereço mudou. No InnoDB, a linha muda dentro da folha, e a chave continua 1."),
-            lang.t("The primary key gets an entry with the new address.", "A chave primária ganha uma entrada com o endereço novo."),
+            lang.t("The primary key gets an entry with the new address. The old one stays until the `VACUUM`.", "A chave primária ganha uma entrada com o endereço novo. A velha fica até o `VACUUM`."),
             lang.t("And so does the e-mail index, although the e-mail did not change. In InnoDB **no index noticed**.", "E o índice de e-mail também, embora o e-mail não tenha mudado. No InnoDB, **nenhum índice ficou sabendo**.")]
         }
     }
@@ -63,6 +63,7 @@ private struct PlacementPanel: View {
     let step: Int
 
     private var heap: Bool { placement.engine == .heap }
+    private var updates: Bool { placement.task == .update }
     private var hop: RowPlacement.Hop? { step < 0 ? nil : placement.hops[min(step, placement.hops.count - 1)] }
     private var last: Int { min(step, placement.hops.count - 1) }
     private var passed: [RowPlacement.Hop] { Array(placement.hops.prefix(step + 1)) }
@@ -70,15 +71,20 @@ private struct PlacementPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             FigureTitle(title)
-            // O índice usado fica encostado nas páginas, e o fio não passa por cima do outro.
-            if heap && placement.task == .email {
+            // O índice usado fica encostado nas páginas, e o fio não passa por cima do outro. No UPDATE são os dois.
+            if heap && updates {
+                keyShelf
+                pages.padding(.bottom, 12 * scale.figureScale) // o fio de baixo passa sob o nome da página
+                emailShelf
+            } else if heap && placement.task == .email {
                 keyShelf
                 emailShelf
+                pages
             } else {
                 emailShelf
                 keyShelf
+                if heap { pages }
             }
-            if heap { pages }
             FlowLayout(spacing: 6) {
                 if placement.task == .update {
                     ValueChip(name: lang.t("new index entries", "entradas novas nos índices"), value: "\(placement.newEntries(through: last))", tint: Theme.warn)
@@ -96,31 +102,33 @@ private struct PlacementPanel: View {
     }
 
     private var emailShelf: some View {
-        shelf(.email, lang.t("e-mail index", "índice de e-mail"), RowPlacement.rows.sorted { $0.name < $1.name }) { row in
-            "\(row.name)\n→ \(heap ? address(row.id, in: .email) : "\(row.id)")"
+        shelf(.email, lang.t("e-mail index", "índice de e-mail"), RowPlacement.rows.sorted { $0.name < $1.name }, below: heap && updates) { row, slot in
+            "\(row.name)\n→ \(heap ? slot.description : "\(row.id)")"
         }
     }
 
     private var keyShelf: some View {
-        shelf(.key, heap ? lang.t("primary key index", "índice da chave primária") : lang.t("the table, in the primary key", "a tabela, na chave primária"), RowPlacement.rows.sorted { $0.id < $1.id }) { row in
-            heap ? "\(row.id)\n→ \(address(row.id, in: .key))" : "\(row.id)\n\(row.name)…"
+        shelf(.key, heap ? lang.t("primary key index", "índice da chave primária") : lang.t("the table, in the primary key", "a tabela, na chave primária"), RowPlacement.rows.sorted { $0.id < $1.id }, below: !heap && placement.task == .email) { row, slot in
+            heap ? "\(row.id)\n→ \(slot)" : "\(row.id)\n\(row.name)…"
         }
     }
 
-    /// O endereço que o índice tem agora: muda quando o índice ganha a entrada nova.
-    private func address(_ id: Int, in place: RowPlacement.Place) -> String {
-        let told = id == RowPlacement.asked && passed.contains { $0.place == place && $0.writes }
-        return (told ? RowPlacement.moved : RowPlacement.slot(of: id)).description
-    }
-
-    private func shelf(_ place: RowPlacement.Place, _ name: String, _ rows: [RowPlacement.Row], text: @escaping (RowPlacement.Row) -> String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            FigureNote(name)
+    /// - below: o nome vai embaixo quando os fios chegam por cima, para não ser riscado.
+    private func shelf(_ place: RowPlacement.Place, _ name: String, _ rows: [RowPlacement.Row], below: Bool, text: @escaping (RowPlacement.Row, RowPlacement.Slot) -> String) -> some View {
+        let tint = place == .key && !heap ? TokenPalette.type : TokenPalette.identifier
+        let told = heap && passed.contains { $0.place == place && $0.writes }
+        return VStack(alignment: .leading, spacing: 4) {
+            if !below { FigureNote(name) }
             HStack(spacing: 4) {
                 ForEach(rows, id: \.id) { row in
-                    cell(text(row), tint: place == .key && !heap ? TokenPalette.type : TokenPalette.identifier, look: look(place, row.id)).wireEnd(end(place, row.id))
+                    // A entrada nova nasce ao lado da velha, que só sai no VACUUM.
+                    let old = told && row.id == RowPlacement.asked
+                    cell(text(row, RowPlacement.slot(of: row.id)), tint: old ? Theme.tertiary : tint, look: old ? .ghost : look(place, row.id)).wireEnd(old ? "velha \(place)" : end(place, row.id))
+                    if old { cell(text(row, RowPlacement.moved), tint: tint, look: .lit).wireEnd(end(place, row.id)) }
                 }
+                if heap, updates, !told { cell(" \n ", tint: Theme.tertiary, look: .ghost) }
             }
+            if below { FigureNote(name) }
         }
     }
 
@@ -128,10 +136,10 @@ private struct PlacementPanel: View {
         HStack(alignment: .top, spacing: 10) {
             ForEach(0..<2, id: \.self) { page in
                 VStack(alignment: .leading, spacing: 4) {
-                    FigureNote(lang.t("page \(page)", "página \(page)"))
                     HStack(spacing: 4) {
                         ForEach(1...RowPlacement.perPage, id: \.self) { item in slot(page, item) }
                     }
+                    FigureNote(lang.t("page \(page)", "página \(page)"))
                 }
             }
         }
@@ -143,7 +151,7 @@ private struct PlacementPanel: View {
             cell("\(RowPlacement.asked)\nbia…", tint: TokenPalette.type, look: hop?.place == .heap ? .lit : .plain).wireEnd(end(.heap, RowPlacement.asked))
         } else if let row = RowPlacement.rows.first(where: { RowPlacement.slot(of: $0.id) == here }) {
             let old = moved && row.id == RowPlacement.asked
-            cell("\(row.id)\n\(row.name)…", tint: old ? Theme.tertiary : TokenPalette.type, look: old ? .ghost : look(.heap, row.id)).wireEnd(old ? "velha" : end(.heap, row.id))
+            cell("\(row.id)\n\(row.name)…", tint: old ? Theme.tertiary : TokenPalette.type, look: old ? .ghost : look(.heap, row.id)).wireEnd(old ? "velha heap" : end(.heap, row.id))
         } else {
             cell(" \n ", tint: Theme.tertiary, look: .ghost)
         }
@@ -169,7 +177,8 @@ private struct PlacementPanel: View {
 
     private var wires: [Wire] {
         guard placement.task != .update else {
-            return passed.filter { $0.writes && $0.place != .heap && heap }.map { Wire(from: end($0.place, 1), to: end(.heap, 1)) }
+            let told = passed.filter { $0.writes && heap }.map(\.place), row = RowPlacement.asked
+            return (told.contains(.key) ? [Wire(from: end(.key, row), to: end(.heap, row))] : []) + (told.contains(.email) ? [Wire(from: end(.heap, row), to: end(.email, row))] : [])
         }
         return passed.dropFirst().flatMap { hop in hop.ids.map { Wire(from: end(passed[0].place, $0), to: end(hop.place, $0)) } }
     }

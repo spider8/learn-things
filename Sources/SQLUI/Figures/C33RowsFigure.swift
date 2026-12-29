@@ -11,6 +11,7 @@ struct CatalogRowsFigure: View {
     @State private var undone = false
 
     private var k: CGFloat { scale.figureScale }
+    private static let perLine = 16, side: CGFloat = 11, gap: CGFloat = 3
     private static let options: [(CatalogRows.Feature, String)] = [
         (.primaryKey, "PRIMARY KEY"), (.identity, "IDENTITY"), (.notNull, "NOT NULL"), (.foreignKey, "REFERENCES"), (.check, "CHECK"), (.text, "obs text"),
     ]
@@ -24,8 +25,10 @@ struct CatalogRowsFigure: View {
                     }, tint: tint(feature))
                 }
             }
+            // Duas bandejas chegam a ter duas fileiras. A sobra fica guardada embaixo, e o que vem depois não pula.
             VStack(spacing: 5) { ForEach(CatalogRows.catalogs.indices, id: \.self, content: tray) }
                 .frame(maxWidth: 460 * k)
+                .padding(.bottom, CGFloat(2 - CatalogRows.catalogs.indices.count { command.count(in: $0) > Self.perLine }) * (Self.side + Self.gap) * k)
             FlowLayout(spacing: 8) {
                 ValueChip(name: lang.t("rows written", "linhas escritas"), value: "\(command.total)", tint: TokenPalette.identifier)
                 ValueChip(name: lang.t("still valid", "ainda valem"), value: undone ? "0" : "\(command.total)", tint: undone ? Theme.fail : Theme.pass)
@@ -51,14 +54,13 @@ struct CatalogRowsFigure: View {
 
     private func tray(_ catalog: Int) -> some View {
         let marks = command.rows(in: catalog).flatMap { Array(repeating: $0.feature, count: $0.count) }
-        // Dezesseis por fileira: `pg_attribute` chega a 31, e a bandeja não muda de altura quando enche.
-        let side = 11 * k, gap = 3 * k, lines = catalog == 0 || catalog == 3 ? 2 : 1
+        let side = Self.side * k, gap = Self.gap * k, lines = marks.count > Self.perLine ? 2 : 1
         return HStack(alignment: .top, spacing: 8) {
             Text(verbatim: CatalogRows.catalogs[catalog]).foregroundStyle(marks.isEmpty ? Theme.tertiary : Theme.text).frame(width: 100 * k, alignment: .leading)
             VStack(alignment: .leading, spacing: gap) {
                 ForEach(0..<lines, id: \.self) { line in
                     HStack(spacing: gap) {
-                        ForEach(Array(marks.enumerated().dropFirst(line * 16).prefix(16)), id: \.offset) { i, feature in
+                        ForEach(Array(marks.enumerated().dropFirst(line * Self.perLine).prefix(Self.perLine)), id: \.offset) { i, feature in
                             // Duas das quatro triggers de uma FK ficam na tabela referenciada.
                             let elsewhere = catalog == 6 && i >= 2, shape = RoundedRectangle(cornerRadius: 2.5)
                             shape.fill(tint(feature).opacity(undone ? 0.1 : elsewhere ? 0.12 : 0.75))

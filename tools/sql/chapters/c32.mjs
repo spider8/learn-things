@@ -140,4 +140,30 @@ ${drawing('snapshot-pointer', 'Uma tabela que é uma lista de arquivos', 'Os arq
     find: `então passa pelo <em>watermark</em>, mas`,
     replace: `então passa pelo <em>watermark</em>, a marca de até onde a última carga chegou, mas`,
   },
+  // c32-e18: a solução era a consulta que o exercício critica
+  {
+    find: `SELECT tipo, count(*) * 100 AS estimativa
+FROM eventos TABLESAMPLE SYSTEM (1) REPEATABLE (7)
+GROUP BY tipo;`,
+    replace: `-- um total por dia e tipo, que a carga de cada dia atualiza
+CREATE TABLE eventos_por_dia (
+  dia date, tipo text, eventos bigint NOT NULL,
+  PRIMARY KEY (dia, tipo)
+);
+INSERT INTO eventos_por_dia
+SELECT (ts AT TIME ZONE 'America/Sao_Paulo')::date, tipo, count(*)
+FROM eventos
+GROUP BY 1, 2;
+
+-- o que o dashboard passa a perguntar: poucas linhas, e o número exato
+SELECT tipo, sum(eventos) AS eventos
+FROM eventos_por_dia
+GROUP BY tipo
+ORDER BY eventos DESC;`,
+  },
+  // c32-e18: com REPEATABLE os números não mudam a cada carregamento
+  {
+    find: `números mudam a cada carregamento do dashboard;`,
+    replace: `sem <code>REPEATABLE</code>, os números mudam a cada carregamento do dashboard;`,
+  },
 ];

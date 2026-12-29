@@ -10,7 +10,7 @@ public final class StoreDatabase: Sendable {
     public static let gradingName = "loja_correcao"
     public static let template = "loja_modelo"
     /// Sobe quando muda o jeito de montar o modelo, para os bancos antigos serem refeitos.
-    static let buildVersion = 5
+    static let buildVersion = 7
 
     public let server: PostgresServer
     public let info: DatabaseInfo
@@ -56,8 +56,11 @@ public final class StoreDatabase: Sendable {
     /// Troca o banco dos corretores por uma cópia nova do modelo. Mesmo revertidas, as escritas
     /// de uma correção deixam páginas a mais nas tabelas, e o planner estima linhas pelo tamanho
     /// do arquivo: sem isso, os planos se afastam dos do guia conforme a pessoa usa o app.
-    public func renewGradingCopy() throws {
-        try copyTemplate(to: Self.gradingName)
+    /// Com `before`, desfaz também o que o script mudou no servidor, fora do banco.
+    public func renewGradingCopy(restoring before: ServerState? = nil) throws {
+        let admin = try administrator()
+        try copyTemplate(to: Self.gradingName, admin)
+        if let before { try before.restore(on: admin) }
     }
 
     public func connect(_ purpose: String, database: String? = nil) throws -> PGConnection {
@@ -118,10 +121,12 @@ public final class StoreDatabase: Sendable {
     /// schemas moram no mesmo banco, e um ANALYZE do banco inteiro apagava as estatísticas que
     /// outro capítulo deixou velhas de propósito (o capítulo 16 ensina com elas).
     static func statements(ofSetup setup: String, schema: String) -> [String] {
-        SQLText.split(setup).map { statement in
+        SQLText.split(setup).flatMap { statement -> [String] in
             let bare = SQLText.stripComments(statement.text).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard bare.range(of: #"^ANALYZE\s*;?$"#, options: [.regularExpression, .caseInsensitive]) != nil else { return statement.text }
-            return """
+            func matches(_ pattern: String) -> Bool { bare.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
+            guard matches(#"^(VACUUM\s+)?ANALYZE\b"#) else { return [statement.text] }
+            guard matches(#"^ANALYZE\s*;?$"#) else { return wholeSample(statement.text, schema: schema) }
+            return wholeSample("""
                 DO $$
                 DECLARE t regclass;
                 BEGIN
@@ -129,8 +134,42 @@ public final class StoreDatabase: Sendable {
                            WHERE c.relnamespace IN ('\(schema)'::regnamespace, 'public'::regnamespace) AND c.relkind IN ('r', 'm', 'p')
                   LOOP EXECUTE 'ANALYZE ' || t; END LOOP;
                 END $$
-                """
+                """, schema: schema)
         }
+    }
+
+    /// O `ANALYZE` lendo a tabela inteira. Acima de 30 mil linhas ele sorteia uma amostra, e cada Mac montava
+    /// o modelo com estatísticas um pouco diferentes: onde dois planos custam quase o mesmo, a solução
+    /// oficial de um exercício passava num e era recusada noutro. O tamanho da amostra sai do maior alvo de
+    /// estatística da tabela, então um objeto de estatísticas passageiro a aumenta sem mudar o que o
+    /// `pg_stats` guarda de cada coluna (100 valores comuns, 100 faixas).
+    ///
+    /// Só nos capítulos em que isso acontece: do 13 em diante a amostra e o erro dela são assunto das aulas, e o
+    /// 15 tem uma figura inteira sobre as estimativas que ela dá.
+    private static func wholeSample(_ analyze: String, schema: String) -> [String] {
+        guard ["c05", "c07", "c08"].contains(schema) else { return [analyze] }
+        return ["""
+        DO $$
+        DECLARE t record;
+        BEGIN
+          FOR t IN SELECT c.oid, c.oid::regclass AS tabela,
+                          (SELECT quote_ident(attname) FROM pg_attribute WHERE attrelid = c.oid AND attnum > 0 AND NOT attisdropped ORDER BY attnum LIMIT 1) AS coluna
+                   FROM pg_class c
+                   WHERE c.relnamespace IN ('\(schema)'::regnamespace, 'public'::regnamespace) AND c.relkind IN ('r', 'm')
+                     AND pg_relation_size(c.oid) > 800000
+          LOOP
+            EXECUTE format('CREATE STATISTICS app_amostra_%s ON (%s IS NULL) FROM %s', t.oid, t.coluna, t.tabela);
+            EXECUTE format('ALTER STATISTICS app_amostra_%s SET STATISTICS 10000', t.oid);
+          END LOOP;
+        END $$
+        """, analyze, """
+        DO $$
+        DECLARE s record;
+        BEGIN
+          FOR s IN SELECT stxnamespace::regnamespace AS esquema, stxname FROM pg_statistic_ext WHERE stxname LIKE 'app\\_amostra\\_%'
+          LOOP EXECUTE format('DROP STATISTICS %s.%I', s.esquema, s.stxname); END LOOP;
+        END $$
+        """]
     }
 
     private static func insertTarget(_ statement: String) -> String? {
@@ -191,5 +230,39 @@ public final class StoreDatabase: Sendable {
         guard let bar = marker.firstIndex(of: "|") else { return [:] }
         let msg = language.t("setup failed while creating the database", "o setup falhou ao criar o banco")
         return Dictionary(uniqueKeysWithValues: marker[marker.index(after: bar)...].split(separator: ",").map { (String($0), msg) })
+    }
+}
+
+/// O que um script grava no servidor inteiro, e não no banco em que rodou: apagar a cópia não desfaz.
+public struct ServerState: Sendable, Equatable {
+    private var roles: Set<String> = []
+    private var databases: Set<String> = []
+    private var slots: Set<String> = []
+    /// O que o ALTER SYSTEM deixou escrito em postgresql.auto.conf.
+    private var settings: [String: String] = [:]
+
+    public init(_ c: PGConnection) throws {
+        func names(_ sql: String) throws -> Set<String> { Set(try c.execNow(sql).result.rows.compactMap { $0[0] }) }
+        roles = try names("SELECT rolname FROM pg_roles")
+        databases = try names("SELECT datname FROM pg_database")
+        slots = try names("SELECT slot_name FROM pg_replication_slots")
+        for row in try c.execNow("SELECT name, setting FROM pg_file_settings WHERE sourcefile LIKE '%/postgresql.auto.conf'").result.rows {
+            if let name = row[0] { settings[name] = row[1] ?? "" }
+        }
+    }
+
+    /// Volta ao que era. A cópia já foi apagada, então nada mais depende dos papéis que nasceram nela.
+    func restore(on admin: PGConnection) throws {
+        let now = try ServerState(admin)
+        guard now != self else { return }
+        func quoted(_ name: String) -> String { "\"" + name.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
+        func literal(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "''") + "'" }
+        for slot in now.slots.subtracting(slots) { _ = try? admin.execNow("SELECT pg_drop_replication_slot(\(literal(slot)))") }
+        for database in now.databases.subtracting(databases) { _ = try? admin.execNow("DROP DATABASE \(quoted(database)) WITH (FORCE)") }
+        for role in now.roles.subtracting(roles) { _ = try? admin.execNow("DROP ROLE \(quoted(role))") }
+        guard now.settings != settings else { return }
+        for name in now.settings.keys where settings[name] == nil { _ = try? admin.execNow("ALTER SYSTEM RESET \(name)") }
+        for (name, value) in settings where now.settings[name] != value { _ = try? admin.execNow("ALTER SYSTEM SET \(name) = \(literal(value))") }
+        try admin.execNow("SELECT pg_reload_conf()")
     }
 }

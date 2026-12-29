@@ -51,23 +51,40 @@ private extension RichInline {
 /// texto) saem sem cor.
 struct CodeBlock: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.searchHighlight) private var highlighted
     let code: String
     var highlight = true
     /// Na escala 1.
     var size: CGFloat = 12
+    /// Quebra a linha comprida, como o editor, em vez de encolher a letra e rolar.
+    var wraps = false
 
-    init(code: String, language: String = "sql", size: CGFloat = 12) {
+    init(code: String, language: String = "sql", size: CGFloat = 12, wraps: Bool = false) {
         self.code = code
         highlight = language.isEmpty || language == "sql" || language == "plpgsql"
         self.size = size
+        self.wraps = wraps
     }
 
     var body: some View {
         let fontSize = max(size * scale, Theme.minimumSize)
-        CodeScroll(code, size: fontSize) { highlight ? CodePalette.attributed(code, size: $0) : plain($0) }
+        Group {
+            if wraps {
+                Text(text(fontSize).highlighting(highlighted))
+                    .lineSpacing(3)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                CodeScroll(code, size: fontSize, colored: text)
+            }
+        }
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
     }
+
+    private func text(_ size: CGFloat) -> AttributedString { highlight ? CodePalette.attributed(code, size: size) : plain(size) }
 
     private func plain(_ fontSize: CGFloat) -> AttributedString {
         var a = AttributedString(code)

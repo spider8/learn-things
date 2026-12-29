@@ -968,9 +968,13 @@
   "src": "fea16a3e8761",
   "en": "<p>A dashboard shows “distribution of events by type” over a 2-billion-row table and takes 40 seconds. Someone suggests <code>TABLESAMPLE SYSTEM (1)</code>. What risks do you point out, and what alternative do you propose?</p>"
  },
+ "c32-8/25:solution": {
+  "src": "3cd7217a3403",
+  "en": "-- one total per day and type, which each day's load updates\nCREATE TABLE eventos_por_dia (\n  dia date, tipo text, eventos bigint NOT NULL,\n  PRIMARY KEY (dia, tipo)\n);\nINSERT INTO eventos_por_dia\nSELECT (ts AT TIME ZONE 'America/Sao_Paulo')::date, tipo, count(*)\nFROM eventos\nGROUP BY 1, 2;\n\n-- what the dashboard asks from now on: few rows, and the exact number\nSELECT tipo, sum(eventos) AS eventos\nFROM eventos_por_dia\nGROUP BY tipo\nORDER BY eventos DESC;"
+ },
  "c32-8/25/x0:html": {
-  "src": "436a4f29f274",
-  "en": "<p>Risks of <code>SYSTEM</code>: a page-based sample inherits the physical correlation (if events of one type come in bursts, whole pages are of a single type and the variance explodes); the numbers change every time the dashboard loads; rare types can vanish from the sample. <code>BERNOULLI</code> fixes the bias, but reads the whole table. The structural alternative for a recurring dashboard is to pre-aggregate: a daily <code>(dia, tipo, eventos)</code> table maintained incrementally (next sections), which answers in milliseconds with exact numbers.</p>"
+  "src": "f8ff2c860c4a",
+  "en": "<p>Risks of <code>SYSTEM</code>: a page-based sample inherits the physical correlation (if events of one type come in bursts, whole pages are of a single type and the variance explodes); without <code>REPEATABLE</code>, the numbers change every time the dashboard loads; rare types can vanish from the sample. <code>BERNOULLI</code> fixes the bias, but reads the whole table. The structural alternative for a recurring dashboard is to pre-aggregate: a daily <code>(dia, tipo, eventos)</code> table maintained incrementally (next sections), which answers in milliseconds with exact numbers.</p>"
  },
  "c32-9:title": {
   "src": "24b2b20025ed",

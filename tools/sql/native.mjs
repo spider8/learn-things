@@ -2443,5 +2443,28 @@ export function adapt(html) {
       html = html.replaceAll(find, () => replace);
     }
   }
+  return curlQuotes(html, ['c28', 'c29', 'c30']);
+}
+
+// Só estes três capítulos vieram com aspas retas no texto. Nos outros, as retas que sobram são de nomes do SQL
+// (column "id"), e ficam. Aqui a abertura e o fechamento se alternam dentro de cada bloco, fora de <code> e <pre>.
+export function curlQuotes(html, chapters) {
+  for (const id of chapters) {
+    const start = html.indexOf(`<template id="tpl-${id}">`);
+    const next = html.indexOf('<template id="tpl-c', start + 1);
+    const end = next < 0 ? html.length : next;
+    html = html.slice(0, start) + curl(html.slice(start, end), id) + html.slice(end);
+  }
   return html;
+}
+
+export function curl(html, where) {
+  let open = false, code = 0;
+  return html.replace(/<[^>]+>|[^<]+/g, (piece) => {
+    if (!piece.startsWith('<')) return code ? piece : piece.replace(/"|&quot;/g, () => ((open = !open) ? '“' : '”'));
+    const [, slash, tag] = /^<(\/?)([a-z0-9]*)/i.exec(piece);
+    if (tag === 'code' || tag === 'pre') code += slash ? -1 : 1;
+    else if (open && !['strong', 'em', 'a', 'span'].includes(tag)) throw new Error(`${where}: aspas sem par antes de ${piece}`);
+    return piece;
+  });
 }

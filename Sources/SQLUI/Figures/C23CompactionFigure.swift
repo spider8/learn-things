@@ -60,7 +60,7 @@ struct CompactionFigure: View {
         }
         .opacity(exists ? 1 : 0)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("level \(level + 1): \(runs.count) runs", "nível \(level + 1): \(runs.count) runs"))
+        .accessibilityLabel(lang.t("level \(level + 1)", "nível \(level + 1)") + ": " + lang.many(runs.count, "run", "runs", "run", "runs"))
         .accessibilityHidden(!exists)
     }
 

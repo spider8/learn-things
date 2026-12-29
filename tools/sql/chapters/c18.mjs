@@ -119,6 +119,18 @@ SELECT * FROM plantao WHERE medico = 'Caio';`,
     replace: `${drawing('epq-recheck', 'Procura na foto, confere no presente', 'A linha 1 passou a valer 10, mas já tinha sido descartada. Troque o comando de B e veja quando a conferência protege e quando surpreende.')}
 <div class="x-lab" id="c18-lab8"`,
   },
+  // c18-e15: a solução roda sozinha, e diz que com count(*) o FOR UPDATE nem é aceito
+  {
+    find: `-- 1) Constraint de exclusão (a melhor):
+ALTER TABLE reservas ADD COLUMN`,
+    replace: `CREATE TABLE reservas (sala_id int NOT NULL, inicio timestamptz NOT NULL, fim timestamptz NOT NULL, CHECK (fim > inicio));
+-- 1) Constraint de exclusão (a melhor):
+ALTER TABLE reservas ADD COLUMN`,
+  },
+  {
+    find: `<p>O conflito é sobre uma linha que ainda não existe: quando as duas transações fazem o <code>SELECT</code>, não há reserva sobreposta para travar, então <code>FOR UPDATE</code> trava zero linhas e as duas inserem.`,
+    replace: `<p>Com <code>count(*)</code>, o PostgreSQL recusa o <code>FOR UPDATE</code>: o resultado de uma agregação não aponta para as linhas da tabela, e não há o que travar. Trocar a consulta por <code>SELECT sala_id … FOR UPDATE</code> e contar na aplicação também não resolve. O conflito é sobre uma linha que ainda não existe: quando as duas transações fazem o <code>SELECT</code>, não há reserva sobreposta, então o <code>FOR UPDATE</code> trava zero linhas e as duas inserem.`,
+  },
   {
     find: `<div class="x-ex" id="c18-e16" data-check="none"`,
     replace: `<div class="x-ex" id="c18-e16" data-check="result"`,

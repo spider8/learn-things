@@ -26,7 +26,7 @@ private struct VersionForSnapshotFigure: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var history = RowHistory()
 
-    private static let width: CGFloat = 350
+    private static let width: CGFloat = 346
     private static let row: CGFloat = 30
     private static let head: CGFloat = 46
 
@@ -42,8 +42,7 @@ private struct VersionForSnapshotFigure: View {
                     .figureControls()
                     .frame(width: x(12.5) - x(10.5) + 13)
                     .offset(x: (x(10.5) + x(12.5)) / 2 - Self.width * s / 2)
-                    .accessibilityLabel(lang.t("Moment of the snapshot", "Momento do snapshot"))
-                    .accessibilityValue(history.snapshot.description)
+                    .spoken(lang.t("Moment of the snapshot", "Momento do snapshot"), history.snapshot.description) { history.next = min(max(history.next + ($0 ? 1 : -1), 11), 13) }
                 FigureNote(lang.t("Drag the snapshot. Change what 11 and 12 did.", "Arraste o snapshot. Mude o que a 11 e a 12 fizeram."))
             }
             FlowLayout(spacing: 10) {
@@ -364,7 +363,9 @@ private struct VacuumHorizonFigure: View {
         case .commits: return session == .readCommitted
             ? lang.t("A ends, and nothing changes: it held nothing.", "A termina, e nada muda: ela não segurava nada.")
             : lang.t("A ends, and the horizon jumps to the next transaction. The dead versions are still there.", "A termina, e o horizonte salta para a próxima transação. As versões mortas continuam lá.")
-        case .vacuumAgain: return lang.t("Only now is there one version left.", "Só agora sobra uma versão.")
+        case .vacuumAgain: return session == .readCommitted
+            ? lang.t("The second `VACUUM` had nothing to remove: the first one had already left a single version.", "O segundo `VACUUM` não tinha nada para tirar: o primeiro já tinha deixado uma versão só.")
+            : lang.t("Only now is there one version left.", "Só agora sobra uma versão.")
         }
     }
 }

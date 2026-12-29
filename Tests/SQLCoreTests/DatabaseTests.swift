@@ -78,11 +78,73 @@ import LearnCore
         let before = try await pagamentos()
         for script in ["DELETE FROM pagamentos;\nCOMMIT;", "BEGIN; DELETE FROM pagamentos; COMMIT;", "DELETE FROM pagamentos; COMMIT; VACUUM pagamentos;"] {
             let run = try await c.perform { c in try ScriptRunner.run(c, script, mode: .rollback, alwaysUndo: true) }
-            #expect(run.mode == .rollback && run.droppedTx > 0)
-            #expect(run.statements.first?.command.hasPrefix("DELETE") == true)
+            #expect(run.mode == .rollback && !run.kept)
+            #expect(run.statements.contains { $0.command.hasPrefix("DELETE") })
             #expect(run.error?.code == (script.contains("VACUUM") ? "25001" : nil))
             #expect(try await pagamentos() == before, "gravou: \(script)")
         }
+    }
+
+    private static let undoneUpdate = "BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; ROLLBACK; "
+    private static let stockIsSeven = "SELECT estoque = 7 FROM produtos WHERE id = 1"
+
+    /// O ROLLBACK do aluno desfaz o que ele mandou desfazer, dentro da transação do app ou fora dela.
+    @Test(arguments: [
+        ("\(undoneUpdate)\(stockIsSeven)", "f"),
+        ("UPDATE produtos SET estoque = 7 WHERE id = 1; BEGIN; UPDATE produtos SET estoque = 9 WHERE id = 1; ROLLBACK; \(stockIsSeven)", "t"),
+        ("BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; SAVEPOINT s; UPDATE produtos SET estoque = 9 WHERE id = 1; ROLLBACK TO s; COMMIT; \(stockIsSeven)", "t"),
+        ("\(undoneUpdate)BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; COMMIT; \(stockIsSeven)", "t"),
+        ("\(undoneUpdate)VACUUM produtos; \(stockIsSeven)", "f"),
+        ("BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; COMMIT; VACUUM produtos; \(stockIsSeven)", "t"),
+    ]) func theScriptsTransactionsCount(_ sql: String, _ seven: String) async throws {
+        let c = try Self.grader(fresh: true)
+        let run = try await c.perform { c in try ScriptRunner.run(c, sql, nestsTx: true) }
+        #expect(run.error == nil && run.last?.rows == [[seven]], "\(run.error?.message ?? "")")
+        #expect(run.kept == (sql.contains("VACUUM") && seven == "t"))
+        #expect(run.statements.contains { $0.command == "ROLLBACK" } == sql.contains("ROLLBACK"))
+        if !sql.contains("VACUUM") {
+            let left = try await c.perform { c in try c.execNow(Self.stockIsSeven).result.rows }
+            #expect(left == [["f"]])
+            let measured = try await c.perform { c in try ScriptRunner.tryRun(c, sql) }
+            #expect(measured.last?.rows == [[seven]] && measured.plan != nil, "\(measured.planError ?? "")")
+        }
+    }
+
+    /// Sem uma transação aberta o PostgreSQL só avisa, e uma constraint adiada é conferida no COMMIT.
+    @Test func nestedTransactionsAnswerLikeTheServer() async throws {
+        let c = try Self.grader(fresh: false)
+        let loose = try await c.perform { c in try ScriptRunner.run(c, "COMMIT; BEGIN; BEGIN; ROLLBACK;", nestsTx: true) }
+        #expect(loose.notices == ["WARNING:  there is no transaction in progress", "WARNING:  there is already a transaction in progress"])
+        let late = try await c.perform { c in
+            try ScriptRunner.run(c, """
+                CREATE TABLE mae (id int PRIMARY KEY); CREATE TABLE filha (mae_id int REFERENCES mae DEFERRABLE INITIALLY DEFERRED);
+                BEGIN; INSERT INTO filha VALUES (1); INSERT INTO mae VALUES (1); COMMIT;
+                BEGIN; INSERT INTO filha VALUES (2); COMMIT;
+                """, nestsTx: true)
+        }
+        #expect(late.error?.code == "23503" && late.errorStatement?.words == "COMMIT" && late.statements.count { $0.command == "COMMIT" } == 1)
+    }
+
+    /// Papéis e ALTER SYSTEM são do servidor inteiro: apagar a cópia não basta para eles sumirem.
+    @Test func aDiscardedCopyLeavesNothingInTheServer() async throws {
+        let c = try Self.grader(fresh: true)
+        let (before, run) = try await c.perform { c in
+            (try ServerState(c), try ScriptRunner.run(c, "BEGIN; CREATE ROLE sobra; COMMIT; ALTER SYSTEM SET work_mem = '5MB'; VACUUM produtos; SET lock_timeout = '3s';", nestsTx: true))
+        }
+        #expect(run.error == nil && run.kept)
+        #expect(try await c.perform { c in try c.execNow("SHOW lock_timeout").result.rows } == [["0"]], "o SET ficou na sessão")
+        #expect(try await c.perform { c in try ServerState(c) } != before)
+        try Self.shared.renewGradingCopy(restoring: before)
+        let after = try Self.grader(fresh: false)
+        #expect(try await after.perform { c in try ServerState(c) } == before)
+    }
+
+    /// A mensagem da libpq vinha com os acentos soltos ("conex~ao").
+    @Test func aDroppedConnectionIsExplained() async throws {
+        let c = try Self.grader(fresh: false)
+        await #expect(throws: PGError.self) { try await c.perform { c in _ = try c.execNow("SELECT pg_terminate_backend(pg_backend_pid())") } }
+        #expect(!c.isAlive)
+        do { try await c.exec("SELECT 1") } catch let e as PGError { #expect(e.code == "08006" && !e.message.contains("~")) }
     }
 
     /// O ROLLBACK não remove comandos preparados nem solta travas de sessão: sem limpar, a segunda

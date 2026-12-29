@@ -130,7 +130,7 @@ public struct LabRecording: Decodable, Sendable, Hashable, Identifiable {
     }
 }
 
-/// O banco "loja": o que roda para criá-lo, o esquema para consulta e o diagrama.
+/// O banco "loja": o que roda para criá-lo, e o esquema para consulta.
 public struct DatabaseInfo: Decodable, Sendable {
     public struct Column: Decodable, Sendable, Hashable {
         public let name: String
@@ -153,10 +153,6 @@ public struct DatabaseInfo: Decodable, Sendable {
     public let extensions: [String]
     public let setups: [String: String]
     public let schema: [Table]
-    /// O diagrama da loja em SVG, por idioma (`en`, `pt`): só a contagem de linhas muda.
-    private let er: [String: String]
-
-    public func er(_ language: AppLanguage) -> String { er[language.rawValue] ?? er["pt"] ?? "" }
 
     public static func load(from directory: URL) throws -> DatabaseInfo {
         try JSONDecoder().decode(DatabaseInfo.self, from: Data(contentsOf: directory.appendingPathComponent("database.json")))
