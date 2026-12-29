@@ -20,4 +20,11 @@ struct MemoryDiagramTests {
         let error = #expect(throws: DrawingParseError.self) { try MemoryDiagram("--- antes\nmain\n  s: -> b", language: .pt) }
         #expect(error?.description == "main.s aponta para b, que não existe no passo antes")
     }
+
+    @Test func aBlockNobodyPointsToWaitsForTheCollector() throws {
+        for mark in ["sem dono", "unowned"] {
+            let block = try #require(MemoryDiagram("main\n  n: 1\nheap\n  a: \(mark) [o i]").steps.first?.heap.first)
+            #expect(block.orphan && !block.freed && block.cells == ["o", "i"])
+        }
+    }
 }

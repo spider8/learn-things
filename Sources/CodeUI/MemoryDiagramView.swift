@@ -45,7 +45,7 @@ struct MemoryDiagramView: View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(Array(diagram.steps.enumerated()), id: \.offset) { i, step in
                 if i > 0 { Theme.hairline.frame(width: 1) }
-                StepView(step: step, size: size * zoom, showsHeap: showsHeap)
+                MemoryStepView(step: step, size: size * zoom, showsHeap: showsHeap)
                     .padding(14)
                     .frame(maxWidth: .infinity)
             }
@@ -57,7 +57,7 @@ struct MemoryDiagramView: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(diagram.steps.enumerated()), id: \.offset) { i, step in
                 if i > 0 { Divider().overlay(Theme.hairline) }
-                StepView(step: step, size: size * zoom, showsHeap: showsHeap, scrolls: scrolls)
+                MemoryStepView(step: step, size: size * zoom, showsHeap: showsHeap, scrolls: scrolls)
                     .padding(14)
             }
         }
@@ -73,12 +73,15 @@ private struct Anchors: PreferenceKey {
     }
 }
 
-private struct StepView: View {
+/// A memória num ponto do programa: a pilha, o heap e as setas.
+struct MemoryStepView: View {
     @Environment(\.appLanguage) private var lang
     let step: MemoryDiagram.Step
     let size: CGFloat
     let showsHeap: Bool
     var scrolls = false
+    /// O que acabou de mudar: `quadro.variável` ou o id de um bloco do heap.
+    var lit: Set<String> = []
 
     private var mono: CGFloat { max(size * 0.76, Theme.minimumSize) }
     /// Os espaços do desenho crescem com o texto dele.
@@ -177,6 +180,7 @@ private struct StepView: View {
         .font(.system(size: mono, design: .monospaced))
         .padding(.horizontal, 10 * zoom)
         .padding(.vertical, 6 * zoom)
+        .background(lit.contains("\(frame.name).\(slot.name)") ? Theme.link.opacity(0.2) : .clear)
         // transform, e não anchorPreference: este soma ao ponto de dentro da linha; o outro
         // substituiria o valor dos filhos, e a seta perderia o começo.
         .transformAnchorPreference(key: Anchors.self, value: .bounds) { $0["dst:\(frame.name).\(slot.name)"] = $1 }
@@ -207,8 +211,22 @@ private struct StepView: View {
                     }
                 }
                 .fixedSize()
+                .background(lit.contains(block.id) ? Theme.link.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 4))
                 .background(Theme.fill, in: RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.hairline))
+                .overlay {
+                    if block.orphan {
+                        RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    } else {
+                        RoundedRectangle(cornerRadius: 4).strokeBorder(lit.contains(block.id) ? Theme.link : Theme.hairline)
+                    }
+                }
+                .opacity(block.orphan ? 0.55 : 1)
+            }
+            if block.orphan {
+                Text(lang.t("waiting for the collector", "à espera do coletor"))
+                    .font(.system(size: max(mono * 0.8, Theme.minimumSize)))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize()
             }
         }
         .transformAnchorPreference(key: Anchors.self, value: .bounds) { $0["dst:\(block.id)"] = $1 }
@@ -217,63 +235,23 @@ private struct StepView: View {
     // MARK: Setas
 
     private func arrows(_ anchors: [String: Anchor<CGRect>], _ proxy: GeometryProxy) -> some View {
-        let links: [(from: CGRect, to: CGRect, kind: Target, dangling: Bool)] = step.frames.flatMap { frame in
+        let links: [(id: String, arrow: MemoryArrow, dangling: Bool)] = step.frames.flatMap { frame in
             frame.slots.compactMap { slot in
                 guard case .pointer(let target) = slot.value,
                       let src = anchors["src:\(frame.name).\(slot.name)"], let dst = anchors["dst:\(target)"] else { return nil }
                 let freed = step.heap.first { $0.id == target }?.freed ?? false
-                let kind: Target = target.contains(".") ? .stack : target.contains("[") ? .cell : .block
-                return (proxy[src], proxy[dst], kind, freed)
+                let kind: MemoryArrow.Target = target.contains(".") ? .stack : target.contains("[") ? .cell : .block
+                return ("\(frame.name).\(slot.name)", MemoryArrow(from: proxy[src], to: proxy[dst], kind: kind, zoom: zoom), freed)
             }
         }
         return ZStack {
-            ForEach(Array(links.enumerated()), id: \.offset) { _, link in
-                arrow(from: link.from, to: link.to, kind: link.kind)
+            ForEach(links, id: \.id) { link in
+                link.arrow
                     .stroke(link.dangling ? Theme.fail : Theme.link,
                             style: StrokeStyle(lineWidth: 1.5 * zoom, lineCap: .round, lineJoin: .round, dash: link.dangling ? [4, 3] : []))
             }
         }
         .allowsHitTesting(false)
-    }
-
-    private enum Target { case block, cell, stack }
-
-    /// Do ponto ao alvo. Num bloco do heap, a seta chega pela esquerda; numa célula, por baixo,
-    /// para mostrar que o ponteiro começa no meio do bloco. Na pilha, ela sai pela direita do
-    /// quadro, faz a volta e chega pela direita da linha apontada, na metade de baixo: no meio
-    /// ela cairia no ponto de onde a seta da própria linha sai.
-    private func arrow(from a: CGRect, to b: CGRect, kind: Target) -> Path {
-        let start = CGPoint(x: a.midX, y: a.midY)
-        var path = Path()
-        path.move(to: start)
-        let end: CGPoint
-        // O sentido em que a seta anda ao chegar, para desenhar a ponta.
-        let direction: CGVector
-        switch kind {
-        case .stack:
-            end = CGPoint(x: b.maxX + 2, y: b.midY + b.height * 0.3)
-            let bulge = max(start.x, end.x) + 34 * zoom
-            path.addCurve(to: end, control1: CGPoint(x: bulge, y: start.y), control2: CGPoint(x: bulge, y: end.y))
-            direction = CGVector(dx: -1, dy: 0)
-        case .cell:
-            end = CGPoint(x: b.midX, y: b.maxY + 2)
-            let drop = max(28, start.y - end.y + 28) * zoom
-            path.addCurve(to: end, control1: CGPoint(x: start.x + 40 * zoom, y: start.y), control2: CGPoint(x: end.x, y: end.y + drop))
-            direction = CGVector(dx: 0, dy: -1)
-        case .block:
-            end = CGPoint(x: b.minX - 2, y: b.midY)
-            let dx = max(24, (end.x - start.x) / 2)
-            path.addCurve(to: end, control1: CGPoint(x: start.x + dx, y: start.y), control2: CGPoint(x: end.x - dx, y: end.y))
-            direction = CGVector(dx: 1, dy: 0)
-        }
-        // A ponta: duas linhas curtas abrindo para trás de onde a seta chega.
-        let size = 6 * zoom
-        let back = CGPoint(x: end.x - direction.dx * size, y: end.y - direction.dy * size)
-        let side = CGVector(dx: -direction.dy * size * 0.7, dy: direction.dx * size * 0.7)
-        path.move(to: CGPoint(x: back.x + side.dx, y: back.y + side.dy))
-        path.addLine(to: end)
-        path.addLine(to: CGPoint(x: back.x - side.dx, y: back.y - side.dy))
-        return path
     }
 
     // MARK: VoiceOver
@@ -305,5 +283,61 @@ private struct StepView: View {
             return target
         }
         return "\(target[..<open]), " + lang.t("from cell \(index + 1)", "a partir da célula \(index + 1)")
+    }
+}
+
+/// Do ponto ao alvo. Num bloco do heap, a seta chega pela esquerda; numa célula, por baixo, para
+/// mostrar que o ponteiro começa no meio do bloco. Na pilha, ela sai pela direita do quadro, faz a
+/// volta e chega pela direita da linha apontada, na metade de baixo: no meio ela cairia no ponto de
+/// onde a seta da própria linha sai.
+private struct MemoryArrow: Shape {
+    enum Target { case block, cell, stack }
+
+    var from: CGRect
+    var to: CGRect
+    let kind: Target
+    let zoom: CGFloat
+
+    /// A mesma seta anda até o alvo novo quando o ponteiro muda de um passo para o outro.
+    var animatableData: AnimatablePair<CGRect.AnimatableData, CGRect.AnimatableData> {
+        get { AnimatablePair(from.animatableData, to.animatableData) }
+        set {
+            from.animatableData = newValue.first
+            to.animatableData = newValue.second
+        }
+    }
+
+    func path(in _: CGRect) -> Path {
+        let start = CGPoint(x: from.midX, y: from.midY)
+        var path = Path()
+        path.move(to: start)
+        let end: CGPoint
+        // O sentido em que a seta anda ao chegar, para desenhar a ponta.
+        let direction: CGVector
+        switch kind {
+        case .stack:
+            end = CGPoint(x: to.maxX + 2, y: to.midY + to.height * 0.3)
+            let bulge = max(start.x, end.x) + 34 * zoom
+            path.addCurve(to: end, control1: CGPoint(x: bulge, y: start.y), control2: CGPoint(x: bulge, y: end.y))
+            direction = CGVector(dx: -1, dy: 0)
+        case .cell:
+            end = CGPoint(x: to.midX, y: to.maxY + 2)
+            let drop = max(28, start.y - end.y + 28) * zoom
+            path.addCurve(to: end, control1: CGPoint(x: start.x + 40 * zoom, y: start.y), control2: CGPoint(x: end.x, y: end.y + drop))
+            direction = CGVector(dx: 0, dy: -1)
+        case .block:
+            end = CGPoint(x: to.minX - 2, y: to.midY)
+            let dx = max(24, (end.x - start.x) / 2)
+            path.addCurve(to: end, control1: CGPoint(x: start.x + dx, y: start.y), control2: CGPoint(x: end.x - dx, y: end.y))
+            direction = CGVector(dx: 1, dy: 0)
+        }
+        // A ponta: duas linhas curtas abrindo para trás de onde a seta chega.
+        let size = 6 * zoom
+        let back = CGPoint(x: end.x - direction.dx * size, y: end.y - direction.dy * size)
+        let side = CGVector(dx: -direction.dy * size * 0.7, dy: direction.dx * size * 0.7)
+        path.move(to: CGPoint(x: back.x + side.dx, y: back.y + side.dy))
+        path.addLine(to: end)
+        path.addLine(to: CGPoint(x: back.x - side.dx, y: back.y - side.dy))
+        return path
     }
 }

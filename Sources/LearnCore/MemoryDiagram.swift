@@ -17,7 +17,8 @@ import Foundation
 /// valor é um texto, `movido` (`moved` no inglês), ou `-> alvo` seguido de uma nota opcional. O alvo é um bloco do
 /// heap (`a`), uma célula dele contando do zero (`a[4]`, para uma slice que começa no meio) ou
 /// outra variável (`main.x`). No heap, cada linha é `id: [células]`, `id: texto` ou
-/// `id: liberado` (`freed` no inglês).
+/// `id: liberado` (`freed` no inglês). `sem dono` (`unowned`) antes das células diz que ninguém mais
+/// aponta para o bloco, e o coletor de lixo ainda não passou.
 public struct MemoryDiagram: Sendable, Hashable {
     public let steps: [Step]
 
@@ -52,6 +53,15 @@ public struct MemoryDiagram: Sendable, Hashable {
         public let cells: [String]
         /// Memória já devolvida: quem aponta para cá aponta para lixo.
         public let freed: Bool
+        /// Ninguém mais aponta para o bloco, e o coletor de lixo ainda não passou.
+        public let orphan: Bool
+
+        init(id: String, cells: [String], freed: Bool = false, orphan: Bool = false) {
+            self.id = id
+            self.cells = cells
+            self.freed = freed
+            self.orphan = orphan
+        }
     }
 
     /// `language` é o das mensagens de erro: quem lê é o autor do capítulo, no app.
@@ -115,12 +125,13 @@ public struct MemoryDiagram: Sendable, Hashable {
             if inHeap {
                 if value == "liberado" || value == "freed" {
                     heap.append(HeapBlock(id: name, cells: [], freed: true))
-                } else if value.hasPrefix("["), value.hasSuffix("]") {
-                    let cells = value.dropFirst().dropLast().split(separator: " ").map(String.init)
-                    heap.append(HeapBlock(id: name, cells: cells, freed: false))
-                } else {
-                    heap.append(HeapBlock(id: name, cells: [value], freed: false))
+                    continue
                 }
+                let mark = ["sem dono ", "unowned "].first { value.hasPrefix($0) }
+                let content = value.dropFirst(mark?.count ?? 0).trimmingCharacters(in: .whitespaces)
+                let cells = content.hasPrefix("[") && content.hasSuffix("]")
+                    ? content.dropFirst().dropLast().split(separator: " ").map(String.init) : [content]
+                heap.append(HeapBlock(id: name, cells: cells, orphan: mark != nil))
             } else {
                 guard current != nil else { throw failure(n, "variable outside a frame", "variável fora de um quadro") }
                 if value == "movido" || value == "moved" {

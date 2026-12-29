@@ -1,4 +1,6 @@
 import AppKit
+import CodeCore
+import CodeUI
 import Foundation
 import LearnCore
 import LearnUI
@@ -8,10 +10,13 @@ import Testing
 @testable import DatabaseUI
 @testable import EditorUI
 @testable import GoUI
+import GoCore
 @testable import PieceUI
 @testable import ProjectionUI
 @testable import RustUI
+import RustCore
 @testable import ShellUI
+import ShellCore
 @testable import TCPUI
 
 /// As figuras dos cursos de peças e de programação: todo bloco `figure` do texto tem desenho, e nenhum bloco de texto
@@ -32,6 +37,8 @@ private let courses: [(id: String, figures: CourseFigures)] = [
     ("browser", BrowserFigures.all), ("projection", ProjectionFigures.all),
 ]
 /// Nos de programação, o código dos capítulos é conferido em `CodeCoursesTests`.
+private let languages: [String: any CodeLanguage] = ["rust": RustLanguage(), "go": GoLanguage(), "shell": ShellLanguage()]
+
 private let codeCourses: [(id: String, figures: CourseFigures)] = [
     ("rust", RustFigures.all), ("go", GoFigures.all), ("shell", ShellFigures.all),
 ]
@@ -127,6 +134,7 @@ func photographFigures() async throws {
                     for step in steps {
                         let view = FigureCard(try #require(figures.draw(name)), caption: block.body, size: block.panel ? 13.5 : 17)
                             .environment(\.courseFigures, figures)
+                            .environment(\.codeLanguage, languages[course])
                             .environment(\.appLanguage, language)
                             .environment(\.textScale, shot.scale)
                             .environment(\.figureStep, step)

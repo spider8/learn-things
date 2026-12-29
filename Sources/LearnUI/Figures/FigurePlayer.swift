@@ -111,7 +111,7 @@ package struct FigureSteps<Drawing: View>: View {
             FigureNote(notes[current], reserving: notes, lines: .center)
                 .frame(maxWidth: 560)
                 .accessibilityAddTraits(.updatesFrequently)
-            FigurePlayer(step: $step, count: notes.count, pace: pace)
+            FigurePlayer(step: Binding(get: { current }, set: { step = $0 }), count: notes.count, pace: pace)
         }
     }
 }

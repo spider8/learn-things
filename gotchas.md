@@ -556,6 +556,9 @@ está em `docs/explique-meu-erro.md`.
   transporte (reproduzir, voltar, avançar, régua); `LanePlayer` faz o mesmo para uma troca de mensagens. Trocar o
   exemplo de uma figura de passos pede `.id(exemplo)`, ou ela continua no passo em que estava. Se o desenho
   muda de altura, os passos mais altos vão em `tallest`.
+- **Programa que anda é `ProgramPlayer`** (`CodeUI/Figures`): o código com a linha da vez, a memória na sintaxe
+  da cerca `memoria` e a saída, com o que mudou aceso sozinho. `CodeStage` põe outra coisa ao lado do código,
+  `CallStack` desenha as chamadas em andamento, e `Lifelines`, a vida de donos e referências.
 - **Chamada seguida do resultado em comentário também é diagrama digitado.** `direction(30); // [0.866, 0.5]`
   tem linguagem e nenhum traço de desenho: passava no `FigureTests` e no `diagramas-de-texto.py`, e saía
   como uma lista de números. Se o bloco mostra valores, é figura com controle, e a chamada colorida vai
