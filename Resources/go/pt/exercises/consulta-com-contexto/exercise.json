@@ -1,0 +1,12 @@
+{
+  "title": "Uma consulta que se pode abandonar",
+  "concept": "context com uma função que não o conhece",
+  "kind": "write",
+  "race": true,
+  "summary": "`buscar` demora e não aceita contexto: depois que começa, só termina sozinha. Implemente `Consultar`, que devolve a resposta dela, ou desiste assim que `ctx` for cancelado, com `\"\"` e o erro do contexto.\n\nDesistir não interrompe `buscar`, que continua rodando por trás. Mas, quando ela enfim acabar, a goroutine que a chamou tem de acabar também: um dos testes conta as que sobraram.",
+  "hints": [
+    "Chame `buscar` numa goroutine e mande a resposta por um canal. A função espera num `select`: o canal, ou `<-ctx.Done()`.",
+    "No caso do cancelamento, devolva `\"\", ctx.Err()`.",
+    "Depois da desistência ninguém mais lê o canal. Com `make(chan string, 1)`, a resposta atrasada cabe no buffer, e a goroutine termina."
+  ]
+}

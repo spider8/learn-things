@@ -1,0 +1,11 @@
+{
+  "title": "O relógio que ninguém desliga",
+  "concept": "chamar a função de cancelar",
+  "kind": "fix",
+  "summary": "`ComLimite` chama `tarefa` com um contexto que vence em `prazo`. Ela não compila: a função de cancelar foi recebida e nunca usada. O compilador tem razão em reclamar, porque sem ela o relógio do prazo fica ligado mesmo depois de a tarefa acabar.\n\nConserte-a de modo que, quando `ComLimite` voltar, o contexto entregue à tarefa já esteja cancelado.",
+  "hints": [
+    "O compilador diz `declared and not used: cancelar`. Calar o erro com `_` compila, mas o contexto continua vivo.",
+    "A função de cancelar tem de rodar em qualquer saída, depois da tarefa. Que palavra faz isso?",
+    "Logo depois de criar o contexto, escreva `defer cancelar()`."
+  ]
+}

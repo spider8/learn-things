@@ -1,0 +1,12 @@
+{
+  "title": "A constraint of your own",
+  "concept": "declaring a set of types",
+  "kind": "write",
+  "summary": "`Bounds` receives a slice and returns its smallest and largest values. It has to work for `int`, for `float64` and for types made from them, like `Dollars`. The `Number` constraint is too open: with `any`, the body can't even compare.\n\nWrite the constraint and the function. For an empty slice, return two zeros.",
+  "hints": [
+    "A constraint lists the types separated by `|`. To also accept the types made from one of them, put `~` in front.",
+    "`interface{ ~int | ~float64 }` lets all three in, and all of them have `<`.",
+    "Start both with `values[0]`, not with zero: in a list with only positive values, zero would always be the smallest. Before that, take care of the empty slice."
+  ],
+  "file": "bounds"
+}

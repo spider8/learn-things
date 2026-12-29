@@ -1,0 +1,13 @@
+{
+  "title": "Two channels into one",
+  "concept": "select with a nil channel and closing",
+  "kind": "write",
+  "race": true,
+  "summary": "Implement `Merge`, which returns a channel with everything that arrives from `a` and from `b`. A value from one channel can't wait for the other: if `a` is silent and `b` sends, the value from `b` comes out right away. When both are closed, and only then, the returned channel closes.\n\nThe function returns at once: the one reading and passing values along is a goroutine.",
+  "hints": [
+    "Create the output channel, start a goroutine that reads from `a` and `b` with a `select`, and return the output.",
+    "A closed channel is always ready, and hands out zeros. Read with `v, ok := <-a`; if `ok` is false, set `a = nil`: a `nil` channel is never ready, so its case is switched off.",
+    "The loop is `for a != nil || b != nil`, and `close(out)` comes after it, in the same goroutine that sends."
+  ],
+  "file": "merge"
+}

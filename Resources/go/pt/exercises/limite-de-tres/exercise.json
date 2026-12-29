@@ -1,0 +1,12 @@
+{
+  "title": "No máximo três por vez",
+  "concept": "canal com buffer como semáforo",
+  "kind": "write",
+  "race": true,
+  "summary": "Implemente `RodarTodas`, que executa todas as `tarefas` e só volta quando a última acabar. Elas rodam ao mesmo tempo, mas **nunca mais de três juntas**. Assim que uma acaba, a próxima começa: uma tarefa demorada não pode segurar as vagas das outras.",
+  "hints": [
+    "Um canal de capacidade 3 serve de limite: enviar nele pega uma vaga, e receber dele devolve.",
+    "Dentro de cada `wg.Go`, a primeira linha é `vagas <- struct{}{}` e a segunda, `defer func() { <-vagas }()`. Depois, `tarefa()`.",
+    "Rodar de três em três, com um `Wait` a cada grupo, respeita o limite mas deixa vagas paradas enquanto a mais lenta do grupo não acaba."
+  ]
+}

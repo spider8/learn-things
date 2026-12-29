@@ -1,0 +1,13 @@
+{
+  "title": "A query you can walk away from",
+  "concept": "context with a function that doesn't know about it",
+  "kind": "write",
+  "race": true,
+  "summary": "`fetch` is slow and doesn't take a context: once it starts, it only ends by itself. Implement `Query`, which returns its answer, or gives up as soon as `ctx` is canceled, with `\"\"` and the context's error.\n\nGiving up doesn't interrupt `fetch`, which keeps running in the background. But when it finally finishes, the goroutine that called it has to finish too: one of the tests counts the ones left over.",
+  "hints": [
+    "Call `fetch` in a goroutine and send the answer through a channel. The function waits in a `select`: the channel, or `<-ctx.Done()`.",
+    "In the canceled case, return `\"\", ctx.Err()`.",
+    "After giving up, nobody reads the channel anymore. With `make(chan string, 1)`, the late answer fits in the buffer, and the goroutine ends."
+  ],
+  "file": "query"
+}

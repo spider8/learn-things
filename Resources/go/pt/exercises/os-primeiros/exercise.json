@@ -1,0 +1,11 @@
+{
+  "title": "Só os primeiros",
+  "concept": "um iterador que consome outro",
+  "kind": "write",
+  "summary": "Implemente `Primeiros`, que recebe um iterador e devolve outro, com no máximo os `n` primeiros valores dele. Serve para cortar uma sequência que não tem fim.\n\nHá duas exigências. Quem usa pode sair com `break` antes dos `n`. E não se pede à sequência original nenhum valor além dos que vão ser entregues: se ela lê da rede, o valor a mais custaria uma espera à toa.",
+  "hints": [
+    "Percorra `seq` com `for v := range seq` dentro da função que recebe o `yield`, contando os valores.",
+    "Se `n` for zero, nem comece o laço: só de começar, a sequência já produz o primeiro valor.",
+    "Depois de entregar o valor de número `n`, volte na hora. Conferir o limite só no começo da volta seguinte já teria pedido mais um."
+  ]
+}

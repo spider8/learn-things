@@ -1,0 +1,12 @@
+{
+  "title": "Only the first ones",
+  "concept": "an iterator that consumes another",
+  "kind": "write",
+  "summary": "Implement `First`, which receives an iterator and returns another one, with at most the first `n` of its values. It is useful for cutting a sequence that has no end.\n\nThere are two requirements. The caller may leave with a `break` before the `n` values. And you don't ask the original sequence for any value beyond the ones you will hand over: if it reads from the network, the extra value would cost a wait for nothing.",
+  "hints": [
+    "Go through `seq` with `for v := range seq` inside the function that receives `yield`, counting the values.",
+    "If `n` is zero, don't even start the loop: just by starting, the sequence produces its first value.",
+    "After handing over value number `n`, return right away. Checking the limit only at the start of the next iteration would already have asked for one more."
+  ],
+  "file": "first_n"
+}

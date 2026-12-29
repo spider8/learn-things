@@ -1,0 +1,12 @@
+{
+  "title": "Cases that catch",
+  "concept": "a table of cases that covers the boundaries",
+  "kind": "write",
+  "summary": "This time, you write the test. The shipping rule of a shop is this: an empty order, worth 0, pays 0; below 100, shipping costs 15; from 100 on, it is free.\n\n`Cases` returns the table of a test, with the value of the order and the expected shipping on each line. The grader runs it against a correct version of the function, which has to pass on every line, and against four faulty versions. Each fault has to be caught by at least one line.",
+  "hints": [
+    "One case in the middle of each range isn't enough: 50 and 200 give the same result in almost all the faulty versions.",
+    "Where does the rule switch from one side to the other? Test the last value on one side and the first on the other.",
+    "There are two boundaries: between 0 and 1, and between 99 and 100."
+  ],
+  "file": "catching_cases"
+}

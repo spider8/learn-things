@@ -1,0 +1,11 @@
+{
+  "title": "Os que aparecem de novo",
+  "concept": "conjunto e chaves em ordem",
+  "kind": "write",
+  "summary": "Implemente `Repetidos`, que devolve os itens que aparecem **mais de uma vez** na lista, cada um uma vez só, em ordem alfabética. Sem repetição nenhuma, a slice devolvida é vazia.\n\n```go\nRepetidos([]string{\"pão\", \"café\", \"pão\", \"bolo\", \"café\", \"pão\"}) // [café pão]\n```",
+  "hints": [
+    "Você precisa saber o que já passou e o que se repetiu. Um mapa para cada coisa, ou um só que conta.",
+    "A ordem de um mapa é sorteada. Para ordenar as chaves, `slices.Sorted(maps.Keys(m))`.",
+    "Percorra a lista: se `visto[item]`, ponha em `repetido`; senão, marque como visto. No fim, devolva as chaves de `repetido` em ordem."
+  ]
+}

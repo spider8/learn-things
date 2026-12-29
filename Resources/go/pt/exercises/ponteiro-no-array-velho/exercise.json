@@ -1,0 +1,35 @@
+{
+  "title": "O ponteiro ficou para trás",
+  "concept": "append e o endereço de um elemento",
+  "kind": "predict",
+  "summary": "O programa guarda o endereço da primeira ficha, acrescenta outra à slice e depois muda o nome pelo ponteiro. Diga o que aparece.",
+  "hints": [
+    "Qual é a capacidade de `[]Ficha{{\"Ana\"}}`? Cabe mais uma?",
+    "Depois do `append`, `fichas[0]` e `*p` ainda são o mesmo lugar?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "os-dois",
+        "label": "`Zé Zé`"
+      },
+      {
+        "id": "so-o-ponteiro",
+        "label": "`Ana Zé`"
+      },
+      {
+        "id": "ninguem",
+        "label": "`Ana Ana`"
+      },
+      {
+        "id": "panico",
+        "label": "O programa entra em pânico na linha `p.Nome = \"Zé\"`"
+      }
+    ],
+    "answer": "so-o-ponteiro",
+    "expect": {
+      "output": "Ana Zé\n"
+    },
+    "explanation": "A slice nasceu com capacidade 1, e a segunda ficha não cabe. O `append` copia tudo para um array novo, e `fichas` passa a apontar para ele. O `p` continua no array velho, que ainda existe porque alguém aponta para ele: a mudança acontece lá, onde a slice não olha mais. Com espaço sobrando na capacidade, sairia `Zé Zé`."
+  }
+}

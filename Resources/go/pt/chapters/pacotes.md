@@ -81,16 +81,30 @@ A linha `go 1.25` diz a versão mínima da linguagem que o módulo usa. O `go mo
 
 ## Dependências
 
-Para usar um pacote de outro módulo, o `go get` baixa e anota a versão no `go.mod`, e o `go.sum` guarda o hash de cada módulo baixado, para ninguém trocar o código por baixo:
+Para usar um pacote de outro módulo, o `go get` o baixa e anota a versão no `go.mod`. O `go.sum` guarda o hash de cada módulo baixado, para ninguém trocar o código por baixo:
 
 ```text
-$ go get github.com/google/uuid@v1.6.0
-go: added github.com/google/uuid v1.6.0
+$ go get rsc.io/quote@v1.5.2
+go: added golang.org/x/text v0.0.0-20170915032832-14c0d48ead0c
+go: added rsc.io/quote v1.5.2
+go: added rsc.io/sampler v1.3.0
 
 $ go mod tidy        # tira o que não é mais usado e acrescenta o que falta
 ```
 
-As versões seguem o versionamento semântico (`v1.6.0`: grande, média, pequena), e uma versão grande nova (`v2`) muda o caminho de import (`.../uuid/v2`), para as duas poderem conviver. Neste app, os programas rodam sem internet e só com a biblioteca padrão, que já é grande o bastante para quase tudo que um curso precisa.
+Você pediu um módulo e vieram três, porque o `quote` usa o `sampler`, que usa o `text`. Repare na versão do `sampler`: existem mais novas que a v1.3.0, e nenhuma delas entrou. O `go.mod` do `quote` pede a v1.3.0, e no Go esse pedido quer dizer "no **mínimo** esta".
+
+Quando dois módulos pedem versões diferentes de um terceiro, entra a **maior das pedidas**. Ela atende aos dois, porque cada um só exigiu um mínimo. Uma versão que ninguém pediu nunca entra, por mais nova que seja:
+
+```figure version-selection
+Cada módulo pede um mínimo, e o Go usa o maior dos mínimos.
+```
+
+A consequência é um build que se repete. Outros gerenciadores escolhem a versão mais nova que serve, e o resultado muda no dia em que alguém publica uma. Aqui, o mesmo `go.mod` dá as mesmas versões hoje e no ano que vem, e só muda quando você manda, com `go get`.
+
+A regra se apoia no versionamento semântico (`v1.5.2`: grande, média, pequena), em que uma versão média ou pequena não quebra quem usava a anterior. Uma mudança que quebra pede um número grande novo, e a partir do 2 ele entra no caminho do import: `rsc.io/quote/v3` é outro módulo para o Go, e pode conviver com `rsc.io/quote` no mesmo programa.
+
+Neste app, os programas rodam sem internet e só com a biblioteca padrão, que já é grande o bastante para quase tudo que um curso precisa.
 
 ## internal
 
@@ -105,7 +119,7 @@ loja/
 
 ## Ordem de inicialização
 
-Antes da `main`, cada pacote inicializa suas variáveis de nível de pacote e depois roda suas funções `init`, na ordem em que aparecem. A exceção é uma variável que usa outra declarada mais abaixo: ela espera pela outra. Os pacotes importados inicializam antes de quem os importa:
+Muita coisa acontece antes da primeira linha da `main`. Cada pacote calcula as suas variáveis de nível de pacote e depois roda as suas funções `init`, na ordem em que aparecem:
 
 ```go
 var versao = carregar()
@@ -123,6 +137,16 @@ func main() {
 	fmt.Println("3. main, versão", versao)
 }
 ```
+
+Com vários pacotes, vale uma regra só: um pacote só começa quando todos os que ele importa terminaram, com o `init` e tudo. Assim, o código que usa `preco.Taxa` nunca a encontra pela metade. Dentro de um pacote, a ordem é a do arquivo, com uma exceção: a variável que usa outra declarada mais abaixo espera por ela.
+
+```figure init-order
+Dos importados para a `main`: variáveis primeiro, depois o `init` de cada pacote.
+```
+
+A mesma regra explica por que dois pacotes **não podem se importar um ao outro**. Se `loja` importa `preco` e `preco` importa `loja`, cada um teria de ficar pronto antes do outro, e o compilador recusa com `import cycle not allowed`. Isso vale também para uma volta mais comprida, que passe por cinco pacotes.
+
+O ciclo costuma aparecer quando os dois precisam do mesmo tipo. O remédio mais comum é mover esse tipo para um terceiro pacote, que os dois importam e que não importa nenhum deles. O outro é um dos lados declarar uma interface com os métodos de que precisa, em vez de importar o tipo concreto.
 
 O `init` não pode ser chamado por ninguém e não recebe nem devolve nada. Ele é útil para preparar uma tabela ou registrar algo, mas esconde trabalho que acontece só por importar um pacote. Use pouco.
 
@@ -143,32 +167,65 @@ func TestComDesconto(t *testing.T) {
 }
 ```
 
-O `t.Errorf` marca o teste como falho e continua; o `t.Fatalf` marca e para ali. Para vários casos da mesma função, o padrão de Go é a **tabela**: uma slice de structs com entrada e resultado esperado, percorrida num laço:
+O `t.Errorf` marca o teste como falho e continua; o `t.Fatalf` marca e para ali. Para vários casos da mesma função, o padrão de Go é a **tabela**: uma slice de structs com a entrada e o resultado esperado, percorrida num laço. O `t.Run` faz de cada linha um teste com nome próprio:
 
 ```go,ignore
 func TestComDesconto(t *testing.T) {
 	casos := []struct {
+		nome                     string
 		valor, percentual, quero int
 	}{
-		{200, 10, 180},
-		{99, 50, 49},
-		{0, 30, 0},
+		{"conta exata", 200, 10, 180},
+		{"metade de centavo", 99, 50, 49},
+		{"valor zero", 0, 30, 0},
 	}
 	for _, c := range casos {
-		if got := ComDesconto(c.valor, c.percentual); got != c.quero {
-			t.Errorf("ComDesconto(%d, %d) = %d, quero %d",
-				c.valor, c.percentual, got, c.quero)
-		}
+		t.Run(c.nome, func(t *testing.T) {
+			if got := ComDesconto(c.valor, c.percentual); got != c.quero {
+				t.Errorf("ComDesconto(%d, %d) = %d, quero %d",
+					c.valor, c.percentual, got, c.quero)
+			}
+		})
 	}
 }
 ```
 
-Acrescentar um caso é acrescentar uma linha. Os testes dos exercícios deste app usam a função `confira` no lugar do `if` com `t.Errorf` e, em geral, uma função por situação em vez de uma tabela, para cada uma aparecer com o seu título na lista.
+Acrescentar um caso é acrescentar uma linha. Suponha que alguém troque o arredondamento de `ComDesconto` por uma divisão simples. O `go test` diz qual linha da tabela percebeu, e as outras rodam mesmo assim:
 
 ```text
-$ go test ./...              # todos os pacotes do módulo
-$ go test -run Desconto -v   # só os testes com Desconto no nome, mostrando cada um
+$ go test ./...
+--- FAIL: TestComDesconto (0.00s)
+    --- FAIL: TestComDesconto/metade_de_centavo (0.00s)
+        preco_test.go:17: ComDesconto(99, 50) = 50, quero 49
+FAIL
+
+$ go test -run Desconto -v              # só os testes com Desconto no nome, um por um
+$ go test -run 'Desconto/metade' ./...  # uma linha só da tabela
 ```
+
+Ao consertar um defeito, comece pelo teste: escreva o caso que o mostra, **veja falhar**, e só então mexa no código. Um teste que nunca falhou pode estar conferindo a coisa errada.
+
+O `go test -cover` diz que parte do código os testes fizeram rodar. Serve para achar o que ninguém testa, e não para provar que está certo. Só com o caso `200, 10`, a cobertura de `ComDesconto` já é de 100%, com o arredondamento certo ou com o errado: os dois dão 180. O que pega defeito são os casos de **fronteira**, como o zero, o vazio, o último que cabe e o primeiro que não cabe.
+
+O mesmo comando mede velocidade. Um **benchmark** é uma função `BenchmarkXxx`, e o `b.Loop()`, que existe desde o Go 1.24, repete o corpo até o tempo medido ficar estável:
+
+```go,ignore
+func BenchmarkComMais(b *testing.B) {
+	for b.Loop() {
+		ComMais(partes) // junta 100 pedaços com s += p
+	}
+}
+```
+
+```text
+$ go test -bench=. -benchmem
+BenchmarkComMais-12      186232    9662 ns/op    42216 B/op    99 allocs/op
+BenchmarkComJoin-12     1855626     662.7 ns/op    896 B/op     1 allocs/op
+```
+
+Depois do nome vêm quantas vezes o corpo rodou e, por vez, os nanossegundos, os bytes pedidos ao heap e o número de alocações. O `strings.Join` calcula o tamanho antes e aloca uma vez só. O `+=` cria um texto novo a cada pedaço, e por isso perde de catorze a um. O tempo muda de uma máquina para outra; o número de alocações quase nunca, e é por ele que vale começar a olhar.
+
+Os testes dos exercícios deste app usam a função `confira` no lugar do `if` com `t.Errorf` e, em geral, uma função por situação em vez de uma tabela, para cada uma aparecer com o seu título na lista.
 
 ## Documentação
 
@@ -176,6 +233,8 @@ O comentário logo acima de um nome exportado, começando pelo próprio nome, é
 
 ```text
 $ go doc strings.Fields
+package strings // import "strings"
+
 func Fields(s string) []string
     Fields splits the string s around each instance of one or more consecutive
     white space characters...

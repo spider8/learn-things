@@ -1,0 +1,12 @@
+{
+  "title": "Where yield comes from",
+  "concept": "the shape of an iterator",
+  "kind": "fix",
+  "summary": "`Countdown(n)` returns an iterator that counts from `n` down to 1. Whoever wrote it thought `yield` was a word of the language, and the file doesn't compile. In Go, it is the **parameter** of the function the iterator returns.\n\nMake it compile, and respect the caller's `break`.",
+  "hints": [
+    "The compiler says `undefined: yield`: nobody declared that name.",
+    "The iterator is the returned function, and it receives `yield`: `func(yield func(int) bool)`.",
+    "Besides the parameter, the answer has to be looked at: `if !yield(i) { return }`."
+  ],
+  "file": "countdown"
+}

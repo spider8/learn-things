@@ -1,0 +1,12 @@
+{
+  "title": "The timer nobody turns off",
+  "concept": "calling the cancel function",
+  "kind": "fix",
+  "summary": "`WithLimit` calls `task` with a context that expires after `timeout`. It doesn't compile: the cancel function was received and never used. The compiler is right to complain, because without it the timer for the deadline stays on even after the task is done.\n\nFix it so that, when `WithLimit` returns, the context given to the task has already been canceled.",
+  "hints": [
+    "The compiler says `declared and not used: cancel`. Silencing the error with `_` compiles, but the context stays alive.",
+    "The cancel function has to run on every way out, after the task. Which keyword does that?",
+    "Right after creating the context, write `defer cancel()`."
+  ],
+  "file": "with_limit"
+}

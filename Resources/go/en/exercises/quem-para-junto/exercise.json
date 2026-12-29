@@ -1,0 +1,36 @@
+{
+  "title": "Who stops together",
+  "concept": "canceling goes down the tree, not up",
+  "kind": "predict",
+  "summary": "A parent context has two children. The program cancels one of the children, prints the three errors, cancels the parent and prints them again. Say what shows up.",
+  "hints": [
+    "Does canceling a child reach the parent? And the sibling?",
+    "A context that has already been canceled keeps the first reason."
+  ],
+  "file": "who_stops",
+  "prediction": {
+    "options": [
+      {
+        "id": "tudo",
+        "label": "Two identical lines: `context canceled` for all three"
+      },
+      {
+        "id": "nunca",
+        "label": "`<nil> context canceled <nil>`, twice: canceling the parent doesn't change the children"
+      },
+      {
+        "id": "desce",
+        "label": "`<nil> context canceled <nil>` and then `context canceled` for all three"
+      },
+      {
+        "id": "prazo",
+        "label": "`<nil> context canceled <nil>` and then `context canceled context deadline exceeded context canceled`"
+      }
+    ],
+    "answer": "desce",
+    "expect": {
+      "output": "<nil> context canceled <nil>\ncontext canceled context canceled context canceled\n"
+    },
+    "explanation": "Canceling `database` doesn't go up to the parent or across to the sibling: on the first line, only the one in the middle has an error. Canceling the parent goes down to all of them, and `cache`, which nobody had canceled, stops too. `database` was already canceled and keeps the first reason. The one-hour deadline never arrives, so it doesn't show up."
+  }
+}

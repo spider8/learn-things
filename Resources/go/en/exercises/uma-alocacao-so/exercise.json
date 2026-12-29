@@ -1,0 +1,12 @@
+{
+  "title": "Just one allocation",
+  "concept": "reserving the size before filling",
+  "kind": "write",
+  "summary": "`Squares` returns the squares of a list. The result is right, but the slice starts with no capacity and `append` replaces it with a bigger one several times along the way: for a thousand numbers, that is more than ten allocations, and all but the last become garbage.\n\nChange the function so it allocates **only once**. The test counts with `testing.AllocsPerRun`.",
+  "hints": [
+    "How many elements will the result have? You know before you start.",
+    "`make` takes the capacity: `make([]int, 0, n)` starts empty and with room for `n`.",
+    "With `make([]int, 0, len(numbers))`, no `append` has to replace the array."
+  ],
+  "file": "one_allocation"
+}

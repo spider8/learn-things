@@ -1,0 +1,35 @@
+{
+  "title": "Um círculo sem ninguém de fora",
+  "concept": "alcançável pelas raízes",
+  "kind": "predict",
+  "summary": "Dois objetos apontam um para o outro. O programa guarda um ponteiro comum para o primeiro e um **ponteiro fraco** para o segundo: um que não conta como caminho para o coletor, e cujo `Value` devolve `nil` depois que o objeto é liberado.\n\nEle força uma coleta, depois apaga o único ponteiro comum e força outra. Diga o que aparece.",
+  "hints": [
+    "Na primeira coleta, há um caminho desde uma raiz até o segundo objeto?",
+    "Na segunda, cada um dos dois ainda é apontado pelo outro. Isso é um caminho desde uma raiz?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "vivo-e-lixo",
+        "label": "`true` e depois `false`"
+      },
+      {
+        "id": "sempre-vivo",
+        "label": "`true` duas vezes: um segura o outro"
+      },
+      {
+        "id": "nunca",
+        "label": "`false` duas vezes: um ponteiro fraco não segura o objeto"
+      },
+      {
+        "id": "volta",
+        "label": "`false` e depois `true`"
+      }
+    ],
+    "answer": "vivo-e-lixo",
+    "expect": {
+      "output": "true\nfalse\n"
+    },
+    "explanation": "Na primeira coleta, a variável `a` é uma raiz: dela se chega ao primeiro objeto, e dele, ao segundo. Depois de `a = nil`, os dois continuam apontando um para o outro, mas não há caminho desde raiz nenhuma, e o coletor solta os dois. O ponteiro fraco só observa: não mantém o objeto vivo, nem o derruba enquanto há outro caminho."
+  }
+}

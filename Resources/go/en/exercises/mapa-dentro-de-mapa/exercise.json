@@ -1,0 +1,12 @@
+{
+  "title": "The inner map",
+  "concept": "creating the inner map before writing",
+  "kind": "write",
+  "summary": "Implement `Record`, which adds `quantity` to what the store has already sold of that product. The outer map exists, but not every store is in it: on the first sale of a new store, **its** map is `nil`, and writing to a `nil` map is a panic.",
+  "hints": [
+    "Reading `sales[store]` for a new store returns a `nil` map. Even adding with `+=` is a write to it.",
+    "Before adding, ask whether `sales[store] == nil`.",
+    "If it is, `sales[store] = map[string]int{}`. After that, the addition works in both cases."
+  ],
+  "file": "record"
+}

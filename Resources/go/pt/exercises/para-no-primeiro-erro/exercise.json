@@ -1,0 +1,12 @@
+{
+  "title": "O primeiro erro para todas",
+  "concept": "guardar o primeiro erro e cancelar o resto",
+  "kind": "write",
+  "race": true,
+  "summary": "Implemente `Todas`, que roda as `tarefas` ao mesmo tempo e devolve o **primeiro** erro que acontecer, ou `nil` se nenhuma falhar. Quando uma falha, as outras têm de ser avisadas pelo contexto que receberam, e a função só volta depois que todas pararem.\n\nAs tarefas canceladas também devolvem um erro, `context canceled`. Ele é consequência do primeiro e não pode tomar o lugar dele.",
+  "hints": [
+    "Crie um contexto com `context.WithCancel(ctx)` e passe esse, e não o original, para as tarefas. Um `WaitGroup` espera todas.",
+    "O primeiro erro pode ser guardado com um `sync.Once`: dentro do `Do`, grave o erro e chame `cancelar()`.",
+    "Não esqueça o `defer cancelar()`, para o caso em que nenhuma falha."
+  ]
+}

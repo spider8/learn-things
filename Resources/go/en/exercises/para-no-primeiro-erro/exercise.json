@@ -1,0 +1,13 @@
+{
+  "title": "The first error stops them all",
+  "concept": "keeping the first error and canceling the rest",
+  "kind": "write",
+  "race": true,
+  "summary": "Implement `All`, which runs the `tasks` at the same time and returns the **first** error that happens, or `nil` if none of them fails. When one fails, the others have to be told through the context they were given, and the function only returns after all of them have stopped.\n\nCanceled tasks also return an error, `context canceled`. It is a consequence of the first one and can't take its place.",
+  "hints": [
+    "Create a context with `context.WithCancel(ctx)` and pass that one, not the original, to the tasks. A `WaitGroup` waits for all of them.",
+    "The first error can be kept with a `sync.Once`: inside `Do`, store the error and call `cancel()`.",
+    "Don't forget `defer cancel()`, for the case where nothing fails."
+  ],
+  "file": "all_tasks"
+}

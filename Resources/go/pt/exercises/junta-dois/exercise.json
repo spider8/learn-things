@@ -1,0 +1,12 @@
+{
+  "title": "Dois canais num só",
+  "concept": "select com canal nil e fechamento",
+  "kind": "write",
+  "race": true,
+  "summary": "Implemente `Juntar`, que devolve um canal com tudo o que chegar de `a` e de `b`. O valor de um canal não pode esperar pelo outro: se `a` está calado e `b` manda, o valor de `b` sai na hora. Quando os dois fecharem, e só então, o canal devolvido fecha.\n\nA função volta logo: quem lê e repassa é uma goroutine.",
+  "hints": [
+    "Crie o canal de saída, dispare uma goroutine que lê de `a` e de `b` com um `select`, e devolva a saída.",
+    "Um canal fechado está sempre pronto, e entrega zeros. Leia com `v, ok := <-a`; se `ok` for falso, faça `a = nil`: um canal `nil` nunca fica pronto, e o caso dele fica desligado.",
+    "O laço é `for a != nil || b != nil`, e o `close(saida)` vem depois dele, na mesma goroutine que envia."
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "title": "The pointer stayed behind",
+  "concept": "append and the address of an element",
+  "kind": "predict",
+  "summary": "The program keeps the address of the first card, appends another one to the slice and then changes the name through the pointer. Say what shows up.",
+  "hints": [
+    "What is the capacity of `[]Card{{\"Ana\"}}`? Is there room for one more?",
+    "After the `append`, are `cards[0]` and `*p` still the same place?"
+  ],
+  "file": "old_array",
+  "prediction": {
+    "options": [
+      {
+        "id": "os-dois",
+        "label": "`Zoe Zoe`"
+      },
+      {
+        "id": "so-o-ponteiro",
+        "label": "`Ana Zoe`"
+      },
+      {
+        "id": "ninguem",
+        "label": "`Ana Ana`"
+      },
+      {
+        "id": "panico",
+        "label": "The program panics on the line `p.Name = \"Zoe\"`"
+      }
+    ],
+    "answer": "so-o-ponteiro",
+    "expect": {
+      "output": "Ana Zoe\n"
+    },
+    "explanation": "The slice was created with capacity 1, and the second card doesn't fit. `append` copies everything to a new array, and `cards` now points to it. `p` stays on the old array, which still exists because something points to it: the change happens there, where the slice no longer looks. With spare capacity, it would print `Zoe Zoe`."
+  }
+}

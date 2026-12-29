@@ -1,0 +1,13 @@
+{
+  "title": "Transfers in both directions",
+  "concept": "several locks, always in the same order",
+  "kind": "write",
+  "race": true,
+  "summary": "`Transfer` moves `amount` from one account to another, or refuses with `false` if the balance doesn't cover it. It locks the source account first and then the destination, and two transfers in opposite directions can trap each other forever. Fix it.\n\nEvery account has a different `number`, and the order agreed on in this program is to lock the one with the **lowest number** first. The two accounts are always different. Anyone who locks both and adds up the balances must always see the same total, with no money in transit.",
+  "hints": [
+    "Which one is first and which one is second depends on the number, not on who sends the money.",
+    "Keep both in variables: `first, second := from, to`, and swap them if `second.number < first.number`. Lock in that order.",
+    "Only the order of the locks changes. The balance check and the two updates still use `from` and `to`, with both locks in hand."
+  ],
+  "file": "transfer"
+}

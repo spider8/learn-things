@@ -135,7 +135,9 @@
       "chave-composta",
       "tem-nota",
       "mapa-nil",
-      "por-inicial"
+      "repetidos",
+      "por-inicial",
+      "mapa-dentro-de-mapa"
     ]
   },
   {
@@ -147,18 +149,21 @@
       "receptor-copia",
       "ponteiro-na-interface",
       "contador",
-      "usuario-nil"
+      "usuario-nil",
+      "ponteiro-no-array-velho"
     ]
   },
   {
     "id": "pacotes",
     "title": "Pacotes e módulos",
-    "summary": "Pacote é uma pasta, maiúscula exporta, go.mod e dependências, internal, a ordem do init, testes em tabela e a documentação com go doc.",
+    "summary": "Pacote é uma pasta, maiúscula exporta, go.mod e a versão escolhida de cada dependência, internal, a ordem do init, testes em tabela, cobertura e benchmark, e a documentação com go doc.",
     "exercises": [
       "nome-exportado",
       "ordem-do-init",
+      "variavel-adiantada",
       "slug",
-      "bissexto"
+      "bissexto",
+      "casos-que-pegam"
     ]
   },
   {
@@ -176,23 +181,39 @@
   {
     "id": "canais",
     "title": "Goroutines e canais",
-    "summary": "go antes de uma chamada, canais com e sem buffer, deadlock, close e range, direção nos parâmetros, select com prazo, WaitGroup, o padrão de trabalhadores e cancelamento com context.",
+    "summary": "Goroutines e o agendador, canais com e sem buffer, deadlock e vazamento, fechar e percorrer, select com prazo, WaitGroup e o que um canal garante sobre a memória.",
     "exercises": [
       "soma-paralela",
       "canal-sem-leitor",
+      "um-a-mais",
       "fechar-o-canal",
-      "primeiro-a-responder"
+      "junta-dois",
+      "primeiro-a-responder",
+      "espera-todas"
     ]
   },
   {
     "id": "mutexes",
     "title": "Mutexes",
-    "summary": "Corridas de dados e o detector -race, sync.Mutex junto do dado que protege, defer Unlock, mutex que não pode ser copiado, RWMutex, atômicos e quando usar canal ou trava.",
+    "summary": "Corrida de dados e o detector -race, sync.Mutex e o que ele garante, RWMutex, atômicos, condição de corrida, duas travas na mesma ordem, sync.Once e quando preferir um canal.",
     "exercises": [
       "contador-seguro",
       "presenca",
       "unlock-esquecido",
-      "saque"
+      "saque",
+      "transferir"
+    ]
+  },
+  {
+    "id": "concorrencia",
+    "title": "Padrões de concorrência",
+    "summary": "Trabalhadores que dividem uma fila, um limite com canal de buffer, etapas ligadas por canais, cancelar e dar prazo com context, a árvore de contextos e parar no primeiro erro.",
+    "exercises": [
+      "limite-de-tres",
+      "esqueceu-o-cancel",
+      "consulta-com-contexto",
+      "quem-para-junto",
+      "para-no-primeiro-erro"
     ]
   },
   {
@@ -202,8 +223,20 @@
     "exercises": [
       "filtrar",
       "maior-generico",
-      "fila",
-      "til-que-falta"
+      "agrupar",
+      "til-que-falta",
+      "menor-e-maior",
+      "fila"
+    ]
+  },
+  {
+    "id": "iteradores",
+    "title": "Iteradores",
+    "summary": "Funções que entregam um valor de cada vez ao for range: o yield e a sua resposta, iter.Seq e iter.Seq2, as peças de slices e maps, e quando vale a pena.",
+    "exercises": [
+      "yield-sem-parametro",
+      "quem-imprime-antes",
+      "os-primeiros"
     ]
   },
   {
@@ -215,6 +248,18 @@
       "contar-com-iota",
       "tamanho-da-camisa",
       "permissoes"
+    ]
+  },
+  {
+    "id": "runtime",
+    "title": "O que o runtime faz por você",
+    "summary": "A pilha que cresce, de onde sai a memória do heap, como o coletor de lixo acha o que ninguém usa, quando ele roda, e os vazamentos que ele não resolve.",
+    "part": "guide",
+    "exercises": [
+      "ciclo-sem-raiz",
+      "quantas-coletas",
+      "so-o-cabecalho",
+      "uma-alocacao-so"
     ]
   }
 ]

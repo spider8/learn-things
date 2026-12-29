@@ -14,5 +14,16 @@ package enum GoFigures {
         ErrorFigures.self,
         SliceFigures.self,
         ReadingFigures.self,
+        ChannelFigures.self,
+        GoroutineFigures.self,
+        MutexFigures.self,
+        ConcurrencyFigures.self,
+        MapFigures.self,
+        PointerFigures.self,
+        GenericFigures.self,
+        IteratorFigures.self,
+        RuntimeFigures.self,
+        PackageFigures.self,
+        EnumFigures.self,
     ])
 }

@@ -1,0 +1,35 @@
+{
+  "title": "Quem para junto",
+  "concept": "cancelar desce na árvore, e não sobe",
+  "kind": "predict",
+  "summary": "Um contexto pai tem dois filhos. O programa cancela um dos filhos, mostra os três erros, cancela o pai e mostra de novo. Diga o que aparece.",
+  "hints": [
+    "O cancelamento de um filho chega ao pai? E ao irmão?",
+    "Um contexto que já foi cancelado guarda o primeiro motivo."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "tudo",
+        "label": "Duas linhas iguais: `context canceled` nos três"
+      },
+      {
+        "id": "nunca",
+        "label": "`<nil> context canceled <nil>`, duas vezes: cancelar o pai não muda os filhos"
+      },
+      {
+        "id": "desce",
+        "label": "`<nil> context canceled <nil>` e, depois, `context canceled` nos três"
+      },
+      {
+        "id": "prazo",
+        "label": "`<nil> context canceled <nil>` e, depois, `context canceled context deadline exceeded context canceled`"
+      }
+    ],
+    "answer": "desce",
+    "expect": {
+      "output": "<nil> context canceled <nil>\ncontext canceled context canceled context canceled\n"
+    },
+    "explanation": "Cancelar `banco` não sobe até o pai nem passa ao irmão: na primeira linha, só o do meio tem erro. Cancelar o pai desce para todos, e o `cache`, que ninguém tinha cancelado, também para. O `banco` já estava cancelado e guarda o primeiro motivo. O prazo de uma hora não chega a vencer, e por isso não aparece."
+  }
+}

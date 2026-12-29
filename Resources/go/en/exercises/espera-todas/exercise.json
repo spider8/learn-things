@@ -1,0 +1,13 @@
+{
+  "title": "The sum that comes out too early",
+  "concept": "a WaitGroup's Add goes before the go",
+  "kind": "write",
+  "race": true,
+  "summary": "`SumOfSquares` works out the square of each number in its own goroutine and adds everything up at the end. It compiles, and it almost always returns less than it should, often zero. Fix it.\n\nThe squares still have to be worked out at the same time: one of the tests swaps the `square` function for one that only finishes once every goroutine has started.",
+  "hints": [
+    "When does the `WaitGroup` counter go up? And what does `Wait` do if it gets there first?",
+    "`wg.Add(1)` runs inside the goroutine, which is still in the queue when `main` reaches `Wait`. The counter is at zero, and `Wait` waits for nobody.",
+    "Move `wg.Add(1)` to the line before `go`. Or replace all of it with `wg.Go(func() { squares[i] = square(n) })`, which adds and launches in the right order."
+  ],
+  "file": "sum_of_squares"
+}

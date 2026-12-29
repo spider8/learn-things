@@ -1,0 +1,37 @@
+{
+  "title": "One more than the capacity",
+  "concept": "sending on a full buffered channel",
+  "kind": "predict",
+  "summary": "The channel has a buffer of 1, and `main` sends two values before reading. Say what shows up on the screen.",
+  "hints": [
+    "How many sends fit with nobody reading?",
+    "The second send waits for a free slot. Who would free it?"
+  ],
+  "file": "one_too_many",
+  "prediction": {
+    "options": [
+      {
+        "id": "tudo",
+        "label": "`sent a`, `sent b` and `a b`"
+      },
+      {
+        "id": "nada",
+        "label": "Nothing: the program gets stuck on the first send"
+      },
+      {
+        "id": "descarta",
+        "label": "`sent a`, `sent b` and `b`: the second value replaces the first"
+      },
+      {
+        "id": "um",
+        "label": "`sent a`, and the program ends in a deadlock"
+      }
+    ],
+    "answer": "um",
+    "expect": {
+      "panics": true,
+      "panic": "all goroutines are asleep"
+    },
+    "explanation": "The first send fits in the buffer and returns at once. The second finds the buffer full and waits for a free slot, which would only come from a receive, and the receive is two lines below, in the same goroutine. The buffer didn't get rid of the deadlock: it only put it off by one send. And no value is dropped or replaced, because a full channel makes the sender wait."
+  }
+}

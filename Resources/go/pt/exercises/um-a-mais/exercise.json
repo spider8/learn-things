@@ -1,0 +1,36 @@
+{
+  "title": "Um a mais que a capacidade",
+  "concept": "envio num canal com buffer cheio",
+  "kind": "predict",
+  "summary": "O canal tem buffer de 1, e a `main` envia dois valores antes de ler. Diga o que aparece na tela.",
+  "hints": [
+    "Quantos envios cabem sem ninguém lendo?",
+    "O segundo envio espera uma vaga. Quem abriria essa vaga?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "tudo",
+        "label": "`enviei a`, `enviei b` e `a b`"
+      },
+      {
+        "id": "nada",
+        "label": "Nada: o programa trava no primeiro envio"
+      },
+      {
+        "id": "descarta",
+        "label": "`enviei a`, `enviei b` e `b`: o segundo valor toma o lugar do primeiro"
+      },
+      {
+        "id": "um",
+        "label": "`enviei a`, e o programa acaba num deadlock"
+      }
+    ],
+    "answer": "um",
+    "expect": {
+      "panics": true,
+      "panic": "all goroutines are asleep"
+    },
+    "explanation": "O primeiro envio cabe no buffer e volta na hora. O segundo encontra o buffer cheio e espera uma vaga, que só apareceria com uma leitura, e a leitura está duas linhas abaixo, na mesma goroutine. O buffer não eliminou o deadlock: só o adiou em um envio. E nenhum valor é descartado nem trocado, porque um canal cheio faz quem envia esperar."
+  }
+}

@@ -75,6 +75,8 @@ fmt.Println(Status(9))
 
 The case outside the `switch` returns something useful for invalid values, instead of an empty string. And notice the `int(s)` in the `Sprintf`: passing `s` itself with `%d` would work, but with `%v` it would call `String` again, forever.
 
+Written by hand, this `switch` goes stale: someone creates a new constant, forgets about it, and the program starts printing `Status(3)`. In a real project, it is written by `stringer`, a tool from the Go team itself. A `//go:generate stringer -type=Status` comment in the file stores the command, and `go generate` runs it and creates the method from the constants.
+
 ## The zero value has a meaning
 
 Every variable of a type starts at the zero value, and for an enum that is the constant worth 0. Choose carefully what goes in the first position. Two common choices: put the natural initial state there, like `Pending`, or reserve it for "not set", so that forgetting to fill in the field becomes visible:
@@ -122,9 +124,17 @@ fmt.Println(KB, MB, GB)
 fmt.Println(Sunday, Monday, Tuesday)
 ```
 
+The convenience has a price. The numbers come from the **position** of the lines, not from their names. Adding a constant in the middle renumbers all the ones below it:
+
+```figure iota-lines
+`iota` counts the lines. Insert one in the middle and watch the numbers change.
+```
+
+As long as the values only live inside the program, this doesn't matter: it is recompiled as a whole, and everyone agrees. The trouble starts when the number leaves it, for a file, a database or another program. In that case, always add at the end, or write the numbers by hand, without `iota`. Saving the text instead of the number works too.
+
 ## Options that combine
 
-When the values can hold at the same time (the permissions of a file, for example), each constant takes one bit, with `1 << iota`, and combinations are made with `|`. To check whether an option is on, use `&`. And to turn one off, there is `&^` ("and not"): `mine &^ Write` is `mine` without the `Write` bit.
+When the values can hold at the same time (the permissions of a file, for example), each constant takes one bit, with `1 << iota`, and combinations are made with `|`. To check whether an option is on, use `&`. To turn one off, there is `&^` ("and not"): `mine &^ Write` is `mine` without the `Write` bit. And `^` flips: it turns on what was off and turns off what was on.
 
 ```go
 type Permission uint8
@@ -144,7 +154,11 @@ fmt.Println(Read, Write, Execute, mine)
 fmt.Println(mine.Has(Write), mine.Has(Execute))
 ```
 
-This `Has` works for one option at a time. With a combination, `mine.Has(Write | Execute)`, it returns `true` if **either** of the two is on, not only when both are.
+This `Has` works for one option at a time. With a combination, `mine.Has(Write | Execute)`, it returns `true` if **either** of the two is on, not only when both are. To require all of them, compare with what was asked for: `p&other == other`. The figure starts precisely in a case where the two questions disagree:
+
+```figure bit-flags
+Each option is a bit: turn on, combine, clear, and see how having any differs from having all.
+```
 
 ## Checking a value from outside
 

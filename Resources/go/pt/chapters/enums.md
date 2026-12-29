@@ -75,6 +75,8 @@ fmt.Println(Estado(9))
 
 O caso de fora do `switch` devolve algo útil para valores inválidos, em vez de um texto vazio. E repare no `int(e)` do `Sprintf`: passar o próprio `e` com `%d` funcionaria, mas com `%v` chamaria `String` de novo, sem fim.
 
+Escrito à mão, esse `switch` envelhece: alguém cria uma constante nova, se esquece dele, e o programa passa a imprimir `Estado(3)`. Num projeto de verdade, quem o escreve é a ferramenta `stringer`, do próprio time do Go. Um comentário `//go:generate stringer -type=Estado` no arquivo guarda o comando, e o `go generate` o roda e cria o método a partir das constantes.
+
 ## O valor zero tem significado
 
 Toda variável de um tipo começa no valor zero, e para um enum isso é a constante que vale 0. Escolha com cuidado o que fica na primeira posição. Duas saídas comuns: pôr ali o estado inicial natural, como `Pendente`, ou reservá-lo para "não definido", de modo que esquecer de preencher o campo fique visível:
@@ -122,9 +124,17 @@ fmt.Println(KB, MB, GB)
 fmt.Println(Domingo, Segunda, Terca)
 ```
 
+A comodidade tem um preço. Os números saem da **posição** das linhas, e não do nome delas. Acrescentar uma constante no meio renumera todas as de baixo:
+
+```figure iota-lines
+O `iota` conta as linhas. Insira uma no meio e veja os números mudarem.
+```
+
+Enquanto os valores vivem só dentro do programa, isso não tem importância: ele é recompilado inteiro, e todos concordam. O problema aparece quando o número sai dele, para um arquivo, um banco ou outro programa. Nesse caso, acrescente sempre no fim, ou escreva os números à mão, sem `iota`. Gravar o texto no lugar do número também resolve.
+
 ## Opções que se combinam
 
-Quando os valores podem valer ao mesmo tempo (as permissões de um arquivo, por exemplo), cada constante ocupa um bit, com `1 << iota`, e as combinações são feitas com `|`. Para conferir se uma opção está ligada, use `&`. E para desligar uma, existe o `&^` ("e não"): `minha &^ Escrever` é `minha` sem o bit de `Escrever`.
+Quando os valores podem valer ao mesmo tempo (as permissões de um arquivo, por exemplo), cada constante ocupa um bit, com `1 << iota`, e as combinações são feitas com `|`. Para conferir se uma opção está ligada, use `&`. Para desligar uma, existe o `&^` ("e não"): `minha &^ Escrever` é `minha` sem o bit de `Escrever`. E o `^` inverte: liga o que estava desligado e desliga o que estava ligado.
 
 ```go
 type Permissao uint8
@@ -144,7 +154,11 @@ fmt.Println(Ler, Escrever, Executar, minha)
 fmt.Println(minha.Tem(Escrever), minha.Tem(Executar))
 ```
 
-Esse `Tem` serve para uma opção de cada vez. Com uma combinação, `minha.Tem(Escrever | Executar)`, ele devolve `true` se **alguma** das duas estiver ligada, e não só quando as duas estão.
+Esse `Tem` serve para uma opção de cada vez. Com uma combinação, `minha.Tem(Escrever | Executar)`, ele devolve `true` se **alguma** das duas estiver ligada, e não só quando as duas estão. Para exigir todas, compare com o que foi pedido: `p&outra == outra`. A figura começa justamente num caso em que as duas perguntas discordam:
+
+```figure bit-flags
+Cada opção é um bit: ligue, junte, tire, e veja a diferença entre ter alguma e ter todas.
+```
 
 ## Conferir um valor de fora
 

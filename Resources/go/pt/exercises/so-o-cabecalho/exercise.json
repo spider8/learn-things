@@ -1,0 +1,11 @@
+{
+  "title": "Só o cabeçalho",
+  "concept": "um pedaço de slice segura o array inteiro",
+  "kind": "write",
+  "summary": "Um programa lê muitos arquivos grandes e guarda só os primeiros `n` bytes de cada um. Do jeito que está, `Cabecalho` devolve uma fatia do arquivo, e cada fatia mantém o arquivo inteiro na memória.\n\nMude a função para que o resultado não segure o arquivo. Se ele tiver menos de `n` bytes, devolva todos.",
+  "hints": [
+    "`arquivo[:n]` aponta para o mesmo array. Enquanto alguém tiver essa fatia, o coletor não pode soltar nada dele.",
+    "O remédio é copiar os bytes para um array novo, do tamanho certo.",
+    "`slices.Clone(arquivo[:min(n, len(arquivo))])` faz as duas coisas."
+  ]
+}

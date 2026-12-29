@@ -1,0 +1,36 @@
+{
+  "title": "Who prints first",
+  "concept": "the loop and the iterator take turns",
+  "kind": "predict",
+  "summary": "The iterator prints a message before handing over each letter, and the loop prints one when it uses it. The loop leaves at the second. Say in which order the messages show up.",
+  "hints": [
+    "Does calling `Letters()` run the loop inside, or does it just return the function that contains it?",
+    "Each `yield` runs the loop body once and only then returns."
+  ],
+  "file": "taking_turns",
+  "prediction": {
+    "options": [
+      {
+        "id": "tudo-antes",
+        "label": "`makes a; makes b; makes c; ready; uses a; uses b;`"
+      },
+      {
+        "id": "produz-antes-de-pronto",
+        "label": "`makes a; ready; uses a; makes b; uses b;`"
+      },
+      {
+        "id": "lote",
+        "label": "`ready; makes a; makes b; makes c; uses a; uses b;`"
+      },
+      {
+        "id": "alternado",
+        "label": "`ready; makes a; uses a; makes b; uses b;`"
+      }
+    ],
+    "answer": "alternado",
+    "expect": {
+      "output": "ready; makes a; uses a; makes b; uses b; \n"
+    },
+    "explanation": "`Letters()` only returns the function: nothing is made until `for range` calls it, which is why `ready` comes first. From there on, the two take turns. Each `yield` runs the loop body once. At the `break`, `yield` returns `false`, the iterator returns, and the letter `c` is never made."
+  }
+}

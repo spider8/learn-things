@@ -1,0 +1,36 @@
+{
+  "title": "A circle with nobody outside",
+  "concept": "reachable from the roots",
+  "kind": "predict",
+  "summary": "Two objects point to each other. The program keeps an ordinary pointer to the first and a **weak pointer** to the second: one that doesn't count as a path for the collector, and whose `Value` returns `nil` after the object is freed.\n\nIt forces a collection, then clears the only ordinary pointer and forces another one. Say what shows up.",
+  "hints": [
+    "In the first collection, is there a path from a root to the second object?",
+    "In the second one, each of the two is still pointed to by the other. Is that a path from a root?"
+  ],
+  "file": "circle",
+  "prediction": {
+    "options": [
+      {
+        "id": "vivo-e-lixo",
+        "label": "`true` and then `false`"
+      },
+      {
+        "id": "sempre-vivo",
+        "label": "`true` twice: each one holds the other"
+      },
+      {
+        "id": "nunca",
+        "label": "`false` twice: a weak pointer doesn't hold the object"
+      },
+      {
+        "id": "volta",
+        "label": "`false` and then `true`"
+      }
+    ],
+    "answer": "vivo-e-lixo",
+    "expect": {
+      "output": "true\nfalse\n"
+    },
+    "explanation": "In the first collection, the variable `a` is a root: it leads to the first object, and from there to the second. After `a = nil`, the two still point to each other, but there is no path from any root, and the collector frees both. The weak pointer only watches: it doesn't keep the object alive, and doesn't bring it down while there is another path."
+  }
+}

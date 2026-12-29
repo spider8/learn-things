@@ -1,0 +1,36 @@
+{
+  "title": "The early variable",
+  "concept": "a package variable waits for the ones it uses",
+  "kind": "predict",
+  "summary": "The first variable in the file is computed from two that only appear further down. Each one announces its value when it is ready. Say what the program prints.",
+  "hints": [
+    "Go computes package variables in file order, but can it compute one before having what it needs?",
+    "Of the three, which ones don't depend on any other?"
+  ],
+  "file": "early_variable",
+  "prediction": {
+    "options": [
+      {
+        "id": "na-ordem",
+        "label": "`total 0; price 5; amount 3; init 0; main 0`"
+      },
+      {
+        "id": "init-antes",
+        "label": "`init 0; price 5; amount 3; total 15; main 15`"
+      },
+      {
+        "id": "nao-compila",
+        "label": "It doesn't compile: `total` uses variables that haven't been declared yet"
+      },
+      {
+        "id": "espera",
+        "label": "`price 5; amount 3; total 15; init 15; main 15`"
+      }
+    ],
+    "answer": "espera",
+    "expect": {
+      "output": "price 5; amount 3; total 15; init 15; main 15\n"
+    },
+    "explanation": "Among package variables, Go always computes the first one in the file that isn't waiting for anybody. `total` needs the other two, so they go ahead of it. Only after all of them comes `init`, and only after that, `main`. Inside a function it would be different: there the order is that of the lines, and using a variable before declaring it doesn't compile."
+  }
+}

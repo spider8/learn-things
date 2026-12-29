@@ -1,0 +1,13 @@
+{
+  "title": "At most three at a time",
+  "concept": "a buffered channel as a semaphore",
+  "kind": "write",
+  "race": true,
+  "summary": "Implement `RunAll`, which executes every one of the `tasks` and only returns when the last one is done. They run at the same time, but **never more than three together**. As soon as one finishes, the next one starts: a slow task can't hold up the slots of the others.",
+  "hints": [
+    "A channel with capacity 3 works as the limit: sending on it takes a slot, and receiving from it gives the slot back.",
+    "Inside each `wg.Go`, the first line is `slots <- struct{}{}` and the second, `defer func() { <-slots }()`. Then `task()`.",
+    "Running them three by three, with a `Wait` for each group, respects the limit but leaves slots idle until the slowest one in the group is done."
+  ],
+  "file": "run_all"
+}

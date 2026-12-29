@@ -92,6 +92,17 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   struct, só o campo, o tipo e os bytes dele: o preenchimento e o total saem da conta, então não os
   escreva. Os nomes e tipos são os do exemplo ao lado, que ninguém confere.
 
+- **"A ordem muda a cada execução" tem de ser contado.** No exemplo antigo de goroutines, a mesma
+  saída veio em 398 de 400 execuções: a `main` acabava antes de a goroutine começar. Rode algumas
+  centenas de vezes antes de afirmar que algo varia, ou que nunca varia.
+- **Um bloco que usa `runtime` e mede memória precisa ser um programa inteiro**, com `package main` e
+  uma variável de pacote que receba o resultado. Dentro de um bloco solto, o compilador deixa o valor
+  na pilha, e a conta de alocações dá zero.
+- **Um pânico no corpo de um `for range` sobre iterador não faz o `yield` devolver `false`**: ele
+  atravessa o iterador, e só os `defer` rodam. O texto chegou a dizer o contrário.
+- **Um exercício de consertar não serve para um defeito que compila** (o mapa de dentro `nil`, a
+  resposta do `yield` ignorada): o `starter.go` de um `fix` tem de falhar na compilação. Nesses
+  casos, faça um `write`.
 - **Um exercício que pede uma slice nova precisa mexer no resultado e olhar a original.** Só chamar a
   função e conferir `v` deixava passar quem devolve a própria `v` quando não há o que tirar.
 - **Toda figura com programa entra em `CheckedPrograms.all`** (`Sources/GoCore/Figures/CheckedProgram.swift`), com
@@ -107,6 +118,18 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   função inteira: um JSON cortado, ou a mensagem `invalid character '}'`, o reprova. Use um JSON errado de outro jeito.
 - **Proibir o `switch` não proíbe perguntar o tipo.** `if r, ok := f.(Retangulo)` é o mesmo switch; a
   asserção de tipo é proibida pelo `pattern` `\.\s*\(`.
+
+## Figuras
+
+- **O que a figura afirma é um modelo em `Sources/GoCore/Sketches`, comparado com o `go`.** O
+  `SketchTests` escreve um programa a partir do modelo (todas as sequências de enviar, receber e
+  fechar; as 64 combinações de dois bits; os pacotes da figura do `init`), roda e compara linha a
+  linha. Um programa mostrado numa figura entra em `FigureProgram.all`, e a saída dele é conferida.
+- **O relógio das figuras de concorrência é o do `testing/synctest`.** Medir "70 ms com 3
+  trabalhadores" com o relógio de verdade falha numa máquina ocupada; dentro da bolha, o tempo é
+  exato e o teste não espera.
+- **A cópia escondida que reserva a altura precisa do seu próprio `Namespace`.** Com o mesmo do
+  desenho visível, o `matchedGeometryEffect` leva as peças para a cópia, e a figura fica vazia.
 
 ## Corretor
 

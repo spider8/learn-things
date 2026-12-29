@@ -1,0 +1,12 @@
+{
+  "title": "Just the header",
+  "concept": "a piece of a slice holds the whole array",
+  "kind": "write",
+  "summary": "A program reads many big files and keeps only the first `n` bytes of each one. As it stands, `Header` returns a slice of the file, and each slice keeps the whole file in memory.\n\nChange the function so the result doesn't hold on to the file. If it has fewer than `n` bytes, return all of them.",
+  "hints": [
+    "`file[:n]` points to the same array. As long as someone has that slice, the collector can't free any of it.",
+    "The cure is to copy the bytes to a new array, of the right size.",
+    "`slices.Clone(file[:min(n, len(file))])` does both things."
+  ],
+  "file": "header"
+}

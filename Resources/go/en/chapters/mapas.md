@@ -55,6 +55,22 @@ for _, letter := range text {
 fmt.Println(count['r'], count['o'], count['z'])
 ```
 
+The second most common use is the **set**: a map where all that matters is whether the key is there. Go has no type of its own for it. With `map[string]bool`, reading is asking, because a missing key is worth `false`:
+
+```go
+orders := []string{"coffee", "cake", "coffee", "juice", "cake", "coffee"}
+seen := map[string]bool{}
+for _, o := range orders {
+	if seen[o] {
+		continue
+	}
+	seen[o] = true
+	fmt.Println(o)
+}
+```
+
+In other people's code you will also see `map[string]struct{}`, with `seen[o] = struct{}{}` to store and `_, ok := seen[o]` to ask. The empty struct takes up zero bytes, and in a set with millions of keys that saves memory. Everywhere else, `bool` reads better.
+
 ## make and the nil map
 
 A map can also be created with `make`, which accepts an initial size as a hint to avoid reallocations:
@@ -101,7 +117,23 @@ for _, country := range slices.Sorted(maps.Keys(capitals)) {
 }
 ```
 
-`maps.Keys` doesn't return a slice but an **iterator**: a function that hands over the keys one at a time, a form that came with Go 1.23 and that `for range` can also loop over. `slices.Sorted` consumes the iterator and returns a sorted slice.
+`maps.Keys` doesn't return a slice but an **iterator**: a function that hands over the keys one at a time, a form that came with Go 1.23 and that `for range` can also loop over. `slices.Sorted` consumes the iterator and returns a sorted slice. The chapter on iterators shows how to write one.
+
+You can change the map during the loop, with two rules. **Deleting** is safe: a pair deleted before its turn doesn't show up anymore. **Creating** is allowed, but the new pair may or may not show up in the rest of the loop, and that changes from one run to the next. Don't write code that depends on the answer.
+
+```go
+stock := map[string]int{"coffee": 3, "bread": 0, "cake": 0}
+for product, quantity := range stock {
+	if quantity == 0 {
+		delete(stock, product)
+	}
+}
+fmt.Println(stock)
+clear(stock)
+fmt.Println(len(stock))
+```
+
+`clear` empties the map in one go, with no loop.
 
 ## Maps are references
 
@@ -121,7 +153,13 @@ Reset(points)
 fmt.Println(points)
 ```
 
-For an independent copy, use `maps.Clone`.
+For an independent copy, use `maps.Clone`, which creates another map and copies the pairs:
+
+```figure map-shared
+Two variables, one map. `maps.Clone` makes the second one.
+```
+
+The copy is only one level deep. If the values are slices or other maps, both maps go on sharing them.
 
 ## Which types can be keys
 
@@ -173,8 +211,37 @@ stock := map[string]Product{"coffee": {Price: 12, Quantity: 3}}
 stock["coffee"].Quantity = 2
 ```
 
-A map element can move when the map grows, so Go doesn't let you change a piece of it. Take the struct out, change it and store it back: `p := stock["coffee"]`, `p.Quantity = 2`, `stock["coffee"] = p`.
+A map element can move when the map grows, as the last section shows, so Go doesn't let you change a piece of it. Take the struct out, change it and store it back: `p := stock["coffee"]`, `p.Quantity = 2`, `stock["coffee"] = p`.
 
 ## Maps and goroutines
 
 A map can't be used by two goroutines at the same time when one of them writes. When the runtime notices, it ends the program with `concurrent map writes` or `concurrent map read and map write`, fatal errors that not even `recover` catches. But it doesn't always notice, and then the map can silently end up with wrong data. The chapter on mutexes shows how to protect a shared map.
+
+## Inside a map
+
+Looking for a name in a list of a million, one by one, takes about 0.3 milliseconds on a 2024 Mac. In a map of the same size, the same search takes 4 nanoseconds: seventy thousand times less. The map doesn't search faster. It **computes** where the key is.
+
+The computation is called a *hash*: a function that turns the key into a well scattered 64-bit number. The same key always gives the same number, and similar keys give numbers that look nothing alike. That number says which piece of the table to look in, and the rest isn't even touched.
+
+Since Go 1.24, the table is made of **groups** of 8 slots. The top 57 bits of the hash pick the group. The bottom 7 become a one-byte **tag**, stored next to each slot. To find a key, Go goes to the group, compares the tag with all eight at once, and only compares the whole key where the tag matches:
+
+```figure map-lookup
+Pick a key: the hash goes straight to the group, and the tag avoids almost every comparison.
+```
+
+A tag has 128 possible values, so two different keys share one once in 128 times; comparing the whole key settles it. If the group is full and the key isn't in it, the search moves on to another group. If there is an empty slot, it ends there: the key, if it existed, would be in that slot.
+
+This only works with room to spare. The fuller the table, the more searches move from one group to the next, so it grows before it fills up:
+
+```figure map-growth
+Store pairs until the table grows, and follow one key as it moves.
+```
+
+The numbers are those of today's Go: up to 8 pairs fit in a single group, and the table doubles when it goes past 7/8 of its slots. The price of the fast search is free memory, and a big job every now and then. `make` with a size avoids the growing along the way. A table with 1024 slots no longer doubles: it splits in two, so that a huge map doesn't have to move everything in a single write.
+
+Four rules of this chapter come from here:
+
+- The key has to be **comparable**, because the search ends with an `==`.
+- There is no `&m["coffee"]`, and you can't change a field inside the map: the next growth would take the element to another address.
+- The order means nothing: it comes from the hash, which uses a random seed for each map, and the start of each loop is random too.
+- A goroutine that writes may be moving everything, and another one reading at that instant would find the table half done.

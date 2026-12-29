@@ -61,6 +61,8 @@ extension CourseSpec {
                       "A maioria dos blocos de Go tem **Executar**: o go da sua máquina compila e roda ali mesmo. Os que não compilam de propósito têm **Compilar** e mostram o erro, que é o assunto; trechos sem barra são só para ler. As atividades de previsão usam **Responder**. Para mexer num exemplo, abra-o no Rascunho.")
             },
             playground: { SingleFilePlayground(.go, progress: $0, language: $1) })
+        spec.guidesSubtitle = Words("What goes on behind your program: to read after the course, or when memory becomes a problem.",
+                                    "O que acontece por trás do seu programa: para ler depois do curso, ou quando a memória virar um problema.")
         spec.searching = Words("Looking for go…", "Procurando o go…")
         spec.notFound = Words("go not found", "go não encontrado")
         spec.pretend = { found, launch in

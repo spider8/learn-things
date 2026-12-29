@@ -1,0 +1,12 @@
+{
+  "title": "How many collections until the end",
+  "concept": "the heap target set by GOGC",
+  "kind": "write",
+  "summary": "A program keeps `live` MB in use, has `roots` MB of stacks and global variables, and allocates `allocated` MB from start to finish, almost all of it garbage soon after. Implement `Collections`, which says how many times the collector will run with that `gogc`.\n\nAfter each collection, the heap goes back to `live` and may grow up to the target in the chapter's formula. One collection happens each time it gets there. With a negative `gogc`, which is `GOGC=off`, the collector doesn't run.",
+  "hints": [
+    "What matters is the room between one collection and the next: the target minus what is already live.",
+    "That room is `(live + roots) * gogc / 100`. The `live` at the front of the formula cancels out.",
+    "The number of collections is `allocated` divided by the room, without the fraction: if the target wasn't reached, the last one doesn't happen."
+  ],
+  "file": "collections"
+}

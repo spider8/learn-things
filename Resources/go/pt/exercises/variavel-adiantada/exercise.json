@@ -1,0 +1,35 @@
+{
+  "title": "A variável adiantada",
+  "concept": "uma variável do pacote espera pelas que usa",
+  "kind": "predict",
+  "summary": "A primeira variável do arquivo é calculada a partir de duas que só aparecem mais abaixo. Cada uma anuncia o seu valor quando fica pronta. Diga o que o programa imprime.",
+  "hints": [
+    "O Go calcula as variáveis de pacote na ordem do arquivo, mas pode calcular uma antes de ter aquilo de que ela precisa?",
+    "Das três, quais não dependem de nenhuma outra?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "na-ordem",
+        "label": "`total 0; preco 5; quantidade 3; init 0; main 0`"
+      },
+      {
+        "id": "init-antes",
+        "label": "`init 0; preco 5; quantidade 3; total 15; main 15`"
+      },
+      {
+        "id": "nao-compila",
+        "label": "Não compila: `total` usa variáveis que ainda não foram declaradas"
+      },
+      {
+        "id": "espera",
+        "label": "`preco 5; quantidade 3; total 15; init 15; main 15`"
+      }
+    ],
+    "answer": "espera",
+    "expect": {
+      "output": "preco 5; quantidade 3; total 15; init 15; main 15\n"
+    },
+    "explanation": "Entre as variáveis do pacote, o Go calcula sempre a primeira do arquivo que não espera por ninguém. `total` precisa das outras duas, então elas passam na frente. Só depois de todas vem o `init`, e só depois dele a `main`. Dentro de uma função seria diferente: ali a ordem é a das linhas, e usar uma variável antes de declarar não compila."
+  }
+}

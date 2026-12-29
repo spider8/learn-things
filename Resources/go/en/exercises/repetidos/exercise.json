@@ -1,0 +1,12 @@
+{
+  "title": "The ones that show up again",
+  "concept": "a set and sorted keys",
+  "kind": "write",
+  "summary": "Implement `Repeated`, which returns the items that show up **more than once** in the list, each one just once, in alphabetical order. With no repetition at all, the returned slice is empty.\n\n```go\nRepeated([]string{\"bread\", \"coffee\", \"bread\", \"cake\", \"coffee\", \"bread\"}) // [bread coffee]\n```",
+  "hints": [
+    "You need to know what has gone by and what came again. One map for each, or a single one that counts.",
+    "The order of a map is random. To sort the keys, `slices.Sorted(maps.Keys(m))`.",
+    "Go through the list: if `seen[item]`, put it in `repeated`; otherwise, mark it as seen. At the end, return the keys of `repeated` in order."
+  ],
+  "file": "repeated"
+}

@@ -135,7 +135,9 @@
       "chave-composta",
       "tem-nota",
       "mapa-nil",
-      "por-inicial"
+      "repetidos",
+      "por-inicial",
+      "mapa-dentro-de-mapa"
     ]
   },
   {
@@ -147,18 +149,21 @@
       "receptor-copia",
       "ponteiro-na-interface",
       "contador",
-      "usuario-nil"
+      "usuario-nil",
+      "ponteiro-no-array-velho"
     ]
   },
   {
     "id": "pacotes",
     "title": "Packages and modules",
-    "summary": "A package is a folder, a capital letter exports, go.mod and dependencies, internal, the order of init, table-driven tests and documentation with go doc.",
+    "summary": "A package is a folder, a capital letter exports, go.mod and the version chosen for each dependency, internal, the order of init, table-driven tests, coverage and benchmarks, and documentation with go doc.",
     "exercises": [
       "nome-exportado",
       "ordem-do-init",
+      "variavel-adiantada",
       "slug",
-      "bissexto"
+      "bissexto",
+      "casos-que-pegam"
     ]
   },
   {
@@ -176,23 +181,39 @@
   {
     "id": "canais",
     "title": "Goroutines and channels",
-    "summary": "go before a call, buffered and unbuffered channels, deadlock, close and range, direction in parameters, select with a timeout, WaitGroup, the worker pattern and cancellation with context.",
+    "summary": "Goroutines and the scheduler, channels with and without a buffer, deadlock and leaks, closing and ranging, select with a deadline, WaitGroup and what a channel guarantees about memory.",
     "exercises": [
       "soma-paralela",
       "canal-sem-leitor",
+      "um-a-mais",
       "fechar-o-canal",
-      "primeiro-a-responder"
+      "junta-dois",
+      "primeiro-a-responder",
+      "espera-todas"
     ]
   },
   {
     "id": "mutexes",
     "title": "Mutexes",
-    "summary": "Data races and the -race detector, sync.Mutex next to the data it protects, defer Unlock, a mutex that must not be copied, RWMutex, atomics and when to use a channel or a lock.",
+    "summary": "Data races and the -race detector, sync.Mutex and what it guarantees, RWMutex, atomics, race conditions, two locks in the same order, sync.Once and when to prefer a channel.",
     "exercises": [
       "contador-seguro",
       "presenca",
       "unlock-esquecido",
-      "saque"
+      "saque",
+      "transferir"
+    ]
+  },
+  {
+    "id": "concorrencia",
+    "title": "Concurrency patterns",
+    "summary": "Workers sharing a queue, a limit with a buffered channel, stages connected by channels, canceling and deadlines with context, the context tree and stopping at the first error.",
+    "exercises": [
+      "limite-de-tres",
+      "esqueceu-o-cancel",
+      "consulta-com-contexto",
+      "quem-para-junto",
+      "para-no-primeiro-erro"
     ]
   },
   {
@@ -202,8 +223,20 @@
     "exercises": [
       "filtrar",
       "maior-generico",
-      "fila",
-      "til-que-falta"
+      "agrupar",
+      "til-que-falta",
+      "menor-e-maior",
+      "fila"
+    ]
+  },
+  {
+    "id": "iteradores",
+    "title": "Iterators",
+    "summary": "Functions that hand one value at a time to for range: yield and its answer, iter.Seq and iter.Seq2, the pieces in slices and maps, and when they pay off.",
+    "exercises": [
+      "yield-sem-parametro",
+      "quem-imprime-antes",
+      "os-primeiros"
     ]
   },
   {
@@ -215,6 +248,18 @@
       "contar-com-iota",
       "tamanho-da-camisa",
       "permissoes"
+    ]
+  },
+  {
+    "id": "runtime",
+    "title": "What the runtime does for you",
+    "summary": "The stack that grows, where heap memory comes from, how the garbage collector finds what nobody uses, when it runs, and the leaks it can't fix.",
+    "part": "guide",
+    "exercises": [
+      "ciclo-sem-raiz",
+      "quantas-coletas",
+      "so-o-cabecalho",
+      "uma-alocacao-so"
     ]
   }
 ]

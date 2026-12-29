@@ -18,6 +18,12 @@ fmt.Println(total)
 
 O certo seria 100000, e quase nunca é. O `total++` parece uma operação só, mas são três: ler o valor, somar um, gravar. Duas goroutines leem 41 ao mesmo tempo, as duas gravam 42, e um incremento some. Rode algumas vezes: o número muda a cada execução.
 
+```figure lost-update
+Escolha quem anda a cada passo. Quando as duas leem 41, um incremento some.
+```
+
+Há 20 jeitos de intercalar os três passos de uma com os três da outra, e em 18 deles um incremento se perde. Só salvam os dois em que uma termina antes de a outra começar. É isso que uma trava faz: não acelera nada, só proíbe os 18.
+
 Isso se chama **corrida de dados**: duas goroutines acessam a mesma variável ao mesmo tempo, e pelo menos uma escreve. E o estrago pode ir além de um número errado. Num valor que ocupa mais de uma palavra da memória, como uma slice, um texto ou uma interface, a leitura pode pegar metade do valor antigo e metade do novo. O modelo de memória do Go avisa que isso pode corromper a memória do programa, e trata toda corrida como defeito.
 
 ## O detector de corridas
@@ -55,7 +61,7 @@ Previous write at 0x00c000012345 by goroutine 7:
 
 O detector só acusa uma corrida que acontece naquela execução: um teste que passa com `-race` não prova que o código não tem nenhuma. No Mac, ele vem pronto com o Go; no Linux e no Windows, pede também um compilador de C.
 
-No Rascunho, ponha `// go run -race` na primeira linha para ligar o detector no seu programa. Neste app, os exercícios do capítulo rodam com `-race`. Ele só acusa a corrida que acontece naquela execução, e por isso os testes põem muitas goroutines disputando o mesmo dado.
+No Rascunho, ponha `// go run -race` na primeira linha para ligar o detector no seu programa. Neste app, os exercícios do capítulo rodam com `-race`, e os testes põem muitas goroutines disputando o mesmo dado, para a corrida ter chance de acontecer.
 
 ## sync.Mutex
 
@@ -81,6 +87,10 @@ fmt.Println(total)
 ```
 
 Agora dá 100000 sempre. O trecho entre `Lock` e `Unlock` é a **seção crítica**, e convém que seja curta: enquanto uma goroutine está dentro, todas as outras que querem a mesma trava estão paradas.
+
+A trava em si é barata; a fila é que custa. Medido num M4 Pro, um par `Lock` e `Unlock` com a trava livre levou 2 nanossegundos, e com 12 goroutines disputando, perto de 100 por volta. Por isso não se busca nada na rede nem no disco com uma trava na mão: dez milissegundos lá dentro são dez milissegundos para cada uma da fila.
+
+Além de deixar passar uma por vez, a trava garante o que a próxima vê. Vale a regra do **acontece antes**, do capítulo anterior: tudo que uma goroutine escreveu antes do `Unlock` está visível para quem fizer o `Lock` seguinte da mesma trava. Sem a trava dos dois lados, não há essa ligação, e uma leitura pode devolver um valor velho mesmo depois de a escrita ter acontecido.
 
 ## A trava mora junto do dado
 
@@ -119,7 +129,7 @@ fmt.Println(visitas.Valor("home"))
 
 O `defer c.mu.Unlock()` logo depois do `Lock` garante que a trava é solta em qualquer saída da função, inclusive num `return` no meio ou num pânico. Esquecer um `Unlock` trava o programa para sempre na próxima tentativa. O mesmo acontece se um método que já travou chama outro que trava o mesmo mutex: a trava não reconhece quem está com ela, e a goroutine espera por si mesma.
 
-Repare também que a leitura em `Valor` trava. Ler sem travar enquanto outra goroutine escreve também é uma corrida.
+Repare também que a leitura em `Valor` trava. Ler sem travar enquanto outra goroutine escreve também é uma corrida, pela razão da seção anterior: quem não passou pela trava não tem garantia sobre o que vê.
 
 ## Nunca copie um mutex
 
@@ -171,7 +181,13 @@ c.Gravar("idioma", "pt-BR")
 fmt.Println(c.Ler("idioma"))
 ```
 
-Na dúvida, comece com o `Mutex` simples. O `RWMutex` só ganha quando as leituras dominam de verdade, e uma medição diz isso melhor que a intuição.
+```figure mutex-queue
+Quanto mais tempo com a trava, maior a fila. Com `RWMutex`, os leitores entram juntos.
+```
+
+Um escritor na fila barra os leitores que chegam depois dele. Sem essa regra, um fluxo constante de leituras deixaria a escrita esperando para sempre. Ela traz uma armadilha: uma goroutine que já está com um `RLock` não pode pedir outro. Se um escritor chegou entre os dois, o segundo pedido espera o escritor, que espera o primeiro, e ninguém anda.
+
+Na dúvida, comece com o `Mutex` simples. O `RWMutex` faz mais conta em cada entrada e só ganha quando as leituras dominam de verdade e demoram. Uma medição diz isso melhor que a intuição.
 
 ## Contadores atômicos
 
@@ -191,7 +207,104 @@ wg.Wait()
 fmt.Println(total.Load())
 ```
 
+Livre, um `Add` custou os mesmos 2 nanossegundos do mutex; com 12 goroutines no mesmo contador, perto de 40, menos da metade. Os núcleos ainda disputam a mesma memória, mas ninguém para nem é acordado.
+
 Os atômicos servem para contadores e sinais isolados. Quando duas variáveis precisam mudar juntas (um saldo e um histórico, por exemplo), cada uma atômica não basta: entre as duas operações, outra goroutine pode ver a primeira mudada e a segunda não. Aí é mutex.
+
+## A conferência e a mudança na mesma trava
+
+Uma conta tem 100, e chegam dois saques de 80. O código abaixo trava em todo acesso ao saldo, e por isso não tem corrida de dados nenhuma. Mesmo assim, ele pode deixar a conta em -60:
+
+```go
+type Conta struct {
+	mu    sync.Mutex
+	saldo int
+}
+
+func (c *Conta) Saldo() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.saldo
+}
+
+func (c *Conta) Tirar(valor int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.saldo -= valor
+}
+
+conta := &Conta{saldo: 100}
+var wg sync.WaitGroup
+for range 2 {
+	wg.Go(func() {
+		if conta.Saldo() >= 80 {
+			time.Sleep(time.Millisecond) // consulta o limite do dia
+			conta.Tirar(80)
+		}
+	})
+}
+wg.Wait()
+fmt.Println("saldo", conta.Saldo())
+```
+
+O problema está entre as duas travas. O `Saldo` devolve 100 e solta; quando o `Tirar` roda, o 100 já pode ter mudado. O `Sleep` só faz o intervalo durar o bastante para você ver o -60 em quase toda execução: sem ele, o defeito continua lá e aparece uma vez em muitas.
+
+```figure check-then-act
+Cada passo está protegido, e o saldo fica negativo mesmo assim. A conferência e o saque precisam da mesma trava.
+```
+
+Isso se chama **condição de corrida**, e não é a mesma coisa que corrida de dados. A corrida de dados é um acesso sem proteção, e o `-race` a encontra. A condição de corrida é um resultado que depende de quem chega primeiro, e o `-race` fica quieto, porque cada acesso está certo. O defeito está na decisão, tomada com um valor que venceu.
+
+A regra: a **decisão e a mudança** que depende dela ficam na mesma seção crítica. Em vez de oferecer `Saldo` e `Tirar` e deixar a conta para quem chama, o tipo oferece um `Sacar` que confere e tira de uma vez, e devolve se deu certo.
+
+## Duas travas, sempre na mesma ordem
+
+Uma transferência mexe em duas contas, e precisa das duas travas ao mesmo tempo. Se cada transferência trava primeiro a conta de origem, duas transferências opostas podem se prender uma à outra:
+
+```go,should_panic
+var conta1, conta2 sync.Mutex
+var wg sync.WaitGroup
+wg.Go(func() {
+	conta1.Lock()
+	time.Sleep(10 * time.Millisecond)
+	conta2.Lock()
+})
+wg.Go(func() {
+	conta2.Lock()
+	time.Sleep(10 * time.Millisecond)
+	conta1.Lock()
+})
+wg.Wait()
+```
+
+A primeira segura a conta 1 e espera a 2. A segunda segura a 2 e espera a 1. Nenhuma das duas vai soltar o que tem, e a espera fecha um círculo.
+
+```figure lock-order
+Cada uma segura o que a outra espera. Com uma ordem única, o círculo não fecha.
+```
+
+Aqui o runtime acusou o deadlock porque não sobrou nenhuma goroutine para rodar. Num servidor, o resto do programa segue atendendo, e as duas contas ficam presas em silêncio.
+
+O remédio é uma ordem única: quem precisa de várias travas pega sempre na mesma sequência, por exemplo a conta de menor número antes. Quem chega depois espera logo na primeira, sem segurar nada que alguém queira. Se a ordem não é natural, vale a pena perguntar se uma trava só, para as duas contas, não resolve.
+
+## Uma vez só, com sync.Once
+
+Às vezes a pergunta não é quem entra primeiro, e sim como fazer algo uma vez só: ler a configuração, montar uma tabela, abrir uma conexão, na primeira vez em que alguém precisar. Um `if tabela == nil` tem o mesmo defeito do saque, a decisão separada da mudança. O pacote `sync` traz a solução pronta:
+
+```go
+var tabela = sync.OnceValue(func() map[string]int {
+	fmt.Println("montando a tabela")
+	return map[string]int{"PP": 1, "P": 2, "M": 3}
+})
+
+var wg sync.WaitGroup
+for range 3 {
+	wg.Go(func() { fmt.Println(tabela()["M"]) })
+}
+wg.Wait()
+```
+
+`montando a tabela` aparece uma vez, e as três recebem o mesmo mapa. Quem chega enquanto a função roda espera por ela, e tudo que ela escreveu fica visível para todas. O `sync.OnceValue` devolve uma função que guarda o resultado; o `sync.Once`, mais antigo, só executa, com `once.Do(f)`.
 
 ## Canal ou mutex?
 
