@@ -27,7 +27,7 @@ const LOCALIZED: [RegExp, string][] = [
   [/^type mismatch on DEFAULT$/, 'o DEFAULT não é do tipo da coluna'],
   [/^cannot drop PRIMARY KEY column: (.+)$/, 'não dá para remover a coluna PRIMARY KEY $1'],
   [/^cannot drop column (.+): no other columns exist$/, 'não dá para remover a coluna $1: ela é a única da tabela'],
-  [/^error in index (.+) after drop column: no such column: (.+)$/, 'o índice $1 usa a coluna $2: remova o índice antes'],
+  [/^error in index (.+) after drop column: no such column: (.+)$/, 'o índice $1 usa a coluna $2, e a coluna não pode sair enquanto ele existir'],
 ];
 
 function localize(message: string): string {
@@ -1179,7 +1179,8 @@ function buildSelect(select: SelectStatement, catalog: Catalog, pager: Pager): B
     plan.push('USE TEMP B-TREE FOR ORDER BY');
   }
   root = new Project(root, outItems.map(i => i.expr), outItems.map(i => i.name));
-  if (select.limit !== null) root = new Limit(root, Math.max(select.limit, 0));
+  // Um limite negativo é nenhum limite, como no SQLite.
+  if (select.limit !== null && select.limit >= 0) root = new Limit(root, select.limit);
   return { root, columns: outItems.map(i => i.name), plan, reals };
 }
 

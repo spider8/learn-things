@@ -16,7 +16,7 @@ fn main() {
 }
 ```
 
-Um pânico não larga tudo no chão. Depois de mostrar a mensagem, ele **desmonta a pilha**: sai de cada função, da mais nova para a mais velha, e descarta os valores delas, como se cada uma tivesse chegado ao fim. A memória é devolvida e os arquivos são fechados. O `Aviso` do capítulo de ownership, que imprime uma linha ao ser descartado, deixa ver isso:
+Um pânico não larga tudo no chão. Depois de mostrar a mensagem, ele **desmonta a pilha**: sai de cada função, da mais nova para a mais velha, e descarta os valores delas, como se cada uma tivesse chegado ao fim. A memória é devolvida e os arquivos são fechados. O `Aviso` do capítulo *Ownership*, que imprime uma linha ao ser descartado, deixa ver isso:
 
 ```rust,should_panic
 # struct Aviso(&'static str);
@@ -192,7 +192,7 @@ fn main() {
 }
 ```
 
-O `map_err` transforma o erro de um `Result` e deixa o `Ok` como está. Aqui, ele embrulha o `ParseIntError` na variante `IdadeInvalida`, e o `?` então devolve um `ErroDeCadastro`, que é o tipo de erro da função. O capítulo de traits mostra como ensinar o `?` a fazer essa conversão sozinho.
+O `map_err` transforma o erro de um `Result` e deixa o `Ok` como está. Aqui, ele embrulha o `ParseIntError` na variante `IdadeInvalida`, e o `?` então devolve um `ErroDeCadastro`, que é o tipo de erro da função. O capítulo *Genéricos e traits* mostra como ensinar o `?` a fazer essa conversão sozinho.
 
 ## Qualquer erro serve
 
@@ -221,7 +221,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Leia `Box<dyn Error>` como "um erro, de um tipo que só se conhece ao rodar"; o capítulo de trait objects explica o `dyn`. `Error` é uma trait, um comportamento que um tipo declara ter: ela pede que o erro saiba se mostrar com `{}` e com `{:?}`, e pode dizer qual outro erro o causou, no método `source`. Os erros da biblioteca padrão já a têm.
+Leia `Box<dyn Error>` como "um erro, de um tipo que só se conhece ao rodar"; o capítulo *Trait objects* explica o `dyn`. `Error` é uma trait, um comportamento que um tipo declara ter: ela pede que o erro saiba se mostrar com `{}` e com `{:?}`, e pode dizer qual outro erro o causou, no método `source`. Os erros da biblioteca padrão já a têm.
 
 O preço é que quem recebe não sabe mais o que pode ter dado errado, e só lhe resta mostrar a mensagem. Daí o costume: numa biblioteca, um enum, para quem chama decidir; no programa que a usa, `Box<dyn Error>`. Dois crates muito usados ajudam em cada lado: o `thiserror` escreve o código repetitivo do enum, e o `anyhow` traz um tipo parecido com o `Box<dyn Error>` que ainda guarda em que passo o erro aconteceu.
 

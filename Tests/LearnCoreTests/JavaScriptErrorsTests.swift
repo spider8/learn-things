@@ -61,6 +61,12 @@ struct JavaScriptErrorsTests {
         ("Unexpected identifier 'x'. import call expects one or two arguments.", "o arquivo não aceita import: ele roda sozinho, com as peças do curso já à mão"),
         ("Unexpected identifier 'f'", "\"f\" não pode vir aqui"),
         ("Invalid character '\\u201c'", "há uma aspa curva no código: use \" ou '"),
+        ("Range consisting of offset and length are out of bounds", "o trecho não cabe no destino: a posição mais o tamanho passam do fim"),
+        ("Out of bounds access", "a posição fica fora dos bytes"),
+        ("Length out of range of buffer", "o trecho pedido passa do fim dos bytes"),
+        ("length larger than (2 ** 53) - 1", "o tamanho passa de 2^53 - 1"),
+        ("toFixed() argument must be between 0 and 100", "toFixed() só aceita de 0 a 100"),
+        ("Spread syntax requires ...iterable not be null or undefined", "os três pontos (...) receberam null ou undefined, e não uma lista"),
         ("página fora do intervalo", "página fora do intervalo"),
     ])
     func engineMessages(message: String, words: String) {

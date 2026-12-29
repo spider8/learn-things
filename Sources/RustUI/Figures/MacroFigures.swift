@@ -54,25 +54,25 @@ private struct ExpansionFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var example = Example.pairs(2)
     @State private var trailing = true
-    /// Depois de mexer num controle, a figura abre no resultado.
-    @State private var touched = false
 
     var body: some View {
         VStack(spacing: 14) {
             FlowLayout(spacing: 10) {
-                FigurePicker(label: lang.t("Call", "Chamada"), selection: Binding(get: { example }, set: { example = $0; touched = true }), options:
+                FigurePicker(label: lang.t("Call", "Chamada"), selection: $example, options:
                     [(.pairs(0), lang.t("no pair", "nenhum par")), (.pairs(1), lang.t("1 pair", "1 par")), (.pairs(2), lang.t("2 pairs", "2 pares")), (.pairs(3), lang.t("3 pairs", "3 pares")),
                      (.double, lang.t("double!(1 + 2)", "dobro!(1 + 2)"))])
             }
-            switch example {
-            case .pairs(let count):
-                let call = MapCall(count: count, trailing: trailing)
-                Toggle(lang.t("comma after the last pair", "vírgula depois do último par"), isOn: Binding(get: { trailing }, set: { trailing = $0; touched = true }))
-                    .controlSize(.small).disabled(count == 0)
-                let notes = mapNotes(call)
-                FigureSteps(notes: notes, start: touched ? notes.count - 1 : 0) { MapStage(call: call, step: $0) }.id(call)
-            case .double:
-                FigureSteps(notes: doubleNotes) { DoubleStage(step: $0) }
+            SameHeight(example, among: [.pairs(3), .double]) { example in
+                switch example {
+                case .pairs(let count):
+                    let call = MapCall(count: count, trailing: trailing)
+                    VStack(spacing: 14) {
+                        Toggle(lang.t("comma after the last pair", "vírgula depois do último par"), isOn: $trailing).controlSize(.small).disabled(count == 0)
+                        FigureSteps(notes: mapNotes(call)) { MapStage(call: call, step: $0) }.id(call)
+                    }
+                case .double:
+                    FigureSteps(notes: doubleNotes) { DoubleStage(step: $0) }
+                }
             }
         }
     }

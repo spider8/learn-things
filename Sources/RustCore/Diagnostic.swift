@@ -33,11 +33,7 @@ public extension Diagnostic {
                 code: isLint ? nil : raw.code?.code,
                 lint: isLint ? raw.code?.code : nil,
                 explanation: raw.code?.explanation.map(resolvingLinks),
-                rendered: (raw.rendered ?? raw.message)
-                    // As notas que apontam para a biblioteca padrão trazem o caminho da build do
-                    // rustc, com o hash do commit; sem ele sobra library/alloc/src/macros.rs.
-                    .replacing(#/\/rustc\/[0-9a-f]{7,}\//#, with: "")
-                    .trimmingCharacters(in: .newlines)
+                rendered: withoutBuildPath(raw.rendered ?? raw.message).trimmingCharacters(in: .newlines)
             ))
         }
         let text = loose.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -46,6 +42,12 @@ public extension Diagnostic {
                                   rendered: text))
         }
         return out
+    }
+
+    /// O que aponta para a biblioteca padrão traz o caminho da build do rustc, com o hash do commit; sem
+    /// ele sobra library/alloc/src/macros.rs.
+    internal static func withoutBuildPath(_ text: String) -> String {
+        text.replacing(#/\/rustc\/[0-9a-f]{7,}\//#, with: "")
     }
 
     /// Lê a saída JSON do `cargo build --message-format=json` ou `cargo test --no-run --message-format=json`.

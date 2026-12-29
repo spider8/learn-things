@@ -59,7 +59,25 @@ private struct Dice: RandomNumberGenerator {
         for pattern in GrepSketch.patterns + ["1", "login", "an"] {
             let sketches = (0..<64).map { GrepSketch(pattern, .init(rawValue: $0), lines: lines) }
             let answers = try await Self.answers(sketches.map(\.command), files: file)
-            for (sketch, answer) in zip(sketches, answers) { #expect(answer == Self.answer(sketch.output, sketch.status), "\(sketch.command)") }
+            for (sketch, answer) in zip(sketches, answers) { #expect(answer == Self.answer(sketch.output, try #require(sketch.status)), "\(sketch.command)") }
+        }
+    }
+
+    /// Qualquer coisa digitada no campo: ou a figura acerta a saída e o código do `grep`, ou diz que não conhece.
+    @Test func typedPatternsMatchGrep() async throws {
+        let lines = Array(LogSample.lines.prefix(9)), file = ["app.log": lines.map { $0 + "\n" }.joined()]
+        var random = Dice(seed: 8)
+        let atoms = ["o", "n", "E", "R", "a", "0", "1", " ", "=", ".", ".", "*", "*", "[0-9]", "[a-e]", "[^ ]", "[[:upper:]]", "[]a]", "[", "]", "^", "$", "\\", "\\.", "\\*", "\\+", "+", "?", "{", "|", "(", "/", "\"", "-"]
+        var patterns = ["o*", "x*", ".*", "^2026", "ms$", "[0-9]*ms", "[a", "[z-a]", "[[:foo:]]", "a\\", "*", "a|x", "o+n", "a^b", "$o", "[\\w]", "[^]]", "^", "$"]
+        patterns += (0..<500).map { _ in (0..<Int.random(in: 1...5, using: &random)).map { _ in atoms.randomElement(using: &random)! }.joined() }
+        let sketches = patterns.enumerated().map { GrepSketch($1, .init(rawValue: $0 < 19 ? 0 : Int.random(in: 0..<64, using: &random)), lines: lines) }.filter { $0.status != nil }
+        #expect(sketches.count > 250)
+        let answers = try await Self.answers(sketches.map(\.command), files: file)
+        for (sketch, answer) in zip(sketches, answers) { #expect(answer == Self.answer(sketch.output, try #require(sketch.status)), "\(sketch.command)") }
+
+        for pattern in ["-x", "a'b", "o\\+n", "a\\|x", "\\bon", "\\<on", "a**", "[[.a.]]"] {
+            let sketch = GrepSketch(pattern, [], lines: lines)
+            #expect(sketch.status == nil && sketch.output.isEmpty, "\(pattern)")
         }
     }
 
@@ -127,23 +145,20 @@ private struct Dice: RandomNumberGenerator {
 
     @Test func patternReadingsMatchTheTools() async throws {
         let names = PatternReading.names, setup = "cd \"$(mktemp -d)\"; touch \(names.joined(separator: " "))\n"
-        for pattern in PatternReading.patterns + ["[ab]*", "a.*", "?.txt", "[!a]*", "a+", "??", ".*"] {
+        for pattern in PatternReading.patterns + ["[ab]*", "a.*", "?.txt", "[!a]*", "a+", "??", ".*", "[!]", "a^b", "[!ab]*", "*", "?", "a**", "a?+", "[b-a]*", "x*", "^a", "a]", "[a"] {
             let reading = PatternReading(pattern)
-            let glob = try await Self.shell(setup + "shopt -s nullglob; printf '%s\\n' \(pattern)").split(separator: "\n").map(String.init)
-            // `.*` acha também `.` e `..`, e `a+`, sem nenhum sinal de glob, fica como foi escrito.
-            let isGlob = pattern != ".*" && pattern != "a+"
-            if isGlob { #expect(Set(glob) == Set(names.filter { reading.hit(.glob, $0) != nil }), "\(pattern)") }
+            let glob = try await Self.shell(setup + "printf '%s\\n' \(pattern)").split(separator: "\n").map(String.init)
+            #expect(glob == reading.glob, "\(pattern)")
             for (way, flags) in [(PatternReading.Way.anywhere, "-E"), (.wholeLine, "-xE")] {
                 let out = try await Self.shell("printf '%s\\n' \(names.joined(separator: " ")) | grep \(flags) -e '\(pattern)'; echo \"=${PIPESTATUS[1]}\"")
                 let chosen = reading.regex.problem == nil ? names.filter { reading.hit(way, $0) != nil } : []
                 #expect(out == Self.answer(chosen, reading.regex.problem != nil ? 2 : chosen.isEmpty ? 1 : 0), "grep \(flags) \(pattern)")
             }
             // A tradução acha os mesmos nomes que o glob.
-            if isGlob {
-                let translated = try await Self.shell("printf '%s\\n' \(names.joined(separator: " ")) | grep -e \(Self.quoted(reading.translation))").split(separator: "\n").map(String.init)
-                #expect(Set(translated) == Set(glob), "\(reading.translation)")
-            }
+            let translated = try await Self.shell("printf '%s\\n' \(names.joined(separator: " ")) | grep -E -e \(Self.quoted(reading.translation))").split(separator: "\n").map(String.init)
+            #expect(Set(translated) == Set(glob).intersection(names), "\(reading.translation)")
         }
+        for (pattern, char) in [("a|b", "|"), ("-a", "-"), ("{a,b}", "{"), ("a b", " "), ("'a'", "'"), ("a$x", "$")] as [(String, Character)] { #expect(PatternReading(pattern).unknown == char) }
     }
 
     @Test func addressWalkMatchesGrep() async throws {
@@ -187,12 +202,14 @@ private struct Dice: RandomNumberGenerator {
     }
 
     @Test func groupSwapsMatchSed() async throws {
-        let texts = GroupSwap.samples + [#"\3\3 & \1"#, "x", #"\&\\-\2"#, #"\4"#, ""]
+        let texts = GroupSwap.samples + [#"\3\3 & \1"#, "x", #"\&\\-\2"#, #"\4"#, "", #"\1\|\2"#, #"\0"#, #"\-"#, "/", #"\""#]
         let answers = try await Self.answers(texts.map { "echo \(GroupSwap.line) | sed -E \(Self.quoted("s|\(GroupSwap.pattern)|\($0)|"))" })
         for (text, answer) in zip(texts, answers) {
             let swap = GroupSwap(text)
+            #expect(swap.unknown == nil)
             #expect(answer == (swap.missing == nil ? Self.answer([swap.output], 0) : Self.answer([], 1)), "\(text)")
         }
+        for (text, unknown) in [("a|b", "|"), (#"\1\"#, #"\"#), (#"\n"#, #"\n"#), ("'", "'")] { #expect(GroupSwap(text).unknown == unknown) }
     }
 
     @Test func rangesOpenAndCloseLikeSed() async throws {

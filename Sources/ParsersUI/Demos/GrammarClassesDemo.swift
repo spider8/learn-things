@@ -86,34 +86,86 @@ struct GrammarClassesDemo: View {
         }
     }
 
+    /// O mapa de sempre, ou, na coluna em que ele só caberia cortado ou ilegível, o mesmo mapa em pé.
     @ViewBuilder private var map: some View {
-        if let svg = demo.svg, let image = SVGCache.image(svg, appearance: appearance) {
+        if room * scale < Self.mapSize.width * Self.readable {
+            tallMap
+        } else if let svg = demo.svg, let image = SVGCache.image(svg, appearance: appearance) {
             FitDiagram(natural: Self.mapSize, maxHeight: pane.height(0.6, atLeast: 380), readable: Self.readable) { zoom in
                 Image(nsImage: image)
                     .resizable()
-                    .overlay { regionPicker(scale: zoom) }
+                    .overlay { regionPicker(Self.regions, scale: zoom) }
             }
             .accessibilityElement()
             .accessibilityLabel(app.demos.grammarClasses.label)
         }
     }
 
-    private func regionPicker(scale: CGFloat) -> some View {
+    private static let tallSize = CGSize(width: 356, height: 372)
+
+    private static let tallRegions = [
+        Region(id: "cfg", frame: CGRect(x: 2, y: 2, width: 352, height: 368), radius: 10),
+        Region(id: "unamb", frame: CGRect(x: 12, y: 32, width: 332, height: 308), radius: 10),
+        Region(id: "lr1", frame: CGRect(x: 22, y: 62, width: 312, height: 234), radius: 10),
+        Region(id: "lalr", frame: CGRect(x: 32, y: 92, width: 226, height: 194), radius: 10),
+        Region(id: "slr", frame: CGRect(x: 42, y: 122, width: 176, height: 154), radius: 10),
+        Region(id: "lr0", frame: CGRect(x: 52, y: 152, width: 116, height: 114), radius: 10),
+        Region(id: "ll1", frame: CGRect(x: 88, y: 200, width: 234, height: 40), radius: 20),
+    ]
+
+    private var tallMap: some View {
+        FitDiagram(natural: Self.tallSize, maxHeight: pane.height(0.6, atLeast: 380), readable: Self.readable, upTo: scale * 1.25) { zoom in
+            ZStack(alignment: .topLeading) {
+                ForEach(Self.tallRegions, id: \.id) { region in
+                    let lane = region.id == "ll1"
+                    let shape = RoundedRectangle(cornerRadius: region.radius * zoom, style: .circular)
+                    shape.fill(lane ? TokenPalette.identifier.opacity(0.16) : TokenPalette.nonterminal.opacity(0.07))
+                        .overlay(shape.stroke(lane ? TokenPalette.identifier : TokenPalette.nonterminal.opacity(0.5), style: StrokeStyle(lineWidth: 1.4 * zoom, dash: lane ? [6 * zoom, 4 * zoom] : [])))
+                        .frame(width: region.frame.width * zoom, height: region.frame.height * zoom)
+                        .offset(x: region.frame.minX * zoom, y: region.frame.minY * zoom)
+                }
+                name(app.t("All context-free grammars", "Todas as gramáticas livres de contexto"), x: 12, y: 9, zoom: zoom)
+                name(app.t("Unambiguous", "Não ambíguas"), x: 22, y: 39, zoom: zoom)
+                name("LR(1)", x: 32, y: 69, zoom: zoom)
+                name("LALR(1)", x: 42, y: 99, zoom: zoom)
+                note("yacc, Bison", x: 106, y: 100, zoom: zoom)
+                name("SLR(1)", x: 52, y: 129, zoom: zoom)
+                name("LR(0)", x: 62, y: 159, zoom: zoom)
+                name("LL(1)", x: 270, y: 212, zoom: zoom, color: TokenPalette.identifier)
+                note(app.t("unambiguous, outside LR(1):\nmore lookahead or generalized parser", "sem ambiguidade, mas fora de LR(1):\nmais lookahead ou parser generalizado"), x: 22, y: 301, zoom: zoom)
+                note(app.t("ambiguous: only Earley, GLR, GLL, and CYK", "ambíguas: só Earley, GLR, GLL e CYK"), x: 12, y: 346, zoom: zoom)
+            }
+            .frame(width: Self.tallSize.width * zoom, height: Self.tallSize.height * zoom, alignment: .topLeading)
+            .overlay { regionPicker(Self.tallRegions, scale: zoom) }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(app.demos.grammarClasses.label)
+    }
+
+    private func name(_ text: String, x: CGFloat, y: CGFloat, zoom: CGFloat, color: Color = Theme.text) -> some View {
+        Text(text).font(.system(size: 13 * zoom, weight: .bold, design: .monospaced)).foregroundStyle(color).fixedSize().offset(x: x * zoom, y: y * zoom)
+    }
+
+    private func note(_ text: String, x: CGFloat, y: CGFloat, zoom: CGFloat) -> some View {
+        Text(text).font(.system(size: 11 * zoom, design: .monospaced)).foregroundStyle(Theme.secondary).fixedSize().offset(x: x * zoom, y: y * zoom)
+    }
+
+    private func regionPicker(_ regions: [Region], scale: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            if let hovered, hovered != selected, let region = Self.regions.first(where: { $0.id == hovered }) {
+            if let hovered, hovered != selected, let region = regions.first(where: { $0.id == hovered }) {
                 outline(region, scale: scale, width: 2.2)
             }
-            if let region = Self.regions.first(where: { $0.id == selected }) {
+            if let region = regions.first(where: { $0.id == selected }) {
                 outline(region, scale: scale, width: 3)
             }
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture { location in
-                    if let id = region(at: location, scale: scale) { selected = id }
+                    if let id = region(at: location, in: regions, scale: scale) { selected = id }
                 }
                 .onContinuousHover { phase in
                     if case .active(let location) = phase {
-                        hovered = region(at: location, scale: scale)
+                        hovered = region(at: location, in: regions, scale: scale)
                     } else {
                         hovered = nil
                     }
@@ -131,9 +183,9 @@ struct GrammarClassesDemo: View {
     }
 
     /// A região mais de cima no ponto: a faixa de LL(1), depois da menor para a maior.
-    private func region(at point: CGPoint, scale: CGFloat) -> String? {
+    private func region(at point: CGPoint, in regions: [Region], scale: CGFloat) -> String? {
         guard scale > 0 else { return nil }
         let p = CGPoint(x: point.x / scale, y: point.y / scale)
-        return Self.regions.reversed().first { $0.frame.contains(p) }?.id
+        return regions.reversed().first { $0.frame.contains(p) }?.id
     }
 }

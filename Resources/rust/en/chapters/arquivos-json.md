@@ -112,7 +112,7 @@ fn main() -> io::Result<()> {
 
 In practice, Rust programs almost always exchange JSON with `serde` and `serde_json`. `serde` generates serialization and deserialization code at compile time via `#[derive(Serialize, Deserialize)]`, with no runtime reflection.
 
-In a Cargo project (you can try it via **Export Cargo…** in the Playground), add the dependencies to `Cargo.toml`:
+Both are crates, libraries that do not come with Rust. rustc alone can't find them: what downloads and links a crate is Cargo, and only the ones `Cargo.toml` declares. That is why the example below has no **Run** here. To run it, copy it to the Playground, choose **Cargo** instead of **rustc**, open the `Cargo.toml` tab and put these two dependencies under the `[dependencies]` line, which is already there:
 
 ```toml
 [dependencies]
@@ -137,6 +137,8 @@ fn main() -> Result<(), serde_json::Error> {
     Ok(())
 }
 ```
+
+The first run needs a connection, to download the crates. Without the lines in `Cargo.toml`, the compiler answers E0432, *unresolved import `serde`*, at the `use`, and E0433, *cannot find module or crate `serde_json`*, where the name shows up in the middle of the code.
 
 Even without external crates, understanding how JSON escapes special characters (`"`, `\`, `\n`) helps debug integrations and build lightweight formats with the standard library alone:
 

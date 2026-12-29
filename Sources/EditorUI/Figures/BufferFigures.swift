@@ -81,11 +81,11 @@ struct GapBufferFigure: View {
 
     private var status: String {
         switch action {
-        case .none: return lang.t("The gap is where the next letters go. Click a letter to take the gap past it.",
-                                  "O buraco é onde as próximas letras entram. Clique numa letra para levar o buraco até depois dela.")
+        case .none: return lang.t("The gap is where the next letters go. Click a letter and the gap crosses to the other side of it.",
+                                  "O buraco é onde as próximas letras entram. Clique numa letra, e o buraco passa para o outro lado dela.")
         case .type: return lang.t("**0 characters** copied: the letter went into the gap.", "**0 caracteres** copiados: a letra entrou no buraco.")
         case .erase: return lang.t("**0 characters** copied: the cell of the letter became part of the gap.",
-                                   "**0 caracteres** copiados: a casa da letra passou a ser do buraco.")
+                                   "**0 caracteres** copiados: a célula da letra passou a ser do buraco.")
         case .grow: return longest
         case .move: return sketch.copied == 1
             ? lang.t("**1 character** copied to the other side of the gap.", "**1 caractere** copiado para o outro lado do buraco.")

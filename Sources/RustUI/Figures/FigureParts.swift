@@ -15,6 +15,43 @@ enum RoleInk {
     static let value = TokenPalette.number
 }
 
+/// O exemplo escolhido de uma figura, no espaço do mais alto entre todos: trocar de exemplo não tira os
+/// botões de baixo do ponteiro. Cada exemplo começa do primeiro passo.
+struct SameHeight<Option: Hashable, Content: View>: View {
+    let option: Option
+    let options: [Option]
+    @ViewBuilder let content: (Option) -> Content
+
+    init(_ option: Option, among options: [Option], @ViewBuilder content: @escaping (Option) -> Content) {
+        self.option = option
+        self.options = options
+        self.content = content
+    }
+
+    var body: some View {
+        TallestLayout {
+            ForEach(options.filter { $0 != option }, id: \.self) { content($0).hidden().accessibilityHidden(true) }
+            content(option).id(option)
+        }
+        .environment(\.figureFills, true)
+    }
+}
+
+/// Uma peça sobre a outra, todas com a altura da mais alta. Só reservar o espaço não basta: numa figura mais
+/// baixa a sobra ficaria embaixo dos botões, e eles subiriam.
+private struct TallestLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.init(width: proposal.width, height: nil)) }
+        return CGSize(width: sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews {
+            view.place(at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top, proposal: .init(width: proposal.width ?? bounds.width, height: bounds.height))
+        }
+    }
+}
+
 /// Um texto curto em fonte de código, que não quebra.
 struct Mono: View {
     @Environment(\.textScale) private var scale

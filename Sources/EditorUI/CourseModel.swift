@@ -283,12 +283,18 @@ extension CourseModel: PieceCourse {
 
     /// O fim da última parte. As partes anteriores podem ter peças por fazer, e o laboratório usa a
     /// referência no lugar delas.
-    private var editorFinished: String {
+    var editorFinished: String {
         // `allCheckpoints` sai de `parts`, que chama esta função.
         let all = EditorPart.allCases.flatMap { book($0).checkpoints }
         let own = Set(book(.history).checkpoints.map(\.id))
         let missing = all.filter { !own.contains($0.id) && !progress.progress($0.id).solved }
         guard let first = missing.first else {
+            // O código é de cada idioma: as peças feitas no outro não entram em Minhas peças daqui.
+            let elsewhere = ownership(of: all).elsewhere
+            if elsewhere > 0 {
+                return t("You solved all \(all.count) pieces, \(elsewhere) of them in Portuguese. They are saved in that language: switch the app back to use them.",
+                         "Você resolveu as \(all.count) peças, \(elsewhere) delas em inglês. Elas estão guardadas naquele idioma: volte o idioma do app para usá-las.")
+            }
             return t("The editor is yours. Turn on My pieces in the Pocket Editor and export the page.",
                      "O editor é seu. Ligue Minhas peças no Editor de bolso e exporte a página.")
         }

@@ -97,6 +97,7 @@ private struct MutantsFigure: View {
                 } else {
                     Image(systemName: caught ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(caught ? Theme.pass : Theme.warn)
+                        .accessibilityHidden(true)
                     Caption(caught ? lang.t("caught", "o teste pega") : lang.t("slips through", "passa sem ser vista"), color: caught ? Theme.pass : Theme.warn, weight: .semibold)
                 }
             }

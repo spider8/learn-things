@@ -2,6 +2,7 @@ import Foundation
 import JavaScriptCore
 import LearnCore
 import PieceCore
+@testable import PieceUI
 import Testing
 @testable import EditorCore
 @testable import EditorUI
@@ -144,9 +145,9 @@ func halfAnEmojiInTheTextReachesThePanel(buffer: String) async throws {
 /// Um comando do Vim que este editor não tem é engolido inteiro. A busca virava comandos: o `/foo<CR>`
 /// abria uma linha nova e digitava nela.
 @Test(arguments: [
-    ("/foo<CR>", "busca"), ("?ddx<CR>", "busca"), ("d/dd<CR>", "busca"), ("/dd<Esc>", "busca"), ("/<BS>", "busca"),
-    ("Rxdd<Esc>", "Substituição"), ("rx", "trocar um caractere"), ("\"x", "registrador"), ("qx", "macro"), ("@x", "macro"),
-    ("mx", "marca"), ("'x", "marca"), (">>", "recuar"), (">ip", "recuar"), ("2>2j", "recuar"), (">fx", "recuar"),
+    ("/foo<CR>", "este editor não tem busca"), ("?ddx<CR>", "busca"), ("d/dd<CR>", "busca"), ("/dd<Esc>", "busca"), ("/<BS>", "busca"),
+    ("Rxdd<Esc>", "Substituição"), ("rx", "não troca um caractere"), ("\"x", "registrador"), ("qx", "macro"), ("@x", "macro"),
+    ("mx", "marca"), ("'x", "marca"), (">>", "não recua"), (">ip", "não recua"), ("2>2j", "não recua"), (">fx", "não recua"),
     ("v", "Visual"), ("V", "Visual"), ("<C-v>", "Visual"), ("J", "J não é um comando"), ("gx", "gx não é um comando"), ("dq", "macro"),
 ])
 func aCommandTheEditorLacksChangesNothing(keys: String, notice: String) async throws {
@@ -218,4 +219,21 @@ func statusMessagesSpeakPortuguese(keys: String, message: String) async throws {
     #expect(finished().contains("Uma das 16 peças ainda é a de referência: Palavras."))
     model.progress.update("gap") { $0.solved = false }
     #expect(finished().contains("2 das 16 peças ainda são as de referência. A primeira é Gap buffer."))
+    // As duas resolvidas no outro idioma: o código delas não está aqui.
+    for id in ["words", "gap"] {
+        model.progress.update(id) { ($0.solved, $0.code, $0.passingCode) = (true, nil, nil) }
+    }
+    #expect(finished().contains("Você resolveu as 16 peças, 2 delas em inglês."))
+}
+
+@Test func theLabSaysWhichPiecesAreInUse() {
+    func note(_ mine: Int, _ elsewhere: Int, _ lang: AppLanguage = .pt) -> String {
+        LabPieces.note(mine: (0..<mine).map { "P\($0)" }, of: 16, elsewhere: elsewhere, lab: lang.t("the editor", "o editor"), lang)
+    }
+    #expect(note(16, 0) == "As 16 peças são suas: o editor inteiro roda no seu código.")
+    #expect(note(1, 0).hasSuffix("O resto é a referência."))
+    #expect(note(3, 9).contains("Mais 9 estão guardadas em inglês"))
+    #expect(note(0, 16).hasPrefix("As 16 peças que você resolveu estão guardadas em inglês, e o editor roda na referência."))
+    #expect(note(0, 1, .en).hasPrefix("The piece you solved is saved in Portuguese, so the editor runs on the reference."))
+    #expect(!note(0, 0).contains("inglês"))
 }

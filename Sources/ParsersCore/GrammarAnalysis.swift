@@ -22,6 +22,13 @@ public struct GrammarAnalysis: Sendable {
     /// `expr = expr "+" expr | numero`, e a mesma entrada ganha duas árvores. Não acha toda
     /// ambiguidade, porque isso nenhum programa consegue.
     public let ambiguous: [String]
+    /// Regras sem um caso que termine, como `a = "(" a ")"`: nenhum texto finito as satisfaz.
+    public let endless: [String]
+    /// Regras com uma faixa impossível: de trás para a frente, ou com um limite que não é um caractere.
+    public let badRanges: [String]
+    /// Regras com uma alternativa que outra da mesma escolha já cobre inteira: repetida, ou um
+    /// caractere de uma faixa vizinha.
+    public let coveredAlternatives: [String]
 
     /// As regras com recursão à esquerda escritas com repetição: `e = e "+" t | t` vira
     /// `e = t { "+" t }`. Só as que começam por si mesmas e deixam de ser recursivas com a troca.
@@ -31,7 +38,7 @@ public struct GrammarAnalysis: Sendable {
     /// gramática sem regras conta como um.
     public var problemCount: Int {
         if rules.isEmpty { return 1 }
-        return [leftRecursive, undefined, unreachable, duplicated, emptyLoops, ambiguous].count { !$0.isEmpty }
+        return [leftRecursive, undefined, unreachable, duplicated, emptyLoops, ambiguous, endless, badRanges, coveredAlternatives].count { !$0.isEmpty }
     }
 
     public init(rules: [GrammarRule]) {
@@ -116,6 +123,20 @@ public struct GrammarAnalysis: Sendable {
                 changed = true
             }
         }
+        endless = names.filter { !productive.contains($0) }
+        func named(where check: (GrammarExpr) -> Bool) -> [String] {
+            let found = Set(rules.filter { Self.contains($0.expr, where: check) }.map(\.name))
+            return names.filter(found.contains)
+        }
+        badRanges = named {
+            guard case .range(let from, let to) = $0 else { return false }
+            return from.count != 1 || to.count != 1 || !Self.inOrder(from, to)
+        }
+        coveredAlternatives = named {
+            guard case .choice(let alts) = $0 else { return false }
+            return alts.indices.contains { i in alts.indices.contains { $0 != i && Self.covers(alts[$0], alts[i]) } }
+        }
+
         ambiguous = names.filter { name in
             let own = rules.filter { $0.name == name }.map(\.expr)
             return productive.contains(name) && own.contains { Self.edge($0, is: name, last: false) } && own.contains { Self.edge($0, is: name, last: true) }
@@ -156,6 +177,32 @@ public struct GrammarAnalysis: Sendable {
         case .repetition(let e): leftmost(e, nullable).nullable || repeatsNothing(e, nullable)
         case .optional(let e): repeatsNothing(e, nullable)
         case .sequence(let items), .choice(let items): items.contains { repeatsNothing($0, nullable) }
+        }
+    }
+
+    /// A expressão, ou alguma de dentro dela, passa em `check`.
+    private static func contains(_ expr: GrammarExpr, where check: (GrammarExpr) -> Bool) -> Bool {
+        if check(expr) { return true }
+        return switch expr {
+        case .terminal, .range, .special, .nonterminal: false
+        case .optional(let e), .repetition(let e): contains(e, where: check)
+        case .sequence(let items), .choice(let items): items.contains { contains($0, where: check) }
+        }
+    }
+
+    /// Na ordem dos códigos, que é a da faixa. A de `String` normaliza os acentos.
+    private static func inOrder(_ a: String, _ b: String) -> Bool {
+        !b.unicodeScalars.lexicographicallyPrecedes(a.unicodeScalars)
+    }
+
+    /// Tudo o que `other` lê, `expr` também lê. Só diz sim quando dá para ver sem expandir as regras.
+    private static func covers(_ expr: GrammarExpr, _ other: GrammarExpr) -> Bool {
+        if expr == other { return true }
+        guard case .range(let from, let to) = expr, from.count == 1, to.count == 1 else { return false }
+        return switch other {
+        case .terminal(let s): s.count == 1 && inOrder(from, s) && inOrder(s, to)
+        case .range(let a, let b): a.count == 1 && b.count == 1 && inOrder(from, a) && inOrder(a, b) && inOrder(b, to)
+        default: false
         }
     }
 

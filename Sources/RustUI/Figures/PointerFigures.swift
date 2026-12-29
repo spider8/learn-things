@@ -192,26 +192,27 @@ private struct CycleFigure: View {
     @State private var back = RcCycle.Back.strong
 
     var body: some View {
-        let run = RcCycle(back, lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("The way back", "O caminho de volta"), selection: $back, options: [
                 (.strong, lang.t("Way back with Rc", "Volta com Rc")), (.weak, lang.t("Way back with Weak", "Volta com Weak")),
             ])
-            FigureSteps(notes: run.steps.map(\.note)) { index in
-                let step = run.steps[index], leaked = back == .strong && index == run.steps.count - 1
-                VStack(spacing: 14) {
-                    HStack(alignment: .top, spacing: 64 * scale.figureScale) {
-                        side("parent", lang.t("parent", "pai"), held: step.parentHeld, count: step.parent, leaked: leaked)
-                        side("child", lang.t("child", "filho"), held: step.childHeld, count: step.child, leaked: leaked)
-                    }
-                    .links(links(step, leaked: leaked))
-                    ZStack(alignment: .topLeading) {
-                        FigureOutput("drop\ndrop").hidden().accessibilityHidden(true)
-                        FigureOutput(step.output.joined(separator: "\n"))
+            SameHeight(back, among: [.strong, .weak]) { back in
+                let run = RcCycle(back, lang)
+                FigureSteps(notes: run.steps.map(\.note)) { index in
+                    let step = run.steps[index], leaked = back == .strong && index == run.steps.count - 1
+                    VStack(spacing: 14) {
+                        HStack(alignment: .top, spacing: 64 * scale.figureScale) {
+                            side("parent", lang.t("parent", "pai"), held: step.parentHeld, count: step.parent, leaked: leaked)
+                            side("child", lang.t("child", "filho"), held: step.childHeld, count: step.child, leaked: leaked)
+                        }
+                        .links(links(step, leaked: leaked))
+                        ZStack(alignment: .topLeading) {
+                            FigureOutput("drop\ndrop").hidden().accessibilityHidden(true)
+                            FigureOutput(step.output.joined(separator: "\n"))
+                        }
                     }
                 }
             }
-            .id(back)
         }
     }
 

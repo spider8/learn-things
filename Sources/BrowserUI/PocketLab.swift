@@ -19,6 +19,8 @@ struct PageState: Decodable, Equatable {
         let kind: String
         let text: String
         let attrs: [Attribute]
+        /// O elemento que um clique na linha escolhe: o caminho de índices desde o html ("1.0.2").
+        let path: String?
     }
 
     /// Uma caixa do layout. Só as de bloco e as anônimas têm lugar próprio; as outras moram nas linhas.
@@ -31,6 +33,7 @@ struct PageState: Decodable, Equatable {
         let kind: String
         let label: String
         let frame: Frame?
+        let path: String?
     }
 
     struct BlockLines: Decodable, Equatable {
@@ -268,4 +271,6 @@ final class PocketLab {
     func home() { send?("__page.home()") }
     /// Escolhe uma diferença: a página seleciona o elemento dela e a traz para a vista.
     func focus(_ index: Int) { send?("__page.focus(\(index))") }
+    /// Escolhe o elemento de uma linha das árvores e o traz para a vista.
+    func choose(_ path: String) { send?("__page.choose(\(PieceRunner.jsString(path)))") }
 }

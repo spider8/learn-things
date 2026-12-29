@@ -57,6 +57,21 @@ public struct FirstFollow: Sendable {
 
     public var terminals: [String] { grammar.terminals + ["$"] }
 
+    /// As regras que começam por um não-terminal de FIRST ainda vazio quando a primeira passada chega nelas.
+    public var idleFirstRules: [Int] {
+        let filled = firstEvents.filter { $0.pass == 1 }
+        return grammar.rules.indices.filter { r in
+            guard let name = grammar.rules[r].rhs.first, grammar.isNonterminal(name) else { return false }
+            return !filled.contains { event in
+                guard let from = event.reason.rule, from < r else { return false }
+                return switch event.fact {
+                case .first(name, _), .nullable(name): true
+                default: false
+                }
+            }
+        }
+    }
+
     /// O FIRST de uma sequência, e se ela inteira pode sumir.
     public func first(of sequence: some Collection<String>) -> (terminals: Set<String>, vanishes: Bool) {
         var found: Set<String> = []

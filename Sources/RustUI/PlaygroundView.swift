@@ -74,7 +74,7 @@ final class Playground: CoursePlayground {
     private(set) var running = false
     /// O aluno parou a última execução; `outcome` tem o que o programa imprimiu até ali, se chegou a rodar.
     private(set) var stopped = false
-    enum RunKind { case run, test, clippy }
+    enum RunKind { case run, test, clippy, format }
     private(set) var lastRun = RunKind.run
     /// O Clippy leu o código até o fim. Ele não roda o programa, e `outcome.ran` é falso. Uma
     /// regra que o Clippy trata como erro continua sendo uma sugestão dele: o código compila.
@@ -152,14 +152,27 @@ final class Playground: CoursePlayground {
         start(.clippy) { await runner.clippy($0) }
     }
 
-    func formatActiveFile() async -> String? {
+    enum Formatting { case done, unreadable, failed(String) }
+
+    /// Um arquivo que não se lê fica como está, e os erros dele vão para o painel de baixo. Devolve
+    /// `nil` se o código mudou enquanto o rustfmt rodava.
+    func formatActiveFile() async -> Formatting? {
         guard let runner, workspace.activeFile.hasSuffix(".rs") else { return nil }
-        switch await runner.format(code) {
+        let snapshot = workspace
+        let result = await runner.format(snapshot)
+        guard workspace == snapshot else { return nil }
+        switch result {
         case .formatted(let formatted):
             code = formatted
-            return nil
+            // Os erros da tentativa anterior não falam mais deste código.
+            if lastRun == .format { forgetRun() }
+            return .done
+        case .unreadable(let errors):
+            forgetRun()
+            (lastRun, ranFiles, outcome) = (.format, snapshot.files, errors)
+            return .unreadable
         case .failed(let message):
-            return message
+            return .failed(message)
         }
     }
 
@@ -348,6 +361,7 @@ struct PlaygroundView: View {
             }
         }
         .focusedSceneValue(\.exerciseMenu, playground.menu)
+        .onChange(of: playground.workspace) { if status?.failed == true { status = nil } }
         .onChange(of: playground.outcome.map { $0.ran || playground.analyzed }) { _, compiled in
             guard let compiled, !playground.stopped else { return }
             AccessibilityNotification.Announcement(playground.analyzed ? clippySummary : compiled
@@ -360,7 +374,7 @@ struct PlaygroundView: View {
         switch playground.lastRun {
         case .run: app.t("Compiling and running", "Compilando e rodando")
         case .test: app.t("Compiling and testing", "Compilando e testando")
-        case .clippy: app.t("Analyzing", "Analisando")
+        case .clippy, .format: app.t("Analyzing", "Analisando")
         }
     }
 
@@ -518,10 +532,13 @@ struct PlaygroundView: View {
                 if playground.workspace.activeFile.hasSuffix(".rs"), app.rustToolchain?.rustfmt != nil {
                     Button {
                         Task {
-                            if let err = await playground.formatActiveFile() {
-                                show(err, failed: true)
-                            } else {
-                                show(app.t("Formatted", "Formatado"))
+                            switch await playground.formatActiveFile() {
+                            case .done: show(app.t("Formatted", "Formatado"))
+                            case .unreadable:
+                                bottomTab = .output
+                                show(app.t("Not formatted: fix the error first", "Não formatou: corrija o erro antes"), failed: true)
+                            case .failed(let error): show(error, failed: true)
+                            case nil: break
                             }
                         }
                     } label: {

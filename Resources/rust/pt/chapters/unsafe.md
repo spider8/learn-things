@@ -122,7 +122,7 @@ Uma função escrita em C não tem empréstimos nem lifetimes, e o compilador n�
 use std::ffi::{CStr, c_char};
 
 unsafe extern "C" {
-    safe fn abs(n: i32) -> i32;
+    safe fn fabs(x: f64) -> f64;
     fn strlen(texto: *const c_char) -> usize;
 }
 
@@ -132,10 +132,12 @@ fn tamanho(texto: &CStr) -> usize {
 }
 
 fn main() {
-    println!("{} {}", abs(-3), tamanho(c"café"));
+    println!("{} {}", fabs(-3.5), tamanho(c"café"));
 }
 ```
 
-Marcada com `safe`, `abs` pode ser chamada de qualquer lugar: não há número que a quebre. Já `strlen` anda pela memória até achar um byte zero, e um ponteiro qualquer a faria ler o que não deve. Por isso ela continua `unsafe`, e `tamanho` é a abstração segura em volta.
+Marcada com `safe`, `fabs` pode ser chamada de qualquer lugar: ela tira o sinal de um `f64`, e tem resposta para todos, até para `NaN` e infinito. Já `strlen` anda pela memória até achar um byte zero, e um ponteiro qualquer a faria ler o que não deve. Por isso ela continua `unsafe`, e `tamanho` é a abstração segura em volta.
 
-A fronteira muda também os tipos. Um `&str` leva o comprimento junto e não termina em zero, e o C espera o contrário: para textos usa-se `CStr`, que o literal `c"café"` cria, e para uma slice passam-se duas coisas, o ponteiro e o número de itens. O resultado acima é `3 5`, porque `strlen` conta bytes e o `é` ocupa dois.
+O `safe` é uma promessa sua, e o compilador não a confere. A `abs`, irmã da `fabs` para inteiros, parece merecê-lo também, e não merece: o positivo de `i32::MIN` seria 2147483648, um a mais do que um `i32` guarda, e o padrão do C deixa esse caso indefinido. Neste Mac a chamada devolve o próprio −2147483648, e o `man abs` registra isso em BUGS; outro compilador pode fazer outra coisa. O `abs` do Rust não tem esse buraco: em `i32::MIN` ele entra em pânico em modo de depuração, e o `checked_abs` devolve `None`.
+
+A fronteira muda também os tipos. Um `&str` leva o comprimento junto e não termina em zero, e o C espera o contrário: para textos usa-se `CStr`, que o literal `c"café"` cria, e para uma slice passam-se duas coisas, o ponteiro e o número de itens. O resultado acima é `3.5 5`, porque `strlen` conta bytes e o `é` ocupa dois.

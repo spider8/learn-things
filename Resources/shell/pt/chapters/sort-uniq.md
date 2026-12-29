@@ -137,7 +137,7 @@ Juntando os dois, sai a receita mais usada da linha de comando: `sort | uniq -c 
 cut -d' ' -f7 access.log | sort | uniq -c | sort -rn | head -5
 ```
 
-O `sort` do meio tem um custo que os outros não têm. O `cut` e o `uniq` trabalham com uma linha de cada vez, mas o `sort` só pode imprimir a primeira linha depois de ler a última, porque a menor pode ser ela. Ele guarda tudo na memória, e o que não cabe vai para arquivos temporários. Num arquivo com 3 milhões de linhas e só 7 valores diferentes, o `sort` ocupou 148 MB neste Mac; o `awk '{ n[$1]++ }'` do guia de `awk`, que guarda uma conta por valor, ocupou 1,4 MB. Para arquivos comuns não faz diferença. Para um log que não para de crescer, faz.
+O `sort` do meio tem um custo que os outros não têm. O `cut` e o `uniq` trabalham com uma linha de cada vez, mas o `sort` só pode imprimir a primeira linha depois de ler a última, porque a menor pode ser ela. Ele guarda tudo na memória, e o que não cabe vai para arquivos temporários. No Mac em que este curso foi escrito, com um arquivo de 3 milhões de linhas e só 7 valores diferentes, o `sort` ocupou 148 MB; o `awk '{ n[$1]++ }'` do guia de `awk`, que guarda uma conta por valor, ocupou 1,4 MB. Para arquivos comuns não faz diferença. Para um log que não para de crescer, faz.
 
 Nos empates, o `sort -rn` desempata pela linha inteira, também invertida: `4 Sul` vem antes de `4 Nordeste`. Para desempatar em ordem alfabética, use duas chaves, a contagem numérica e invertida e depois o nome:
 

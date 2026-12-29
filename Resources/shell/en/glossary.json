@@ -101,8 +101,8 @@
   },
   {
     "id": "opcao-invalida",
-    "title": "An option this version doesn't have",
-    "text": "The tools on macOS are the BSD versions, and some GNU (Linux) options don't exist in them: `grep -P`, `sed -i` without an argument, `date -d`, `readlink -f` on older versions. The usage message just below lists what exists here."
+    "title": "An option the command doesn't know",
+    "text": "There are two common causes. If the letter in the message came from a **name that starts with a hyphen**, such as `-list.txt`, the command read the name as options: put `--` before it (`head -n 3 -- \"$file\"`), which says the options are over, or write `./-list.txt`. If the option really is yours, this version doesn't have it. The tools on macOS are the BSD versions, and some GNU (Linux) options don't exist in them: `grep -P`, `sed -i` without an argument, `date -d`, `readlink -f` on older versions. The usage message just below lists what exists here."
   },
   {
     "id": "sed-s",

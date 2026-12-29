@@ -185,11 +185,11 @@ struct PipelineFigure: View {
             if let piece {
                 let stops = piece.stops(lang)
                 FigureSteps(notes: stops.map(\.note), pace: .milliseconds(2200)) { step in
-                    PipelineStages(piece: piece, current: stops[step].stage)
+                    PipelineFollow(piece: piece, before: step > 0 ? stops[step - 1].stage : nil, now: stops[step].stage)
                 }
                 .id(piece)
             } else {
-                PipelineStages(piece: nil, current: nil)
+                PipelineStages()
             }
         }
     }
@@ -202,15 +202,8 @@ private struct Stage: Identifiable {
     let product: String
     let tint: Color
     let overview: [String]
-}
 
-private struct PipelineStages: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    let piece: HelloPiece?
-    let current: HelloStage?
-
-    private var stages: [Stage] {
+    static func all(_ lang: AppLanguage) -> [Stage] {
         let bytes = HelloPage.html.utf8.prefix(5).map { String(format: "%02X", $0) }.joined(separator: " ")
         let texts = { (piece: HelloPiece, stage: HelloStage) in piece.lines(at: stage, lang).map(\.text) }
         return [
@@ -233,16 +226,20 @@ private struct PipelineStages: View {
             Stage(id: .link, verb: "link", product: lang.t("the next URL", "a próxima URL"), tint: EngineInk.click, overview: []),
         ]
     }
+}
+
+/// O caminho inteiro, com uma amostra em cada etapa.
+private struct PipelineStages: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
 
     var body: some View {
-        let stages = stages
+        let stages = Stage.all(lang)
         ViewThatFits(in: .horizontal) {
             rows(stages).fixedSize()
             column(stages)
         }
     }
-
-    private func here(_ stage: Stage) -> Bool { piece?.exists(at: stage.id) ?? true }
 
     /// Três etapas por linha, como um texto: a seta que abre uma linha vem do fim da de cima. A árvore
     /// e as regras são as duas entradas do estilo, e por isso a árvore desce até ele.
@@ -261,7 +258,7 @@ private struct PipelineStages: View {
         return HStack(spacing: 0) {
             ForEach(stages) { stage in
                 VStack(spacing: 3) {
-                    verb(stage)
+                    StageVerb(stage: stage)
                     FigureArrow()
                 }
                 .multilineTextAlignment(.center)
@@ -269,7 +266,7 @@ private struct PipelineStages: View {
                 tile(stage) {
                     VStack(alignment: .leading, spacing: 6) {
                         FigureTitle(stage.product, color: stage.tint)
-                        sample(stage)
+                        StageSample(stage: stage, piece: nil)
                     }
                 }
                 .frame(width: 172 * s)
@@ -285,80 +282,155 @@ private struct PipelineStages: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Na coluna estreita, a etapa em que o pedaço não é nada encolhe para uma linha.
     private func column(_ stages: [Stage]) -> some View {
         VStack(spacing: 5) {
             ForEach(stages) { stage in
-                if here(stage) {
-                    HStack(spacing: 6) {
-                        FigureArrow(symbol: "arrow.down")
-                        verb(stage)
-                        if stage.id == .style { FigureNote(lang.t("with the DOM tree", "com a árvore DOM")) }
-                    }
-                    tile(stage) {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            FigureTitle(stage.product, color: stage.tint)
-                            Spacer(minLength: 0)
-                            sample(stage).frame(width: 148 * scale.figureScale, alignment: .leading)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    HStack(spacing: 6) {
-                        FigureArrow(symbol: "arrow.down")
-                        verb(stage)
-                        Spacer(minLength: 0)
-                        FigureNote("\(stage.product): \(nothing)")
-                    }
-                    .padding(.vertical, 2)
-                    .padding(.horizontal, 6)
-                    .background(stage.tint.opacity(stage.id == current ? 0.18 : 0), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
-                    .opacity(stage.id == current ? 1 : 0.6)
-                    .accessibilityElement(children: .combine)
+                HStack(spacing: 6) {
+                    FigureArrow(symbol: "arrow.down")
+                    StageVerb(stage: stage)
+                    if stage.id == .style { FigureNote(lang.t("with the DOM tree", "com a árvore DOM")) }
                 }
+                tile(stage) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        FigureTitle(stage.product, color: stage.tint)
+                        Spacer(minLength: 0)
+                        StageSample(stage: stage, piece: nil).frame(width: 148 * scale.figureScale, alignment: .leading)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: 420 * scale.figureScale)
     }
 
     private func tile(_ stage: Stage, @ViewBuilder content: () -> some View) -> some View {
-        let now = stage.id == current
-        return FigureTile(tint: stage.tint, content: content)
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
-                    .strokeBorder(stage.tint, lineWidth: 2.4)
-                    .opacity(now ? 1 : 0)
+        FigureTile(tint: stage.tint, content: content).accessibilityElement(children: .combine)
+    }
+}
+
+/// Um pedaço seguido: o mapa das etapas, com a do passo acesa, e o que ele era antes ao lado do que virou.
+/// O caminho inteiro, com as amostras, tem mais de mil pontos na coluna da leitura, e o botão que anda o
+/// passo ficava longe da etapa que ele acende.
+private struct PipelineFollow: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let piece: HelloPiece
+    let before: HelloStage?
+    let now: HelloStage
+
+    var body: some View {
+        let stages = Stage.all(lang)
+        VStack(spacing: 16) {
+            FlowLayout(spacing: 6) {
+                ForEach(stages) { chip($0) }
             }
-            .opacity(here(stage) || now ? 1 : 0.35)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(now ? .isSelected : [])
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(lang.t("Stage \(now.rawValue + 1) of \(stages.count): \(stages[now.rawValue].product)",
+                                       "Etapa \(now.rawValue + 1) de \(stages.count): \(stages[now.rawValue].product)"))
+            HStack(spacing: 6) {
+                if let before { tile(stages[before.rawValue]) } else { source }
+                VStack(spacing: 3) {
+                    StageVerb(stage: stages[now.rawValue])
+                    FigureArrow()
+                }
+                .multilineTextAlignment(.center)
+                .frame(width: 74 * scale.figureScale)
+                tile(stages[now.rawValue], current: true)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 560 * scale.figureScale)
+        }
     }
 
-    private func verb(_ stage: Stage) -> some View {
+    private func chip(_ stage: Stage) -> some View {
+        let here = stage.id == now, shape = Capsule()
+        return Text(stage.product)
+            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: here ? .bold : .medium))
+            .foregroundStyle(here ? Theme.text : piece.exists(at: stage.id) ? stage.tint : Theme.tertiary)
+            .fixedSize()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(stage.tint.opacity(here ? 0.25 : 0), in: shape)
+            .overlay(shape.strokeBorder(piece.exists(at: stage.id) || here ? stage.tint : Theme.hairline,
+                                        style: StrokeStyle(lineWidth: here ? 2 : 1, dash: piece.exists(at: stage.id) ? [] : [3, 3])))
+    }
+
+    /// Antes da primeira etapa, o pedaço é o que está escrito na página.
+    private var source: some View {
+        box(Theme.secondary) {
+            FigureTitle(lang.t("in the page", "na página"), color: Theme.secondary)
+            StageLines(lines: piece == .html ? [] : [HelloPiece.Line(piece == .text ? piece.name : piece.source)], own: true)
+        }
+    }
+
+    private func tile(_ stage: Stage, current: Bool = false) -> some View {
+        box(stage.tint) {
+            FigureTitle(stage.product, color: stage.tint)
+            if piece.exists(at: stage.id) {
+                StageSample(stage: stage, piece: piece)
+            } else {
+                FigureNote(lang.t("nothing of it", "nada dele"))
+            }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
+                .strokeBorder(stage.tint, lineWidth: 2.4)
+                .opacity(current ? 1 : 0)
+        }
+        .opacity(current ? 1 : 0.75)
+        .accessibilityAddTraits(current ? .isSelected : [])
+    }
+
+    private func box(_ tint: Color, @ViewBuilder content: () -> some View) -> some View {
+        FigureTile(tint: tint) {
+            VStack(alignment: .leading, spacing: 6) { content() }
+                // O maior pedaço tem três linhas: a altura não muda de um passo ao outro.
+                .frame(minHeight: 72 * scale.figureScale, alignment: .topLeading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct StageVerb: View {
+    @Environment(\.textScale) private var scale
+    let stage: Stage
+
+    var body: some View {
         Text(stage.verb)
             .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .medium, design: stage.verb.hasPrefix("<") ? .monospaced : .default))
             .foregroundStyle(stage.tint)
             .fixedSize(horizontal: false, vertical: true)
     }
+}
 
-    private var nothing: String { lang.t("nothing of it", "nada dele") }
+/// Como a página de exemplo, ou um pedaço dela, está numa etapa.
+private struct StageSample: View {
+    @Environment(\.appLanguage) private var lang
+    let stage: Stage
+    let piece: HelloPiece?
 
-    @ViewBuilder private func sample(_ stage: Stage) -> some View {
-        if !here(stage) {
-            FigureNote(nothing)
-        } else if stage.id == .pixels {
-            PagePixels(piece: piece)
-        } else if stage.id == .link {
-            FigureNote(lang.t("if the element is inside a link", "se o elemento está dentro de um link"))
-        } else {
-            let lines = piece?.lines(at: stage.id, lang) ?? stage.overview.map { HelloPiece.Line($0) }
-            VStack(alignment: .leading, spacing: 1) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(line.text)
-                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: piece != nil && line.own ? .semibold : .regular, design: .monospaced))
-                        .foregroundStyle(line.own ? Theme.text : Theme.secondary)
-                        .fixedSize()
-                }
+    var body: some View {
+        switch stage.id {
+        case .pixels: PagePixels(piece: piece)
+        case .link: FigureNote(lang.t("if the element is inside a link", "se o elemento está dentro de um link"))
+        default: StageLines(lines: piece?.lines(at: stage.id, lang) ?? stage.overview.map { HelloPiece.Line($0) }, own: piece != nil)
+        }
+    }
+}
+
+private struct StageLines: View {
+    @Environment(\.textScale) private var scale
+    let lines: [HelloPiece.Line]
+    /// Se as linhas do pedaço ficam em negrito, separadas das do que está em volta.
+    let own: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(line.text)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: own && line.own ? .semibold : .regular, design: .monospaced))
+                    .foregroundStyle(line.own ? Theme.text : Theme.secondary)
+                    .fixedSize()
             }
         }
     }

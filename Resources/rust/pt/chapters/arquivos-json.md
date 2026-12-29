@@ -112,7 +112,7 @@ O `sync_all` é lento, porque espera o disco de verdade. Use-o no que não pode 
 
 Na prática, programas Rust quase sempre trocam dados em JSON usando o par `serde` e `serde_json`. O `serde` gera o código de serialização e leitura em tempo de compilação com `#[derive(Serialize, Deserialize)]`, sem reflexão em tempo de execução.
 
-Num projeto Cargo (você pode testar clicando em **Exportar Cargo…** no Rascunho), adicione as dependências em `Cargo.toml`:
+Os dois são crates, bibliotecas que não vêm com o Rust. O rustc sozinho não os acha: quem baixa e liga uma crate é o Cargo, e só as que o `Cargo.toml` declara. Por isso o exemplo abaixo não tem **Executar** aqui. Para rodá-lo, copie-o para o Rascunho, escolha **Cargo** no lugar de **rustc**, abra a aba `Cargo.toml` e ponha estas duas dependências debaixo da linha `[dependencies]`, que já está lá:
 
 ```toml
 [dependencies]
@@ -137,6 +137,8 @@ fn main() -> Result<(), serde_json::Error> {
     Ok(())
 }
 ```
+
+A primeira execução precisa de internet, para baixar as crates. Sem as linhas no `Cargo.toml`, o compilador responde E0432, *unresolved import `serde`*, no `use`, e E0433, *cannot find module or crate `serde_json`*, onde o nome aparece no meio do código.
 
 Mesmo sem crates externas, entender como JSON escapa caracteres especiais (`"`, `\`, `\n`) ajuda a depurar integrações e construir formatos leves na biblioteca padrão:
 

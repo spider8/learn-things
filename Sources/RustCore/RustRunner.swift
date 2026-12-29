@@ -67,18 +67,59 @@ public actor RustRunner: CodeRunner {
         }
 
         let language = language
-        let results = await withTaskGroup(of: TestResult.self) { group in
+        var results = await withTaskGroup(of: TestResult.self) { group in
             for (i, test) in exercise.tests.enumerated() {
-                group.addTask { await Self.runTest(binary, index: i, test: test, module: module, in: dir, language: language) }
+                let wrongVersion = exercise.testCode(of: test).flatMap(TestOutput.wrongVersion)
+                group.addTask { await Self.runTest(binary, index: i, test: test, wrongVersion: wrongVersion, module: module, in: dir, language: language) }
             }
             var all: [TestResult] = []
             for await result in group { all.append(result) }
             return all.sorted { $0.index < $1.index }
         }
-        return RustLanguage().requiring(exercise, in: code, .ran(results, warnings: diagnostics.filter { $0.level == .warning }))
+        results = await callersOfLibraryPanics(results, exercise: exercise, module: module, in: dir)
+        var warnings = diagnostics.filter { $0.level == .warning }
+        if results.allSatisfy(\.passed), let missing = Self.missingSafety(exercise, in: code, id: (warnings.map(\.id).max() ?? -1) + 1, language: language) {
+            warnings.append(missing)
+        }
+        return RustLanguage().requiring(exercise, in: code, .ran(results, warnings: warnings))
     }
 
-    static func runTest(_ binary: URL, index: Int, test: TestCase, module: String, in dir: URL, language: AppLanguage) async -> TestResult {
+    /// Um pânico dentro da biblioteca padrão traz o arquivo dela, e não a linha do aluno. Só aí vale compilar
+    /// de novo, com os números de linha, e procurar no backtrace a chamada que saiu do arquivo dele.
+    private func callersOfLibraryPanics(_ results: [TestResult], exercise: Exercise, module: String, in dir: URL) async -> [TestResult] {
+        guard results.contains(where: { $0.location.map(TestOutput.isLibrary) == true }) else { return results }
+        let binary = dir.appendingPathComponent("testes-com-linhas")
+        let compile = try? await rustc(["--test", exercise.fileName, "-C", "debuginfo=line-tables-only", "-o", binary.path], in: dir)
+        var out = results
+        for (i, result) in results.enumerated() {
+            guard let library = result.location, TestOutput.isLibrary(library) else { continue }
+            var caller: SourceLocation?
+            if compile?.status == 0 {
+                let traced = try? await ProcessRunner.run(binary, arguments: ["--exact", "\(module)::\(result.test.function ?? "")", "--test-threads", "1"],
+                                                          in: dir, environment: ["RUST_BACKTRACE": "1"], timeout: Self.testTimeLimit, outputLimit: 256 * 1024)
+                caller = traced.flatMap { TestOutput.caller(in: $0.stdout, file: exercise.fileName) }
+            }
+            out[i] = result.calledFrom(caller, library: library, language: language)
+        }
+        return out
+    }
+
+    /// O enunciado pede o comentário `// SAFETY:`, que nenhum teste vê. A falta dele é um aviso, e não uma
+    /// recusa: o código está certo, e quem já tinha passado continua passando.
+    static func missingSafety(_ exercise: Exercise, in code: String, id: Int, language: AppLanguage) -> Diagnostic? {
+        guard exercise.options["safetyComment"] == .bool(true) else { return nil }
+        let text = code as NSString
+        let comments = RustLanguage().highlight(code).filter { $0.kind == .comment }.map { text.substring(with: $0.range) }.joined(separator: "\n")
+        guard comments.firstMatch(of: /(?i)\b(?:safety|segurança)\b[^\p{L}]*\p{L}/) == nil else { return nil }
+        let lines = RustLanguage().withoutCommentsAndStrings(code).components(separatedBy: "\n")
+        return Diagnostic(id: id, level: .warning, source: .checker,
+                          message: language.t("The `// SAFETY:` comment the instructions ask for is missing. The code is right and passes; write above the `unsafe` why the pointer is valid, because that is what whoever reviews the block will check.",
+                                              "Falta o comentário `// SAFETY:` que o enunciado pede. O código está certo e passa; escreva em cima do `unsafe` por que o ponteiro é válido, porque é isso que vai conferir quem revisar o bloco.")
+                            .replacingOccurrences(of: "`", with: ""),
+                          file: exercise.fileName, line: lines.firstIndex { $0.contains(/\bunsafe\b/) }.map { $0 + 1 })
+    }
+
+    static func runTest(_ binary: URL, index: Int, test: TestCase, wrongVersion: String? = nil, module: String, in dir: URL, language: AppLanguage) async -> TestResult {
         let name = "\(module)::\(test.function ?? "")"
         let result = try? await ProcessRunner.run(binary, arguments: ["--exact", name, "--test-threads", "1"],
                                                   in: dir, environment: ["RUST_BACKTRACE": "0"], timeout: testTimeLimit,
@@ -104,7 +145,7 @@ public actor RustRunner: CodeRunner {
             return TestResult(index: index, test: test, outcome: .passed)
         }
         let failure = TestOutput.failure(stdout: result.stdout, stderr: result.stderr, test: name, status: result.status,
-                                         language: language)
+                                         wrongVersion: wrongVersion, language: language)
         return TestResult(index: index, test: test, outcome: .failed, message: failure.message, obtained: failure.left,
                           expected: failure.right, location: failure.location, output: failure.output)
     }
@@ -149,11 +190,7 @@ public actor RustRunner: CodeRunner {
         defer { try? FileManager.default.removeItem(at: dir) }
         let binary = dir.appendingPathComponent("programa")
         do {
-            for file in workspace.files where file.name != "Cargo.toml" {
-                let safeName = URL(fileURLWithPath: file.name).lastPathComponent
-                guard !safeName.isEmpty, safeName != ".", safeName != ".." else { continue }
-                try file.content.write(to: dir.appendingPathComponent(safeName), atomically: true, encoding: .utf8)
-            }
+            try write(workspace, to: dir)
             var flags: [String] = []
             if test { flags.append("--test") }
             if workspace.profile == .release { flags.append("-O") }
@@ -261,11 +298,13 @@ public actor RustRunner: CodeRunner {
 
     public enum FormatOutcome: Sendable {
         case formatted(String)
+        /// O código não se deixa ler: os erros são os do rustc, com a linha, como no Executar.
+        case unreadable(RunOutcome)
         case failed(String)
     }
 
-    /// Formata código Rust usando o `rustfmt` instalado junto ao `rustc`.
-    public func format(_ code: String) async -> FormatOutcome {
+    /// Formata o arquivo aberto com o `rustfmt` instalado junto ao `rustc`.
+    public func format(_ workspace: PlaygroundWorkspace) async -> FormatOutcome {
         guard let rustfmt = toolchain.rustfmt else {
             return .failed(t("rustfmt was not found next to rustc.", "O rustfmt não foi encontrado ao lado do rustc."))
         }
@@ -274,17 +313,35 @@ public actor RustRunner: CodeRunner {
                 rustfmt,
                 arguments: ["--edition", RustToolchain.edition, "--emit", "stdout"],
                 environment: toolchain.environment,
-                stdin: code,
+                stdin: workspace.activeCode,
                 timeout: .seconds(10),
                 outputLimit: 1024 * 1024
             )
             guard result.succeeded else {
+                if let unread = await unreadable(workspace) { return .unreadable(unread) }
                 let err = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
                 return .failed(err.isEmpty ? t("rustfmt could not format this code.", "O rustfmt não conseguiu formatar este código.") : err)
             }
             return .formatted(result.stdout)
         } catch {
             return .failed(error.localizedDescription)
+        }
+    }
+
+    /// O que o rustc diz do arquivo que o rustfmt não conseguiu ler. O arquivo aberto é compilado sozinho:
+    /// o erro é dele, mesmo que outro também não compile.
+    private func unreadable(_ workspace: PlaygroundWorkspace) async -> RunOutcome? {
+        let clock = ContinuousClock()
+        let start = clock.now
+        guard let dir = try? makeWorkDirectory() else { return nil }
+        defer { try? FileManager.default.removeItem(at: dir) }
+        do {
+            try write(workspace, to: dir)
+            let compile = try await rustc(["--crate-type", "lib", "--emit", "metadata", workspace.activeFile, "-o", dir.appendingPathComponent("lido").path], in: dir)
+            let errors = Diagnostic.parseRustc(compile.stderr).filter { $0.level == .error }
+            return errors.isEmpty ? nil : RunOutcome(diagnostics: errors, process: nil, compileTime: clock.now - start, panic: nil)
+        } catch {
+            return nil
         }
     }
 
@@ -339,6 +396,14 @@ public actor RustRunner: CodeRunner {
         )
     }
 
+    private func write(_ workspace: PlaygroundWorkspace, to dir: URL) throws {
+        for file in workspace.files where file.name != "Cargo.toml" {
+            let safeName = URL(fileURLWithPath: file.name).lastPathComponent
+            guard !safeName.isEmpty, safeName != ".", safeName != ".." else { continue }
+            try file.content.write(to: dir.appendingPathComponent(safeName), atomically: true, encoding: .utf8)
+        }
+    }
+
     private func makeWorkDirectory() throws -> URL {
         let dir = LearnResources.temporary("rust/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -358,6 +423,24 @@ enum TestOutput {
         var output: String
     }
 
+    /// O que há de errado na versão que um `#[should_panic]` entrega ao aluno, do comentário
+    /// `// Versão errada:` (`// Wrong version:`) do teste.
+    static func wrongVersion(_ test: TestCode) -> String? {
+        test.lines.lazy.compactMap { $0.firstMatch(of: /\/\/ (?:Versão errada|Wrong version): (.+)$/) }.first.map { String($0.output.1) }
+    }
+
+    /// `library/core/src/iter/traits/accum.rs`: um arquivo da biblioteca padrão, já sem a pasta da build do rustc.
+    static func isLibrary(_ location: SourceLocation) -> Bool { location.file.hasPrefix("library/") }
+
+    /// A chamada mais próxima do pânico que está no arquivo `file`, no backtrace de um teste.
+    static func caller(in stdout: String, file: String) -> SourceLocation? {
+        for line in stdout.split(separator: "\n") {
+            guard let match = line.firstMatch(of: /^\s+at (?:\.\/)?(.+?):(\d+):(\d+)$/), match.output.1 == file else { continue }
+            return SourceLocation(file: file, line: Int(match.output.2) ?? 0, column: Int(match.output.3))
+        }
+        return nil
+    }
+
     /// O trecho entre `---- testes::nome stdout ----` e o resumo final.
     static func section(_ stdout: String, test: String) -> String? {
         guard let start = stdout.range(of: "---- \(test) stdout ----\n") else { return nil }
@@ -374,7 +457,8 @@ enum TestOutput {
         return text.isEmpty ? nil : text
     }
 
-    static func failure(stdout: String, stderr: String, test: String, status: Int32, language: AppLanguage = .en) -> Failure {
+    static func failure(stdout: String, stderr: String, test: String, status: Int32, wrongVersion: String? = nil,
+                        language: AppLanguage = .en) -> Failure {
         guard let section = section(stdout, test: test) else {
             // O processo morreu antes do resumo: estouro de pilha, abort, sinal.
             let message = stderr.contains("has overflowed its stack")
@@ -385,6 +469,14 @@ enum TestOutput {
             return Failure(message: message, output: "")
         }
         guard let panic = panic(in: section) else {
+            // Um `#[should_panic]` recebe uma versão errada e falha quando nenhuma asserção do aluno a acusa.
+            if section.contains("test did not panic as expected") {
+                let version = wrongVersion.map { language.t("this wrong version: \($0)", "esta versão errada: \($0)") }
+                    ?? language.t("the wrong version below.", "a versão errada abaixo.")
+                return Failure(message: language.t(
+                    "Your assertions approved \(version) None of them failed with it. What is missing is an input for which this version and the right one give different answers.",
+                    "As suas asserções aprovaram \(version) Nenhuma delas falhou com ela. Falta uma entrada em que esta versão e a certa dão respostas diferentes."), output: "")
+            }
             return Failure(message: section.trimmingCharacters(in: .whitespacesAndNewlines), output: "")
         }
         // O que vem antes da linha do panic é o que o código imprimiu.
@@ -430,7 +522,7 @@ enum TestOutput {
         let header = lines[i]
         var location: SourceLocation?
         if let match = header.firstMatch(of: /panicked at (.+?):(\d+):(\d+):?$/) {
-            location = SourceLocation(file: String(match.output.1), line: Int(match.output.2) ?? 0, column: Int(match.output.3) ?? 0)
+            location = SourceLocation(file: Diagnostic.withoutBuildPath(String(match.output.1)), line: Int(match.output.2) ?? 0, column: Int(match.output.3) ?? 0)
         }
         var body: [String] = []
         for line in lines[(i + 1)...] {
@@ -439,5 +531,20 @@ enum TestOutput {
         }
         let message = body.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return RunOutcome.Panic(message: message, location: location)
+    }
+}
+
+private extension TestResult {
+    /// O mesmo resultado, apontando a chamada no arquivo do aluno, se ela foi achada, e dizendo que o
+    /// pânico veio de dentro da biblioteca padrão.
+    func calledFrom(_ caller: SourceLocation?, library: SourceLocation, language: AppLanguage) -> TestResult {
+        let file = library.file.dropFirst("library/".count)
+        let origin = caller == nil
+            ? language.t("The panic came from inside the standard library (\(file)), in something your code called.",
+                         "O pânico veio de dentro da biblioteca padrão (\(file)), de algo que o seu código chamou.")
+            : language.t("The panic came from inside the standard library (\(file)), called by this line of yours.",
+                         "O pânico veio de dentro da biblioteca padrão (\(file)), chamada por esta linha sua.")
+        return TestResult(index: index, test: test, outcome: outcome, message: [message ?? "", origin].filter { !$0.isEmpty }.joined(separator: "\n"),
+                          comparisons: comparisons, location: caller, panicked: panicked, fatal: fatal, output: output)
     }
 }

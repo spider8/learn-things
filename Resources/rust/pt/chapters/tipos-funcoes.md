@@ -120,7 +120,7 @@ let i = notas.len();
 println!("{}", notas[i]);
 ```
 
-Para listas que crescem, Rust tem o `Vec`, que aparece no capítulo de coleções.
+Para listas que crescem, Rust tem o `Vec`, que aparece no capítulo *Vec, String e HashMap*.
 
 ## Funções
 
@@ -190,7 +190,7 @@ fn main() {
 }
 ```
 
-Os dois lados precisam ter o mesmo tipo: um `if` que dá número num ramo e texto no outro não compila. E a condição precisa ser um `bool`; Rust não trata `0` como falso nem um texto vazio como falso. O tipo `&'static str` do exemplo é o de um texto escrito no código; ele faz sentido depois do capítulo sobre referências, e por ora basta saber que é assim que se devolve um texto fixo.
+Os dois lados precisam ter o mesmo tipo: um `if` que dá número num ramo e texto no outro não compila. E a condição precisa ser um `bool`; Rust não trata `0` como falso nem um texto vazio como falso. O tipo `&'static str` do exemplo é o de um texto escrito no código; ele faz sentido depois do capítulo *Referências e empréstimos*, e por ora basta saber que é assim que se devolve um texto fixo.
 
 ## Resumo
 

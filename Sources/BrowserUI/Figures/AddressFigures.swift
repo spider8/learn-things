@@ -105,6 +105,11 @@ struct AddressSketch: Equatable {
         return out
     }
 
+    /// Um `usuário:senha@` antes do host, que o `parseURL` do curso recusa.
+    static func hasCredentials(_ text: String) -> Bool {
+        text.firstMatch(of: /^(?:[A-Za-z][A-Za-z0-9+.\-]*:)?\/\/[^\/?#]*@/) != nil
+    }
+
     private static func encode(_ text: String, _ extra: String) -> String {
         text.unicodeScalars.map { c in
             (0x21...0x7E).contains(c.value) && !extra.unicodeScalars.contains(c) ? String(c) : String(c).utf8.map { String(format: "%%%02X", $0) }.joined()
@@ -153,14 +158,16 @@ private struct URLResolveFigure: View {
                             .tint(example == link ? Self.link : nil)
                     }
                 }
-                .controlSize(.small)
+                .figureControls()
             }
             VStack(spacing: 8) {
                 FigureTitle(lang.t("where it goes", "aonde ele leva")).fixedSize()
                 if let result {
                     FlowLayout(spacing: 3) { ForEach(parts(result)) { chip($0) } }
                 } else {
-                    PageLabel(lang.t("not an http or https address", "não é um endereço http ou https"), color: Theme.fail, size: 13)
+                    PageLabel([page, link].contains(where: AddressSketch.hasCredentials)
+                              ? lang.t("the course does not read a user and password", "o curso não lê usuário e senha")
+                              : lang.t("not an http or https address", "não é um endereço http ou https"), color: Theme.fail, size: 13)
                 }
             }
             .frame(minHeight: 72 * scale.figureScale, alignment: .top)
@@ -295,7 +302,9 @@ private struct HistoryFigure: View {
     @State private var history = Self.start
     @State private var event = Event.start
 
-    private enum Event: CaseIterable { case start, back, forward, visit, cut }
+    private enum Event: CaseIterable { case start, back, forward, visit, cut, full }
+    /// Quantos cartões cabem nas fileiras reservadas.
+    private static let limit = 7
 
     private static let pages = ["index", "worldwideweb", "mosaic", "css", "blink"]
 
@@ -318,10 +327,10 @@ private struct HistoryFigure: View {
                     }
                 }
                 .fixedSize()
-                .disabled(history.entries.count == 7 && !history.canGoForward)
+                .disabled(isFull)
                 Button { act(.start) { $0 = Self.start } } label: { Label(lang.t("Start over", "Recomeçar"), systemImage: "arrow.counterclockwise") }
             }
-            .controlSize(.small)
+            .figureControls()
             FlowLayout(spacing: 8) {
                 ForEach(Array(history.entries.enumerated()), id: \.element.id) { index, visit in
                     card(visit.page, index)
@@ -335,9 +344,12 @@ private struct HistoryFigure: View {
     }
 
     private func act(_ event: Event, _ change: (inout HistorySketch) -> Void) {
-        self.event = event
         withAnimation(still ? nil : .smooth(duration: 0.45)) { change(&history) }
+        self.event = isFull ? .full : event
     }
+
+    /// Mais uma visita não caberia. Com páginas à frente cabe: ela as corta.
+    private var isFull: Bool { history.entries.count == Self.limit && !history.canGoForward }
 
     private func card(_ page: String, _ index: Int) -> some View {
         let here = index == history.index, ahead = index > history.index, shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
@@ -360,6 +372,7 @@ private struct HistoryFigure: View {
         case .back: lang.t("Going back only moves the place. Nothing leaves the list.", "Voltar só muda o lugar. Nada sai da lista.")
         case .forward: lang.t("Going forward is possible because the page was still in the list.", "Dá para avançar porque a página ainda estava na lista.")
         case .visit: lang.t("Nothing was ahead, and the new page goes to the end.", "Não havia nada à frente, e a página nova entra no fim.")
+        case .full: lang.t("The figure holds \(Self.limit) visits, and the last one is open. Go back one step and you can visit again.", "Na figura cabem \(Self.limit) visitas, e a última está aberta. Volte um passo e dá para visitar de novo.")
         case .cut: lang.t("The visit **cut** what was ahead, and only then added the page.", "A visita **cortou** o que estava à frente, e só depois pôs a página nova.")
         }
     }

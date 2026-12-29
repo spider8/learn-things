@@ -24,8 +24,10 @@ public extension ErrorReport {
         var facts: [Fact] = []
         if run.outcome == .timedOut {
             facts.append(Fact(t("Time limit", "Limite de tempo"),
-                              t("It took longer than \(timeLimit) s and was stopped: probably a loop that never ends.",
-                                "Passou de \(timeLimit) s e foi interrompido: provavelmente um laço que não termina.")))
+                              TestAdvice.timeout(test: run.test.program, limit: timeLimit, in: lang).map {
+                                  t("It took longer than \(timeLimit) s and was stopped. ", "Passou de \(timeLimit) s e foi interrompido. ") + $0
+                              } ?? t("It took longer than \(timeLimit) s and was stopped: probably a loop that never ends.",
+                                     "Passou de \(timeLimit) s e foi interrompido: provavelmente um laço que não termina.")))
         }
         if run.outcome == .printedTooMuch {
             facts.append(Fact(t("Output limit", "Limite de saída"),

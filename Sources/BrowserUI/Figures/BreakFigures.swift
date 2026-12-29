@@ -95,7 +95,7 @@ struct GreedyLinesFigure: View {
             FigureWidth { width in drawing(lines, width: width) }
                 .animation(still ? nil : .spring(duration: 0.35, bounce: 0.18), value: lines.map(\.range))
             PageSum(terms: sum(lines))
-            FigureNote(note, reserving: [notes.0, notes.1], lines: .center).frame(maxWidth: 560)
+            FigureNote(example == .paragraph ? notes.0 : lines.count == 1 ? notes.2 : notes.1, reserving: [notes.0, notes.1, notes.2], lines: .center).frame(maxWidth: 560)
         }
     }
 
@@ -146,18 +146,23 @@ struct GreedyLinesFigure: View {
             return [(lang.pixels(first.width), Theme.text), (" + ", nil), ("“\(next.text)” \(lang.pixels(next.width))", Theme.secondary),
                     (" = ", nil), (lang.pixels(wanted), Theme.fail), (" > ", nil), (lang.pixels(column), EngineInk.layout)]
         }
+        if lines.count == 1 {
+            return [(text.words.map { lang.pixels($0.width) }.joined(separator: " + "), Theme.text), (" = ", nil), (lang.pixels(lines[0].width), Theme.text),
+                    (" ≤ ", nil), (lang.pixels(column, 3), EngineInk.layout)]
+        }
         let two = 2 * text.words[0].width
         let fits = lines[0].range.count > 1
         return [("23,18 + 23,18".replacingOccurrences(of: ",", with: lang == .pt ? "," : "."), Theme.text), (" − ", nil), (lang.pixels(MeasuredText.space), TokenPalette.string), (" = ", nil),
                 (lang.pixels(two - MeasuredText.space), fits ? Theme.text : Theme.fail), (fits ? " ≤ " : " > ", nil), (lang.pixels(column, 3), EngineInk.layout)]
     }
 
-    private var note: String { example == .paragraph ? notes.0 : notes.1 }
-    private var notes: (String, String) {
+    private var notes: (String, String, String) {
         (lang.t("Dashed, the word that did not fit and went down. In red, the room each line left behind.",
                 "Tracejada, a palavra que não coube e desceu. Em vermelho, a sobra que cada linha deixou."),
          lang.t("Each `TA` is 23.18 with its space. In green, the space at the end: it hangs outside, and only its 4 pixels come off.",
-                "Cada `TA` mede 23,18 com o espaço. Em verde, o espaço do fim: ele fica pendurado para fora, e só os 4 pixels dele saem da conta."))
+                "Cada `TA` mede 23,18 com o espaço. Em verde, o espaço do fim: ele fica pendurado para fora, e só os 4 pixels dele saem da conta."),
+         lang.t("At this width all three `TA` fit on one line. The text ends there, with no space to hang.",
+                "Nesta largura os três `TA` cabem numa linha só. O texto acaba ali, sem espaço para ficar pendurado."))
     }
 }
 

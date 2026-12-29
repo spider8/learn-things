@@ -121,6 +121,51 @@ import Testing
         try await expectText("é" + sample.dropFirst(), "digitado no teclado")
     }
 
+    private func evaluate(_ js: String) async throws -> String? { try await lab.web.view.evaluateJavaScript(js) as? String }
+
+    /// O aviso de gravado ficava na tela com o texto já diferente, e nada marcava a mudança por gravar.
+    @Test func theSavedNoteLeavesWithTheFirstChange() async throws {
+        await lab.loadIfNeeded()
+        try await expectText(sample, "ao abrir")
+        type("ggOmeu<Esc>:w<CR>")
+        try await expectText("meu\n" + sample, "gravado")
+        #expect(lab.savedNote != nil)
+        #expect(try await evaluate("document.getElementById('where').textContent")?.contains("[+]") == false)
+        type("x")
+        try await expectText("me\n" + sample, "mudado")
+        #expect(lab.savedNote == nil)
+        #expect(try await evaluate("document.getElementById('where').textContent")?.contains("[+]") == true)
+    }
+
+    /// Com uma tela antiga à mostra, a tecla que volta para a de agora também mudava o texto.
+    @Test func theKeyThatLeavesTheTapeOnlyLeavesIt() async throws {
+        await lab.loadIfNeeded()
+        try await expectText(sample, "ao abrir")
+        type("ggOmeu<Esc>")
+        lab.peek(0)
+        let press = "document.getElementById('editor').dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true })); document.getElementById('mode').textContent"
+        #expect(try await evaluate("document.getElementById('mode').textContent") == "FITA")
+        #expect(try await evaluate(press) == "NORMAL")
+        try await expectText("meu\n" + sample, "a primeira só volta")
+        _ = try await evaluate(press)
+        try await expectText("me\n" + sample, "a segunda vale")
+    }
+
+    /// Com o texto a 150% na janela mínima, a mensagem parava em "Aqui não h…".
+    @Test func aLongMessageIsShownWhole() async throws {
+        await lab.loadIfNeeded()
+        lab.web.view.frame = NSRect(x: 0, y: 0, width: 420, height: 320)
+        lab.web.setFontSize(22.5)
+        try await expectText(sample, "ao abrir")
+        type(":q<CR>")
+        try await expectText(sample, "depois do :q")
+        let fits = "(() => { const l = document.getElementById('line'); return [String(l.scrollWidth <= l.clientWidth), document.getElementById('status').className, l.textContent.slice(0, 12)].join('|'); })()"
+        #expect(try await evaluate(fits) == "true|long|Aqui não há ")
+        type(":<Esc>")
+        try await expectText(sample, "sem mensagem")
+        #expect(try await evaluate(fits) == "true||")
+    }
+
     /// O VoiceOver lê o campo escondido: o texto e o cursor dele acompanham o editor.
     @Test func theHiddenFieldFollowsTheEditor() async throws {
         await lab.loadIfNeeded()

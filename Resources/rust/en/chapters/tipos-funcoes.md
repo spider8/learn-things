@@ -120,7 +120,7 @@ let i = grades.len();
 println!("{}", grades[i]);
 ```
 
-For lists that grow, Rust has `Vec`, which appears in the chapter on collections.
+For lists that grow, Rust has `Vec`, which appears in the chapter *Vec, String and HashMap*.
 
 ## Functions
 
@@ -190,7 +190,7 @@ fn main() {
 }
 ```
 
-Both branches must have the same type: an `if` that gives a number in one branch and text in the other does not compile. And the condition must be a `bool`; Rust does not treat `0` as false, nor an empty string as false. The `&'static str` type in the example is the type of text written in the code; it will make sense after the chapter on references, and for now it is enough to know that this is how you return fixed text.
+Both branches must have the same type: an `if` that gives a number in one branch and text in the other does not compile. And the condition must be a `bool`; Rust does not treat `0` as false, nor an empty string as false. The `&'static str` type in the example is the type of text written in the code; it will make sense after the chapter *References and borrowing*, and for now it is enough to know that this is how you return fixed text.
 
 ## Summary
 

@@ -154,6 +154,24 @@ extension RunOutcome {
         }
     }
 
+    /// De qualquer corte se chega a qualquer outro, mesmo com as duas pontas juntas.
+    @Test(arguments: AppLanguage.allCases) func cutNeverGetsStuck(_ lang: AppLanguage) {
+        let text = TextCut.text(lang), count = text.utf8.count
+        for at in 0...count {
+            for (start, end) in (0...count).flatMap({ start in (start...count).map { (start, $0) } }) {
+                // A alça de cima é a do fim: a única que o ponteiro alcança com as duas juntas.
+                var cut = TextCut(text: text, start: at, end: at)
+                let first = cut.drag(.end, to: start < at ? start : end)
+                _ = cut.drag(first == .start ? .end : .start, to: start < at ? end : start)
+                #expect((cut.start, cut.end) == (start, end))
+            }
+        }
+        var cut = TextCut(text: text, start: count, end: count)
+        #expect(cut.drag(.end, to: count - 3) == .start)
+        #expect(cut.drag(.start, to: count + 9) == .start)
+        #expect((cut.start, cut.end) == (count, count))
+    }
+
     @Test(arguments: AppLanguage.allCases) func textHomes(_ lang: AppLanguage) async {
         let name = lang.t("name", "nome")
         let body = "let \(name) = String::from(\"\(TextHome.word(lang))\");\n" + TextHome.allCases.map { "let x: \($0.type) = \($0.code(lang)); println!(\"{}\", size_of_val(&x));" }.joined(separator: "\n")
@@ -247,6 +265,38 @@ extension RunOutcome {
         let grown = VecGrowth().after(9), roomy = VecGrowth(reserved: 9).after(9)
         #expect((grown.blocks, grown.copied) == ([4, 8, 16], 12))
         #expect((roomy.blocks, roomy.copied) == ([9], 0))
+    }
+
+    /// O campo é livre: a figura precisa de uma resposta para qualquer texto.
+    @Test func toyBucketsTakeAnyKey() async {
+        #expect(ToyMap([""]).keys.isEmpty)
+        #expect(ToyMap.shown("") == "")
+        #expect(ToyMap.shown(" a b\n") == "·a·b·")
+        #expect(ToyMap.shown("maçã") == "maçã")
+        #expect(ToyMap.shown("🍌🍎") == "🍌🍎")
+        #expect(ToyMap.shown("👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦") == "👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦…")
+        #expect(ToyMap.shown("jabuticabeira") == "jabuticabei…")
+        // As duas têm o mesmo começo na tela, e são duas chaves.
+        let long = ["jabuticabeira", "jabuticabeiro"]
+        #expect(ToyMap(long).keys == long)
+        #expect(ToyMap(long).search(long[1]) == (ToyMap.bucket(long[0]) == ToyMap.bucket(long[1]) ? 2 : 1, true))
+        for key in [" ", "maçã", "🍌", "👩‍👩‍👧‍👦", String(repeating: "ã", count: 500)] {
+            let program = inMain("println!(\"{}\", \"\(key)\".bytes().map(u64::from).sum::<u64>());")
+            #expect(await rustc(program).output == "\(ToyMap.sum(key))\n")
+            #expect(ToyMap([key]).search(key) == (1, true))
+        }
+        var map = ToyMap()
+        for index in 0..<ToyMap.limit { map.insert("k\(index)") }
+        #expect(map.isFull)
+        #expect(await rustc(inMain("let mut m = std::collections::HashMap::new(); for i in 0..7 { m.insert(i, ()); } print!(\"{} \", m.capacity()); m.insert(7, ()); print!(\"{}\", m.capacity());")).output == "7 14")
+    }
+
+    /// Um campo digitável novo precisa de um teste como o de cima.
+    @Test func onlyTheMapHasAField() throws {
+        let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/RustUI/Figures").standardized
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        let typed = try files.filter { try String(contentsOf: $0, encoding: .utf8).contains("TextField(") }
+        #expect(typed.map(\.lastPathComponent) == ["CollectionFigures.swift"])
     }
 
     @Test func toyBuckets() {

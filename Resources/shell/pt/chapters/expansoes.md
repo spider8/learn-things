@@ -82,7 +82,7 @@ echo "${data//-//}"
 
 O padrão aceita `*`, `?` e colchetes, como os outros. Para trocar só no começo ou só no fim do valor, ponha `#` ou `%` logo depois da primeira barra: `${arquivo/#./_}` troca o ponto só quando ele é o primeiro caractere.
 
-No bash 4 em diante, `${nome^^}` passa o valor para maiúsculas e `${nome,,}` para minúsculas. No bash 3.2 do macOS, as duas formas dão `bad substitution` e o script para ali. O `tr` faz o mesmo em qualquer versão, e as classes `[:lower:]` e `[:upper:]` cuidam dos acentos:
+No bash 4 em diante, `${nome^^}` passa o valor para maiúsculas e `${nome,,}` para minúsculas. No bash 3.2 do macOS, as duas formas dão `bad substitution`: o bash escreve o erro, larga o comando em que elas estão, com o laço ou a função em volta, e **segue na linha de baixo**. O script pode chegar ao fim com o código 0 e o trabalho por fazer; só com `set -e` ele para ali. O `tr` faz o mesmo em qualquer versão, e as classes `[:lower:]` e `[:upper:]` cuidam dos acentos:
 
 ```bash
 nome="joão da silva"

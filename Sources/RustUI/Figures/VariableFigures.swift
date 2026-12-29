@@ -61,7 +61,7 @@ nonisolated enum ShadowSteps {
         Step(line: 1, slots: [Slot(id: 0, value: "5", visible: true)]),
         Step(line: 2, slots: [Slot(id: 0, value: "6", visible: true)]),
         Step(line: 3, slots: [Slot(id: 0, value: "6", visible: true)], output: "6"),
-        Step(line: 4, slots: [Slot(id: 0, value: "6", visible: true)], output: "6", fails: true),
+        Step(line: 4, slots: [Slot(id: 0, value: "6", visible: true)], fails: true),
     ]
 }
 
@@ -71,24 +71,25 @@ private struct ShadowFigure: View {
     @State private var mutates = false
 
     var body: some View {
-        let steps = mutates ? ShadowSteps.mutSteps : ShadowSteps.shadowSteps
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Program", "Programa"), selection: $mutates, options: [(false, lang.t("a new let", "um let de novo")), (true, "mut")])
-            FigureSteps(notes: mutates ? mutNotes : shadowNotes) { step in
-                CodeStage(mutates ? ShadowSteps.mutating(lang) : ShadowSteps.shadowing, line: steps[step].line, fails: steps[step].fails) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ZStack(alignment: .topLeading) {
-                            frame(ShadowSteps.shadowSteps[2].slots).hidden().accessibilityHidden(true)
-                            frame(steps[step].slots)
-                        }
-                        ZStack(alignment: .topLeading) {
-                            FigureOutput("12\n6").hidden().accessibilityHidden(true)
-                            FigureOutput(steps[step].output)
+            SameHeight(mutates, among: [false, true]) { mutates in
+                let steps = mutates ? ShadowSteps.mutSteps : ShadowSteps.shadowSteps
+                FigureSteps(notes: mutates ? mutNotes : shadowNotes) { step in
+                    CodeStage(mutates ? ShadowSteps.mutating(lang) : ShadowSteps.shadowing, line: steps[step].line, fails: steps[step].fails) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            ZStack(alignment: .topLeading) {
+                                frame(ShadowSteps.shadowSteps[2].slots).hidden().accessibilityHidden(true)
+                                frame(steps[step].slots)
+                            }
+                            ZStack(alignment: .topLeading) {
+                                FigureOutput("12\n6").hidden().accessibilityHidden(true)
+                                FigureOutput(steps[step].output)
+                            }
                         }
                     }
                 }
             }
-            .id(mutates)
         }
     }
 
@@ -130,8 +131,8 @@ private struct ShadowFigure: View {
             lang.t("`let mut` also makes one place.", "O `let mut` também cria um lugar."),
             lang.t("No `let`, no new place: 6 is written over 5, which is gone.", "Sem `let`, não há lugar novo: o 6 é escrito por cima do 5, que se perde."),
             lang.t("`x` is 6.", "`x` é 6."),
-            lang.t("**E0308.** The place was made for an `i32`, and text does not fit in it. A new `let` would make another place, with another type.",
-                   "**E0308.** O lugar foi feito para um `i32`, e um texto não cabe nele. Um `let` de novo criaria outro lugar, com outro tipo."),
+            lang.t("**E0308.** Text does not fit in a place made for an `i32`. `rustc` refuses the whole program because of this line, and the 6 never comes out.",
+                   "**E0308.** Um texto não cabe num lugar feito para um `i32`. Por causa desta linha, o `rustc` recusa o programa inteiro, e o 6 nunca sai."),
         ]
     }
 }

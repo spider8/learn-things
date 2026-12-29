@@ -20,6 +20,7 @@ fn caso_1() {
 #[test]
 #[should_panic]
 fn caso_2() {
+    // Versão errada: aceita a porta 0.
     verificar_porta(|s| {
         let s = s.trim();
         if s.is_empty() { return Err("vazio"); }
@@ -35,6 +36,7 @@ fn caso_2() {
 #[test]
 #[should_panic]
 fn caso_3() {
+    // Versão errada: responde Err("formato") para um texto vazio.
     verificar_porta(|s| {
         let s = s.trim();
         match s.parse::<u16>() {
@@ -50,6 +52,7 @@ fn caso_3() {
 #[test]
 #[should_panic]
 fn caso_4() {
+    // Versão errada: responde Err("formato") para um número acima de 65535.
     verificar_porta(|s| {
         let s = s.trim();
         if s.is_empty() { return Err("vazio"); }
@@ -65,6 +68,7 @@ fn caso_4() {
 #[test]
 #[should_panic]
 fn caso_5() {
+    // Versão errada: não tira os espaços das pontas.
     verificar_porta(|s| {
         if s.is_empty() { return Err("vazio"); }
         match s.parse::<u16>() {
@@ -80,6 +84,7 @@ fn caso_5() {
 #[test]
 #[should_panic]
 fn caso_6() {
+    // Versão errada: responde Err("faixa") para um texto que não é número.
     verificar_porta(|s| {
         let s = s.trim();
         if s.is_empty() { return Err("vazio"); }

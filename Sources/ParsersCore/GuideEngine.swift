@@ -107,7 +107,7 @@ public final class GuideEngine {
         do {
             return try evaluate("__pratt(\(Self.literal(source)), \(Self.literal(operators.entries)))")
         } catch {
-            return PrattRun(tokens: [], log: [], tree: nil, parenthesized: nil, value: nil, error: GuideParseError(message: "\(error)", at: nil))
+            return PrattRun(tokens: [], log: [], tree: nil, parenthesized: nil, value: nil, valueNote: nil, error: GuideParseError(message: "\(error)", at: nil))
         }
     }
 
@@ -139,15 +139,18 @@ public final class GuideEngine {
     function __trace(tokens, fn) { return Object.assign({ tokens }, fn(tokens)); }
     const __fmt = (v) => {
       const pt = Engine.getLang() === 'pt';
-      if (Number.isNaN(v)) return pt ? 'indefinido' : 'undefined';
-      if (!Number.isFinite(v)) return v > 0 ? '∞' : '−∞';
       return v.toLocaleString(pt ? 'pt-BR' : 'en-US', { maximumFractionDigits: 6 });
     };
     function __pratt(src, table) {
       const tokens = Engine.lex(src), log = [];
       const r = __try(() => Engine.pratt(tokens, table, log));
       if (r.error) return { tokens, log, error: r.error };
-      const v = Engine.evalAst(r.value);
+      const v = Engine.evalAst(r.value), pt = Engine.getLang() === 'pt';
+      const byZero = (a) => a.type === 'neg' ? byZero(a.arg) : a.type === 'bin' && (a.op === '/' && Engine.evalAst(a.right) === 0 || byZero(a.left) || byZero(a.right));
+      if (v != null && !Number.isFinite(v)) {
+        const valueNote = byZero(r.value) ? (pt ? 'divisão por zero' : 'division by zero') : Number.isNaN(v) ? (pt ? 'indefinido' : 'undefined') : (pt ? 'grande demais para mostrar' : 'too big to show');
+        return { tokens, log, tree: Engine.astToTree(r.value), parenthesized: Engine.parenthesize(r.value), valueNote };
+      }
       return { tokens, log, tree: Engine.astToTree(r.value), parenthesized: Engine.parenthesize(r.value), value: v == null ? null : __fmt(v) };
     }
     """
@@ -290,8 +293,10 @@ public struct PrattRun: Decodable, Sendable {
     public let log: [LogLine]
     public let tree: GuideTree?
     public let parenthesized: String?
-    /// O valor já formatado em pt-BR; nil quando a expressão tem nomes.
+    /// O valor já formatado em pt-BR; nil quando a expressão tem nomes ou não dá um número finito.
     public let value: String?
+    /// Por que uma expressão só de números ficou sem valor: divisão por zero ou um número grande demais.
+    public let valueNote: String?
     public let error: GuideParseError?
 }
 

@@ -124,7 +124,7 @@ A segunda linha casou sem ter palavra repetida: o grupo pegou o `a` do fim de `c
 grep -n '\<\([[:alpha:]][[:alpha:]]*\) \1\>' frases.txt
 ```
 
-O retrovisor tem um preço. Sem ele, o `grep` percorre a linha uma vez, acompanhando todas as possibilidades ao mesmo tempo. Com ele, precisa supor um tamanho para o grupo, comparar, voltar e supor outro. Numa linha com 2.000 letras `a`, `grep '\(a*\)\1b'` levou 0,05 segundo neste Mac; com 20.000, levou 11. O mesmo padrão sem o `\1` levou menos de um centésimo nas duas.
+O retrovisor tem um preço. Sem ele, o `grep` percorre a linha uma vez, acompanhando todas as possibilidades ao mesmo tempo. Com ele, precisa supor um tamanho para o grupo, comparar, voltar e supor outro. Numa linha com 2.000 letras `a`, `grep '\(a*\)\1b'` levou 0,05 segundo no Mac em que este curso foi escrito; com 20.000, levou 11. O mesmo padrão sem o `\1` levou menos de um centésimo nas duas.
 
 Os retrovisores são da básica. O `grep -E` do macOS e o do GNU também aceitam `\1`, mas o POSIX não garante, e no `sed` o lugar natural deles é na troca, como você vai ver no guia de sed. As bordas também variam: o `grep` dos dois sistemas entende `\<`, `\>` e `\b`, mas o `sed` do macOS só entende `[[:<:]]` e `[[:>:]]`. Quando a palavra é o padrão inteiro, o `-w` do `grep` resolve sem nada disso.
 

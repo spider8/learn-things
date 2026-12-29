@@ -10,13 +10,16 @@ import SwiftUI
 /// escala do texto a segue também aqui.
 enum DemoFit {
     static let limit: CGFloat = 1.3
+    /// A coluna mais estreita em que todo diagrama cabe na escala 1.
+    static let narrowest: CGFloat = 388
 
     /// `design` é a largura em que o conteúdo cabe folgado na escala 1. Com a letra aumentada o
-    /// diagrama abre mão da folga e cresce antes.
+    /// diagrama abre mão da folga e cresce antes, até a escala pedida: só fica menor que ela quando
+    /// nem os painéis empilhados caberiam.
     static func scale(width: CGFloat, design: CGFloat, textScale: CGFloat) -> CGFloat {
         let asked = max(textScale, 1)
         let fit = width * min(asked, limit) / design
-        return min(max(fit, 1), limit * asked)
+        return min(max(fit, min(asked, width / narrowest), 1), limit * asked)
     }
 }
 
@@ -521,6 +524,9 @@ struct DemoInput: View {
     @Binding var text: String
     var presets: [String] = []
     var label: String?
+    /// O que o campo guarda do que foi digitado. A figura não usa mais que isso, e o campo não mostra
+    /// o que ela ignora.
+    var keep: (String) -> String = { $0 }
 
     var body: some View {
         let resolvedLabel = label ?? app.t("Input", "Entrada")
@@ -547,6 +553,10 @@ struct DemoInput: View {
                 .overlay(RoundedRectangle(cornerRadius: Theme.insetRadius).strokeBorder(Theme.hairline))
                 .autocorrectionDisabled()
                 .accessibilityLabel(resolvedLabel)
+                .onChange(of: text) { _, typed in
+                    let kept = keep(typed)
+                    if kept != typed { text = kept }
+                }
         }
     }
 }

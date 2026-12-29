@@ -504,6 +504,24 @@
     "replace": "if (keys.length > 1 && keys.includes('<Esc>')) return { status: 'cancel' };"
   },
   {
+    "checkpoint": "grammar",
+    "mistake": "dc apaga a linha",
+    "find": "if (k === op) return done(count, op, '_', null, null);",
+    "replace": "if (OPERATORS.includes(k)) return done(count, op, '_', null, null);"
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "dp cola, como o p sozinho",
+    "find": "if (k === op) return done(count, op, '_', null, null);",
+    "replace": "if (k === op) return done(count, op, '_', null, null);\n    if (k !== 'i' && k !== 'a' && ACTIONS.includes(k)) return done(count, null, null, null, k);"
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "dx apaga a letra, como o x sozinho",
+    "find": "if (k === op) return done(count, op, '_', null, null);",
+    "replace": "if (k === op) return done(count, op, '_', null, null);\n    if (k in SHORTCUTS) return done(count, SHORTCUTS[k][0], SHORTCUTS[k][1], null, null);"
+  },
+  {
     "checkpoint": "ranges",
     "mistake": "inclusivo sem o último caractere",
     "find": "if (inclusive) end = { row: end.row, col: Math.min(end.col + 1, doc.lineLength(end.row)) };",
@@ -576,6 +594,18 @@
     "replace": "const col = cursor.col;"
   },
   {
+    "checkpoint": "operators",
+    "mistake": "c de trecho vazio não toca no registrador",
+    "find": "register: op === 'd' ? null : { text: '', linewise: false }",
+    "replace": "register: op !== 'y' ? null : { text: '', linewise: false }"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "cc no buffer vazio enche o registrador",
+    "find": "if (op !== 'y' && doc.length === 0)",
+    "replace": "if (op === 'd' && doc.length === 0)"
+  },
+  {
     "checkpoint": "textobjects",
     "mistake": "aw nunca pega os brancos de antes",
     "find": "if (charClass(s.char(), big) === 0 && s.col > 0) first = s.pos;",
@@ -634,6 +664,12 @@
     "mistake": "ap sobre linhas em branco leva as de depois também",
     "find": "if (i === 0 && whiteInFront && around) break;",
     "replace": ""
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "de fora, a contagem do 2i( é ignorada",
+    "find": "for (let k = 0; k < count; k++) {",
+    "replace": "for (let k = 0; k < (inside ? count : 1); k++) {"
   },
   {
     "checkpoint": "undo",
@@ -706,5 +742,17 @@
     "mistake": "dotKeys muda a mudança guardada",
     "find": "return keys.concat(change.typed);",
     "replace": "change.typed.unshift(...keys);\n  return change.typed;"
+  },
+  {
+    "checkpoint": "repeat",
+    "mistake": "uma contagem 1 se perde, e d1G vira dG",
+    "find": "const keys = n === null ? [] : String(n).split('');",
+    "replace": "const keys = n === null || n === 1 ? [] : String(n).split('');"
+  },
+  {
+    "checkpoint": "repeat",
+    "mistake": "os zeros da contagem se perdem",
+    "find": "const keys = n === null ? [] : String(n).split('');",
+    "replace": "const keys = n === null ? [] : String(n).split('').filter(d => d !== '0');"
   }
 ]

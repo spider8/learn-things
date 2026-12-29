@@ -34,7 +34,7 @@ enum PageCheckpointsFigures: String, FigureGroup {
         return groups.enumerated().map { $0 < groups.count - 1 ? $1 + 128 : $1 }
     }
 
-    static let varintExamples = [127, 128, 300, 16_383, 16_384, (1 << 53) - 1]
+    nonisolated static let varintExamples = [127, 128, 300, 16_383, 16_384, (1 << 53) - 1]
 
     /// O registro de `[7, 'ana', null, 2.5]`: o tipo serial de cada valor e os bytes dele no corpo.
     static let recordTypes = [0x01, 0x13, 0x00, 0x07]
@@ -64,10 +64,33 @@ struct ByteSlot: View {
     }
 }
 
+/// O que se escreveu no campo da varint, lido como o TypeScript leria: `1e3` é 1000, e `1.5` é um número
+/// que o `putVarint` recusa.
+nonisolated enum VarintInput: Equatable {
+    case number(Int)
+    case refused(String)
+    case notANumber
+
+    init(_ text: String) {
+        let typed = text.trimmingCharacters(in: .whitespaces)
+        let largest = PageCheckpointsFigures.varintExamples.last!
+        guard typed.wholeMatch(of: /[-+]?(\d+([.,]\d*)?|[.,]\d+)([eE][-+]?\d+)?/) != nil,
+              let value = Double(typed.replacing(",", with: ".")) else { self = .notANumber; return }
+        // Acima de 2^53 o Double arredonda, mas ali qualquer número já é recusado.
+        guard value >= 0, value <= Double(largest), value == value.rounded() else { self = .refused(typed); return }
+        self = .number(Int(value))
+    }
+
+    var number: Int? { if case .number(let number) = self { number } else { nil } }
+}
+
 /// Um número cortado em grupos de 7 bits, um byte por linha, com o bit alto à parte.
 private struct VarintFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.figureStep) private var photographed
+    @State private var typed = "300"
+    /// O último número aceito: a tabela dele guarda o lugar enquanto o campo tem um que não serve.
     @State private var value = 300
 
     private static let largest = PageCheckpointsFigures.varintExamples.last!
@@ -76,7 +99,7 @@ private struct VarintFigure: View {
         let groups = PageCheckpointsFigures.varintGroups(value), bytes = PageCheckpointsFigures.varintBytes(value)
         VStack(spacing: 14) {
             VStack(spacing: 8) {
-                TextField(lang.t("Number", "Número"), text: Binding(get: { "\(value)" }, set: { value = min(Int($0.filter(\.isWholeNumber).prefix(16)) ?? 0, Self.largest) }))
+                TextField(lang.t("Number", "Número"), text: Binding(get: { text }, set: { typed = $0 }))
                     .accessibilityLabel(lang.t("Number", "Número"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
@@ -84,19 +107,37 @@ private struct VarintFigure: View {
                     .frame(maxWidth: 190 * scale.figureScale)
                 FlowLayout(spacing: 5) {
                     ForEach(PageCheckpointsFigures.varintExamples, id: \.self) { example in
-                        Button(example == Self.largest ? "2^53 − 1" : lang.number(example)) { value = example }
-                            .disabled(example == value)
+                        Button(example == Self.largest ? "2^53 − 1" : lang.number(example)) { typed = "\(example)" }
+                            .disabled(example == VarintInput(text).number)
                     }
                 }
                 .controlSize(.small)
             }
-            ViewThatFits(in: .horizontal) {
-                table(groups, bytes, side: 19)
-                table(groups, bytes, side: 15.5)
+            ZStack {
+                ViewThatFits(in: .horizontal) {
+                    table(groups, bytes, side: 19)
+                    table(groups, bytes, side: 15.5)
+                }
+                .opacity(refusal == nil ? 1 : 0)
+                .accessibilityHidden(refusal != nil)
+                if let refusal { FigureVerdict(kind: .bad, text: refusal).frame(maxWidth: 360 * scale.figureScale) }
             }
             FigureNote(note(groups, bytes), reserving: [note([1, 0, 0], [129, 128, 0])], lines: .center)
+                .opacity(refusal == nil ? 1 : 0)
+                .accessibilityHidden(refusal != nil)
         }
+        .onChange(of: typed) { if let number = VarintInput(text).number { value = number } }
         .animation(.smooth(duration: 0.25), value: bytes.count)
+    }
+
+    private var text: String { photographed.map { ["300", "300", "-1", "abc"][min($0, 3)] } ?? typed }
+
+    private var refusal: String? {
+        switch VarintInput(text) {
+        case .number: nil
+        case .refused(let typed): lang.t("`putVarint` refuses \(typed): it is not an integer from 0 to 2^53 − 1.", "O `putVarint` recusa \(typed): não é um inteiro de 0 a 2^53 − 1.")
+        case .notANumber: lang.t("This is not a number. `putVarint` takes an integer from 0 to 2^53 − 1.", "Isto não é um número. O `putVarint` recebe um inteiro de 0 a 2^53 − 1.")
+        }
     }
 
     private func table(_ groups: [Int], _ bytes: [Int], side: CGFloat) -> some View {

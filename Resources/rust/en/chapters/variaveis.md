@@ -59,7 +59,7 @@ let x = x + 1;      // a new x, computed from the old one
 println!("outside the block: {x}");
 ```
 
-Inside the braces, `x` is 12; when the block ends, the inner `x` ceases to exist and the outer one, which is 6, becomes visible again. The first `x`, the one that is 5, also stays in memory until the end: it lost its name, not its place. With a number that costs nothing, but with a large text it is memory in use, and the ownership chapter shows when it is given back.
+Inside the braces, `x` is 12; when the block ends, the inner `x` ceases to exist and the outer one, which is 6, becomes visible again. The first `x`, the one that is 5, also stays in memory until the end: it lost its name, not its place. With a number that costs nothing, but with a large text it is memory in use, and the chapter *Ownership* shows when it is given back.
 
 Shadowing is not the same as changing. With `let`, each version of the name stays immutable, and the new one can even have a **different type**. That is useful when the same piece of data goes through stages, like text that becomes a number:
 
@@ -84,7 +84,7 @@ The error is E0308, *mismatched types*: the compiler expected a `&str`, which is
 A new `let` makes another place; `mut` writes into the same one.
 ```
 
-> The `.unwrap()` in the example above means "if the conversion fails, stop the program". `parse` can fail on text like `"thirty"`, and the chapter on error handling shows the alternatives. For now, `unwrap` will do.
+> The `.unwrap()` in the example above means "if the conversion fails, stop the program". `parse` can fail on text like `"thirty"`, and the chapter *Errors with Result* shows the alternatives. For now, `unwrap` will do.
 
 ## Constants
 
@@ -117,7 +117,7 @@ fn main() {
 }
 ```
 
-Error E0425, *cannot find value*, is the same one you get for a misspelled name: to the compiler, outside the block, `message` was never declared. This idea of scope will grow in importance: in the chapter on ownership, the end of a scope is the moment a value's memory is given back.
+Error E0425, *cannot find value*, is the same one you get for a misspelled name: to the compiler, outside the block, `message` was never declared. This idea of scope will grow in importance: in the chapter *Ownership*, the end of a scope is the moment a value's memory is given back.
 
 ## Summary
 

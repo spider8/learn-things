@@ -15,7 +15,8 @@ interface TestStep {
   ok: boolean;
   expected?: string;
   actual?: string;
-  /* Quando a verificação que falhou compara listas de textos, um item por linha. */
+  /* Quando a verificação que falhou compara listas de textos, um item por linha. Numa que passou, só
+     actualLines, e só quando a lista é uma árvore. */
   expectedLines?: string[];
   actualLines?: string[];
   /* A exceção que a peça lançou neste passo. */
@@ -68,7 +69,10 @@ class TestContext {
     this.current = null;
     step.actual = __tests.show(value);
     step.ok = __tests.same(value, expected);
-    if (!step.ok) Object.assign(step, __tests.lines(expected, value));
+    const lines = __tests.lines(expected, value);
+    if (!step.ok) Object.assign(step, lines);
+    // Uma árvore certa também se lê em linhas; numa lista só, o recuo dela vira texto entre aspas.
+    else if (lines?.actualLines.some(l => /^\s/.test(l))) step.actualLines = lines.actualLines;
     if (!step.ok && !this.shadow) throw new TestStop();
   }
 }

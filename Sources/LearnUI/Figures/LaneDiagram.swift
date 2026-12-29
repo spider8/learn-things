@@ -86,7 +86,7 @@ package struct LaneDiagram: View {
 
     private func row(_ event: LaneEvent, happened: Bool) -> some View {
         let tint = event.tint ?? accent
-        return LaneRow(lanes: lanes.count, from: event.from, to: event.to) {
+        return LaneRow(lanes: lanes.count, from: event.from, to: event.to, happened: happened) {
             VStack(spacing: 1) {
                 FigureTitle(event.title, color: tint)
                 if let detail = event.detail { FigureNote(detail, lines: .center) }
@@ -105,11 +105,12 @@ package struct LaneDiagram: View {
 }
 
 /// O texto centrado sobre o trecho entre as duas raias, sem sair da figura, a seta embaixo dele e as
-/// raias, que param onde passariam por trás do texto.
+/// raias, que param onde passariam por trás do texto. Antes de acontecer não há texto, e elas seguem inteiras.
 private struct LaneRow: Layout {
     let lanes: Int
     let from: Int
     let to: Int
+    let happened: Bool
     private static let arrow: CGFloat = 12
     private static let above: CGFloat = 9
     private static let below: CGFloat = 3
@@ -130,7 +131,7 @@ private struct LaneRow: Layout {
         subviews[1].place(at: CGPoint(x: bounds.minX + a + 4, y: bottom), proposal: .init(width: max(b - a - 8, 0), height: Self.arrow))
         for index in 0..<lanes {
             let x = lane * (CGFloat(index) + 0.5)
-            let top = (left...(left + text.width)).contains(x) ? bottom : bounds.minY
+            let top = happened && (left...(left + text.width)).contains(x) ? bottom : bounds.minY
             subviews[2 + index].place(at: CGPoint(x: bounds.minX + x - 0.75, y: top), proposal: .init(width: 1.5, height: bounds.maxY - top))
         }
     }

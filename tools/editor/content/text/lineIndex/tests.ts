@@ -55,7 +55,8 @@ test(T('rowOf is a binary search', 'rowOf é uma busca binária'), (t, P) => {
     }
   }, () => null);
   t.expect('rowOf(29989 × 7)', () => rows[7], Math.floor((7 * 29989) / 6));
-  t.expect(T('no call read starts more than 40 times', 'nenhuma chamada leu starts mais de 40 vezes'), () => most <= 40, true);
+  const limit = T('at most 40', 'no máximo 40');
+  t.expect(T('the most reads of starts in one call', 'o máximo de leituras de starts numa chamada'), () => (most <= 40 ? limit : String(most)), limit);
 });
 
 test(T('Inserting without a newline shifts the lines after', 'Inserir sem quebra empurra as linhas depois'), (t, P) => {

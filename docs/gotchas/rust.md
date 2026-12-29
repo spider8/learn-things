@@ -39,8 +39,24 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `Diagnostic.resolvingLinks` os troca por links comuns; sem isso apareciam os colchetes.
 - **O Clippy não roda o programa.** `RustRunner.clippy` devolve `process` nil mesmo quando dá certo; um
   processo fingido fazia o Rascunho dizer "rodou em 0 ms".
-- **Um `f64` como chave de `HashMap` dá E0277 já no `insert`.** O E0599 ("method cannot be called due to
-  unsatisfied trait bounds") só aparece quando a primeira chamada é o `get`.
+- **Um `f64` como chave de `HashMap` tem dois erros.** Com o tipo escrito (`HashMap<f64, i32>`), o `insert` e o
+  `get` dão E0599 ("its trait bounds were not satisfied"). Com o tipo inferido ou `HashMap::from`, é E0277.
+- **`abs(i32::MIN)` do C devolve o próprio `i32::MIN`** neste Mac, em depuração e em release, e o `man abs` o
+  chama de indefinido. Para um `safe fn` de exemplo, `fabs` serve: responde a qualquer `f64`.
+- **Um pânico dentro da biblioteca aponta para `/rustc/…/library/…`** (`iter().sum()` que estoura). A linha do
+  aluno só sai de um backtrace, com `-C debuginfo=line-tables-only`: `callersOfLibraryPanics` recompila só aí.
+- **O nome da versão errada de um exercício de escrever testes está no próprio teste**, na primeira linha do
+  `#[should_panic]`: `// Versão errada: …`. O `FeedbackTests` cobra um em cada.
+- **O `reserving:` de uma nota nunca é a nota.** A figura do HashMap devolvia o texto de medir quando o campo
+  ficava vazio, e o aluno o lia. Um campo digitável precisa de resposta para vazio, espaço, emoji e texto longo.
+- **Duas alças no mesmo lugar: só a de cima recebe o ponteiro.** Quem decide qual anda é o lado do arrasto
+  (`TextCut.drag`); limitar cada uma pela outra trava a figura na ponta.
+- **O `==` do Swift junta "ã" e "ã" escrito em dois sinais; o Rust compara bytes.** Texto digitado
+  numa figura que conta bytes passa por `precomposedStringWithCanonicalMapping`.
+- **Figura com exemplos de alturas diferentes usa `SameHeight`** (`FigureParts`), e não um `.id` solto: os
+  botões de passo ficam no lugar ao trocar de exemplo.
+- **O rustfmt diz o erro de sintaxe em texto solto.** O Formatar pede as mensagens ao rustc
+  (`RustRunner.format` devolve `.unreadable`), que as dá com a linha.
 - **A ordem dos campos na memória se mede, não se deduz.** Para `{ a: u8, b: u64, c: u8 }`, este rustc põe
   `b` em 0 e os `u8` na ordem escrita, `a` em 8 e `c` em 9. O `RustBasicsFigureTests` confere as seis ordens
   com `offset_of!`; se um rustc novo mudar, é ele que avisa.

@@ -338,7 +338,11 @@ function boxLabel(box: Box): string {
   if (box.kind === 'anonymous') return '(anonymous)';
   if (box.kind === 'text') return JSON.stringify(box.text ?? '');
   if (box.kind === 'break') return '<br>';
-  const el = box.node as ElementNode;
+  return labelOf(box.node as ElementNode);
+}
+
+/* Um elemento como se escreve num seletor: `p#a.lead`. */
+function labelOf(el: ElementNode): string {
   return el.tag + (el.attrs.id ? '#' + el.attrs.id : '') + (el.attrs.class ? '.' + el.attrs.class.trim().split(/\s+/).join('.') : '');
 }
 

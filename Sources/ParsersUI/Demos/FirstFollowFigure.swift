@@ -54,9 +54,10 @@ struct FirstFollowFigure: View {
         let now = study.steps[current]
         return FlowLayout(spacing: 14) {
             ForEach([false, true], id: \.self) { follow in
+                let count = follow ? study.sets.followPasses : study.sets.firstPasses
                 HStack(spacing: 5) {
                     LabelText(follow ? "FOLLOW" : "FIRST")
-                    ForEach(1...(follow ? study.sets.followPasses : study.sets.firstPasses), id: \.self) { pass in
+                    ForEach(1...count, id: \.self) { pass in
                         let here = now.follow == follow && max(now.pass, 1) == pass
                         let gone = follow == now.follow ? pass < now.pass : !follow
                         Text("\(pass)")
@@ -67,7 +68,7 @@ struct FirstFollowFigure: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(app.t("\(follow ? "FOLLOW" : "FIRST"): \(app.language.many(study.sets.followPasses, "pass", "passes", "passada", "passadas"))", "\(follow ? "FOLLOW" : "FIRST"): \(app.language.many(study.sets.followPasses, "pass", "passes", "passada", "passadas"))"))
+                .accessibilityLabel("\(follow ? "FOLLOW" : "FIRST"): \(app.language.many(count, "pass", "passes", "passada", "passadas"))")
             }
         }
     }
@@ -119,6 +120,7 @@ struct FirstFollowFigure: View {
 
     private func message(_ study: Study, _ step: Study.Step) -> String {
         let name = step.follow ? "FOLLOW" : "FIRST"
+        if let idle = step.idle { return opening(study.sets, idle) }
         guard let event = step.event else {
             if step.added == 0 {
                 return app.t(
@@ -130,6 +132,19 @@ struct FirstFollowFigure: View {
                 "Fim da passada \(step.pass) do \(name): \(step.added == 1 ? "entrou 1" : "entraram \(step.added)"), então é preciso mais uma.")
         }
         return why(study.sets, event)
+    }
+
+    /// Por que a figura não para em todas as regras: as que não acendem nada são puladas.
+    private func opening(_ sets: FirstFollow, _ idle: [Int]) -> String {
+        let start = app.t(
+            "Each pass applies the rules from top to bottom, and the figure stops at the ones that light a cell.",
+            "Cada passada aplica as regras de cima para baixo, e a figura para nas que acendem uma célula.")
+        guard !idle.isEmpty else { return start }
+        let numbers = idle.map { "\($0 + 1)" }
+        let list = numbers.count == 1 ? numbers[0] : numbers.dropLast().joined(separator: ", ") + app.t(" and ", " e ") + numbers.last!
+        return start + " " + (idle.count == 1
+            ? app.t("In the first pass, rule \(list) adds nothing: the FIRST it would copy is still empty.", "Na primeira, a regra \(list) não acrescenta nada: o FIRST que ela copiaria ainda está vazio.")
+            : app.t("In the first pass, rules \(list) add nothing: the FIRST each would copy is still empty.", "Na primeira, as regras \(list) não acrescentam nada: o FIRST que cada uma copiaria ainda está vazio."))
     }
 
     private func why(_ sets: FirstFollow, _ event: FirstFollow.Event) -> String {
@@ -184,7 +199,9 @@ struct FirstFollowFigure: View {
             let follow: Bool
             let pass: Int
             var added = 0
-            var closes: Bool { event == nil }
+            /// As regras que na primeira passada não têm o que copiar. Só no passo de abertura.
+            var idle: [Int]?
+            var closes: Bool { event == nil && idle == nil }
         }
 
         let sets: FirstFollow
@@ -193,7 +210,7 @@ struct FirstFollowFigure: View {
         init(_ grammar: ContextFreeGrammar) {
             let sets = FirstFollow(grammar)
             self.sets = sets
-            steps = [false, true].flatMap { follow -> [Step] in
+            steps = [Step(event: nil, follow: false, pass: 1, idle: sets.idleFirstRules)] + [false, true].flatMap { follow -> [Step] in
                 let events = follow ? sets.followEvents : sets.firstEvents
                 return (0...(follow ? sets.followPasses : sets.firstPasses)).flatMap { pass -> [Step] in
                     let own = events.filter { $0.pass == pass }

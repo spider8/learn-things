@@ -121,7 +121,7 @@ let pedaco = &ceu[0..2];   // o é ocupa os bytes 1 e 2
 println!("{pedaco}");
 ```
 
-A mensagem diz exatamente isso: *end byte index 2 is not a char boundary*. Em texto que vem de fora, como o que o usuário digita, não corte por posições fixas. Procure os limites com métodos que entendem letras, como `split_whitespace`, `find` ou `chars`, que aparecem no capítulo de coleções.
+A mensagem diz exatamente isso: *end byte index 2 is not a char boundary*. Em texto que vem de fora, como o que o usuário digita, não corte por posições fixas. Procure os limites com métodos que entendem letras, como `split_whitespace`, `find` ou `chars`, que aparecem no capítulo *Vec, String e HashMap*.
 
 Pela mesma razão, não existe `texto[0]` para pegar a primeira letra. Uma posição em bytes não diz onde uma letra começa, e o compilador recusa o índice:
 
@@ -131,7 +131,7 @@ let primeira = nome[0];
 println!("{primeira}");
 ```
 
-O E0277 diz que *the type `str` cannot be indexed by `{integer}`*. Para a primeira letra, `nome.chars().next()`, que vai fazer sentido no capítulo de enums.
+O E0277 diz que *the type `str` cannot be indexed by `{integer}`*. Para a primeira letra, `nome.chars().next()`, que vai fazer sentido no capítulo *Enums e match*.
 
 "Letra", aqui, é um jeito de falar. Há três níveis: o byte, que é o que os intervalos contam; o `char`, que é o que o `chars` percorre; e o desenho que a pessoa vê na tela, chamado *grafema*, que pode juntar vários `char`:
 

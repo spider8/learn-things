@@ -340,7 +340,7 @@ private struct TestDetail: View {
                 case .timedOut:
                     Notice(symbol: "hourglass", color: Theme.warn,
                            title: lang.t("Took longer than \(limit) s and was stopped.", "Passou de \(limit) s e foi interrompido.")) {
-                        MarkdownText(text: spec.testTimeoutHint(lang), size: 13)
+                        MarkdownText(text: TestAdvice.timeout(test: run.test.program, limit: limit, in: lang) ?? spec.testTimeoutHint(lang), size: 13)
                     }
                 case .printedTooMuch:
                     Notice(symbol: "scissors", color: Theme.warn,
@@ -398,7 +398,7 @@ private struct TestDetail: View {
             }
         }
         ForEach(Array(run.mismatches.enumerated()), id: \.offset) { _, mismatch in
-            MismatchView(mismatch: mismatch, usesGrep: (session.testedCode ?? session.code).contains(/\bgrep\b/))
+            MismatchView(mismatch: mismatch, test: run.test.program, usesGrep: (session.testedCode ?? session.code).contains(/\bgrep\b/))
         }
         ForEach(Array(run.comparisons.enumerated()), id: \.offset) { _, comparison in
             VStack(alignment: .leading, spacing: 8) {
@@ -618,6 +618,7 @@ private struct MismatchView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let mismatch: Mismatch
+    let test: ProgramTest?
     let usesGrep: Bool
 
     var body: some View {
@@ -626,7 +627,7 @@ private struct MismatchView: View {
             Comparison(title: lang.t("The output is different", "A saída é diferente"), expected: expected, got: got)
         case .status(let expected, let got):
             Notice(symbol: "number.circle", color: Theme.fail, title: lang.t("Exit status \(got), expected \(expected)", "Código de saída \(got), esperado \(expected)")) {
-                MarkdownText(text: statusText(expected: expected, got: got), size: 13)
+                MarkdownText(text: TestAdvice.status(expected: expected, got: got, test: test, usesGrep: usesGrep, in: lang), size: 13)
             }
         case .stderr(let expected, _):
             Notice(symbol: "text.badge.xmark", color: Theme.fail, title: lang.t("Standard error should mention this", "A saída de erro devia citar isto")) {
@@ -663,22 +664,6 @@ private struct MismatchView: View {
             .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func statusText(expected: Int32, got: Int32) -> String {
-        if got >= 128 {
-            return lang.t("A code above 128 means the script was killed by a signal (\(got - 128)).", "Um código acima de 128 quer dizer que o script foi morto por um sinal (\(got - 128)).")
-        }
-        if expected == 0 {
-            return lang.t("A script's status is that of its last command, or the number given to `exit`. Something at the end failed, or an `exit` with a number other than 0 ran.",
-                          "O código de um script é o do último comando, ou o número dado ao `exit`. Algo no fim falhou, ou rodou um `exit` com número diferente de 0.")
-        }
-        if expected == 1, usesGrep {
-            return lang.t("A script's status is that of its last command, or the number given to `exit`. The 1 this test expects can come from a command (`grep` ends with 1 when it finds nothing) or from an `exit 1` at the right point.",
-                          "O código de um script é o do último comando, ou o número dado ao `exit`. O 1 que este teste espera pode vir de um comando (o `grep` termina com 1 quando não acha nada) ou de um `exit 1` no ponto certo.")
-        }
-        return lang.t("This test expects the script to signal the problem: `exit \(expected)` at the right point.",
-                      "Este teste espera que o script avise o problema: `exit \(expected)` no ponto certo.")
     }
 }
 

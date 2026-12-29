@@ -64,6 +64,7 @@ public struct CombinatorTrace: Sendable {
         public let message: String
     }
 
+    /// Com os espaços: as definições do capítulo não os pulam, e a análise para neles.
     public let input: [String]
     public private(set) var calls: [Call] = []
     public private(set) var steps: [Step] = []
@@ -75,17 +76,18 @@ public struct CombinatorTrace: Sendable {
 
     /// - numberFirst: a ordem do `choice` de `fator`: número antes do parêntese, como no capítulo.
     public init(_ source: String, numberFirst: Bool = true, language: AppLanguage) {
-        input = source.filter { !$0.isWhitespace }.map(String.init)
+        input = source.map(String.init)
         self.numberFirst = numberFirst
         self.language = language
         result = run(grammar(.expr), at: 0, parent: nil)
         let left = input.count - (result?.end ?? 0)
+        let space = input.dropFirst(result?.end ?? 0).first == " " ? t(" No definition in the chapter skips spaces.", " Nenhuma definição do capítulo pula espaços.") : ""
         let ending = switch (result, left) {
         case (let r?, 0): t("The whole input was read. The value of \(code("expr")) is \(code(r.value.description)).", "A entrada inteira foi lida. O valor de \(code("expr")) é \(code(r.value.description)).")
         case (let r?, _): t("\(code("expr")) returned a value and stopped at \(r.end), with \(language.many(left, "character", "characters", "caractere", "caracteres")) left. Whoever called it has to check that nothing is left over.", "\(code("expr")) devolveu um valor e parou em \(r.end), com \(language.many(left, "character", "characters", "caractere", "caracteres")) sobrando. Quem chamou precisa conferir que não sobrou nada.")
         default: t("\(code("expr")) returned \(code("null")): the input isn't an expression. The value doesn't say where the problem is.", "\(code("expr")) devolveu \(code("null")): a entrada não é uma expressão. O valor não diz onde está o problema.")
         }
-        steps.append(Step(kind: .done, call: 0, message: ending))
+        steps.append(Step(kind: .done, call: 0, message: ending + space))
     }
 
     // MARK: - A gramática do capítulo
@@ -260,5 +262,8 @@ public struct CombinatorTrace: Sendable {
 
     private func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
     private func code(_ text: String) -> String { TraceText.code(text) }
-    private func shown(_ position: Int) -> String { input.indices.contains(position) ? code(input[position]) : t("the end", "o fim") }
+    private func shown(_ position: Int) -> String {
+        guard input.indices.contains(position) else { return t("the end", "o fim") }
+        return input[position] == " " ? t("a space", "um espaço") : code(input[position])
+    }
 }

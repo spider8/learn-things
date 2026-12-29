@@ -31,11 +31,11 @@ test("As linhas se empilham dentro do bloco", (t, P) => {
 });
 
 test("As alturas são floats de 32 bits, e o total é cortado a 1/64", (t, P) => {
-  t.expect("layoutInline, then the blocks: '<p style=\"font: 13.3px Helvetica\">a<br>b<br>c'", () => blocksIn(P, '<p style="font: 13.3px Helvetica">a<br>b<br>c'), ['html 0,0 800×71.578', 'body 8,13.297 784×44.984', 'p 8,13.297 784×44.984']);
-  t.expect("layoutInline, then the blocks: '<p style=\"line-height: 29.8px\">a<br>b<br>c<br>d<br>e'", () => blocksIn(P, '<p style="line-height: 29.8px">a<br>b<br>c<br>d<br>e'), ['html 0,0 800×181', 'body 8,16 784×149', 'p 8,16 784×149']);
-  t.expect("layoutInline, then the blocks: '<p style=\"font-size: 22.6px\">a <span style=\"font-size: 22.8px\">b</span><br>a <span style=\"font-size: 22.8px\">b</span><br>a <span style=\"font-size: 22.8px\">b</span><br>a <span style=\"font-size: 22.8px\">b</span><br>a <span style=\"font-size: 22.8px\">b</span>'", () => blocksIn(P, '<p style="font-size: 22.6px">a <span style="font-size: 22.8px">b</span><br>a <span style="font-size: 22.8px">b</span><br>a <span style="font-size: 22.8px">b</span><br>a <span style="font-size: 22.8px">b</span><br>a <span style="font-size: 22.8px">b</span>'), ['html 0,0 800×175.438', 'body 8,22.594 784×130.25', 'p 8,22.594 784×130.25']);
-  t.expect("layoutInline, then the blocks: '<p style=\"font-size: 13.3px; line-height: 1.45\">a<br>b<br>c'", () => blocksIn(P, '<p style="font-size: 13.3px; line-height: 1.45">a<br>b<br>c'), ['html 0,0 800×84.391', 'body 8,13.297 784×57.797', 'p 8,13.297 784×57.797']);
-  t.expect("layoutInline, then the blocks: '<p style=\"font: 13px/1.3 Times\">a <span style=\"font: 19px Times\">b</span><br>c <span style=\"font: 16px Times\">d</span>'", () => blocksIn(P, '<p style="font: 13px/1.3 Times">a <span style="font: 19px Times">b</span><br>c <span style="font: 16px Times">d</span>'), ['html 0,0 800×66.188', 'body 8,13 784×40.188', 'p 8,13 784×40.188']);
+  t.expect("layoutInline, depois os blocos: '<p style=\"font: 13.3px Helvetica\">a<br>b<br>c'", () => blocksIn(P, '<p style="font: 13.3px Helvetica">a<br>b<br>c'), ['html 0,0 800×71.578', 'body 8,13.297 784×44.984', 'p 8,13.297 784×44.984']);
+  t.expect("layoutInline, depois os blocos: '<p style=\"line-height: 29.8px\">a<br>b<br>c<br>d<br>e'", () => blocksIn(P, '<p style="line-height: 29.8px">a<br>b<br>c<br>d<br>e'), ['html 0,0 800×181', 'body 8,16 784×149', 'p 8,16 784×149']);
+  t.expect("layoutInline, depois os blocos: '<p style=\"font-size: 22.6px\">a <span style=\"font-size: 22.8px\">b</span><br>a <span style=\"font-size: 22.8px\">b</span><br>a <span style=\"font-size: 22.8px\">b</span><br>a <span style=\"font-size: 22.8px\">b</span><br>a <span style=\"font-size: 22.8px\">b</span>'", () => blocksIn(P, '<p style="font-size: 22.6px">a <span style="font-size: 22.8px">b</span><br>a <span style="font-size: 22.8px">b</span><br>a <span style="font-size: 22.8px">b</span><br>a <span style="font-size: 22.8px">b</span><br>a <span style="font-size: 22.8px">b</span>'), ['html 0,0 800×175.438', 'body 8,22.594 784×130.25', 'p 8,22.594 784×130.25']);
+  t.expect("layoutInline, depois os blocos: '<p style=\"font-size: 13.3px; line-height: 1.45\">a<br>b<br>c'", () => blocksIn(P, '<p style="font-size: 13.3px; line-height: 1.45">a<br>b<br>c'), ['html 0,0 800×84.391', 'body 8,13.297 784×57.797', 'p 8,13.297 784×57.797']);
+  t.expect("layoutInline, depois os blocos: '<p style=\"font: 13px/1.3 Times\">a <span style=\"font: 19px Times\">b</span><br>c <span style=\"font: 16px Times\">d</span>'", () => blocksIn(P, '<p style="font: 13px/1.3 Times">a <span style="font: 19px Times">b</span><br>c <span style="font: 16px Times">d</span>'), ['html 0,0 800×66.188', 'body 8,13 784×40.188', 'p 8,13 784×40.188']);
 });
 
 test("text-align", (t, P) => {
@@ -54,13 +54,13 @@ test("Caixas em linha cobrem o texto delas", (t, P) => {
 });
 
 test("Cada pedaço de texto guarda a fonte, a cor e a linha de base dele", (t, P) => {
-  t.expect("layoutInline, then painted: '<p>a <b style=\"color: red\">b</b> <span style=\"font: italic 20px Georgia\">c</span><br>d'", () => drawnIn(P, '<p>a <b style="color: red">b</b> <span style="font: italic 20px Georgia">c</span><br>d'), ['text "a " 8,33.978 16px Times rgb(0, 0, 0)', 'text "b" 19.102,33.978 700 16px Times rgb(255, 0, 0)', 'text " " 28,33.978 16px Times rgb(0, 0, 0)', 'text "c" 32,33.978 italic 20px Georgia rgb(0, 0, 0)', 'text "d" 8,52 16px Times rgb(0, 0, 0)']);
+  t.expect("layoutInline, depois pintado: '<p>a <b style=\"color: red\">b</b> <span style=\"font: italic 20px Georgia\">c</span><br>d'", () => drawnIn(P, '<p>a <b style="color: red">b</b> <span style="font: italic 20px Georgia">c</span><br>d'), ['text "a " 8,33.978 16px Times rgb(0, 0, 0)', 'text "b" 19.102,33.978 700 16px Times rgb(255, 0, 0)', 'text " " 28,33.978 16px Times rgb(0, 0, 0)', 'text "c" 32,33.978 italic 20px Georgia rgb(0, 0, 0)', 'text "d" 8,52 16px Times rgb(0, 0, 0)']);
 });
 
 test("O retângulo de uma linha", (t, P) => {
-  t.expect("layoutInline, the rectangle of each line: '<div style=\"width: 50px; padding-left: 10px\">one two three</div>'", () => lineRectsIn(P, '<div style="width: 50px; padding-left: 10px">one two three</div>'), ['18,8 23.102×18', '18,26 24×18', '18,44 31.977×18']);
-  t.expect("layoutInline, the rectangle of each line: '<p style=\"text-align: right\">a b'", () => lineRectsIn(P, '<p style="text-align: right">a b'), ['772.898,16 19.102×18']);
-  t.expect("layoutInline, the rectangle of each line: '<p style=\"text-align: center\">x<br>'", () => lineRectsIn(P, '<p style="text-align: center">x<br>'), ['396,16 8×18']);
+  t.expect("layoutInline, o retângulo de cada linha: '<div style=\"width: 50px; padding-left: 10px\">one two three</div>'", () => lineRectsIn(P, '<div style="width: 50px; padding-left: 10px">one two three</div>'), ['18,8 23.102×18', '18,26 24×18', '18,44 31.977×18']);
+  t.expect("layoutInline, o retângulo de cada linha: '<p style=\"text-align: right\">a b'", () => lineRectsIn(P, '<p style="text-align: right">a b'), ['772.898,16 19.102×18']);
+  t.expect("layoutInline, o retângulo de cada linha: '<p style=\"text-align: center\">x<br>'", () => lineRectsIn(P, '<p style="text-align: center">x<br>'), ['396,16 8×18']);
 });
 
 test("As páginas que o WebKit desenhou", (t, P) => {

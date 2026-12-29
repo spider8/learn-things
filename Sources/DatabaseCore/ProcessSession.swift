@@ -13,7 +13,8 @@ public final class ProcessSession: @unchecked Sendable {
     public let version: String
     /// Uma peça do aluno não carregou, e este motor roda com a referência.
     public let refused: CompileError?
-    public var sqlitePID: Int32 { shell.pid }
+    /// O pid do sqlite3 enquanto ele roda; `nil` depois que ele sai.
+    public var sqlitePID: Int32? { shell.ended ? nil : shell.pid }
     private let engine: PocketEngine
     private let files: SharedFiles
     private let shell: SQLiteShell
@@ -53,10 +54,10 @@ public final class ProcessSession: @unchecked Sendable {
         }
         for sql in setup {
             guard case .result(let result) = await engine.exec(sql, language: language), result.ok else {
-                throw Failure.setup("setup failed: \(sql)")
+                throw Failure.setup(language.t("the command that prepares the database failed: \(sql)", "o comando que prepara o banco falhou: \(sql)"))
             }
         }
-        guard let bytes = await engine.bytes() else { throw Failure.setup("setup wrote no file") }
+        guard let bytes = await engine.bytes() else { throw Failure.setup(language.t("the database was not saved", "o banco não foi gravado")) }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("dois-processos-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let database = folder.appendingPathComponent("shared.db")
@@ -73,6 +74,7 @@ public final class ProcessSession: @unchecked Sendable {
                                   shell: shell, language: language)
         } catch {
             try? FileManager.default.removeItem(at: folder)
+            if let failure = error as? SQLiteShell.Failure { throw Failure.setup(failure.text(language)) }
             throw error
         }
     }
@@ -84,14 +86,14 @@ public final class ProcessSession: @unchecked Sendable {
         case .engine:
             output = await engine.processExec(step.sql, language: language)
         case .sqlite3:
-            let shell = shell
+            let shell = shell, language = language
             output = await Task.detached {
                 do {
                     let lines = try shell.run(step.sql)
                     let errors = lines.filter { $0.hasPrefix("Error:") || $0.hasPrefix("Runtime error") || $0.hasPrefix("Parse error") }
                     return ProcessOutput(ok: errors.isEmpty, lines: lines.filter { !errors.contains($0) }, error: errors.first)
                 } catch {
-                    return ProcessOutput(ok: false, lines: [], error: "\(error)")
+                    return ProcessOutput(ok: false, lines: [], error: (error as? SQLiteShell.Failure)?.text(language) ?? "\(error)")
                 }
             }.value
         }
@@ -123,14 +125,15 @@ extension PocketEngine {
     /// `processes.ts`). Devolve o problema, se houver.
     func attach(_ files: SharedFiles, language: AppLanguage) async -> String? {
         await pieces.perform {
-            guard let ctx = self.context, let watchdog = self.watchdog else { return "the engine is not open" }
+            guard let ctx = self.context, let watchdog = self.watchdog else { return language.t("the database is not open", "o banco não está aberto") }
             files.install(into: ctx)
             watchdog.arm(seconds: 20)
             self.process("open", in: ctx, [Self.cachePages])
             watchdog.disarm()
             if let e = ctx.exception {
                 ctx.exception = nil
-                return language.t("the database failed to open: \(e)", "o banco não abriu: \(e)")
+                let words = EngineErrors.text("\(e)", in: language)
+                return language.t("the database failed to open: \(words)", "o banco não abriu: \(words)")
             }
             return watchdog.fired ? language.t("opening the database took too long", "abrir o banco passou do prazo") : nil
         }
@@ -145,7 +148,7 @@ extension PocketEngine {
             let value = self.process("exec", in: ctx, [sql, language.rawValue])
             watchdog.disarm()
             if watchdog.fired || ctx.exception != nil {
-                let error = ctx.exception.map { "\($0)" }
+                let error = ctx.exception.map { EngineErrors.text("\($0)", in: language) }
                 ctx.exception = nil
                 // Uma peça que não terminou pode ter deixado uma trava: começa de novo do zero.
                 self.process("close", in: ctx)

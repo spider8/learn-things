@@ -2,7 +2,7 @@
   {
     "id": "a-list-to-paint",
     "title": "Uma lista do que pintar",
-    "summary": "Por que o layout não desenha, as duas passadas da pintura e a ordem completa do CSS, por que `z-index: 9999` às vezes perde, como um clique volta da tela ao elemento, o encaixe nos pixels e as camadas da GPU."
+    "summary": "Por que o layout não desenha, as duas passadas da pintura e a ordem completa do CSS, por que z-index: 9999 às vezes perde, como um clique volta da tela ao elemento, o encaixe nos pixels e as camadas da GPU."
   },
   {
     "id": "what-a-change-costs",
@@ -12,7 +12,7 @@
   {
     "id": "what-an-address-says",
     "title": "O que um endereço diz",
-    "summary": "As partes de um endereço e a origem, de onde vem o que falta a um endereço relativo, os caracteres escritos em `%`, a travessia de caminho, e o histórico como uma lista e um lugar nela."
+    "summary": "As partes de um endereço e a origem, de onde vem o que falta a um endereço relativo, os caracteres escritos em %, a travessia de caminho, e o histórico como uma lista e um lugar nela."
   },
   {
     "id": "what-is-missing",

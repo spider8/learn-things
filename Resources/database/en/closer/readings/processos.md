@@ -41,7 +41,9 @@ The salts in the header are copied byte for byte from the `-wal` header, so they
 
 A snapshot in part 4 was one number, the frame where the log ended when it began. Between processes the number must be somewhere the checkpoint can see, and the checkpoint must know whether anyone still uses it. That is a **read mark**: one of five numbers in the `-shm`, each with its own lock byte. A reader holds the lock of its mark shared until it ends.
 
-There are only five, so readers share them. A reader that needs frame 9 takes a mark that already says 9 if there is one; otherwise it moves a mark nobody holds up to 9, which needs that mark's lock exclusive for an instant; and when every mark is held at other values, it settles for the largest one that is not past 9. It then reads less of the log than it could. That is never wrong, because the checkpoint has not copied past its mark, and the frames after it are newer than what it promised to see.
+There are only five, so readers share them. A reader that needs frame 9 takes a mark that already says 9 if there is one; otherwise it moves a mark nobody holds up to 9, which needs that mark's lock exclusive for an instant; and when every mark is held at other values, it settles for the largest one that is not past 9.
+
+The mark does not say how far the reader reads. The header does: with 9 committed frames, it looks for pages in frames 1 to 9, whatever its mark is, and sees every commit that had already finished. The mark is a message to the checkpoint, which may not copy past it. A reader with its snapshot at 9 and its mark at 7 reads all nine frames, and what it costs is the checkpoint stopping at 7 instead of 9: two frames wait in the log until it leaves. To check it, six `sqlite3` processes opened one read each, one after every commit. The first four held the marks at 3, 4, 5 and 6. The fifth and the sixth arrived with the log at 7 and at 8, got mark 6, and counted five and six rows, every one that had been committed.
 
 Mark 0 is special: it means the reader needs nothing from the log, because the checkpoint copied all of it.
 

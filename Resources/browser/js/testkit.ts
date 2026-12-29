@@ -121,6 +121,8 @@ type Finding = {
   mineRects: number[][];
   webkitRects: number[][];
   point: number[] | null;
+  /* O texto do nó, numa diferença de texto. */
+  words: string | null;
 };
 
 /* As propriedades que a foto do WebKit guarda de cada elemento, nesta ordem. */
@@ -134,13 +136,14 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
   const found: Finding[] = [];
   // Só retângulos que se veem: um elemento sem caixa (head, br) não tem onde ser desenhado.
   const visible = (rects: number[][]) => rects.filter(q => q[2] > 0 || q[3] > 0);
-  const note = (text: string, where: { path?: string | null; mine?: number[][]; webkit?: number[][]; point?: number[] } = {}) => {
+  const note = (text: string, where: { path?: string | null; mine?: number[][]; webkit?: number[][]; point?: number[]; words?: string } = {}) => {
     errs.push(text);
     const m = /^([\s\S]*?): mine ([\s\S]*) webkit ([\s\S]*)$/.exec(text);
     found.push({
       // Nos valores, um espaço depois de cada vírgula, para as listas de números quebrarem entre eles.
       text, subject: m ? m[1] : text, mineValue: m ? m[2].replace(/,(?! )/g, ', ') : '', webkitValue: m ? m[3].replace(/,(?! )/g, ', ') : '',
       path: where.path ?? null, mineRects: visible(where.mine ?? []), webkitRects: visible(where.webkit ?? []), point: where.point ?? null,
+      words: where.words ?? null,
     });
   };
   if (treeOnly) {
@@ -265,6 +268,7 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
   // Os trechos de texto, nó por nó, na ordem do documento.
   const mineTexts = [];
   const textPaths = [];
+  const textWords = [];
   const textWalk = box => {
     if (box.kind === 'text') {
       const rects = [];
@@ -286,6 +290,7 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
       if (wide.length) {
         mineTexts.push(wide);
         textPaths.push(parentPath(box.node));
+        textWords.push(String(box.text ?? ''));
       }
     }
     box.children.forEach(textWalk);
@@ -303,7 +308,7 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
   for (let i = 0; i < Math.min(mineTexts.length, t.texts.length); i++) {
     const a = joined(mineTexts[i]), b = joined(t.texts[i]);
     const bad = a.length !== b.length || a.some((q, k) => q.some((v, j) => !near(v, b[k][j], 0.02)));
-    if (bad && textErrs++ < 3) note(`text ${i}: mine ${JSON.stringify(a.map(q => q.map(v => +v.toFixed(3))))} webkit ${JSON.stringify(b.map(q => q.map(v => +v.toFixed(3))))}`, { path: textPaths[i], mine: a, webkit: b });
+    if (bad && textErrs++ < 3) note(`text ${i}: mine ${JSON.stringify(a.map(q => q.map(v => +v.toFixed(3))))} webkit ${JSON.stringify(b.map(q => q.map(v => +v.toFixed(3))))}`, { path: textPaths[i], mine: a, webkit: b, words: textWords[i] });
   }
   let hits = 0;
   let edges = 0;
@@ -667,6 +672,11 @@ function shownItem(item: DisplayItem): string {
   return `text ${JSON.stringify(item.text)} ${shownNumber(item.x)},${shownNumber(item.y)} ${font} ${colorText(item.color)}`;
 }
 
+/* Um retângulo sem área, como o lado de uma borda numa caixa em que só sobram as bordas. */
+function drawsNothing(line: string): boolean {
+  return /^rect \S+ (?:0×|\S+×0 )/.test(line);
+}
+
 /* A lista de pintura da página: as caixas e as linhas são as de referência, e só o paint é de P. */
 function paintedIn(P: TestPieces, html: string): string[] {
   const r = render(html, WEBKIT_WIDTH, __reference);
@@ -680,7 +690,8 @@ function drawnIn(P: TestPieces, html: string): string[] {
 }
 
 /* As páginas que o WebKit desenhou, pintadas com o paint de P e com o de referência: a primeira
-   diferença vira um passo. A referência passou pelos pixels do WebKit em tools/browser/paint.swift. */
+   diferença vira um passo. Um retângulo sem área da referência pode faltar na lista de P, porque os
+   pixels são os mesmos. A referência passou pelos pixels do WebKit em tools/browser/paint.swift. */
 function checkPaint(t: TestContext, P: TestPieces, all: (pages: number, items: number) => string): void {
   let items = 0;
   for (const c of WEBKIT_CASES) {
@@ -692,10 +703,11 @@ function checkPaint(t: TestContext, P: TestPieces, all: (pages: number, items: n
       t.expect(`paint(${JSON.stringify(c.html.slice(0, 60))}…)`, () => { throw e; }, 'no exception');
       return;
     }
-    const k = expected.findIndex((line, i) => got[i] !== line);
-    if (k >= 0 || got.length !== expected.length) {
-      const at = k >= 0 ? k : expected.length;
-      t.expect(`paint, item ${at + 1}, ${JSON.stringify(c.html.slice(0, 80))}…`, () => got[at] ?? '(nothing)', expected[at] ?? '(nothing)');
+    const wanted = expected.filter(line => !drawsNothing(line) || got.includes(line));
+    const k = wanted.findIndex((line, i) => got[i] !== line);
+    if (k >= 0 || got.length !== wanted.length) {
+      const at = k >= 0 ? k : wanted.length;
+      t.expect(`paint, item ${at + 1}, ${JSON.stringify(c.html.slice(0, 80))}…`, () => got[at] ?? '(nothing)', wanted[at] ?? '(nothing)');
       return;
     }
     items += expected.length;

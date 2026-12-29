@@ -50,6 +50,20 @@ nonisolated struct TextCut: Equatable {
         broken.map { "\($0.name) byte index \($0.index) is not a char boundary; it is inside '\($0.letter.text)' (bytes \($0.letter.bytes.lowerBound)..\($0.letter.bytes.upperBound) of string)" }
     }
 
+    enum Edge { case start, end }
+
+    /// Leva uma ponta até `index` e devolve a que se moveu. Com as duas no mesmo lugar, a de cima
+    /// esconde a outra, e quem escolhe a ponta é o lado para onde se arrasta.
+    mutating func drag(_ edge: Edge, to index: Int) -> Edge {
+        let index = min(max(index, 0), text.utf8.count)
+        let edge = start == end && index != start ? (index < start ? .start : .end) : edge
+        switch edge {
+        case .start: start = min(index, end)
+        case .end: end = max(index, start)
+        }
+        return edge
+    }
+
     var piece: String? { panic == nil ? String(decoding: Array(text.utf8)[start..<end], as: UTF8.self) : nil }
 }
 
@@ -60,6 +74,8 @@ private struct CutterFigure: View {
     /// Até o aluno mexer, o corte é a primeira palavra, que tem um byte a mais em inglês.
     @State private var picked: Int?
     @State private var asks = false
+    /// A ponta que o arrasto em curso pegou.
+    @State private var held: TextCut.Edge?
 
     private var end: Int { picked ?? (lang == .pt ? 4 : 5) }
     private var cut: TextCut { TextCut(text: TextCut.text(lang), start: start, end: end) }
@@ -129,9 +145,9 @@ private struct CutterFigure: View {
             .frame(width: boxWidth, height: 32 * s)
             .inkBox(tint)
             .pin(boxX, boxY)
-            handle(lang.t("start", "começo"), index: start, height: height, tint: cut.brokenIndex == start ? Theme.fail : RustInk.data, cell: cell) { start = min(max($0, 0), end) }
+            handle(.start, index: start, height: height, cell: cell)
                 .pin(x(start), top - 6 * s, .top)
-            handle(lang.t("end", "fim"), index: end, height: height, tint: cut.brokenIndex == end ? Theme.fail : RustInk.data, cell: cell) { picked = max(min($0, bytes.count), start) }
+            handle(.end, index: end, height: height, cell: cell)
                 .pin(x(end), top - 6 * s, .top)
         }
         .coordinateSpace(.named("cut"))
@@ -139,8 +155,9 @@ private struct CutterFigure: View {
     }
 
     /// Uma ponta do corte: um traço entre dois bytes, com uma alça embaixo que se arrasta.
-    private func handle(_ name: String, index: Int, height: CGFloat, tint: Color, cell: CGFloat, move: @escaping (Int) -> Void) -> some View {
+    private func handle(_ edge: TextCut.Edge, index: Int, height: CGFloat, cell: CGFloat) -> some View {
         let s = scale.figureScale
+        let tint = cut.brokenIndex == index ? Theme.fail : RustInk.data
         return VStack(spacing: 0) {
             Capsule().fill(tint).frame(width: 3, height: height + 12 * s)
             Text(verbatim: "\(index)")
@@ -154,11 +171,25 @@ private struct CutterFigure: View {
         .frame(width: 30 * s)
         .contentShape(.rect)
         .pointerStyle(.columnResize)
-        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("cut")).onChanged { move(Int((($0.location.x - 16 * s) / cell).rounded())) })
+        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("cut"))
+            .onChanged { held = move(held ?? edge, to: Int((($0.location.x - 16 * s) / cell).rounded())) }
+            .onEnded { _ in held = nil })
         .accessibilityElement()
-        .accessibilityLabel(name)
+        .accessibilityLabel(edge == .start ? lang.t("start", "começo") : lang.t("end", "fim"))
         .accessibilityValue(Text(verbatim: "\(index)"))
-        .accessibilityAdjustableAction { move(index + ($0 == .increment ? 1 : -1)) }
+        .accessibilityAdjustableAction { direction in
+            let next = index + (direction == .increment ? 1 : -1)
+            // No VoiceOver a ponta escolhida é a que está em foco: ela para na outra em vez de trocar.
+            guard edge == .start ? next <= end : next >= start else { return }
+            _ = move(edge, to: next)
+        }
+    }
+
+    private func move(_ edge: TextCut.Edge, to index: Int) -> TextCut.Edge {
+        var next = cut
+        let moved = next.drag(edge, to: index)
+        (start, picked) = (next.start, next.end)
+        return moved
     }
 }
 

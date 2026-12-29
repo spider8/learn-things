@@ -199,8 +199,12 @@ private struct TreeReachFigure: View {
         let tree = tree
         VStack(spacing: 16) {
             VStack(spacing: 8) {
-                control(lang.t("Rows", "Linhas"), lang.number(tree.rows), $power, 3...10, 1)
-                control(lang.t("Bytes per row", "Bytes por linha"), "\(tree.rowBytes)", $rowBytes, 50...1000, 50)
+                control(lang.t("Rows", "Linhas"), lang.number(tree.rows)) {
+                    LogSlider(label: $0, value: Double(tree.rows), text: $1, exponent: $power, range: 3...10, step: 1)
+                }
+                control(lang.t("Bytes per row", "Bytes por linha"), "\(tree.rowBytes)") {
+                    Slider(value: $rowBytes, in: 50...1000, step: 50).labelsHidden().controlSize(.small).accessibilityLabel($0).accessibilityValue($1)
+                }
             }
             .frame(maxWidth: 460 * scale.figureScale)
             pyramid(tree)
@@ -209,10 +213,10 @@ private struct TreeReachFigure: View {
         }
     }
 
-    private func control(_ name: String, _ value: String, _ binding: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double) -> some View {
+    private func control(_ name: String, _ value: String, @ViewBuilder slider: (String, String) -> some View) -> some View {
         HStack(spacing: 10) {
             FigureNote(name).frame(width: 96 * scale.figureScale, alignment: .leading)
-            Slider(value: binding, in: range, step: step).labelsHidden().controlSize(.small).accessibilityLabel(name).accessibilityValue(value)
+            slider(name, value)
             FigureTitle(value, mono: true).frame(width: 118 * scale.figureScale, alignment: .trailing)
         }
     }

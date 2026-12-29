@@ -192,7 +192,7 @@ private struct ChallengeCard: View {
         let running = challenges.running.contains(id)
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: id.symbol).foregroundStyle(Theme.secondary)
+                Image(systemName: id.symbol).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                 Text(id.title(lang))
                     .font(Theme.cardTitle(scale))
                     .foregroundStyle(Theme.text)
@@ -253,9 +253,9 @@ private struct ChallengeCard: View {
         let (text, color): (String, Color) = {
             if running { return (lang.t("running", "rodando"), Theme.secondary) }
             guard let result else { return (lang.t("not run", "não rodou"), Theme.tertiary) }
-            if result.passed { return (lang.t("passed", "passou"), Theme.pass) }
+            if result.passed { return (id == .crash ? lang.t("survived", "sobreviveu") : lang.t("within the budget", "dentro do limite"), Theme.pass) }
             if result.error != nil || !result.correct { return (lang.t("wrong answer", "resposta errada"), Theme.fail) }
-            return (id == .crash ? lang.t("broke", "quebrou") : lang.t("over the budget", "passou do limite"), Theme.warn)
+            return (id == .crash ? lang.t("broke", "quebrou") : lang.t("over the budget", "acima do limite"), Theme.warn)
         }()
         tag(text, color)
     }
@@ -321,7 +321,8 @@ private struct Meter: View {
         if id == .crash {
             return lang.t("\(lang.number(result.survived ?? 0)) of \(lang.number(result.total ?? 0)) cuts survived", "\(lang.number(result.survived ?? 0)) de \(lang.number(result.total ?? 0)) cortes sobreviveram")
         }
-        return lang.t("\(lang.number(result.reads)) of \(lang.number(result.budget)) pages read", "\(lang.number(result.reads)) de \(lang.number(result.budget)) páginas lidas")
+        return lang.many(result.reads, "page read", "pages read", "página lida", "páginas lidas")
+            + lang.t(", budget \(lang.number(result.budget))", ", limite \(lang.number(result.budget))")
             + " · " + lang.many(result.rows ?? 0, "row", "rows", "linha", "linhas")
     }
 }

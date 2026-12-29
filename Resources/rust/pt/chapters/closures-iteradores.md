@@ -45,7 +45,7 @@ fn main() {
 }
 ```
 
-Enquanto `clicar` existir e ainda for usada, ela segura a `&mut` de `cliques`. Ler `cliques` no meio disso é o E0502 do capítulo de empréstimos:
+Enquanto `clicar` existir e ainda for usada, ela segura a `&mut` de `cliques`. Ler `cliques` no meio disso é o E0502 do capítulo *Referências e empréstimos*:
 
 ```rust,compile_fail,E0502
 fn main() {
@@ -56,7 +56,7 @@ fn main() {
 }
 ```
 
-A palavra `move` antes das barras faz a closure tomar a posse de tudo o que usa, mesmo que só leia. É o que se usa quando a closure vai viver mais que a função que a criou, como no capítulo de threads. Um valor `Copy` é copiado para dentro: com `move`, um `cliques += 1` mudaria a cópia da closure, e o `cliques` de fora continuaria em 0.
+A palavra `move` antes das barras faz a closure tomar a posse de tudo o que usa, mesmo que só leia. É o que se usa quando a closure vai viver mais que a função que a criou, como no capítulo *Threads e comunicação*. Um valor `Copy` é copiado para dentro: com `move`, um `cliques += 1` mudaria a cópia da closure, e o `cliques` de fora continuaria em 0.
 
 A captura é por campo. Usar `config.nome` dentro da closure empresta só esse campo, e o resto de `config` continua livre.
 
@@ -154,7 +154,7 @@ fn main() {
 
 O `into_iter` recebe `v` por valor. É por isso que `for x in v` consome o vetor e `for x in &v` não: neste, quem é consumida é a referência.
 
-Um `Vec` dá três iteradores, que correspondem aos três jeitos do `for` do capítulo de coleções: `iter()` entrega `&T`, `iter_mut()` entrega `&mut T`, e `into_iter()` consome o `Vec` e entrega cada `T`.
+Um `Vec` dá três iteradores, que correspondem aos três jeitos do `for` do capítulo *Vec, String e HashMap*: `iter()` entrega `&T`, `iter_mut()` entrega `&mut T`, e `into_iter()` consome o `Vec` e entrega cada `T`.
 
 ## Adaptadores e consumidores
 

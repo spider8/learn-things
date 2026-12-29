@@ -125,7 +125,8 @@ public struct SaveSketch: Equatable, Sendable {
 
     public let way: Way
     public let time: Double
-    /// Sem `fsync`, a troca de nome pode chegar ao disco antes do conteúdo.
+    /// Sem `fsync`, o `write` volta com o texto ainda na memória do sistema, e a troca de nome pode
+    /// chegar ao disco antes dele.
     public let synced: Bool
 
     public init(_ way: Way, at time: Double, synced: Bool = true) {
@@ -136,14 +137,14 @@ public struct SaveSketch: Equatable, Sendable {
 
     /// Onde cada etapa termina na linha do tempo.
     public static func ends(_ way: Way) -> [Double] {
-        way == .over ? [0.16, 0.9] : [0.48, 0.72, 0.9]
+        way == .over ? [0.16, 0.7, 0.9] : [0.48, 0.72, 0.9]
     }
 
     public var stage: Stage {
         let ends = Self.ends(way)
         if time <= 0 { return .untouched }
         switch way {
-        case .over: return time < ends[0] ? .untouched : time < ends[0] + 0.03 ? .cut : time < ends[1] ? .writing : .written
+        case .over: return time < ends[0] ? .untouched : time < ends[0] + 0.03 ? .cut : time < ends[1] ? .writing : time < ends[2] ? .written : .synced
         case .beside: return time < ends[0] ? .writing : time < ends[1] ? .written : time < ends[2] ? .synced : .renamed
         }
     }
@@ -160,10 +161,19 @@ public struct SaveSketch: Equatable, Sendable {
         way == .beside && time > 0 && stage != .renamed ? File(old: 0, new: progress) : nil
     }
 
+    /// Entre o fim do `write` e o do `fsync`, o texto do arquivo ao lado pode não ter chegado ao disco.
+    public var asideIsCertain: Bool { stage == .writing || stage == .synced && synced }
+
     /// O arquivo com o nome de sempre, depois de religar. Nulo quando não dá para saber.
     public var file: File? {
         switch way {
-        case .over: stage == .untouched ? File(old: 1, new: 0) : File(old: 0, new: progress)
+        case .over:
+            switch stage {
+            case .untouched: File(old: 1, new: 0)
+            case .written: nil
+            case .synced: synced ? File(old: 0, new: 1) : nil
+            default: File(old: 0, new: progress)
+            }
         case .beside: stage == .renamed ? (synced ? File(old: 0, new: 1) : nil) : File(old: 1, new: 0)
         }
     }

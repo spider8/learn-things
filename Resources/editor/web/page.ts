@@ -58,34 +58,34 @@ type Session = {
 /* Quantos caracteres de histórico uma sessão leva: num texto grande, as mudanças mais antigas ficam. */
 const HISTORY_LIMIT = 20_000_000;
 
-/* O que o Vim tem e este editor não: o nome, para a linha de status, e o que mais o comando leria.
+/* O que o Vim tem e este editor não: o fim da frase da linha de status, e o que mais o comando leria.
    Essas teclas são engolidas, para não virarem outros comandos: a linha inteira de uma busca, o
    registrador depois de ", o movimento depois de >. */
 type Missing = { en: string; pt: string; takes?: 'line' | 'text' | 'key' | 'motion' };
 
 const MISSING: Record<string, Missing> = {
-  '/': { en: 'search', pt: 'a busca', takes: 'line' },
-  '?': { en: 'search', pt: 'a busca', takes: 'line' },
-  n: { en: 'search', pt: 'a busca' },
-  N: { en: 'search', pt: 'a busca' },
-  '*': { en: 'search', pt: 'a busca' },
-  '#': { en: 'search', pt: 'a busca' },
-  v: { en: 'Visual mode', pt: 'o modo Visual' },
-  V: { en: 'Visual mode', pt: 'o modo Visual' },
-  '<C-v>': { en: 'Visual mode', pt: 'o modo Visual' },
-  R: { en: 'Replace mode', pt: 'o modo Substituição', takes: 'text' },
-  r: { en: 'replacing a character', pt: 'trocar um caractere', takes: 'key' },
-  '"': { en: 'choosing a register', pt: 'escolher o registrador', takes: 'key' },
-  q: { en: 'recording a macro', pt: 'gravar uma macro', takes: 'key' },
-  '@': { en: 'running a macro', pt: 'rodar uma macro', takes: 'key' },
-  m: { en: 'setting a mark', pt: 'pôr uma marca', takes: 'key' },
-  "'": { en: 'going to a mark', pt: 'ir para uma marca', takes: 'key' },
-  '`': { en: 'going to a mark', pt: 'ir para uma marca', takes: 'key' },
-  z: { en: 'moving the view', pt: 'mover a vista', takes: 'key' },
-  Z: { en: 'closing with ZZ', pt: 'fechar com ZZ', takes: 'key' },
-  '>': { en: 'indenting', pt: 'recuar linhas', takes: 'motion' },
-  '<': { en: 'indenting', pt: 'recuar linhas', takes: 'motion' },
-  '=': { en: 'indenting', pt: 'recuar linhas', takes: 'motion' },
+  '/': { en: 'has no search', pt: 'não tem busca', takes: 'line' },
+  '?': { en: 'has no search', pt: 'não tem busca', takes: 'line' },
+  n: { en: 'has no search', pt: 'não tem busca' },
+  N: { en: 'has no search', pt: 'não tem busca' },
+  '*': { en: 'has no search', pt: 'não tem busca' },
+  '#': { en: 'has no search', pt: 'não tem busca' },
+  v: { en: 'has no Visual mode', pt: 'não tem o modo Visual' },
+  V: { en: 'has no Visual mode', pt: 'não tem o modo Visual' },
+  '<C-v>': { en: 'has no Visual mode', pt: 'não tem o modo Visual' },
+  R: { en: 'has no Replace mode', pt: 'não tem o modo Substituição', takes: 'text' },
+  r: { en: 'does not replace a single character', pt: 'não troca um caractere só', takes: 'key' },
+  '"': { en: 'does not choose a register', pt: 'não escolhe registrador', takes: 'key' },
+  q: { en: 'does not record macros', pt: 'não grava macros', takes: 'key' },
+  '@': { en: 'does not run macros', pt: 'não roda macros', takes: 'key' },
+  m: { en: 'does not set marks', pt: 'não põe marcas', takes: 'key' },
+  "'": { en: 'does not go to marks', pt: 'não vai para marcas', takes: 'key' },
+  '`': { en: 'does not go to marks', pt: 'não vai para marcas', takes: 'key' },
+  z: { en: 'does not move the view', pt: 'não move a vista', takes: 'key' },
+  Z: { en: 'does not close with ZZ', pt: 'não fecha com ZZ', takes: 'key' },
+  '>': { en: 'does not indent lines', pt: 'não recua linhas', takes: 'motion' },
+  '<': { en: 'does not indent lines', pt: 'não recua linhas', takes: 'motion' },
+  '=': { en: 'does not indent lines', pt: 'não recua linhas', takes: 'motion' },
 };
 
 /* As primeiras ou as últimas `n` unidades UTF-16, ou uma a menos quando o corte partiria um emoji. */
@@ -109,6 +109,7 @@ var __page = (() => {
   const editorBox = document.getElementById('editor')!;
   const screen = document.getElementById('screen')!;
   const reader = document.getElementById('reader') as HTMLTextAreaElement;
+  const statusBox = document.getElementById('status')!;
   const modeBox = document.getElementById('mode')!;
   const lineBox = document.getElementById('line')!;
   const whereBox = document.getElementById('where')!;
@@ -164,6 +165,8 @@ var __page = (() => {
   }
 
   function describe(e: any): string {
+    // O prazo de um laço já diz em qual peça foi.
+    if (e?.name === 'PieceTimeout') return e.message;
     const where = /user\/([^:)\s]+)\.ts:(\d+)/.exec(String(e?.stack ?? ''));
     const place = where ? ` (${where[1]}.ts, ${t('line', 'linha')} ${where[2]})` : '';
     return `${e?.name ?? 'Error'}: ${e?.message ?? e}${place}`;
@@ -294,8 +297,11 @@ var __page = (() => {
       whereBox.textContent = `${snap.cursor.row + 1},${snap.cursor.col + 1}`;
     } else {
       write(lineBox, error ?? (ed?.mode === 'command' ? ':' + ed.cmdline : searching || notice || (ed?.message ?? '')));
-      whereBox.textContent = ed ? `${waiting()}   ${ed.cursor.row + 1},${ed.cursor.col + 1}` : '';
+      whereBox.textContent = ed ? `${waiting()}   ${ed.modified ? '[+] ' : ''}${ed.cursor.row + 1},${ed.cursor.col + 1}` : '';
     }
+    // A mensagem que não cabe entre o modo e a posição desce para uma linha só dela, inteira.
+    statusBox.classList.remove('long');
+    statusBox.classList.toggle('long', lineBox.scrollWidth > lineBox.clientWidth);
     hint.textContent = document.activeElement === reader ? '' : t('Click the editor to type.', 'Clique no editor para digitar.');
     post({ state: wellFormed(state()) });
   }
@@ -430,7 +436,7 @@ var __page = (() => {
   }
 
   function lacks({ key, missing }: { key: string; missing: Missing }): string {
-    return t(`${key}: this editor does not have ${missing.en}`, `${key}: este editor não tem ${missing.pt}`);
+    return t(`${key}: this editor ${missing.en}`, `${key}: este editor ${missing.pt}`);
   }
 
   /* As teclas que ainda esperam o resto do comando. */
@@ -519,6 +525,12 @@ var __page = (() => {
     }
     if (k === null) return;
     e.preventDefault();
+    // Com uma tela antiga à mostra, a tecla só volta para a de agora.
+    if (peek !== null) {
+      peek = null;
+      render();
+      return;
+    }
     press(k);
   });
   reader.addEventListener('focus', render);

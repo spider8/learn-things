@@ -222,7 +222,7 @@ struct LineArrayFigure: View {
                         switch row.change {
                         case .none: EmptyView()
                         case .copied: Pill(text: lang.t("new string", "string nova"), color: Theme.warn)
-                        case .moved: Pill(text: lang.t("moved down", "desceu uma casa"), color: FigureInk.motion)
+                        case .moved: Pill(text: lang.t("moved down", "desceu uma célula"), color: FigureInk.motion)
                         }
                     }
                 }
@@ -239,7 +239,7 @@ struct LineArrayFigure: View {
                            "Quatro strings, uma por linha. As quebras não ficam guardadas: são o que separa um elemento do outro.")
         case .letter: lang.t("Only line 1 is copied. The others are not touched.", "Só a linha 1 é copiada. As outras ninguém toca.")
         case .split: lang.t("Two new strings, and every element below moves one place down the array.",
-                            "Duas strings novas, e todo elemento de baixo desce uma casa no array.")
+                            "Duas strings novas, e todo elemento de baixo desce uma célula no array.")
         }
     }
 

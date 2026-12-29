@@ -251,3 +251,23 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     #expect(!broken.isOK)
     #expect(broken.integrity.count == 2)
 }
+
+@Test func aNegativeLimitIsNoLimit() async throws {
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: nil, mine: [], language: .pt)
+    _ = try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT)")
+    #expect(try await run(engine, ".fill t 1500", language: .pt).message == "1.500 linhas inseridas.")
+    #expect(try await run(engine, ".fill t 1000", language: .en).message == "1,000 rows inserted.")
+    #expect(try await run(engine, ".fill t 1", language: .pt).message == "1 linha inserida.")
+    #expect(try await run(engine, "SELECT * FROM t LIMIT -1").total == 2501)
+    #expect(try await run(engine, "SELECT * FROM t LIMIT 0").total == 0)
+    #expect(try await run(engine, "SELECT * FROM t LIMIT 3").total == 3)
+}
+
+/// Medido com a máquina ocupada: 34 segundos no maior `.fill`, e 67 no ALTER que regrava as 676 páginas dele.
+@Test func theTimeLimitGrowsWithTheWork() {
+    #expect(PocketEngine.extraTime(for: ".fill s 100000", pages: 2) == 100)
+    #expect(PocketEngine.extraTime(for: "alter TABLE s DROP COLUMN n", pages: 676) == 169)
+    #expect(PocketEngine.extraTime(for: "UPDATE s SET n = 1", pages: 1_000_000) == 240)
+    #expect(PocketEngine.extraTime(for: "SELECT * FROM s", pages: 676) == 0)
+}

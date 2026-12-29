@@ -39,7 +39,7 @@
         {
           "who": "engine",
           "sql": "SELECT count(*), sum(balance) FROM account",
-          "note": "Ainda quatro. A marca deste banco é mais velha que o commit do sqlite3, e ele nunca lê quadros além da marca.",
+          "note": "Ainda quatro. Este banco lê até o quadro em que o log terminava no BEGIN, e o commit do sqlite3 veio depois.",
           "expect": [
             "4|400"
           ]

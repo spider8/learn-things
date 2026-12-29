@@ -246,7 +246,7 @@ private struct MistakeCard: View {
             CodeBlock(code: mistake.code, language: .typeScript)
             GuideText(html: mistake.why, size: 13, color: Theme.prose)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "wrench.adjustable").foregroundStyle(Theme.pass)
+                Image(systemName: "wrench.adjustable").foregroundStyle(Theme.pass).accessibilityHidden(true)
                 GuideText(html: mistake.fix, size: 13, color: Theme.pass)
             }
         }

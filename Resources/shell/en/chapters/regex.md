@@ -124,7 +124,7 @@ The second line matched with no doubled word: the group took the `g` at the end 
 grep -n '\<\([[:alpha:]][[:alpha:]]*\) \1\>' sentences.txt
 ```
 
-Backreferences have a price. Without one, `grep` goes through the line once, keeping track of every possibility at the same time. With one, it has to guess a length for the group, compare, go back and guess another. On a line of 2,000 `a`s, `grep '\(a*\)\1b'` took 0.05 seconds on this Mac; on one of 20,000, it took 11. The same pattern without the `\1` took less than a hundredth on both.
+Backreferences have a price. Without one, `grep` goes through the line once, keeping track of every possibility at the same time. With one, it has to guess a length for the group, compare, go back and guess another. On a line of 2,000 `a`s, `grep '\(a*\)\1b'` took 0.05 seconds on the Mac this course was written on; on one of 20,000, it took 11. The same pattern without the `\1` took less than a hundredth on both.
 
 Backreferences belong to basic mode. The macOS and GNU `grep -E` accept `\1` too, but POSIX doesn't promise it, and in `sed` their natural home is the replacement, as the sed guide shows. Word boundaries vary as well: `grep` on both systems understands `\<`, `\>` and `\b`, but macOS `sed` only understands `[[:<:]]` and `[[:>:]]`. When the word is the whole pattern, `grep -w` does the job without any of this.
 

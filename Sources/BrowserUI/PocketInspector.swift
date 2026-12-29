@@ -9,6 +9,8 @@ struct PocketInspector: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    /// A escolha veio de um clique na árvore: a linha já está à vista.
+    @State private var pickedHere = false
 
     var body: some View {
         @Bindable var lab = lab
@@ -36,9 +38,17 @@ struct PocketInspector: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 20)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .id(Self.top)
                 }
                 .scrollEdgeEffectStyle(.hard, for: .top)
+                // Outra página ou outra aba é outra lista: ela começa do alto, ou da linha escolhida.
+                .onChange(of: [lab.state?.url ?? "", lab.tab.rawValue]) {
+                    guard selectedRow == nil || lab.state?.focus != nil else { return }
+                    Task { proxy.scrollTo(Self.top, anchor: .top) }
+                }
                 .onChange(of: selectedRow, initial: true) { _, row in
+                    defer { pickedHere = false }
+                    guard !pickedHere else { return }
                     // Uma diferença escolhida se lê na lista do alto: rolar até a árvore a esconderia.
                     guard let row, lab.state?.focus == nil else { return }
                     // A aba que acabou de abrir só tem as linhas depois desta atualização.
@@ -46,6 +56,14 @@ struct PocketInspector: View {
                 }
             }
         }
+    }
+
+    private static let top = "top"
+
+    private func pick(_ path: String?, _ current: String?) {
+        guard let path else { return }
+        pickedHere = path != current
+        lab.choose(path)
     }
 
     /// A linha do elemento escolhido na página, na árvore que está aberta.
@@ -70,7 +88,9 @@ struct PocketInspector: View {
         case .tokens:
             section(lang.t("\(state.tokens.count) tokens", "\(state.tokens.count) tokens"), state.tokens)
         case .dom:
-            tree(lang.t("The tree", "A árvore")) { DOMTree(rows: state.dom, selected: state.domRow) }
+            tree(lang.t("The tree", "A árvore")) { 
+                DOMTree(rows: state.dom, selected: state.domRow) { pick(state.dom[$0].path, state.domRow.map { state.dom[$0].path } ?? nil) }
+            }
         case .style:
             if let selected = state.selected {
                 StyleSection(selected: selected)
@@ -79,13 +99,21 @@ struct PocketInspector: View {
                             "Clique num elemento de qualquer lado para ver as regras que casam com ele, o que a cascata guardou e o estilo computado."))
             }
         case .boxes:
-            tree(lang.t("The box tree", "A árvore de caixas")) { BoxTree(rows: state.boxes, selected: state.boxRow) }
+            tree(lang.t("The box tree", "A árvore de caixas")) { 
+                BoxTree(rows: state.boxes, selected: state.boxRow) { pick(state.boxes[$0].path, state.boxRow.map { state.boxes[$0].path } ?? nil) }
+            }
         case .lines:
             if state.lines.isEmpty {
                 hint(lang.t("No block holds text.", "Nenhum bloco tem texto."))
             }
             ForEach(Array(state.lines.enumerated()), id: \.offset) { _, block in
-                section(block.block, block.lines)
+                // O nome do elemento como ele é: em maiúsculas, `p.lead` seria outra classe.
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(block.block == "(anonymous)" ? lang.t("anonymous block", "bloco anônimo") : block.block)
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Theme.secondary)
+                    CodeLines(lines: block.lines)
+                }
             }
         }
     }

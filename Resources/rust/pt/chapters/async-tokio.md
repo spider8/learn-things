@@ -4,7 +4,7 @@ Um servidor de bate-papo com dez mil pessoas conectadas passa quase o tempo todo
 
 Com `async`, o que espera é um valor de algumas dezenas ou centenas de bytes, chamado de *futuro*, e uma thread só cuida de milhares deles: enquanto um espera, ela anda com outro. O preço é que a função deixa de ser uma chamada comum, e alguém no programa precisa dizer a cada futuro quando continuar.
 
-Isso resolve **espera**, não conta. Comprimir um vídeo ou somar um bilhão de números ocupa o processador do começo ao fim, e aí o que ajuda são as threads do capítulo de concorrência.
+Isso resolve **espera**, não conta. Comprimir um vídeo ou somar um bilhão de números ocupa o processador do começo ao fim, e aí o que ajuda são as threads do capítulo *Threads e comunicação*.
 
 ## O que `async fn` realmente faz
 
@@ -149,7 +149,7 @@ O `Pin` na assinatura responde a um problema. Entre um `.await` e outro, o futur
 
 ## Concorrência assíncrona com Tokio
 
-Para rede, temporizadores e milhares de tarefas concorrentes em produção, o ecossistema usa o **Tokio**. Num projeto Cargo, adicione `tokio = { version = "1", features = ["full"] }` em `Cargo.toml`:
+Para rede, temporizadores e milhares de tarefas concorrentes em produção, o ecossistema usa o **Tokio**. Ele é uma crate, que não vem com o Rust, e por isso o exemplo abaixo não tem **Executar** aqui. Para rodá-lo, copie-o para o Rascunho, escolha **Cargo** no lugar de **rustc** e, na aba `Cargo.toml`, ponha `tokio = { version = "1", features = ["full"] }` debaixo da linha `[dependencies]`. Na primeira vez o Cargo baixa a crate, e precisa de internet; sem a dependência, o compilador responde E0433, *cannot find module or crate `tokio`*:
 
 ```rust,ignore
 use tokio::time::{Duration, sleep};

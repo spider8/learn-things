@@ -32,7 +32,7 @@ private struct GrowthCostFigure: View {
             NamedSlider(label: lang.t("Letters typed", "Letras digitadas"), value: $letters, range: 0...Self.most, text: lang.number(letters), widest: "8.888")
             VStack(alignment: .leading, spacing: 14) {
                 array(lang.t("Double", "Dobrar"), double, cuts: cuts(doubling: true), tint: Self.doubling)
-                array(lang.t("16 more cells", "Mais 16 casas"), fixed, cuts: cuts(doubling: false), tint: Self.fixed)
+                array(lang.t("16 more cells", "Mais 16 células"), fixed, cuts: cuts(doubling: false), tint: Self.fixed)
             }
             VStack(alignment: .leading, spacing: 8) {
                 LabelText(lang.t("Characters copied so far", "Caracteres copiados até aqui"))
@@ -40,7 +40,7 @@ private struct GrowthCostFigure: View {
                     .frame(height: 170 * scale.figureScale)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(lang.t("After \(lang.many(letters, "letter", "letters", "letra", "letras")): \(lang.many(double.copied, "copy", "copies", "cópia", "cópias")) when doubling, \(lang.number(fixed.copied)) when adding 16 cells",
-                                               "Depois de \(lang.many(letters, "letter", "letters", "letra", "letras")): \(lang.many(double.copied, "copy", "copies", "cópia", "cópias")) dobrando, \(lang.number(fixed.copied)) somando 16 casas"))
+                                               "Depois de \(lang.many(letters, "letter", "letters", "letra", "letras")): \(lang.many(double.copied, "copy", "copies", "cópia", "cópias")) dobrando, \(lang.number(fixed.copied)) somando 16 células"))
             }
         }
     }
@@ -252,8 +252,8 @@ struct CostsFigure: View {
             }
             VStack(alignment: .leading, spacing: 12) {
                 FlowLayout(spacing: 16) {
-                    legend(Self.find, lang.t("cells read to find the place", "casas lidas para achar o lugar"))
-                    legend(Self.change, lang.t("cells written to change it", "casas escritas para mudar"))
+                    legend(Self.find, lang.t("cells read to find the place", "células lidas para achar o lugar"))
+                    legend(Self.change, lang.t("cells written to change it", "células escritas para mudar"))
                 }
                 Measured { width in
                     let label = 108 * scale.figureScale, value = 74 * scale.figureScale
@@ -271,7 +271,7 @@ struct CostsFigure: View {
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(lang.t("\(name(structure)): \(lang.short(cost.find)) \(cost.find == 1 ? "cell" : "cells") to find, \(lang.short(cost.change)) to change",
-                                                       "\(name(structure)): \(lang.short(cost.find)) \(cost.find == 1 ? "casa" : "casas") para achar, \(lang.short(cost.change)) para mudar"))
+                                                       "\(name(structure)): \(lang.short(cost.find)) \(cost.find == 1 ? "célula" : "células") para achar, \(lang.short(cost.change)) para mudar"))
                         }
                         axis(label: label, room: room)
                     }
@@ -344,7 +344,7 @@ struct CostsFigure: View {
         case .letter: lang.t("In the middle of the file, where the last letter went. Only the string copies the whole text; the gap buffer already has the gap there.",
                              "No meio do arquivo, onde a última letra entrou. Só a string copia o texto inteiro; o gap buffer já está com o buraco ali.")
         case .enter: lang.t("The array of lines moves every line below down one place. For the others a newline is one more letter.",
-                            "O array de linhas desce uma casa todas as linhas de baixo. Para as outras estruturas, a quebra é mais uma letra.")
+                            "O array de linhas desce uma célula todas as linhas de baixo. Para as outras estruturas, a quebra é mais uma letra.")
         case .travel: lang.t("The gap buffer pays for the trip: the gap crosses the whole text. The line index has no start left to shift.",
                              "O gap buffer paga a viagem: o buraco atravessa o texto inteiro. O índice das linhas não tem mais começo para somar.")
         case .everywhere: lang.t("A new letter every 100 characters, from start to end. The gap crosses the text once; the list of pieces is walked from the start at every edit.",

@@ -4,7 +4,7 @@ A chat server with ten thousand people connected spends nearly all its time doin
 
 With `async`, what waits is a value of a few dozen or a few hundred bytes, called a *future*, and a single thread looks after thousands of them: while one waits, the thread moves another one along. The price is that the function is no longer an ordinary call, and something in the program has to tell each future when to go on.
 
-This solves **waiting**, not computing. Compressing a video or adding up a billion numbers keeps the processor busy from start to finish, and what helps there is the threads from the concurrency chapter.
+This solves **waiting**, not computing. Compressing a video or adding up a billion numbers keeps the processor busy from start to finish, and what helps there is the threads from the chapter *Threads and communication*.
 
 ## What `async fn` actually does
 
@@ -149,7 +149,7 @@ The `Pin` in the signature answers a problem. Between one `.await` and the next,
 
 ## Async concurrency with Tokio
 
-For networking, timers and thousands of concurrent tasks in production, the ecosystem uses **Tokio**. In a Cargo project, add `tokio = { version = "1", features = ["full"] }` to `Cargo.toml`:
+For networking, timers and thousands of concurrent tasks in production, the ecosystem uses **Tokio**. It is a crate, which does not come with Rust, and that is why the example below has no **Run** here. To run it, copy it to the Playground, choose **Cargo** instead of **rustc** and, in the `Cargo.toml` tab, put `tokio = { version = "1", features = ["full"] }` under the `[dependencies]` line. The first time, Cargo downloads the crate, and needs a connection; without the dependency, the compiler answers E0433, *cannot find module or crate `tokio`*:
 
 ```rust,ignore
 use tokio::time::{Duration, sleep};

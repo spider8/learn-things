@@ -27,19 +27,28 @@ struct TokenizerFigure: View {
 
 /// Um campo curto de código, para o aluno pôr a própria entrada.
 struct SketchField: View {
+    @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let prompt: String
     @Binding var text: String
     let limit: Int
 
     var body: some View {
-        TextField(prompt, text: $text)
-            .accessibilityLabel(prompt)
-            .textFieldStyle(.roundedBorder)
-            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
-            .autocorrectionDisabled()
-            .frame(width: 210 * scale.figureScale)
-            .onChange(of: text) { if text.count > limit { text = String(text.prefix(limit)) } }
+        VStack(alignment: .trailing, spacing: 2) {
+            TextField(prompt, text: $text)
+                .accessibilityLabel(prompt)
+                .textFieldStyle(.roundedBorder)
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
+                .autocorrectionDisabled()
+                .frame(width: 210 * scale.figureScale)
+                .onChange(of: text) { if text.count > limit { text = String(text.prefix(limit)) } }
+            // Sem a conta, as letras que não entram pareciam um defeito do campo.
+            Text(text.count < limit ? "\(text.count)/\(limit)" : lang.t("up to \(limit) characters", "até \(limit) caracteres"))
+                .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4).monospacedDigit())
+                .foregroundStyle(text.count < limit ? Theme.secondary : Theme.warn)
+                .opacity(text.isEmpty ? 0 : 1)
+                .accessibilityHidden(text.count < limit)
+        }
     }
 }
 
@@ -319,6 +328,12 @@ extension TokenizerSketch.Step {
         case .doctypeEnds: return lang.t("`>` closes the doctype, and it goes out.", "`>` fecha o doctype, e ele sai.")
         case .referenceGoesOn: return lang.t("`\(c)` may be part of a name or a number: it waits.", "`\(c)` pode ser parte de um nome ou de um número: fica guardado.")
         case .referenceEnds(let char):
+            // Cinco números da faixa ficam de fora da tabela do Windows também no navegador.
+            if let code = char.unicodeScalars.first?.value, (0x80...0x9F).contains(code), ![0x81, 0x8D, 0x8F, 0x90, 0x9D].contains(code) {
+                let name = String(format: "U+%04X", code)
+                return lang.t("The number ends here and stands for `\(name)`, a control character with no drawing. A browser reads the numbers from `0x80` to `0x9F` in the Windows table, which the course leaves out.",
+                              "O número acaba aqui e vale `\(name)`, um caractere de controle, sem desenho. Um navegador lê os números de `0x80` a `0x9F` na tabela do Windows, que o curso deixa de fora.")
+            }
             return reconsumes
                 ? lang.t("The name ends here and stands for `\(visibleText(char))`. The head stays put: `\(c)` is read again in \(next).", "O nome acaba aqui e vale `\(visibleText(char))`. A cabeça fica parada: o `\(c)` é lido de novo em \(next).")
                 : lang.t("`;` ends the reference, which stands for `\(visibleText(char))`.", "O `;` termina a referência, que vale `\(visibleText(char))`.")
@@ -326,6 +341,10 @@ extension TokenizerSketch.Step {
             return leftAlone
                 ? lang.t("In an attribute, an old name followed by `\(c)` is left alone: it is a link, not a `©`. `\(c)` is read again.", "Num atributo, um nome antigo seguido de `\(c)` fica como está: é um link, e não um `©`. O `\(c)` é lido de novo.")
                 : lang.t("This is no reference: the `&` and what came after it are text. `\(c)` is read again.", "Isto não é referência: o `&` e o que veio depois são texto. O `\(c)` é lido de novo.")
+        case .unknownName(let name):
+            let known = TokenizerSketch.references.count
+            return lang.t("The course only knows \(known) names, and `\(name)` is not one of them: it stays as text. A browser knows more than 2,000. `\(c)` is read again.",
+                          "O curso só conhece \(known) nomes, e `\(name)` não é um deles: fica como texto. Um navegador conhece mais de 2.000. O `\(c)` é lido de novo.")
         case .end: return lang.t("The page ended. What was being built goes out as it is.", "A página acabou. O que estava em construção sai como está.")
         case .endDropsTag: return lang.t("The page ended in the middle of a tag: the tag is dropped.", "A página acabou no meio de uma tag: a tag é descartada.")
         }

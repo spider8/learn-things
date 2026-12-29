@@ -2,7 +2,7 @@
   {
     "id": "a-list-to-paint",
     "title": "A list of things to paint",
-    "summary": "Why layout does not draw, the two passes of painting and the full CSS order, why `z-index: 9999` sometimes loses, how a click goes from the screen back to an element, snapping to pixels and the layers of the GPU."
+    "summary": "Why layout does not draw, the two passes of painting and the full CSS order, why z-index: 9999 sometimes loses, how a click goes from the screen back to an element, snapping to pixels and the layers of the GPU."
   },
   {
     "id": "what-a-change-costs",
@@ -12,7 +12,7 @@
   {
     "id": "what-an-address-says",
     "title": "What an address says",
-    "summary": "The parts of an address and the origin, where a relative address gets what it lacks, the characters written with `%`, path traversal, and history as a list and a place in it."
+    "summary": "The parts of an address and the origin, where a relative address gets what it lacks, the characters written with %, path traversal, and history as a list and a place in it."
   },
   {
     "id": "what-is-missing",

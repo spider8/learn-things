@@ -116,6 +116,8 @@ A **signal** is a notice the system delivers to a process. It carries no text, o
 | `TERM` | 15 | `kill`, with no option | dies |
 | `TSTP` | 18 | Ctrl-Z | stops, and can go on later |
 
+The numbers are the ones on macOS. The first five are the same on Linux, but there `TSTP` is 20, and 18 is `CONT`, which sets a stopped process going again. In a script, write the signal's name, which works on both: `kill -s TERM`.
+
 The `kill` command has a bad name: what it does is send a signal, and the default is TERM. A process killed by a signal never got to choose a status, so bash puts 128 plus the number in `$?`. `kill -l` does the sum backwards:
 
 ```bash,erro:Killed: 9
@@ -150,7 +152,7 @@ kill -s INT $$
 echo "this line never runs"
 ```
 
-Most of the time you do not need to. To delete temporary files, `trap … EXIT` is enough: it runs on the way out whatever the reason, and does not get in the way of Ctrl-C. The chapter on robust scripts starts from it, and also shows when the `trap` runs if there is a slow command in front.
+Most of the time you do not need to. To delete temporary files, `trap … EXIT` is enough: it runs at a normal end, on an `exit`, on a Ctrl-C or on a TERM, and does not get in the way of Ctrl-C. Only KILL escapes it, because it lets bash do nothing more. The chapter on robust scripts starts from it, and also shows when the `trap` runs if there is a slow command in front.
 
 Ctrl-C has a reach of its own, too. Terminal sends INT to every process in front, the script and whatever command it is running, while a `kill 1234` goes only to 1234. And a child that a script puts in the background is born ignoring INT: after Ctrl-C, it goes on. If it must not be left behind, the EXIT `trap` is the place to `kill` it.
 

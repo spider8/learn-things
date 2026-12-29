@@ -21,7 +21,7 @@ struct PanicModeDemo: View {
             PanicModeTrace(source, sync: sync, language: app.language)
         }
         VStack(alignment: .leading, spacing: 14) {
-            DemoInput(text: Binding(get: { source }, set: { source = String($0.prefix(Self.maxLength)) }))
+            DemoInput(text: $source, keep: { String($0.prefix(Self.maxLength)) })
             examples
             syncSet
             TraceSteps(step: $step, messages: trace.steps.map(\.message), kind: { kind(trace.steps[$0]) }) { step in

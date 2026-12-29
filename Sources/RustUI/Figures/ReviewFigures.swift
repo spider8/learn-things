@@ -70,10 +70,13 @@ private struct LineFigure: View {
     @State private var index = 0
 
     var body: some View {
-        let samples = LineReading.samples(lang), reading = LineReading(samples[index], lang)
+        let samples = LineReading.samples(lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Line", "Linha"), selection: $index, options: samples.enumerated().map { ($0.offset, "\"\($0.element)\"") })
-            FigureSteps(notes: [start] + reading.stops.map { note($0, reading) }) { LineStage(reading: reading, reached: $0) }.id(index)
+            SameHeight(index, among: Array(samples.indices)) { index in
+                let reading = LineReading(samples[index], lang)
+                FigureSteps(notes: [start] + reading.stops.map { note($0, reading) }) { LineStage(reading: reading, reached: $0) }
+            }
         }
     }
 
@@ -85,6 +88,7 @@ private struct LineFigure: View {
         case (.split, .pass(_, let number)) where number.contains(","): lang.t("It cuts at the first comma only. The second one stays in the number.", "Ele corta só na primeira vírgula. A segunda fica no número.")
         case (.split, _): lang.t("The line becomes two slices of the same text. Nothing was copied.", "A linha vira duas fatias do mesmo texto. Nada foi copiado.")
         case (.trim, .pass(let name, _)) where name.isEmpty: lang.t("There was nothing before the comma, and there still isn't.", "Não havia nada antes da vírgula, e continua não havendo.")
+        case (.trim, .pass(let name, _)) where reading.line.hasPrefix(name + ","): lang.t("There is no space at either end of the name, so the slice comes out the same.", "Não há espaço nas pontas do nome, e a fatia sai igual.")
         case (.trim, _): lang.t("The name loses the spaces at the ends: a smaller slice.", "O nome perde os espaços das pontas: uma fatia menor.")
         case (.empty, .fail): lang.t("The name is empty, and the function returns here. The number is bad too, but nobody looked at it.", "O nome está vazio, e a função devolve aqui. O número também é ruim, mas ninguém olhou para ele.")
         case (.empty, _): lang.t("There is a name. The line goes on.", "Há um nome. A linha segue.")
@@ -124,6 +128,7 @@ private struct LineStage: View {
         return HStack(spacing: 8) {
             Image(systemName: outcome == nil ? "circle.dashed" : failed ? "xmark.circle.fill" : "checkmark.circle.fill")
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(tint)
+                .accessibilityLabel(outcome == nil ? lang.t("not reached", "não chegou aqui") : failed ? lang.t("stops here", "para aqui") : lang.t("passes", "passa"))
             Mono(code(station), size: 11.5, color: outcome == nil ? Theme.secondary : Theme.text).frame(width: 150 * s, alignment: .leading)
             HStack(spacing: 5) {
                 switch outcome {

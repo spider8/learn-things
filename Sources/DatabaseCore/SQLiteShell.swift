@@ -1,5 +1,7 @@
 import Darwin
 import Foundation
+import LearnCore
+import SQLite3
 
 /// O `/usr/bin/sqlite3` aberto num arquivo, como outro processo: recebe um comando por vez pela
 /// entrada e devolve o que ele imprimiu. Depois de cada comando vai um `.print` com uma marca, e
@@ -12,17 +14,28 @@ final class SQLiteShell: @unchecked Sendable {
     private var buffer = Data()
     private var count = 0
     private var closed = false
+    /// O processo saiu ou foi encerrado: só outra rodada traz um sqlite3 de volta.
+    private(set) var ended = false
 
-    enum Failure: Error, CustomStringConvertible {
+    enum Failure: Error, Equatable {
         case missingTool
         case spawn(Int32)
-        case stopped(String)
+        /// O comando tem uma aspa ou um comentário sem fechar. O sqlite3 nem o recebe: ele esperaria o
+        /// resto, e o `.print` da marca entraria no texto.
+        case unfinished
+        case tooLong
+        case ended
 
-        var description: String {
+        func text(_ lang: AppLanguage) -> String {
             switch self {
-            case .missingTool: "/usr/bin/sqlite3 is missing"
-            case .spawn(let code): "sqlite3 did not start: \(String(cString: strerror(code)))"
-            case .stopped(let detail): "sqlite3 stopped answering: \(detail)"
+            case .missingTool: lang.t("/usr/bin/sqlite3 is missing", "falta o /usr/bin/sqlite3")
+            case .spawn(let code): lang.t("sqlite3 did not start: \(String(cString: strerror(code)))", "o sqlite3 não abriu: \(String(cString: strerror(code)))")
+            case .unfinished: lang.t("The command was not sent: a quote or a comment in it is not closed.",
+                                     "O comando não foi enviado: falta fechar uma aspa ou um comentário nele.")
+            case .tooLong: lang.t("sqlite3 did not answer in time and was closed. Press Start over to open another one.",
+                                  "O sqlite3 não respondeu a tempo e foi encerrado. Aperte Recomeçar para abrir outro.")
+            case .ended: lang.t("sqlite3 has exited. Press Start over to open another one.",
+                                "O sqlite3 saiu. Aperte Recomeçar para abrir outro.")
             }
         }
     }
@@ -78,12 +91,11 @@ final class SQLiteShell: @unchecked Sendable {
 
     /// As linhas que o comando imprimiu, a saída de erro junto, na ordem em que saíram.
     func run(_ command: String, deadline: TimeInterval = 15) throws -> [String] {
+        guard !ended else { throw Failure.ended }
+        let text = try Self.whole(command)
         count += 1
         let mark = "@@learn-things-\(count)@@"
-        var text = command.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Um comando SQL sem ; no fim deixaria o sqlite3 esperando o resto, e o .print entraria nele.
-        if !text.hasPrefix("."), !text.hasSuffix(";") { text += ";" }
-        guard write(text + "\n.print \(mark)\n") else { throw Failure.stopped(String(cString: strerror(errno))) }
+        guard write(text + "\n.print \(mark)\n") else { throw stop(.ended) }
         let end = Date().addingTimeInterval(deadline)
         while true {
             if let range = buffer.range(of: Data((mark + "\n").utf8)) {
@@ -95,15 +107,32 @@ final class SQLiteShell: @unchecked Sendable {
                     .map { Self.tidy(String($0)) }
             }
             let left = end.timeIntervalSinceNow
-            guard left > 0 else { throw Failure.stopped("no answer to \(text)") }
+            guard left > 0 else { throw stop(.tooLong) }
             var poller = pollfd(fd: output, events: Int16(POLLIN), revents: 0)
-            guard poll(&poller, 1, Int32(min(left, 1) * 1000)) >= 0 else { throw Failure.stopped("poll") }
+            guard poll(&poller, 1, Int32(min(left, 1) * 1000)) >= 0 else { throw stop(.ended) }
             guard poller.revents != 0 else { continue }
             var chunk = [UInt8](repeating: 0, count: 65536)
             let got = Darwin.read(output, &chunk, chunk.count)
-            guard got > 0 else { throw Failure.stopped("the process ended") }
+            guard got > 0 else { throw stop(.ended) }
             buffer.append(contentsOf: chunk[0..<got])
         }
+    }
+
+    /// O comando com o `;` que falta: sem ele o sqlite3 esperaria o resto, e o `.print` entraria no
+    /// comando. Depois de um comentário de linha o `;` só vale na linha seguinte.
+    static func whole(_ command: String) throws -> String {
+        let text = command.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix(".") { return text }
+        guard let closed = [text, text + ";", text + "\n;"].first(where: { sqlite3_complete($0) != 0 }) else { throw Failure.unfinished }
+        return closed
+    }
+
+    /// Encerra um sqlite3 que ainda rode: sem resposta, ele seguiria com as travas dele e o `close`
+    /// esperaria por ele para sempre.
+    private func stop(_ failure: Failure) -> Failure {
+        ended = true
+        kill(pid, SIGKILL)
+        return failure
     }
 
     /// "Runtime error near line 7: database is locked (5)" fica "Runtime error: database is locked

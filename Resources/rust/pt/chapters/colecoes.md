@@ -18,7 +18,7 @@ println!("{} tarefas, {} notas: {notas:?}", tarefas.len(), notas.len());
 
 A anotação em `tarefas` diz o tipo, mas aqui o compilador o deduziria pelos `push`. Ela só é obrigatória quando nada no resto do código diz o que o `Vec` vazio vai guardar. Com `vec![7, 9, 4]`, o compilador deduz `Vec<i32>`.
 
-Por dentro, um `Vec` é como um `String`: na pilha, ponteiro, `len` e `cap`; no heap, os itens lado a lado. O `cap` é o espaço já reservado. Enquanto há lugar, um `push` só escreve no próximo espaço livre. Quando acaba, o `Vec` pede um bloco maior, e em geral isso quer dizer copiar todos os itens para lá e devolver o antigo, como o capítulo de empréstimos mostrou:
+Por dentro, um `Vec` é como um `String`: na pilha, ponteiro, `len` e `cap`; no heap, os itens lado a lado. O `cap` é o espaço já reservado. Enquanto há lugar, um `push` só escreve no próximo espaço livre. Quando acaba, o `Vec` pede um bloco maior, e em geral isso quer dizer copiar todos os itens para lá e devolver o antigo, como o capítulo *Referências e empréstimos* mostrou:
 
 ```figure vec-growth
 Aperte `push` e conte: quase sempre é barato, de vez em quando copia tudo.
@@ -83,7 +83,7 @@ for c in palavra.chars() {
 println!();
 ```
 
-`chars()` percorre os caracteres, cada um um `char`, que no texto ocupa de 1 a 4 bytes e que quase sempre é uma letra inteira; o capítulo de slices mostrou as exceções. `bytes()` percorre os bytes. Para juntar textos, há três ferramentas:
+`chars()` percorre os caracteres, cada um um `char`, que no texto ocupa de 1 a 4 bytes e que quase sempre é uma letra inteira; o capítulo *Slices* mostrou as exceções. `bytes()` percorre os bytes. Para juntar textos, há três ferramentas:
 
 ```rust
 let mut saudacao = String::from("bom");
@@ -141,7 +141,7 @@ fn main() {
 }
 ```
 
-A última parte existe por um motivo: **a ordem de um `HashMap` não é definida**. Percorrer o mesmo mapa duas vezes no mesmo programa dá a mesma ordem, mas outra execução pode dar outra. Para mostrar o resultado sempre igual, junte os pares num `Vec` e ordene. O `Vec<_>` deixa o compilador deduzir o tipo dos itens, `(&&str, &u32)`, e o `collect` junta o que o `iter` percorre; os dois voltam no capítulo de iteradores.
+A última parte existe por um motivo: **a ordem de um `HashMap` não é definida**. Percorrer o mesmo mapa duas vezes no mesmo programa dá a mesma ordem, mas outra execução pode dar outra. Para mostrar o resultado sempre igual, junte os pares num `Vec` e ordene. O `Vec<_>` deixa o compilador deduzir o tipo dos itens, `(&&str, &u32)`, e o `collect` junta o que o `iter` percorre; os dois voltam no capítulo *Closures e iteradores*.
 
 ## Como o HashMap acha a chave
 
@@ -151,7 +151,16 @@ A ideia é transformar a chave num lugar. Uma função, a de *hash*, mistura os 
 A conta sobre a chave diz em que lugar procurar.
 ```
 
-Duas chaves diferentes podem cair no mesmo lugar, uma **colisão**. Por isso o mapa guarda a chave junto com o valor e, ao chegar no lugar, ainda compara com `==`. Vêm daí as duas exigências sobre o tipo da chave, as traits `Hash` e `Eq`. Um `f64` não tem nenhuma das duas, porque `NaN` não é igual nem a si mesmo, e usá-lo como chave é E0277.
+Duas chaves diferentes podem cair no mesmo lugar, uma **colisão**. Por isso o mapa guarda a chave junto com o valor e, ao chegar no lugar, ainda compara com `==`. Vêm daí as duas exigências sobre o tipo da chave, as traits `Hash` e `Eq`. Um `f64` não tem nenhuma das duas, porque `NaN` não é igual nem a si mesmo. Declarar o mapa ainda passa; o erro vem na primeira chamada que precisa da chave:
+
+```rust,compile_fail,E0599
+use std::collections::HashMap;
+
+let mut precos: HashMap<f64, i32> = HashMap::new();
+precos.insert(1.5, 3);
+```
+
+O rustc diz que o `insert` existe, *but its trait bounds were not satisfied*, e lista o que faltou: `f64: Eq` e `f64: Hash`. É o E0599, o mesmo de um método que não existe, porque o `insert` só existe para quem tem as duas traits. Sem o tipo escrito na declaração, ou com `HashMap::from([(1.5, 3)])`, a mesma falta aparece como E0277, *the trait bound `{float}: Eq` is not satisfied*. O conserto é outra chave: o preço em centavos, num inteiro, serve.
 
 Com poucas chaves por lugar, achar uma custa o mesmo num mapa de dez pares e num de um milhão: O(1) em média. No pior caso, com todas no mesmo lugar, a busca vira a de uma lista, O(n). Para isso não acontecer, o mapa cresce quando enche, e as chaves se espalham de novo, porque a divisão agora é por outro número. É por isso que a ordem de um mapa não quer dizer nada.
 

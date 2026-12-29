@@ -41,9 +41,9 @@ test("Palavras entre elementos", (t, P) => {
 });
 
 test("Cada item guarda a caixa, o x e a largura dele", (t, P) => {
-  t.expect("breakLines, then painted: '<p style=\"color: blue\">a <b>b</b> <i>c</i>'", () => drawnIn(P, '<p style="color: blue">a <b>b</b> <i>c</i>'), ['text "a " 8,30 16px Times rgb(0, 0, 255)', 'text "b" 19.102,30 700 16px Times rgb(0, 0, 255)', 'text " " 28,30 16px Times rgb(0, 0, 255)', 'text "c" 32,30 italic 16px Times rgb(0, 0, 255)']);
-  t.expect("breakLines, then laid out: '<p><b>bold </b>c'", () => lineBoxesIn(P, '<p><b>bold </b>c'), ['y 16 h 18 baseline 30: "bold "@8 "c"@42.242', '  b 8,16 34.242×18']);
-  t.expect("breakLines, then laid out: '<p>a <b>b c</b> d'", () => lineBoxesIn(P, '<p>a <b>b c</b> d'), ['y 16 h 18 baseline 30: "a "@8 "b "@19.102 "c"@32 " "@39.102 "d"@43.102', '  b 19.102,16 20×18']);
+  t.expect("breakLines, depois pintado: '<p style=\"color: blue\">a <b>b</b> <i>c</i>'", () => drawnIn(P, '<p style="color: blue">a <b>b</b> <i>c</i>'), ['text "a " 8,30 16px Times rgb(0, 0, 255)', 'text "b" 19.102,30 700 16px Times rgb(0, 0, 255)', 'text " " 28,30 16px Times rgb(0, 0, 255)', 'text "c" 32,30 italic 16px Times rgb(0, 0, 255)']);
+  t.expect("breakLines, depois com o layout: '<p><b>bold </b>c'", () => lineBoxesIn(P, '<p><b>bold </b>c'), ['y 16 h 18 baseline 30: "bold "@8 "c"@42.242', '  b 8,16 34.242×18']);
+  t.expect("breakLines, depois com o layout: '<p>a <b>b c</b> d'", () => lineBoxesIn(P, '<p>a <b>b c</b> d'), ['y 16 h 18 baseline 30: "a "@8 "b "@19.102 "c"@32 " "@39.102 "d"@43.102', '  b 19.102,16 20×18']);
 });
 
 test("Uma palavra maior que a linha", (t, P) => {

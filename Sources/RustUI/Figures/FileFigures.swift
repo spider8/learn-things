@@ -110,12 +110,14 @@ private struct BufferedFigure: View {
     @State private var capacity = 16
 
     var body: some View {
-        let run = BufferedRead(capacity: capacity, lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Buffer size", "Tamanho do buffer"), selection: $capacity, options: BufferedRead.sizes.map { size in
                 (size, lang.many(size, "byte", "bytes", "byte", "bytes"))
             })
-            FigureSteps(notes: run.steps.map(\.note)) { BufferedStage(run: run, capacity: capacity, step: run.steps[$0]) }.id(capacity)
+            SameHeight(capacity, among: BufferedRead.sizes) { capacity in
+                let run = BufferedRead(capacity: capacity, lang)
+                FigureSteps(notes: run.steps.map(\.note)) { BufferedStage(run: run, capacity: capacity, step: run.steps[$0]) }
+            }
         }
     }
 }
@@ -189,7 +191,7 @@ private struct BufferedStage: View {
 
     private func arrow(_ text: String, lit: Bool) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: "arrow.down").font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .bold))
+            Image(systemName: "arrow.down").font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .bold)).accessibilityHidden(true)
             Mono(text, size: 12, color: lit ? accent : Theme.tertiary, weight: .semibold)
         }
         .foregroundStyle(lit ? accent : Theme.tertiary)
@@ -256,13 +258,15 @@ private struct SafeSaveFigure: View {
     @State private var mode = SafeSave.Mode.direct
 
     var body: some View {
-        let run = SafeSave(mode, lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("How to save", "Como gravar"), selection: $mode, options: [
                 (.direct, lang.t("Straight into the file", "Direto no arquivo")), (.swap, lang.t("Temporary, then rename", "Temporário e rename")),
                 (.synced, lang.t("With sync_all before", "Com sync_all antes")),
             ])
-            FigureSteps(notes: run.steps.map(\.note)) { SafeSaveStage(step: run.steps[$0]) }.id(mode)
+            SameHeight(mode, among: SafeSave.Mode.allCases) { mode in
+                let run = SafeSave(mode, lang)
+                FigureSteps(notes: run.steps.map(\.note)) { SafeSaveStage(step: run.steps[$0]) }
+            }
         }
     }
 }
@@ -309,9 +313,9 @@ private struct SafeSaveStage: View {
         case .maybeBroken: (lang.t("maybe empty or cut", "talvez vazia ou cortada"), "exclamationmark.triangle.fill", Theme.warn)
         }
         return HStack(spacing: 7) {
-            Image(systemName: icon).foregroundStyle(Theme.secondary).frame(width: 18 * scale.figureScale)
+            Image(systemName: icon).foregroundStyle(Theme.secondary).frame(width: 18 * scale.figureScale).accessibilityHidden(true)
             Caption(cause, size: 12, color: Theme.text).frame(width: 118 * scale.figureScale, alignment: .leading)
-            Image(systemName: mark).foregroundStyle(tint)
+            Image(systemName: mark).foregroundStyle(tint).accessibilityHidden(true)
             Caption(text, size: 12, color: tint, weight: .semibold)
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))

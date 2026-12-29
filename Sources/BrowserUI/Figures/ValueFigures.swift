@@ -114,7 +114,7 @@ private struct InheritFigure: View {
             }
             Toggle(isOn: $sketch.marginInherits) { FigureNote(lang.t("What if `margin` were inherited?", "E se `margin` se herdasse?"), color: Theme.text) }
                 .toggleStyle(.namedSwitch)
-                .controlSize(.small)
+                .figureControls()
         }
         .motionSafeAnimation(.snappy(duration: 0.35), value: sketch)
     }
@@ -258,7 +258,7 @@ private struct EmFigure: View {
             .frame(width: 330 * s, alignment: .leading)
             Toggle(lang.t("Declare it on the div only", "Declarar só no div"), isOn: $sketch.onlyFirst)
                 .toggleStyle(.namedSwitch)
-                .controlSize(.small)
+                .figureControls()
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
         }
         .motionSafeAnimation(.snappy(duration: 0.3), value: sketch)
@@ -311,7 +311,7 @@ struct LabeledSlider: View {
                     .fixedSize()
             }
             Slider(value: $position, in: range)
-                .controlSize(.small)
+                .figureControls()
                 .accessibilityLabel(name)
                 .accessibilityValue(value)
         }
@@ -354,13 +354,13 @@ private struct SixtyFourthsFigure: View {
     private var cutting: String {
         let kept = SixtyFourths.cut(value), whole = Int(kept), rest = Int((kept - Double(whole)) * 64)
         let mark = rest == 0 ? "\(whole)" : "\(whole) + \(rest)/64"
-        return lang.t("`\(shortNumber(value, lang, digits: 3))px` falls to \(mark), which is `\(shortNumber(kept, lang, digits: 6))px`.",
-                      "`\(shortNumber(value, lang, digits: 3))px` cai em \(mark), que é `\(shortNumber(kept, lang, digits: 6))px`.")
+        return lang.t("`\(shortNumber(value, lang, digits: 4))px` falls to \(mark), which is `\(shortNumber(kept, lang, digits: 6))px`.",
+                      "`\(shortNumber(value, lang, digits: 4))px` cai em \(mark), que é `\(shortNumber(kept, lang, digits: 6))px`.")
     }
 
     private var fitting: String {
         let kept = SixtyFourths.cut(word), over = Int((kept - 120) * 64)
-        let start = lang.t("The word takes the line to `\(shortNumber(word, lang, digits: 3))px`, kept as `\(shortNumber(kept, lang, digits: 6))px`", "A palavra leva a linha a `\(shortNumber(word, lang, digits: 3))px`, guardado como `\(shortNumber(kept, lang, digits: 6))px`")
+        let start = lang.t("The word takes the line to `\(shortNumber(word, lang, digits: 4))px`, kept as `\(shortNumber(kept, lang, digits: 6))px`", "A palavra leva a linha a `\(shortNumber(word, lang, digits: 4))px`, guardado como `\(shortNumber(kept, lang, digits: 6))px`")
         return over == 0 ? start + lang.t(". It **fits** in the 120px line.", ". **Cabe** na linha de 120px.")
             : start + lang.t(": \(over) × 1/64 over. It **does not fit** in the 120px line, and it wraps.", ": passa \(over) × 1/64. **Não cabe** na linha de 120px e desce.")
     }
@@ -379,7 +379,8 @@ private struct Ruler: View {
     var body: some View {
         let s = scale.figureScale
         GeometryReader { proxy in
-            let inset = 14 * s
+            // Metade do maior rótulo, para ele ficar em cima da bolinha também nas pontas.
+            let inset = 36 * s
             let width = proxy.size.width - inset * 2
             let unit = width / CGFloat(ticks)
             let at = { (v: Double) in inset + CGFloat((v - start) * Double(whole)) * unit }
@@ -405,11 +406,11 @@ private struct Ruler: View {
                     .motionSafeAnimation(.snappy(duration: 0.18), value: kept)
                 Circle().fill(Theme.text).frame(width: 14 * s, height: 14 * s).offset(x: at(value) - 7 * s, y: base - 38 * s)
                 Rectangle().fill(Theme.text).frame(width: 1.5, height: 26 * s).offset(x: at(value) - 0.75, y: base - 26 * s)
-                label(shortNumber(value, lang, digits: 3), weight: .bold, tint: Theme.text)
-                    .position(x: min(max(at(value), 34 * s), proxy.size.width - 34 * s), y: base - 54 * s)
+                label(shortNumber(value, lang, digits: 4), weight: .bold, tint: Theme.text)
+                    .position(x: at(value), y: base - 54 * s)
                 ForEach(labels, id: \.self) { i in
                     label(name(i), weight: .regular, tint: Theme.secondary)
-                        .position(x: min(max(inset + CGFloat(i) * unit, 16 * s), proxy.size.width - 16 * s), y: base + 32 * s)
+                        .position(x: inset + CGFloat(i) * unit, y: base + 32 * s)
                 }
             }
             .contentShape(Rectangle())
@@ -423,8 +424,8 @@ private struct Ruler: View {
         .frame(maxWidth: 620 * s)
         .accessibilityElement()
         .accessibilityLabel(lang.t("Ruler in 1/64 of a pixel", "Régua em 1/64 de pixel"))
-        .accessibilityValue(lang.t("\(shortNumber(value, lang, digits: 3)), kept as \(shortNumber(SixtyFourths.cut(value), lang, digits: 6))",
-                                   "\(shortNumber(value, lang, digits: 3)), guardado como \(shortNumber(SixtyFourths.cut(value), lang, digits: 6))"))
+        .accessibilityValue(lang.t("\(shortNumber(value, lang, digits: 4)), kept as \(shortNumber(SixtyFourths.cut(value), lang, digits: 6))",
+                                   "\(shortNumber(value, lang, digits: 4)), guardado como \(shortNumber(SixtyFourths.cut(value), lang, digits: 6))"))
         .accessibilityAdjustableAction { direction in
             let end = start + Double(ticks) / Double(whole)
             value = min(max(((value + (direction == .increment ? 0.005 : -0.005)) * 1000).rounded() / 1000, start), end)

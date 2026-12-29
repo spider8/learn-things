@@ -156,7 +156,7 @@ struct CascadeWinnerFigure: View {
                 .frame(maxWidth: 420 * s)
             }
             Button(lang.t("Start over", "Recomeçar"), systemImage: "arrow.uturn.backward") { sketch = CascadeSketch() }
-                .controlSize(.small)
+                .figureControls()
                 .disabled(sketch == CascadeSketch())
         }
         .motionSafeAnimation(.snappy(duration: 0.38), value: sketch)
@@ -190,7 +190,7 @@ struct CascadeWinnerFigure: View {
                 Spacer(minLength: 0)
                 if origin == .author {
                     Button(lang.t("Swap the first two", "Trocar as duas primeiras"), systemImage: "arrow.up.arrow.down") { sketch.swapped.toggle() }
-                        .controlSize(.small)
+                        .figureControls()
                         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
                         .fixedSize()
                 }

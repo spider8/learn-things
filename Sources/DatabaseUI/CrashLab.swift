@@ -96,7 +96,7 @@ final class CrashLab {
         defer { busy = false }
         summary = nil
         check = nil
-        recording = await pocket.engine.crashRecord(scenario, mode: mode) ?? .empty
+        recording = await pocket.engine.crashRecord(scenario, mode: mode, language: pocket.language) ?? .empty
         let fallback = recording.commits.first.map { max($0.after - 1, 0) } ?? 0
         let clamped = min(max(launchPoint ?? fallback, 0), recording.ops.count)
         if point != clamped {
@@ -113,7 +113,7 @@ final class CrashLab {
         var result = await pocket.engine.crashCut(point, lose: cache.lose, torn: cache.torn, language: pocket.language)
         if result == nil, !recording.ops.isEmpty {
             // Os Desafios rodam os mesmos roteiros e apagam a gravação no caminho: grava de novo.
-            _ = await pocket.engine.crashRecord(scenario, mode: mode)
+            _ = await pocket.engine.crashRecord(scenario, mode: mode, language: pocket.language)
             result = await pocket.engine.crashCut(point, lose: cache.lose, torn: cache.torn, language: pocket.language)
         }
         guard mine == ticket else { return }
@@ -131,7 +131,7 @@ final class CrashLab {
         }
         var result = await pocket.engine.crashAll(language: pocket.language) { self.partial = $0 }
         if result == nil {
-            _ = await pocket.engine.crashRecord(scenario, mode: mode)
+            _ = await pocket.engine.crashRecord(scenario, mode: mode, language: pocket.language)
             result = await pocket.engine.crashAll(language: pocket.language) { self.partial = $0 }
         }
         summary = result

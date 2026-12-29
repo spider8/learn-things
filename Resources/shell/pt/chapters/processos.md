@@ -116,6 +116,8 @@ Um **sinal** é um aviso que o sistema entrega a um processo. Ele não leva text
 | `TERM` | 15 | `kill`, sem opção | morre |
 | `TSTP` | 18 | Ctrl-Z | para, e pode continuar |
 
+Os números são os do macOS. Os cinco primeiros são os mesmos no Linux, mas lá o `TSTP` é o 20, e o 18 é o `CONT`, que faz o processo voltar a andar. Num script, escreva o nome do sinal, que vale nos dois: `kill -s TERM`.
+
 O comando `kill` tem um nome ruim: o que ele faz é mandar um sinal, e o padrão é o TERM. Um processo morto por um sinal não chegou a escolher um código, e o bash põe em `$?` o valor de 128 mais o número. `kill -l` faz a conta ao contrário:
 
 ```bash,erro:Killed: 9
@@ -150,7 +152,7 @@ kill -s INT $$
 echo "esta linha não roda"
 ```
 
-Na maioria das vezes não é preciso. Para apagar temporários, basta o `trap … EXIT`, que roda na saída qualquer que seja o motivo e não atrapalha o Ctrl-C. O capítulo de scripts robustos parte dele, e mostra também quando o `trap` roda se há um comando demorado na frente.
+Na maioria das vezes não é preciso. Para apagar temporários, basta o `trap … EXIT`, que roda no fim normal, num `exit`, num Ctrl-C ou num TERM, e não atrapalha o Ctrl-C. Só o KILL escapa dele, porque não deixa o bash fazer mais nada. O capítulo de scripts robustos parte dele, e mostra também quando o `trap` roda se há um comando demorado na frente.
 
 O Ctrl-C também tem um alcance próprio. O Terminal manda o INT para todos os processos que estão na frente, o script e o comando que ele estiver rodando, enquanto um `kill 1234` vai só para o 1234. E um filho posto em segundo plano por um script nasce ignorando o INT: depois do Ctrl-C, ele continua. Se ele não pode sobrar, o `trap` de EXIT é o lugar do `kill` dele.
 

@@ -158,6 +158,8 @@ private struct LostUpdateFigure: View {
                             .font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(index < worker.done ? Theme.pass : worker.waiting ? Theme.warn : tint(who))
                             .opacity(index <= worker.done ? 1 : 0)
+                            .accessibilityLabel(index < worker.done ? lang.t("done", "feito") : worker.waiting ? lang.t("waiting", "esperando") : lang.t("next", "agora"))
+                            .accessibilityHidden(index > worker.done)
                             .frame(width: 12 * s)
                         Caption(name(move), size: 11.5, color: index == worker.done ? Theme.text : Theme.secondary, weight: index == worker.done ? .semibold : .regular)
                     }
@@ -187,6 +189,8 @@ private struct LostUpdateFigure: View {
             }
             .foregroundStyle(count.holder.map(tint) ?? Theme.secondary)
             .opacity(count.locked ? 1 : 0)
+            .accessibilityElement(children: .ignore)
+            .accessibilityHidden(!count.locked)
             .accessibilityLabel(count.holder.map { lang.t("The lock is with \($0.rawValue)", "A trava está com \($0.rawValue)") } ?? lang.t("The lock is free", "A trava está livre"))
         }
         .frame(width: 52 * s)
@@ -397,7 +401,7 @@ private struct ChannelStage: View {
                 .frame(height: 24 * s)
                 HStack(spacing: 5) {
                     if let end {
-                        Image(systemName: end == .closed ? "checkmark" : "hourglass").font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
+                        Image(systemName: end == .closed ? "checkmark" : "hourglass").font(Theme.scaled(11, scale: scale, maxFactor: 1.4)).accessibilityHidden(true)
                         Caption(end == .closed ? lang.t("iter ended", "o iter acabou") : lang.t("waiting", "esperando"), size: 12, color: end == .closed ? Theme.pass : Theme.warn, weight: .semibold)
                     }
                 }
@@ -507,6 +511,8 @@ private struct DeadlockStage: View {
                         Image(systemName: wants ? "hourglass" : "checkmark").font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(wants ? Theme.warn : Theme.pass)
                             .opacity(has || wants || step.done.contains(id) ? 1 : 0)
+                            .accessibilityLabel(wants ? lang.t("waiting", "esperando") : lang.t("done", "feito"))
+                            .accessibilityHidden(!(has || wants || step.done.contains(id)))
                     }
                 }
             }

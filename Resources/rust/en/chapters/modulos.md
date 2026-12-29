@@ -92,7 +92,7 @@ fn main() {
 Pick where you look from: what you can see, and the path to it.
 ```
 
-`&'static str` is the type of a text in quotes; the lifetimes chapter explains the `'static`.
+`&'static str` is the type of a text in quotes; the chapter *Lifetimes* explains the `'static`.
 
 ## use
 

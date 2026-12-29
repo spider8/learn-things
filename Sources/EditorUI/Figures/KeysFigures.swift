@@ -10,15 +10,17 @@ import SwiftUI
 struct EditorLoopFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    /// Conta os passos sem parar: o resto por três é a fase, e cada volta gasta uma tecla.
+    /// O resto por três é a fase, e cada volta gasta uma tecla.
     @State private var step = 0
 
     private static let turns: [EditExample] = [.l, .x]
 
     var body: some View {
+        // Depois da última mudança falta pintá-la: é o passo em que a letra apagada some da tela.
+        let closing = step == Self.turns.count * 3
         let phase = step % 3
-        let turn = Self.turns[step / 3 % Self.turns.count]
-        let changed = phase == 2
+        let turn = Self.turns[min(step / 3, Self.turns.count - 1)]
+        let changed = phase == 2 || closing
         let stale = lang.t("The state changed, and the screen still shows the old one.", "O estado mudou, e a tela ainda mostra o antigo.")
         let phases = [
             ("display", lang.t("Paint", "Pintar"), lang.t("the screen, from the state", "a tela, a partir do estado")),
@@ -50,7 +52,7 @@ struct EditorLoopFigure: View {
                 .accessibilityHidden(true)
             HStack(alignment: .top, spacing: 12) {
                 panel(lang.t("Screen", "Tela")) {
-                    EditorSnippet(lines: turn.before, cursor: turn.cursor)
+                    EditorSnippet(lines: closing ? turn.after : turn.before, cursor: closing ? turn.landing : turn.cursor)
                 }
                 panel(lang.t("Key", "Tecla")) {
                     if phase == 0 { FigureNote(lang.t("none yet", "nenhuma ainda")).padding(.vertical, 6) } else { Keycap(key: turn.keys, tint: FigureInk.verb, size: 15) }
@@ -63,9 +65,11 @@ struct EditorLoopFigure: View {
                 }
             }
             HStack(spacing: 10) {
-                Button { step += 1 } label: { Label(lang.t("Next step", "Próximo passo"), systemImage: "arrow.right") }
-                    .controlSize(.small)
-                FigureNote(changed ? stale : "", reserving: [stale])
+                Button { step = closing ? 0 : step + 1 } label: {
+                    closing ? Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise") : Label(lang.t("Next step", "Próximo passo"), systemImage: "arrow.right")
+                }
+                .controlSize(.small)
+                FigureNote(phase == 2 ? stale : "", reserving: [stale])
             }
         }
         .motionSafeAnimation(.easeOut(duration: 0.2), value: step)

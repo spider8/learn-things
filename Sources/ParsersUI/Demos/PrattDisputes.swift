@@ -20,6 +20,8 @@ struct PrattDisputes: View {
             ForEach(cards, id: \.1) { title, source in
                 Dispute(title: title, source: source, grouping: app.engine.pratt(source, operators: .standard).parenthesized ?? source) {
                     app.prattExpression = source
+                    // O cartão promete o resultado da tabela padrão, e não o da que ficou no laboratório.
+                    app.prattOperators = .standard
                     nav?.anchor = "demo-pratt"
                 }
             }

@@ -70,3 +70,13 @@ func prattReportsWhereTheErrorIs(_ language: AppLanguage) throws {
     #expect(layout.edges.count == 4)
     #expect(abs(layout.size.height - 128) < 0.001)
 }
+
+@MainActor
+@Test(arguments: AppLanguage.allCases)
+func anOverflowIsNotAnInfiniteResult(_ language: AppLanguage) throws {
+    let engine = try GuideEngine(language: language)
+    let runs = ["2 ^ 3 ^ 4 ^ 5", "1 / 0", "1 / (2 - 2) - 1", "8 / 4"].map { engine.pratt($0) }
+    let big = language.t("too big to show", "grande demais para mostrar"), zero = language.t("division by zero", "divisão por zero")
+    #expect(runs.map(\.valueNote) == [big, zero, zero, nil])
+    #expect(runs.map(\.value) == [nil, nil, nil, "2"])
+}

@@ -1,6 +1,6 @@
 ## O que o curso construiu
 
-Doze peças levam uma página do texto aos pixels e de volta: o tokenizador e o construtor da árvore leem a marcação, o parser de CSS, os seletores e a cascata dão estilo a cada elemento, as caixas, os blocos, as linhas e o layout em linha dão um lugar a tudo, a pintura monta uma lista para desenhar, o teste de clique transforma um clique num elemento, e o leitor de endereços e o histórico levam à próxima página. Os estilos, o layout e os cliques foram conferidos com o WebKit, a marcação com os testes do html5lib e os endereços com os testes de URL da plataforma web.
+Ainda faltam três peças para escrever: a pintura, o teste de clique e a navegação. Vale ver antes onde elas se encaixam, porque com elas o motor fica completo. As doze peças levam uma página do texto aos pixels e de volta: o tokenizador e o construtor da árvore leem a marcação, o parser de CSS, os seletores e a cascata dão estilo a cada elemento, as caixas, os blocos, as linhas e o layout em linha dão um lugar a tudo, a pintura monta uma lista para desenhar, o teste de clique transforma um clique num elemento, e o leitor de endereços e o histórico levam à próxima página. Os estilos, o layout e os cliques foram conferidos com o WebKit, a marcação com os testes do html5lib e os endereços com os testes de URL da plataforma web.
 
 Um navegador de verdade tem as mesmas etapas, e cada coisa que falta entra em uma delas. Esta leitura percorre o caminho de novo e mostra o que um navegador acrescenta em cada uma.
 

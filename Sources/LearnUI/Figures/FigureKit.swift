@@ -7,6 +7,8 @@ import SwiftUI
 extension EnvironmentValues {
     /// A cor do curso, para o destaque principal de uma figura.
     @Entry package var figureAccent: Color = TokenPalette.identifier
+    /// A cor da linha da vez no código de uma figura, para o curso cuja cor se confunde com a do erro.
+    @Entry package var figureLine: Color?
 }
 
 extension EnvironmentValues {
@@ -29,6 +31,19 @@ private struct FigureDescription: ViewModifier {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(MarkdownText.plain(markdown))
             .accessibilityHidden(markdown == note)
+    }
+}
+
+extension View {
+    /// Os controles de uma figura, no tamanho que acompanha o texto em volta: os do sistema só têm degraus.
+    package func figureControls() -> some View { modifier(FigureControls()) }
+}
+
+private struct FigureControls: ViewModifier {
+    @Environment(\.textScale) private var scale
+
+    func body(content: Content) -> some View {
+        content.controlSize(scale < 1.2 ? .small : scale < 1.45 ? .regular : .large)
     }
 }
 
@@ -279,6 +294,7 @@ private struct TileLayout: Layout {
 
 /// A escolha de um momento ou exemplo da figura: segmentada, ou num menu quando não cabe.
 package struct FigurePicker<Value: Hashable>: View {
+    @Environment(\.figureChoice) private var photographed
     let label: String
     @Binding var selection: Value
     let options: [(Value, String)]
@@ -294,7 +310,10 @@ package struct FigurePicker<Value: Hashable>: View {
             picker.pickerStyle(.segmented).fixedSize()
             picker.pickerStyle(.menu).fixedSize()
         }
-        .controlSize(.small)
+        .figureControls()
+        .onAppear {
+            if let photographed, options.indices.contains(photographed) { selection = options[photographed].0 }
+        }
     }
 
     private var picker: some View {

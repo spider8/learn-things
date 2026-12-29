@@ -151,7 +151,7 @@ struct ContentView: View {
             if let chapter = app.currentChapter { ChapterView(chapter: chapter, language: app.language).id(chapter.id + app.language.rawValue) }
         case .exercise:
             if let exercise = app.currentExercise {
-                ExerciseView(session: app.session(exercise), showInspector: $showInspector).id(exercise.id + app.language.rawValue)
+                ExerciseView(session: app.session(exercise), showInspector: $showInspector).dropsSearchMarks(app.session(exercise)).id(exercise.id + app.language.rawValue)
             }
         }
     }
@@ -164,7 +164,7 @@ struct ContentView: View {
             if let chapter = app.currentChapter { ChapterInspector(chapter: chapter).id(chapter.id + app.language.rawValue) }
         case .exercise:
             if let exercise = app.currentExercise {
-                ExerciseInspector(session: app.session(exercise)).id(exercise.id + app.language.rawValue)
+                ExerciseInspector(session: app.session(exercise)).dropsSearchMarks(app.session(exercise)).id(exercise.id + app.language.rawValue)
             }
         }
     }

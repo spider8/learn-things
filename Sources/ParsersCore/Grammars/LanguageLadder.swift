@@ -48,7 +48,7 @@ public enum LanguageLadder {
         }
     }
 
-    /// Quantos estados o autômato finito tem para contar.
+    /// Até quanto o autômato finito conta: um estado para cada número, mais o zero.
     public static let counters = 3
 
     public struct Step: Sendable, Hashable {
@@ -107,7 +107,7 @@ public enum LanguageLadder {
 
     private static func counting(_ sample: Sample, _ text: [Character]) -> [Step] {
         let open: Character = sample == .nested ? "(" : "a"
-        var steps = [Step(head: 0, message: Localized("The only memory is which state is lit. With \(counters) counting states, it can tell 0, 1, 2 and \(counters) apart.", "A única memória é qual estado está aceso. Com \(counters) estados de contagem, distingue 0, 1, 2 e \(counters)."))]
+        var steps = [Step(head: 0, message: Localized("The only memory is which state is lit. With \(counters + 1) states, it can tell 0, 1, 2 and \(counters) apart.", "A única memória é qual estado está aceso. Com \(counters + 1) estados, distingue 0, 1, 2 e \(counters)."))]
         var count = 0
         for (i, char) in text.enumerated() {
             let reading = sample == .copied ? i < text.count / 2 : char == open
@@ -138,8 +138,8 @@ public enum LanguageLadder {
         }
         steps[steps.count - 1].ending = .accepted
         steps[steps.count - 1].message = Localized(
-            "It worked, but only because the depth fits in \(counters) states. Raise n to 4: any fixed number of states has a text that overflows it.",
-            "Deu certo, mas só porque a conta cabe em \(counters) estados. Suba n para 4: todo número fixo de estados tem um texto que o estoura.")
+            "It worked, but only because the count doesn’t go past \(counters). With n = 4 it would run out of states: any fixed number of states has a text that overflows it.",
+            "Deu certo, mas só porque a conta não passa de \(counters). Com n = 4 faltaria estado: todo número fixo de estados tem um texto que o estoura.")
         return steps
     }
 

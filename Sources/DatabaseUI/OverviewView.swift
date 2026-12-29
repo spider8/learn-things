@@ -38,18 +38,21 @@ struct OverviewView: View {
     }
 
     private var continueCard: some View {
-        ResumeCards(app) {
+        let all = app.allCheckpoints.count, mine = app.ownership(of: app.allCheckpoints).mine
+        return ResumeCards(app) {
             ShortcutCard(
                 course: .database,
                 symbol: "checkmark.seal.fill",
-                title: app.t("The database is yours", "O banco é seu"),
-                text: app.t(
-                    "All \(app.allCheckpoints.count) pieces passed every test. Run the Challenges with your pieces: the last one cuts the power at every point.",
-                    "As \(app.allCheckpoints.count) peças passaram em todos os testes. Rode os Desafios com as suas peças: o último corta a energia em todo ponto."
-                ),
+                title: mine == all ? app.t("The database is yours", "O banco é seu") : app.t("All \(all) pieces are done", "As \(all) peças estão prontas"),
+                text: mine == all
+                    ? app.t("All \(all) pieces passed every test. Run the Challenges with your pieces: the last one cuts the power at every point.",
+                            "As \(all) peças passaram em todos os testes. Rode os Desafios com as suas peças: o último corta a energia em todo ponto.")
+                    // O código é de cada idioma: o laboratório daqui só roda as peças escritas neste.
+                    : app.t("You wrote \(mine) of them in English. The others are saved in Portuguese, and in this language the labs run the reference in their place.",
+                            "Em português você escreveu \(mine). As outras estão guardadas em inglês, e neste idioma os laboratórios rodam a referência no lugar delas."),
                 prominent: true
             ) {
-                app.lab.myPieces = true
+                app.lab.myPieces = mine > 0
                 app.route = .challenges
             }
         }

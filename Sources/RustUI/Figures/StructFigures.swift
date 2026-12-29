@@ -35,10 +35,12 @@ private struct StructBytesFigure: View {
                 (true, lang.t("as Rust does it", "como o Rust faz")), (false, lang.t("without the padding", "sem o enchimento")),
             ])
             WordGrid(size: (padded ? UserBytes.size : UserBytes.fields) * 2, blocks: blocks, rows: 8, height: 30).moves(padded)
-            FlowLayout(spacing: 12) {
-                ColorKey(lang.t("first user", "primeiro usuário"), RustInk.data)
-                ColorKey(lang.t("second user", "segundo usuário"), RustInk.second)
-                ColorKey(lang.t("padding", "enchimento"), nil)
+            SameHeight(padded, among: [true, false]) { padded in
+                FlowLayout(spacing: 12) {
+                    ColorKey(lang.t("first user", "primeiro usuário"), RustInk.data)
+                    ColorKey(lang.t("second user", "segundo usuário"), RustInk.second)
+                    if padded { ColorKey(lang.t("padding", "enchimento"), nil) } else { ColorKey(lang.t("out of alignment", "fora do alinhamento"), Theme.fail) }
+                }
             }
             FigureNote(padded ? notes[0] : notes[1], reserving: notes, lines: .center).frame(maxWidth: 560)
         }
@@ -70,7 +72,7 @@ private struct StructBytesFigure: View {
             ByteBlock(lang.t("each number split in two", "cada número partido em dois"), at: 32, count: 16, tint: Theme.fail, id: "1-name"),
             ByteBlock(name, at: 48, count: 5, tint: Theme.fail, id: "1-name-b"),
             ByteBlock(lang.t("logins", "acessos"), at: 53, count: 3, tint: RustInk.second, id: "1-visits"),
-            ByteBlock("", at: 56, count: 1, tint: RustInk.second, id: "1-visits-b"),
+            ByteBlock(lang.t("…ins", "…sos"), at: 56, count: 1, tint: RustInk.second, id: "1-visits-b"),
             ByteBlock(lang.t("active", "ativo"), at: 57, count: 1, tint: RustInk.second, id: "1-active"),
         ]
     }

@@ -6,7 +6,7 @@
   "summary": "The script sets two `trap`s and sends a TERM to itself. Without running it, say what it prints and which status it ends with.",
   "hints": [
     "The TERM `trap` replaces the default reaction, which was to die. What do its commands say to do?",
-    "The EXIT one runs once, on the way out, whatever the reason."
+    "The EXIT one runs once, on the way out, for any reason but KILL."
   ],
   "prediction": {
     "options": [

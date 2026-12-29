@@ -1,6 +1,7 @@
 import AppKit
 import BrowserCore
 import LearnCore
+import PieceCore
 import Testing
 import WebKit
 
@@ -10,12 +11,12 @@ import WebKit
     // Um motor só daqui: a fila do compartilhado fica ocupada com os testes das peças.
     private let engine = BrowserEngine(sources: sources)
 
-    private func open(width: CGFloat) async throws -> WKWebView {
+    private func open(width: CGFloat, mine: [MinePiece] = [], verdict: String = "Igual ao WebKit") async throws -> WKWebView {
         let site = try BrowserSources.site(from: resources, language: .pt)
-        let page = try await engine.page(mine: [], site: site, address: nil, title: "Bolso", language: .pt).get()
+        let page = try await engine.page(mine: mine, site: site, address: nil, title: "Bolso", language: .pt).get()
         let view = WKWebView(frame: NSRect(x: 0, y: 0, width: width, height: 400))
         view.loadHTMLString(page.html, baseURL: nil)
-        try await expect(view, "document.getElementById('verdict')?.textContent", "Igual ao WebKit")
+        try await expect(view, "document.getElementById('verdict')?.textContent", verdict)
         return view
     }
 
@@ -72,6 +73,35 @@ import WebKit
             try await run(view, "__page.open('\(typed)')")
             try await expectPage(view, page)
         }
+    }
+
+    /// Com as doze soluções a página sai igual: o prazo nos laços não muda o que as peças fazem.
+    @Test func theWholeEngineRunsWithTimedLoops() async throws {
+        let mine = allCheckpoints(.pt).map { MinePiece(file: SourceFile(name: $0.id, code: $0.solution), names: $0.pieces, title: $0.title) }
+        let view = try await open(width: 900, mine: mine)
+        try await run(view, "__page.open('torture.html')")
+        try await expectPage(view, "torture.html")
+    }
+
+    /// Um laço sem fim travava a página, e nem a Referência voltava.
+    @Test func anEndlessLoopStopsAndNamesThePiece() async throws {
+        let stuck = MinePiece(file: SourceFile(name: "blocks", code: "function layoutBlock() { while (true) {} }"), names: ["layoutBlock"], title: "Blocos")
+        let view = try await open(width: 900, mine: [stuck], verdict: "Não desenhou")
+        try await expect(view, "document.getElementById('crash').textContent.startsWith('A peça Blocos ficou mais de 3 segundos num laço')", "true")
+    }
+
+    /// Só o teste de clique não termina: a página desenhada fica, e o laço é cortado também na comparação.
+    @Test func anEndlessHitTestLeavesThePageUp() async throws {
+        let stuck = MinePiece(file: SourceFile(name: "hitTest", code: "function hitTest() { for (;;) {} }"), names: ["hitTest"], title: "Teste de clique")
+        let view = try await open(width: 900, mine: [stuck], verdict: "Uma peça parou")
+        try await expect(view, "document.getElementById('canvas').height > 200", "true")
+    }
+
+    /// O clique numa árvore do painel escolhe o elemento e o traz para a vista.
+    @Test func choosingFromTheTreeMarksTheElement() async throws {
+        let view = try await open(width: 900)
+        try await run(view, "const all = [...document.getElementById('frame').contentDocument.querySelectorAll('body p')]; var path = []; for (let n = all[all.length - 1]; n.parentElement; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n)); __page.choose(path.join('.'))")
+        try await expect(view, "!document.getElementById('mine-mark').hidden && window.scrollY > 0", "true")
     }
 
     @Test func aNarrowWindowShowsOneSideAtATime() async throws {

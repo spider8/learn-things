@@ -132,7 +132,7 @@ private struct ScriptPanel: View {
         let r = crash.recording
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                LabelText(lang.t("The script, operation by operation", "O roteiro, operação por operação"))
+                LabelText(lang.t("The script, operation by operation", "O roteiro, operação por operação"), lines: 2)
                 Spacer(minLength: 8)
                 Text(lang.many(r.ops.count, "disk operation", "disk operations", "operação de disco", "operações de disco"))
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
@@ -298,7 +298,7 @@ private struct CutBar: View {
                 Text(cutText(total))
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Theme.text)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .buttonStyle(.borderless)

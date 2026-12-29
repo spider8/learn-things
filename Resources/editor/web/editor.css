@@ -106,7 +106,9 @@ body {
   overflow: hidden;
 }
 #mode { font-weight: 600; min-width: 7ch; }
-#line { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+#line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#status.long { flex-wrap: wrap; row-gap: 0; justify-content: space-between; }
+#status.long #line { flex: 1 0 100%; order: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
 #line.error { color: var(--error); }
 #where { color: var(--dim); }
 #hint {

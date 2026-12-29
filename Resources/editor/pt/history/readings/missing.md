@@ -1,6 +1,6 @@
 ## O que você tem
 
-Depois de dezesseis peças, o editor guarda o texto numa piece table com um índice das linhas, lê teclas, anda como o Vim, roda operadores com movimentos e objetos de texto, desfaz e repete. A maior parte do que as pessoas fazem no Vim o dia todo está aí. Este capítulo passa pelo que não está, e para cada coisa, o que ela pediria em cima das peças que você escreveu.
+Com as quatorze peças até aqui, o editor guarda o texto numa piece table com um índice das linhas, lê teclas, anda como o Vim e roda operadores com movimentos e objetos de texto. Faltam as duas últimas, Desfazer e Repetir, que vêm logo depois deste capítulo. Com as dezesseis, a maior parte do que as pessoas fazem no Vim o dia todo está aí. Este capítulo passa pelo que o curso deixa de fora, e para cada coisa, o que ela pediria em cima das peças que você escreve.
 
 ## Modo Visual
 
@@ -34,6 +34,8 @@ O jeito direto abre o arquivo para escrita, o que o corta para zero, e escreve o
 Dois jeitos de gravar, e o que sobra no disco se a luz cai. Arraste a queda pela linha do tempo.
 ```
 
+Depois do `write` também não dá para ter certeza: ele volta com o texto ainda na memória do sistema, que o leva ao disco quando achar melhor.
+
 O jeito seguro usa três chamadas. O `write` põe o texto num arquivo ao lado, na mesma pasta. O `fsync` só volta depois de mandar o conteúdo para o disco. O `rename` dá a ele o nome do original, e essa troca é uma coisa só: quem abre o arquivo encontra o velho inteiro ou o novo inteiro. A ordem importa. Sem o `fsync`, o sistema pode gravar o nome antes do conteúdo, e o nome apontaria para um arquivo que não chegou. No macOS, o próprio manual avisa que o disco ainda pode segurar os dados depois do `fsync`, e que a garantia completa é o `F_FULLFSYNC`.
 
 O Kilo escreve por cima, mas ajusta o tamanho do arquivo e manda tudo num `write` só, o que encurta o instante ruim sem acabar com ele. O Vim guarda uma cópia do original antes de escrever (`writebackup`) e a apaga quando dá certo. Ele também anota as mudanças ainda não gravadas num arquivo de recuperação, o `.swp`, que o `vim -r` lê depois de uma queda. É a mesma ideia do diário do curso de banco de dados: escrever num segundo lugar antes de mexer no primeiro.
@@ -48,4 +50,4 @@ Para centenas de megabytes, a lista de pedaços e o índice das linhas virariam 
 
 Cada item acima é um projeto que as peças do curso aguentam, e os casos do Vim o tornam testável: rode os comandos novos no `vim -es` sobre textos de exemplo, grave os resultados, e compare. Foi assim que cada peça deste curso foi conferida.
 
-O melhor próximo passo é usar o editor que você construiu. Exporte do Editor de bolso como uma página só, abra no Safari, e escreva alguma coisa nele.
+Antes disso, faltam as duas peças que fecham o editor. Depois delas, o melhor passo é usar o que você construiu: exporte do Editor de bolso como uma página só, abra no Safari, e escreva alguma coisa nele.

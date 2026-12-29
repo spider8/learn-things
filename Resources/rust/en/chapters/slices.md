@@ -121,7 +121,7 @@ let piece = &word[0..4];   // the é takes bytes 3 and 4
 println!("{piece}");
 ```
 
-The message says exactly that: *end byte index 4 is not a char boundary*. With text that comes from outside, like what the user types, do not cut at fixed positions. Find the boundaries with methods that understand letters, such as `split_whitespace`, `find` or `chars`, which show up in the collections chapter.
+The message says exactly that: *end byte index 4 is not a char boundary*. With text that comes from outside, like what the user types, do not cut at fixed positions. Find the boundaries with methods that understand letters, such as `split_whitespace`, `find` or `chars`, which show up in the chapter *Vec, String and HashMap*.
 
 For the same reason, there is no `text[0]` to get the first letter. A byte position does not tell you where a letter starts, and the compiler rejects the index:
 
@@ -131,7 +131,7 @@ let first = name[0];
 println!("{first}");
 ```
 
-E0277 says that *the type `str` cannot be indexed by `{integer}`*. For the first letter, use `name.chars().next()`, which will make sense in the enums chapter.
+E0277 says that *the type `str` cannot be indexed by `{integer}`*. For the first letter, use `name.chars().next()`, which will make sense in the chapter *Enums and match*.
 
 "Letter" is a manner of speaking here. There are three levels: the byte, which is what ranges count; the `char`, which is what `chars` goes through; and the drawing a person sees on the screen, called a *grapheme*, which can join several `char`s:
 

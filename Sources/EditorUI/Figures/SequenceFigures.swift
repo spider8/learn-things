@@ -139,9 +139,11 @@ private struct OneCharacterCountsFigure: View {
                         sample = i
                         column = min(1, CharacterCounts(Self.samples[i]).units.count - 1)
                     } label: {
-                        Text(Self.samples[i])
-                            .font(.system(size: 19 * scale.figureScale))
-                            .frame(width: 38 * scale.figureScale, height: 34 * scale.figureScale)
+                        // Os dois ç têm o mesmo desenho: o segundo mostra os dois code points dele.
+                        Text(i == 1 ? "c + ¸" : Self.samples[i])
+                            .font(.system(size: (i == 1 ? 15 : 19) * scale.figureScale))
+                            .fixedSize()
+                            .frame(width: (i == 1 ? 50 : 38) * scale.figureScale, height: 34 * scale.figureScale)
                             .background(i == sample ? FigureInk.verb.opacity(0.22) : Theme.fill, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous).strokeBorder(i == sample ? FigureInk.verb : Theme.hairline))
                     }

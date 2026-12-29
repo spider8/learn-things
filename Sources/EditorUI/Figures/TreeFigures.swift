@@ -132,7 +132,7 @@ private struct PieceTreeFigure: View {
             case .inside:
                 let own = node.breaks[looking - left - 1], start = tree.start(visit.piece)
                 return lang.t("The newline is inside **\(name)**, in cell \(own). Line \(line) starts right after it, at position \(start) + \(own) + 1 = **\(start + own + 1)**.",
-                              "A quebra está dentro de **\(name)**, na casa \(own). A linha \(line) começa logo depois dela, na posição \(start) + \(own) + 1 = **\(start + own + 1)**.")
+                              "A quebra está dentro de **\(name)**, na célula \(own). A linha \(line) começa logo depois dela, na posição \(start) + \(own) + 1 = **\(start + own + 1)**.")
             }
         }
         let left = tree.leftOf(visit.piece).letters
@@ -145,7 +145,7 @@ private struct PieceTreeFigure: View {
                           "Em \(name): \(lang.many(left, "letter", "letters", "letra", "letras")) à esquerda e \(node.letters) nele somam \(left + node.letters), e \(looking) não é menor que isso. Desconta \(left + node.letters) e desce à direita, procurando \(looking - left - node.letters).")
         case .inside:
             return lang.t("In \(name): \(looking) falls inside it, because \(lang.many(left, "letter comes", "letters come", "letra vem", "letras vêm")) before and it has \(node.letters). Position \(position) is cell **\(looking - left)** of **\(name)**, found in \(nodes == 1 ? "1 node" : "\(nodes) nodes").",
-                          "Em \(name): \(looking) cai dentro dele, porque \(lang.many(left, "letter comes", "letters come", "letra vem", "letras vêm")) antes e ele tem \(node.letters). A posição \(position) é a casa **\(looking - left)** de **\(name)**, achada em \(nodes == 1 ? "1 nó" : "\(nodes) nós").")
+                          "Em \(name): \(looking) cai dentro dele, porque \(lang.many(left, "letter comes", "letters come", "letra vem", "letras vêm")) antes e ele tem \(node.letters). A posição \(position) é a célula **\(looking - left)** de **\(name)**, achada em \(nodes == 1 ? "1 nó" : "\(nodes) nós").")
         }
     }
 
@@ -405,7 +405,7 @@ private struct RopeVersionsFigure: View {
         let parts = rope.parts.indices.filter { (born[$0] ?? 0) <= step }
         let reached = reading.map(rope.reached)
         let box = CGSize(width: Self.slot - 6, height: 34), knot = CGSize(width: 62, height: 34)
-        return NodeStage(size: Self.stage, spoken: notes[step]) { zoom in
+        return NodeStage(size: Self.stage, spoken: spoken(rope, parts: parts)) { zoom in
             ForEach(parts, id: \.self) { part in
                 if case .branch(let left, let right, _) = rope.parts[part] {
                     let on = reached.map { $0.contains(part) } ?? true
@@ -431,6 +431,26 @@ private struct RopeVersionsFigure: View {
                     .fixedSize()
                     .position(x: place(root).x * zoom, y: 10 * zoom)
             }
+        }
+    }
+
+    private func spoken(_ rope: RopeSketch, parts: [Int]) -> String {
+        parts.compactMap { part in
+            guard case .branch(let left, let right, let weight) = rope.parts[part] else { return nil }
+            let letters = lang.many(weight, "letter", "letters", "letra", "letras")
+            return lang.t("\(name(part, in: rope)): \(letters) to the left, points to \(name(left, in: rope)) and \(name(right, in: rope))",
+                          "\(name(part, in: rope)): \(letters) à esquerda, aponta para \(name(left, in: rope)) e \(name(right, in: rope))")
+        }.joined(separator: ". ")
+    }
+
+    private func name(_ part: Int, in rope: RopeSketch) -> String {
+        if case .leaf(let text) = rope.parts[part] { return part == 7 ? lang.t("the new leaf “\(text)”", "a folha nova “\(text)”") : lang.t("the leaf “\(text)”", "a folha “\(text)”") }
+        return switch part {
+        case 4: lang.t("the left node", "o nó da esquerda")
+        case 5: lang.t("the right node", "o nó da direita")
+        case 8: lang.t("the new node", "o nó novo")
+        case RopeSketch.before: lang.t("the root before", "a raiz de antes")
+        default: lang.t("the root after", "a raiz de depois")
         }
     }
 

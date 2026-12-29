@@ -93,7 +93,7 @@ let greeting = format!("Hello, {name}!");
 println!("{greeting} ({} bytes)", greeting.len());
 ```
 
-`len` counts the **bytes** of the text, not its letters: an accented letter such as `é` takes two. The chapter on slices comes back to this.
+`len` counts the **bytes** of the text, not its letters: an accented letter such as `é` takes two. The chapter *Slices* comes back to this.
 
 There are also `print!`, which does not add a newline at the end, and `eprintln!`, which writes to standard error.
 

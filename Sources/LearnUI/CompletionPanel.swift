@@ -304,10 +304,15 @@ private final class CompletionCell: NSTableCellView {
         self.item = item
         self.pointSize = pointSize
         super.init(frame: .zero)
-        icon.image = NSImage(systemSymbolName: item.kind.symbol, accessibilityDescription: item.kind.title(language))
+        icon.image = NSImage(systemSymbolName: item.kind.symbol, accessibilityDescription: nil)
         icon.symbolConfiguration = .init(pointSize: pointSize, weight: .regular)
         addSubview(icon)
         addSubview(label)
+        // A linha é lida uma vez só: com as partes à mostra, a assinatura e o tipo vinham repetidos.
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel("\(item.signature), \(item.kind.title(language))")
+        setAccessibilityChildren([])
         paint()
     }
 

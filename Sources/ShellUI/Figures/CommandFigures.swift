@@ -28,10 +28,10 @@ private struct CommandToArgvFigure: View {
         let line = typed ?? samples[sample]
         let sketch = LineSketch(line)
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Line", "Linha"), selection: Binding { sample } set: { sample = $0; typed = nil }, options: [
-                (0, lang.t("no quotes", "sem aspas")), (1, lang.t("with quotes", "com aspas")), (2, lang.t("quotes in the middle", "aspas no meio")),
-                (3, lang.t("empty quotes", "aspas vazias")), (4, lang.t("two commands", "dois comandos")),
-            ])
+            SamplePicker(label: lang.t("Line", "Linha"), titles: [
+                lang.t("no quotes", "sem aspas"), lang.t("with quotes", "com aspas"), lang.t("quotes in the middle", "aspas no meio"),
+                lang.t("empty quotes", "aspas vazias"), lang.t("two commands", "dois comandos"),
+            ], choice: $sample, typed: $typed)
             SketchField(label: lang.t("Type a line", "Digite uma linha"), text: Binding { line } set: { typed = $0 }, limit: 36)
             FigureSteps(notes: notes(sketch), pace: .milliseconds(1900)) { step in
                 VStack(spacing: 14) {
@@ -345,7 +345,8 @@ private struct LookupBoard: View {
     private func row(_ stop: CommandLookup.Stop, _ title: String, mono: Bool) -> some View {
         let index = lookup.visited.firstIndex(of: stop)
         let seen = index.map { $0 <= step } ?? false
-        let here = reached == stop
+        // A busca que não achou nada não para na última pasta: ela também respondeu "não".
+        let here = reached == stop && (!over || lookup.found)
         let hit = here && lookup.found && stop == lookup.visited.last
         let tint = hit ? (lookup.status == 0 ? Theme.pass : Theme.warn) : here ? ShellInk.program : Theme.tertiary
         return HStack(spacing: 9) {

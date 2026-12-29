@@ -20,7 +20,7 @@ E0117 is the **orphan rule**: to write `impl Trait for Type`, the trait or the t
 Tap a cell: only the one with two outside things is refused.
 ```
 
-The way out is the newtype from the structs chapter. A struct with a single field, wrapped around the outside type, is a type of yours:
+The way out is the newtype from the chapter *Structs and methods*. A struct with a single field, wrapped around the outside type, is a type of yours:
 
 ```rust
 use std::fmt;
@@ -120,6 +120,8 @@ impl Iterator for Die {
 fn main() {}
 ```
 
+E0119 says *conflicting implementations of trait `Iterator` for type `Die`*: two implementations of the same trait for the same type. `From` gets away with it because `From<f64>` and `From<i32>` are two different traits.
+
 The gain goes to the user of the type. Since there is only one answer, `countdown.next()` already has a definite type, and nobody has to write it. Use an associated type when the answer depends only on the type that implements the trait, and a generic when it makes sense to have several. To require an answer, the sign is `=`: `impl Iterator<Item = u32>` is "anything that goes over `u32`".
 
 ## Implementations for everyone
@@ -216,7 +218,7 @@ fn main() {
 }
 ```
 
-`map` takes a calculation and returns an iterator that does it on each item; the iterators chapter covers it. The type of that iterator includes the type of the closure `|n| n * n`, which has no name, so the full signature could not even be written. `impl Iterator<Item = u32>` says what matters: there is a type, it goes over `u32`, and which one it is stays with the function.
+`map` takes a calculation and returns an iterator that does it on each item; the chapter *Closures and iterators* covers it. The type of that iterator includes the type of the closure `|n| n * n`, which has no name, so the full signature could not even be written. `impl Iterator<Item = u32>` says what matters: there is a type, it goes over `u32`, and which one it is stays with the function.
 
 In a parameter, the caller picks the type. In the return, the function does, and it picks **one**. Two paths with different types will not do, even if both are iterators:
 
@@ -232,7 +234,7 @@ fn main() {
 }
 ```
 
-The compiler needs to know how much space the value takes, and each type has its own size. When the choice can only be made at run time, the answer is `dyn`, from the chapter on trait objects.
+The compiler needs to know how much space the value takes, and each type has its own size. When the choice can only be made at run time, the answer is `dyn`, from the chapter *Trait objects*.
 
 ## Summary
 

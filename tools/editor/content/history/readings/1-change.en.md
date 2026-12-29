@@ -17,7 +17,7 @@ The editor has no special code for undo inside each command. It watches from out
 `cwazul<Esc>`, key by key. The text changes at almost every one, and the stack only at the end.
 ```
 
-A command in Insert mode is not over until `<Esc>`, so `cwazul<Esc>` makes one change and not five. A command that changed nothing, like `w` or `y`, pushes nothing, and `u` never stops on it. `d` is the exception, in Vim and here: a `dh` in column 0 deletes nothing and still pushes a change, with the same text before and after. The next `u` uses it up with nothing moving on the screen, and only the one after that undoes what came before.
+A command in Insert mode is not over until `<Esc>`, so `cwazul<Esc>` makes one change and not five. A command that changed nothing, like `w` or `y`, pushes nothing, and `u` never stops on it. `d` and `c` are the exception, in Vim and here: a `dh` in column 0 deletes nothing, a `cw` that types the same word leaves everything as it was, and both push a change with the same text before and after. The next `u` uses it up with nothing moving on the screen, and only the one after that undoes what came before.
 
 Changes go on a stack, `done`, and `u` takes the one on top. It is not thrown away: it moves to a second stack, `undone`, and `<C-r>` brings it back from there. The two together are the whole history, with the current text at the point where they meet.
 

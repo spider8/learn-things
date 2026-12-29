@@ -99,6 +99,8 @@ func calcGrammarIsLeftRecursiveInExprAndTerm(_ language: AppLanguage) throws {
     #expect(try failure("a = \"x ;\n") == ("texto sem fim", 1))
     #expect(try failure("a = \"x ;\nb = \"y\" ;") == ("texto sem fim", 1))
     #expect(try failure("a = ? algo ;\n") == ("? texto ? sem fim", 1))
+    #expect(try failure("a = \"x\" ;\n(* sem fim") == ("comentário sem fim", 2))
+    #expect(try failure("a = b (* sem fim ;\nb = \"y\" ;") == ("comentário sem fim", 1))
 }
 
 @Test func analysisWarnsWhatDescentCannotRun() throws {
@@ -126,6 +128,29 @@ func calcGrammarIsLeftRecursiveInExprAndTerm(_ language: AppLanguage) throws {
     #expect(try ambiguous("e = e \"+\" e ;") == [])
 }
 
+@Test func analysisFindsRulesNoTextSatisfies() throws {
+    func analysis(_ source: String) throws -> GrammarAnalysis { try GrammarAnalysis(source: source, language: .pt) }
+    #expect(try analysis("a = \"(\" a \")\" ;").endless == ["a"])
+    #expect(try analysis("a = \"(\" b \")\" ; b = \"[\" a \"]\" ;").endless == ["a", "b"])
+    #expect(try analysis("a = \"(\" [ a ] \")\" ;").endless == [])
+    #expect(try analysis("a = \"(\" a \")\" | \"x\" ;").problemCount == 0)
+
+    #expect(try analysis("a = \"9\"..\"0\" ;").badRanges == ["a"])
+    #expect(try analysis("a = \"x\" { \"ab\"..\"z\" } ;").badRanges == ["a"])
+    #expect(try analysis("a = \"\"..\"z\" ;").badRanges == ["a"])
+    #expect(try analysis("a = \"0\"..\"0\" | \"A\"..\"z\" | \"à\"..\"ÿ\" ;").problemCount == 0)
+}
+
+@Test func analysisFindsTheAlternativeAnotherOneCovers() throws {
+    func covered(_ source: String) throws -> [String] { try GrammarAnalysis(source: source, language: .pt).coveredAlternatives }
+    #expect(try covered("a = \"x\" | \"y\" | \"x\" ;") == ["a"])
+    #expect(try covered("a = \"n\" { \"0\"..\"9\" | \"5\" } ;") == ["a"])
+    #expect(try covered("a = \"3\"..\"5\" | \"0\"..\"9\" ;") == ["a"])
+    // Numa gramática a ordem não conta: aqui cada alternativa lê um texto que a outra não lê.
+    #expect(try covered("a = \"<\" | \"<\" \"=\" ;") == [])
+    #expect(try covered("a = \"0\"..\"5\" | \"3\"..\"9\" ;") == [])
+}
+
 /// As gramáticas do curso não podem ganhar um aviso falso.
 @Test(arguments: AppLanguage.allCases)
 func courseGrammarsRaiseNoFalseWarning(_ language: AppLanguage) throws {
@@ -133,6 +158,7 @@ func courseGrammarsRaiseNoFalseWarning(_ language: AppLanguage) throws {
     for ex in try ExerciseBook.load(from: ResourceLocator.directory(for: language)).exercises {
         let analysis = try GrammarAnalysis(source: ex.grammar, language: language)
         #expect(analysis.duplicated == [] && analysis.emptyLoops == [] && analysis.ambiguous == [], "\(language):\(ex.id)")
+        #expect(analysis.endless == [] && analysis.badRanges == [] && analysis.coveredAlternatives == [], "\(language):\(ex.id)")
         #expect(analysis.undefined == [], "\(language):\(ex.id)")
     }
 }

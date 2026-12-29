@@ -25,6 +25,7 @@ private struct ViewportFigure: View {
     @Environment(\.textScale) private var scale
     @State private var editor = MiniEditor((0..<12).map { "\($0)" }, cursor: TextPos(4, 0), height: 4)
     @State private var before = MiniEditor((0..<12).map { "\($0)" }, cursor: TextPos(3, 0), height: 4)
+    @State private var key: String?
 
     private static let row: CGFloat = 20
 
@@ -49,7 +50,7 @@ private struct ViewportFigure: View {
             }
             HStack(spacing: 10) {
                 ForEach(["j", "k", "gg", "G"], id: \.self) { key in
-                    KeyButton(key: key, tint: FigureInk.motion) { move { $0.press(key) } }
+                    KeyButton(key: key, tint: FigureInk.motion) { move(key) { $0.press(key) } }
                 }
             }
             FigureNote(note, reserving: [longest], lines: .center).frame(maxWidth: 560)
@@ -59,7 +60,8 @@ private struct ViewportFigure: View {
 
     private func name(_ line: String) -> String { lang.t("line ", "linha ") + line }
 
-    private func move(_ change: (inout MiniEditor) -> Void) {
+    private func move(_ key: String? = nil, _ change: (inout MiniEditor) -> Void) {
+        self.key = key
         before = editor
         change(&editor)
     }
@@ -93,6 +95,13 @@ private struct ViewportFigure: View {
 
     private var note: String {
         let row = editor.cursor.row, height = editor.height
+        if editor == before {
+            switch key {
+            case "j": return lang.t("There is no line below line \(row): `j` does not move the cursor.", "Não há linha abaixo da \(row): o `j` não anda.")
+            case "k": return lang.t("There is no line above line \(row): `k` does not move the cursor.", "Não há linha acima da \(row): o `k` não anda.")
+            default: return lang.t("The cursor is already on line \(row): nothing changes.", "O cursor já está na linha \(row): nada muda.")
+            }
+        }
         if editor.top > before.top {
             return lang.t("Line \(row) is below the window, so it moves until that line is the last one: `top` = \(row) − \(height) + 1 = **\(editor.top)**.",
                           "A linha \(row) está abaixo da janela, que desce até essa linha ser a última: `top` = \(row) − \(height) + 1 = **\(editor.top)**.")
@@ -128,8 +137,8 @@ private struct TabStopsFigure: View {
         let here = min(cursor, sketch.cells.count - 1)
         VStack(spacing: 14) {
             HStack(spacing: 8) {
-                Button { letters += 1 } label: { Label(lang.t("Type a letter before the tab", "Pôr uma letra antes da tabulação"), systemImage: "plus") }.disabled(letters == 5)
-                Button { letters -= 1 } label: { Label(lang.t("Take one off", "Tirar uma"), systemImage: "minus") }.disabled(letters == 0)
+                Button { retype(1) } label: { Label(lang.t("Type a letter before the tab", "Pôr uma letra antes da tabulação"), systemImage: "plus") }.disabled(letters == 5)
+                Button { retype(-1) } label: { Label(lang.t("Take one off", "Tirar uma"), systemImage: "minus") }.disabled(letters == 0)
             }
             .controlSize(.small)
             Measured { width in drawing(sketch, here: here, unit: min(width / CGFloat(Self.columns), 46 * scale.figureScale)) }
@@ -139,13 +148,19 @@ private struct TabStopsFigure: View {
         .motionSafeAnimation(.snappy, value: cursor)
     }
 
+    /// As letras entram e saem antes da tabulação: o caractere escolhido é empurrado junto.
+    private func retype(_ by: Int) {
+        if cursor >= letters { cursor += by }
+        letters += by
+    }
+
     private func drawing(_ sketch: TabSketch, here: Int, unit: CGFloat) -> some View {
         let s = scale.figureScale, side = min(unit - 3, 34 * s), high = 34 * s
         let top = 20 * s, gap = 52 * s, below = top + high + gap
         let ids = (0..<sketch.cells.count).map { $0 < letters ? $0 : 10 + $0 - letters }
         let textX = { (i: Int) in CGFloat(i) * (side + 3) + side / 2 }
         return VStack(alignment: .leading, spacing: 6) {
-            LabelText(lang.t("In the text: one cell each", "No texto: uma casa cada um"))
+            LabelText(lang.t("In the text: one cell each", "No texto: uma célula cada um"))
             ZStack(alignment: .topLeading) {
                 // As paradas: de 4 em 4 colunas.
                 ForEach(0...Self.columns, id: \.self) { column in
@@ -275,15 +290,15 @@ private struct RepaintDiffFigure: View {
                 ? lang.t("One row differs, and only it is written.", "Uma linha difere, e só ela é escrita.")
                 : lang.t("No row can be reused from another place: \(paint.changed.count) are written.", "Nenhuma linha serve em outro lugar: \(paint.changed.count) são escritas.")
         }
-        let first = move.region.lowerBound + 1, last = move.region.upperBound + 1, by = abs(move.by)
-        let rows = lang.t(paint.written.count == 1 ? "row " : "rows ", paint.written.count == 1 ? "a " : "as ") + paint.written.map { "\($0 + 1)" }.formatted(.list(type: .and).locale(lang.locale))
+        let first = move.region.lowerBound, last = move.region.upperBound, by = abs(move.by)
+        let rows = lang.t(paint.written.count == 1 ? "row " : "rows ", paint.written.count == 1 ? "a " : "as ") + paint.written.map { "\($0)" }.formatted(.list(type: .and).locale(lang.locale))
         return move.by > 0
             ? lang.t("Rows \(first) to \(last) are pushed \(by) up by the terminal itself, and only \(rows) \(paint.written.count == 1 ? "is" : "are") left to write.", "O próprio terminal empurra as linhas \(first) a \(last) para cima em \(by), e falta escrever só \(rows).")
             : lang.t("Rows \(first) to \(last) are pushed \(by) down by the terminal itself, and only \(rows) \(paint.written.count == 1 ? "is" : "are") left to write.", "O próprio terminal empurra as linhas \(first) a \(last) para baixo em \(by), e falta escrever só \(rows).")
     }
 
     private var longest: String {
-        lang.t("Rows 1 to 5 are pushed 3 down by the terminal itself, and only rows 1, 2, and 3 are left to write.",
-               "O próprio terminal empurra as linhas 1 a 5 para baixo em 3, e falta escrever só as 1, 2 e 3.")
+        lang.t("Rows 0 to 4 are pushed 3 down by the terminal itself, and only rows 0, 1, and 2 are left to write.",
+               "O próprio terminal empurra as linhas 0 a 4 para baixo em 3, e falta escrever só as 0, 1 e 2.")
     }
 }

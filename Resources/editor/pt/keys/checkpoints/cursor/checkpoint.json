@@ -16,7 +16,7 @@
   ],
   "reading": {
     "title": "Um cursor que se lembra",
-    "text": "O Vim guarda a coluna desejada num campo chamado `w_curswant`, e todo movimento ou a mantém ou a muda. Sem ela, descer por uma linha em branco deixaria o cursor preso na coluna 0 pelo resto do arquivo.\n\nA coluna infinita do `$` vem do próprio Vim: depois de `$`, o `j` vai para o fim de toda linha em que cair, curta ou longa. Experimente no Editor de bolso, no texto de exemplo.\n\nOs tipos na resposta são o que vai deixar um `d` só funcionar com todo movimento na parte 3. `dj` apaga duas linhas inteiras porque `j` é por linha, e `d$` leva o último caractere porque `$` é inclusivo.",
+    "text": "O Vim guarda a coluna desejada num campo chamado `w_curswant`, e todo movimento ou a mantém ou a muda. Sem ela, descer por uma linha em branco deixaria o cursor preso na coluna 0 pelo resto do arquivo. O Vim a mede na tela, e esta peça conta caracteres: numa linha com tabulação, o `j` dele cai em outro lugar.\n\nA coluna infinita do `$` vem do próprio Vim: depois de `$`, o `j` vai para o fim de toda linha em que cair, curta ou longa. Experimente no Editor de bolso, no texto de exemplo.\n\nOs tipos na resposta são o que vai deixar um `d` só funcionar com todo movimento na parte 3. `dj` apaga duas linhas inteiras porque `j` é por linha, e `d$` leva o último caractere porque `$` é inclusivo.",
     "rules": [
       "No modo Normal o cursor fica sobre um caractere, e na coluna 0 de uma linha vazia.",
       "Um movimento que não pode andar devolve `null`; uma contagem anda até onde der.",

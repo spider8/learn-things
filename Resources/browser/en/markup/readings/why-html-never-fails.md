@@ -62,7 +62,7 @@ The feeding also runs the other way. In the specification it is the tree builder
 Most of the forgiving happens when an element starts or ends:
 
 - **Some elements close a paragraph.** A `div`, a list, a heading, `hr` and the other blocks close an open `p` before they start, which is why `<p>a<div>` gives two siblings.
-- **A new item closes the old one.** `<li>a<li>b` is two items. An item of an outer list stays open, because the search for the old item stops at a `ul` or an `ol`.
+- **A new item closes the old one.** `<li>a<li>b` is two items. An `li` also closes an open `p`, like the blocks above. An item of an outer list stays open, because the search for the old item stops at a `ul` or an `ol`.
 - **Void elements never open.** `br`, `img`, `hr`, `meta`, `link` and a few others are pushed and popped at once. `<br/>` and `<br>` are the same, and `</br>` is read as `<br>`.
 - **An end tag needs an open element.** `</span>` with no `span` open is ignored. The exceptions are `</p>`, which makes an empty paragraph, and `</br>`.
 

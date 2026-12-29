@@ -100,15 +100,17 @@ public enum EBNF {
             return Array(s[i..<(i + chars.count)]) == chars
         }
 
-        mutating func ws() {
+        mutating func ws() throws {
             if i != spaceEnd { symbolEnd = i }
             defer { spaceEnd = i }
             while true {
                 while let c = current, c.isWhitespace { i += 1 }
                 if starts("(*") {
+                    let start = i
                     i += 2
                     while i < s.count, !starts("*)") { i += 1 }
-                    i = min(s.count, i + 2)
+                    guard i < s.count else { throw error("unterminated comment", "comentário sem fim", at: start) }
+                    i += 2
                     continue
                 }
                 break
@@ -126,7 +128,7 @@ public enum EBNF {
         }
 
         mutating func expect(_ c: Character) throws {
-            ws()
+            try ws()
             guard current != nil else { throw missing(c) }
             guard current == c else { throw error("expected \(c)", "esperava \(c)") }
             i += 1
@@ -148,11 +150,11 @@ public enum EBNF {
 
         mutating func choice() throws -> GrammarExpr {
             var items = [try sequence()]
-            ws()
+            try ws()
             while current == "|" {
                 i += 1
                 items.append(try sequence())
-                ws()
+                try ws()
             }
             return items.count == 1 ? items[0] : .choice(items)
         }
@@ -160,7 +162,7 @@ public enum EBNF {
         mutating func sequence() throws -> GrammarExpr {
             var items: [GrammarExpr] = []
             while true {
-                ws()
+                try ws()
                 guard let c = current, !"|)]};".contains(c) else { break }
                 if startsRule { throw missing(open.last!) }
                 items.append(try factor())
@@ -171,8 +173,7 @@ public enum EBNF {
         /// `nome =`: aqui já é a regra seguinte, e a anterior ficou aberta.
         private var startsRule: Bool {
             var ahead = self
-            guard (try? ahead.name()) != nil else { return false }
-            ahead.ws()
+            guard (try? ahead.name()) != nil, (try? ahead.ws()) != nil else { return false }
             return ahead.current == "="
         }
 
@@ -187,15 +188,15 @@ public enum EBNF {
         }
 
         mutating func factor() throws -> GrammarExpr {
-            ws()
+            try ws()
             guard let c = current else { throw error("grammar ended mid-rule", "gramática terminou no meio de uma regra") }
             switch c {
             case "\"", "'":
                 let text = try string()
-                ws()
+                try ws()
                 if starts("..") {
                     i += 2
-                    ws()
+                    try ws()
                     guard current == "\"" || current == "'" else { throw error("expected end of range", "esperava o fim da faixa") }
                     return .range(text, try string())
                 }
@@ -219,7 +220,7 @@ public enum EBNF {
         mutating func rules() throws -> [GrammarRule] {
             var out: [GrammarRule] = []
             while true {
-                ws()
+                try ws()
                 if i >= s.count { break }
                 let n = try name()
                 try expect("=")

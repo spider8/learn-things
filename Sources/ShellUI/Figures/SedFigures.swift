@@ -205,7 +205,7 @@ private struct SedGroupsFigure: View {
             FlowLayout(spacing: 12) {
                 FigurePicker(label: lang.t("Replacement", "Troca"), selection: Binding { GroupSwap.samples.contains(replacement) ? replacement : "" } set: { replacement = $0 },
                              options: GroupSwap.samples.map { ($0, $0) } + (GroupSwap.samples.contains(replacement) ? [] : [("", lang.t("yours", "o seu"))]))
-                TextField(lang.t("Replacement", "Troca"), text: Binding { replacement } set: { replacement = String($0.filter { $0 != "|" && !$0.isNewline }.prefix(14)) })
+                TextField(lang.t("Replacement", "Troca"), text: Binding { replacement } set: { replacement = String($0.filter { !$0.isNewline }.prefix(14)) })
                     .accessibilityLabel(lang.t("Replacement", "Troca"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
@@ -214,7 +214,7 @@ private struct SedGroupsFigure: View {
             }
             ToolCommand("sed -E 's|\(GroupSwap.pattern)|\(replacement)|'", size: 12)
             MeasuredWidth { width in board(swap, width) }
-            FigureNote(note(swap), color: swap.missing == nil ? Theme.secondary : Theme.warn, reserving: [String(repeating: "a", count: 130)], lines: .center)
+            FigureNote(note(swap), color: swap.missing == nil && swap.unknown == nil ? Theme.secondary : Theme.warn, reserving: [String(repeating: "a", count: 130)], lines: .center)
                 .frame(maxWidth: 520)
         }
         .glides(replacement)
@@ -259,7 +259,7 @@ private struct SedGroupsFigure: View {
             }
             ToolLabel(lang.t("what comes out", "o que sai")).fixedSize().spot(width / 2, bottom + tall + 5, .top)
         }
-        .opacity(swap.missing == nil ? 1 : 0.4)
+        .opacity(swap.missing == nil && swap.unknown == nil ? 1 : 0.4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(GroupSwap.line): \(swap.output)")
     }
@@ -269,6 +269,12 @@ private struct SedGroupsFigure: View {
     }
 
     private func note(_ swap: GroupSwap) -> String {
+        switch swap.unknown {
+        case nil: break
+        case "|": return lang.t("In this command, `|` marks where the replacement ends, and a loose one ends it early. For a real `|`, write `\\|`.", "Neste comando, o `|` marca o fim da troca, e um solto a encerra antes da hora. Para um `|` de verdade, escreva `\\|`.")
+        case "\\": return lang.t("A `\\` needs a character after it. For a real `\\`, write `\\\\`.", "Uma `\\` precisa de um caractere depois dela. Para uma `\\` de verdade, escreva `\\\\`.")
+        case let piece?: return lang.t("This drawing does not know what `\(piece)` does here. It knows text, `&` and `\\1` to `\\9`.", "Este desenho não sabe o que `\(piece)` faz aqui. Ele conhece texto, `&` e `\\1` a `\\9`.")
+        }
         if let missing = swap.missing { return lang.t("`\\\(missing)` has no group: there are three pairs of parentheses. `sed` refuses with `\\\(missing) not defined in the RE`.", "`\\\(missing)` não tem grupo: há três pares de parênteses. O `sed` recusa com `\\\(missing) not defined in the RE`.") }
         let used = Set(swap.pieces.compactMap(\.group))
         if used.contains(0) { return lang.t("`&` is the whole match, with no parentheses needed.", "O `&` é o trecho todo que casou, e não precisa de parênteses.") }

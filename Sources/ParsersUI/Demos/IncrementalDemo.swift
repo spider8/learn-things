@@ -19,8 +19,8 @@ struct IncrementalDemo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             DemoInput(
-                text: Binding(get: { text }, set: { text = String($0.prefix(Self.maxLength)) }), presets: Self.edits,
-                label: app.t("Text after the edit", "Texto depois da edição")
+                text: $text, presets: Self.edits, label: app.t("Text after the edit", "Texto depois da edição"),
+                keep: { String($0.prefix(Self.maxLength)) }
             )
             switch run {
             case .success(let run):

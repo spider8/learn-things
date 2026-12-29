@@ -107,7 +107,7 @@ find fotos -path fotos/lixo -prune -o -type f -print | sort
 ```
 
 ```figure find-walk
-A pasta dos exemplos e o caminho do find. Um teste decide o que sai; o -prune decide onde ele nem entra. Troque o comando e volte os passos.
+A pasta dos exemplos e o caminho do find. Um teste decide o que sai; o -prune decide onde ele nem entra. Troque o comando e ande pelos passos.
 ```
 
 A diferença não é só no que sai, é no trabalho. Com `! -path 'fotos/lixo/*'` a lista seria a mesma, mas o `find` leria a pasta inteira para jogar tudo fora. O `-prune` nem abre a pasta. É o que se usa para pular `node_modules` ou `.git`, que têm milhares de arquivos, numa busca pelo projeto. Para cortar a pasta onde quer que ela esteja, troque o caminho pelo nome: `-type d -name node_modules -prune`.
@@ -125,7 +125,7 @@ find fotos -name '*.tmp' -exec echo vou apagar {} \; | sort
 find fotos -iname '*.jp*g' -exec ls {} +
 ```
 
-Cada chamada é um processo criado do zero, e com muitos arquivos isso custa mais que o trabalho em si. Com 2.000 arquivos e um comando que não faz nada, `\;` levou cerca de 3 segundos neste Mac, e `+`, menos de um centésimo:
+Cada chamada é um processo criado do zero, e com muitos arquivos isso custa mais que o trabalho em si. Com 2.000 arquivos e um comando que não faz nada, `\;` levou cerca de 3 segundos no Mac em que este curso foi escrito, e `+`, menos de um centésimo:
 
 ```figure exec-one-or-many
 Um processo por arquivo ou um para todos. Mude a quantidade de arquivos.

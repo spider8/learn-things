@@ -175,7 +175,7 @@
      }
     ]
    },
-   "note": "Ao encontrar um erro, o parser descarta tokens até um ponto de sincronização (aqui, o ponto e vírgula) e recomeça na declaração seguinte. Os dois erros aparecem de uma vez, mas as declarações quebradas viram um nó genérico: o nome «a» e o «1 +» se perdem."
+   "note": "Ao encontrar um erro, o parser descarta tokens até um ponto de sincronização (aqui, o ponto e vírgula) e recomeça na declaração seguinte. Os dois erros aparecem de uma vez, mas as declarações quebradas viram um nó genérico: o nome “a” e o “1 +” se perdem."
   },
   {
    "id": 2,
@@ -259,7 +259,7 @@
      }
     ]
    },
-   "note": "O parser nunca desiste. O que falta vira um nó MISSING, o que sobra vira um nó ERROR, e a árvore cobre o arquivo inteiro. O editor continua sabendo que «a», «b» e «c» existem e pode completar, realçar e navegar com duas linhas quebradas."
+   "note": "O parser nunca desiste. O que falta vira um nó MISSING, o que sobra vira um nó ERROR, e a árvore cobre o arquivo inteiro. O editor continua sabendo que “a”, “b” e “c” existem e pode completar, realçar e navegar com duas linhas quebradas."
   }
  ]
 }

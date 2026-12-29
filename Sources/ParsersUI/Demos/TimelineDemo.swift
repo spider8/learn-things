@@ -63,12 +63,14 @@ struct TimelineDemo: View {
             ZStack(alignment: .topLeading) {
                 Rectangle().fill(Theme.figureLine).frame(width: width, height: 1.6).offset(y: middle)
                 ForEach(Array(stride(from: 1960, through: 2020, by: 10)), id: \.self) { year in
+                    // Em cima ou embaixo, onde nenhum fio passa.
+                    let above = year == 1970 || year == 2020
+                    Rectangle().fill(Theme.figureLine).frame(width: 1.4, height: 10 * scale).position(x: x(CGFloat(year)), y: middle)
                     Text(String(year))
                         .font(.system(size: 10 * scale, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize()
-                        // Embaixo da linha, do lado por onde nenhum fio desce.
-                        .position(x: x(CGFloat(year)) + (year == 1970 ? 19 : -17) * scale, y: middle + 11 * scale)
+                        .position(x: x(CGFloat(year)), y: middle + (above ? -13 : 13) * scale)
                 }
                 ForEach(Array(milestones.enumerated()), id: \.offset) { i, milestone in
                     let y = middle + CGFloat(milestone.level) * 31 * scale + (milestone.level > 0 ? 8 : 0) * scale
@@ -116,28 +118,37 @@ struct TimelineDemo: View {
 
     // MARK: - Estreita: a linha em pé
 
+    /// O espaço a mais depois de um marco cresce com os anos até o próximo: a concentração entre 1965 e
+    /// 1975 se vê também aqui.
+    private func gap(after i: Int) -> CGFloat {
+        guard i + 1 < milestones.count else { return 0 }
+        return CGFloat(max(milestones[i + 1].years.lowerBound - milestones[i].years.lowerBound - 1, 0)) * 2.4
+    }
+
     private var list: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let row = 38 * scale
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(milestones.enumerated()), id: \.offset) { i, milestone in
                 Button { open(milestone) } label: {
-                    HStack(spacing: 10) {
+                    HStack(alignment: .top, spacing: 10) {
                         Text(milestone.when)
                             .font(.system(size: 11 * scale, design: .monospaced))
                             .foregroundStyle(Theme.secondary)
-                            .frame(width: 62 * scale, alignment: .trailing)
-                        ZStack {
+                            .frame(width: 62 * scale, height: row, alignment: .trailing)
+                        ZStack(alignment: .top) {
                             Rectangle().fill(Theme.figureLine).frame(width: 1.6)
-                                .padding(.top, i == 0 ? 14 * scale : 0)
-                                .padding(.bottom, i == milestones.count - 1 ? 14 * scale : 0)
-                            Circle().fill(Theme.link).frame(width: 10 * scale, height: 10 * scale)
+                                .padding(.top, i == 0 ? row / 2 : 0)
+                                .frame(maxHeight: i == milestones.count - 1 ? row / 2 : .infinity, alignment: .top)
+                            Circle().fill(Theme.link).frame(width: 10 * scale, height: 10 * scale).padding(.top, row / 2 - 5 * scale)
                         }
                         VStack(alignment: .leading, spacing: 0) {
                             Text(milestone.name).font(.system(size: 13 * scale, weight: .medium)).foregroundStyle(Theme.text)
                             Text(title(milestone)).font(.system(size: 11 * scale)).foregroundStyle(Theme.link)
                         }
+                        .frame(height: row)
                         Spacer(minLength: 0)
                     }
-                    .frame(height: 38 * scale)
+                    .frame(height: row + gap(after: i) * scale, alignment: .top)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

@@ -281,7 +281,7 @@ A type that implements `Display` also gets `to_string()`; the next chapter shows
 
 ## The ? operator converts errors with From
 
-In the chapter on errors, `?` needed a `map_err` to turn the `ParseIntError` into the program's own error. The `From` trait teaches that conversion once, and `?` uses it on its own:
+In the chapter *Errors with Result*, `?` needed a `map_err` to turn the `ParseIntError` into the program's own error. The `From` trait teaches that conversion once, and `?` uses it on its own:
 
 ```rust
 use std::num::ParseIntError;

@@ -175,10 +175,12 @@ private struct ElisionFigure: View {
     @State private var example = Elision.Example.one
 
     var body: some View {
-        let elision = Elision(example: example, lang: lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Signature", "Assinatura"), selection: $example, options: Elision.Example.allCases.map { ($0, Elision(example: $0, lang: lang).name) })
-            FigureSteps(notes: notes(elision)) { ElisionStage(elision: elision, step: $0) }.id(example)
+            SameHeight(example, among: Elision.Example.allCases) { example in
+                let elision = Elision(example: example, lang: lang)
+                FigureSteps(notes: notes(elision)) { ElisionStage(elision: elision, step: $0) }
+            }
         }
     }
 
@@ -255,6 +257,8 @@ private struct ElisionStage: View {
             Image(systemName: !reached || !needed ? "circle" : applies ? "checkmark.circle.fill" : "xmark.circle")
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(!reached || !needed ? Theme.tertiary : applies ? Theme.pass : Theme.warn)
+                .accessibilityLabel(applies ? lang.t("applies", "vale") : lang.t("doesn't apply", "não vale"))
+                .accessibilityHidden(!reached || !needed)
             Mono("\(number)", weight: .bold)
             Text(MarkdownText.attributed(text, size: 12 * scale.figureScale))
                 .foregroundStyle(step == number ? Theme.text : Theme.secondary)

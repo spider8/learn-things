@@ -2,7 +2,7 @@
   "title": "Projeto · Processador paralelo",
   "concept": "threads em lote, JoinHandle e agregação ordenada",
   "kind": "write",
-  "summary": "Implemente `iniciar_lotes(arquivos: Vec<(String, String)>, workers: usize) -> Vec<JoinHandle<(ThreadId, Vec<ResumoArquivo>)>>` e `processar_em_paralelo(arquivos: Vec<(String, String)>, workers: usize) -> Vec<ResumoArquivo>`. Divida os arquivos em no máximo `workers.max(1)` lotes (sem criar threads vazias), calcule em cada thread `linhas`, `palavras` e `bytes` para cada arquivo do lote junto com `thread::current().id()`, e devolva o resultado final ordenado pelo nome do arquivo.",
+  "summary": "Implemente as duas funções que processam arquivos em threads. Cada arquivo chega como um par `(nome, conteudo)`.\n\n- `iniciar_lotes(arquivos: Vec<(String, String)>, workers: usize) -> Vec<JoinHandle<(ThreadId, Vec<ResumoArquivo>)>>`: divide os arquivos em no máximo `workers.max(1)` lotes e cria uma thread para cada um, sem threads vazias. Cada thread calcula `linhas`, `palavras` e `bytes` dos arquivos do seu lote e os devolve com o seu `thread::current().id()`.\n- `processar_em_paralelo(arquivos: Vec<(String, String)>, workers: usize) -> Vec<ResumoArquivo>`: junta os resumos de todos os lotes, ordenados pelo nome do arquivo.",
   "hints": [
     "Calcule o tamanho de cada lote com `arquivos.len().div_ceil(workers.max(1))` e mova cada lote para `thread::spawn(move || ...)`.",
     "Em `processar_em_paralelo`, reutilize `iniciar_lotes`, junte todas as listas com `join().unwrap()` e ordene com `sort_by(|a, b| a.nome.cmp(&b.nome))`."

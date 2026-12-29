@@ -1,6 +1,6 @@
 ## What the course built
 
-Twelve pieces take a page from text to pixels and back: the tokenizer and the tree builder read the markup, the CSS parser, the selectors and the cascade give every element its style, the boxes, blocks, lines and inline layout give everything a place, painting makes a list to draw, hit testing turns a click into an element, and the address parser and the history take you to the next page. The styles, the layout and the clicks were checked against WebKit, the markup against the html5lib tests and the addresses against the URL tests of the web platform.
+There are still three pieces to write: painting, hit testing and navigation. It is worth seeing first where they fit, because with them the engine is complete. The twelve pieces take a page from text to pixels and back: the tokenizer and the tree builder read the markup, the CSS parser, the selectors and the cascade give every element its style, the boxes, blocks, lines and inline layout give everything a place, painting makes a list to draw, hit testing turns a click into an element, and the address parser and the history take you to the next page. The styles, the layout and the clicks were checked against WebKit, the markup against the html5lib tests and the addresses against the URL tests of the web platform.
 
 A real browser has the same stages, and each thing that is missing goes into one of them. This reading walks the path again and shows what a browser adds at each one.
 

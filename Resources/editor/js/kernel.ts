@@ -320,6 +320,8 @@ class Editor {
     typed: string[];
     before: string;
     cursor: Pos;
+    /* O texto mudou no caminho, ainda que no fim fique igual: o Vim guarda essa mudança também. */
+    touched: boolean;
   } | null = null;
 
   constructor(content: string, readonly P: TestPieces, kind: BufferKind = 'pieces') {
@@ -396,9 +398,10 @@ class Editor {
     let range: Range | null;
     if (isTextObject(cmd.motion!)) {
       const object = this.P.textObject(this.doc, this.cursor, cmd.motion!, cmd.count ?? 1);
-      if (!object) return this.beep();
-      if (!object.ok) {
-        this.cursor = this.clampNormal(object.to);
+      if (!object?.ok) {
+        // Sem objeto, o cursor fica onde a busca parou, e a coluna dele passa a ser a desejada.
+        if (object) this.cursor = this.clampNormal(object.to);
+        this.want = this.cursor.col;
         return this.beep();
       }
       saved = before(object.to, object.start) ? object.to : object.start;
@@ -419,7 +422,7 @@ class Editor {
       if (cmd.op === 'd') this.changed(cmd, [], textBefore, saved, true);
       if (cmd.op === 'c') {
         this.mode = 'insert';
-        this.insertRun = { command: cmd, count: 1, typed: [], before: textBefore, cursor: saved };
+        this.insertRun = { command: cmd, count: 1, typed: [], before: textBefore, cursor: saved, touched: true };
       }
       return;
     }
@@ -433,12 +436,12 @@ class Editor {
     this.cursor = result.cursor;
     if (cmd.op === 'c') {
       this.mode = 'insert';
-      this.insertRun = { command: cmd, count: 1, typed: [], before: textBefore, cursor: saved };
+      this.insertRun = { command: cmd, count: 1, typed: [], before: textBefore, cursor: saved, touched: true };
       return;
     }
     this.cursor = this.clampNormal(this.cursor);
     this.want = this.cursor.col;
-    if (cmd.op !== 'y') this.changed(cmd, [], textBefore, saved, this.doc.length > 0 || textBefore !== '');
+    if (cmd.op !== 'y') this.changed(cmd, [], textBefore, saved, result.register !== null);
   }
 
   /* Chama a peça do movimento. Um movimento que falha apita, e o cursor fica onde ele parou. */
@@ -473,7 +476,7 @@ class Editor {
       this.mode = 'insert';
       // O o e o O guardam a linha de onde saíram; os outros, o lugar onde o texto vai entrar.
       const saved = a === 'o' || a === 'O' ? cursorBefore : this.cursor;
-      this.insertRun = { command: cmd, count, typed: [], before: textBefore, cursor: saved };
+      this.insertRun = { command: cmd, count, typed: [], before: textBefore, cursor: saved, touched: false };
       return;
     }
     switch (a) {
@@ -498,7 +501,12 @@ class Editor {
         return;
       case '.':
         if (!this.lastChange) return this.beep();
-        for (const k of this.P.dotKeys(this.lastChange, cmd.count)) this.key(k);
+        // Se o comando falha (ci" numa linha sem aspas), o que foi digitado depois dele não vale: as
+        // teclas que sobram seriam lidas como comandos. A última mudança fica como estava.
+        for (const k of this.P.dotKeys(this.lastChange, cmd.count)) {
+          this.key(k);
+          if (this.beeped) return;
+        }
         return;
       case ':':
         this.mode = 'command';
@@ -522,7 +530,9 @@ class Editor {
     const run = this.insertRun!;
     if (k !== '<Esc>') {
       run.typed.push(k);
+      const length = this.doc.length;
       this.cursor = this.P.insertKey(this.doc, this.cursor, k);
+      if (this.doc.length !== length) run.touched = true;
       return;
     }
     // O 3 de "3ia<Esc>": o texto digitado entra mais duas vezes.
@@ -536,7 +546,7 @@ class Editor {
     this.want = this.cursor.col;
     this.mode = 'normal';
     this.insertRun = null;
-    this.changed(run.command, [...run.typed, '<Esc>'], run.before, run.cursor);
+    this.changed(run.command, [...run.typed, '<Esc>'], run.before, run.cursor, run.touched);
   }
 
   private commandKey(k: string): void {

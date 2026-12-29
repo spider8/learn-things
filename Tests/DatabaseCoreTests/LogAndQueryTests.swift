@@ -126,13 +126,13 @@ private func opened() async -> PocketEngine {
 @Test func everyCutSurvivesWithTheLog() async throws {
     let engine = await opened()
     for scenario in CrashScenario.allCases {
-        let recording = try #require(await engine.crashRecord(scenario, mode: .wal))
+        let recording = try #require(await engine.crashRecord(scenario, mode: .wal, language: .pt))
         #expect(recording.error == nil)
         #expect(recording.ops.contains { $0.isWAL && $0.isSync })
         let summary = try #require(await engine.crashAll(language: .en))
         #expect(summary.survived == summary.total, "\(scenario): \(String(describing: summary.firstFailure))")
     }
-    let off = try #require(await engine.crashRecord(.inserts, mode: .off))
+    let off = try #require(await engine.crashRecord(.inserts, mode: .off, language: .pt))
     #expect(!off.ops.contains { $0.isWAL })
     let seen = Progress()
     let summary = try #require(await engine.crashAll(language: .pt) { seen.totals.append($0.total) })
@@ -152,7 +152,7 @@ private func opened() async -> PocketEngine {
 /// sqlite3 acha o mesmo arquivo inteiro: ele confere a estrutura, e não os saldos.
 @Test func aBrokenTransferSaysWhichBalancesAreWrong() async throws {
     let engine = await opened()
-    let recording = try #require(await engine.crashRecord(.transfer, mode: .off))
+    let recording = try #require(await engine.crashRecord(.transfer, mode: .off, language: .pt))
     var damage: CrashVerdict.Damage?
     for point in 0...recording.ops.count where damage == nil {
         damage = try #require(await engine.crashCut(point, lose: false, torn: false, language: .pt)).damage
@@ -168,7 +168,7 @@ private func opened() async -> PocketEngine {
 /// No meio de um commit com o log, os dois arquivos que sobram passam no integrity_check.
 @Test func aCutInTheLogIsReadableBySQLite() async throws {
     let engine = await opened()
-    let recording = try #require(await engine.crashRecord(.transfer, mode: .wal))
+    let recording = try #require(await engine.crashRecord(.transfer, mode: .wal, language: .pt))
     let commit = try #require(recording.commits.dropFirst().first)
     for point in [commit.after - 1, commit.after] {
         let verdict = try #require(await engine.crashCut(point, lose: false, torn: true, language: .en))

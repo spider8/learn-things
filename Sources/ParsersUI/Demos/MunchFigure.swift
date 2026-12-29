@@ -13,13 +13,15 @@ struct MunchFigure: View {
     @State var source = "12.x"
     @State var step = 0
 
+    private static let maxLength = 16
+
     var body: some View {
-        let text = String(source.prefix(16))
+        let text = String(source.prefix(Self.maxLength))
         let steps = MunchLexer.trace(text)
         let current = min(photographed ?? step, steps.count - 1)
         let now = steps[current]
         VStack(alignment: .leading, spacing: 16) {
-            DemoInput(text: $source, presets: ["12.x", "x1<=12.5", "a===b", "1.2.3"], label: app.t("Lexer input", "Entrada do lexer"))
+            DemoInput(text: $source, presets: ["12.x", "x1<=12.5", "a===b", "1.2.3"], label: app.t("Lexer input", "Entrada do lexer"), keep: { String($0.prefix(Self.maxLength)) })
                 .onChange(of: source) { step = 0 }
             StepperBar(
                 index: photographed == nil ? $step : .constant(current), count: steps.count, message: message(now, Array(text)),

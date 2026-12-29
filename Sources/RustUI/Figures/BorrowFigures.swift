@@ -79,7 +79,9 @@ private struct PushFigure: View {
             FigurePicker(label: lang.t("Space", "Espaço"), selection: $roomy, options: [
                 (false, lang.t("no room left", "sem espaço")), (true, lang.t("one place to spare", "com um lugar sobrando")),
             ])
-            ProgramPlayer(PushSteps.program(roomy: roomy, lang), steps: PushSteps.steps(roomy: roomy, lang)).id(roomy)
+            SameHeight(roomy, among: [false, true]) { roomy in
+                ProgramPlayer(PushSteps.program(roomy: roomy, lang), steps: PushSteps.steps(roomy: roomy, lang))
+            }
         }
     }
 }

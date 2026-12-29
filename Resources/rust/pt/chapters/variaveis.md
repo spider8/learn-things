@@ -59,7 +59,7 @@ let x = x + 1;      // um x novo, calculado a partir do antigo
 println!("fora do bloco: {x}");
 ```
 
-Dentro das chaves, o `x` vale 12; quando o bloco termina, o `x` de dentro deixa de existir e o de fora, que vale 6, volta a ser o visível. O primeiro `x`, o que vale 5, também continua na memória até o fim: ele perdeu o nome, não o lugar. Com um número isso não custa nada, mas com um texto grande é memória ocupada, e o capítulo de ownership mostra quando ela é devolvida.
+Dentro das chaves, o `x` vale 12; quando o bloco termina, o `x` de dentro deixa de existir e o de fora, que vale 6, volta a ser o visível. O primeiro `x`, o que vale 5, também continua na memória até o fim: ele perdeu o nome, não o lugar. Com um número isso não custa nada, mas com um texto grande é memória ocupada, e o capítulo *Ownership* mostra quando ela é devolvida.
 
 Sombrear é diferente de mudar. Com `let`, cada versão do nome continua imutável, e a nova pode até ter **outro tipo**. Isso é útil quando um mesmo dado passa por etapas, como um texto que vira número:
 
@@ -84,7 +84,7 @@ O erro é o E0308, *mismatched types*: o compilador esperava um `&str`, que é o
 Um novo `let` cria outro lugar; `mut` escreve no mesmo.
 ```
 
-> O `.unwrap()` do exemplo acima diz "se a conversão falhar, pare o programa". O `parse` pode falhar com um texto como `"trinta"`, e o capítulo sobre tratamento de erros mostra as alternativas. Por enquanto, `unwrap` serve.
+> O `.unwrap()` do exemplo acima diz "se a conversão falhar, pare o programa". O `parse` pode falhar com um texto como `"trinta"`, e o capítulo *Erros com Result* mostra as alternativas. Por enquanto, `unwrap` serve.
 
 ## Constantes
 
@@ -117,7 +117,7 @@ fn main() {
 }
 ```
 
-O erro E0425, *cannot find value*, é o mesmo de um nome digitado errado: para o compilador, fora do bloco, `mensagem` nunca foi declarada. Essa ideia de escopo vai crescer de importância: no capítulo sobre posse, o fim do escopo é o momento em que a memória de um valor é devolvida.
+O erro E0425, *cannot find value*, é o mesmo de um nome digitado errado: para o compilador, fora do bloco, `mensagem` nunca foi declarada. Essa ideia de escopo vai crescer de importância: no capítulo *Ownership*, o fim do escopo é o momento em que a memória de um valor é devolvida.
 
 ## Resumo
 

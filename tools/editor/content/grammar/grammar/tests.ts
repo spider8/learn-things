@@ -100,6 +100,10 @@ test(T('Shortcuts, <Esc> and unknown keys', 'Atalhos, <Esc> e teclas desconhecid
   reads(t, P, 'dQ', invalid);
 });
 
+test(T('After an operator, only its own key, a motion or an object', 'Depois de um operador, só a tecla dele, um movimento ou um objeto'), (t, P) => {
+  for (const keys of ['dc', 'cy', 'yd', 'dp', 'cP', 'yo', 'du', 'd.', 'dx', 'cD', 'yY']) reads(t, P, keys, invalid);
+});
+
 test(T('The editor reads commands like Vim', 'O editor lê comandos como o Vim'), (t, P) => {
   checkVim(t, P, vimCases(c => c.group === 'mixed' || c.group === 'ops'), words);
 });

@@ -49,50 +49,50 @@ test("Qualquer outra coisa derruba a lista inteira", (t, P) => {
 
 test("Um composto casa com um elemento", (t, P) => {
   const page = '<p class="a b" id=x>1</p><p class=a>2</p><div class=b>3</div>';
-  t.expect("'p' in '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, 'p'), ['p#x.a.b', 'p.a']);
-  t.expect("'.a' in '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, '.a'), ['p#x.a.b', 'p.a']);
-  t.expect("'.a.b' in '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, '.a.b'), ['p#x.a.b']);
-  t.expect("'#x' in '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, '#x'), ['p#x.a.b']);
-  t.expect("'p.b' in '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, 'p.b'), ['p#x.a.b']);
-  t.expect("'div.b, #x' in '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, 'div.b, #x'), ['p#x.a.b', 'div.b']);
+  t.expect("'p' em '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, 'p'), ['p#x.a.b', 'p.a']);
+  t.expect("'.a' em '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, '.a'), ['p#x.a.b', 'p.a']);
+  t.expect("'.a.b' em '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, '.a.b'), ['p#x.a.b']);
+  t.expect("'#x' em '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, '#x'), ['p#x.a.b']);
+  t.expect("'p.b' em '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, 'p.b'), ['p#x.a.b']);
+  t.expect("'div.b, #x' em '<p class=\"a b\" id=x>1</p><p class=a>2</p><div class=b>3</div>'", () => selectIn(P, page, 'div.b, #x'), ['p#x.a.b', 'div.b']);
 });
 
 test("Uma classe é uma palavra inteira do atributo, e um id é o atributo inteiro", (t, P) => {
   const page = '<!DOCTYPE html><p class="ab c\td\ne" id=x>1</p><p class=a id=xy>2</p>';
-  t.expect("'.a' in '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '.a'), ['p#xy.a']);
-  t.expect("'.ab' in '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '.ab'), ['p#x.ab.c.d.e']);
-  t.expect("'.c.d.e' in '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '.c.d.e'), ['p#x.ab.c.d.e']);
-  t.expect("'#x' in '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#x'), ['p#x.ab.c.d.e']);
-  t.expect("'#x#x' in '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#x#x'), ['p#x.ab.c.d.e']);
-  t.expect("'#x#xy' in '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#x#xy'), []);
-  t.expect("'#X' in '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#X'), []);
-  t.expect("'body > *' in '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, 'body > *'), ['p#x.ab.c.d.e', 'p#xy.a']);
+  t.expect("'.a' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '.a'), ['p#xy.a']);
+  t.expect("'.ab' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '.ab'), ['p#x.ab.c.d.e']);
+  t.expect("'.c.d.e' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '.c.d.e'), ['p#x.ab.c.d.e']);
+  t.expect("'#x' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#x'), ['p#x.ab.c.d.e']);
+  t.expect("'#x#x' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#x#x'), ['p#x.ab.c.d.e']);
+  t.expect("'#x#xy' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#x#xy'), []);
+  t.expect("'#X' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#X'), []);
+  t.expect("'body > *' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, 'body > *'), ['p#x.ab.c.d.e', 'p#xy.a']);
 });
 
 test("Descendente e filho", (t, P) => {
   const page = '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>';
-  t.expect("'div p' in '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'div p'), ['p#p1']);
-  t.expect("'div > p' in '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'div > p'), ['p#p1']);
-  t.expect("'div span' in '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'div span'), ['span#s1']);
-  t.expect("'div > span' in '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'div > span'), []);
-  t.expect("'body > p' in '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'body > p'), ['p#p2']);
-  t.expect("'p > span' in '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'p > span'), ['span#s1', 'span#s2']);
+  t.expect("'div p' em '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'div p'), ['p#p1']);
+  t.expect("'div > p' em '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'div > p'), ['p#p1']);
+  t.expect("'div span' em '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'div span'), ['span#s1']);
+  t.expect("'div > span' em '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'div > span'), []);
+  t.expect("'body > p' em '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'body > p'), ['p#p2']);
+  t.expect("'p > span' em '<div class=a><p id=p1>1<span id=s1>x</span></p></div><p id=p2>2<span id=s2>y</span></p>'", () => selectIn(P, page, 'p > span'), ['span#s1', 'span#s2']);
 });
 
 test("Um combinador de descendente tenta todo ancestral", (t, P) => {
   const page = '<section class=a><div><div><span id=s>x</span></div></div></section>';
-  t.expect("'.a > div span' in '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, '.a > div span'), ['span#s']);
-  t.expect("'.a > div > span' in '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, '.a > div > span'), []);
-  t.expect("'.a div div span' in '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, '.a div div span'), ['span#s']);
-  t.expect("'section > span' in '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, 'section > span'), []);
-  t.expect("'div > div > span' in '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, 'div > div > span'), ['span#s']);
+  t.expect("'.a > div span' em '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, '.a > div span'), ['span#s']);
+  t.expect("'.a > div > span' em '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, '.a > div > span'), []);
+  t.expect("'.a div div span' em '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, '.a div div span'), ['span#s']);
+  t.expect("'section > span' em '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, 'section > span'), []);
+  t.expect("'div > div > span' em '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, 'div > div > span'), ['span#s']);
 });
 
 test("Tags ignoram maiúsculas, classes não", (t, P) => {
   const page = '<!DOCTYPE html><p class=Note>1</p><P CLASS=note>2</P>';
-  t.expect("'P' in '<!DOCTYPE html><p class=Note>1</p><P CLASS=note>2</P>'", () => selectIn(P, page, 'P'), ['p.Note', 'p.note']);
-  t.expect("'.note' in '<!DOCTYPE html><p class=Note>1</p><P CLASS=note>2</P>'", () => selectIn(P, page, '.note'), ['p.note']);
-  t.expect("'.Note' in '<!DOCTYPE html><p class=Note>1</p><P CLASS=note>2</P>'", () => selectIn(P, page, '.Note'), ['p.Note']);
+  t.expect("'P' em '<!DOCTYPE html><p class=Note>1</p><P CLASS=note>2</P>'", () => selectIn(P, page, 'P'), ['p.Note', 'p.note']);
+  t.expect("'.note' em '<!DOCTYPE html><p class=Note>1</p><P CLASS=note>2</P>'", () => selectIn(P, page, '.note'), ['p.note']);
+  t.expect("'.Note' em '<!DOCTYPE html><p class=Note>1</p><P CLASS=note>2</P>'", () => selectIn(P, page, '.Note'), ['p.Note']);
 });
 
 test("O estilo das páginas que o WebKit desenhou", (t, P) => {

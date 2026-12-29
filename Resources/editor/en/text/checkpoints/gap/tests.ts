@@ -68,7 +68,8 @@ test('A full gap makes the array at least twice as big', (t, P) => {
   t.do("new GapBuffer('ab', 2)", () => { b = new P.GapBuffer('ab', 2); }, () => inside(b));
   t.do("insert(2, 'cdefg')", () => { try { b.insert(2, 'cdefg'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
   t.expect('slice(0, 7)', () => b.slice(0, 7), 'abcdefg');
-  t.expect('chars.length is at least 2 × 4', () => b.chars.length >= 8, true);
+  const least = 'at least 8';
+  t.expect('chars.length, at least 2 × 4', () => (b.chars.length >= 8 ? least : String(b.chars.length)), least);
   t.expect('gapStart', () => b.gapStart, 7);
   t.expect('chars.length - (gapEnd - gapStart)', () => b.chars.length - (b.gapEnd - b.gapStart), 7);
 });
@@ -107,7 +108,8 @@ test('Typing a long text grows the array only a few times', (t, P) => {
     } catch (e) { if (__tests.isMistake(e)) throw e; }
   }, () => null);
   t.expect('length', () => b.length, 200);
-  t.expect('the array grew at most 10 times', () => grown <= 10, true);
+  const limit = 'at most 10';
+  t.expect('how many times the array grew', () => (grown <= 10 ? limit : String(grown)), limit);
 });
 
 test('slice jumps over the gap', (t, P) => {

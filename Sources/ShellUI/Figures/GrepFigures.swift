@@ -45,8 +45,8 @@ nonisolated enum LogSample {
 
 // MARK: As opções
 
-/// O `grep` com um texto sem nada de especial e as opções da figura. O teste roda o `grep` do Mac em todas as
-/// combinações.
+/// O `grep` com um padrão da forma básica e as opções da figura. O que o desenho não sabe ler vira um `problem`, e nunca
+/// uma resposta. O teste roda o `grep` do Mac com muitos padrões.
 nonisolated struct GrepSketch: Sendable {
     struct Option: OptionSet, Hashable, Sendable {
         let rawValue: Int
@@ -55,17 +55,78 @@ nonisolated struct GrepSketch: Sendable {
         static let all: [(Option, Character)] = [(.ignoreCase, "i"), (.invert, "v"), (.number, "n"), (.only, "o"), (.count, "c"), (.word, "w")]
     }
 
+    enum Problem: Sendable, Equatable {
+        /// O `grep` recusa o padrão e termina com 2: uma lista que não fecha ou uma `\` sobrando.
+        case brokenList, looseBackslash
+        /// Começa com hífen: o `grep` lê como opções.
+        case option
+        /// Funciona no `grep`, mas este desenho não conhece.
+        case beyond(String)
+        /// `-w` com algo que não é texto simples.
+        case wordAndPattern
+    }
+
     let pattern: String
     let options: Option
     let lines: [String]
-    /// Os trechos achados em cada linha, a contar dos caracteres.
+    let problem: Problem?
+    /// Os trechos achados em cada linha, a contar dos caracteres. Um trecho vazio escolhe a linha e não aparece.
     let hits: [[Range<Int>]]
+    private let matched: [Bool]
 
     init(_ pattern: String, _ options: Option, lines: [String]) {
         self.pattern = pattern
         self.options = options
         self.lines = lines
-        hits = lines.map { Self.find(pattern, in: Array($0), options) }
+        problem = Self.problem(pattern, options)
+        let found: [[Range<Int>]]
+        if problem != nil {
+            found = lines.map { _ in [] }
+        } else if Self.isPlain(pattern) {
+            found = lines.map { Self.find(pattern, in: Array($0), options) }
+        } else {
+            var regex = RegexSketch(pattern, extended: false)
+            regex.foldsCase = options.contains(.ignoreCase)
+            found = lines.map(regex.matches)
+        }
+        matched = found.map { !$0.isEmpty }
+        hits = found.map { $0.filter { !$0.isEmpty } }
+    }
+
+    private static func isPlain(_ pattern: String) -> Bool { !pattern.contains { ".*[]^$\\".contains($0) } }
+
+    private static func problem(_ pattern: String, _ options: Option) -> Problem? {
+        if pattern.hasPrefix("-") { return .option }
+        if pattern.contains("'") { return .beyond("'") }
+        if isPlain(pattern) { return nil }
+        // Fora das listas, só estes escapes querem dizer "este caractere mesmo". `\+`, `\|` e `\b` são do `grep` do macOS.
+        var chars = Array(pattern)[...]
+        while let char = chars.popFirst() {
+            if char == "\\" {
+                guard let next = chars.popFirst() else { return .looseBackslash }
+                if !".*[]^$\\/".contains(next) { return .beyond("\\\(next)") }
+            } else if char == "[" {
+                if chars.first == "^" { chars.removeFirst() }
+                var first = true, closed = false
+                while !closed, let inside = chars.popFirst() {
+                    if inside == "[", let kind = chars.first, ".=:".contains(kind) {
+                        guard kind == ":" else { return .beyond("[\(kind)") }
+                        guard let end = chars.dropFirst().firstIndex(of: ":"), end + 1 < chars.endIndex, chars[end + 1] == "]" else { return .brokenList }
+                        chars = chars[(end + 2)...]
+                    } else {
+                        closed = inside == "]" && !first
+                    }
+                    first = false
+                }
+                if !closed { return .brokenList }
+            }
+        }
+        switch RegexSketch(pattern, extended: false).problem {
+        case nil: return options.contains(.word) ? .wordAndPattern : nil
+        case .openBracket: return .brokenList
+        case .nothingToRepeat: return .beyond("**")
+        default: return .beyond(pattern)
+        }
     }
 
     var flags: String {
@@ -76,11 +137,19 @@ nonisolated struct GrepSketch: Sendable {
     var command: String { "grep \(flags)'\(pattern)' app.log" }
 
     /// Se a linha é uma das que o `grep` escolhe.
-    func picks(_ index: Int) -> Bool { hits[index].isEmpty == options.contains(.invert) }
+    func picks(_ index: Int) -> Bool { problem == nil && matched[index] != options.contains(.invert) }
     var picked: Int { lines.indices.filter(picks).count }
-    var status: Int { picked > 0 ? 0 : 1 }
+    /// Nulo, se o desenho não sabe.
+    var status: Int? {
+        switch problem {
+        case nil: picked > 0 ? 0 : 1
+        case .brokenList, .looseBackslash: 2
+        default: nil
+        }
+    }
 
     var output: [String] {
+        if problem != nil { return [] }
         if options.contains(.count) { return ["\(picked)"] }
         return lines.indices.filter(picks).flatMap { index -> [String] in
             let number = options.contains(.number) ? "\(index + 1):" : ""
@@ -122,8 +191,6 @@ private struct GrepOptionsFigure: View {
     @State private var options: GrepSketch.Option = []
 
     private static let rows = 9
-    /// Um texto sem nada que a expressão regular leia de outro jeito.
-    private static func plain(_ text: String) -> String { text.filter { $0.isLetter || $0.isNumber || " =-:%_".contains($0) } }
 
     var body: some View {
         let sketch = GrepSketch(typed.isEmpty ? pattern : typed, options, lines: Array(LogSample.lines.prefix(Self.rows)))
@@ -131,8 +198,8 @@ private struct GrepOptionsFigure: View {
             FlowLayout(spacing: 10) {
                 FigurePicker(label: lang.t("Pattern", "Padrão"), selection: Binding { typed.isEmpty ? pattern : "" } set: { pattern = $0; typed = "" },
                              options: GrepSketch.patterns.map { ($0, $0) } + (typed.isEmpty ? [] : [("", lang.t("yours", "o seu"))]))
-                TextField(lang.t("or type a word", "ou digite um texto"), text: Binding { typed } set: { typed = String(Self.plain($0).drop { $0 == "-" }.prefix(16)) })
-                    .accessibilityLabel(lang.t("or type a word", "ou digite um texto"))
+                TextField(lang.t("or type a pattern", "ou digite um padrão"), text: Binding { typed } set: { typed = String($0.filter { !$0.isNewline }.prefix(16)) })
+                    .accessibilityLabel(lang.t("or type a pattern", "ou digite um padrão"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
                     .autocorrectionDisabled()
@@ -155,7 +222,7 @@ private struct GrepOptionsFigure: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             ToolOutput(lang.t("what grep prints", "o que o grep imprime"), sketch.output, rows: Self.rows, status: sketch.status)
-            FigureNote(note(sketch), reserving: [String(repeating: "a", count: 150)], lines: .center)
+            FigureNote(sketch.problem.map(words) ?? note(sketch), color: sketch.problem == nil ? Theme.secondary : Theme.warn, reserving: [String(repeating: "a", count: 150)], lines: .center)
                 .frame(maxWidth: 560)
         }
         .glides(options)
@@ -178,12 +245,23 @@ private struct GrepOptionsFigure: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func words(_ problem: GrepSketch.Problem) -> String {
+        switch problem {
+        case .brokenList: lang.t("`grep` refuses this pattern: the `[` has no `]`, or a range runs backwards. Nothing is searched, and the status is 2. To find a real `[`, write `\\[`.", "O `grep` recusa este padrão: o `[` está sem o `]`, ou uma faixa está ao contrário. Nada é procurado, e o código é 2. Para achar um `[` de verdade, escreva `\\[`.")
+        case .looseBackslash: lang.t("`grep` refuses this pattern: the last `\\` has nothing after it. The status is 2. To find a real `\\`, write `\\\\`.", "O `grep` recusa este padrão: não há nada depois da última `\\`. O código é 2. Para achar uma `\\` de verdade, escreva `\\\\`.")
+        case .option: lang.t("A pattern that starts with `-` is read as options. In the terminal, put `-e` before it. This drawing does not search for it.", "Um padrão que começa com `-` é lido como opções. No terminal, ponha `-e` antes dele. Este desenho não o procura.")
+        case .beyond(let piece): lang.t("This drawing does not know `\(piece)`. It knows text, `.`, `*`, `[ ]`, `^` and `$`. Try the line in the Playground.", "Este desenho não conhece `\(piece)`. Ele conhece texto, `.`, `*`, `[ ]`, `^` e `$`. Experimente a linha no Rascunho.")
+        case .wordAndPattern: lang.t("This drawing uses `-w` only with plain text. Turn it off, or try the line in the Playground.", "Este desenho só usa o `-w` com texto simples. Desligue-o, ou experimente a linha no Rascunho.")
+        }
+    }
+
     private func note(_ sketch: GrepSketch) -> String {
         let has = { (option: GrepSketch.Option) in options.contains(option) }
         if has(.count), sketch.picked == 0 { return lang.t("`0` was printed, and the status is still 1: `-c` answers how many, the status answers whether there was any.", "Saiu `0`, e mesmo assim o código é 1: o `-c` diz quantas, e o código diz se houve alguma.") }
         if has(.count), has(.invert) { return lang.t("`-v` chooses the lines first, and `-c` counts the chosen ones: here, the ones without the text.", "Primeiro o `-v` escolhe as linhas, depois o `-c` conta as escolhidas: aqui, as que não têm o texto.") }
         if has(.count) { return lang.t("`-c` counts lines, not matches. A line lit in two places counts once.", "O `-c` conta linhas, e não trechos. Uma linha acesa em dois lugares conta uma vez.") }
         if has(.only), has(.invert) { return lang.t("A line without the text has no stretch for `-o` to show. The Mac's `grep` ignores the `-o` and prints the whole line.", "Uma linha sem o texto não tem trecho para o `-o` mostrar. O `grep` do Mac ignora o `-o` e imprime a linha inteira.") }
+        if has(.only), sketch.output.isEmpty, sketch.picked > 0 { return lang.t("The pattern accepts nothing at all, so every line matches. But the stretches are empty, and `-o` has nothing to print.", "O padrão aceita até nada, então toda linha casa. Mas os trechos são vazios, e o `-o` não tem o que imprimir.") }
         if sketch.picked == 0 { return lang.t("No line was chosen: nothing comes out, and the status is 1.", "Nenhuma linha foi escolhida: não sai nada, e o código é 1.") }
         if has(.only) { return lang.t("`-o` changes **what** comes out: only the stretch that matched, one per line of output.", "O `-o` muda **o que** sai: só o trecho que casou, um por linha de saída.") }
         if has(.invert) { return lang.t("`-v` changes **which** lines come out: the ones where nothing matched.", "O `-v` muda **quais** linhas saem: as que não casaram em lugar nenhum.") }

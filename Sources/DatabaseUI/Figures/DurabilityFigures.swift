@@ -34,6 +34,11 @@ nonisolated struct WritePath: Equatable, Sendable {
 
     var dark: Bool { last == .cut }
     var safe: [Int] { Self.pages.indices.filter { floors[$0] == .disk }.map { Self.pages[$0] } }
+    /// As gravadas antes da última que desceu e que ainda não estão no disco: as que ela ultrapassou.
+    var overtaken: [Int] {
+        guard let moved, let i = Self.pages.firstIndex(of: moved) else { return [] }
+        return Self.pages.indices.prefix(i).filter { floors[$0] != .disk }.map { Self.pages[$0] }
+    }
     /// As que o programa gravou e a queda levou.
     var lost: [Int] { Self.pages.indices.filter { floors[$0] == .system || floors[$0] == .drive }.map { Self.pages[$0] } }
 
@@ -143,8 +148,8 @@ private struct WritePathFigure: View {
         .background(tint.opacity(disk ? 0.16 : path.dark ? 0.08 : 0.06), in: shape)
         .overlay(shape.strokeBorder(tint.opacity(disk ? 0.8 : 0.45), style: StrokeStyle(lineWidth: disk ? 1.5 : 1, dash: disk ? [] : [5, 4])))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name(floor))
-        .accessibilityValue(inside.isEmpty ? lang.t("empty", "vazio") : list(inside.map { WritePath.pages[$0] }))
+        // No nome, e não no valor: o valor de um grupo não chega ao leitor de tela.
+        .accessibilityLabel(name(floor) + ": " + (inside.isEmpty ? lang.t("empty", "vazio") : list(inside.map { WritePath.pages[$0] })))
     }
 
     private func page(_ number: Int, lost: Bool) -> some View {
@@ -197,9 +202,16 @@ private struct WritePathFigure: View {
         case .full:
             return lang.t("Now it is on the disk: a power cut no longer reaches it. \(wait)", "Agora está no disco: um corte de energia não alcança mais. \(wait)")
         case .system:
-            return lang.t("The system took page \(path.moved!) down by itself, when it wanted and before any other. The order of the calls does not count.",
-                          "O sistema desceu a página \(path.moved!) sozinho, quando quis e antes das outras. A ordem das chamadas não vale.")
+            guard !path.overtaken.isEmpty else {
+                return lang.t("The system took page \(path.moved!) down by itself, when it wanted: the program did not ask, and nobody tells it.",
+                              "O sistema desceu a página \(path.moved!) sozinho, quando quis: o programa não pediu, e ninguém avisa.")
+            }
+            return lang.t("The system took page \(path.moved!) down by itself, when it wanted and before \(list(path.overtaken)), which \(path.overtaken.count == 1 ? "was" : "were") written first. The order of the calls does not count.",
+                          "O sistema desceu a página \(path.moved!) sozinho, quando quis e antes d\(list(path.overtaken)), que \(path.overtaken.count == 1 ? "foi gravada" : "foram gravadas") primeiro. A ordem das chamadas não vale.")
         case .cut:
+            if path.floors.allSatisfy({ $0 == .program }) {
+                return lang.t("Nothing had been written yet, so nothing was lost.", "Nada tinha sido gravado ainda, então nada se perdeu.")
+            }
             if path.lost.isEmpty {
                 return lang.t("Nothing that was written was lost.", "Nada do que foi gravado se perdeu.")
             }
@@ -216,7 +228,7 @@ private struct WritePathFigure: View {
     }
 
     private var longest: [String] {
-        let runs: [[WritePath.Action]] = [[.write, .full, .write, .write, .cut], [.write, .write, .system], [.write, .fsync], []]
+        let runs: [[WritePath.Action]] = [[.write, .full, .write, .write, .cut], [.write, .write, .write, .system], [.write, .fsync], []]
         return runs.map { actions in
             var path = WritePath()
             actions.forEach { path.run($0) }

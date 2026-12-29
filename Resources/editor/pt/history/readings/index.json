@@ -7,6 +7,6 @@
   {
     "id": "missing",
     "title": "O que falta para um Vim",
-    "summary": "Modo Visual, busca, macros, janelas, quebra de linha e cores, gravar sem perder o arquivo, Unicode e arquivos grandes: o que cada um pediria ao editor que você construiu, e onde mora no Vim."
+    "summary": "Modo Visual, busca, macros, janelas, quebra de linha e cores, gravar sem perder o arquivo, Unicode e arquivos grandes: o que cada um pediria ao editor que você constrói, e onde mora no Vim."
   }
 ]

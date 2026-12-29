@@ -187,11 +187,10 @@ private struct Notices: View {
                     "O \(refused.file).ts não carregou, e o editor está com as peças de referência. \(refused.message)"))
             } else if lab.myPieces {
                 let mine = lab.minePieces.map { lab.course?.checkpoint(id: $0.file.name)?.title ?? $0.file.name }
-                note(symbol: "person.fill.checkmark", color: Theme.pass, text: mine.isEmpty
-                     ? lang.t("None of your pieces passes every test yet: the editor runs on the reference.",
-                              "Nenhuma peça sua passa em todos os testes ainda: o editor roda na referência.")
-                     : lang.t("Your pieces in use: \(mine.joined(separator: ", ")). The rest is the reference.",
-                              "Suas peças em uso: \(mine.joined(separator: ", ")). O resto é a referência."))
+                let all = lab.course?.allCheckpoints ?? []
+                note(symbol: "person.fill.checkmark", color: Theme.pass, text: LabPieces.note(
+                    mine: mine, of: all.count, elsewhere: lab.course?.ownership(of: all).elsewhere ?? 0,
+                    lab: lang.t("the editor", "o editor"), lang))
             }
             if let error = lab.state?.error {
                 note(symbol: "ladybug.fill", color: Theme.fail, text: lang.t(

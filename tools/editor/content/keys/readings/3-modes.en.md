@@ -67,7 +67,7 @@ Where typing starts with each of the six keys, and where `<Esc>` leaves the curs
 
 The cursor is on column 4 of a line and goes down to an empty one. Only column 0 exists there, so that is where it stops. If the editor kept nothing but that position, the next `j` would stay on column 0, and crossing an empty line would lose your place.
 
-So the editor keeps two columns: the cursor's, and the **wanted column**, which the code calls `want`. `j` and `k` go to the wanted column, or to the last one of the line if the line is short, and leave `want` alone. Every key that moves sideways does the opposite: it puts the cursor where it likes and copies that column into `want`.
+So the editor keeps two columns: the cursor's, and the **wanted column**, which the code calls `want`. `j` and `k` go to the wanted column, or to the last one of the line if the line is short, and leave `want` alone. Every key that moves sideways does the opposite: it puts the cursor where it likes and copies that column into `want`. Vim measures that column on the screen, and this course counts characters of the text. The two only part ways when one of the lines has a tab or a wide character, such as an emoji: there `j` in Vim lands right below where the cursor was, and here it lands on the character with the same number.
 
 ```figure wanted-column
 Where the cursor is, and the column it wants. Go down through the short line and the empty one.

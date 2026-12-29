@@ -233,15 +233,18 @@ private struct FunnelFigure: View {
                 FigureSwitch(lang.t("remove the `Cash` arm", "tirar o braço `Dinheiro`"), isOn: $funnel.withoutCash)
             }
             RustcSays(outcome, reserving: [.fails(Funnel.error(lang)), .warns(Funnel.warning)])
-            if funnel.withoutCash {
-                VStack(spacing: 14) {
-                    arms(at: nil)
-                    FigureNote(lang.t("The program was not even built, so no value goes down. The arm that is missing is named in the message.",
-                                      "O programa nem chegou a existir, e nenhum valor desce. O braço que falta tem o nome na mensagem."), lines: .center)
-                        .frame(maxWidth: 560)
+            // Sem um dos braços o valor não importa: nada desce.
+            SameHeight(funnel.withoutCash ? nil : value, among: Funnel.Value.allCases + [nil]) { value in
+                if let value {
+                    FigureSteps(notes: notes(value), pace: .milliseconds(1000)) { arms(at: $0) }.id(funnel.generalFirst)
+                } else {
+                    VStack(spacing: 14) {
+                        arms(at: nil)
+                        FigureNote(lang.t("The program was not even built, so no value goes down. The arm that is missing is named in the message.",
+                                          "O programa nem chegou a existir, e nenhum valor desce. O braço que falta tem o nome na mensagem."), lines: .center)
+                            .frame(maxWidth: 560)
+                    }
                 }
-            } else {
-                FigureSteps(notes: notes, pace: .milliseconds(1000)) { arms(at: $0) }.id([AnyHashable(value), AnyHashable(funnel.generalFirst)])
             }
         }
     }
@@ -251,7 +254,7 @@ private struct FunnelFigure: View {
         return funnel.generalFirst ? .warns(Funnel.warning) : .compiles(lang.t("Compiles. The four arms cover every payment.", "Compila. Os quatro braços cobrem todo pagamento."))
     }
 
-    private var notes: [String] {
+    private func notes(_ value: Funnel.Value) -> [String] {
         (0..<funnel.tried(value)).map { index in
             let arm = funnel.arms[index]
             guard value.fits(arm) else {
@@ -290,7 +293,7 @@ private struct FunnelFigure: View {
             ZStack(alignment: .top) {
                 Capsule().fill(Theme.progressTrack).frame(width: 3)
                 Circle().fill(RustInk.data)
-                    .overlay(Image(systemName: "arrow.down").font(.system(size: 9 * s, weight: .bold)).foregroundStyle(Theme.panel))
+                    .overlay(Image(systemName: "arrow.down").font(.system(size: 9 * s, weight: .bold)).foregroundStyle(Theme.panel).accessibilityHidden(true))
                     .frame(width: 20 * s, height: 20 * s)
                     .offset(y: CGFloat(step ?? 0) * row + (row - 6 - 20 * s) / 2)
                     .opacity(step == nil ? 0 : 1)
@@ -315,9 +318,9 @@ private struct FunnelFigure: View {
             CodeLabel(Funnel.pattern(arm, lang) + " =>", color: here ? Theme.text : Theme.secondary, size: size, strong: matched)
             Spacer(minLength: 0)
             Group {
-                if unreachable { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn) }
-                else if matched { Image(systemName: "checkmark").foregroundStyle(Theme.pass) }
-                else if passed || here { Image(systemName: "xmark").foregroundStyle(Theme.secondary) }
+                if unreachable { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn).accessibilityLabel(lang.t("never reached", "nunca é alcançado")) }
+                else if matched { Image(systemName: "checkmark").foregroundStyle(Theme.pass).accessibilityLabel(lang.t("matches", "casa")) }
+                else if passed || here { Image(systemName: "xmark").foregroundStyle(Theme.secondary).accessibilityLabel(lang.t("doesn't match", "não casa")) }
                 else { Color.clear }
             }
             .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .bold))

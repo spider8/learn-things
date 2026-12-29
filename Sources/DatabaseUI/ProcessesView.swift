@@ -210,8 +210,16 @@ private struct StepRow: View {
                 .disabled(lab.busy)
                 .help(lang.t("Run the script up to this step", "Rodar o roteiro até este passo"))
                 .accessibilityLabel(title)
-                .accessibilityValue(ran ? "" : lang.t("not run yet", "não rodou"))
+                .accessibilityValue(spoken)
         }
+    }
+
+    /// O que o passo imprimiu e a explicação dele: um botão é um elemento só, e o texto de dentro não
+    /// se lê à parte.
+    private var spoken: String {
+        guard let output = record?.output else { return lang.t("not run yet", "não rodou") }
+        let printed = output.shown.isEmpty ? [output.message ?? "ok"] : output.shown
+        return (printed + [step.note]).filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     private func content(ran: Bool, last: Bool) -> some View {
@@ -276,7 +284,13 @@ private struct OutputLines: View {
                 Text(lang.t("… \(output.lines.count - 12) more", "… mais \(output.lines.count - 12)")).foregroundStyle(Theme.tertiary)
             }
             if let error = output.error {
-                Label(error, systemImage: "lock.fill").foregroundStyle(Theme.fail)
+                Label {
+                    Text(error)
+                } icon: {
+                    // O cadeado é o assunto da tela: só para uma trava que o outro processo segura.
+                    Image(systemName: error.contains("database is locked") ? "lock.fill" : "xmark.circle.fill").accessibilityHidden(true)
+                }
+                .foregroundStyle(Theme.fail)
             } else if output.lines.isEmpty {
                 Text(output.message ?? "ok").foregroundStyle(Theme.tertiary)
             }
@@ -302,7 +316,7 @@ private struct StepBar: View {
                     .accessibilityLabel(lang.t("Previous step", "Passo anterior"))
                 Button { Task { await lab.next() } } label: { Image(systemName: "chevron.right").clickTarget() }
                     .disabled(lab.busy || lab.step >= lab.total || !lab.extra.isEmpty)
-                    .help(lang.t("Run the next step", "Rodar o próximo passo"))
+                    .help(paused ? pause : lang.t("Run the next step", "Rodar o próximo passo"))
                     .accessibilityLabel(lang.t("Next step", "Próximo passo"))
                 Text(lang.t("Step \(lab.step) of \(lab.total)", "Passo \(lab.step) de \(lab.total)"))
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
@@ -314,7 +328,21 @@ private struct StepBar: View {
                     .help(lang.t("A new file, and both processes open it again", "Um arquivo novo, e os dois processos o abrem de novo"))
             }
             .buttonStyle(.borderless)
+            if paused {
+                Text(pause)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+    }
+
+    /// O próximo passo conta com os arquivos como o anterior os deixou, e o comando do aluno mexeu neles.
+    private var paused: Bool { !lab.extra.isEmpty }
+
+    private var pause: String {
+        lang.t("The script stopped at your command. Choose a step in the list to start again up to it, without your command.",
+               "O roteiro parou no seu comando. Escolha um passo na lista para recomeçar até ele, sem o seu comando.")
     }
 }
 
@@ -619,7 +647,7 @@ struct ProcessesInspector: View {
                     }
                     GridRow {
                         Label(ProcessActor.sqlite3.name(lang), systemImage: ProcessActor.sqlite3.symbol).foregroundStyle(ProcessActor.sqlite3.color)
-                        Text(lab.sqlitePID.map { "pid \($0)" } ?? "—").monospacedDigit()
+                        Text(verbatim: lab.sqlitePID.map { "pid \($0)" } ?? (lab.version.isEmpty ? "—" : lang.t("closed", "encerrado"))).monospacedDigit()
                     }
                 }
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
@@ -632,8 +660,8 @@ struct ProcessesInspector: View {
                 }
                 LabelText(lang.t("How they share", "Como eles dividem"))
                 Text(lang.t(
-                    "Both processes map the same -shm into memory: a byte one writes is the byte the other reads. The header in its first 96 bytes says how far the log goes, the read marks say how far each reader looks, and the hash tables find a page among the frames.\n\nLocks are POSIX locks on bytes 120 to 128 of the -shm, tried and never waited for. The operating system drops them when a process ends, even in a crash.\n\nGoing back a step starts both processes over on a new file and repeats the steps before it: the same steps always give the same rows and the same frames. Only the salts of the log change, because sqlite3 draws new ones for each log it starts.",
-                    "Os dois processos mapeiam o mesmo -shm na memória: o byte que um grava é o byte que o outro lê. O cabeçalho nos primeiros 96 bytes diz até onde vai o log, as marcas de leitura dizem até onde cada leitor olha, e as tabelas de hash acham uma página entre os quadros.\n\nAs travas são travas POSIX nos bytes 120 a 128 do -shm, tentadas e nunca esperadas. O sistema operacional as solta quando um processo termina, mesmo numa queda.\n\nVoltar um passo recomeça os dois processos num arquivo novo e repete os passos anteriores: os mesmos passos sempre dão as mesmas linhas e os mesmos quadros. Só os sais do log mudam, porque o sqlite3 sorteia outros a cada log que começa."
+                    "Both processes map the same -shm into memory: a byte one writes is the byte the other reads. The header in its first 96 bytes says how far the log goes, the read marks tell the checkpoint how far it may copy, and the hash tables find a page among the frames.\n\nLocks are POSIX locks on bytes 120 to 128 of the -shm, tried and never waited for. The operating system drops them when a process ends, even in a crash.\n\nGoing back a step starts both processes over on a new file and repeats the steps before it: the same steps always give the same rows and the same frames. Only the salts of the log change, because sqlite3 draws new ones for each log it starts.",
+                    "Os dois processos mapeiam o mesmo -shm na memória: o byte que um grava é o byte que o outro lê. O cabeçalho nos primeiros 96 bytes diz até onde vai o log, as marcas de leitura dizem ao checkpoint até onde ele pode copiar, e as tabelas de hash acham uma página entre os quadros.\n\nAs travas são travas POSIX nos bytes 120 a 128 do -shm, tentadas e nunca esperadas. O sistema operacional as solta quando um processo termina, mesmo numa queda.\n\nVoltar um passo recomeça os dois processos num arquivo novo e repete os passos anteriores: os mesmos passos sempre dão as mesmas linhas e os mesmos quadros. Só os sais do log mudam, porque o sqlite3 sorteia outros a cada log que começa."
                 ))
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.secondary)

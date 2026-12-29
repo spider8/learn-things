@@ -198,6 +198,8 @@ private struct GrowthFigure: View {
 /// Um mapa de brinquedo com oito lugares, em que o hash é a soma dos bytes da chave.
 nonisolated struct ToyMap: Equatable {
     static let size = 8
+    /// Quantas chaves cabem na figura. O `HashMap` de verdade já teria dobrado os lugares na oitava.
+    static let limit = 9
 
     private(set) var keys: [String]
 
@@ -208,6 +210,18 @@ nonisolated struct ToyMap: Equatable {
 
     static func sum(_ key: String) -> Int { key.utf8.reduce(0) { $0 + Int($1) } }
     static func bucket(_ key: String) -> Int { sum(key) % size }
+
+    /// A chave como a figura a escreve: os espaços à vista, numa linha só, e com reticências se for longa.
+    static func shown(_ key: String, limit: Int = 12) -> String {
+        let marks = key.map { $0.isWhitespace ? "·" : $0 == "`" ? "ˋ" : String($0) }
+        // Um emoji ocupa o lugar de duas letras.
+        let widths = marks.map { $0.utf8.count > 3 ? 2 : 1 }
+        guard widths.reduce(0, +) > limit else { return marks.joined() }
+        var room = limit - 1
+        return zip(marks, widths).prefix { room -= $0.1; return room >= 0 }.map(\.0).joined() + "…"
+    }
+
+    var isFull: Bool { keys.count >= Self.limit }
 
     func keys(in bucket: Int) -> [String] { keys.filter { Self.bucket($0) == bucket } }
 
@@ -249,7 +263,7 @@ private struct BucketsFigure: View {
                 }
             }
             HStack(spacing: 8) {
-                TextField(lang.t("another key", "outra chave"), text: Binding(get: { key }, set: { choose(String($0.prefix(12))) }))
+                TextField(lang.t("another key", "outra chave"), text: Binding(get: { key }, set: { choose($0.precomposedStringWithCanonicalMapping) }))
                     .accessibilityLabel(lang.t("another key", "outra chave"))
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 120 * scale.figureScale)
@@ -258,8 +272,9 @@ private struct BucketsFigure: View {
                     next.insert(key)
                     (map, searching) = (next, false)
                 }
-                .disabled(key.isEmpty || current.keys.contains(key) || current.keys.count >= 9)
+                .disabled(key.isEmpty || current.keys.contains(key) || current.isFull)
                 Button(lang.t("Search", "Procurar")) { searching = true }.disabled(key.isEmpty)
+                Button(lang.t("Start over", "Recomeçar")) { (map, typed, searching) = (nil, nil, false) }.disabled(map == nil && typed == nil && !searching)
             }
             .controlSize(.small)
             WithWidth { board(min($0, 560 * scale.figureScale)) }
@@ -279,29 +294,33 @@ private struct BucketsFigure: View {
     private func board(_ width: CGFloat) -> some View {
         let s = scale.figureScale
         let row = 27 * s, left = min(width * 0.36, 170 * s), gap = 34 * s
-        let bucket = ToyMap.bucket(key)
+        let bucket = key.isEmpty ? nil : ToyMap.bucket(key)
         func y(_ index: Int) -> CGFloat { CGFloat(index) * row }
         let middle = row * CGFloat(ToyMap.size) / 2
         let tint = searching ? (current.search(key).found ? Theme.pass : Theme.fail) : RustInk.text
         return PinBoard(width, row * CGFloat(ToyMap.size)) {
             VStack(spacing: 6) {
-                CodeLabel(key.isEmpty ? " " : key, size: 15, strong: true)
-                SmallLabel(lang.t("sum of the bytes", "soma dos bytes"))
-                CodeLabel("\(ToyMap.sum(key)) % 8", size: 13)
-                CodeLabel("= \(bucket)", color: tint, size: 17, strong: true).contentTransition(.numericText())
+                if let bucket {
+                    CodeLabel(ToyMap.shown(key), size: 15, strong: true).lineLimit(1)
+                    SmallLabel(lang.t("sum of the bytes", "soma dos bytes"))
+                    CodeLabel("\(ToyMap.sum(key)) % 8", size: 13)
+                    CodeLabel("= \(bucket)", color: tint, size: 17, strong: true).contentTransition(.numericText())
+                } else {
+                    SmallLabel(lang.t("no key", "sem chave"))
+                }
             }
             .frame(width: left, height: 108 * s)
             .inkBox(RustInk.text, lit: false)
             .pin(0, middle, .leading)
-            PointerArrow(from: CGPoint(x: left + 3, y: middle), to: CGPoint(x: left + gap - 4, y: y(bucket) + row / 2), bend: gap * 0.6)
-                .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-                .pin(CGRect(x: 0, y: 0, width: width, height: row * CGFloat(ToyMap.size)))
+            if let bucket {
+                PointerArrow(from: CGPoint(x: left + 3, y: middle), to: CGPoint(x: left + gap - 4, y: y(bucket) + row / 2), bend: gap * 0.6)
+                    .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    .pin(CGRect(x: 0, y: 0, width: width, height: row * CGFloat(ToyMap.size)))
+            }
             ForEach(0..<ToyMap.size, id: \.self) { index in
                 HStack(spacing: 8) {
                     CodeLabel("\(index)", color: index == bucket ? Theme.text : Theme.tertiary, size: 12, strong: index == bucket).frame(width: 14 * s)
-                    ForEach(Array(current.keys(in: index).enumerated()), id: \.element) { place, stored in
-                        entry(stored, at: place, compared: searching && index == bucket)
-                    }
+                    entries(current.keys(in: index), compared: searching && index == bucket)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 7)
@@ -311,13 +330,32 @@ private struct BucketsFigure: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lang.t("\(key) goes to place \(bucket), which holds: ", "\(key) vai para o lugar \(bucket), que guarda: ") + (current.keys(in: bucket).isEmpty ? lang.t("nothing", "nada") : current.keys(in: bucket).joined(separator: ", ")))
+        .accessibilityLabel(bucket.map(spoken) ?? empty)
+    }
+
+    private func spoken(_ bucket: Int) -> String {
+        let stored = current.keys(in: bucket)
+        return lang.t("\(key) goes to place \(bucket), which holds: ", "\(key) vai para o lugar \(bucket), que guarda: ")
+            + (stored.isEmpty ? lang.t("nothing", "nada") : stored.joined(separator: ", "))
+    }
+
+    /// As chaves de um lugar. As que não cabem na linha viram uma conta no fim dela.
+    private func entries(_ stored: [String], compared: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(Array((0...stored.count).reversed()), id: \.self) { count in
+                HStack(spacing: 6) {
+                    ForEach(Array(stored.prefix(count).enumerated()), id: \.element) { entry($1, at: $0, compared: compared) }
+                    if count < stored.count { SmallLabel("+\(stored.count - count)") }
+                }
+                .fixedSize()
+            }
+        }
     }
 
     private func entry(_ stored: String, at place: Int, compared: Bool) -> some View {
         let checked = compared && place < current.search(key).compared
         return HStack(spacing: 4) {
-            CodeLabel(stored, size: 12)
+            CodeLabel(ToyMap.shown(stored), size: 12)
             if checked {
                 Image(systemName: stored == key ? "checkmark" : "xmark")
                     .font(Theme.scaled(9.5, scale: scale, maxFactor: 1.4, weight: .bold))
@@ -330,15 +368,17 @@ private struct BucketsFigure: View {
     }
 
     private var note: String {
-        guard !key.isEmpty else { return longest[0] }
-        let bucket = ToyMap.bucket(key), others = current.keys(in: bucket).filter { $0 != key }
+        guard !key.isEmpty else { return empty }
+        let key = ToyMap.shown(key)
+        let bucket = ToyMap.bucket(self.key), others = current.keys(in: bucket).filter { $0 != self.key }
         guard searching else {
-            if current.keys.contains(key) { return lang.t("`\(key)` is stored in place \(bucket).", "`\(key)` está guardada no lugar \(bucket).") }
+            if current.keys.contains(self.key) { return lang.t("`\(key)` is stored in place \(bucket).", "`\(key)` está guardada no lugar \(bucket).") }
+            if current.isFull { return full }
             return others.isEmpty
                 ? lang.t("The sum says place \(bucket), and it is empty.", "A conta diz lugar \(bucket), e ele está vazio.")
-                : lang.t("The sum says place \(bucket), which `\(others[0])` already uses: a collision.", "A conta diz lugar \(bucket), que `\(others[0])` já usa: uma colisão.")
+                : lang.t("The sum says place \(bucket), which `\(ToyMap.shown(others[0]))` already uses: a collision.", "A conta diz lugar \(bucket), que `\(ToyMap.shown(others[0]))` já usa: uma colisão.")
         }
-        let result = current.search(key)
+        let result = current.search(self.key)
         if result.found {
             return result.compared == 1
                 ? lang.t("Straight to place \(bucket), and the first key there is the right one.", "Direto ao lugar \(bucket), e a primeira chave de lá é a certa.")
@@ -349,7 +389,19 @@ private struct BucketsFigure: View {
             : lang.t("Whoever is in place \(bucket) is not `\(key)`. The other places do not need to be looked at: `None`.", "Quem está no lugar \(bucket) não é `\(key)`. Os outros lugares nem precisam ser olhados: `None`.")
     }
 
+    private var empty: String { lang.t("Type a key, or pick one above, to see which place it goes to.", "Escreva uma chave, ou escolha uma acima, para ver a que lugar ela vai.") }
+
+    private var full: String {
+        lang.t("The figure stops at \(ToyMap.limit) keys. The real `HashMap` would have grown by now: with 8 places, it holds up to 7.",
+               "A figura para em \(ToyMap.limit) chaves. O `HashMap` de verdade já teria crescido: com 8 lugares, ele guarda até 7.")
+    }
+
+    /// As notas mais altas, com a chave mais larga que a figura escreve.
     private var longest: [String] {
-        [lang.t("Straight to place 4. The first key there is another one, and `==` is what tells them apart. The two of them.", "Quem está no lugar 4 não é `banana`. Os outros lugares nem precisam ser olhados: `None`. E mais nada.")]
+        let wide = "WWWWWWWWWWWW"
+        return [empty, full,
+                lang.t("The sum says place 4, which `\(wide)` already uses: a collision.", "A conta diz lugar 4, que `\(wide)` já usa: uma colisão."),
+                lang.t("Straight to place 4. The first key there is another one, and `==` is what tells them apart.", "Direto ao lugar 4. A primeira chave de lá é outra, e é o `==` que separa as duas."),
+                lang.t("Whoever is in place 4 is not `\(wide)`. The other places do not need to be looked at: `None`.", "Quem está no lugar 4 não é `\(wide)`. Os outros lugares nem precisam ser olhados: `None`.")]
     }
 }

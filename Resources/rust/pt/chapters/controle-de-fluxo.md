@@ -110,7 +110,7 @@ println!("{meses} meses");
 
 Cuidado com o tipo: se `saldo` fosse `u32`, a quarta subtração tentaria chegar a −20, e um `u32` não tem negativos. Em modo de depuração isso é um `panic!`, como no capítulo anterior. Com `i32`, a conta passa por −20 sem problema e o laço termina.
 
-A condição também pode ser "enquanto houver um item para tirar da lista". Isso se escreve `while let`, e fica para o capítulo de enums, junto com o `if let`.
+A condição também pode ser "enquanto houver um item para tirar da lista". Isso se escreve `while let`, e fica para o capítulo *Enums e match*, junto com o `if let`.
 
 ## for
 
@@ -154,7 +154,7 @@ while i <= notas.len() {     // <= em vez de <
 }
 ```
 
-Quando você precisa do índice também, peça os dois: `for (i, nota) in notas.iter().enumerate()`. Esse `.iter()` e o que mais dá para fazer com ele são assunto do capítulo de iteradores.
+Quando você precisa do índice também, peça os dois: `for (i, nota) in notas.iter().enumerate()`. Esse `.iter()` e o que mais dá para fazer com ele são assunto do capítulo *Closures e iteradores*.
 
 ## Qual laço usar
 

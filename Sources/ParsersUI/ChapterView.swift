@@ -333,29 +333,22 @@ private struct FactsGrid: View {
     @State private var availableWidth: CGFloat = 0
 
     var body: some View {
-        let singleRow = scale < 1.35 && (availableWidth == 0 || availableWidth >= 145 * CGFloat(items.count))
+        // Quatro fichas em linha, em pares ou em pilha: três e uma sobrando deixariam um vão.
+        let fits = { (columns: Int) in availableWidth >= 150 * min(scale, 1.35) * CGFloat(columns) }
+        let columns = scale < 1.35 && (availableWidth == 0 || fits(items.count)) ? items.count : fits(2) ? 2 : 1
+        let rows = stride(from: 0, to: items.count, by: columns).map { Array(items[$0..<min($0 + columns, items.count)]) }
         VStack(spacing: 0) {
             Color.clear.frame(height: 0)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
-            if singleRow {
+            ForEach(Array(rows.enumerated()), id: \.offset) { r, row in
+                if r > 0 { Divider().overlay(Theme.hairline) }
                 HStack(alignment: .top, spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.offset) { i, item in
+                    ForEach(Array(row.enumerated()), id: \.offset) { i, item in
+                        if i > 0 { Divider().overlay(Theme.hairline) }
                         cell(item)
-                        if i < items.count - 1 { Divider().overlay(Theme.hairline) }
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
-            } else {
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: max(150, 150 * min(scale, 1.35))), spacing: 0, alignment: .top)],
-                    alignment: .leading,
-                    spacing: 0
-                ) {
-                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                        cell(item)
-                            .overlay(alignment: .bottom) { Divider().overlay(Theme.hairline) }
-                    }
-                }
             }
         }
         .card()
@@ -547,7 +540,8 @@ private struct TableCell: View {
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                GuideText(html: cell.html, size: 13, design: .default)
+                // Um texto que é só um link vira botão, e o botão centraliza as linhas.
+                GuideText(html: cell.html, size: 13, design: .default).multilineTextAlignment(.leading)
             }
         }
     }

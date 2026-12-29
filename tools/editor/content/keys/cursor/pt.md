@@ -46,7 +46,7 @@ type MotionContext = {
 - Com contagem, `G` vai para a linha `count - 1`, mas nunca depois da última.
 
 ## Reading: Um cursor que se lembra
-O Vim guarda a coluna desejada num campo chamado `w_curswant`, e todo movimento ou a mantém ou a muda. Sem ela, descer por uma linha em branco deixaria o cursor preso na coluna 0 pelo resto do arquivo.
+O Vim guarda a coluna desejada num campo chamado `w_curswant`, e todo movimento ou a mantém ou a muda. Sem ela, descer por uma linha em branco deixaria o cursor preso na coluna 0 pelo resto do arquivo. O Vim a mede na tela, e esta peça conta caracteres: numa linha com tabulação, o `j` dele cai em outro lugar.
 
 A coluna infinita do `$` vem do próprio Vim: depois de `$`, o `j` vai para o fim de toda linha em que cair, curta ou longa. Experimente no Editor de bolso, no texto de exemplo.
 

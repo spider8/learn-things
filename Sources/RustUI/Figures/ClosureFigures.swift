@@ -373,7 +373,7 @@ private struct PullStage: View {
     private func chip(_ value: Int, rejected: Bool = false) -> some View {
         HStack(spacing: 5) {
             FieldChip("\(value)", tint: rejected ? Theme.fail : RoleInk.value, lit: true)
-            if rejected { Image(systemName: "xmark").font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .bold)).foregroundStyle(Theme.fail) }
+            if rejected { Image(systemName: "xmark").font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .bold)).foregroundStyle(Theme.fail).accessibilityLabel(lang.t("rejected", "recusado")) }
         }
     }
 }

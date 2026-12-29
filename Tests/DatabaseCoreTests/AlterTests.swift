@@ -44,6 +44,7 @@ private let script = [
     }
     let dropped = try await run(engine, "ALTER TABLE client DROP COLUMN full_name")
     #expect(dropped.error?.contains("error in index customer_name after drop column") == true, "\(dropped.error ?? "")")
+    #expect(dropped.error?.hasSuffix("no DROP INDEX") == true)
 
     let overview = try #require(await engine.overview())
     #expect(overview.schema.map(\.name) == ["client", "customer_name", "client_vip"])

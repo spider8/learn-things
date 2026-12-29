@@ -324,7 +324,7 @@
      "type": "demo",
      "id": "subset-construction",
      "title": "Vários estados viram um",
-     "caption": "Os estados acesos à esquerda são um estado só à direita. Quando duas regras terminam juntas, vence a que foi escrita primeiro."
+     "caption": "Cada passo acende vários estados ao mesmo tempo numa máquina e um estado só na outra. Quando duas regras terminam juntas, vence a que foi escrita primeiro."
     },
     {
      "type": "prose",
@@ -579,7 +579,7 @@
    "blocks": [
     {
      "type": "prose",
-     "html": "<p>Antes de escrever um parser é preciso dizer o que é um programa válido. A ferramenta padrão é a <strong>gramática livre de contexto</strong> (CFG), quase sempre escrita em BNF ou em alguma variação dela. Uma gramática tem quatro partes: <strong>terminais</strong> (os tokens), <strong>não-terminais</strong> (nomes de construções, como «expressão»), <strong>produções</strong> (regras que dizem como um não-terminal se expande) e um <strong>símbolo inicial</strong>.</p>",
+     "html": "<p>Antes de escrever um parser é preciso dizer o que é um programa válido. A ferramenta padrão é a <strong>gramática livre de contexto</strong> (CFG), quase sempre escrita em BNF ou em alguma variação dela. Uma gramática tem quatro partes: <strong>terminais</strong> (os tokens), <strong>não-terminais</strong> (nomes de construções, como “expressão”), <strong>produções</strong> (regras que dizem como um não-terminal se expande) e um <strong>símbolo inicial</strong>.</p>",
      "note": false
     },
     {
@@ -1452,12 +1452,12 @@
     },
     {
      "type": "prose",
-     "html": "<p>A pilha resolve esse caso e falha no seguinte. Em <code>aⁿbⁿcⁿ</code>, ela sobe com os <code>a</code> e desce com os <code>b</code>; quando chega o primeiro <code>c</code>, a conta já foi gasta. O mesmo limite aparece em regras de verdade. «A variável foi declarada antes do uso» pede que dois nomes, longe um do outro, sejam iguais, como em <code>ww</code>. Por isso a verificação fica fora da gramática, na análise semântica, que tem uma tabela de nomes.</p>",
+     "html": "<p>A pilha resolve esse caso e falha no seguinte. Em <code>aⁿbⁿcⁿ</code>, ela sobe com os <code>a</code> e desce com os <code>b</code>; quando chega o primeiro <code>c</code>, a conta já foi gasta. O mesmo limite aparece em regras de verdade. “A variável foi declarada antes do uso” pede que dois nomes, longe um do outro, sejam iguais, como em <code>ww</code>. Por isso a verificação fica fora da gramática, na análise semântica, que tem uma tabela de nomes.</p>",
      "note": false
     },
     {
      "type": "prose",
-     "html": "<p>As «regex» das linguagens vão além do nome. Perl, PCRE e JavaScript têm retrovisores, e <code>^(a+)b\\1$</code> só aceita o mesmo número de <code>a</code> dos dois lados do <code>b</code>, o que nenhum autômato finito faz. A biblioteca <code>regex</code> do Rust deixa os retrovisores de fora, e em troca garante que o tempo cresce em proporção ao texto.</p>",
+     "html": "<p>As “regex” das linguagens vão além do nome. Perl, PCRE e JavaScript têm retrovisores, e <code>^(a+)b\\1$</code> só aceita o mesmo número de <code>a</code> dos dois lados do <code>b</code>, o que nenhum autômato finito faz. A biblioteca <code>regex</code> do Rust deixa os retrovisores de fora, e em troca garante que o tempo cresce em proporção ao texto.</p>",
      "note": false
     },
     {
@@ -1679,7 +1679,7 @@
      "type": "demo",
      "id": "two-directions",
      "title": "Quem precisa escolher primeiro",
-     "caption": "Aumente o k e depois acrescente um <code>a</code>: a fila sempre passa da janela do LL. O LR espera a última letra para decidir."
+     "caption": "O LL decide antes de ler; o LR, depois. Na fila de <code>a</code>, aumente o k e acrescente mais um <code>a</code>: ela sempre passa da janela do LL, e o LR espera a última letra."
     },
     {
      "type": "prose",
@@ -1688,7 +1688,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>O preço aparece na hora do erro. O top-down sabe a cada momento qual construção abriu e o que falta nela, e pode dizer «esperava o tipo do parâmetro». O bottom-up tem na pilha pedaços que ainda podem virar várias coisas, e por isso a mensagem típica dele é só «syntax error».</p>",
+     "html": "<p>O preço aparece na hora do erro. O top-down sabe a cada momento qual construção abriu e o que falta nela, e pode dizer “esperava o tipo do parâmetro”. O bottom-up tem na pilha pedaços que ainda podem virar várias coisas, e por isso a mensagem típica dele é só “syntax error”.</p>",
      "note": false
     },
     {
@@ -2216,13 +2216,13 @@
      "type": "proscons",
      "pros": [
       "É código comum: dá para ler, testar e depurar com breakpoint, sem ferramenta nem etapa de build.",
-      "Controle total sobre as mensagens de erro. A função sabe em que construção está e pode dizer «esperava o tipo do parâmetro».",
+      "Controle total sobre as mensagens de erro. A função sabe em que construção está e pode dizer “esperava o tipo do parâmetro”.",
       "Casos especiais e dependência de contexto entram como um <code>if</code>.",
       "Rápida na prática: sem tabelas, com fluxo previsível para o processador."
      ],
      "cons": [
       "Recursão à esquerda precisa ser reescrita como laço.",
-      "Ninguém avisa sobre ambiguidade. O código escolhe um caminho, e a gramática real passa a ser «o que o código faz».",
+      "Ninguém avisa sobre ambiguidade. O código escolhe um caminho, e a gramática real passa a ser “o que o código faz”.",
       "Uma função por nível de precedência vira uma escada longa. É o problema que Pratt resolve.",
       "Muito código repetitivo em linguagens grandes, e recursão profunda pode estourar a pilha em entradas muito aninhadas."
      ]
@@ -2497,7 +2497,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>A tabela sai de dois conjuntos. <strong>FIRST(X)</strong> reúne os terminais que podem iniciar algo derivado de X. <strong>FOLLOW(A)</strong> reúne os terminais que podem aparecer logo depois de A. O primeiro responde «que regra começa por este token?»; o segundo, «este não-terminal pode sumir aqui?». A gramática que o capítulo usa é a de expressões, reescrita sem recursão à esquerda, por um motivo que aparece mais adiante:</p>",
+     "html": "<p>A tabela sai de dois conjuntos. <strong>FIRST(X)</strong> reúne os terminais que podem iniciar algo derivado de X. <strong>FOLLOW(A)</strong> reúne os terminais que podem aparecer logo depois de A. O primeiro responde “que regra começa por este token?”; o segundo, “este não-terminal pode sumir aqui?”. A gramática que o capítulo usa é a de expressões, reescrita sem recursão à esquerda, por um motivo que aparece mais adiante:</p>",
      "note": false
     },
     {
@@ -2736,7 +2736,7 @@
     },
     {
      "type": "prose",
-     "html": "<p><code>E'</code> é «o resto da soma»: mais um <code>+</code> e um termo, ou nada. O <code>$</code> marca o fim da entrada.</p>",
+     "html": "<p><code>E'</code> é “o resto da soma”: mais um <code>+</code> e um termo, ou nada. O <code>$</code> marca o fim da entrada.</p>",
      "note": false
     },
     {
@@ -5033,7 +5033,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Com dois números, a mesma decisão sai do código e vai para a tabela: <code>(n, n + 1)</code> associa à esquerda, <code>(n + 1, n)</code> à direita. É a forma popularizada pelo matklad, e a deste capítulo. A associatividade fica à vista na tabela, e o laço não tem ajuste de 1 em lugar nenhum. As duas formas aparecem lado a lado em \"Sete formas de escrever o mesmo parser\", no fim do capítulo.</p>",
+     "html": "<p>Com dois números, a mesma decisão sai do código e vai para a tabela: <code>(n, n + 1)</code> associa à esquerda, <code>(n + 1, n)</code> à direita. É a forma popularizada pelo matklad, e a deste capítulo. A associatividade fica à vista na tabela, e o laço não tem ajuste de 1 em lugar nenhum. As duas formas aparecem lado a lado em “Sete formas de escrever o mesmo parser”, no fim do capítulo.</p>",
      "note": false
     },
     {
@@ -8833,7 +8833,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>1) Em \"Siga o laço\", rode <code>1 + 2 * 3 - 4</code>. Em que passos o <code>-</code> é recusado, e por qual chamada ele é aceito?</p>",
+     "html": "<p>1) Em “Siga o laço”, rode <code>1 + 2 * 3 - 4</code>. Em que passos o <code>-</code> é recusado, e por qual chamada ele é aceito?</p>",
      "note": false
     },
     {
@@ -13449,7 +13449,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Quem escolhe entre shift e reduce é um autômato. Cada estado representa um conjunto de <strong>itens</strong>: produções com um ponto marcando até onde já se leu. O item <code>E → E • \"+\" T</code> quer dizer «já vi um E; se vier <code>+</code>, sigo nesta regra». A tabela ACTION diz o que fazer para cada par de estado e token. A tabela GOTO diz para qual estado ir depois de uma redução.</p>",
+     "html": "<p>Quem escolhe entre shift e reduce é um autômato. Cada estado representa um conjunto de <strong>itens</strong>: produções com um ponto marcando até onde já se leu. O item <code>E → E • \"+\" T</code> quer dizer “já vi um E; se vier <code>+</code>, sigo nesta regra”. A tabela ACTION diz o que fazer para cada par de estado e token. A tabela GOTO diz para qual estado ir depois de uma redução.</p>",
      "note": false
     },
     {
@@ -13975,7 +13975,7 @@
      ],
      "cons": [
       "Resolver conflitos exige entender o autômato, e pequenas mudanças na gramática criam conflitos em lugares distantes.",
-      "A mensagem padrão é «syntax error». Boas mensagens e recuperação de erro dão trabalho extra.",
+      "A mensagem padrão é “syntax error”. Boas mensagens e recuperação de erro dão trabalho extra.",
       "Etapa de build e código gerado difícil de depurar.",
       "As ações só rodam na redução, com pouco contexto. Casos que dependem de contexto exigem remendos entre lexer e parser."
      ]
@@ -14905,7 +14905,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>O <strong>packrat parsing</strong> parte de uma observação: todas essas leituras fazem a mesma pergunta, \"<code>term</code> casa a partir da posição 1, e até onde?\". Basta responder uma vez e guardar a resposta, inclusive quando ela é \"não casa\". A chave é o par (regra, posição):</p>",
+     "html": "<p>O <strong>packrat parsing</strong> parte de uma observação: todas essas leituras fazem a mesma pergunta, “<code>term</code> casa a partir da posição 1, e até onde?”. Basta responder uma vez e guardar a resposta, inclusive quando ela é “não casa”. A chave é o par (regra, posição):</p>",
      "note": false
     },
     {
@@ -15170,7 +15170,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Uma regra como <code>expr ← expr \"-\" num / num</code> pergunta por <code>expr</code> na posição 0 para responder <code>expr</code> na posição 0, e uma PEG comum não sai daí. A tabela do packrat oferece uma saída. Antes de rodar o corpo, guarda-se na célula uma resposta provisória: \"não casa\". A primeira alternativa consulta a célula, falha, e a segunda casa um número. Esse resultado é a <strong>semente</strong>.</p>",
+     "html": "<p>Uma regra como <code>expr ← expr \"-\" num / num</code> pergunta por <code>expr</code> na posição 0 para responder <code>expr</code> na posição 0, e uma PEG comum não sai daí. A tabela do packrat oferece uma saída. Antes de rodar o corpo, guarda-se na célula uma resposta provisória: “não casa”. A primeira alternativa consulta a célula, falha, e a segunda casa um número. Esse resultado é a <strong>semente</strong>.</p>",
      "note": false
     },
     {
@@ -15875,7 +15875,7 @@
     },
     {
      "type": "prose",
-     "html": "<p><code>lazy</code> recebe uma função e só a chama durante a análise. A essa altura as três constantes já têm valor. Desligue a chave \"com lazy\" na figura para ver onde a construção para. Linguagens de avaliação preguiçosa, como Haskell, não precisam dessa peça, porque nelas toda definição já espera ser usada.</p>",
+     "html": "<p><code>lazy</code> recebe uma função e só a chama durante a análise. A essa altura as três constantes já têm valor. Desligue a chave “com lazy” na figura para ver onde a construção para. Linguagens de avaliação preguiçosa, como Haskell, não precisam dessa peça, porque nelas toda definição já espera ser usada.</p>",
      "note": false
     },
     {
@@ -16230,7 +16230,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Chame <code>expr(\"1+\", 0)</code>. A resposta é o valor <code>1</code> e a posição 1, e não um erro: depois do <code>+</code> faltou um termo, o <code>seq</code> devolveu <code>null</code>, e o <code>many</code> entendeu que a lista tinha acabado. Quem chamou descobre que sobrou texto, mas a causa, \"esperava um número ou <code>(</code> na posição 2\", foi jogada fora no caminho.</p>",
+     "html": "<p>Chame <code>expr(\"1+\", 0)</code>. A resposta é o valor <code>1</code> e a posição 1, e não um erro: depois do <code>+</code> faltou um termo, o <code>seq</code> devolveu <code>null</code>, e o <code>many</code> entendeu que a lista tinha acabado. Quem chamou descobre que sobrou texto, mas a causa, “esperava um número ou <code>(</code> na posição 2”, foi jogada fora no caminho.</p>",
      "note": false
     },
     {
@@ -16293,7 +16293,7 @@
      "type": "proscons",
      "pros": [
       "Sem ferramenta externa. A gramática usa os tipos, os módulos e os testes da própria linguagem.",
-      "Padrões viram funções reutilizáveis. «Lista separada por vírgula» é <code>sepBy(item, virgula)</code>.",
+      "Padrões viram funções reutilizáveis. “Lista separada por vírgula” é <code>sepBy(item, virgula)</code>.",
       "Ótimos para formatos pequenos e médios: DSLs, arquivos de configuração, protocolos binários.",
       "Dependência de contexto é natural: com <code>bind</code>, o valor lido escolhe o parser seguinte."
      ],
@@ -17053,7 +17053,7 @@
      "type": "proscons",
      "pros": [
       "Perto da velocidade do LR onde a gramática é determinística, o que cobre quase todo o texto de um programa.",
-      "Conflitos locais se resolvem sozinhos alguns tokens adiante. «Declaração ou expressão?» em C++ é o exemplo típico.",
+      "Conflitos locais se resolvem sozinhos alguns tokens adiante. “Declaração ou expressão?” em C++ é o exemplo típico.",
       "A mesma máquina de bifurcação serve para tentar várias recuperações de erro em paralelo."
      ],
      "cons": [
@@ -17365,7 +17365,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Num <a href=\"parsers://chapter/lr\">parser LR</a> gerado, a recuperação é escrita na gramática. O yacc e o Bison têm o símbolo especial <code>error</code>, e uma regra como <code>stmt: error ';'</code> quer dizer \"uma instrução estragada termina no próximo <code>;</code>\". Ao encontrar um erro, o parser desempilha até um estado que aceite <code>error</code>, empilha-o e descarta tokens até um que sirva depois dele.</p>",
+     "html": "<p>Num <a href=\"parsers://chapter/lr\">parser LR</a> gerado, a recuperação é escrita na gramática. O yacc e o Bison têm o símbolo especial <code>error</code>, e uma regra como <code>stmt: error ';'</code> quer dizer “uma instrução estragada termina no próximo <code>;</code>”. Ao encontrar um erro, o parser desempilha até um estado que aceite <code>error</code>, empilha-o e descarta tokens até um que sirva depois dele.</p>",
      "note": false
     },
     {
@@ -18273,7 +18273,7 @@
     {
      "type": "demo",
      "id": "parser-timeline",
-     "title": "De 1960 a 2024, em escala",
+     "title": "De 1960 a 2024",
      "caption": "Quase toda a teoria clássica surgiu em dez anos, entre 1965 e 1975. A segunda onda, a partir de 2002, veio de outras necessidades: gramáticas mais naturais, editores que analisam código a cada tecla e parsers que toleram erros. Clique num marco para abrir o capítulo da técnica."
     }
    ]
@@ -18315,7 +18315,7 @@
       ],
       [
        "EBNF",
-       "Notação de gramática com repetição <code>( )*</code>, opção <code>?</code> e agrupamento. Não descreve mais linguagens que a BNF, só escreve menos. <a href=\"parsers://chapter/gramaticas\">Gramáticas</a>"
+       "Notação de gramática com repetição, opção e agrupamento. A repetição se escreve <code>( )*</code> ou <code>{ }</code>, e a opção, <code>?</code> ou <code>[ ]</code>: os exercícios usam as chaves e os colchetes. Não descreve mais linguagens que a BNF, só escreve menos. <a href=\"parsers://chapter/gramaticas\">Gramáticas</a>"
       ],
       [
        "ε",
@@ -18470,27 +18470,27 @@
       ],
       [
        "handle",
-       "O trecho no topo da pilha que é o lado direito de uma produção e que está na hora de reduzir. <a href=\"parsers://chapter/lr-automato\">Como se constrói a tabela LR</a>"
+       "O trecho no topo da pilha que é o lado direito de uma produção e que está na hora de reduzir. <a href=\"parsers://chapter/lr-automato\">A construção da tabela LR</a>"
       ],
       [
        "item",
-       "Produção com um ponto marcando o progresso: <code>E → E • \"+\" T</code>. <a href=\"parsers://chapter/lr-automato\">Como se constrói a tabela LR</a>"
+       "Produção com um ponto marcando o progresso: <code>E → E • \"+\" T</code>. <a href=\"parsers://chapter/lr-automato\">A construção da tabela LR</a>"
       ],
       [
        "fecho",
-       "Os itens que entram num estado por consequência: se o ponto está antes de <code>T</code>, entram as produções de <code>T</code> com o ponto no começo. <a href=\"parsers://chapter/lr-automato\">Como se constrói a tabela LR</a>"
+       "Os itens que entram num estado por consequência: se o ponto está antes de <code>T</code>, entram as produções de <code>T</code> com o ponto no começo. <a href=\"parsers://chapter/lr-automato\">A construção da tabela LR</a>"
       ],
       [
        "desvio",
-       "A passagem de um estado a outro ao avançar o ponto por um símbolo. Os desvios por não-terminal formam a tabela GOTO. <a href=\"parsers://chapter/lr-automato\">Como se constrói a tabela LR</a>"
+       "A passagem de um estado a outro ao avançar o ponto por um símbolo. Os desvios por não-terminal formam a tabela GOTO. <a href=\"parsers://chapter/lr-automato\">A construção da tabela LR</a>"
       ],
       [
        "prefixo viável",
-       "O que pode estar na pilha de um parser LR sem que haja erro. O autômato LR reconhece exatamente esses prefixos. <a href=\"parsers://chapter/lr-automato\">Como se constrói a tabela LR</a>"
+       "O que pode estar na pilha de um parser LR sem que haja erro. O autômato LR reconhece exatamente esses prefixos. <a href=\"parsers://chapter/lr-automato\">A construção da tabela LR</a>"
       ],
       [
        "SLR / LALR / LR(1)",
-       "Três formas de decidir diante de que token reduzir, da menos à mais precisa. O LR(1) aceita mais gramáticas e tem mais estados. <a href=\"parsers://chapter/lr-automato\">Como se constrói a tabela LR</a>"
+       "Três formas de decidir diante de que token reduzir, da menos à mais precisa. O LR(1) aceita mais gramáticas e tem mais estados. <a href=\"parsers://chapter/lr-automato\">A construção da tabela LR</a>"
       ]
      ]
     },
@@ -18552,19 +18552,19 @@
      "items": [
       [
        "modo pânico",
-       "Depois de um erro, descartar tokens até um ponto seguro, como o <code>;</code>, e continuar dali. <a href=\"parsers://chapter/producao\">Erros e edição</a>"
+       "Depois de um erro, descartar tokens até um ponto seguro, como o <code>;</code>, e continuar dali. <a href=\"parsers://chapter/producao\">Erros e recuperação</a>"
       ],
       [
        "sincronização",
-       "O conjunto de tokens em que o modo pânico para de descartar: os que terminam a construção e os que começam a próxima. <a href=\"parsers://chapter/producao\">Erros e edição</a>"
+       "O conjunto de tokens em que o modo pânico para de descartar: os que terminam a construção e os que começam a próxima. <a href=\"parsers://chapter/producao\">Erros e recuperação</a>"
       ],
       [
        "resiliente",
-       "Parser que nunca desiste: devolve uma árvore para qualquer texto, com os erros marcados dentro dela. <a href=\"parsers://chapter/producao\">Erros e edição</a>"
+       "Parser que nunca desiste: devolve uma árvore para qualquer texto, com os erros marcados dentro dela. <a href=\"parsers://chapter/producao\">Erros e recuperação</a>"
       ],
       [
        "incremental",
-       "Parser que recebe a árvore anterior e a edição, e só reanalisa o que ela alcança. <a href=\"parsers://chapter/producao\">Erros e edição</a>"
+       "Parser que recebe a árvore anterior e a edição, e só reanalisa o que ela alcança. <a href=\"parsers://chapter/producao\">Erros e recuperação</a>"
       ]
      ]
     }
@@ -18767,7 +18767,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Para ir fundo na teoria: <em>Parsing Techniques: A Practical Guide</em>, de Grune e Jacobs, e os capítulos de análise sintática do «livro do dragão» (Aho, Lam, Sethi e Ullman).</p>",
+     "html": "<p>Para ir fundo na teoria: <em>Parsing Techniques: A Practical Guide</em>, de Grune e Jacobs, e os capítulos de análise sintática do “livro do dragão” (Aho, Lam, Sethi e Ullman).</p>",
      "note": true
     },
     {

@@ -102,3 +102,24 @@ import Testing
         #expect(connections[2].ints("SELECT saldo FROM conta") == [110])
     }
 }
+
+/// Seis leitores para quatro marcas, um depois de cada commit: os dois últimos ficam com uma marca menor
+/// que o log e mesmo assim contam tudo o que foi confirmado. Quem para na marca é o checkpoint.
+@Test func aSmallerMarkStillReadsTheWholeLog() throws {
+    try withDatabaseFolder { folder in
+        let file = folder.appending(path: "a.db")
+        let writer = try SQLiteConnection(file)
+        writer.run("PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0; CREATE TABLE t (id INTEGER PRIMARY KEY)")
+        var readers: [SQLiteConnection] = []
+        for committed in 1...6 {
+            #expect(writer.run("INSERT INTO t DEFAULT VALUES") == SQLITE_OK)
+            let reader = try SQLiteConnection(file)
+            reader.run("BEGIN")
+            #expect(reader.ints("SELECT count(*) FROM t") == [committed])
+            readers.append(reader)
+        }
+        let log = writer.ints("PRAGMA wal_checkpoint").count == 1 ? [writer.column("PRAGMA wal_checkpoint", 1), writer.column("PRAGMA wal_checkpoint", 2)].flatMap { $0 }.compactMap(Int.init) : []
+        #expect(log.count == 2 && log[1] == log[0] - 5, "o checkpoint para no quadro do primeiro leitor")
+        #expect(readers.map { $0.ints("SELECT count(*) FROM t") } == (1...6).map { [$0] })
+    }
+}

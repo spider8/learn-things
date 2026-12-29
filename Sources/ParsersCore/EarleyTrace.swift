@@ -86,7 +86,7 @@ public struct EarleyTrace: Sendable {
         public let kind: Kind
         /// O item que o laço está tratando.
         public let current: Place?
-        /// O item que entrou, ou que ganhou mais uma forma.
+        /// O item que entrou, ou que ganhou mais uma forma; nil quando a derivação já estava contada.
         public let added: Place?
         /// No `lookBack`: o conjunto de origem e quem espera lá.
         public let origin: Int?
@@ -105,6 +105,15 @@ public struct EarleyTrace: Sendable {
     public static let maxWords = 7
 
     public static func words(in source: String) -> [String] { source.filter { !$0.isWhitespace }.map(String.init) }
+
+    /// O começo do texto que cabe em `maxWords` tokens.
+    public static func limited(_ source: String) -> String {
+        var words = 0
+        return String(source.prefix { character in
+            if !character.isWhitespace { words += 1 }
+            return words <= maxWords
+        })
+    }
 
     /// - advancesNullable: o conserto de Aycock e Horspool: prever um não-terminal anulável também
     ///   avança quem o esperava.
@@ -136,6 +145,8 @@ public struct EarleyTrace: Sendable {
             ))
         }
         for k in sets.indices {
+            // Quem passou por um vazio ao prever e ainda não teve esse vazio completado.
+            var skipped: Set<Place> = []
             var i = 0
             while i < sets[k].count {
                 let current = sets[k][i].place
@@ -151,6 +162,7 @@ public struct EarleyTrace: Sendable {
                             ))
                         }
                         if advancesNullable, grammar.isNullable(next), !contains(item.advanced, in: k) {
+                            skipped.insert(current)
                             add(item.advanced, to: k, as: .predict, cause: current, kind: .predict, message: t(
                                 "\(code(next)) can be empty, so \(show(item)) also moves its dot past it right away.",
                                 "\(code(next)) pode ser vazio, então \(show(item)) também passa o ponto por ele na hora."
@@ -173,6 +185,14 @@ public struct EarleyTrace: Sendable {
                         : t("\(show(item)) is \(stretch). Who was waiting for an \(code(lhs)) in set \(item.origin)?", "\(show(item)) é \(stretch). Quem esperava um \(code(lhs)) no conjunto \(item.origin)?")))
                     for place in waiting {
                         let parent = entry(place).item
+                        // O vazio que se completa agora é o que a previsão já tinha pulado: a mesma derivação.
+                        if skipped.remove(place) != nil {
+                            steps.append(Step(kind: .complete, current: current, added: nil, origin: item.origin, waiting: [place], message: t(
+                                "\(show(parent)) was waiting, but it already moved past \(code(lhs)) when it was predicted. It's the same derivation: nothing changes.",
+                                "\(show(parent)) esperava, mas já passou por \(code(lhs)) quando ele foi previsto. É a mesma derivação: nada muda."
+                            )))
+                            continue
+                        }
                         let again = contains(parent.advanced, in: k)
                         add(parent.advanced, to: k, as: .complete, cause: current, waiting: place, kind: .complete, message: again
                             ? t("\(show(parent)) was waiting too, but \(show(parent.advanced)) is already in set \(k): there's a second way to get here.", "\(show(parent)) também esperava, mas \(show(parent.advanced)) já está no conjunto \(k): há mais uma forma de chegar aqui.")

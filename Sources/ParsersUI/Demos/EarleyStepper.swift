@@ -31,7 +31,7 @@ struct EarleyStepper: View {
         let trace = trace(grammar)
         VStack(alignment: .leading, spacing: 14) {
             grammars
-            DemoInput(text: Binding(get: { source }, set: { source = limited($0) }), presets: grammar.samples.filter { !$0.isEmpty })
+            DemoInput(text: $source, presets: grammar.samples.filter { !$0.isEmpty }, keep: EarleyTrace.limited)
             TraceSteps(step: $step, messages: trace.steps.map(\.message), kind: { kind(trace.steps[$0]) }) { step in
                 VStack(alignment: .leading, spacing: 12) {
                     sets(trace, step)
@@ -59,14 +59,6 @@ struct EarleyStepper: View {
         traces.value(for: "\(grammar.rawValue) \(source) \(advancesNullable) \(app.language)") {
             EarleyTrace(grammar: grammar, source: source, advancesNullable: advancesNullable, language: app.language)
         }
-    }
-
-    private func limited(_ text: String) -> String {
-        var words = 0
-        return String(text.prefix { character in
-            if !character.isWhitespace { words += 1 }
-            return words <= EarleyTrace.maxWords
-        })
     }
 
     private func kind(_ step: EarleyTrace.Step) -> StepKind {

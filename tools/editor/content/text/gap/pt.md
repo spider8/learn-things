@@ -12,7 +12,7 @@ Os testes desenham o array com o buraco sombreado, depois de cada passo.
 
 ## Hints
 - `length` é `chars.length` menos o tamanho do buraco, `gapEnd - gapStart`.
-- Para mover o buraco uma casa à esquerda: `gapStart--`, `gapEnd--`, e o caractere no novo `gapStart` vai para o novo `gapEnd`. Para a direita, o contrário. Repita até `gapStart` ser `at`.
+- Para mover o buraco uma célula à esquerda: `gapStart--`, `gapEnd--`, e o caractere no novo `gapStart` vai para o novo `gapEnd`. Para a direita, o contrário. Repita até `gapStart` ser `at`.
 - Para crescer, refaça `chars` como a parte antes de `gapEnd`, depois as células vazias novas, depois a parte a partir de `gapEnd`, e some as células novas ao `gapEnd`.
 - `text.split('')` corta a string unidade por unidade; `for (const ch of text)` e `Array.from` cortam por code point e dariam uma célula só a um emoji.
 - No `slice`, o tamanho do buraco é o mesmo para toda posição: calcule uma vez só.
@@ -24,7 +24,7 @@ Mover o cursor não custa nada, porque o buraco só se move quando uma edição 
 
 O que um gap buffer não responde é onde começa a linha 500: isso ainda pede percorrer o texto contando quebras. A quarta peça resolve isso para qualquer estrutura.
 
-O array de strings desta peça é bom de ler e caro de guardar. Cada casa gasta 8 bytes só para dizer que letra está nela, então 1 MB de texto ocupa uns 8 MB. O Emacs faz a mesma coisa com um array de bytes: o buraco, as duas marcas e as contas são iguais, e cada letra sem acento ocupa um byte.
+O array de strings desta peça é bom de ler e caro de guardar. Cada célula gasta 8 bytes só para dizer que letra está nela, então 1 MB de texto ocupa uns 8 MB. O Emacs faz a mesma coisa com um array de bytes: o buraco, as duas marcas e as contas são iguais, e cada letra sem acento ocupa um byte.
 
 ## Rules
 - O buraco vai de `chars[gapStart]` até `chars[gapEnd - 1]`, e as células dele guardam `''`.

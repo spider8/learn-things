@@ -98,6 +98,7 @@ final class ProcessesLab {
         busy = true
         let record = await session.run(ProcessStep(who: who, sql: sql))
         extra.append(record)
+        sqlitePID = session.sqlitePID
         input = ""
         busy = false
     }
@@ -146,6 +147,7 @@ final class ProcessesLab {
             let record = await session.run(steps[records.count])
             guard mine == ticket else { return }
             records.append(record)
+            sqlitePID = session.sqlitePID
         }
         busy = false
     }

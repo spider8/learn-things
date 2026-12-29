@@ -112,12 +112,42 @@ import Testing
         #expect(output == expected.joined(separator: "\n") + "\n")
     }
 
+    /// O que a figura diz que o `echo` recebe é o que o bash e o zsh entregam, com qualquer coisa digitada no campo. Onde
+    /// os dois discordam, a figura tem de saber.
     @Test(arguments: AppLanguage.allCases)
-    func globsMatchBash(_ language: AppLanguage) async throws {
-        for pattern in GlobExample.patterns + ["*", "?", "b*", "*1*", "[a-b]?*", "[!b-c]*", "*.png", "z*", ".*g"] {
-            let output = try await Self.bash("mkdir d; cd d; touch \(GlobExample.files(language).joined(separator: " "))\n" + Self.argv + "shopt -s nullglob; argv \(pattern)")
-            #expect(output == Self.brackets(GlobExample.matches(pattern, language)) + "\n", "\(pattern)")
+    func globsMatchBashAndZsh(_ language: AppLanguage) async throws {
+        var random = SeededGenerator(seed: 21)
+        let atoms = ["a", "b", "1", "2", "j", "x", ".", ".jpg", "*", "*", "?", "[ab]", "[!a]", "[^b]", "[a-c]", "[", "]", "{a,b}", "{1,2}", "{*,.*}", "{", "}", ",", "'*'", "\"?\"", "\\*", "-", " ", "!"]
+        var texts = GlobExample.patterns + ["*", "?", "b*", "*1*", "[a-b]?*", "[!b-c]*", "z*", ".*g", ".*", ".?", ".??*", ".[!.]*", "{a,b}1.jpg", "{x,a}1*", "{*,.*}.jpg", "[!]", "[]a]*", "''", "a1.jpg", "*.jpg z*", "*/"]
+        texts += (0..<400).map { _ in (0..<Int.random(in: 1...5, using: &random)).map { _ in atoms.randomElement(using: &random)! }.joined() }
+        let cases = texts.map { (text: $0, sketch: GlobSketch($0, language)) }.filter { $0.sketch.unknown == nil }
+        #expect(cases.count > 300)
+
+        let files = GlobExample.files(language).joined(separator: " ")
+        let lines = cases.map { "argv \($0.text)" }.joined(separator: "\n")
+        let bash = try await Self.bash("mkdir d; cd d; touch \(files)\n" + Self.argv + lines).components(separatedBy: "\n")
+        for (answer, item) in zip(bash, cases) { #expect(answer == Self.brackets(item.sketch.argv), "bash: \(item.text)") }
+
+        // No zsh cada linha roda à parte: um padrão que não acha nada derruba a linha.
+        // Chaves soltas e listas têm outra gramática nele.
+        let same = cases.filter { $0.text.replacing(/\{[^{}]+,[^{}]+\}/, with: "").wholeMatch(of: /[a-z0-9.*?' ]*/) != nil }
+        #expect(same.count > 60)
+        let zsh = try await Self.bash("mkdir d; cd d; touch \(files)\ncat > ../z <<'FIM'\n" + Self.argv + same.map { "(argv \($0.text)) 2>/dev/null || echo ERRO" }.joined(separator: "\n") + "\nFIM\n/bin/zsh -f ../z").components(separatedBy: "\n")
+        for (answer, item) in zip(zsh, same) {
+            if item.sketch.hasLeftover { #expect(answer == "ERRO", "zsh: \(item.text)") }
+            else if !item.sketch.zshDiffers { #expect(answer == Self.brackets(item.sketch.argv), "zsh: \(item.text)") }
         }
+    }
+
+    @Test func globFigureOwnsUpToWhatItCannotRead() {
+        for (text, char) in [("$x", "$"), ("*\\", "\\"), ("a;b", ";"), ("'*", "'"), ("`ls`", "`"), ("~", "~")] as [(String, Character)] {
+            let sketch = GlobSketch(text, .pt)
+            #expect(sketch.unknown == char, "\(text)")
+            #expect(sketch.argv.isEmpty)
+        }
+        #expect(GlobSketch("{a,b}1.jpg", .pt).argv == ["a1.jpg", "b1.jpg"])
+        #expect(GlobSketch("{a,b}1.jpg", .pt).hasBraces)
+        #expect(GlobSketch(".*", .pt).hasDots)
     }
 
     @Test(arguments: AppLanguage.allCases)

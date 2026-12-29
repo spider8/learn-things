@@ -78,7 +78,7 @@ grades.push(10);
 println!("first: {first}");
 ```
 
-`vec!` creates a `Vec`, a list that grows and that keeps its items on the heap the way a `String` keeps its characters. It gets a proper introduction in the collections chapter; here all that matters is that `push` adds an item at the end. The error is E0502, *cannot borrow `grades` as mutable because it is also borrowed as immutable*.
+`vec!` creates a `Vec`, a list that grows and that keeps its items on the heap the way a `String` keeps its characters. It gets a proper introduction in the chapter *Vec, String and HashMap*; here all that matters is that `push` adds an item at the end. The error is E0502, *cannot borrow `grades` as mutable because it is also borrowed as immutable*.
 
 Why would this be dangerous? When the `Vec` runs out of reserved space, `push` asks for a bigger chunk of memory, copies the items there and gives the old chunk back. If the program compiled, `first` would still point to the old chunk:
 
@@ -132,7 +132,7 @@ It's the same code as the E0502 example with two lines swapped. This behavior ha
 
 The `{grades:?}`, with a colon and a question mark, prints the whole `Vec` in debug format, `[7, 9, 4, 10]`. It works with almost every type in the standard library.
 
-Two cases stretch the bar without the last use showing in the code. The first is the loop in the figure: `for` uses the reference on every turn. The second is values that do something when they are dropped: the drop counts as a use, and the borrow goes on until the `}`. That is how it works with the lock of a `Mutex`, which you will meet in the chapter on concurrency.
+Two cases stretch the bar without the last use showing in the code. The first is the loop in the figure: `for` uses the reference on every turn. The second is values that do something when they are dropped: the drop counts as a use, and the borrow goes on until the `}`. That is how it works with the lock of a `Mutex`, which you will meet in the chapter *Threads and communication*.
 
 ## A reference can't outlive its owner
 
@@ -149,7 +149,7 @@ println!("{r}");
 
 The error is E0597, *`text` does not live long enough*. At the `}`, `text` goes out of scope and the `String` is dropped; the `println!` would read freed memory. The message shows the three lines that matter: where the borrow started, where the owner was dropped and where the reference is still used.
 
-A function that returns a reference to one of its own variables has the same flaw, because the variable ends along with the function. The number is a different one, E0515, *cannot return reference to local variable*. The fix is the one from the previous chapter: return the whole `String`, with ownership, instead of a reference to it. The chapter on lifetimes comes back to this case.
+A function that returns a reference to one of its own variables has the same flaw, because the variable ends along with the function. The number is a different one, E0515, *cannot return reference to local variable*. The fix is the one from the previous chapter: return the whole `String`, with ownership, instead of a reference to it. The chapter *Lifetimes* comes back to this case.
 
 ## When to use each one
 
@@ -180,4 +180,4 @@ fn main() {
 
 When you pass `text`, Rust doesn't hand it over: it makes a new, shorter borrow out of it, as if you had written `&mut *text`, and `text` sits still until that borrow ends. This is called a *reborrow*. A plain assignment doesn't do it: `let other = text;` moves the reference, and using `text` afterwards is E0382.
 
-And when the compiler rejects a borrow, before you reach for `.clone()`, see whether you can reorder the code so that the reference is done being used before the change. Most of the time, you can. There is a famous case where you can't, and the code is right: look up a key in a map with `get_mut`, return what you found and, if there was nothing, insert. The compiler still rejects it, with E0499, and the `entry` method, from the collections chapter, does it in one line.
+And when the compiler rejects a borrow, before you reach for `.clone()`, see whether you can reorder the code so that the reference is done being used before the change. Most of the time, you can. There is a famous case where you can't, and the code is right: look up a key in a map with `get_mut`, return what you found and, if there was nothing, insert. The compiler still rejects it, with E0499, and the `entry` method, from the chapter *Vec, String and HashMap*, does it in one line.

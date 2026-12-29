@@ -71,7 +71,7 @@ mod restaurante {
 
     pub mod salao {
         pub fn arrumar() -> String {
-            format!("salão do {} arrumado", super::nome())
+            format!("salão da {} arrumado", super::nome())
         }
 
         pub fn mesas() -> u32 {
@@ -92,7 +92,7 @@ fn main() {
 Escolha de onde você olha: o que dá para ver, e com que caminho.
 ```
 
-O `&'static str` é o tipo de um texto entre aspas; o capítulo de lifetimes explica o `'static`.
+O `&'static str` é o tipo de um texto entre aspas; o capítulo *Lifetimes* explica o `'static`.
 
 ## use
 

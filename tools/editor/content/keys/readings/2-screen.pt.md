@@ -17,7 +17,7 @@ A regra também tem memória. Com o cursor na linha 4, a janela pode começar em
 
 ## Coluna do texto e coluna da tela
 
-O cursor guarda uma coluna do texto: quantos caracteres há antes dele na linha. A tela conta outra coisa, casas de mesma largura, e as duas contas se separam quando aparece uma tabulação.
+O cursor guarda uma coluna do texto: quantos caracteres há antes dele na linha. A tela conta outra coisa, colunas de mesma largura, e as duas contas se separam quando aparece uma tabulação.
 
 Uma **tabulação** é um caractere só, e não tem largura fixa: ela vai até a próxima **parada**, a próxima coluna que é múltiplo de 4 neste curso, de 8 no Vim e no Kilo. Em `a⇥b⇥c`, o `a` fica na coluna 0 da tela, a primeira tabulação ocupa as colunas 1, 2 e 3, o `b` cai na 4, a segunda tabulação ocupa a 5, a 6 e a 7, e o `c` cai na 8. No texto, eles estão nas colunas 0, 1, 2, 3 e 4.
 

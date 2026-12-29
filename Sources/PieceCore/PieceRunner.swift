@@ -19,10 +19,13 @@ public struct SourceFile: Hashable, Sendable {
 public struct MinePiece: Sendable, Hashable {
     public let file: SourceFile
     public let names: [String]
+    /// O nome da peça na tela, para um aviso dizer qual parou.
+    public let title: String?
 
-    public init(file: SourceFile, names: [String]) {
+    public init(file: SourceFile, names: [String], title: String? = nil) {
         self.file = file
         self.names = names
+        self.title = title
     }
 }
 
@@ -111,6 +114,7 @@ public final class PieceRunner: @unchecked Sendable {
         guard let ctx = JSContext() else { return nil }
         ctx.evaluateScript("var self = this;")
         ctx.evaluateScript(sucrase)
+        ctx.evaluateScript(LoopGuard.script)
         compiler = ctx
         return ctx
     }
@@ -134,6 +138,16 @@ public final class PieceRunner: @unchecked Sendable {
                                             line: number(e?.objectForKeyedSubscript("loc")?.objectForKeyedSubscript("line")),
                                             in: file.code, language: language)
         return .failure(CompileError(file: file.name, message: "SyntaxError: " + error.message, line: error.line))
+    }
+
+    /// O arquivo já sem tipos com um prazo em cada laço, para uma página do WebKit. Só na fila do rodador.
+    func guardingLoops(_ js: String, piece: Int) -> String {
+        guard let ctx = compilerContext() else { return js }
+        ctx.exception = nil
+        defer { ctx.exception = nil }
+        guard let guarded = ctx.objectForKeyedSubscript("__guardLoops").call(withArguments: [js, piece]),
+              ctx.exception == nil, guarded.isString else { return js }
+        return guarded.toString()
     }
 
     /// Um script do próprio app sem os tipos. Ele só muda com o app: tira os tipos uma vez. Se não

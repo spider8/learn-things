@@ -18,7 +18,7 @@ println!("{} tasks, {} grades: {grades:?}", tasks.len(), grades.len());
 
 The annotation on `tasks` states the type, but here the compiler would infer it from the `push` calls. It is only required when nothing in the rest of the code says what the empty `Vec` will hold. With `vec![7, 9, 4]`, the compiler infers `Vec<i32>`.
 
-Inside, a `Vec` is like a `String`: on the stack, a pointer, `len` and `cap`; on the heap, the items side by side. `cap` is the space already reserved. As long as there is room, a `push` just writes into the next free slot. When it runs out, the `Vec` asks for a bigger block, and usually that means copying every item over and giving back the old one, as the borrowing chapter showed:
+Inside, a `Vec` is like a `String`: on the stack, a pointer, `len` and `cap`; on the heap, the items side by side. `cap` is the space already reserved. As long as there is room, a `push` just writes into the next free slot. When it runs out, the `Vec` asks for a bigger block, and usually that means copying every item over and giving back the old one, as the chapter *References and borrowing* showed:
 
 ```figure vec-growth
 Press `push` and count: almost always cheap, now and then it copies everything.
@@ -83,7 +83,7 @@ for c in word.chars() {
 println!();
 ```
 
-`chars()` goes over the characters, each one a `char`, which takes 1 to 4 bytes in the text and is almost always a whole letter; the slices chapter showed the exceptions. `bytes()` goes over the bytes. To join text, there are three tools:
+`chars()` goes over the characters, each one a `char`, which takes 1 to 4 bytes in the text and is almost always a whole letter; the chapter *Slices* showed the exceptions. `bytes()` goes over the bytes. To join text, there are three tools:
 
 ```rust
 let mut greeting = String::from("good");
@@ -141,7 +141,7 @@ fn main() {
 }
 ```
 
-The last part is there for a reason: **the order of a `HashMap` is not defined**. Going over the same map twice in the same program gives the same order, but another run may give a different one. To show the result the same way every time, collect the pairs into a `Vec` and sort it. `Vec<_>` lets the compiler infer the item type, `(&&str, &u32)`, and `collect` gathers what `iter` goes over; both come back in the iterators chapter.
+The last part is there for a reason: **the order of a `HashMap` is not defined**. Going over the same map twice in the same program gives the same order, but another run may give a different one. To show the result the same way every time, collect the pairs into a `Vec` and sort it. `Vec<_>` lets the compiler infer the item type, `(&&str, &u32)`, and `collect` gathers what `iter` goes over; both come back in the chapter *Closures and iterators*.
 
 ## How a HashMap finds the key
 
@@ -151,7 +151,16 @@ The idea is to turn the key into a place. A function, the *hash*, mixes the byte
 A sum over the key says where to look.
 ```
 
-Two different keys can land in the same place, a **collision**. That is why the map stores the key along with the value and, once it gets to the place, still compares with `==`. Hence the two requirements on the type of the key, the `Hash` and `Eq` traits. An `f64` has neither, because `NaN` is not even equal to itself, and using it as a key is E0277.
+Two different keys can land in the same place, a **collision**. That is why the map stores the key along with the value and, once it gets to the place, still compares with `==`. Hence the two requirements on the type of the key, the `Hash` and `Eq` traits. An `f64` has neither, because `NaN` is not even equal to itself. Declaring the map still compiles; the error comes at the first call that needs the key:
+
+```rust,compile_fail,E0599
+use std::collections::HashMap;
+
+let mut prices: HashMap<f64, i32> = HashMap::new();
+prices.insert(1.5, 3);
+```
+
+rustc says that `insert` exists, *but its trait bounds were not satisfied*, and lists what was missing: `f64: Eq` and `f64: Hash`. It is E0599, the same as for a method that does not exist, because `insert` only exists for keys that have both traits. Without the type written in the declaration, or with `HashMap::from([(1.5, 3)])`, the same gap shows up as E0277, *the trait bound `{float}: Eq` is not satisfied*. The fix is another key: the price in cents, as an integer, will do.
 
 With few keys per place, finding one costs the same in a map of ten pairs and in one of a million: O(1) on average. In the worst case, with all of them in the same place, the search becomes that of a list, O(n). To keep that from happening, the map grows when it fills up, and the keys spread out again, because the division is now by another number. That is why the order of a map means nothing.
 

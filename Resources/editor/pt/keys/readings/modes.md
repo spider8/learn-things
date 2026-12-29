@@ -64,7 +64,7 @@ O `<Esc>` sempre recua uma coluna, a não ser que já esteja na 0. Por isso `i<E
 
 O cursor está na coluna 4 de uma linha e desce para uma linha vazia. Ali só existe a coluna 0, e é nela que ele para. Se o editor guardasse só essa posição, o próximo `j` continuaria na coluna 0, e passar por uma linha vazia faria perder o lugar.
 
-Por isso o editor guarda duas colunas: a do cursor e a **coluna desejada**, que o código chama de `want`. O `j` e o `k` vão à coluna desejada, ou à última da linha se ela for curta, e não mexem no `want`. Toda tecla que anda de lado faz o contrário: põe o cursor onde quer e copia a coluna dele para o `want`.
+Por isso o editor guarda duas colunas: a do cursor e a **coluna desejada**, que o código chama de `want`. O `j` e o `k` vão à coluna desejada, ou à última da linha se ela for curta, e não mexem no `want`. Toda tecla que anda de lado faz o contrário: põe o cursor onde quer e copia a coluna dele para o `want`. O Vim mede essa coluna na tela, e este curso conta caracteres do texto. As duas contas só se separam quando uma das linhas tem uma tabulação ou um caractere largo, como um emoji: ali o `j` do Vim cai embaixo de onde o cursor estava, e o daqui, no caractere de mesmo número.
 
 ```figure wanted-column
 Onde o cursor está e a coluna que ele deseja. Desça pela linha curta e pela vazia.

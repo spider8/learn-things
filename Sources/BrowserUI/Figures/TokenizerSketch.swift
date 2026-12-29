@@ -42,7 +42,7 @@ nonisolated struct TokenizerSketch: Sendable {
         case emitsTag(String, raw: Bool)
         case rawGoesOn, rawNotItsEnd(String), rawEnds(String)
         case commentGoesOn, commentEnds, doctypeEnds
-        case referenceGoesOn, referenceEnds(String), notReference(leftAlone: Bool)
+        case referenceGoesOn, referenceEnds(String), notReference(leftAlone: Bool), unknownName(String)
         case end, endDropsTag
     }
 
@@ -319,9 +319,12 @@ nonisolated struct TokenizerSketch: Sendable {
             pendingReference.unicodeScalars.append(c)
             return (.referenceGoesOn, false)
         }
+        let read = pendingReference
         let (char, consumed, leftAlone) = decode(before: c)
         state = returnTo
-        return (char.map(Reason.referenceEnds) ?? .notReference(leftAlone: leftAlone), !consumed)
+        if let char { return (.referenceEnds(char), !consumed) }
+        let named = !leftAlone && !read.isEmpty && !read.hasPrefix("#")
+        return (named ? .unknownName(read) : .notReference(leftAlone: leftAlone), !consumed)
     }
 
     /// Resolve a referência lida até aqui: o caractere, se era uma, se o `;` foi junto, e se era um

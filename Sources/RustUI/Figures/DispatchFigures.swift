@@ -172,7 +172,7 @@ private struct VtableStage: View {
                     HStack(spacing: 4) {
                         Caption(row.name, size: 11, color: lit ? Theme.text : Theme.secondary)
                         Spacer(minLength: 0)
-                        if row.isMethod { Image(systemName: "arrow.turn.down.right").font(Theme.scaled(10, scale: scale, maxFactor: 1.4)).foregroundStyle(lit ? accent : Theme.tertiary) }
+                        if row.isMethod { Image(systemName: "arrow.turn.down.right").font(Theme.scaled(10, scale: scale, maxFactor: 1.4)).foregroundStyle(lit ? accent : Theme.tertiary).accessibilityLabel(row.value) }
                         else { Mono(row.value, size: 11, color: Theme.text) }
                     }
                     .padding(.horizontal, 6)

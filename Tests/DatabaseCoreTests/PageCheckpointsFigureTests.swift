@@ -46,3 +46,9 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
     """, as: [Int].self)
     #expect(bytes == Array(PageCheckpointsFigures.interiorHeader.joined()))
 }
+
+@Test func theVarintFieldRefusesWhatThePieceRefuses() {
+    #expect(["0", "300", " 16384 ", "9007199254740991", "1e3", "2.0"].map { VarintInput($0).number } == [0, 300, 16384, 9_007_199_254_740_991, 1000, 2])
+    for refused in ["-1", "1.5", "1,5", "9007199254740992", "99999999999999999999"] { #expect(VarintInput(refused) == .refused(refused)) }
+    for text in ["", "abc", "12a", "nan", "inf"] { #expect(VarintInput(text) == .notANumber, "\(text)") }
+}

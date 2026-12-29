@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import JavaScriptCore
+import LearnCore
 import Synchronization
 
 /// Uma trava de byte do POSIX, como o `fcntl` a vê.
@@ -62,7 +63,7 @@ public final class SharedFiles: @unchecked Sendable {
         guard Self.setLock(db, Int16(F_RDLCK), Self.pendingByte, 1),
               Self.setLock(db, Int16(F_RDLCK), Self.sharedFirst, Self.sharedSize) else {
             [db, wal, shm].forEach { Darwin.close($0) }
-            throw Failure.busy("the database file is locked by another process")
+            throw Failure.busy(AppLanguage.current.t("the database file is locked by another process", "outro processo travou o arquivo do banco"))
         }
         _ = Self.setLock(db, Int16(F_UNLCK), Self.pendingByte, 1)
         // A trava do "há alguém aqui" (DMS), como o unixLockSharedMemory: sem ninguém, este é o
@@ -77,11 +78,11 @@ public final class SharedFiles: @unchecked Sendable {
             }
         } else if probe.l_type == Int16(F_WRLCK) {
             [db, wal, shm].forEach { Darwin.close($0) }
-            throw Failure.busy("another process is setting up the -shm")
+            throw Failure.busy(AppLanguage.current.t("another process is setting up the -shm", "outro processo está preparando o -shm"))
         }
         guard Self.setLock(shm, Int16(F_RDLCK), off_t(Self.deadMansSwitch), 1) else {
             [db, wal, shm].forEach { Darwin.close($0) }
-            throw Failure.busy("another process is setting up the -shm")
+            throw Failure.busy(AppLanguage.current.t("another process is setting up the -shm", "outro processo está preparando o -shm"))
         }
         self.first = first
     }

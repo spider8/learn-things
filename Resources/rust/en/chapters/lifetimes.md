@@ -1,6 +1,6 @@
 ## How long a reference is valid
 
-The borrowing chapter left you with a rule: a reference can never point to a value that has already been dropped. The compiler guarantees this by comparing how long each thing lives. That span, from the moment a reference is created to its last use, is its *lifetime*.
+The chapter *References and borrowing* left you with a rule: a reference can never point to a value that has already been dropped. The compiler guarantees this by comparing how long each thing lives. That span, from the moment a reference is created to its last use, is its *lifetime*.
 
 In most code, the compiler works out lifetimes on its own and you never see them. When a value dies before a reference to it, the error is E0597:
 
@@ -206,7 +206,7 @@ fn main() {
 }
 ```
 
-The number and the `String` pass, even though they were created just now and are dropped right after. The reference `&name` doesn't, because it depends on a variable in `main`. This is the bound `thread::spawn` puts on what a thread takes with it, and you will meet it in the concurrency chapter.
+The number and the `String` pass, even though they were created just now and are dropped right after. The reference `&name` doesn't, because it depends on a variable in `main`. This is the bound `thread::spawn` puts on what a thread takes with it, and you will meet it in the chapter *Threads and communication*.
 
 When the compiler suggests `'static` to fix an error, be suspicious. Almost always the problem is a reference to something that dies too soon, and the way out is to return an owned value (a `String` instead of a `&str`) or to make the value live longer, not to promise that it lasts forever.
 

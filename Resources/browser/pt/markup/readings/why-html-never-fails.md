@@ -62,7 +62,7 @@ A alimentação corre também no outro sentido. Na especificação, é o constru
 Quase toda a tolerância acontece quando um elemento começa ou termina:
 
 - **Alguns elementos fecham um parágrafo.** Um `div`, uma lista, um título, o `hr` e os outros blocos fecham um `p` aberto antes de começar, e por isso `<p>a<div>` dá dois irmãos.
-- **Um item novo fecha o antigo.** `<li>a<li>b` são dois itens. Um item de uma lista de fora continua aberto, porque a busca pelo item antigo para num `ul` ou num `ol`.
+- **Um item novo fecha o antigo.** `<li>a<li>b` são dois itens. O `li` também fecha um `p` aberto, como os blocos do caso anterior. Um item de uma lista de fora continua aberto, porque a busca pelo item antigo para num `ul` ou num `ol`.
 - **Elementos vazios nunca ficam abertos.** `br`, `img`, `hr`, `meta`, `link` e mais alguns entram e saem da pilha na hora. `<br/>` e `<br>` são a mesma coisa, e `</br>` é lido como `<br>`.
 - **Uma tag de fim precisa de um elemento aberto.** `</span>` sem `span` aberto é ignorado. As exceções são o `</p>`, que cria um parágrafo vazio, e o `</br>`.
 

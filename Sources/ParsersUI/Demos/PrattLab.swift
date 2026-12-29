@@ -10,14 +10,13 @@ struct PrattLab: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
-    @State private var table = OperatorTable.standard
     @State private var showTrace = false
 
     // Cada par de entrada e tabela fica no cache do motor; abrir o rastro só redesenha.
     var body: some View {
         @Bindable var app = app
         let source = app.prattExpression
-        let outcome = InputLimit.prattLab.run(source, language: app.language) { app.engine.pratt($0, operators: table) }
+        let outcome = InputLimit.prattLab.run(source, language: app.language) { app.engine.pratt($0, operators: app.prattOperators) }
         let run = try? outcome.get()
         let tokens = run?.tokens ?? []
         VStack(alignment: .leading, spacing: 14) {
@@ -26,11 +25,11 @@ struct PrattLab: View {
                     HStack {
                         PanelLabel(app.t("Operator table", "Tabela de operadores"))
                         Spacer()
-                        Button(app.t("Reset defaults", "Restaurar padrão")) { table = .standard }
+                        Button(app.t("Reset defaults", "Restaurar padrão")) { app.prattOperators = .standard }
                             .controlSize(.demo(scale))
-                            .disabled(table == .standard)
+                            .disabled(app.prattOperators == .standard)
                     }
-                    OperatorTableEditor(table: $table)
+                    OperatorTableEditor(table: $app.prattOperators)
                 }
 
                 DemoPanel {
@@ -47,8 +46,8 @@ struct PrattLab: View {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .font(.system(size: 15 * scale, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(Theme.text)
-                            if let value = run.value {
-                                Text("= \(value)")
+                            if let result = run.value.map({ "= \($0)" }) ?? run.valueNote {
+                                Text(result)
                                     .font(.system(size: 12 * scale, design: .monospaced))
                                     .foregroundStyle(Theme.secondary)
                             }
@@ -96,7 +95,7 @@ struct PrattLab: View {
         let prev = i > 0 ? tokens[i - 1] : nil
         let prefix = token.text == "-" && (prev == nil || prev!.type == .op || prev!.type == .lparen)
         if prefix { return app.t("prefix · \(OperatorTable.prefixPower)", "prefixo · \(OperatorTable.prefixPower)") }
-        guard let bp = table.bindingPower(token.text) else { return nil }
+        guard let bp = app.prattOperators.bindingPower(token.text) else { return nil }
         return "\(bp.left) · \(bp.right)"
     }
 }

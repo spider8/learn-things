@@ -142,7 +142,7 @@ nonisolated struct RenameSketch: Sendable {
     }
 
     static func versions(_ lang: AppLanguage) -> (old: [String], new: [String]) {
-        (["\(lang.t("port", "porta"))=8080", "\(lang.t("limit", "limite"))=20"], ["\(lang.t("port", "porta"))=9090", "\(lang.t("limit", "limite"))=50"])
+        (["\(lang.t("port", "porta")) = 8080", "\(lang.t("limit", "limite")) = 20"], ["\(lang.t("port", "porta")) = 9090", "\(lang.t("limit", "limite")) = 50"])
     }
 
     let states: [State]

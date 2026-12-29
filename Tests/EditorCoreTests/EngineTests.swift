@@ -107,3 +107,16 @@ func pageTakesEveryStudentPiece(language: AppLanguage) async throws {
     #expect(page.refused?.file == "view")
     #expect(page.refused?.message.contains("laço sem fim") == true)
 }
+
+/// Os laços das peças do aluno vão para a página com prazo: sem ele, um que não termina prendia o
+/// Editor de bolso, e nem a Referência voltava.
+@Test(arguments: AppLanguage.allCases)
+func studentLoopsReachThePageWithALimit(language: AppLanguage) async throws {
+    let looping = MinePiece(file: SourceFile(name: "keys", code: "function keyName(e) { while (true) {} }"), names: ["keyName"], title: "Teclas")
+    let page = try await engine.page(mine: [looping], text: "x\n", buffer: "pieces", title: "t", language: language).get()
+    #expect(page.refused == nil)
+    #expect(page.html.contains(/function keyName\(e\) \{ for ?\(const (\w+)=__loop\(0\);\1\(\)&&\(true\);\) \{\} \}/))
+    #expect(page.html.contains(language.t("The piece Teclas spent", "A peça Teclas ficou")))
+    let solved = try await engine.page(mine: solutionPieces(language), text: "x\n", buffer: "pieces", title: "t", language: language).get()
+    #expect(solved.refused == nil)
+}

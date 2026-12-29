@@ -48,6 +48,11 @@ import Testing
         "d2ip", "d2ap", "d2aw", "d2i(", "2ge", "chX<Esc>",
         // …e onde o cursor para depois de `u` e `Ctrl-r`. Um `x` que não apaga nada não conta para o `u`.
         "cjX<Esc>u", "ddu<C-r>", "xjxu", "xjxuu",
+        // Uma mudança que deixa o texto igual não empilha nada, e no Vim o `u` a gasta.
+        "xcwX<Esc>.uu", "xiX<BS><Esc>u", "xch<Esc>u",
+        // Aqui o objeto que falha mantém a coluna desejada, um `X` que não apagou nada não vira a mudança do `.`,
+        // e a contagem dada a um `.` não vale para o seguinte.
+        "jdi\"k", "ci\"X<Esc>jw.", "d3wG5.gg.",
     ]
 
     /// Os casos do Vim que o curso Editor de texto usa nas peças dele: outros textos, outra origem.

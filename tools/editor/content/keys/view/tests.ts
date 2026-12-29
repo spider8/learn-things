@@ -14,7 +14,11 @@ function numbered(count: number): string[] {
 function layout(t: TestContext, P: TestPieces, lines: string[], view: any, cursor: Pos): any {
   const ed = openEditor(P, lines, cursor);
   let screen: any = null;
-  t.do(`layoutScreen(doc, ${JSON.stringify(view)}, ${JSON.stringify(cursor)})`, () => {
+  // en: The step says which text the doc has; of a long one, the ends are enough.
+  // pt: O passo diz que texto o doc tem; de um longo, bastam as pontas.
+  const [first, last] = [lines[0], lines[lines.length - 1]].map(line => JSON.stringify(line));
+  const text = lines.length > 3 ? `[${first}, …, ${last}]` : JSON.stringify(lines);
+  t.do(`doc = ${text}; layoutScreen(doc, ${JSON.stringify(view)}, ${JSON.stringify(cursor)})`, () => {
     screen = P.layoutScreen(ed.doc, view, cursor);
   }, () => (screen && Array.isArray(screen.rows) && screen.cursor ? { lines: screen.rows, cursor: screen.cursor, mode: 'normal' } : null));
   return screen ?? {};

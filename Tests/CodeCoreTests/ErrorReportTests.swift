@@ -106,3 +106,40 @@ struct ErrorReportTests {
         #expect(!prompt.contains("Use wc -l"))
     }
 }
+
+/// O conselho do painel de testes sai do próprio teste: quem dá o código esperado, e quanto tempo ele manda esperar.
+struct TestAdviceTests {
+    private func test(_ args: [String], status: Int32 = 0) -> ProgramTest { ProgramTest(args: args, status: status) }
+
+    @Test(arguments: AppLanguage.allCases)
+    func statusThatComesFromTheCommandIsPassedOn(_ language: AppLanguage) {
+        let text = TestAdvice.status(expected: 7, got: 0, test: test(["sh", "-c", "exit 7"], status: 7), usesGrep: false, in: language)
+        #expect(text.contains("`$?`"))
+        #expect(!text.contains("exit 7"))
+    }
+
+    @Test(arguments: AppLanguage.allCases)
+    func signalIsNamed(_ language: AppLanguage) {
+        let text = TestAdvice.status(expected: 130, got: 0, test: test([], status: 130), usesGrep: false, in: language)
+        #expect(text.contains("128 + 2"))
+        #expect(text.contains("INT"))
+    }
+
+    @Test(arguments: AppLanguage.allCases)
+    func aStatusOfTheScriptItselfStillAsksForAnExit(_ language: AppLanguage) {
+        // Os comandos do teste terminam com 3 e 7, mas o 1 é do script.
+        let text = TestAdvice.status(expected: 1, got: 0, test: test(["exit 3", "exit 7"], status: 1), usesGrep: false, in: language)
+        #expect(text.contains("`exit 1`"))
+        #expect(TestAdvice.status(expected: 0, got: 143, test: nil, usesGrep: false, in: language).contains("(15)"))
+    }
+
+    @Test(arguments: AppLanguage.allCases)
+    func waitsThatOnlyFitTogetherAreNotALoop(_ language: AppLanguage) {
+        let text = TestAdvice.timeout(test: test(["sleep 1", "sleep 1; exit 3", "sleep 1.5"]), limit: 3, in: language)
+        #expect(text?.contains(language == .pt ? "3,5 s" : "3.5 s") == true)
+        #expect(text?.contains("`&`") == true)
+        #expect(TestAdvice.timeout(test: test(["sleep 1", "sleep 1"]), limit: 3, in: language) == nil)
+        #expect(TestAdvice.timeout(test: test(["sleep 9", "sleep 1"]), limit: 3, in: language) == nil)
+        #expect(TestAdvice.timeout(test: nil, limit: 3, in: language) == nil)
+    }
+}

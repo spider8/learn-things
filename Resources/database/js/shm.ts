@@ -183,11 +183,11 @@ function shmInfo(shm: Shm): { backfill: number; attempted: number; marks: number
 
 // en: Other processes cannot see this program's objects, only files. SQLite's processes share
 // en: the log through the -shm: a header that says how far the log goes, an index that finds the
-// en: frames of a page without reading the -wal, and marks with locks that say how far each
-// en: reader reads.
+// en: frames of a page without reading the -wal, and marks with locks that tell the checkpoint
+// en: where to stop.
 // pt: Outros processos não enxergam os objetos deste programa, só arquivos. Os processos do SQLite
 // pt: dividem o log pelo -shm: um cabeçalho que diz até onde o log vai, um índice que acha os
-// pt: quadros de uma página sem ler o -wal, e marcas com travas que dizem até onde cada leitor lê.
+// pt: quadros de uma página sem ler o -wal, e marcas com travas que dizem ao checkpoint onde parar.
 
 // en: Where frame `frame` goes: its page number in the block's list, and a slot in the block's
 // en: hash table that points back to that position. A slot already taken moves to the next one.

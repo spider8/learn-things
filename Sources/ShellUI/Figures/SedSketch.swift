@@ -274,9 +274,12 @@ nonisolated struct GroupSwap: Sendable, Equatable {
     let pieces: [Piece]
     /// Um retrovisor sem grupo: o `sed` recusa.
     let missing: Int?
+    /// O que tira a troca do lugar ou que este desenho não conhece: um `|` solto, uma `\` no fim, um `'`, um `\n`.
+    let unknown: String?
 
     init(_ replacement: String) {
         let source = Array(Self.line)
+        var unknown: String?
         var out: [Character] = [], pieces: [Piece] = [], missing: Int?, rest = Array(replacement)[...]
         func add(_ text: [Character], _ group: Int?) {
             if group == nil, let last = pieces.last, last.group == nil { pieces[pieces.count - 1].range = last.range.lowerBound..<out.count + text.count } else { pieces.append(Piece(group: group, range: out.count..<out.count + text.count)) }
@@ -284,7 +287,10 @@ nonisolated struct GroupSwap: Sendable, Equatable {
         }
         while let char = rest.popFirst() {
             if char == "&" { add(source, 0); continue }
-            guard char == "\\", let next = rest.popFirst() else { add([char], nil); continue }
+            if char == "|" || char == "'" { unknown = unknown ?? String(char) }
+            guard char == "\\" else { add([char], nil); continue }
+            guard let next = rest.popFirst() else { unknown = unknown ?? "\\"; continue }
+            if next.isLetter || next == "'" { unknown = unknown ?? "\\\(next)" }
             if let digit = next.wholeNumberValue, digit > 0 {
                 if digit <= Self.groups.count { add(Array(source[Self.groups[digit - 1]]), digit) } else { missing = missing ?? digit }
             } else {
@@ -294,6 +300,7 @@ nonisolated struct GroupSwap: Sendable, Equatable {
         output = String(out)
         self.pieces = pieces
         self.missing = missing
+        self.unknown = unknown
     }
 }
 

@@ -255,8 +255,8 @@ struct OverviewInspector: View {
                 VStack(alignment: .leading, spacing: 8) {
                     LabelText(app.t("How it works", "Como funciona"))
                     Text(app.t(
-                        "The chapters explain one technique at a time, with diagrams you step through. In the exercises you write the parser yourself, and the tests run on your code. The bench parses any expression with the grammar in calc.gram, which you can edit.",
-                        "Os capítulos explicam uma técnica por vez, com diagramas que você avança passo a passo. Nos exercícios você escreve o parser, e os testes rodam o seu código. A bancada analisa qualquer expressão com a gramática do calc.gram, que você pode editar."
+                        "The chapters explain one technique at a time, with diagrams you step through. In the exercises you write the parser yourself, and the tests run on your code. The bench takes any calculator expression apart with three techniques. In calc.gram you write a grammar and see its analysis and diagrams; the bench takes only one thing from it, whether it is left-recursive.",
+                        "Os capítulos explicam uma técnica por vez, com diagramas que você avança passo a passo. Nos exercícios você escreve o parser, e os testes rodam o seu código. A bancada desmonta qualquer expressão da calculadora com três técnicas. No calc.gram você escreve uma gramática e vê a análise e os diagramas dela; a bancada só aproveita uma coisa de lá, se há recursão à esquerda."
                     ))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)

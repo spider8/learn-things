@@ -82,7 +82,7 @@ echo "${date//-//}"
 
 The pattern takes `*`, `?` and brackets, like the others. To replace only at the start or only at the end of the value, put `#` or `%` right after the first slash: `${file/#./_}` replaces the dot only when it is the first character.
 
-From bash 4 on, `${name^^}` turns the value into uppercase and `${name,,}` into lowercase. In the bash 3.2 on macOS, both give `bad substitution` and the script stops right there. `tr` does the same in any version, and the `[:lower:]` and `[:upper:]` classes take care of accented letters:
+From bash 4 on, `${name^^}` turns the value into uppercase and `${name,,}` into lowercase. In the bash 3.2 on macOS, both give `bad substitution`: bash prints the error, drops the command they are in, along with any loop or function around it, and **carries on at the next line**. The script can reach the end with status 0 and the work undone; only with `set -e` does it stop there. `tr` does the same in any version, and the `[:lower:]` and `[:upper:]` classes take care of accented letters:
 
 ```bash
 name="josé da silva"

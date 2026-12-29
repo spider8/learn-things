@@ -40,7 +40,8 @@ var __lab = (() => {
     }
   }
 
-  function open(bytes: Uint8Array | null, wal: Uint8Array | null, pages: number): void {
+  function open(bytes: Uint8Array | null, wal: Uint8Array | null, pages: number, lang: string): void {
+    __lang = lang === 'pt' ? 'pt' : 'en';
     capacity = pages;
     db = new Database(bytes && bytes.length > 0 ? Disk.fromBytes(bytes) : new Disk(), capacity, wal && wal.length > 0 ? WalFile.fromBytes(wal) : null);
   }
@@ -98,7 +99,7 @@ var __lab = (() => {
       out = { ok: true, columns: r.columns, rows: r.rows.slice(0, 200), total: r.rows.length, message: r.message ?? null, plan: r.plan ?? null, reals: r.reals ?? null };
     } catch (e: any) {
       const known = e instanceof SQLError || e instanceof BusyError;
-      out = { ok: false, error: known ? e.message : `${e?.name ?? 'Error'}: ${e?.message ?? e}`, sqlError: known };
+      out = { ok: false, error: errorText(e), sqlError: known };
     } finally {
       __trace.on = false;
     }
@@ -259,7 +260,7 @@ var __lab = (() => {
           case 2: child = getU32(cell, 0); text = ref.decodeRecord(indexRecord(p, cell)).map(short).join(', '); break;
         }
       } catch (e: any) {
-        text = `⚠ ${e?.message ?? e}`;
+        text = `⚠ ${errorText(e).replace(/^\w*Error: /, '')}`;
       }
       cells.push({ i, offset, size: cell.length, child, text });
     }
@@ -455,7 +456,7 @@ var __lab = (() => {
         if (!run.inTransaction('A')) rec.commits.push({ after: __ops.list.length, statement: i });
       });
     } catch (e: any) {
-      rec.error = `${e?.name ?? 'Error'}: ${e?.message ?? e}`;
+      rec.error = errorText(e);
     } finally {
       __ops.on = false;
       rec.ops = __ops.list;
@@ -464,7 +465,8 @@ var __lab = (() => {
     return rec;
   }
 
-  function crashRecord(name: string, mode: string): string {
+  function crashRecord(name: string, mode: string, lang: string): string {
+    __lang = lang === 'pt' ? 'pt' : 'en';
     recording = record(name, mode === 'wal' ? 'wal' : 'off');
     const r = recording;
     return JSON.stringify({
@@ -546,7 +548,8 @@ var __lab = (() => {
         problem = tr('The data matches no transaction: something is half done.', 'Os dados não batem com nenhuma transação: algo ficou pela metade.');
       }
     } catch (e: any) {
-      problem = `${e?.name ?? 'Error'}: ${e?.message ?? e}`;
+      problem = tr(`Reading the file back stopped with an error, so the database cannot be used: ${errorText(e)}.`,
+        `A leitura do arquivo parou com um erro, e o banco não pode ser usado: ${errorText(e)}.`);
     }
     const outcome = problem ? 'broken' : state === r.states[confirmed] ? 'confirmed' : 'inFlight';
     return { survived: problem === null, outcome, problem, confirmed, state, expected: r.states[confirmed], inFlight: r.states[confirmed + 1] ?? null };
@@ -837,7 +840,7 @@ var __lab = (() => {
       rows = r.rows;
       plan = r.plan ?? null;
     } catch (e: any) {
-      error = `${e?.name ?? 'Error'}: ${e?.message ?? e}`;
+      error = errorText(e);
     } finally {
       __stats = {};
     }
@@ -874,7 +877,7 @@ var __lab = (() => {
   }
 
   return {
-    open, exec, rollback, counts, overview, page, tree, wal, bytes, walBytes,
+    open, exec, rollback, counts, pageCount, overview, page, tree, wal, bytes, walBytes,
     crashRecord, crashCut, crashAll, crashBytes, crashWAL,
     challenge, challenges: () => JSON.stringify(CHALLENGES),
   };

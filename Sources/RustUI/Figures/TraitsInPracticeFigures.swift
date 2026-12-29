@@ -103,6 +103,7 @@ private struct OrphanFigure: View {
             Image(systemName: can ? "pencil" : "pencil.slash")
                 .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .semibold))
                 .foregroundStyle(can ? RustInk.data : Theme.tertiary)
+                .accessibilityHidden(true)
             SmallLabel(can ? lang.t("\(name) could write it", "\(name) poderia escrever") : lang.t("\(name) could not", "\(name) não poderia"), color: can ? Theme.text : Theme.secondary)
         }
         .padding(.horizontal, 9)

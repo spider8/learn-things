@@ -1,6 +1,7 @@
 import Foundation
 import LearnCore
 import PieceCore
+import PieceUI
 import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
@@ -106,5 +107,25 @@ struct PocketLabTests {
         let model = try course(route: "reading:\(reading)")
         let open = try #require(model.currentReading)
         #expect(model.part(of: open)?.lab?.title.contains(lab) == true)
+    }
+
+    /// A frase do banco completo só vale com todas as peças prontas; antes, cada parte fala de si.
+    @Test func onlyTheWholeCourseSaysTheDatabaseIsComplete() throws {
+        let begun = try course(), done = try course(test: "solution")
+        #expect(begun.parts.allSatisfy { !$0.finished.contains("O banco está completo") })
+        #expect(begun.parts[3].finished.hasPrefix("A parte 4 está completa"))
+        #expect(done.parts.allSatisfy { $0.finished.hasPrefix("O banco está completo: as 19 peças") })
+        #expect(done.ownership(of: done.allCheckpoints).mine == 19)
+    }
+
+    @Test func theLabsSayWhichPiecesAreInUse() {
+        func note(_ mine: Int, _ elsewhere: Int) -> String {
+            LabPieces.note(mine: (0..<mine).map { "P\($0)" }, of: 19, elsewhere: elsewhere, lab: "o banco", .pt)
+        }
+        #expect(note(19, 0) == "As 19 peças são suas: o banco inteiro roda no seu código.")
+        #expect(note(1, 0).hasSuffix("O resto é a referência."))
+        #expect(note(3, 16).contains("Mais 16 estão guardadas em inglês"))
+        #expect(note(0, 19).contains("As 19 peças que você resolveu estão guardadas em inglês"))
+        #expect(!note(0, 0).contains("inglês"))
     }
 }

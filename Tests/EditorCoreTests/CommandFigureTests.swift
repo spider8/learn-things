@@ -187,4 +187,10 @@ func undoFiguresKeepTheStacksOfThePiece(story: HistoryStory) async throws {
     #expect(times.contains { SaveSketch(.over, at: $0).file.map { $0.old == 0 && $0.new == 0 } == true })
     #expect(times.contains { SaveSketch(.over, at: $0).file.map { !$0.whole && $0.new > 0 } == true })
     #expect(times.contains { SaveSketch(.beside, at: $0, synced: false).file == nil })
+    // O write volta antes de o texto estar no disco: por cima, só o fsync garante o texto novo.
+    #expect(SaveSketch(.over, at: 0.8).file == nil)
+    #expect(SaveSketch(.over, at: 1).file == .init(old: 0, new: 1))
+    #expect(SaveSketch(.over, at: 1, synced: false).file == nil)
+    #expect(!SaveSketch(.beside, at: 0.6).asideIsCertain)
+    #expect(SaveSketch(.beside, at: 0.8).asideIsCertain && !SaveSketch(.beside, at: 0.8, synced: false).asideIsCertain)
 }

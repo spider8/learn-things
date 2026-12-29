@@ -50,12 +50,14 @@ struct SubsetFigure: View {
 
     // MARK: Ler uma palavra
 
+    private static func readable(_ typed: String) -> String { String(typed.lowercased().filter { $0.isASCII && $0.isLetter }.prefix(8)) }
+
     @ViewBuilder
     private func reading(_ built: SubsetConstruction) -> some View {
-        let letters = Array(word.lowercased().filter { $0.isASCII && $0.isLetter }.prefix(8))
+        let letters = Array(Self.readable(word))
         let path = built.run(letters.map(NondeterministicAutomaton.letterClass))
         let at = min(photographed ?? letter, letters.count)
-        DemoInput(text: $word, presets: ["if", "iffy", "in", "x"], label: app.t("Word", "Palavra"))
+        DemoInput(text: $word, presets: ["if", "iffy", "in", "x"], label: app.t("Word", "Palavra"), keep: Self.readable)
             .onChange(of: word) { letter = 0 }
         StepperBar(
             index: photographed == nil ? $letter : .constant(at), count: letters.count + 1, message: message(built, letters, path, at),
@@ -215,7 +217,7 @@ struct SubsetGrowthFigure: View {
     var body: some View {
         let source = NondeterministicAutomaton.letterFromTheEnd(k)
         let built = SubsetConstruction(source)
-        let letters = word.lowercased().filter { "ab".contains($0) }.suffix(12).map(String.init)
+        let letters = Self.readable(word).map(String.init)
         let now = built.states[built.run(letters).last!]
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
@@ -225,13 +227,13 @@ struct SubsetGrowthFigure: View {
                     .accessibilityValue("\(k)")
             }
             .controlSize(.demo(scale))
-            DemoInput(text: $word, presets: ["abba", "bbab", "aaaaaaaa"], label: app.t("A word of a and b", "Uma palavra de a e b"))
+            DemoInput(text: $word, presets: ["abba", "bbab", "aaaaaaaa"], label: app.t("A word of a and b", "Uma palavra de a e b"), keep: Self.readable)
             DemoPanel {
                 PanelLabel(app.t("Several at once: \(app.language.many(k + 1, "state", "states", "estado", "estados"))", "Vários ao mesmo tempo: \(app.language.many(k + 1, "state", "states", "estado", "estados"))"))
                 chain(source, lit: now)
             }
             DemoPanel {
-                PanelLabel(app.t("One at a time: \(1 << k) states", "Um por vez: \(1 << k) estados"), note: app.t("each one remembers the last \(k == 1 ? "letter" : "\(k) letters"); the lit one is where the word ends", "cada um lembra \(k == 1 ? "a última letra" : "as últimas \(k) letras"); o aceso é onde a palavra termina"))
+                PanelLabel(app.t("One at a time: \(1 << k) states", "Um por vez: \(1 << k) estados"), note: app.t("each one remembers the last \(k == 1 ? "letter" : "\(k) letters"); strong blue: it accepts, because the first one is a; pink: where the word ends", "cada um lembra \(k == 1 ? "a última letra" : "as últimas \(k) letras"); azul forte: aceita, porque a primeira delas é a; rosa: onde a palavra termina"))
                 FlowLayout(spacing: 4) {
                     ForEach(built.states.map(memory).sorted(), id: \.self) { letters in
                         let lit = letters == memory(now), accepts = letters.first == "a"
@@ -251,6 +253,8 @@ struct SubsetGrowthFigure: View {
         }
         .motionSafeAnimation(.smooth(duration: 0.3), value: k)
     }
+
+    private static func readable(_ typed: String) -> String { String(typed.lowercased().filter { "ab".contains($0) }.prefix(12)) }
 
     /// As últimas k letras que um conjunto lembra: o estado i está nele quando a i-ésima a contar do fim é `a`.
     private func memory(_ states: Set<Int>) -> String { (1...k).reversed().map { states.contains($0) ? "a" : "b" }.joined() }

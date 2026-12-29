@@ -116,12 +116,12 @@ extension PlaygroundSpec {
                     ?? "Com o ShellCheck instalado (`\(install)`), os avisos dele aparecem também, em inglês."
                 return Words("""
                     - With `/bin/bash` \(version), the one that comes with macOS, and the BSD tools in `/bin` and `/usr/bin`.
-                    - In a new temporary folder each time, which is also `HOME`: `rm` there touches nothing of yours.
+                    - In a new temporary folder each time, which is also `HOME`, and is deleted at the end: an `rm` on a plain name or on `~/…` stays inside it. Nothing fences the script in, though: a full path (`/Users/…`) or a `..` reaches your real files.
                     - `bash -n` checks the syntax first. \(checkEN)
                     - The script is stopped after \(limit) s.
                     """, """
                     - Com o `/bin/bash` \(version), o que vem com o macOS, e as ferramentas BSD de `/bin` e `/usr/bin`.
-                    - Numa pasta temporária nova a cada vez, que também é o `HOME`: um `rm` ali não toca em nada seu.
+                    - Numa pasta temporária nova a cada vez, que também é o `HOME` e é apagada no fim: um `rm` num nome simples ou em `~/…` fica nela. Mas não há cerca: um caminho completo (`/Users/…`) ou um `..` alcança os seus arquivos de verdade.
                     - O `bash -n` confere a sintaxe antes. \(checkPT)
                     - O script é interrompido depois de \(limit) s.
                     """)

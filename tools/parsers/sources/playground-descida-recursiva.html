@@ -2574,7 +2574,7 @@ function numero(): number {
   return Number(s.expect(/[0-9]+/, 'um número'));
 }
 `,
-  tests: [A('42', 42), A('2+3*4', 14), A('(2+3)*4', 20), A('8/4/2', 1), A('2*3+4*5', 26), A('((7))', 7), A('10-2*3-1', 3), A('1+2*(3-1)/4', 2), A('7/2', 3.5), A('2*(3+(4-1))*2', 24), A('2*3*4', 24), N('(1+2', 4), N('1+*2', 2), N('()', 1), N('2(3)', 1), N('1+2)', 3), N('', 0), N('*', 0), N('1/', 2), N('(1+2)(3)', 5)],
+  tests: [A('42', 42), A('2+3*4', 14), A('(2+3)*4', 20), A('8/4/2', 1), A('2*3+4*5', 26), A('((7))', 7), A('10-2*3-1', 3), A('1+2*(3-1)/4', 2), A('7/2', 3.5), A('2*(3+(4-1))*2', 24), A('2*3*4', 24), A('8/4*2', 4), A('2*6/3', 4), A('10-4+3', 9), A('2+8-3', 7), A('10-(4-(3-1))', 8), N('(1+2', 4), N('1+*2', 2), N('()', 1), N('2(3)', 1), N('1+2)', 3), N('', 0), N('*', 0), N('1/', 2), N('(1+2)(3)', 5)],
 },
 /* ------------------------------------------------------------------ 10 */
 {
@@ -2713,7 +2713,7 @@ function primario(): number {
 }
 `,
   tests: [A('2^3^2', 512), A('-2^2', -4), A('(-2)^2', 4), A('2^-1', 0.5), A('--3', 3), A(' 1 + 2 * 3 ', 7), A('2 ^ 3 ^ 0', 2), A('-(1+2)*3', -9), A('4^0.5', 2), A('1.5 * 2', 3), A('2*-3', -6), A('10 / 4', 2.5),
-    A('2^3^2^0', 8), A('(2^3)^2', 64), A('-2^-2', -0.25), A('8 - 2 - 1', 5),
+    A('2^3^2^0', 8), A('(2^3)^2', 64), A('-2^-2', -0.25), A('8 - 2 - 1', 5), A('8 / 4 / 2', 1), A('8 / 4 * 2', 4), A('2 * 6 / 3', 4), A('10 - 4 + 3', 9), A('2 + 8 - 3', 7), A('-1 + 2', 1), A('2^-2^2', 0.0625),
     N('2^', 2), N('1 2', 2), N('2^^3', 2), N('- '), N('1.+2', 1), N('( 1 + 2', 7), N('2 ^', 3), N('()', 1), N('1 +* 2', 3), N('', 0), N('.5', 0), N('1.2.3', 3)],
 },
 /* ------------------------------------------------------------------ 11 */
@@ -2877,7 +2877,8 @@ function nome(): string {
     A('(-a).b', PF.mem(PF.un('-', PF.id('a')), 'b')), A('!f(x)', PF.un('!', PF.call(PF.id('f'), PF.id('x')))), A('--a', PF.un('-', PF.un('-', PF.id('a')))),
     A('f(g(x),h.y)', PF.call(PF.id('f'), PF.call(PF.id('g'), PF.id('x')), PF.mem(PF.id('h'), 'y'))), A('a[b[c]]', PF.idx(PF.id('a'), PF.idx(PF.id('b'), PF.id('c')))),
     A('(a)(b)', PF.call(PF.id('a'), PF.id('b'))), A('_x1.y_2', PF.mem(PF.id('_x1'), 'y_2')), A('a[-1].b', PF.mem(PF.idx(PF.id('a'), PF.un('-', PF.num(1))), 'b')),
-    A('f(-x)[!y]', PF.idx(PF.call(PF.id('f'), PF.un('-', PF.id('x'))), PF.un('!', PF.id('y')))), A('A.bC', PF.mem(PF.id('A'), 'bC')),
+    A('f(-x)[!y]', PF.idx(PF.call(PF.id('f'), PF.un('-', PF.id('x'))), PF.un('!', PF.id('y')))), A('A.bC', PF.mem(PF.id('A'), 'bC')), A('!-a', PF.un('!', PF.un('-', PF.id('a')))),
+    A('((a.b)).c.d', PF.mem(PF.mem(PF.mem(PF.id('a'), 'b'), 'c'), 'd')),
     N('a.', 2), N('.a', 0), N('a..b', 2), N('a[', 2), N('a[]', 2), N('a[1', 3), N('f(', 2), N('f(,)', 2), N('f(1,)', 4), N('f(1x)', 3), N('f(1', 3),
     N('a b', 1), N('a.1', 2), N('1.5', 2), N('', 0), N('a.(b)', 2), N('f)(', 1), N('-', 1), N('a!', 1), N('a[1]]', 4), N('a.b.', 4),
   ],
@@ -2899,21 +2900,11 @@ digito   = "0".."9" ;`,
     [R`8 - 3 - 2`, R`"(- (- 8 3) 2)"`],
     [R`(1 + 2) * 3`, R`"(* (+ 1 2) 3)"`],
   ],
-  theory: R`<p>Cada operador tem dois números. O <b>lbp</b> (<i>left binding power</i>) diz com que força ele puxa a expressão à sua esquerda; o <b>rbp</b>, com que força puxa a da direita. Na tabela, <code>'+': [10, 11]</code>.</p><p><code>parseExpr(minBp)</code> lê um operando (o <b>nud</b>) e depois entra num laço. A cada volta, espia o próximo operador e faz uma pergunta só: ele puxa para a esquerda com pelo menos <code>minBp</code>?</p><pre class="src">function parseExpr(minBp: number): string {
-  let left = nud();
-  for (;;) {
-    const op = peekOp();
-    const bp = op ? INFIX[op] : undefined;
-    if (!bp || bp[0] &lt; minBp) break;   // fraco demais: devolve
-    s.next();
-    left = led(op, left);               // op venceu: vira pai de left
-  }
-  return left;
-}</pre><p>Se sim, ele fica com o <code>left</code> e o <b>led</b> lê o lado direito chamando <code>parseExpr(rbp)</code>. Se não, a chamada devolve o que montou e quem a chamou decide. O <code>minBp</code> de uma chamada é o rbp do operador que ficou esperando à esquerda: o teste é sempre o operador da esquerda contra o da direita.</p><p>Em <code>1 + 2 * 3</code>, o <code>+</code> chama <code>parseExpr(11)</code>. Lá dentro o <code>*</code> chega com lbp 20, ganha, e o <code>2</code> fica com ele. Em <code>8 - 3 - 2</code>, o segundo <code>-</code> chega com lbp 10 numa chamada de minBp 11, perde, e a chamada devolve só o <code>3</code>: por isso o rbp é 11 e não 10. A associação à esquerda sai desse +1.</p>`,
+  theory: R`<p>Cada operador tem dois números. O <b>lbp</b> (<i>left binding power</i>) diz com que força ele puxa a expressão à sua esquerda; o <b>rbp</b>, com que força puxa a da direita. Na tabela, <code>'+': [10, 11]</code>.</p><p><code>parseExpr(minBp)</code> lê um operando (o <b>nud</b>) e depois entra num laço. A cada volta, espia o próximo operador e faz uma pergunta só: ele puxa para a esquerda com pelo menos <code>minBp</code>?</p><p>Se sim, ele fica com a expressão que já está pronta: o <b>led</b> lê o lado direito chamando <code>parseExpr(rbp)</code>, e o nó que ele monta passa a ser a expressão da volta seguinte. Se não, a chamada devolve o que montou e quem a chamou decide. O <code>minBp</code> de uma chamada é o rbp do operador que ficou esperando à esquerda: o teste é sempre o operador da esquerda contra o da direita.</p><p>Em <code>1 + 2 * 3</code>, a árvore se monta em quatro passos:</p><ol><li><code>parseExpr(0)</code> lê o <code>1</code>. O <code>+</code> chega com lbp 10, e 10 não é menor que 0: ele vence e chama <code>parseExpr(11)</code> para o lado direito.</li><li>Essa chamada lê o <code>2</code>. O <code>*</code> chega com lbp 20, e 20 não é menor que 11: ele vence, fica com o <code>2</code> e chama <code>parseExpr(21)</code>.</li><li>Essa lê o <code>3</code>. Não há mais operador: ela devolve o <code>3</code>, e o <code>*</code> monta <code>(* 2 3)</code>.</li><li>De volta a <code>parseExpr(11)</code>, a entrada acabou: ela devolve <code>(* 2 3)</code>, e o <code>+</code> monta <code>(+ 1 (* 2 3))</code>.</li></ol><p>Em <code>8 - 3 - 2</code>, o segundo <code>-</code> chega com lbp 10 numa chamada de minBp 11, perde, e a chamada devolve só o <code>3</code>: por isso o rbp é 11 e não 10. A associação à esquerda sai desse +1.</p>`,
   hints: [
-    R`O laço tem três passos: espiar com <code>peekOp()</code>, comparar <code>INFIX[op][0]</code> com <code>minBp</code> e, se o operador vencer, consumir com <code>s.next()</code> e trocar <code>left</code> pelo que <code>led(op, left)</code> devolver.`,
-    R`A condição de saída: <code>if (!bp || bp[0] &lt; minBp) break;</code>. O <code>!bp</code> cobre o fim da entrada e qualquer caractere que não seja operador, como o <code>)</code>.`,
-    R`O <code>led</code> já está pronto e chama <code>parseExpr(INFIX[op][1])</code>. Se a sua árvore sai inteira aninhada para a direita, o laço está continuando quando deveria devolver.`,
+    R`O laço para em dois casos: quando não há operador (o fim da entrada ou um <code>)</code>) e quando o operador é fraco demais. <code>peekOp()</code> só espia: quem vence ainda precisa ser consumido, e o <code>led</code> não faz isso.`,
+    R`Cada volta tem três passos: espiar com <code>peekOp()</code>, comparar <code>INFIX[op][0]</code> com <code>minBp</code> e, se o operador vencer, consumir com <code>s.next()</code> e trocar <code>left</code> pelo que <code>led(op, left)</code> devolver.`,
+    R`A condição de saída: <code>if (!op || INFIX[op][0] &lt; minBp) break;</code>. Se a sua árvore sai inteira aninhada para a direita, o laço está continuando quando deveria devolver.`,
   ],
   sample: '1 + 2 * 3 - 4',
   starter: R`let s: Scanner;
@@ -3030,7 +3021,7 @@ function led(op: string, left: string): string {
     A('8 - 3 - 2', '(- (- 8 3) 2)'), A('8 / 4 / 2', '(/ (/ 8 4) 2)'), A('1 + 2 * 3 - 4', '(- (+ 1 (* 2 3)) 4)'),
     A('(1 + 2) * 3', '(* (+ 1 2) 3)'), A('2 * (3 + 4) * 5', '(* (* 2 (+ 3 4)) 5)'), A('((7))', '7'),
     A('10*20+30', '(+ (* 10 20) 30)'), A('  1 +  2 ', '(+ 1 2)'), A('1 - 2 + 3 * 4 / 5', '(+ (- 1 2) (/ (* 3 4) 5))'),
-    A('1 * 2 * 3 * 4', '(* (* (* 1 2) 3) 4)'), A('1 - (2 - 3)', '(- 1 (- 2 3))'),
+    A('1 * 2 * 3 * 4', '(* (* (* 1 2) 3) 4)'), A('1 - (2 - 3)', '(- 1 (- 2 3))'), A('8 / 4 * 2', '(* (/ 8 4) 2)'), A('2 * (3 - (4 - 5))', '(* 2 (- 3 (- 4 5)))'),
     N('1 +', 3), N('1 2', 2), N('(1 + 2', 6), N('* 1', 0), N('', 0), N('1 + * 2', 4), N('()', 1), N('1 )', 2),
   ],
 },
@@ -3051,7 +3042,7 @@ digito   = "0".."9" ;`,
     [R`-2 ^ 2`, R`"(- (^ 2 2))"`],
     [R`-2 * 3`, R`"(* (- 2) 3)"`],
   ],
-  theory: R`<p>A associação mora no par. Com <code>[10, 11]</code>, o rbp é maior que o lbp: o próximo operador igual perde para a chamada de dentro, e a árvore cresce para a esquerda. Inverta o par e a árvore cresce para a direita:</p><pre class="src">'^': [31, 30]    // rbp menor que lbp: associa à direita</pre><p>Em <code>2 ^ 3 ^ 2</code>, o primeiro <code>^</code> chama <code>parseExpr(30)</code>. O segundo chega com lbp 31, que é maior que 30, e fica lá dentro, com o <code>3</code>.</p><p>O prefixo não tem nada à esquerda, então ele não é um led: é um <b>nud</b>. O nud do <code>-</code> consome o sinal e lê o operando com <code>parseExpr(25)</code>:</p><pre class="src">if (s.match('-')) return node('-', parseExpr(25));</pre><p>O 25 decide tudo. Dentro dessa chamada, o <code>^</code> (lbp 31) entra e o <code>*</code> (lbp 20) não: <code>-2 ^ 2</code> é <code>(- (^ 2 2))</code> e <code>-2 * 3</code> é <code>(* (- 2) 3)</code>. O mesmo <code>-</code> tem um nud (prefixo) e um led (subtração); quem escolhe é a posição em que ele aparece.</p>`,
+  theory: R`<p>A associação mora no par. Com <code>[10, 11]</code>, o rbp é maior que o lbp: o próximo operador igual perde para a chamada de dentro, e a árvore cresce para a esquerda. Inverta o par e a árvore cresce para a direita:</p><pre class="src">'^': [31, 30]    // rbp menor que lbp: associa à direita</pre><p>Em <code>2 ^ 3 ^ 2</code>, o primeiro <code>^</code> chama <code>parseExpr(30)</code>. O segundo chega com lbp 31, que é maior que 30, e fica lá dentro, com o <code>3</code>.</p><p>O prefixo não tem nada à esquerda, então ele não é um led: é um <b>nud</b>. O nud do <code>-</code> consome o sinal, lê o operando com <code>parseExpr(25)</code> e devolve um nó de um filho só.</p><p>O 25 decide tudo. Dentro dessa chamada, o <code>^</code> (lbp 31) entra e o <code>*</code> (lbp 20) não: <code>-2 ^ 2</code> é <code>(- (^ 2 2))</code> e <code>-2 * 3</code> é <code>(* (- 2) 3)</code>. O mesmo <code>-</code> tem um nud (prefixo) e um led (subtração); quem escolhe é a posição em que ele aparece.</p>`,
   hints: [
     R`Na tabela <code>INFIX</code>, <code>'^': [31, 30]</code>. Mais nada muda no laço nem no led.`,
     R`O prefixo entra no <code>nud</code>, antes do parêntese e do número: <code>for (const op in PREFIX) if (s.match(op)) return node(op, parseExpr(PREFIX[op]));</code>`,
@@ -3183,7 +3174,7 @@ function led(op: string, left: string): string {
     A('-1', '(- 1)'), A('-2 ^ 2', '(- (^ 2 2))'), A('-2 * 3', '(* (- 2) 3)'), A('2 ^ -1', '(^ 2 (- 1))'),
     A('--1', '(- (- 1))'), A('2 * -3 ^ 2', '(* 2 (- (^ 3 2)))'), A('1 - -1', '(- 1 (- 1))'), A('(-2) ^ 2', '(^ (- 2) 2)'),
     A('1 - 2 - 3', '(- (- 1 2) 3)'), A('2 ^ 2 ^ -1 ^ 2', '(^ 2 (^ 2 (- (^ 1 2))))'), A('-(1 + 2)', '(- (+ 1 2))'),
-    A('1 + 2 ^ 3 * 4', '(+ 1 (* (^ 2 3) 4))'),
+    A('1 + 2 ^ 3 * 4', '(+ 1 (* (^ 2 3) 4))'), A('8 / 4 * 2', '(* (/ 8 4) 2)'), A('1 - 2 + 3', '(+ (- 1 2) 3)'),
     N('-', 1), N('2 ^', 3), N('^ 2', 0), N('2 ^ ^ 3', 4), N('1 --', 4), N('2 ^ (3', 6),
   ],
 },
@@ -3348,7 +3339,8 @@ function parseExpr(minBp: number): string {
     A('1 + 2 * 3', '(+ 1 (* 2 3))'), A('8 - 3 - 2', '(- (- 8 3) 2)'), A('1 + 2 % 3', '(+ 1 (% 2 3))'), A('7 % 4 % 2', '(% (% 7 4) 2)'),
     A('!1 + 2', '(+ (! 1) 2)'), A('!-1', '(! (- 1))'), A('-2 ^ 2', '(- (^ 2 2))'), A('2 ^ 3 ^ 2', '(^ 2 (^ 3 2))'),
     A('2 * !0', '(* 2 (! 0))'), A('(1 + 2) % 3', '(% (+ 1 2) 3)'), A('!(1 + 2)', '(! (+ 1 2))'), A('1 - -1', '(- 1 (- 1))'),
-    A('6 / 3 * 2 % 5', '(% (* (/ 6 3) 2) 5)'), A('!!1', '(! (! 1))'), A('42', '42'),
+    A('6 / 3 * 2 % 5', '(% (* (/ 6 3) 2) 5)'), A('!!1', '(! (! 1))'), A('42', '42'), A('1 - 2 + 3', '(+ (- 1 2) 3)'), A('-2 * 3', '(* (- 2) 3)'),
+    A('!2 * 3', '(* (! 2) 3)'), A('!2 ^ 2', '(! (^ 2 2))'),
     N('1 +', 3), N('!', 1), N('1 !', 2), N(')', 0), N('1 % % 2', 4), N('(1', 2), N('', 0),
   ],
 },
@@ -3562,7 +3554,8 @@ function parseExpr(minBp: number): string {
     A('f (x)', '(call f x)'), A('a[i + 1] * 2', '(* (idx a (+ i 1)) 2)'), A('a[b[c]]', '(idx a (idx b c))'), A('a.b.c', '(. (. a b) c)'),
     A('a.b[0](x).c', '(. (call (idx (. a b) 0) x) c)'), A('-f(x)', '(- (call f x))'), A('f(g(x), -y)', '(call f (call g x) (- y))'),
     A('(a + b).c', '(. (+ a b) c)'), A('m[0]!', '((idx m 0) !)'), A('_x1.y_2', '(. _x1 y_2)'),
-    A('2 ^ f(x)', '(^ 2 (call f x))'), A('2 ^ a[i]', '(^ 2 (idx a i))'), A('2 ^ a.b', '(^ 2 (. a b))'), A('f(1 + 2)', '(call f (+ 1 2))'),
+    A('2 ^ f(x)', '(^ 2 (call f x))'), A('2 ^ a[i]', '(^ 2 (idx a i))'), A('2 ^ a.b', '(^ 2 (. a b))'), A('f(1 + 2)', '(call f (+ 1 2))'), A('a - b - c', '(- (- a b) c)'), A('a / b * c', '(* (/ a b) c)'),
+    A('a ^ b ^ c', '(^ a (^ b c))'), A('-a * b', '(* (- a) b)'), A('-a ^ b', '(- (^ a b))'),
     N('a.', 2), N('a.1', 2), N('f(1,)', 4), N('a[1', 3), N('f(1 2)', 4), N('.a', 0), N('a[]', 2), N('f(', 2), N('!x', 0), N('a b', 2),
   ],
 },
@@ -3588,12 +3581,7 @@ digito     = "0".."9" ;`,
     [R`a = b = 1 + 2`, R`"(= a (= b (+ 1 2)))"`],
     [R`x = a < b ? 1 : 2`, R`"(= x (? (< a b) 1 2))"`],
   ],
-  theory: R`<p>O <b>ternário</b> é um led que lê duas expressões. O meio fica entre <code>?</code> e <code>:</code>, delimitado dos dois lados, então é lido com <code>parseExpr(0)</code>: cabe até uma atribuição. O fim é lido com o rbp do <code>?</code>, que é 3, menor que o lbp 4: outro <code>?</code> no fim fica lá dentro, e o ternário associa à direita.</p><pre class="src">LED['?'] = { lbp: 4, led: (left) =&gt; {
-  const then = parseExpr(0);
-  s.skipWs();
-  s.expect(':');
-  return node('?', left, then, parseExpr(3));
-} };</pre><p>A <b>atribuição</b> é <code>[2, 1]</code>, a força mais baixa da tabela, e associa à direita. Antes de ler o valor, o led confere o alvo: <code>1 = 2</code> é um erro de sintaxe, apontado no <code>=</code>. A posição chega no segundo argumento do led.</p><p>As <b>comparações</b> são <code>[6, 7]</code>, mas não podem encadear. Depois de ler o lado direito, o led olha o próximo token: se for outra comparação, é erro. Nem toda linguagem decide assim: Python lê <code>a &lt; b &lt; c</code> como <code>a &lt; b and b &lt; c</code>, e C e JavaScript comparam o booleano com <code>c</code>.</p>`,
+  theory: R`<p>O <b>ternário</b> é um led que lê duas expressões. O meio fica entre <code>?</code> e <code>:</code>, delimitado dos dois lados, então é lido com <code>parseExpr(0)</code>: cabe até uma atribuição. O fim é lido com o rbp do <code>?</code>, que é 3, menor que o lbp 4: outro <code>?</code> no fim fica lá dentro, e o ternário associa à direita. O nó tem três filhos: a condição, o meio e o fim.</p><p>A <b>atribuição</b> é <code>[2, 1]</code>, a força mais baixa da tabela, e associa à direita. Antes de ler o valor, o led confere o alvo: <code>1 = 2</code> é um erro de sintaxe, apontado no <code>=</code>. A posição chega no segundo argumento do led.</p><p>As <b>comparações</b> são <code>[6, 7]</code>, mas não podem encadear. Depois de ler o lado direito, o led olha o próximo token: se for outra comparação, é erro. O erro fica nesse segundo operador, e não no fim da expressão.</p>`,
   hints: [
     R`Para conferir o alvo da atribuição, basta saber se <code>left</code> é um nome: <code>/^[A-Za-z_]\w*$/.test(left)</code>. Se não for, <code>s.error('...', at)</code>.`,
     R`Nas comparações, troque o <code>infix</code> por um led que lê <code>parseExpr(7)</code> e depois faz <code>s.skipWs()</code> e <code>s.check(COMPARE)</code>. Se casar, o erro vai na posição atual.`,
@@ -3771,7 +3759,7 @@ function parseExpr(minBp: number): string {
     A('a = b', '(= a b)'), A('a = b = 1 + 2', '(= a (= b (+ 1 2)))'), A('x = a < b ? 1 : 2', '(= x (? (< a b) 1 2))'),
     A('a ? b = 1 : c', '(? a (= b 1) c)'), A('a <= b', '(<= a b)'), A('1 + 2 < 3 * 4', '(< (+ 1 2) (* 3 4))'),
     A('(a < b) < c', '(< (< a b) c)'), A('-a == b', '(== (- a) b)'), A('a = -1', '(= a (- 1))'), A('x = y == z', '(= x (== y z))'),
-    A('a != b ? c : d', '(? (!= a b) c d)'), A('(a)', 'a'),
+    A('a != b ? c : d', '(? (!= a b) c d)'), A('(a)', 'a'), A('a - b - c', '(- (- a b) c)'), A('a / b * c', '(* (/ a b) c)'), A('-a * b + c', '(+ (* (- a) b) c)'),
     N('1 = 2', 2), N('a + b = c', 6), N('a < b < c', 6), N('a < b == c', 6), N('a ? b', 5), N('a ? : b', 4), N('a = ', 4),
     N('a = 1 = 2', 6), N('-a = 1', 3), N('a ? b : c : d', 10), N('a < b ? c : d = e', 14), N('a >= b <= c', 7),
   ],
@@ -3793,12 +3781,11 @@ digito   = "0".."9" ;`,
     [R`-2 ^ 2`, R`"(- (^ 2 2))"`],
     [R`2 ^ 3 ^ 2`, R`"(^ 2 (^ 3 2))"`],
   ],
-  theory: R`<p>O shunting-yard lê os tokens da esquerda para a direita. Operandos vão para uma pilha; operadores, para outra. Ao chegar um operador binário, a pergunta é a do Pratt, feita ao contrário: o operador do topo da pilha fica com o operando do meio, ou o recém-chegado fica com ele?</p><pre class="src">// o topo sai se puxa para a direita mais forte do que op puxa para a esquerda
-while (topo.rbp &gt; INFIX[op][0]) reduce();</pre><p>Sair é <code>reduce()</code>: o operador do topo pega os operandos do topo e vira um nó na pilha de operandos. Com <code>+</code> no topo (rbp 11) e chegando outro <code>+</code> (lbp 10), 11 &gt; 10: o primeiro sai, e a árvore cresce para a esquerda. Com <code>^</code> no topo (rbp 30) e chegando outro <code>^</code> (lbp 31), o topo fica: associa à direita. É a mesma tabela, com a mesma comparação, sem pilha de chamadas.</p><p>O <code>(</code> entra na pilha de operadores com rbp −1: nenhum operador consegue tirá-lo, só o <code>)</code>. O prefixo entra com o seu rbp, 25, e sai como um nó de um filho. A desvantagem aparece com <code>?:</code>, chamadas e índices: cada um vira um caso especial no laço, onde no Pratt seria só mais um led.</p>`,
+  theory: R`<p>O shunting-yard lê os tokens da esquerda para a direita. Operandos vão para uma pilha; operadores, para outra. Ao chegar um operador binário, a pergunta é a do Pratt, feita ao contrário: o operador do topo da pilha fica com o operando do meio, ou o recém-chegado fica com ele? O topo fica com o operando, e sai da pilha, quando puxa para a direita mais forte do que o recém-chegado puxa para a esquerda. Quando ele sai, a pergunta se repete para o que estava embaixo dele.</p><p>Sair é <code>reduce()</code>: o operador do topo pega os operandos do topo e vira um nó na pilha de operandos. Com <code>+</code> no topo (rbp 11) e chegando outro <code>+</code> (lbp 10), 11 &gt; 10: o primeiro sai, e a árvore cresce para a esquerda. Com <code>^</code> no topo (rbp 30) e chegando outro <code>^</code> (lbp 31), o topo fica: associa à direita. É a mesma tabela, com a mesma comparação, sem pilha de chamadas.</p><p>O <code>(</code> entra na pilha de operadores com rbp −1: nenhum operador consegue tirá-lo, só o <code>)</code>. O prefixo entra com o seu rbp, 25, e sai como um nó de um filho. A desvantagem aparece com <code>?:</code>, chamadas e índices: cada um vira um caso especial no laço, onde no Pratt seria só mais um led.</p>`,
   hints: [
-    R`A regra fica antes de empilhar o operador binário: <code>while (operators.length &gt; 0 &amp;&amp; top().rbp &gt; lbp) reduce();</code>`,
     R`Confira com <code>8 - 3 - 2</code>: quando o segundo <code>-</code> chega (lbp 10), o primeiro está no topo com rbp 11. Como 11 &gt; 10, ele sai e vira <code>(- 8 3)</code> antes do segundo entrar.`,
-    R`O resto do laço já está pronto: <code>)</code> reduz até achar o <code>(</code>, e o fim da entrada reduz tudo o que sobrou.`,
+    R`Em <code>1 + 2 * 3 - 4</code> saem dois operadores quando o <code>-</code> chega: um <code>if</code> não basta. E a pilha pode estar vazia, então confira o tamanho antes de olhar o topo.`,
+    R`A regra fica antes de empilhar o operador binário: <code>while (operators.length &gt; 0 &amp;&amp; top().rbp &gt; lbp) reduce();</code> O resto do laço já está pronto.`,
   ],
   sample: '2 * -(3 + 4) ^ 2 ^ 2',
   starter: R`let s: Scanner;
@@ -3938,7 +3925,7 @@ function parse(src: string): string {
     A('2 ^ 3 ^ 2', '(^ 2 (^ 3 2))'), A('-2 ^ 2', '(- (^ 2 2))'), A('-2 * 3', '(* (- 2) 3)'), A('2 ^ -1', '(^ 2 (- 1))'),
     A('(1 + 2) * 3', '(* (+ 1 2) 3)'), A('2 * -3 ^ 2', '(* 2 (- (^ 3 2)))'), A('--1', '(- (- 1))'), A('((1))', '1'),
     A('1 - (2 - 3)', '(- 1 (- 2 3))'), A('2 * (3 + 4) ^ 2', '(* 2 (^ (+ 3 4) 2))'), A('1 + 2 * 3 - 4', '(- (+ 1 (* 2 3)) 4)'),
-    A('8 / 4 / 2', '(/ (/ 8 4) 2)'),
+    A('8 / 4 / 2', '(/ (/ 8 4) 2)'), A('8 / 4 * 2', '(* (/ 8 4) 2)'), A('1 - 2 + 3', '(+ (- 1 2) 3)'), A('2 * (3 - (4 - 5))', '(* 2 (- 3 (- 4 5)))'),
     N('1 +', 3), N('(1 + 2', 6), N('1 )', 2), N('1 2', 2), N('* 1', 0), N('', 0), N('()', 1), N('(1 2)', 3),
   ],
 },
@@ -4118,7 +4105,7 @@ function aplica(op: string, a: any, b: any): Valor {
     A('2 > 1 ? 10 : 20', 10), A('false ? 1 : false ? 2 : 3', 3), A('true ? false ? 1 : 2 : 3', 2), A('1 != 2', true), A('(1 + 2) * 3 % 5', 4), A('8 / 2 / 2', 2),
     A('true ? 1 : false ? 2 : 3', 1), A('1 < 2 == true', true), A('2 == 2 > 1', false), A('1 == true', false), A('0 != false', true),
     A('(1 < 2) < 3', true), A('7 % 4 % 2', 1), A('2 - -2', 4), A('!(1 > 2) && !false', true),
-    A('-1 + 2', 1), A('!0 < 2', true), A('!2 == 3', false), A('1 == 2 < 3', false), A('0 || 5', 5), A('2 && 3', 3),
+    A('-1 + 2', 1), A('!0 < 2', true), A('!2 == 3', false), A('1 == 2 < 3', false), A('0 || 5', 5), A('2 && 3', 3), A('8 / 4 * 2', 4), A('2 == 3 != 3', true), A('!0 + 1', 2),
     N('1 < 2 < 3'), N('1 >= 2 > 3'), N('1 +', 3), N('? 1 : 2', 0), N('true ? 1', 8), N('true ? 1 2', 9), N('1 = 1', 2), N('1 2', 2), N('(1', 2), N('1 <> 2', 3), N('&& true', 0), N('', 0),
   ],
 },
@@ -4312,7 +4299,8 @@ function primario(): number {
   tests: [
     A('1 + 2', 3), A('sqrt(x*x + y*y)', 5), A('max(1, 2, x)', 3), A('2 * pi', 2 * Math.PI), A('hypot(x, y) - 5', 0),
     A('abs(-x) ^ 2', 9), A('-x^2', -9), A('min(max(1, 2), 10 / 4)', 2), A('e ^ 0', 1), A('10 - 4 - 3', 3), A('2 ^ 3 ^ 2', 512), A('  3.5*  2 ', 7), A('max(sqrt(16), abs(-2) * 3)', 6),
-    A('hypot() + 1', 1), A('2 ^ -1', 0.5), A('(x + y) * (x - y)', -7),
+    A('hypot() + 1', 1), A('2 ^ -1', 0.5), A('(x + y) * (x - y)', -7), A('8 / 4 / 2', 1), A('8 / 4 * 2', 4), A('2 * 6 / 3', 4), A('10 - 4 + 3', 9), A('2 + 8 - 3', 7),
+    A('-1 + x', 2), A('2 * (y - (x - 1))', 4),
     N('1 + @', 4), N('2 3', 2), N('max(1 2)', 6), N('sqrt(1,)', 7), N('max(1, 2', 8), N('(1 + 2', 6), N('3.x', 1), N('z + 1', 0), N('1 + nope(2)', 4), N('()', 1), N('', 0),
     N('x_1 + 1', 0), N('_x + 1', 0), N('x2', 0), N('toString', 0), N('constructor(1)', 0), N('sqrt + 1', 0), N('pi(2)', 0), N('max(1,,2)', 6), N('2 * ', 4), N('.5', 0),
   ],
@@ -4766,6 +4754,8 @@ function operando(): Operando {
     A('SELECT a, b , c FROM t ORDER BY b desc , a ASC limit 3 ;', Q({ select: ['a', 'b', 'c'], orderBy: [{ col: 'b', dir: 'DESC' }, { col: 'a', dir: 'ASC' }], limit: 3 })),
     A('SELECT order_id, by_1 FROM limits', Q({ select: ['order_id', 'by_1'], from: 'limits' })),
     A('SELECT * FROM t LIMIT 0', Q({ limit: 0 })),
+    A('SELECT a FROM t WHERE a = 1 AND b = 2 OR c = 3', Q({ select: ['a'], where: OR(AND(cmp('=', qc('a'), qn(1)), cmp('=', qc('b'), qn(2))), cmp('=', qc('c'), qn(3))) })),
+    A('SELECT a FROM t WHERE ((a = 1 OR b = 2) AND c = 3)', Q({ select: ['a'], where: AND(OR(cmp('=', qc('a'), qn(1)), cmp('=', qc('b'), qn(2))), cmp('=', qc('c'), qn(3))) })),
     N('SELECT FROM t', 7), N('SELECT * FROM', 13), N('SELECT a, FROM t', 10), N('SELECT a b FROM t', 9), N('SELECT * FROM t WHERE', 21), N('SELECT * FROM t WHERE a = ', 26),
     N('SELECT * FROM t LIMIT x', 22), N("SELECT * FROM t WHERE a = 'abc"), N('SELECT * FROM t ORDER a', 22), N('SELECT * FROM t WHERE a = 1 b = 2', 28),
     N('SELECT * FROM select', 14), N('SELECT * FROM t WHERE a IS 1', 27), N('SELECT * FROM t;;', 16), N('SELECT * FROM t WHERE a < b < c', 28),
@@ -4944,7 +4934,7 @@ function cchar(): string {
     A(R`[\]]`, RX.cl([']'])), A('[.*+(]', RX.cl(['.', '*', '+', '('])), A('[-a]', RX.cl(['-', 'a'])), A(R`[a\-z]`, RX.cl(['a', '-', 'z'])),
     A('(a|b)?c+', RX.seq(RX.rep(RX.alt(RX.l('a'), RX.l('b')), '?'), RX.rep(RX.l('c'), '+'))), A('((a))', RX.l('a')), A('a-b', RX.seq(RX.l('a'), RX.l('-'), RX.l('b'))),
     A(' a', RX.seq(RX.l(' '), RX.l('a'))), A('(a|b)(c|d)', RX.seq(RX.alt(RX.l('a'), RX.l('b')), RX.alt(RX.l('c'), RX.l('d')))), A('(|a)', RX.alt(RX.seq(), RX.l('a'))),
-    A(R`[\d]`, RX.cl(['d'])), A('[a^]', RX.cl(['a', '^'])),
+    A(R`[\d]`, RX.cl(['d'])), A('[a^]', RX.cl(['a', '^'])), A('(a*)*', RX.rep(RX.rep(RX.l('a'), '*'), '*')),
     N('(', 1), N(')', 0), N('(a', 2), N('a)', 1), N('*', 0), N('a**', 2), N('a|*', 2), N('(*a)', 1), N('[', 1), N('[]', 1), N('[^]', 2), N('[a', 2),
     N('[a-]', 3), N('[z-a]'), N('\\', 1), N('a+?', 2), N('a?*', 2), N('^a', 0), N('a$', 1), N('a]', 1), N('(a|b', 4), N('a(?)', 2),
   ],
@@ -5149,7 +5139,8 @@ function nome(): string {
     A('a => b => a + b', { params: ['a'], corpo: { params: ['b'], corpo: ['+', 'a', 'b'] } }),
     A('(a, b) => (c) => a * (b + c)', { params: ['a', 'b'], corpo: { params: ['c'], corpo: ['*', 'a', ['+', 'b', 'c']] } }),
     A('(f => f) + 1', ['+', { params: ['f'], corpo: 'f' }, 1]), A('(x=>x)', { params: ['x'], corpo: 'x' }), A('( a , b )=>a', { params: ['a', 'b'], corpo: 'a' }),
-    A('2 * (x => x)', ['*', 2, { params: ['x'], corpo: 'x' }]), A('((((a + 1))))', ['+', 'a', 1]),
+    A('2 * (x => x)', ['*', 2, { params: ['x'], corpo: 'x' }]), A('((((a + 1))))', ['+', 'a', 1]), A('a * b * c', ['*', ['*', 'a', 'b'], 'c']), A('a - b + c', ['+', ['-', 'a', 'b'], 'c']), A('a + b - c', ['-', ['+', 'a', 'b'], 'c']),
+    A('1 - (2 - (3 - 4))', ['-', 1, ['-', 2, ['-', 3, 4]]]),
     N('(a, b) =>', 9), N('x =>', 4), N('(a, b) => a +', 13), N('(x => ) + 1', 6), N('x => y =>', 9), N('() => (', 7),
     N('(a, b)'), N('(a, b,) => a'), N('(a, 1) => a'), N('=> x', 0), N('1 => x', 2), N('a b', 2), N('', 0), N('(', 1), N('(a b) => a', 3), N('x => => y', 5), N('()', 1),
   ],
@@ -5547,6 +5538,7 @@ while (n < 10) {
     A('let _x=1; print _x;', ['1']),
     A('if (false) { print 1; } else if (false) { print 2; } print "fim";', ['fim']),
     A('print false && x, true || x;', ['false true']),
+    A('print 8 / 4 * 2, 2 == 3 != 3, !0 + 1;', ['4 true 2']),
     N('print 1', 7), N('let = 5;', 4), N('if x { }', 3), N('let x = true; if x { print 1; }', 17), N('while (true) print 1;', 13), N('let x = 1; x + 1;', 13), N('{ print 1;', 10),
     N('print "abc;'), N('let if = 3;', 4), N('print (1 + 2;', 12), N('else { }', 0), N('print 1 < 2 < 3;'), N('x = 1;', 0), N('print y;', 6), N('let x = 1 let y = 2;', 10),
     N('1 + 2;', 0), N('print ;', 6), N('print 1,;', 8), N('print 1 2;', 8), N('let x = 1; { let y = 2; } print y;', 32), N('if (true) { print 1; } else print 2;', 28), N('print 1 @ 2;', 8),
@@ -6776,7 +6768,7 @@ const META = {
     mundo: R`O rust-analyzer analisa as expressões de Rust com este laço e uma tabela de pares, como a deste exercício. Alex Kladov, que escreveu esse parser, explica a técnica no texto abaixo.`,
     links: [['Simple but Powerful Pratt Parsing', 'https://matklad.github.io/2020/04/13/simple-but-powerful-pratt-parsing.html', 'Alex Kladov: o laço, os pares de binding power e o minBp, em Rust.']] },
   'pratt-direita': { nivel: 2,
-    mundo: R`Em Python, <code>-2 ** 2</code> é <code>-4</code>: a potência liga mais que o menos prefixo, como aqui. Em JavaScript, <code>-2 ** 2</code> é erro de sintaxe, justamente para ninguém ter que lembrar dessa regra.` },
+    mundo: R`Nem todo programa põe o menos no mesmo lugar. No Excel, <code>=-2^2</code> dá 4, e no <code>bc</code> do terminal, <code>-2^2</code> também: neles o menos prefixo liga mais forte que a potência. É a mesma técnica, com outro número no lugar do 25.` },
   'pratt-tabela': { nivel: 2,
     mundo: R`O JSLint, de Douglas Crockford, é construído assim: cada símbolo é um objeto com <code>nud</code>, <code>led</code> e <code>lbp</code>, e a gramática de JavaScript inteira é uma lista de registros como a do topo deste código.`,
     links: [
@@ -6786,7 +6778,7 @@ const META = {
   'pratt-led': { nivel: 3,
     mundo: R`No parser do TypeScript e no do Clang, acesso e chamada ficam num laço de sufixos escrito à mão. Num Pratt, como o do rust-analyzer, eles são leds com a força mais alta da tabela, e o laço de sufixos deixa de existir.` },
   'pratt-ternario': { nivel: 3,
-    mundo: R`Cada linguagem decide <code>a &lt; b &lt; c</code> de um jeito. Python lê <code>a &lt; b and b &lt; c</code>; Rust recusa e pede parênteses, como aqui; C aceita e compara o booleano com <code>c</code>. A atribuição que associa à direita vem do C, e é ela que faz <code>a = b = 0</code> funcionar em JavaScript.`,
+    mundo: R`Cada linguagem decide <code>a &lt; b &lt; c</code> de um jeito. Python lê <code>a &lt; b and b &lt; c</code>; Rust recusa e pede parênteses, como aqui; C e JavaScript aceitam e comparam o booleano com <code>c</code>. A atribuição que associa à direita vem do C, e é ela que faz <code>a = b = 0</code> funcionar em JavaScript.`,
     links: [['Crafting Interpreters: Compiling Expressions', 'https://craftinginterpreters.com/compiling-expressions.html', 'Bob Nystrom monta o Pratt do clox, com uma regra por token e a atribuição tratada no nud do nome.']] },
   shunting: { nivel: 3,
     mundo: R`Dijkstra descreveu o algoritmo em 1961, para o compilador de ALGOL 60 do Mathematisch Centrum, em Amsterdã. Sem montar nós, empilhando cada operador direto na saída, ele converte uma expressão para notação polonesa reversa, a das calculadoras HP.`,

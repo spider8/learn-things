@@ -62,7 +62,7 @@
   {
     "id": "E0277",
     "title": "The type does not implement the required trait",
-    "text": "Some code needs an ability (adding, printing with `{}`, comparing, converting an error) that the type doesn't have. To print a struct, use `{:?}` with `#[derive(Debug)]` or implement `fmt::Display`; to add different number types, convert one of them with `as`. With `?`, the function has to return `Result` or `Option`, and the error needs a `From` into the function's error type. With a thread, whatever the closure takes along has to be `Send`: use `Arc` instead of `Rc`."
+    "text": "Some code needs an ability (adding, printing with `{}`, comparing, converting an error) that the type doesn't have. To print a struct, use `{:?}` with `#[derive(Debug)]` or implement `fmt::Display`; to add different number types, convert one of them with `as`. The key of a `HashMap` needs `Eq` and `Hash`, which an `f64` does not have. With `?`, the function has to return `Result` or `Option`, and the error needs a `From` into the function's error type. With a thread, whatever the closure takes along has to be `Send`: use `Arc` instead of `Rc`."
   },
   {
     "id": "E0282",
@@ -82,7 +82,7 @@
   {
     "id": "E0369",
     "title": "Operator not implemented for the type",
-    "text": "An operator such as `+` or `==` was used with types that don't define it. To compare a struct or enum of yours with `==`, put `#[derive(PartialEq)]` above its declaration; for `<` and `>`, `#[derive(PartialEq, PartialOrd)]`. To join texts, the one on the left has to be a `String`: `s1 + &s2` (`s1` is consumed) or `format!(\"{s1}{s2}\")`."
+    "text": "An operator such as `+` or `==` was used with types that don't define it. A type of yours gets `+` with `impl Add for Type`, and `*` with `impl Mul<i64> for Type` if what comes on the right is an `i64`: the traits are in `std::ops`, one for each operator, and the chapter *Traits in practice* shows the shape. To compare a struct or enum of yours with `==`, put `#[derive(PartialEq)]` above its declaration; for `<` and `>`, `#[derive(PartialEq, PartialOrd)]`. To join texts, the one on the left has to be a `String`: `s1 + &s2` (`s1` is consumed) or `format!(\"{s1}{s2}\")`."
   },
   {
     "id": "E0373",
@@ -108,6 +108,16 @@
     "id": "E0425",
     "title": "Name not found",
     "text": "The name doesn't exist in this scope: a typo, a variable declared inside a `{}` block that has already closed or created inside a macro, or a function from another module without `use`."
+  },
+  {
+    "id": "E0432",
+    "title": "Import path not found",
+    "text": "The path after `use` leads nowhere. If it is a module of yours or of the standard library, check the spelling and the start of the path: `crate::` begins at the root of your program. If it is a crate, such as `serde`, the dependency is missing: rustc alone downloads nothing. In the Playground, choose **Cargo**, open the `Cargo.toml` tab and put a line under `[dependencies]`, such as `serde = { version = \"1\", features = [\"derive\"] }`. The first run needs a connection."
+  },
+  {
+    "id": "E0433",
+    "title": "Unknown name at the start of a path",
+    "text": "What comes before the `::` was not found. A type from the standard library needs a `use`, such as `use std::collections::HashMap;`; a module or enum of yours may have the wrong name. If it is a crate, such as `tokio` or `serde_json`, the dependency is missing: rustc alone downloads nothing. In the Playground, choose **Cargo**, open the `Cargo.toml` tab and put a line under `[dependencies]`, such as `tokio = { version = \"1\", features = [\"full\"] }` or `serde_json = \"1\"`. The first run needs a connection."
   },
   {
     "id": "E0499",
@@ -162,7 +172,7 @@
   {
     "id": "E0599",
     "title": "Method not found",
-    "text": "The type has no such method: a typo, a method of another type (`len()` exists on `String` and `Vec`, not on numbers), or a trait that defines the method is out of scope without `use`."
+    "text": "The type has no such method: a typo, a method of another type (`len()` exists on `String` and `Vec`, not on numbers), or a trait that defines the method is out of scope without `use`. If the message says the method exists, *but its trait bounds were not satisfied*, the name is right and the type inside is missing a trait: the key of a `HashMap` needs `Eq` and `Hash`. On a type of yours, `#[derive(PartialEq, Eq, Hash)]` solves it; an `f64` has neither, and the key has to be something else."
   },
   {
     "id": "E0603",

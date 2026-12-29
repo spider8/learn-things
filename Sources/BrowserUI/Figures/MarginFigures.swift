@@ -276,6 +276,7 @@ private struct MarginScene: View {
                     .pinned(column(bar, ruler: ruler, page: page).midX, head - 3, .bottom)
                 }
             }
+            // Uma margem negativa sobe além do alto da página: os títulos das colunas saem do caminho.
             PageBoard(width, tall + 6) {
                 RoundedRectangle(cornerRadius: Theme.rowRadius).fill(Theme.fill)
                     .overlay(RoundedRectangle(cornerRadius: Theme.rowRadius).stroke(Theme.hairline))
@@ -305,6 +306,7 @@ private struct MarginScene: View {
                     if bar.value != 0 { value(bar).pinned(place.midX, place.midY, .center) }
                 }
             }
+            .padding(.top, max(8, -CGFloat(highest) * Self.zoom + 2))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(result.blocks.filter { !name($0).isEmpty }.map { "\(name($0)): y \(lang.pixels($0.y))" }.joined(separator: ", "))
@@ -329,6 +331,14 @@ private struct MarginScene: View {
         let start = ruler + page - 20 - step * CGFloat(result.bars.count)
         return CGRect(x: start + step * CGFloat(bar.column) + (step - wide) / 2, y: CGFloat(min(bar.y, bar.end)) * Self.zoom,
                       width: wide, height: abs(CGFloat(bar.value)) * Self.zoom)
+    }
+
+    /// O ponto mais alto a que as réguas levam nesta cena. É fixo, para o desenho não descer ao arrastar.
+    private var highest: Double {
+        var worst = sketch
+        (worst.bottom, worst.top, worst.hollow) = (-30, -30, -30)
+        let result = worst.result
+        return (result.bars.map { min($0.y, $0.end) } + result.blocks.map(\.y)).min() ?? 0
     }
 
     private func labelY(_ block: MarginSketch.Block) -> CGFloat {

@@ -23,8 +23,8 @@ struct CombinatorRunDemo: View {
         }
         VStack(alignment: .leading, spacing: 14) {
             DemoInput(
-                text: Binding(get: { source }, set: { source = String($0.prefix(Self.maxLength)) }),
-                presets: ["1+2", "1+2*3", "(1+2)*3", "1+"]
+                text: $source, presets: ["1+2", "1+2*3", "(1+2)*3", "1+"],
+                keep: { String($0.prefix(Self.maxLength)) }
             )
             options
             if usesLazy {
@@ -37,7 +37,7 @@ struct CombinatorRunDemo: View {
                     }
                 }
             } else {
-                BrokenConstruction()
+                BrokenConstruction(numberFirst: numberFirst)
             }
         }
         .onChange(of: source) { restart() }
@@ -84,9 +84,9 @@ struct CombinatorRunDemo: View {
                     ForEach(0...trace.input.count, id: \.self) { i in
                         let isInside = i >= call.position && i < end
                         VStack(spacing: 1) {
-                            Text(i < trace.input.count ? trace.input[i] : app.t("end", "fim"))
+                            Text(i < trace.input.count ? trace.input[i] == " " ? "␣" : trace.input[i] : app.t("end", "fim"))
                                 .font(.system(size: (i < trace.input.count ? 15 : 10) * scale, weight: .semibold, design: i < trace.input.count ? .monospaced : .default))
-                                .foregroundStyle(i < trace.input.count ? Theme.text : Theme.secondary)
+                                .foregroundStyle(i < trace.input.count && trace.input[i] != " " ? Theme.text : Theme.secondary)
                                 .frame(width: side, height: 26 * scale)
                                 .background(isInside ? color.opacity(0.2) : .clear)
                             Text("\(i)").font(.system(size: 10 * scale, design: .monospaced)).foregroundStyle(Theme.secondary)
@@ -251,6 +251,8 @@ private struct BrokenConstruction: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
 
+    let numberFirst: Bool
+
     private enum Piece: Hashable { case use, definition }
 
     var body: some View {
@@ -259,9 +261,9 @@ private struct BrokenConstruction: View {
         let number = CombinatorTrace.Rule.number.name(for: app.language)
         VStack(alignment: .leading, spacing: 10) {
             row(failed: true, app.t("ReferenceError: expr has no value yet", "ReferenceError: expr ainda não tem valor")) {
-                code("const \(factor) = choice(\(number), seq(token(\"(\"), ")
+                code("const \(factor) = choice(\(numberFirst ? "\(number), " : "")seq(token(\"(\"), ")
                 code("expr").padding(.horizontal, 3).background(Theme.fail.opacity(0.25), in: RoundedRectangle(cornerRadius: 3)).pieceFrame(Piece.use)
-                code(", token(\")\")));")
+                code(", token(\")\"))\(numberFirst ? "" : ", \(number)"));")
             }
             row(failed: false, app.t("never runs", "não chega a rodar")) { code("const \(term) = map(seq(\(factor), …), …);") }
             row(failed: false, app.t("never runs", "não chega a rodar")) {

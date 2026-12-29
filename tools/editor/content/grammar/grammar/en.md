@@ -16,7 +16,7 @@ These are all the words the reader has to know:
 Every key the reader knows, by role. A shortcut stands for the command beside it.
 ```
 
-The editor collects keys until they make a command. After each key it calls `parseCommand(keys)` with all the keys so far, and you answer one of four things: `pending` (it needs more keys, like after `d` or `d2` or `f`), `done` with the command read, `cancel` if an `<Esc>` came, or `invalid` if the keys can never make a command, like `Q`. On `invalid` the editor beeps and starts over.
+The editor collects keys until they make a command. After each key it calls `parseCommand(keys)` with all the keys so far, and you answer one of four things: `pending` (it needs more keys, like after `d` or `d2` or `f`), `done` with the command read, `cancel` if an `<Esc>` came, or `invalid` if the keys can never make a command, like `Q`. After an operator only a count, the same operator again, a motion or an object can come: `dp`, `dx` and `dc` are `invalid`, although `p`, `x` and `c` alone are commands. On `invalid` the editor beeps and starts over.
 
 Write `parseCommand`. A command comes back as `{ count, op, motion, arg, action }`: `count` is `null` when no count was typed, `arg` is the character after `f t F T`, and the motion of a text object is its two keys, `iw` or `a"`. Bracket objects have several names (`i(`, `i)` and `ib` are the same object), and the reader always gives back the opening bracket: `i(`, `i[`, `i{`, `i<`.
 
@@ -60,5 +60,6 @@ The Pocket Editor shows the pending keys in its status line and in the panel, so
 - A command is `[count] [operator [count]] motion`, or `[count] action`.
 - Two counts multiply; no count is `null`.
 - An operator typed twice means its line: the motion `_`.
+- After an operator, another operator, an action or a shortcut is `invalid`: `dc`, `dp`, `dx`.
 - `i` and `a` after an operator read an object; bracket objects are named by the opening bracket.
 - `0` is a motion unless it continues a count; `<Esc>` cancels.

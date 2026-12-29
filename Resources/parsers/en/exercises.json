@@ -1165,6 +1165,36 @@
      "outPretty": "24"
     },
     {
+     "in": "8/4*2",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "2*6/3",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "10-4+3",
+     "out": 9,
+     "outShort": "9",
+     "outPretty": "9"
+    },
+    {
+     "in": "2+8-3",
+     "out": 7,
+     "outShort": "7",
+     "outPretty": "7"
+    },
+    {
+     "in": "10-(4-(3-1))",
+     "out": 8,
+     "outShort": "8",
+     "outPretty": "8"
+    },
+    {
      "in": "(1+2",
      "reject": true,
      "pos": 4
@@ -1344,6 +1374,48 @@
      "out": 5,
      "outShort": "5",
      "outPretty": "5"
+    },
+    {
+     "in": "8 / 4 / 2",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "8 / 4 * 2",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "2 * 6 / 3",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "10 - 4 + 3",
+     "out": 9,
+     "outShort": "9",
+     "outPretty": "9"
+    },
+    {
+     "in": "2 + 8 - 3",
+     "out": 7,
+     "outShort": "7",
+     "outPretty": "7"
+    },
+    {
+     "in": "-1 + 2",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "2^-2^2",
+     "out": 0.0625,
+     "outShort": "0.0625",
+     "outPretty": "0.0625"
     },
     {
      "in": "2^",
@@ -1799,6 +1871,37 @@
      "outPretty": "{ member: \"bC\", of: { id: \"A\" } }"
     },
     {
+     "in": "!-a",
+     "out": {
+      "op": "!",
+      "arg": {
+       "op": "-",
+       "arg": {
+        "id": "a"
+       }
+      }
+     },
+     "outShort": "{ op: \"!\", arg: { op: \"-\", arg: { id: \"a\" } } }",
+     "outPretty": "{ op: \"!\", arg: { op: \"-\", arg: { id: \"a\" } } }"
+    },
+    {
+     "in": "((a.b)).c.d",
+     "out": {
+      "member": "d",
+      "of": {
+       "member": "c",
+       "of": {
+        "member": "b",
+        "of": {
+         "id": "a"
+        }
+       }
+      }
+     },
+     "outShort": "{ member: \"d\", of: { member: \"c\", of: { member: \"b\", of: { id: \"a\" } } } }",
+     "outPretty": "{\n  member: \"d\",\n  of: { member: \"c\", of: { member: \"b\", of: { id: \"a\" } } }\n}"
+    },
+    {
      "in": "a.",
      "reject": true,
      "pos": 2
@@ -1933,11 +2036,11 @@
      "\"(* (+ 1 2) 3)\""
     ]
    ],
-   "theory": "<p>Each operator has two numbers. The <b>lbp</b> (<i>left binding power</i>) says how hard it pulls the expression on its left; the <b>rbp</b>, how hard it pulls the one on its right. In the table, <code>'+': [10, 11]</code>.</p><p><code>parseExpr(minBp)</code> reads an operand (the <b>nud</b>) and then enters a loop. Each time around, it peeks at the next operator and asks a single question: does it pull to the left with at least <code>minBp</code>?</p><pre class=\"src\">function parseExpr(minBp: number): string {\n  let left = nud();\n  for (;;) {\n    const op = peekOp();\n    const bp = op ? INFIX[op] : undefined;\n    if (!bp || bp[0] &lt; minBp) break;   // too weak: return\n    s.next();\n    left = led(op, left);               // op won: it becomes left's parent\n  }\n  return left;\n}</pre><p>If it does, it takes <code>left</code>, and the <b>led</b> reads the right side by calling <code>parseExpr(rbp)</code>. If not, the call returns what it built and the caller decides. A call's <code>minBp</code> is the rbp of the operator waiting on the left: the test is always the left operator against the right one.</p><p>In <code>1 + 2 * 3</code>, the <code>+</code> calls <code>parseExpr(11)</code>. Inside, the <code>*</code> arrives with lbp 20, wins, and takes the <code>2</code>. In <code>8 - 3 - 2</code>, the second <code>-</code> arrives with lbp 10 in a call with minBp 11, loses, and the call returns only the <code>3</code>: that is why the rbp is 11 and not 10. Left-associativity comes from that +1.</p>",
+   "theory": "<p>Each operator has two numbers. The <b>lbp</b> (<i>left binding power</i>) says how hard it pulls the expression on its left; the <b>rbp</b>, how hard it pulls the one on its right. In the table, <code>'+': [10, 11]</code>.</p><p><code>parseExpr(minBp)</code> reads an operand (the <b>nud</b>) and then enters a loop. Each time around, it peeks at the next operator and asks a single question: does it pull to the left with at least <code>minBp</code>?</p><p>If it does, it takes the expression that is already built: the <b>led</b> reads the right side by calling <code>parseExpr(rbp)</code>, and the node it builds becomes the expression for the next time around. If not, the call returns what it built and the caller decides. A call's <code>minBp</code> is the rbp of the operator waiting on the left: the test is always the left operator against the right one.</p><p>In <code>1 + 2 * 3</code>, the tree comes together in four steps:</p><ol><li><code>parseExpr(0)</code> reads the <code>1</code>. The <code>+</code> arrives with lbp 10, and 10 is not less than 0: it wins and calls <code>parseExpr(11)</code> for the right side.</li><li>That call reads the <code>2</code>. The <code>*</code> arrives with lbp 20, and 20 is not less than 11: it wins, takes the <code>2</code>, and calls <code>parseExpr(21)</code>.</li><li>That one reads the <code>3</code>. There are no more operators: it returns the <code>3</code>, and the <code>*</code> builds <code>(* 2 3)</code>.</li><li>Back in <code>parseExpr(11)</code>, the input is over: it returns <code>(* 2 3)</code>, and the <code>+</code> builds <code>(+ 1 (* 2 3))</code>.</li></ol><p>In <code>8 - 3 - 2</code>, the second <code>-</code> arrives with lbp 10 in a call with minBp 11, loses, and the call returns only the <code>3</code>: that is why the rbp is 11 and not 10. Left-associativity comes from that +1.</p>",
    "hints": [
-    "The loop has three steps: peek with <code>peekOp()</code>, compare <code>INFIX[op][0]</code> with <code>minBp</code> and, if the operator wins, consume it with <code>s.next()</code> and replace <code>left</code> with whatever <code>led(op, left)</code> returns.",
-    "The exit condition: <code>if (!bp || bp[0] &lt; minBp) break;</code>. The <code>!bp</code> covers the end of the input and any character that is not an operator, such as <code>)</code>.",
-    "The <code>led</code> is already done and calls <code>parseExpr(INFIX[op][1])</code>. If your tree comes out nested all the way to the right, the loop keeps going when it should return."
+    "The loop stops in two cases: when there is no operator (the end of the input, or a <code>)</code>) and when the operator is too weak. <code>peekOp()</code> only peeks: a winner still has to be consumed, and the <code>led</code> doesn’t do that.",
+    "Each time around has three steps: peek with <code>peekOp()</code>, compare <code>INFIX[op][0]</code> with <code>minBp</code> and, if the operator wins, consume it with <code>s.next()</code> and replace <code>left</code> with whatever <code>led(op, left)</code> returns.",
+    "The exit condition: <code>if (!op || INFIX[op][0] &lt; minBp) break;</code>. If your tree comes out nested all the way to the right, the loop keeps going when it should return."
    ],
    "sample": "1 + 2 * 3 - 4",
    "starter": "let s: Scanner;\n\n// [lbp, rbp]: how hard the operator pulls to the left and to the right\nconst INFIX: Record<string, [number, number]> = {\n  '+': [10, 11], '-': [10, 11],\n  '*': [20, 21], '/': [20, 21],\n};\n\nfunction parse(src: string): string {\n  s = new Scanner(src);\n  const tree = parseExpr(0);\n  s.skipWs();\n  s.expectEnd();\n  return tree;\n}\n\n// builds an S-expression node: node('+', '1', '2') is \"(+ 1 2)\"\nfunction node(...parts: string[]): string {\n  return '(' + parts.join(' ') + ')';\n}\n\n// the next operator, without consuming it (or null)\nfunction peekOp(): string | null {\n  s.skipWs();\n  return s.check(/[-+*\\/]/);\n}\n\nfunction parseExpr(minBp: number): string {\n  let left = nud();\n  // TODO: the loop. While the next operator pulls to the left with\n  // at least minBp, consume it and let the led build the node.\n  return left;\n}\n\n// nud: what a token does at the start of an expression\nfunction nud(): string {\n  s.skipWs();\n  if (s.match('(')) {\n    const inner = parseExpr(0);   // starts over from zero\n    s.skipWs();\n    s.expect(')');\n    return inner;\n  }\n  return s.expect(/[0-9]+/, 'a number');\n}\n\n// led: what an operator does after a finished expression\nfunction led(op: string, left: string): string {\n  const right = parseExpr(INFIX[op][1]);\n  return node(op, left, right);\n}\n",
@@ -2034,6 +2137,18 @@
      "outPretty": "\"(- 1 (- 2 3))\""
     },
     {
+     "in": "8 / 4 * 2",
+     "out": "(* (/ 8 4) 2)",
+     "outShort": "\"(* (/ 8 4) 2)\"",
+     "outPretty": "\"(* (/ 8 4) 2)\""
+    },
+    {
+     "in": "2 * (3 - (4 - 5))",
+     "out": "(* 2 (- 3 (- 4 5)))",
+     "outShort": "\"(* 2 (- 3 (- 4 5)))\"",
+     "outPretty": "\"(* 2 (- 3 (- 4 5)))\""
+    },
+    {
      "in": "1 +",
      "reject": true,
      "pos": 3
@@ -2111,7 +2226,7 @@
      "\"(* (- 2) 3)\""
     ]
    ],
-   "theory": "<p>Associativity lives in the pair. With <code>[10, 11]</code>, the rbp is greater than the lbp: the next equal operator loses to the inner call, and the tree grows to the left. Flip the pair and the tree grows to the right:</p><pre class=\"src\">'^': [31, 30]    // rbp below lbp: right-associative</pre><p>In <code>2 ^ 3 ^ 2</code>, the first <code>^</code> calls <code>parseExpr(30)</code>. The second arrives with lbp 31, which is greater than 30, and stays inside, with the <code>3</code>.</p><p>A prefix operator has nothing on its left, so it is not a led: it is a <b>nud</b>. The nud of <code>-</code> consumes the sign and reads the operand with <code>parseExpr(25)</code>:</p><pre class=\"src\">if (s.match('-')) return node('-', parseExpr(25));</pre><p>The 25 decides everything. Inside that call, <code>^</code> (lbp 31) gets in and <code>*</code> (lbp 20) does not: <code>-2 ^ 2</code> is <code>(- (^ 2 2))</code> and <code>-2 * 3</code> is <code>(* (- 2) 3)</code>. The same <code>-</code> has a nud (prefix) and a led (subtraction); where it appears picks which one runs.</p>",
+   "theory": "<p>Associativity lives in the pair. With <code>[10, 11]</code>, the rbp is greater than the lbp: the next equal operator loses to the inner call, and the tree grows to the left. Flip the pair and the tree grows to the right:</p><pre class=\"src\">'^': [31, 30]    // rbp below lbp: right-associative</pre><p>In <code>2 ^ 3 ^ 2</code>, the first <code>^</code> calls <code>parseExpr(30)</code>. The second arrives with lbp 31, which is greater than 30, and stays inside, with the <code>3</code>.</p><p>A prefix operator has nothing on its left, so it is not a led: it is a <b>nud</b>. The nud of <code>-</code> consumes the sign, reads the operand with <code>parseExpr(25)</code>, and returns a node with a single child.</p><p>The 25 decides everything. Inside that call, <code>^</code> (lbp 31) gets in and <code>*</code> (lbp 20) does not: <code>-2 ^ 2</code> is <code>(- (^ 2 2))</code> and <code>-2 * 3</code> is <code>(* (- 2) 3)</code>. The same <code>-</code> has a nud (prefix) and a led (subtraction); where it appears picks which one runs.</p>",
    "hints": [
     "In the <code>INFIX</code> table, <code>'^': [31, 30]</code>. Nothing else changes in the loop or in the led.",
     "The prefix goes in <code>nud</code>, before the parenthesis and the number: <code>for (const op in PREFIX) if (s.match(op)) return node(op, parseExpr(PREFIX[op]));</code>",
@@ -2218,6 +2333,18 @@
      "outPretty": "\"(+ 1 (* (^ 2 3) 4))\""
     },
     {
+     "in": "8 / 4 * 2",
+     "out": "(* (/ 8 4) 2)",
+     "outShort": "\"(* (/ 8 4) 2)\"",
+     "outPretty": "\"(* (/ 8 4) 2)\""
+    },
+    {
+     "in": "1 - 2 + 3",
+     "out": "(+ (- 1 2) 3)",
+     "outShort": "\"(+ (- 1 2) 3)\"",
+     "outPretty": "\"(+ (- 1 2) 3)\""
+    },
+    {
      "in": "-",
      "reject": true,
      "pos": 1
@@ -2249,7 +2376,7 @@
     }
    ],
    "nivel": 2,
-   "mundo": "In Python, <code>-2 ** 2</code> is <code>-4</code>: exponentiation binds tighter than prefix minus, as it does here. In JavaScript, <code>-2 ** 2</code> is a syntax error, precisely so nobody has to remember this rule."
+   "mundo": "Not every program puts the minus in the same place. In Excel, <code>=-2^2</code> gives 4, and so does <code>-2^2</code> in the terminal’s <code>bc</code>: there, prefix minus binds tighter than exponentiation. It is the same technique, with another number in place of 25."
   },
   {
    "id": "pratt-tabela",
@@ -2378,6 +2505,30 @@
      "out": "42",
      "outShort": "\"42\"",
      "outPretty": "\"42\""
+    },
+    {
+     "in": "1 - 2 + 3",
+     "out": "(+ (- 1 2) 3)",
+     "outShort": "\"(+ (- 1 2) 3)\"",
+     "outPretty": "\"(+ (- 1 2) 3)\""
+    },
+    {
+     "in": "-2 * 3",
+     "out": "(* (- 2) 3)",
+     "outShort": "\"(* (- 2) 3)\"",
+     "outPretty": "\"(* (- 2) 3)\""
+    },
+    {
+     "in": "!2 * 3",
+     "out": "(* (! 2) 3)",
+     "outShort": "\"(* (! 2) 3)\"",
+     "outPretty": "\"(* (! 2) 3)\""
+    },
+    {
+     "in": "!2 ^ 2",
+     "out": "(! (^ 2 2))",
+     "outShort": "\"(! (^ 2 2))\"",
+     "outPretty": "\"(! (^ 2 2))\""
     },
     {
      "in": "1 +",
@@ -2614,6 +2765,36 @@
      "outPretty": "\"(call f (+ 1 2))\""
     },
     {
+     "in": "a - b - c",
+     "out": "(- (- a b) c)",
+     "outShort": "\"(- (- a b) c)\"",
+     "outPretty": "\"(- (- a b) c)\""
+    },
+    {
+     "in": "a / b * c",
+     "out": "(* (/ a b) c)",
+     "outShort": "\"(* (/ a b) c)\"",
+     "outPretty": "\"(* (/ a b) c)\""
+    },
+    {
+     "in": "a ^ b ^ c",
+     "out": "(^ a (^ b c))",
+     "outShort": "\"(^ a (^ b c))\"",
+     "outPretty": "\"(^ a (^ b c))\""
+    },
+    {
+     "in": "-a * b",
+     "out": "(* (- a) b)",
+     "outShort": "\"(* (- a) b)\"",
+     "outPretty": "\"(* (- a) b)\""
+    },
+    {
+     "in": "-a ^ b",
+     "out": "(- (^ a b))",
+     "outShort": "\"(- (^ a b))\"",
+     "outPretty": "\"(- (^ a b))\""
+    },
+    {
      "in": "a.",
      "reject": true,
      "pos": 2
@@ -2694,7 +2875,7 @@
      "\"(= x (? (< a b) 1 2))\""
     ]
    ],
-   "theory": "<p>The <b>ternary</b> is a led that reads two expressions. The middle sits between <code>?</code> and <code>:</code>, delimited on both sides, so it is read with <code>parseExpr(0)</code>: even an assignment fits. The end is read with the rbp of <code>?</code>, which is 3, lower than its lbp of 4: another <code>?</code> at the end stays inside, and the ternary is right-associative.</p><pre class=\"src\">LED['?'] = { lbp: 4, led: (left) =&gt; {\n  const then = parseExpr(0);\n  s.skipWs();\n  s.expect(':');\n  return node('?', left, then, parseExpr(3));\n} };</pre><p><b>Assignment</b> is <code>[2, 1]</code>, the lowest binding power in the table, and right-associative. Before reading the value, the led checks the target: <code>1 = 2</code> is a syntax error, reported at the <code>=</code>. The position arrives as the led's second argument.</p><p><b>Comparisons</b> are <code>[6, 7]</code>, but they cannot chain. After reading the right side, the led looks at the next token: if it is another comparison, that is an error. Not every language decides this way: Python reads <code>a &lt; b &lt; c</code> as <code>a &lt; b and b &lt; c</code>, and C and JavaScript compare the boolean with <code>c</code>.</p>",
+   "theory": "<p>The <b>ternary</b> is a led that reads two expressions. The middle sits between <code>?</code> and <code>:</code>, delimited on both sides, so it is read with <code>parseExpr(0)</code>: even an assignment fits. The end is read with the rbp of <code>?</code>, which is 3, lower than its lbp of 4: another <code>?</code> at the end stays inside, and the ternary is right-associative. The node has three children: the condition, the middle, and the end.</p><p><b>Assignment</b> is <code>[2, 1]</code>, the lowest binding power in the table, and right-associative. Before reading the value, the led checks the target: <code>1 = 2</code> is a syntax error, reported at the <code>=</code>. The position arrives as the led's second argument.</p><p><b>Comparisons</b> are <code>[6, 7]</code>, but they cannot chain. After reading the right side, the led looks at the next token: if it is another comparison, that is an error. The error goes at that second operator, not at the end of the expression.</p>",
    "hints": [
     "To check the assignment target, all you need to know is whether <code>left</code> is a name: <code>/^[A-Za-z_]\\w*$/.test(left)</code>. If it is not, <code>s.error('...', at)</code>.",
     "For comparisons, replace <code>infix</code> with a led that reads <code>parseExpr(7)</code> and then does <code>s.skipWs()</code> and <code>s.check(COMPARE)</code>. If that matches, the error goes at the current position.",
@@ -2795,6 +2976,24 @@
      "outPretty": "\"a\""
     },
     {
+     "in": "a - b - c",
+     "out": "(- (- a b) c)",
+     "outShort": "\"(- (- a b) c)\"",
+     "outPretty": "\"(- (- a b) c)\""
+    },
+    {
+     "in": "a / b * c",
+     "out": "(* (/ a b) c)",
+     "outShort": "\"(* (/ a b) c)\"",
+     "outPretty": "\"(* (/ a b) c)\""
+    },
+    {
+     "in": "-a * b + c",
+     "out": "(+ (* (- a) b) c)",
+     "outShort": "\"(+ (* (- a) b) c)\"",
+     "outPretty": "\"(+ (* (- a) b) c)\""
+    },
+    {
      "in": "1 = 2",
      "reject": true,
      "pos": 2
@@ -2856,7 +3055,7 @@
     }
    ],
    "nivel": 3,
-   "mundo": "Each language decides <code>a &lt; b &lt; c</code> its own way. Python reads <code>a &lt; b and b &lt; c</code>; Rust refuses and asks for parentheses, as here; C accepts it and compares the boolean with <code>c</code>. Right-associative assignment comes from C, and it is what makes <code>a = b = 0</code> work in JavaScript.",
+   "mundo": "Each language decides <code>a &lt; b &lt; c</code> its own way. Python reads <code>a &lt; b and b &lt; c</code>; Rust refuses and asks for parentheses, as here; C and JavaScript accept it and compare the boolean with <code>c</code>. Right-associative assignment comes from C, and it is what makes <code>a = b = 0</code> work in JavaScript.",
    "links": [
     [
      "Crafting Interpreters: Compiling Expressions",
@@ -2891,11 +3090,11 @@
      "\"(^ 2 (^ 3 2))\""
     ]
    ],
-   "theory": "<p>Shunting-yard reads tokens from left to right. Operands go on one stack; operators, on another. When a binary operator arrives, the question is Pratt's, asked the other way around: does the operator on top of the stack take the operand in the middle, or does the newcomer?</p><pre class=\"src\">// the top leaves if it pulls right harder than op pulls left\nwhile (top.rbp &gt; INFIX[op][0]) reduce();</pre><p>Leaving is <code>reduce()</code>: the top operator takes the top operands and becomes a node on the operand stack. With <code>+</code> on top (rbp 11) and another <code>+</code> arriving (lbp 10), 11 &gt; 10: the first one leaves, and the tree grows to the left. With <code>^</code> on top (rbp 30) and another <code>^</code> arriving (lbp 31), the top stays: right-associative. Same table, same comparison, no call stack.</p><p><code>(</code> goes on the operator stack with rbp −1: no operator can remove it, only <code>)</code>. The prefix goes on with its rbp, 25, and leaves as a single-child node. The drawback shows up with <code>?:</code>, calls, and indexing: each one becomes a special case in the loop, where in Pratt it would be just another led.</p>",
+   "theory": "<p>Shunting-yard reads tokens from left to right. Operands go on one stack; operators, on another. When a binary operator arrives, the question is Pratt's, asked the other way around: does the operator on top of the stack take the operand in the middle, or does the newcomer? The top takes the operand, and leaves the stack, when it pulls right harder than the newcomer pulls left. When it leaves, the question is asked again for whatever was under it.</p><p>Leaving is <code>reduce()</code>: the top operator takes the top operands and becomes a node on the operand stack. With <code>+</code> on top (rbp 11) and another <code>+</code> arriving (lbp 10), 11 &gt; 10: the first one leaves, and the tree grows to the left. With <code>^</code> on top (rbp 30) and another <code>^</code> arriving (lbp 31), the top stays: right-associative. Same table, same comparison, no call stack.</p><p><code>(</code> goes on the operator stack with rbp −1: no operator can remove it, only <code>)</code>. The prefix goes on with its rbp, 25, and leaves as a single-child node. The drawback shows up with <code>?:</code>, calls, and indexing: each one becomes a special case in the loop, where in Pratt it would be just another led.</p>",
    "hints": [
-    "The rule goes right before pushing the binary operator: <code>while (operators.length &gt; 0 &amp;&amp; top().rbp &gt; lbp) reduce();</code>",
     "Check it with <code>8 - 3 - 2</code>: when the second <code>-</code> arrives (lbp 10), the first is on top with rbp 11. Since 11 &gt; 10, it leaves and becomes <code>(- 8 3)</code> before the second one goes in.",
-    "The rest of the loop is already done: <code>)</code> reduces until it finds the <code>(</code>, and the end of the input reduces whatever is left."
+    "In <code>1 + 2 * 3 - 4</code>, two operators leave when the <code>-</code> arrives: an <code>if</code> isn’t enough. And the stack may be empty, so check its length before looking at the top.",
+    "The rule goes right before pushing the binary operator: <code>while (operators.length &gt; 0 &amp;&amp; top().rbp &gt; lbp) reduce();</code> The rest of the loop is already done."
    ],
    "sample": "2 * -(3 + 4) ^ 2 ^ 2",
    "starter": "let s: Scanner;\n\n// the same table as Pratt\nconst INFIX: Record<string, [number, number]> = {\n  '+': [10, 11], '-': [10, 11],\n  '*': [20, 21], '/': [20, 21],\n  '^': [31, 30],\n};\nconst PREFIX_RBP = 25;\n\n// an operator waiting on the stack\ntype Pending = { op: string; rbp: number; unary: boolean };\n\nfunction node(...parts: string[]): string {\n  return '(' + parts.join(' ') + ')';\n}\n\nfunction parse(src: string): string {\n  s = new Scanner(src);\n  const operands: string[] = [];\n  const operators: Pending[] = [];\n  const top = () => operators[operators.length - 1];\n\n  // pops the top operator and builds the node from the top operands\n  function reduce() {\n    const { op, unary } = operators.pop()!;\n    const right = operands.pop()!;\n    operands.push(unary ? node(op, right) : node(op, operands.pop()!, right));\n  }\n\n  let wantOperand = true;   // at the start, after an operator, and after \"(\"\n  for (;;) {\n    s.skipWs();\n    if (wantOperand) {\n      if (s.match('(')) operators.push({ op: '(', rbp: -1, unary: false });\n      else if (s.match('-')) operators.push({ op: '-', rbp: PREFIX_RBP, unary: true });\n      else {\n        operands.push(s.expect(/[0-9]+/, 'a number'));\n        wantOperand = false;\n      }\n      continue;\n    }\n    const op = s.check(/[-+*\\/^]/);\n    if (op !== null) {\n      const [lbp, rbp] = INFIX[op];\n      // TODO: before pushing, reduce the top operators that pull\n      // to the right harder than op pulls to the left\n      s.next();\n      operators.push({ op, rbp, unary: false });\n      wantOperand = true;\n    } else if (s.check(')') && operators.some((o) => o.op === '(')) {\n      while (top().op !== '(') reduce();\n      operators.pop();\n      s.next();\n    } else {\n      break;\n    }\n  }\n  while (operators.length > 0) {\n    if (top().op === '(') s.expect(')');\n    reduce();\n  }\n  s.expectEnd();\n  return operands[0];\n}\n",
@@ -2996,6 +3195,24 @@
      "out": "(/ (/ 8 4) 2)",
      "outShort": "\"(/ (/ 8 4) 2)\"",
      "outPretty": "\"(/ (/ 8 4) 2)\""
+    },
+    {
+     "in": "8 / 4 * 2",
+     "out": "(* (/ 8 4) 2)",
+     "outShort": "\"(* (/ 8 4) 2)\"",
+     "outPretty": "\"(* (/ 8 4) 2)\""
+    },
+    {
+     "in": "1 - 2 + 3",
+     "out": "(+ (- 1 2) 3)",
+     "outShort": "\"(+ (- 1 2) 3)\"",
+     "outPretty": "\"(+ (- 1 2) 3)\""
+    },
+    {
+     "in": "2 * (3 - (4 - 5))",
+     "out": "(* 2 (- 3 (- 4 5)))",
+     "outShort": "\"(* 2 (- 3 (- 4 5)))\"",
+     "outPretty": "\"(* 2 (- 3 (- 4 5)))\""
     },
     {
      "in": "1 +",
@@ -3257,6 +3474,24 @@
      "outPretty": "3"
     },
     {
+     "in": "8 / 4 * 2",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "2 == 3 != 3",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "!0 + 1",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
      "in": "1 < 2 < 3",
      "reject": true
     },
@@ -3449,6 +3684,48 @@
      "out": -7,
      "outShort": "-7",
      "outPretty": "-7"
+    },
+    {
+     "in": "8 / 4 / 2",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "8 / 4 * 2",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "2 * 6 / 3",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
+    },
+    {
+     "in": "10 - 4 + 3",
+     "out": 9,
+     "outShort": "9",
+     "outPretty": "9"
+    },
+    {
+     "in": "2 + 8 - 3",
+     "out": 7,
+     "outShort": "7",
+     "outPretty": "7"
+    },
+    {
+     "in": "-1 + x",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
+     "in": "2 * (y - (x - 1))",
+     "out": 4,
+     "outShort": "4",
+     "outPretty": "4"
     },
     {
      "in": "1 + @",
@@ -4534,6 +4811,98 @@
      "outPretty": "{ select: \"*\", from: \"t\", where: null, orderBy: [], limit: 0 }"
     },
     {
+     "in": "SELECT a FROM t WHERE a = 1 AND b = 2 OR c = 3",
+     "out": {
+      "select": [
+       "a"
+      ],
+      "from": "t",
+      "where": {
+       "op": "OR",
+       "left": {
+        "op": "AND",
+        "left": {
+         "op": "=",
+         "left": {
+          "col": "a"
+         },
+         "right": {
+          "num": 1
+         }
+        },
+        "right": {
+         "op": "=",
+         "left": {
+          "col": "b"
+         },
+         "right": {
+          "num": 2
+         }
+        }
+       },
+       "right": {
+        "op": "=",
+        "left": {
+         "col": "c"
+        },
+        "right": {
+         "num": 3
+        }
+       }
+      },
+      "orderBy": [],
+      "limit": null
+     },
+     "outShort": "{ select: [\"a\"], from: \"t\", where: { op: \"OR\", left: { op: \"AND\", left: { op: \"=\", left: { col: \"a\" }, right: { num: 1 } }, right: { op: \"=\", left: { col: \"b\" }, right: { num: 2 } } }, right: { op: \"=\", left: { col: \"c\" }, right: { num: 3 } } }, orderBy: [], limit: null }",
+     "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: {\n    op: \"OR\",\n    left: {\n      op: \"AND\",\n      left: { op: \"=\", left: { col: \"a\" }, right: { num: 1 } },\n      right: { op: \"=\", left: { col: \"b\" }, right: { num: 2 } }\n    },\n    right: { op: \"=\", left: { col: \"c\" }, right: { num: 3 } }\n  },\n  orderBy: [],\n  limit: null\n}"
+    },
+    {
+     "in": "SELECT a FROM t WHERE ((a = 1 OR b = 2) AND c = 3)",
+     "out": {
+      "select": [
+       "a"
+      ],
+      "from": "t",
+      "where": {
+       "op": "AND",
+       "left": {
+        "op": "OR",
+        "left": {
+         "op": "=",
+         "left": {
+          "col": "a"
+         },
+         "right": {
+          "num": 1
+         }
+        },
+        "right": {
+         "op": "=",
+         "left": {
+          "col": "b"
+         },
+         "right": {
+          "num": 2
+         }
+        }
+       },
+       "right": {
+        "op": "=",
+        "left": {
+         "col": "c"
+        },
+        "right": {
+         "num": 3
+        }
+       }
+      },
+      "orderBy": [],
+      "limit": null
+     },
+     "outShort": "{ select: [\"a\"], from: \"t\", where: { op: \"AND\", left: { op: \"OR\", left: { op: \"=\", left: { col: \"a\" }, right: { num: 1 } }, right: { op: \"=\", left: { col: \"b\" }, right: { num: 2 } } }, right: { op: \"=\", left: { col: \"c\" }, right: { num: 3 } } }, orderBy: [], limit: null }",
+     "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: {\n    op: \"AND\",\n    left: {\n      op: \"OR\",\n      left: { op: \"=\", left: { col: \"a\" }, right: { num: 1 } },\n      right: { op: \"=\", left: { col: \"b\" }, right: { num: 2 } }\n    },\n    right: { op: \"=\", left: { col: \"c\" }, right: { num: 3 } }\n  },\n  orderBy: [],\n  limit: null\n}"
+    },
+    {
      "in": "SELECT FROM t",
      "reject": true,
      "pos": 7
@@ -5327,6 +5696,20 @@
      "outPretty": "{ class: [[\"a\", \"a\"], [\"^\", \"^\"]], neg: false }"
     },
     {
+     "in": "(a*)*",
+     "out": {
+      "rep": {
+       "rep": {
+        "lit": "a"
+       },
+       "quant": "*"
+      },
+      "quant": "*"
+     },
+     "outShort": "{ rep: { rep: { lit: \"a\" }, quant: \"*\" }, quant: \"*\" }",
+     "outPretty": "{ rep: { rep: { lit: \"a\" }, quant: \"*\" }, quant: \"*\" }"
+    },
+    {
      "in": "(",
      "reject": true,
      "pos": 1
@@ -5738,6 +6121,66 @@
      "outPretty": "[\"+\", \"a\", 1]"
     },
     {
+     "in": "a * b * c",
+     "out": [
+      "*",
+      [
+       "*",
+       "a",
+       "b"
+      ],
+      "c"
+     ],
+     "outShort": "[\"*\", [\"*\", \"a\", \"b\"], \"c\"]",
+     "outPretty": "[\"*\", [\"*\", \"a\", \"b\"], \"c\"]"
+    },
+    {
+     "in": "a - b + c",
+     "out": [
+      "+",
+      [
+       "-",
+       "a",
+       "b"
+      ],
+      "c"
+     ],
+     "outShort": "[\"+\", [\"-\", \"a\", \"b\"], \"c\"]",
+     "outPretty": "[\"+\", [\"-\", \"a\", \"b\"], \"c\"]"
+    },
+    {
+     "in": "a + b - c",
+     "out": [
+      "-",
+      [
+       "+",
+       "a",
+       "b"
+      ],
+      "c"
+     ],
+     "outShort": "[\"-\", [\"+\", \"a\", \"b\"], \"c\"]",
+     "outPretty": "[\"-\", [\"+\", \"a\", \"b\"], \"c\"]"
+    },
+    {
+     "in": "1 - (2 - (3 - 4))",
+     "out": [
+      "-",
+      1,
+      [
+       "-",
+       2,
+       [
+        "-",
+        3,
+        4
+       ]
+      ]
+     ],
+     "outShort": "[\"-\", 1, [\"-\", 2, [\"-\", 3, 4]]]",
+     "outPretty": "[\"-\", 1, [\"-\", 2, [\"-\", 3, 4]]]"
+    },
+    {
      "in": "(a, b) =>",
      "reject": true,
      "pos": 9
@@ -6062,6 +6505,14 @@
      ],
      "outShort": "[\"false true\"]",
      "outPretty": "[\"false true\"]"
+    },
+    {
+     "in": "print 8 / 4 * 2, 2 == 3 != 3, !0 + 1;",
+     "out": [
+      "4 true 2"
+     ],
+     "outShort": "[\"4 true 2\"]",
+     "outPretty": "[\"4 true 2\"]"
     },
     {
      "in": "print 1",

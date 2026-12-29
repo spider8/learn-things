@@ -115,3 +115,12 @@ func recoveryFigureKeepsWhatTheEngineKeeps(language: AppLanguage) async throws {
         #expect(Set(mine) == Set(kept), "\(sketch.css)")
     }
 }
+
+/// Um nome que o curso não conhece ganha uma nota diferente da de um `&` solto.
+@Test func tokenizerFigureTellsAnUnknownNameApart() {
+    func reasons(_ input: String) -> [TokenizerSketch.Reason] { TokenizerSketch(input).steps.map(\.reason) }
+    #expect(reasons("&eacute;").contains(.unknownName("eacute")))
+    for input in ["AT&T", "a & b", "&#;", "?a=1&copy=2"] {
+        #expect(!reasons(input).contains { if case .unknownName = $0 { true } else { false } }, "\(input)")
+    }
+}

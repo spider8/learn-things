@@ -324,7 +324,7 @@
      "type": "demo",
      "id": "subset-construction",
      "title": "Several states become one",
-     "caption": "The lit states on the left are a single state on the right. When two rules finish together, the one written first wins."
+     "caption": "Each step lights several states at once in one machine and a single state in the other. When two rules finish together, the one written first wins."
     },
     {
      "type": "prose",
@@ -1679,7 +1679,7 @@
      "type": "demo",
      "id": "two-directions",
      "title": "Who has to choose first",
-     "caption": "Raise k, then add one more <code>a</code>: the run always outgrows the LL window. LR waits for the last letter before deciding."
+     "caption": "LL decides before reading; LR, after. In the run of <code>a</code>s, raise k and add one more <code>a</code>: it always outgrows the LL window, and LR waits for the last letter."
     },
     {
      "type": "prose",
@@ -18273,7 +18273,7 @@
     {
      "type": "demo",
      "id": "parser-timeline",
-     "title": "From 1960 to 2024, drawn to scale",
+     "title": "From 1960 to 2024",
      "caption": "Almost all of the classic theory emerged in a single decade, between 1965 and 1975. The second wave, starting in 2002, came from different needs: more natural grammars, editors that reparse on every keystroke, and parsers that tolerate errors. Click a milestone to open the chapter on that technique."
     }
    ]
@@ -18315,7 +18315,7 @@
       ],
       [
        "EBNF",
-       "Grammar notation with repetition <code>( )*</code>, optional parts <code>?</code>, and grouping. It describes no more languages than BNF; it just takes less writing. <a href=\"parsers://chapter/gramaticas\">Grammars</a>"
+       "Grammar notation with repetition, optional parts, and grouping. Repetition is written <code>( )*</code> or <code>{ }</code>, and an optional part <code>?</code> or <code>[ ]</code>: the exercises use the braces and brackets. It describes no more languages than BNF; it just takes less writing. <a href=\"parsers://chapter/gramaticas\">Grammars</a>"
       ],
       [
        "ε",
@@ -18470,27 +18470,27 @@
       ],
       [
        "handle",
-       "The stretch at the top of the stack that is the right side of a production and is ready to be reduced. <a href=\"parsers://chapter/lr-automato\">How an LR table is built</a>"
+       "The stretch at the top of the stack that is the right side of a production and is ready to be reduced. <a href=\"parsers://chapter/lr-automato\">Building the LR table</a>"
       ],
       [
        "item",
-       "A production with a dot marking progress: <code>E → E • \"+\" T</code>. <a href=\"parsers://chapter/lr-automato\">How an LR table is built</a>"
+       "A production with a dot marking progress: <code>E → E • \"+\" T</code>. <a href=\"parsers://chapter/lr-automato\">Building the LR table</a>"
       ],
       [
        "closure",
-       "The items that enter a state as a consequence: if the dot is before <code>T</code>, the productions of <code>T</code> come in with the dot at the start. <a href=\"parsers://chapter/lr-automato\">How an LR table is built</a>"
+       "The items that enter a state as a consequence: if the dot is before <code>T</code>, the productions of <code>T</code> come in with the dot at the start. <a href=\"parsers://chapter/lr-automato\">Building the LR table</a>"
       ],
       [
        "goto",
-       "The move from one state to another when the dot advances over a symbol. The moves over nonterminals make up the GOTO table. <a href=\"parsers://chapter/lr-automato\">How an LR table is built</a>"
+       "The move from one state to another when the dot advances over a symbol. The moves over nonterminals make up the GOTO table. <a href=\"parsers://chapter/lr-automato\">Building the LR table</a>"
       ],
       [
        "viable prefix",
-       "What can be on the stack of an LR parser without there being an error. The LR automaton recognizes exactly these prefixes. <a href=\"parsers://chapter/lr-automato\">How an LR table is built</a>"
+       "What can be on the stack of an LR parser without there being an error. The LR automaton recognizes exactly these prefixes. <a href=\"parsers://chapter/lr-automato\">Building the LR table</a>"
       ],
       [
        "SLR / LALR / LR(1)",
-       "Three ways to decide at which token to reduce, from least to most precise. LR(1) accepts more grammars and has more states. <a href=\"parsers://chapter/lr-automato\">How an LR table is built</a>"
+       "Three ways to decide at which token to reduce, from least to most precise. LR(1) accepts more grammars and has more states. <a href=\"parsers://chapter/lr-automato\">Building the LR table</a>"
       ]
      ]
     },
@@ -18552,19 +18552,19 @@
      "items": [
       [
        "panic mode",
-       "After an error, discarding tokens up to a safe point, such as <code>;</code>, and carrying on from there. <a href=\"parsers://chapter/producao\">Errors and editing</a>"
+       "After an error, discarding tokens up to a safe point, such as <code>;</code>, and carrying on from there. <a href=\"parsers://chapter/producao\">Errors and recovery</a>"
       ],
       [
        "synchronization",
-       "The set of tokens at which panic mode stops discarding: those that end the construct and those that begin the next one. <a href=\"parsers://chapter/producao\">Errors and editing</a>"
+       "The set of tokens at which panic mode stops discarding: those that end the construct and those that begin the next one. <a href=\"parsers://chapter/producao\">Errors and recovery</a>"
       ],
       [
        "resilient",
-       "Said of a parser that never gives up: it returns a tree for any text, with the errors marked inside it. <a href=\"parsers://chapter/producao\">Errors and editing</a>"
+       "Said of a parser that never gives up: it returns a tree for any text, with the errors marked inside it. <a href=\"parsers://chapter/producao\">Errors and recovery</a>"
       ],
       [
        "incremental",
-       "Said of a parser that takes the previous tree and the edit, and only reparses what the edit reaches. <a href=\"parsers://chapter/producao\">Errors and editing</a>"
+       "Said of a parser that takes the previous tree and the edit, and only reparses what the edit reaches. <a href=\"parsers://chapter/producao\">Errors and recovery</a>"
       ]
      ]
     }

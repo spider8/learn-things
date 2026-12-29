@@ -8,6 +8,7 @@ public extension PieceRunner {
     /// página, cada arquivo roda num contexto do JavaScriptCore com prazo: um que lança exceção ou
     /// não termina de carregar volta como erro, e a página usa a referência. Um `class` ou
     /// `function` do topo é uma variável global, e a atribuição alcança quem a chama por nome.
+    /// Na página cada laço do aluno tem o prazo do `LoopGuard`; aqui quem corta é o `loadLimit`.
     /// Depois do script, `__pieces` tem as peças em uso. Só na fila do rodador.
     func pageScript(installing mine: [MinePiece], after scripts: [String], loadLimit: TimeInterval,
                     language: AppLanguage) -> Result<String, CompileError> {
@@ -19,13 +20,14 @@ public extension PieceRunner {
         let watchdog = Watchdog(context: ctx)
         for js in scripts { ctx.evaluateScript(js) }
 
-        var out = ["var __user = [];", "var __pieces = Object.assign({}, __reference);"]
-        ctx.evaluateScript(out.joined(separator: "\n"))
+        var out = [LoopGuard.prelude(messages: mine.map { LoopGuard.message($0, language) }),
+                   "var __user = [];", "var __pieces = Object.assign({}, __reference);"]
+        ctx.evaluateScript(out.joined(separator: "\n") + "\n__loopLimit = Infinity;")
         let quiet = "{log(){},info(){},debug(){},warn(){},error(){}}"
         for (index, piece) in mine.enumerated() {
             let js: String
             switch strip(piece.file, language: language) {
-            case .success(let code): js = code
+            case .success(let code): js = guardingLoops(code, piece: index)
             case .failure(let error): return .failure(error)
             }
             let file = Self.wrap(js, names: names, console: quiet)

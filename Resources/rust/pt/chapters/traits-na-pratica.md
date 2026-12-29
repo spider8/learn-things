@@ -20,7 +20,7 @@ O E0117 é a **regra do órfão**: para escrever `impl Trait for Tipo`, a trait 
 Toque numa casa: só a de duas coisas de fora é recusada.
 ```
 
-A saída é o newtype do capítulo de structs. Uma struct de um campo só, em volta do tipo de fora, é um tipo seu:
+A saída é o newtype do capítulo *Structs e métodos*. Uma struct de um campo só, em volta do tipo de fora, é um tipo seu:
 
 ```rust
 use std::fmt;
@@ -120,6 +120,8 @@ impl Iterator for Dado {
 fn main() {}
 ```
 
+O E0119 diz *conflicting implementations of trait `Iterator` for type `Dado`*: duas implementações da mesma trait para o mesmo tipo. O `From` escapa porque `From<f64>` e `From<i32>` são duas traits diferentes.
+
 O ganho é de quem usa. Como só há uma resposta, `contagem.next()` já tem um tipo certo, e ninguém precisa escrevê-lo. Use um tipo associado quando a resposta depende só do tipo que implementa, e um genérico quando faz sentido haver várias. Para exigir uma resposta, o sinal é `=`: `impl Iterator<Item = u32>` é "qualquer coisa que percorra `u32`".
 
 ## Implementações para todos
@@ -216,7 +218,7 @@ fn main() {
 }
 ```
 
-O `map` recebe uma conta e devolve um iterador que a faz em cada item; o capítulo de iteradores trata dele. O tipo desse iterador inclui o da closure `|n| n * n`, que não tem nome, e por isso a assinatura completa nem poderia ser escrita. `impl Iterator<Item = u32>` diz o que importa: há um tipo, ele percorre `u32`, e qual é fica por conta da função.
+O `map` recebe uma conta e devolve um iterador que a faz em cada item; o capítulo *Closures e iteradores* trata dele. O tipo desse iterador inclui o da closure `|n| n * n`, que não tem nome, e por isso a assinatura completa nem poderia ser escrita. `impl Iterator<Item = u32>` diz o que importa: há um tipo, ele percorre `u32`, e qual é fica por conta da função.
 
 Num parâmetro, quem escolhe o tipo é quem chama. No retorno, é a função, e ela escolhe **um**. Dois caminhos com tipos diferentes não servem, mesmo que os dois sejam iteradores:
 
@@ -232,7 +234,7 @@ fn main() {
 }
 ```
 
-O compilador precisa saber quanto espaço o valor ocupa, e cada tipo tem o seu tamanho. Quando a escolha só pode ser feita ao rodar, a resposta é o `dyn`, do capítulo de trait objects.
+O compilador precisa saber quanto espaço o valor ocupa, e cada tipo tem o seu tamanho. Quando a escolha só pode ser feita ao rodar, a resposta é o `dyn`, do capítulo *Trait objects*.
 
 ## Resumo
 

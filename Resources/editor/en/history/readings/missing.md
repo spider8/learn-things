@@ -1,6 +1,6 @@
 ## What you have
 
-After sixteen pieces, the editor keeps text in a piece table with a line index, reads keys, moves like Vim, runs operators with motions and text objects, undoes and repeats. Most of what people do in Vim all day is in there. This chapter goes through what is not, and for each one, what it would take on top of the pieces you wrote.
+With the fourteen pieces so far, the editor keeps text in a piece table with a line index, reads keys, moves like Vim, and runs operators with motions and text objects. The last two, Undo and Repeat, come right after this chapter. With all sixteen, most of what people do in Vim all day is in there. This chapter goes through what the course leaves out, and for each one, what it would take on top of the pieces you write.
 
 ## Visual mode
 
@@ -34,6 +34,8 @@ The direct way opens the file for writing, which cuts it to zero, and writes the
 Two ways to save, and what is left on disk if the power goes. Drag the outage along the timeline.
 ```
 
+Even after `write` there is no certainty: it returns with the text still in the system's memory, and the system takes it to the disk when it sees fit.
+
 The safe way takes three calls. `write` puts the text in a file beside the original, in the same folder. `fsync` returns only after sending the content to the disk. `rename` gives it the name of the original, and that switch is a single thing: whoever opens the file finds the old one whole or the new one whole. The order matters. Without `fsync`, the system may record the name before the content, and the name would point to a file that never arrived. On macOS, the manual itself warns that the drive may still hold the data back after `fsync`, and that the full guarantee is `F_FULLFSYNC`.
 
 Kilo writes over the file, but it sets the size and sends everything in a single `write`, which shortens the bad moment without removing it. Vim keeps a copy of the original before writing (`writebackup`) and deletes it when all goes well. It also notes the changes not yet saved in a recovery file, the `.swp`, which `vim -r` reads after a crash. It is the same idea as the log in the database course: write in a second place before touching the first.
@@ -48,4 +50,4 @@ For hundreds of megabytes, the list of pieces and the line index would become th
 
 Each item above is a project the course's pieces can carry, and the Vim cases make it testable: run the new commands in `vim -es` on sample texts, record the results, and compare. That is how every piece of this course was checked.
 
-The best next step is to use the editor you built. Export it from the Pocket Editor as a single page, open it in Safari, and write something in it.
+Before that, there are the two pieces that complete the editor. After them, the best step is to use what you built: export it from the Pocket Editor as a single page, open it in Safari, and write something in it.

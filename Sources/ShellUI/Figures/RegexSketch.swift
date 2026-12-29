@@ -23,6 +23,8 @@ nonisolated struct RegexSketch: Sendable, Equatable {
     }
 
     let source: String
+    /// Maiúscula e minúscula são a mesma letra, como no `grep -i`.
+    var foldsCase = false
     private(set) var pieces: [Piece] = []
     private(set) var problem: Problem?
 
@@ -85,7 +87,9 @@ nonisolated struct RegexSketch: Sendable, Equatable {
             case "*": return fail(.nothingToRepeat)
             case "+", "?", "{": return extended ? fail(.nothingToRepeat) : .text([char])
             case "(", ")", "|": return extended ? fail(.group) : .text([char])
-            case "^", "$": return extended ? fail(.unknownEscape) : .text([char])
+            // Na estendida, a âncora no meio continua âncora, e só casa se o que está em volta aceitar nada.
+            case "^": return extended ? .lineStart : .text([char])
+            case "$": return extended ? .lineEnd : .text([char])
             default: return .text([char])
             }
         }
@@ -149,6 +153,7 @@ nonisolated struct RegexSketch: Sendable, Equatable {
         static let classes: [String: @Sendable (Character) -> Bool] = [
             "alpha": { $0.isLetter }, "digit": { $0.isASCII && $0.isNumber }, "alnum": { $0.isLetter || ($0.isASCII && $0.isNumber) },
             "upper": { $0.isUppercase }, "lower": { $0.isLowercase }, "space": { $0.isWhitespace },
+            "blank": { $0 == " " || $0 == "\t" }, "xdigit": { $0.isASCII && $0.isHexDigit },
             "punct": { $0.isASCII && ($0.isPunctuation || $0.isSymbol) },
         ]
     }
@@ -175,13 +180,16 @@ nonisolated struct RegexSketch: Sendable, Equatable {
 
     private func size(_ atom: Atom, _ line: [Character], _ at: Int) -> Int? {
         switch atom {
-        case .text(let text): return at + text.count <= line.count && Array(line[at..<at + text.count]) == text ? text.count : nil
+        case .text(let text):
+            guard at + text.count <= line.count else { return nil }
+            return zip(line[at..<at + text.count], text).allSatisfy { $0 == $1 || (foldsCase && $0.lowercased() == $1.lowercased()) } ? text.count : nil
         case .lineStart: return at == 0 ? 0 : nil
         case .lineEnd: return at == line.count ? 0 : nil
         case .any: return at < line.count ? 1 : nil
         case .list(let ranges, let classes, let negated):
             guard at < line.count else { return nil }
-            let inside = ranges.contains { $0.contains(line[at]) } || classes.contains { Reader.classes[$0]?(line[at]) ?? false }
+            let faces = foldsCase ? [line[at]] + Array(line[at].lowercased()) + Array(line[at].uppercased()) : [line[at]]
+            let inside = faces.contains { char in ranges.contains { $0.contains(char) } || classes.contains { Reader.classes[$0]?(char) ?? false } }
             return inside != negated ? 1 : nil
         }
     }
@@ -282,7 +290,8 @@ nonisolated struct GlobTranslation: Sendable, Equatable {
             switch char {
             case "*": out += ".*"
             case "?": out += "."
-            case "[" where chars.dropFirst().contains("]"):
+            // A lista só fecha num `]` que não seja o primeiro dela: `[!]` é texto.
+            case "[" where chars.dropFirst(chars.first == "!" || chars.first == "^" ? 2 : 1).contains("]"):
                 out += "["
                 if chars.first == "!" || chars.first == "^" { chars.removeFirst(); out += "^" }
                 var first = true

@@ -16,7 +16,7 @@ Estas são todas as palavras que o leitor precisa conhecer:
 Todas as teclas que o leitor conhece, por papel. Um atalho vale o comando ao lado dele.
 ```
 
-O editor junta teclas até elas formarem um comando. Depois de cada tecla ele chama `parseCommand(keys)` com todas as teclas até ali, e você responde uma de quatro coisas: `pending` (falta tecla, como depois de `d` ou `d2` ou `f`), `done` com o comando lido, `cancel` se veio um `<Esc>`, ou `invalid` se as teclas nunca vão formar um comando, como `Q`. No `invalid` o editor apita e recomeça.
+O editor junta teclas até elas formarem um comando. Depois de cada tecla ele chama `parseCommand(keys)` com todas as teclas até ali, e você responde uma de quatro coisas: `pending` (falta tecla, como depois de `d` ou `d2` ou `f`), `done` com o comando lido, `cancel` se veio um `<Esc>`, ou `invalid` se as teclas nunca vão formar um comando, como `Q`. Depois de um operador só vêm uma contagem, ele mesmo outra vez, um movimento ou um objeto: `dp`, `dx` e `dc` são `invalid`, embora `p`, `x` e `c` sozinhos sejam comandos. No `invalid` o editor apita e recomeça.
 
 Escreva `parseCommand`. Um comando volta como `{ count, op, motion, arg, action }`: `count` é `null` quando nenhuma contagem foi digitada, `arg` é o caractere depois de `f t F T`, e o movimento de um objeto de texto são as duas teclas dele, `iw` ou `a"`. Os objetos de parênteses têm vários nomes (`i(`, `i)` e `ib` são o mesmo objeto), e o leitor sempre devolve o parêntese de abrir: `i(`, `i[`, `i{`, `i<`.
 
@@ -60,5 +60,6 @@ O Editor de bolso mostra as teclas pendentes na linha de status e no painel, e d
 - Um comando é `[contagem] [operador [contagem]] movimento`, ou `[contagem] ação`.
 - Duas contagens se multiplicam; nenhuma contagem é `null`.
 - Um operador digitado duas vezes quer dizer a linha dele: o movimento `_`.
+- Depois de um operador, outro operador, uma ação ou um atalho é `invalid`: `dc`, `dp`, `dx`.
 - `i` e `a` depois de um operador leem um objeto; os objetos de parênteses têm o nome do parêntese de abrir.
 - `0` é movimento, a não ser que continue uma contagem; `<Esc>` cancela.

@@ -57,8 +57,11 @@ struct LadderFigure: View {
     }
 
     private func title(_ text: LanguageLadder.Sample) -> String {
-        text == .halting ? app.t("does it halt?", "este programa para?") : String(text.text(min(n, 3)))
+        text == .halting ? app.t("does it halt?", "este programa para?") : String(text.text(n))
     }
+
+    /// Na faixa de dentro só cabem uns 14 caracteres ao lado do nome dela.
+    private func short(_ title: String) -> String { title.count <= 14 || sample == .halting ? title : title.prefix(12) + "…" }
 
     private func chip(_ text: LanguageLadder.Sample, strong: Bool) -> some View {
         SymbolChip(text: title(text), kind: "id", strong: strong)
@@ -96,7 +99,7 @@ struct LadderFigure: View {
                             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold))
                             .foregroundStyle(here ? Theme.text : Theme.secondary)
                         Spacer(minLength: 0)
-                        if here { chip(sample, strong: true) }
+                        if here { SymbolChip(text: short(title(sample)), kind: "id", strong: true) }
                     }
                     .padding(.horizontal, 12)
                     .frame(height: strip)

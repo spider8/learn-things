@@ -315,6 +315,7 @@ private struct VacuumFigure: View {
 
     private var legend: some View {
         FlowLayout(spacing: 14) {
+            key(lang.t("page 1, the schema", "página 1, o esquema")) { RoundedRectangle(cornerRadius: 2).fill(PagePalette.header) }
             key(lang.t("leaf, filled up to its rows", "folha, cheia até onde há linhas")) {
                 ZStack(alignment: .bottom) {
                     Self.leaf.opacity(0.16)

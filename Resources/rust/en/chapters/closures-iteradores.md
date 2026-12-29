@@ -45,7 +45,7 @@ fn main() {
 }
 ```
 
-As long as `click` exists and is still going to be used, it holds the `&mut` to `clicks`. Reading `clicks` in the middle of that is the E0502 from the borrowing chapter:
+As long as `click` exists and is still going to be used, it holds the `&mut` to `clicks`. Reading `clicks` in the middle of that is the E0502 from the chapter *References and borrowing*:
 
 ```rust,compile_fail,E0502
 fn main() {
@@ -56,7 +56,7 @@ fn main() {
 }
 ```
 
-The keyword `move` before the bars makes the closure take ownership of everything it uses, even if it only reads it. You use it when the closure is going to outlive the function that created it, as in the chapter on threads. A `Copy` value is copied in: with `move`, a `clicks += 1` would change the closure's copy, and the `clicks` outside would stay at 0.
+The keyword `move` before the bars makes the closure take ownership of everything it uses, even if it only reads it. You use it when the closure is going to outlive the function that created it, as in the chapter *Threads and communication*. A `Copy` value is copied in: with `move`, a `clicks += 1` would change the closure's copy, and the `clicks` outside would stay at 0.
 
 Capture works field by field. Using `config.name` inside the closure borrows only that field, and the rest of `config` stays free.
 
@@ -154,7 +154,7 @@ fn main() {
 
 `into_iter` takes `v` by value. That is why `for x in v` consumes the vector and `for x in &v` doesn't: in the second one, what gets consumed is the reference.
 
-A `Vec` gives you three iterators, which match the three kinds of `for` from the collections chapter: `iter()` yields `&T`, `iter_mut()` yields `&mut T`, and `into_iter()` consumes the `Vec` and yields each `T`.
+A `Vec` gives you three iterators, which match the three kinds of `for` from the chapter *Vec, String and HashMap*: `iter()` yields `&T`, `iter_mut()` yields `&mut T`, and `into_iter()` consumes the `Vec` and yields each `T`.
 
 ## Adapters and consumers
 

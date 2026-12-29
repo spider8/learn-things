@@ -107,7 +107,7 @@ find photos -path photos/trash -prune -o -type f -print | sort
 ```
 
 ```figure find-walk
-The folder used in the examples and the path find takes. A test decides what comes out; -prune decides where it does not even go. Change the command and go back through the steps.
+The folder used in the examples and the path find takes. A test decides what comes out; -prune decides where it does not even go. Change the command and go through the steps.
 ```
 
 The difference isn't only in what comes out, it's in the work. With `! -path 'photos/trash/*'` the list would be the same, but `find` would read the whole folder just to throw it all away. `-prune` never opens it. That's what you use to skip `node_modules` or `.git`, which hold thousands of files, when searching a project. To cut the folder wherever it is, use the name instead of the path: `-type d -name node_modules -prune`.
@@ -125,7 +125,7 @@ find photos -name '*.tmp' -exec echo about to delete {} \; | sort
 find photos -iname '*.jp*g' -exec ls {} +
 ```
 
-Each call is a process started from scratch, and with lots of files that costs more than the work itself. With 2,000 files and a command that does nothing, `\;` took about 3 seconds on this Mac, and `+`, less than a hundredth:
+Each call is a process started from scratch, and with lots of files that costs more than the work itself. With 2,000 files and a command that does nothing, `\;` took about 3 seconds on the Mac this course was written on, and `+`, less than a hundredth:
 
 ```figure exec-one-or-many
 One process per file or one for all of them. Change the number of files.

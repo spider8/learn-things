@@ -137,7 +137,7 @@ Put the two together and you get the most used recipe on the command line: `sort
 cut -d' ' -f7 access.log | sort | uniq -c | sort -rn | head -5
 ```
 
-The `sort` in the middle has a cost the others don't. `cut` and `uniq` work on one line at a time, but `sort` can only print the first line after reading the last one, because that one may be the smallest. It keeps everything in memory, and what doesn't fit goes to temporary files. On a file with 3 million lines and only 7 different values, `sort` took up 148 MB on this Mac; the `awk '{ n[$1]++ }'` from the `awk` guide, which keeps one count per value, took up 1.4 MB. For ordinary files it makes no difference. For a log that never stops growing, it does.
+The `sort` in the middle has a cost the others don't. `cut` and `uniq` work on one line at a time, but `sort` can only print the first line after reading the last one, because that one may be the smallest. It keeps everything in memory, and what doesn't fit goes to temporary files. On the Mac this course was written on, with a file of 3 million lines and only 7 different values, `sort` took up 148 MB; the `awk '{ n[$1]++ }'` from the `awk` guide, which keeps one count per value, took up 1.4 MB. For ordinary files it makes no difference. For a log that never stops growing, it does.
 
 On ties, `sort -rn` falls back to the whole line, reversed too: `4 South` comes before `4 Northeast`. To break ties alphabetically, use two keys, the count as a reversed number and then the name:
 

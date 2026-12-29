@@ -11,6 +11,8 @@ The click has reached an `<a>`, and its `href` says where to go. What is written
 | query | `v=2` | parameters of the request |
 | fragment | `end` | where on the page to stop |
 
+The standard also takes a user name and a password before the host, as in `http://ana:secret@pocket.test/`. Hardly any link uses them, and the course does not read addresses that have them.
+
 Each scheme has a **default port**, 80 for `http` and 443 for `https`, and it is not written. `http://a.test:80/` and `http://a.test/` are the same address, and the browser always keeps the second. Otherwise a link you have already visited would look new just because of the port.
 
 The **fragment** is the only part that never leaves the computer. The request to the server carries the path and the query, and it is the browser that scrolls the page to `end`, after it has arrived (RFC 9110, section 7.1). That is why clicking `#end` on the current page fetches nothing.

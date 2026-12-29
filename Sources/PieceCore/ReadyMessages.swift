@@ -3,6 +3,20 @@ import LearnCore
 
 /// As mensagens das funções prontas do Banco de dados e do HTTP, em português. O código delas lança em
 /// inglês porque é também a solução que o aluno lê; aqui muda só o que o painel de testes mostra.
+/// Um erro como o JavaScript o escreve (`RangeError: getVarint: …`), no idioma do app: a mensagem é do
+/// JavaScriptCore ou de uma função pronta, e as duas falam inglês. O nome do erro fica.
+public enum EngineErrors {
+    public static func text(_ error: String, in language: AppLanguage) -> String {
+        guard language == .pt else { return error }
+        guard let name = error.prefixMatch(of: /\w*Error:\s/)?.output else { return words(error, language) }
+        return name + words(String(error.dropFirst(name.count)), language)
+    }
+
+    private static func words(_ message: String, _ language: AppLanguage) -> String {
+        ReadyMessages.text(JavaScriptErrors.engine(message, language: language), in: language)
+    }
+}
+
 enum ReadyMessages {
     static func text(_ message: String, in language: AppLanguage) -> String {
         guard language == .pt else { return message }
@@ -37,7 +51,7 @@ enum ReadyMessages {
         (#"UNIQUE constraint failed: rowid (.+)"#, "já existe uma linha com o rowid $1 (UNIQUE constraint failed)"),
         // database/js/query.ts, closer.ts e alter.ts: o catálogo e o SQL.
         (#"evaluate: an aggregate is computed by GroupBy"#, "evaluate: quem calcula uma agregação é o GroupBy"),
-        (#"error in index (.+) after drop column: no such column: (.+)"#, "o índice $1 usa a coluna $2: remova o índice antes"),
+        (#"error in index (.+) after drop column: no such column: (.+)"#, "o índice $1 usa a coluna $2, e a coluna não pode sair enquanto ele existir"),
         (#"no such table: (.+)"#, "a tabela $1 não existe"),
         (#"no such column: (.+)"#, "a coluna $1 não existe"),
         (#"table (.+) already exists"#, "a tabela $1 já existe"),

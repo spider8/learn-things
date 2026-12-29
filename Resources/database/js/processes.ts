@@ -419,8 +419,7 @@ var __proc = (() => {
       const lines = r.rows.map(row => row.map(v => (v === null ? '' : String(v))).join('|'));
       return JSON.stringify({ ok: true, lines, message: r.message ?? null });
     } catch (e: any) {
-      const known = e instanceof SQLError || e instanceof BusyError;
-      return JSON.stringify({ ok: false, lines: [], error: known ? e.message : `${e?.name ?? 'Error'}: ${e?.message ?? e}` });
+      return JSON.stringify({ ok: false, lines: [], error: errorText(e) });
     }
   }
 

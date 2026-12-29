@@ -297,3 +297,15 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
 - **O bloco de código das leituras é `ts`, nunca `js`.** A `CodePalette` não conhece `js`, e o `everyCodeFenceHasColor` falha.
 - **`ChangeData.swift` sai do motor.** Mudar `worldwideweb.html`, a cascata, o layout ou a pintura muda os dados da figura
   `change-cost`; o teste `changeCostFigureCountsWhatTheEngineChanges` roda o mesmo script e diz o que mudou.
+
+## O Navegador de bolso e os laços do aluno (29 de dezembro)
+
+- **Numa página do WebKit não há `Watchdog`.** Um laço sem fim numa peça prendia a página, e o botão da Referência, que
+  roda na mesma página, prendia junto. O `LoopGuard` (`Sources/PieceCore`) põe um relógio em cada laço do aluno e vale
+  para os dois laboratórios que usam `pageScript`, este e o Editor de bolso. Fora dele ficam a expressão regular que
+  retrocede sem fim e a recursão exponencial; por isso o `PocketView` abre um `WKWebView` novo a cada montagem.
+- **O teste de laço sem fim troca a peça inteira.** Achar o corpo de uma função da solução pela primeira `{` cai na
+  anotação de tipo de um parâmetro (`at: { x: number }`), que o sucrase apaga, e o teste passa a rodar a solução intacta.
+- **A coluna da leitura é mais estreita que a figura inteira das etapas.** A 1440 pontos de janela, `url-to-pixel` cai
+  para as catorze etapas empilhadas, com mais de mil pontos. O modo de seguir um pedaço tem desenho próprio, com cerca de
+  300. Meça a altura da foto de 780 e a de 388 antes de pôr passos numa figura alta.

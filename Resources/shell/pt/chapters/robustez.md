@@ -37,7 +37,7 @@ echo "o ls falhou, e o script continua"
 ```
 
 ```figure errexit-or-not
-Com set -e, esta linha derruba o script? Aposte antes de ver. O traço comum das que passam: alguém já olhou o código.
+Com set -e, esta linha derruba o script? Aposte antes de ver. Nas que passam, ou alguém já olhou o código, ou ele se perdeu no caminho.
 ```
 
 Trate o `set -e` como uma rede de proteção, e não como o jeito de cuidar dos erros. O que pode falhar de forma esperada continua merecendo o seu `if` ou o seu `|| erro "..."`.
@@ -139,7 +139,7 @@ O EXIT rodar quando chega um INT, um TERM ou um HUP é coisa do bash. O `zsh` e 
 alvo=servidor.conf
 temporario=$(mktemp "$alvo.XXXXXX")
 trap 'rm -f "$temporario"' EXIT
-sed 's/porta=8080/porta=9090/' "$alvo" > "$temporario"
+sed 's/^porta = .*/porta = 9090/' "$alvo" > "$temporario"
 mv "$temporario" "$alvo"
 grep porta "$alvo"
 ```

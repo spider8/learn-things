@@ -17,10 +17,14 @@ struct WrongAnswer: CustomTestStringConvertible, Sendable {
     let replace: String
 
     var testDescription: String { "\(language.rawValue):\(id): \(mistake)" }
+
+    init(_ language: AppLanguage, _ id: String, _ mistake: String, _ find: String, _ replace: String) {
+        (self.language, self.id, self.mistake, self.find, self.replace) = (language, id, mistake, find, replace)
+    }
 }
 
 private func wrong(_ language: AppLanguage, _ id: String, _ mistake: String, _ find: String, _ replace: String) -> WrongAnswer {
-    WrongAnswer(language: language, id: id, mistake: mistake, find: find, replace: replace)
+    WrongAnswer(language, id, mistake, find, replace)
 }
 
 private let ptTrailingComma = "{ if (s.check(']')) break; itens.push(elemento()); }"
@@ -241,9 +245,10 @@ func everyExerciseHasWrongAnswers(_ language: AppLanguage) {
     let book = language == .en ? enBook : ptBook
     let covered = Set(wrongAnswers.filter { $0.language == language }.map(\.id))
     #expect(covered == Set(book.exercises.map(\.id)))
+    #expect(Set(levelWrongAnswers.filter { $0.language == language }.map(\.id)) == covered)
 }
 
-@Test(.timeLimit(.minutes(1)), arguments: wrongAnswers)
+@Test(.timeLimit(.minutes(1)), arguments: wrongAnswers + levelWrongAnswers)
 func wrongAnswerIsRefused(_ answer: WrongAnswer) async {
     let book = answer.language == .en ? enBook : ptBook
     let runner = answer.language == .en ? enRunner : ptRunner

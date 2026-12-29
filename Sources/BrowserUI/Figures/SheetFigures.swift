@@ -46,7 +46,7 @@ struct CssRecoveryFigure: View {
             }
             FigureNote(note(sketch, whole), color: Theme.text, reserving: [longest], lines: .center)
             Button(lang.t("Put everything back", "Pôr tudo de volta"), systemImage: "arrow.uturn.backward") { removed = [] }
-                .controlSize(.small)
+                .figureControls()
                 .disabled(removed.isEmpty)
         }
         .motionSafeAnimation(.snappy(duration: 0.3), value: removed)

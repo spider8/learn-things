@@ -191,12 +191,14 @@ private struct ExpressionFigure: View {
     @State private var sample = Evaluation.Sample.minus
 
     var body: some View {
-        let run = Evaluation(sample, lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Expression", "Expressão"), selection: $sample, options: Evaluation.Sample.allCases.map { sample in
                 (sample, sample == .minusFromTheRight ? sample.text + lang.t(", from the right", ", pela direita") : sample.text.replacing("( ", with: "(").replacing(" )", with: ")"))
             })
-            FigureSteps(notes: run.steps.map(\.note)) { ExpressionStage(run: run, step: run.steps[$0]) }.id(sample)
+            SameHeight(sample, among: Evaluation.Sample.allCases) { sample in
+                let run = Evaluation(sample, lang)
+                FigureSteps(notes: run.steps.map(\.note)) { ExpressionStage(run: run, step: run.steps[$0]) }
+            }
         }
     }
 }
@@ -354,13 +356,15 @@ private struct TransferFigure: View {
     @State private var exists = false
 
     var body: some View {
-        let run = Transfer(checksTarget: checks, targetExists: exists, lang)
         VStack(spacing: 12) {
             FlowLayout(spacing: 10) {
                 FigurePicker(label: lang.t("Target", "Destino"), selection: $exists, options: [(true, lang.t("to Bia", "para Bia")), (false, lang.t("to Caio, who has no account", "para Caio, que não tem conta"))])
                 FigurePicker(label: lang.t("Check", "Conferência"), selection: $checks, options: [(false, lang.t("without checking", "sem conferir")), (true, lang.t("checking first", "conferindo antes"))])
             }
-            FigureSteps(notes: run.steps.map(\.note)) { TransferStage(run: run, reached: $0) }.id("\(checks) \(exists)")
+            SameHeight([checks, exists], among: [[false, false], [false, true], [true, false], [true, true]]) { option in
+                let run = Transfer(checksTarget: option[0], targetExists: option[1], lang)
+                FigureSteps(notes: run.steps.map(\.note)) { TransferStage(run: run, reached: $0) }
+            }
         }
     }
 }
@@ -396,14 +400,14 @@ private struct TransferStage: View {
 
     private func row(_ index: Int, _ line: String) -> some View {
         let mark = run.steps[...reached].last { $0.line == index }?.mark, now = run.steps[reached].line == index
-        let (icon, tint) = switch mark {
-        case .passed: ("checkmark.circle.fill", Theme.pass)
-        case .failed: ("xmark.circle.fill", Theme.fail)
-        case .changed: ("arrow.right.circle.fill", RoleInk.value)
-        case nil: ("circle.dashed", Theme.tertiary)
+        let (icon, tint, spoken) = switch mark {
+        case .passed: ("checkmark.circle.fill", Theme.pass, lang.t("passes", "passa"))
+        case .failed: ("xmark.circle.fill", Theme.fail, lang.t("stops here", "para aqui"))
+        case .changed: ("arrow.right.circle.fill", RoleInk.value, lang.t("moves the money", "move o dinheiro"))
+        case nil: ("circle.dashed", Theme.tertiary, lang.t("not reached", "não chegou aqui"))
         }
         return HStack(spacing: 8) {
-            Image(systemName: icon).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(tint)
+            Image(systemName: icon).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(tint).accessibilityLabel(spoken)
             Caption(line, size: 12.5, color: mark == nil ? Theme.secondary : Theme.text, weight: now ? .semibold : .regular)
             Spacer(minLength: 0)
         }
@@ -411,6 +415,7 @@ private struct TransferStage: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
         .background(tint.opacity(now ? 0.12 : 0), in: RoundedRectangle(cornerRadius: Theme.chipRadius))
+        .accessibilityElement(children: .combine)
     }
 }
 

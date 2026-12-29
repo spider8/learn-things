@@ -14,15 +14,13 @@ struct CYKDemo: View {
     @State private var picked: Int?
     @State private var tables = BoundedCache<String, CYKTable>(capacity: 8)
 
-    private static let maxWords = 7
-
     var body: some View {
-        let words = Array(EarleyTrace.words(in: source).prefix(Self.maxWords))
+        let words = EarleyTrace.words(in: EarleyTrace.limited(source))
         let table = tables.value(for: words.joined(separator: " ")) { CYKTable(words: words) }
         let order = table.order
         VStack(alignment: .leading, spacing: 14) {
             rules
-            DemoInput(text: $source, presets: ["n + n + n", "n + n + n + n", "n + n", "n + + n"])
+            DemoInput(text: $source, presets: ["n + n + n", "n + n + n + n", "n + n", "n + + n"], keep: EarleyTrace.limited)
             if order.isEmpty {
                 DemoFailure(message: app.t("Type at least one token.", "Digite pelo menos um token."))
             } else {
@@ -116,7 +114,9 @@ struct CYKDemo: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(app.t("Tokens \(cell.start) to \(cell.start + cell.length)", "Tokens \(cell.start) a \(cell.start + cell.length)"))
+        .accessibilityLabel(cell.length == 1
+            ? "Token \(cell.start)"
+            : app.t("Tokens \(cell.start) to \(cell.start + cell.length - 1)", "Tokens \(cell.start) a \(cell.start + cell.length - 1)"))
         .accessibilityValue(!isFilled ? app.t("not filled yet", "ainda vazia") : symbols.isEmpty ? app.t("no symbol", "nenhum símbolo") : symbols.joined(separator: ", "))
     }
 

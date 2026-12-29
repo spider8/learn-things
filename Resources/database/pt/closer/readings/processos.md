@@ -41,7 +41,9 @@ Os sais do cabeçalho são copiados byte a byte do cabeçalho do `-wal`, e por i
 
 Um snapshot na parte 4 era um número, o quadro onde o log terminava quando ele começou. Entre processos esse número precisa ficar num lugar que o checkpoint enxergue, e o checkpoint precisa saber se alguém ainda o usa. Isso é uma **marca de leitura**: um de cinco números no `-shm`, cada um com o próprio byte de trava. Um leitor segura a trava da sua marca compartilhada até terminar.
 
-São só cinco, então os leitores as dividem. Um leitor que precisa do quadro 9 pega uma marca que já diz 9, se houver; senão, sobe até 9 uma marca que ninguém segura, o que pede a trava dela exclusiva por um instante; e quando todas estão seguras em outros valores, ele se contenta com a maior que não passa de 9. Aí ele lê menos do log do que poderia. Isso nunca está errado, porque o checkpoint não copiou além da marca dele, e os quadros depois dela são mais novos do que o que ele prometeu ver.
+São só cinco, então os leitores as dividem. Um leitor que precisa do quadro 9 pega uma marca que já diz 9, se houver; senão, sobe até 9 uma marca que ninguém segura, o que pede a trava dela exclusiva por um instante; e quando todas estão seguras em outros valores, ele se contenta com a maior que não passa de 9.
+
+A marca não diz até onde o leitor lê. Isso quem diz é o cabeçalho: com 9 quadros confirmados, ele procura as páginas nos quadros 1 a 9, qualquer que seja a marca, e vê todo commit que já tinha terminado. A marca é um recado para o checkpoint, que não pode copiar além dela. Um leitor com o snapshot em 9 e a marca em 7 lê os nove quadros, e o que ele custa é o checkpoint parar no 7 em vez do 9: dois quadros esperam no log até ele sair. Para conferir, seis processos `sqlite3` abriram uma leitura cada, um depois de cada commit. Os quatro primeiros prenderam as marcas em 3, 4, 5 e 6. O quinto e o sexto chegaram com o log em 7 e em 8, ficaram com a marca 6, e contaram cinco e seis linhas, todas as confirmadas.
 
 A marca 0 é especial: quer dizer que o leitor não precisa de nada do log, porque o checkpoint copiou tudo.
 

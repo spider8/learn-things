@@ -82,7 +82,7 @@ How does it know, at run time, whether someone is reading? It counts. Next to th
 `RefCell` counts the live borrows and checks the rule on every call.
 ```
 
-It is the same rule as in the borrowing chapter, with a number in place of a proof. The number has a price: a `RefCell<i32>` takes 16 bytes, against 4 for the `i32` alone, and each borrow is one more sum and one more comparison. A `Cell<i32>` has nothing to count and stays at 4 bytes.
+It is the same rule as in the chapter *References and borrowing*, with a number in place of a proof. The number has a price: a `RefCell<i32>` takes 16 bytes, against 4 for the `i32` alone, and each borrow is one more sum and one more comparison. A `Cell<i32>` has nothing to count and stays at 4 bytes.
 
 ## A guard controls the borrow
 

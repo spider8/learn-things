@@ -26,7 +26,7 @@ Next          moves to the next entry and goes back to IdxGT
 
 Some operators cannot answer before they have seen everything. A `Sort` has to read all of its input before handing out the first row, because the last row in may be the first row out. A `GroupBy` does the same, since a group is only complete when the input ends. These are the **blocking** operators, and a plan with one of them reads its whole input no matter what the `LIMIT` says. What a `LIMIT 10` on top of a `Sort` can save is memory, because it is enough to keep the ten best rows seen so far.
 
-An index already in the order of the `ORDER BY` takes the `Sort` out of the plan, and charges one lookup in the table per row for it. With a `LIMIT`, or when the index covers the query, the trade is excellent. For the whole table it is usually expensive. On a table of a million rows, `SELECT t FROM s ORDER BY g` reads 958,055 pages through the index on `g` and 24,445 scanning and sorting; with `LIMIT 10`, the index reads 17. Rule 4 of this course's planner takes the index in both cases, and so did `sqlite3`.
+An index already in the order of the `ORDER BY` takes the `Sort` out of the plan, and charges one lookup in the table per row for it. With a `LIMIT`, or when the index covers the query, the trade is excellent. For the whole table it is usually expensive. On a table of a million rows, `SELECT t FROM s ORDER BY g` reads 958,055 pages through the index on `g` and 24,445 scanning and sorting; with `LIMIT 10`, the index reads 17. When no index serves the `WHERE`, this course's planner uses one already in the order of the `ORDER BY`, so it takes the index in both cases, and so did `sqlite3`.
 
 ## NULL is unknown
 

@@ -49,6 +49,7 @@ package struct CodeLines: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureAccent) private var accent
+    @Environment(\.figureLine) private var current
     @Namespace private var band
     let program: String
     let line: Int?
@@ -63,7 +64,7 @@ package struct CodeLines: View {
     }
 
     package var body: some View {
-        let tint = fails ? Theme.fail : accent
+        let tint = fails ? Theme.fail : current ?? accent
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(Self.lines(of: program, size: size * scale.figureScale, language: language).enumerated()), id: \.offset) { index, text in
                 HStack(spacing: 10) {

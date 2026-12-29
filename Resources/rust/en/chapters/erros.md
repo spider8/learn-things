@@ -16,7 +16,7 @@ fn main() {
 }
 ```
 
-A panic does not drop everything on the floor. After showing the message, it **unwinds the stack**: it leaves each function, from the newest to the oldest, and drops their values, as if each one had come to its end. Memory is given back and files are closed. The `Notice` from the ownership chapter, which prints a line when it is dropped, makes it visible:
+A panic does not drop everything on the floor. After showing the message, it **unwinds the stack**: it leaves each function, from the newest to the oldest, and drops their values, as if each one had come to its end. Memory is given back and files are closed. The `Notice` from the chapter *Ownership*, which prints a line when it is dropped, makes it visible:
 
 ```rust,should_panic
 # struct Notice(&'static str);
@@ -192,7 +192,7 @@ fn main() {
 }
 ```
 
-`map_err` transforms the error of a `Result` and leaves the `Ok` as it is. Here, it wraps the `ParseIntError` in the `InvalidAge` variant, and `?` then returns a `SignupError`, which is the function's error type. The traits chapter shows how to teach `?` to do that conversion by itself.
+`map_err` transforms the error of a `Result` and leaves the `Ok` as it is. Here, it wraps the `ParseIntError` in the `InvalidAge` variant, and `?` then returns a `SignupError`, which is the function's error type. The chapter *Generics and traits* shows how to teach `?` to do that conversion by itself.
 
 ## Any error will do
 
@@ -221,7 +221,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Read `Box<dyn Error>` as "an error, of a type only known at run time"; the chapter on trait objects explains `dyn`. `Error` is a trait, a behavior that a type declares it has: it requires the error to know how to show itself with `{}` and with `{:?}`, and it can say which other error caused it, in the `source` method. The errors of the standard library already have it.
+Read `Box<dyn Error>` as "an error, of a type only known at run time"; the chapter *Trait objects* explains `dyn`. `Error` is a trait, a behavior that a type declares it has: it requires the error to know how to show itself with `{}` and with `{:?}`, and it can say which other error caused it, in the `source` method. The errors of the standard library already have it.
 
 The price is that whoever receives it no longer knows what may have gone wrong, and can only show the message. Hence the custom: in a library, an enum, so the caller can decide; in the program that uses it, `Box<dyn Error>`. Two widely used crates help on each side: `thiserror` writes the repetitive code of the enum, and `anyhow` brings a type similar to `Box<dyn Error>` that also keeps which step the error happened in.
 

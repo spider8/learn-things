@@ -174,3 +174,14 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `.allowsHitTesting(false)`.
 - **A opção `leavesNothing` do `exercise.json`** reprova o script que deixa na pasta um arquivo que o
   teste não espera. É ela que cobra a limpeza do temporário em `grava-sem-estragar`.
+- **Um campo de figura não filtra calado o que ele não sabe desenhar.** O aluno digita `{a,b}` ou `[0-9]`,
+  o caractere some, e a figura responde sobre outro texto. Deixe passar e mostre um aviso; o teste
+  sorteia padrões e compara com o bash, o zsh e o `/usr/bin/grep`.
+- **`grep` na sua linha de comando pode ser outro programa** (um alias para o ugrep, por exemplo). Para
+  conferir o que o curso diz, chame `/usr/bin/grep`.
+- **No bash 3.2, `${nome^^}` não para o script.** Dá `bad substitution`, larga o comando com o laço ou a
+  função em volta e segue na linha de baixo; só o `set -e` para.
+- **O Rascunho não é uma cerca.** A pasta e o `HOME` são temporários, mas `/Users/…` e `..` alcançam os
+  arquivos de verdade. Não prometa o contrário num texto.
+- **Uma figura larga demais corta a página toda, e não só ela.** O `FigureCard` encolhe a letra
+  até o desenho caber; no tamanho normal ele tem de caber em 382 pt, em toda escolha (`NarrowCardTests`).

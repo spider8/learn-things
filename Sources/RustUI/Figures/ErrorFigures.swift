@@ -117,22 +117,21 @@ private struct ClimbFigure: View {
     @Environment(\.textScale) private var scale
     @State private var mode = ErrorClimb.Mode.bad
 
-    private var climb: ErrorClimb { ErrorClimb(mode: mode, lang: lang) }
-
     var body: some View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Second text", "Segundo texto"), selection: $mode, options: [
                 (.good, "\" 40 \""), (.bad, "\"\(lang.t("forty", "quarenta"))\""), (.unwrap, lang.t("with unwrap", "com unwrap")),
             ])
-            let steps = climb.steps
-            FigureSteps(notes: steps.map(\.note), tallest: [4, 5]) { index in
-                CodeStage(climb.program, line: steps[index].line, fails: steps[index].fails) { side(steps[index], last: index == steps.count - 1) }
+            SameHeight(mode, among: ErrorClimb.Mode.allCases) { mode in
+                let climb = ErrorClimb(mode: mode, lang: lang), steps = climb.steps
+                FigureSteps(notes: steps.map(\.note), tallest: [4, 5]) { index in
+                    CodeStage(climb.program, line: steps[index].line, fails: steps[index].fails) { side(steps[index], climb, last: index == steps.count - 1) }
+                }
             }
-            .id(mode)
         }
     }
 
-    private func side(_ step: ErrorClimb.Step, last: Bool) -> some View {
+    private func side(_ step: ErrorClimb.Step, _ climb: ErrorClimb, last: Bool) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             door(step.gate)
             CallStack(step.frames.map { CallFrame($0.name, slots: $0.slots, state: $0.state) })

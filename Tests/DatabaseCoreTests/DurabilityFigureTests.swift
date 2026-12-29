@@ -17,6 +17,19 @@ import Testing
     #expect(fast.safe.isEmpty && fast.lost == [7])
 }
 
+/// Só há ordem trocada quando uma página gravada antes ainda não chegou ao disco.
+@Test func aPageOnlyOvertakesTheOnesStillAbove() {
+    func overtaken(_ actions: [WritePath.Action]) -> [Int] {
+        var path = WritePath()
+        actions.forEach { path.run($0) }
+        return path.overtaken
+    }
+    #expect(overtaken([.write, .system]) == [])
+    #expect(overtaken([.write, .write, .system]) == [7])
+    #expect(overtaken([.write, .full, .write, .write, .system]) == [3])
+    #expect(overtaken([.write, .write, .system, .system]) == [])
+}
+
 /// Monta o disco de cada passo com arquivos de verdade do SQLite, em toda combinação do que ainda não
 /// tinha sync, abre com o SQLite e confere os saldos que ele recupera.
 @Test(arguments: CommitWalk.Mode.allCases) func everyCrashPointRecoversAsTheFigureSays(mode: CommitWalk.Mode) throws {
@@ -99,7 +112,7 @@ import Testing
 @Test func powerCutFigureFollowsTheLab() async throws {
     let lab = PocketEngine(sources: sources)
     _ = await lab.open(bytes: nil, mine: [], language: .en)
-    let recording = try #require(await lab.crashRecord(.transfer, mode: .wal))
+    let recording = try #require(await lab.crashRecord(.transfer, mode: .wal, language: .pt))
     #expect(recording.ops.allSatisfy { $0.isWAL && ($0.isSync || $0.kind == "write") })
     let sizes = recording.ops.map { $0.isSync ? 0 : $0.header == true ? 32 : 4120 }
     let figure = PowerCut(ops: recording.ops.map { $0.isSync ? nil : $0.i })

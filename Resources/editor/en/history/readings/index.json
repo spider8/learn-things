@@ -7,6 +7,6 @@
   {
     "id": "missing",
     "title": "What is missing for a Vim",
-    "summary": "Visual mode, search, macros, windows, line wrapping and colors, saving without losing the file, Unicode and large files: what each would ask of the editor you built, and where it lives in Vim."
+    "summary": "Visual mode, search, macros, windows, line wrapping and colors, saving without losing the file, Unicode and large files: what each would ask of the editor you are building, and where it lives in Vim."
   }
 ]

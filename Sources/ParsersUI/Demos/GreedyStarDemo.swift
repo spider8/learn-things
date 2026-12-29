@@ -52,10 +52,11 @@ struct GreedyStarDemo: View {
             .fixedSize()
             HStack(spacing: 8) {
                 LabelText(app.t("text", "texto"), tracking: 1)
-                TextField(app.t("Text", "Texto"), text: Binding(get: { text }, set: { new in
-                    text = String(new.lowercased().filter { $0.isASCII && $0.isLetter }.prefix(Self.maxLength))
-                }))
-                    .accessibilityLabel(app.t("Text", "Texto"))
+                TextField(app.t("Text", "Texto"), text: $text)
+                .onChange(of: text) { _, typed in
+                    let kept = String(typed.lowercased().filter { $0.isASCII && $0.isLetter }.prefix(Self.maxLength))
+                    if kept != typed { text = kept }
+                }
                 .textFieldStyle(.plain)
                 .font(.system(size: 14 * scale, design: .monospaced))
                 .frame(width: 90 * scale)

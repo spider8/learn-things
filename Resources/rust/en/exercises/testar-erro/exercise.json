@@ -2,7 +2,7 @@
   "title": "Distinguish errors",
   "concept": "assertions on Result",
   "kind": "write",
-  "summary": "Check a function that parses a network port into `u16` (ignoring surrounding whitespace). The contract requires `Ok(n)` from 1 to 65535, `Err(\"empty\")` for empty or whitespace-only text, `Err(\"range\")` for 0 or values above 65535, and `Err(\"format\")` for non-numeric text.",
+  "summary": "Write assertions to check a function that parses a network port into `u16`, ignoring whitespace at the ends. Its contract:\n\n- `Ok(n)` from 1 to 65535.\n- `Err(\"empty\")` for empty or whitespace-only text.\n- `Err(\"range\")` for 0 or values above 65535.\n- `Err(\"format\")` for text that is not a number.\n\nYour check must pass on the correct implementation and fail on each version that breaks one of these rules.",
   "hints": [
     "Compare the exact `Err(...)` instead of only calling `is_err()`.",
     "Cover surrounding spaces, empty input, port 0, port 65536 and alphabetic text."

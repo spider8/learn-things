@@ -155,11 +155,9 @@ struct Notices: View {
                     "O \(refused.file).ts não carregou, e o laboratório está com as peças de referência. \(refused.message)"))
             } else if lab.myPieces {
                 let mine = lab.minePieces.map { lab.course?.checkpoint(id: $0.file.name)?.title ?? $0.file.name }
-                note(symbol: "person.fill.checkmark", color: Theme.pass, text: mine.isEmpty
-                     ? lang.t("None of your pieces passes every test yet: all the commands run on the reference.",
-                              "Nenhuma peça sua passa em todos os testes ainda: os comandos rodam na referência.")
-                     : lang.t("Your pieces in use: \(mine.joined(separator: ", ")). The rest is the reference.",
-                              "Suas peças em uso: \(mine.joined(separator: ", ")). O resto é a referência."))
+                let all = lab.course?.allCheckpoints ?? []
+                note(symbol: "person.fill.checkmark", color: Theme.pass,
+                     text: LabPieces.note(mine: mine, of: all.count, elsewhere: lab.course?.ownership(of: all).elsewhere ?? 0, lab: lang.t("the database", "o banco"), lang))
             }
             if showCheck, let check = lab.check { CheckNote(check: check) }
         }
@@ -326,19 +324,23 @@ private struct Console: View {
             .fillsHeight(atLeast: Theme.consoleHistoryMin * min(scale, 1.4))
             Divider().overlay(Theme.hairline)
             VStack(alignment: .leading, spacing: 8) {
-                FlowLayout(spacing: 6) {
-                    ForEach(lab.suggestions(), id: \.self) { sql in
-                        Button(sql) { Task { await lab.run(sql) } }
-                            .buttonStyle(.plain)
-                            .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())
-                            .foregroundStyle(Theme.link)
-                            .lineLimit(1)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
-                            .help(lang.t("Run this command", "Rodar este comando"))
+                // Numa linha só que rola: sete sugestões empilhadas tomavam o lugar dos resultados.
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) {
+                        ForEach(lab.suggestions(), id: \.self) { sql in
+                            Button(sql) { Task { await lab.run(sql) } }
+                                .buttonStyle(.plain)
+                                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())
+                                .foregroundStyle(Theme.link)
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
+                                .help(lang.t("Run this command", "Rodar este comando"))
+                        }
                     }
                 }
+                .scrollIndicators(.hidden)
                 HStack(spacing: 8) {
                     if lab.overview.isWAL {
                         Picker(lang.t("Connection", "Conexão"), selection: $lab.connection) {
@@ -436,8 +438,11 @@ private struct EntryView: View {
     @ViewBuilder private var outcome: some View {
         switch entry.outcome {
         case .timeout:
-            problem(lang.t("The command took too long and was stopped: probably an infinite loop in a piece. Nothing changed in the file.",
-                           "O comando passou do prazo e foi interrompido: provável laço infinito numa peça. Nada mudou no arquivo."))
+            problem(entry.mine
+                ? lang.t("The command took too long and was stopped: probably an infinite loop in a piece. Nothing changed in the file.",
+                         "O comando passou do prazo e foi interrompido: provável laço infinito numa peça. Nada mudou no arquivo.")
+                : lang.t("The command took too long and was stopped: it touches too many rows for this database. Try fewer rows. Nothing changed in the file.",
+                         "O comando passou do prazo e foi interrompido: ele mexe em linhas demais para este banco. Tente com menos linhas. Nada mudou no arquivo."))
         case .failed(let message):
             problem(message)
         case .result(let result):

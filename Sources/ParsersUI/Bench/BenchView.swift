@@ -169,10 +169,11 @@ private struct Blueprint: View {
                 }
             }
 
-            if let event, !event.stack.isEmpty, !run.roots(at: event).isEmpty {
+            if let event {
+                // A fila e o erro guardam o lugar em todos os passos: a régua embaixo não anda sob o ponteiro.
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     LabelText(app.t("Stack", "Pilha"), color: Theme.stageMuted)
-                    Text(event.stack.joined(separator: run.options.technique.isTopDown ? " › " : "  "))
+                    Text(event.stack.isEmpty ? app.t("empty", "vazia") : event.stack.joined(separator: run.options.technique.isTopDown ? " › " : "  "))
                         .font(.system(size: 13 * scale, design: .monospaced))
                         .foregroundStyle(stageInk.opacity(0.9))
                         .lineLimit(1)
@@ -180,9 +181,11 @@ private struct Blueprint: View {
                 }
             }
 
-            if let error = run.error, event == run.events.last {
+            if let error = run.error {
                 // A bancada conta em caracteres; a marca, em UTF-16, como o motor em JavaScript.
                 SyntaxFailure(source: run.source, error: GuideParseError(message: error.message, at: run.source.prefix(error.at).utf16.count))
+                    .opacity(event == run.events.last ? 1 : 0)
+                    .accessibilityHidden(event != run.events.last)
             }
 
             if let event {
@@ -442,12 +445,12 @@ private struct StepPanel: View {
             .accessibilityLabel(app.t("Step", "Passo"))
             .accessibilityValue(app.t("\(bench.step + 1) of \(total)", "\(bench.step + 1) de \(total)"))
             .disabled(total < 2)
-            HStack {
-                ForEach(ticks(total), id: \.self) { n in
-                    Text("\(n)").monospacedDigit()
-                    if n != total { Spacer() }
+            StepTicks(total: total) {
+                ForEach(Workbench.ticks(total), id: \.self) { n in
+                    Text("\(n)").monospacedDigit().fixedSize().layoutValue(key: StepNumber.self, value: n)
                 }
             }
+            .accessibilityHidden(true)
             .font(.system(size: 11 * scale, weight: .medium, design: .monospaced))
             .foregroundStyle(Theme.secondary)
             if let event = bench.current {
@@ -476,11 +479,25 @@ private struct StepPanel: View {
         .fixedSize()
         .segmentedSize(scale)
     }
+}
 
-    private func ticks(_ total: Int) -> [Int] {
-        guard total > 4 else { return Array(1...max(1, total)) }
-        let raw = [1, total / 4, total / 2, total * 3 / 4, total]
-        return raw.reduce(into: []) { if $1 > ($0.last ?? 0) { $0.append($1) } }
+private struct StepNumber: LayoutValueKey { static let defaultValue = 1 }
+
+/// Os números da régua, cada um no meio do ponto do seu passo.
+private struct StepTicks: Layout {
+    let total: Int
+    /// O meio do botão da régua não chega às pontas dela.
+    private static let inset: CGFloat = 10
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.replacingUnspecifiedDimensions().width, height: subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews {
+            let share = CGFloat(view[StepNumber.self] - 1) / CGFloat(max(total - 1, 1))
+            view.place(at: CGPoint(x: bounds.minX + Self.inset + (bounds.width - 2 * Self.inset) * share, y: bounds.minY), anchor: .top, proposal: .unspecified)
+        }
     }
 }
 
@@ -604,7 +621,9 @@ struct BenchInspector: View {
             let args = node.children.compactMap { run.value(of: $0) }.map { Workbench.format($0, language: lang) }
             let op = node.label == "−" ? "-" : node.label
             let gives = app.t("gives", "dá")
-            parts.append(args.count == 1 ? "-\(args[0]) \(gives) \(Workbench.format(v, language: lang))" : "\(args[0]) \(op) \(args[1]) \(gives) \(Workbench.format(v, language: lang))")
+            parts.append(args.count == 1
+                ? app.t("minus applied to \(args[0]) gives", "o menos aplicado a \(args[0]) dá") + " \(Workbench.format(v, language: lang))"
+                : "\(args[0]) \(op) \(args[1]) \(gives) \(Workbench.format(v, language: lang))")
         }
         visit(root)
         if parts.isEmpty {

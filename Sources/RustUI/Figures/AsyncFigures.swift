@@ -320,6 +320,8 @@ nonisolated struct WakerRun: Sendable {
 
     let events: [Event]
     let steps: [Step]
+    /// Quantos acontecimentos vêm antes do primeiro que passa dos 0 ms.
+    var firstPart: Int { events.firstIndex { ($0.ms ?? 0) > 0 } ?? events.count }
 
     init(_ mode: Mode, _ lang: AppLanguage) {
         func poll(_ ms: Int?, _ lane: Lane) -> Event { Event(ms: ms, from: .executor, to: lane, title: "poll(\(lane == .a ? "A" : "B"))") }
@@ -390,21 +392,33 @@ private struct WakerFigure: View {
     @State private var mode = WakerRun.Mode.woken
 
     var body: some View {
-        let run = WakerRun(mode, lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Executor", "Executor"), selection: $mode, options: [
                 (.woken, lang.t("Waits for the Waker", "Espera o Waker")),
                 (.spinning, lang.t("Polls without stopping", "Consulta sem parar")),
             ])
-            FigureSteps(notes: run.steps.map(\.note)) { index in
-                let step = run.steps[index]
-                VStack(spacing: 14) {
-                    ExecutorState(queue: step.queue, running: step.running, busy: mode == .spinning)
-                    LaneDiagram(lanes: ["executor", "A", "B", lang.t("system", "sistema")], events: lanes(run), reached: step.reached - 1)
+            SameHeight(mode, among: WakerRun.Mode.allCases) { mode in
+                let run = WakerRun(mode, lang)
+                FigureSteps(notes: run.steps.map(\.note)) { index in
+                    let step = run.steps[index]
+                    VStack(spacing: 14) {
+                        ExecutorState(queue: step.queue, running: step.running, busy: mode == .spinning)
+                        // Os doze acontecimentos de uma vez não cabem na janela: primeiro as primeiras consultas, depois o resto.
+                        let later = step.reached > run.firstPart
+                        ZStack(alignment: .top) {
+                            diagram(run, later: !later, reached: 0).hidden().accessibilityHidden(true)
+                            diagram(run, later: later, reached: step.reached).id(later).transition(.opacity)
+                        }
+                    }
                 }
             }
-            .id(mode)
         }
+    }
+
+    private func diagram(_ run: WakerRun, later: Bool, reached: Int) -> some View {
+        let events = lanes(run)
+        return LaneDiagram(lanes: ["executor", "A", "B", lang.t("system", "sistema")], events: Array(later ? events[run.firstPart...] : events[..<run.firstPart]),
+                           reached: reached - 1 - (later ? run.firstPart : 0))
     }
 
     private func lanes(_ run: WakerRun) -> [LaneEvent] {
@@ -445,6 +459,7 @@ private struct ExecutorState: View {
                     Image(systemName: running ? (busy ? "flame.fill" : "bolt.fill") : "moon.zzz.fill")
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(running ? (busy ? Theme.warn : Theme.pass) : Theme.secondary)
+                        .accessibilityHidden(true)
                     Caption(running ? (busy ? lang.t("running nonstop", "roda sem parar") : lang.t("running", "rodando")) : lang.t("asleep", "dorme"), size: 12, color: Theme.text)
                 }
                 .frame(minWidth: 110 * s, minHeight: 26 * s, alignment: .leading)

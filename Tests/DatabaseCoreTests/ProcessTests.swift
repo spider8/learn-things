@@ -159,3 +159,23 @@ func processScenariosRunWithMyPieces(id: String) async throws {
     #expect(shot.frames == 1 && shot.database == 1)
     #expect(shot.page == 9, "B viu o cabeçalho com um quadro e não achou a página 2 no índice")
 }
+
+/// Uma aspa sem fechar nem chega ao sqlite3, que segue respondendo; depois do `.quit` ele não volta, e a
+/// mensagem diz o que fazer.
+@Test func anUnclosedQuoteDoesNotCostTheProcess() async throws {
+    let (script, _) = try scenario("readers", .pt)
+    let session = try await session(script, .pt)
+    let command = { (sql: String) in await session.run(ProcessStep(who: .sqlite3, sql: sql)).output }
+    for unfinished in ["SELECT 'abc", "SELECT \"abc", "SELECT 1 /* abc"] {
+        #expect(await command(unfinished).error == "O comando não foi enviado: falta fechar uma aspa ou um comentário nele.", "\(unfinished)")
+    }
+    #expect(await command("SELECT 2").lines == ["2"])
+    #expect(await command("SELECT 'a;b'").lines == ["a;b"])
+    #expect(await command("SELECT 3 -- três").lines == ["3"])
+    #expect(session.sqlitePID != nil)
+    for sql in [".quit", "SELECT 4"] {
+        #expect(await command(sql).error == "O sqlite3 saiu. Aperte Recomeçar para abrir outro.")
+    }
+    #expect(session.sqlitePID == nil)
+    await session.close()
+}

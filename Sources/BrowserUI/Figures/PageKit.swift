@@ -195,7 +195,7 @@ struct PageKnob: View {
                 .frame(minWidth: 40 * scale.figureScale, alignment: .leading)
         }
         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-        .controlSize(.small)
+        .figureControls()
     }
 }
 

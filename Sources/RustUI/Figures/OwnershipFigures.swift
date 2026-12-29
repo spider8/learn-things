@@ -120,8 +120,9 @@ private struct OwnershipFigure: View {
     var body: some View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Program", "Programa"), selection: $numbers, options: [(false, lang.t("with a String", "com String")), (true, lang.t("with an i32", "com i32"))])
-            ProgramPlayer(numbers ? OwnershipSteps.numbers(lang) : OwnershipSteps.strings(lang), steps: numbers ? OwnershipSteps.numberSteps(lang) : OwnershipSteps.stringSteps(lang))
-                .id(numbers)
+            SameHeight(numbers, among: [false, true]) { numbers in
+                ProgramPlayer(numbers ? OwnershipSteps.numbers(lang) : OwnershipSteps.strings(lang), steps: numbers ? OwnershipSteps.numberSteps(lang) : OwnershipSteps.stringSteps(lang))
+            }
         }
     }
 }
@@ -198,20 +199,23 @@ private struct DoubleFreeFigure: View {
     @State private var twoOwners = false
 
     var body: some View {
-        let steps = DoubleFreeSteps.steps(twoOwners: twoOwners, lang)
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Rule", "Regra"), selection: $twoOwners, options: [
                 (false, lang.t("with the move", "com o move")), (true, lang.t("if both were owners", "se os dois fossem donos")),
             ])
-            verdict
-            FigureSteps(notes: steps.map(\.note)) { step in
-                CodeStage(DoubleFreeSteps.program(lang), line: steps[step].line, fails: steps[step].wrong) { board(steps[step]) }
+            SameHeight(twoOwners, among: [false, true]) { twoOwners in
+                let steps = DoubleFreeSteps.steps(twoOwners: twoOwners, lang)
+                VStack(spacing: 14) {
+                    verdict(twoOwners)
+                    FigureSteps(notes: steps.map(\.note)) { step in
+                        CodeStage(DoubleFreeSteps.program(lang), line: steps[step].line, fails: steps[step].wrong) { board(steps[step]) }
+                    }
+                }
             }
-            .id(twoOwners)
         }
     }
 
-    private var verdict: some View {
+    private func verdict(_ twoOwners: Bool) -> some View {
         Label(twoOwners ? lang.t("Rust never runs this: using s1 after line 4 does not compile.", "O Rust nunca roda isto: usar s1 depois da linha 4 não compila.")
                   : lang.t("This is what Rust does.", "É o que o Rust faz."),
               systemImage: twoOwners ? "nosign" : "checkmark.circle")

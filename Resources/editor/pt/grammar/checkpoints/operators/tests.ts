@@ -57,6 +57,8 @@ test('Nada para levar', (t, P) => {
   operate(t, P, [''], 'd', lines(0, 0, at(0, 0)), { lines: [''], cursor: at(0, 0), register: null });
   operate(t, P, ['', 'um'], 'd', chars(at(0, 0), at(0, 0)), { lines: ['', 'um'], cursor: at(0, 0), register: null });
   operate(t, P, ['', 'um'], 'y', chars(at(0, 0), at(0, 0)), { lines: ['', 'um'], cursor: at(0, 0), register: { text: '', linewise: false } });
+  operate(t, P, ['', 'um'], 'c', chars(at(0, 0), at(0, 0)), { lines: ['', 'um'], cursor: at(0, 0), register: { text: '', linewise: false } });
+  operate(t, P, [''], 'c', lines(0, 0, at(0, 0)), { lines: [''], cursor: at(0, 0), register: null });
 });
 
 test('p cola caracteres depois do cursor, P antes', (t, P) => {

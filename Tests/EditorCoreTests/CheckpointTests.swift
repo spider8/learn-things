@@ -125,3 +125,19 @@ func wrongAnswerFailsSomeTest(_ wrong: WrongAnswer) async throws {
         #expect(runs.contains { !$0.passed }, "\(wrong.checkpoint) [\(language.rawValue)]: \(wrong.mistake) passou em tudo")
     }
 }
+
+/// O `i"` até a última letra, inclusivo, é o mesmo trecho que até a aspa, exclusivo: as duas respostas passam.
+@Test(arguments: AppLanguage.allCases)
+func theInclusiveQuotesAreRightToo(language: AppLanguage) async throws {
+    let checkpoint = try #require(checkpoint("textobjects", language))
+    let kind = "const kind: Kind = around || count > 1 ? 'inclusive' : 'exclusive';"
+    #expect(checkpoint.solution.contains(kind))
+    let code = checkpoint.solution.replacingOccurrences(of: kind, with: """
+        const inside = !around && count < 2 && end > start;
+          if (inside) end--;
+          const kind: Kind = inside || around || count > 1 ? 'inclusive' : 'exclusive';
+        """)
+    let runs = try #require(await results(checkpoint, code, language: language))
+    #expect(!runs.isEmpty)
+    #expect(runs.filter { !$0.passed }.map(\.name) == [])
+}

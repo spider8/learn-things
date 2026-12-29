@@ -29,6 +29,13 @@ struct ReadyMessagesTests {
         #expect(step.inWords(of: .en).error?.hasPrefix("RangeError: Disk.read(9): the file has 3 pages\n") == true)
     }
 
+    @Test func aRawErrorOfTheEngineReadsInPortuguese() {
+        #expect(EngineErrors.text("RangeError: getVarint: the varint at 0 runs past the end", in: .pt) == "RangeError: getVarint: o varint da posição 0 passa do fim")
+        #expect(EngineErrors.text("RangeError: Out of bounds access", in: .pt) == "RangeError: a posição fica fora dos bytes")
+        #expect(EngineErrors.text("Error: a minha mensagem", in: .pt) == "Error: a minha mensagem")
+        #expect(EngineErrors.text("RangeError: Out of bounds access", in: .en) == "RangeError: Out of bounds access")
+    }
+
     /// `'a ' + x + ' b'` e `` `a ${x} b` `` como saem com um valor no lugar de cada expressão.
     private static func sample(_ expression: String) -> String {
         if expression.hasPrefix("`") {

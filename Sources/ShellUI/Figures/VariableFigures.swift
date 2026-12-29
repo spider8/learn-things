@@ -36,8 +36,11 @@ nonisolated struct QuotingSketch: Sendable {
     }
 
     let ways: [ExpansionSketch]
+    /// Uma `\` que vem de uma variável tem regras próprias, que a figura não desenha.
+    let knows: Bool
 
     init(value: String, _ lang: AppLanguage) {
+        knows = !value.contains("\\")
         ways = Way.allCases.map { ExpansionSketch(Self.line($0, lang), variables: [Self.variable(lang): value], files: Self.files(lang)) }
     }
 
@@ -45,7 +48,7 @@ nonisolated struct QuotingSketch: Sendable {
     static let phases: [ExpansionSketch.Phase] = [.typed, .variables, .splitting, .globs, .quotes, .quotes]
 
     /// Os argumentos do `cat`, sem o nome dele.
-    func words(_ way: Way, _ step: Int) -> [ExpansionSketch.Word] { Array(ways[way.rawValue].phases[Self.phases[step].rawValue].dropFirst()) }
+    func words(_ way: Way, _ step: Int) -> [ExpansionSketch.Word] { Array(ways[way.rawValue].phases[Self.phases[knows ? step : 0].rawValue].dropFirst()) }
     func arguments(_ way: Way) -> [String] { Array(ways[way.rawValue].argv.dropFirst()) }
 }
 
@@ -60,11 +63,10 @@ private struct QuotingFigure: View {
         let value = typed ?? values[choice]
         let sketch = QuotingSketch(value: value, lang)
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Value", "Valor"), selection: Binding { choice } set: { choice = $0; typed = nil },
-                         options: values.enumerated().map { ($0, $1.isEmpty ? lang.t("(empty)", "(vazio)") : $1) })
+            SamplePicker(label: lang.t("Value", "Valor"), titles: values.map { $0.isEmpty ? lang.t("(empty)", "(vazio)") : $0 }, choice: $choice, typed: $typed)
             HStack(spacing: 8) {
                 Mono(QuotingSketch.variable(lang) + "=", color: ShellInk.value, weight: .semibold)
-                SketchField(label: lang.t("Value of the variable", "Valor da variável"), text: Binding { value } set: { typed = $0.filter { $0 != "\\" } }, limit: 22, width: 210)
+                SketchField(label: lang.t("Value of the variable", "Valor da variável"), text: Binding { value } set: { typed = $0 }, limit: 22, width: 210)
             }
             FigureSteps(notes: notes(sketch, value), pace: .milliseconds(2100)) { step in
                 let looks = step == 3 && sketch.words(.bare, 2).contains { $0.text.contains { "*?[".contains($0) } }
@@ -118,6 +120,7 @@ private struct QuotingFigure: View {
 
     private func notes(_ sketch: QuotingSketch, _ value: String) -> [String] {
         let name = QuotingSketch.variable(lang)
+        if !sketch.knows { return Array(repeating: lang.t("This drawing does not know what a `\\` inside the value does. Try the line in the Playground.", "Este desenho não sabe o que uma `\\` dentro do valor faz. Experimente a linha no Rascunho."), count: QuotingSketch.phases.count) }
         let before = sketch.words(.bare, 1), split = sketch.words(.bare, 2), globbed = sketch.words(.bare, 3)
         let counts = QuotingSketch.Way.allCases.map { sketch.arguments($0).count }
         let pattern = split.contains { $0.text.contains(where: { "*?[".contains($0) }) }

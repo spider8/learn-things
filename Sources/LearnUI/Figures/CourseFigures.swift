@@ -10,9 +10,12 @@ package protocol FigureGroup: View, RawRepresentable, CaseIterable, Sendable whe
 package struct CourseFigures: Equatable, Sendable {
     package let course: CourseID
     let groups: [any FigureGroup.Type]
+    let line: Color?
 
-    package init(course: CourseID, groups: [any FigureGroup.Type]) {
+    /// - line: a cor da linha da vez no código. Sem ela, é a do curso.
+    package init(course: CourseID, line: Color? = nil, groups: [any FigureGroup.Type]) {
         self.course = course
+        self.line = line
         self.groups = groups
     }
 
@@ -69,6 +72,7 @@ package struct FigureCard: View {
                 .environment(\.figureAccent, figures?.course.accessibleColor ?? TokenPalette.identifier)
                 .environment(\.textScale, min(scale, ceiling))
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { drawn = $0; fit() }
+                .environment(\.figureLine, figures?.line)
                 .padding(margin)
                 // Um desenho mais estreito que o cartão fica no centro dele. Um mais largo não alarga a página,
                 // que perderia as duas pontas do texto inteiro: a letra dele encolhe até caber.

@@ -188,6 +188,36 @@ private struct AnalysisPanel: View {
                 )
             )
         }
+        if !analysis.endless.isEmpty {
+            finding(
+                ok: false,
+                title: app.t("Never finish: ", "Nunca terminam: ") + names(analysis.endless),
+                detail: app.t(
+                    "Every alternative goes through a rule that never finishes, so no text satisfies them. In <code>a = \"(\" a \")\"</code>, each parenthesis calls for one more. Add an alternative that does not go back to the rule: <code>a = \"(\" a \")\" | \"x\"</code>.",
+                    "Toda alternativa passa por uma regra que não termina, e nenhum texto as satisfaz. Em <code>a = \"(\" a \")\"</code>, cada parêntese pede mais um. Acrescente uma alternativa que não volte à regra: <code>a = \"(\" a \")\" | \"x\"</code>."
+                )
+            )
+        }
+        if !analysis.badRanges.isEmpty {
+            finding(
+                ok: false,
+                title: app.t("Impossible range in ", "Faixa impossível em ") + names(analysis.badRanges),
+                detail: app.t(
+                    "A range goes from one character to another that comes after it, or to the same one: <code>\"0\"..\"9\"</code>. Backwards, as in <code>\"9\"..\"0\"</code>, it matches nothing, and a limit cannot have two characters.",
+                    "A faixa vai de um caractere a outro que vem depois dele, ou ao mesmo: <code>\"0\"..\"9\"</code>. Ao contrário, como em <code>\"9\"..\"0\"</code>, ela não lê nada, e um limite não pode ter dois caracteres."
+                )
+            )
+        }
+        if !analysis.coveredAlternatives.isEmpty {
+            finding(
+                ok: false,
+                title: app.t("Alternative never needed in ", "Alternativa que nunca faz falta em ") + names(analysis.coveredAlternatives),
+                detail: app.t(
+                    "Another alternative of the same choice already matches everything it does, as in <code>\"0\"..\"9\" | \"5\"</code>. Remove it.",
+                    "Outra alternativa da mesma escolha já lê tudo o que ela lê, como em <code>\"0\"..\"9\" | \"5\"</code>. Tire-a."
+                )
+            )
+        }
         finding(
             ok: analysis.undefined.isEmpty,
             title: analysis.undefined.isEmpty
@@ -216,6 +246,13 @@ private struct AnalysisPanel: View {
                 )
             )
         }
+        Text(app.t(
+            "The analysis looks for left recursion, rules that never finish, names without a rule, repeated or unreachable rules, impossible ranges, alternatives covered by others, and repetition of something empty. It finds the most common ambiguity, not every one, and it can't tell whether the grammar describes the language you have in mind.",
+            "A análise procura recursão à esquerda, regras que nunca terminam, nomes sem regra, regras repetidas ou inalcançáveis, faixas impossíveis, alternativas cobertas por outras e repetição de algo vazio. Ela acha a ambiguidade mais comum, não todas, e não sabe se a gramática descreve a linguagem que você tem em mente."
+        ))
+        .font(Theme.scaled(12, scale: scale))
+        .foregroundStyle(Theme.secondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// As regras do aluno já sem a recursão.
@@ -233,6 +270,7 @@ private struct AnalysisPanel: View {
             Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(ok ? Theme.pass : Theme.warn)
                 .font(Theme.scaled(14, scale: scale, maxFactor: 1.4))
+                .accessibilityLabel(ok ? app.t("No problem", "Sem problemas") : app.t("Warning", "Aviso"))
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(Theme.scaled(13, scale: scale, weight: .semibold)).foregroundStyle(Theme.text)
                 GuideText(html: detail, size: 13, color: Theme.secondary, design: .default)

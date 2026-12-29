@@ -58,6 +58,7 @@ test('A count before the dot replaces the old one', (t, P) => {
   keys(t, P, command(2, 'd', 'w'), [], 3, ['3', 'd', 'w']);
   keys(t, P, command(null, 'd', 'w'), [], 12, ['1', '2', 'd', 'w']);
   keys(t, P, command(null, null, null, null, 'p'), [], 2, ['2', 'p']);
+  keys(t, P, command(10, 'd', 'l'), [], null, ['1', '0', 'd', 'l']);
 });
 
 test('1. is a count too', (t, P) => {
@@ -65,6 +66,11 @@ test('1. is a count too', (t, P) => {
   t.do('2dw', () => ed.send('2dw'), () => screenOf(ed));
   t.do('1.', () => ed.send('1.'), () => screenOf(ed));
   t.expect('the text, one word shorter and not two', () => ed.lines(), ['d e f']);
+});
+
+test('d1G is not dG', (t, P) => {
+  keys(t, P, command(1, 'd', 'G'), [], null, ['1', 'd', 'G']);
+  keys(t, P, command(null, 'd', 'G'), [], 1, ['1', 'd', 'G']);
 });
 
 test('dotKeys leaves the change as it was', (t, P) => {

@@ -26,7 +26,8 @@ struct PocketView: View {
             Notices()
             Group {
                 if let page = lab.page {
-                    BrowserWebView(lab: lab, html: page.html, generation: lab.generation)
+                    // Uma vista nova a cada montagem: se a de antes ficou presa numa peça, ela vai embora junto.
+                    BrowserWebView(lab: lab, html: page.html).id(lab.generation)
                 } else if lab.failure == nil {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -134,11 +135,9 @@ private struct Notices: View {
                     "O \(refused.file).ts não carregou, e o navegador está com as peças de referência. \(refused.message)"))
             } else if lab.myPieces {
                 let mine = lab.minePieces.map { lab.course?.checkpoint(id: $0.file.name)?.title ?? $0.file.name }
-                note(symbol: "person.fill.checkmark", color: Theme.pass, text: mine.isEmpty
-                     ? lang.t("None of your pieces passes every test yet: the browser runs on the reference.",
-                              "Nenhuma peça sua passa em todos os testes ainda: o navegador roda na referência.")
-                     : lang.t("Your pieces in use: \(mine.joined(separator: ", ")). The rest is the reference.",
-                              "Suas peças em uso: \(mine.joined(separator: ", ")). O resto é a referência."))
+                let all = lab.course?.allCheckpoints ?? []
+                note(symbol: "person.fill.checkmark", color: Theme.pass,
+                     text: LabPieces.note(mine: mine, of: all.count, elsewhere: lab.course?.ownership(of: all).elsewhere ?? 0, lab: lang.t("the browser", "o navegador"), lang))
             }
             if let crash = lab.state?.crash {
                 note(symbol: "ladybug.fill", color: Theme.fail, text: crash)
@@ -166,7 +165,6 @@ private struct Notices: View {
 private struct BrowserWebView: NSViewRepresentable {
     let lab: PocketLab
     let html: String
-    let generation: Int
 
     func makeCoordinator() -> Coordinator { Coordinator(lab: lab) }
 
@@ -179,43 +177,31 @@ private struct BrowserWebView: NSViewRepresentable {
         view.allowsMagnification = false
         view.setAccessibilityLabel(lab.t("Pocket Browser", "Navegador de bolso"))
         context.coordinator.attach(view)
-        context.coordinator.load(html, generation: generation)
+        view.loadHTMLString(html, baseURL: nil)
         return view
     }
 
     func updateNSView(_ view: WKWebView, context: Context) {
         context.coordinator.lab = lab
-        context.coordinator.load(html, generation: generation)
     }
 
     static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) {
         view.configuration.userContentController.removeScriptMessageHandler(forName: "browser")
-        coordinator.detach()
     }
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate {
         var lab: PocketLab
         private weak var view: WKWebView?
-        private var loaded = -1
 
         init(lab: PocketLab) {
             self.lab = lab
         }
 
+        /// A vista seguinte nasce antes de esta sair e troca o `send`: quem sai não o apaga.
         func attach(_ view: WKWebView) {
             self.view = view
             lab.send = { [weak self] js in self?.view?.evaluateJavaScript(js, completionHandler: nil) }
-        }
-
-        func detach() {
-            lab.send = nil
-        }
-
-        func load(_ html: String, generation: Int) {
-            guard generation != loaded, let view else { return }
-            loaded = generation
-            view.loadHTMLString(html, baseURL: nil)
         }
 
         /// A página não sai de si mesma: os links do site andam pelas peças, dentro dela. O iframe

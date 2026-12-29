@@ -133,7 +133,7 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
               const b = elementsOf(document).findLast(el => el.tag === 'b');
               \(spoil)
               return JSON.stringify({
-                dom: domRows(document), boxes: boxRows(root),
+                dom: domRows(document), boxes: boxRows(root, pathsOf(document)),
                 domRow: b ? domRowOf(document, b) : null, boxRow: b ? boxRowOf(root, b) : null,
               });
             })()
@@ -150,6 +150,9 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     let dom = try #require(trees.domRow), box = try #require(trees.boxRow)
     #expect(trees.dom[dom].text == "b" && trees.dom[dom].attrs.first?.name == "id")
     #expect(trees.boxes[box].label == "b#x")
+    // O clique numa linha escolhe o elemento dela; num texto, o que o contém.
+    #expect(trees.dom[dom].path == "1.0.1" && trees.boxes[box].path == "1.0.1")
+    #expect(trees.dom[0].path == "" && trees.dom[dom + 1].path == "1.0.1" && trees.boxes[box + 1].path == "1.0.1")
     // Um elemento sem caixa aparece só na árvore do DOM.
     let hidden = try await BrowserCoreTests.trees("<p>a<b style=\"display: none\">x</b></p>")
     #expect(hidden.domRow != nil && hidden.boxRow == nil)
@@ -234,6 +237,7 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     #expect(diff("text 2").title(.en) == "text 2")
     #expect(diff("word count").title(.en) == "number of words")
     #expect(diff("x").shown("true", .pt) == "sim")
+    #expect(diff("text \"Um…\"").title(.pt) == "texto \"Um…\"")
     #expect(diff("x").shown("null", .en) == "nothing")
     #expect(diff("x").shown("start", .pt) == "start")
 
@@ -242,6 +246,17 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     for subject in subjects {
         #expect(diff(subject).title(.pt) != subject, "sem tradução: \(subject)")
     }
+}
+
+@Test func theLabSaysWhichPiecesAreInUse() {
+    func note(_ mine: Int, _ elsewhere: Int) -> String {
+        LabPieces.note(mine: (0..<mine).map { "P\($0)" }, of: 12, elsewhere: elsewhere, lab: "o navegador", .pt)
+    }
+    #expect(note(12, 0) == "As 12 peças são suas: o navegador inteiro roda no seu código.")
+    #expect(note(1, 0).hasSuffix("O resto é a referência."))
+    #expect(note(3, 9).contains("Mais 9 estão guardadas em inglês"))
+    #expect(note(0, 12).contains("As 12 peças que você resolveu estão guardadas em inglês"))
+    #expect(!note(0, 0).contains("inglês"))
 }
 
 /// `-test mistake` tira uma linha da solução da cascata. Se a linha mudar, o laboratório abriria

@@ -11,6 +11,8 @@ O clique chegou a um `<a>`, e o `href` dele diz para onde ir. O que está escrit
 | query | `v=2` | parâmetros do pedido |
 | fragmento | `fim` | em que ponto da página parar |
 
+O padrão ainda aceita um usuário e uma senha antes do host, como em `http://ana:segredo@pocket.test/`. Quase nenhum link os usa, e o curso não lê endereços com eles.
+
 Cada esquema tem uma **porta padrão**, 80 no `http` e 443 no `https`, e ela não se escreve. `http://a.test:80/` e `http://a.test/` são o mesmo endereço, e o navegador guarda sempre o segundo. Sem isso, um link já visitado pareceria novo só por causa da porta.
 
 O **fragmento** é a única parte que não sai do computador. O pedido ao servidor leva o caminho e a query, e quem rola a página até o `fim` é o navegador, depois que ela chegou (RFC 9110, seção 7.1). Por isso clicar em `#fim` na página atual não busca nada.

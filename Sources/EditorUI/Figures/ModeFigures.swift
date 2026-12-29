@@ -265,6 +265,7 @@ private struct WantedColumnFigure: View {
     @Environment(\.textScale) private var scale
     @State private var editor = Self.start
     @State private var key = "j"
+    @State private var stuck = false
 
     private static let lines = ["abcdef", "ab", "", "abcdef"]
     private static let start = { var editor = MiniEditor(lines, cursor: TextPos(0, 4), height: 4); editor.press("j"); return editor }()
@@ -275,8 +276,10 @@ private struct WantedColumnFigure: View {
             HStack(spacing: 10) {
                 ForEach(["h", "j", "k", "l", "0", "$"], id: \.self) { name in
                     KeyButton(key: name, tint: FigureInk.motion) {
+                        let before = editor
                         key = name
                         editor.press(name)
+                        stuck = editor == before && "hjkl".contains(name)
                     }
                 }
             }
@@ -336,6 +339,13 @@ private struct WantedColumnFigure: View {
 
     private var note: String {
         let col = editor.cursor.col, row = editor.cursor.row, want = endless ? "∞" : "\(editor.want)"
+        if stuck {
+            return switch key {
+            case "j": lang.t("There is no line below line \(row): nothing changes, and `want` is still \(want).", "Não há linha abaixo da \(row): nada muda, e `want` continua \(want).")
+            case "k": lang.t("There is no line above line \(row): nothing changes, and `want` is still \(want).", "Não há linha acima da \(row): nada muda, e `want` continua \(want).")
+            default: lang.t("`\(key)` has nowhere to go from column \(col): nothing changes, and `want` is still \(want).", "O `\(key)` não tem para onde andar na coluna \(col): nada muda, e `want` continua \(want).")
+            }
+        }
         if key == "$" { return lang.t("`$` asks for the end of every line: `want` becomes ∞.", "O `$` pede o fim de qualquer linha: `want` vira ∞.") }
         guard key == "j" || key == "k" else {
             return lang.t("`\(key)` moves sideways, so the wanted column is the one the cursor is on: `want` = \(want).", "O `\(key)` anda de lado, então a coluna desejada é a do próprio cursor: `want` = \(want).")

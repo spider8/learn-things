@@ -302,7 +302,10 @@ final class PocketLab {
         }
         if let raw = message["state"], JSONSerialization.isValidJSONObject(raw),
            let data = try? JSONSerialization.data(withJSONObject: raw) {
-            state = try? JSONDecoder().decode(PageState.self, from: data)
+            let next = try? JSONDecoder().decode(PageState.self, from: data)
+            // O aviso de gravado vale até a primeira mudança.
+            if state?.modified == false, next?.modified == true { savedNote = nil }
+            state = next
         }
     }
 

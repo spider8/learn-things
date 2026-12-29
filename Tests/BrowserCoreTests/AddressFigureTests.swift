@@ -60,3 +60,8 @@ import Testing
     #expect(webKit.lost(with: .ads) == [.news, .ads] && webKit.lost(with: .bank) == [.bank] && webKit.lost(with: nil).isEmpty)
     #expect(BrowserProcesses.Site.allCases.allSatisfy { chrome.lost(with: $0) == [$0] })
 }
+
+@Test func urlFigureSeesAUserAndPassword() {
+    for text in ["http://user:pw@h.test:81/p", "https://ana@h.test", "//ana:x@h.test/"] { #expect(AddressSketch.hasCredentials(text), "\(text)") }
+    for text in ["http://h.test/@ana", "mailto:ana@h.test", "/a@b", "http://h.test?q=a@b"] { #expect(!AddressSketch.hasCredentials(text), "\(text)") }
+}

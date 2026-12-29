@@ -23,7 +23,7 @@ package struct FigurePlayer: View {
             transport(titled: true)
             transport(titled: false)
         }
-        .controlSize(.small)
+        .figureControls()
         .task(id: playing) {
             guard playing else { return }
             if step >= count - 1 { step = 0 }
@@ -88,6 +88,10 @@ package struct FigurePlayer: View {
 extension EnvironmentValues {
     /// O passo em que as figuras param numa foto de teste; no app é sempre `nil`.
     @Entry package var figureStep: Int?
+    /// A opção em que cada seletor da figura abre, a contar de 0. Só os testes e as fotos usam.
+    @Entry package var figureChoice: Int?
+    /// A figura enche a altura que lhe derem, com a sobra entre o desenho e a nota.
+    @Entry package var figureFills = false
 }
 
 /// Uma figura que conta um processo em passos: o desenho do passo, o que ele mostra e o transporte.
@@ -95,6 +99,7 @@ extension EnvironmentValues {
 package struct FigureSteps<Drawing: View>: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.figureStep) private var photographed
+    @Environment(\.figureFills) private var fills
     @State private var step: Int
     let notes: [String]
     let tallest: [Int]
@@ -119,6 +124,7 @@ package struct FigureSteps<Drawing: View>: View {
                 ForEach(tallest, id: \.self) { drawing($0).hidden().accessibilityHidden(true) }
                 drawing(current)
             }
+            .frame(maxHeight: fills ? .infinity : nil, alignment: .top)
             .animation(still ? nil : .smooth(duration: 0.45), value: step)
             .environment(\.figureNote, notes[current])
             FigureNote(notes[current], reserving: notes, lines: .center)

@@ -99,6 +99,10 @@ test('Atalhos, <Esc> e teclas desconhecidas', (t, P) => {
   reads(t, P, 'dQ', invalid);
 });
 
+test('Depois de um operador, só a tecla dele, um movimento ou um objeto', (t, P) => {
+  for (const keys of ['dc', 'cy', 'yd', 'dp', 'cP', 'yo', 'du', 'd.', 'dx', 'cD', 'yY']) reads(t, P, keys, invalid);
+});
+
 test('O editor lê comandos como o Vim', (t, P) => {
   checkVim(t, P, vimCases(c => c.group === 'mixed' || c.group === 'ops'), words);
 });

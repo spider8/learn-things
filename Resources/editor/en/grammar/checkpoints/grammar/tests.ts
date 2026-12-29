@@ -99,6 +99,10 @@ test('Shortcuts, <Esc> and unknown keys', (t, P) => {
   reads(t, P, 'dQ', invalid);
 });
 
+test('After an operator, only its own key, a motion or an object', (t, P) => {
+  for (const keys of ['dc', 'cy', 'yd', 'dp', 'cP', 'yo', 'du', 'd.', 'dx', 'cD', 'yY']) reads(t, P, keys, invalid);
+});
+
 test('The editor reads commands like Vim', (t, P) => {
   checkVim(t, P, vimCases(c => c.group === 'mixed' || c.group === 'ops'), words);
 });

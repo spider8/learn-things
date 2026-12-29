@@ -20,13 +20,13 @@ O custo que mais pesou na prática foi a memória. O VS Code usava um array de l
 
 ## Um gap buffer
 
-Guarde o texto inteiro num array só, com um trecho vazio, o **buraco**, onde a última edição aconteceu. O texto é o que vem antes do buraco e o que vem depois dele, e dois números dizem onde ele está: `gapStart`, a primeira casa vazia, e `gapEnd`, a primeira casa cheia que vem depois.
+Guarde o texto inteiro num array só, com um trecho vazio, o **buraco**, onde a última edição aconteceu. O texto é o que vem antes do buraco e o que vem depois dele, e dois números dizem onde ele está: `gapStart`, a primeira célula vazia, e `gapEnd`, a primeira célula cheia que vem depois.
 
 ```figure gap-buffer
 Clique no texto para levar o buraco até lá, e veja quantos caracteres a viagem copia.
 ```
 
-Digitar escreve no buraco e anda o `gapStart` uma casa. Apagar volta o `gapStart` uma casa: a da letra passa a fazer parte do buraco. Nos dois casos, nenhum outro caractere se move, por maior que seja o arquivo.
+Digitar escreve no buraco e anda o `gapStart` uma célula. Apagar volta o `gapStart` uma célula: a da letra passa a fazer parte do buraco. Nos dois casos, nenhum outro caractere se move, por maior que seja o arquivo.
 
 O preço está na viagem. Para editar noutro lugar o buraco precisa ir até lá, e cada letra do caminho é copiada para o outro lado dele: da posição 3 à 12, nove cópias; do começo ao fim de um arquivo de 1 MB, um milhão. A aposta é que as pessoas editam onde editaram por último, e para quem está digitando ela quase sempre compensa.
 
@@ -34,7 +34,7 @@ O preço está na viagem. Para editar noutro lugar o buraco precisa ir até lá,
 
 O buraco enche. Quando isso acontece é preciso um array maior, e o texto inteiro muda para ele: uma tecla que custa o tamanho do texto. De quanto o array cresce decide se essa tecla é rara ou frequente.
 
-Faça a conta para 1.000 letras digitadas num array que começa com 16 casas. Se ele **dobra** a cada vez que enche, cresce 6 vezes e copia 16 + 32 + 64 + 128 + 256 + 512 = 1.008 caracteres, cerca de um por letra digitada. Se ganha **mais 16 casas** a cada vez, cresce 62 vezes e copia 16 + 32 + 48 + … + 992 = 31.248. Com um milhão de letras, são 1.048.560 contra 31.249.500.000.
+Faça a conta para 1.000 letras digitadas num array que começa com 16 células. Se ele **dobra** a cada vez que enche, cresce 6 vezes e copia 16 + 32 + 64 + 128 + 256 + 512 = 1.008 caracteres, cerca de um por letra digitada. Se ganha **mais 16 células** a cada vez, cresce 62 vezes e copia 16 + 32 + 48 + … + 992 = 31.248. Com um milhão de letras, são 1.048.560 contra 31.249.500.000.
 
 ```figure growth-cost
 O mesmo texto digitado em dois arrays que crescem de jeitos diferentes, e o total de caracteres copiados em cada um.
@@ -82,10 +82,10 @@ Essa soma é o ponto fraco. Uma letra na primeira linha de um arquivo de 100.000
 
 ## Quanto cada um custa
 
-Conte as casas da memória que cada estrutura lê para achar o lugar e as que escreve para mudar o texto. No exemplo as linhas têm 40 caracteres e a piece table já tem 1.000 pedaços, o que sobra de umas 500 edições em lugares diferentes:
+Conte as células da memória que cada estrutura lê para achar o lugar e as que escreve para mudar o texto. No exemplo as linhas têm 40 caracteres e a piece table já tem 1.000 pedaços, o que sobra de umas 500 edições em lugares diferentes:
 
 ```figure costs
-Quantas casas cada estrutura lê e escreve, em escala logarítmica. Troque a ação e o tamanho do arquivo.
+Quantas células cada estrutura lê e escreve, em escala logarítmica. Troque a ação e o tamanho do arquivo.
 ```
 
 Nenhuma ganha sempre. O array de linhas escreve pouco, mas anda por metade das linhas para achar a posição, e um Enter empurra a outra metade. O gap buffer é imbatível onde está e paga a viagem quando sai. A piece table anda pela lista de pedaços, e a lista cresce em um ou dois a cada edição num lugar novo: em 10.000 edições espalhadas ela lê 100 milhões de pedaços, contra 1 milhão de caracteres copiados pelo gap buffer. E o índice acha depressa, mas soma um número por linha de baixo a cada tecla.

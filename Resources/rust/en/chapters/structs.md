@@ -150,7 +150,7 @@ fn main() {
 }
 ```
 
-`derive` works for other capabilities too. The ones you will see most: `Clone` (allows `.clone()`), `PartialEq` (allows comparing with `==`, and therefore `assert_eq!`) and `Copy` (requires all fields to be `Copy`). The traits chapter explains what is behind them.
+`derive` works for other capabilities too. The ones you will see most: `Clone` (allows `.clone()`), `PartialEq` (allows comparing with `==`, and therefore `assert_eq!`) and `Copy` (requires all fields to be `Copy`). The chapter *Generics and traits* explains what is behind them.
 
 ## Moving or copying a struct
 

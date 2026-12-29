@@ -170,9 +170,15 @@ nonisolated struct PatternReading: Sendable {
     let pattern: String
     let regex: RegexSketch
     let translation: String
+    /// O que o `echo` recebe do padrão sem aspas, com `.` e `..` se for o caso.
+    let glob: [String]
+    /// Um caractere que não é nem de glob nem de expressão regular neste desenho.
+    let unknown: Character?
 
     init(_ pattern: String) {
         self.pattern = pattern
+        unknown = pattern.first == "-" ? "-" : pattern.first { !($0.isLetter || $0.isNumber || ".*?[]!^+-_".contains($0)) }
+        glob = unknown == nil ? Array(ExpansionSketch("echo " + pattern, variables: [:], files: Self.names).argv.dropFirst()) : []
         regex = RegexSketch(pattern)
         translation = GlobTranslation(pattern).regex
     }
@@ -181,7 +187,7 @@ nonisolated struct PatternReading: Sendable {
     func hit(_ way: Way, _ name: String) -> Range<Int>? {
         let whole = 0..<name.count
         switch way {
-        case .glob: return GlobTranslation(pattern).matches(name) ? whole : nil
+        case .glob: return glob.contains(name) ? whole : nil
         case .anywhere: return regex.matches(name).max { ($0.count, -$0.lowerBound) < ($1.count, -$1.lowerBound) }
         case .wholeLine: return RegexSketch("^" + pattern + "$").matches(name).contains(whole) ? whole : nil
         }
@@ -200,7 +206,7 @@ private struct GlobOrRegexFigure: View {
             FlowLayout(spacing: 10) {
                 FigurePicker(label: lang.t("Pattern", "Padrão"), selection: Binding { typed.isEmpty ? pattern : "" } set: { pattern = $0; typed = "" },
                              options: PatternReading.patterns.map { ($0, $0) } + (typed.isEmpty ? [] : [("", lang.t("yours", "o seu"))]))
-                TextField(lang.t("or type one", "ou digite um"), text: Binding { typed } set: { typed = String($0.filter { $0.isLetter || $0.isNumber || ".*?[]!^+-".contains($0) }.prefix(10)) })
+                TextField(lang.t("or type one", "ou digite um"), text: Binding { typed } set: { typed = String($0.filter { !$0.isNewline }.prefix(10)) })
                     .accessibilityLabel(lang.t("or type one", "ou digite um"))
                     .textFieldStyle(.roundedBorder)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
@@ -211,12 +217,14 @@ private struct GlobOrRegexFigure: View {
                 ForEach(PatternReading.Way.allCases, id: \.self) { column($0, reading) }
             }
             .frame(maxWidth: 620 * scale.figureScale)
+            .opacity(reading.unknown == nil ? 1 : 0.4)
             HStack(spacing: 8) {
                 ToolLabel(lang.t("the glob as a regex", "o glob como regex")).fixedSize()
                 ToolText(reading.pattern, ToolInk.hit, size: 13, weight: .semibold)
                 FigureArrow()
                 ToolText(reading.translation, ToolInk.hit, size: 13, weight: .semibold)
             }
+            .opacity(reading.unknown == nil ? 1 : 0.4)
             .accessibilityElement(children: .combine)
             FigureNote(note(reading), reserving: [String(repeating: "a", count: 170)], lines: .center)
                 .frame(maxWidth: 560)
@@ -235,18 +243,19 @@ private struct GlobOrRegexFigure: View {
         case .anywhere: lang.t("anywhere in the name", "em qualquer lugar do nome")
         case .wholeLine: lang.t("the name from end to end", "o nome de ponta a ponta")
         }
-        let broken = way != .glob && reading.regex.problem != nil
+        let broken = reading.unknown == nil && way != .glob && reading.regex.problem != nil
         let count = broken ? 0 : PatternReading.names.filter { reading.hit(way, $0) != nil }.count
         return VStack(spacing: 6) {
             ToolText(title, ToolInk.program, size: 12.5, weight: .semibold).minimumScaleFactor(0.7).lineLimit(1)
             ToolLabel(role).multilineTextAlignment(.center).frame(minHeight: 30 * scale.figureScale, alignment: .top)
             ForEach(PatternReading.names, id: \.self) { name in
-                let hit = broken ? nil : reading.hit(way, name)
+                let hit = broken || reading.unknown != nil ? nil : reading.hit(way, name)
                 TextRail(name, marks: hit.map { [.init(id: 0, range: $0, tint: ToolInk.hit)] } ?? [], width: 90 * scale.figureScale, size: 13)
                     .opacity(hit == nil ? 0.35 : 1)
                     .accessibilityValue(hit == nil ? lang.t("stays out", "fica de fora") : lang.t("matches", "casa"))
             }
-            ToolLabel(broken ? lang.t("error, status 2", "erro, código 2") : count == 0 && way == .glob ? lang.t("none: stays `\(reading.pattern)`", "nenhum: fica `\(reading.pattern)`") : lang.t("\(count) of \(PatternReading.names.count)", "\(count) de \(PatternReading.names.count)"),
+            ToolLabel(reading.unknown != nil ? "–" : broken ? lang.t("error, status 2", "erro, código 2") : way == .glob && reading.glob == [".", ".."] ? lang.t("only `.` and `..`", "só `.` e `..`")
+                      : count == 0 && way == .glob ? lang.t("none: stays `\(reading.pattern)`", "nenhum: fica `\(reading.pattern)`") : lang.t("\(count) of \(PatternReading.names.count)", "\(count) de \(PatternReading.names.count)"),
                       broken ? ToolInk.lost : Theme.text, strong: true)
                 .multilineTextAlignment(.center)
         }
@@ -257,6 +266,9 @@ private struct GlobOrRegexFigure: View {
     }
 
     private func note(_ reading: PatternReading) -> String {
+        if reading.unknown == "-" { return lang.t("A pattern that starts with `-` is read as options, by `echo` and by `grep`. This drawing does not test it.", "Um padrão que começa com `-` é lido como opções, pelo `echo` e pelo `grep`. Este desenho não o testa.") }
+        if let unknown = reading.unknown { return lang.t("This drawing does not know what \(charCode(unknown)) does here. It knows letters, digits, `.`, `*`, `?`, `+`, `^` and `[ ]`.", "Este desenho não sabe o que o \(charCode(unknown)) faz aqui. Ele conhece letras, dígitos, `.`, `*`, `?`, `+`, `^` e `[ ]`.") }
+        if reading.glob == [".", ".."] { return lang.t("In the regular expression, `.*` is any text. In the glob, the dot is just a dot: in bash 3.2 only `.` and `..` start with one here, the current folder and the one above. `zsh` leaves those two out.", "Na expressão regular, `.*` é um texto qualquer. No glob, o ponto é só um ponto: no bash 3.2, aqui só `.` e `..` começam com um, a pasta atual e a de cima. O `zsh` deixa os dois de fora.") }
         if reading.regex.problem == .nothingToRepeat { return lang.t("As a glob, the `*` is any text on its own. As a regular expression it repeats what comes before it, and here nothing does: `repetition-operator operand invalid`.", "Como glob, o `*` sozinho é um texto qualquer. Como expressão regular, ele repete o que vem antes, e aqui não vem nada: `repetition-operator operand invalid`.") }
         if let problem = reading.regex.problem { return problem.words(lang) }
         switch reading.pattern {

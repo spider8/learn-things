@@ -250,6 +250,10 @@ extension CourseModel: PieceCourse {
         // Dentro de uma parte, cada leitura fala de um laboratório: o painel mostra o da leitura aberta.
         let readingLabs = ["leitores": lab, "tipos": lab, "alter-esquema": lab]
         let openReadingLab = currentReading.flatMap { readingLabs[$0.id] }
+        // As partes não têm ordem obrigatória: a que fecha o curso pode ser qualquer uma. `allCheckpoints`
+        // vem desta lista, então a conta sai de `contents`.
+        let pieces = contents.flatMap(\.book.checkpoints)
+        let whole = pieces.allSatisfy { progress.progress($0.id).solved }
         return contents.map { content in
             let (end, start, finished): (String, String, String) = switch content.part {
             case .file: (
@@ -270,8 +274,8 @@ extension CourseModel: PieceCourse {
             case .crash: (
                 t("End of the chapters on the crash. Now write the log.", "Fim dos capítulos da queda. Agora é escrever o log."),
                 t("Start the log", "Começar o log"),
-                t("Your database is complete. Cut the power in Power Failure and watch it survive.",
-                  "O banco está completo. Corte a energia na Queda de energia e veja ele sobreviver."))
+                t("Part 4 is complete: with your log, the database survives a power cut. Try it in Power Failure.",
+                  "A parte 4 está completa: com o seu log, o banco sobrevive a uma queda. Experimente na Queda de energia."))
             case .closer: (
                 t("End of the chapters closer to SQLite. Now write the affinity, the ALTER TABLE and the -shm.",
                   "Fim dos capítulos mais perto do SQLite. Agora é escrever a afinidade, o ALTER TABLE e o -shm."),
@@ -279,8 +283,9 @@ extension CourseModel: PieceCourse {
                 t("Your database converts values the way SQLite does, your ALTER TABLE runs in the Pocket Database, and your -shm in Two Processes, beside sqlite3.",
                   "O seu banco converte valores como o SQLite, o seu ALTER TABLE roda no Banco de bolso, e o seu -shm em Dois processos, ao lado do sqlite3."))
             }
+            let ending = whole ? t("The database is complete: all \(pieces.count) pieces are done. ", "O banco está completo: as \(pieces.count) peças estão prontas. ") + finished : finished
             return PiecePart(book: content.book, readings: content.readings, readingsTitle: content.part.title(language),
-                             readingsEnd: end, startLabel: start, finished: finished, lab: openReadingLab ?? (content.part == .crash ? powerFailure : content.part == .closer ? twoProcesses : lab))
+                             readingsEnd: end, startLabel: start, finished: ending, lab: openReadingLab ?? (content.part == .crash ? powerFailure : content.part == .closer ? twoProcesses : lab))
         }
     }
 

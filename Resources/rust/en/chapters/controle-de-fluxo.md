@@ -110,7 +110,7 @@ println!("{months} months");
 
 Watch the type: if `balance` were a `u32`, the fourth subtraction would try to reach −20, and a `u32` has no negative values. In debug mode that is a `panic!`, as in the previous chapter. With `i32`, the arithmetic goes through −20 without trouble and the loop ends.
 
-The condition can also be "as long as there is an item to take from the list". That is written `while let`, and it is left for the enums chapter, together with `if let`.
+The condition can also be "as long as there is an item to take from the list". That is written `while let`, and it is left for the chapter *Enums and match*, together with `if let`.
 
 ## for
 
@@ -154,7 +154,7 @@ while i <= grades.len() {     // <= instead of <
 }
 ```
 
-When you need the index as well, ask for both: `for (i, grade) in grades.iter().enumerate()`. That `.iter()`, and everything else you can do with it, is the subject of the iterators chapter.
+When you need the index as well, ask for both: `for (i, grade) in grades.iter().enumerate()`. That `.iter()`, and everything else you can do with it, is the subject of the chapter *Closures and iterators*.
 
 ## Which loop to use
 

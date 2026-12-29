@@ -10,6 +10,7 @@ fn caso_1() {
 #[test]
 #[should_panic]
 fn caso_2() {
+    // Versão errada: devolve o último item e o deixa no vetor.
     verificar_retirada(|v| v.last().copied());
 }
 
@@ -17,6 +18,7 @@ fn caso_2() {
 #[test]
 #[should_panic]
 fn caso_3() {
+    // Versão errada: devolve o último item e esvazia o vetor inteiro.
     verificar_retirada(|v| { let x = v.pop(); v.clear(); x });
 }
 
@@ -24,6 +26,7 @@ fn caso_3() {
 #[test]
 #[should_panic]
 fn caso_4() {
+    // Versão errada: remove e devolve o primeiro item, e não o último.
     verificar_retirada(|v| if v.is_empty() { None } else { Some(v.remove(0)) });
 }
 
@@ -31,6 +34,7 @@ fn caso_4() {
 #[test]
 #[should_panic]
 fn caso_5() {
+    // Versão errada: devolve Some(0) quando o vetor está vazio, e não None.
     verificar_retirada(|v| v.pop().or(Some(0)));
 }
 
@@ -38,5 +42,6 @@ fn caso_5() {
 #[test]
 #[should_panic]
 fn caso_6() {
+    // Versão errada: remove o último item e devolve o primeiro.
     verificar_retirada(|v| { let x = v.first().copied(); v.pop(); x });
 }

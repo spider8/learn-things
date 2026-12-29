@@ -37,7 +37,7 @@ echo "ls failed, and the script goes on"
 ```
 
 ```figure errexit-or-not
-With set -e, does this line bring the script down? Bet before you look. What the ones that get through share: something already looked at the status.
+With set -e, does this line bring the script down? Bet before you look. In the ones that get through, either something already looked at the status, or it got lost on the way.
 ```
 
 Treat `set -e` as a safety net, not as the way you handle errors. Whatever can fail in an expected way still deserves its own `if` or `|| die "..."`.
@@ -139,7 +139,7 @@ Running EXIT when an INT, a TERM or a HUP arrives is something bash does. `zsh` 
 target=server.conf
 tmp=$(mktemp "$target.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
-sed 's/port=8080/port=9090/' "$target" > "$tmp"
+sed 's/^port = .*/port = 9090/' "$target" > "$tmp"
 mv "$tmp" "$target"
 grep port "$target"
 ```

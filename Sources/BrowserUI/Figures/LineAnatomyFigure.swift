@@ -72,6 +72,11 @@ struct LineAnatomy {
     var above: Double { all.map(\.above).max()! }
     var below: Double { all.map(\.below).max()! }
     var total: Double { above + below }
+    /// O alcance de baixo como a conta o mostra: com duas casas, as duas parcelas arredondadas passariam do total.
+    var shownBelow: Double {
+        func cents(_ value: Double) -> Double { (value * 100).rounded() }
+        return (cents(total) - cents(above)) / 100
+    }
     /// Quem deu cada alcance: 0 é o strut.
     var topmost: Int { all.firstIndex { $0.above == above }! }
     var lowest: Int { all.firstIndex { $0.below == below }! }
@@ -91,7 +96,7 @@ struct LineAnatomyFigure: View {
             PageKnob(label: line.texts[1], value: $middle, range: 8...40, text: "\(Int(middle))px")
             FigureWidth { width in drawing(line, width: width) }
                 .animation(still ? nil : .smooth(duration: 0.35), value: height)
-            PageSum(terms: [(lang.pixels(line.above), Theme.text), (lang.t(" above + ", " acima + "), nil), (lang.pixels(line.below), Theme.text),
+            PageSum(terms: [(lang.pixels(line.above), Theme.text), (lang.t(" above + ", " acima + "), nil), (lang.pixels(line.shownBelow), Theme.text),
                             (lang.t(" below = ", " abaixo = "), nil), (lang.pixels(line.total), Theme.text)])
             FigureNote(note(line), reserving: LineAnatomy.Height.allCases.flatMap { h in [8, 32].map { note(LineAnatomy(lang, height: h, middle: $0)) } }, lines: .center)
                 .frame(maxWidth: 560)

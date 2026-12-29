@@ -93,7 +93,7 @@ let saudacao = format!("Olá, {nome}!");
 println!("{saudacao} ({} bytes)", saudacao.len());
 ```
 
-O `len` conta os **bytes** do texto, não as letras: o `á` de `Olá` ocupa dois. O capítulo de slices volta a esse assunto.
+O `len` conta os **bytes** do texto, não as letras: o `á` de `Olá` ocupa dois. O capítulo *Slices* volta a esse assunto.
 
 Existem também `print!`, que não pula linha no fim, e `eprintln!`, que escreve na saída de erro.
 

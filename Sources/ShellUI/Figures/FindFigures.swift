@@ -110,7 +110,7 @@ private struct FindSteps: View {
 
     var body: some View {
         let stops = stops
-        FigureSteps(notes: stops.map(note) + [summary], start: stops.count, pace: .milliseconds(900)) { step in
+        FigureSteps(notes: stops.map(note) + [summary], pace: .milliseconds(900)) { step in
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(sketch.entries.indices, id: \.self) { index in
                     let place = stops.firstIndex(of: index), done = step == stops.count
@@ -220,7 +220,7 @@ private struct ExecFigure: View {
                 way(.all, "-exec true {} +", files)
             }
             .frame(maxWidth: 600 * scale.figureScale)
-            FigureNote(lang.t("Each dot is a process started. Starting one took about 1.5 ms on this Mac, and `true` itself does nothing: with `\\;`, the whole wait is the starting.", "Cada ponto é um processo criado. Criar um levou cerca de 1,5 ms neste Mac, e o `true` em si não faz nada: com `\\;`, a espera toda é a criação."), lines: .center)
+            FigureNote(lang.t("Each dot is a process started. Starting one took about 1.5 ms on the Mac this course was written on, and `true` itself does nothing: with `\\;`, the whole wait is the starting.", "Cada ponto é um processo criado. Criar um levou cerca de 1,5 ms no Mac em que este curso foi escrito, e o `true` em si não faz nada: com `\\;`, a espera toda é a criação."), lines: .center)
                 .frame(maxWidth: 540)
         }
     }
@@ -358,7 +358,7 @@ private struct XargsFigure: View {
         let sketch = XargsSketch(names, mode: mode)
         VStack(spacing: 14) {
             FigurePicker(label: "xargs", selection: $mode, options: [(.plain, "xargs"), (.null, "-print0 | xargs -0"), (.pairs, "xargs -n 2"), (.each, "xargs -I {}")])
-            ToolSample(lang.t("Second name", "Segundo nome"), samples, Binding { second } set: { typed = $0.filter { $0 != "/" } }, limit: 22)
+            ToolSample(lang.t("Second name", "Segundo nome"), samples, Binding { second } set: { typed = $0 }, limit: 22)
             ToolCommand(sketch.command)
             VStack(spacing: 5) {
                 ToolLabel(mode == .null ? lang.t("what comes in, with a null byte after each name", "o que entra, com um byte nulo depois de cada nome") : lang.t("what comes in, with a line break after each name", "o que entra, com uma quebra de linha depois de cada nome"))

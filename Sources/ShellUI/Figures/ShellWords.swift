@@ -148,6 +148,8 @@ nonisolated struct ExpansionSketch: Sendable {
     private(set) var problem: LineSketch.Problem?
 
     var argv: [String] { phases.last?.map(\.text) ?? [] }
+    /// Os padrões que o shell procurou na pasta, um por palavra que tem `*`, `?` ou `[` fora das aspas.
+    var patterns: [GlobPattern] { phases[Phase.splitting.rawValue].compactMap { Self.pattern($0.marks).map(GlobPattern.init) } }
 
     init(_ line: String, variables: [String: String], files: [String], folders: [String] = []) {
         let cut = LineSketch(line, expanding: true)
@@ -419,6 +421,9 @@ nonisolated struct TrimSketch: Sendable {
         var fromStart: Bool { self == .shortStart || self == .longStart }
         var longest: Bool { self == .longStart || self == .longEnd }
     }
+
+    /// O que muda de papel dentro de `${ }`, e que a figura não desenha.
+    static let unknown: Set<Character> = ["\\", "}", "'", "\"", "$", "`"]
 
     let value: String
     /// Os tamanhos de corte que casam com o padrão, do menor para o maior.

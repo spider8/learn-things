@@ -26,7 +26,7 @@ Next          vai para a próxima entrada e volta ao IdxGT
 
 Alguns operadores não conseguem responder antes de ver tudo. Um `Sort` precisa ler a entrada inteira antes de entregar a primeira linha, porque a última que entra pode ser a primeira que sai. Um `GroupBy` faz o mesmo, já que um grupo só está completo quando a entrada acaba. Esses são os operadores **bloqueantes**, e um plano com um deles lê a entrada inteira, diga o `LIMIT` o que disser. O que um `LIMIT 10` em cima de um `Sort` consegue poupar é memória, porque basta guardar as dez melhores linhas vistas até ali.
 
-Um índice que já está na ordem do `ORDER BY` tira o `Sort` do plano, e cobra por isso uma busca na tabela por linha. Com um `LIMIT`, ou quando o índice cobre a consulta, a troca é ótima. Para a tabela inteira ela costuma sair cara. Numa tabela de um milhão de linhas, `SELECT t FROM s ORDER BY g` lê 958.055 páginas pelo índice em `g` e 24.445 varrendo e ordenando; com `LIMIT 10`, o índice lê 17. A regra 4 do planner deste curso fica com o índice nos dois casos, e o `sqlite3` também ficou.
+Um índice que já está na ordem do `ORDER BY` tira o `Sort` do plano, e cobra por isso uma busca na tabela por linha. Com um `LIMIT`, ou quando o índice cobre a consulta, a troca é ótima. Para a tabela inteira ela costuma sair cara. Numa tabela de um milhão de linhas, `SELECT t FROM s ORDER BY g` lê 958.055 páginas pelo índice em `g` e 24.445 varrendo e ordenando; com `LIMIT 10`, o índice lê 17. O planner deste curso, quando nenhum índice serve ao `WHERE`, usa o que já está na ordem do `ORDER BY`, e fica com ele nos dois casos, e o `sqlite3` também ficou.
 
 ## NULL é desconhecido
 

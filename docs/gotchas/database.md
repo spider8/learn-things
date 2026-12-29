@@ -258,3 +258,13 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   de apelido. As palavras do SQL que o banco não tem ficam em `UNSUPPORTED` e `NOT_ALIAS`, no `sql.ts`.
 - **O desenho da página lê os bytes do aluno.** Com lixo no cabeçalho as áreas passam da página: `PageLayout` corta em
   4.096 bytes e avisa.
+- **A marca de leitura do `-shm` não limita o que o leitor lê.** Ele lê até o `mxFrame` do cabeçalho, mesmo com
+  uma marca menor; a marca só diz ao checkpoint onde parar. O texto do curso dizia o contrário, e o motor não.
+- **Num `Slider`, o `accessibilityValue` é só a descrição.** O valor que o leitor de tela recebe é o do binding:
+  com um expoente nele, 50% vira 1,7. Use o `LogSlider`. Num grupo, o valor não chega: ponha o texto no nome.
+- **Uma exceção que vai para a tela passa pelo `errorText` (TypeScript) ou pelo `EngineErrors.text` (Swift).** O
+  JavaScriptCore e as funções prontas falam inglês, e `\(e)` punha isso no meio de uma frase em português.
+- **O prazo do Banco de bolso cresce com o trabalho.** Um `.fill` grande num Mac lento passava dos 20 segundos sem
+  laço nenhum. O `extraTime` conta as linhas pedidas e as páginas do arquivo.
+- **Uma aspa sem fechar engole a marca do `SQLiteShell`.** O comando passa antes pelo `sqlite3_complete`; o que
+  não fecha é recusado sem chegar ao processo.

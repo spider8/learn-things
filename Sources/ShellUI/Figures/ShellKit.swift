@@ -233,6 +233,24 @@ struct SketchField: View {
     }
 }
 
+/// Os exemplos prontos de uma figura que também tem um campo. Com um texto do aluno no campo, nenhum exemplo fica
+/// marcado; escolher um apaga o que ele digitou.
+struct SamplePicker: View {
+    @Environment(\.appLanguage) private var lang
+    let label: String
+    let titles: [String]
+    @Binding var choice: Int
+    @Binding var typed: String?
+
+    var body: some View {
+        FigurePicker(label: label, selection: Binding { typed == nil ? choice : -1 } set: { if $0 >= 0 { choice = $0; typed = nil } },
+                     options: titles.enumerated().map { ($0, $1) } + (typed == nil ? [] : [(-1, lang.t("yours", "o seu"))]))
+    }
+}
+
+/// Um caractere no meio de uma nota, como código. A crase pede duas em volta.
+func charCode(_ char: Character) -> String { char == "`" ? "`` ` ``" : "`\(char)`" }
+
 // MARK: Lugar e movimento
 
 /// Desenha com a largura que a figura tem.
@@ -343,17 +361,33 @@ struct SteppedFigure<Drawing: View>: View {
     @Binding var step: Int
     let notes: [String]
     var pace: Duration = .milliseconds(1800)
+    /// Os botões e a explicação em cima, para um desenho alto não os empurrar para fora da tela.
+    var controlsFirst = false
     @ViewBuilder let drawing: (Int) -> Drawing
 
     var body: some View {
         let current = min(photographed ?? step, notes.count - 1)
         VStack(spacing: 14) {
+            if controlsFirst {
+                player(current)
+                note(current)
+            }
             drawing(current)
                 .animation(still ? nil : .smooth(duration: 0.45), value: step)
-            FigureNote(notes[current], reserving: notes, lines: .center)
-                .frame(maxWidth: 560)
-                .accessibilityAddTraits(.updatesFrequently)
-            FigurePlayer(step: Binding(get: { current }, set: { step = $0 }), count: notes.count, pace: pace)
+            if !controlsFirst {
+                note(current)
+                player(current)
+            }
         }
+    }
+
+    private func note(_ current: Int) -> some View {
+        FigureNote(notes[current], reserving: notes, lines: .center)
+            .frame(maxWidth: 560)
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    private func player(_ current: Int) -> some View {
+        FigurePlayer(step: Binding(get: { current }, set: { step = $0 }), count: notes.count, pace: pace)
     }
 }

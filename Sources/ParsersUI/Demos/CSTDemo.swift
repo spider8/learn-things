@@ -13,7 +13,7 @@ struct CSTDemo: View {
     /// O nó da AST sob o ponteiro.
     @State private var pointed: Int?
 
-    private static let presets = ["(1 + 2) * 3", "1 + 2 * 3", "((7))"]
+    private static let presets = ["(1 + 2) * 3", "1 + 2 * 3", "1 + 2 + 3", "((7))"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {

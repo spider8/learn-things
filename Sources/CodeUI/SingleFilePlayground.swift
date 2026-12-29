@@ -57,6 +57,12 @@ package final class SingleFilePlayground: CoursePlayground {
     var input: String {
         didSet { if input != oldValue { progress.playgroundInput = input } }
     }
+    /// O que o programa recebe. A última linha ganha a quebra que falta: no Terminal ela viria do Enter, e sem ela o
+    /// `while read` do bash perderia a linha calado.
+    var stdin: String? {
+        guard spec.takesInput, !input.isEmpty else { return nil }
+        return input.hasSuffix("\n") ? input : input + "\n"
+    }
     /// Os argumentos, numa linha, como no terminal: `"um arquivo.txt" -n 3`.
     var arguments: String {
         didSet { if arguments != oldValue { progress.playgroundArguments = arguments } }
@@ -112,7 +118,7 @@ package final class SingleFilePlayground: CoursePlayground {
         running = true
         runs += 1
         let id = runs
-        let program = Program(code: code, fileName: fileName, stdin: spec.takesInput && !input.isEmpty ? input : nil,
+        let program = Program(code: code, fileName: fileName, stdin: stdin,
                               arguments: spec.takesInput ? ShellWords.split(arguments) : [],
                               files: spec.includesData ? app.course.dataFiles : [:], lint: spec.lint)
         ranCode = code
@@ -277,10 +283,11 @@ private struct PlaygroundView: View {
                 .accessibilityLabel(app.t("Standard input", "Entrada padrão"))
             Text(playground.input.isEmpty
                  ? app.t("Empty: reading stdin gets end of file right away.", "Vazia: quem lê o stdin recebe o fim na hora.")
-                 : app.t("Reaches the \(app.spec.program(.en)) through stdin.", "Chega ao \(app.spec.program(.pt)) pela entrada padrão."))
+                 : app.t("Reaches the \(app.spec.program(.en)) through stdin. The last line gets a line break even without Enter.",
+                         "Chega ao \(app.spec.program(.pt)) pela entrada padrão. A última linha ganha a quebra mesmo sem Enter."))
                 .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.secondary)
-                .lineLimit(2)
+                .lineLimit(3)
         }
         .padding(14)
     }

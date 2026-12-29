@@ -48,7 +48,7 @@ public struct CheckpointProgress: Codable, Equatable, Sendable {
 extension Checkpoint {
     /// A peça do aluno que entra no laboratório no lugar da de referência, se houver uma que passou.
     public func minePiece(_ saved: CheckpointProgress) -> MinePiece? {
-        saved.passingCode.map { MinePiece(file: SourceFile(name: id, code: $0), names: pieces) }
+        saved.passingCode.map { MinePiece(file: SourceFile(name: id, code: $0), names: pieces, title: title) }
     }
 }
 

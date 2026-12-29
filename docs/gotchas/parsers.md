@@ -37,6 +37,9 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **`frame(minWidth:)` na janela menor que a soma das colunas não encolhe nada.** Com 1100
   declarado e 260 + 560 + 340 de colunas, no mínimo a janela inteira saía centralizada e
   cortada dos dois lados. Declare só a altura; a largura mínima sai das colunas (1160).
+- **Um campo de figura não corta o texto no `set` do `Binding`.** Se o valor guardado não muda, o SwiftUI pode não redesenhar o
+  campo, e o que sobrou continua à vista. Use `DemoInput(keep:)`, que corta num `onChange`.
+- **`accessibilityLabel` numa `GridRow` é aplicado a cada filha**, e o VoiceOver repete a linha. Ponha-o na primeira célula.
 - **Um diagrama com painéis lado a lado empilha antes de rolar.** `DemoFit` põe a largura do cartão
   em `\.demoRoom`, já descontada a escala do texto, e cada diagrama escolhe por ela (`DuoPanels`,
   `Columns`). Os dois arranjos são um `Layout` só: com um `if` entre `HStack` e `VStack`, a troca
@@ -366,3 +369,6 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   ele falha.
 - **Código inicial sem memória também precisa terminar.** No `packrat`, doze parênteses estouram o limite de 500 mil chamadas
   e a falha vira tempo esgotado, que não ensina nada. O teste mais fundo tem oito.
+- **Todo exercício de expressão testa dois operadores do mesmo nível, nas duas ordens.** Sem `8/4*2`, `8/4/2` e `2+8-3`,
+  um parser que agrupa à direita ou que dá um nível a cada operador passava. `LevelWrongAnswers.swift` guarda as respostas
+  erradas; antes de acrescentar uma, confira que o valor dela muda mesmo: `*` mais forte que `/` só aparece em `2*6/3`.

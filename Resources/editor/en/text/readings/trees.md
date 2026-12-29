@@ -33,7 +33,7 @@ The 20 steps hold for a full tree. Someone typing at the end of the file always 
 The way out is to **rotate**. When one side gets too deep, the child goes up to its parent's place, and the parent goes down to the child's other side. The order of the text does not change, because what came before is still on the left, and only the nodes that turned have to redo their sum.
 
 ```figure tree-balance
-Seven pieces always typed at the end, in two trees. The one on the right turns when one side is two levels deeper than the other.
+Seven pieces of 10 letters each, always typed at the end, in two trees. The one on the right turns when one side is two levels deeper than the other.
 ```
 
 The rule for when to rotate gives the tree its name. An **AVL** tree turns like the one in the figure, at two levels of difference. A **red-black** tree, which VS Code uses, puts up with more slant in exchange for turning less. At worst the first is one and a half times as tall as a full tree, and the second twice as tall: for a million pieces that is 40 steps at most, never a million. The course stops there: piece 3 keeps a list, which is enough for the files of the Pocket Editor.

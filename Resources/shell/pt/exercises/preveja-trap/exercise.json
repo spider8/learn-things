@@ -5,7 +5,7 @@
   "summary": "O script arma dois `trap` e manda um TERM para si mesmo. Sem rodar, diga o que ele imprime e com que código termina.",
   "hints": [
     "O `trap` de TERM substitui a reação padrão, que era morrer. O que os comandos dele mandam fazer?",
-    "O de EXIT roda uma vez, na saída, qualquer que seja o motivo dela."
+    "O de EXIT roda uma vez, na hora em que o script sai, por qualquer motivo menos o KILL."
   ],
   "prediction": {
     "options": [

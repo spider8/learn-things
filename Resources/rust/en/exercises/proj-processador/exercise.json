@@ -2,7 +2,7 @@
   "title": "Project · Parallel processor",
   "concept": "batched threads, JoinHandle and ordered aggregation",
   "kind": "write",
-  "summary": "Implement `spawn_batches(files: Vec<(String, String)>, workers: usize) -> Vec<JoinHandle<(ThreadId, Vec<FileStats>)>>` and `process_parallel(files: Vec<(String, String)>, workers: usize) -> Vec<FileStats>`. Split files into at most `workers.max(1)` non-empty batches, compute `lines`, `words` and `bytes` for each file on its worker thread alongside `thread::current().id()`, and return the merged list sorted by file name.",
+  "summary": "Implement the two functions that process files in threads. Each file arrives as a `(name, contents)` pair.\n\n- `spawn_batches(files: Vec<(String, String)>, workers: usize) -> Vec<JoinHandle<(ThreadId, Vec<FileStats>)>>`: splits the files into at most `workers.max(1)` batches and starts one thread for each, with no empty threads. Each thread computes `lines`, `words` and `bytes` for the files in its batch and returns them with its `thread::current().id()`.\n- `process_parallel(files: Vec<(String, String)>, workers: usize) -> Vec<FileStats>`: joins the stats of all the batches, sorted by file name.",
   "hints": [
     "Compute batch size with `files.len().div_ceil(workers.max(1))` and move each batch into `thread::spawn(move || ...)`.",
     "In `process_parallel`, reuse `spawn_batches`, flatten every `join().unwrap()` result and sort by `a.name.cmp(&b.name)`."

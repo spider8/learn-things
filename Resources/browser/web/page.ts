@@ -9,8 +9,8 @@ type Pages = Record<string, string>;
 /* Um nó da árvore ou uma caixa, em profundidade: o painel desenha as hastes a partir de `depth`. Tudo
    sai em texto, porque as peças são do aluno: um NaN ou um campo que falta viraria null no JSON, e o
    painel recusaria o estado inteiro. */
-type DOMRow = { depth: number; kind: string; text: string; attrs: { name: string; value: string }[] };
-type BoxRow = { depth: number; kind: string; label: string; frame: { x: string; y: string; width: string; height: string } | null };
+type DOMRow = { depth: number; kind: string; text: string; attrs: { name: string; value: string }[]; path: string | null };
+type BoxRow = { depth: number; kind: string; label: string; frame: { x: string; y: string; width: string; height: string } | null; path: string | null };
 
 type BlockLines = { block: string; lines: string[] };
 
@@ -21,7 +21,8 @@ type SelectedState = {
   computed: [string, string][];
 };
 
-/* Uma diferença do WebKit como o painel a mostra: sem os retângulos, que só a página desenha. */
+/* Uma diferença do WebKit como o painel a mostra: sem os retângulos, que só a página desenha, e com
+   o nome do elemento e só as medidas que mudam. */
 type ShownDifference = { text: string; subject: string; mineValue: string; webkitValue: string };
 
 type BrowserState = {
@@ -47,34 +48,56 @@ type BrowserState = {
 const round = (v: number) => String(Math.round(v * 100) / 100);
 
 // O texto vai entre aspas com as quebras escapadas, para um nó só de espaço e quebra de linha aparecer.
+// `path` é o do elemento que a linha escolhe: num texto ou num comentário, o que o contém.
 function domRows(doc: DocumentNode): DOMRow[] {
   const out: DOMRow[] = [];
-  const walk = (node: DomNode, depth: number) => {
+  const walk = (node: DomNode, depth: number, path: string | null) => {
     if (node.kind === 'element') {
       const attrs = Object.keys(node.attrs).map(name => ({ name, value: JSON.stringify(String(node.attrs[name])) }));
-      out.push({ depth, kind: node.kind, text: String(node.tag), attrs });
-      node.children.forEach(child => walk(child, depth + 1));
+      out.push({ depth, kind: node.kind, text: String(node.tag), attrs, path });
+      childPaths(node, path).forEach(([child, at]) => walk(child, depth + 1, at));
     } else {
-      out.push({ depth, kind: String(node.kind), text: node.kind === 'text' ? JSON.stringify(String(node.data)) : String(node.data), attrs: [] });
+      out.push({ depth, kind: String(node.kind), text: node.kind === 'text' ? JSON.stringify(String(node.data)) : String(node.data), attrs: [], path });
     }
   };
-  doc.children.forEach(child => walk(child, 0));
+  childPaths(doc, null).forEach(([child, at]) => walk(child, 0, at));
   return out.slice(0, 4000);
 }
 
-function boxRows(root: Box): BoxRow[] {
+// Os filhos com o caminho de cada um. O do html é vazio, e os outros contam só os elementos.
+function childPaths(node: ParentNode, path: string | null): [DomNode, string | null][] {
+  let k = 0;
+  return node.children.map(child => {
+    if (child.kind !== 'element') return [child, path];
+    return [child, path === null ? '' : (path && path + '.') + k++];
+  });
+}
+
+function pathsOf(doc: DocumentNode): Map<unknown, string> {
+  const out = new Map<unknown, string>();
+  const walk = (node: ParentNode, path: string | null) => childPaths(node, path).forEach(([child, at]) => {
+    if (at !== null) out.set(child, at);
+    if (child.kind === 'element') walk(child, at);
+  });
+  walk(doc, null);
+  return out;
+}
+
+function boxRows(root: Box, paths = new Map<unknown, string>()): BoxRow[] {
   const out: BoxRow[] = [];
-  const walk = (box: Box, depth: number) => {
+  const walk = (box: Box, depth: number, around: string | null) => {
+    const path = paths.get(box.node) ?? around;
     const placed = box.kind === 'block' || box.kind === 'anonymous';
     out.push({
       depth,
       kind: String(box.kind),
       label: boxLabel(box),
       frame: placed ? { x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height) } : null,
+      path,
     });
-    box.children.forEach(child => walk(child, depth + 1));
+    box.children.forEach(child => walk(child, depth + 1, path));
   };
-  walk(root, 0);
+  walk(root, 0, null);
   return out.slice(0, 4000);
 }
 
@@ -96,6 +119,39 @@ function domRowOf(doc: DocumentNode, el: ElementNode): number | null {
 
 function boxRowOf(root: Box, el: ElementNode): number | null {
   return rowOf<Box>([root], b => b.children, b => b.node === el);
+}
+
+/* As medidas que mudam entre dois retângulos, com o nome de cada uma. */
+function changed(mine: number[], webkit: number[], width: string, height: string): [string, string] {
+  const names = ['x', 'y', width, height];
+  const differ = names.map((_, k) => k).filter(k => Math.abs(mine[k] - webkit[k]) > 0.02);
+  const shown = (r: number[]) => differ.map(k => `${names[k]} ${round(r[k])}`).join('  ');
+  return [shown(mine), shown(webkit)];
+}
+
+/* O juiz escreve `box p@1.1.1` e listas de números; o painel diz `box p.lead` e o que mudou. */
+function shownDifference(f: Finding, label: (path: string) => string | null, t: (en: string, pt: string) => string): ShownDifference {
+  const named = (text: string) => text.replace(/[\w-]+@([\d.]*)/g, (all, path) => label(path) ?? all);
+  const shown = { text: f.text, subject: named(f.subject), mineValue: named(f.mineValue), webkitValue: named(f.webkitValue) };
+  const kind = /^(box|inline|text) /.exec(f.subject)?.[1];
+  if (!kind || !f.mineRects.length || !f.webkitRects.length || f.subject === 'text nodes') return shown;
+  const width = t('width', 'largura'), height = t('height', 'altura');
+  if (kind !== 'text') {
+    [shown.mineValue, shown.webkitValue] = changed(f.mineRects[0], f.webkitRects[0], width, height);
+    return shown;
+  }
+  const words = (f.words ?? '').trim().replace(/\s+/g, ' ');
+  shown.subject = 'text ' + JSON.stringify(words.length > 32 ? words.slice(0, 32).trimEnd() + '…' : words);
+  const lines = (n: number) => (n === 1 ? t('1 line', '1 linha') : t(`${n} lines`, `${n} linhas`));
+  if (f.mineRects.length !== f.webkitRects.length) {
+    [shown.mineValue, shown.webkitValue] = [lines(f.mineRects.length), lines(f.webkitRects.length)];
+    return shown;
+  }
+  const rows = f.mineRects.map((r, k) => [k + 1, ...changed(r, f.webkitRects[k], width, height)] as const).filter(r => r[1]);
+  const row = (k: number, value: string) => (f.mineRects.length > 1 ? t('line', 'linha') + ` ${k}: ` : '') + value;
+  shown.mineValue = rows.map(r => row(r[0], r[1])).join('\n');
+  shown.webkitValue = rows.map(r => row(r[0], r[2])).join('\n');
+  return shown;
 }
 
 const __page = (() => {
@@ -133,6 +189,8 @@ const __page = (() => {
   // O elemento escolhido, pelo caminho de índices desde o html: o mesmo nos dois lados quando as
   // árvores batem, e o que sobrevive a um novo layout.
   let selectedPath: number[] | null = null;
+  // Uma peça que não termina para de responder ao ponteiro até o próximo layout.
+  let hoverStopped = false;
   // Cada carga do iframe é de uma página; a que chega atrasada é descartada.
   let loads = 0;
 
@@ -148,9 +206,9 @@ const __page = (() => {
       crash,
       tokens: rendered ? rendered.tokens.slice(0, 4000).map(shownToken) : [],
       dom: rendered ? domRows(rendered.document) : [],
-      boxes: rendered ? boxRows(rendered.root) : [],
+      boxes: rendered ? boxRows(rendered.root, pathsOf(rendered.document)) : [],
       lines: rendered ? linesOf(rendered.root) : [],
-      diffs: diffs && diffs.map(({ text, subject, mineValue, webkitValue }) => ({ text, subject, mineValue, webkitValue })),
+      diffs: diffs && diffs.map(f => shownDifference(f, labelAt, t)),
       focus: focused,
       overlay,
       selected: selectedState(),
@@ -163,6 +221,8 @@ const __page = (() => {
 
   function failed(error: unknown): string {
     const e = error as any;
+    // O prazo de um laço já diz em qual peça foi.
+    if (e?.name === 'PieceTimeout') return e.message;
     const where = typeof e?.stack === 'string' ? e.stack.split('\n').find((l: string) => l.includes('user/')) : null;
     return String(e?.name ?? 'Error') + ': ' + String(e?.message ?? e) + (where ? '\n' + where.trim() : '');
   }
@@ -242,6 +302,7 @@ const __page = (() => {
     width = paneWidth();
     diffs = null;
     focused = null;
+    hoverStopped = false;
     drawDiffs();
     try {
       rendered = render(html, width, P);
@@ -316,7 +377,8 @@ const __page = (() => {
         diffs = webkitDifferences(html, webkitTruth(doc, frame.contentWindow, width, WEBKIT_PROPS), P, false, width).found;
       } catch (e) {
         const text = failed(e);
-        diffs = [{ text, subject: text, mineValue: '', webkitValue: '', path: null, mineRects: [], webkitRects: [], point: null }];
+        if ((e as any)?.name === 'PieceTimeout') { crash = text; hoverStopped = true; }
+        else diffs = [{ text, subject: text, mineValue: '', webkitValue: '', path: null, mineRects: [], webkitRects: [], point: null, words: null }];
       }
     }
     setVerdict();
@@ -331,6 +393,9 @@ const __page = (() => {
   function setVerdict() {
     if (!rendered) {
       verdict.textContent = t('Did not render', 'Não desenhou');
+      verdict.className = 'differ';
+    } else if (diffs === null && crash) {
+      verdict.textContent = t('A piece stopped', 'Uma peça parou');
       verdict.className = 'differ';
     } else if (diffs === null) {
       verdict.textContent = t('Comparing…', 'Comparando…');
@@ -509,16 +574,36 @@ const __page = (() => {
   function focus(index: number | null, reveal: boolean) {
     const f = index === null ? null : diffs?.[index];
     focused = f ? index : null;
-    if (f?.path !== null && f?.path !== undefined) selectedPath = f.path ? f.path.split('.').map(Number) : [];
+    if (f?.path !== null && f?.path !== undefined) selectedPath = indices(f.path);
     drawDiffs();
     mark();
     if (f && reveal) revealDifference(f);
     post();
   }
 
+  function indices(path: string): number[] {
+    return path ? path.split('.').map(Number) : [];
+  }
+
+  function labelAt(path: string): string | null {
+    const el = elementAt(indices(path));
+    return el && labelOf(el);
+  }
+
   // Pedida pelo painel, a diferença escolhida vem para a vista se estiver fora dela.
   function revealDifference(f: Finding) {
-    const rects = [...f.mineRects, ...f.webkitRects, ...(f.point ? [[f.point[0], f.point[1], 0, 0]] : [])];
+    reveal([...f.mineRects, ...f.webkitRects, ...(f.point ? [[f.point[0], f.point[1], 0, 0]] : [])]);
+  }
+
+  // Um elemento escolhido numa árvore do painel. O que não tem caixa, como o head, só se escolhe.
+  function choose(path: string) {
+    select(indices(path));
+    const el = elementAt(indices(path));
+    const r = el && rectOf(el);
+    if (r && (r.width || r.height)) reveal([[r.x, r.y, r.width, r.height]]);
+  }
+
+  function reveal(rects: number[][]) {
     if (!rects.length) return;
     const top = Math.min(...rects.map(r => r[1])) + truthSheet.offsetTop;
     const bottom = Math.max(...rects.map(r => r[1] + r[3])) + truthSheet.offsetTop;
@@ -550,13 +635,18 @@ const __page = (() => {
   canvas.addEventListener('mousemove', event => {
     cancelAnimationFrame(hoverFrame);
     hoverFrame = requestAnimationFrame(() => {
-      if (!rendered) return;
+      // Cada movimento esperaria o prazo de novo.
+      if (!rendered || hoverStopped) return;
       const r = canvas.getBoundingClientRect();
       try {
         const href = P.linkAt(P.hitTest(rendered.root, Math.floor(event.clientX - r.left), Math.floor(event.clientY - r.top)));
         canvas.style.cursor = href !== null ? 'pointer' : 'default';
-      } catch {
+      } catch (e) {
         canvas.style.cursor = 'default';
+        if ((e as any)?.name !== 'PieceTimeout') return;
+        hoverStopped = true;
+        crash = failed(e);
+        post();
       }
     });
   });
@@ -608,7 +698,7 @@ const __page = (() => {
   function selectedState(): SelectedState | null {
     const el = selectedPath ? elementAt(selectedPath) : null;
     if (!el || !rendered) return null;
-    const label = el.tag + (el.attrs.id ? '#' + el.attrs.id : '') + (el.attrs.class ? '.' + el.attrs.class.trim().split(/\s+/).join('.') : '');
+    const label = labelOf(el);
     const rules: SelectedState['rules'] = [];
     type Matched = { sheet: StyleSheet; specificity: number[]; shown: SelectedState['rules'][number] };
     const matched: Matched[] = [];
@@ -672,6 +762,7 @@ const __page = (() => {
     home: () => go(HOME),
     select: (path: number[] | null) => select(path),
     selectFirst,
+    choose,
     focus: (index: number | null) => focus(index, true),
     setOverlay(on: boolean) {
       overlay = on;

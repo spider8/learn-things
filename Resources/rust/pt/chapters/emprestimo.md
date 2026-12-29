@@ -78,7 +78,7 @@ notas.push(10);
 println!("primeira: {primeira}");
 ```
 
-O `vec!` cria um `Vec`, uma lista que cresce, e que guarda os itens no heap como um `String` guarda os caracteres. Ele aparece com calma no capítulo de coleções; aqui só importa que `push` acrescenta um item no fim. O erro é o E0502, *cannot borrow `notas` as mutable because it is also borrowed as immutable*.
+O `vec!` cria um `Vec`, uma lista que cresce, e que guarda os itens no heap como um `String` guarda os caracteres. Ele aparece com calma no capítulo *Vec, String e HashMap*; aqui só importa que `push` acrescenta um item no fim. O erro é o E0502, *cannot borrow `notas` as mutable because it is also borrowed as immutable*.
 
 Por que isso seria perigoso? Quando o `Vec` não tem mais espaço reservado, o `push` pede um pedaço maior de memória, copia os itens para lá e devolve o pedaço antigo. Se o programa compilasse, `primeira` continuaria apontando para o pedaço antigo:
 
@@ -132,7 +132,7 @@ println!("{notas:?}");
 
 O `{notas:?}` com dois pontos e interrogação imprime o `Vec` inteiro no formato de depuração, `[7, 9, 4, 10]`. Ele funciona com quase todos os tipos da biblioteca padrão.
 
-Dois casos esticam a barra sem que o último uso apareça no código. O primeiro é o laço da figura: o `for` usa a referência a cada volta. O segundo são os valores que fazem algo ao ser descartados: o descarte conta como uso, e o empréstimo vai até o `}`. É assim com a trava de um `Mutex`, que você vai encontrar no capítulo de concorrência.
+Dois casos esticam a barra sem que o último uso apareça no código. O primeiro é o laço da figura: o `for` usa a referência a cada volta. O segundo são os valores que fazem algo ao ser descartados: o descarte conta como uso, e o empréstimo vai até o `}`. É assim com a trava de um `Mutex`, que você vai encontrar no capítulo *Threads e comunicação*.
 
 ## Uma referência não vive mais que o dono
 
@@ -149,7 +149,7 @@ println!("{r}");
 
 O erro é o E0597, *`texto` does not live long enough*. No `}`, `texto` sai de escopo e o `String` é descartado; o `println!` leria memória devolvida. A mensagem mostra as três linhas que importam: onde o empréstimo começou, onde o dono foi descartado e onde a referência ainda é usada.
 
-Uma função que devolve uma referência a uma variável dela mesma tem o mesmo defeito, porque a variável acaba junto com a função. O número é outro, E0515, *cannot return reference to local variable*. O conserto é o do capítulo anterior: devolver o `String` inteiro, com a posse, em vez de uma referência a ele. O capítulo de lifetimes volta a esse caso.
+Uma função que devolve uma referência a uma variável dela mesma tem o mesmo defeito, porque a variável acaba junto com a função. O número é outro, E0515, *cannot return reference to local variable*. O conserto é o do capítulo anterior: devolver o `String` inteiro, com a posse, em vez de uma referência a ele. O capítulo *Lifetimes* volta a esse caso.
 
 ## Quando usar cada um
 
@@ -180,4 +180,4 @@ fn main() {
 
 Ao passar `texto`, o Rust não o entrega: ele cria a partir dele um empréstimo novo e mais curto, como se você escrevesse `&mut *texto`, e `texto` fica parado até esse empréstimo acabar. Isso se chama *reborrow*, reempréstimo. Numa atribuição simples ele não acontece: `let outra = texto;` move a referência, e usar `texto` depois é o E0382.
 
-E quando o compilador recusar um empréstimo, antes de recorrer a `.clone()`, veja se dá para reordenar o código para que a referência termine de ser usada antes da alteração. Na maior parte das vezes, dá. Há um caso famoso em que não dá, e o código está certo: procurar uma chave num mapa com `get_mut`, devolver o que achou e, se não achou, inserir. O compilador ainda o recusa, com E0499, e o método `entry`, do capítulo de coleções, resolve em uma linha.
+E quando o compilador recusar um empréstimo, antes de recorrer a `.clone()`, veja se dá para reordenar o código para que a referência termine de ser usada antes da alteração. Na maior parte das vezes, dá. Há um caso famoso em que não dá, e o código está certo: procurar uma chave num mapa com `get_mut`, devolver o que achou e, se não achou, inserir. O compilador ainda o recusa, com E0499, e o método `entry`, do capítulo *Vec, String e HashMap*, resolve em uma linha.

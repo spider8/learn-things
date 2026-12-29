@@ -17,10 +17,10 @@ struct SafeSaveFigure: View {
         VStack(alignment: .leading, spacing: 16) {
             timeline
             TileGrid(minimum: 270) {
-                disk(SaveSketch(.over, at: time))
+                disk(SaveSketch(.over, at: time, synced: synced))
                 disk(SaveSketch(.beside, at: time, synced: synced))
             }
-            Toggle(isOn: $synced) { FigureNote(lang.t("`fsync` before the rename", "`fsync` antes da troca de nome"), color: Theme.text) }
+            Toggle(isOn: $synced) { FigureNote(lang.t("`fsync` after each `write`", "`fsync` depois de cada `write`"), color: Theme.text) }
                 .toggleStyle(.checkbox)
                 .controlSize(.small)
         }
@@ -70,7 +70,7 @@ struct SafeSaveFigure: View {
     /// As chamadas ao sistema de cada jeito, uma por trecho da linha do tempo. A vazia é espera.
     private func calls(_ way: SaveSketch.Way) -> [(name: String, tint: Color)] {
         switch way {
-        case .over: [("open", FigureInk.verb), ("write", FigureInk.added), ("", .clear)]
+        case .over: [("open", FigureInk.verb), ("write", FigureInk.added), (synced ? "fsync" : "", synced ? FigureInk.object : .clear), ("", .clear)]
         case .beside: [("write", FigureInk.added), (synced ? "fsync" : "", synced ? FigureInk.object : .clear), ("rename", FigureInk.verb), ("", .clear)]
         }
     }
@@ -105,7 +105,7 @@ struct SafeSaveFigure: View {
             VStack(alignment: .leading, spacing: 9) {
                 FigureTitle(name(save.way))
                 file(lang.t("notes.txt", "notas.txt"), save.file, ghost: save.file == nil)
-                file(lang.t("notes.txt.new", "notas.txt.new"), save.aside, ghost: false).opacity(save.aside == nil ? 0 : 1)
+                file(lang.t("notes.txt.new", "notas.txt.new"), save.asideIsCertain ? save.aside : nil, ghost: save.aside != nil && !save.asideIsCertain).opacity(save.aside == nil ? 0 : 1)
                 Label {
                     FigureNote(verdict.text, color: verdict.tint, reserving: verdicts)
                 } icon: {
@@ -143,16 +143,17 @@ struct SafeSaveFigure: View {
     private typealias Verdict = (text: String, tint: Color, symbol: String)
 
     private func verdict(_ save: SaveSketch) -> Verdict {
-        guard let file = save.file else { return (unknown, Theme.warn, "questionmark.circle") }
+        guard let file = save.file else { return (save.way == .over ? unwritten : unknown, Theme.warn, "questionmark.circle") }
         if file.old == 1 { return (old, Theme.pass, "checkmark.circle") }
         if file.new == 1 { return (new, Theme.pass, "checkmark.circle") }
         return (file.new < 0.04 ? empty : partial, Theme.fail, "xmark.octagon")
     }
 
-    private var verdicts: [String] { [old, new, empty, partial, unknown] }
+    private var verdicts: [String] { [old, new, empty, partial, unknown, unwritten] }
     private var old: String { lang.t("The old text, whole.", "O texto velho, inteiro.") }
     private var new: String { lang.t("The new text, whole.", "O texto novo, inteiro.") }
     private var empty: String { lang.t("Empty: the old text is gone and the new one has not arrived.", "Vazio: o velho já foi, e o novo não chegou.") }
     private var partial: String { lang.t("A piece of the new text. The old one is gone.", "Um pedaço do novo. O velho não existe mais.") }
+    private var unwritten: String { lang.t("No way to know: the text may still be only in the system's memory.", "Não dá para saber: o texto pode estar ainda só na memória do sistema.") }
     private var unknown: String { lang.t("No way to know: the new name may reach the disk before the content.", "Não dá para saber: o nome novo pode chegar ao disco antes do conteúdo.") }
 }

@@ -164,12 +164,24 @@ func aFailedRunStillHasDepth(_ technique: Workbench.Technique) throws {
 }
 
 @Test func hugeAndTinyValuesFitTheScreen() {
-    #expect(Workbench.format(1234.5, language: .en) == "1,234.5")
+    #expect(Workbench.format(1234.5, language: .en) == "1234.5")
     #expect(Workbench.format(0, language: .en) == "0")
     #expect(Workbench.format(1e300, language: .en) == "1E300")
     #expect(Workbench.format(-2.5e-9, language: .en) == "-2.5E-9")
     #expect(Workbench.nodeValue(1.0 / 3, language: .en) == "≈0.33")
     #expect(Workbench.nodeValue(12, language: .en) == "= 12")
     #expect(Workbench.nodeValue(2e6, language: .en) == "= 2E6")
-    #expect(Workbench.nodeValue(387420489, language: .pt) == "≈3,87E8")
+    #expect(Workbench.nodeValue(387420489, language: .pt) == "≈3.87E8")
+    #expect(Workbench.format(1.5, language: .pt) == "1.5")
+}
+
+@Test func theNumbersUnderTheStepsAreSteps() {
+    #expect(Workbench.ticks(1) == [1])
+    #expect(Workbench.ticks(6) == [1, 2, 3, 4, 5, 6])
+    #expect(Workbench.ticks(12) == [1, 3, 5, 7, 9, 12])
+    for total in 2...400 {
+        let ticks = Workbench.ticks(total)
+        #expect(ticks.first == 1 && ticks.last == total && ticks.count <= 8, "\(total)")
+        #expect(zip(ticks, ticks.dropFirst()).allSatisfy { $0 < $1 }, "\(total)")
+    }
 }

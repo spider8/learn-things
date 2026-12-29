@@ -35,6 +35,38 @@ extension PieceCourse {
     }
 }
 
+/// Que peças do aluno um laboratório está rodando. As que ele resolveu no outro idioma ficam no arquivo
+/// de lá, e a referência entra no lugar delas: sem dizer isso, pareciam perdidas.
+package enum LabPieces {
+    /// `lab` é o que roda, com o artigo: "o editor", "o navegador".
+    package static func note(mine: [String], of total: Int, elsewhere: Int, lab: String, _ lang: AppLanguage) -> String {
+        if mine.isEmpty, elsewhere == 0 {
+            return lang.t("None of your pieces passes every test yet: \(lab) runs on the reference.",
+                          "Nenhuma peça sua passa em todos os testes ainda: \(lab) roda na referência.")
+        }
+        if mine.isEmpty {
+            return elsewhere == 1
+                ? lang.t("The piece you solved is saved in Portuguese, so \(lab) runs on the reference. Switch the app back to use it.",
+                         "A peça que você resolveu está guardada em inglês, e \(lab) roda na referência. Volte o idioma do app para usá-la.")
+                : lang.t("The \(elsewhere) pieces you solved are saved in Portuguese, so \(lab) runs on the reference. Switch the app back to use them.",
+                         "As \(elsewhere) peças que você resolveu estão guardadas em inglês, e \(lab) roda na referência. Volte o idioma do app para usá-las.")
+        }
+        if mine.count == total {
+            return lang.t("All \(total) pieces are yours: \(lab) runs entirely on your code.",
+                          "As \(total) peças são suas: \(lab) inteiro roda no seu código.")
+        }
+        let used = lang.t("Your pieces in use: \(mine.joined(separator: ", ")). The rest is the reference.",
+                          "Suas peças em uso: \(mine.joined(separator: ", ")). O resto é a referência.")
+        return switch elsewhere {
+        case 0: used
+        case 1: used + lang.t(" One more is saved in Portuguese: switch the app back to use it.",
+                              " Mais uma está guardada em inglês: volte o idioma do app para usá-la.")
+        default: used + lang.t(" \(elsewhere) more are saved in Portuguese: switch the app back to use them.",
+                               " Mais \(elsewhere) estão guardadas em inglês: volte o idioma do app para usá-las.")
+        }
+    }
+}
+
 /// A abertura da Visão geral: o nome do curso, o que se constrói e quantas peças já passaram.
 package struct PieceHero: View {
     @Environment(\.textScale) private var scale

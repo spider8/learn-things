@@ -126,7 +126,9 @@ struct LL1ConflictFigure: View {
                 }
                 ForEach(lines, id: \.name) { line in
                     GridRow {
+                        // O nome fala pela linha: um rótulo na `GridRow` seria lido uma vez por bolinha.
                         Text(line.name).foregroundStyle(Theme.text)
+                            .accessibilityLabel("\(line.name): \(study.sets.ordered(line.tokens).joined(separator: " "))")
                         ForEach(study.sets.terminals, id: \.self) { token in
                             let inside = line.tokens.contains(token), clash = conflict?.column == token
                             Circle()
@@ -137,8 +139,6 @@ struct LL1ConflictFigure: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(line.name): \(study.sets.ordered(line.tokens).joined(separator: " "))")
                 }
             }
             .font(.system(size: 12.5 * min(scale, 1.4), weight: .semibold, design: .monospaced))

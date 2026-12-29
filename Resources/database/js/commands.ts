@@ -20,7 +20,22 @@ interface Result {
 
 // "1 row inserted." e "3 rows inserted.", "1 linha inserida." e "3 linhas inseridas.".
 function rowsChanged(n: number, en: string, pt: string): string {
-  return n === 1 ? tr(`1 row ${en}.`, `1 linha ${pt}.`) : tr(`${n} rows ${en}.`, `${n} linhas ${pt}s.`);
+  if (n === 1) return tr(`1 row ${en}.`, `1 linha ${pt}.`);
+  const count = String(n).replace(/\B(?=(\d{3})+$)/g, tr(',', '.'));
+  return tr(`${count} rows ${en}.`, `${count} linhas ${pt}s.`);
+}
+
+/* Um erro como a tela o mostra. O do SQL já vem no idioma dela; o de uma peça que quebrou é do
+   JavaScriptCore ou de uma função pronta, em inglês, e o app o traduz por `__words`. */
+function errorText(e: any): string {
+  if (e instanceof SQLError || e instanceof BusyError) {
+    // No SQLite dá para tirar o índice antes; aqui não, e a mensagem dele não diz isso.
+    const indexed = /^error in index .+ after drop column|enquanto ele existir$/.test(e.message);
+    return indexed ? e.message + tr('; the Pocket Database has no DROP INDEX', '; o Banco de bolso não tem DROP INDEX') : e.message;
+  }
+  const text = `${e?.name ?? 'Error'}: ${e?.message ?? e}`;
+  const words = (globalThis as any).__words;
+  return words ? words(text, __lang) : text;
 }
 
 /* O arquivo como uma conexão o vê no modo WAL: cada página pelo snapshot dela, e o que o pager

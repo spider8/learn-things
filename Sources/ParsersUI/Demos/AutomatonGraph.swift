@@ -126,7 +126,8 @@ struct AutomatonGraph<Content: View>: View {
     let nodes: [GraphNode]
     let edges: [GraphEdge]
     var zoom: CGFloat = 1
-    /// O estado em que a máquina está: um anel que anda de um para outro.
+    /// O estado em que a máquina está: um halo que anda de um para outro, encostado no contorno. Um anel
+    /// solto pareceria o contorno duplo de um estado final.
     var active: Int?
     var activeColor = Theme.link
     /// O estado inicial ganha a seta de entrada.
@@ -150,8 +151,8 @@ struct AutomatonGraph<Content: View>: View {
             }
             if let active, let node = frames[active] {
                 let shape = RoundedRectangle(cornerRadius: node.round ? node.size.width : 11 * zoom, style: node.round ? .circular : .continuous)
-                shape.stroke(activeColor, lineWidth: 2.6 * zoom)
-                    .frame(width: (node.size.width + 9) * zoom, height: (node.size.height + 9) * zoom)
+                shape.stroke(activeColor.opacity(0.42), lineWidth: 7 * zoom)
+                    .frame(width: (node.size.width + 7) * zoom, height: (node.size.height + 7) * zoom)
                     .position(x: node.center.x * zoom, y: node.center.y * zoom)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)

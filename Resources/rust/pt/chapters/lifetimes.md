@@ -1,6 +1,6 @@
 ## Quanto tempo uma referência vale
 
-O capítulo de empréstimos deixou uma regra: uma referência nunca pode apontar para um valor que já foi descartado. O compilador garante isso comparando quanto tempo cada coisa vive. Esse tempo, do momento em que uma referência é criada até o último uso, é o *lifetime* dela.
+O capítulo *Referências e empréstimos* deixou uma regra: uma referência nunca pode apontar para um valor que já foi descartado. O compilador garante isso comparando quanto tempo cada coisa vive. Esse tempo, do momento em que uma referência é criada até o último uso, é o *lifetime* dela.
 
 Na maior parte do código, o compilador descobre os lifetimes sozinho e você nem os vê. Quando um valor morre antes de uma referência para ele, o erro é o E0597:
 
@@ -206,7 +206,7 @@ fn main() {
 }
 ```
 
-O número e o `String` passam, mesmo criados agora e descartados logo depois. A referência `&nome` não, porque ela depende de uma variável do `main`. É a restrição que `thread::spawn` faz ao que uma thread leva consigo, e você a verá no capítulo de concorrência.
+O número e o `String` passam, mesmo criados agora e descartados logo depois. A referência `&nome` não, porque ela depende de uma variável do `main`. É a restrição que `thread::spawn` faz ao que uma thread leva consigo, e você a verá no capítulo *Threads e comunicação*.
 
 Quando o compilador sugere `'static` para resolver um erro, desconfie. Quase sempre o problema é uma referência para algo que morre cedo, e a saída é devolver um valor com dono (um `String` em vez de `&str`) ou fazer o valor viver mais, não prometer que ele dura para sempre.
 

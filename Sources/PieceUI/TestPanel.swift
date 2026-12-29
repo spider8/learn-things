@@ -462,12 +462,19 @@ private struct StepRow: View {
     @Environment(\.appLanguage) private var lang
 
     private var size: CGFloat { 12 * scale }
+    /// As linhas de uma árvore certa: o bastante para reconhecê-la sem empurrar os outros passos.
+    private static let shownLines = 16
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 icon.frame(width: 14)
-                if step.kind == .check, step.ok, let actual = step.actual {
+                if step.ok, let lines = step.actualLines {
+                    VStack(alignment: .leading, spacing: 4) {
+                        label
+                        value((lines.prefix(Self.shownLines) + (lines.count > Self.shownLines ? ["…"] : [])).joined(separator: "\n"), color: Theme.secondary)
+                    }
+                } else if step.kind == .check, step.ok, let actual = step.actual {
                     // Without room for both in one line, the value goes below: side by side, each
                     // one lost half of its text.
                     ViewThatFits(in: .horizontal) {
@@ -514,8 +521,8 @@ private struct StepRow: View {
         if let difference = step.difference {
             let expected = line(difference.first, of: difference.expected), actual = line(difference.first, of: difference.actual)
             return lang.t(
-                "failed. Line \(difference.first + 1) is the first that differs. Expected \(expected), got \(actual)",
-                "falhou. A linha \(difference.first + 1) é a primeira diferente. Esperado \(expected), obtido \(actual)"
+                "failed. At the first difference, expected \(expected), got \(actual)",
+                "falhou. Na primeira diferença, esperado \(expected), obtido \(actual)"
             )
         }
         if !step.ok {
@@ -550,7 +557,7 @@ private struct StepRow: View {
             }
         } else if let difference = step.difference {
             VStack(alignment: .leading, spacing: 4) {
-                Text(lang.t("Line \(difference.first + 1) is the first that differs.", "A linha \(difference.first + 1) é a primeira diferente."))
+                Text(lang.t("The first difference is marked.", "A primeira diferença está marcada."))
                     .font(.callout)
                     .foregroundStyle(Theme.secondary)
                 LabelText(lang.t("expected", "esperado"))

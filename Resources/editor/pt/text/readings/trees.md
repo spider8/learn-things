@@ -14,7 +14,7 @@ Achar uma posição é descer a partir da raiz, com três casos em cada nó. Se 
 Sete pedaços numa árvore. Cada nó sabe quanto texto há à esquerda dele, e isso basta para achar uma posição ou uma linha.
 ```
 
-Para a posição 52, a raiz D tem 37 letras à esquerda e 3 dela: 52 não é menor que 40, então a busca desce à direita procurando 12. F tem 9 à esquerda e 8 dele, e 12 fica entre 9 e 17: é a casa 3 de F. Foram 2 nós, onde a lista leria 6 pedaços.
+Para a posição 52, a raiz D tem 37 letras à esquerda e 3 dela: 52 não é menor que 40, então a busca desce à direita procurando 12. F tem 9 à esquerda e 8 dele, e 12 fica entre 9 e 17: é a célula 3 de F. Foram 2 nós, onde a lista leria 6 pedaços.
 
 A diferença cresce com o texto. Cada passo desce um nível, e numa árvore cheia cada nível tem o dobro de nós do anterior. Um milhão de pedaços cabem em 20 níveis, porque 2 multiplicado por si mesmo 20 vezes passa de um milhão. A busca lê no máximo 20 nós, e não 500.000 pedaços.
 
@@ -33,7 +33,7 @@ A conta dos 20 passos vale para uma árvore cheia. Quem digita no fim do arquivo
 A saída é **girar**. Quando um lado fica fundo demais, o filho sobe para o lugar do pai, e o pai desce para o outro lado dele. A ordem do texto não muda, porque quem vinha antes continua à esquerda, e só os nós que giraram refazem a soma.
 
 ```figure tree-balance
-Sete pedaços digitados sempre no fim, em duas árvores. A da direita gira quando um lado fica dois níveis mais fundo que o outro.
+Sete pedaços de 10 letras, digitados sempre no fim, em duas árvores. A da direita gira quando um lado fica dois níveis mais fundo que o outro.
 ```
 
 O critério para girar dá nome à árvore. A **AVL** gira como a da figura, com dois níveis de diferença. A **rubro-negra**, que o VS Code usa, aceita mais desnível em troca de girar menos. No pior caso, a primeira fica uma vez e meia mais alta que uma árvore cheia, e a segunda, duas: para um milhão de pedaços são no máximo 40 passos, e nunca um milhão. O curso para nesse ponto: a peça 3 guarda uma lista, que dá conta dos arquivos do Editor de bolso.

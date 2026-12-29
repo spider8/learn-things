@@ -39,7 +39,7 @@
         {
           "who": "engine",
           "sql": "SELECT count(*), sum(balance) FROM account",
-          "note": "Still four. This database's mark is older than sqlite3's commit, and it never reads frames past its mark.",
+          "note": "Still four. This database reads up to the frame where the log ended at its BEGIN, and sqlite3's commit came after that.",
           "expect": [
             "4|400"
           ]

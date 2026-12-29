@@ -59,6 +59,7 @@ test(T('A count before the dot replaces the old one', 'Uma contagem antes do pon
   keys(t, P, command(2, 'd', 'w'), [], 3, ['3', 'd', 'w']);
   keys(t, P, command(null, 'd', 'w'), [], 12, ['1', '2', 'd', 'w']);
   keys(t, P, command(null, null, null, null, 'p'), [], 2, ['2', 'p']);
+  keys(t, P, command(10, 'd', 'l'), [], null, ['1', '0', 'd', 'l']);
 });
 
 test(T('1. is a count too', '1. também é uma contagem'), (t, P) => {
@@ -66,6 +67,11 @@ test(T('1. is a count too', '1. também é uma contagem'), (t, P) => {
   t.do('2dw', () => ed.send('2dw'), () => screenOf(ed));
   t.do('1.', () => ed.send('1.'), () => screenOf(ed));
   t.expect(T('the text, one word shorter and not two', 'o texto, com uma palavra a menos e não duas'), () => ed.lines(), ['d e f']);
+});
+
+test(T('d1G is not dG', 'd1G não é dG'), (t, P) => {
+  keys(t, P, command(1, 'd', 'G'), [], null, ['1', 'd', 'G']);
+  keys(t, P, command(null, 'd', 'G'), [], 1, ['1', 'd', 'G']);
 });
 
 test(T('dotKeys leaves the change as it was', 'dotKeys deixa a mudança como estava'), (t, P) => {

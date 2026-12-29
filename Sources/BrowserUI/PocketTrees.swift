@@ -6,9 +6,10 @@ import SwiftUI
 struct DOMTree: View {
     let rows: [PageState.DOMRow]
     let selected: Int?
+    let pick: (Int) -> Void
 
     var body: some View {
-        TreeRows(tree: .dom, depths: rows.map(\.depth), selected: selected) { index in
+        TreeRows(tree: .dom, depths: rows.map(\.depth), selected: selected, pick: pick, text: { String(line(rows[$0]).characters) }) { index in
             let line = line(rows[index])
             // O que passa do limite de linhas aparece inteiro sob o ponteiro.
             Text(line).help(String(line.characters))
@@ -45,9 +46,10 @@ struct BoxTree: View {
     @Environment(\.appLanguage) private var lang
     let rows: [PageState.BoxRow]
     let selected: Int?
+    let pick: (Int) -> Void
 
     var body: some View {
-        TreeRows(tree: .boxes, depths: rows.map(\.depth), selected: selected) { index in
+        TreeRows(tree: .boxes, depths: rows.map(\.depth), selected: selected, pick: pick, text: { rows[$0].label }) { index in
             BoxLine(row: rows[index], kind: kind(rows[index].kind))
         }
     }
@@ -133,6 +135,9 @@ private struct TreeRows<Row: View>: View {
     let tree: PocketLab.Tab
     let depths: [Int]
     let selected: Int?
+    let pick: (Int) -> Void
+    /// O que o menu de uma linha copia.
+    let text: (Int) -> String
     @ViewBuilder let row: (Int) -> Row
 
     var body: some View {
@@ -144,26 +149,36 @@ private struct TreeRows<Row: View>: View {
             ForEach(depths.indices.map { TreeRowID(tree: tree, index: $0) }, id: \.self) { id in
                 let index = id.index
                 let rail = rails[index]
-                row(index)
-                    .lineLimit(4)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 3)
-                    .padding(.leading, step * CGFloat(rail.goesOn.count))
-                    .background(alignment: .leading) {
-                        RailShape(rail: rail, step: step, elbow: 11 * s)
-                            .stroke(Theme.tertiary.opacity(0.7), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                Button { pick(index) } label: {
+                    row(index)
+                        .lineLimit(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 3)
+                        .padding(.leading, step * CGFloat(rail.goesOn.count))
+                        .background(alignment: .leading) {
+                            RailShape(rail: rail, step: step, elbow: 11 * s)
+                                .stroke(Theme.tertiary.opacity(0.7), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(index == selected ? Theme.selection : .clear,
+                                    in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .combine)
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button(lang.t("Copy", "Copiar"), systemImage: "doc.on.doc") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(text(index), forType: .string)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(index == selected ? Theme.selection : .clear,
-                                in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
-                    .accessibilityElement(children: .combine)
-                    .accessibilityValue(lang.t("level \(depths[index] + 1)", "nível \(depths[index] + 1)"))
-                    .accessibilityAddTraits(index == selected ? .isSelected : [])
+                }
+                .accessibilityHint(lang.t("Selects this element on the page", "Escolhe este elemento na página"))
+                .accessibilityValue(lang.t("level \(depths[index] + 1)", "nível \(depths[index] + 1)"))
+                .accessibilityAddTraits(index == selected ? .isSelected : [])
             }
         }
         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, design: .monospaced))
         .foregroundStyle(Theme.text)
-        .textSelection(.enabled)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))

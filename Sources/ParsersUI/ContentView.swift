@@ -58,7 +58,7 @@ private struct Breadcrumb: View {
     /// O que os botões da tela deixam para o caminho.
     private var limit: CGFloat {
         let reserved: CGFloat = switch route {
-        case .exercise: 470
+        case .exercise: 410
         case .bench: 310
         case .chapter: 300
         default: 180

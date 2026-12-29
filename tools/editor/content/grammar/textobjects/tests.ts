@@ -13,8 +13,18 @@ function object(t: TestContext, P: TestPieces, lines: string[], from: Pos, key: 
   const ed = openEditor(P, lines, from);
   t.expect(`${JSON.stringify(lines)} ${from.row},${from.col}: ${count > 1 ? count : ''}${key}`, () => {
     const o = P.textObject(ed.doc, from, key, count);
-    return o && o.ok ? { start: o.start, to: o.to, kind: o.kind } : null;
+    if (!o || !o.ok) return null;
+    const mine = { start: o.start, to: o.to, kind: o.kind };
+    return expected && sameCharacters(mine, expected) ? expected : mine;
   }, expected);
+}
+
+// en: Inclusive up to a character and exclusive up to the next one take the same text: both answers are right.
+// pt: Inclusivo até um caractere e exclusivo até o seguinte pegam o mesmo texto: as duas respostas estão certas.
+function sameCharacters(a: { start: Pos; to: Pos; kind: Kind }, b: { start: Pos; to: Pos; kind: Kind }): boolean {
+  const end = (o: { start: Pos; to: Pos; kind: Kind }): number | null =>
+    o.kind === 'linewise' || before(o.to, o.start) ? null : o.to.col + (o.kind === 'inclusive' ? 1 : 0);
+  return end(a) !== null && end(a) === end(b) && a.to.row === b.to.row && samePos(a.start, b.start);
 }
 
 test(T('iw is the word under the cursor, aw takes a blank with it', 'iw é a palavra sob o cursor, aw leva um branco junto'), (t, P) => {
@@ -64,6 +74,7 @@ test(T('Outside any block, the next one counts', 'Fora de qualquer bloco, vale o
   object(t, P, ['a (b) c'], at(0, 0), 'i(', { start: at(0, 3), to: at(0, 3), kind: 'inclusive' });
   object(t, P, ['a [b] c'], at(0, 0), 'a[', { start: at(0, 2), to: at(0, 4), kind: 'inclusive' });
   object(t, P, ['abc'], at(0, 0), 'i(', null);
+  object(t, P, ['x (a (b))'], at(0, 0), 'i(', { start: at(0, 6), to: at(0, 6), kind: 'inclusive' }, 2);
 });
 
 test(T('A paragraph is a run of lines with text', 'Um parágrafo é uma sequência de linhas com texto'), (t, P) => {

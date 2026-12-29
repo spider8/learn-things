@@ -122,7 +122,7 @@ A function written in C has no borrows and no lifetimes, and the compiler can't 
 use std::ffi::{CStr, c_char};
 
 unsafe extern "C" {
-    safe fn abs(n: i32) -> i32;
+    safe fn fabs(x: f64) -> f64;
     fn strlen(text: *const c_char) -> usize;
 }
 
@@ -132,10 +132,12 @@ fn length(text: &CStr) -> usize {
 }
 
 fn main() {
-    println!("{} {}", abs(-3), length(c"café"));
+    println!("{} {}", fabs(-3.5), length(c"café"));
 }
 ```
 
-Marked `safe`, `abs` can be called from anywhere: no number breaks it. `strlen`, on the other hand, walks through memory until it finds a zero byte, and any old pointer would make it read what it shouldn't. That is why it stays `unsafe`, and `length` is the safe abstraction around it.
+Marked `safe`, `fabs` can be called from anywhere: it drops the sign of an `f64`, and it has an answer for all of them, even `NaN` and infinity. `strlen`, on the other hand, walks through memory until it finds a zero byte, and any old pointer would make it read what it shouldn't. That is why it stays `unsafe`, and `length` is the safe abstraction around it.
 
-The border changes the types too. A `&str` carries its length and doesn't end in a zero, and C expects the opposite: for text you use `CStr`, which the literal `c"café"` creates, and for a slice you pass two things, the pointer and the number of items. The result above is `3 5`, because `strlen` counts bytes and the `é` takes two.
+The `safe` is a promise of yours, and the compiler does not check it. `abs`, the integer sibling of `fabs`, looks like it deserves it too, and it doesn't: the positive of `i32::MIN` would be 2147483648, one more than an `i32` holds, and the C standard leaves that case undefined. On this Mac the call returns −2147483648 itself, and `man abs` records it under BUGS; another compiler may do something else. Rust's own `abs` has no such hole: on `i32::MIN` it panics in debug mode, and `checked_abs` returns `None`.
+
+The border changes the types too. A `&str` carries its length and doesn't end in a zero, and C expects the opposite: for text you use `CStr`, which the literal `c"café"` creates, and for a slice you pass two things, the pointer and the number of items. The result above is `3.5 5`, because `strlen` counts bytes and the `é` takes two.

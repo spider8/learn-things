@@ -101,8 +101,8 @@
   },
   {
     "id": "opcao-invalida",
-    "title": "Opção que esta versão não tem",
-    "text": "As ferramentas do macOS são as versões BSD, e algumas opções do GNU (do Linux) não existem nelas: `grep -P`, `sed -i` sem argumento, `date -d`, `readlink -f` em versões antigas. A mensagem de uso logo abaixo lista o que existe aqui."
+    "title": "Uma opção que o comando não conhece",
+    "text": "Há duas causas comuns. Se a letra que a mensagem cita veio de um **nome que começa com hífen**, como `-lista.txt`, o comando leu o nome como opções: ponha `--` antes dele (`head -n 3 -- \"$arquivo\"`), que diz que as opções acabaram, ou escreva `./-lista.txt`. Se a opção é mesmo sua, esta versão não a tem. As ferramentas do macOS são as versões BSD, e algumas opções do GNU (do Linux) não existem nelas: `grep -P`, `sed -i` sem argumento, `date -d`, `readlink -f` em versões antigas. A mensagem de uso logo abaixo lista o que existe aqui."
   },
   {
     "id": "sed-s",

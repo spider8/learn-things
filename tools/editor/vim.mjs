@@ -50,8 +50,10 @@ export function runVim(cases) {
         "call setcharsearch({'char': ''})",
         `call setcursorcharpos(${c.row + 1}, ${c.col + 1})`,
         // Um :normal por comando, com o desfazer quebrado entre eles: dentro de um :normal só, o
-        // Vim junta todas as mudanças num bloco, e o u desfaria tudo de uma vez.
-        ...(c.chunks ?? [c.keys]).flatMap(k => [`silent! execute "normal! " . ${vimKeys(k)}`, 'let &undolevels = &undolevels']),
+        // Vim junta todas as mudanças num bloco, e o u desfaria tudo de uma vez. É silent, e não silent!:
+        // com o !, um comando que falha não descarta as teclas que vêm depois dele, e o ponto que falha
+        // digita o resto como comandos, o que o Vim não faz com alguém ao teclado.
+        ...(c.chunks ?? [c.keys]).flatMap(k => [`silent execute "normal! " . ${vimKeys(k)}`, 'let &undolevels = &undolevels']),
         "call add(s:out, [getline(1, '$'), line('.') - 1, charcol('.') - 1, getreg('\"'), getregtype('\"'), mode()])",
       );
     }

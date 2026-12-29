@@ -20,6 +20,7 @@ fn case_1() {
 #[test]
 #[should_panic]
 fn case_2() {
+    // Wrong version: accepts port 0.
     check_port(|s| {
         let s = s.trim();
         if s.is_empty() { return Err("empty"); }
@@ -35,6 +36,7 @@ fn case_2() {
 #[test]
 #[should_panic]
 fn case_3() {
+    // Wrong version: answers Err("format") for an empty text.
     check_port(|s| {
         let s = s.trim();
         match s.parse::<u16>() {
@@ -50,6 +52,7 @@ fn case_3() {
 #[test]
 #[should_panic]
 fn case_4() {
+    // Wrong version: answers Err("format") for a number above 65535.
     check_port(|s| {
         let s = s.trim();
         if s.is_empty() { return Err("empty"); }
@@ -65,6 +68,7 @@ fn case_4() {
 #[test]
 #[should_panic]
 fn case_5() {
+    // Wrong version: does not trim the whitespace at the ends.
     check_port(|s| {
         if s.is_empty() { return Err("empty"); }
         match s.parse::<u16>() {
@@ -80,6 +84,7 @@ fn case_5() {
 #[test]
 #[should_panic]
 fn case_6() {
+    // Wrong version: answers Err("range") for text that is not a number.
     check_port(|s| {
         let s = s.trim();
         if s.is_empty() { return Err("empty"); }

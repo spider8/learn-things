@@ -38,10 +38,14 @@ export const GROUPS = {
   insert: ['iX<Esc>', 'aX<Esc>', 'IX<Esc>', 'AX<Esc>', 'oX<Esc>', 'OX<Esc>', 'a<CR><Esc>', 'i<BS><Esc>', 'a<BS><BS>Y<Esc>', '3iab<Esc>', '2oX<Esc>', 'A<CR>z<Esc>', 'i<CR><BS><Esc>'],
   ops: ['dw', 'dW', 'de', 'dE', 'db', 'dB', 'dge', 'd2w', 'd3w', '2dw', '2d3w', 'cwX<Esc>', 'cWX<Esc>', 'ceX<Esc>', 'cbX<Esc>', 'c2wX<Esc>', 'yw', 'ye', 'yb', 'dd', 'yy', 'ccX<Esc>', 'dj', 'dk', 'd$', 'd0', 'd^', 'x', 'X', 'D', 'CX<Esc>', 'sX<Esc>', 'Y', 'dl', 'dh', '3x', 'd3l', 'dG', 'dgg', 'yj', 'yk', 'cjX<Esc>', '2dd', '3dd', 'y$', 'yl', 'dfo'],
   put: ['ywP', 'yyp', 'yyP', 'ddp', 'xp', 'dwP', 'ywp', 'yy2p', 'x2P', 'yiwP', 'dwwP', 'yjp', 'ddP', 'y$p', 'dd2p'],
-  objects: ['diw', 'daw', 'diW', 'daW', 'ciwX<Esc>', 'yiw', 'yaw', 'di"', 'da"', 'ci"X<Esc>', 'yi"', 'di\'', 'di(', 'da(', 'di{', 'da{', 'dib', 'di[', 'da[', 'di<', 'dip', 'dap', 'yip', 'yap', '2diw', 'd2aw', 'd3iw', 'd2i(', 'ci(X<Esc>', 'diB', 'ca"X<Esc>', 'dap', 'd2ap', 'd2ip', 'd2i"', 'ci{X<Esc>u'],
-  undo: ['xu', 'ddu', 'dwu', 'cwX<Esc>u', 'oX<Esc>u', 'OX<Esc>u', 'ddpu', 'xxuu', 'xu<C-r>', 'ddu<C-r>', 'AX<Esc>AY<Esc>uu<C-r>', 'yyPu', 'dGu', 'jddu', 'xjxu', 'xjxuu', 'u', '<C-r>', 'xu<C-r><C-r>', 'dwwdwuu<C-r>', 'yyp<C-r>u', 'oX<Esc>u<C-r>', 'ddkPu'],
+  objects: ['diw', 'daw', 'diW', 'daW', 'ciwX<Esc>', 'yiw', 'yaw', 'di"', 'da"', 'ci"X<Esc>', 'yi"', 'di\'', 'di(', 'da(', 'di{', 'da{', 'dib', 'di[', 'da[', 'di<', 'dip', 'dap', 'yip', 'yap', '2diw', 'd2aw', 'd3iw', 'd2i(', 'ci(X<Esc>', 'diB', 'ca"X<Esc>', 'dap', 'd2ap', 'd2ip', 'd2i"', 'ci{X<Esc>u', 'jdi"k'],
+  undo: ['xu', 'ddu', 'dwu', 'cwX<Esc>u', 'oX<Esc>u', 'OX<Esc>u', 'ddpu', 'xxuu', 'xu<C-r>', 'ddu<C-r>', 'AX<Esc>AY<Esc>uu<C-r>', 'yyPu', 'dGu', 'jddu', 'xjxu', 'xjxuu', 'u', '<C-r>', 'xu<C-r><C-r>', 'dwwdwuu<C-r>', 'yyp<C-r>u', 'oX<Esc>u<C-r>', 'ddkPu',
+    // Mudanças que deixam o texto igual também contam no desfazer.
+    'cwum<Esc>u', 'xcwX<Esc>.uu', 'xiX<BS><Esc>u', 'xi<Esc>u', 'xch<Esc>u', 'xD.u'],
   mixed: ['cjX<Esc>u', 'xpu', 'ywPu', 'yiwpu', 'Ppu', 'dwu.', 'S<Esc>u', 'SX<Esc>u', 'DjD', 'D.', 'A!<Esc>j.', 'I-<Esc>j.', 'ciw<Esc>', 'c$<Esc>u', '3ddu', 'd2ju', 'dap.', 'daw.', 'di(.', 'yyjp.', 'x$p', '2yyjP', 'cc<Esc>', 'O<Esc>', 'o<Esc>u', 'xxxuu<C-r>', '5x', '9dd', 'd9w', 'c9wX<Esc>', '2.', 'fa;;', 'dt.', 'yt;P', 'df(u', 'ct)X<Esc>', '%x', 'd2e', 'de.', 'gEx', 'dge.'],
-  dot: ['x.', 'dw.', 'cwX<Esc>w.', 'AX<Esc>j.', 'dd.', '2x3.', 'ddp.', 'oX<Esc>.', 'ciwX<Esc>w.', 'xu.', 'd2w.', 'x2.', '3x.', 'iab<Esc>.', 'yyp.', 'dd.u', 'chX<Esc>', 'yiwdh'],
+  dot: ['x.', 'dw.', 'cwX<Esc>w.', 'AX<Esc>j.', 'dd.', '2x3.', 'ddp.', 'oX<Esc>.', 'ciwX<Esc>w.', 'xu.', 'd2w.', 'x2.', '3x.', 'iab<Esc>.', 'yyp.', 'dd.u', 'chX<Esc>', 'yiwdh',
+    // Um ponto que falha: o resto das teclas não vale, e a mudança continua guardada.
+    'ci"X<Esc>jw.', 'ci"azul<Esc>jw..', 'ct)X<Esc>j.', 'ca"dd<Esc>j.u', 'ci(X<Esc>j.', '2ddG.k.', 'cfo.dd<Esc>j.', 'd3wG5.gg.', 'dkgg.', '10x.', 'da"j.k.'],
 };
 
 export function positions(lines) {

@@ -17,11 +17,11 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   pegou três `/* en: ... pt: ... */`.
 - **Rode `node tools/editor/check.mjs`, `wrong.mjs` e `challenge.mjs` antes do `swift test`.**
   Levam menos de um segundo e cinco segundos; o `check` confere solução, código inicial e a forma
-  de cada falha, e o `wrong` as 114 respostas erradas, nos dois idiomas.
+  de cada falha, e o `wrong` as 126 respostas erradas, nos dois idiomas.
 - **Teste de desempenho por tempo não pega uma busca linear.** No V8, o `rowOf` linear em 20 mil
   linhas cabia em 100 ms. O teste conta as leituras de `starts` com um `Proxy`: no máximo 40 por
   chamada.
-- **Um caso do Vim não substitui um teste direto.** Os testes das peças levam uma amostra de 2.080
+- **Um caso do Vim não substitui um teste direto.** Os testes das peças levam uma amostra de 2.206
   casos, 8 por comando, e 12 respostas erradas passavam por ela: gap que cresce sem dobrar, pedaço
   de `added` aumentado fora do fim, tabulação cortada antes de expandir, `N%` arredondado para
   baixo, `dotKeys` mudando a mudança guardada. Cada regra do enunciado tem um teste direto e uma
@@ -62,6 +62,16 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   Um teste que esperava `2fu` na coluna 8 estava errado: no Vim ele falha. `d}` não existe no
   curso, e saiu de três textos. Em `"a" "b"`, `di"` no espaço do meio apaga o espaço: fora de
   uma aspa o Vim não conta pares. E o Kilo não usa `\x1b[2J`: pinta linha a linha com `\x1b[0K`.
+
+- **O `conform.mjs` roda o Vim com `silent`, e não com `silent!`.** O `silent!` cala também o descarte das teclas que
+  sobram quando um comando falha: um `.` que falhava digitava o resto como comandos no Vim do teste, e só ali. No
+  teclado o Vim descarta o resto. Nenhum caso tinha um ponto que falha, e por isso o erro do motor passava.
+- **Um ponto, como uma macro, para na primeira tecla que apita.** O motor seguia com as teclas que restavam: o
+  `ci"azul<Esc>` numa linha sem aspas virava `azul<Esc>`, e um `cfo.dd` chamava a si mesmo sem fim.
+- **Resposta equivalente passa.** O `i"` até a última letra, inclusivo, pega o mesmo que até a aspa, exclusivo. O teste
+  compara o trecho (`sameCharacters`), e o `theInclusiveQuotesAreRightToo` guarda a resposta certa que era recusada.
+- **Um teste de medida mostra o número medido.** "Esperado true, obtido false" não diz se faltou pouco: o passo devolve
+  "no máximo 40" quando cabe, e o número quando não.
 
 ## Figuras
 

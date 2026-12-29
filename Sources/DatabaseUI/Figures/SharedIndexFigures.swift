@@ -525,8 +525,8 @@ private struct ReadMarksFigure: View {
         case .open(let who, let frames):
             let mark = step.taken!, value = step.marks[mark]!
             if value < frames {
-                return lang.t("The log is at \(frames) and \(who) arrives. All four marks are held, so it settles for the largest, **\(value)**, and reads a little less of the log.",
-                              "O log está em \(frames) e chega \(who). As quatro marcas estão presas, então ele se contenta com a maior, **\(value)**, e lê um pouco menos do log.")
+                return lang.t("The log is at \(frames) and \(who) arrives. All four marks are held, so it settles for the largest, **\(value)**. It still reads all \(frames) frames: the mark only tells the checkpoint where to stop.",
+                              "O log está em \(frames) e chega \(who). As quatro marcas estão presas, e ele se contenta com a maior, **\(value)**. Lê os \(frames) quadros do mesmo jeito: a marca só diz ao checkpoint onde parar.")
             }
             return step.raised
                 ? lang.t("The log is at \(frames) and \(who) arrives. No mark says \(frames), so it raises mark \(mark), which nobody holds.",

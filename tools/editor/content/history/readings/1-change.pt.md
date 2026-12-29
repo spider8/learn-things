@@ -17,7 +17,7 @@ O editor não tem código especial de desfazer dentro de cada comando. Ele obser
 `cwazul<Esc>`, tecla a tecla. O texto muda em quase todas, e a pilha só no fim.
 ```
 
-Um comando no modo Inserção só termina no `<Esc>`, então `cwazul<Esc>` faz uma mudança, e não cinco. Um comando que não mudou nada, como `w` ou `y`, não empilha nada, e o `u` nunca para nele. O `d` é a exceção, no Vim e aqui: um `dh` na coluna 0 não apaga nada, e mesmo assim empilha uma mudança com o mesmo texto antes e depois. O `u` seguinte a gasta sem que nada mude na tela, e só o outro desfaz o que veio antes.
+Um comando no modo Inserção só termina no `<Esc>`, então `cwazul<Esc>` faz uma mudança, e não cinco. Um comando que não mudou nada, como `w` ou `y`, não empilha nada, e o `u` nunca para nele. O `d` e o `c` são a exceção, no Vim e aqui: um `dh` na coluna 0 não apaga nada, um `cw` que digita a mesma palavra deixa tudo igual, e os dois empilham uma mudança com o mesmo texto antes e depois. O `u` seguinte a gasta sem que nada mude na tela, e só o outro desfaz o que veio antes.
 
 As mudanças vão para uma pilha, `done`, e o `u` tira a do topo. Ela não é jogada fora: passa para uma segunda pilha, `undone`, de onde o `<C-r>` a traz de volta. As duas juntas são a história inteira, com o texto de agora no lugar em que elas se encontram.
 

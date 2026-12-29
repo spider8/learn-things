@@ -40,6 +40,17 @@ import Testing
         }
     }
 
+    /// Sem a quebra no fim, o `while read` do bash perde a última linha sem avisar.
+    @Test func theLastInputLineEndsWithABreak() throws {
+        let app = try model(.shell)
+        let playground = try #require(app.playground as? SingleFilePlayground)
+        for (typed, sent) in [("um\ndois", "um\ndois\n"), ("um\n", "um\n"), ("", nil)] as [(String, String?)] {
+            playground.input = typed
+            #expect(playground.stdin == sent)
+        }
+        playground.reset()
+    }
+
     @Test func theInputIsWorkToo() throws {
         let app = try model(.shell)
         let playground = try #require(app.playground as? SingleFilePlayground)

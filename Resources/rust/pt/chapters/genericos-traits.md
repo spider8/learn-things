@@ -281,7 +281,7 @@ Quem implementa `Display` ganha também o `to_string()`; o próximo capítulo mo
 
 ## O ? converte erros com From
 
-No capítulo de erros, o `?` precisou de um `map_err` para virar o `ParseIntError` num erro do programa. A trait `From` ensina essa conversão uma vez, e o `?` a usa sozinho:
+No capítulo *Erros com Result*, o `?` precisou de um `map_err` para virar o `ParseIntError` num erro do programa. A trait `From` ensina essa conversão uma vez, e o `?` a usa sozinho:
 
 ```rust
 use std::num::ParseIntError;

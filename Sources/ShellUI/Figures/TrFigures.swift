@@ -113,7 +113,7 @@ private struct TrSteps: View {
     let sketch: TrSketch
 
     var body: some View {
-        FigureSteps(notes: sketch.input.indices.map(note) + [summary], start: sketch.input.count, pace: .milliseconds(1300)) { step in
+        FigureSteps(notes: sketch.input.indices.map(note) + [summary], pace: .milliseconds(1300)) { step in
             board(step).glides(step)
         }
     }

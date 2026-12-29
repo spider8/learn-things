@@ -93,7 +93,7 @@ struct DirectionsFigure: View {
         guard example == .run else {
             switch current {
             case 0: return app.t("Nothing consumed. From the top, three rules are already promised; from the bottom, none.", "Nada consumido. De cima, três regras já estão prometidas; de baixo, nenhuma.")
-            case race.moments - 1: return app.t("The same reading, decided in opposite orders: the root first, or the root last.", "A mesma leitura, decidida em ordens opostas: a raiz primeiro, ou a raiz por último.")
+            case race.moments - 1: return app.t("The same calculation, decided in opposite orders: the root first, or the root last. The trees differ in shape because LL can’t take left recursion and reads the version of the grammar with repetition.", "A mesma conta, decidida em ordens opostas: a raiz primeiro, ou a raiz por último. As árvores têm formas diferentes porque o LL não aceita recursão à esquerda e lê a versão da gramática com repetição.")
             default:
                 let token = "<code>\(race.tokens[current - 1].text)</code>"
                 return app.t("Read \(token). From the top it fills a place that was waiting; from the bottom it joins the pile until something is whole.", "Leu \(token). De cima, ele ocupa um lugar que já o esperava; de baixo, entra na pilha até algo ficar inteiro.")

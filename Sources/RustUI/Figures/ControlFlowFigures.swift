@@ -49,20 +49,28 @@ nonisolated enum RangeChoice: String, CaseIterable {
 
 private struct RangeFigure: View {
     @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
     @State private var choice = RangeChoice.open
 
     var body: some View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Range", "Intervalo"), selection: $choice, options: RangeChoice.allCases.map { ($0, $0.rawValue) })
             CodeLabel("for i in \(choice.rawValue) { … }", size: 14)
-            FigureSteps(notes: notes) { step in
-                VStack(spacing: 14) {
-                    WithWidth { line(min($0, 600 * scale.figureScale), step: step) }
-                    received(Array(choice.items.prefix(step)))
-                }
+            SameHeight(choice, among: RangeChoice.allCases) { RangeWalk(choice: $0) }
+        }
+    }
+}
+
+private struct RangeWalk: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let choice: RangeChoice
+
+    var body: some View {
+        FigureSteps(notes: notes) { step in
+            VStack(spacing: 14) {
+                WithWidth { line(min($0, 600 * scale.figureScale), step: step) }
+                received(Array(choice.items.prefix(step)))
             }
-            .id(choice)
         }
     }
 
@@ -187,22 +195,23 @@ private struct LabelFigure: View {
     @State private var labelled = true
 
     var body: some View {
-        let turns = LabelSteps.turns(labelled: labelled)
         VStack(spacing: 14) {
             FigurePicker(label: "break", selection: $labelled, options: [(true, lang.t("break 'rows", "break 'linhas")), (false, "break")])
-            FigureSteps(notes: turns.indices.map { note(turns, $0) }, pace: .milliseconds(900)) { step in
-                CodeStage(LabelSteps.program(labelled: labelled, lang), line: turns[step].found ? 4 : 3) {
-                    VStack(spacing: 10) {
-                        grid(turns, step: step)
-                        ValueChip(name: lang.t("times the body ran", "voltas do corpo"), value: "\(step + 1)", tint: RustInk.data)
+            SameHeight(labelled, among: [true, false]) { labelled in
+                let turns = LabelSteps.turns(labelled: labelled)
+                FigureSteps(notes: turns.indices.map { note(turns, $0, labelled) }, pace: .milliseconds(900)) { step in
+                    CodeStage(LabelSteps.program(labelled: labelled, lang), line: turns[step].found ? 4 : 3) {
+                        VStack(spacing: 10) {
+                            grid(turns, step: step)
+                            ValueChip(name: lang.t("times the body ran", "voltas do corpo"), value: "\(step + 1)", tint: RustInk.data)
+                        }
                     }
                 }
             }
-            .id(labelled)
         }
     }
 
-    private func note(_ turns: [LabelSteps.Turn], _ step: Int) -> String {
+    private func note(_ turns: [LabelSteps.Turn], _ step: Int, _ labelled: Bool) -> String {
         let turn = turns[step]
         let place = lang.t("row \(turn.row), column \(turn.column)", "linha \(turn.row), coluna \(turn.column)")
         if turn.found {

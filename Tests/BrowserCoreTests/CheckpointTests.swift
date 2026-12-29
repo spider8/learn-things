@@ -45,6 +45,27 @@ func solutionPassesEveryTestInBothLanguages(id: String) async throws {
     }
 }
 
+/// Um retângulo sem área não muda um pixel: uma pintura que o pula está certa, e a que o emite
+/// também. O de uma borda que falta continua reprovado, em `wrong-answers.json`.
+@Test(arguments: AppLanguage.allCases)
+func paintMaySkipWhatDrawsNothing(language: AppLanguage) async throws {
+    let paint = try #require(checkpoint("paint", language))
+    let guarding = "w > 0 && visible(color)"
+    #expect(paint.solution.contains(guarding))
+    let skipping = paint.solution.replacingOccurrences(of: guarding, with: "w > 0 && width > 0 && height > 0 && visible(color)")
+    let runs = try #require(await results(paint, skipping, language: language))
+    for run in runs { #expect(run.passed, "\(run.name): \(String(describing: run.firstFailure))") }
+}
+
+/// A árvore de um passo que passou chega em linhas, com o recuo, e não como uma lista entre aspas.
+@Test func aRightTreeIsReadInLines() async throws {
+    let tree = try #require(checkpoint("tree", .pt))
+    let runs = try #require(await results(tree, tree.solution, language: .pt))
+    let lines = runs.flatMap(\.steps).compactMap(\.actualLines)
+    #expect(!lines.isEmpty)
+    #expect(lines.allSatisfy { $0.contains { $0.hasPrefix(" ") } })
+}
+
 /// O código inicial carrega e falha numa conferência, com esperado e obtido, e não numa exceção
 /// nem por tempo.
 @Test(arguments: allIDs)

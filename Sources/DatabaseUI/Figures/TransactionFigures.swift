@@ -381,9 +381,19 @@ private struct WriteSkewFigure: View {
                     ? (.good, lang.t("B counts again and sees it is the last one: it stays.", "B conta de novo e vê que sobrou só ele: fica."))
                     : (.bad, lang.t("Nobody is on call. The two changed different rows, so neither saw the other.", "Ninguém ficou de plantão. As duas mudaram linhas diferentes, e nenhuma viu a outra."))
             ) { value in
-                HStack(spacing: 10) {
-                    doctor("A", present: value & 1 != 0, empty: value == 0)
-                    doctor("B", present: value & 2 != 0, empty: value == 0)
+                Group {
+                    if value == 0 {
+                        Text(lang.t("nobody", "ninguém"))
+                            .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .semibold))
+                            .foregroundStyle(Theme.fail)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    } else {
+                        HStack(spacing: 10) {
+                            doctor("A", present: value & 1 != 0)
+                            doctor("B", present: value & 2 != 0)
+                        }
+                    }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel([lang.t("nobody", "ninguém"), "A", "B", lang.t("A and B", "A e B")][value])
@@ -392,13 +402,13 @@ private struct WriteSkewFigure: View {
         }
     }
 
-    private func doctor(_ name: String, present: Bool, empty: Bool) -> some View {
+    private func doctor(_ name: String, present: Bool) -> some View {
         HStack(spacing: 2) {
             Image(systemName: present ? "person.fill" : "person")
             Text(name)
         }
         .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .semibold))
-        .foregroundStyle(present ? TokenPalette.identifier : empty ? Theme.fail : Theme.tertiary)
+        .foregroundStyle(present ? TokenPalette.identifier : Theme.tertiary)
     }
 
     private var notes: [String] {

@@ -135,12 +135,8 @@ private struct AccessCostFigure: View {
     private var slider: some View {
         HStack(spacing: 10) {
             FigureNote(lang.t("rows wanted", "linhas que a consulta quer"))
-            Slider(value: $position, in: Self.range)
-                .controlSize(.small)
-                .labelsHidden()
+            LogSlider(label: lang.t("Rows wanted", "Linhas que a consulta quer"), value: percent, text: share(percent), exponent: $position, range: Self.range)
                 .frame(minWidth: 90, maxWidth: 260)
-                .accessibilityLabel(lang.t("Rows wanted", "Linhas que a consulta quer"))
-                .accessibilityValue(share(percent))
             Text(share(percent))
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
                 .foregroundStyle(Theme.text)

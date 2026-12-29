@@ -116,6 +116,22 @@ func earleyTraceBuildsTheSetsOfTheEngine(_ source: String) throws {
     #expect(sizes(.unambiguous) == [2, 2, 1, 2, 1, 2])
 }
 
+/// O avanço por ser anulável e o completar do vazio são a mesma derivação.
+@Test func skippingAnEmptyCountsOnce() {
+    for source in ["", "a", "b", "aa"] {
+        let fixed = EarleyTrace(grammar: .nullable, source: source, advancesNullable: true, language: .en)
+        let trees = source == "" ? 1 : source == "a" ? 2 : 1
+        let final = fixed.sets.last!.first(where: fixed.isFinal)!
+        #expect(final.ways.count == trees, "\(source)")
+        #expect(source != "" || fixed.sets[0].allSatisfy { $0.ways.count == 1 })
+    }
+}
+
+@Test func theFieldKeepsWhatTheFigureReads() {
+    #expect(EarleyTrace.limited("n + n + n + n + n") == "n + n + n + n ")
+    #expect(EarleyTrace.limited("n + n") == "n + n")
+}
+
 @Test func onlyTheFixedPredictionReadsTheEmptyInput() {
     func accepts(_ source: String, fixed: Bool) -> Bool {
         EarleyTrace(grammar: .nullable, source: source, advancesNullable: fixed, language: .en).accepted
@@ -386,7 +402,7 @@ private func global(_ code: String) -> String {
 /// A figura redesenha o programa em Swift; aqui o JavaScript do capítulo, com cada peça
 /// embrulhada para anotar as chamadas, precisa fazer as mesmas, na mesma ordem.
 @MainActor
-@Test(arguments: AppLanguage.allCases, ["1+2*3", "(1+2)*3", "1+", "7", "2*(3", ")", ""])
+@Test(arguments: AppLanguage.allCases, ["1+2*3", "(1+2)*3", "1+", "7", "2*(3", ")", "", "1 + 2", "1+ 2", " 1"])
 func combinatorTraceMakesTheCallsOfTheChapter(_ language: AppLanguage, _ source: String) throws {
     let run = try runCombinators(language, """
     const evaluate = eval, log = [];

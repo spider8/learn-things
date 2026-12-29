@@ -10,7 +10,8 @@ struct FolderTreeView: View {
     let tree: FolderTree
     let size: CGFloat
 
-    private var mono: CGFloat { max(size * 0.8, Theme.minimumSize) }
+    /// Os nomes não quebram: acima de 1,6 vez, uma árvore de três níveis passaria da coluna da menor janela.
+    private var mono: CGFloat { min(max(size * 0.8, Theme.minimumSize), 22) }
     private var step: CGFloat { mono * 1.9 }
 
     var body: some View {

@@ -37,6 +37,8 @@ private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ")
     }
     #expect(shown(sets.firstEvents) == ["1 E' +", "1 E' ε", "1 T' *", "1 T' ε", "1 F (", "1 F num", "2 T (", "2 T num", "3 E (", "3 E num"])
     #expect(sets.firstPasses == 4)
+    // E → T E' e T → F T' chegam antes de haver FIRST(T) e FIRST(F).
+    #expect(sets.idleFirstRules == [0, 3])
     #expect(shown(sets.followEvents) == [
         "0 E $", "1 T +", "1 T $", "1 E' $", "1 F *", "1 F +", "1 F $", "1 T' +", "1 T' $", "1 E )",
         "2 T )", "2 E' )", "2 F )", "2 T' )",

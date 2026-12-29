@@ -30,6 +30,7 @@ final class CourseModel {
     let bench: BenchModel
     /// A expressão do laboratório de Pratt, que as três disputas do mesmo capítulo também escolhem.
     var prattExpression = "1 + 2 * 3 ^ 2 ^ 2 - 4"
+    var prattOperators = OperatorTable.standard
     /// Confirmation prompt to reset progress, triggered from the app menu or sidebar footer.
     var confirmingReset = false
     private var sessions: [String: ExerciseSession] = [:]
@@ -130,7 +131,7 @@ final class CourseModel {
         let problems = a.problemCount
         let rules = a.rules.count == 1 ? t("1 rule", "1 regra") : t("\(a.rules.count) rules", "\(a.rules.count) regras")
         if problems == 0 {
-            return rules + t(" · no issues", " · nada a corrigir")
+            return rules + t(" · no warnings", " · nenhum aviso")
         }
         let warn = problems == 1 ? t("1 warning", "1 aviso") : t("\(problems) warnings", "\(problems) avisos")
         return rules + " · " + warn

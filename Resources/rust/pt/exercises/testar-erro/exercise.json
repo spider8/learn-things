@@ -2,7 +2,7 @@
   "title": "Distinguir os erros",
   "concept": "asserções sobre Result",
   "kind": "write",
-  "summary": "Verifique uma função que lê uma porta de rede em `u16` (ignorando espaços nas pontas). O contrato exige `Ok(n)` de 1 a 65535, `Err(\"vazio\")` para texto vazio ou só espaços, `Err(\"faixa\")` para 0 ou valores acima de 65535, e `Err(\"formato\")` para texto não numérico.",
+  "summary": "Escreva asserções para verificar uma função que lê uma porta de rede em `u16`, ignorando espaços nas pontas. O contrato dela:\n\n- `Ok(n)` de 1 a 65535.\n- `Err(\"vazio\")` para texto vazio ou só de espaços.\n- `Err(\"faixa\")` para 0 ou valores acima de 65535.\n- `Err(\"formato\")` para texto que não é número.\n\nSua verificação deve passar na implementação correta e falhar em cada versão que quebra uma dessas regras.",
   "hints": [
     "Compare o `Err(...)` exato em vez de usar apenas `is_err()`.",
     "Cubra espaços nas pontas, entrada vazia, porta 0, porta 65536 e texto com letras."

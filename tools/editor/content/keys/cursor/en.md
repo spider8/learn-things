@@ -46,7 +46,7 @@ type MotionContext = {
 - With a count, `G` goes to line `count - 1`, but never past the last line.
 
 ## Reading: A cursor that remembers
-Vim keeps the wanted column in a field called `w_curswant`, and every motion either keeps it or sets it. Without it, moving down through a blank line would leave the cursor stuck in column 0 for the rest of the file.
+Vim keeps the wanted column in a field called `w_curswant`, and every motion either keeps it or sets it. Without it, moving down through a blank line would leave the cursor stuck in column 0 for the rest of the file. Vim measures it on the screen, and this piece counts characters: on a line with a tab, its `j` lands somewhere else.
 
 The infinite column of `$` is Vim's own idea: after `$`, `j` goes to the end of every line it lands on, short or long. Try it in the Pocket Editor on the sample text.
 

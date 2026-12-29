@@ -82,7 +82,7 @@ Como ele sabe, ao rodar, se alguém está lendo? Ele conta. Ao lado do valor, o 
 O `RefCell` conta os empréstimos vivos e confere a regra a cada chamada.
 ```
 
-É a mesma regra do capítulo de empréstimos, com um número no lugar de uma prova. O número tem preço: um `RefCell<i32>` ocupa 16 bytes, contra 4 do `i32` sozinho, e cada empréstimo é uma conta e uma comparação a mais. Um `Cell<i32>` não tem o que contar e continua com 4 bytes.
+É a mesma regra do capítulo *Referências e empréstimos*, com um número no lugar de uma prova. O número tem preço: um `RefCell<i32>` ocupa 16 bytes, contra 4 do `i32` sozinho, e cada empréstimo é uma conta e uma comparação a mais. Um `Cell<i32>` não tem o que contar e continua com 4 bytes.
 
 ## A guarda controla o empréstimo
 

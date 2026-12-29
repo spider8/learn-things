@@ -214,8 +214,8 @@ const Engine = (() => {
     try {
       const ast = expr(isPt() ? 'O programa' : 'The program');
       if (peek().type !== 'eof') throw new ParseError(isPt()
-        ? `A expressão terminou, mas sobrou ${show(peek())} na entrada.`
-        : `The expression ended, but ${show(peek())} remained in the input.`, peek());
+        ? `a expressão terminou, mas sobrou ${show(peek())} na entrada.`
+        : `the expression ended, but ${show(peek())} remained in the input.`, peek());
       snap('accept', isPt()
         ? 'Todos os tokens foram consumidos e sobrou uma única árvore: a entrada é válida.'
         : 'All tokens were consumed and a single tree remains: the input is valid.', ast);

@@ -15,7 +15,7 @@ public struct TestStep: Hashable, Sendable, Decodable {
     public let expected: String?
     public let actual: String?
     /// Quando a verificação que falhou compara listas de textos (uma árvore, um desenho), um item por
-    /// linha.
+    /// linha. Numa que passou, só `actualLines`, e só quando a lista é uma árvore.
     public let expectedLines: [String]?
     public let actualLines: [String]?
     /// A exceção que a peça lançou neste passo.

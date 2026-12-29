@@ -23,7 +23,7 @@ public enum PocketOpening: Sendable, Hashable {
 /// e outro, com as peças de referência ou as do aluno. Divide a fila e o sucrase com os testes dos
 /// checkpoints, e só é tocado dentro dela.
 public final class PocketEngine: @unchecked Sendable {
-    /// Prazo de um comando. `.fill` com 100 mil linhas leva uns poucos segundos com a referência.
+    /// O prazo de um comando num banco vazio; `extraTime` o estica com o tamanho do trabalho.
     private let timeLimit: TimeInterval
     /// Quantas páginas o pager guarda na memória.
     public static let cachePages = 16
@@ -72,11 +72,15 @@ public final class PocketEngine: @unchecked Sendable {
         do {
             for script in engineScripts + [lab] { try pieces.load(script, into: ctx) }
         } catch {
-            return .failed(language.t("the engine failed to load: \(error)", "o motor não carregou: \(error)"))
+            let words = EngineErrors.text("\(error)", in: language)
+            return .failed(language.t("the engine failed to load: \(words)", "o motor não carregou: \(words)"))
         }
         if let e = ctx.exception {
-            return .failed(language.t("the engine failed to load: \(e)", "o motor não carregou: \(e)"))
+            let words = EngineErrors.text("\(e)", in: language)
+            return .failed(language.t("the engine failed to load: \(words)", "o motor não carregou: \(words)"))
         }
+        let words: @convention(block) (String, String) -> String = { EngineErrors.text($0, in: AppLanguage(rawValue: $1) ?? .en) }
+        ctx.setObject(words, forKeyedSubscript: "__words" as NSString)
 
         if let refused = install(mine, into: ctx, watchdog: watchdog, language: language) {
             // Uma peça que não carrega não leva o laboratório junto: ele segue com a referência.
@@ -84,13 +88,14 @@ public final class PocketEngine: @unchecked Sendable {
             return reference == .opened ? .compileFailed(refused) : reference
         }
 
-        _ = call("open", in: ctx, [typedArray(bytes, in: ctx), typedArray(wal, in: ctx), Self.cachePages])
+        _ = call("open", in: ctx, [typedArray(bytes, in: ctx), typedArray(wal, in: ctx), Self.cachePages, language.rawValue])
         if watchdog.fired {
             return .failed(language.t("opening the database took too long", "abrir o banco passou do prazo"))
         }
         if let e = ctx.exception {
             ctx.exception = nil
-            return .failed(language.t("the database failed to open: \(e)", "o banco não abriu: \(e)"))
+            let words = EngineErrors.text("\(e)", in: language)
+            return .failed(language.t("the database failed to open: \(words)", "o banco não abriu: \(words)"))
         }
         context = ctx
         self.watchdog = watchdog
@@ -137,7 +142,8 @@ public final class PocketEngine: @unchecked Sendable {
         guard let ctx = context, let watchdog else {
             return .failed(language.t("the database is not open", "o banco não está aberto"))
         }
-        watchdog.arm(seconds: timeLimit)
+        let pages = Int(call("pageCount", in: ctx)?.toInt32() ?? 0)
+        watchdog.arm(seconds: timeLimit + Self.extraTime(for: sql, pages: pages))
         let value = call("exec", in: ctx, [sql, language.rawValue, connection])
         watchdog.disarm()
         if watchdog.fired {
@@ -148,12 +154,22 @@ public final class PocketEngine: @unchecked Sendable {
         if let e = ctx.exception {
             ctx.exception = nil
             _ = call("rollback", in: ctx)
-            return .failed(language.t("the engine failed outside the command: \(e)", "o motor falhou fora do comando: \(e)"))
+            let words = EngineErrors.text("\(e)", in: language)
+            return .failed(language.t("the engine failed outside the command: \(words)", "o motor falhou fora do comando: \(words)"))
         }
         guard let text = value?.toString(), let result = try? JSONDecoder().decode(CommandResult.self, from: Data(text.utf8)) else {
             return .failed(language.t("the command result failed to decode", "o resultado do comando não decodifica"))
         }
         return .result(result)
+    }
+
+    /// Um `.fill` de 100 mil linhas ou um ALTER que regrava essa tabela passa dos 20 segundos num Mac
+    /// lento sem laço nenhum. O prazo cresce com as linhas pedidas, a 1 ms cada, e, nos comandos que
+    /// podem regravar uma tabela inteira, com as páginas do arquivo, a 250 ms cada.
+    static func extraTime(for sql: String, pages: Int) -> TimeInterval {
+        if let fill = sql.firstMatch(of: /^\s*\.fill\s+\S+\s+(\d+)/) { return min(Double(fill.1) ?? 0, 100_000) / 1000 }
+        guard sql.firstMatch(of: /^\s*(alter|create|update|delete)\b/.ignoresCase()) != nil else { return 0 }
+        return min(Double(pages) / 4, 240)
     }
 
     public func overview() async -> FileOverview? { await decode("overview") }
@@ -164,8 +180,8 @@ public final class PocketEngine: @unchecked Sendable {
     // MARK: Queda de energia
 
     /// Roda o roteiro anotando cada operação de disco, com as peças em uso.
-    public func crashRecord(_ scenario: CrashScenario, mode: JournalMode) async -> CrashRecording? {
-        await decode("crashRecord", [scenario.rawValue, mode.rawValue])
+    public func crashRecord(_ scenario: CrashScenario, mode: JournalMode, language: AppLanguage) async -> CrashRecording? {
+        await decode("crashRecord", [scenario.rawValue, mode.rawValue, language.rawValue])
     }
 
     /// A energia acaba depois de `point` operações do roteiro gravado.

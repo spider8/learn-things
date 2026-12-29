@@ -375,13 +375,37 @@ import LearnCore
     }
 
     @Test(.enabled(if: toolchain?.rustfmt != nil)) func formatsCodeWithRustfmt() async throws {
-        let formatted = await runner!.format("fn main(){let x=1+2;println!(\"{x}\");}")
+        let formatted = await runner!.format(.single("fn main(){let x=1+2;println!(\"{x}\");}"))
         guard case .formatted(let output) = formatted else {
             Issue.record("rustfmt falhou: \(formatted)")
             return
         }
         #expect(output.contains("let x = 1 + 2;"))
         #expect(output.contains("\n"))
+    }
+
+    /// O rustfmt não lê um arquivo com erro de sintaxe: quem explica é o rustc, com a linha.
+    @Test(.enabled(if: toolchain?.rustfmt != nil)) func formatSaysWhereTheSyntaxBreaks() async throws {
+        var workspace = PlaygroundWorkspace.single("mod outro;\nfn main() { outro::oi(); }\n")
+        workspace.files.append(PlaygroundFile(name: "outro.rs", content: "pub fn oi() {\n    let x = 1\n    println!(\"{x}\");\n}\n"))
+        workspace.activeFile = "outro.rs"
+        guard case .unreadable(let outcome) = await runner!.format(workspace) else {
+            Issue.record("o rustfmt leu um arquivo sem ponto e vírgula")
+            return
+        }
+        #expect(outcome.errors.first?.line(in: "outro.rs") == 2)
+        #expect(outcome.errors.first?.message.contains("expected `;`") == true)
+        workspace = .single("fn main() { let x = 1\nprintln!(\"{x}\");")
+        guard case .unreadable(let unclosed) = await runner!.format(workspace) else {
+            Issue.record("o rustfmt leu um arquivo sem a chave")
+            return
+        }
+        #expect(unclosed.errors.contains { $0.message.contains("unclosed delimiter") && $0.line(in: "main.rs") != nil })
+        // Um erro de tipos não é da conta dele.
+        guard case .formatted = await runner!.format(.single("fn main() { let x: i32 = \"a\"; }")) else {
+            Issue.record("o rustfmt recusou um erro de tipos")
+            return
+        }
     }
 
     @Test(.enabled(if: toolchain?.cargo != nil && toolchain?.hasClippy == true)) func lintsProjectWithClippy() async throws {

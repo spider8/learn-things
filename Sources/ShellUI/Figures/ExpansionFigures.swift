@@ -33,25 +33,32 @@ private struct TrimEndsFigure: View {
     var body: some View {
         let values = Self.values(lang)
         let pattern = typed ?? (op.fromStart ? "*" + (slash ? "/" : ".") : (slash ? "/" : ".") + "*")
-        let sketch = TrimSketch(values[value], op, pattern)
+        let unknown = pattern.first { TrimSketch.unknown.contains($0) }
+        // Sem saber ler o padrão, a figura não corta nada.
+        let sketch = TrimSketch(values[value], op, unknown == nil ? pattern : "")
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Value", "Valor"), selection: Binding { value } set: { value = $0; typed = nil }, options: values.enumerated().map { ($0, $1) })
             FlowLayout(spacing: 12) {
                 FigurePicker(label: lang.t("Operator", "Operador"), selection: $op, options: TrimSketch.Operator.allCases.map { ($0, $0.rawValue) })
                     .frame(width: 190 * scale.figureScale)
-                FigurePicker(label: lang.t("Up to", "Até"), selection: Binding { slash } set: { slash = $0; typed = nil }, options: [(false, lang.t("the dot", "o ponto")), (true, lang.t("the slash", "a barra"))])
-                    .frame(width: 170 * scale.figureScale)
+                FigurePicker(label: lang.t("Up to", "Até"), selection: Binding { typed == nil ? slash : nil } set: { slash = $0 ?? slash; typed = nil },
+                             options: [(false, lang.t("the dot", "o ponto")), (true, lang.t("the slash", "a barra"))] + (typed == nil ? [] : [(nil, lang.t("yours", "o seu"))]))
+                    .frame(width: (typed == nil ? 170 : 220) * scale.figureScale)
             }
             HStack(spacing: 2) {
                 Mono("${" + lang.t("name", "nome"), color: Theme.secondary, size: 14)
                 Mono(op.rawValue, color: TokenPalette.keyword, size: 14, weight: .bold)
-                SketchField(label: lang.t("Pattern", "Padrão"), text: Binding { pattern } set: { typed = $0.filter { !"\\}'\"$`".contains($0) } }, limit: 12, width: 110)
+                SketchField(label: lang.t("Pattern", "Padrão"), text: Binding { pattern } set: { typed = $0 }, limit: 12, width: 110)
                 Mono("}", color: Theme.secondary, size: 14)
             }
             WithWidth { width in TrimBoard(sketch: sketch, op: op, width: width) }
-            FigureNote(note(sketch), reserving: [String(repeating: "a", count: 100)], lines: .center)
+            FigureNote(unknown.map(beyond) ?? note(sketch), color: unknown == nil ? Theme.secondary : Theme.warn, reserving: [String(repeating: "a", count: 100)], lines: .center)
         }
         .moves([op.rawValue, pattern, values[value]])
+    }
+
+    private func beyond(_ char: Character) -> String {
+        lang.t("This drawing does not know what \(charCode(char)) does in a pattern. It knows letters, `*`, `?` and `[ ]`.", "Este desenho não sabe o que o \(charCode(char)) faz num padrão. Ele conhece letras, `*`, `?` e `[ ]`.")
     }
 
     private func note(_ sketch: TrimSketch) -> String {
@@ -128,11 +135,49 @@ private struct TrimBoard: View {
 nonisolated enum GlobExample {
     static func files(_ lang: AppLanguage) -> [String] { ["a1.jpg", "a2.jpg", "b1.jpg", "b10.jpg", "c1.png", lang == .pt ? ".oculta.jpg" : ".hidden.jpg"] }
     static let patterns = ["*.jpg", "?1.*", "[ab]1.jpg", "[!a]*", ".*.jpg"]
+}
 
-    static func matches(_ pattern: String, _ lang: AppLanguage) -> [String] {
-        let glob = GlobPattern(pattern)
-        return files(lang).sorted().filter { glob.matchesFile($0) }
+/// O que o `echo` recebe de um texto qualquer escrito depois dele, na pasta da figura. É o motor da figura das cinco
+/// fases; o teste compara com o bash e com o zsh.
+nonisolated struct GlobSketch: Sendable {
+    let words: [ExpansionSketch.Word]
+    /// O texto tem chaves que o shell copiou antes de olhar a pasta.
+    let hasBraces: Bool
+    let patterns: [GlobPattern]
+    /// Um padrão que não achou nada fica como foi escrito.
+    let hasLeftover: Bool
+    let unknown: Character?
+
+    init(_ text: String, _ lang: AppLanguage) {
+        let sketch = ExpansionSketch("echo " + text, variables: [:], files: GlobExample.files(lang))
+        let slashes = text.reversed().prefix { $0 == "\\" }.count
+        // Não há variável nenhuma nesta figura, e uma `\` no fim da linha emendaria a de baixo.
+        unknown = if text.contains("$") { "$" } else if slashes % 2 == 1 { "\\" } else {
+            switch sketch.problem {
+            case .beyond(let char): char
+            case .openQuote: text.first { $0 == "'" || $0 == "\"" }
+            case .emptyCommand: ";"
+            case nil: nil
+            }
+        }
+        let known = unknown == nil, phases = sketch.phases
+        let words = known ? Array(phases[ExpansionSketch.Phase.quotes.rawValue].dropFirst()) : []
+        self.words = words
+        hasBraces = known && phases[ExpansionSketch.Phase.braces.rawValue].map(\.text) != phases[ExpansionSketch.Phase.typed.rawValue].map(\.text)
+        patterns = known ? sketch.patterns : []
+        hasLeftover = patterns.contains { pattern in !words.contains { $0.origin == .file && pattern.matchesFile($0.text) } }
     }
+
+    var argv: [String] { words.map(\.text) }
+    /// A pasta atual e a de cima, que no bash 3.2 casam com `.*`.
+    var hasDots: Bool { words.contains { $0.origin == .file && ($0.text == "." || $0.text == "..") } }
+    /// O zsh reclama de um padrão que não acha nada, e nunca devolve `.` nem `..`.
+    var zshDiffers: Bool { hasLeftover || hasDots }
+
+    /// Para cada letra do nome, se um curinga a cobriu; nulo, se nenhum padrão achou o arquivo.
+    func owners(of file: String) -> [Bool]? { patterns.first { $0.matchesFile(file) }?.owners(of: file) }
+    /// O arquivo só ficou de fora por causa do ponto do começo.
+    func missesTheDot(_ file: String) -> Bool { file.hasPrefix(".") && owners(of: file) == nil && patterns.contains { $0.owners(of: file) != nil } }
 }
 
 private struct GlobMatchFigure: View {
@@ -143,29 +188,29 @@ private struct GlobMatchFigure: View {
 
     var body: some View {
         let pattern = typed ?? GlobExample.patterns[choice]
-        let matches = GlobExample.matches(pattern, lang)
-        let isPattern = pattern.contains { "*?[".contains($0) }
+        let sketch = GlobSketch(pattern, lang)
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Pattern", "Padrão"), selection: Binding { choice } set: { choice = $0; typed = nil }, options: GlobExample.patterns.enumerated().map { ($0, $1) })
+            SamplePicker(label: lang.t("Pattern", "Padrão"), titles: GlobExample.patterns, choice: $choice, typed: $typed)
             HStack(spacing: 8) {
                 Mono("echo", color: ShellInk.program, size: 14, weight: .semibold)
-                SketchField(label: lang.t("Pattern", "Padrão"), text: Binding { pattern } set: { typed = $0.filter { !" \\'\"$`{},;&|<>()#~/".contains($0) } }, limit: 14, width: 150)
+                SketchField(label: lang.t("Pattern", "Padrão"), text: Binding { pattern } set: { typed = $0 }, limit: 14, width: 150)
             }
             FlowLayout(spacing: 7) {
-                ForEach(GlobExample.files(lang), id: \.self) { file in tile(file, pattern, lit: matches.contains(file)).frame(width: 105 * scale.figureScale) }
+                ForEach(GlobExample.files(lang), id: \.self) { file in tile(file, sketch).frame(width: 105 * scale.figureScale) }
             }
             VStack(spacing: 6) {
                 SmallText(lang.t("what echo receives", "o que o echo recebe"))
-                ArgvBoxes(matches.isEmpty ? [ArgBox(pattern, id: "pattern")] : matches.map { ArgBox($0, tint: ShellInk.glob) }, first: 1)
+                ArgvBoxes(sketch.words.enumerated().map { ArgBox($1.text, id: "\($0) \($1.text)", tint: $1.origin == .file ? ShellInk.glob : ShellInk.argument) }, first: 1, counts: sketch.unknown == nil)
+                    .opacity(sketch.unknown == nil ? 1 : 0.4)
             }
-            FigureNote(note(pattern, matches, isPattern), reserving: GlobExample.patterns.map { note($0, GlobExample.matches($0, lang), true) }, lines: .center)
+            FigureNote(note(pattern, sketch), color: sketch.unknown == nil ? Theme.secondary : Theme.warn,
+                       reserving: (GlobExample.patterns + ["{a,b}1.jpg", "{a,b}*", ".*", "z*"]).map { note($0, GlobSketch($0, lang)) }, lines: .center)
         }
         .moves(pattern)
     }
 
-    private func tile(_ file: String, _ pattern: String, lit: Bool) -> some View {
-        let owners = GlobPattern(pattern).owners(of: file)
-        let hidden = file.hasPrefix(".") && !lit && owners != nil
+    private func tile(_ file: String, _ sketch: GlobSketch) -> some View {
+        let owners = sketch.owners(of: file), lit = owners != nil, hidden = sketch.missesTheDot(file)
         return VStack(spacing: 2) {
             Text(zip(file, lit ? owners ?? [] : Array(repeating: false, count: file.count)).reduce(into: AttributedString()) { all, piece in
                 var letter = AttributedString(String(piece.0))
@@ -182,9 +227,16 @@ private struct GlobMatchFigure: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func note(_ pattern: String, _ matches: [String], _ isPattern: Bool) -> String {
-        if !isPattern { return lang.t("With no `*`, `?` or `[`, this is not a pattern, and the shell does not look at the folder.", "Sem `*`, `?` nem `[`, isto não é um padrão, e o shell nem olha a pasta.") }
-        if matches.isEmpty { return lang.t("Nothing matches, and the command receives the pattern itself.", "Nada casa, e o comando recebe o próprio padrão.") }
+    private func note(_ pattern: String, _ sketch: GlobSketch) -> String {
+        if let unknown = sketch.unknown { return lang.t("This drawing does not know what \(charCode(unknown)) does here. It knows braces, quotes, `*`, `?` and `[ ]`.", "Este desenho não sabe o que o \(charCode(unknown)) faz aqui. Ele conhece chaves, aspas, `*`, `?` e `[ ]`.") }
+        if sketch.patterns.isEmpty {
+            return sketch.hasBraces
+                ? lang.t("Braces copy text and do not look at the folder: every item comes out, whether the file exists or not.", "As chaves copiam texto e não olham a pasta: sai cada item, exista o arquivo ou não.")
+                : lang.t("With no `*`, `?` or `[` outside quotes, this is not a pattern, and the shell does not look at the folder.", "Sem `*`, `?` nem `[` fora de aspas, isto não é um padrão, e o shell nem olha a pasta.")
+        }
+        if sketch.hasDots { return lang.t("In bash 3.2, `.*` also matches `.` and `..`, the current folder and the one above. `zsh` leaves those two out. For the hidden files alone, write `.[!.]*`.", "No bash 3.2, o `.*` pega também `.` e `..`, a pasta atual e a de cima. O `zsh` deixa os dois de fora. Para pegar só os ocultos, escreva `.[!.]*`.") }
+        if sketch.hasLeftover { return lang.t("A pattern that matches nothing stays as it was written, and that is what the command receives. `zsh` stops instead, with `no matches found`.", "Um padrão que não casa com nada fica como foi escrito, e é isso que o comando recebe. O `zsh`, em vez disso, para com `no matches found`.") }
+        if sketch.hasBraces { return lang.t("The braces go first and copy the text. Each copy is then a pattern of its own, and looks at the folder by itself.", "As chaves vêm primeiro e copiam o texto. Depois, cada cópia é um padrão à parte, e procura na pasta sozinha.") }
         return switch pattern {
         case "*.jpg": lang.t("`*` covers any stretch, even an empty one. The hidden file stays out: `*` does not take a leading dot.", "O `*` cobre qualquer trecho, até um vazio. O arquivo oculto fica de fora: o `*` não pega um ponto no começo do nome.")
         case "?1.*": lang.t("`?` is exactly one character, so `b10.jpg` does not fit: after the `1` there should be a dot.", "O `?` é exatamente um caractere, e `b10.jpg` não serve: depois do `1` devia vir o ponto.")
@@ -227,15 +279,14 @@ private struct ExpansionOrderFigure: View {
         let line = typed ?? lines[choice]
         let sketch = OrderExample.sketch(line, lang)
         VStack(spacing: 14) {
-            FigurePicker(label: lang.t("Line", "Linha"), selection: Binding { choice } set: { choice = $0; typed = nil; step = 0 }, options: [
-                (0, "cp …"), (1, "echo {1..$n}"), (2, "echo $n{a,b}"), (3, "echo $p \"$p\""),
-            ])
+            SamplePicker(label: lang.t("Line", "Linha"), titles: ["cp …", "echo {1..$n}", "echo $n{a,b}", "echo $p \"$p\""], choice: $choice, typed: $typed)
+                .onChange(of: choice) { step = 0 }
             SketchField(label: lang.t("Type a line", "Digite uma linha"), text: Binding { line } set: { typed = $0 }, limit: 44, width: 370)
             VStack(spacing: 6) {
                 shelf(lang.t("variables:", "variáveis:"), OrderExample.variables(lang).map { "\($0.name)='\($0.value)'" }, ShellInk.value)
                 shelf(lang.t("the folder:", "a pasta:"), OrderExample.files(lang) + [OrderExample.folder(lang) + "/"], ShellInk.glob)
             }
-            SteppedFigure(step: $step, notes: notes(sketch), pace: .milliseconds(2200)) { step in
+            SteppedFigure(step: $step, notes: notes(sketch), pace: .milliseconds(2200), controlsFirst: true) { step in
                 WithWidth { width in
                     VStack(spacing: 6) {
                         ForEach(ExpansionSketch.Phase.allCases, id: \.self) { row(sketch, $0, step, width) }
@@ -323,7 +374,7 @@ private struct ExpansionOrderFigure: View {
         func has(_ phase: Int, _ chars: String) -> Bool { phases[phase].contains { $0.marks.contains { $0.isBare && chars.contains($0.char) } } }
         let shielded = phases[2].contains { $0.marks.contains { $0.origin == .value && $0.protected && $0.char == " " } }
         return [
-            lang.t("The line cut into words, on the spaces outside quotes. Tap a phase to go to it.", "A linha cortada em palavras, nos espaços fora das aspas. Toque numa fase para ir até ela."),
+            lang.t("The line cut into words, on the spaces outside quotes. Click a phase to go to it.", "A linha cortada em palavras, nos espaços fora das aspas. Clique numa fase para ir até ela."),
             texts[1] != texts[0]
                 ? lang.t("Braces come first and only copy text. Nobody knows yet what the variables hold.", "As chaves vêm primeiro e só copiam texto. Ninguém sabe ainda o que as variáveis guardam.")
                 : has(0, "{")
