@@ -159,6 +159,8 @@ extension DatabaseTests {
         try small.prepare()
         try small.connect("teste").execNow("DROP TABLE IF EXISTS do_aluno; CREATE TABLE do_aluno (id int)")
         small.server.stop()
+        let log = try String(contentsOf: small.server.logFile, encoding: .utf8)
+        try (log + "2001-01-01 00:00:00 GMT [1] FATAL:  linha de outro dia\n").write(to: small.server.logFile, atomically: false, encoding: .utf8)
         let data = small.server.dataDirectory
         let control = data.appendingPathComponent("global/pg_control"), neighbor = folder.appendingPathComponent("progress.json")
         try Data("progresso".utf8).write(to: neighbor)
@@ -168,6 +170,7 @@ extension DatabaseTests {
         let db = DatabaseService(info: small.info, language: .pt, server: { try PostgresServer(root: folder, port: 54320) })
         await db.start()
         #expect(db.hasFailed && db.canReset)
+        #expect("\(db.status)".contains("pg_control"), "o motivo é o desta partida, não o de uma linha velha do log: \(db.status)")
         #expect(FileManager.default.fileExists(atPath: data.appendingPathComponent("PG_VERSION").path), "abrir não apaga")
 
         await db.resetStore()
@@ -179,6 +182,12 @@ extension DatabaseTests {
         #expect(try await db.grade { try $0.execNow("SELECT count(*) FROM produtos").result.rows } == [["3"]])
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("pgdata") } == ["pgdata"])
         await db.shutdown()
+    }
+
+    @Test func theReasonOfAFailedStartIsShort() {
+        #expect(PostgresServer.reason(in: "2026-12-30 03:02:09.417 PST [1] LOG:  a\n2026-12-30 03:02:09.417 PST [1] FATAL:  could not access file \"x\"\n2026 LOG:  shut down") == "FATAL:  could not access file \"x\"")
+        #expect(PostgresServer.reason(in: "postgres: could not find it\nExpected here\n") == "postgres: could not find it Expected here")
+        #expect(PostgresServer.reason(in: "") == nil)
     }
 
     /// Um cartão que apaga o banco `postgres` não estraga o seguinte.

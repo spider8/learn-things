@@ -156,14 +156,25 @@ public final class PostgresServer: Sendable {
             "-c timezone=America/Sao_Paulo",
             "-c log_min_messages=warning",
         ].joined(separator: " ")
+        let before = (try? FileManager.default.attributesOfItem(atPath: logFile.path)[.size] as? UInt64) ?? 0
         do {
             try run("pg_ctl", ["start", "-w", "-t", "60", "-D", dataDirectory.path, "-l", logFile.path, "-o", options], what: "pg_ctl start")
         } catch {
-            // O pg_ctl só manda olhar o log; o motivo está na última linha FATAL dele.
-            let log = (try? Data(contentsOf: logFile)).map { String(decoding: $0.suffix(20_000), as: UTF8.self) } ?? ""
-            guard let reason = log.split(separator: "\n").last(where: { $0.contains("FATAL:") || $0.contains("PANIC:") }) else { throw error }
-            throw Failure.command("pg_ctl start", String(reason))
+            // O pg_ctl só manda olhar o log; o motivo está no que esta tentativa escreveu lá.
+            let log = try? FileHandle(forReadingFrom: logFile)
+            try? log?.seek(toOffset: before)
+            guard let added = try? log?.readToEnd(), let reason = Self.reason(in: String(decoding: added, as: UTF8.self)) else { throw error }
+            throw Failure.command("pg_ctl start", reason)
         }
+    }
+
+    /// A última linha FATAL ou PANIC, sem a data e o processo. Sem nenhuma, tudo: é o `postgres` que nem chegou a abrir o log.
+    static func reason(in log: String) -> String? {
+        for line in log.split(separator: "\n").reversed() {
+            if let mark = line.range(of: "FATAL:") ?? line.range(of: "PANIC:") { return String(line[mark.lowerBound...]) }
+        }
+        let text = log.split(separator: "\n").joined(separator: " ")
+        return text.isEmpty ? nil : text
     }
 
     /// O macOS deixa o PostgreSQL reservar muito mais memória do que existe: um `shared_buffers = '7000GB'` sobe, e o
