@@ -24,7 +24,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **19 checkpoints** with 275 tests, in five parts. Part 1, the file: varint, record, page and pager. Part 2, the tree: cursor, insert, delete and index. Part 3, the query: catalog, operators, join and planner. Part 4, the crash: WAL, recovery, checkpoint and snapshot. Part 5, closer to SQLite: type affinity, ALTER TABLE and the shared index. You write each piece in TypeScript inside the app.
+- **19 checkpoints** with 302 tests, in five parts. Part 1, the file: varint, record, page and pager. Part 2, the tree: cursor, insert, delete and index. Part 3, the query: catalog, operators, join and planner. Part 4, the crash: WAL, recovery, checkpoint and snapshot. Part 5, closer to SQLite: type affinity, ALTER TABLE and the shared index. You write each piece in TypeScript inside the app.
 - **15 readings**, two to four per part, from what a database promises to what a real one adds beyond this course.
 - **67 figures**, 50 in the readings and 17 in the checkpoints: insert rows until a page splits, take a rowid down the tree, watch two connections lose an addition, cut the power between two syncs.
 - **Pocket Database:** a SQL console over a file in SQLite's format. After each command it shows the plan, which pages were read, written, split and freed, step by step, and draws the file's pages, the table's tree and the frames of the `-wal`.
@@ -198,7 +198,7 @@ Rows larger than a page (up to 4,061 bytes in a table and 1,002 in an index key)
 The Database tests in `swift test` check that:
 
 - in both languages, every reference solution passes all of its checkpoint's tests, and the starter code fails on an expected value, not on an exception;
-- 266 plausible wrong answers, 6 to 29 per checkpoint, each fail at least one test in both languages;
+- 332 plausible wrong answers, 6 to 34 per checkpoint, each fail at least one test in both languages;
 - an infinite loop times out only the test it runs in;
 - every step that draws a page or a tree has the shape the screen expects;
 - the file the reference writes passes `integrity_check` in `/usr/bin/sqlite3` with the same row counts, and the eight solutions loaded as your pieces write the same file as the reference, byte for byte;

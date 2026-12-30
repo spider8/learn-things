@@ -7,7 +7,7 @@
 <p align="center">
 Um curso sobre como um parser funciona, num app nativo para macOS. Dezessete capítulos vão do lexer e das gramáticas<br>
 à descida recursiva, ao Pratt, ao LR, ao PEG e ao Earley, com 42 diagramas para mexer, a maioria rodando um parser de verdade sobre a sua entrada.<br>
-Depois você faz 32 exercícios em TypeScript, de um horário ao laço de um parser LR, e 1.113 testes os corrigem enquanto você digita.
+Depois você faz 32 exercícios em TypeScript, de um horário ao laço de um parser LR, e 1.201 testes os corrigem enquanto você digita.
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 - **17 capítulos** em quatro grupos da barra lateral: Fundamentos (o que um parser faz, o lexer, gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, a construção da tabela LR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 48 termos e 36 fontes).
 - **42 diagramas para mexer** dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.
-- **32 exercícios em 7 módulos**, com 1.113 testes no total e 3 ou 4 dicas cada um. Você escreve o parser em TypeScript no editor do app, e no último módulo, o laço que roda sobre um autômato ou uma tabela prontos; ele roda no JavaScriptCore, sem Node e sem servidor.
+- **32 exercícios em 7 módulos**, com 1.201 testes no total e 3 ou 4 dicas cada um. Você escreve o parser em TypeScript no editor do app, e no último módulo, o laço que roda sobre um autômato ou uma tabela prontos; ele roda no JavaScriptCore, sem Node e sem servidor.
 - **Gramática:** o `calc.gram`, a gramática de uma calculadora em EBNF, com seis regras, que você pode editar; o app a analisa enquanto você digita e a desenha em diagramas de sintaxe.
 - **Bancada de parsing:** uma expressão analisada por descida recursiva, Pratt ou shift-reduce, que dá para voltar passo a passo.
 - **Biblioteca do Scanner:** a referência dos objetos `Scanner`, `TokenStream` e `ParseError` que todo exercício usa, com um laboratório que aplica os métodos a um texto.
@@ -123,7 +123,7 @@ swift test --filter ParsersCoreTests
 Os testes do curso no repositório learn-things conferem, nos dois idiomas, que:
 
 - a solução de referência de cada exercício passa em todos os testes dele, e o código inicial falha;
-- 232 respostas erradas plausíveis por idioma, cobrindo os 32 exercícios, são recusadas cada uma por pelo menos um teste;
+- 328 respostas erradas plausíveis por idioma, cobrindo os 32 exercícios, são recusadas cada uma por pelo menos um teste;
 - um laço infinito no código do aluno esgota o tempo só do próprio teste, e uma regra com recursão à esquerda é detectada;
 - as três técnicas da bancada montam a mesma árvore, a associatividade do `^` a muda, os erros apontam o token, e a gramática com recursão à esquerda leva a descida recursiva ao laço;
 - o esperado de cada teste do último módulo é o que os motores das figuras dos capítulos calculam;

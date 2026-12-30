@@ -7,7 +7,7 @@
 <p align="center">
 A course on how parsers work, in a native macOS app. Seventeen chapters go from the lexer and grammars<br>
 to recursive descent, Pratt, LR, PEG and Earley, with 42 interactive diagrams, most of them running a real parser on your input.<br>
-Then you work through 32 exercises in TypeScript, from a clock time to the loop of an LR parser, and 1,113 tests grade them as you type.
+Then you work through 32 exercises in TypeScript, from a clock time to the loop of an LR parser, and 1,201 tests grade them as you type.
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 - **17 chapters** in four sidebar groups: Fundamentals (what a parser does, the lexer, grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, building the LR table, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 48 terms, and 36 sources).
 - **42 interactive diagrams** inside the chapters. Most run the technique on the guide's own engine: you pick or type an input and see what the parser does with it, step by step where there are steps.
-- **32 exercises in 7 modules**, with 1,113 tests in all and 3 or 4 hints each. You write the parser in TypeScript in the app's editor, and in the last module, the loop that runs on a ready-made automaton or table; it runs on JavaScriptCore, with no Node and no server.
+- **32 exercises in 7 modules**, with 1,201 tests in all and 3 or 4 hints each. You write the parser in TypeScript in the app's editor, and in the last module, the loop that runs on a ready-made automaton or table; it runs on JavaScriptCore, with no Node and no server.
 - **Grammar:** `calc.gram`, a six-rule calculator grammar in EBNF that you can edit, analyzed as you type and drawn as syntax diagrams.
 - **Parsing bench:** one expression parsed by recursive descent, Pratt or shift-reduce, rewound step by step.
 - **Scanner library:** the reference for the `Scanner`, `TokenStream` and `ParseError` objects every exercise uses, with a lab that runs the methods on a text.
@@ -123,7 +123,7 @@ swift test --filter ParsersCoreTests
 The course's tests in the learn-things repository check, in both languages, that:
 
 - every exercise's reference solution passes all its tests and the starter code fails them;
-- 232 plausible wrong answers per language, covering all 32 exercises, are each refused by at least one test;
+- 328 plausible wrong answers per language, covering all 32 exercises, are each refused by at least one test;
 - an infinite loop in student code times out only its own test, and a left-recursive rule is detected;
 - the three bench techniques build the same tree, `^` associativity changes it, errors point at the token, and the left-recursive grammar sends recursive descent into its loop;
 - the expected value of every test in the last module is what the engines behind the chapters' figures compute;

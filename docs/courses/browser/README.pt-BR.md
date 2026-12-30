@@ -24,14 +24,14 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 ## O que tem dentro
 
-- **12 checkpoints em quatro partes, com 121 testes.** Cada checkpoint é uma etapa do motor, do `tokenize` ao `History`, e você a escreve em TypeScript dentro do app. As peças que você ainda não escreveu são as de referência, então o navegador funciona desde o primeiro minuto e dá para começar por qualquer peça.
+- **12 checkpoints em quatro partes, com 124 testes.** Cada checkpoint é uma etapa do motor, do `tokenize` ao `History`, e você a escreve em TypeScript dentro do app. As peças que você ainda não escreveu são as de referência, então o navegador funciona desde o primeiro minuto e dá para começar por qualquer peça.
 - **12 capítulos**, de dois a quatro por parte, que explicam o porquê antes do código, de *Da URL ao pixel* a *O que falta para um navegador de verdade*.
 - **31 figuras** nos capítulos: avance o tokenizador um caractere de cada vez, faça margens colapsarem, decida quem ganha uma cascata, mude uma propriedade e veja que etapas rodam de novo.
 - **Navegador de bolso:** uma barra de endereço e a mesma página desenhada duas vezes, pelo motor do curso à esquerda e pelo WebKit à direita. O painel mostra os tokens, o DOM, a cascata, as caixas e as linhas da página.
 - **O site de bolso:** 11 páginas em cada idioma, todas dentro do subconjunto do curso, com sete textos curtos sobre a história dos navegadores e uma página de tortura com os casos mais difíceis de acertar. Nada vem da internet.
 - **O WebKit como juiz:** os testes levam 6 páginas gravadas do WebKit (a árvore, cada estilo computado, as caixas, as palavras, os trechos de texto e o elemento sob 40 pontos de cada página), mais 1.843 casos de tokenizador e 316 de árvore do html5lib e 198 casos de endereço do WPT, filtrados pelo subconjunto.
 - **Fontes de bolso:** Helvetica, Georgia, Times, Verdana e Menlo, em quatro estilos cada, numa tabela tirada do CoreText: o avanço de cada caractere, os pares de kerning, as ligaduras e as métricas verticais. O seu layout mede o texto em JavaScript puro e chega às larguras do WebKit.
-- **267 respostas erradas:** erros plausíveis, cada um pego por pelo menos um teste, nos dois idiomas.
+- **337 respostas erradas:** erros plausíveis, cada um pego por pelo menos um teste, nos dois idiomas.
 - **Inglês e português do Brasil:** enunciados, dicas, testes, capítulos e o site de bolso existem nos dois.
 
 ## As peças
@@ -117,7 +117,7 @@ O último capítulo lista o que um navegador de verdade acrescenta (floats, flex
 O `swift test` confere, em inglês e em português, que:
 
 - a solução de cada checkpoint passa em todos os testes, e o código inicial falha numa conferência, não numa exceção nem por tempo;
-- cada uma das 267 respostas erradas falha em pelo menos um teste;
+- cada uma das 337 respostas erradas falha em pelo menos um teste;
 - o motor de referência bate com as 6 páginas gravadas do WebKit, e o juiz pega um tokenizador que muda o texto;
 - a referência passa nos 1.843 casos de tokenizador, nos 316 de árvore e nos 198 de endereço, e os enunciados do tokenizador e da árvore citam esses números;
 - os dois idiomas têm os mesmos checkpoints, testes e capítulos, sem português no texto em inglês e sem inglês na prosa em português;

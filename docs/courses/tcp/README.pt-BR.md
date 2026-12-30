@@ -23,8 +23,8 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num 
 
 ## O que tem dentro
 
-- **13 checkpoints com 194 testes**, em duas partes. **Construa sua pilha** tem 6 peças e 100 testes: a fila de bytes, o reassembler, o receptor, o emissor, a interface de rede com ARP e o roteador. **Construa o HTTP** tem 7 peças e 94 testes que transformam a pilha num servidor web. Você escreve cada peça em TypeScript no próprio app, e cada uma tem uma leitura, dicas e a solução de referência.
-- **3 peças opcionais**, com 42 testes, em **Além do CS 144**: o checksum, o RTO medido e o controle de congestionamento. Elas não entram no progresso do curso.
+- **13 checkpoints com 207 testes**, em duas partes. **Construa sua pilha** tem 6 peças e 104 testes: a fila de bytes, o reassembler, o receptor, o emissor, a interface de rede com ARP e o roteador. **Construa o HTTP** tem 7 peças e 103 testes que transformam a pilha num servidor web. Você escreve cada peça em TypeScript no próprio app, e cada uma tem uma leitura, dicas e a solução de referência.
+- **3 peças opcionais**, com 44 testes, em **Além do CS 144**: o checksum, o RTO medido e o controle de congestionamento. Elas não entram no progresso do curso.
 - **Rede de bolso:** dois computadores na mesma LAN (`ana` e `bia`), um roteador (`r1`), um servidor (`web`) e um provedor que nunca responde. O motor roda tudo num relógio virtual, quadro a quadro, em 5 cenários de lição.
 - **Minhas peças:** um seletor troca as peças de referência pelas suas, cada uma na última versão que passou nos testes. A rede roda o seu código e, quando ele quebra, o app diz a peça e a linha.
 - **Emissor e retransmissão:** a mesma conexão vista por quem manda os dados, com diagrama de sequência, gráfico tempo × sequência no estilo do tcptrace e a janela do emissor.
@@ -133,7 +133,7 @@ O **Cliente HTTP** manda um pedido de `ana` e o mostra ao lado da resposta crua,
 O alvo `TCPCoreTests` do Learn Things tem 163 testes, muitos rodando uma vez por idioma, que conferem que:
 
 - a solução de referência de cada checkpoint passa em todos os testes dele, e o código inicial falha numa verificação, não numa exceção, inclusive nas peças opcionais;
-- 124 respostas erradas plausíveis, de 4 a 14 por checkpoint, falham em ao menos um teste em cada idioma;
+- 173 respostas erradas plausíveis, de 4 a 22 por checkpoint, falham em ao menos um teste em cada idioma;
 - um laço infinito estoura o tempo só do teste em que roda, e um erro de sintaxe ou uma exceção apontam a linha do aluno;
 - os cenários e os quatro desafios rodam com as soluções carregadas como arquivos do aluno, a referência vence todos os desafios, um emissor que nunca volta o RTO ao inicial perde o prazo do Link ruim, e o Gargalo termina nos tempos registrados, com e sem a janela de congestionamento;
 - os números que os capítulos e as figuras citam saem da rede ou do modelo da figura;

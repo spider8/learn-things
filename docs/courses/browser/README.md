@@ -24,14 +24,14 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **12 checkpoints in four parts, with 121 tests.** Each checkpoint is one stage of the engine, from `tokenize` to `History`. You write it in TypeScript inside the app. The pieces you haven't written yet are the reference ones, so the browser works from the first minute and you can start with any piece.
+- **12 checkpoints in four parts, with 124 tests.** Each checkpoint is one stage of the engine, from `tokenize` to `History`. You write it in TypeScript inside the app. The pieces you haven't written yet are the reference ones, so the browser works from the first minute and you can start with any piece.
 - **12 chapters**, two to four per part, that explain the why before the code, from *From URL to pixel* to *What a real browser still needs*.
 - **31 figures** in the chapters: step the tokenizer one character at a time, make margins collapse, decide who wins a cascade, change a property and see which stages run again.
 - **Pocket Browser:** an address bar and the same page drawn twice, by the course engine on the left and by WebKit on the right. The inspector shows the page's tokens, DOM, cascade, boxes and lines.
 - **The pocket site:** 11 pages in each language, all inside the course's subset, with seven short stories about browser history and a torture page of the cases that are hardest to get right. Nothing is fetched from the internet.
 - **WebKit as the judge:** the tests carry 6 pages recorded from WebKit (the tree, every computed style, the boxes, the words, the text runs and the element under 40 points of each page), plus 1,843 html5lib tokenizer cases, 316 tree cases and 198 WPT address cases, filtered to the subset.
 - **Pocket fonts:** Helvetica, Georgia, Times, Verdana and Menlo, four styles each, as a table taken from CoreText: the advance of every character, the kerning pairs, the ligatures and the vertical metrics. Your layout measures text in plain JavaScript and gets the widths WebKit gets.
-- **267 wrong answers:** plausible mistakes, each one caught by at least one test, in both languages.
+- **337 wrong answers:** plausible mistakes, each one caught by at least one test, in both languages.
 - **English and Brazilian Portuguese:** statements, hints, tests, chapters and the pocket site exist in both.
 
 ## The pieces
@@ -117,7 +117,7 @@ The last chapter lists what a real browser adds (floats, flexbox and grid, image
 `swift test` checks, in English and in Portuguese, that:
 
 - every checkpoint's solution passes all its tests, and its starter code fails on an expectation, not on an exception or a timeout;
-- each of the 267 wrong answers fails at least one test;
+- each of the 337 wrong answers fails at least one test;
 - the reference engine matches the 6 recorded WebKit pages, and the judge catches a tokenizer that changes the text;
 - the reference passes the 1,843 tokenizer, 316 tree and 198 address cases, and the tokenizer and tree statements state those counts;
 - both languages have the same checkpoints, tests and chapters, with no Portuguese in the English text and no English in the Portuguese prose;
