@@ -20,7 +20,7 @@ struct ChapterView: View {
     @State private var position: ScrollPosition
     @State private var cards = ChapterCards()
     @State private var jump = SectionJump()
-    @State private var place = PlaceKeeper()
+    @State private var place = PagePlace()
     let chapter: Chapter
 
     init(chapter: Chapter, language: AppLanguage, places: ReadingPlaces, anchor: String?) {
@@ -42,6 +42,7 @@ struct ChapterView: View {
                 LazyVStack(spacing: 20) {
                     ChapterHeader(chapter: chapter, color: color, isRead: app.isRead(chapter.id))
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                        .background { RowMarker(row: ReaderRow.top, place: place) }
                         .id(ReaderRow.top)
                     ForEach(rows) { row in
                         Group {
@@ -54,11 +55,13 @@ struct ChapterView: View {
                                     .modifier(BlockWidth(wide: block.isWide))
                             }
                         }
+                        .background { RowMarker(row: row.id, place: place) }
                         .modifier(LandingProbe(id: row.id, jump: jump))
                     }
                     ChapterFooter(chapter: chapter)
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         .padding(.top, 32)
+                        .background { RowMarker(row: ReaderRow.footer, place: place) }
                         .id(ReaderRow.footer)
                 }
                 .scrollTargetLayout()
@@ -70,17 +73,11 @@ struct ChapterView: View {
             }
             .scrollPosition($position)
             .scrollEdgeEffectStyle(.hard, for: .top)
-            .onScrollTargetVisibilityChange(idType: String.self) { visible in
-                let section = ReaderRow.topSection(of: visible, in: rows)
-                lastSeen.id = section
-                ReadingPosition.shared.update(chapter: chapter.id, section: section)
-                track(visible, in: rows)
-                place.see(visible, in: rows)
-            }
-            .onScrollGeometryChange(for: PageShape.self, of: PageShape.init) { old, new in
-                place.isLost = new.isLost
-                // Durante um salto quem manda é ele.
-                if jump.target == nil, new.isLost || old.width != new.width { place.hold { proxy.scrollTo($0, anchor: .top) } }
+            .onAppear {
+                place.changed = { see($0, in: rows) }
+                place.bring = { proxy.scrollTo($0, anchor: .top) }
+                place.isJumping = { jump.target != nil }
+                place.refresh()
             }
             .environment(cards)
             .onChange(of: jump.target) { _, target in ReadingPosition.shared.heading = target }
@@ -95,6 +92,7 @@ struct ChapterView: View {
                 resume = nil
                 place.release()
                 jump.start(anchor) { proxy.scrollTo(anchor, anchor: .top) } done: {
+                    place.refresh()
                     // Enquanto a posição guarda o alvo com que a tela abriu, qualquer relayout volta a ele se a
                     // rolagem não veio do trackpad: o cursor do editor rolava, e a página voltava ao título.
                     position = ScrollPosition(idType: String.self)
@@ -109,9 +107,17 @@ struct ChapterView: View {
         }
         .environment(\.openURL, OpenURLAction { url in follow(url) })
         .onDisappear {
+            place.stopWatching()
             // As seções têm o mesmo id nos dois idiomas.
             if app.language != language, nav.anchor == nil { nav.anchor = lastSeen.id }
         }
+    }
+
+    private func see(_ visible: [String], in rows: [ReaderRow]) {
+        let section = ReaderRow.topSection(of: visible, in: rows)
+        lastSeen.id = section
+        ReadingPosition.shared.update(chapter: chapter.id, section: section)
+        track(visible, in: rows)
     }
 
     /// Guarda onde a leitura está e marca o capítulo como lido no fim (`ReadingSpot`). As linhas têm
@@ -167,7 +173,7 @@ final class SectionJump {
 
     func start(_ anchor: String, scroll: @escaping () -> Void, done: @escaping () -> Void) {
         stop()
-        if target != anchor { y = nil }
+        y = nil
         target = anchor
         self.done = done
         task = Task { @MainActor in
@@ -193,8 +199,9 @@ final class SectionJump {
         task?.cancel()
         task = nil
         target = nil
+        let done = done
+        self.done = nil
         done?()
-        done = nil
     }
 }
 
@@ -210,54 +217,6 @@ private struct LandingProbe: ViewModifier {
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { jump.y = $0 }
             }
         }
-    }
-}
-
-private struct PageShape: Equatable {
-    let width: CGFloat
-    /// A página parou depois do fim do conteúdo, com a coluna em branco. O elástico da rolagem não vai tão longe.
-    let isLost: Bool
-
-    init(_ geometry: ScrollGeometry) {
-        width = geometry.containerSize.width
-        let height = geometry.contentSize.height
-        isLost = height > 0 && geometry.contentOffset.y + geometry.contentInsets.top > height - 64
-    }
-}
-
-/// Segura o trecho que estava na tela quando a largura muda. A pilha preguiçosa só estima a altura do que não
-/// desenhou, e a cada largura a estimativa muda em dezenas de milhares de pontos: se ela encolhe para menos do
-/// que a página já rolou, sobra a coluna em branco, com a barra no fim.
-@MainActor
-private final class PlaceKeeper {
-    var isLost = false
-    private var visible: Set<String> = []
-    private var row: String?
-    private var holding: Task<Void, Never>?
-
-    func see(_ ids: [String], in rows: [ReaderRow]) {
-        visible = Set(ids)
-        guard holding == nil, !isLost, !ids.isEmpty else { return }
-        row = visible.contains(ReaderRow.top) ? ReaderRow.top : rows.first { visible.contains($0.id) }?.id ?? row
-    }
-
-    func hold(_ scroll: @escaping (String) -> Void) {
-        guard holding == nil, let row else { return }
-        holding = Task { @MainActor in
-            var still = 0
-            for _ in 0..<12 where still < 3 {
-                try? await Task.sleep(for: .milliseconds(80))
-                guard !Task.isCancelled else { return }
-                if visible.contains(row), !isLost { still += 1 } else { scroll(row); still = 0 }
-            }
-            holding = nil
-        }
-    }
-
-    /// O aluno começou a rolar: a página é dele.
-    func release() {
-        holding?.cancel()
-        holding = nil
     }
 }
 

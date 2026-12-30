@@ -61,7 +61,7 @@
   ]
  },
  "c05-e23": {
-  "expectOn": "(?m)^conflicting key value[\\s\\S]*Key \\((categoria_id, vigencia|vigencia, categoria_id)\\)=",
+  "expectOn": "(?m)^conflicting key value[\\s\\S]*Key \\((?=[^=]*categoria_id)(?=[^=]*vigencia)",
   "expectIn": [
    "\\bpromocoes\\b"
   ],
@@ -69,7 +69,9 @@
    "ALTER TABLE promocoes ADD EXCLUDE USING gist (vigencia WITH &&);\nINSERT INTO promocoes VALUES (9, 'Teste', 4, 15, '[2025-11-30,2025-12-03)');"
   ],
   "accepts": [
-   "ALTER TABLE promocoes ADD EXCLUDE USING gist (vigencia WITH &&, categoria_id WITH =);\nINSERT INTO promocoes VALUES (9, 'Teste', 4, 15, '[2025-11-30,2025-12-03)');"
+   "ALTER TABLE promocoes ADD EXCLUDE USING gist (vigencia WITH &&, categoria_id WITH =);\nINSERT INTO promocoes VALUES (9, 'Teste', 4, 15, '[2025-11-30,2025-12-03)');",
+   "ALTER TABLE promocoes ADD CONSTRAINT sem_sobreposicao EXCLUDE USING gist (int4range(categoria_id, categoria_id, '[]') WITH &&, vigencia WITH &&); INSERT INTO promocoes VALUES (9, 'x', 4, 15, '[2025-11-30,2025-12-03)');",
+   "ALTER TABLE promocoes ADD CONSTRAINT x EXCLUDE USING gist (categoria_id WITH =, daterange(lower(vigencia), upper(vigencia)) WITH &&); INSERT INTO promocoes VALUES (9, 'x', 4, 15, '[2025-11-30,2025-12-03)');"
   ]
  },
  "c05-e20": {
@@ -99,7 +101,8 @@
    "CREATE VIEW contas_sem_evento AS SELECT c.* FROM contas_g c LEFT JOIN eventos_g e ON e.conta_id = c.id WHERE e.id IS NULL;"
   ],
   "accepts": [
-   "CREATE VIEW contas_sem_evento AS SELECT c.* FROM contas_g c LEFT JOIN eventos_g e ON e.conta_id = c.id WHERE e.conta_id IS NULL;"
+   "CREATE VIEW contas_sem_evento AS SELECT c.* FROM contas_g c LEFT JOIN eventos_g e ON e.conta_id = c.id WHERE e.conta_id IS NULL;",
+   "CREATE VIEW contas_sem_evento AS SELECT c.* FROM eventos_g e RIGHT JOIN contas_g c ON e.conta_id = c.id WHERE e.conta_id IS NULL;"
   ]
  },
  "c05-e5": {
@@ -172,6 +175,12 @@
   ],
   "rejects": [
    "SELECT ca.nome AS categoria, x.nome AS produto, x.preco\nFROM categorias ca\nCROSS JOIN LATERAL (\n  SELECT pr.nome, pr.preco\n  FROM produtos pr\n  WHERE pr.categoria_id = ca.id\n  ORDER BY pr.preco DESC\n  LIMIT 2\n) x;"
+  ]
+ },
+ "c05-e30": {
+  "accepts": [
+   "DROP INDEX IF EXISTS c05.eventos_g_conta_id_idx CASCADE;",
+   "DROP INDEX eventos_g_conta_id_idx; ANALYZE eventos_g;"
   ]
  }
 }

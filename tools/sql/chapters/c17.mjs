@@ -1,6 +1,12 @@
 import { drawing, exercise, svgFigure } from './marks.mjs';
 
 export const edits = [
+  // c17-e1: o c33 também tem tabelas que começam por "acessos"
+  {
+    find: `WHERE c.relname LIKE 'acessos%' AND c.relkind IN ('r', 'p')`,
+    replace: `WHERE c.relnamespace = current_schema()::regnamespace AND c.relname LIKE 'acessos%' AND c.relkind IN ('r', 'p')`,
+  },
+
   // c17-1: as caixas paradas saem; a poda ganhou uma figura na seção 3
   {
     find: `${svgFigure('Tabela particionada por mês')}\n\n`,

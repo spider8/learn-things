@@ -75,15 +75,23 @@
   ],
   "rejects": [
    "UPDATE produtos SET atributos = NULL WHERE id = 2;"
+  ],
+  "accepts": [
+   "UPDATE produtos SET atributos = jsonb_set(atributos, ARRAY['garantia'], (NULL::text)::jsonb, true);",
+   "UPDATE produtos SET atributos = jsonb_set(atributos, '{garantia}', (SELECT to_jsonb(NULL::int))) WHERE id = 1;"
   ]
  },
  "c10-e22": {
-  "expectOn": "=\\(2, \\[\"2025-03-10 11:00:00-03\",\"2025-03-10 12:30:00-03\"\\)\\) conflicts",
+  "expectOn": "=\\(2, \\[\"2025-03-10 11:00:00-03\",\"2025-03-10 12:30:00-03\"[)\\]]\\) conflicts",
   "expectIn": [
    "\\binsert\\b"
   ],
   "rejects": [
    "INSERT INTO reservas VALUES (20, 2, 'Você', '[2025-03-10 11:00-03, 2025-03-10 11:30-03)');"
+  ],
+  "accepts": [
+   "INSERT INTO reservas VALUES (20, 2, 'Você', '[2025-03-10 11:00-03, 2025-03-10 12:30-03]');",
+   "INSERT INTO reservas SELECT 20, 2, 'x', tstzrange('2025-03-10 11:00-03', '2025-03-10 12:30-03');"
   ]
  },
  "c10-e10": {
@@ -92,7 +100,8 @@
    "CREATE INDEX ON eventos (id) WHERE doc ? 'valor';"
   ],
   "accepts": [
-   "CREATE INDEX ON eventos (id) WHERE doc ? 'flags';"
+   "CREATE INDEX ON eventos (id) WHERE doc ? 'flags';",
+   "CREATE INDEX ON eventos ((doc ? 'flags'));"
   ]
  },
  "c10-e14": {
@@ -100,7 +109,8 @@
    "CREATE INDEX ON artigos (tags);"
   ],
   "accepts": [
-   "CREATE INDEX ON artigos (id) WHERE tags @> '{destaque,postgres}';"
+   "CREATE INDEX ON artigos (id) WHERE tags @> '{destaque,postgres}';",
+   "CREATE INDEX ON artigos USING gin (tags array_ops);"
   ]
  },
  "c10-e18": {
@@ -108,7 +118,8 @@
    "CREATE INDEX ON artigos USING gin (to_tsvector('simple', corpo));"
   ],
   "accepts": [
-   "CREATE INDEX ON artigos USING gist (to_tsvector('portuguese', corpo));"
+   "CREATE INDEX ON artigos USING gist (to_tsvector('portuguese', corpo));",
+   "CREATE INDEX ON artigos USING gin (to_tsvector('portuguese'::regconfig, corpo));"
   ]
  },
  "c10-e20": {
@@ -130,6 +141,18 @@
   ],
   "rejects": [
    "SELECT nome, (atributos ->> 'ram_gb')::int AS ram_gb\nFROM produtos\nWHERE atributos ? 'ram_gb'\nORDER BY ram_gb DESC;"
+  ]
+ },
+ "c10-e4": {
+  "accepts": [
+   "UPDATE produtos SET atributos = atributos - 'cor' WHERE atributos ? 'cor'; UPDATE produtos SET atributos = jsonb_set(atributos, '{garantia_meses}', '12') WHERE atributos ->> 'marca' = 'Orion';",
+   "UPDATE produtos SET atributos['garantia_meses'] = '12' WHERE atributos['marca'] = '\"Orion\"'; UPDATE produtos SET atributos = atributos #- '{cor}';"
+  ]
+ },
+ "c10-e11": {
+  "accepts": [
+   "CREATE INDEX ON eventos (((doc ->> 'usuario')::int)) INCLUDE (id);",
+   "CREATE INDEX ON eventos (((doc ->> 'usuario')::int), id);"
   ]
  },
  "c10-e16": {
@@ -154,6 +177,12 @@
   ],
   "rejects": [
    "SELECT nome FROM produtos ORDER BY word_similarity('fritadeira', nome) DESC LIMIT 1;"
+  ]
+ },
+ "c10-e24": {
+  "accepts": [
+   "ALTER TABLE produtos ADD paginas int GENERATED ALWAYS AS (CAST(atributos ->> 'paginas' AS integer)) STORED; CREATE INDEX ON produtos (paginas) WHERE paginas IS NOT NULL;",
+   "ALTER TABLE produtos ADD COLUMN paginas integer GENERATED ALWAYS AS ((atributos -> 'paginas')::int) STORED; CREATE INDEX por_paginas ON produtos (paginas DESC, id);"
   ]
  }
 }

@@ -152,4 +152,9 @@ ${quiz({
     find: `<code>EXPLAIN ANALYZE DELETE …</code> apaga as linhas. <code>EXPLAIN ANALYZE</code> de um <code>UPDATE</code> dispara triggers, escreve WAL e segura locks. Em produção, meça DML dentro de <code>BEGIN; EXPLAIN ANALYZE …; ROLLBACK;</code>.`,
     replace: `<code>EXPLAIN ANALYZE DELETE …</code> apaga as linhas, como o <a href="#c15-3">capítulo 15</a> mostrou. Em produção, meça DML dentro de <code>BEGIN; EXPLAIN ANALYZE …; ROLLBACK;</code>, sabendo que os triggers disparam, o WAL é escrito e os locks ficam até o <code>ROLLBACK</code>.`,
   },
+  // c16-e14: no dia 31 não houve venda
+  {
+    find: `Preencha <code>resumo_diario</code> com uma linha por dia de <strong>dezembro de 2025</strong> (dia no fuso da sessão), contando as vendas não canceladas (<code>vendas</code>) e somando seu <code>total</code> (<code>receita</code>).`,
+    replace: `Preencha <code>resumo_diario</code> com uma linha por dia de <strong>dezembro de 2025</strong> em que houve venda não cancelada (dia no fuso da sessão), contando essas vendas (<code>vendas</code>) e somando o <code>total</code> delas (<code>receita</code>). Um dia sem vendas pode ficar de fora ou entrar com zero.`,
+  },
 ];

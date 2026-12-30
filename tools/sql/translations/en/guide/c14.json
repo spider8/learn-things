@@ -545,8 +545,8 @@
   "en": "A user's latest events"
  },
  "c14-3/18:task": {
-  "src": "9480087c4e0c",
-  "en": "<p>Create an index that makes this query use an <code>Index Scan</code> (or <code>Index Scan Backward</code>) with no <code>Sort</code> at all and without going through other users' events:</p>\n    <p><code>SELECT id, tipo, criado_em FROM eventos WHERE usuario_id = 777 ORDER BY criado_em DESC LIMIT 5</code></p>"
+  "src": "fa5e51e8454a",
+  "en": "<p>Create an index that hands over this query's rows already in order, with no <code>Sort</code> at all and without going through other users' events. In the plan, the read shows up as an <code>Index Scan</code>, an <code>Index Scan Backward</code> or an <code>Index Only Scan</code>:</p>\n    <p><code>SELECT id, tipo, criado_em FROM eventos WHERE usuario_id = 777 ORDER BY criado_em DESC LIMIT 5</code></p>"
  },
  "c14-3/18:hints/0": {
   "src": "48b6502ce935",

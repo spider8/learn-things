@@ -104,7 +104,8 @@
    "SELECT cliente_id, count(*) FROM pedidos GROUP BY status;"
   ],
   "accepts": [
-   "SELECT p.cupom FROM pedidos p GROUP BY p.status;"
+   "SELECT p.cupom FROM pedidos p GROUP BY p.status;",
+   "SELECT status, cupom FROM pedidos GROUP BY status ORDER BY 1;"
   ]
  },
  "c04-e16": {

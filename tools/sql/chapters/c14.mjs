@@ -80,4 +80,9 @@ export const edits = [
     find: `É a estrutura de um mecanismo de busca.`,
     replace: `É a estrutura de um mecanismo de busca, e a <a href="#c10-5">figura do capítulo 10</a> percorre as listas de uma consulta.`,
   },
+  // c14-e8: um índice de cobertura também serve
+  {
+    find: `Crie um índice que faça esta consulta usar <code>Index Scan</code> (ou <code>Index Scan Backward</code>) sem nenhum <code>Sort</code> e sem passar pelos eventos de outros usuários:`,
+    replace: `Crie um índice que entregue as linhas desta consulta já na ordem, sem nenhum <code>Sort</code> e sem passar pelos eventos de outros usuários. No plano, a leitura aparece como <code>Index Scan</code>, <code>Index Scan Backward</code> ou <code>Index Only Scan</code>:`,
+  },
 ];

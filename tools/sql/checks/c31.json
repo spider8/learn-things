@@ -82,6 +82,16 @@
   ],
   "rejects": [
    "INSERT INTO contatos (id, nome) VALUES (99, 'Ana Beatriz Souza');"
+  ],
+  "accepts": [
+   "UPDATE c31.contatos SET nome = repeat('a', 11);",
+   "UPDATE contatos SET nome = nome || repeat('x', 10) WHERE id = 2;"
+  ]
+ },
+ "c31-e11": {
+  "accepts": [
+   "MERGE INTO estoque_loja e USING entrada n ON e.sku = n.sku WHEN MATCHED THEN UPDATE SET qtd = e.qtd + n.qtd, atualizado_em = '2025-03-01' WHEN NOT MATCHED THEN INSERT (sku, nome, qtd, atualizado_em) VALUES (n.sku, n.nome, n.qtd, '2025-03-01');",
+   "INSERT INTO estoque_loja AS e (sku, nome, qtd, atualizado_em) SELECT n.sku, n.nome, n.qtd, date '2025-03-01' FROM entrada n ON CONFLICT ON CONSTRAINT estoque_loja_pkey DO UPDATE SET (qtd, atualizado_em) = (e.qtd + excluded.qtd, '2025-03-01');"
   ]
  },
  "c31-e12": {
@@ -92,6 +102,16 @@
   ],
   "rejects": [
    "SELECT (SELECT id FROM public.produtos) AS id;"
+  ],
+  "accepts": [
+   "INSERT INTO estoque_loja AS e (sku, nome, qtd) (SELECT sku, nome, qtd FROM entrada) UNION ALL (SELECT sku, nome, qtd FROM c31.entrada) ON CONFLICT (sku) DO UPDATE SET qtd = excluded.qtd;",
+   "INSERT INTO estoque_loja (sku, nome, qtd) SELECT * FROM (SELECT sku, nome, qtd FROM entrada UNION ALL SELECT sku, nome, qtd FROM entrada) x ON CONFLICT (sku) DO UPDATE SET qtd = EXCLUDED.qtd;"
+  ]
+ },
+ "c31-e13": {
+  "accepts": [
+   "MERGE INTO estoque_loja e USING entrada n ON (e.sku = n.sku) WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN NOT MATCHED THEN INSERT (nome, sku, qtd) VALUES (n.nome, n.sku, n.qtd) WHEN MATCHED THEN UPDATE SET (nome, qtd) = (n.nome, n.qtd);",
+   "MERGE INTO estoque_loja e USING entrada n ON e.sku = n.sku WHEN MATCHED AND (e.qtd, e.nome) IS DISTINCT FROM (n.qtd, n.nome) THEN UPDATE SET qtd = n.qtd, nome = n.nome WHEN NOT MATCHED THEN INSERT (sku, nome, qtd) VALUES (n.sku, n.nome, n.qtd) WHEN NOT MATCHED BY SOURCE THEN DELETE;"
   ]
  },
  "c31-e15": {
@@ -101,6 +121,10 @@
   ],
   "rejects": [
    "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ],
+  "accepts": [
+   "CREATE UNIQUE INDEX ON c31.usuarios ((lower(email)));",
+   "CREATE UNIQUE INDEX CONCURRENTLY x ON usuarios (lower(email));"
   ]
  },
  "c31-e16": {

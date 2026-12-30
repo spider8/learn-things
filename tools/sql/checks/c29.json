@@ -28,6 +28,12 @@
    "SELECT set_config('synchronous_commit', 'off', true);\nINSERT INTO c29.eventos_sem_pk SELECT timestamptz '2025-11-03 15:00+00', 'heartbeat';"
   ]
  },
+ "c29-e8": {
+  "accepts": [
+   "CREATE UNIQUE INDEX etiquetas_codigo_idx ON c29.etiquetas USING btree (codigo DESC); ALTER TABLE c29.etiquetas REPLICA IDENTITY USING INDEX etiquetas_codigo_idx;",
+   "ALTER TABLE etiquetas ADD CONSTRAINT etiquetas_codigo_idx UNIQUE (codigo); ALTER TABLE etiquetas REPLICA IDENTITY USING INDEX etiquetas_codigo_idx;"
+  ]
+ },
  "c29-e14": {
   "cases": [{"pt": "com mais uma sequência que nunca foi usada", "en": "with one more sequence that was never used", "setup": "CREATE SEQUENCE c29.remessas;"}],
   "rejects": [
@@ -57,6 +63,10 @@
   "expectOn": "cannot update table \"clientes_rep\"",
   "rejects": [
    "SELECT DISTINCT nome FROM public.clientes ORDER BY id;"
+  ],
+  "accepts": [
+   "CREATE PUBLICATION minha FOR TABLE clientes_rep (nome, email); UPDATE clientes_rep SET nome = 'Outro' WHERE id = 1;",
+   "CREATE PUBLICATION p FOR TABLE ONLY c29.clientes_rep (nome, email) WITH (publish = 'insert, update, delete, truncate'); UPDATE clientes_rep SET email = 'x';"
   ]
  },
  "c29-e9": {

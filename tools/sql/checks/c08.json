@@ -58,6 +58,10 @@
   "rejects": [
    "SELECT id FROM pedidos GROUP BY id HAVING row_number() OVER () = 1;",
    "SELECT id FROM pedidos WHERE rank() OVER (ORDER BY criado_em) = 1;"
+  ],
+  "accepts": [
+   "SELECT p.id FROM pedidos p WHERE row_number() OVER (PARTITION BY p.cliente_id ORDER BY p.criado_em DESC) = 1;",
+   "SELECT *, row_number() OVER w FROM pedidos WHERE row_number() OVER w = 1 WINDOW w AS (ORDER BY criado_em);"
   ]
  },
  "c08-e24": {
@@ -65,7 +69,8 @@
    "CREATE INDEX ON leituras (sensor_id, lido_em);"
   ],
   "accepts": [
-   "CREATE INDEX ON leituras (lido_em, sensor_id) INCLUDE (valor);"
+   "CREATE INDEX ON leituras (lido_em, sensor_id) INCLUDE (valor);",
+   "CREATE INDEX ON leituras (lido_em DESC, sensor_id DESC);"
   ]
  },
  "c08-e14": {
@@ -141,6 +146,12 @@
   ],
   "rejects": [
    "SELECT DISTINCT categoria_id,\n       nth_value(nome, 2) OVER (PARTITION BY categoria_id ORDER BY preco DESC\n                                ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS segundo\nFROM produtos;"
+  ]
+ },
+ "c08-e18": {
+  "accepts": [
+   "DELETE FROM importacao a USING importacao b WHERE a.email = b.email AND (a.importado_em, a.id) < (b.importado_em, b.id);",
+   "DELETE FROM importacao WHERE id NOT IN (SELECT DISTINCT ON (email) id FROM importacao ORDER BY email, importado_em DESC, id DESC);"
   ]
  }
 }

@@ -1,4 +1,26 @@
 {
+ "c20-e1": {
+  "set": {
+   "verify": "SELECT mode FROM pg_locks\nWHERE pid = pg_backend_pid() AND relation = 'contas'::regclass AND mode <> 'AccessShareLock'\nORDER BY mode;"
+  },
+  "accepts": [
+   "SELECT * FROM contas; LOCK TABLE contas IN SHARE MODE;",
+   "BEGIN; LOCK contas IN SHARE MODE; COMMIT;"
+  ],
+  "rejects": [
+   "LOCK TABLE contas IN SHARE ROW EXCLUSIVE MODE;",
+   "SELECT 1 FROM contas;"
+  ]
+ },
+ "c20-e2": {
+  "set": {
+   "verify": "SELECT mode FROM pg_locks\nWHERE pid = pg_backend_pid() AND relation = 'jobs'::regclass AND mode <> 'AccessShareLock'\nORDER BY mode;"
+  },
+  "accepts": [
+   "ANALYZE jobs; SELECT count(*) FROM jobs;",
+   "ANALYZE jobs; SELECT mode FROM pg_locks WHERE relation = 'jobs'::regclass;"
+  ]
+ },
  "c20-e5": {
   "cases": [
    {
@@ -115,6 +137,10 @@
   "expectOn": "references \"pais\"",
   "rejects": [
    "TRUNCATE public.clientes;"
+  ],
+  "accepts": [
+   "TRUNCATE TABLE c20.pais;",
+   "TRUNCATE ONLY pais RESTRICT;"
   ]
  },
  "c20-e7": {
@@ -146,6 +172,15 @@
   "accepts": [
    "SELECT pg_try_advisory_xact_lock(1001,42); SELECT classid, objid, objsubid FROM pg_locks WHERE pid = pg_backend_pid() AND locktype='advisory';",
    "SELECT pg_advisory_xact_lock(1001, 42);\nSELECT classid, objid, objsubid\nFROM pg_locks\nWHERE pid = pg_backend_pid() AND locktype = 'advisory';"
+  ]
+ },
+ "c20-e10": {
+  "set": {
+   "verify": "SELECT (SELECT attstattarget FROM pg_attribute WHERE attrelid = 'jobs'::regclass AND attname = 'status') AS alvo,\n       (SELECT string_agg(mode, ',' ORDER BY mode) FROM pg_locks WHERE pid = pg_backend_pid() AND relation = 'jobs'::regclass AND mode <> 'AccessShareLock') AS locks;"
+  },
+  "accepts": [
+   "SELECT count(*) FROM jobs; ALTER TABLE jobs ALTER COLUMN status SET STATISTICS 1000;",
+   "ALTER TABLE c20.jobs ALTER status SET STATISTICS 1000;"
   ]
  }
 }

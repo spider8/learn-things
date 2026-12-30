@@ -46,7 +46,7 @@ struct TupleReadingFigure: View {
             let truth = TupleReading(tuple: tuple, catalog: .real).fields.first { $0.column.name == name }
             let wrong = truth?.value != field.value
             if wrong {
-                return lang.t("`\(name)` is read from byte \(field.bytes.lowerBound), with \(field.column.length) bytes, and gives **\(text)**. No error, just a wrong number.", "`\(name)` é lida a partir do byte \(field.bytes.lowerBound), com \(field.column.length) bytes, e dá **\(text)**. Nenhum erro, só um número errado.")
+                return lang.t("`\(name)` is read from byte \(field.bytes.lowerBound), with \(field.column.length) byte\(field.column.length == 1 ? "" : "s"), and gives **\(text)**. No error, just a wrong value.", "`\(name)` é lida a partir do byte \(field.bytes.lowerBound), com \(field.column.length) byte\(field.column.length == 1 ? "" : "s"), e dá **\(text)**. Nenhum erro, só um valor errado.")
             }
             return lang.t("`\(name)` has \(field.column.length) byte\(field.column.length == 1 ? "" : "s"), and reads **\(text)**.", "`\(name)` tem \(field.column.length) byte\(field.column.length == 1 ? "" : "s"), e vale **\(text)**.") + skipped
         }

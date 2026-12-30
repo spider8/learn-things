@@ -410,15 +410,32 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   diferente para cada ordem, e `>= 1` diferente de `> 0`. O `verify` insere linhas que têm de passar e linhas que têm
   de falhar, cada uma numa subtransação desfeita, e o resultado é a lista de aceites e recusas.
 - **Com `enable_*` desligado, qualquer índice vira resposta.** Exercício que pede um índice ganha um caso que faz `RESET`
-  dos parâmetros e pede o plano de novo. No 18, um índice com a coluna do filtro em segundo lugar também serve: é o skip scan.
+  dos parâmetros e pede o plano de novo. Quem aceita `Index Only Scan` precisa dele ainda mais: com o seq scan desligado,
+  um índice que só contém as colunas é lido inteiro e passa. No 18, um índice com a coluna do filtro em segundo lugar
+  também serve: é o skip scan.
 - **`Actual Rows` maior que o estimado nem sempre é erro.** O lado interno de um Merge Join conta cada releitura, o
   `BitmapAnd` mostra 0, o bitmap de um BRIN conta páginas × 10, e quem está embaixo de um semi-join, de um `EXISTS` ou
   de um `LIMIT` cheio para antes do fim. As regras estão no `Builder` do `Plan.swift`, com planos medidos no teste.
 - **O EXPLAIN pendura a CTE no nó de cima, e o tempo dela está dentro de quem a lê.** Descontar o filho do pai, como nos
   outros nós, dá o tempo da CTE duas vezes.
 - **A altura de um capítulo é uma estimativa que muda em dezenas de milhares de pontos.** Se ela encolhe para menos do que
-  a página já rolou, a coluna fica em branco com a barra no fim. O `PlaceKeeper` do `ChapterView` guarda a linha e volta a ela.
+  a página já rolou, a coluna fica em branco com a barra no fim. Uma distância do topo não é um lugar: o `PagePlace` guarda a
+  linha e a altura da tela em que ela estava, e devolve as duas medindo de novo até a página parar.
+- **Quem diz o que está na tela é a vista, na hora.** O `onScrollTargetVisibilityChange` cala depois de saltos e de
+  mudanças de largura, e quem guardava o último aviso levava a leitura a uma linha antiga (três correções remendaram esse
+  aviso). Cada linha tem um `RowMarker`, e o `PagePlace` mede o quadro dele. A linha que saiu da tela continua na árvore,
+  escondida e com o quadro velho: só vale marcador sem `isHiddenOrHasHiddenAncestor`.
 - **Num teste fora da tela, `withAnimation { proxy.scrollTo }` não anda.** A janela sem monitor não recebe os quadros da
   animação. Para conferir a rolagem, tire a animação.
 - **Um cartão que encolhe muito sai da pilha preguiçosa, e os ids de dentro dele somem.** O `scrollTo` para um passo do
   laboratório não faz nada; role antes até o id da linha, que a pilha sempre conhece.
+- **Contar índices ou tabelas no `verify` recusa resposta certa com `CONCURRENTLY`.** O corretor roda esse script fora de
+  transação, e o que ele criou continua lá quando a solução roda depois. O `verify` olha só o objeto que o enunciado pede.
+- **`reloptions`, `amname`, `pg_get_viewdef` e a lista inteira de `pg_locks` recusam o que o enunciado não fixou.** Uma
+  opção a mais, um `INCLUDE` ou o `AccessShareLock` de um `SELECT` mudam o texto. Compare a coluna que o exercício ensina,
+  e escreva em `accepts` duas soluções diferentes da oficial.
+- **O BEGIN do aluno dentro da transação do app não vale o que ele escreveu.** O `NestedTransaction` abre uma transação de
+  verdade enquanto o script não gravou nada, e só depois passa a savepoints. O nível que não puder valer vai para
+  `unmetModes`, e o app roda de novo na cópia ou diz. Comando de transação novo entra na tabela do `TransactionTests`, que
+  roda cada script na conexão crua e no app e compara resultado, erro e estado.
+- **O corretor também fala com o servidor.** Os `NOTICE` e `WARNING` do preparo e do `verify` não são do aluno.

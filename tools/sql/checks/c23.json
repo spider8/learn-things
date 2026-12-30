@@ -1,4 +1,37 @@
 {
+ "c23-e6": {
+  "set": {
+   "verify": "SELECT relname, (SELECT amname FROM pg_am WHERE pg_am.oid = relam) AS tipo, pg_get_indexdef(oid, 1, true) AS coluna, pg_relation_size(oid) / 8192 AS paginas\nFROM pg_class WHERE relname = 'nums_k8_compacto';"
+  },
+  "accepts": [
+   "CREATE INDEX nums_k8_compacto ON nums (k8) WITH (fillfactor = 100, deduplicate_items = on);",
+   "CREATE UNIQUE INDEX nums_k8_compacto ON nums (k8) WITH (fillfactor = 100);"
+  ],
+  "rejects": [
+   "CREATE INDEX nums_k8_compacto ON nums (k8);",
+   "CREATE INDEX nums_k8_compacto ON nums USING brin (k8);",
+   "CREATE INDEX nums_k8_compacto ON nums (id) WITH (fillfactor = 100);",
+   "CREATE INDEX nums_k8_compacto ON nums (id) WITH (fillfactor = 100);"
+  ]
+ },
+ "c23-e10": {
+  "accepts": [
+   "CREATE INDEX ON nums (id, k8);",
+   "CREATE UNIQUE INDEX ON nums (id) INCLUDE (k8);"
+  ]
+ },
+ "c23-e12": {
+  "set": {
+   "verify": "SELECT am.amname\nFROM pg_index i\nJOIN pg_class c ON c.oid = i.indexrelid\nJOIN pg_am am ON am.oid = c.relam\nWHERE i.indrelid = 'urls'::regclass\nGROUP BY am.amname\nORDER BY am.amname;"
+  },
+  "accepts": [
+   "CREATE INDEX CONCURRENTLY busca_url ON c23.urls USING hash (url text_ops);",
+   "CREATE INDEX ON urls USING hash (url) WITH (fillfactor = 100);"
+  ],
+  "rejects": [
+   "CREATE INDEX ON urls (url);"
+  ]
+ },
  "c23-e17": {
   "cases": [
    {
@@ -12,7 +45,8 @@
    "CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE sql AS $$ INSERT INTO memtable (k, v, seq, tombstone) SELECT DISTINCT ON (k) k, v, seq, op = 'del' FROM lsm_wal ORDER BY k, seq DESC ON CONFLICT (k) DO UPDATE SET v = excluded.v, seq = excluded.seq, tombstone = excluded.tombstone; $$;"
   ],
   "accepts": [
-   "CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE plpgsql AS $$ BEGIN TRUNCATE memtable; INSERT INTO memtable (k, v, seq, tombstone) SELECT w.k, w.v, w.seq, w.op = 'del' FROM lsm_wal w WHERE w.seq = (SELECT max(x.seq) FROM lsm_wal x WHERE x.k = w.k); END $$;"
+   "CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE plpgsql AS $$ BEGIN TRUNCATE memtable; INSERT INTO memtable (k, v, seq, tombstone) SELECT w.k, w.v, w.seq, w.op = 'del' FROM lsm_wal w WHERE w.seq = (SELECT max(x.seq) FROM lsm_wal x WHERE x.k = w.k); END $$;",
+   "CREATE OR REPLACE FUNCTION c23.lsm_recuperar() RETURNS void LANGUAGE sql BEGIN ATOMIC DELETE FROM memtable; INSERT INTO memtable (k, v, seq, tombstone) SELECT k, v, seq, op = 'del' FROM (SELECT *, row_number() OVER (PARTITION BY k ORDER BY seq DESC) AS n FROM lsm_wal) w WHERE n = 1; END;"
   ]
  },
  "c23-e13": {
@@ -22,6 +56,22 @@
   ],
   "rejects": [
    "TRUNCATE public.clientes;"
+  ],
+  "accepts": [
+   "CREATE UNIQUE INDEX url_unica ON urls USING hash (url) WITH (fillfactor = 75);",
+   "CREATE UNIQUE INDEX CONCURRENTLY x ON c23.urls USING hash (url);"
+  ]
+ },
+ "c23-e14": {
+  "accepts": [
+   "SELECT lsm_put('user:050', 'x'), lsm_del('user:001'); SELECT lsm_flush();",
+   "SELECT lsm_del('user:001'); SELECT lsm_put('user:050', 'x'); SELECT lsm_flush();"
+  ]
+ },
+ "c23-e22": {
+  "accepts": [
+   "SET LOCAL work_mem = '64kB';",
+   "SET work_mem TO '100kB'; SET max_parallel_workers_per_gather = 0;"
   ]
  }
 }

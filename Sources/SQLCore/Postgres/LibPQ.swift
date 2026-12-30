@@ -24,8 +24,13 @@ struct LibPQ: @unchecked Sendable {
     static let singleTuple: UInt32 = 9
     static let tuplesChunk: UInt32 = 12
 
+    // PGTransactionStatusType.
+    static let inTransaction: UInt32 = 2
+    static let inFailedTransaction: UInt32 = 3
+
     let connectdbParams: @convention(c) (UnsafePointer<UnsafePointer<CChar>?>, UnsafePointer<UnsafePointer<CChar>?>, Int32) -> Conn?
     let status: @convention(c) (Conn) -> UInt32
+    let transactionStatus: @convention(c) (Conn) -> UInt32
     let errorMessage: @convention(c) (Conn) -> UnsafePointer<CChar>
     let finish: @convention(c) (Conn) -> Void
     let backendPID: @convention(c) (Conn) -> Int32
@@ -89,6 +94,7 @@ struct LibPQ: @unchecked Sendable {
         }
         connectdbParams = try symbol("PQconnectdbParams")
         status = try symbol("PQstatus")
+        transactionStatus = try symbol("PQtransactionStatus")
         errorMessage = try symbol("PQerrorMessage")
         finish = try symbol("PQfinish")
         backendPID = try symbol("PQbackendPID")

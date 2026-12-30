@@ -7,7 +7,11 @@
     "setup": "CREATE TEMP TABLE fk_antes AS SELECT oid FROM pg_constraint WHERE conrelid = 'transferencias'::regclass AND contype = 'f';",
     "verify": "SELECT c.conname, c.condeferrable, c.condeferred, c.oid IN (SELECT oid FROM fk_antes) AS mesma_fk\nFROM pg_constraint c\nWHERE c.conrelid = 'transferencias'::regclass AND c.contype = 'f'\nORDER BY c.conname;",
     "says": [
-     {"column": "mesma_fk", "pt": "A FK ficou adiável, mas foi recriada. O enunciado pede para mudar a que já existe, sem apagá-la.", "en": "The foreign key is deferrable now, but it was recreated. The prompt asks you to change the existing one, without dropping it."}
+     {
+      "column": "mesma_fk",
+      "pt": "A FK ficou adiável, mas foi recriada. O enunciado pede para mudar a que já existe, sem apagá-la.",
+      "en": "The foreign key is deferrable now, but it was recreated. The prompt asks you to change the existing one, without dropping it."
+     }
     ]
    }
   ],
@@ -17,7 +21,8 @@
    "ALTER TABLE transferencias ALTER CONSTRAINT transferencias_de_fkey DEFERRABLE;"
   ],
   "accepts": [
-   "ALTER TABLE c18.transferencias ALTER CONSTRAINT transferencias_de_fkey INITIALLY DEFERRED;"
+   "ALTER TABLE c18.transferencias ALTER CONSTRAINT transferencias_de_fkey INITIALLY DEFERRED;",
+   "ALTER TABLE transferencias ALTER CONSTRAINT transferencias_de_fkey INITIALLY DEFERRED DEFERRABLE;"
   ]
  },
  "c18-e13": {
@@ -37,7 +42,11 @@
     "en": "counting how many statements wrote the changes",
     "verify": "SELECT count(DISTINCT x.comando) AS instrucoes FROM (\n  SELECT cmin::text AS comando FROM contas WHERE xmin = pg_current_xact_id()::xid\n  UNION ALL\n  SELECT cmin::text FROM transferencias WHERE xmin = pg_current_xact_id()::xid\n) x;",
     "says": [
-     {"column": "instrucoes", "pt": "Os saldos e as transferências estão certos, mas vieram de {instrucoes} instruções. O enunciado pede uma só.", "en": "The balances and the transfers are right, but they came from {instrucoes} statements. The prompt asks for a single one."}
+     {
+      "column": "instrucoes",
+      "pt": "Os saldos e as transferências estão certos, mas vieram de {instrucoes} instruções. O enunciado pede uma só.",
+      "en": "The balances and the transfers are right, but they came from {instrucoes} statements. The prompt asks for a single one."
+     }
     ]
    }
   ],
@@ -49,7 +58,8 @@
    "INSERT INTO transferencias (de, para, valor) SELECT id, 1, 300 FROM contas WHERE id IN (2, 3) AND saldo >= 300; UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM transferencias) WHERE id = 1; UPDATE contas SET saldo = saldo - 300 WHERE id IN (SELECT de FROM transferencias);"
   ],
   "accepts": [
-   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id = ANY (ARRAY[2, 3]) AND saldo >= 300 RETURNING id, 300 AS valor), t AS (INSERT INTO transferencias (de, para, valor) SELECT id, 1, valor FROM d) UPDATE contas SET saldo = saldo + coalesce((SELECT sum(valor) FROM d), 0) WHERE id = 1;"
+   "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id = ANY (ARRAY[2, 3]) AND saldo >= 300 RETURNING id, 300 AS valor), t AS (INSERT INTO transferencias (de, para, valor) SELECT id, 1, valor FROM d) UPDATE contas SET saldo = saldo + coalesce((SELECT sum(valor) FROM d), 0) WHERE id = 1;",
+   "WITH d AS (UPDATE contas c SET saldo = c.saldo - 300 WHERE c.id IN (2, 3) AND c.saldo - 300 >= 0 RETURNING c.id), a AS (UPDATE contas SET saldo = saldo + (SELECT count(*) * 300 FROM d) WHERE id = 1 RETURNING id), t AS (INSERT INTO transferencias (de, para, valor) SELECT d.id, a.id, 300 FROM d CROSS JOIN a RETURNING *) SELECT * FROM t;"
   ]
  },
  "c18-e4": {
@@ -59,6 +69,10 @@
   ],
   "rejects": [
    "UPDATE contas SET saldo = -1 WHERE id = 1;"
+  ],
+  "accepts": [
+   "UPDATE contas SET saldo = -1 WHERE id = 3;",
+   "UPDATE contas SET saldo = -saldo WHERE id = 3 RETURNING *;"
   ]
  },
  "c18-e9": {
@@ -68,6 +82,10 @@
   ],
   "rejects": [
    "SELECT saldo FROM contas WHERE id = 1;\nSET TRANSACTION ISOLATION LEVEL SERIALIZABLE;"
+  ],
+  "accepts": [
+   "BEGIN; SELECT * FROM contas; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; COMMIT;",
+   "SELECT count(*) FROM contas; SET LOCAL transaction_isolation = 'repeatable read';"
   ]
  },
  "c18-e18": {
@@ -77,6 +95,10 @@
   ],
   "rejects": [
    "SET TRANSACTION READ ONLY;\nUPDATE contas SET saldo = 0 WHERE id = 1;"
+  ],
+  "accepts": [
+   "BEGIN READ ONLY; INSERT INTO transferencias (de, para, valor) VALUES (1, 2, 1); COMMIT;",
+   "START TRANSACTION READ ONLY; INSERT INTO transferencias (de, para, valor) SELECT 1, 2, 1;"
   ]
  },
  "c18-e17": {

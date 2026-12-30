@@ -85,12 +85,13 @@ public enum PlaygroundGrader {
             }
         }
 
-        let outcome = try scenario(c, ex, t) { () -> TestOutcome in
+        // O cenário entra na transação antes da resposta, e o ROLLBACK de `scenario` a desfaz.
+        var nested = NestedTransaction(all, hasSetup: true)
+        let outcome = try scenario(c, ex, t, opening: nested.opening) { () -> TestOutcome in
             var out = res
             var last: PGResult?
             var lastQuery: String?
             try c.execNow("SET LOCAL statement_timeout = \(ex.limitMs)")
-            var nested = NestedTransaction(all)
             for s in all {
                 do {
                     let r = try nested.execute(s.text, on: c).result
@@ -246,8 +247,8 @@ public enum PlaygroundGrader {
     enum Scenario<T> { case success(T), failure(String) }
 
     /// BEGIN, search_path, prep do exercício e setup do teste; o corpo; ROLLBACK sempre.
-    static func scenario<T>(_ c: PGConnection, _ ex: Exercise, _ t: ExerciseTest, _ body: () throws -> T) throws -> Scenario<T> {
-        try c.execNow("BEGIN")
+    static func scenario<T>(_ c: PGConnection, _ ex: Exercise, _ t: ExerciseTest, opening: String = "BEGIN", _ body: () throws -> T) throws -> Scenario<T> {
+        try c.execNow(opening)
         defer {
             _ = try? c.execNow("ROLLBACK")
             _ = try? c.execNow("DEALLOCATE ALL")
@@ -286,6 +287,8 @@ public struct GuideVerdict: Hashable, Sendable {
     public var tail: Tail?
     /// A resposta foi recusada num caso extra: `user` e `expected` vêm dos dados dele, não dos da loja.
     public var inCase = false
+    /// E o caso mudou as linhas das tabelas, e não só um índice ou um parâmetro.
+    public var caseChangesRows = false
     /// Ressalva de uma resposta certa.
     public var note: String?
 
@@ -300,6 +303,7 @@ public enum GuideGrader {
         for extra in ex.cases {
             if var refused = try refusal(c, ex, in: extra, code: code, searchPath: searchPath, language: language) {
                 refused.inCase = !extra.setup.isEmpty
+                refused.caseChangesRows = extra.changesRows
                 return refused
             }
         }
@@ -335,7 +339,7 @@ public enum GuideGrader {
         // Um caso que abre ou fecha a transação de verdade precisa dela de verdade.
         let nests = nestsTx(ex) && !SQLText.split(extra.setup + "\n;\n" + tail).contains { SQLText.isTxControl($0.text) }
         func run(_ sql: String) throws -> ScriptRun {
-            try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, nestsTx: nests, timeoutMs: 20_000)
+            try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, nestsTx: nests, keepsLocals: !tail.isEmpty, timeoutMs: 20_000)
         }
         // Quem cria ou altera uma tabela não responde nada sobre os dados da loja.
         let defines = ex.check == .script && ex.solution.range(of: #"^\s*(CREATE|ALTER)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
@@ -417,8 +421,8 @@ public enum GuideGrader {
         let text = [e.message, e.detail ?? ""].joined(separator: "\n")
         if let place = ex.expectOn, text.range(of: place, options: .regularExpression) == nil {
             return language.t(
-                "The code is the expected one (\(e.code ?? "?")), but the error came from somewhere else: \(e.message).",
-                "O código é o esperado (\(e.code ?? "?")), mas o erro veio de outro lugar: \(e.message)."
+                "The code is the expected one (\(e.code ?? "?")), but this isn't the error the exercise asks for: \(e.message). Read the prompt again.",
+                "O código é o esperado (\(e.code ?? "?")), mas este não é o erro que o exercício pede: \(e.message). Releia o enunciado."
             )
         }
         let failed = SQLText.stripComments(u.errorStatement?.sql ?? "")
@@ -439,7 +443,9 @@ public enum GuideGrader {
             ))
         }
         let nests = nestsTx(ex)
-        func run(_ sql: String) throws -> ScriptRun { try ScriptRunner.run(c, sql, searchPath: searchPath, nestsTx: nests, timeoutMs: 20_000) }
+        func run(_ sql: String) throws -> ScriptRun {
+            try ScriptRunner.run(c, sql, searchPath: searchPath, nestsTx: nests, keepsLocals: ex.check == .script || ex.check == .plan, timeoutMs: 20_000)
+        }
 
         switch ex.check {
         case .none:

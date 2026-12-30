@@ -51,11 +51,16 @@ enum PlanReading {
         func isExact(_ node: PlanNode) -> Bool {
             PlanFormat.rows(node.estimatedTotalRows ?? 0) == PlanFormat.rows(node.actualRows ?? 0)
         }
+        // 18 e 17,6 linhas por execução aparecem as duas como 18: dizer que o nó errou contradiz os números da frase.
+        func looksExact(_ node: PlanNode) -> Bool {
+            isExact(node) || perRun(node.estimatedRows ?? 0, language: lang) == perRun((node.actualRows ?? 0) / (node.loops ?? 1), language: lang)
+        }
+        let missed = measured.filter { !looksExact($0) }
         // Um erro se propaga para cima: dos nós que erraram por 10× ou mais, interessa o mais fundo.
         let source = measured.filter(\.estimateIsOff).filter { node in
             !node.flattened.dropFirst().contains { $0.node.estimateIsOff }
         }
-        guard let worst = (source.isEmpty ? measured : source).max(by: { factor($0) < factor($1) }) else { return nil }
+        guard let worst = (!source.isEmpty ? source : missed.isEmpty ? measured : missed).max(by: { factor($0) < factor($1) }) else { return nil }
         let compare = lang.t("Compare the two row columns.", "Compare as duas colunas de linhas.")
         let suspect = lang.t(
             "When these numbers diverge by ten times or more, the whole plan becomes suspect, and the first remedy is usually \(code("ANALYZE")).",
@@ -65,6 +70,12 @@ enum PlanReading {
             return p(lang.t(
                 "\(compare) Every estimate matched the actual count. \(suspect)",
                 "\(compare) Todas as estimativas bateram com o que veio. \(suspect)"
+            ))
+        }
+        if missed.isEmpty {
+            return p(lang.t(
+                "\(compare) Apart from rounding, every estimate matched the actual count. \(suspect)",
+                "\(compare) Fora o arredondamento, todas as estimativas bateram com o que veio. \(suspect)"
             ))
         }
         let times = factor(worst)

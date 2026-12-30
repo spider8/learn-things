@@ -66,7 +66,8 @@
    "INSERT INTO categorias (id, nome) VALUES (true, 'Teste');"
   ],
   "accepts": [
-   "SELECT id FROM clientes UNION ALL SELECT criado_em FROM clientes;"
+   "SELECT id FROM clientes UNION ALL SELECT criado_em FROM clientes;",
+   "SELECT c.criado_em FROM clientes c UNION ALL SELECT d.id FROM public.clientes d ORDER BY 1;"
   ]
  },
  "c09-e6": {

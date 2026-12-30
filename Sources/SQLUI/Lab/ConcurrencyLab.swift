@@ -74,14 +74,6 @@ final class ConcurrencyLab {
         }
     }
 
-    /// O que a sessão fez desde o último BEGIN, para saber se uma leitura extra (a sonda das
-    /// versões) mudaria o comportamento dela.
-    private struct TxTrack {
-        var open = false
-        var isolation: Isolation = .readCommitted
-        var snapshot = false
-    }
-
     private(set) var language: AppLanguage
     var mode: Mode = .scenario {
         didSet { if mode != oldValue { reset() } }
@@ -163,7 +155,7 @@ final class ConcurrencyLab {
     @ObservationIgnored private var originals: (watch: ConcurrencyWatch, values: [(id: Int, value: String?)])?
     /// O primeiro xid livre quando as sessões abriram, para separar as versões desta execução.
     @ObservationIgnored private var firstXID: Int64?
-    @ObservationIgnored private var tx: [Side: TxTrack] = [:]
+    @ObservationIgnored private var tx: [Side: TransactionTrace] = [:]
     @ObservationIgnored private var lastRead: [Side: String] = [:]
     /// Sobe a cada recomeço: respostas de comandos antigos são descartadas.
     @ObservationIgnored private var epoch = 0
@@ -399,40 +391,28 @@ final class ConcurrencyLab {
             if let result = results.last(where: \.hasRows), let first = result.rows.first?.first, let value = first {
                 lastRead[side] = value
             }
-            track(side, entries[i].sql)
+            tx[side, default: TransactionTrace()].follow(entries[i].sql)
         case .failure(let error):
             entries[i].state = .failed(error)
-            if error.code == "08001" || error.code == "08006" {
-                problem = language.t("The connection to PostgreSQL dropped. Restart the lab.", "A conexão com o PostgreSQL caiu. Recomece o laboratório.")
-            }
+            guard error.code == "08001" || error.code == "08006" else { return }
+            tx[side] = TransactionTrace()
+            // No modo livre o próximo comando já abre outra conexão, e o erro do passo diz isso. O roteiro perdeu a
+            // transação dele: só recomeçar resolve, e o passo não pode aconselhar outra coisa.
+            guard mode == .scenario else { return }
+            let dropped = language.t("The connection to PostgreSQL dropped.", "A conexão com o PostgreSQL caiu.")
+            entries[i].state = .failed(PGError(code: error.code, message: dropped))
+            problem = dropped + language.t(" Restart the lab.", " Recomece o laboratório.")
         }
-    }
-
-    private func track(_ side: Side, _ sql: String) {
-        var t = tx[side] ?? TxTrack()
-        for statement in SQLText.split(sql).map(\.text) {
-            let words = SQLText.leadingWords(statement, count: 2)
-            if words.hasPrefix("BEGIN") || words.hasPrefix("START") {
-                t = TxTrack(open: true, isolation: Isolation.parse(statement) ?? .readCommitted)
-            } else if SQLText.isTxControl(statement) {
-                t = TxTrack()
-            } else if words == "SET TRANSACTION" {
-                t.isolation = Isolation.parse(statement) ?? t.isolation
-            } else if t.open {
-                t.snapshot = true
-            }
-        }
-        tx[side] = t
     }
 
     /// Ler a linha de dentro da sessão só é inofensivo fora de transação, em READ COMMITTED ou
     /// em REPEATABLE READ depois da foto tirada. Em SERIALIZABLE a leitura criaria dependências.
     private func canProbe(_ side: Side) -> Bool {
-        let t = tx[side] ?? TxTrack()
-        guard t.open else { return true }
+        let t = tx[side] ?? TransactionTrace()
+        guard t.isOpen else { return true }
         switch t.isolation {
         case .readCommitted: return true
-        case .repeatableRead: return t.snapshot
+        case .repeatableRead: return t.hasSnapshot
         case .serializable: return false
         }
     }
@@ -564,7 +544,7 @@ final class ConcurrencyLab {
                 rows[i].seenBy.insert(side)
             }
         }
-        unasked = Side.allCases.filter { tx[$0].map { $0.open && $0.isolation == .serializable } ?? false }
+        unasked = Side.allCases.filter { tx[$0].map { $0.isOpen && $0.isolation == .serializable } ?? false }
         versions = firstXID.map { first in rows.filter { !$0.isLeftover(before: first) } } ?? rows
     }
 

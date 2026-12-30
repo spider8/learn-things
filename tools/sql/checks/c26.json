@@ -11,7 +11,8 @@
    "CREATE TABLE resumo_loja (loja int PRIMARY KEY, vendas bigint NOT NULL, receita numeric NOT NULL); INSERT INTO resumo_loja SELECT loja, count(*), sum(valor) FROM vendas GROUP BY loja; CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE resumo_loja SET vendas = vendas - 1, receita = receita - OLD.valor WHERE loja = OLD.loja; RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON vendas FOR EACH ROW EXECUTE FUNCTION tg(); DELETE FROM vendas WHERE id <= 1000;"
   ],
   "accepts": [
-   "CREATE TABLE resumo_loja (loja int PRIMARY KEY, vendas bigint NOT NULL, receita numeric NOT NULL); INSERT INTO resumo_loja SELECT loja, count(*), sum(valor) FROM vendas GROUP BY loja; CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE resumo_loja r SET vendas = vendas - (SELECT count(*) FROM apagadas a WHERE a.loja = r.loja), receita = receita - (SELECT coalesce(sum(valor), 0) FROM apagadas a WHERE a.loja = r.loja); RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON vendas REFERENCING OLD TABLE AS apagadas FOR EACH STATEMENT EXECUTE FUNCTION tg(); DELETE FROM vendas WHERE id <= 1000;"
+   "CREATE TABLE resumo_loja (loja int PRIMARY KEY, vendas bigint NOT NULL, receita numeric NOT NULL); INSERT INTO resumo_loja SELECT loja, count(*), sum(valor) FROM vendas GROUP BY loja; CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE resumo_loja r SET vendas = vendas - (SELECT count(*) FROM apagadas a WHERE a.loja = r.loja), receita = receita - (SELECT coalesce(sum(valor), 0) FROM apagadas a WHERE a.loja = r.loja); RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON vendas REFERENCING OLD TABLE AS apagadas FOR EACH STATEMENT EXECUTE FUNCTION tg(); DELETE FROM vendas WHERE id <= 1000;",
+   "CREATE TABLE resumo_loja AS SELECT loja, count(*) AS vendas, sum(valor) AS receita FROM vendas GROUP BY loja; ALTER TABLE resumo_loja ADD PRIMARY KEY (loja), ALTER vendas SET NOT NULL, ALTER receita SET NOT NULL; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN WITH d AS (SELECT loja, count(*) AS n, sum(valor) AS s FROM velhas GROUP BY loja) UPDATE resumo_loja r SET vendas = vendas - n, receita = receita - s FROM d WHERE d.loja = r.loja; RETURN NULL; END $$; CREATE TRIGGER t AFTER DELETE ON vendas REFERENCING OLD TABLE AS velhas FOR EACH STATEMENT EXECUTE FUNCTION f(); DELETE FROM vendas WHERE id <= 1000;"
   ]
  },
  "c26-e2": {
@@ -37,7 +38,20 @@
    "CREATE VIEW v_ultima_venda AS SELECT cliente_id, vendido_em, valor FROM vendas;"
   ],
   "accepts": [
-   "CREATE VIEW v_ultima_venda AS SELECT * FROM (SELECT cliente_id, vendido_em, valor, row_number() OVER (PARTITION BY cliente_id ORDER BY vendido_em DESC, id DESC) AS rn FROM vendas) s WHERE rn = 1;"
+   "CREATE VIEW v_ultima_venda AS SELECT * FROM (SELECT cliente_id, vendido_em, valor, row_number() OVER (PARTITION BY cliente_id ORDER BY vendido_em DESC, id DESC) AS rn FROM vendas) s WHERE rn = 1;",
+   "CREATE VIEW v_ultima_venda AS SELECT v.cliente_id, v.vendido_em, v.valor FROM vendas v WHERE NOT EXISTS (SELECT 1 FROM vendas w WHERE w.cliente_id = v.cliente_id AND (w.vendido_em, w.id) > (v.vendido_em, v.id));"
+  ]
+ },
+ "c26-e4": {
+  "set": {
+   "verify": "SELECT id, nome, cidade, uf, indicado_por,\n       (SELECT check_option <> 'NONE' FROM information_schema.views\n        WHERE table_schema = current_schema() AND table_name = 'v_clientes_sp') AS com_check_option,\n       (SELECT count(*) FROM v_clientes_sp) AS na_view\nFROM clientes WHERE id IN (4, 100) ORDER BY id;"
+  },
+  "accepts": [
+   "CREATE VIEW v_clientes_sp AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP' WITH LOCAL CHECK OPTION; INSERT INTO v_clientes_sp (id, nome, email, cidade, uf, criado_em) VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01'); UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;",
+   "CREATE VIEW v_clientes_sp WITH (check_option = cascaded) AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP'; INSERT INTO v_clientes_sp VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01'); UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;"
+  ],
+  "rejects": [
+   "CREATE VIEW v_clientes_sp AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP'; INSERT INTO v_clientes_sp (id, nome, email, cidade, uf, criado_em) VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01'); UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;"
   ]
  },
  "c26-e12": {
@@ -78,12 +92,32 @@
   ],
   "rejects": [
    "CREATE VIEW v_clientes_sp AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP' WITH CHECK OPTION;\nINSERT INTO v_clientes_sp VALUES (100, 'Teste', 'teste@email.com', 'Rio', 'RJ', '2025-01-01');"
+  ],
+  "accepts": [
+   "CREATE VIEW v_clientes_sp WITH (check_option = local) AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP'; UPDATE v_clientes_sp SET uf = 'RJ' WHERE id = 1;",
+   "CREATE VIEW v_clientes_sp AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP' WITH LOCAL CHECK OPTION; UPDATE v_clientes_sp SET uf = 'RJ' WHERE nome = 'Ana Souza';"
+  ]
+ },
+ "c26-e6": {
+  "set": {
+   "verify": "DO $$\nBEGIN\n  DELETE FROM v_carrinho WHERE pedido_id = 28;\n  PERFORM set_config('c26.recusou', 'não', true);\nEXCEPTION WHEN others THEN\n  PERFORM set_config('c26.recusou', 'sim', true);\nEND $$;\nSELECT current_setting('c26.recusou') AS recusou_o_28,\n       p.id, p.status, (SELECT count(*) FROM itens_pedido i WHERE i.pedido_id = p.id) AS itens\nFROM pedidos p WHERE p.id IN (28, 29) ORDER BY p.id;"
+  },
+  "accepts": [
+   "CREATE VIEW v_carrinho AS SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total FROM itens_pedido GROUP BY pedido_id; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF EXISTS (SELECT 1 FROM pedidos WHERE id = OLD.pedido_id AND status = 'pendente') THEN DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id; RETURN OLD; END IF; RAISE EXCEPTION 'não pendente' USING ERRCODE = 'check_violation'; END $$; CREATE TRIGGER t INSTEAD OF DELETE ON v_carrinho FOR EACH ROW EXECUTE FUNCTION f(); DELETE FROM v_carrinho WHERE pedido_id = 29;",
+   "CREATE VIEW v_carrinho (pedido_id, itens, total) AS SELECT pedido_id, count(*), sum(quantidade * preco_unitario) FROM itens_pedido GROUP BY 1; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ DECLARE s text; BEGIN SELECT status INTO s FROM pedidos WHERE id = OLD.pedido_id; IF s = 'pendente' THEN DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id; ELSE RAISE EXCEPTION 'pedido em %', s; END IF; RETURN OLD; END $$; CREATE TRIGGER t INSTEAD OF DELETE ON v_carrinho FOR EACH ROW EXECUTE FUNCTION f(); DELETE FROM v_carrinho WHERE pedido_id = 29;"
+  ],
+  "rejects": [
+   "CREATE VIEW v_carrinho AS SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total FROM itens_pedido GROUP BY pedido_id; CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN DELETE FROM itens_pedido i USING pedidos p WHERE p.id = i.pedido_id AND i.pedido_id = OLD.pedido_id AND p.status = 'pendente'; RETURN OLD; END $$; CREATE TRIGGER t INSTEAD OF DELETE ON v_carrinho FOR EACH ROW EXECUTE FUNCTION f(); DELETE FROM v_carrinho WHERE pedido_id = 29;"
   ]
  },
  "c26-e9": {
   "expectOn": "view (\\w+\\.)?v_catalogo depends on column tags of table (\\w+\\.)?produtos",
   "rejects": [
    "CREATE VIEW v_outra AS SELECT id, nome, tags FROM produtos;\nALTER TABLE produtos DROP COLUMN tags;"
+  ],
+  "accepts": [
+   "CREATE MATERIALIZED VIEW v_catalogo AS SELECT id, nome, tags FROM produtos; ALTER TABLE produtos DROP COLUMN tags;",
+   "CREATE OR REPLACE VIEW v_catalogo (id, nome, tags) AS SELECT id, nome, tags FROM produtos; ALTER TABLE produtos DROP COLUMN IF EXISTS tags RESTRICT;"
   ]
  },
  "c26-e10": {

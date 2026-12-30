@@ -17,7 +17,8 @@
    "DEALLOCATE ALL; PREPARE pedidos_do_cliente(int) AS SELECT cliente_id, status FROM pedidos WHERE cliente_id = $1;"
   ],
   "accepts": [
-   "PREPARE pedidos_do_cliente(integer) AS SELECT p.id, p.status FROM pedidos p JOIN clientes c ON c.id = p.cliente_id WHERE c.id = $1 ORDER BY p.id DESC;"
+   "PREPARE pedidos_do_cliente(integer) AS SELECT p.id, p.status FROM pedidos p JOIN clientes c ON c.id = p.cliente_id WHERE c.id = $1 ORDER BY p.id DESC;",
+   "PREPARE pedidos_do_cliente (int) AS SELECT id, status FROM public.pedidos WHERE $1 = cliente_id;"
   ]
  },
  "c21-e2": {
@@ -26,15 +27,23 @@
   ],
   "rejects": [
    "SELECT * FROM produtos WHERE id = $1;"
+  ],
+  "accepts": [
+   "SELECT count(*) FROM public.clientes c WHERE c.criado_em > $1;",
+   "SELECT nome FROM clientes WHERE id = $1::int;"
   ]
  },
  "c21-e4": {
   "expectOn": "at or near \"select\"",
   "expectIn": [
-   "\\bcreate\\s+table\\s+(\\w+\\.)?agenda\\b"
+   "\\bcreate\\s+table\\s+(if\\s+not\\s+exists\\s+)?(\\w+\\.)?\\\"?agenda\\b"
   ],
   "rejects": [
    "CREATE TABEL agenda (x text);"
+  ],
+  "accepts": [
+   "CREATE TABLE IF NOT EXISTS agenda (select text);",
+   "CREATE TABLE \"agenda\" (id int, select text);"
   ]
  },
  "c21-e6": {
@@ -44,6 +53,10 @@
   ],
   "rejects": [
    "SELECT upper(1);"
+  ],
+  "accepts": [
+   "SELECT * FROM produtos WHERE upper(estoque) = 'A';",
+   "SELECT id, upper(p.estoque) AS e FROM public.produtos p WHERE false;"
   ]
  },
  "c21-e7": {
@@ -54,6 +67,10 @@
   ],
   "rejects": [
    "SELECT criado_em FROM clientes UNION ALL SELECT id FROM clientes;"
+  ],
+  "accepts": [
+   "INSERT INTO categorias SELECT true, 'x', NULL;",
+   "INSERT INTO categorias (nome, id) VALUES ('a', 1 = 1);"
   ]
  },
  "c21-e15": {
@@ -64,12 +81,20 @@
   "rejects": [
    "SELECT 1 / 0;",
    "SELECT preco / 0 FROM produtos;"
+  ],
+  "accepts": [
+   "SELECT nome, 1 / 0 AS x FROM produtos WHERE false;",
+   "SELECT 1 % 0 FROM produtos WHERE false;"
   ]
  },
  "c21-e20": {
   "expectOn": "cached plan must not change result type",
   "rejects": [
    "TRUNCATE public.clientes;"
+  ],
+  "accepts": [
+   "DEALLOCATE ALL; CREATE TABLE meu_ps (a int); PREPARE q AS SELECT * FROM meu_ps; EXECUTE q; ALTER TABLE meu_ps ADD COLUMN b text; EXECUTE q;",
+   "DEALLOCATE ALL; CREATE TABLE meu_ps (a int); PREPARE q AS TABLE meu_ps; EXECUTE q; ALTER TABLE meu_ps ALTER a TYPE bigint; EXECUTE q;"
   ]
  },
  "c21-e24": {
@@ -80,6 +105,10 @@
   ],
   "rejects": [
    "SELECT date '2025-02-30';"
+  ],
+  "accepts": [
+   "SELECT id FROM pedidos WHERE criado_em = '2025-13-01' AND false;",
+   "SELECT id FROM pedidos WHERE false AND criado_em >= DATE '2025-02-30';"
   ]
  },
  "c21-e25": {
@@ -90,6 +119,10 @@
   ],
   "rejects": [
    "SELECT id FROM produtos p JOIN categorias c ON c.id = p.categoria_id;"
+  ],
+  "accepts": [
+   "SELECT nome FROM categorias JOIN produtos ON produtos.categoria_id = categorias.id;",
+   "SELECT nome FROM produtos, categorias WHERE categoria_id = categorias.id;"
   ]
  },
  "c21-e26": {
@@ -155,6 +188,18 @@
   ],
   "accepts": [
    "SET ROLE vendedor_sp; SELECT status, count(*) AS pedidos FROM pedidos_uf GROUP BY status;"
+  ]
+ },
+ "c21-e13": {
+  "accepts": [
+   "SET constraint_exclusion = on; ALTER TABLE estoque_loja ADD CONSTRAINT q CHECK (qtd IS NOT NULL);",
+   "ALTER TABLE estoque_loja ADD CONSTRAINT q NOT NULL qtd;"
+  ]
+ },
+ "c21-e14": {
+  "accepts": [
+   "ALTER TABLE lojas ADD UNIQUE (id);",
+   "CREATE UNIQUE INDEX ON lojas (id);"
   ]
  }
 }

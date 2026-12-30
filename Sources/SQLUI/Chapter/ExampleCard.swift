@@ -233,7 +233,11 @@ struct ExampleCard: View {
                         run.inCopy = inCopy
                         return run
                     }
-                    last.output = .run(inCopy ? try await app.db.grade(ticket, script) : try await app.db.run(ticket, script), source: sql)
+                    var run = inCopy ? try await app.db.grade(ticket, script) : try await app.db.run(ticket, script)
+                    if !run.unmetModes.isEmpty {
+                        run = try await app.db.runAsWritten(ticket, sql, searchPath: searchPath, continueOnError: continueOnError, timeoutMs: timeout)
+                    }
+                    last.output = .run(run, source: sql)
                 }
             } catch let error as PGError {
                 last.output = .failure(error)

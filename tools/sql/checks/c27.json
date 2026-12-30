@@ -12,7 +12,8 @@
    "GRANT UPDATE (valor) ON notas_fiscais TO c27_escrita;"
   ],
   "accepts": [
-   "GRANT SELECT (id), UPDATE (valor) ON TABLE c27.notas_fiscais TO c27_escrita;"
+   "GRANT SELECT (id), UPDATE (valor) ON TABLE c27.notas_fiscais TO c27_escrita;",
+   "GRANT UPDATE (valor), SELECT (id) ON c27.notas_fiscais TO GROUP c27_escrita;"
   ]
  },
  "c27-e4": {
@@ -47,7 +48,8 @@
    "ALTER DEFAULT PRIVILEGES IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text);"
   ],
   "accepts": [
-   "SET ROLE c27_dono; ALTER DEFAULT PRIVILEGES IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text);"
+   "SET ROLE c27_dono; ALTER DEFAULT PRIVILEGES IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text);",
+   "ALTER DEFAULT PRIVILEGES FOR USER c27_dono IN SCHEMA c27 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO c27_app; SET LOCAL ROLE c27_dono; CREATE TABLE c27.anexos (id int PRIMARY KEY, documento_id int, nome text); RESET ROLE;"
   ]
  },
  "c27-e8": {
@@ -127,6 +129,16 @@
   ],
   "rejects": [
    "SET ROLE c27_ana;\nDELETE FROM notas_fiscais;"
+  ],
+  "accepts": [
+   "SET LOCAL ROLE c27_ana; SELECT n.numero, n.cpf FROM c27.notas_fiscais n WHERE id = 1;",
+   "SET SESSION AUTHORIZATION c27_ana; SELECT cpf, numero FROM notas_fiscais;"
+  ]
+ },
+ "c27-e7": {
+  "accepts": [
+   "ALTER FUNCTION contar_documentos SET search_path TO pg_catalog, pg_temp; REVOKE ALL ON FUNCTION contar_documentos FROM PUBLIC; GRANT EXECUTE ON FUNCTION contar_documentos TO c27_app;",
+   "ALTER FUNCTION contar_documentos(text) SET search_path = 'pg_catalog', 'pg_temp'; REVOKE ALL ON FUNCTION contar_documentos(text) FROM PUBLIC, c27_intruso; GRANT ALL ON FUNCTION contar_documentos(text) TO c27_app;"
   ]
  },
  "c27-e9": {
@@ -136,6 +148,25 @@
   ],
   "rejects": [
    "SET ROLE c27_app;\nSET LOCAL app.tenant_id = '12';\nDELETE FROM public.clientes;"
+  ],
+  "accepts": [
+   "SELECT set_config('app.tenant_id', '12', true); SET LOCAL ROLE c27_app; UPDATE tickets SET tenant_id = 13 WHERE id = 11;",
+   "SET LOCAL app.tenant_id = '12'; SET LOCAL ROLE c27_app; UPDATE c27.tickets SET tenant_id = 13 WHERE id = 11 AND tenant_id = 12;"
+  ]
+ },
+ "c27-e10": {
+  "set": {
+   "verify": "CREATE OR REPLACE FUNCTION pg_temp.esconde(regra text) RETURNS boolean LANGUAGE plpgsql AS $f$\nDECLARE certo boolean;\nBEGIN\n  EXECUTE 'SELECT bool_and(((' || regra || ') IS TRUE) = (apagado_em IS NULL))\n    FROM (SELECT (jsonb_populate_record(t, jsonb_build_object(''apagado_em'', quando))).*\n          FROM tickets t, (VALUES (NULL), (now()::text)) v(quando)) tickets' INTO certo;\n  RETURN certo;\nEND $f$;\nSELECT policyname, permissive, cmd, roles::text,\n       CASE WHEN policyname <> 'tickets_nao_apagados' THEN qual END AS qual,\n       CASE WHEN policyname = 'tickets_nao_apagados' THEN pg_temp.esconde(qual) END AS esconde_so_os_apagados,\n       (SELECT count(*) || ' apagados, até o ' || max(id) FROM tickets WHERE apagado_em IS NOT NULL) AS tickets\nFROM pg_policies WHERE tablename = 'tickets' ORDER BY policyname;"
+  },
+  "accepts": [
+   "ALTER TABLE tickets ADD apagado_em timestamptz DEFAULT NULL; UPDATE tickets SET apagado_em = '2025-01-01' WHERE id <= 400; CREATE POLICY tickets_nao_apagados ON c27.tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (NOT (apagado_em IS NOT NULL));",
+   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (coalesce(apagado_em, 'infinity') = 'infinity'); UPDATE tickets SET apagado_em = now() WHERE id <= 400;"
+  ],
+  "rejects": [
+   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (apagado_em IS NOT NULL); UPDATE tickets SET apagado_em = now() WHERE id <= 400;",
+   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (id > 400); UPDATE tickets SET apagado_em = now() WHERE id <= 400;",
+   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (apagado_em > now()); UPDATE tickets SET apagado_em = now() WHERE id <= 400;",
+   "ALTER TABLE tickets ADD COLUMN apagado_em timestamptz; CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app USING (id > 400); UPDATE tickets SET apagado_em = now() WHERE id <= 400;"
   ]
  },
  "c27-e15": {

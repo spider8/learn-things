@@ -166,7 +166,8 @@
    "INSERT INTO catalogo (sku, nome, preco) SELECT id, nome, round(preco * 0.9, 2) FROM produtos WHERE categoria_id = 12;"
   ],
   "accepts": [
-   "INSERT INTO catalogo (ativo, preco, nome, sku) SELECT p.ativo, round(p.preco - p.preco * 0.10, 2), p.nome, p.id FROM public.produtos p WHERE p.categoria_id = 12;"
+   "INSERT INTO catalogo (ativo, preco, nome, sku) SELECT p.ativo, round(p.preco - p.preco * 0.10, 2), p.nome, p.id FROM public.produtos p WHERE p.categoria_id = 12;",
+   "INSERT INTO catalogo (sku, nome, preco, ativo) SELECT p.id, p.nome, round(p.preco * 0.90, 2), p.ativo FROM produtos p JOIN categorias c ON c.id = p.categoria_id WHERE c.nome = 'Tecnologia';"
   ]
  },
  "c03-e17": {
@@ -176,6 +177,10 @@
   ],
   "rejects": [
    "SELECT (SELECT id FROM public.produtos) AS id;"
+  ],
+  "accepts": [
+   "INSERT INTO visita (pagina, total) (SELECT '/a', 1 UNION ALL SELECT '/a', 2) ON CONFLICT ON CONSTRAINT visita_pkey DO UPDATE SET total = excluded.total;",
+   "INSERT INTO visita AS v (pagina, total) SELECT '/x', n FROM generate_series(1, 2) n ON CONFLICT (pagina) DO UPDATE SET total = v.total + excluded.total;"
   ]
  },
  "c03-e6": {
@@ -190,6 +195,42 @@
    "SELECT d::date AS dia, COALESCE(sum(pg.valor), 0) AS receita\nFROM generate_series(date '2025-02-01', date '2025-02-07', interval '1 day') AS d\nLEFT JOIN pagamentos pg ON pg.pago_em > d AND pg.pago_em < d + interval '1 day'\nGROUP BY d\nORDER BY d;"
   ]
  },
+ "c03-e8": {
+  "accepts": [
+   "INSERT INTO catalogo (nome, sku, ativo, preco) VALUES ('Webcam 4K', 301, DEFAULT, 899), ('Microfone USB', 302, false, 459), ('Ring light', 303, DEFAULT, 129.9);",
+   "INSERT INTO catalogo (sku, nome, preco, ativo, atualizado_em) SELECT * FROM (VALUES (301, 'Webcam 4K', 899.00, true, NULL::timestamptz), (302, 'Microfone USB', 459.00, false, NULL), (303, 'Ring light', 129.90, true, NULL)) v;"
+  ]
+ },
+ "c03-e12": {
+  "accepts": [
+   "UPDATE catalogo SET preco = r.novo_preco, atualizado_em = now() FROM (SELECT * FROM preco_reajuste WHERE origem = 'fornecedor') r WHERE r.produto_id = sku;",
+   "UPDATE catalogo c SET (preco, atualizado_em) = (r.novo_preco, CURRENT_TIMESTAMP) FROM preco_reajuste AS r WHERE c.sku = r.produto_id AND origem = 'fornecedor';"
+  ]
+ },
+ "c03-e14": {
+  "accepts": [
+   "DELETE FROM catalogo WHERE sku NOT IN (SELECT sku FROM feed_fornecedor);",
+   "DELETE FROM catalogo c USING catalogo x LEFT JOIN feed_fornecedor f ON f.sku = x.sku WHERE x.sku = c.sku AND f.sku IS NULL;"
+  ]
+ },
+ "c03-e15": {
+  "accepts": [
+   "INSERT INTO visita AS v (pagina, total, ultima) SELECT p, n, timestamptz '2025-11-03 15:00+00' FROM (VALUES ('/checkout', 1), ('/produtos', 3)) x(p, n) ON CONFLICT ON CONSTRAINT visita_pkey DO UPDATE SET total = v.total + excluded.total, ultima = excluded.ultima;",
+   "INSERT INTO visita (pagina, total, ultima) VALUES ('/produtos', 3, '2025-11-03 12:00-03'), ('/checkout', 1, '2025-11-03 12:00-03') ON CONFLICT (pagina) DO UPDATE SET (total, ultima) = (visita.total + EXCLUDED.total, '2025-11-03 12:00-03');"
+  ]
+ },
+ "c03-e18": {
+  "accepts": [
+   "MERGE INTO catalogo c USING feed_fornecedor f ON f.sku = c.sku WHEN NOT MATCHED BY SOURCE THEN UPDATE SET ativo = false WHEN NOT MATCHED BY TARGET THEN INSERT (sku, nome, preco, ativo) VALUES (f.sku, f.nome, f.preco, true) WHEN MATCHED AND c.preco IS DISTINCT FROM f.preco THEN UPDATE SET preco = f.preco;",
+   "MERGE INTO catalogo AS c USING (SELECT sku, nome, preco FROM feed_fornecedor) AS f ON (c.sku = f.sku) WHEN MATCHED AND f.preco != c.preco THEN UPDATE SET preco = f.preco WHEN MATCHED THEN DO NOTHING WHEN NOT MATCHED THEN INSERT (sku, nome, preco) VALUES (f.sku, f.nome, f.preco) WHEN NOT MATCHED BY SOURCE AND c.ativo THEN UPDATE SET ativo = false;"
+  ]
+ },
+ "c03-e21": {
+  "accepts": [
+   "TRUNCATE movimento_estoque; ALTER SEQUENCE movimento_estoque_id_seq RESTART; INSERT INTO movimento_estoque (produto_id, delta, motivo) SELECT p, d, 'inventario' FROM (VALUES (1, 10), (2, 5)) v(p, d) ORDER BY p;",
+   "DELETE FROM movimento_estoque; ALTER TABLE movimento_estoque ALTER COLUMN id RESTART WITH 1; INSERT INTO movimento_estoque (motivo, produto_id, delta) VALUES ('inventario', 1, 10); INSERT INTO movimento_estoque (motivo, produto_id, delta) VALUES ('inventario', 2, 5);"
+  ]
+ },
  "c03-e22": {
   "cases": [
    {
@@ -200,6 +241,16 @@
   ],
   "rejects": [
    "WITH p AS (\n  DELETE FROM pedidos WHERE status = 'cancelado' RETURNING *\n),\ni AS (\n  DELETE FROM itens_pedido WHERE true\n),\npg AS (\n  DELETE FROM pagamentos WHERE pedido_id IN (SELECT id FROM p) RETURNING pedido_id\n)\nINSERT INTO pedido_arquivo (id, cliente_id, criado_em, status, cupom)\nSELECT id, cliente_id, criado_em, status, cupom FROM p;"
+  ],
+  "accepts": [
+   "WITH alvo AS (SELECT id FROM pedidos WHERE status = 'cancelado'), i AS (DELETE FROM itens_pedido WHERE pedido_id IN (SELECT id FROM alvo)), g AS (DELETE FROM pagamentos WHERE pedido_id IN (SELECT id FROM alvo)), p AS (DELETE FROM pedidos WHERE id IN (SELECT id FROM alvo) RETURNING *) INSERT INTO pedido_arquivo (id, cliente_id, criado_em, status, cupom) SELECT id, cliente_id, criado_em, status, cupom FROM p;",
+   "WITH c AS (SELECT id FROM pedidos WHERE status = 'cancelado'), i AS (DELETE FROM itens_pedido USING c WHERE pedido_id = c.id), g AS (DELETE FROM pagamentos USING c WHERE pedido_id = c.id), p AS (DELETE FROM pedidos p USING c WHERE p.id = c.id RETURNING p.id, p.cliente_id, p.criado_em, p.status, p.cupom) INSERT INTO pedido_arquivo (id, cliente_id, criado_em, status, cupom) TABLE p;"
+  ]
+ },
+ "c03-e25": {
+  "accepts": [
+   "WITH m AS (SELECT produto_id, sum(delta) AS d FROM movimento_estoque GROUP BY 1) UPDATE public.produtos p SET estoque = estoque + m.d FROM m WHERE p.id = m.produto_id;",
+   "UPDATE produtos SET estoque = estoque + t FROM (SELECT DISTINCT produto_id, sum(delta) OVER (PARTITION BY produto_id) AS t FROM movimento_estoque) x WHERE produto_id = id;"
   ]
  }
 }

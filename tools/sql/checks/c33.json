@@ -1,4 +1,23 @@
 {
+ "c33-e3": {
+  "accepts": [
+   "CREATE TABLE c33.encomenda (x date, y boolean);",
+   "CREATE TABLE c33.encomenda (a int, b uuid) WITH (fillfactor = 90);"
+  ]
+ },
+ "c33-e9": {
+  "set": {
+   "verify": "SELECT catalogo || ': ' || count(*) AS resultado FROM c33.catalogo_escrito()\nWHERE catalogo IN ('pg_class', 'pg_sequence') GROUP BY catalogo\nUNION ALL\nSELECT string_agg(attname, ',' ORDER BY attnum) FROM pg_attribute\nWHERE attrelid = 'c33.pedido_v2'::regclass AND attnum > 0\nUNION ALL\nSELECT CASE WHEN format_type(atttypid, atttypmod) IN ('text', 'character varying')\n                 OR format_type(atttypid, atttypmod) LIKE 'character varying(%' AND atttypmod - 4 >= 300\n                 OR format_type(atttypid, atttypmod) LIKE 'character(%' AND atttypmod - 4 >= 300\n            THEN 'obs ok' ELSE 'obs: ' || format_type(atttypid, atttypmod) END\nFROM pg_attribute WHERE attrelid = 'c33.pedido_v2'::regclass AND attname = 'obs'\nORDER BY 1;"
+  },
+  "accepts": [
+   "CREATE TABLE c33.pedido_v2 (id int PRIMARY KEY, cliente_id int, valor numeric(10,2) STORAGE PLAIN, obs text STORAGE PLAIN);",
+   "CREATE TABLE c33.pedido_v2 (id int PRIMARY KEY, cliente_id int, valor int, obs text STORAGE PLAIN);"
+  ],
+  "rejects": [
+   "CREATE TABLE c33.pedido_v2 (id int PRIMARY KEY, cliente_id int, valor numeric(10,2), obs text);",
+   "CREATE TABLE c33.pedido_v2 (id int PRIMARY KEY, cliente_id int, valor numeric(10,2), obs varchar(100));"
+  ]
+ },
  "c33-e12": {
   "cases": [
    {
@@ -14,6 +33,12 @@
   ],
   "accepts": [
    "SELECT v.relname::text AS view\nFROM pg_class v\nWHERE v.relkind = 'v' AND EXISTS (\n  SELECT 1 FROM pg_rewrite r JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = r.oid\n  WHERE r.ev_class = v.oid AND d.refclassid = 'pg_class'::regclass AND d.refobjid = 'c33.loja_cliente'::regclass);"
+  ]
+ },
+ "c33-e13": {
+  "accepts": [
+   "CREATE TYPE c33.status_pedido AS ENUM ('novo', 'pago', 'enviado'); ALTER TYPE c33.status_pedido ADD VALUE 'separado' BEFORE 'enviado';",
+   "CREATE TYPE c33.status_pedido AS ENUM ('novo', 'pago', 'enviado'); ALTER TYPE c33.status_pedido ADD VALUE IF NOT EXISTS 'separado' BEFORE 'enviado';"
   ]
  },
  "c33-e23": {
@@ -87,21 +112,45 @@
   ]
  },
  "c33-e14": {
-  "expectOn": "function [\\w.]+\\([^)]*\\) depends on table (\\w+\\.)?cadastro",
+  "expectOn": "function [\\w.]+\\([^)]*\\) depends on (table|type) (\\w+\\.)?cadastro",
   "rejects": [
    "CREATE VIEW c33.v_outra AS SELECT * FROM c33.cadastro;\nDROP TABLE c33.cadastro;"
+  ],
+  "accepts": [
+   "CREATE FUNCTION c33.f() RETURNS SETOF c33.cadastro LANGUAGE sql AS 'SELECT * FROM c33.cadastro'; DROP TABLE c33.cadastro;",
+   "CREATE FUNCTION c33.f() RETURNS SETOF c33.cadastro LANGUAGE sql BEGIN ATOMIC SELECT * FROM c33.cadastro; END; DROP TABLE c33.cadastro;"
+  ]
+ },
+ "c33-e16": {
+  "accepts": [
+   "GRANT SELECT (nome) ON c33.loja_cliente TO GROUP c33_leitor;",
+   "GRANT SELECT (nome) ON c33.loja_cliente TO c33_leitor WITH GRANT OPTION; REVOKE GRANT OPTION FOR SELECT (nome) ON c33.loja_cliente FROM c33_leitor;"
+  ]
+ },
+ "c33-e19": {
+  "accepts": [
+   "ALTER TABLE c33.conta ADD COLUMN ativo boolean DEFAULT true; ALTER TABLE c33.conta ALTER COLUMN ativo SET NOT NULL;",
+   "ALTER TABLE c33.conta ADD ativo bool NOT NULL DEFAULT 't'; ALTER TABLE c33.conta ALTER ativo DROP DEFAULT;"
   ]
  },
  "c33-e22": {
   "expectOn": "cannot drop view[\\s\\S]*view [\\w.]+ depends on view",
   "rejects": [
    "DROP TABLE public.clientes;"
+  ],
+  "accepts": [
+   "DROP VIEW v_pedido_cliente;",
+   "DROP VIEW c33.v_pedido_cliente RESTRICT;"
   ]
  },
  "c33-e26": {
   "expectOn": "cached plan must not change result type",
   "rejects": [
    "TRUNCATE public.clientes;"
+  ],
+  "accepts": [
+   "DEALLOCATE ALL; PREPARE q AS SELECT * FROM c33.conta WHERE id > 0; EXECUTE q; ALTER TABLE c33.conta DROP COLUMN saldo; EXECUTE q;",
+   "DEALLOCATE ALL; PREPARE q AS TABLE c33.conta; EXECUTE q; ALTER TABLE c33.conta ADD COLUMN z int; EXECUTE q;"
   ]
  },
  "c33-e30": {

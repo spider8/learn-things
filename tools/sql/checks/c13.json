@@ -50,7 +50,8 @@
    "CREATE TABLE produto_tag (produto_id int NOT NULL REFERENCES produtos_csv (id), tag text NOT NULL, PRIMARY KEY (produto_id, tag)); INSERT INTO produto_tag (produto_id, tag) SELECT DISTINCT id, t FROM produtos_csv, unnest(string_to_array(tags, ',')) AS t WHERE trim(t) <> '';"
   ],
   "accepts": [
-   "CREATE TABLE produto_tag (tag text NOT NULL, produto_id int NOT NULL, PRIMARY KEY (tag, produto_id)); ALTER TABLE produto_tag ADD CONSTRAINT do_produto FOREIGN KEY (produto_id) REFERENCES produtos_csv ON DELETE CASCADE; INSERT INTO produto_tag (produto_id, tag) SELECT p.id, btrim(t) FROM produtos_csv p CROSS JOIN LATERAL regexp_split_to_table(p.tags, ',') AS t WHERE btrim(t) <> '' GROUP BY 1, 2;"
+   "CREATE TABLE produto_tag (tag text NOT NULL, produto_id int NOT NULL, PRIMARY KEY (tag, produto_id)); ALTER TABLE produto_tag ADD CONSTRAINT do_produto FOREIGN KEY (produto_id) REFERENCES produtos_csv ON DELETE CASCADE; INSERT INTO produto_tag (produto_id, tag) SELECT p.id, btrim(t) FROM produtos_csv p CROSS JOIN LATERAL regexp_split_to_table(p.tags, ',') AS t WHERE btrim(t) <> '' GROUP BY 1, 2;",
+   "CREATE TABLE produto_tag (produto_id int NOT NULL, tag text NOT NULL, FOREIGN KEY (produto_id) REFERENCES produtos_csv, PRIMARY KEY (produto_id, tag)); INSERT INTO produto_tag SELECT id, trim(t) FROM produtos_csv, string_to_table(tags, ',') t WHERE length(trim(t)) > 0 ON CONFLICT DO NOTHING;"
   ]
  },
  "c13-e4": {
@@ -73,7 +74,8 @@
    "CREATE TABLE vendas_todas (ano int NOT NULL, id int NOT NULL, cliente_id int NOT NULL, valor numeric(10,2) NOT NULL, vendido_em date NOT NULL, PRIMARY KEY (ano, id)) PARTITION BY LIST (ano); CREATE TABLE vendas_todas_2023 PARTITION OF vendas_todas FOR VALUES IN (2023); CREATE TABLE vendas_todas_2024 PARTITION OF vendas_todas FOR VALUES IN (2024); CREATE TABLE vendas_todas_2025 PARTITION OF vendas_todas FOR VALUES IN (2025); INSERT INTO vendas_todas SELECT extract(year FROM vendido_em)::int, * FROM (SELECT * FROM vendas_2023 UNION ALL SELECT * FROM vendas_2024 UNION ALL SELECT * FROM vendas_2025) t;"
   ],
   "accepts": [
-   "CREATE TABLE vendas_todas (id integer NOT NULL, ano integer NOT NULL, vendido_em date NOT NULL, valor decimal(10,2) NOT NULL, cliente_id integer NOT NULL) PARTITION BY LIST (ano); CREATE TABLE vendas_todas_2023 PARTITION OF vendas_todas FOR VALUES IN (2023); CREATE TABLE vendas_todas_2024 PARTITION OF vendas_todas FOR VALUES IN (2024); CREATE TABLE vendas_todas_2025 PARTITION OF vendas_todas FOR VALUES IN (2025); INSERT INTO vendas_todas (ano, id, cliente_id, valor, vendido_em) SELECT 2023, * FROM vendas_2023 UNION ALL SELECT 2024, * FROM vendas_2024 UNION ALL SELECT 2025, * FROM vendas_2025; ALTER TABLE vendas_todas ADD CONSTRAINT vt_pk PRIMARY KEY (id, ano);"
+   "CREATE TABLE vendas_todas (id integer NOT NULL, ano integer NOT NULL, vendido_em date NOT NULL, valor decimal(10,2) NOT NULL, cliente_id integer NOT NULL) PARTITION BY LIST (ano); CREATE TABLE vendas_todas_2023 PARTITION OF vendas_todas FOR VALUES IN (2023); CREATE TABLE vendas_todas_2024 PARTITION OF vendas_todas FOR VALUES IN (2024); CREATE TABLE vendas_todas_2025 PARTITION OF vendas_todas FOR VALUES IN (2025); INSERT INTO vendas_todas (ano, id, cliente_id, valor, vendido_em) SELECT 2023, * FROM vendas_2023 UNION ALL SELECT 2024, * FROM vendas_2024 UNION ALL SELECT 2025, * FROM vendas_2025; ALTER TABLE vendas_todas ADD CONSTRAINT vt_pk PRIMARY KEY (id, ano);",
+   "CREATE TABLE vendas_todas (ano int NOT NULL, id int NOT NULL, cliente_id int NOT NULL, valor numeric(10,2) NOT NULL, vendido_em date NOT NULL, PRIMARY KEY (ano, id)) PARTITION BY LIST (ano); CREATE TABLE vendas_todas_2023 (LIKE vendas_todas INCLUDING ALL); CREATE TABLE vendas_todas_2024 (LIKE vendas_todas INCLUDING ALL); CREATE TABLE vendas_todas_2025 (LIKE vendas_todas INCLUDING ALL); INSERT INTO vendas_todas_2023 SELECT 2023, * FROM vendas_2023; INSERT INTO vendas_todas_2024 SELECT 2024, * FROM vendas_2024; INSERT INTO vendas_todas_2025 SELECT 2025, * FROM vendas_2025; ALTER TABLE vendas_todas ATTACH PARTITION vendas_todas_2023 FOR VALUES IN (2023); ALTER TABLE vendas_todas ATTACH PARTITION vendas_todas_2024 FOR VALUES IN (2024); ALTER TABLE vendas_todas ATTACH PARTITION vendas_todas_2025 FOR VALUES IN (2025);"
   ]
  },
  "c13-e20": {
@@ -145,11 +147,16 @@
    }
   ],
   "rejects": [
-   "DELETE FROM produto_tag_id a USING produto_tag_id b WHERE a.produto_id = b.produto_id AND a.tag = b.tag AND a.id < b.id; ALTER TABLE produto_tag_id DROP COLUMN id; ALTER TABLE produto_tag_id ADD PRIMARY KEY (produto_id, tag);"
+   "DELETE FROM produto_tag_id a USING produto_tag_id b WHERE a.produto_id = b.produto_id AND a.tag = b.tag AND a.id < b.id; ALTER TABLE produto_tag_id DROP COLUMN id; ALTER TABLE produto_tag_id ADD PRIMARY KEY (produto_id, tag);",
+   "DELETE FROM produto_tag_id a USING produto_tag_id b WHERE a.produto_id = b.produto_id AND a.tag = b.tag AND a.id > b.id; ALTER TABLE produto_tag_id DROP COLUMN id; ALTER TABLE produto_tag_id ADD UNIQUE (produto_id, tag);"
   ],
   "accepts": [
-   "DELETE FROM produto_tag_id WHERE id NOT IN (SELECT min(id) FROM produto_tag_id GROUP BY produto_id, tag); ALTER TABLE produto_tag_id DROP COLUMN id, ADD CONSTRAINT produto_tag_pk PRIMARY KEY (produto_id, tag);"
-  ]
+   "DELETE FROM produto_tag_id WHERE id NOT IN (SELECT min(id) FROM produto_tag_id GROUP BY produto_id, tag); ALTER TABLE produto_tag_id DROP COLUMN id, ADD CONSTRAINT produto_tag_pk PRIMARY KEY (produto_id, tag);",
+   "DELETE FROM produto_tag_id a USING produto_tag_id b WHERE a.produto_id = b.produto_id AND a.tag = b.tag AND a.id > b.id; ALTER TABLE produto_tag_id DROP COLUMN id; ALTER TABLE produto_tag_id ADD PRIMARY KEY (tag, produto_id);"
+  ],
+  "set": {
+   "verify": "SELECT (SELECT count(*) FROM produto_tag_id) AS linhas,\n       (SELECT string_agg(attname, ', ' ORDER BY attname) FROM pg_constraint JOIN pg_attribute ON attrelid = conrelid AND attnum = ANY (conkey) WHERE conrelid = 'produto_tag_id'::regclass AND contype = 'p') AS pk,\n       (SELECT count(*) FROM pg_attribute WHERE attrelid = 'produto_tag_id'::regclass AND attname = 'id' AND NOT attisdropped) AS tem_id;"
+  }
  },
  "c13-e28": {
   "cases": [
@@ -174,6 +181,10 @@
   ],
   "rejects": [
    "UPDATE contatos_vc SET nome = repeat('a', 256);"
+  ],
+  "accepts": [
+   "INSERT INTO contatos_vc (nome, id, email) SELECT repeat('a', 256), 4, 'novo@exemplo.com';",
+   "INSERT INTO contatos_vc VALUES (4, 'a@b.com', repeat('a', 256));"
   ]
  },
  "c13-e14": {
@@ -184,12 +195,20 @@
   ],
   "rejects": [
    "ALTER TYPE status_envio ADD VALUE 'extraviado';\nSELECT 'extraviado'::status_envio;"
+  ],
+  "accepts": [
+   "ALTER TYPE c13.status_envio ADD VALUE 'extraviado'; INSERT INTO envios (id, status) VALUES (10, 'extraviado');",
+   "ALTER TYPE c13.status_envio ADD VALUE 'extraviado' AFTER 'entregue'; INSERT INTO envios (status, id) VALUES ('extraviado', 10);"
   ]
  },
  "c13-e26": {
   "expectOn": "view (\\w+\\.)?v_cupons depends on column desconto of table (\\w+\\.)?cupons_char",
   "rejects": [
    "CREATE VIEW v_outra AS SELECT * FROM cupons_char;\nALTER TABLE cupons_char DROP COLUMN desconto;"
+  ],
+  "accepts": [
+   "CREATE VIEW v_cupons AS SELECT codigo, desconto FROM c13.cupons_char WHERE desconto > 0; ALTER TABLE cupons_char DROP COLUMN desconto;",
+   "CREATE OR REPLACE VIEW c13.v_cupons AS TABLE cupons_char; ALTER TABLE cupons_char DROP desconto RESTRICT;"
   ]
  },
  "c13-e10": {
@@ -219,6 +238,22 @@
   "rejects": [
    "DELETE FROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM pedidos_legado p WHERE p.id = i.pedido_id) OR NOT EXISTS (SELECT 1 FROM produtos pr WHERE pr.id = i.produto_id); ALTER TABLE itens_legado ADD CONSTRAINT itens_legado_pedido_fk FOREIGN KEY (pedido_id) REFERENCES pedidos (id), ADD CONSTRAINT itens_legado_produto_fk FOREIGN KEY (produto_id) REFERENCES produtos (id);",
    "DELETE FROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM pedidos_legado p WHERE p.id = i.pedido_id) OR NOT EXISTS (SELECT 1 FROM produtos pr WHERE pr.id = i.produto_id); ALTER TABLE itens_legado ADD CONSTRAINT itens_legado_produto_fk FOREIGN KEY (pedido_id) REFERENCES pedidos_legado (id), ADD CONSTRAINT itens_legado_pedido_fk FOREIGN KEY (produto_id) REFERENCES produtos (id);"
+  ],
+  "accepts": [
+   "DELETE FROM itens_legado WHERE pedido_id NOT IN (SELECT id FROM pedidos_legado); DELETE FROM itens_legado WHERE produto_id NOT IN (SELECT id FROM produtos); ALTER TABLE itens_legado ADD CONSTRAINT itens_legado_produto_fk FOREIGN KEY (produto_id) REFERENCES produtos ON DELETE RESTRICT; ALTER TABLE itens_legado ADD CONSTRAINT itens_legado_pedido_fk FOREIGN KEY (pedido_id) REFERENCES pedidos_legado ON DELETE CASCADE;",
+   "DELETE FROM itens_legado i USING itens_legado x LEFT JOIN pedidos_legado p ON p.id = x.pedido_id LEFT JOIN produtos r ON r.id = x.produto_id WHERE i.ctid = x.ctid AND (p.id IS NULL OR r.id IS NULL); ALTER TABLE itens_legado ADD CONSTRAINT itens_legado_pedido_fk FOREIGN KEY (pedido_id) REFERENCES pedidos_legado NOT VALID, ADD CONSTRAINT itens_legado_produto_fk FOREIGN KEY (produto_id) REFERENCES public.produtos (id) NOT VALID; ALTER TABLE itens_legado VALIDATE CONSTRAINT itens_legado_pedido_fk; ALTER TABLE itens_legado VALIDATE CONSTRAINT itens_legado_produto_fk;"
+  ]
+ },
+ "c13-e9": {
+  "accepts": [
+   "ALTER TABLE lancamentos_float ALTER valor TYPE numeric(12,2);",
+   "ALTER TABLE lancamentos_float ALTER COLUMN valor SET DATA TYPE decimal(12,2) USING valor::decimal(12,2);"
+  ]
+ },
+ "c13-e13": {
+  "accepts": [
+   "ALTER TABLE eventos_utc ALTER ocorrido SET DATA TYPE timestamp with time zone USING timezone('UTC', ocorrido);",
+   "SET LOCAL TimeZone = 'UTC'; ALTER TABLE eventos_utc ALTER COLUMN ocorrido TYPE timestamptz; RESET TimeZone;"
   ]
  },
  "c13-e16": {
@@ -229,7 +264,49 @@
    "ALTER TABLE assinaturas ALTER desconto DROP NOT NULL, ALTER indicacao DROP NOT NULL, ALTER fim SET DEFAULT 'infinity'; UPDATE assinaturas SET desconto=nullif(desconto,-1), indicacao=nullif(indicacao,''), fim=CASE WHEN fim='9999-12-31' THEN 'infinity' ELSE fim END;"
   ],
   "accepts": [
-   "ALTER TABLE assinaturas ALTER desconto DROP NOT NULL, ALTER desconto SET DEFAULT NULL, ALTER indicacao DROP NOT NULL, ALTER indicacao DROP DEFAULT, ALTER fim SET DEFAULT date 'infinity'; UPDATE assinaturas SET desconto=nullif(desconto,-1), indicacao=nullif(indicacao,''), fim=CASE WHEN fim='9999-12-31' THEN 'infinity' ELSE fim END;"
+   "ALTER TABLE assinaturas ALTER desconto DROP NOT NULL, ALTER desconto SET DEFAULT NULL, ALTER indicacao DROP NOT NULL, ALTER indicacao DROP DEFAULT, ALTER fim SET DEFAULT date 'infinity'; UPDATE assinaturas SET desconto=nullif(desconto,-1), indicacao=nullif(indicacao,''), fim=CASE WHEN fim='9999-12-31' THEN 'infinity' ELSE fim END;",
+   "ALTER TABLE assinaturas ALTER desconto DROP NOT NULL, ALTER desconto DROP DEFAULT, ALTER indicacao DROP NOT NULL, ALTER indicacao DROP DEFAULT, ALTER fim SET DEFAULT 'infinity'; UPDATE assinaturas SET desconto = NULL WHERE desconto = -1; UPDATE assinaturas SET indicacao = NULL WHERE indicacao = ''; UPDATE assinaturas SET fim = 'infinity' WHERE fim = '9999-12-31';"
+  ]
+ },
+ "c13-e23": {
+  "set": {
+   "expect": [
+    "Index"
+   ]
+  },
+  "accepts": [
+   "CREATE INDEX ON acessos (id) WHERE path LIKE '%/produtos/17%';",
+   "CREATE INDEX ON acessos USING gist (path gist_trgm_ops);"
+  ],
+  "cases": [
+   {
+    "pt": "com os parâmetros do planner de volta aos valores normais",
+    "en": "with the planner settings back to their normal values",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'acessos'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT id FROM acessos WHERE path LIKE '%/produtos/17%'$q$) AS p;",
+    "says": [
+     {
+      "column": "escolhido_sem_set",
+      "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
+      "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET enable_seqscan = off; CREATE INDEX ON acessos (path, id);"
+  ]
+ },
+ "c13-e24": {
+  "accepts": [
+   "CREATE INDEX ON acessos (lower(email)) INCLUDE (id);",
+   "CREATE INDEX ON acessos (lower(email), id);"
+  ]
+ },
+ "c13-e27": {
+  "accepts": [
+   "CREATE FUNCTION busca_por(coluna text, valor text) RETURNS SETOF clientes LANGUAGE plpgsql STABLE AS $$ BEGIN RETURN QUERY EXECUTE 'SELECT * FROM clientes WHERE ' || quote_ident(coluna) || ' = ' || quote_literal(valor); END $$;",
+   "CREATE FUNCTION busca_por(coluna text, valor text) RETURNS SETOF clientes LANGUAGE sql STABLE AS $$ SELECT c.* FROM clientes c WHERE to_jsonb(c) ->> coluna = valor $$;"
   ]
  }
 }

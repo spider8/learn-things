@@ -123,6 +123,10 @@ public final class PGConnection: @unchecked Sendable {
         }, box)
     }
 
+    /// Um BEGIN sem o COMMIT ou o ROLLBACK dele, inclusive quando um erro já condenou a transação.
+    var isInTransaction: Bool { [LibPQ.inTransaction, LibPQ.inFailedTransaction].contains(pq.transactionStatus(conn)) }
+    var isInFailedTransaction: Bool { pq.transactionStatus(conn) == LibPQ.inFailedTransaction }
+
     deinit {
         if let cancelHandle { pq.freeCancel(cancelHandle) }
         pq.finish(conn)

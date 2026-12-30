@@ -116,4 +116,9 @@ FROM cadastro c ORDER BY c.id;</pre><template class="x-explain"><p>Trocar os doi
     find: `no modo transação (PgBouncer)`,
     replace: `no modo transação (<a href="#c30-4">PgBouncer</a>)`,
   },
+  // c02-x18: o cartão mostra três resultados, e a hora sem fuso é uma coluna do terceiro
+  {
+    find: `<p>Os três primeiros resultados são o mesmo valor armazenado. O último mostra o comportamento de <code>timestamp</code>: o <code>-03</code> do literal foi simplesmente ignorado.`,
+    replace: `<p>A coluna <code>instante</code> dos três resultados é o mesmo valor armazenado. A coluna <code>sem_fuso_ignora_o_offset</code>, no terceiro, mostra o comportamento de <code>timestamp</code>: o <code>-03</code> do literal foi simplesmente ignorado.`,
+  },
 ];

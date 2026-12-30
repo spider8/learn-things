@@ -110,6 +110,16 @@ public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
         public let setup: String
         public let verify: String?
         public let says: [Refusal]
+
+        /// Muitos casos só apagam índices, voltam parâmetros ou contam comandos com um trigger, e aí as linhas são
+        /// as da loja. O corpo de uma função que o caso cria não conta: ele não roda no preparo.
+        var changesRows: Bool {
+            SQLText.split(setup).contains { statement in
+                let first = SQLText.leadingWords(statement.text, count: 1)
+                return ["INSERT", "UPDATE", "DELETE", "TRUNCATE", "MERGE", "COPY"].contains(first) || ["DO", "WITH"].contains(first)
+                    && statement.text.range(of: #"\b(INSERT INTO|UPDATE \w|DELETE FROM|TRUNCATE|MERGE INTO)"#, options: [.regularExpression, .caseInsensitive]) != nil
+            }
+        }
     }
 
     /// O que dizer quando o caso recusa a resposta, no lugar da comparação das linhas: a tabela de um

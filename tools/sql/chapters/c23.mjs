@@ -155,4 +155,9 @@ ${drawing('index-after-delete', 'Para onde vai o espaço apagado',
     replace: `SELECT avg_leaf_density FROM pgstatindex('pedidos_criado_em_idx');   -- da extensão pgstattuple
 -- 2.`,
   },
+  // c23-e6: um BRIN ocuparia menos páginas ainda
+  {
+    find: `Crie um índice chamado <code>nums_k8_compacto</code> sobre <code>k8</code>`,
+    replace: `Crie um índice B-tree chamado <code>nums_k8_compacto</code> sobre <code>k8</code>`,
+  },
 ];

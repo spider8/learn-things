@@ -1,4 +1,15 @@
 {
+ "c14-e4": {
+  "set": {
+   "expect": [
+    "Index"
+   ]
+  },
+  "accepts": [
+   "CREATE INDEX ON eventos (pais DESC NULLS LAST) INCLUDE (id, usuario_id, tipo, valor, processado, criado_em);",
+   "CREATE INDEX ON eventos (pais NULLS FIRST);"
+  ]
+ },
  "c14-e15": {
   "cases": [
    {
@@ -18,7 +29,8 @@
    "CREATE INDEX ON eventos (usuario_id, valor);"
   ],
   "accepts": [
-   "CREATE INDEX ON c14.eventos USING btree (usuario_id) INCLUDE (valor);"
+   "CREATE INDEX ON c14.eventos USING btree (usuario_id) INCLUDE (valor);",
+   "CREATE INDEX ON eventos (usuario_id DESC) INCLUDE (valor);"
   ]
  },
  "c14-e7": {
@@ -28,7 +40,11 @@
     "en": "counting the pages read to find every error since May",
     "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 300 AS le_so_o_necessario, CASE WHEN NOT n < 300 THEN n END AS paginas FROM (SELECT pg_temp.blocos($q$SELECT * FROM eventos WHERE tipo = 'erro' AND criado_em >= '2025-05-01' ORDER BY criado_em$q$) AS n) medida;",
     "says": [
-     {"column": "le_so_o_necessario", "pt": "O índice evita o Sort, mas a consulta ainda passa por eventos de outros tipos. Para achar todos os erros desde maio ela leu {paginas} páginas; com um índice que separa os erros, são menos de 300.", "en": "The index avoids the Sort, but the query still goes through events of other types. To find every error since May it read {paginas} pages; with an index that keeps the errors apart, it takes fewer than 300."}
+     {
+      "column": "le_so_o_necessario",
+      "pt": "O índice evita o Sort, mas a consulta ainda passa por eventos de outros tipos. Para achar todos os erros desde maio ela leu {paginas} páginas; com um índice que separa os erros, são menos de 300.",
+      "en": "The index avoids the Sort, but the query still goes through events of other types. To find every error since May it read {paginas} pages; with an index that keeps the errors apart, it takes fewer than 300."
+     }
     ]
    }
   ],
@@ -39,7 +55,12 @@
   "accepts": [
    "CREATE INDEX ON eventos (criado_em) WHERE tipo = 'erro';",
    "CREATE INDEX ON eventos (tipo, criado_em DESC);"
-  ]
+  ],
+  "set": {
+   "expect": [
+    "Index"
+   ]
+  }
  },
  "c14-e8": {
   "cases": [
@@ -48,7 +69,11 @@
     "en": "counting the pages the query reads",
     "verify": "SET LOCAL enable_seqscan = off;\nSET LOCAL enable_bitmapscan = off;\nCREATE OR REPLACE FUNCTION pg_temp.blocos(consulta text) RETURNS int LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ' || consulta INTO p;\n  RETURN (p #>> '{0,Plan,Shared Hit Blocks}')::int + (p #>> '{0,Plan,Shared Read Blocks}')::int;\nEND $f$;\nSELECT n < 50 AS le_so_o_necessario, CASE WHEN NOT n < 50 THEN n END AS paginas FROM (SELECT pg_temp.blocos($q$SELECT id, tipo, criado_em FROM eventos WHERE usuario_id = 777 ORDER BY criado_em DESC LIMIT 5$q$) AS n) medida;",
     "says": [
-     {"column": "le_so_o_necessario", "pt": "O índice evita o Sort, mas a consulta ainda passa pelos eventos de outros usuários. Ela leu {paginas} páginas; com um índice que separa os usuários, são menos de 50.", "en": "The index avoids the Sort, but the query still goes through other users' events. It read {paginas} pages; with an index that keeps the users apart, it takes fewer than 50."}
+     {
+      "column": "le_so_o_necessario",
+      "pt": "O índice evita o Sort, mas a consulta ainda passa pelos eventos de outros usuários. Ela leu {paginas} páginas; com um índice que separa os usuários, são menos de 50.",
+      "en": "The index avoids the Sort, but the query still goes through other users' events. It read {paginas} pages; with an index that keeps the users apart, it takes fewer than 50."
+     }
     ]
    }
   ],
@@ -57,8 +82,14 @@
    "CREATE INDEX ON eventos (criado_em);"
   ],
   "accepts": [
-   "CREATE INDEX ON eventos (usuario_id, criado_em DESC);"
-  ]
+   "CREATE INDEX ON eventos (usuario_id, criado_em DESC);",
+   "CREATE INDEX ON eventos (usuario_id, criado_em) INCLUDE (id, tipo);"
+  ],
+  "set": {
+   "expect": [
+    "Index"
+   ]
+  }
  },
  "c14-e11": {
   "expectOn": "index expression",
@@ -71,7 +102,8 @@
    "CREATE INDEX ON eventos (date_trunc('day', criado_em));"
   ],
   "accepts": [
-   "CREATE INDEX eventos_dia ON eventos (CAST(criado_em AS date));"
+   "CREATE INDEX eventos_dia ON eventos (CAST(criado_em AS date));",
+   "CREATE INDEX ON eventos (date(criado_em));"
   ]
  },
  "c14-e18": {
@@ -82,6 +114,10 @@
   ],
   "rejects": [
    "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ],
+  "accepts": [
+   "CREATE UNIQUE INDEX um_email ON usuarios (lower(email)) WHERE ativo; INSERT INTO usuarios (nome, ativo, email, id, criado_em, uf) VALUES ('T', true, 'USUARIO1@correio.com.br', 990001, now(), 'SP');",
+   "CREATE UNIQUE INDEX ON usuarios (lower(email)) WHERE ativo; INSERT INTO usuarios (id, email, nome, uf, criado_em, ativo) SELECT 99999, 'USUARIO1@correio.com.br', 'T', 'RJ', now(), true;"
   ]
  },
  "c14-e17": {
@@ -137,7 +173,8 @@
    "SET enable_seqscan = off; "
   ],
   "accepts": [
-   "SET enable_seqscan = off; CREATE INDEX ON contatos (email text_pattern_ops);"
+   "SET enable_seqscan = off; CREATE INDEX ON contatos (email text_pattern_ops);",
+   "CREATE INDEX ON contatos (email COLLATE \"C\");"
   ]
  },
  "c14-e10": {
@@ -173,6 +210,12 @@
    "CREATE INDEX ON eventos (criado_em, id) WHERE tipo = 'erro' AND processado = false;"
   ]
  },
+ "c14-e12": {
+  "accepts": [
+   "CREATE INDEX ON usuarios (lower(email)) INCLUDE (id, nome);",
+   "CREATE UNIQUE INDEX ON usuarios (lower(email));"
+  ]
+ },
  "c14-e13": {
   "cases": [
    {
@@ -194,7 +237,8 @@
    "SET enable_seqscan = off; CREATE INDEX ON eventos (criado_em);"
   ],
   "accepts": [
-   "SET enable_seqscan = off; CREATE INDEX ON eventos (((criado_em AT TIME ZONE 'America/Sao_Paulo')::date));"
+   "SET enable_seqscan = off; CREATE INDEX ON eventos (((criado_em AT TIME ZONE 'America/Sao_Paulo')::date));",
+   "CREATE INDEX ON eventos (((criado_em AT TIME ZONE 'America/Sao_Paulo')::date)) INCLUDE (id);"
   ]
  },
  "c14-e14": {
@@ -220,6 +264,87 @@
   "accepts": [
    "CREATE INDEX ON eventos (usuario_id) INCLUDE (tipo);",
    "CREATE INDEX ON eventos (tipo, usuario_id);"
+  ]
+ },
+ "c14-e19": {
+  "accepts": [
+   "CREATE INDEX ON eventos (tipo); CREATE INDEX ON eventos (pais);",
+   "CREATE INDEX ON eventos (pais DESC NULLS LAST); CREATE INDEX ON eventos (tipo DESC);"
+  ]
+ },
+ "c14-e20": {
+  "set": {
+   "expect": [
+    "Index"
+   ]
+  },
+  "cases": [
+   {
+    "pt": "com os parâmetros do planner de volta aos valores normais",
+    "en": "with the planner settings back to their normal values",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'eventos'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT id FROM eventos WHERE usuario_id = 123 OR valor > 505$q$) AS p;",
+    "says": [
+     {
+      "column": "escolhido_sem_set",
+      "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
+      "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET enable_seqscan = off; CREATE INDEX ON eventos (usuario_id, valor);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON eventos (id) WHERE usuario_id = 123 OR valor > 505;",
+   "CREATE INDEX a ON eventos (usuario_id) INCLUDE (id); CREATE INDEX b ON eventos (valor DESC) INCLUDE (id);"
+  ]
+ },
+ "c14-e21": {
+  "set": {
+   "expect": [
+    "Index"
+   ]
+  },
+  "cases": [
+   {
+    "pt": "com os parâmetros do planner de volta aos valores normais",
+    "en": "with the planner settings back to their normal values",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'documentos'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT id, titulo FROM documentos WHERE titulo ILIKE '%kubernetes 77%'$q$) AS p;",
+    "says": [
+     {
+      "column": "escolhido_sem_set",
+      "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
+      "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET enable_seqscan = off; CREATE INDEX ON documentos (id, titulo);"
+  ],
+  "accepts": [
+   "CREATE INDEX ON documentos (id) WHERE titulo ILIKE '%kubernetes 77%';",
+   "CREATE INDEX ON documentos (id) INCLUDE (titulo) WHERE titulo ILIKE '%kubernetes 77%';"
+  ]
+ },
+ "c14-e22": {
+  "accepts": [
+   "CREATE INDEX ON documentos ((meta ->> 'autor')) INCLUDE (id);",
+   "CREATE INDEX ON documentos USING hash ((meta ->> 'autor'));"
+  ]
+ },
+ "c14-e23": {
+  "set": {
+   "expect": [
+    "Index"
+   ]
+  },
+  "accepts": [
+   "CREATE INDEX ON lojas USING gist (local) INCLUDE (id, nome);",
+   "CREATE INDEX ON lojas USING spgist (local);"
   ]
  },
  "c14-e25": {

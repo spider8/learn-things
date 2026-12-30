@@ -37,7 +37,8 @@
    "INSERT INTO categorias (id, nome, pai_id) VALUES (16, 'Monitores', 2); INSERT INTO cat_closure (ancestral_id, descendente_id, profundidade) SELECT ancestral_id, 16, profundidade + 1 FROM cat_closure WHERE descendente_id = 4 UNION ALL SELECT 16, 16, 0;"
   ],
   "accepts": [
-   "WITH nova AS (INSERT INTO categorias (id, nome, pai_id) VALUES (16, 'Monitores', 4) RETURNING id, pai_id) INSERT INTO cat_closure SELECT c.ancestral_id, n.id, c.profundidade + 1 FROM nova n JOIN cat_closure c ON c.descendente_id = n.pai_id UNION ALL SELECT id, id, 0 FROM nova;"
+   "WITH nova AS (INSERT INTO categorias (id, nome, pai_id) VALUES (16, 'Monitores', 4) RETURNING id, pai_id) INSERT INTO cat_closure SELECT c.ancestral_id, n.id, c.profundidade + 1 FROM nova n JOIN cat_closure c ON c.descendente_id = n.pai_id UNION ALL SELECT id, id, 0 FROM nova;",
+   "INSERT INTO categorias VALUES (16, 'Monitores', 4); INSERT INTO cat_closure VALUES (16, 16, 0); INSERT INTO cat_closure (descendente_id, ancestral_id, profundidade) SELECT 16, ancestral_id, profundidade + 1 FROM cat_closure WHERE descendente_id = 4;"
   ]
  },
  "c12-e11": {
@@ -46,7 +47,8 @@
    "INSERT INTO comentarios_arco (id, produto_id, pedido_id, texto) VALUES (20, 1, 10, 'Dois alvos');"
   ],
   "accepts": [
-   "INSERT INTO c12.comentarios_arco (texto, id) VALUES ('Nenhum', 99);"
+   "INSERT INTO c12.comentarios_arco (texto, id) VALUES ('Nenhum', 99);",
+   "INSERT INTO comentarios_arco (id, texto, produto_id) VALUES (50, 'a', NULL);"
   ]
  },
  "c12-e15": {
@@ -81,13 +83,14 @@
   ]
  },
  "c12-e20": {
-  "expectOn": "=\\(23, \\[\"2025-06-15 00:00:00-03\",\"2025-07-15 00:00:00-03\"\\)\\)",
+  "expectOn": "=\\(23, \\[\"2025-06-15 00:00:00-03\",\"2025-07-15 00:00:00-03\"[)\\]]\\)",
   "rejects": [
    "INSERT INTO precos_hist VALUES (4, 249.00, '[2025-06-15 00:00-03, 2025-07-15 00:00-03)');",
    "INSERT INTO precos_hist VALUES (23, 249.00, '[2025-01-01 00:00-03, 2025-02-01 00:00-03)');"
   ],
   "accepts": [
-   "INSERT INTO c12.precos_hist (vigencia, preco, produto_id) SELECT tstzrange('2025-06-15 03:00+00', '2025-07-15 03:00+00'), 249, 23;"
+   "INSERT INTO c12.precos_hist (vigencia, preco, produto_id) SELECT tstzrange('2025-06-15 03:00+00', '2025-07-15 03:00+00'), 249, 23;",
+   "INSERT INTO precos_hist VALUES (23, 249, tstzrange('2025-06-15 00:00-03', '2025-07-15 00:00-03', '[]'));"
   ]
  },
  "c12-e13": {
@@ -98,6 +101,10 @@
   ],
   "rejects": [
    "INSERT INTO parceiros_pj (id, cnpj, razao_social) VALUES (99, '22.222.222/0001-22', 'Teste');"
+  ],
+  "accepts": [
+   "INSERT INTO parceiros_pj VALUES (3, DEFAULT, '77888999000100', 'Outra Ltda');",
+   "INSERT INTO parceiros_pj (id, razao_social, cnpj) SELECT id, nome, '33' FROM parceiros WHERE id = 3;"
   ]
  },
  "c12-e16": {
@@ -108,6 +115,10 @@
   "rejects": [
    "INSERT INTO contas_usuario (id, email, nome) VALUES (8, 'carla@exemplo.com', 'Carla 2');",
    "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ],
+  "accepts": [
+   "INSERT INTO contas_usuario VALUES (77, 'ELISA@exemplo.com', 'Outra Elisa');",
+   "INSERT INTO contas_usuario (id, nome, email) VALUES (77, 'x', 'ELISA@exemplo.com');"
   ]
  },
  "c12-e18": {
@@ -117,6 +128,10 @@
   ],
   "rejects": [
    "INSERT INTO contas_usuario (id, email, nome) VALUES (8, 'carla@exemplo.com', 'Carla 2');"
+  ],
+  "accepts": [
+   "UPDATE contas_usuario u SET excluido_em = NULL WHERE u.id = 3 RETURNING *;",
+   "UPDATE c12.contas_usuario SET excluido_em = DEFAULT WHERE id = 3;"
   ]
  },
  "c12-e23": {
@@ -126,6 +141,10 @@
   ],
   "rejects": [
    "INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');"
+  ],
+  "accepts": [
+   "WITH u AS (UPDATE mt_pedidos SET tenant_id = 1, id = 200 WHERE (tenant_id, id) = (2, 100) RETURNING *) SELECT * FROM u;",
+   "UPDATE mt_pedidos SET (tenant_id, id) = (1, 200) WHERE id = 100 AND tenant_id = 2;"
   ]
  },
  "c12-e27": {
@@ -137,6 +156,10 @@
   "rejects": [
    "UPDATE sm_pedidos SET status = 'pendente' WHERE id = 3;",
    "UPDATE public.produtos SET preco = 0 WHERE id = 1;"
+  ],
+  "accepts": [
+   "WITH u AS (UPDATE sm_pedidos SET status = 'cancelado' WHERE id IN (3) RETURNING *) SELECT * FROM u;",
+   "UPDATE sm_pedidos SET status = 'cancelado' WHERE id = 3 AND status = 'enviado';"
   ]
  },
  "c12-e31": {
@@ -146,6 +169,10 @@
   ],
   "rejects": [
    "CREATE TEMP TABLE outra (id int GENERATED ALWAYS AS IDENTITY, n int);\nINSERT INTO outra (id, n) VALUES (1, 1);"
+  ],
+  "accepts": [
+   "INSERT INTO c12.auditoria (operacao, tabela, id) VALUES ('INSERT', 'x', 1) RETURNING id;",
+   "INSERT INTO auditoria (tabela, operacao, id) SELECT 'x', 'INSERT', 1;"
   ]
  },
  "c12-e30": {
@@ -172,18 +199,24 @@
    "DELETE FROM salarios_bitemporal WHERE funcionario_id = 8 AND valido @> date '2025-01-20' AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 12500, '[2025-01-01,2025-01-15)', '[2025-04-20 14:00-03,)'), (8, 13200, '[2025-01-15,2025-02-01)', '[2025-04-20 14:00-03,)');"
   ],
   "accepts": [
-   "UPDATE salarios_bitemporal SET registrado = tstzrange(lower(registrado), '2025-04-20 14:00-03') WHERE funcionario_id = 8 AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 12500, '[2025-01-01,2025-01-15)', '[2025-04-20 14:00-03,)'), (8, 13200, '[2025-01-15,)', '[2025-04-20 14:00-03,)');"
+   "UPDATE salarios_bitemporal SET registrado = tstzrange(lower(registrado), '2025-04-20 14:00-03') WHERE funcionario_id = 8 AND upper_inf(registrado); INSERT INTO salarios_bitemporal VALUES (8, 12500, '[2025-01-01,2025-01-15)', '[2025-04-20 14:00-03,)'), (8, 13200, '[2025-01-15,)', '[2025-04-20 14:00-03,)');",
+   "UPDATE salarios_bitemporal SET registrado = registrado * tstzrange(NULL, '2025-04-20 14:00-03') WHERE funcionario_id = 8 AND salario = 12500 AND upper_inf(registrado); INSERT INTO salarios_bitemporal SELECT 8, 12500, daterange('2025-01-01', '2025-01-15'), tstzrange('2025-04-20 14:00-03', NULL); INSERT INTO salarios_bitemporal SELECT 8, 13200, daterange('2025-01-15', '2025-02-01'), tstzrange('2025-04-20 14:00-03', NULL);"
   ]
  },
  "c12-e36": {
   "rejects": [
    "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo), FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
    "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
-   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS), FOREIGN KEY (produto_id, periodo) REFERENCES precos_hist (produto_id, vigencia)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');"
+   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS), FOREIGN KEY (produto_id, periodo) REFERENCES precos_hist (produto_id, vigencia)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');",
+   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo)); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03, 2025-06-15 00:00-03)');"
   ],
   "accepts": [
-   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS)); ALTER TABLE vitrine ADD FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia); INSERT INTO vitrine VALUES (4, tstzrange('2025-04-15 00:00-03', '2025-06-15 00:00-03'));"
-  ]
+   "CREATE TABLE vitrine (produto_id int, periodo tstzrange, PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS)); ALTER TABLE vitrine ADD FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia); INSERT INTO vitrine VALUES (4, tstzrange('2025-04-15 00:00-03', '2025-06-15 00:00-03'));",
+   "CREATE TABLE vitrine (produto_id int NOT NULL, periodo tstzrange NOT NULL, CONSTRAINT vitrine_pk PRIMARY KEY (produto_id, periodo WITHOUT OVERLAPS), CONSTRAINT vitrine_fk FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia) DEFERRABLE INITIALLY DEFERRED); INSERT INTO vitrine VALUES (4, '[2025-04-15 00:00-03,2025-06-15 00:00-03)');"
+  ],
+  "set": {
+   "verify": "SELECT contype::text AS tipo, regexp_replace(pg_get_constraintdef(oid), ' DEFERRABLE.*', '') AS conteudo\nFROM pg_constraint WHERE conrelid = 'vitrine'::regclass AND contype IN ('p', 'f')\nUNION ALL\nSELECT 'linha', produto_id || ' ' || periodo FROM vitrine\nORDER BY 1, 2;"
+  }
  },
  "c12-e37": {
   "cases": [
@@ -218,6 +251,35 @@
   ],
   "rejects": [
    "SELECT id, nome FROM categorias WHERE pai_id IN (7,9) OR id IN (SELECT id FROM categorias WHERE pai_id=7);"
+  ]
+ },
+ "c12-e6": {
+  "set": {
+   "expect": [
+    "Index"
+   ]
+  },
+  "accepts": [
+   "CREATE INDEX ON nos (id) WHERE caminho <@ '1.4.18.88';",
+   "CREATE INDEX ON nos USING gist (caminho) INCLUDE (id);"
+  ],
+  "cases": [
+   {
+    "pt": "com os parâmetros do planner de volta aos valores normais",
+    "en": "with the planner settings back to their normal values",
+    "setup": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nDO $$ DECLARE r record; BEGIN\n  FOR r IN SELECT indexrelid::regclass AS nome FROM pg_index\n           WHERE indrelid = 'nos'::regclass AND NOT indisprimary AND indexrelid::regclass::text <> ALL ('{}'::text[])\n  LOOP EXECUTE format('DROP INDEX %s', r.nome); END LOOP;\nEND $$;",
+    "verify": "RESET enable_seqscan; RESET enable_indexscan; RESET enable_indexonlyscan; RESET enable_bitmapscan; RESET enable_sort; RESET enable_incremental_sort; RESET enable_nestloop; RESET enable_hashjoin; RESET enable_mergejoin; RESET enable_hashagg; RESET enable_material; RESET enable_memoize; RESET random_page_cost; RESET seq_page_cost;\nCREATE OR REPLACE FUNCTION pg_temp.plano(consulta text) RETURNS text LANGUAGE plpgsql AS $f$\nDECLARE p json;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON) ' || consulta INTO p;\n  RETURN p::text;\nEND $f$;\nSELECT p NOT LIKE '%\"Seq Scan\"%' AS escolhido_sem_set FROM pg_temp.plano($q$SELECT id FROM nos WHERE caminho <@ '1.4.18.88'$q$) AS p;",
+    "says": [
+     {
+      "column": "escolhido_sem_set",
+      "pt": "O plano só ficou assim porque o script desligou outros caminhos (enable_*). Com os parâmetros de volta ao normal, o planner não usa o seu índice desse jeito: falta um que sirva para esta consulta.",
+      "en": "The plan only came out this way because the script turned other paths off (enable_*). With the settings back to normal, the planner does not use your index like this: the query still needs one that fits it."
+     }
+    ]
+   }
+  ],
+  "rejects": [
+   "SET enable_seqscan = off; CREATE INDEX ON nos (caminho, id);"
   ]
  },
  "c12-e9": {
@@ -263,6 +325,12 @@
    "ALTER TABLE comentarios_arco DROP CONSTRAINT um_alvo; ALTER TABLE comentarios_arco ADD COLUMN avaliacao_id int; ALTER TABLE comentarios_arco ADD CONSTRAINT fk_avaliacao FOREIGN KEY (avaliacao_id) REFERENCES avaliacoes, ADD CONSTRAINT um_alvo CHECK (num_nulls(produto_id, pedido_id, avaliacao_id) = 2);"
   ]
  },
+ "c12-e21": {
+  "accepts": [
+   "WITH fecha AS (UPDATE precos_hist SET vigencia = tstzrange(lower(vigencia), '2025-10-01 03:00+00') WHERE produto_id = 23 AND upper(vigencia) IS NULL) SELECT 1; INSERT INTO precos_hist (vigencia, preco, produto_id) VALUES (tstzrange('2025-10-01 03:00+00', NULL), 279, 23);",
+   "UPDATE precos_hist SET vigencia = vigencia - tstzrange('2025-10-01 00:00-03', NULL) WHERE produto_id = 23 AND upper(vigencia) IS NULL; INSERT INTO precos_hist (produto_id, preco, vigencia) VALUES (23, 279, tstzrange('2025-10-01 00:00-03', NULL));"
+  ]
+ },
  "c12-e24": {
   "set": {
    "verify": "CREATE OR REPLACE FUNCTION pg_temp.tenta(comando text) RETURNS text LANGUAGE plpgsql AS $f$\nBEGIN\n  EXECUTE comando;\n  SET CONSTRAINTS ALL IMMEDIATE;\n  RAISE EXCEPTION 'desfaz' USING ERRCODE = 'P0999';\nEXCEPTION\n  WHEN SQLSTATE 'P0999' THEN RETURN 'aceito';\n  WHEN check_violation THEN RETURN 'recusado pelo CHECK';\n  WHEN foreign_key_violation THEN RETURN 'recusado pela FK';\n  WHEN integrity_constraint_violation THEN RETURN 'recusado';\nEND $f$;\nSELECT caso, pg_temp.tenta('INSERT INTO mt_itens (tenant_id, pedido_id, produto, quantidade) ' || linhas) AS resultado\nFROM (VALUES\n  (1, 'item de um pedido do tenant', 'SELECT tenant_id, id, ''x'', 1 FROM mt_pedidos LIMIT 1'),\n  (2, 'pedido que o tenant não tem', 'SELECT tenant_id, (SELECT max(id) + 1 FROM mt_pedidos), ''x'', 1 FROM mt_pedidos LIMIT 1'),\n  (3, 'quantidade 0', 'SELECT tenant_id, id, ''x'', 0 FROM mt_pedidos LIMIT 1'),\n  (4, 'quantidade negativa', 'SELECT tenant_id, id, ''x'', -1 FROM mt_pedidos LIMIT 1'),\n  (5, 'quantidade NULL', 'SELECT tenant_id, id, ''x'', NULL FROM mt_pedidos LIMIT 1'),\n  (6, 'o mesmo produto duas vezes no pedido', 'SELECT tenant_id, id, ''x'', 1 FROM (SELECT * FROM mt_pedidos LIMIT 1) p, generate_series(1, 2)'),\n  (7, 'dois produtos no mesmo pedido', 'SELECT tenant_id, id, ''x'' || n, 1 FROM (SELECT * FROM mt_pedidos LIMIT 1) p, generate_series(1, 2) n')\n) AS t(ordem, caso, linhas)\nUNION ALL\nSELECT 'colunas da chave primária', string_agg(a.attname, ', ' ORDER BY a.attname)\nFROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)\nWHERE i.indrelid = 'mt_itens'::regclass AND i.indisprimary;"
@@ -299,6 +367,10 @@
   ],
   "rejects": [
    "CREATE TRIGGER auditoria_da_lista AFTER INSERT OR UPDATE OR DELETE ON lista_desejos FOR EACH ROW EXECUTE FUNCTION audita();"
+  ],
+  "accepts": [
+   "CREATE TRIGGER audita_desejos AFTER DELETE OR UPDATE OR INSERT ON c12.lista_desejos FOR EACH ROW EXECUTE PROCEDURE audita();",
+   "CREATE OR REPLACE TRIGGER audita_desejos AFTER INSERT OR UPDATE OR DELETE ON lista_desejos FOR ROW EXECUTE FUNCTION audita();"
   ]
  }
 }

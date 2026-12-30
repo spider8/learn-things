@@ -61,6 +61,10 @@
   ],
   "rejects": [
    "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ],
+  "accepts": [
+   "INSERT INTO cobrancas (valor, pedido_id, chave_idempotencia) VALUES (1, 101, 'req-7f3a') RETURNING *;",
+   "INSERT INTO cobrancas (pedido_id, chave_idempotencia, valor) SELECT pedido_id, chave_idempotencia, valor FROM cobrancas WHERE chave_idempotencia = 'req-7f3a';"
   ]
  },
  "c30-e2": {
@@ -73,6 +77,12 @@
   ],
   "accepts": [
    "SELECT a.produto_id, avg(a.nota)::numeric(10,2) AS media, count(a.id) AS avaliacoes FROM unnest(ARRAY[1,3,12,23,25]) AS u(id) JOIN avaliacoes a ON a.produto_id = u.id GROUP BY a.produto_id;"
+  ]
+ },
+ "c30-e10": {
+  "accepts": [
+   "WITH mudou AS (UPDATE pedidos SET status = 'cancelado' WHERE id = 108 RETURNING id, OLD.status AS antes) INSERT INTO outbox (agregado, agregado_id, tipo, payload, criado_em) SELECT 'pedido', id, 'pedido.cancelado', jsonb_build_object('pedido_id', id, 'status_anterior', antes), '2025-11-03 12:30-03' FROM mudou;",
+   "WITH antes AS (SELECT id, status FROM pedidos WHERE id = 108 FOR UPDATE), mudou AS (UPDATE pedidos p SET status = 'cancelado' FROM antes a WHERE a.id = p.id RETURNING p.id, a.status) INSERT INTO outbox (agregado, agregado_id, tipo, payload, criado_em) SELECT 'pedido', id, 'pedido.cancelado', json_build_object('status_anterior', status, 'pedido_id', id)::jsonb, '2025-11-03 15:30+00' FROM mudou;"
   ]
  }
 }

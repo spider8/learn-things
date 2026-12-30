@@ -56,6 +56,17 @@ import LearnCore
         #expect(target("CREATE TABLE t (a int);") == nil)
     }
 
+    /// "O caso muda os dados da loja" só quando ele muda linhas: apagar um índice, voltar um parâmetro ou contar os
+    /// comandos com um trigger deixa as linhas como estavam.
+    @Test func onlySomeCasesChangeTheRows() {
+        func changes(_ setup: String) -> Bool { GuideExercise.Case(title: "", setup: setup, verify: nil, says: []).changesRows }
+        #expect(changes("UPDATE produtos SET preco = 1;"))
+        #expect(changes("DO $$ BEGIN UPDATE produtos SET preco = 1; END $$;"))
+        #expect(!changes("RESET enable_seqscan; DO $$ BEGIN EXECUTE 'DROP INDEX i'; END $$;"))
+        #expect(!changes("CREATE TEMP TABLE c (n int); CREATE FUNCTION pg_temp.f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO c VALUES (1); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT ON importacao EXECUTE FUNCTION pg_temp.f();"))
+        #expect(!changes(""))
+    }
+
     @Test func aStoppedQueryIsNotATimeout() {
         #expect(PGError(code: "57014", message: "canceling statement due to user request").interrupted)
         #expect(!PGError(code: "57014", message: "canceling statement due to statement timeout").interrupted)

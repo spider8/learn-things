@@ -1,4 +1,37 @@
 {
+ "c24-e2": {
+  "set": {
+   "expect": [
+    "Index"
+   ]
+  },
+  "accepts": [
+   "CREATE INDEX ON ped (criado DESC) INCLUDE (id, cli_id, valor);",
+   "CREATE INDEX ON ped (criado DESC);"
+  ],
+  "rejects": [
+   "SET enable_sort = off;",
+   "SET enable_sort = off; SET enable_seqscan = off;"
+  ]
+ },
+ "c24-e5": {
+  "accepts": [
+   "CREATE INDEX ON entregas (ped_id) INCLUDE (transportadora);",
+   "CREATE INDEX ON entregas (ped_id, transportadora);"
+  ]
+ },
+ "c24-e7": {
+  "accepts": [
+   "SET hash_mem_multiplier = 16;",
+   "SET LOCAL work_mem = '256MB';"
+  ]
+ },
+ "c24-e9": {
+  "accepts": [
+   "SET enable_hashjoin = off; SET enable_nestloop = off; CREATE INDEX ON entregas (ped_id) INCLUDE (transportadora);",
+   "SET enable_hashjoin = off; SET enable_nestloop = off; CREATE INDEX ON entregas (ped_id DESC);"
+  ]
+ },
  "c24-e12": {
   "cases": [
    {
@@ -12,7 +45,8 @@
    "CREATE STATISTICS cli_mod3 ON (id % 3) FROM cli;"
   ],
   "accepts": [
-   "CREATE INDEX ON cli ((id % 3)); ANALYZE cli;"
+   "CREATE INDEX ON cli ((id % 3)); ANALYZE cli;",
+   "CREATE STATISTICS s ON (id % 3), valor FROM ped; CREATE STATISTICS s2 ON (id % 3) FROM cli; ANALYZE cli;"
   ]
  },
  "c24-e11": {
@@ -24,6 +58,18 @@
   ],
   "accepts": [
    "WITH lista AS (SELECT CASE WHEN valor > 999 THEN NULL ELSE cli_id END AS id FROM ped) SELECT count(*) FILTER (WHERE id NOT IN (SELECT id FROM lista)) AS com_not_in, (SELECT count(*) FROM cli LEFT JOIN (SELECT DISTINCT cli_id FROM ped WHERE valor <= 999) b ON b.cli_id = cli.id WHERE b.cli_id IS NULL) AS com_not_exists FROM cli;"
+  ]
+ },
+ "c24-e13": {
+  "accepts": [
+   "SET work_mem TO '64MB';",
+   "SELECT set_config('work_mem', '128MB', true);"
+  ]
+ },
+ "c24-e15": {
+  "accepts": [
+   "CREATE INDEX ON ped (cli_id DESC, valor);",
+   "CREATE INDEX ON ped (cli_id, valor DESC) INCLUDE (id);"
   ]
  },
  "c24-e16": {

@@ -375,8 +375,8 @@
   "en": "Same instant, three sessions"
  },
  "c02-4/5:html": {
-  "src": "4fa505e8774f",
-  "en": "<p>The first three results are the same stored value. The last one shows the behavior of <code>timestamp</code>: the literal's <code>-03</code> was simply ignored. (The <code>SET</code> lasts until the end of the example's transaction, which is rolled back; the session goes back to <code>America/Sao_Paulo</code>.)</p>"
+  "src": "21a4a05eb761",
+  "en": "<p>The <code>instante</code> column of all three results is the same stored value. The <code>sem_fuso_ignora_o_offset</code> column, in the third, shows the behavior of <code>timestamp</code>: the literal's <code>-03</code> was simply ignored. (The <code>SET</code> lasts until the end of the example's transaction, which is rolled back; the session goes back to <code>America/Sao_Paulo</code>.)</p>"
  },
  "c02-4/6:html": {
   "src": "4d57734f903a",

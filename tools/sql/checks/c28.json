@@ -1,4 +1,10 @@
 {
+ "c28-e4": {
+  "accepts": [
+   "SET lock_timeout = '2s'; ALTER TABLE perfis ALTER COLUMN apelido TYPE varchar(80) USING apelido;",
+   "ALTER TABLE c28.perfis ALTER apelido SET DATA TYPE character varying(80);"
+  ]
+ },
  "c28-e5": {
   "cases": [{"pt": "quando a coluna nota começa como numeric(4,2)", "en": "when the nota column starts out as numeric(4,2)", "setup": "ALTER TABLE perfis ALTER COLUMN nota TYPE numeric(4,2);\nUPDATE filenode_original SET filenode = pg_relation_filenode('perfis') WHERE tabela = 'perfis';"}],
   "rejects": [
@@ -40,7 +46,14 @@
   ]
  },
  "c28-e10": {
-  "cases": [{"pt": "olhando cada passo do script, e não só o estado final", "en": "looking at each step of the script, not just the final state", "setup": "CREATE TABLE c28.passos_ddl (passo int GENERATED ALWAYS AS IDENTITY, nome name, validada boolean, pontos_obrigatoria boolean, trava_do_validate boolean);\nCREATE FUNCTION c28.anota_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.passos_ddl (nome, validada, pontos_obrigatoria, trava_do_validate)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'pontos'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.perfis');\nEND $$;\nCREATE EVENT TRIGGER anota_ddl ON ddl_command_end EXECUTE FUNCTION c28.anota_ddl();", "verify": "SELECT EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = 'perfis_pontos_nn' AND NOT validada) AS check_criado_sem_validar,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = 'perfis_pontos_nn' AND validada AND NOT pontos_obrigatoria) AS check_validado_antes_do_not_null,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = 'perfis_pontos_nn' AND validada AND pontos_obrigatoria) AS not_null_antes_de_remover_o_check,\n       (SELECT count(*) FROM pg_constraint WHERE conrelid = 'c28.perfis'::regclass AND NOT convalidated) AS sem_validar_no_fim;"}],
+  "cases": [
+   {
+    "pt": "olhando cada passo do script, e não só o estado final",
+    "en": "looking at each step of the script, not just the final state",
+    "setup": "CREATE TABLE c28.passos_ddl (passo int GENERATED ALWAYS AS IDENTITY, nome name, validada boolean, pontos_obrigatoria boolean, trava_do_validate boolean);\nCREATE FUNCTION c28.anota_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.passos_ddl (nome, validada, pontos_obrigatoria, trava_do_validate)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'pontos'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.perfis');\nEND $$;\nCREATE EVENT TRIGGER anota_ddl ON ddl_command_end EXECUTE FUNCTION c28.anota_ddl();",
+    "verify": "SELECT EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = 'perfis_pontos_nn' AND NOT validada) AS check_criado_sem_validar,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = 'perfis_pontos_nn' AND validada AND NOT pontos_obrigatoria) AS check_validado_antes_do_not_null,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = 'perfis_pontos_nn' AND validada AND pontos_obrigatoria) AS not_null_antes_de_remover_o_check,\n       (SELECT count(*) FROM pg_constraint WHERE conrelid = 'c28.perfis'::regclass AND NOT convalidated) AS sem_validar_no_fim;"
+   }
+  ],
   "rejects": [
    "UPDATE perfis SET pontos = 0 WHERE pontos IS NULL;\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;",
    "UPDATE perfis SET pontos = 0 WHERE pontos IS NULL;\nALTER TABLE perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL);\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;\nALTER TABLE perfis DROP CONSTRAINT perfis_pontos_nn;",
@@ -48,17 +61,30 @@
    "UPDATE perfis SET pontos = 0 WHERE pontos IS NULL;\nALTER TABLE perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID;\nALTER TABLE perfis VALIDATE CONSTRAINT perfis_pontos_nn;\nALTER TABLE perfis DROP CONSTRAINT perfis_pontos_nn;\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;",
    "DELETE FROM perfis WHERE pontos IS NULL;\nALTER TABLE perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID;\nALTER TABLE perfis VALIDATE CONSTRAINT perfis_pontos_nn;\nALTER TABLE perfis ALTER COLUMN pontos SET NOT NULL;\nALTER TABLE perfis DROP CONSTRAINT perfis_pontos_nn;"
   ],
-  "accepts": ["ALTER TABLE c28.perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID;\nUPDATE c28.perfis SET pontos = coalesce(pontos, 0) WHERE pontos IS NULL;\nALTER TABLE c28.perfis VALIDATE CONSTRAINT perfis_pontos_nn;\nALTER TABLE c28.perfis ALTER pontos SET NOT NULL;\nALTER TABLE c28.perfis DROP CONSTRAINT perfis_pontos_nn;"]
+  "accepts": [
+   "ALTER TABLE c28.perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID;\nUPDATE c28.perfis SET pontos = coalesce(pontos, 0) WHERE pontos IS NULL;\nALTER TABLE c28.perfis VALIDATE CONSTRAINT perfis_pontos_nn;\nALTER TABLE c28.perfis ALTER pontos SET NOT NULL;\nALTER TABLE c28.perfis DROP CONSTRAINT perfis_pontos_nn;",
+   "ALTER TABLE perfis ALTER COLUMN pontos SET DEFAULT 0; UPDATE perfis SET pontos = 0 WHERE pontos IS NULL; ALTER TABLE perfis ADD CONSTRAINT perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID; ALTER TABLE perfis VALIDATE CONSTRAINT perfis_pontos_nn; ALTER TABLE perfis ALTER pontos SET NOT NULL; ALTER TABLE perfis DROP CONSTRAINT perfis_pontos_nn;"
+  ]
  },
  "c28-e11": {
-  "cases": [{"pt": "olhando cada passo do script, e não só o estado final", "en": "looking at each step of the script, not just the final state", "setup": "CREATE TABLE c28.passos_ddl (passo int GENERATED ALWAYS AS IDENTITY, nome name, validada boolean, pontos_obrigatoria boolean, trava_do_validate boolean);\nCREATE FUNCTION c28.anota_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.passos_ddl (nome, validada, pontos_obrigatoria, trava_do_validate)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'pontos'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.perfis');\nEND $$;\nCREATE EVENT TRIGGER anota_ddl ON ddl_command_end EXECUTE FUNCTION c28.anota_ddl();", "verify": "SELECT conname, contype, convalidated,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = conname AND NOT validada) AS criada_sem_validar,\n       coalesce((SELECT trava_do_validate FROM c28.passos_ddl WHERE nome = conname AND validada ORDER BY passo LIMIT 1), false) AS validada_pelo_validate\nFROM pg_constraint WHERE conrelid = 'c28.perfis'::regclass AND conname = 'perfis_visto_not_null';"}],
+  "cases": [
+   {
+    "pt": "olhando cada passo do script, e não só o estado final",
+    "en": "looking at each step of the script, not just the final state",
+    "setup": "CREATE TABLE c28.passos_ddl (passo int GENERATED ALWAYS AS IDENTITY, nome name, validada boolean, pontos_obrigatoria boolean, trava_do_validate boolean);\nCREATE FUNCTION c28.anota_ddl() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO c28.passos_ddl (nome, validada, pontos_obrigatoria, trava_do_validate)\n  SELECT c.conname, c.convalidated,\n         (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attname = 'pontos'),\n         EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = pg_backend_pid() AND l.relation = c.conrelid AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)\n  FROM pg_constraint c WHERE c.conrelid = to_regclass('c28.perfis');\nEND $$;\nCREATE EVENT TRIGGER anota_ddl ON ddl_command_end EXECUTE FUNCTION c28.anota_ddl();",
+    "verify": "SELECT conname, contype, convalidated,\n       EXISTS (SELECT 1 FROM c28.passos_ddl WHERE nome = conname AND NOT validada) AS criada_sem_validar,\n       coalesce((SELECT trava_do_validate FROM c28.passos_ddl WHERE nome = conname AND validada ORDER BY passo LIMIT 1), false) AS validada_pelo_validate\nFROM pg_constraint WHERE conrelid = 'c28.perfis'::regclass AND conname = 'perfis_visto_not_null';"
+   }
+  ],
   "rejects": [
    "ALTER TABLE perfis ALTER COLUMN visto SET NOT NULL;",
    "ALTER TABLE perfis ADD CONSTRAINT perfis_visto_not_null NOT NULL visto;",
    "ALTER TABLE perfis ADD CONSTRAINT perfis_visto_not_null NOT NULL visto NOT VALID;\nALTER TABLE perfis ALTER COLUMN visto SET NOT NULL;",
    "ALTER TABLE perfis ADD CONSTRAINT perfis_visto_not_null NOT NULL visto NOT VALID;"
   ],
-  "accepts": ["ALTER TABLE c28.perfis ADD NOT NULL visto NOT VALID;\nALTER TABLE c28.perfis VALIDATE CONSTRAINT perfis_visto_not_null;"]
+  "accepts": [
+   "ALTER TABLE c28.perfis ADD NOT NULL visto NOT VALID;\nALTER TABLE c28.perfis VALIDATE CONSTRAINT perfis_visto_not_null;",
+   "BEGIN; ALTER TABLE perfis ADD CONSTRAINT perfis_visto_not_null NOT NULL visto NOT VALID; COMMIT; BEGIN; ALTER TABLE perfis VALIDATE CONSTRAINT perfis_visto_not_null; COMMIT;"
+  ]
  },
  "c28-e9": {
   "expectOn": "\"faturas_conta_fk\"[\\s\\S]*is not present",
@@ -68,6 +94,10 @@
   "rejects": [
    "UPDATE faturas SET conta_id = 999999 WHERE id = (SELECT min(id) FROM faturas);",
    "INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');"
+  ],
+  "accepts": [
+   "INSERT INTO faturas (vence_em, valor, conta_id, id) VALUES (date '2025-12-01', 1, 0, 900003);",
+   "INSERT INTO faturas (id, conta_id, valor, vence_em, status) SELECT 900002, -1, 1, now(), 'aberta';"
   ]
  },
  "c28-e17": {
@@ -77,6 +107,10 @@
   ],
   "rejects": [
    "ALTER TYPE status_fatura ADD VALUE 'outra';\nSELECT 'outra'::status_fatura;"
+  ],
+  "accepts": [
+   "BEGIN; ALTER TYPE status_fatura ADD VALUE IF NOT EXISTS 'contestada'; SELECT CAST('contestada' AS status_fatura); COMMIT;",
+   "ALTER TYPE status_fatura ADD VALUE 'contestada'; SELECT count(*) FROM faturas WHERE status = 'contestada';"
   ]
  },
  "c28-e13": {
@@ -112,6 +146,18 @@
   "accepts": [
    "SET lock_timeout = '5s';\nCREATE INDEX CONCURRENTLY IF NOT EXISTS faturas_status_idx ON faturas (status);\nREINDEX INDEX CONCURRENTLY faturas_status_idx;",
    "SET lock_timeout TO '2s';\nDROP INDEX CONCURRENTLY IF EXISTS c28.faturas_status_idx;\nCREATE INDEX CONCURRENTLY faturas_status_idx ON c28.faturas USING btree (status);"
+  ]
+ },
+ "c28-e14": {
+  "accepts": [
+   "ALTER TABLE perfis ADD handle text; UPDATE perfis SET handle = concat('@', apelido) WHERE id <= 1000;",
+   "ALTER TABLE perfis ADD COLUMN handle text; UPDATE perfis p SET handle = format('@%s', p.apelido) FROM (SELECT id FROM perfis ORDER BY id LIMIT 1000) l WHERE l.id = p.id;"
+  ]
+ },
+ "c28-e18": {
+  "accepts": [
+   "BEGIN; ALTER TABLE perfis RENAME TO perfis_publicos; CREATE VIEW c28.perfis AS TABLE c28.perfis_publicos; COMMIT;",
+   "ALTER TABLE perfis RENAME TO perfis_publicos; CREATE VIEW perfis WITH (security_invoker = true) AS SELECT * FROM perfis_publicos;"
   ]
  },
  "c28-e19": {

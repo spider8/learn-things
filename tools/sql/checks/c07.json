@@ -114,6 +114,10 @@
   ],
   "rejects": [
    "SELECT (SELECT id FROM public.produtos) AS id;"
+  ],
+  "accepts": [
+   "SELECT c.nome, (SELECT p.criado_em FROM pedidos p WHERE p.cliente_id = c.id) FROM clientes c;",
+   "SELECT ARRAY[(SELECT id FROM public.pedidos)];"
   ]
  },
  "c07-e31": {
@@ -125,7 +129,8 @@
    "WITH RECURSIVE s AS (SELECT 1::bigint AS n UNION ALL SELECT count(*) FROM s) SELECT * FROM s;"
   ],
   "accepts": [
-   "WITH RECURSIVE sub AS (\n  SELECT id FROM categorias WHERE id = 1\n  UNION ALL\n  SELECT c.id FROM categorias c LEFT JOIN sub s ON c.pai_id = s.id\n)\nSELECT * FROM sub;"
+   "WITH RECURSIVE sub AS (\n  SELECT id FROM categorias WHERE id = 1\n  UNION ALL\n  SELECT c.id FROM categorias c LEFT JOIN sub s ON c.pai_id = s.id\n)\nSELECT * FROM sub;",
+   "WITH RECURSIVE a(id) AS (SELECT id FROM categorias WHERE pai_id IS NULL UNION ALL SELECT max(c.id) FROM categorias c JOIN a ON c.pai_id = a.id) TABLE a;"
   ]
  },
  "c07-e33": {
@@ -180,7 +185,8 @@
    "CREATE VIEW comparacao AS WITH mensal AS (SELECT usuario_id, date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id IN (7, 42) GROUP BY 1, 2) SELECT a.mes, a.total AS usuario_7, b.total AS usuario_42 FROM mensal a JOIN mensal b ON b.mes = a.mes WHERE a.usuario_id = 7 AND b.usuario_id = 42;"
   ],
   "accepts": [
-   "CREATE VIEW comparacao AS WITH a AS (SELECT date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id = 7 GROUP BY 1), b AS (SELECT date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id = 42 GROUP BY 1) SELECT mes, a.total AS usuario_7, b.total AS usuario_42 FROM a JOIN b USING (mes);"
+   "CREATE VIEW comparacao AS WITH a AS (SELECT date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id = 7 GROUP BY 1), b AS (SELECT date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id = 42 GROUP BY 1) SELECT mes, a.total AS usuario_7, b.total AS usuario_42 FROM a JOIN b USING (mes);",
+   "CREATE VIEW comparacao AS SELECT a.mes, a.total AS usuario_7, b.total AS usuario_42 FROM (SELECT date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id = 7 GROUP BY 1) a JOIN (SELECT date_trunc('month', criado_em) AS mes, sum(valor) AS total FROM eventos WHERE usuario_id = 42 GROUP BY 1) b ON b.mes = a.mes;"
   ]
  },
  "c07-e36": {
@@ -228,7 +234,8 @@
    "CREATE VIEW clientes_sem_pedido AS SELECT c.id, c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.id IS NULL;"
   ],
   "accepts": [
-   "CREATE VIEW clientes_sem_pedido AS SELECT c.id, c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.cliente_id IS NULL;"
+   "CREATE VIEW clientes_sem_pedido AS SELECT c.id, c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.cliente_id IS NULL;",
+   "CREATE VIEW clientes_sem_pedido AS SELECT c.id, c.nome FROM pedidos p RIGHT JOIN clientes c ON c.id = p.cliente_id WHERE p.cliente_id IS NULL;"
   ]
  },
  "c07-e25": {
@@ -265,6 +272,12 @@
   ],
   "rejects": [
    "SELECT d::date AS dia, count(p.id) AS pedidos\nFROM generate_series(timestamp '2025-05-01', timestamp '2025-05-31', interval '1 day') AS d\nLEFT JOIN pedidos p\n       ON p.criado_em > d\n      AND p.criado_em <  d + interval '1 day'\n      AND p.status <> 'cancelado'\nGROUP BY d\nORDER BY d;"
+  ]
+ },
+ "c07-e32": {
+  "accepts": [
+   "WITH r AS (DELETE FROM avaliacoes a WHERE NOT a.nota > 2 RETURNING a.*) INSERT INTO avaliacoes_arquivo SELECT id, produto_id, nota FROM r;",
+   "WITH i AS (INSERT INTO avaliacoes_arquivo (id, produto_id, nota) SELECT id, produto_id, nota FROM avaliacoes WHERE nota <= 2) DELETE FROM avaliacoes WHERE nota <= 2;"
   ]
  }
 }

@@ -1076,8 +1076,8 @@
   "en": "Load the December summary"
  },
  "c16-6/22:task": {
-  "src": "be241284955a",
-  "en": "<p>Fill <code>resumo_diario</code> with one row per day of <strong>December 2025</strong> (day in the session time zone), counting the non-canceled sales (<code>vendas</code>) and summing their <code>total</code> (<code>receita</code>). Use a single <code>INSERT … SELECT</code>.</p>"
+  "src": "d07437df9232",
+  "en": "<p>Fill <code>resumo_diario</code> with one row per day of <strong>December 2025</strong> that had a non-canceled sale (day in the session time zone), counting those sales (<code>vendas</code>) and summing their <code>total</code> (<code>receita</code>). A day with no sales can stay out or go in with zero. Use a single <code>INSERT … SELECT</code>.</p>"
  },
  "c16-6/22:hints/1": {
   "src": "da0749709919",

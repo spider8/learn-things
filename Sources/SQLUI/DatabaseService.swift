@@ -208,6 +208,16 @@ final class DatabaseService {
         return try await work.value.0.get()
     }
 
+    /// Roda um script na cópia, com as transações dele e não a do app: é o caminho de quem pede um nível de
+    /// isolamento que a transação do app não pode dar.
+    func runAsWritten(_ ticket: QueryTicket, _ sql: String, searchPath: String, continueOnError: Bool = false, timeoutMs: Int? = 20_000) async throws -> ScriptRun {
+        try await grade(ticket) { c in
+            var run = try ScriptRunner.run(c, sql, searchPath: searchPath, mode: .rollback, continueOnError: continueOnError, timeoutMs: timeoutMs)
+            run.inCopy = true
+            return run
+        }
+    }
+
     /// Volta o banco loja ao estado original (o modelo continua o mesmo).
     func resetStore() async throws {
         guard let store else { return }

@@ -205,6 +205,7 @@ struct RunOutputView: View {
     var tail: GuideVerdict.Tail?
     /// Os dados são os do caso extra que recusou a resposta, não os da loja.
     var inCase = false
+    var caseChangesRows = false
     var inExercise = false
     /// O veredito logo acima já conta o erro.
     var errorShown = false
@@ -242,8 +243,9 @@ struct RunOutputView: View {
                 .asksNoWidth()
             }
             if inCase {
-                Text(lang.t("This output comes from the test case, which changes the store's data.",
-                            "Esta saída é do caso de teste, que muda os dados da loja."))
+                Text(caseChangesRows
+                     ? lang.t("This output comes from the test case, which changes the store's data.", "Esta saída é do caso de teste, que muda os dados da loja.")
+                     : lang.t("This output comes from the test case.", "Esta saída é do caso de teste."))
                     .font(Theme.scaled(12, scale: scale))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -263,6 +265,19 @@ struct RunOutputView: View {
             }
             RunStats(run: run)
                 .asksNoWidth()
+            if run.leftOpen {
+                note(run.error == nil
+                     ? lang.t("The script opened a transaction and never ran COMMIT, so what it changed was rolled back at the end. To keep it, end with COMMIT.",
+                              "O script abriu uma transação e não fez COMMIT: o que ela mudou foi desfeito ao final. Para gravar, termine com COMMIT.")
+                     : lang.t("The error stopped the script before the COMMIT, so what the open transaction had changed was rolled back.",
+                              "O erro parou o script antes do COMMIT: o que a transação aberta tinha mudado foi desfeito."),
+                     symbol: "arrow.uturn.backward")
+            }
+            if let modes = run.unmetModes.first {
+                note(lang.t("Part of the script should have run at \(modes), and here it did not: the whole script runs inside one transaction that the app rolls back, and its isolation level can't change after the first write.",
+                            "Uma parte do script devia rodar em \(modes), e aqui não rodou: ele roda inteiro numa transação que o app desfaz, e o nível dela não muda depois da primeira gravação."),
+                     symbol: "exclamationmark.triangle")
+            }
             if run.inCopy {
                 Text(lang.t("It ran as you wrote it, on a copy of the loja database that has already been discarded: the original did not change.",
                             "Rodou como você escreveu, numa cópia do banco loja que já foi descartada: o original não mudou."))
@@ -272,6 +287,15 @@ struct RunOutputView: View {
                     .asksNoWidth()
             }
         }
+    }
+
+    private func note(_ text: String, symbol: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(Theme.warn).accessibilityHidden(true)
+            Text(text).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(Theme.scaled(12, scale: scale))
+        .asksNoWidth()
     }
 
     /// Com muitos comandos sem linhas (INSERTs de preparo), só os que devolveram colunas ou falharam.

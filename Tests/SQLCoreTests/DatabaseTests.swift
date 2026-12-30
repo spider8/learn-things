@@ -86,7 +86,7 @@ import LearnCore
     }
 
     private static let undoneUpdate = "BEGIN; UPDATE produtos SET estoque = 7 WHERE id = 1; ROLLBACK; "
-    private static let stockIsSeven = "SELECT estoque = 7 FROM produtos WHERE id = 1"
+    static let stockIsSeven = "SELECT estoque = 7 FROM produtos WHERE id = 1"
 
     /// O ROLLBACK do aluno desfaz o que ele mandou desfazer, dentro da transação do app ou fora dela.
     @Test(arguments: [

@@ -1,4 +1,10 @@
 {
+ "c32-e7": {
+  "accepts": [
+   "WITH velha AS (UPDATE dim_cliente SET valid_to = '2025-09-30', atual = false WHERE cliente_id = 7 AND atual RETURNING *) INSERT INTO dim_cliente (cliente_key, cliente_id, nome, cidade, uf, regiao, valid_from, valid_to, atual) SELECT 100, cliente_id, nome, 'Recife', 'PE', 'Nordeste', '2025-10-01', '9999-12-31', true FROM velha;",
+   "UPDATE dim_cliente SET valid_to = '2025-09-30', atual = false WHERE cliente_id = 7 AND valid_to = '9999-12-31'; INSERT INTO dim_cliente (cliente_key, cliente_id, nome, cidade, uf, regiao, valid_from, valid_to, atual) VALUES (100, 7, 'Gabriela Costa', 'Recife', 'PE', 'Nordeste', '2025-10-01', '9999-12-31', true);"
+  ]
+ },
  "c32-e14": {
   "cases": [
    {"pt": "com um cliente que só comprou uma vez", "en": "with a customer who bought only once", "setup": "INSERT INTO dim_cliente (cliente_key, cliente_id, nome, valid_from, atual) VALUES (9001, 9001, 'Cliente 9001', '2000-01-01', true);\nINSERT INTO fato_vendas (data_key, produto_key, cliente_key, pedido_id, status, quantidade, preco_unitario, receita, desconto) VALUES\n  (20250310, 1, 9001, 900001, 'entregue', 1, 10, 10, 0);"},
@@ -17,6 +23,12 @@
    "WITH m AS (\n  SELECT DISTINCT c.cliente_id, date_trunc('month', d.data)::date AS mes FROM fato_vendas f JOIN dim_cliente c ON c.cliente_key = f.cliente_key JOIN dim_data d ON d.data_key = f.data_key\n), u AS (\n  SELECT cliente_id, min(mes) AS coorte FROM m GROUP BY cliente_id\n)\nSELECT coorte, count(*), round(avg(CASE WHEN EXISTS (SELECT 1 FROM m WHERE m.cliente_id = u.cliente_id AND m.mes > u.coorte) THEN 100.0 ELSE 0 END), 1)\nFROM u GROUP BY coorte ORDER BY coorte;"
   ]
  },
+ "c32-e17": {
+  "accepts": [
+   "CREATE INDEX eventos_sessao_brin ON eventos USING brin (sessao_id) WITH (pages_per_range = 32);",
+   "CREATE INDEX eventos_sessao_brin ON eventos USING brin (sessao_id, id);"
+  ]
+ },
  "c32-e20": {
   "cases": [{"pt": "com uma sessão que pôs dois produtos no carrinho e fez duas compras", "en": "with a session that added two products to the cart and made two purchases", "setup": "INSERT INTO eventos (id, sessao_id, ts, tipo, produto_id) VALUES\n  (900001, 900001, '2025-02-10 10:00-03', 'carrinho', 1), (900002, 900001, '2025-02-10 10:01-03', 'carrinho', 2),\n  (900003, 900001, '2025-02-10 10:02-03', 'compra', 1), (900004, 900001, '2025-02-10 10:03-03', 'compra', 2);"}],
   "rejects": [
@@ -27,6 +39,12 @@
    "SELECT date_trunc('month', ts)::date AS mes, count(*) FILTER (WHERE tipo = 'compra') AS compras, count(DISTINCT sessao_id) FILTER (WHERE tipo = 'carrinho') AS sessoes_com_carrinho\nFROM eventos\nWHERE ts < '2025-04-01'\nGROUP BY 1\nORDER BY 1 DESC;"
   ],
   "accepts": ["SELECT date_trunc('month', ts)::date AS mes, sum(CASE WHEN tipo = 'compra' THEN 1 ELSE 0 END) AS compras, count(DISTINCT CASE WHEN tipo = 'carrinho' THEN sessao_id END) AS sessoes_com_carrinho\nFROM c32.eventos\nWHERE ts < timestamptz '2025-04-01 00:00-03'\nGROUP BY mes ORDER BY mes;"]
+ },
+ "c32-e22": {
+  "accepts": [
+   "CREATE TABLE agg_categoria_mes (categoria_raiz text, ano_mes text, receita numeric, PRIMARY KEY (categoria_raiz, ano_mes)); INSERT INTO agg_categoria_mes (ano_mes, categoria_raiz, receita) SELECT d.ano_mes, p.categoria_raiz, sum(f.receita) FROM fato_vendas f JOIN dim_data d USING (data_key) JOIN dim_produto p USING (produto_key) WHERE d.ano_mes <= '2025-10' GROUP BY 1, 2; MERGE INTO agg_categoria_mes a USING (SELECT d.ano_mes, p.categoria_raiz, sum(f.receita) AS receita FROM fato_vendas f JOIN dim_data d USING (data_key) JOIN dim_produto p USING (produto_key) WHERE d.ano_mes >= '2025-10' GROUP BY 1, 2) n ON (a.ano_mes, a.categoria_raiz) = (n.ano_mes, n.categoria_raiz) WHEN MATCHED THEN UPDATE SET receita = n.receita WHEN NOT MATCHED THEN INSERT (ano_mes, categoria_raiz, receita) VALUES (n.ano_mes, n.categoria_raiz, n.receita);",
+   "CREATE TABLE agg_categoria_mes (ano_mes text, categoria_raiz text, receita numeric(14,2) NOT NULL, PRIMARY KEY (ano_mes, categoria_raiz)); INSERT INTO agg_categoria_mes (categoria_raiz, ano_mes, receita) SELECT p.categoria_raiz, d.ano_mes, sum(f.receita) FROM fato_vendas f JOIN dim_data d USING (data_key) JOIN dim_produto p USING (produto_key) WHERE d.ano_mes <= '2025-10' GROUP BY 1, 2; WITH m AS (SELECT max(ano_mes) AS x FROM agg_categoria_mes) INSERT INTO agg_categoria_mes AS a SELECT d.ano_mes, p.categoria_raiz, sum(f.receita) FROM fato_vendas f JOIN dim_data d USING (data_key) JOIN dim_produto p USING (produto_key) CROSS JOIN m WHERE d.ano_mes >= m.x GROUP BY 1, 2 ON CONFLICT ON CONSTRAINT agg_categoria_mes_pkey DO UPDATE SET receita = excluded.receita;"
+  ]
  },
  "c32-e23": {
   "cases": [

@@ -5,6 +5,10 @@
   },
   "rejects": [
    "CREATE TABLE contas_default PARTITION OF contas FOR VALUES IN ('exterior'); INSERT INTO contas VALUES (200001, 'exterior', 'XX', 0);"
+  ],
+  "accepts": [
+   "CREATE TABLE contas_default PARTITION OF c17.contas DEFAULT; INSERT INTO contas (saldo, uf, regiao, id) VALUES (0, 'XX', 'exterior', 200001);",
+   "CREATE TABLE contas_default (LIKE contas INCLUDING DEFAULTS); ALTER TABLE contas ATTACH PARTITION contas_default DEFAULT; INSERT INTO contas SELECT 200001, 'exterior', 'XX', 0;"
   ]
  },
  "c17-e3": {
@@ -15,7 +19,8 @@
    "INSERT INTO eventos VALUES (1, '2026-01-01 00:00-03', 1, 'view', 1);"
   ],
   "accepts": [
-   "INSERT INTO eventos (id, cliente_id, tipo, valor, criado_em) SELECT 1, 1, 'click', 0, timestamptz '2024-05-01 12:00-03';"
+   "INSERT INTO eventos (id, cliente_id, tipo, valor, criado_em) SELECT 1, 1, 'click', 0, timestamptz '2024-05-01 12:00-03';",
+   "INSERT INTO eventos VALUES (1, '2024-06-01', 1, 'view', 1), (2, '2025-06-01', 1, 'view', 1);"
   ]
  },
  "c17-e7": {
@@ -67,7 +72,8 @@
    "CREATE TABLE eventos_2026_02 PARTITION OF eventos FOR VALUES FROM ('2026-02-01 00:00-03') TO ('2026-03-01 00:00-03'); INSERT INTO eventos_2026_02 VALUES (500000, '2026-02-10 12:00:00-03', 7, 'click', 9.99);"
   ],
   "accepts": [
-   "CREATE TABLE eventos_2026_02 (LIKE eventos INCLUDING ALL); ALTER TABLE eventos_2026_02 ADD CONSTRAINT fevereiro CHECK (criado_em >= '2026-02-01 00:00-03' AND criado_em < '2026-03-01 00:00-03'); INSERT INTO eventos_2026_02 (id, criado_em, cliente_id, tipo, valor) VALUES (500000, '2026-02-10 15:00+00', 7, 'click', 9.99); ALTER TABLE eventos ATTACH PARTITION eventos_2026_02 FOR VALUES FROM ('2026-02-01 03:00+00') TO ('2026-03-01 03:00+00');"
+   "CREATE TABLE eventos_2026_02 (LIKE eventos INCLUDING ALL); ALTER TABLE eventos_2026_02 ADD CONSTRAINT fevereiro CHECK (criado_em >= '2026-02-01 00:00-03' AND criado_em < '2026-03-01 00:00-03'); INSERT INTO eventos_2026_02 (id, criado_em, cliente_id, tipo, valor) VALUES (500000, '2026-02-10 15:00+00', 7, 'click', 9.99); ALTER TABLE eventos ATTACH PARTITION eventos_2026_02 FOR VALUES FROM ('2026-02-01 03:00+00') TO ('2026-03-01 03:00+00');",
+   "CREATE TABLE eventos_2026_02 (LIKE eventos INCLUDING DEFAULTS INCLUDING CONSTRAINTS); ALTER TABLE eventos ATTACH PARTITION eventos_2026_02 FOR VALUES FROM ('2026-02-01') TO ('2026-03-01'); INSERT INTO eventos_2026_02 VALUES (500000, '2026-02-10 12:00:00-03', 7, 'click', 9.99);"
   ]
  },
  "c17-e8": {
@@ -75,6 +81,10 @@
   "rejects": [
    "ALTER TABLE pedidos_h ADD PRIMARY KEY (id);",
    "TRUNCATE public.clientes;"
+  ],
+  "accepts": [
+   "ALTER TABLE pedidos_h ADD UNIQUE (id);",
+   "CREATE UNIQUE INDEX ON pedidos_h (id);"
   ]
  },
  "c17-e20": {
@@ -95,6 +105,10 @@
   "rejects": [
    "CREATE TABLE acessos (dia date, usuario_id int) PARTITION BY RANGE (dia); CREATE TABLE acessos_2026_01 PARTITION OF acessos FOR VALUES FROM ('2026-01-01') TO ('2026-02-01'); CREATE TABLE acessos_2026_02 PARTITION OF acessos FOR VALUES FROM ('2026-02-01') TO ('2026-03-01');",
    "CREATE TABLE acessos (dia date NOT NULL, usuario_id text NOT NULL) PARTITION BY RANGE (dia); CREATE TABLE acessos_2026_01 PARTITION OF acessos FOR VALUES FROM ('2026-01-01') TO ('2026-02-01'); CREATE TABLE acessos_2026_02 PARTITION OF acessos FOR VALUES FROM ('2026-02-01') TO ('2026-03-01');"
+  ],
+  "accepts": [
+   "CREATE TABLE acessos (usuario_id int NOT NULL, dia date NOT NULL) PARTITION BY RANGE (dia); CREATE TABLE acessos_2026_01 (LIKE acessos); ALTER TABLE acessos ATTACH PARTITION acessos_2026_01 FOR VALUES FROM (date '2026-01-01') TO (date '2026-02-01'); CREATE TABLE acessos_2026_02 PARTITION OF acessos FOR VALUES FROM ('2026-02-01') TO ('2026-03-01');",
+   "CREATE TABLE acessos (dia date NOT NULL, usuario_id int NOT NULL, PRIMARY KEY (dia, usuario_id)) PARTITION BY RANGE (dia); CREATE TABLE acessos_2026_01 PARTITION OF acessos FOR VALUES FROM ('2026-01-01') TO ('2026-02-01'); CREATE TABLE acessos_2026_02 PARTITION OF acessos FOR VALUES FROM ('2026-02-01') TO ('2026-03-01');"
   ]
  },
  "c17-e12": {
@@ -122,7 +136,8 @@
    "CREATE TABLE metricas (dia date, host_id int, valor real) PARTITION BY RANGE (dia); CREATE TABLE metricas_2026_01 PARTITION OF metricas FOR VALUES FROM ('2026-01-01') TO ('2026-02-01') PARTITION BY HASH (host_id); CREATE TABLE metricas_2026_01_h0 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0); CREATE TABLE metricas_2026_01_h1 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 1);"
   ],
   "accepts": [
-   "CREATE TABLE metricas (dia date NOT NULL, host_id int NOT NULL, valor real) PARTITION BY RANGE (dia); CREATE TABLE metricas_2026_01 PARTITION OF metricas FOR VALUES FROM ('2026-01-01') TO ('2026-02-01') PARTITION BY HASH (host_id); CREATE TABLE metricas_2026_01_h0 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 1); CREATE TABLE metricas_2026_01_h1 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0);"
+   "CREATE TABLE metricas (dia date NOT NULL, host_id int NOT NULL, valor real) PARTITION BY RANGE (dia); CREATE TABLE metricas_2026_01 PARTITION OF metricas FOR VALUES FROM ('2026-01-01') TO ('2026-02-01') PARTITION BY HASH (host_id); CREATE TABLE metricas_2026_01_h0 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 1); CREATE TABLE metricas_2026_01_h1 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0);",
+   "CREATE TABLE metricas (dia date NOT NULL, host_id int NOT NULL, valor float4, PRIMARY KEY (dia, host_id)) PARTITION BY RANGE (dia); CREATE TABLE metricas_2026_01 PARTITION OF metricas FOR VALUES FROM ('2026-01-01') TO ('2026-02-01') PARTITION BY HASH (host_id); CREATE TABLE metricas_2026_01_h0 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0); CREATE TABLE metricas_2026_01_h1 PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 1);"
   ]
  },
  "c17-e6": {
@@ -171,6 +186,12 @@
   "accepts": [
    "ALTER TABLE pedidos_h ADD PRIMARY KEY (cliente_id, id);",
    "ALTER TABLE pedidos_h ADD CONSTRAINT x PRIMARY KEY (cliente_id, id);"
+  ]
+ },
+ "c17-e11": {
+  "accepts": [
+   "ALTER TABLE eventos DETACH PARTITION eventos_2025_01; ALTER TABLE eventos DETACH PARTITION eventos_2025_02;",
+   "DROP TABLE IF EXISTS c17.eventos_2025_01; DROP TABLE IF EXISTS c17.eventos_2025_02;"
   ]
  },
  "c17-e17": {

@@ -100,6 +100,12 @@
    "SELECT departamento, count(*) AS pessoas,\n       round(avg(salario), 2) AS media,\n       round(stddev_samp(salario), 2) AS desvio\nFROM funcionarios\nGROUP BY departamento\nHAVING count(*) > 2;"
   ]
  },
+ "c06-e26": {
+  "accepts": [
+   "CREATE INDEX ON vendas_g (produto DESC, loja DESC);",
+   "CREATE INDEX ON vendas_g (produto, loja) INCLUDE (valor);"
+  ]
+ },
  "c06-e27": {
   "cases": [
    {

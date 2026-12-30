@@ -305,8 +305,8 @@ private struct InjectionFigure: View {
             lang.t("The quote closes the string, the `;` closes the statement, and **what comes next is another one**. The `--` hides the quote left over. \(parameter)",
                    "A aspa fecha a string, o `;` fecha o comando, e **o que vem depois é outro**. O `--` esconde a aspa que sobrou. \(parameter)")
         case .parsed where query.searchedInstead != nil:
-            lang.t("The tree has the same shape, but **the two sides look for different names**: on the left the quote was read as SQL, and the search is for `\(query.searchedInstead!)`; on the right, for the text exactly as it was typed.",
-                   "A árvore tem a mesma forma, mas **os dois lados procuram nomes diferentes**: à esquerda a aspa foi lida como SQL, e a busca é por `\(query.searchedInstead!)`; à direita, pelo texto exatamente como foi digitado.")
+            lang.t("The tree has the same shape, but **the two sides look for different names**: concatenated, the quote was read as SQL, and the search is for `\(query.searchedInstead!)`; as a parameter, it is for the text exactly as it was typed.",
+                   "A árvore tem a mesma forma, mas **os dois lados procuram nomes diferentes**: concatenada, a aspa foi lida como SQL, e a busca é por `\(query.searchedInstead!)`; como parâmetro, pelo texto exatamente como foi digitado.")
         case .parsed where query.isComparison:
             lang.t("With an ordinary name, both sides do the same thing, and the defect goes unnoticed. Put a quote in the text.",
                    "Com um nome comum, os dois lados fazem a mesma coisa, e o defeito passa despercebido. Ponha uma aspa no texto.")

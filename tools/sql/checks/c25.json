@@ -28,7 +28,8 @@
    "ALTER TABLE contas ADD COLUMN n_movimentos int NOT NULL DEFAULT 0; UPDATE contas c SET n_movimentos = (SELECT count(*) FROM movimentos m WHERE m.conta_id = c.id); CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE contas c SET n_movimentos = (SELECT count(*) FROM movimentos m WHERE m.conta_id = c.id) WHERE c.id = coalesce(NEW.conta_id, OLD.conta_id); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT OR DELETE ON movimentos FOR EACH ROW EXECUTE FUNCTION tg(); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (3, 10, 'x'), (3, 20, 'x'); DELETE FROM movimentos WHERE descricao = 'tarifa';"
   ],
   "accepts": [
-   "ALTER TABLE contas ADD COLUMN n_movimentos int NOT NULL DEFAULT 0; UPDATE contas c SET n_movimentos = (SELECT count(*) FROM movimentos m WHERE m.conta_id = c.id); CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE contas SET n_movimentos = n_movimentos + CASE TG_OP WHEN 'INSERT' THEN 1 ELSE -1 END WHERE id = coalesce(NEW.conta_id, OLD.conta_id); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT OR DELETE ON movimentos FOR EACH ROW EXECUTE FUNCTION tg(); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (3, 10, 'x'), (3, 20, 'x'); DELETE FROM movimentos WHERE descricao = 'tarifa';"
+   "ALTER TABLE contas ADD COLUMN n_movimentos int NOT NULL DEFAULT 0; UPDATE contas c SET n_movimentos = (SELECT count(*) FROM movimentos m WHERE m.conta_id = c.id); CREATE FUNCTION tg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE contas SET n_movimentos = n_movimentos + CASE TG_OP WHEN 'INSERT' THEN 1 ELSE -1 END WHERE id = coalesce(NEW.conta_id, OLD.conta_id); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT OR DELETE ON movimentos FOR EACH ROW EXECUTE FUNCTION tg(); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (3, 10, 'x'), (3, 20, 'x'); DELETE FROM movimentos WHERE descricao = 'tarifa';",
+   "ALTER TABLE contas ADD COLUMN n_movimentos int NOT NULL DEFAULT 0; UPDATE contas SET n_movimentos = n FROM (SELECT conta_id, count(*) AS n FROM movimentos GROUP BY 1) m WHERE conta_id = id; CREATE FUNCTION mais() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE contas c SET n_movimentos = n_movimentos + x.n FROM (SELECT conta_id, count(*) AS n FROM novos GROUP BY 1) x WHERE x.conta_id = c.id; RETURN NULL; END $$; CREATE FUNCTION menos() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE contas c SET n_movimentos = n_movimentos - x.n FROM (SELECT conta_id, count(*) AS n FROM velhos GROUP BY 1) x WHERE x.conta_id = c.id; RETURN NULL; END $$; CREATE TRIGGER a AFTER INSERT ON movimentos REFERENCING NEW TABLE AS novos FOR EACH STATEMENT EXECUTE FUNCTION mais(); CREATE TRIGGER b AFTER DELETE ON movimentos REFERENCING OLD TABLE AS velhos FOR EACH STATEMENT EXECUTE FUNCTION menos(); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (3, 10, 'x'), (3, 20, 'x'); DELETE FROM movimentos WHERE descricao = 'tarifa';"
   ]
  },
  "c25-e5": {
@@ -131,7 +132,8 @@
    "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN WITH a AS (DELETE FROM movimentos WHERE conta_id = p_conta RETURNING *) INSERT INTO movimentos_arquivo SELECT * FROM a; SELECT count(*) INTO movidos FROM movimentos_arquivo; END $$;"
   ],
   "accepts": [
-   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN WITH saiu AS (DELETE FROM movimentos m WHERE m.conta_id = p_conta RETURNING m.id, m.conta_id, m.valor, m.descricao), entrou AS (INSERT INTO movimentos_arquivo (id, conta_id, valor, descricao) SELECT * FROM saiu RETURNING 1) SELECT count(*) INTO movidos FROM entrou; END $$;"
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos); CREATE PROCEDURE arquivar_movimentos(p_conta int, INOUT movidos int DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN WITH saiu AS (DELETE FROM movimentos m WHERE m.conta_id = p_conta RETURNING m.id, m.conta_id, m.valor, m.descricao), entrou AS (INSERT INTO movimentos_arquivo (id, conta_id, valor, descricao) SELECT * FROM saiu RETURNING 1) SELECT count(*) INTO movidos FROM entrou; END $$;",
+   "CREATE TABLE movimentos_arquivo (LIKE movimentos INCLUDING DEFAULTS); CREATE OR REPLACE PROCEDURE arquivar_movimentos(IN p_conta integer, INOUT movidos integer DEFAULT 0) LANGUAGE plpgsql AS $$ BEGIN WITH a AS (DELETE FROM movimentos WHERE conta_id = p_conta RETURNING *), b AS (INSERT INTO movimentos_arquivo TABLE a RETURNING *) SELECT count(*) FROM b INTO movidos; END $$;"
   ]
  },
  "c25-e17": {
@@ -162,6 +164,22 @@
   ],
   "rejects": [
    "CREATE INDEX ON eventos ((criado_em::date));"
+  ],
+  "accepts": [
+   "CREATE INDEX ON c25.eventos ((date_trunc('day', criado_em)), id);",
+   "CREATE INDEX x ON eventos USING btree (date_trunc('day'::text, criado_em) DESC);"
+  ]
+ },
+ "c25-e3": {
+  "accepts": [
+   "ALTER FUNCTION conta_padrao() IMMUTABLE;",
+   "ALTER FUNCTION conta_padrao STABLE PARALLEL SAFE;"
+  ]
+ },
+ "c25-e4": {
+  "accepts": [
+   "CREATE FUNCTION ultimos_eventos(c int) RETURNS SETOF eventos LANGUAGE sql STABLE BEGIN ATOMIC SELECT * FROM eventos WHERE conta = c; END;",
+   "CREATE FUNCTION ultimos_eventos(c int) RETURNS SETOF eventos STABLE LANGUAGE sql AS 'SELECT * FROM eventos WHERE conta = $1';"
   ]
  },
  "c25-e7": {
@@ -172,6 +190,10 @@
   ],
   "rejects": [
    "DO $$ BEGIN RAISE no_data_found; END $$;"
+  ],
+  "accepts": [
+   "DO $$ DECLARE e text; BEGIN SELECT c.email INTO STRICT e FROM public.clientes c WHERE c.id = 0; RAISE NOTICE '%', e; END $$;",
+   "DO $$ DECLARE r clientes; BEGIN SELECT * FROM clientes INTO STRICT r WHERE id = 0; END $$;"
   ]
  },
  "c25-e9": {
@@ -184,7 +206,26 @@
    "DO $$ BEGIN RAISE check_violation; END $$;"
   ],
   "accepts": [
-   "DO $$ BEGIN\n  RAISE EXCEPTION 'estoque não pode ficar negativo' USING ERRCODE = 'check_violation';\nEND $$;"
+   "DO $$ BEGIN\n  RAISE EXCEPTION 'estoque não pode ficar negativo' USING ERRCODE = 'check_violation';\nEND $$;",
+   "DO $$ BEGIN RAISE EXCEPTION USING ERRCODE = 'check_violation', MESSAGE = 'estoque não pode ficar negativo'; END $$;"
+  ]
+ },
+ "c25-e13": {
+  "set": {
+   "verify": "SELECT id, regexp_replace(titular, '\\s+', ' ', 'g') AS titular FROM contas WHERE id IN (2, 20) ORDER BY id;"
+  },
+  "accepts": [
+   "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.titular = initcap(trim(both ' ' from NEW.titular)); RETURN NEW; END $$; CREATE TRIGGER t BEFORE INSERT OR UPDATE OF titular ON contas FOR EACH ROW EXECUTE FUNCTION f(); INSERT INTO contas (id, titular) VALUES (20, ' maria da silva '); UPDATE contas SET titular = 'BRUNO LIMA ' WHERE id = 2;",
+   "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN SELECT initcap(btrim(NEW.titular)) INTO NEW.titular; RETURN NEW; END $$; CREATE TRIGGER t BEFORE INSERT OR UPDATE ON contas FOR EACH ROW EXECUTE FUNCTION f(); INSERT INTO contas (titular, id) VALUES ('  maria   da silva ', 20); UPDATE contas SET titular = 'BRUNO LIMA ' WHERE id = 2;"
+  ],
+  "rejects": [
+   "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.titular = initcap(NEW.titular); RETURN NEW; END $$; CREATE TRIGGER t BEFORE INSERT OR UPDATE ON contas FOR EACH ROW EXECUTE FUNCTION f(); INSERT INTO contas (id, titular) VALUES (20, ' maria da silva '); UPDATE contas SET titular = 'BRUNO LIMA ' WHERE id = 2;"
+  ]
+ },
+ "c25-e14": {
+  "accepts": [
+   "CREATE TABLE cargas (tabela name, linhas int, total numeric(12,2)); CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ DECLARE n int; t numeric; BEGIN SELECT count(*), sum(valor) INTO n, t FROM novas; INSERT INTO cargas VALUES (TG_RELNAME, n, t); RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT ON movimentos REFERENCING NEW TABLE AS novas EXECUTE FUNCTION f(); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (1, 10, 'x'), (1, 20, 'x'), (1, 30, 'x'); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 5, 'x');",
+   "CREATE TABLE cargas (tabela text, linhas bigint, total numeric); CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO cargas (total, linhas, tabela) SELECT sum(n.valor), count(*), TG_TABLE_NAME FROM n; RETURN NEW; END $$; CREATE TRIGGER t AFTER INSERT ON movimentos REFERENCING NEW TABLE n FOR EACH STATEMENT EXECUTE FUNCTION f(); INSERT INTO movimentos (conta_id, valor, descricao) SELECT 1, v, 'x' FROM unnest(ARRAY[10, 20, 30]) v; INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 5, 'x');"
   ]
  },
  "c25-e16": {
@@ -194,6 +235,10 @@
   ],
   "rejects": [
    "DO $$ BEGIN RAISE EXCEPTION 'pix demais' USING ERRCODE = 'LJ003'; END $$;"
+  ],
+  "accepts": [
+   "CREATE FUNCTION regra() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF (SELECT count(*) FROM movimentos WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) > 3 THEN RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003'; END IF; RETURN NULL; END $$; CREATE TRIGGER t AFTER INSERT ON movimentos FOR EACH ROW EXECUTE FUNCTION regra(); INSERT INTO movimentos (conta_id, valor, descricao) SELECT 2, v, 'pix' FROM generate_series(1, 4) v;",
+   "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ DECLARE n int; BEGIN SELECT count(*) INTO n FROM movimentos m WHERE m.conta_id = NEW.conta_id AND m.descricao = NEW.descricao; IF n + 1 > 3 THEN RAISE SQLSTATE 'LJ003' USING MESSAGE = 'x'; END IF; RETURN NEW; END $$; CREATE TRIGGER t BEFORE INSERT ON movimentos FOR EACH ROW EXECUTE FUNCTION f(); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 1, 'pix'); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 2, 'pix'); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 3, 'pix'); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 4, 'pix');"
   ]
  },
  "c25-e18": {
@@ -205,7 +250,11 @@
    "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM 1 FROM contas WHERE id = NEW.conta_id FOR UPDATE;\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\n"
   ],
   "accepts": [
-   "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM id FROM c25.contas c WHERE c.id = NEW.conta_id FOR NO KEY UPDATE;\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');"
-  ]
+   "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM id FROM c25.contas c WHERE c.id = NEW.conta_id FOR NO KEY UPDATE;\n  IF (SELECT count(*) FROM movimentos\n      WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN\n    RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003';\n  END IF;\n  RETURN NEW;\nEND $$;\nCREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_limite_descricao();\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');",
+   "CREATE FUNCTION tg_limite_descricao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE contas SET id = id WHERE id = NEW.conta_id; IF (SELECT count(*) FROM movimentos WHERE conta_id = NEW.conta_id AND descricao = NEW.descricao) >= 3 THEN RAISE EXCEPTION 'limite' USING ERRCODE = 'LJ003'; END IF; RETURN NEW; END $$; CREATE TRIGGER limite_descricao BEFORE INSERT ON movimentos FOR EACH ROW EXECUTE FUNCTION tg_limite_descricao(); INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 10, 'pix');"
+  ],
+  "set": {
+   "verify": "SELECT c.id, c.xmin::text = pg_current_xact_id()::xid::text OR c.xmax::text = pg_current_xact_id()::xid::text AND h.t_infomask & 80 = 64 AS linha_travada,\n       (SELECT regexp_instr(lower(prosrc), 'for\\s+(no\\s+key\\s+)?update|update\\s+(c25\\.)?contas') < regexp_instr(lower(prosrc), 'from\\s+(c25\\.)?movimentos')\n        FROM pg_proc WHERE oid = 'tg_limite_descricao'::regproc) AS trava_antes_de_contar,\n       (SELECT count(*) FROM movimentos WHERE conta_id = 2 AND descricao = 'pix' AND valor = 10) AS inseridos\nFROM contas c, heap_page_items(get_raw_page('contas', 0)) h\nWHERE c.id = 2 AND h.t_ctid = c.ctid AND h.lp = (c.ctid::text::point)[1];"
+  }
  }
 }

@@ -101,42 +101,30 @@ public enum SQLText {
 
     /// Quantas unidades UTF-16 do começo de `raw` foram cortadas por `stripEdges`.
     private static func leadingSkip(_ raw: String) -> Int {
-        var t = raw
-        var skipped = 0
-        while true {
-            let before = t
-            let trimmed = t.drop { $0.isWhitespace }
-            skipped += t.utf16.count - String(trimmed).utf16.count
-            t = String(trimmed)
-            if t.hasPrefix("--") {
-                let line = t.firstIndex(of: "\n").map { t.index(after: $0) } ?? t.endIndex
-                skipped += t[..<line].utf16.count
-                t = String(t[line...])
-            } else if t.hasPrefix("/*") {
-                let close = t.range(of: "*/")?.upperBound ?? t.endIndex
-                skipped += t[..<close].utf16.count
-                t = String(t[close...])
-            }
-            if t == before { break }
-        }
-        return skipped
+        raw.unicodeScalars.prefix(leadingTrivia(Array(raw.unicodeScalars))).reduce(0) { $0 + UTF16.width($1) }
     }
 
-    /// Tira espaços e comentários das pontas.
-    public static func stripEdges(_ s: String) -> String {
-        var t = Substring(s)
-        while true {
-            let before = t
-            t = t.drop { $0.isWhitespace }
-            if t.hasPrefix("--") {
-                if let k = t.firstIndex(of: "\n") { t = t[t.index(after: k)...] } else { t = "" }
-            } else if t.hasPrefix("/*") {
-                if let r = t.range(of: "*/") { t = t[r.upperBound...] } else { t = "" }
-            }
-            if t == before { break }
+    /// Quantos caracteres de espaço e comentário vêm antes do comando.
+    private static func leadingTrivia(_ s: [Unicode.Scalar]) -> Int {
+        var i = 0
+        while i < s.count {
+            let next = i + 1 < s.count ? s[i + 1] : nil
+            if s[i].properties.isWhitespace { i += 1 }
+            else if s[i] == "-", next == "-" { while i < s.count, s[i] != "\n" { i += 1 } }
+            else if s[i] == "/", next == "*" { i = SQLWords.endOfComment(s, from: i) }
+            else { break }
         }
-        while let last = t.last, last.isWhitespace { t = t.dropLast() }
-        return String(t)
+        return i
+    }
+
+    /// Tira espaços e comentários do começo, e espaços do fim.
+    public static func stripEdges(_ s: String) -> String {
+        let scalars = Array(s.unicodeScalars)
+        var kept = scalars[leadingTrivia(scalars)...]
+        while let last = kept.last, last.properties.isWhitespace { kept.removeLast() }
+        var out = String.UnicodeScalarView()
+        out.append(contentsOf: kept)
+        return String(out)
     }
 
     /// As primeiras palavras do comando, em maiúsculas ("SELECT", "CREATE INDEX").
@@ -167,11 +155,9 @@ public enum SQLText {
         return sqlVerbs.contains(word.lowercased())
     }
 
-    private static let txStart = try! NSRegularExpression(pattern: #"^(BEGIN|START\s+TRANSACTION)\b"#, options: .caseInsensitive)
-    private static let txEnd = try! NSRegularExpression(pattern: #"^(COMMIT|END|ABORT|ROLLBACK(?!\s+TO\b)|PREPARE\s+TRANSACTION|COMMIT\s+PREPARED|ROLLBACK\s+PREPARED)\b"#, options: .caseInsensitive)
     private static let noTx: [NSRegularExpression] = [
         #"^VACUUM\b"#, #"^CREATE\s+(UNIQUE\s+)?INDEX\s+CONCURRENTLY\b"#, #"^DROP\s+INDEX\s+CONCURRENTLY\b"#,
-        #"^REINDEX\b[\s\S]*\bCONCURRENTLY\b"#, #"^(CREATE|DROP)\s+DATABASE\b"#, #"^ALTER\s+SYSTEM\b"#, #"^CALL\b"#,
+        #"^REINDEX\b[\s\S]*\bCONCURRENTLY\b"#, #"^(CREATE|DROP)\s+DATABASE\b"#, #"^ALTER\s+SYSTEM\b"#, #"^CALL\b"#, #"^(COMMIT|ROLLBACK)\s+PREPARED\b"#,
         #"^DO\b[\s\S]*\b(COMMIT|ROLLBACK)(\s+AND\s+(NO\s+)?CHAIN)?\s*;"#,
     ].map { try! NSRegularExpression(pattern: $0, options: .caseInsensitive) }
     private static let queryish = try! NSRegularExpression(pattern: #"^(WITH|SELECT|VALUES|TABLE|\()"#, options: .caseInsensitive)
@@ -184,13 +170,20 @@ public enum SQLText {
         return re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
     }
 
-    private static let txUndo = try! NSRegularExpression(pattern: #"^(ABORT|ROLLBACK(?!\s+(TO|PREPARED)\b))\b"#, options: .caseInsensitive)
+    /// Abre ou fecha uma transação inteira. Os savepoints e o SET TRANSACTION, que agem dentro dela, não contam.
+    public static func isTxControl(_ text: String) -> Bool {
+        switch TransactionCommand(text) {
+        case .begin, .commit, .rollback, .prepare, .finishPrepared: true
+        case .savepoint, .release, .rollbackTo, .setTransaction, nil: false
+        }
+    }
 
-    public static func isTxControl(_ text: String) -> Bool { matches(txStart, text) || matches(txEnd, text) }
-    static func opensTx(_ text: String) -> Bool { matches(txStart, text) }
     /// Um ROLLBACK da transação inteira; o `ROLLBACK TO` de um savepoint não conta.
-    static func undoesTx(_ text: String) -> Bool { matches(txUndo, text) }
-    public static func needsNoTx(_ text: String) -> Bool { noTx.contains { matches($0, text) } }
+    static func undoesTx(_ text: String) -> Bool {
+        if case .rollback = TransactionCommand(text) { true } else { false }
+    }
+
+    public static func needsNoTx(_ text: String) -> Bool { let plain = withoutComments(text); return noTx.contains { matches($0, plain) } }
     public static func isQueryish(_ text: String) -> Bool { matches(queryish, text) }
     public static func isExplainable(_ text: String) -> Bool { matches(explainable, text) }
 
@@ -204,6 +197,11 @@ public enum SQLText {
     /// O script controla a própria transação, ou tem um comando que não roda dentro de uma.
     public static func runsAsWritten(_ statements: [Statement]) -> Bool {
         statements.contains { isTxControl($0.text) || needsNoTx($0.text) }
+    }
+
+    /// Um comentário no meio (`CREATE INDEX /* já */ CONCURRENTLY`) não esconde o comando.
+    private static func withoutComments(_ text: String) -> String {
+        text.contains("--") || text.contains("/*") ? code(text) : text
     }
 
     /// Tira comentários, para os testes de padrão (forbid, armadilhas).

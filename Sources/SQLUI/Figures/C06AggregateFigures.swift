@@ -249,13 +249,25 @@ private struct PercentileFigure: View {
                     .accessibilityValue(p(sketch))
             }
             chart(sketch)
-            HStack(alignment: .top, spacing: 10) {
-                ScoreTile(money(sketch.continuous), "percentile_cont", tint: RowInk.work)
-                ScoreTile(money(Double(sketch.discrete)), "percentile_disc", tint: RowInk.kept)
-                ScoreTile(money(PercentileSketch.mean), lang.t("mean (avg)", "média (avg)"), tint: RowInk.key)
+            // Com letra grande as três não cabem lado a lado, e o nome da função quebrava na última letra.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 10) { percentiles(sketch); mean }
+                VStack(spacing: 10) {
+                    HStack(alignment: .top, spacing: 10) { percentiles(sketch) }
+                    mean
+                }
             }
             FigureNote(note(sketch), reserving: (0...20).map { note(PercentileSketch(hundredths: $0 * 5)) }, lines: .center).frame(maxWidth: 560)
         }
+    }
+
+    @ViewBuilder private func percentiles(_ sketch: PercentileSketch) -> some View {
+        ScoreTile(money(sketch.continuous), "percentile_cont", tint: RowInk.work)
+        ScoreTile(money(Double(sketch.discrete)), "percentile_disc", tint: RowInk.kept)
+    }
+
+    private var mean: some View {
+        ScoreTile(money(PercentileSketch.mean), lang.t("mean (avg)", "média (avg)"), tint: RowInk.key)
     }
 
     private func p(_ sketch: PercentileSketch) -> String { lang.decimal(Double(sketch.hundredths) / 100, digits: 2) }
@@ -277,7 +289,9 @@ private struct PercentileFigure: View {
                     Text(money(value))
                         .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, weight: chosen ? .bold : .regular).monospacedDigit())
                         .foregroundStyle(chosen ? RowInk.kept : Theme.secondary)
-                        .fixedSize()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(width: step - 3)
                         .position(x: x(Double(i)), y: height + foot / 2)
                 }
                 // A linha que liga o topo dos dois vizinhos é onde o `cont` anda.

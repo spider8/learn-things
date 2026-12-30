@@ -1,4 +1,22 @@
 {
+ "c22-e2": {
+  "accepts": [
+   "DELETE FROM ff80; VACUUM FULL ff80;",
+   "TRUNCATE TABLE ONLY c22.ff80 RESTART IDENTITY CASCADE;"
+  ]
+ },
+ "c22-e7": {
+  "accepts": [
+   "CREATE TABLE compacta AS SELECT h, f, d, b, g, a, c, e FROM ruim WHERE b = 1;",
+   "CREATE TABLE compacta (h timestamptz NOT NULL, b bigint PRIMARY KEY, d bigint, f bigint, g smallint, e boolean, c boolean, a boolean); INSERT INTO compacta (a, b, c, d, e, f, g, h) SELECT a, b, c, d, e, f, g, h FROM ruim LIMIT 1;"
+  ]
+ },
+ "c22-e8": {
+  "accepts": [
+   "ALTER TABLE c22.contas SET (fillfactor = 70); SELECT reloptions FROM pg_class WHERE oid = 'contas'::regclass;",
+   "ALTER TABLE contas SET (fillfactor = '70'); VACUUM FULL contas;"
+  ]
+ },
  "c22-e10": {
   "cases": [
    {
@@ -14,6 +32,12 @@
   ],
   "accepts": [
    "SELECT d.id, octet_length(d.corpo) AS bytes FROM docs d WHERE NOT pg_column_toast_chunk_id(d.corpo) IS NULL ORDER BY d.id DESC;"
+  ]
+ },
+ "c22-e12": {
+  "accepts": [
+   "ALTER TABLE c22.docs ALTER COLUMN corpo SET STORAGE EXTERNAL, ALTER COLUMN titulo SET STORAGE MAIN; VACUUM FULL docs;",
+   "ALTER TABLE docs ALTER titulo SET STORAGE main; ALTER TABLE docs ALTER corpo SET STORAGE external;"
   ]
  },
  "c22-e18": {

@@ -32,8 +32,8 @@ struct RowPlacementFigure: View {
     }
 
     private var notes: [String] {
-        let start = lang.t("The same five rows. On the left, both indexes hold an **address**. On the right, the table lives inside the primary key, and the e-mail index holds the **key**.",
-                           "As mesmas cinco linhas. À esquerda, os dois índices guardam um **endereço**. À direita, a tabela mora dentro da chave primária, e o índice de e-mail guarda a **chave**.")
+        let start = lang.t("The same five rows. In PostgreSQL, both indexes hold an **address**. In InnoDB, the table lives inside the primary key, and the e-mail index holds the **key**.",
+                           "As mesmas cinco linhas. No PostgreSQL, os dois índices guardam um **endereço**. No InnoDB, a tabela mora dentro da chave primária, e o índice de e-mail guarda a **chave**.")
         switch task {
         case .key: return [start,
             lang.t("Both go down the primary key. InnoDB is done: the row is in the leaf.", "Os dois descem a chave primária. O InnoDB já acabou: a linha está na folha."),

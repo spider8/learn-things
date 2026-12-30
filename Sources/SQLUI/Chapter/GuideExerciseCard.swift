@@ -94,23 +94,49 @@ struct GuideExerciseCard: View {
         last.marks = []
     }
 
+    /// Com letra grande e o selo, o que sobrava para o título apertava o número e quebrava o selo no meio da
+    /// palavra: aí o título desce para a linha dele.
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                number
+                title.frame(idealWidth: 140 * scale, maxWidth: .infinity, alignment: .leading)
+                marks
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    number
+                    Spacer(minLength: 8)
+                    marks
+                }
+                .padding(.top, 10)
+                title
+            }
+        }
+    }
+
+    private var number: some View {
+        LabelText(exercise.num, color: Catalog.color(ofPart: chapter.part)).fixedSize()
+    }
+
+    private var title: some View {
+        HighlightedText(exercise.title)
+            .font(Theme.cardTitle(scale))
+            .foregroundStyle(Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 10)
+    }
+
+    private var marks: some View {
         let lang = app.language
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
-            LabelText(exercise.num, color: Catalog.color(ofPart: chapter.part))
-            HighlightedText(exercise.title)
-                .font(Theme.cardTitle(scale))
-                .foregroundStyle(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 10)
-            Spacer(minLength: 8)
             if progress.solved {
-                Pill(text: lang.t("solved", "resolvido"), color: Theme.pass, symbol: "checkmark")
+                Pill(text: lang.t("solved", "resolvido"), color: Theme.pass, symbol: "checkmark").fixedSize()
             } else if progress.sawSolution {
-                Pill(text: lang.t("solution viewed", "solução vista"), color: Theme.secondary, symbol: "eye")
+                Pill(text: lang.t("solution viewed", "solução vista"), color: Theme.secondary, symbol: "eye").fixedSize()
             }
             if exercise.check == .none {
-                Pill(text: lang.t("no auto-grading", "sem correção automática"), color: Theme.secondary)
+                Pill(text: lang.t("no auto-grading", "sem correção automática"), color: Theme.secondary).fixedSize()
             }
             LevelDots(level: exercise.level, color: Catalog.color(ofPart: chapter.part))
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 3 }
@@ -284,7 +310,9 @@ struct GuideExerciseCard: View {
                     run.inCopy = inCopy
                     return run
                 }
-                show(inCopy ? try await app.db.grade(ticket, script) : try await app.db.run(ticket, script), source: source)
+                var run = inCopy ? try await app.db.grade(ticket, script) : try await app.db.run(ticket, script)
+                if !run.unmetModes.isEmpty { run = try await app.db.runAsWritten(ticket, source, searchPath: path) }
+                show(run, source: source)
             } catch {
                 fail(error)
             }
@@ -400,7 +428,7 @@ struct GuideExerciseOutcome<Hints: View>: View {
             if failure == nil, let output {
                 // Só a correção sabe se o erro é o pedido: o mesmo código pode vir de outro comando.
                 RunOutputView(run: output, expectError: exercise.check == .error && verdict?.ok == true ? exercise.expectError : nil,
-                              tail: verdict?.tail, inCase: verdict?.inCase == true, inExercise: true,
+                              tail: verdict?.tail, inCase: verdict?.inCase == true, caseChangesRows: verdict?.caseChangesRows == true, inExercise: true,
                               errorShown: verdict?.ok == false)
             }
         }

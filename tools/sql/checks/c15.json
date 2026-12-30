@@ -1,4 +1,10 @@
 {
+ "c15-e9": {
+  "accepts": [
+   "CREATE STATISTICS c15.st_cid_uf (mcv, dependencies) ON uf, cidade FROM c15.clientes_g; ANALYZE;",
+   "CREATE STATISTICS IF NOT EXISTS st_cid_uf (dependencies, mcv) ON cidade, uf FROM clientes_g; ANALYZE clientes_g (cidade, uf);"
+  ]
+ },
  "c15-e10": {
   "cases": [
    {
@@ -93,7 +99,8 @@
    "SET enable_hashjoin=off; SET enable_mergejoin=off; SET enable_seqscan=off; CREATE INDEX ON pedidos_g (cliente_id, valor);"
   ],
   "accepts": [
-   "SET enable_seqscan = off; CREATE INDEX ON pedidos_g (valor);"
+   "SET enable_seqscan = off; CREATE INDEX ON pedidos_g (valor);",
+   "CREATE INDEX ON pedidos_g USING hash (valor);"
   ]
  },
  "c15-e11": {
@@ -107,6 +114,18 @@
   "rejects": [
    "SELECT 500 AS estimado, 50 AS real;",
    "SELECT 500 AS estimado, count(*) AS real FROM (SELECT DISTINCT cidade, uf FROM clientes_g) t;"
+  ]
+ },
+ "c15-e12": {
+  "accepts": [
+   "ALTER TABLE pedidos_g ALTER cliente_id SET STATISTICS 500; ANALYZE pedidos_g (cliente_id);",
+   "ALTER TABLE ONLY pedidos_g ALTER COLUMN cliente_id SET STATISTICS 500; VACUUM ANALYZE pedidos_g;"
+  ]
+ },
+ "c15-e16": {
+  "accepts": [
+   "SET LOCAL work_mem = '1GB';",
+   "SELECT set_config('work_mem', '100MB', false);"
   ]
  },
  "c15-e17": {
@@ -160,7 +179,8 @@
    "SET work_mem = '64kB'; SET enable_hashjoin = off;"
   ],
   "accepts": [
-   "SET enable_hashjoin = off; SET enable_nestloop = off;"
+   "SET enable_hashjoin = off; SET enable_nestloop = off;",
+   "SET enable_hashjoin TO false;"
   ]
  }
 }

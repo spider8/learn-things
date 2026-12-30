@@ -611,8 +611,8 @@
   "en": "A compact index"
  },
  "c23-4/21:task": {
-  "src": "debbc1c48a7c",
-  "en": "<p>The <code>nums</code> table never changes. Create an index named <code>nums_k8_compacto</code> on <code>k8</code> that takes as few pages as possible.</p>"
+  "src": "e75c467c3b41",
+  "en": "<p>The <code>nums</code> table never changes. Create a B-tree index named <code>nums_k8_compacto</code> on <code>k8</code> that takes as few pages as possible.</p>"
  },
  "c23-4/21:hints/0": {
   "src": "b52bbd0be235",
