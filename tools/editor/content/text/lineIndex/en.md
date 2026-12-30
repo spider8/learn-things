@@ -4,7 +4,7 @@ role: lines over any buffer
 
 A gap buffer and a piece table keep the text as one sequence, but the editor thinks in lines: the cursor is a line and a column, and `j` goes to the next line. Counting newlines from the top at every key would make the cursor slower the further down the file it is. The **line index** keeps the start of every line in a sorted array, `starts`, and fixes it at each edit.
 
-For `'um\ndois\n\ntres'`, `starts` is `[0, 3, 8, 9]`: line 0 starts at 0, and each newline starts a line right after it. Write `count`, `start(row)` and `rowOf(offset)`, which gives the line a position falls in. `rowOf` must be a **binary search**: the array is sorted, and one test counts how many times it reads the array over a hundred thousand lines.
+For `'um\ndois\n\ntres'` (one, two, an empty line, three), `starts` is `[0, 3, 8, 9]`: line 0 starts at 0, and each newline starts a line right after it. Write `count`, `start(row)` and `rowOf(offset)`, which gives the line a position falls in. `rowOf` must be a **binary search**: the array is sorted, and one test counts how many times it reads the array over a hundred thousand lines.
 
 Then the edits. An `insert` at `at` shifts the start of every line after the line of `at` by the inserted length, and each newline in the inserted text adds a start. A `delete` from `from` to `to` removes the lines whose start falls inside the deleted range, because they lost the newline before them, and shifts the starts after it back.
 

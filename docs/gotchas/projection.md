@@ -161,3 +161,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Uma rota de teste não pode seguir em linha reta.** Com os trechos alinhados, pular o primeiro dá o mesmo ponto.
 - **Olhando a prumo, o horizonte não tem ângulo.** O `atan2` de dois erros de arredondamento dá qualquer valor: a reta saía a
   45° com "horizonte reto" escrito embaixo. O desenho e o rótulo chamam a mesma `horizonSlope`, que ali devolve zero.
+- **"Não altera o que recebe" também precisa conferir a resposta.** O código inicial não altera nada e passava no teste
+  sem escrever uma linha. O teste pede primeiro o valor certo e depois as listas; o `CheckpointTests` não aceita mais nenhum
+  teste que o código inicial passe.
+- **Guarde a primeira resposta e chame de novo.** Quem devolve sempre a mesma lista, reescrita, acerta cada chamada sozinha
+  e estraga a anterior. Só se vê com as duas na mão.

@@ -308,6 +308,42 @@ test('Uma página lê os bytes que recebe', (t, P) => {
   t.expect('getU16(data, 12), o ponteiro novo', () => getU16(data, 12), PAGE_SIZE - one.length - two.length - three.length);
 });
 
+test('O tamanho da célula está nela, e o começo da área, no cabeçalho', (t, P) => {
+  // O SQLite deixa um vão onde uma linha saiu. Aqui, 20 bytes entre as duas células, e 30 abaixo delas.
+  const data = new Uint8Array(PAGE_SIZE);
+  const one = rowCell(P, 1, 3);
+  const two = rowCell(P, 2, 4);
+  const three = rowCell(P, 3, 5);
+  const low = PAGE_SIZE - one.length - 20 - two.length;
+  data[0] = 13;
+  putU16(data, 3, 2);
+  putU16(data, 5, low - 30);
+  putU16(data, 8, PAGE_SIZE - one.length);
+  putU16(data, 10, low);
+  data.set(one, PAGE_SIZE - one.length);
+  data.set(two, low);
+  let page!: Page;
+  t.do('page = new Page(2, data), com dois vãos entre as células', () => { page = new P.Page(2, data); }, () => areas(2, data));
+  t.expect('cell(1)', () => hex(page.cell(1)), hex(two));
+  t.expect('freeSpace()', () => page.freeSpace(), low - 30 - 8 - 4);
+  t.do('insertCell(2, rowid 3)', () => { page.insertCell(2, three); }, () => areas(2, data));
+  t.expect('getU16(data, 12): a célula nova acaba onde a área começava', () => getU16(data, 12), low - 30 - three.length);
+});
+
+test('Dois objetos Page sobre os mesmos bytes dizem o mesmo', (t, P) => {
+  const { page, data, snap } = open(t, P, 2, 13);
+  let other!: Page;
+  t.do('other = new Page(2, data)', () => { other = new P.Page(2, data); }, snap);
+  t.expect('other.cellCount', () => other.cellCount, 0);
+  t.do('page.insertCell(0, rowid 1)', () => { page.insertCell(0, rowCell(P, 1, 3)); }, snap);
+  t.expect('other.cellCount', () => other.cellCount, 1);
+  t.expect('other.freeSpace()', () => other.freeSpace(), page.freeSpace());
+  t.do('other.init(5)', () => other.init(5), snap);
+  t.expect('page.kind', () => page.kind, 5);
+  t.expect('page.cellCount', () => page.cellCount, 0);
+  t.expect('page.headerSize', () => page.headerSize, 12);
+});
+
 test('Muitas inserções e remoções deixam a página inteira', (t, P) => {
   let seed = 7;
   const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;

@@ -13,6 +13,7 @@ test("A background fills the border box", (t, P) => {
   t.expect("paint: '<div style=\"background-color: #fc0\">x</div>'", () => paintedIn(P, '<div style="background-color: #fc0">x</div>'), ['rect 8,8 784×18 rgb(255, 204, 0)', 'text "x" 8,22 16px Times rgb(0, 0, 0)']);
   t.expect("paint: '<div style=\"background-color: #008000; padding: 10px; width: 100px\">x</div>'", () => paintedIn(P, '<div style="background-color: #008000; padding: 10px; width: 100px">x</div>'), ['rect 8,8 120×38 rgb(0, 128, 0)', 'text "x" 18,32 16px Times rgb(0, 0, 0)']);
   t.expect("paint: '<p style=\"background-color: pink\">x'", () => paintedIn(P, '<p style="background-color: pink">x'), ['rect 8,16 784×18 rgb(255, 192, 203)', 'text "x" 8,30 16px Times rgb(0, 0, 0)']);
+  t.expect("paint: '<html style=\"background-color: #eee\"><p>x'", () => paintedIn(P, '<html style="background-color: #eee"><p>x'), ['rect 0,0 800×50 rgb(238, 238, 238)', 'text "x" 8,30 16px Times rgb(0, 0, 0)']);
 });
 
 test("Transparent paints nothing", (t, P) => {

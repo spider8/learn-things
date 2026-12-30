@@ -37,7 +37,7 @@ The counts of `2d3w` multiply because each one counts something. `3w` is three w
 The pieces of this part split one command into steps, and the editor runs them in order:
 
 ```figure command-pipeline
-A command going through the pieces, with what each one hands to the next. Positions are line:column.
+A command going through the pieces, with what each one hands to the next. Positions are line:column, and the lines `um dois tres`, `mais uma` and `fim` are *one two three*, *one more* and *end*.
 ```
 
 Without an operator, a motion just moves the cursor, and the range steps are skipped. That is why the motions of part 2 already work, and why they work with `d` as soon as the pieces of this part do.

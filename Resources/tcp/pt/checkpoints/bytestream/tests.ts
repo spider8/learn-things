@@ -114,6 +114,9 @@ test('Erro', (t, P) => {
   t.do('setError()', () => s.setError());
   /* O erro é só uma marca: a fila não fecha e o que estava guardado continua lá. */
   check(t, s, { hasError: true, isClosed: false, peek: 'ab' });
+  push(t, s, 'c');
+  pop(t, s, 1);
+  check(t, s, { peek: 'bc', bytesPushed: 3, bytesPopped: 1, isFinished: false });
 });
 
 test('Muitas escritas e leituras', (t, P) => {

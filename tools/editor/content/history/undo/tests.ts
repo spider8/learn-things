@@ -25,6 +25,8 @@ test(T('A new history has nothing to undo or redo', 'Um histórico novo não tem
   t.expect(T('the two stacks after undo', 'as duas pilhas depois do undo'), () => size(h), { done: 0, undone: 0 });
   t.expect('redo()', () => h.redo(), null);
   t.expect(T('the two stacks', 'as duas pilhas'), () => size(h), { done: 0, undone: 0 });
+  h.push(one);
+  t.expect(T('undo(), after a push', 'undo(), depois de um push'), () => h.undo(), one);
 });
 
 test(T('undo gives back the last change, and redo gives it again', 'undo devolve a última mudança, e redo a devolve de novo'), (t, P) => {
@@ -69,6 +71,9 @@ test(T('A new change after an undo cannot be redone past', 'Uma mudança nova de
   t.expect('redo()', () => h.redo(), null);
   t.expect(T('the two stacks', 'as duas pilhas'), () => size(h), { done: 2, undone: 0 });
   t.expect('undo()', () => h.undo(), three);
+  h.undo();
+  h.push(edit('um dois', 'um dois'));
+  t.expect(T('redo(), after pushing a change that left the text as it was', 'redo(), depois do push de uma mudança que deixou o texto igual'), () => h.redo(), null);
 });
 
 test(T('A long history keeps every change', 'Um histórico longo guarda todas as mudanças'), (t, P) => {

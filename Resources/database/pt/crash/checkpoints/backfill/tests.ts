@@ -60,6 +60,15 @@ test('As páginas vão na ordem das páginas, e o arquivo cresce uma por vez', (
   t.expect('byte das páginas 1 a 4', () => fills(disk), [1, 20, 30, 40]);
 });
 
+test('A ordem das páginas é a dos números: 2, depois 9, depois 10', (t, P) => {
+  const disk = diskOf(12);
+  const wal = new Wal();
+  for (const page of [10, 2, 11, 9]) commit(wal, { [page]: page + 100 }, 12);
+  const seen = watch(disk);
+  t.do('walCheckpoint(wal, disk, 4)', () => P.walCheckpoint(wal, disk, 4));
+  t.expect('o que o disco viu', () => seen, ['w2', 'w9', 'w10', 'w11', 'sync']);
+});
+
 test('Nada novo para copiar: nenhuma gravação e nenhum sync', (t, P) => {
   const disk = diskOf(3);
   const wal = new Wal();
@@ -114,6 +123,35 @@ test('Quando tudo foi copiado e ninguém lê, o log recomeça', (t, P) => {
   t.expect('sal 1: um a mais', () => wal.salt1, (before.salt1 + 1) >>> 0);
   t.expect('sal 2: um novo, de nextSalt()', () => wal.salt2 === __salt.seed && wal.salt2 !== before.salt2, true);
   t.expect('wal.dbSize fica', () => wal.dbSize, 3);
+});
+
+test('O disco é sincronizado antes de o log recomeçar', (t, P) => {
+  const disk = diskOf(3);
+  const wal = new Wal();
+  commit(wal, { 2: 21 }, 3);
+  commit(wal, { 3: 31 }, 3);
+  const { salt1, salt2 } = wal;
+  const seen: unknown[] = [];
+  const sync = disk.sync.bind(disk);
+  disk.sync = () => {
+    seen.push([wal.frames, walFind(wal, 2, 2), walFind(wal, 3, 2), wal.salt1 === salt1 && wal.salt2 === salt2]);
+    sync();
+  };
+  t.do('walCheckpoint(wal, disk, 2)', () => P.walCheckpoint(wal, disk, 2));
+  t.expect('na hora do sync: wal.frames, os quadros das páginas 2 e 3, e se os sais são os antigos', () => seen, [[2, 1, 2, true]]);
+  t.expect('wal.frames no fim', () => wal.frames, 0);
+});
+
+test('Com todas as páginas já copiadas, o log recomeça quando o leitor sai', (t, P) => {
+  const disk = diskOf(3);
+  const wal = new Wal();
+  commit(wal, { 2: 21 }, 3);
+  wal.readers.push({ mark: 1 });
+  t.expect('walCheckpoint(wal, disk, 1), com um leitor', () => P.walCheckpoint(wal, disk, 1), 1);
+  t.expect('wal.frames: o leitor ainda usa o log', () => wal.frames, 1);
+  t.do('o leitor sai', () => { wal.readers.length = 0; });
+  t.expect('walCheckpoint(wal, disk, 1): não há mais o que copiar', () => P.walCheckpoint(wal, disk, 1), 0);
+  t.expect('wal.frames, wal.backfilled', () => [wal.frames, wal.backfilled], [0, 0]);
 });
 
 test('Um leitor impede o log de recomeçar', (t, P) => {

@@ -77,6 +77,10 @@ test('Malformed request: 400', (t, P) => {
   const s = open(t, P);
   receive(t, s, 'get /notes HTTP/1.1\r\nHost: web\r\n\r\n');
   check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
+  // Bytes left over after the request are an error of the parser too.
+  const extra = open(t, P);
+  receive(t, extra, GET + 'hi');
+  check(t, extra, { calls: [], out: BAD_REQUEST, closes: 1 });
 });
 
 test('Malformed header: 400', (t, P) => {
@@ -89,6 +93,20 @@ test('Handler breaks before writing: 500', (t, P) => {
   const s = open(t, P, () => { throw new Error('database is down'); }, 'throws an error');
   receive(t, s, GET);
   check(t, s, { calls: ['GET /notes'], out: SERVER_ERROR, closes: 1 });
+});
+
+test('Handler that starts with the body: 500', (t, P) => {
+  // The writer refuses the body before the status, and nothing went to out: there is still time for a 500.
+  const s = open(t, P, (req, w) => w.writeBody('hi'), 'writes the body first');
+  receive(t, s, GET);
+  check(t, s, { calls: ['GET /notes'], out: SERVER_ERROR, closes: 1 });
+});
+
+test('Handler that writes nothing', (t, P) => {
+  // It did not throw: there is no 500, only the close.
+  const s = open(t, P, () => {}, 'writes nothing');
+  receive(t, s, GET);
+  check(t, s, { calls: ['GET /notes'], out: '', closes: 1 });
 });
 
 test('Handler breaks after writing', (t, P) => {
@@ -134,6 +152,11 @@ test('Client closes without sending anything', (t, P) => {
   t.do('end()', () => s.conn.end());
   receive(t, s, GET);
   check(t, s, { calls: [], out: '', closes: 1 });
+  // An empty piece brings no bytes: nothing has arrived yet.
+  const empty = open(t, P);
+  t.do('receive("")', () => empty.conn.receive(''));
+  t.do('end()', () => empty.conn.end());
+  check(t, empty, { calls: [], out: '', closes: 1 });
 });
 
 test('Nothing after closing', (t, P) => {

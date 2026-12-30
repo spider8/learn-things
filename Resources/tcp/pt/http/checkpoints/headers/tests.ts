@@ -46,6 +46,8 @@ test('O campo ainda não chegou inteiro', (t, P) => {
   parse(t, h, 'Host: localhost\r', { n: 0, done: false });
   parse(t, h, 'Host: localhost\r\n', { n: 17, done: false });
   get(t, h, 'host', 'localhost');
+  // Um LF sozinho não é um CRLF: a linha continua.
+  parse(t, h, 'Accept: */*\n', { n: 0, done: false });
 });
 
 test('Espaço antes dos dois-pontos', (t, P) => {
@@ -56,6 +58,8 @@ test('Espaço antes dos dois-pontos', (t, P) => {
 test('Linha sem dois-pontos', (t, P) => {
   const h = open(t, P);
   parse(t, h, 'Host localhost\r\n\r\n', ERRO);
+  // Só o CRLF sozinho encerra a seção. Uma linha de espaços é mais uma linha sem dois-pontos.
+  parse(t, open(t, P), '  \r\n\r\n', ERRO);
 });
 
 test('Caractere inválido no nome', (t, P) => {
@@ -101,6 +105,10 @@ test('Campo repetido vira lista', (t, P) => {
   parse(t, h, 'accept: */*\r\n', { n: 13, done: false });
   get(t, h, 'Accept', 'text/html, image/png, */*');
   t.expect('entries().length', () => h.entries().length, 1);
+  // Um valor vazio ainda é um valor: '', e não um campo ausente.
+  parse(t, h, 'Content-Length:\r\n', { n: 17, done: false });
+  parse(t, h, 'Content-Length: 5\r\n', { n: 19, done: false });
+  get(t, h, 'content-length', ', 5');
 });
 
 test('Valor vazio e valor com dois-pontos', (t, P) => {

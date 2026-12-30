@@ -43,6 +43,15 @@ test('A typed character goes before the cursor', (t, P) => {
   check(t, P, ['um'], at(0, 1), '<Left>, which this course ignores', (d, c) => P.insertKey(d, c, '<Left>'), { lines: ['um'], cursor: at(0, 1) });
 });
 
+test('One character is typed, whatever it is; a named key is not', (t, P) => {
+  check(t, P, ['ab'], at(0, 1), '<', (d, c) => P.insertKey(d, c, '<'), { lines: ['a<b'], cursor: at(0, 2) });
+  check(t, P, ['ab'], at(0, 1), '>', (d, c) => P.insertKey(d, c, '>'), { lines: ['a>b'], cursor: at(0, 2) });
+  check(t, P, ['ab'], at(0, 2), '{', (d, c) => P.insertKey(d, c, '{'), { lines: ['ab{'], cursor: at(0, 3) });
+  for (const key of ['<Up>', '<End>', '<F5>', '<C-w>']) {
+    check(t, P, ['ab'], at(0, 1), `${key}, which this course ignores`, (d, c) => P.insertKey(d, c, key), { lines: ['ab'], cursor: at(0, 1) });
+  }
+});
+
 test('<CR> splits the line at the cursor', (t, P) => {
   check(t, P, ['umdois'], at(0, 2), '<CR>', (d, c) => P.insertKey(d, c, '<CR>'), { lines: ['um', 'dois'], cursor: at(1, 0) });
   check(t, P, ['um'], at(0, 2), '<CR>', (d, c) => P.insertKey(d, c, '<CR>'), { lines: ['um', ''], cursor: at(1, 0) });

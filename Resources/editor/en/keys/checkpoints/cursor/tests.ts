@@ -61,6 +61,22 @@ test('The wanted column each motion leaves', (t, P) => {
   t.expect("j through 'ab', wanting 4", () => want(at(0, 4), 'j', 4), 4);
   t.expect('h from column 3, wanting 5', () => want(at(0, 3), 'h', 5), 2);
   t.expect('$, the end of any line', () => want(at(1, 0), '$', 0), Infinity);
+  t.expect('l from column 0, wanting 5', () => want(at(0, 0), 'l', 5), 1);
+  t.expect('0 from column 3, wanting 5', () => want(at(0, 3), '0', 5), 0);
+});
+
+test('^, gg and G make the first non-blank the wanted column', (t, P) => {
+  const lines = ['  abcdef', 'abcdefgh', '   abcde'];
+  const go = (from: Pos, key: string, want: number): Motion | null =>
+    P.cursorMotion(openEditor(P, lines, from).doc, from, { key, count: null, want, op: null, arg: null, last: null });
+  const then = (from: Pos, first: string, second: string): Pos | undefined => {
+    const m = go(from, first, from.col);
+    return m ? go(m.to, second, m.want)?.to : undefined;
+  };
+  t.expect('^ on line 0, wanting 7: the new wanted column', () => go(at(0, 7), '^', 7)?.want, 2);
+  t.expect('gg from 1,7, wanting 7: the new wanted column', () => go(at(1, 7), 'gg', 7)?.want, 2);
+  t.expect('gg and then j, from 1,7', () => then(at(1, 7), 'gg', 'j'), at(1, 2));
+  t.expect('G and then k, from 1,7', () => then(at(1, 7), 'G', 'k'), at(1, 3));
 });
 
 test('0, ^ and $ go along the line', (t, P) => {
@@ -72,6 +88,8 @@ test('0, ^ and $ go along the line', (t, P) => {
   motion(t, P, [''], at(0, 0), '$', null, { to: at(0, 0), kind: 'inclusive' });
   motion(t, P, ['um', 'dois'], at(0, 0), '$', 2, { to: at(1, 3), kind: 'inclusive' });
   motion(t, P, ['um', 'dois'], at(1, 0), '$', 2, null);
+  motion(t, P, ['um', 'dois', 'cinco'], at(0, 0), '$', 2, { to: at(1, 3), kind: 'inclusive' });
+  motion(t, P, ['um', 'dois', 'cinco'], at(0, 0), '$', 1, { to: at(0, 1), kind: 'inclusive' });
 });
 
 test('gg and G go to a line, at its first non-blank', (t, P) => {

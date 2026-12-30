@@ -80,6 +80,11 @@ test('dotKeys deixa a mudança como estava', (t, P) => {
     return P.dotKeys(change, null);
   }, ['c', 'w', 'x', '<Esc>']);
   t.expect('change.typed', () => change.typed, ['x', '<Esc>']);
+  const twice = { command: command(2, 'd', 'w'), typed: [] };
+  t.expect('dotKeys(2dw, 3), e depois dotKeys(2dw, null)', () => {
+    P.dotKeys(twice, 3);
+    return P.dotKeys(twice, null);
+  }, ['2', 'd', 'w']);
 });
 
 test('O ponto repete como o do Vim', (t, P) => {

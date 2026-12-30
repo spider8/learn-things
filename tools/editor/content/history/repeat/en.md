@@ -2,7 +2,7 @@
 concept: the dot: remember the last change with what was typed, and replay it with a new count
 role: the multiplier
 
-`.` repeats the last change. Change one word with `cwazul<Esc>`, move to another word, press `.`, and it becomes `azul` too. This works because a change in Vim is a complete sentence: the command and, when it entered Insert mode, every key typed until `<Esc>`. To repeat it, the editor feeds the same keys back to itself, one by one, and stops at the first one that fails.
+`.` repeats the last change. Change one word with `cwazul<Esc>`, move to another word, press `.`, and it becomes `azul` (blue) too. This works because a change in Vim is a complete sentence: the command and, when it entered Insert mode, every key typed until `<Esc>`. To repeat it, the editor feeds the same keys back to itself, one by one, and stops at the first one that fails.
 
 Two pieces. `isChange(command)` says which commands `.` remembers: every operator except `y` (yanking changes nothing), and the actions that change the text or start typing: `i a I A o O` and `p P`. Motions, `u`, `<C-r>`, `.` itself and `:` are not changes. The editor keeps the last change as `{ command, typed }`, with `typed` holding the keys of Insert mode, `<Esc>` included.
 

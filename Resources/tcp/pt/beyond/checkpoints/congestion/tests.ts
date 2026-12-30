@@ -59,6 +59,13 @@ test('Um ou dois repetidos não são perda', (t, P) => {
   duplicates(t, c, 2, 20);
   window(t, c, 20);
   threshold(t, c, Infinity);
+  // Nem mexem nos acks já contados para o próximo aumento: 10 e 6 fazem os 16.
+  const d = open(t, P, 32);
+  duplicates(t, d, 3, 32);
+  acks(t, d, 10);
+  duplicates(t, d, 1, 16);
+  acks(t, d, 6);
+  window(t, d, 17);
 });
 
 test('O terceiro repetido corta pela metade', (t, P) => {
@@ -144,6 +151,15 @@ test('Uma perda descarta os acks já contados', (t, P) => {
   window(t, c, 8);
   acks(t, c, 1);
   window(t, c, 9);
+  // O timeout também. A partida lenta vai até 4, e dali em diante a conta é de 4 acks novos.
+  acks(t, c, 5);
+  timeout(t, c, 9);
+  acks(t, c, 3);
+  window(t, c, 4);
+  acks(t, c, 3);
+  window(t, c, 4);
+  acks(t, c, 1);
+  window(t, c, 5);
 });
 
 test('Um timeout zera a contagem de repetidos', (t, P) => {

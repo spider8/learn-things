@@ -44,6 +44,13 @@ test('defaultHeaders conta o corpo', (t, P) => {
   t.expect('defaultHeaders(1234).entries().length', () => P.defaultHeaders(1234).entries().length, 3);
 });
 
+test('Cada chamada devolve um Headers novo', (t, P) => {
+  // Um handler muda os cabeçalhos dele; a próxima resposta não pode herdar a mudança.
+  t.do('defaultHeaders(5).set("X-Origin", "web")', () => P.defaultHeaders(5).set('X-Origin', 'web'));
+  t.expect('defaultHeaders(7).entries()', () => P.defaultHeaders(7).entries(),
+    [['content-length', '7'], ['connection', 'close'], ['content-type', 'text/plain']]);
+});
+
 test('Linha de status 200', (t, P) => {
   const { w, out } = open(t, P);
   t.do('writeStatusLine(200)', () => w.writeStatusLine(200));
@@ -79,6 +86,9 @@ test('Resposta inteira', (t, P) => {
     w.writeHeaders(headers(P, [['Content-Type', 'text/html'], ['Content-Length', '24']])));
   t.do(`writeBody(${JSON.stringify(body)})`, () => w.writeBody(body));
   written(t, out, 'HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 24\r\n\r\n' + body);
+  // O corpo é a última parte: um segundo status já não cabe.
+  t.expect('writeStatusLine(200)', () => attempt(() => w.writeStatusLine(200)), ERRO);
+  written(t, out, 'HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 24\r\n\r\n' + body);
 });
 
 test('Corpo em várias chamadas', (t, P) => {
@@ -107,6 +117,9 @@ test('Corpo antes dos cabeçalhos', (t, P) => {
   t.do('writeStatusLine(200)', () => w.writeStatusLine(200));
   t.expect('writeBody("oi")', () => attempt(() => w.writeBody('oi')), ERRO);
   written(t, out, 'HTTP/1.1 200 OK\r\n');
+  const fresh = open(t, P);
+  t.expect('writeBody("oi")', () => attempt(() => fresh.w.writeBody('oi')), ERRO);
+  written(t, fresh.out, '');
 });
 
 test('Status duas vezes', (t, P) => {

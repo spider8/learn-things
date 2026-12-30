@@ -37,6 +37,11 @@ test("Back in time", (t, P) => {
   t.expect("lerpPoint(a, b, 0.75)", () => near(P.lerpPoint(a, b, 0.75), [240, 142.5]), [240, 142.5]);
   t.expect("an earlier t, asked afterwards: lerpPoint(a, b, 0.25)", () => near(P.lerpPoint(a, b, 0.25), [120, 107.5]), [120, 107.5]);
   t.expect("a and b after the calls: [a, b]", () => near([a, b], [[60, 90], [300, 160]]), [[60, 90], [300, 160]]);
+  t.do("const first = lerpPoint(a, b, 0.5)", () => {});
+  const first = P.lerpPoint(a, b, 0.5);
+  t.do("lerpPoint(a, b, 0)", () => {});
+  P.lerpPoint(a, b, 0);
+  t.expect("the first answer, after the second call: first", () => near(first, [180, 125]), [180, 125]);
 });
 
 test("A point past the ends", (t, P) => {

@@ -105,6 +105,8 @@ test('Uma igualdade numa coluna com índice busca no índice', (t, P) => {
     kind: 'index', index: 'customer_age', low: { value: 18, inclusive: true }, high: { value: 30, inclusive: false },
     covering: false, ordered: true, explain: 'SEARCH c USING INDEX customer_age (age>? AND age<?)',
   });
+  t.expect('WHERE age = 0', () => plan(P, 'age = 0').explain, 'SEARCH c USING INDEX customer_age (age=?)');
+  t.expect("WHERE name = ''", () => plan(P, "name = ''").explain, 'SEARCH c USING INDEX customer_name (name=?)');
 });
 
 test('O índice cobre a consulta quando tem toda coluna lida', (t, P) => {
@@ -120,6 +122,14 @@ test('Uma igualdade ganha de um intervalo, e no empate ganha o índice criado po
   t.expect("WHERE name > 'b' AND age < 9", () => plan(P, "name > 'b' AND age < 9").explain, 'SEARCH c USING INDEX customer_age (age<?)');
   const twice: Source = { ...customer, indexes: [...customer.indexes, { name: 'customer_name_2', table: 'customer', column: 'name', root: 7 }] };
   t.expect('ORDER BY name, com um segundo índice em name', () => P.planAccess(twice, [], every, orderBy('name')).explain, 'SCAN c USING INDEX customer_name_2');
+});
+
+test('Entre um número e um texto, o texto é o limite mais alto', (t, P) => {
+  const range = (terms: string) => { const p = plan(P, terms); return { low: p.low, high: p.high }; };
+  t.expect("WHERE name > 5 AND name > 'b'", () => range("name > 5 AND name > 'b'"), { low: { value: 'b', inclusive: false }, high: null });
+  t.expect("WHERE name > 'b' AND name > 5", () => range("name > 'b' AND name > 5"), { low: { value: 'b', inclusive: false }, high: null });
+  t.expect("WHERE name < 'b' AND name < 5", () => range("name < 'b' AND name < 5"), { low: null, high: { value: 5, inclusive: false } });
+  t.expect("WHERE name <= 5 AND name < 'b'", () => range("name <= 5 AND name < 'b'"), { low: null, high: { value: 5, inclusive: true } });
 });
 
 test('IS NULL pode usar um índice, = NULL não estreita nada', (t, P) => {
@@ -203,6 +213,8 @@ test('Uma junção usa a melhor igualdade do ON', (t, P) => {
   t.expect('ON o.person = c.id, com c dentro', () => join(P, customer, orders, 'o.person = c.id').kind, 'rowid');
   t.expect('ON o.total > 5 AND o.person = c.id', () => join(P, orders, customer, 'o.total > 5 AND o.person = c.id').kind, 'index');
   t.expect('ON c.age = o.total AND o.person = c.id, sem índice em o', () => join(P, { ...orders, indexes: [] }, customer, 'c.age = o.total AND o.person = c.id').explain, 'SEARCH o USING HASH TABLE (total=?)');
+  t.expect('ON o.person = c.id AND o.id = c.age', () => join(P, orders, customer, 'o.person = c.id AND o.id = c.age').kind, 'rowid');
+  t.expect('ON o.person = c.id OR o.total = c.age', () => join(P, orders, customer, 'o.person = c.id OR o.total = c.age').kind, 'loop');
 });
 
 // O sqlite3 também busca a tabela pelo rowid aqui, e não acha nada; a regra do curso pede um número.

@@ -36,6 +36,12 @@
     "replace": "p[0] = left + p[0] * scale;\n  p[1] = top + p[1] * scale;\n  return p;"
   },
   {
+    "checkpoint": "plane",
+    "mistake": "o clique além da margem direita para na borda",
+    "find": "return [(q[0] - left) / scale, (q[1] - top) / scale];",
+    "replace": "return [Math.min((q[0] - left) / scale, view.width), Math.min((q[1] - top) / scale, view.height)];"
+  },
+  {
     "checkpoint": "line",
     "mistake": "subtrai ao contrário",
     "find": "return b.map((value, i) => value - a[i]);",
@@ -144,6 +150,12 @@
     "replace": "projectIso([point[0] - center[0], point[1] - center[1], point[2]])"
   },
   {
+    "checkpoint": "iso",
+    "mistake": "tira o centro do próprio ponto recebido",
+    "find": "projectIso(subtract(point, center))",
+    "replace": "projectIso(point.map((n, k) => (point[k] = n - center[k])))"
+  },
+  {
     "checkpoint": "diamond",
     "mistake": "cantos em ziguezague",
     "find": "    [side, side, 0],\n    [0, side, 0],",
@@ -190,6 +202,12 @@
     "mistake": "as paredes andam ao contrário",
     "find": "faces.push([i, j, j + 4, i + 4]);",
     "replace": "faces.push([i, i + 4, j + 4, j]);"
+  },
+  {
+    "checkpoint": "box",
+    "mistake": "com altura zero, as paredes somem",
+    "find": "  for (const [i, j] of ringEdges(4)) faces.push",
+    "replace": "  if (height) for (const [i, j] of ringEdges(4)) faces.push"
   },
   {
     "checkpoint": "visibility",
@@ -522,6 +540,12 @@
     "replace": "dot(normalize(normal.map(n => Math.max(0, n))), normalize(toLight))"
   },
   {
+    "checkpoint": "light",
+    "mistake": "o vetor menor que 1 fica como está",
+    "find": "size === 0 ?",
+    "replace": "size <= 1 ?"
+  },
+  {
     "checkpoint": "visibility",
     "mistake": "normaliza com o teto de 1 em cada componente",
     "find": "return dot(normal, toEye) > 1e-9;",
@@ -540,10 +564,28 @@
     "replace": "const t = (Math.max(near, 1) - a[2])"
   },
   {
+    "checkpoint": "clip",
+    "mistake": "corta a própria ponta recebida",
+    "find": "  return aInside ? [a, crossing(a, b, near)] : [crossing(a, b, near), b];",
+    "replace": "  const cut = crossing(a, b, near), back = aInside ? b : a;\n  back.splice(0, 3, ...cut);\n  return [a, b];"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "corta a própria face recebida",
+    "find": "  return kept;",
+    "replace": "  points.splice(0, points.length, ...kept);\n  return points;"
+  },
+  {
     "checkpoint": "motion",
     "mistake": "o ponto para nas pontas",
     "find": "lerp(value, q[i], t)",
     "replace": "lerp(value, q[i], Math.min(1, Math.max(0, t)))"
+  },
+  {
+    "checkpoint": "motion",
+    "mistake": "devolve sempre a mesma lista, reescrita",
+    "find": "function lerpPoint(p: number[], q: number[], t: number): number[] {\n  return p.map((value, i) => lerp(value, q[i], t));",
+    "replace": "const last: number[] = [];\nfunction lerpPoint(p: number[], q: number[], t: number): number[] {\n  p.forEach((value, i) => { last[i] = lerp(value, q[i], t); });\n  last.length = p.length;\n  return last;"
   },
   {
     "checkpoint": "perspective",
@@ -556,5 +598,11 @@
     "mistake": "só conta três componentes",
     "find": "for (const value of v)",
     "replace": "for (const value of v.slice(0, 3))"
+  },
+  {
+    "checkpoint": "line",
+    "mistake": "lengthOf eleva a própria lista ao quadrado",
+    "find": "  let sum = 0;\n  for (const value of v) sum += value * value;",
+    "replace": "  for (let i = 0; i < v.length; i++) v[i] = v[i] * v[i];\n  let sum = 0;\n  for (const value of v) sum += value;"
   }
 ]

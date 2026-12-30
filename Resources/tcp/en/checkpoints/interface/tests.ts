@@ -255,6 +255,15 @@ test('New MAC replaces old one', (t, P) => {
   sent(t, w, [`IPv4 ${ME_IP}→192.168.7.10 ttl=64 → ${OTHER_MAC}`]);
 });
 
+test('The MAC learned is the one in the ARP message', (t, P) => {
+  const w = open(t, P);
+  // A device in the middle relayed the reply: the frame carries its MAC, the message carries the gateway's.
+  const frame = { ...arpReply(GW_MAC, GW_IP), src: OTHER_MAC };
+  t.do('recvFrame(the reply of 10.0.0.1, in a frame from 02:00:00:00:00:99)', () => w.nic.recvFrame(frame));
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  sent(t, w, [`IPv4 ${ME_IP}→192.168.7.10 ttl=64 → ${GW_MAC}`]);
+});
+
 test('Learns from requests, even for another IP', (t, P) => {
   const w = open(t, P);
   send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
@@ -307,4 +316,12 @@ test('Received datagram goes to queue', (t, P) => {
   recv(t, w, ipv4(ME_MAC, datagram('9.9.9.9', ME_IP, 8)));
   received(t, w, [`1.1.1.1→${ME_IP} ttl=7`, `9.9.9.9→${ME_IP} ttl=8`]);
   sent(t, w, []);
+});
+
+test('Broadcast datagrams and datagrams for another IP are queued too', (t, P) => {
+  const w = open(t, P);
+  recv(t, w, ipv4(BROADCAST, datagram('10.0.0.3', '10.0.0.255', 9)));
+  // The frame is for this MAC and the datagram is not for this IP: it is what a router receives all day.
+  recv(t, w, ipv4(ME_MAC, datagram('10.0.0.3', '192.168.7.10', 10)));
+  received(t, w, ['10.0.0.3→10.0.0.255 ttl=9', '10.0.0.3→192.168.7.10 ttl=10']);
 });

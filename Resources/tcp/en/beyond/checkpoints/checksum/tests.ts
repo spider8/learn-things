@@ -50,6 +50,16 @@ test('Odd length', (t, P) => {
   sums(t, P, '4745 54', '64BA');
 });
 
+test('The list you received does not change', (t, P) => {
+  // The zero byte exists only in the math: the segment goes to the network right after this.
+  const odd = bytes('4745 54');
+  t.expect('internetChecksum(4745 54)', () => hex(P.internetChecksum(odd)), '64BA');
+  t.expect('the list after internetChecksum', () => odd, [0x47, 0x45, 0x54]);
+  const segment = [...bytes(SYN_TCP), 0x47];
+  t.expect("tcpChecksum('10.0.0.2', '192.168.7.10', SYN with 1 byte of data)", () => hex(P.tcpChecksum('10.0.0.2', '192.168.7.10', segment)), '587F');
+  t.expect('bytes in the segment after tcpChecksum', () => segment.length, 21);
+});
+
 test('Nothing to add', (t, P) => {
   sums(t, P, '', 'FFFF');
 });

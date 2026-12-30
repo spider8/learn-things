@@ -6,10 +6,10 @@
 
 ## The end of a line is a place too
 
-Walking by words means crossing lines, and knowing when one is over. The line `um` has characters in columns 0 and 1. Column 2 is a place with no character, the end of the line, and the `Walker`, which moves one step at a time, stops there too. The number `inc()` returns tells what happened in the step:
+Walking by words means crossing lines, and knowing when one is over. The line `um` (one) has characters in columns 0 and 1. Column 2 is a place with no character, the end of the line, and the `Walker`, which moves one step at a time, stops there too. The number `inc()` returns tells what happened in the step:
 
 ```figure walker-steps
-The `Walker` moving one character at a time, with the number `inc()` returns. The dashed cell is the end of the line.
+The `Walker` moving one character at a time, over the lines `um` (one) and `oi` (hi) with an empty one between, with the number `inc()` returns. The dashed cell is the end of the line.
 ```
 
 The end of a line counts as a blank. With `um` on one line and `oi` on the next, there is no space between them, and that blank is what keeps `w` from reading `umoi`. An empty line is a case of its own: all it has is the place at the end, and Vim counts it as a word (`:help word`), so `w` and `b` stop on it. Without that rule they would go right past the line that separates two paragraphs.
@@ -24,12 +24,12 @@ With the classes and the `Walker`, each word motion is an order of skips:
 - `ge` goes back over its run, then over the blanks. It stops at the end of the run before.
 
 ```figure word-stops
-The classes of the characters and the stops of each motion, marked below. Press `w` to the end, go back to the start and press `W`.
+The classes of the characters and the stops of each motion, marked below. `olá` is *hello*, and `fim` is *end*. Press `w` to the end, go back to the start and press `W`.
 ```
 
 The first step of `e` looks unnecessary, and it is what makes `e` move at all. On the last `o` of `foo` the cursor is already at the end of a word; a search that began there would find that same place, and `e` would never leave it. `b` has the same problem at the start of a word, and the same way out.
 
-A motion fails when it has nowhere to go, and the edge is thin. On the `f` of `fim` (end), the last word of the text, `w` goes to the `m` and succeeds. On the `m`, another `w` fails, because its first `inc()` already returns 2 on the last line. As for the cost, a walk reads each character it passes once: what counts is the distance, not the size of the file.
+A motion fails when it has nowhere to go, and the edge is thin. On the `f` of `fim`, the last word of the text, `w` goes to the `m` and succeeds. On the `m`, another `w` fails, because its first `inc()` already returns 2 on the last line. As for the cost, a walk reads each character it passes once: what counts is the distance, not the size of the file.
 
 ## Counting to find the pair
 
@@ -48,7 +48,7 @@ The second line of the figure shows the limit. In `f(")", x)` there is a `)` ins
 A motion only has to find one end, because the other is the cursor. A **text object** has to find two, and the cursor may be neither. `iw` looks back for the start of the word and forward for its end, with the same classes as `w`. `i"` looks for a quote on each side. `i(` walks back to a `(` that nobody closed, with the count of the last section, and from there to its pair.
 
 ```figure text-object-lab
-What each object finds around the cursor. Click another letter and see what changes, and what does not.
+What each object finds around the cursor. `soma` is *sum*, and `um dois` is *one two*. Click another letter and see what changes, and what does not.
 ```
 
 Each object comes in two sizes: `i` takes the thing, and `a` also takes what surrounds it, be it brackets, quotes or spaces. The space in `aw` is there to keep the sentence right. In `um dois tres` (one two three), `diw` on `dois` leaves two spaces in a row, and `daw` leaves `um tres`. It prefers the space after the word. When there is none, as at the end of a line or before a comma, it takes the one before, and `daw` on the `dois` of `um dois` leaves `um`, with no stray space at the end.

@@ -18,6 +18,8 @@ test(T('A character key is its own name', 'Uma tecla de caractere é o próprio 
   t.expect("keyName({ key: ' ' })", () => P.keyName(press(' ')), ' ');
   t.expect("keyName({ key: 'ç' })", () => P.keyName(press('ç')), 'ç');
   t.expect(T("keyName({ key: '©', altKey: true }), Option already changed the character", "keyName({ key: '©', altKey: true }), o Option já trocou o caractere"), () => P.keyName(press('©', { altKey: true })), '©');
+  t.expect("keyName({ key: '<' })", () => P.keyName(press('<')), '<');
+  t.expect(T("keyName({ key: '[', altKey: true }), Option-5 on a German keyboard", "keyName({ key: '[', altKey: true }), Option-5 num teclado alemão"), () => P.keyName(press('[', { altKey: true })), '[');
 });
 
 test(T('Named keys use the notation of Vim', 'Teclas com nome usam a notação do Vim'), (t, P) => {
@@ -47,6 +49,9 @@ test(T('What the editor ignores', 'O que o editor ignora'), (t, P) => {
   t.expect(T("keyName({ key: 'Dead' }), a dead key waits for the next one", "keyName({ key: 'Dead' }), a tecla morta espera a próxima"), () => P.keyName(press('Dead')), null);
   t.expect("keyName({ key: 'Shift' })", () => P.keyName(press('Shift')), null);
   t.expect("keyName({ key: 'F5' })", () => P.keyName(press('F5')), null);
+  t.expect("keyName({ key: 'Home' })", () => P.keyName(press('Home')), null);
+  t.expect("keyName({ key: 'CapsLock' })", () => P.keyName(press('CapsLock')), null);
+  t.expect("keyName({ key: 'c' })", () => P.keyName(press('c')), 'c');
 });
 
 test(T('parseKeys reads names between < and >', 'parseKeys lê nomes entre < e >'), (t, P) => {
@@ -56,6 +61,7 @@ test(T('parseKeys reads names between < and >', 'parseKeys lê nomes entre < e >
   t.expect("parseKeys('u<C-r><C-R>')", () => P.parseKeys('u<C-r><C-R>'), ['u', '<C-r>', '<C-r>']);
   t.expect("parseKeys('a<BS><Tab>')", () => P.parseKeys('a<BS><Tab>'), ['a', '<BS>', '<Tab>']);
   t.expect("parseKeys('<Del><Left><Right><Up><Down>')", () => P.parseKeys('<Del><Left><Right><Up><Down>'), ['<Del>', '<Left>', '<Right>', '<Up>', '<Down>']);
+  t.expect("parseKeys('<C-6>')", () => P.parseKeys('<C-6>'), ['<C-6>']);
 });
 
 test(T('A < that starts no name is the key <', 'Um < que não começa nome é a tecla <'), (t, P) => {
@@ -63,6 +69,8 @@ test(T('A < that starts no name is the key <', 'Um < que não começa nome é a 
   t.expect("parseKeys('a<b')", () => P.parseKeys('a<b'), ['a', '<', 'b']);
   t.expect("parseKeys('<lt>')", () => P.parseKeys('<lt>'), ['<']);
   t.expect("parseKeys('<x>')", () => P.parseKeys('<x>'), ['<', 'x', '>']);
+  t.expect("parseKeys('i<b>um</b><Esc>')", () => P.parseKeys('i<b>um</b><Esc>'), ['i', '<', 'b', '>', 'u', 'm', '<', '/', 'b', '>', '<Esc>']);
+  t.expect("parseKeys('df<<Esc>')", () => P.parseKeys('df<<Esc>'), ['d', 'f', '<', '<Esc>']);
 });
 
 test(T('The editor reads the keys of Vim tests', 'O editor lê as teclas dos testes do Vim'), (t, P) => {

@@ -169,6 +169,19 @@ test('The rowid must be an integer', (t, P) => {
   refuses(t, P, tight, 'id', 'x', 'datatype mismatch');
 });
 
+// sqlite3 has integers of 64 bits and takes these; the course's numbers are JavaScript's, exact only up to 2^53 - 1.
+test('Past 2^53 - 1, an integer is no longer safe', (t, P) => {
+  const loose = table('reading', 'id INTEGER PRIMARY KEY, at INTEGER', false);
+  stores(t, P, loose, 'id', 9007199254740991, 9007199254740991);
+  refuses(t, P, loose, 'id', 9007199254740992, 'datatype mismatch');
+  refuses(t, P, loose, 'id', '-9007199254740992', 'datatype mismatch');
+  const tight = table('tight', 'id INTEGER PRIMARY KEY, n INT, i INTEGER, r REAL, b BLOB', true);
+  stores(t, P, tight, 'i', '9007199254740991', 9007199254740991);
+  refuses(t, P, tight, 'i', 9007199254740992, 'cannot store REAL value in INTEGER column tight.i');
+  refuses(t, P, tight, 'n', '1e20', 'cannot store REAL value in INT column tight.n');
+  stores(t, P, tight, 'r', 9007199254740992, 9007199254740992);
+});
+
 test('STRICT converts first, then checks the class', (t, P) => {
   const tight = table('tight', 'id INTEGER PRIMARY KEY, n INT, i INTEGER, r REAL, t TEXT, a ANY, b BLOB', true);
   stores(t, P, tight, 'n', '42', 42);

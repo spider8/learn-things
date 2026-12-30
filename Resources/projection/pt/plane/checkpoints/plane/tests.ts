@@ -27,6 +27,7 @@ test("Do painel de volta ao desenho", (t, P) => {
   t.expect("toDrawing([500, 200], VIEW, { width: 1000, height: 400 })", () => near(P.toDrawing([500, 200], VIEW, { width: 1000, height: 400 }), [320, 200]), [320, 200]);
   t.expect("toDrawing([50, 250], VIEW, { width: 320, height: 600 })", () => near(P.toDrawing([50, 250], VIEW, { width: 320, height: 600 }), [100, 100]), [100, 100]);
   t.expect("um clique na margem cai fora do desenho: toDrawing([90, 200], VIEW, { width: 1000, height: 400 })", () => near(P.toDrawing([90, 200], VIEW, { width: 1000, height: 400 }), [-90, 200]), [-90, 200]);
+  t.expect("na margem direita, além dos 640: toDrawing([910, 200], VIEW, { width: 1000, height: 400 })", () => near(P.toDrawing([910, 200], VIEW, { width: 1000, height: 400 }), [730, 200]), [730, 200]);
 });
 
 test("Ida e volta chega ao mesmo ponto", (t, P) => {
@@ -46,10 +47,8 @@ test("Outro viewBox", (t, P) => {
 test("Os pontos que recebe ficam como estavam", (t, P) => {
   t.do("const p = [100, 50], q = [500, 200]", () => {});
   const p = [100, 50], q = [500, 200];
-  t.do("toPanel(p, VIEW, { width: 1000, height: 400 })", () => {});
-  P.toPanel(p, VIEW, { width: 1000, height: 400 });
-  t.do("toDrawing(q, VIEW, { width: 1000, height: 400 })", () => {});
-  P.toDrawing(q, VIEW, { width: 1000, height: 400 });
+  t.expect("toPanel(p, VIEW, { width: 1000, height: 400 })", () => near(P.toPanel(p, VIEW, { width: 1000, height: 400 }), [280, 50]), [280, 50]);
+  t.expect("toDrawing(q, VIEW, { width: 1000, height: 400 })", () => near(P.toDrawing(q, VIEW, { width: 1000, height: 400 }), [320, 200]), [320, 200]);
   t.expect("o ponto depois de toPanel(p, …): p", () => near(p, [100, 50]), [100, 50]);
   t.expect("o ponto depois de toDrawing(q, …): q", () => near(q, [500, 200]), [500, 200]);
 });

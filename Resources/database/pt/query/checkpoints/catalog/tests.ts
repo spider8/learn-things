@@ -118,6 +118,36 @@ test('Linhas novas vão depois da última, cada uma numa raiz nova', (t, P) => {
   t.expect('páginas no arquivo', () => pager.pageCount, 4);
 });
 
+test('Uma tabela apagada deixa o rowid dela para trás', (t, P) => {
+  const pager = emptyFile(P);
+  const catalog = new P.Catalog(pager);
+  t.do('cria as tabelas a e b, depois tira a linha de a da sqlite_schema, como o DROP TABLE', () => {
+    catalog.createTable('a', columns('v TEXT'), true);
+    catalog.createTable('b', columns('v TEXT'), true);
+    deleteRow(pager, 1, 1);
+    putU32(pager.page(1).data, Header.SCHEMA_COOKIE, 7);
+  });
+  t.expect('rowids na sqlite_schema', () => schemaRows(pager).map(r => r[0]), [2]);
+  t.do("catalog.createTable('c', [v TEXT], true)", () => { catalog.createTable('c', columns('v TEXT'), true); });
+  t.expect('rowid e nome de cada linha', () => schemaRows(pager).map(r => [r[0], r[2]]), [[2, 'b'], [3, 'c']]);
+  t.expect('schema cookie, que era 7', () => cookie(pager), 8);
+});
+
+test('A página 1 fica suja mesmo quando a linha nova vai para outra página', (t, P) => {
+  const pager = emptyFile(P);
+  const catalog = new P.Catalog(pager);
+  t.do('a referência cria 60 tabelas: a sqlite_schema não cabe mais na página 1', () => {
+    const reference = new Catalog(pager);
+    for (let i = 1; i <= 60; i++) reference.createTable(`table_${i}`, columns('a INTEGER, b TEXT, c REAL'), true);
+    pager.flush();
+  });
+  t.expect('tipo da página 1: interna', () => kindOf(pager, 1), 5);
+  t.expect('isDirty(1)', () => pager.isDirty(1), false);
+  t.do("catalog.createTable('last', [v TEXT], true)", () => { catalog.createTable('last', columns('v TEXT'), true); });
+  t.expect('schema cookie', () => cookie(pager), 61);
+  t.expect('isDirty(1)', () => pager.isDirty(1), true);
+});
+
 test('tables() lê as colunas de volta do SQL guardado', (t, P) => {
   const pager = emptyFile(P);
   t.do('duas tabelas criadas pelo catálogo de referência', () => {
@@ -159,6 +189,14 @@ test('table(name) não diferencia maiúsculas e recusa nomes que não conhece', 
   t.expect("catalog.table('person').root", () => catalog.table('person').root, 2);
   t.expect("erro de catalog.table('nobody')", () => error(() => catalog.table('nobody')), 'no such table: nobody');
   t.expect("erro de catalog.table('person_x')", () => error(() => catalog.table('person_x')), 'no such table: person_x');
+  t.expect("erro de catalog.table('Nobody'), com o nome como foi pedido", () => error(() => catalog.table('Nobody')), 'no such table: Nobody');
+  t.expect('o erro é um SQLError', () => {
+    try {
+      return catalog.table('nobody').name;
+    } catch (e) {
+      return e instanceof SQLError;
+    }
+  }, true);
 });
 
 test('Tabelas e índices dividem os nomes', (t, P) => {

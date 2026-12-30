@@ -6,7 +6,7 @@ An editor reads a file into memory, changes it there, and writes it back. Before
 
 Start with the file, which arrives here already decoded into a string: the bytes belong to whoever reads and writes the disk. `openText` splits it into the text and a flag that says whether it ended with a newline, and `saveText` puts the two back together. An empty file, a file with no final newline and a file that is a single `\n` must all survive the round trip.
 
-Then the buffer. `LineBuffer` keeps the text as an array of strings, one per line, without the newlines: `'um\ndois'` becomes `['um', 'dois']`, and the empty text is `['']`, one empty line. Positions are offsets into the text, the way `slice` on a string counts them: every newline counts as one character. Write `length`, `slice(from, to)`, `insert(at, text)` and `delete(from, to)`. An insert with a newline in it splits the line, and a delete that crosses a newline joins two lines.
+Then the buffer. `LineBuffer` keeps the text as an array of strings, one per line, without the newlines: `'um\ndois'` (one, two) becomes `['um', 'dois']`, and the empty text is `['']`, one empty line. Positions are offsets into the text, the way `slice` on a string counts them: every newline counts as one character. Write `length`, `slice(from, to)`, `insert(at, text)` and `delete(from, to)`. An insert with a newline in it splits the line, and a delete that crosses a newline joins two lines.
 
 Every structure in this part keeps this same contract, so the editor can run on any of them. The last test runs the whole editor on your `LineBuffer`, with the operator and Insert mode cases that Vim ran.
 

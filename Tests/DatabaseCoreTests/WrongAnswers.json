@@ -84,6 +84,18 @@
     "replace": "if (type === 0 || type === 11) values.push(null);"
   },
   {
+    "checkpoint": "record",
+    "mistake": "DataView sem o comprimento, e só o texto confere o fim",
+    "find": "  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);\n  const { value: headerSize, size } = getVarint(bytes, 0);\n  const values: Value[] = [];\n  let h = size;\n  let b = headerSize;\n  while (h < headerSize) {\n    const { value: type, size: typeSize } = getVarint(bytes, h);\n    h += typeSize;\n    const length = serialSize(type);\n    if (b + length > bytes.length) throw new RangeError(`decodeRecord: value ${values.length} runs past the end`);",
+    "replace": "  const view = new DataView(bytes.buffer, bytes.byteOffset);\n  const { value: headerSize, size } = getVarint(bytes, 0);\n  const values: Value[] = [];\n  let h = size;\n  let b = headerSize;\n  while (h < headerSize) {\n    const { value: type, size: typeSize } = getVarint(bytes, h);\n    h += typeSize;\n    const length = serialSize(type);\n    if (type >= 13 && b + length > bytes.length) throw new RangeError(`decodeRecord: value ${values.length} runs past the end`);"
+  },
+  {
+    "checkpoint": "record",
+    "mistake": "confere o fim em bytes.buffer",
+    "find": "if (b + length > bytes.length) throw",
+    "replace": "if (b + length > bytes.buffer.byteLength) throw"
+  },
+  {
     "checkpoint": "page",
     "mistake": "ponteiro de 1 byte",
     "find": "return this.start + this.headerSize + 2 * i;",
@@ -222,6 +234,30 @@
     "replace": "this.cache.delete(n);\n      trace('evict', { page: n });\n      break;"
   },
   {
+    "checkpoint": "pager",
+    "mistake": "grava todas as do cache",
+    "find": "[...this.dirtyPages].sort((a, b) => a - b)",
+    "replace": "[...this.cache.keys()].sort((a, b) => a - b)"
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "markDirty confere só o número",
+    "find": "if (this.cache.get(page.number) !== page) {",
+    "replace": "if (!this.cache.has(page.number)) {"
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "flush esvazia o cache acima da capacidade",
+    "find": "    this.dirtyPages.clear();\n  }",
+    "replace": "    this.dirtyPages.clear();\n    for (const n of this.cache.keys()) { if (this.cache.size <= this.capacity) break; this.cache.delete(n); }\n  }"
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "version-valid-for soma 1 a si mesmo",
+    "find": "putU32(header, Header.VERSION_VALID_FOR, changes);",
+    "replace": "putU32(header, Header.VERSION_VALID_FOR, getU32(header, Header.VERSION_VALID_FOR) + 1);"
+  },
+  {
     "checkpoint": "cursor",
     "mistake": "seek não passa para a folha seguinte",
     "find": "    if (!this.valid) this.next();\n    return this.valid && this.rowid() === target;",
@@ -268,6 +304,18 @@
     "mistake": "last não recomeça da raiz",
     "find": "last(): boolean {\n    this.path = [];",
     "replace": "last(): boolean {\n    if (this.path.length === 0) this.path = [];"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "chave do interior com <= vai para a direita",
+    "find": "key(page.cell(i)) < rowid) i++;",
+    "replace": "(page.isLeaf ? key(page.cell(i)) < rowid : key(page.cell(i)) <= rowid)) i++;"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "last() guarda o maior rowid da primeira vez",
+    "find": "    this.descend(this.root, page => (page.isLeaf ? Math.max(page.cellCount - 1, 0) : page.cellCount));\n    return this.valid;",
+    "replace": "    const self = this as any;\n    if (self.top !== undefined) return this.seek(self.top);\n    this.descend(this.root, page => (page.isLeaf ? Math.max(page.cellCount - 1, 0) : page.cellCount));\n    if (this.valid) self.top = this.rowid();\n    return this.valid;"
   },
   {
     "checkpoint": "insert",
@@ -508,6 +556,12 @@
     "mistake": "aceita uma entrada de 1.003 bytes",
     "find": "length > 1002",
     "replace": "length > 1003"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "só duas colunas",
+    "find": "i < Math.min(a.length, b.length)",
+    "replace": "i < Math.min(2, a.length, b.length)"
   },
   {
     "checkpoint": "catalog",
@@ -1008,6 +1062,30 @@
     "replace": ""
   },
   {
+    "checkpoint": "backfill",
+    "mistake": "páginas ordenadas como texto",
+    "find": "copies.sort((a, b) => a.page - b.page);",
+    "replace": "copies.sort((a, b) => String(a.page).localeCompare(String(b.page)));"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "chaves do Map com sort() sem comparador",
+    "find": "  copies.sort((a, b) => a.page - b.page);",
+    "replace": "  const order = [...wal.index.keys()].sort();\n  copies.sort((a, b) => order.indexOf(a.page) - order.indexOf(b.page));"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "sync só depois de o log recomeçar",
+    "find": "  if (copies.length > 0) disk.sync();\n  wal.backfilled = Math.max(wal.backfilled, limit);",
+    "replace": "  wal.backfilled = Math.max(wal.backfilled, limit);\n  if (wal.backfilled >= wal.frames && wal.readers.length === 0) {\n    Object.assign(wal, { frames: 0, backfilled: 0, index: new Map(), checksum: [0, 0], checkpointSeq: wal.checkpointSeq + 1, salt1: (wal.salt1 + 1) >>> 0, salt2: nextSalt() });\n  }\n  if (copies.length > 0) disk.sync();\n  return copies.length;"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "sem nada a copiar, volta antes de recomeçar o log",
+    "find": "  copies.sort((a, b) => a.page - b.page);",
+    "replace": "  if (copies.length === 0) return 0;\n  copies.sort((a, b) => a.page - b.page);"
+  },
+  {
     "checkpoint": "snapshot",
     "mistake": "o leitor não entra na lista",
     "find": "  wal.readers.push(snapshot);\n",
@@ -1066,6 +1144,24 @@
     "mistake": "o checkpoint ignora os leitores",
     "find": "for (const r of wal.readers) limit = Math.min(limit, r.mark);",
     "replace": ""
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "endWrite tira o leitor",
+    "find": "if (wal.writer === snapshot) wal.writer = null;",
+    "replace": "if (wal.writer === snapshot) { wal.writer = null; endRead(wal, snapshot); }"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "checkpointLimit ordena as marcas com sort() sem comparador",
+    "find": "  for (const r of wal.readers) limit = Math.min(limit, r.mark);",
+    "replace": "  const m = wal.readers.map(r => r.mark).sort(); if (m.length) limit = Math.min(limit, m[0]);"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "checkpointLimit: marca 0 ignorada",
+    "find": "limit = Math.min(limit, r.mark);",
+    "replace": "if (r.mark) limit = Math.min(limit, r.mark);"
   },
   {
     "checkpoint": "catalog",
@@ -1410,6 +1506,30 @@
     "replace": ""
   },
   {
+    "checkpoint": "page",
+    "mistake": "célula até o próximo offset maior",
+    "find": "return this.data.subarray(offset, offset + this.cellSize(offset));",
+    "replace": "this.cellSize(offset); const all = []; for (let k = 0; k < this.cellCount; k++) all.push(getU16(this.data, this.pointerAt(k))); const end = Math.min(PAGE_SIZE, ...all.filter(o => o > offset)); return this.data.subarray(offset, end);"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "tipo guardado no construtor",
+    "find": "    this.data[this.start] = kind;\n    putU16(this.data, this.start + 5, PAGE_SIZE);\n  }\n\n  get kind(): number {\n    return this.data[this.start];",
+    "replace": "    this.data[this.start] = kind; this.k = kind;\n    putU16(this.data, this.start + 5, PAGE_SIZE);\n  }\n\n  k = -1;\n  get kind(): number {\n    if (this.k < 0) this.k = this.data[this.start]; return this.k;"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "área começa no menor offset (soma das células)",
+    "find": "  private get contentStart(): number {\n    return getU16(this.data, this.start + 5);",
+    "replace": "  private get contentStart(): number {\n    let s = 0; for (let k = 0; k < this.cellCount; k++) s += this.cell(k).length; return PAGE_SIZE - s;"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "guarda a contagem de células num campo",
+    "find": "    return getU16(this.data, this.start + 3);",
+    "replace": "    const self = this as any;\n    self.cells ??= getU16(this.data, this.start + 3);\n    return self.cells;"
+  },
+  {
     "checkpoint": "insert",
     "mistake": "a conta da metade esquece o ponteiro de cada célula",
     "find": "left += cells[i].length + 2;",
@@ -1420,6 +1540,12 @@
     "mistake": "a soma de todas as células esquece os ponteiros",
     "find": "const total = cells.reduce((sum, c) => sum + c.length + 2, 0);",
     "replace": "const total = cells.reduce((sum, c) => sum + c.length, 0);"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "passa da metade (>)",
+    "find": "if (left >= total / 2) return i + 1;",
+    "replace": "if (left > total / 2) return i + 1;"
   },
   {
     "checkpoint": "delete",
@@ -1458,10 +1584,118 @@
     "replace": "return y - x;"
   },
   {
+    "checkpoint": "operators",
+    "mistake": "filtro pela verdade do JavaScript",
+    "find": "if (truth(evaluate(this.predicate, row)) === true) return row;",
+    "replace": "if (evaluate(this.predicate, row)) return row;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "divisão com | 0",
+    "find": "Math.trunc(x / y)",
+    "replace": "(x / y) | 0"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "comparação com > do JavaScript",
+    "find": "case '>': return compareValues(a, b) > 0 ? 1 : 0;",
+    "replace": "case '>': return a > b ? 1 : 0;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "diferente com !=",
+    "find": "case '<>': return compareValues(a, b) !== 0 ? 1 : 0;",
+    "replace": "case '<>': return a != b ? 1 : 0;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "AND devolve o valor do lado",
+    "find": "    return x === null || y === null ? null : 1;",
+    "replace": "    return x === null || y === null ? null : b;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "NOT compara com 0",
+    "find": "const t = truth(evaluate(expr.arg, row));\n      return t === null ? null : t ? 0 : 1;",
+    "replace": "const t = evaluate(expr.arg, row);\n      return t === null ? null : t === 0 ? 1 : 0;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "NOT com ! do JS",
+    "find": "const t = truth(evaluate(expr.arg, row));\n      return t === null ? null : t ? 0 : 1;",
+    "replace": "const t = evaluate(expr.arg, row);\n      return t === null ? null : !t ? 1 : 0;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "limit lê tudo no open",
+    "find": "    this.given = 0;\n  }\n\n  next(): Row | null {\n    if (this.given >= this.count) return null;\n    const row = this.child.next();",
+    "replace": "    this.given = 0; this.b = []; for (let i = 0; i < this.count; i++) { const r = this.child.next(); if (!r) break; this.b.push(r); }\n  }\n\n  next(): Row | null {\n    if (this.given >= this.count) return null;\n    const row = this.b[this.given] ?? null;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "negate de 0/null com ||",
+    "find": "return v === null ? null : -asNumber(v);",
+    "replace": "return v ? -v : null;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "divisão por zero só para inteiros",
+    "find": "if (y === 0) return null;",
+    "replace": "if (y === 0 && Number.isInteger(x)) return null;"
+  },
+  {
     "checkpoint": "join",
     "mistake": "close() do laço esquece o lado de dentro",
     "find": "    this.outer.close();\n    this.inner.close();",
     "replace": "    this.outer.close();"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "ON julgado pela verdade do JavaScript",
+    "find": "if (this.on === null || truth(evaluate(this.on, row)) === true) return row;",
+    "replace": "if (this.on === null || evaluate(this.on, row)) return row;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "ON aceita só o valor 1",
+    "find": "truth(evaluate(this.on, row)) === true) return row;",
+    "replace": "evaluate(this.on, row) === 1) return row;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "a tabela hash deixa de fora 0 e o texto vazio",
+    "find": "  if (v === null) return null;\n  return typeof",
+    "replace": "  if (!v) return null;\n  return typeof"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "min e max trocam o 0 e o texto vazio pelo próximo valor",
+    "find": "if (s.best === null || (a",
+    "replace": "if (!s.best || (a"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "min e max com < do JavaScript",
+    "find": "(a.fn === 'min' ? compareValues(v, s.best) < 0 : compareValues(v, s.best) > 0)",
+    "replace": "(a.fn === 'min' ? v < s.best : v > s.best)"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "count(coluna) ignora 0 e vazio",
+    "find": "        if (v === null) return;\n",
+    "replace": "        if (!v) return;\n"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "sum 0 vira NULL",
+    "find": "return s.count === 0 ? null : s.sum;",
+    "replace": "return s.sum || null;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "avg 0 vira NULL",
+    "find": "return s.count === 0 ? null : s.sum / s.count;",
+    "replace": "return s.sum / s.count || null;"
   },
   {
     "checkpoint": "planner",
@@ -1482,10 +1716,46 @@
     "replace": "if (c < 0) high = b;"
   },
   {
+    "checkpoint": "planner",
+    "mistake": "limites comparados com < do JS",
+    "find": "      const c = low ? compareValues(b.value, low.value) : 1;\n      if (c > 0 || (c === 0 && !b.inclusive)) low = b;\n    }\n    if (t.op === '=' || t.op === '<' || t.op === '<=') {\n      const b = { value: t.value, inclusive: t.op !== '<' };\n      const c = high ? compareValues(b.value, high.value) : -1;",
+    "replace": "      const c = low ? (b.value > low.value ? 1 : b.value < low.value ? -1 : 0) : 1;\n      if (c > 0 || (c === 0 && !b.inclusive)) low = b;\n    }\n    if (t.op === '=' || t.op === '<' || t.op === '<=') {\n      const b = { value: t.value, inclusive: t.op !== '<' };\n      const c = high ? (b.value > high.value ? 1 : b.value < high.value ? -1 : 0) : -1;"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "comparação com 0 ou com o texto vazio não é usável",
+    "find": "(t.value !== null || t.isNull)",
+    "replace": "(t.value || t.isNull)"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "planJoin: índice antes da chave",
+    "find": "  if (byKey) {",
+    "replace": "  if (byKey && !pairs.some(p => indexes.some(i => i.column.toLowerCase() === table.columns[p.inner].name.toLowerCase()))) {"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "planJoin: OR contado",
+    "find": "conjuncts(on)",
+    "replace": "(on ? [on, ...(on.kind === \"binary\" && (on.op === \"OR\" || on.op === \"AND\") ? [on.left, on.right] : [])] : [])"
+  },
+  {
     "checkpoint": "wal",
     "mistake": "a soma da página de cada quadro sempre em little-endian",
     "find": "walChecksum(frame, FRAME_HEADER, PAGE_SIZE, sum, wal.bigEndian)",
     "replace": "walChecksum(frame, FRAME_HEADER, PAGE_SIZE, sum, false)"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "DataView sem o deslocamento",
+    "find": "new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)",
+    "replace": "new DataView(bytes.buffer)"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "lista vazia muda dbSize",
+    "find": "  if (pages.length === 0) return;\n",
+    "replace": "  if (pages.length === 0) { wal.dbSize = dbSize; return; }\n"
   },
   {
     "checkpoint": "recovery",
@@ -1524,6 +1794,18 @@
     "replace": "/^[ \\t\\n\\r\\f\\v]*[-+]?(\\d+\\.?\\d*|\\.\\d)([eE][-+]?\\d+)?[ \\t\\n\\r\\f\\v]*$/"
   },
   {
+    "checkpoint": "affinity",
+    "mistake": "rowid conferido com Number.isInteger",
+    "find": "!Number.isSafeInteger(rowid)",
+    "replace": "!Number.isInteger(rowid)"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "STRICT confere o inteiro com Number.isInteger",
+    "find": "Number.isSafeInteger(stored) ? 'INT'",
+    "replace": "Number.isInteger(stored) ? 'INT'"
+  },
+  {
     "checkpoint": "alter",
     "mistake": "um nome de uma letra ganha aspas",
     "find": "[A-Za-z0-9_]*$/",
@@ -1552,6 +1834,60 @@
     "mistake": "DROP COLUMN olha os índices de toda tabela",
     "find": "sameName(i.table, info.name) && sameName(i.column, name)",
     "replace": "sameName(i.column, name)"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "renameTable troca o nome com replace no texto",
+    "find": "replaceToken(sql as string, tokenize(sql as string)[2], quoted)",
+    "replace": "(sql as string).replace(old, quoted)"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "cookie sem markDirty",
+    "find": "  pager.markDirty(first);\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "soma 1 só ao último byte do cookie",
+    "find": "putU32(first.data, Header.SCHEMA_COOKIE, getU32(first.data, Header.SCHEMA_COOKIE) + 1);",
+    "replace": "first.data[Header.SCHEMA_COOKIE + 3]++;"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "renameColumn: só um espaço pede aspas",
+    "find": "!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)",
+    "replace": "name.includes(' ')"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "renameColumn: começa com dígito passa sem aspas",
+    "find": "/^[A-Za-z_][A-Za-z0-9_]*$/",
+    "replace": "/^[A-Za-z0-9_]+$/"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "renameColumn: primeiro token igual",
+    "find": "const definition = definitions(sql).list.find(d => sameName(d.name.text, old))!;",
+    "replace": "const definition = { name: tokenize(sql).find(k => sameName(k.text, old)) };"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "dropColumn: chave por último",
+    "find": "  if (info.columns[position].key) throw new SQLError(`cannot drop PRIMARY KEY column: \"${name}\"`);\n  if (info.columns.length === 1) throw new SQLError(`cannot drop column \"${name}\": no other columns exist`);\n",
+    "replace": "  if (info.columns.length === 1) throw new SQLError(`cannot drop column \"${name}\": no other columns exist`);\n  if (info.columns[position].key) throw new SQLError(`cannot drop PRIMARY KEY column: \"${name}\"`);\n"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "dropColumn: muda durante a leitura",
+    "find": "    if (position < values.length) rows.push({ rowid: cursor.rowid(), values });\n  }\n  for (const row of rows) {\n    row.values.splice(position, 1);\n    deleteRow(pager, info.root, row.rowid);\n    insertRow(pager, info.root, row.rowid, row.values);",
+    "replace": "    if (position < values.length) { const id = cursor.rowid(); rows.push({ rowid: id, values }); const v = [...values]; v.splice(position, 1); deleteRow(pager, info.root, id); insertRow(pager, info.root, id, v); }\n  }\n  for (const row of rows) {"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "addColumn confere o DEFAULT antes do nome repetido",
+    "find": "  if (info.columns.some(c => sameName(c.name, column.name)))",
+    "replace": "  if (column.default != null && new Cursor(pager, info.root).first()) {\n    try {\n      storeValue({ ...info, columns: [column] }, 0, column.default);\n    } catch {\n      throw new SQLError('type mismatch on DEFAULT');\n    }\n  }\n  if (info.columns.some(c => sameName(c.name, column.name)))"
   },
   {
     "checkpoint": "shm",
@@ -1590,9 +1926,69 @@
     "replace": "  for (let i = 0; i < 40; i++) {\n    if (bytes[48 + i] !== h[i])"
   },
   {
+    "checkpoint": "shm",
+    "mistake": "cabeçalho: escreve direto nos bytes",
+    "find": "  const h = new Uint8Array(48);\n  putU32LE(h, 0, WAL",
+    "replace": "  const h = shm.block(0).subarray(0, 48); h.fill(0);\n  putU32LE(h, 0, WAL"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "begin: BACKFILL >= frames",
+    "find": "ShmInfo.BACKFILL) === frames",
+    "replace": "ShmInfo.BACKFILL) >= frames"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "begin: quatro marcas, não cinco",
+    "find": "  for (let i = 1; i < SHM_READERS; i++) {\n    const m",
+    "replace": "  for (let i = 1; i < SHM_READERS - 1; i++) {\n    const m"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "begin: move só até a 3",
+    "find": "    for (let i = 1; i < SHM_READERS; i++) {\n      if (shm",
+    "replace": "    for (let i = 1; i < SHM_READERS - 1; i++) {\n      if (shm"
+  },
+  {
     "checkpoint": "catalog",
     "mistake": "a coluna do índice novo diferencia maiúsculas",
     "find": "c.name.toLowerCase() === column.toLowerCase()",
     "replace": "c.name === column.toLowerCase()"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "rowid = quantidade + 1",
+    "find": "    const cursor = new Cursor(this.pager, 1);\n    const rowid = cursor.last() ? cursor.rowid() + 1 : 1;",
+    "replace": "    const rowid = this.rows().length + 1;"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "rowid = tabelas + índices + 1",
+    "find": "    const cursor = new Cursor(this.pager, 1);\n    const rowid = cursor.last() ? cursor.rowid() + 1 : 1;",
+    "replace": "    const rowid = this.tables().length + this.indexes().length + 1;"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "cookie = quantidade de linhas",
+    "find": "getU32(first.data, Header.SCHEMA_COOKIE) + 1);",
+    "replace": "this.rows().length);"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "não marca a página 1",
+    "find": "    this.pager.markDirty(first);\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "erro comum em vez de SQLError",
+    "find": "throw new SQLError(`no such table: ${name}`)",
+    "replace": "throw new Error(`no such table: ${name}`)"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "mensagem com o nome em minúsculas",
+    "find": "throw new SQLError(`no such table: ${name}`)",
+    "replace": "throw new SQLError(`no such table: ${name.toLowerCase()}`)"
   }
 ]

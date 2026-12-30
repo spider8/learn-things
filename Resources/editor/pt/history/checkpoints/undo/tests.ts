@@ -24,6 +24,8 @@ test('Um histórico novo não tem o que desfazer nem refazer', (t, P) => {
   t.expect('as duas pilhas depois do undo', () => size(h), { done: 0, undone: 0 });
   t.expect('redo()', () => h.redo(), null);
   t.expect('as duas pilhas', () => size(h), { done: 0, undone: 0 });
+  h.push(one);
+  t.expect('undo(), depois de um push', () => h.undo(), one);
 });
 
 test('undo devolve a última mudança, e redo a devolve de novo', (t, P) => {
@@ -68,6 +70,9 @@ test('Uma mudança nova depois de desfazer apaga o que dava para refazer', (t, P
   t.expect('redo()', () => h.redo(), null);
   t.expect('as duas pilhas', () => size(h), { done: 2, undone: 0 });
   t.expect('undo()', () => h.undo(), three);
+  h.undo();
+  h.push(edit('um dois', 'um dois'));
+  t.expect('redo(), depois do push de uma mudança que deixou o texto igual', () => h.redo(), null);
 });
 
 test('Um histórico longo guarda todas as mudanças', (t, P) => {

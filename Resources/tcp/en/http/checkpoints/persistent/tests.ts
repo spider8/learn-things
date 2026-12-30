@@ -142,6 +142,10 @@ test('No Host: 400', (t, P) => {
   const s = open(t, P);
   receive(t, s, 'GET /a HTTP/1.1\r\nAccept: */*\r\n\r\n' + get('/b'));
   check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
+  // The headers have ended, and that is enough to refuse: the body need not arrive.
+  const early = open(t, P);
+  receive(t, early, 'POST /echo HTTP/1.1\r\nContent-Length: 5\r\n\r\n');
+  check(t, early, { calls: [], out: BAD_REQUEST, closes: 1 });
 });
 
 test('Content-Length with Transfer-Encoding: 400', (t, P) => {
@@ -160,12 +164,24 @@ test('Malformed Content-Length: 400', (t, P) => {
     receive(t, s, 'POST /echo HTTP/1.1\r\nHost: web\r\nContent-Length: ' + length + '\r\n\r\n');
     check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
   }
+  // Number would read 0, 5, and 5 from the first three, and two different fields become the list '5, 6'.
+  for (const length of ['', '0x5', '5.0', '5\r\nContent-Length: 6']) {
+    const s = open(t, P);
+    receive(t, s, 'POST /echo HTTP/1.1\r\nHost: web\r\nContent-Length: ' + length + '\r\n\r\n');
+    check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
+  }
 });
 
 test('Transfer-Encoding alone: 400', (t, P) => {
   const s = open(t, P);
   receive(t, s, 'POST /echo HTTP/1.1\r\nHost: web\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n');
   check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
+  // Any Transfer-Encoding, not only the word chunked, and even with an empty value.
+  for (const value of ['gzip, chunked', '']) {
+    const other = open(t, P);
+    receive(t, other, 'POST /echo HTTP/1.1\r\nHost: web\r\nTransfer-Encoding: ' + value + '\r\n\r\n');
+    check(t, other, { calls: [], out: BAD_REQUEST, closes: 1 });
+  }
 });
 
 test('The second request is malformed', (t, P) => {
@@ -178,6 +194,20 @@ test('Handler breaks before writing: 500', (t, P) => {
   const s = open(t, P, req => { throw new Error('database down'); }, 'throws an error');
   receive(t, s, get('/a') + get('/b'));
   check(t, s, { calls: ['GET /a'], out: SERVER_ERROR, closes: 1 });
+});
+
+test('Handler that starts with the body: 500', (t, P) => {
+  // The writer refuses the body before the status, and nothing went to out: there is still time for a 500.
+  const s = open(t, P, (req, w) => w.writeBody('hi'), 'writes the body first');
+  receive(t, s, get('/a') + get('/b'));
+  check(t, s, { calls: ['GET /a'], out: SERVER_ERROR, closes: 1 });
+});
+
+test('Handler that writes nothing', (t, P) => {
+  // It did not throw: there is no 500, and the connection goes on.
+  const s = open(t, P, () => {}, 'writes nothing');
+  receive(t, s, get('/a') + get('/b'));
+  check(t, s, { calls: ['GET /a', 'GET /b'], out: '', closes: 0 });
 });
 
 test('Handler breaks after writing', (t, P) => {

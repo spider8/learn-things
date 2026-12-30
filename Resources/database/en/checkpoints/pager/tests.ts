@@ -123,6 +123,15 @@ test('With every page dirty, the cache grows past its capacity', (t, P) => {
   t.expect('cachedPages()', () => pager.cachedPages(), [2, 3, 1]);
 });
 
+test('flush lets no page go, even above the capacity', (t, P) => {
+  const pager = new P.Pager(file(4), 1);
+  t.do('with room for 1 page: markDirty(page(2)); markDirty(page(3)); markDirty(page(4))', () => {
+    [2, 3, 4].forEach(n => pager.markDirty(pager.page(n)));
+  }, () => pager.cachedPages());
+  t.do('flush()', () => pager.flush(), () => pager.cachedPages());
+  t.expect('pages 2, 3 and 4 are still in memory', () => [2, 3, 4].every(n => pager.cachedPages().includes(n)), true);
+});
+
 test('flush writes the dirty pages in order, page 1 included', (t, P) => {
   const disk = file(4);
   const pager = new P.Pager(disk, 8);
@@ -143,6 +152,17 @@ test('flush writes the dirty pages in order, page 1 included', (t, P) => {
   t.expect('pages 2 and 4 are still in memory', () => [2, 4].every(n => pager.cachedPages().includes(n)), true);
   t.do('flush() again, nothing dirty', () => pager.flush());
   t.expect('pages written', () => disk.log, [1, 2, 4]);
+});
+
+test('flush leaves the clean pages alone', (t, P) => {
+  const disk = file(6);
+  const pager = new P.Pager(disk, 8);
+  t.do('read pages 2 to 6, markDirty(page(4))', () => {
+    [2, 3, 4, 5, 6].forEach(n => pager.page(n));
+    pager.markDirty(pager.page(4));
+  }, () => pager.cachedPages());
+  t.do('flush()', () => pager.flush(), () => pager.cachedPages());
+  t.expect('pages written', () => disk.log, [1, 4]);
 });
 
 test('markDirty does not change the order of the cache', (t, P) => {
@@ -182,6 +202,18 @@ test('flush updates the file header', (t, P) => {
   t.expect('change counter', () => getU32(disk.bytes(), 24), 2);
   t.expect('version-valid-for', () => getU32(disk.bytes(), 92), 2);
   t.expect('page count (byte 28)', () => getU32(disk.bytes(), 28), 2);
+  const lagging = file(2);
+  t.do('a file with byte 24 at 7 and byte 92 at 3; markDirty(page(2)); flush()', () => {
+    const first = lagging.read(1);
+    putU32(first, 24, 7);
+    putU32(first, 92, 3);
+    lagging.write(1, first);
+    const other = new P.Pager(lagging, 8);
+    other.markDirty(other.page(2));
+    other.flush();
+  });
+  t.expect('change counter', () => getU32(lagging.bytes(), 24), 8);
+  t.expect('version-valid-for gets the same value', () => getU32(lagging.bytes(), 92), 8);
 });
 
 test('allocate grows the file at the next flush', (t, P) => {
@@ -311,6 +343,21 @@ test('A page marked dirty after it left the cache comes back', (t, P) => {
   t.do('two = page(2); page(3)', () => { two = pager.page(2); pager.page(3); }, () => pager.cachedPages());
   t.do('two.data[5] = 99; markDirty(two)', () => { two.data[5] = 99; pager.markDirty(two); }, () => pager.cachedPages());
   t.expect('cachedPages() has 2', () => pager.cachedPages().includes(2), true);
+  t.do('flush()', () => pager.flush());
+  t.expect('disk page 2, byte 5', () => disk.read(2)[5], 99);
+});
+
+test('The object marked dirty is the one that is written', (t, P) => {
+  const disk = file(4);
+  const pager = new P.Pager(disk, 1);
+  let old!: Page;
+  t.do('old = page(2); page(3); page(2) again, read from the disk as another object', () => {
+    old = pager.page(2);
+    pager.page(3);
+    pager.page(2);
+  }, () => pager.cachedPages());
+  t.do('old.data[5] = 99; markDirty(old)', () => { old.data[5] = 99; pager.markDirty(old); }, () => pager.cachedPages());
+  t.expect('page(2) === old', () => pager.page(2) === old, true);
   t.do('flush()', () => pager.flush());
   t.expect('disk page 2, byte 5', () => disk.read(2)[5], 99);
 });

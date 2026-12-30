@@ -9,6 +9,8 @@ test("Nomes, números e unidades", (t, P) => {
   t.expect("tokenizeCSS('_a água --x')", () => shownCSSTokens(P.tokenizeCSS('_a água --x')), ['ident _a', 'whitespace', 'ident água', 'whitespace', 'ident --x']);
   t.expect("tokenizeCSS('+.5 -.5em 12-3')", () => shownCSSTokens(P.tokenizeCSS('+.5 -.5em 12-3')), ['number 0.5', 'whitespace', 'dimension -0.5 em', 'whitespace', 'number 12', 'number -3']);
   t.expect("tokenizeCSS('a  \\n\\tb')", () => shownCSSTokens(P.tokenizeCSS('a  \n\tb')), ['ident a', 'whitespace', 'ident b']);
+  t.expect("tokenizeCSS('中 😀')", () => shownCSSTokens(P.tokenizeCSS('中 😀')), ['ident 中', 'whitespace', 'ident 😀']);
+  t.expect("tokenizeCSS('12. 50 % 2-x')", () => shownCSSTokens(P.tokenizeCSS('12. 50 % 2-x')), ['number 12', 'delim .', 'whitespace', 'number 50', 'whitespace', 'delim %', 'whitespace', 'dimension 2 -x']);
 });
 
 test("Hashes, e quando um hash é um id", (t, P) => {
@@ -18,6 +20,7 @@ test("Hashes, e quando um hash é um id", (t, P) => {
   t.expect("tokenizeCSS('#-x')", () => shownCSSTokens(P.tokenizeCSS('#-x')), ['hash -x id']);
   t.expect("tokenizeCSS('# p')", () => shownCSSTokens(P.tokenizeCSS('# p')), ['delim #', 'whitespace', 'ident p']);
   t.expect("tokenizeCSS('p #')", () => shownCSSTokens(P.tokenizeCSS('p #')), ['ident p', 'whitespace', 'delim #']);
+  t.expect("tokenizeCSS('#Main')", () => shownCSSTokens(P.tokenizeCSS('#Main')), ['hash Main id']);
 });
 
 test("Strings e comentários", (t, P) => {
@@ -29,6 +32,7 @@ test("Strings e comentários", (t, P) => {
   t.expect("tokenizeCSS('\"open')", () => shownCSSTokens(P.tokenizeCSS('"open')), ['string "open"']);
   t.expect("tokenizeCSS('p /* never closed')", () => shownCSSTokens(P.tokenizeCSS('p /* never closed')), ['ident p', 'whitespace']);
   t.expect("tokenizeCSS('\"a\\nb')", () => shownCSSTokens(P.tokenizeCSS('"a\nb')), ['string "a"', 'whitespace', 'ident b']);
+  t.expect("tokenizeCSS('\" a \"')", () => shownCSSTokens(P.tokenizeCSS('" a "')), ['string " a "']);
 });
 
 test("Chaves, pontuação e o resto", (t, P) => {
@@ -39,6 +43,7 @@ test("Chaves, pontuação e o resto", (t, P) => {
   t.expect("tokenizeCSS('h1+.note h1+h2')", () => shownCSSTokens(P.tokenizeCSS('h1+.note h1+h2')), ['ident h1', 'delim +', 'delim .', 'ident note', 'whitespace', 'ident h1', 'delim +', 'ident h2']);
   t.expect("tokenizeCSS('[x]')", () => shownCSSTokens(P.tokenizeCSS('[x]')), ['[', 'ident x', ']']);
   t.expect("tokenizeCSS('@ x @1')", () => shownCSSTokens(P.tokenizeCSS('@ x @1')), ['delim @', 'whitespace', 'ident x', 'whitespace', 'delim @', 'number 1']);
+  t.expect("tokenizeCSS('a (b)')", () => shownCSSTokens(P.tokenizeCSS('a (b)')), ['ident a', 'whitespace', '(', 'ident b', ')']);
 });
 
 test("\\r\\n, um \\r sozinho e \\f viram \\n", (t, P) => {
@@ -55,6 +60,7 @@ test("Regras e declarações", (t, P) => {
   t.expect("parseStylesheet('  \\n')", () => shownRules(P.parseStylesheet('  \n')), []);
   t.expect("parseStylesheet('p { color : red }')", () => shownRules(P.parseStylesheet('p { color : red }')), ['p { color: red }']);
   t.expect("parseStylesheet('p { color:  red  ; }')[0].declarations", () => P.parseStylesheet('p { color:  red  ; }')[0].declarations, [{ name: 'color', value: [{ type: 'ident', value: 'red' }], important: false }]);
+  t.expect("parseStylesheet('p { color: red; color: blue }')", () => shownRules(P.parseStylesheet('p { color: red; color: blue }')), ['p { color: red; color: blue }']);
 });
 
 test("!important no fim de um valor", (t, P) => {
@@ -65,6 +71,8 @@ test("!important no fim de um valor", (t, P) => {
   t.expect("o important em parseStylesheet('p { color: red !important } b { color: red important } i { color: red ? important }')", () => P.parseStylesheet('p { color: red !important } b { color: red important } i { color: red ? important }').map(r => r.declarations[0].important), [true, false, false]);
   t.expect("parseStylesheet('p { color: red !important }')[0].declarations", () => P.parseStylesheet('p { color: red !important }')[0].declarations, [{ name: 'color', value: [{ type: 'ident', value: 'red' }], important: true }]);
   t.expect("parseStylesheet('p { margin: 0 !important; color: blue }')", () => shownRules(P.parseStylesheet('p { margin: 0 !important; color: blue }')), ['p { margin: 0 !important; color: blue }']);
+  t.expect("parseStylesheet('p { color: !important; margin: 0 }')", () => shownRules(P.parseStylesheet('p { color: !important; margin: 0 }')), ['p { margin: 0 }']);
+  t.expect("parseStylesheet('p { color: red !important blue }')[0].declarations[0].important", () => P.parseStylesheet('p { color: red !important blue }')[0].declarations[0].important, false);
 });
 
 test("Uma declaração quebrada cai, e o resto fica", (t, P) => {
@@ -81,6 +89,7 @@ test("Delimitadores aninhados são pulados inteiros", (t, P) => {
   t.expect("parseStylesheet('p { x: { a }; color: red } h1 { margin: 0 }')", () => shownRules(P.parseStylesheet('p { x: { a }; color: red } h1 { margin: 0 }')), ['p { x: { a }; color: red }', 'h1 { margin: 0 }']);
   t.expect("parseStylesheet('p { x: (a}b); color: red } h1 { margin: 0 }')", () => shownRules(P.parseStylesheet('p { x: (a}b); color: red } h1 { margin: 0 }')), ['p { x: (a}b); color: red }', 'h1 { margin: 0 }']);
   t.expect("parseStylesheet('p { color: red }} h1 { margin: 0 }')", () => shownRules(P.parseStylesheet('p { color: red }} h1 { margin: 0 }')), ['p { color: red }', '} h1 { margin: 0 }']);
+  t.expect("parseStylesheet('p { x: (a]; b); color: red }')", () => shownRules(P.parseStylesheet('p { x: (a]; b); color: red }')), ['p { x: (a]; b); color: red }']);
 });
 
 test("As regras com @ são puladas", (t, P) => {
@@ -89,6 +98,7 @@ test("As regras com @ são puladas", (t, P) => {
   t.expect("parseStylesheet('@import \"x.css\"')", () => shownRules(P.parseStylesheet('@import "x.css"')), []);
   t.expect("parseStylesheet('@font-face { font-family: X } p { }')", () => shownRules(P.parseStylesheet('@font-face { font-family: X } p { }')), ['p {}']);
   t.expect("parseStylesheet('@import url(a;b); p { margin: 0 }')", () => shownRules(P.parseStylesheet('@import url(a;b); p { margin: 0 }')), ['p { margin: 0 }']);
+  t.expect("parseStylesheet('@import (a;b); p { margin: 0 }')", () => shownRules(P.parseStylesheet('@import (a;b); p { margin: 0 }')), ['p { margin: 0 }']);
 });
 
 test("O fim da folha fecha o que está aberto", (t, P) => {

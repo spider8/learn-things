@@ -4,6 +4,7 @@
 test("Length 1", (t, P) => {
   t.expect("normalize([3, 0, 4])", () => near(P.normalize([3, 0, 4]), [0.6, 0, 0.8]), [0.6, 0, 0.8]);
   t.expect("normalize([0, 0, -2])", () => near(P.normalize([0, 0, -2]), [0, 0, -1]), [0, 0, -1]);
+  t.expect("shorter than 1, it grows: normalize([0.3, 0, 0.4])", () => near(P.normalize([0.3, 0, 0.4]), [0.6, 0, 0.8]), [0.6, 0, 0.8]);
 });
 
 test("No direction, no division by zero", (t, P) => {

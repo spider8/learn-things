@@ -49,6 +49,9 @@ test('Aritmética como o SQLite faz', (t, P) => {
   t.expect('a - 2, a = 5', () => ev('a - 2'), 3);
   t.expect('-b, b = NULL', () => ev('-b'), null);
   t.expect('a * 1.5, a = 5', () => ev('a * 1.5'), 7.5);
+  t.expect('1.5 / 0', () => ev('1.5 / 0'), null);
+  t.expect('6000000001 / 2', () => ev('6000000001 / 2'), 3000000000);
+  t.expect('-a IS NULL, a = 0', () => ev('-a IS NULL', [0, null]), 0);
 });
 
 test('Uma comparação com NULL é desconhecida, IS NULL não', (t, P) => {
@@ -73,6 +76,17 @@ test('AND e OR com um lado desconhecido', (t, P) => {
   t.expect('a OR b, para a e b em 1, 0, NULL', () => table('OR'), [[1, 1, 1], [1, 0, null], [1, null, null]]);
   t.expect('NOT a, para a em 1, 0, NULL', () => values.map(a => P.evaluate(expr('NOT a', ['a']), [a])), [0, 1, null]);
   t.expect('NOT 5', () => P.evaluate(expr('NOT 5'), []), 0);
+  t.expect('2 AND 5', () => P.evaluate(expr('2 AND 5'), []), 1);
+  t.expect('0 OR 5', () => P.evaluate(expr('0 OR 5'), []), 1);
+});
+
+test('Um texto é verdadeiro pelo número com que começa', (t, P) => {
+  const names = ['id', 'note'];
+  const data: Row[] = [[1, 'abc'], [2, '3 apples'], [3, ''], [4, '0'], [5, null]];
+  t.expect("NOT 'abc'", () => P.evaluate(expr("NOT 'abc'"), []), 1);
+  t.expect("NOT '3 apples'", () => P.evaluate(expr("NOT '3 apples'"), []), 0);
+  t.expect("1 AND 'abc'", () => P.evaluate(expr("1 AND 'abc'"), []), 0);
+  t.expect('linhas do Filter(note), como o truth() as julga', () => drain(new P.Filter(source(names, data), expr('note', names))), [[2, '3 apples']]);
 });
 
 test('Valores de tipos diferentes se comparam na ordem do formato do arquivo', (t, P) => {
@@ -94,6 +108,12 @@ test('Valores de tipos diferentes se comparam na ordem do formato do arquivo', (
   t.expect("'b' < 'a'", () => ev("'b' < 'a'"), 0);
   t.expect('2.5 = 2.5', () => ev('2.5 = 2.5'), 1);
   t.expect("2 = '2'", () => ev("2 = '2'"), 0);
+  t.expect("'5' > 9", () => ev("'5' > 9"), 1);
+  t.expect("'5' >= 9", () => ev("'5' >= 9"), 1);
+  t.expect("'5' <= 9", () => ev("'5' <= 9"), 0);
+  t.expect("'5' < 9", () => ev("'5' < 9"), 0);
+  t.expect("2 <> '2'", () => ev("2 <> '2'"), 1);
+  t.expect("'😀' > '\\uFFFD'", () => ev("'😀' > '\uFFFD'"), 1);
 });
 
 test('Filter fica só com as linhas cuja condição é verdadeira', (t, P) => {
@@ -143,6 +163,10 @@ test('Limit para de pedir linhas quando já tem o bastante', (t, P) => {
   t.expect('linhas de Limit(0)', () => drain(new P.Limit(none, 0)), []);
   t.expect('linhas puxadas do filho', () => none.pulls, 0);
   t.expect('linhas de Limit(5) sobre 2 linhas', () => drain(new P.Limit(source(['n'], [[1], [2]]), 5)), [[1], [2]]);
+  const lazy = source(['n'], [[1], [2], [3]]);
+  const two = new P.Limit(lazy, 2);
+  t.do('open() de um Limit(2), e um next()', () => { two.open(); two.next(); });
+  t.expect('linhas pedidas ao filho: uma por next()', () => lazy.pulls, 1);
 });
 
 test('open() recomeça do início', (t, P) => {

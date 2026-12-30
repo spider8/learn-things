@@ -19,7 +19,7 @@ A command in Insert mode is not over until `<Esc>`, so `cwazul<Esc>` makes one c
 Changes go on a stack, `done`, and `u` takes the one on top. It is not thrown away: it moves to a second stack, `undone`, and `<C-r>` brings it back from there. The two together are the whole history, with the current text at the point where they meet.
 
 ```figure undo-stacks
-The two undo stacks at each key. The last `D` is a new change: watch the stack on the right.
+The two undo stacks at each key, on the text `um dois tres` (one two three). The last `D` is a new change: watch the stack on the right.
 ```
 
 ## Stack or tree
@@ -29,10 +29,10 @@ The figure ends with a loss. You undo two changes to look at the old text, type 
 Vim keeps a tree. Each text the file went through is a node, and each change ties a node to what came out of it. `u` goes up, `<C-r>` goes down, and a change made after a `u` opens another branch at the same node. Nothing is erased:
 
 ```figure undo-tree
-The same keys on a stack and on a tree. After the second change, only the tree still reaches `azul`. The numbers are the order in which the texts were born.
+The same keys on a stack and on a tree. After the second change, only the tree still reaches `azul`; `rosa` is pink. The numbers are the order in which the texts were born.
 ```
 
-A tree needs two orders to walk in. `u` and `<C-r>` follow the branch, which is why `u` goes from `rosa`, the pink, straight to `verde`. `g-` and `g+` follow time, whatever the branch, and they are the ones that reach `azul`. `:undolist` shows the tip of each branch, and `:earlier 5m` goes back to the text of five minutes ago.
+A tree needs two orders to walk in. `u` and `<C-r>` follow the branch, which is why `u` goes from `rosa` straight to `verde`. `g-` and `g+` follow time, whatever the branch, and they are the ones that reach `azul`. `:undolist` shows the tip of each branch, and `:earlier 5m` goes back to the text of five minutes ago.
 
 Emacs gets to the same place without a tree. There, undoing is a change like any other and goes at the end of the list. To redo, you do anything else and then undo the undo. Nothing is lost, and the price is a list that can confuse whoever walks it. This editor keeps the two stacks, like most programs, because they fit in one piece and are enough for the common case, undoing and redoing right after.
 

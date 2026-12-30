@@ -59,6 +59,7 @@ test("Negative seconds count as zero", (t, P) => {
   const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
   t.expect("signal(route, 10, -3)", () => near(P.signal(route, 10, -3), { position: [0, 0, 0], lit: 0 }), { position: [0, 0, 0], lit: 0 });
   t.expect("signal(route, 10, -9)", () => near(P.signal(route, 10, -9), { position: [0, 0, 0], lit: 0 }), { position: [0, 0, 0], lit: 0 });
+  t.expect("another route: its first point: signal([[5, 5, 10], [5, 5, 30]], 10, -3)", () => near(P.signal([[5, 5, 10], [5, 5, 30]], 10, -3), { position: [5, 5, 10], lit: 0 }), { position: [5, 5, 10], lit: 0 });
 });
 
 test("The same second, the same answer", (t, P) => {

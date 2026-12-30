@@ -6,9 +6,9 @@ role: pular até um caractere
 
 `;` repete a última das quatro buscas e `,` a repete na direção contrária. O editor guarda a última para você e a passa em `m.last`, como `{ key, ch }`, então `,` depois de `fx` funciona como `Fx`. Um detalhe: `;` depois de `tx`, com o cursor logo antes de um `x`, acharia o mesmo `x` e não andaria, então um `t` ou `T` repetido pula um achado colado no cursor. Com contagem de 2 ou mais, como em `2;`, nada é pulado: a busca anda de qualquer jeito.
 
-`%` acha o primeiro parêntese a partir do cursor, na linha, e pula para o par dele, contando o aninhamento: em `f(a, (b))`, `%` no primeiro `(` vai para o último `)`. É inclusivo, então `d%` leva os dois parênteses e o que há entre eles. Ele atravessa linhas, e é assim que pula do `{` que abre um bloco para o `}` que o fecha. Com contagem, o `%` quer dizer outra coisa: `50%` vai para a linha do meio do arquivo.
+`%` acha o primeiro parêntese, um de `()[]{}`, a partir do cursor, na linha, e pula para o par dele, contando o aninhamento: em `f(a, (b))`, `%` no primeiro `(` vai para o último `)`. É inclusivo, então `d%` leva os dois parênteses e o que há entre eles. Ele atravessa linhas, e é assim que pula do `{` que abre um bloco para o `}` que o fecha. Com contagem, o `%` quer dizer outra coisa: `50%` vai para a linha do meio do arquivo.
 
-Escreva `findMotion(doc, pos, m)`: `m.key` é `f`, `t`, `F`, `T`, `;`, `,` ou `%`, e `m.arg` é o caractere procurado.
+Escreva `findMotion(doc, pos, m)`: `m.key` é `f`, `t`, `F`, `T`, `;`, `,` ou `%`, e `m.arg` é o caractere procurado. Como na peça 6, `want` é a coluna em que o movimento para.
 
 O que vem pronto para esta peça:
 

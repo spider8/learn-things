@@ -22,6 +22,7 @@ test("Attribute values: double quotes, single quotes, no quotes, none", (t, P) =
   t.expect("tokenize('<p\\nclass=\"a\"\\n  id = top>x')", () => shownTokens(P.tokenize('<p\nclass="a"\n  id = top>x')), ['<p class="a" id="top">', '"x"']);
   t.expect("tokenize('<p\\tid=a\\fclass=b>')", () => shownTokens(P.tokenize('<p\tid=a\fclass=b>')), ['<p id="a" class="b">']);
   t.expect("tokenize('<p id=a\\u00a0class=b>')", () => shownTokens(P.tokenize('<p id=a\u00a0class=b>')), ['<p id="a\u00a0class=b">']);
+  t.expect("tokenize('<a href=?a=1&amp;b=2>')", () => shownTokens(P.tokenize('<a href=?a=1&amp;b=2>')), ['<a href="?a=1&b=2">']);
 });
 
 test("Attribute names in lowercase, and the first one wins", (t, P) => {
@@ -65,6 +66,8 @@ test("A < that starts no tag is text", (t, P) => {
   t.expect("tokenize('a<3 b')", () => shownTokens(P.tokenize('a<3 b')), ['"a<3 b"']);
   t.expect("tokenize('<')", () => shownTokens(P.tokenize('<')), ['"<"']);
   t.expect("tokenize('x <= y')", () => shownTokens(P.tokenize('x <= y')), ['"x <= y"']);
+  t.expect("tokenize('a <é> b')", () => shownTokens(P.tokenize('a <é> b')), ['"a <é> b"']);
+  t.expect("tokenize('a </é> b')", () => shownTokens(P.tokenize('a </é> b')), ['"a "', '<!--é-->', '" b"']);
 });
 
 test("Character references", (t, P) => {
@@ -106,6 +109,8 @@ test("Style and script hold raw text", (t, P) => {
   t.expect("tokenize('<style>never closed')", () => shownTokens(P.tokenize('<style>never closed')), ['<style>', '"never closed"']);
   t.expect("tokenize('<script>a = \"<p>&amp;\"</script>')", () => shownTokens(P.tokenize('<script>a = "<p>&amp;"</script>')), ['<script>', '"a = \\"<p>&amp;\\""', '</script>']);
   t.expect("tokenize('<style>a</stylex>b</style>c')", () => shownTokens(P.tokenize('<style>a</stylex>b</style>c')), ['<style>', '"a</stylex>b"', '</style>', '"c"']);
+  t.expect("tokenize('<style>a</style x>b')", () => shownTokens(P.tokenize('<style>a</style x>b')), ['<style>', '"a"', '</style>', '"b"']);
+  t.expect("tokenize('<style>a</style\\u00a0>b</style>c')", () => shownTokens(P.tokenize('<style>a</style\u00a0>b</style>c')), ['<style>', '"a</style\u00a0>b"', '</style>', '"c"']);
 });
 
 test("Title and textarea decode references but hold no tags", (t, P) => {

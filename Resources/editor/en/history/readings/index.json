@@ -2,7 +2,7 @@
   {
     "id": "change",
     "title": "A change is the unit",
-    "summary": "Why one u takes back a whole cwazul<Esc>, how the editor turns commands into changes, what the stack loses and Vim's tree keeps, and when the dot repeats what you meant."
+    "summary": "Why one u takes back a whole cwazul<Esc> (azul is blue), how the editor turns commands into changes, what the stack loses and Vim's tree keeps, and when the dot repeats what you meant."
   },
   {
     "id": "missing",

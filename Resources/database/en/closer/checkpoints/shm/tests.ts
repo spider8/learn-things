@@ -132,6 +132,22 @@ test('The second copy goes in first', (t, P) => {
   t.expect('where each copy was set in block 0, in order', () => order, [48, 0]);
 });
 
+test('Copy 1 does not change before copy 2 is whole', (t, P) => {
+  const seen: number[][] = [];
+  class Watched extends Uint8Array {
+    set(source: ArrayLike<number>, at?: number): void {
+      seen.push([at ?? 0, getU32LE(this, 16), getU32LE(this, 64)]);
+      super.set(source, at);
+    }
+  }
+  const block = new Watched(SHM_BLOCK);
+  const shm: Shm = { block: () => block, locks: new ShmFile().attach('A').locks };
+  t.do('shmWriteHeader(shm, header) with frames: 12', () => P.shmWriteHeader(shm, SAMPLE));
+  seen.length = 0;
+  t.do('shmWriteHeader(shm, header) with frames: 15', () => P.shmWriteHeader(shm, { ...SAMPLE, change: 8, frames: 15 }));
+  t.expect('at each set: [where, frames in copy 1, frames in copy 2]', () => seen, [[48, 12, 12], [0, 12, 15]]);
+});
+
 test('shmReadHeader reads what was written, and one sqlite3 wrote', (t, P) => {
   const shm = new ShmFile().attach('A');
   shmWriteHeader(shm, SAMPLE);
@@ -173,6 +189,8 @@ test('With everything copied, a reader takes mark 0', (t, P) => {
   t.expect('shmBeginRead(a, 6)', () => P.shmBeginRead(a, 6), 0);
   t.expect('who holds READ 0', () => file.held(WAL_READ_LOCK(0)), ['A']);
   t.expect('nothing else is held', () => [1, 2, 3, 4].map(i => file.held(WAL_READ_LOCK(i)).length), [0, 0, 0, 0]);
+  t.expect('shmBeginRead(b, 6) when backfill is 8, past its frames: the file has pages it must not see',
+    () => P.shmBeginRead(prepared(8, 8, [0, 6, NONE, NONE, NONE]).attach('B'), 6), 1);
 });
 
 test('A reader moves a free mark up to its frames', (t, P) => {
@@ -222,6 +240,17 @@ test('With every mark held, a reader shares the largest one it may use', (t, P) 
   const newer = past.attach('B');
   for (let i = 1; i <= 4; i++) newer.locks.shared(WAL_READ_LOCK(i));
   t.expect('shmBeginRead(d, 9): every mark is held and past the log', () => P.shmBeginRead(past.attach('D'), 9), -1);
+});
+
+test('Mark 4 counts like the others', (t, P) => {
+  const file = prepared(9, 2, [0, 5, 6, 8, 9]);
+  for (let i = 1; i <= 4; i++) file.attach('B').locks.shared(WAL_READ_LOCK(i));
+  t.expect('shmBeginRead(a, 9): marks 1 to 4 are held at 5, 6, 8 and 9', () => P.shmBeginRead(file.attach('A'), 9), 4);
+  const last = prepared(9, 2, [0, 5, 6, 8, NONE]);
+  for (let i = 1; i <= 3; i++) last.attach('B').locks.shared(WAL_READ_LOCK(i));
+  const a = last.attach('A');
+  t.expect('shmBeginRead(a, 9): marks 1 to 3 are held, and only mark 4 can move', () => P.shmBeginRead(a, 9), 4);
+  t.expect('mark 4', () => markOf(a, 4), 9);
 });
 
 test('A mark locked alone by someone else means try again', (t, P) => {

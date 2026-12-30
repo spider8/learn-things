@@ -114,6 +114,9 @@ test('Error flag', (t, P) => {
   t.do('setError()', () => s.setError());
   /* Error is just a flag: the stream stays open and buffered bytes remain. */
   check(t, s, { hasError: true, isClosed: false, peek: 'ab' });
+  push(t, s, 'c');
+  pop(t, s, 1);
+  check(t, s, { peek: 'bc', bytesPushed: 3, bytesPopped: 1, isFinished: false });
 });
 
 test('Many writes and reads', (t, P) => {

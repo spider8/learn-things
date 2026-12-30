@@ -38,6 +38,7 @@ test('walChecksum soma as palavras duas a duas', (t, P) => {
   t.expect('walChecksum([1, 2], 0, 8, [1, 3], BE)', () => P.walChecksum(words(1, 2), 0, 8, [1, 3], true), [5, 10]);
   t.expect('walChecksum([9, 9, 1, 2], 8, 8, [0, 0], BE)', () => P.walChecksum(words(9, 9, 1, 2), 8, 8, [0, 0], true), [1, 3]);
   t.expect('walChecksum([1, 2, 3, 4], 0, 8, [0, 0], BE)', () => P.walChecksum(words(1, 2, 3, 4), 0, 8, [0, 0], true), [1, 3]);
+  t.expect('walChecksum([9, 9, 1, 2].subarray(8), 0, 8, [0, 0], BE)', () => P.walChecksum(words(9, 9, 1, 2).subarray(8), 0, 8, [0, 0], true), [1, 3]);
 });
 
 test('Cada soma fica em 32 bits, e a ordem dos bytes é uma escolha', (t, P) => {
@@ -215,6 +216,8 @@ test('Nada para gravar não grava nada', (t, P) => {
   const fresh = new Wal();
   t.do('walAppend(fresh, [], 1), num log ainda sem cabeçalho', () => P.walAppend(fresh, [], 1));
   t.expect('tamanho do arquivo, gravações e syncs', () => [fresh.file.size, fresh.file.writes, fresh.file.syncs], [0, 0, 0]);
+  t.do('walAppend(wal, [], 9)', () => P.walAppend(wal, [], 9));
+  t.expect('wal.dbSize: ainda o do último commit', () => wal.dbSize, 1);
 });
 
 test('O que o walAppend grava, o walOpen de referência lê de volta', (t, P) => {

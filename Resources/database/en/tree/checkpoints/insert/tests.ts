@@ -272,6 +272,17 @@ test('A full leaf splits at half the bytes', (t, P) => {
   t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4, 5], [20, 40]]);
 });
 
+test('The cell that lands exactly on half is the last of the left part', (t, P) => {
+  const { pager, root } = empty(t, P);
+  // 1,200 letters: a record of 1,203 bytes, a cell of 1,206, and 1,208 with the pointer.
+  const quarter = (id: number): [number, Value[]] => [id, ['q'.repeat(1200)]];
+  insertAll(t, P, pager, root, [1, 2, 3].map(quarter), 'insert rowids 1 to 3, 1,208 bytes each with the pointer');
+  insertAll(t, P, pager, root, [quarter(4)], 'insertRow(4): 4 × 1,208 = 4,832 bytes, and half is 2,416, two cells');
+  t.expect('pageCount: two new pages', () => pager.pageCount, 4);
+  t.expect('page 3: the sum reaches half at the second cell', () => readNode(pager, 3).keys, [1, 2]);
+  t.expect('page 4: the other two', () => readNode(pager, 4).keys, [3, 4]);
+});
+
 test('The new page goes into the parent right after the one that split', (t, P) => {
   const { pager, root } = empty(t, P);
   insertAll(t, P, pager, root, range(89, 127).reverse().map(even), 'insert rowids 127 down to 89, largest first');

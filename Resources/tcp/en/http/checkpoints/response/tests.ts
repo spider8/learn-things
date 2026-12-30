@@ -44,6 +44,13 @@ test('defaultHeaders counts the body', (t, P) => {
   t.expect('defaultHeaders(1234).entries().length', () => P.defaultHeaders(1234).entries().length, 3);
 });
 
+test('Each call returns a new Headers', (t, P) => {
+  // A handler changes its own headers; the next response must not inherit the change.
+  t.do('defaultHeaders(5).set("X-Origin", "web")', () => P.defaultHeaders(5).set('X-Origin', 'web'));
+  t.expect('defaultHeaders(7).entries()', () => P.defaultHeaders(7).entries(),
+    [['content-length', '7'], ['connection', 'close'], ['content-type', 'text/plain']]);
+});
+
 test('Status line 200', (t, P) => {
   const { w, out } = open(t, P);
   t.do('writeStatusLine(200)', () => w.writeStatusLine(200));
@@ -79,6 +86,9 @@ test('Whole response', (t, P) => {
     w.writeHeaders(headers(P, [['Content-Type', 'text/html'], ['Content-Length', '24']])));
   t.do(`writeBody(${JSON.stringify(body)})`, () => w.writeBody(body));
   written(t, out, 'HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 24\r\n\r\n' + body);
+  // The body is the last part: a second status no longer fits.
+  t.expect('writeStatusLine(200)', () => attempt(() => w.writeStatusLine(200)), ERROR);
+  written(t, out, 'HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 24\r\n\r\n' + body);
 });
 
 test('Body in several calls', (t, P) => {
@@ -107,6 +117,9 @@ test('Body before the headers', (t, P) => {
   t.do('writeStatusLine(200)', () => w.writeStatusLine(200));
   t.expect('writeBody("hi")', () => attempt(() => w.writeBody('hi')), ERROR);
   written(t, out, 'HTTP/1.1 200 OK\r\n');
+  const fresh = open(t, P);
+  t.expect('writeBody("hi")', () => attempt(() => fresh.w.writeBody('hi')), ERROR);
+  written(t, fresh.out, '');
 });
 
 test('Status twice', (t, P) => {

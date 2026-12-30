@@ -10,6 +10,7 @@ test("Height zero: top and base coincide", (t, P) => {
   const flat = P.box(4, 4, 0).vertices;
   t.expect("flat.slice(4)", () => near(flat.slice(4), [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]]), [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]]);
   t.expect("the eight corners are still there: flat.length", () => near(flat.length, 8), 8);
+  t.expect("and so are the six faces: box(4, 4, 0).faces.length", () => near(P.box(4, 4, 0).faces.length, 6), 6);
 });
 
 test("Lifting changes z and nothing else", (t, P) => {

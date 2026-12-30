@@ -92,6 +92,10 @@ test('Corpo vazio', (t, P) => {
   const { body, out } = open(t, P);
   t.do('end()', () => body.end());
   written(t, out, '0\r\n\r\n');
+  // Trailers sem nenhum campo: continua sendo uma linha vazia, e não duas.
+  const none = open(t, P);
+  t.do('end(new Headers())', () => none.body.end(new P.Headers()));
+  written(t, none.out, '0\r\n\r\n');
 });
 
 test('Várias linhas, uma por pedaço', (t, P) => {

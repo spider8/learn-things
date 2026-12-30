@@ -50,6 +50,16 @@ test('Tamanho ímpar', (t, P) => {
   sums(t, P, '4745 54', '64BA');
 });
 
+test('A lista recebida não muda', (t, P) => {
+  // O byte zero só existe na conta: o segmento vai para a rede logo depois disto.
+  const odd = bytes('4745 54');
+  t.expect('internetChecksum(4745 54)', () => hex(P.internetChecksum(odd)), '64BA');
+  t.expect('a lista depois de internetChecksum', () => odd, [0x47, 0x45, 0x54]);
+  const segment = [...bytes(SYN_TCP), 0x47];
+  t.expect("tcpChecksum('10.0.0.2', '192.168.7.10', SYN com 1 byte de dados)", () => hex(P.tcpChecksum('10.0.0.2', '192.168.7.10', segment)), '587F');
+  t.expect('bytes no segmento depois de tcpChecksum', () => segment.length, 21);
+});
+
 test('Nada para somar', (t, P) => {
   sums(t, P, '', 'FFFF');
 });

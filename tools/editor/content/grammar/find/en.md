@@ -6,9 +6,9 @@ role: jumping to a character
 
 `;` repeats the last of the four searches and `,` repeats it in the other direction. The editor keeps the last one for you and passes it in `m.last`, as `{ key, ch }`, so `,` after `fx` behaves as `Fx`. One detail: `;` after `tx`, with the cursor right before an `x`, would find the same `x` and not move, so a repeated `t` or `T` skips a match right next to the cursor. With a count of 2 or more, as in `2;`, nothing is skipped: the search moves anyway.
 
-`%` finds the first bracket from the cursor on, on the line, and jumps to its pair, counting nesting: in `f(a, (b))`, `%` on the first `(` goes to the last `)`. It is inclusive, so `d%` takes both brackets and what is between them. It crosses lines, which is how it jumps from the `{` that opens a block to the `}` that closes it. With a count, `%` means something else entirely: `50%` goes to the line halfway through the file.
+`%` finds the first bracket, one of `()[]{}`, from the cursor on, on the line, and jumps to its pair, counting nesting: in `f(a, (b))`, `%` on the first `(` goes to the last `)`. It is inclusive, so `d%` takes both brackets and what is between them. It crosses lines, which is how it jumps from the `{` that opens a block to the `}` that closes it. With a count, `%` means something else entirely: `50%` goes to the line halfway through the file.
 
-Write `findMotion(doc, pos, m)`: `m.key` is `f`, `t`, `F`, `T`, `;`, `,` or `%`, and `m.arg` is the character to search for.
+Write `findMotion(doc, pos, m)`: `m.key` is `f`, `t`, `F`, `T`, `;`, `,` or `%`, and `m.arg` is the character to search for. As in piece 6, `want` is the column where the motion lands.
 
 What comes ready for this piece:
 

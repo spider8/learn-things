@@ -23,6 +23,8 @@ test("Escrito de volta", (t, P) => {
   t.expect("serializeURL(parseURL('http://pocket.test/€/😀'))", () => resolved(P, 'http://pocket.test/€/😀'), 'http://pocket.test/%E2%82%AC/%F0%9F%98%80');
   t.expect("serializeURL(parseURL('http://pocket.test/x^y?x^y#x^y'))", () => resolved(P, 'http://pocket.test/x^y?x^y#x^y'), 'http://pocket.test/x%5Ey?x^y#x^y');
   t.expect("serializeURL(parseURL('http://pocket.test/~ana/a+b*c'))", () => resolved(P, 'http://pocket.test/~ana/a+b*c'), 'http://pocket.test/~ana/a+b*c');
+  t.expect("serializeURL(parseURL('http://pocket.test/a\\\\b?c\\\\d#e\\\\f'))", () => resolved(P, 'http://pocket.test/a\\b?c\\d#e\\f'), 'http://pocket.test/a/b?c\\d#e\\f');
+  t.expect("serializeURL(parseURL('http://a_b~c.test/'))", () => resolved(P, 'http://a_b~c.test/'), 'http://a_b~c.test/');
 });
 
 test("Relativo à página", (t, P) => {
@@ -46,6 +48,7 @@ test("O que um endereço relativo herda da base", (t, P) => {
   t.expect("serializeURL(parseURL('?y', parseURL('http://pocket.test/a?x=1#top')))", () => resolved(P, '?y', 'http://pocket.test/a?x=1#top'), 'http://pocket.test/a?y');
   t.expect("serializeURL(parseURL('#z', parseURL('http://pocket.test/a?x=1#top')))", () => resolved(P, '#z', 'http://pocket.test/a?x=1#top'), 'http://pocket.test/a?x=1#z');
   t.expect("serializeURL(parseURL('b', parseURL('http://pocket.test/a?x=1#top')))", () => resolved(P, 'b', 'http://pocket.test/a?x=1#top'), 'http://pocket.test/b');
+  t.expect("serializeURL(parseURL('b', parseURL('http://pocket.test:8080/a')))", () => resolved(P, 'b', 'http://pocket.test:8080/a'), 'http://pocket.test:8080/b');
 });
 
 test("Pontos no caminho", (t, P) => {
@@ -70,10 +73,16 @@ test("O que o curso não aceita como endereço", (t, P) => {
   t.expect("serializeURL(parseURL('mailto:a@b.test', base))", () => resolved(P, 'mailto:a@b.test', 'http://pocket.test/stories/mosaic.html'), null);
   t.expect("serializeURL(parseURL('http://tim@pocket.test/'))", () => resolved(P, 'http://tim@pocket.test/'), null);
   t.expect("serializeURL(parseURL('http://a[b/'))", () => resolved(P, 'http://a[b/'), null);
+  t.expect("serializeURL(parseURL('http://a<b/'))", () => resolved(P, 'http://a<b/'), null);
+  t.expect("serializeURL(parseURL('http://a^b/'))", () => resolved(P, 'http://a^b/'), null);
+  t.expect("serializeURL(parseURL('http://a|b/'))", () => resolved(P, 'http://a|b/'), null);
+  t.expect("serializeURL(parseURL('http://a%b/'))", () => resolved(P, 'http://a%b/'), null);
+  t.expect("serializeURL(parseURL('web+app:x', base))", () => resolved(P, 'web+app:x', 'http://pocket.test/stories/mosaic.html'), null);
 });
 
 test("Voltar e avançar", (t, P) => {
   t.expect("History: visit a, visit b, visit c, back, back, back, forward", () => historyAfter(P, ["visit a","visit b","visit c","back","back","back","forward"]), ['visit a: a', 'visit b: b ←', 'visit c: c ←', 'back: b ← →', 'back: a →', 'back: a →', 'forward: b ← →']);
+  t.expect("History: visit a, visit a, back", () => historyAfter(P, ["visit a","visit a","back"]), ['visit a: a', 'visit a: a ←', 'back: a →']);
 });
 
 test("Uma visita nova apaga o futuro", (t, P) => {

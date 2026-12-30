@@ -34,12 +34,12 @@ Os números são os de hoje; entre parênteses, os da 0.6.0.
 | Go | 21 (17) | 115 (76) | 56 (0) | leitura e escrita, concorrência, iteradores e runtime; 108 erros explicados (51) |
 | Shell | 20 (19) | 97 (76) | 47 (0) | capítulo de processos; o teste só cobra o código de saída que o enunciado pede |
 | SQL | 33 (33) | 755 no guia (734) e 34 de prática | 149 (1) | os comandos de transação do script valem; constraint, índice e permissão se corrigem pelo efeito |
-| Parsers | 17 (15) | 32 (25), com 1.113 testes (720) | 42 (19) | o lexer e o autômato LR; exercícios de tabelas e autômatos |
+| Parsers | 17 (15) | 32 (25), com 1.201 testes (720) | 42 (19) | o lexer e o autômato LR; exercícios de tabelas e autômatos |
 | TCP e HTTP | 14 (10) | 13 peças (12) e 3 opcionais | 45 (16) | congestionamento, cache, TLS e o caminho até a internet; a peça da conexão persistente |
 | Banco de dados | 15 (13) | 19 peças e 7 desafios (5) | 67 (42) | cache de páginas e transações; três afirmações falsas sobre consultas e quedas |
-| Editor de texto | 11 (8) | 16 peças, com 141 testes (132) | 48 (23) | piece tree, pintura da tela e como se anda no texto; desafio final de 10 etapas (6) |
+| Editor de texto | 11 (8) | 16 peças, com 148 testes (132) | 48 (23) | piece tree, pintura da tela e como se anda no texto; desafio final de 10 etapas (6) |
 | Navegador | 12 (8) | 12 peças | 31 (5) | tokenizador, folha de estilo, o custo de uma mudança e o endereço |
-| Projeção 3D | 17 (14) | 13 peças, com 123 testes (103) | 44 (21) | rotação, z-buffer e a quarta coordenada; a Visão geral que os outros cursos já tinham |
+| Projeção 3D | 17 (14) | 13 peças, com 125 testes (103) | 44 (21) | rotação, z-buffer e a quarta coordenada; a Visão geral que os outros cursos já tinham |
 
 São 579 figuras nativas (eram 127) e 1.900 testes em Swift (eram 1.137).
 

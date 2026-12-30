@@ -25,6 +25,8 @@ test(T('An inclusive range takes its last character', 'Um trecho inclusivo pega 
   range(t, P, ['um dois'], at(0, 0), at(0, 1), 'inclusive', 'd', { kind: 'chars', start: at(0, 0), end: at(0, 2) });
   range(t, P, ['um dois'], at(0, 3), at(0, 3), 'inclusive', 'd', { kind: 'chars', start: at(0, 3), end: at(0, 4) });
   range(t, P, ['um dois'], at(0, 3), at(0, 6), 'inclusive', 'y', { kind: 'chars', start: at(0, 3), end: at(0, 7) });
+  range(t, P, ['', 'um'], at(0, 0), at(0, 0), 'inclusive', 'd', { kind: 'chars', start: at(0, 0), end: at(0, 0) });
+  range(t, P, ['um', ''], at(0, 1), at(1, 0), 'inclusive', 'y', { kind: 'chars', start: at(0, 1), end: at(1, 0) });
 });
 
 test(T('A linewise range is whole lines', 'Um trecho por linha são linhas inteiras'), (t, P) => {
@@ -50,6 +52,8 @@ test(T('A d over lines from the indent to an end takes whole lines', 'Um d em v�
   range(t, P, ['  um', 'dois  '], at(0, 2), at(1, 3), 'inclusive', 'd', { kind: 'lines', first: 0, last: 1, start: at(0, 2) });
   range(t, P, ['  um', 'dois x'], at(0, 2), at(1, 3), 'inclusive', 'd', { kind: 'chars', start: at(0, 2), end: at(1, 4) });
   range(t, P, ['  um', 'dois'], at(0, 3), at(1, 3), 'inclusive', 'd', { kind: 'chars', start: at(0, 3), end: at(1, 4) });
+  range(t, P, ['  um', 'dois \t'], at(0, 2), at(1, 3), 'inclusive', 'd', { kind: 'lines', first: 0, last: 1, start: at(0, 2) });
+  range(t, P, ['  um', 'dois  '], at(0, 2), at(1, 4), 'exclusive', 'd', { kind: 'lines', first: 0, last: 1, start: at(0, 2) });
 });
 
 test(T('That rule is only for d: c and y keep the characters', 'Essa regra é só do d: c e y ficam com os caracteres'), (t, P) => {

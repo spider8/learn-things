@@ -3,7 +3,7 @@
 A motion says where the cursor goes. An operator needs more: which characters to take. The answer depends on the **kind** of the motion, and every motion in Vim has one of three. Linewise motions (`j`, `k`, `G`) move between lines and take whole lines, which is why `dj` behaves the same from any column. Exclusive and inclusive motions take characters, and only disagree about one of the ends:
 
 ```figure range-kinds
-What `d` takes with each motion, from the `i` of `dois`, the two in *one two three*. The hollow dot is the end, which stays out. Compare the ones that go backward.
+What `d` takes with each motion, from the `i` of `dois`, the two in *one two three*; the line below, `mais uma`, is *one more*. The hollow dot is the end, which stays out. Compare the ones that go backward.
 ```
 
 `:help exclusive` says which end that is: the last character towards the end of the text. An exclusive motion leaves it out, and an inclusive one takes it. When the motion goes forward, that character is the one it stops on: `dw` does not touch the next word, and `df,` takes the comma. When it goes backward, it is the character under the cursor. So `db` on the `i` of `dois` leaves the `i`, `dF,` deletes back to the comma and leaves the character of the cursor, and `dge`, which is inclusive, takes the one under the cursor too.
@@ -19,7 +19,7 @@ The kind belongs to the motion. That is the whole trick of part 3: operators nev
 The plain rules give a few answers that people do not want, and Vim adjusts them. `:help cw`, `:help exclusive` and `:help d` describe them, and the pieces of the course implement each one:
 
 ```figure range-exceptions
-Pick a command: the range the motion gives, and what Vim's rule does to it.
+Pick a command: the range the motion gives, and what Vim's rule does to it. The last line of `d3w`, `fim`, is *end*.
 ```
 
 Each one has its own rule. `cw` and `dw` belong to the word motions, in piece 9: with an operator waiting, `w` stops at the end of the line instead of going on to the one below, so `dw` never eats a newline. `db` is the rule of `:help exclusive`: an exclusive range that ends in column 0 of a later line stops at the end of the line above, and becomes linewise if it started in the indent. `d3w` is Vi's old rule: a `d` across lines, from the indent to the end of a line, takes whole lines. Those two live in piece 12. `dh` and `dl` belong to the cursor motions, in piece 6.

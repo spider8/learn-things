@@ -80,6 +80,8 @@ test('unwrap with checkpoint 0', (t, P) => {
   checkUnwrap(t, P, 3, TWO_32 - 2, 0, 5);
   checkUnwrap(t, P, 15, 15, 0, 0);
   checkUnwrap(t, P, TWO_32 - 1, 0, 0, TWO_32 - 1);
+  // 10 comes before the ISN: the offset is almost a whole wrap, and never negative.
+  checkUnwrap(t, P, 10, 20, 0, TWO_32 - 10);
 });
 
 test('unwrap: closest wrap to checkpoint', (t, P) => {
@@ -236,6 +238,11 @@ test('RST', (t, P) => {
   const d = open(t, P, 4000);
   receive(t, d, { seqno: 0, RST: true });
   send(t, d, null, 4000, true);
+  // The error can also come from the application: what counts is the flag in the ByteStream.
+  const e = open(t, P, 4000);
+  receive(t, e, { seqno: 3, SYN: true });
+  t.do('out.setError()', () => e.out.setError());
+  send(t, e, 4, 4000, true);
 });
 
 test('Wraparound mid-connection', (t, P) => {

@@ -323,3 +323,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   era o das sobras: quem lia 5 passava. Agora a recusa é cobrada também antes de o corpo chegar.
 - **Com menos de quatro segmentos no ar, a perda é timeout.** Não sobram três para repetir o ack. No dente de serra, "perder
   um aqui" com a janela em 1 dizia que ela "cai à metade" e a levava a 2.
+- **O enunciado que não diz o que continua funcionando deixa passar quem trava tudo.** `setError` só levanta a bandeira, e
+  a fila segue aceitando e entregando bytes: a frase entrou no enunciado, e o teste "Error flag" escreve e lê depois do
+  erro. O `infiniteLoopTimesOutOneTestOnly` precisa de um teste que nunca chame `pop`.
+- **`Content-Length` vazio é erro, e não zero.** `Number('')` é 0, e `parseInt` lê `5.0` e `5abc`. Os testes cobram `''`,
+  `0x5` e `5.0`, sem corpo na sequência.

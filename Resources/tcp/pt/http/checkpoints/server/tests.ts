@@ -77,6 +77,10 @@ test('Pedido malformado: 400', (t, P) => {
   const s = open(t, P);
   receive(t, s, 'get /notes HTTP/1.1\r\nHost: web\r\n\r\n');
   check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
+  // Bytes que sobram depois do pedido também são erro do parser.
+  const extra = open(t, P);
+  receive(t, extra, GET + 'oi');
+  check(t, extra, { calls: [], out: BAD_REQUEST, closes: 1 });
 });
 
 test('Cabeçalho malformado: 400', (t, P) => {
@@ -89,6 +93,20 @@ test('Handler quebra antes de escrever: 500', (t, P) => {
   const s = open(t, P, () => { throw new Error('banco fora do ar'); }, 'lança um erro');
   receive(t, s, GET);
   check(t, s, { calls: ['GET /notes'], out: SERVER_ERROR, closes: 1 });
+});
+
+test('Handler que começa pelo corpo: 500', (t, P) => {
+  // O writer recusa o corpo antes do status, e nada foi para out: ainda dá tempo de um 500.
+  const s = open(t, P, (req, w) => w.writeBody('oi'), 'escreve o corpo primeiro');
+  receive(t, s, GET);
+  check(t, s, { calls: ['GET /notes'], out: SERVER_ERROR, closes: 1 });
+});
+
+test('Handler que não escreve nada', (t, P) => {
+  // Ele não lançou erro: não há 500, só o fechamento.
+  const s = open(t, P, () => {}, 'não escreve nada');
+  receive(t, s, GET);
+  check(t, s, { calls: ['GET /notes'], out: '', closes: 1 });
 });
 
 test('Handler quebra depois de escrever', (t, P) => {
@@ -134,6 +152,11 @@ test('Cliente fecha sem mandar nada', (t, P) => {
   t.do('end()', () => s.conn.end());
   receive(t, s, GET);
   check(t, s, { calls: [], out: '', closes: 1 });
+  // Um pedaço vazio não traz bytes: ainda não chegou nada.
+  const empty = open(t, P);
+  t.do('receive("")', () => empty.conn.receive(''));
+  t.do('end()', () => empty.conn.end());
+  check(t, empty, { calls: [], out: '', closes: 1 });
 });
 
 test('Nada depois de fechar', (t, P) => {

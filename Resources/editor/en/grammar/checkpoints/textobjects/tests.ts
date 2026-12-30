@@ -51,6 +51,8 @@ test('Quotes: the one before the cursor and the next', (t, P) => {
   object(t, P, ['say "a\\"b"'], at(0, 8), 'i"', { start: at(0, 5), to: at(0, 9), kind: 'exclusive' });
   object(t, P, ['x "um"  y'], at(0, 4), 'i"', { start: at(0, 2), to: at(0, 5), kind: 'inclusive' }, 2);
   object(t, P, ['sem aspas'], at(0, 0), 'i"', null);
+  object(t, P, ['x "a\\\\" b "c"'], at(0, 8), 'i"', { start: at(0, 7), to: at(0, 10), kind: 'exclusive' });
+  object(t, P, ['x "a"   b'], at(0, 3), 'a"', { start: at(0, 2), to: at(0, 7), kind: 'inclusive' });
 });
 
 test('Brackets nest', (t, P) => {
@@ -61,11 +63,14 @@ test('Brackets nest', (t, P) => {
   object(t, P, ['if {', '  { a }', '}'], at(1, 0), 'i{', { start: at(1, 3), to: at(1, 5), kind: 'inclusive' });
   object(t, P, ['f()'], at(0, 0), 'i(', { start: at(0, 2), to: at(0, 2), kind: 'exclusive' });
   object(t, P, ['f()'], at(0, 1), 'i(', { start: at(0, 2), to: at(0, 2), kind: 'exclusive' });
+  object(t, P, ['(x', '  (a)', ')'], at(1, 0), 'a(', { start: at(0, 0), to: at(2, 0), kind: 'inclusive' });
 });
 
 test('A closing bracket alone on its line stays out', (t, P) => {
   object(t, P, ['if {', '  x', '}'], at(1, 2), 'i{', { start: at(1, 0), to: at(2, 0), kind: 'exclusive' });
   object(t, P, ['if {', '  x', '}'], at(1, 2), 'a{', { start: at(0, 3), to: at(2, 0), kind: 'inclusive' });
+  object(t, P, ['f(', '  a', ')'], at(1, 2), 'i(', { start: at(1, 0), to: at(2, 0), kind: 'exclusive' });
+  object(t, P, ['if {', '  x', '  }'], at(1, 2), 'i{', { start: at(1, 0), to: at(2, 0), kind: 'exclusive' });
 });
 
 test('Outside any block, the next one counts', (t, P) => {

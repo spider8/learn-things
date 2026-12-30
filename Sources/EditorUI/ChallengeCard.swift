@@ -53,6 +53,12 @@ struct ChallengeCard: View {
             HStack(spacing: 8) { choices(step, run) }
             VStack(alignment: .leading, spacing: 6) { choices(step, run) }
         }
+        if step.choices.contains(where: { $0.hasSuffix(" ") }) {
+            Text(lang.t("· marks a space at the end of the line.", "· marca um espaço no fim da linha."))
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                .foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
+        }
         if let picked = run.picked {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text((picked == step.answer ? lang.t("Right. ", "Isso. ") : lang.t("Not quite. ", "Não é essa. ")) + step.why)
@@ -140,11 +146,12 @@ private struct ChoiceButton: View {
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(color)
                     .accessibilityHidden(true)
-                Text(text)
+                Text(visible(text))
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, design: .monospaced))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .fixedSize()
+                    .accessibilityLabel(spokenLine(text, lang))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)

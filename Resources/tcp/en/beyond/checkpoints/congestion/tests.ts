@@ -59,6 +59,13 @@ test('One or two duplicates are not a loss', (t, P) => {
   duplicates(t, c, 2, 20);
   window(t, c, 20);
   threshold(t, c, Infinity);
+  // Nor do they touch the acks already counted toward the next increase: 10 and 6 make the 16.
+  const d = open(t, P, 32);
+  duplicates(t, d, 3, 32);
+  acks(t, d, 10);
+  duplicates(t, d, 1, 16);
+  acks(t, d, 6);
+  window(t, d, 17);
 });
 
 test('The third duplicate cuts it in half', (t, P) => {
@@ -144,6 +151,15 @@ test('A loss discards the acks already counted', (t, P) => {
   window(t, c, 8);
   acks(t, c, 1);
   window(t, c, 9);
+  // So does a timeout. Slow start goes up to 4, and from there the count is of 4 new acks.
+  acks(t, c, 5);
+  timeout(t, c, 9);
+  acks(t, c, 3);
+  window(t, c, 4);
+  acks(t, c, 3);
+  window(t, c, 4);
+  acks(t, c, 1);
+  window(t, c, 5);
 });
 
 test('A timeout resets the duplicate count', (t, P) => {

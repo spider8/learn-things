@@ -10,6 +10,7 @@ test("Inteiro à frente: fica como está", (t, P) => {
 test("Inteiro atrás: nada a desenhar", (t, P) => {
   t.expect("clipSegment([0, 0, -3], [1, 1, 0.5], 1)", () => near(P.clipSegment([0, 0, -3], [1, 1, 0.5], 1), null), null);
   t.expect("clipPolygon([[0, 0, -3], [1, 1, 0.5], [2, 0, 0]], 1)", () => near(P.clipPolygon([[0, 0, -3], [1, 1, 0.5], [2, 0, 0]], 1), []), []);
+  t.expect("a mesma face, 4 mais à frente: ela inteira: clipPolygon([[0, 0, 1], [1, 1, 4.5], [2, 0, 4]], 1)", () => near(P.clipPolygon([[0, 0, 1], [1, 1, 4.5], [2, 0, 4]], 1), [[0, 0, 1], [1, 1, 4.5], [2, 0, 4]]), [[0, 0, 1], [1, 1, 4.5], [2, 0, 4]]);
 });
 
 test("Atravessa: termina na interseção", (t, P) => {
@@ -57,4 +58,13 @@ test("Um plano próximo em 0,5", (t, P) => {
 test("O canto 0 atrás, e uma face de seis cantos", (t, P) => {
   t.expect("a aresta 0 → 1 vem primeiro, e o canto dela também: clipPolygon([[2, 0, -1], [0, 0, 3], [4, 0, 3]], 1)", () => near(P.clipPolygon([[2, 0, -1], [0, 0, 3], [4, 0, 3]], 1), [[1, 0, 1], [0, 0, 3], [4, 0, 3], [3, 0, 1]]), [[1, 0, 1], [0, 0, 3], [4, 0, 3], [3, 0, 1]]);
   t.expect("clipPolygon([[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]], 1)", () => near(P.clipPolygon([[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]], 1), [[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]]), [[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]]);
+});
+
+test("O que ela recebe não é cortado", (t, P) => {
+  t.do("const a = [0, 0, -1], b = [6, 3, 2], face = [[0, 0, 3], [4, 0, -1], [-4, 0, -1]]", () => {});
+  const a = [0, 0, -1], b = [6, 3, 2], face = [[0, 0, 3], [4, 0, -1], [-4, 0, -1]];
+  t.expect("clipSegment(a, b, 1)", () => near(P.clipSegment(a, b, 1), [[4, 2, 1], [6, 3, 2]]), [[4, 2, 1], [6, 3, 2]]);
+  t.expect("as duas pontas depois da chamada: a câmera pode recuar: [a, b]", () => near([a, b], [[0, 0, -1], [6, 3, 2]]), [[0, 0, -1], [6, 3, 2]]);
+  t.expect("clipPolygon(face, 1)", () => near(P.clipPolygon(face, 1), [[0, 0, 3], [2, 0, 1], [-2, 0, 1]]), [[0, 0, 3], [2, 0, 1], [-2, 0, 1]]);
+  t.expect("a face depois da chamada: face", () => near(face, [[0, 0, 3], [4, 0, -1], [-4, 0, -1]]), [[0, 0, 3], [4, 0, -1], [-4, 0, -1]]);
 });

@@ -62,6 +62,22 @@ test(T('The wanted column each motion leaves', 'A coluna desejada que cada movim
   t.expect(T("j through 'ab', wanting 4", "j passando por 'ab', querendo 4"), () => want(at(0, 4), 'j', 4), 4);
   t.expect(T('h from column 3, wanting 5', 'h da coluna 3, querendo 5'), () => want(at(0, 3), 'h', 5), 2);
   t.expect(T('$, the end of any line', '$, o fim de qualquer linha'), () => want(at(1, 0), '$', 0), Infinity);
+  t.expect(T('l from column 0, wanting 5', 'l da coluna 0, querendo 5'), () => want(at(0, 0), 'l', 5), 1);
+  t.expect(T('0 from column 3, wanting 5', '0 da coluna 3, querendo 5'), () => want(at(0, 3), '0', 5), 0);
+});
+
+test(T('^, gg and G make the first non-blank the wanted column', '^, gg e G fazem do primeiro não branco a coluna desejada'), (t, P) => {
+  const lines = ['  abcdef', 'abcdefgh', '   abcde'];
+  const go = (from: Pos, key: string, want: number): Motion | null =>
+    P.cursorMotion(openEditor(P, lines, from).doc, from, { key, count: null, want, op: null, arg: null, last: null });
+  const then = (from: Pos, first: string, second: string): Pos | undefined => {
+    const m = go(from, first, from.col);
+    return m ? go(m.to, second, m.want)?.to : undefined;
+  };
+  t.expect(T('^ on line 0, wanting 7: the new wanted column', '^ na linha 0, querendo 7: a nova coluna desejada'), () => go(at(0, 7), '^', 7)?.want, 2);
+  t.expect(T('gg from 1,7, wanting 7: the new wanted column', 'gg de 1,7, querendo 7: a nova coluna desejada'), () => go(at(1, 7), 'gg', 7)?.want, 2);
+  t.expect(T('gg and then j, from 1,7', 'gg e depois j, de 1,7'), () => then(at(1, 7), 'gg', 'j'), at(1, 2));
+  t.expect(T('G and then k, from 1,7', 'G e depois k, de 1,7'), () => then(at(1, 7), 'G', 'k'), at(1, 3));
 });
 
 test(T('0, ^ and $ go along the line', '0, ^ e $ andam pela linha'), (t, P) => {
@@ -73,6 +89,8 @@ test(T('0, ^ and $ go along the line', '0, ^ e $ andam pela linha'), (t, P) => {
   motion(t, P, [''], at(0, 0), '$', null, { to: at(0, 0), kind: 'inclusive' });
   motion(t, P, ['um', 'dois'], at(0, 0), '$', 2, { to: at(1, 3), kind: 'inclusive' });
   motion(t, P, ['um', 'dois'], at(1, 0), '$', 2, null);
+  motion(t, P, ['um', 'dois', 'cinco'], at(0, 0), '$', 2, { to: at(1, 3), kind: 'inclusive' });
+  motion(t, P, ['um', 'dois', 'cinco'], at(0, 0), '$', 1, { to: at(0, 1), kind: 'inclusive' });
 });
 
 test(T('gg and G go to a line, at its first non-blank', 'gg e G vão para uma linha, no primeiro não branco'), (t, P) => {

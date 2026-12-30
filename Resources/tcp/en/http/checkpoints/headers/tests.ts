@@ -46,6 +46,8 @@ test('The field has not fully arrived yet', (t, P) => {
   parse(t, h, 'Host: localhost\r', { n: 0, done: false });
   parse(t, h, 'Host: localhost\r\n', { n: 17, done: false });
   get(t, h, 'host', 'localhost');
+  // An LF alone is not a CRLF: the line goes on.
+  parse(t, h, 'Accept: */*\n', { n: 0, done: false });
 });
 
 test('Space before the colon', (t, P) => {
@@ -56,6 +58,8 @@ test('Space before the colon', (t, P) => {
 test('Line without a colon', (t, P) => {
   const h = open(t, P);
   parse(t, h, 'Host localhost\r\n\r\n', ERROR);
+  // Only the CRLF alone ends the section. A line of spaces is one more line without a colon.
+  parse(t, open(t, P), '  \r\n\r\n', ERROR);
 });
 
 test('Invalid character in the name', (t, P) => {
@@ -101,6 +105,10 @@ test('A repeated field becomes a list', (t, P) => {
   parse(t, h, 'accept: */*\r\n', { n: 13, done: false });
   get(t, h, 'Accept', 'text/html, image/png, */*');
   t.expect('entries().length', () => h.entries().length, 1);
+  // An empty value is still a value: '', and not a missing field.
+  parse(t, h, 'Content-Length:\r\n', { n: 17, done: false });
+  parse(t, h, 'Content-Length: 5\r\n', { n: 19, done: false });
+  get(t, h, 'content-length', ', 5');
 });
 
 test('Empty value and a value with a colon', (t, P) => {

@@ -49,6 +49,9 @@ test('Arithmetic as SQLite does it', (t, P) => {
   t.expect('a - 2, a = 5', () => ev('a - 2'), 3);
   t.expect('-b, b = NULL', () => ev('-b'), null);
   t.expect('a * 1.5, a = 5', () => ev('a * 1.5'), 7.5);
+  t.expect('1.5 / 0', () => ev('1.5 / 0'), null);
+  t.expect('6000000001 / 2', () => ev('6000000001 / 2'), 3000000000);
+  t.expect('-a IS NULL, a = 0', () => ev('-a IS NULL', [0, null]), 0);
 });
 
 test('A comparison with NULL is unknown, IS NULL is not', (t, P) => {
@@ -73,6 +76,17 @@ test('AND and OR with an unknown side', (t, P) => {
   t.expect('a OR b, for a and b in 1, 0, NULL', () => table('OR'), [[1, 1, 1], [1, 0, null], [1, null, null]]);
   t.expect('NOT a, for a in 1, 0, NULL', () => values.map(a => P.evaluate(expr('NOT a', ['a']), [a])), [0, 1, null]);
   t.expect('NOT 5', () => P.evaluate(expr('NOT 5'), []), 0);
+  t.expect('2 AND 5', () => P.evaluate(expr('2 AND 5'), []), 1);
+  t.expect('0 OR 5', () => P.evaluate(expr('0 OR 5'), []), 1);
+});
+
+test('A text is true by the number it starts with', (t, P) => {
+  const names = ['id', 'note'];
+  const data: Row[] = [[1, 'abc'], [2, '3 apples'], [3, ''], [4, '0'], [5, null]];
+  t.expect("NOT 'abc'", () => P.evaluate(expr("NOT 'abc'"), []), 1);
+  t.expect("NOT '3 apples'", () => P.evaluate(expr("NOT '3 apples'"), []), 0);
+  t.expect("1 AND 'abc'", () => P.evaluate(expr("1 AND 'abc'"), []), 0);
+  t.expect('rows of Filter(note), as truth() judges them', () => drain(new P.Filter(source(names, data), expr('note', names))), [[2, '3 apples']]);
 });
 
 test('Values of different types compare in the order of the file format', (t, P) => {
@@ -94,6 +108,12 @@ test('Values of different types compare in the order of the file format', (t, P)
   t.expect("'b' < 'a'", () => ev("'b' < 'a'"), 0);
   t.expect('2.5 = 2.5', () => ev('2.5 = 2.5'), 1);
   t.expect("2 = '2'", () => ev("2 = '2'"), 0);
+  t.expect("'5' > 9", () => ev("'5' > 9"), 1);
+  t.expect("'5' >= 9", () => ev("'5' >= 9"), 1);
+  t.expect("'5' <= 9", () => ev("'5' <= 9"), 0);
+  t.expect("'5' < 9", () => ev("'5' < 9"), 0);
+  t.expect("2 <> '2'", () => ev("2 <> '2'"), 1);
+  t.expect("'😀' > '\\uFFFD'", () => ev("'😀' > '\uFFFD'"), 1);
 });
 
 test('Filter keeps only the rows whose condition is true', (t, P) => {
@@ -143,6 +163,10 @@ test('Limit stops asking for rows once it has enough', (t, P) => {
   t.expect('rows of Limit(0)', () => drain(new P.Limit(none, 0)), []);
   t.expect('rows pulled from the child', () => none.pulls, 0);
   t.expect('rows of Limit(5) over 2 rows', () => drain(new P.Limit(source(['n'], [[1], [2]]), 5)), [[1], [2]]);
+  const lazy = source(['n'], [[1], [2], [3]]);
+  const two = new P.Limit(lazy, 2);
+  t.do('open() of a Limit(2), and one next()', () => { two.open(); two.next(); });
+  t.expect('rows pulled from the child: one for each next()', () => lazy.pulls, 1);
 });
 
 test('open() starts again from the beginning', (t, P) => {

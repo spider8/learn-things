@@ -308,6 +308,12 @@
      "outPretty": "512"
     },
     {
+     "in": "100000000000000000000000000000000",
+     "out": 4294967296,
+     "outShort": "4294967296",
+     "outPretty": "4294967296"
+    },
+    {
      "in": "",
      "reject": true,
      "pos": 0
@@ -501,6 +507,21 @@
      "in": "1.5x",
      "reject": true,
      "pos": 3
+    },
+    {
+     "in": "1 ",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": " 1",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "1,5",
+     "reject": true,
+     "pos": 1
     }
    ],
    "nivel": 2,
@@ -724,6 +745,14 @@
      "outPretty": "[[[[]]]]"
     },
     {
+     "in": "[007]",
+     "out": [
+      7
+     ],
+     "outShort": "[7]",
+     "outPretty": "[7]"
+    },
+    {
      "in": "[1,2",
      "reject": true,
      "pos": 4
@@ -797,6 +826,26 @@
      "in": "[1a]",
      "reject": true,
      "pos": 2
+    },
+    {
+     "in": "[1, 2]",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "[ 1]",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "[1.5]",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "[+1]",
+     "reject": true,
+     "pos": 1
     }
    ],
    "nivel": 2,
@@ -926,6 +975,16 @@
      "outPretty": "{ kind: \"call\", name: \"f\", args: [1, 20, 345] }"
     },
     {
+     "in": "x=007",
+     "out": {
+      "kind": "assign",
+      "name": "x",
+      "value": 7
+     },
+     "outShort": "{ kind: \"assign\", name: \"x\", value: 7 }",
+     "outPretty": "{ kind: \"assign\", name: \"x\", value: 7 }"
+    },
+    {
      "in": "x=",
      "reject": true,
      "pos": 2
@@ -1019,6 +1078,26 @@
      "in": "x=X",
      "reject": true,
      "pos": 2
+    },
+    {
+     "in": "x = 10",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "f(1, 2)",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "x=-1",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "x=1;",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 2,
@@ -1101,6 +1180,12 @@
      "outPretty": "2"
     },
     {
+     "in": "10-03",
+     "out": 7,
+     "outShort": "7",
+     "outPretty": "7"
+    },
+    {
      "in": "1-",
      "reject": true,
      "pos": 2
@@ -1139,6 +1224,16 @@
      "in": "1+1++",
      "reject": true,
      "pos": 4
+    },
+    {
+     "in": "1- 2",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "1.5-1",
+     "reject": true,
+     "pos": 1
     }
    ],
    "nivel": 2,
@@ -1339,6 +1434,26 @@
      "in": "1/(",
      "reject": true,
      "pos": 3
+    },
+    {
+     "in": "2 + 3",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "-1",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "+1",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "1.5",
+     "reject": true,
+     "pos": 1
     }
    ],
    "nivel": 2,
@@ -1535,6 +1650,12 @@
      "out": 222,
      "outShort": "222",
      "outPretty": "222"
+    },
+    {
+     "in": "(1\n+\t2 ) * 3",
+     "out": 9,
+     "outShort": "9",
+     "outPretty": "9"
     },
     {
      "in": "2^",
@@ -2071,6 +2192,39 @@
      "outPretty": "{ num: 100 }"
     },
     {
+     "in": "7(x)[0]",
+     "out": {
+      "index": {
+       "num": 0
+      },
+      "of": {
+       "call": {
+        "num": 7
+       },
+       "args": [
+        {
+         "id": "x"
+        }
+       ]
+      }
+     },
+     "outShort": "{ index: { num: 0 }, of: { call: { num: 7 }, args: [{ id: \"x\" }] } }",
+     "outPretty": "{\n  index: { num: 0 },\n  of: { call: { num: 7 }, args: [{ id: \"x\" }] }\n}"
+    },
+    {
+     "in": "a[01]",
+     "out": {
+      "index": {
+       "num": 1
+      },
+      "of": {
+       "id": "a"
+      }
+     },
+     "outShort": "{ index: { num: 1 }, of: { id: \"a\" } }",
+     "outPretty": "{ index: { num: 1 }, of: { id: \"a\" } }"
+    },
+    {
      "in": "a.",
      "reject": true,
      "pos": 2
@@ -2189,6 +2343,21 @@
      "in": "7B",
      "reject": true,
      "pos": 1
+    },
+    {
+     "in": "f(1, 2)",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "a[ 0]",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "a[1,2]",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 2,
@@ -2345,6 +2514,12 @@
      "outPretty": "\"100\""
     },
     {
+     "in": "(1\n+\t2 ) * 3",
+     "out": "(* (+ 1 2) 3)",
+     "outShort": "\"(* (+ 1 2) 3)\"",
+     "outPretty": "\"(* (+ 1 2) 3)\""
+    },
+    {
      "in": "1 +",
      "reject": true,
      "pos": 3
@@ -2398,6 +2573,16 @@
      "in": "1 ** 2",
      "reject": true,
      "pos": 3
+    },
+    {
+     "in": "-1",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "1.5",
+     "reject": true,
+     "pos": 1
     }
    ],
    "nivel": 2,
@@ -2572,6 +2757,12 @@
      "out": "100",
      "outShort": "\"100\"",
      "outPretty": "\"100\""
+    },
+    {
+     "in": "2 ^ -1 * 3",
+     "out": "(* (^ 2 (- 1)) 3)",
+     "outShort": "\"(* (^ 2 (- 1)) 3)\"",
+     "outPretty": "\"(* (^ 2 (- 1)) 3)\""
     },
     {
      "in": "-",
@@ -2803,6 +2994,18 @@
      "out": "100",
      "outShort": "\"100\"",
      "outPretty": "\"100\""
+    },
+    {
+     "in": "7 % 4 * 2",
+     "out": "(* (% 7 4) 2)",
+     "outShort": "\"(* (% 7 4) 2)\"",
+     "outPretty": "\"(* (% 7 4) 2)\""
+    },
+    {
+     "in": "2 ^ -!1",
+     "out": "(^ 2 (- (! 1)))",
+     "outShort": "\"(^ 2 (- (! 1)))\"",
+     "outPretty": "\"(^ 2 (- (! 1)))\""
     },
     {
      "in": "1 +",
@@ -3186,6 +3389,12 @@
      "outPretty": "\"(. AbC_1 dEf)\""
     },
     {
+     "in": "n![0]",
+     "out": "(idx (n !) 0)",
+     "outShort": "\"(idx (n !) 0)\"",
+     "outPretty": "\"(idx (n !) 0)\""
+    },
+    {
      "in": "a.",
      "reject": true,
      "pos": 2
@@ -3272,6 +3481,11 @@
     },
     {
      "in": "1 ** 2",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "a[1, 2]",
      "reject": true,
      "pos": 3
     }
@@ -3501,6 +3715,12 @@
      "out": "(* a (- b))",
      "outShort": "\"(* a (- b))\"",
      "outPretty": "\"(* a (- b))\""
+    },
+    {
+     "in": "a<b?c:d",
+     "out": "(? (< a b) c d)",
+     "outShort": "\"(? (< a b) c d)\"",
+     "outPretty": "\"(? (< a b) c d)\""
     },
     {
      "in": "1 = 2",
@@ -3783,6 +4003,24 @@
      "outPretty": "\"100\""
     },
     {
+     "in": "1-2*3",
+     "out": "(- 1 (* 2 3))",
+     "outShort": "\"(- 1 (* 2 3))\"",
+     "outPretty": "\"(- 1 (* 2 3))\""
+    },
+    {
+     "in": "(1 + 2) - 3",
+     "out": "(- (+ 1 2) 3)",
+     "outShort": "\"(- (+ 1 2) 3)\"",
+     "outPretty": "\"(- (+ 1 2) 3)\""
+    },
+    {
+     "in": "-(1 + 2) * 3",
+     "out": "(* (- (+ 1 2)) 3)",
+     "outShort": "\"(* (- (+ 1 2)) 3)\"",
+     "outPretty": "\"(* (- (+ 1 2)) 3)\""
+    },
+    {
      "in": "1 +",
      "reject": true,
      "pos": 3
@@ -3836,6 +4074,11 @@
      "in": "1 ** 2",
      "reject": true,
      "pos": 3
+    },
+    {
+     "in": "((1 + 2)",
+     "reject": true,
+     "pos": 8
     }
    ],
    "nivel": 3,
@@ -4201,6 +4444,24 @@
      "outPretty": "4"
     },
     {
+     "in": "1 ? 2 : 3",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
+     "in": "-7 % 3",
+     "out": -1,
+     "outShort": "-1",
+     "outPretty": "-1"
+    },
+    {
+     "in": "7 / 2",
+     "out": 3.5,
+     "outShort": "3.5",
+     "outPretty": "3.5"
+    },
+    {
      "in": "1 < 2 < 3",
      "reject": true
     },
@@ -4499,6 +4760,24 @@
      "outPretty": "2"
     },
     {
+     "in": "max (1, 2)",
+     "out": 2,
+     "outShort": "2",
+     "outPretty": "2"
+    },
+    {
+     "in": "(x\n+\ty ) * 2",
+     "out": 14,
+     "outShort": "14",
+     "outPretty": "14"
+    },
+    {
+     "in": "2 ^ -2 ^ 2",
+     "out": 0.0625,
+     "outShort": "0.0625",
+     "outPretty": "0.0625"
+    },
+    {
      "in": "1 + @",
      "reject": true,
      "pos": 4
@@ -4615,6 +4894,21 @@
     },
     {
      "in": "1._5",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "PI",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "2(3)",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "2e3",
      "reject": true,
      "pos": 1
     }
@@ -5075,6 +5369,26 @@
     },
     {
      "in": "\"\\.\"",
+     "reject": true
+    },
+    {
+     "in": "True",
+     "reject": true
+    },
+    {
+     "in": "{a:1}",
+     "reject": true
+    },
+    {
+     "in": "[,1]",
+     "reject": true
+    },
+    {
+     "in": "\"\\N\"",
+     "reject": true
+    },
+    {
+     "in": "\"\\u{41}\"",
      "reject": true
     }
    ],
@@ -5848,6 +6162,99 @@
      "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: { op: \"=\", left: { col: \"s\" }, right: { str: \"''\" } },\n  orderBy: [],\n  limit: null\n}"
     },
     {
+     "in": "SELECT a FROM t WHERE a=1 AND b='null'",
+     "out": {
+      "select": [
+       "a"
+      ],
+      "from": "t",
+      "where": {
+       "op": "AND",
+       "left": {
+        "op": "=",
+        "left": {
+         "col": "a"
+        },
+        "right": {
+         "num": 1
+        }
+       },
+       "right": {
+        "op": "=",
+        "left": {
+         "col": "b"
+        },
+        "right": {
+         "str": "null"
+        }
+       }
+      },
+      "orderBy": [],
+      "limit": null
+     },
+     "outShort": "{ select: [\"a\"], from: \"t\", where: { op: \"AND\", left: { op: \"=\", left: { col: \"a\" }, right: { num: 1 } }, right: { op: \"=\", left: { col: \"b\" }, right: { str: \"null\" } } }, orderBy: [], limit: null }",
+     "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: {\n    op: \"AND\",\n    left: { op: \"=\", left: { col: \"a\" }, right: { num: 1 } },\n    right: { op: \"=\", left: { col: \"b\" }, right: { str: \"null\" } }\n  },\n  orderBy: [],\n  limit: null\n}"
+    },
+    {
+     "in": "SELECT a FROM t WHERE NOT (a = 1) AND b = 2",
+     "out": {
+      "select": [
+       "a"
+      ],
+      "from": "t",
+      "where": {
+       "op": "AND",
+       "left": {
+        "op": "NOT",
+        "expr": {
+         "op": "=",
+         "left": {
+          "col": "a"
+         },
+         "right": {
+          "num": 1
+         }
+        }
+       },
+       "right": {
+        "op": "=",
+        "left": {
+         "col": "b"
+        },
+        "right": {
+         "num": 2
+        }
+       }
+      },
+      "orderBy": [],
+      "limit": null
+     },
+     "outShort": "{ select: [\"a\"], from: \"t\", where: { op: \"AND\", left: { op: \"NOT\", expr: { op: \"=\", left: { col: \"a\" }, right: { num: 1 } } }, right: { op: \"=\", left: { col: \"b\" }, right: { num: 2 } } }, orderBy: [], limit: null }",
+     "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: {\n    op: \"AND\",\n    left: {\n      op: \"NOT\",\n      expr: { op: \"=\", left: { col: \"a\" }, right: { num: 1 } }\n    },\n    right: { op: \"=\", left: { col: \"b\" }, right: { num: 2 } }\n  },\n  orderBy: [],\n  limit: null\n}"
+    },
+    {
+     "in": "SELECT a FROM t WHERE s = 'x\ny'",
+     "out": {
+      "select": [
+       "a"
+      ],
+      "from": "t",
+      "where": {
+       "op": "=",
+       "left": {
+        "col": "s"
+       },
+       "right": {
+        "str": "x\ny"
+       }
+      },
+      "orderBy": [],
+      "limit": null
+     },
+     "outShort": "{ select: [\"a\"], from: \"t\", where: { op: \"=\", left: { col: \"s\" }, right: { str: \"x\\ny\" } }, orderBy: [], limit: null }",
+     "outPretty": "{\n  select: [\"a\"],\n  from: \"t\",\n  where: { op: \"=\", left: { col: \"s\" }, right: { str: \"x\\ny\" } },\n  orderBy: [],\n  limit: null\n}"
+    },
+    {
      "in": "SELECT FROM t",
      "reject": true,
      "pos": 7
@@ -6024,6 +6431,40 @@
     {
      "in": "SELECT * FROM t LIMIT 5X",
      "reject": true
+    },
+    {
+     "in": "SELECT * FROM t WHERE a == 1",
+     "reject": true
+    },
+    {
+     "in": "SELECT * FROM t WHERE a = 1.5",
+     "reject": true,
+     "pos": 27
+    },
+    {
+     "in": "SELECT * FROM t WHERE a = -1",
+     "reject": true,
+     "pos": 26
+    },
+    {
+     "in": "SELECT * FROM t WHERE a = \"x\"",
+     "reject": true,
+     "pos": 26
+    },
+    {
+     "in": "SELECT * FROM t WHERE a = NULL",
+     "reject": true,
+     "pos": 26
+    },
+    {
+     "in": "SELECT * FROM t ORDER BY 1",
+     "reject": true,
+     "pos": 25
+    },
+    {
+     "in": "SELECT t.a FROM t",
+     "reject": true,
+     "pos": 8
     }
    ],
    "nivel": 3,
@@ -6755,6 +7196,77 @@
      "outPretty": "{ class: [[\"\\\\\", \"\\\\\"]], neg: false }"
     },
     {
+     "in": "\\n\\w\\D",
+     "out": {
+      "seq": [
+       {
+        "lit": "n"
+       },
+       {
+        "lit": "w"
+       },
+       {
+        "lit": "D"
+       }
+      ]
+     },
+     "outShort": "{ seq: [{ lit: \"n\" }, { lit: \"w\" }, { lit: \"D\" }] }",
+     "outPretty": "{ seq: [{ lit: \"n\" }, { lit: \"w\" }, { lit: \"D\" }] }"
+    },
+    {
+     "in": "[\\n[]",
+     "out": {
+      "class": [
+       [
+        "n",
+        "n"
+       ],
+       [
+        "[",
+        "["
+       ]
+      ],
+      "neg": false
+     },
+     "outShort": "{ class: [[\"n\", \"n\"], [\"[\", \"[\"]], neg: false }",
+     "outPretty": "{ class: [[\"n\", \"n\"], [\"[\", \"[\"]], neg: false }"
+    },
+    {
+     "in": "a{2}",
+     "out": {
+      "seq": [
+       {
+        "lit": "a"
+       },
+       {
+        "lit": "{"
+       },
+       {
+        "lit": "2"
+       },
+       {
+        "lit": "}"
+       }
+      ]
+     },
+     "outShort": "{ seq: [{ lit: \"a\" }, { lit: \"{\" }, { lit: \"2\" }, { lit: \"}\" }] }",
+     "outPretty": "{\n  seq: [{ lit: \"a\" }, { lit: \"{\" }, { lit: \"2\" }, { lit: \"}\" }]\n}"
+    },
+    {
+     "in": "[\\+-\\]]",
+     "out": {
+      "class": [
+       [
+        "+",
+        "]"
+       ]
+      ],
+      "neg": false
+     },
+     "outShort": "{ class: [[\"+\", \"]\"]], neg: false }",
+     "outPretty": "{ class: [[\"+\", \"]\"]], neg: false }"
+    },
+    {
      "in": "(",
      "reject": true,
      "pos": 1
@@ -6867,6 +7379,15 @@
      "in": "+",
      "reject": true,
      "pos": 0
+    },
+    {
+     "in": "(?:a)",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "[a-Z]",
+     "reject": true
     }
    ],
    "nivel": 3,
@@ -7268,6 +7789,18 @@
      "outPretty": "100"
     },
     {
+     "in": "(a\n,\tb ) => a",
+     "out": {
+      "params": [
+       "a",
+       "b"
+      ],
+      "body": "a"
+     },
+     "outShort": "{ params: [\"a\", \"b\"], body: \"a\" }",
+     "outPretty": "{ params: [\"a\", \"b\"], body: \"a\" }"
+    },
+    {
      "in": "(a, b) =>",
      "reject": true,
      "pos": 9
@@ -7388,6 +7921,31 @@
      "in": "(1) => x",
      "reject": true,
      "pos": 4
+    },
+    {
+     "in": "2 * x => x",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "x = > x",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "x => {x}",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "a / b",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "-x",
+     "reject": true,
+     "pos": 0
     }
    ],
    "nivel": 3,
@@ -7722,6 +8280,46 @@
      "outPretty": "[\"\"]"
     },
     {
+     "in": "print \" # no \";",
+     "out": [
+      " # no "
+     ],
+     "outShort": "[\" # no \"]",
+     "outPretty": "[\" # no \"]"
+    },
+    {
+     "in": "print \"C:\\new\nb\";",
+     "out": [
+      "C:\\new\nb"
+     ],
+     "outShort": "[\"C:\\\\new\\nb\"]",
+     "outPretty": "[\"C:\\\\new\\nb\"]"
+    },
+    {
+     "in": "let n = 3; while (n) { n = n - 1; } print n;",
+     "out": [
+      "0"
+     ],
+     "outShort": "[\"0\"]",
+     "outPretty": "[\"0\"]"
+    },
+    {
+     "in": "let n = 0; let go = 1; while (go && n < 2) { let go = 0; n = n + 1; } print n;",
+     "out": [
+      "2"
+     ],
+     "outShort": "[\"2\"]",
+     "outPretty": "[\"2\"]"
+    },
+    {
+     "in": "print 1.50, 1.5 + 1;",
+     "out": [
+      "1.5 2.5"
+     ],
+     "outShort": "[\"1.5 2.5\"]",
+     "outPretty": "[\"1.5 2.5\"]"
+    },
+    {
      "in": "print 1",
      "reject": true,
      "pos": 7
@@ -7865,6 +8463,36 @@
      "in": "iff (true) { }",
      "reject": true,
      "pos": 4
+    },
+    {
+     "in": "let x = x;",
+     "reject": true,
+     "pos": 8
+    },
+    {
+     "in": "{ print 1 }",
+     "reject": true,
+     "pos": 10
+    },
+    {
+     "in": ";",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "print 1; // x",
+     "reject": true,
+     "pos": 9
+    },
+    {
+     "in": "print 'a';",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "let x = 1; print x = 2;",
+     "reject": true,
+     "pos": 19
     }
    ],
    "nivel": 3,
@@ -8777,6 +9405,24 @@
      },
      "outShort": "{ first: { S: \"\", A: \"\" }, follow: { S: \"$ c\", A: \"c\" }, nullable: \"\" }",
      "outPretty": "{\n  first: { S: \"\", A: \"\" },\n  follow: { S: \"$ c\", A: \"c\" },\n  nullable: \"\"\n}"
+    },
+    {
+     "in": "S: A; A: B; B: S c |",
+     "out": {
+      "first": {
+       "S": "c",
+       "A": "c",
+       "B": "c"
+      },
+      "follow": {
+       "S": "$ c",
+       "A": "$ c",
+       "B": "$ c"
+      },
+      "nullable": "A B S"
+     },
+     "outShort": "{ first: { S: \"c\", A: \"c\", B: \"c\" }, follow: { S: \"$ c\", A: \"$ c\", B: \"$ c\" }, nullable: \"A B S\" }",
+     "outPretty": "{\n  first: { S: \"c\", A: \"c\", B: \"c\" },\n  follow: { S: \"$ c\", A: \"$ c\", B: \"$ c\" },\n  nullable: \"A B S\"\n}"
     }
    ],
    "nivel": 3,

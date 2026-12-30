@@ -272,6 +272,17 @@ test('Uma folha cheia se divide na metade dos bytes', (t, P) => {
   t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4, 5], [20, 40]]);
 });
 
+test('A célula que cai bem na metade é a última da parte esquerda', (t, P) => {
+  const { pager, root } = empty(t, P);
+  // 1.200 letras: um registro de 1.203 bytes, uma célula de 1.206, e 1.208 com o ponteiro.
+  const quarter = (id: number): [number, Value[]] => [id, ['q'.repeat(1200)]];
+  insertAll(t, P, pager, root, [1, 2, 3].map(quarter), 'insere os rowids 1 a 3, de 1.208 bytes cada um com o ponteiro');
+  insertAll(t, P, pager, root, [quarter(4)], 'insertRow(4): 4 × 1.208 = 4.832 bytes, e a metade é 2.416, duas células');
+  t.expect('pageCount: duas páginas novas', () => pager.pageCount, 4);
+  t.expect('página 3: a soma chega à metade na segunda célula', () => readNode(pager, 3).keys, [1, 2]);
+  t.expect('página 4: as outras duas', () => readNode(pager, 4).keys, [3, 4]);
+});
+
 test('A página nova entra no pai logo depois da que se dividiu', (t, P) => {
   const { pager, root } = empty(t, P);
   insertAll(t, P, pager, root, range(89, 127).reverse().map(even), 'insere os rowids de 127 a 89, do maior para o menor');

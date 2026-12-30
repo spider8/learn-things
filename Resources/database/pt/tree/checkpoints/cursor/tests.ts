@@ -283,6 +283,18 @@ test('seek() acha um rowid exato', (t, P) => {
   t.expect('c.record()', () => c.record(), [short(3000), 9000]);
 });
 
+test('seek() acha a linha cujo rowid é uma chave da página interna', (t, P) => {
+  const { pager, root } = twoLevels(t, P);
+  // A chave é o maior rowid do filho da esquerda: a linha está ali, e não na folha seguinte.
+  const c = new P.Cursor(pager, root);
+  for (const edge of readNode(pager, root).keys.slice(0, 3)) {
+    t.expect(`c.seek(${edge})`, () => c.seek(edge), true);
+    t.expect('c.rowid()', () => c.rowid(), edge);
+    t.expect('c.next()', () => c.next(), true);
+    t.expect('c.rowid()', () => c.rowid(), edge + 10);
+  }
+});
+
 test('seek() de um rowid que não existe para no seguinte', (t, P) => {
   const { pager, root } = twoLevels(t, P);
   const c = new P.Cursor(pager, root);
@@ -339,6 +351,17 @@ test('Cada movimento recomeça da raiz', (t, P) => {
   t.expect('rowids vistos', () => span(seen), span(shape(pager, root).keys));
   t.expect('c.seek(20)', () => c.seek(20), true);
   t.expect('c.next()', () => c.next(), true);
+  t.expect('c.rowid()', () => c.rowid(), 30);
+});
+
+test('Uma linha posta depois do new Cursor aparece no movimento seguinte', (t, P) => {
+  const { pager, root } = table(t, P, [10, 20], short, 'insere os rowids 10 e 20');
+  let c!: Cursor;
+  t.do('c = new Cursor(pager, root)', () => { c = new P.Cursor(pager, root); });
+  t.expect('c.last()', () => c.last(), true);
+  t.expect('c.rowid()', () => c.rowid(), 20);
+  t.do('insertRow(30)', () => P.insertRow(pager, root, 30, [short(30), 90]), () => shot(pager, root));
+  t.expect('c.last()', () => c.last(), true);
   t.expect('c.rowid()', () => c.rowid(), 30);
 });
 

@@ -37,6 +37,7 @@ export const cases = {
       [`P.toDrawing([500, 200], VIEW, ${WIDE})`, '[320, 200]'],
       [`P.toDrawing([50, 250], VIEW, ${TALL})`, '[100, 100]'],
       [`P.toDrawing([90, 200], VIEW, ${WIDE})`, '[-90, 200]', ['a click on the margin falls outside the drawing', 'um clique na margem cai fora do desenho']],
+      [`P.toDrawing([910, 200], VIEW, ${WIDE})`, '[730, 200]', ['on the right margin, past the 640', 'na margem direita, além dos 640']],
     ]),
     test('There and back lands on the same point', 'Ida e volta chega ao mesmo ponto', [
       'const panel = { width: 900, height: 700 };',
@@ -50,8 +51,8 @@ export const cases = {
     ]),
     test('The points it receives stay as they were', 'Os pontos que recebe ficam como estavam', [
       'const p = [100, 50], q = [500, 200];',
-      `P.toPanel(p, VIEW, ${WIDE});`,
-      `P.toDrawing(q, VIEW, ${WIDE});`,
+      [`P.toPanel(p, VIEW, ${WIDE})`, '[280, 50]'],
+      [`P.toDrawing(q, VIEW, ${WIDE})`, '[320, 200]'],
       ['p', '[100, 50]', ['the point after toPanel(p, …)', 'o ponto depois de toPanel(p, …)']],
       ['q', '[500, 200]', ['the point after toDrawing(q, …)', 'o ponto depois de toDrawing(q, …)']],
     ]),
@@ -96,6 +97,8 @@ export const cases = {
       'const a = [3, 3], b = [7, 6];',
       ['P.subtract(b, a)', '[4, 3]'],
       ['[a, b]', '[[3, 3], [7, 6]]', ['a and b after the call', 'a e b depois da chamada']],
+      ['P.lengthOf(b)', '9.219544', ['the root of 49 + 36', 'a raiz de 49 + 36']],
+      ['b', '[7, 6]', ['b after lengthOf(b)', 'b depois de lengthOf(b)']],
     ]),
     test('Fractions, negatives and longer lists', 'Frações, negativos e listas mais longas', [
       ['P.subtract([0.5, -2.25, 1200], [1.25, -4, 200])', '[-0.75, 1.75, 1000]'],
@@ -136,6 +139,9 @@ export const cases = {
       ['P.lerpPoint(a, b, 0.75)', '[240, 142.5]'],
       ['P.lerpPoint(a, b, 0.25)', '[120, 107.5]', ['an earlier t, asked afterwards', 'um t anterior, pedido depois']],
       ['[a, b]', '[[60, 90], [300, 160]]', ['a and b after the calls', 'a e b depois das chamadas']],
+      'const first = P.lerpPoint(a, b, 0.5);',
+      'P.lerpPoint(a, b, 0);',
+      ['first', '[180, 125]', ['the first answer, after the second call', 'a primeira resposta, depois da segunda chamada']],
     ]),
     test('A point past the ends', 'Um ponto além das pontas', [
       ['P.lerpPoint([0, 0], [8, 4], 1.5)', '[12, 6]'],
@@ -225,6 +231,11 @@ export const cases = {
       ['P.projectIso([0.5, 0.25, 0.1])', '[0.216506, 0.275]'],
       ['P.isoToScreen([-1.5, 2.5, 0.5], [0.5, -1.5, -0.25], 0.5, [-10.5, 0.25])', '[-13.098076, 0.375]', ['the point minus the center is (−2, 4, 0.75)', 'o ponto menos o centro é (−2, 4, 0,75)']],
     ]),
+    test('The point and the center stay where they were', 'O ponto e o centro ficam onde estavam', [
+      'const point = [50, 40, 0], center = [40, 40, 0];',
+      ['P.isoToScreen(point, center, 4, [320, 110])', '[354.641016, 130]'],
+      ['[point, center]', '[[50, 40, 0], [40, 40, 0]]', ['both lists after the call', 'as duas listas depois da chamada']],
+    ]),
   ],
 
   diamond: [
@@ -265,6 +276,7 @@ export const cases = {
       'const flat = P.box(4, 4, 0).vertices;',
       ['flat.slice(4)', '[[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]]'],
       ['flat.length', '8', ['the eight corners are still there', 'os oito cantos continuam lá']],
+      ['P.box(4, 4, 0).faces.length', '6', ['and so are the six faces', 'e as seis faces também']],
     ]),
     test('Lifting changes z and nothing else', 'Erguer muda z e mais nada', [
       'const corners = P.box(2, 3, 5).vertices;',
@@ -362,6 +374,7 @@ export const cases = {
     test('Length 1', 'Comprimento 1', [
       ['P.normalize([3, 0, 4])', '[0.6, 0, 0.8]'],
       ['P.normalize([0, 0, -2])', '[0, 0, -1]'],
+      ['P.normalize([0.3, 0, 0.4])', '[0.6, 0, 0.8]', ['shorter than 1, it grows', 'menor que 1, ele cresce']],
     ]),
     test('No direction, no division by zero', 'Sem direção, sem divisão por zero', [
       ['P.normalize([0, 0, 0])', '[0, 0, 0]'],
@@ -513,6 +526,7 @@ export const cases = {
     test('All behind: nothing to draw', 'Inteiro atrás: nada a desenhar', [
       ['P.clipSegment([0, 0, -3], [1, 1, 0.5], 1)', 'null'],
       ['P.clipPolygon([[0, 0, -3], [1, 1, 0.5], [2, 0, 0]], 1)', '[]'],
+      ['P.clipPolygon([[0, 0, 1], [1, 1, 4.5], [2, 0, 4]], 1)', '[[0, 0, 1], [1, 1, 4.5], [2, 0, 4]]', ['the same face, 4 farther ahead: all of it', 'a mesma face, 4 mais à frente: ela inteira']],
     ]),
     test('Crossing: it ends at the intersection', 'Atravessa: termina na interseção', [
       ['P.clipSegment([0, 0, -1], [6, 3, 2], 1)', '[[4, 2, 1], [6, 3, 2]]', ['two thirds of the way from a to b', 'a dois terços do caminho de a até b']],
@@ -549,6 +563,13 @@ export const cases = {
     test('Corner 0 behind, and a face with six corners', 'O canto 0 atrás, e uma face de seis cantos', [
       ['P.clipPolygon([[2, 0, -1], [0, 0, 3], [4, 0, 3]], 1)', '[[1, 0, 1], [0, 0, 3], [4, 0, 3], [3, 0, 1]]', ['the edge 0 → 1 comes first, and its corner too', 'a aresta 0 → 1 vem primeiro, e o canto dela também']],
       ['P.clipPolygon([[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]], 1)', '[[0, 0, 2], [2, 0, 2], [3, 1, 2], [2, 2, 2], [0, 2, 2], [-1, 1, 2]]'],
+    ]),
+    test('What it receives is not cut', 'O que ela recebe não é cortado', [
+      'const a = [0, 0, -1], b = [6, 3, 2], face = [[0, 0, 3], [4, 0, -1], [-4, 0, -1]];',
+      ['P.clipSegment(a, b, 1)', '[[4, 2, 1], [6, 3, 2]]'],
+      ['[a, b]', '[[0, 0, -1], [6, 3, 2]]', ['the two ends after the call: the camera may move back', 'as duas pontas depois da chamada: a câmera pode recuar']],
+      ['P.clipPolygon(face, 1)', '[[0, 0, 3], [2, 0, 1], [-2, 0, 1]]'],
+      ['face', '[[0, 0, 3], [4, 0, -1], [-4, 0, -1]]', ['the face after the call', 'a face depois da chamada']],
     ]),
   ],
 
@@ -597,6 +618,7 @@ export const cases = {
       'const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];',
       ['P.signal(route, 10, -3)', '{ position: [0, 0, 0], lit: 0 }'],
       ['P.signal(route, 10, -9)', '{ position: [0, 0, 0], lit: 0 }'],
+      ['P.signal([[5, 5, 10], [5, 5, 30]], 10, -3)', '{ position: [5, 5, 10], lit: 0 }', ['another route: its first point', 'outra rota: o primeiro ponto dela']],
     ]),
     test('The same second, the same answer', 'O mesmo segundo, a mesma resposta', [
       'const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];',

@@ -125,6 +125,16 @@ test('Reads a record in the middle of a bigger buffer', (t, P) => {
   t.expect('decodeRecord(record)', () => P.decodeRecord(record), [2.5, 9]);
 });
 
+test('A value stops at the end of bytes, not of the page around it', (t, P) => {
+  // The record has 4 bytes and the page goes on after it: the missing bytes are not the row's.
+  const page = unhex('ee ee 02 04 00 01 86 a0 02 17 61 62 63 64 65 02 07 40 04 00 00 00 00 00 00');
+  t.do('page = 25 bytes', () => {}, () => hex(page));
+  t.expect('decodeRecord(page.subarray(2, 8))', () => P.decodeRecord(page.subarray(2, 8)), [100000]);
+  t.expect('decodeRecord(page.subarray(2, 6)) throws: the integer is cut', () => throws(() => P.decodeRecord(page.subarray(2, 6))), true);
+  t.expect('decodeRecord(page.subarray(8, 12)) throws: the text is cut', () => throws(() => P.decodeRecord(page.subarray(8, 12))), true);
+  t.expect('decodeRecord(page.subarray(15, 20)) throws: the float64 is cut', () => throws(() => P.decodeRecord(page.subarray(15, 20))), true);
+});
+
 test('Refuses what it cannot read', (t, P) => {
   // What is valid still goes through, so a missing function is not a refusal.
   t.expect('decodeRecord(02 17 61 62 63 64 65)', () => P.decodeRecord(unhex('02 17 61 62 63 64 65')), ['abcde']);

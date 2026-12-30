@@ -92,6 +92,10 @@ test('Empty body', (t, P) => {
   const { body, out } = open(t, P);
   t.do('end()', () => body.end());
   written(t, out, '0\r\n\r\n');
+  // Trailers with no field at all: still one empty line, not two.
+  const none = open(t, P);
+  t.do('end(new Headers())', () => none.body.end(new P.Headers()));
+  written(t, none.out, '0\r\n\r\n');
 });
 
 test('Several lines, one per chunk', (t, P) => {

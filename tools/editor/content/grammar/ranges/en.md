@@ -37,7 +37,7 @@ type Range =
 ## Reading: Exclusive, inclusive, linewise
 Every motion in Vim has one of the three kinds, and `:help motion.txt` lists which: `w` exclusive, `e` inclusive, `j` linewise. The kind is a property of the motion, not of the operator, which is what lets any operator take any motion.
 
-The two adjustments exist because the plain rule gives answers people do not want. Without the first, `db` at the start of a line would delete the newline and pull the line up. Without Vi's rule, `d3w` at the start of `um dois`, with `tres` on the next line and more text after it, would leave an empty line in place of the two. Both come from Vi, and `o_v`, which forces a kind, exists for when they get in the way.
+The two adjustments exist because the plain rule gives answers people do not want. Without the first, `db` at the start of a line would delete the newline and pull the line up. Without Vi's rule, `d3w` at the start of `um dois` (one two), with `tres` (three) on the next line and more text after it, would leave an empty line in place of the two. Both come from Vi, and `o_v`, which forces a kind, exists for when they get in the way.
 
 The last test of this piece runs operator cases recorded from the real Vim, and each of these adjustments shows up in them.
 

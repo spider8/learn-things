@@ -29,7 +29,7 @@ A **mode** is the part of the state that decides what a key means. In Normal mod
 The editor of this course has three modes: Normal, Insert, and the command line that `:` opens. Inside Normal there is a fourth state, which the name of the mode does not show: after an operator, the editor is waiting for the motion. Vim calls it Operator-pending, and by its own count there are seven basic modes and seven more derived from them.
 
 ```figure mode-machine
-The states of the editor and the keys that lead from one to the next. Press the same key in different states.
+The states of the editor and the keys that lead from one to the next, on the line `cor = verde` (color = green). Press the same key in different states.
 ```
 
 Look at the roads out of Waiting. The same `w` leads back to Normal after a `d`, and to Insert after a `c`: the operator that was kept decides. That is why the pending keys are part of the state, and not just a detail of whoever reads the keyboard.
@@ -47,7 +47,7 @@ Vim's answer is to show the mode and to make the way back cheap. `<Esc>` in Norm
 Normal and Insert disagree on what the cursor is:
 
 ```figure cursor-modes
-The same column in the two modes, over the word `dois`. Move it to the end and see where they part.
+The same column in the two modes, over the word `dois` (two). Move it to the end and see where they part.
 ```
 
 From that follow the rules of the pieces of this part. In Normal mode the cursor can be on the last character but not after it, so on `dois` the largest column is 3, and on an empty line the only column is 0. In Insert mode column 4 is valid, the end of the line. Entering Insert mode with `a` moves the bar to the right of the block; leaving it with `<Esc>` moves the block to the left of the bar.

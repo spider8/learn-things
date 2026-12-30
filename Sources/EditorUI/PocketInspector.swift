@@ -141,9 +141,21 @@ struct PocketInspector: View {
     }
 }
 
-/// Mostra o que não se vê no texto: quebra de linha, tabulação e espaço no fim.
+/// Mostra o que não se vê no texto: quebra de linha, tabulação e os espaços nas pontas de cada linha.
 func visible(_ text: String) -> String {
-    text.replacingOccurrences(of: "\n", with: "↵").replacingOccurrences(of: "\t", with: "→")
+    text.split(separator: "\n", omittingEmptySubsequences: false).map { line in
+        let head = line.prefix { $0 == " " }, tail = line.dropFirst(head.count).reversed().prefix { $0 == " " }
+        return visibleText(String(head)) + line.dropFirst(head.count).dropLast(tail.count) + visibleText(String(tail))
+    }
+    .joined(separator: "↵").replacingOccurrences(of: "\t", with: "→")
+}
+
+/// O mesmo para o leitor de tela, que não lê um espaço: "cor =, com um espaço no fim".
+func spokenLine(_ line: String, _ lang: AppLanguage) -> String {
+    let spaces = line.reversed().prefix { $0 == " " }.count
+    guard spaces > 0 else { return line }
+    return line.dropLast(spaces) + lang.t(", with ", ", com ")
+        + lang.many(spaces, "space", "spaces", "espaço", "espaços") + lang.t(" at the end", " no fim")
 }
 
 /// A estrutura do buffer em uso, com o que ela guarda agora.

@@ -282,6 +282,18 @@ test('seek() finds an exact rowid', (t, P) => {
   t.expect('c.record()', () => c.record(), [short(3000), 9000]);
 });
 
+test('seek() finds the row whose rowid is a key of the interior page', (t, P) => {
+  const { pager, root } = twoLevels(t, P);
+  // The key is the largest rowid of its left child: the row is there, and not in the next leaf.
+  const c = new P.Cursor(pager, root);
+  for (const edge of readNode(pager, root).keys.slice(0, 3)) {
+    t.expect(`c.seek(${edge})`, () => c.seek(edge), true);
+    t.expect('c.rowid()', () => c.rowid(), edge);
+    t.expect('c.next()', () => c.next(), true);
+    t.expect('c.rowid()', () => c.rowid(), edge + 10);
+  }
+});
+
 test('seek() of a missing rowid stops at the next one', (t, P) => {
   const { pager, root } = twoLevels(t, P);
   const c = new P.Cursor(pager, root);
@@ -338,6 +350,17 @@ test('Every move starts again from the root', (t, P) => {
   t.expect('rowids seen', () => span(seen), span(shape(pager, root).keys));
   t.expect('c.seek(20)', () => c.seek(20), true);
   t.expect('c.next()', () => c.next(), true);
+  t.expect('c.rowid()', () => c.rowid(), 30);
+});
+
+test('A row put in after new Cursor is seen by the next move', (t, P) => {
+  const { pager, root } = table(t, P, [10, 20], short, 'insert rowids 10 and 20');
+  let c!: Cursor;
+  t.do('c = new Cursor(pager, root)', () => { c = new P.Cursor(pager, root); });
+  t.expect('c.last()', () => c.last(), true);
+  t.expect('c.rowid()', () => c.rowid(), 20);
+  t.do('insertRow(30)', () => P.insertRow(pager, root, 30, [short(30), 90]), () => shot(pager, root));
+  t.expect('c.last()', () => c.last(), true);
   t.expect('c.rowid()', () => c.rowid(), 30);
 });
 

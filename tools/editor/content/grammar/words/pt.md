@@ -21,7 +21,7 @@ O `w.dec()` devolve 0 quando voltou dentro da linha, 1 quando subiu para o fim d
 
 Por último, `wordMotion` monta os movimentos: `w W` são exclusivos, `e E ge gE` inclusivos, `b B` exclusivos. Duas exceções do Vim moram aqui. O `cw` numa palavra muda até o fim dela, como o `ce` (com `stop`, então no último caractere muda só aquele). E um movimento que termina no fim de uma linha volta um caractere e vira inclusivo, e é assim que `dw` na última palavra de uma linha a apaga sem levar a quebra.
 
-O `ok` de cada movimento é o que a caminhada dele devolveu. Quando é `false`, o editor apita e larga o comando, mas o cursor fica aonde a caminhada chegou. O `w` na última palavra do texto leva o cursor ao último caractere dela com `ok: true`; ali, outro `w` devolve `false`. A exceção são o `w` e o `e` (e o `W` e o `E`) com um operador esperando: eles sempre respondem `ok: true`, e por isso `dw` nesse último caractere o apaga. Já `db` no começo do texto falha.
+Como na peça 6, o `want` de cada movimento é a coluna em que ele para. O `ok` é o que a caminhada devolveu. Quando é `false`, o editor apita e larga o comando, mas o cursor fica aonde a caminhada chegou. O `w` na última palavra do texto leva o cursor ao último caractere dela com `ok: true`; ali, outro `w` devolve `false`. A exceção são o `w` e o `e` (e o `W` e o `E`) com um operador esperando: eles sempre respondem `ok: true`, e por isso `dw` nesse último caractere o apaga. Já `db` no começo do texto falha.
 
 O que vem pronto para esta peça:
 

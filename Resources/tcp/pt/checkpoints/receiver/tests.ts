@@ -80,6 +80,8 @@ test('unwrap com checkpoint 0', (t, P) => {
   checkUnwrap(t, P, 3, TWO_32 - 2, 0, 5);
   checkUnwrap(t, P, 15, 15, 0, 0);
   checkUnwrap(t, P, TWO_32 - 1, 0, 0, TWO_32 - 1);
+  // O 10 vem antes do ISN: a distância é quase uma volta inteira, e nunca negativa.
+  checkUnwrap(t, P, 10, 20, 0, TWO_32 - 10);
 });
 
 test('unwrap: a volta mais perto do checkpoint', (t, P) => {
@@ -236,6 +238,11 @@ test('RST', (t, P) => {
   const d = open(t, P, 4000);
   receive(t, d, { seqno: 0, RST: true });
   send(t, d, null, 4000, true);
+  // O erro também pode vir da aplicação: vale a marca que está no ByteStream.
+  const e = open(t, P, 4000);
+  receive(t, e, { seqno: 3, SYN: true });
+  t.do('out.setError()', () => e.out.setError());
+  send(t, e, 4, 4000, true);
 });
 
 test('A volta no meio da conexão', (t, P) => {

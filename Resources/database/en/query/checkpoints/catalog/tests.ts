@@ -118,6 +118,36 @@ test('New rows go after the last one, each on a new root', (t, P) => {
   t.expect('pages in the file', () => pager.pageCount, 4);
 });
 
+test('A dropped table leaves its rowid behind', (t, P) => {
+  const pager = emptyFile(P);
+  const catalog = new P.Catalog(pager);
+  t.do('create tables a and b, then take the row of a out of sqlite_schema, as DROP TABLE does', () => {
+    catalog.createTable('a', columns('v TEXT'), true);
+    catalog.createTable('b', columns('v TEXT'), true);
+    deleteRow(pager, 1, 1);
+    putU32(pager.page(1).data, Header.SCHEMA_COOKIE, 7);
+  });
+  t.expect('rowids in sqlite_schema', () => schemaRows(pager).map(r => r[0]), [2]);
+  t.do("catalog.createTable('c', [v TEXT], true)", () => { catalog.createTable('c', columns('v TEXT'), true); });
+  t.expect('rowid and name of each row', () => schemaRows(pager).map(r => [r[0], r[2]]), [[2, 'b'], [3, 'c']]);
+  t.expect('schema cookie, which was 7', () => cookie(pager), 8);
+});
+
+test('Page 1 is dirty even when the new row goes to another page', (t, P) => {
+  const pager = emptyFile(P);
+  const catalog = new P.Catalog(pager);
+  t.do('the reference creates 60 tables: sqlite_schema no longer fits in page 1', () => {
+    const reference = new Catalog(pager);
+    for (let i = 1; i <= 60; i++) reference.createTable(`table_${i}`, columns('a INTEGER, b TEXT, c REAL'), true);
+    pager.flush();
+  });
+  t.expect('kind of page 1: interior', () => kindOf(pager, 1), 5);
+  t.expect('isDirty(1)', () => pager.isDirty(1), false);
+  t.do("catalog.createTable('last', [v TEXT], true)", () => { catalog.createTable('last', columns('v TEXT'), true); });
+  t.expect('schema cookie', () => cookie(pager), 61);
+  t.expect('isDirty(1)', () => pager.isDirty(1), true);
+});
+
 test('tables() reads the columns back from the stored SQL', (t, P) => {
   const pager = emptyFile(P);
   t.do('two tables created by the reference catalog', () => {
@@ -159,6 +189,14 @@ test('table(name) ignores case and refuses names it does not know', (t, P) => {
   t.expect("catalog.table('person').root", () => catalog.table('person').root, 2);
   t.expect("error of catalog.table('nobody')", () => error(() => catalog.table('nobody')), 'no such table: nobody');
   t.expect("error of catalog.table('person_x')", () => error(() => catalog.table('person_x')), 'no such table: person_x');
+  t.expect("error of catalog.table('Nobody'), with the name as it was asked for", () => error(() => catalog.table('Nobody')), 'no such table: Nobody');
+  t.expect('the error is an SQLError', () => {
+    try {
+      return catalog.table('nobody').name;
+    } catch (e) {
+      return e instanceof SQLError;
+    }
+  }, true);
 });
 
 test('Tables and indexes share their names', (t, P) => {

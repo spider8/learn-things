@@ -217,6 +217,8 @@ test('A shorter key equals the keys it starts', (t, P) => {
   compares(t, P, ['ana', 3], ['ana', 7], -1);
   compares(t, P, ['ana', 7], ['bia'], -1);
   compares(t, P, [], [null, 1], 0);
+  compares(t, P, ['ana', 7, 1], ['ana', 7, 2], -1);
+  compares(t, P, ['ana', 7, 'b'], ['ana', 7, 'a'], 1);
 });
 
 test('Entries come back in key order', (t, P) => {

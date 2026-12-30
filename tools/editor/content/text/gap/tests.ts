@@ -32,6 +32,14 @@ test(T('Typing at the gap fills it', 'Digitar no buraco o preenche'), (t, P) => 
   t.expect('slice(0, 4)', () => b.slice(0, 4), 'abcd');
 });
 
+test(T('An insert that fits exactly does not grow the array', 'Uma inserção que cabe certinho não faz o array crescer'), (t, P) => {
+  let b: any = null;
+  t.do("new GapBuffer('abc', 2)", () => { b = new P.GapBuffer('abc', 2); }, () => inside(b));
+  t.do("insert(3, 'de')", () => { try { b.insert(3, 'de'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
+  t.expect('slice(0, 5)', () => b.slice(0, 5), 'abcde');
+  t.expect(T('the gap, full', 'o buraco, cheio'), () => gapOf(b), { gapStart: 5, gapEnd: 5 });
+});
+
 test(T('moveGap carries what is in the way to the other side', 'moveGap leva o que está no caminho para o outro lado'), (t, P) => {
   let b: any = null;
   t.do("new GapBuffer('abc', 4)", () => { b = new P.GapBuffer('abc', 4); }, () => inside(b));
@@ -134,6 +142,7 @@ test(T('slice jumps over the gap', 'slice pula o buraco'), (t, P) => {
   t.expect('slice(1, 5)', () => b.slice(1, 5), 'm do');
   t.expect('slice(3, 7)', () => b.slice(3, 7), 'dois');
   t.expect('slice(0, 3)', () => b.slice(0, 3), 'um ');
+  t.expect(T('the gap: reading does not move it', 'o buraco: ler não o move'), () => gapOf(b), { gapStart: 3, gapEnd: 6 });
 });
 
 test(T('The editor runs on your gap buffer', 'O editor roda no seu gap buffer'), (t, P) => {

@@ -118,7 +118,7 @@ func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     let runs = try await results("bytestream", looping, language: .en)
     #expect(runs.first { $0.name == "Write and read all" }?.outcome == .timedOut)
     // Tests that never call pop keep passing, even after the timeout.
-    #expect(runs.first { $0.name == "Error flag" }?.outcome == .passed)
+    #expect(runs.first { $0.name == "Two writes in a row" }?.outcome == .passed)
     #expect(runs.first { $0.name == "Write after close" }?.outcome == .passed)
 }
 

@@ -37,16 +37,29 @@ test('POST e DELETE', (t, P) => {
   parse(t, P, 'DELETE /notes/7 HTTP/1.1\r\n', line('DELETE', '/notes/7', 26));
 });
 
+test('Qualquer palavra em maiúsculas é um método', (t, P) => {
+  parse(t, P, 'PURGE /notes HTTP/1.1\r\n', line('PURGE', '/notes', 23));
+});
+
+test('O alvo não precisa começar com barra', (t, P) => {
+  parse(t, P, 'GET http://web/notes HTTP/1.1\r\n', line('GET', 'http://web/notes', 31));
+  parse(t, P, 'CONNECT web:443 HTTP/1.1\r\n', line('CONNECT', 'web:443', 26));
+});
+
 test('A linha chega aos pedaços', (t, P) => {
   /* Como o TCP entregaria: um pedaço maior de cada vez, e só o último tem o CRLF inteiro. */
   const full = 'GET /a HTTP/1.1\r\nHost: web\r\n';
   for (const n of [0, 3, 7, 15, 16]) parse(t, P, full.slice(0, n), { line: null, consumed: 0 });
   parse(t, P, full.slice(0, 17), line('GET', '/a', 17));
+  // Sem o CRLF ainda não há o que julgar, nem uma linha que começa mal.
+  parse(t, P, 'get /a', { line: null, consumed: 0 });
 });
 
 test('CR sem LF ainda não fecha a linha', (t, P) => {
   parse(t, P, 'GET / HTTP/1.1\r', { line: null, consumed: 0 });
   parse(t, P, 'GET / HTTP/1.1\r\n', line('GET', '/', 16));
+  // E um LF sozinho não é um CRLF.
+  parse(t, P, 'GET / HTTP/1.1\n', { line: null, consumed: 0 });
 });
 
 test('Partes de menos', (t, P) => {
@@ -63,6 +76,12 @@ test('Dois espaços seguidos', (t, P) => {
   parse(t, P, 'GET  / HTTP/1.1\r\n', ERRO);
   /* São três partes, mas a do meio, o alvo, está vazia. */
   parse(t, P, 'GET  HTTP/1.1\r\n', ERRO);
+});
+
+test('Espaço nas pontas, ou uma tabulação entre as partes', (t, P) => {
+  parse(t, P, ' GET / HTTP/1.1\r\n', ERRO);
+  parse(t, P, 'GET / HTTP/1.1 \r\n', ERRO);
+  parse(t, P, 'GET\t/ HTTP/1.1\r\n', ERRO);
 });
 
 test('Método em minúsculas', (t, P) => {

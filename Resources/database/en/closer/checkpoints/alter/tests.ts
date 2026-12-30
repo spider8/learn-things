@@ -92,6 +92,14 @@ test('RENAME TO renames the table row and quotes the new name', (t, P) => {
   t.expect('records of the table on page 2', () => records(pager, 2), [[1, null, 'ana'], [2, null, 'bia'], [3, null, 'caio']]);
 });
 
+test('RENAME TO works again on a name already in quotes', (t, P) => {
+  const pager = emptyFile();
+  t.do('person(name TEXT)', () => table(pager, 'person', 'name TEXT'));
+  t.do("renameTable(pager, 'person', 'client')", () => P.renameTable(pager, 'person', 'client'));
+  t.do("renameTable(pager, 'client', 'customer')", () => P.renameTable(pager, 'client', 'customer'));
+  t.expect('the CREATE TABLE: one pair of quotes', () => sqlOf(pager, 'customer'), 'CREATE TABLE "customer"(name TEXT) STRICT');
+});
+
 test('RENAME TO moves the indexes of the table and nothing else', (t, P) => {
   const pager = emptyFile();
   t.do('tables city(name TEXT, state TEXT) and city_hall(city TEXT), with the indexes city_name, city_state and city_hall_city', () => {
@@ -163,6 +171,31 @@ test('RENAME COLUMN keeps the quotes and adds them when the name needs them', (t
   t.expect('the CREATE TABLE: one letter is plain too', () => sqlOf(pager, 'Person'), 'CREATE TABLE "Person" ("first" TEXT, "last name" TEXT, n INTEGER) STRICT');
 });
 
+test('Any name that is not plain goes in quotes, and the table keeps its name', (t, P) => {
+  const pager = emptyFile();
+  t.do('city(city TEXT, state TEXT, zip TEXT)', () => table(pager, 'city', 'city TEXT, state TEXT, zip TEXT'));
+  t.do("renameColumn(pager, 'city', 'city', 'town')", () => P.renameColumn(pager, 'city', 'city', 'town'));
+  t.expect('the CREATE TABLE: the first city is the table', () => sqlOf(pager, 'city'), 'CREATE TABLE city(town TEXT, state TEXT, zip TEXT) STRICT');
+  t.do("renameColumn(pager, 'city', 'state', 'home-state')", () => P.renameColumn(pager, 'city', 'state', 'home-state'));
+  t.expect('the CREATE TABLE: a hyphen needs quotes', () => sqlOf(pager, 'city'), 'CREATE TABLE city(town TEXT, "home-state" TEXT, zip TEXT) STRICT');
+  t.do("renameColumn(pager, 'city', 'zip', '2nd')", () => P.renameColumn(pager, 'city', 'zip', '2nd'));
+  t.expect('the CREATE TABLE: a digit at the start needs quotes', () => sqlOf(pager, 'city'), 'CREATE TABLE city(town TEXT, "home-state" TEXT, "2nd" TEXT) STRICT');
+});
+
+test('Page 1 gets dirty even when the row of the table is on another page', (t, P) => {
+  const pager = emptyFile();
+  t.do('tables t1 to t60, with the schema cookie at 255, then flush()', () => {
+    for (let i = 1; i <= 60; i++) table(pager, `t${i}`, 'name TEXT, city TEXT, state TEXT, country TEXT');
+    putU32(pager.page(1).data, Header.SCHEMA_COOKIE, 255);
+    pager.markDirty(pager.page(1));
+    pager.flush();
+  });
+  t.do("renameColumn(pager, 't60', 'city', 'town')", () => P.renameColumn(pager, 't60', 'city', 'town'));
+  t.expect('the CREATE TABLE', () => sqlOf(pager, 't60'), 'CREATE TABLE t60(name TEXT, town TEXT, state TEXT, country TEXT) STRICT');
+  t.expect('isDirty(1)', () => pager.isDirty(1), true);
+  t.expect('schema cookie: 255 and one more', () => cookie(pager), 256);
+});
+
 test('RENAME COLUMN refuses an unknown column and a name another column has', (t, P) => {
   const pager = emptyFile();
   t.do('person(id INTEGER PRIMARY KEY, name TEXT, nickname TEXT), then flush()', () => {
@@ -224,6 +257,7 @@ test('ADD COLUMN refuses a key, a repeated name and a DEFAULT of another type', 
   t.expect("error of addColumn(pager, 'items', 'x TEXT')", () => error(() => P.addColumn(pager, 'items', 'x TEXT')), 'no such table: items');
   t.expect('schema cookie, unchanged', () => cookie(pager), 1);
   t.expect('pages waiting for the flush: none', () => dirtyPages(pager), []);
+  t.expect("error of addColumn(pager, 'item', \"stars INTEGER DEFAULT 'x'\"): the name is checked first", () => error(() => P.addColumn(pager, 'item', "stars INTEGER DEFAULT 'x'")), 'duplicate column name: stars');
 });
 
 test('The DEFAULT is converted like an inserted value, and only STRICT refuses it', (t, P) => {
@@ -283,6 +317,17 @@ test('DROP COLUMN takes the comma that joined the definition', (t, P) => {
   t.expect('the record of row 1', () => records(pager, 2), [[1, '2']]);
 });
 
+test('DROP COLUMN reads every row before it changes the first one', (t, P) => {
+  const pager = emptyFile();
+  let rewritten: unknown = null;
+  t.do('album(name TEXT, photo TEXT) with 5 rows, each photo of 3,000 bytes: one row in each leaf', () => {
+    table(pager, 'album', 'name TEXT, photo TEXT', ['ana', 'bia', 'caio', 'dora', 'eva'].map(name => [name, '*'.repeat(3000)]));
+  });
+  t.do("dropColumn(pager, 'album', 'photo'): now the 5 rows fit in one leaf", () => (rewritten = P.dropColumn(pager, 'album', 'photo')));
+  t.expect('what it returns: rows rewritten', () => rewritten, 5);
+  t.expect('the records as stored', () => records(pager, 2), [[1, 'ana'], [2, 'bia'], [3, 'caio'], [4, 'dora'], [5, 'eva']]);
+});
+
 test('DROP COLUMN leaves alone a row that ends before the column', (t, P) => {
   const pager = emptyFile();
   let rewritten: unknown = null;
@@ -312,6 +357,11 @@ test('DROP COLUMN refuses the key, the last column and an indexed column', (t, P
   t.expect("error of dropColumn(pager, 'person', 'age')", () => error(() => P.dropColumn(pager, 'person', 'age')), 'no such column: age');
   t.expect('schema cookie, unchanged', () => cookie(pager), 3);
   t.expect('pages waiting for the flush: none', () => dirtyPages(pager), []);
+  t.do('only_key(id INTEGER PRIMARY KEY), then flush()', () => {
+    table(pager, 'only_key', 'id INTEGER PRIMARY KEY');
+    pager.flush();
+  });
+  t.expect("error of dropColumn(pager, 'only_key', 'id'): the key is checked first", () => error(() => P.dropColumn(pager, 'only_key', 'id')), 'cannot drop PRIMARY KEY column: "id"');
 });
 
 test('A comma inside the parentheses of a type does not end the definition', (t, P) => {

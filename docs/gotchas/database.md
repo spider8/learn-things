@@ -125,6 +125,10 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **`Number(texto)` não é o teste de "é um número".** Ele aceita `''`, `'0x10'` e `'Infinity'`, que
   o SQLite deixa como texto. A afinidade confere a forma com uma expressão regular antes, e há
   uma resposta errada que usa `Number` sozinho.
+- **Número de página, de quadro e de rowid no teste passa de 9.** O `sort()` do JavaScript sem comparador ordena texto, e
+  com 1, 2 e 3 dá certo. Os testes usam 2, 9, 10 e 11, e chaves perto de 2^53.
+- **Para testar a ordem de duas gravações, o disco do teste anota o estado no `sync`.** Conferir só o fim não separa quem
+  zera o log antes de sincronizar o banco. O disco falso guarda os quadros, as páginas e os sais naquele instante.
 
 ## Telas
 

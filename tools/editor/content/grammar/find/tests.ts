@@ -35,6 +35,7 @@ test(T('F and T search backward', 'F e T procuram para trás'), (t, P) => {
   find(t, P, line, at(0, 9), 'F', { to: at(0, 3), kind: 'exclusive' }, { arg: 'd' });
   find(t, P, line, at(0, 9), 'T', { to: at(0, 4), kind: 'exclusive' }, { arg: 'd' });
   find(t, P, line, at(0, 0), 'F', null, { arg: 'u' });
+  find(t, P, line, at(0, 9), 'F', null, { arg: 'd', count: 2 });
 });
 
 test(T('; repeats the last search, and , reverses it', '; repete a última busca, e , a inverte'), (t, P) => {
@@ -42,12 +43,16 @@ test(T('; repeats the last search, and , reverses it', '; repete a última busca
   find(t, P, line, at(0, 0), ';', { to: at(0, 4), kind: 'inclusive' }, { last: { key: 'f', ch: 'o' } });
   find(t, P, line, at(0, 9), ',', { to: at(0, 4), kind: 'exclusive' }, { last: { key: 'f', ch: 'o' } });
   find(t, P, line, at(0, 0), ';', null);
+  find(t, P, line, at(0, 0), ';', { to: at(0, 7), kind: 'inclusive' }, { count: 2, last: { key: 'f', ch: ' ' } });
+  find(t, P, line, at(0, 9), ',', { to: at(0, 2), kind: 'exclusive' }, { count: 2, last: { key: 'f', ch: ' ' } });
 });
 
 test(T('; after t does not stay put', '; depois de t não fica parado'), (t, P) => {
   find(t, P, ['a.b.c'], at(0, 0), ';', { to: at(0, 2), kind: 'inclusive' }, { last: { key: 't', ch: '.' } });
   find(t, P, ['a.b.c'], at(0, 4), ';', { to: at(0, 2), kind: 'exclusive' }, { last: { key: 'T', ch: '.' } });
   find(t, P, ['a.b.c.d'], at(0, 0), ';', { to: at(0, 2), kind: 'inclusive' }, { count: 2, last: { key: 't', ch: '.' } });
+  find(t, P, ['a.b.c'], at(0, 0), ';', { to: at(0, 2), kind: 'inclusive' }, { count: 1, last: { key: 't', ch: '.' } });
+  find(t, P, ['a.b.c'], at(0, 4), ',', { to: at(0, 2), kind: 'exclusive' }, { last: { key: 't', ch: '.' } });
 });
 
 test(T('% jumps to the matching bracket', '% pula para o par do parêntese'), (t, P) => {
@@ -59,6 +64,8 @@ test(T('% jumps to the matching bracket', '% pula para o par do parêntese'), (t
   find(t, P, ['um (a)'], at(0, 0), '%', { to: at(0, 5), kind: 'inclusive' });
   find(t, P, ['abc'], at(0, 0), '%', null);
   find(t, P, ['abc', '(d)'], at(0, 0), '%', null);
+  find(t, P, ['(a [b)'], at(0, 0), '%', { to: at(0, 5), kind: 'inclusive' });
+  find(t, P, ['a < (b)'], at(0, 0), '%', { to: at(0, 6), kind: 'inclusive' });
 });
 
 test(T('A count before % is a percentage of the file', 'Uma contagem antes do % é uma porcentagem do arquivo'), (t, P) => {
@@ -76,6 +83,15 @@ test(T('A search that finds its target answers ok: true', 'Uma busca que acha o 
   t.expect('fa', () => ok('f', null, 'a'), true);
   t.expect('%', () => ok('%', null, null), true);
   t.expect('100%', () => ok('%', 100, null), true);
+});
+
+test(T('The column where a search lands is the new wanted one', 'A coluna em que uma busca para é a nova coluna desejada'), (t, P) => {
+  const want = (key: string, count: number | null, arg: string | null, last: { key: string; ch: string } | null = null): number | undefined =>
+    P.findMotion(openEditor(P, ['x(ab)', '  c']).doc, at(0, 0), { key, count, want: 20, op: null, arg, last })?.want;
+  t.expect(T('fa from column 0, wanting 20', 'fa da coluna 0, querendo 20'), () => want('f', null, 'a'), 2);
+  t.expect(T('ta from column 0, wanting 20', 'ta da coluna 0, querendo 20'), () => want('t', null, 'a'), 1);
+  t.expect(T('% from column 0, wanting 20', '% da coluna 0, querendo 20'), () => want('%', null, null), 4);
+  t.expect(T('100% from column 0, wanting 20', '100% da coluna 0, querendo 20'), () => want('%', 100, null), 2);
 });
 
 test(T('f, t and % move like the ones in Vim', 'f, t e % andam como os do Vim'), (t, P) => {

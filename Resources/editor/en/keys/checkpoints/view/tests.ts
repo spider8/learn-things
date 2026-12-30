@@ -37,6 +37,13 @@ test('Lines after the end show as ~', (t, P) => {
   t.expect('view', () => screen.view, { top: 0, left: 0, width: 10, height: 4 });
 });
 
+test('An empty line is empty, and ~ stays when the window goes sideways', (t, P) => {
+  const screen = layout(t, P, ['um', '', 'dois'], { top: 0, left: 0, width: 10, height: 4 }, at(0, 0));
+  t.expect('rows', () => screen.rows, ['um', '', 'dois', '~']);
+  const aside = layout(t, P, ['abcdefgh', ''], { top: 0, left: 4, width: 4, height: 3 }, at(0, 5));
+  t.expect('rows, with view.left 4', () => aside.rows, ['efgh', '', '~']);
+});
+
 test('The window scrolls down only as far as the cursor needs', (t, P) => {
   const screen = layout(t, P, numbered(10), { top: 0, left: 0, width: 10, height: 3 }, at(5, 0));
   t.expect('view.top', () => screen.view?.top, 3);

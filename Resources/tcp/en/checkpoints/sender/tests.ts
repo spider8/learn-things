@@ -332,6 +332,19 @@ test('Impossible ack keeps old window; duplicate ack updates it', (t, P) => {
   inFlight(t, c, 4);
 });
 
+test('An older ack also updates the window', (t, P) => {
+  const c = open(t, P, 6161);
+  connect(t, c, 4);
+  write(t, c, 'abcdefgh');
+  push(t, c, ["seq 1 'abcd'"]);
+  receive(t, c, 5, 2);
+  push(t, c, ["seq 5 'ef'"]);
+  // Ack 1 is older than ack 5, but its window of 4 counts from ack 5: two more bytes fit.
+  receive(t, c, 1, 4);
+  inFlight(t, c, 2);
+  push(t, c, ["seq 7 'gh'"]);
+});
+
 test('Retransmits only the oldest segment, with exponential backoff', (t, P) => {
   const c = open(t, P, 800);
   connect(t, c, 100);
@@ -363,6 +376,9 @@ test('Timer resets to zero after retransmitting', (t, P) => {
   tick(t, c, 199, []);
   tick(t, c, 1, ["seq 1 'ab'"]);
   retransmissions(t, c, 2);
+  // However long the tick, it is one expiry: a single retransmission.
+  tick(t, c, 2000, ["seq 1 'ab'"]);
+  retransmissions(t, c, 3);
 });
 
 test('SYN also doubles RTO', (t, P) => {
@@ -474,4 +490,14 @@ test('RST', (t, P) => {
   t.expect('makeEmptyMessage().RST', () => c.s.makeEmptyMessage().RST, true);
   write(t, c, 'cd');
   push(t, c, ["seq 3 'cd' RST"]);
+  // 'ab' was stored before the error and goes out again as it was.
+  tick(t, c, 100, ["seq 1 'ab'"]);
+
+  // The ack that comes with an RST is not read.
+  const d = open(t, P, 9);
+  connect(t, d, 100);
+  write(t, d, 'ab');
+  push(t, d, ["seq 1 'ab'"]);
+  t.do('receive(ackno=3, windowSize=100, RST)', () => d.s.receive({ ackno: P.wrap(3, 9), windowSize: 100, RST: true }));
+  inFlight(t, d, 2);
 });

@@ -175,6 +175,7 @@ test(T('A piece that is deleted whole leaves the list', 'Um pedaço apagado inte
   t.do('delete(0, 12)', () => { try { p.delete(0, 12); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('pieces', () => p.pieces, []);
   t.expect('length', () => p.length, 0);
+  t.expect(T('added keeps what was typed, even with no piece on it', 'added guarda o que foi digitado, mesmo sem pedaço nele'), () => p.added, ' e');
 });
 
 test(T('The editor runs on your piece table', 'O editor roda na sua piece table'), (t, P) => {

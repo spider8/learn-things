@@ -25,6 +25,7 @@ test("Uma quebra depois do hífen", (t, P) => {
   t.expect("breakLines: '<div style=\"width: 10px\">a--b</div>'", () => linesIn(P, '<div style="width: 10px">a--b</div>'), ['"a-" 12.43', '"-" 5.328', '"b" 8']);
   t.expect("breakLines: '<div style=\"width: 10px\">x --y -5</div>'", () => linesIn(P, '<div style="width: 10px">x --y -5</div>'), ['"x" 8', '"-" 5.328', '"-" 5.328', '"y" 8', '"-5" 13.328']);
   t.expect("breakLines: '<div style=\"width: 10px\">a-.b a-,b</div>'", () => linesIn(P, '<div style="width: 10px">a-.b a-,b</div>'), ['"a-.b" 24.43', '"a-,b" 24.43']);
+  t.expect("breakLines: '<div style=\"width: 10px\">a-B</div>'", () => linesIn(P, '<div style="width: 10px">a-B</div>'), ['"a-" 12.43', '"B" 10.672']);
 });
 
 test("Quebras forçadas", (t, P) => {
@@ -50,6 +51,7 @@ test("Cada item guarda a caixa, o x e a largura dele", (t, P) => {
 test("Uma palavra maior que a linha", (t, P) => {
   t.expect("breakLines: '<div style=\"width: 50px\">supercalifragilistic word</div>'", () => linesIn(P, '<div style="width: 50px">supercalifragilistic word</div>'), ['"supercalifragilistic" 119.063', '"word" 32.883']);
   t.expect("breakLines: '<div style=\"width: 10px\">a b c</div>'", () => linesIn(P, '<div style="width: 10px">a b c</div>'), ['"a" 7.102', '"b" 8', '"c" 7.102']);
+  t.expect("breakLines: '<div style=\"width: 10px\">a\\u00a0b c</div>'", () => linesIn(P, '<div style="width: 10px">a\u00a0b c</div>'), ['"a\u00a0b" 19.102', '"c" 7.102']);
 });
 
 test("As páginas que o WebKit desenhou", (t, P) => {

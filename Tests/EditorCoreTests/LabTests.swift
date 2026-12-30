@@ -42,6 +42,26 @@ func challengeAnswersAreWhatTheEditorDoes(language: AppLanguage) async throws {
     }
 }
 
+/// "cor =" e "cor = " eram duas respostas iguais aos olhos e ao leitor de tela: só a largura do botão mudava.
+@Test(arguments: AppLanguage.allCases)
+func challengeChoicesLookAndSoundDifferent(language: AppLanguage) throws {
+    for step in try Challenge.load(from: resources, language: language).steps {
+        #expect(Set(step.choices.map { visible($0).filter { $0 != " " } }).count == step.choices.count, "\(language) \(step.keys)")
+        #expect(Set(step.choices.map { spokenLine($0, language).filter { $0 != " " } }).count == step.choices.count, "\(language) \(step.keys)")
+    }
+}
+
+@Test func spacesAtTheEdgesOfALineAreVisible() {
+    #expect(visible("cor = ") == "cor =·")
+    #expect(visible(" azul azul") == "·azul azul")
+    #expect(visible("um \n\tdois\n") == "um·↵→dois↵")
+    #expect(visible("  ") == "··")
+    #expect(visible("") == "")
+    #expect(spokenLine("cor =", .pt) == "cor =")
+    #expect(spokenLine("cor = ", .pt) == "cor =, com 1 espaço no fim")
+    #expect(spokenLine("color =  ", .en) == "color =, with 2 spaces at the end")
+}
+
 @Test func challengeHasTheSameShapeInBothLanguages() throws {
     let en = try Challenge.load(from: resources, language: .en)
     let pt = try Challenge.load(from: resources, language: .pt)

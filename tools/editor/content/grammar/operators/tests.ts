@@ -69,6 +69,7 @@ test(T('p puts characters after the cursor, P before', 'p cola caracteres depois
   paste(t, P, ['abc'], at(0, 1), reg, false, 2, { lines: ['abXYXYc'], cursor: at(0, 5) });
   paste(t, P, [''], at(0, 0), reg, false, 1, { lines: ['XY'], cursor: at(0, 1) });
   paste(t, P, ['abc'], at(0, 1), { text: 'x\ny', linewise: false }, false, 1, { lines: ['abx', 'yc'], cursor: at(0, 2) });
+  paste(t, P, ['abc'], at(0, 1), { text: 'x\ny', linewise: false }, true, 1, { lines: ['ax', 'ybc'], cursor: at(0, 1) });
 });
 
 test(T('Lines go below with p, above with P', 'Linhas vão para baixo com p, para cima com P'), (t, P) => {

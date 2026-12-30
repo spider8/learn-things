@@ -125,6 +125,16 @@ test('Lê um registro no meio de um buffer maior', (t, P) => {
   t.expect('decodeRecord(record)', () => P.decodeRecord(record), [2.5, 9]);
 });
 
+test('Um valor acaba no fim de bytes, e não no da página em volta', (t, P) => {
+  // O registro tem 4 bytes e a página continua depois dele: os bytes que faltam não são da linha.
+  const page = unhex('ee ee 02 04 00 01 86 a0 02 17 61 62 63 64 65 02 07 40 04 00 00 00 00 00 00');
+  t.do('page = 25 bytes', () => {}, () => hex(page));
+  t.expect('decodeRecord(page.subarray(2, 8))', () => P.decodeRecord(page.subarray(2, 8)), [100000]);
+  t.expect('decodeRecord(page.subarray(2, 6)) lança: o inteiro está cortado', () => throws(() => P.decodeRecord(page.subarray(2, 6))), true);
+  t.expect('decodeRecord(page.subarray(8, 12)) lança: o texto está cortado', () => throws(() => P.decodeRecord(page.subarray(8, 12))), true);
+  t.expect('decodeRecord(page.subarray(15, 20)) lança: o float64 está cortado', () => throws(() => P.decodeRecord(page.subarray(15, 20))), true);
+});
+
 test('Recusa o que não sabe ler', (t, P) => {
   // O que vale ainda passa: uma função que falta não é uma recusa.
   t.expect('decodeRecord(02 17 61 62 63 64 65)', () => P.decodeRecord(unhex('02 17 61 62 63 64 65')), ['abcde']);

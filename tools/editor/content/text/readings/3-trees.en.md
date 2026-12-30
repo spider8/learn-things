@@ -48,7 +48,7 @@ A **rope** is another tree for the same problem. Instead of pointing at two larg
 Since nothing can change, an edit creates nodes. It writes a new leaf, then a node that points to that leaf in place of the old one, and so on up to a new root. Whatever is off that path serves both versions just as it is:
 
 ```figure rope-versions
-One change in a rope: three new nodes, and the rest shared with the version before.
+One change in a rope, `e meio` (and a half) typed into `um dois tres quatro` (one to four): three new nodes, and the rest shared with the version before.
 ```
 
 In a tree of 20 levels, one more version of the text costs 20 nodes, however large the file is. Undoing is going back to the old root. And another part of the program, like the one that colors the code or the one that writes to disk, can go on reading the version it was given while the person types: that version is never going to change.

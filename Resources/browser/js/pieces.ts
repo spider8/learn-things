@@ -1536,7 +1536,7 @@ function paint(root: Box): DisplayItem[] {
         if (visible(bg)) out.push({ type: 'rect', x: r.x, y: r.y, width: r.width, height: r.height, color: bg });
       }
       for (const f of line.fragments) {
-        out.push({ type: 'text', x: f.x, y: f.baseline, text: f.text, font: f.font, color: f.color });
+        if (visible(f.color)) out.push({ type: 'text', x: f.x, y: f.baseline, text: f.text, font: f.font, color: f.color });
       }
     }
   }

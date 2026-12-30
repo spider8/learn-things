@@ -91,6 +91,14 @@ test('RENAME TO renomeia a linha da tabela e põe o nome novo entre aspas', (t, 
   t.expect('registros da tabela na página 2', () => records(pager, 2), [[1, null, 'ana'], [2, null, 'bia'], [3, null, 'caio']]);
 });
 
+test('O RENAME TO funciona de novo num nome que já está entre aspas', (t, P) => {
+  const pager = emptyFile();
+  t.do('person(name TEXT)', () => table(pager, 'person', 'name TEXT'));
+  t.do("renameTable(pager, 'person', 'client')", () => P.renameTable(pager, 'person', 'client'));
+  t.do("renameTable(pager, 'client', 'customer')", () => P.renameTable(pager, 'client', 'customer'));
+  t.expect('o CREATE TABLE: um par de aspas só', () => sqlOf(pager, 'customer'), 'CREATE TABLE "customer"(name TEXT) STRICT');
+});
+
 test('RENAME TO leva os índices da tabela e mais nada', (t, P) => {
   const pager = emptyFile();
   t.do('as tabelas city(name TEXT, state TEXT) e city_hall(city TEXT), com os índices city_name, city_state e city_hall_city', () => {
@@ -162,6 +170,31 @@ test('RENAME COLUMN mantém as aspas e põe quando o nome precisa', (t, P) => {
   t.expect('o CREATE TABLE: uma letra só também é um nome simples', () => sqlOf(pager, 'Person'), 'CREATE TABLE "Person" ("first" TEXT, "last name" TEXT, n INTEGER) STRICT');
 });
 
+test('Todo nome que não é simples vai entre aspas, e a tabela guarda o dela', (t, P) => {
+  const pager = emptyFile();
+  t.do('city(city TEXT, state TEXT, zip TEXT)', () => table(pager, 'city', 'city TEXT, state TEXT, zip TEXT'));
+  t.do("renameColumn(pager, 'city', 'city', 'town')", () => P.renameColumn(pager, 'city', 'city', 'town'));
+  t.expect('o CREATE TABLE: o primeiro city é a tabela', () => sqlOf(pager, 'city'), 'CREATE TABLE city(town TEXT, state TEXT, zip TEXT) STRICT');
+  t.do("renameColumn(pager, 'city', 'state', 'home-state')", () => P.renameColumn(pager, 'city', 'state', 'home-state'));
+  t.expect('o CREATE TABLE: um hífen pede aspas', () => sqlOf(pager, 'city'), 'CREATE TABLE city(town TEXT, "home-state" TEXT, zip TEXT) STRICT');
+  t.do("renameColumn(pager, 'city', 'zip', '2nd')", () => P.renameColumn(pager, 'city', 'zip', '2nd'));
+  t.expect('o CREATE TABLE: um dígito no começo pede aspas', () => sqlOf(pager, 'city'), 'CREATE TABLE city(town TEXT, "home-state" TEXT, "2nd" TEXT) STRICT');
+});
+
+test('A página 1 fica suja mesmo quando a linha da tabela está em outra página', (t, P) => {
+  const pager = emptyFile();
+  t.do('tabelas t1 a t60, com o cookie do esquema em 255, e flush()', () => {
+    for (let i = 1; i <= 60; i++) table(pager, `t${i}`, 'name TEXT, city TEXT, state TEXT, country TEXT');
+    putU32(pager.page(1).data, Header.SCHEMA_COOKIE, 255);
+    pager.markDirty(pager.page(1));
+    pager.flush();
+  });
+  t.do("renameColumn(pager, 't60', 'city', 'town')", () => P.renameColumn(pager, 't60', 'city', 'town'));
+  t.expect('o CREATE TABLE', () => sqlOf(pager, 't60'), 'CREATE TABLE t60(name TEXT, town TEXT, state TEXT, country TEXT) STRICT');
+  t.expect('isDirty(1)', () => pager.isDirty(1), true);
+  t.expect('cookie do esquema: 255 e mais um', () => cookie(pager), 256);
+});
+
 test('RENAME COLUMN recusa uma coluna desconhecida e um nome que outra coluna tem', (t, P) => {
   const pager = emptyFile();
   t.do('person(id INTEGER PRIMARY KEY, name TEXT, nickname TEXT), depois flush()', () => {
@@ -223,6 +256,7 @@ test('ADD COLUMN recusa uma chave, um nome repetido e um DEFAULT de outro tipo',
   t.expect("erro de addColumn(pager, 'items', 'x TEXT')", () => error(() => P.addColumn(pager, 'items', 'x TEXT')), 'no such table: items');
   t.expect('versão do esquema, sem mudar', () => cookie(pager), 1);
   t.expect('páginas esperando o flush: nenhuma', () => dirtyPages(pager), []);
+  t.expect("erro de addColumn(pager, 'item', \"stars INTEGER DEFAULT 'x'\"): o nome é conferido primeiro", () => error(() => P.addColumn(pager, 'item', "stars INTEGER DEFAULT 'x'")), 'duplicate column name: stars');
 });
 
 test('O DEFAULT é convertido como um valor inserido, e só o STRICT o recusa', (t, P) => {
@@ -282,6 +316,17 @@ test('DROP COLUMN leva a vírgula que ligava a definição', (t, P) => {
   t.expect('o registro da linha 1', () => records(pager, 2), [[1, '2']]);
 });
 
+test('O DROP COLUMN lê todas as linhas antes de mudar a primeira', (t, P) => {
+  const pager = emptyFile();
+  let rewritten: unknown = null;
+  t.do('album(name TEXT, photo TEXT) com 5 linhas, cada photo de 3.000 bytes: uma linha em cada folha', () => {
+    table(pager, 'album', 'name TEXT, photo TEXT', ['ana', 'bia', 'caio', 'dora', 'eva'].map(name => [name, '*'.repeat(3000)]));
+  });
+  t.do("dropColumn(pager, 'album', 'photo'): agora as 5 linhas cabem numa folha", () => (rewritten = P.dropColumn(pager, 'album', 'photo')));
+  t.expect('o que ela devolve: linhas reescritas', () => rewritten, 5);
+  t.expect('os registros como gravados', () => records(pager, 2), [[1, 'ana'], [2, 'bia'], [3, 'caio'], [4, 'dora'], [5, 'eva']]);
+});
+
 test('DROP COLUMN deixa em paz a linha que termina antes da coluna', (t, P) => {
   const pager = emptyFile();
   let rewritten: unknown = null;
@@ -311,6 +356,11 @@ test('DROP COLUMN recusa a chave, a última coluna e uma coluna com índice', (t
   t.expect("erro de dropColumn(pager, 'person', 'age')", () => error(() => P.dropColumn(pager, 'person', 'age')), 'no such column: age');
   t.expect('versão do esquema, sem mudar', () => cookie(pager), 3);
   t.expect('páginas esperando o flush: nenhuma', () => dirtyPages(pager), []);
+  t.do('only_key(id INTEGER PRIMARY KEY), e flush()', () => {
+    table(pager, 'only_key', 'id INTEGER PRIMARY KEY');
+    pager.flush();
+  });
+  t.expect("erro de dropColumn(pager, 'only_key', 'id'): a chave é conferida primeiro", () => error(() => P.dropColumn(pager, 'only_key', 'id')), 'cannot drop PRIMARY KEY column: "id"');
 });
 
 test('Uma vírgula dentro dos parênteses de um tipo não termina a definição', (t, P) => {

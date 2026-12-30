@@ -17,6 +17,8 @@ test('A character key is its own name', (t, P) => {
   t.expect("keyName({ key: ' ' })", () => P.keyName(press(' ')), ' ');
   t.expect("keyName({ key: 'ç' })", () => P.keyName(press('ç')), 'ç');
   t.expect("keyName({ key: '©', altKey: true }), Option already changed the character", () => P.keyName(press('©', { altKey: true })), '©');
+  t.expect("keyName({ key: '<' })", () => P.keyName(press('<')), '<');
+  t.expect("keyName({ key: '[', altKey: true }), Option-5 on a German keyboard", () => P.keyName(press('[', { altKey: true })), '[');
 });
 
 test('Named keys use the notation of Vim', (t, P) => {
@@ -46,6 +48,9 @@ test('What the editor ignores', (t, P) => {
   t.expect("keyName({ key: 'Dead' }), a dead key waits for the next one", () => P.keyName(press('Dead')), null);
   t.expect("keyName({ key: 'Shift' })", () => P.keyName(press('Shift')), null);
   t.expect("keyName({ key: 'F5' })", () => P.keyName(press('F5')), null);
+  t.expect("keyName({ key: 'Home' })", () => P.keyName(press('Home')), null);
+  t.expect("keyName({ key: 'CapsLock' })", () => P.keyName(press('CapsLock')), null);
+  t.expect("keyName({ key: 'c' })", () => P.keyName(press('c')), 'c');
 });
 
 test('parseKeys reads names between < and >', (t, P) => {
@@ -55,6 +60,7 @@ test('parseKeys reads names between < and >', (t, P) => {
   t.expect("parseKeys('u<C-r><C-R>')", () => P.parseKeys('u<C-r><C-R>'), ['u', '<C-r>', '<C-r>']);
   t.expect("parseKeys('a<BS><Tab>')", () => P.parseKeys('a<BS><Tab>'), ['a', '<BS>', '<Tab>']);
   t.expect("parseKeys('<Del><Left><Right><Up><Down>')", () => P.parseKeys('<Del><Left><Right><Up><Down>'), ['<Del>', '<Left>', '<Right>', '<Up>', '<Down>']);
+  t.expect("parseKeys('<C-6>')", () => P.parseKeys('<C-6>'), ['<C-6>']);
 });
 
 test('A < that starts no name is the key <', (t, P) => {
@@ -62,6 +68,8 @@ test('A < that starts no name is the key <', (t, P) => {
   t.expect("parseKeys('a<b')", () => P.parseKeys('a<b'), ['a', '<', 'b']);
   t.expect("parseKeys('<lt>')", () => P.parseKeys('<lt>'), ['<']);
   t.expect("parseKeys('<x>')", () => P.parseKeys('<x>'), ['<', 'x', '>']);
+  t.expect("parseKeys('i<b>um</b><Esc>')", () => P.parseKeys('i<b>um</b><Esc>'), ['i', '<', 'b', '>', 'u', 'm', '<', '/', 'b', '>', '<Esc>']);
+  t.expect("parseKeys('df<<Esc>')", () => P.parseKeys('df<<Esc>'), ['d', 'f', '<', '<Esc>']);
 });
 
 test('The editor reads the keys of Vim tests', (t, P) => {

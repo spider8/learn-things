@@ -13,6 +13,8 @@ test("Blocks and inline boxes", (t, P) => {
   t.expect("buildBoxes: '<div><span>a</span></div>'", () => shownBoxes(P, '<div><span>a</span></div>'), ['block html', '  block body', '    block div', '      inline span', '        text "a"']);
   t.expect("buildBoxes: '<p>a<br>b'", () => shownBoxes(P, '<p>a<br>b'), ['block html', '  block body', '    block p', '      text "a"', '      break', '      text "b"']);
   t.expect("buildBoxes: '<p style=\"display: inline\">a</p><p style=\"display: inline\">b</p>'", () => shownBoxes(P, '<p style="display: inline">a</p><p style="display: inline">b</p>'), ['block html', '  block body', '    inline p', '      text "a"', '    inline p', '      text "b"']);
+  t.expect("buildBoxes: '<p>a<br style=\"display: block\">b'", () => shownBoxes(P, '<p>a<br style="display: block">b'), ['block html', '  block body', '    block p', '      text "a"', '      break', '      text "b"']);
+  t.expect("buildBoxes: '<p>a<b style=\"padding: 5px\"></b>c'", () => shownBoxes(P, '<p>a<b style="padding: 5px"></b>c'), ['block html', '  block body', '    block p', '      text "a"', '      inline b', '      text "c"']);
 });
 
 test("Text beside a block goes into an anonymous block", (t, P) => {
@@ -28,6 +30,7 @@ test("Whitespace between blocks disappears", (t, P) => {
   t.expect("buildBoxes: '<div>\\n  <p>a</p>\\n  <p>b</p>\\n</div>'", () => shownBoxes(P, '<div>\n  <p>a</p>\n  <p>b</p>\n</div>'), ['block html', '  block body', '    block div', '      block p', '        text "a"', '      block p', '        text "b"']);
   t.expect("buildBoxes: '<div> <span> </span> <p>x</p></div>'", () => shownBoxes(P, '<div> <span> </span> <p>x</p></div>'), ['block html', '  block body', '    block div', '      block p', '        text "x"']);
   t.expect("buildBoxes: '<div><p>a</p> <!-- c --> <p>b</p></div>'", () => shownBoxes(P, '<div><p>a</p> <!-- c --> <p>b</p></div>'), ['block html', '  block body', '    block div', '      block p', '        text "a"', '      block p', '        text "b"']);
+  t.expect("buildBoxes: '<div><p>a</p>\\u00a0<p>b</p></div>'", () => shownBoxes(P, '<div><p>a</p>\u00a0<p>b</p></div>'), ['block html', '  block body', '    block div', '      block p', '        text "a"', '      anonymous', '        text "\u00a0"', '      block p', '        text "b"']);
 });
 
 test("Spaces collapse, even across elements", (t, P) => {

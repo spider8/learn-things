@@ -96,6 +96,15 @@ test('POST with a body', (t, P) => {
   view(t, p, postView('ping from ana\n'));
 });
 
+test('A GET with Content-Length has a body too', (t, P) => {
+  const p = open(t, P);
+  feed(t, p, 'GET /echo HTTP/1.1\r\nHost: web\r\nContent-Length: 2\r\n\r\n');
+  done(t, p, false);
+  feed(t, p, 'hi');
+  done(t, p, true);
+  view(t, p, { method: 'GET', target: '/echo', version: '1.1', body: 'hi', headers: [['host', 'web'], ['content-length', '2']] });
+});
+
 test('The body can contain CRLF', (t, P) => {
   const body = 'name=ana\r\nnote=hi\r\n\r\nend';
   const p = open(t, P);
@@ -130,6 +139,9 @@ test('Body longer than Content-Length', (t, P) => {
   const late = open(t, P);
   feed(t, late, post('pin', 5));
   t.expect('push("g from ana\\n")', () => attempt(() => late.push('g from ana\n')), ERROR);
+  // Without Content-Length there is no body, and any byte after the empty line is one too many.
+  const none = open(t, P);
+  t.expect(`push(${JSON.stringify(GET + 'hi')})`, () => attempt(() => none.push(GET + 'hi')), ERROR);
 });
 
 test('Content-Length 0', (t, P) => {
@@ -150,6 +162,12 @@ test('Content-Length that is not a number', (t, P) => {
     const early = data.slice(0, -'hello'.length);
     const q = open(t, P);
     t.expect(`push(${JSON.stringify(early)})`, () => attempt(() => q.push(early)), ERROR);
+  }
+  // Number would read these as 0, 5, and 5, and none of them is made of digits only.
+  for (const field of ['', '0x5', '5.0']) {
+    const data = 'POST /echo HTTP/1.1\r\nContent-Length: ' + field + '\r\n\r\n';
+    const p = open(t, P);
+    t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERROR);
   }
 });
 

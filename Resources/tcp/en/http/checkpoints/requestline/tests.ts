@@ -37,16 +37,29 @@ test('POST and DELETE', (t, P) => {
   parse(t, P, 'DELETE /notes/7 HTTP/1.1\r\n', line('DELETE', '/notes/7', 26));
 });
 
+test('Any uppercase word is a method', (t, P) => {
+  parse(t, P, 'PURGE /notes HTTP/1.1\r\n', line('PURGE', '/notes', 23));
+});
+
+test('The target need not start with a slash', (t, P) => {
+  parse(t, P, 'GET http://web/notes HTTP/1.1\r\n', line('GET', 'http://web/notes', 31));
+  parse(t, P, 'CONNECT web:443 HTTP/1.1\r\n', line('CONNECT', 'web:443', 26));
+});
+
 test('The line arrives in pieces', (t, P) => {
   /* As TCP would deliver it: a bigger piece each time, and only the last one has the whole CRLF. */
   const full = 'GET /a HTTP/1.1\r\nHost: web\r\n';
   for (const n of [0, 3, 7, 15, 16]) parse(t, P, full.slice(0, n), { line: null, consumed: 0 });
   parse(t, P, full.slice(0, 17), line('GET', '/a', 17));
+  // Without the CRLF there is nothing to judge yet, not even a line that starts badly.
+  parse(t, P, 'get /a', { line: null, consumed: 0 });
 });
 
 test('CR without LF does not end the line yet', (t, P) => {
   parse(t, P, 'GET / HTTP/1.1\r', { line: null, consumed: 0 });
   parse(t, P, 'GET / HTTP/1.1\r\n', line('GET', '/', 16));
+  // And an LF alone is not a CRLF.
+  parse(t, P, 'GET / HTTP/1.1\n', { line: null, consumed: 0 });
 });
 
 test('Too few parts', (t, P) => {
@@ -63,6 +76,12 @@ test('Two spaces in a row', (t, P) => {
   parse(t, P, 'GET  / HTTP/1.1\r\n', ERROR);
   /* There are three parts, but the middle one, the target, is empty. */
   parse(t, P, 'GET  HTTP/1.1\r\n', ERROR);
+});
+
+test('Spaces at the ends, or a tab between the parts', (t, P) => {
+  parse(t, P, ' GET / HTTP/1.1\r\n', ERROR);
+  parse(t, P, 'GET / HTTP/1.1 \r\n', ERROR);
+  parse(t, P, 'GET\t/ HTTP/1.1\r\n', ERROR);
 });
 
 test('Lowercase method', (t, P) => {

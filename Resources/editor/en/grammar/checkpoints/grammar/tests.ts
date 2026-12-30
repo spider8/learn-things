@@ -44,6 +44,7 @@ test('Counts multiply', (t, P) => {
   reads(t, P, 'd3w', done(3, 'd', 'w'));
   reads(t, P, '2dw', done(2, 'd', 'w'));
   reads(t, P, '10j', done(10, null, 'j'));
+  reads(t, P, '1G', done(1, null, 'G'));
 });
 
 test('0 is a motion unless it continues a count', (t, P) => {
@@ -64,6 +65,9 @@ test('f, t and g read one more key', (t, P) => {
   reads(t, P, 'gg', done(null, null, 'gg'));
   reads(t, P, 'dge', done(null, 'd', 'ge'));
   reads(t, P, 'gx', invalid);
+  reads(t, P, '3fx', done(3, null, 'f', 'x'));
+  reads(t, P, '2d3t)', done(6, 'd', 't', ')'));
+  reads(t, P, 'f3', done(null, null, 'f', '3'));
 });
 
 test('i and a after an operator start a text object', (t, P) => {
@@ -74,6 +78,12 @@ test('i and a after an operator start a text object', (t, P) => {
   reads(t, P, 'yib', done(null, 'y', 'i('));
   reads(t, P, 'daB', done(null, 'd', 'a{'));
   reads(t, P, 'diz', invalid);
+});
+
+test('A text object keeps the count too', (t, P) => {
+  reads(t, P, 'd3iw', done(3, 'd', 'iw'));
+  reads(t, P, '2ci"', done(2, 'c', 'i"'));
+  reads(t, P, '2d3a(', done(6, 'd', 'a('));
 });
 
 test('Every word of the grammar is known', (t, P) => {
@@ -101,10 +111,12 @@ test('Shortcuts, <Esc> and unknown keys', (t, P) => {
   reads(t, P, '<Esc>', { status: 'cancel' });
   reads(t, P, 'Q', invalid);
   reads(t, P, 'dQ', invalid);
+  reads(t, P, '3<Esc>', { status: 'cancel' });
 });
 
 test('After an operator, only its own key, a motion or an object', (t, P) => {
   for (const keys of ['dc', 'cy', 'yd', 'dp', 'cP', 'yo', 'du', 'd.', 'dx', 'cD', 'yY']) reads(t, P, keys, invalid);
+  reads(t, P, 'dw', done(null, 'd', 'w'));
 });
 
 test('The editor reads commands like Vim', (t, P) => {

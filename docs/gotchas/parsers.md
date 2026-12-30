@@ -212,6 +212,9 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   tradução. Mudou o conteúdo em português, leve a mudança para o inglês: os testes de
   `BilingualTests.swift` falham se os dois perderem a mesma forma (capítulos, blocos,
   exercícios, ids, quantidade de testes e dicas).
+- **Depois de mexer em teste de exercício, rode o `extract-playground.mjs`: o `git diff` tem de ficar igual.** O JSON em
+  português tinha 211 testes escritos à mão que o HTML não tinha, e a próxima extração os apagaria sem aviso. O mesmo valia
+  para o `sucrase.js`, corrigido só em `Resources/shared`. Teste novo entra no HTML e no JSON em inglês, na mesma ordem.
 - **`library-page.json` e `demos.json` são mantidos à mão nos dois idiomas**, inclusive o
   português: nenhum extrator os escreve. O primeiro é o texto da página da Biblioteca em volta
   das tabelas do `library.json` (títulos das seções, parágrafos, a tabela de resumo, as notas
@@ -385,3 +388,11 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   `theTablesGiveTheVerdictOfTheGrammar` compara as tabelas com um parser escrito à mão, com texto sorteado.
 - **No JavaScript, `src[i]` é meia letra.** Um emoji virava dois tokens com metade do caractere cada um, e a figura mostrava um
   erro de JSON. O token inválido leva o caractere inteiro, pelo `Intl.Segmenter`.
+- **A gramática também diz o que não cabe, e cada ausência pede um teste.** Das 195 respostas erradas tentadas em
+  dezembro, 116 passavam, e a maior parte aceitava o que a gramática não tem: espaço, sinal, ponto decimal, zero à
+  esquerda recusado, `==`, aspas simples, `=` dentro da expressão, `;` vazio. Leia a gramática linha por linha e pergunte o
+  que outra linguagem aceitaria ali. `RequirementWrongAnswers.swift` guarda uma resposta para cada.
+- **Todo teste de espaço em branco usa também a quebra de linha e a tabulação, antes do operador.** Com espaço comum, quem
+  pula só `' '` passa; com a quebra depois do operador, o `skipWs` do operando esconde o erro.
+- **"Até nada mudar" precisa de uma entrada com mais passadas que regras.** Com as gramáticas de sempre, uma passada por
+  regra bastava. `S: A; A: B; B: S c |` pede cinco, com quatro alternativas.

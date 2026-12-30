@@ -40,6 +40,13 @@ test(T('Lines after the end show as ~', 'Linhas depois do fim aparecem como ~'),
   t.expect('view', () => screen.view, { top: 0, left: 0, width: 10, height: 4 });
 });
 
+test(T('An empty line is empty, and ~ stays when the window goes sideways', 'Uma linha vazia fica vazia, e o ~ continua quando a janela anda de lado'), (t, P) => {
+  const screen = layout(t, P, ['um', '', 'dois'], { top: 0, left: 0, width: 10, height: 4 }, at(0, 0));
+  t.expect('rows', () => screen.rows, ['um', '', 'dois', '~']);
+  const aside = layout(t, P, ['abcdefgh', ''], { top: 0, left: 4, width: 4, height: 3 }, at(0, 5));
+  t.expect(T('rows, with view.left 4', 'rows, com view.left 4'), () => aside.rows, ['efgh', '', '~']);
+});
+
 test(T('The window scrolls down only as far as the cursor needs', 'A janela rola para baixo só o que o cursor precisa'), (t, P) => {
   const screen = layout(t, P, numbered(10), { top: 0, left: 0, width: 10, height: 3 }, at(5, 0));
   t.expect('view.top', () => screen.view?.top, 3);

@@ -11,6 +11,15 @@ test("Without html, head and body, the tree makes them", (t, P) => {
   t.expect("buildTree(tokenize('<head lang=en><title>t</title></head><body id=b>x'))", () => shownTree(P.buildTree(P.tokenize('<head lang=en><title>t</title></head><body id=b>x'))), ['<html>', '  <head>', '    lang="en"', '    <title>', '      "t"', '  <body>', '    id="b"', '    "x"']);
   t.expect("buildTree(tokenize('<html>\\n  <p>x'))", () => shownTree(P.buildTree(P.tokenize('<html>\n  <p>x'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "x"']);
   t.expect("buildTree(tokenize('<html>\\n x'))", () => shownTree(P.buildTree(P.tokenize('<html>\n x'))), ['<html>', '  <head>', '  <body>', '    "x"']);
+  t.expect("buildTree(tokenize('\\u00a0a'))", () => shownTree(P.buildTree(P.tokenize('\u00a0a'))), ['<html>', '  <head>', '  <body>', '    "\u00a0a"']);
+});
+
+test('A second html adds only the attributes the first one lacks', (t, P) => {
+  t.expect("buildTree(tokenize('<html lang=en><html lang=pt id=x>a'))", () => shownTree(P.buildTree(P.tokenize('<html lang=en><html lang=pt id=x>a'))), ['<html>', '  id="x"', '  lang="en"', '  <head>', '  <body>', '    "a"']);
+  t.expect("buildTree(tokenize('<html lang=en><p>a<html lang=pt id=x>b'))", () => shownTree(P.buildTree(P.tokenize('<html lang=en><p>a<html lang=pt id=x>b'))), ['<html>', '  id="x"', '  lang="en"', '  <head>', '  <body>', '    <p>', '      "ab"']);
+  t.expect("buildTree(tokenize('<html lang><p>a<html lang=pt>b'))", () => shownTree(P.buildTree(P.tokenize('<html lang><p>a<html lang=pt>b'))), ['<html>', '  lang=""', '  <head>', '  <body>', '    <p>', '      "ab"']);
+  t.expect("buildTree(tokenize('<body id=x><p>a<body id=y class=c>b'))", () => shownTree(P.buildTree(P.tokenize('<body id=x><p>a<body id=y class=c>b'))), ['<html>', '  <head>', '  <body>', '    class="c"', '    id="x"', '    <p>', '      "ab"']);
+  t.expect("buildTree(tokenize('<head id=x></head><p>a<head class=c>b'))", () => shownTree(P.buildTree(P.tokenize('<head id=x></head><p>a<head class=c>b'))), ['<html>', '  <head>', '    id="x"', '  <body>', '    <p>', '      "ab"']);
 });
 
 test("Head elements go into the head until something else comes", (t, P) => {
@@ -34,6 +43,7 @@ test("A block closes an open p", (t, P) => {
   t.expect("buildTree(tokenize('<p>a<ul><li>x</ul>'))", () => shownTree(P.buildTree(P.tokenize('<p>a<ul><li>x</ul>'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "a"', '    <ul>', '      <li>', '        "x"']);
   t.expect("buildTree(tokenize('<p>a<span>b<div>c'))", () => shownTree(P.buildTree(P.tokenize('<p>a<span>b<div>c'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "a"', '      <span>', '        "b"', '    <div>', '      "c"']);
   t.expect("buildTree(tokenize('<p>a<li>b'))", () => shownTree(P.buildTree(P.tokenize('<p>a<li>b'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "a"', '    <li>', '      "b"']);
+  t.expect("buildTree(tokenize('<p>a<span>b<li>c'))", () => shownTree(P.buildTree(P.tokenize('<p>a<span>b<li>c'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "a"', '      <span>', '        "b"', '    <li>', '      "c"']);
 });
 
 test("A new li closes the open one, but not one of an outer list", (t, P) => {
@@ -43,6 +53,7 @@ test("A new li closes the open one, but not one of an outer list", (t, P) => {
   t.expect("buildTree(tokenize('<li>a<div><li>b'))", () => shownTree(P.buildTree(P.tokenize('<li>a<div><li>b'))), ['<html>', '  <head>', '  <body>', '    <li>', '      "a"', '      <div>', '    <li>', '      "b"']);
   t.expect("buildTree(tokenize('<li>a<section><li>b'))", () => shownTree(P.buildTree(P.tokenize('<li>a<section><li>b'))), ['<html>', '  <head>', '  <body>', '    <li>', '      "a"', '      <section>', '        <li>', '          "b"']);
   t.expect("buildTree(tokenize('<ul><li>a<ul></li><li>b</ul></ul>'))", () => shownTree(P.buildTree(P.tokenize('<ul><li>a<ul></li><li>b</ul></ul>'))), ['<html>', '  <head>', '  <body>', '    <ul>', '      <li>', '        "a"', '        <ul>', '          <li>', '            "b"']);
+  t.expect("buildTree(tokenize('<ul><li><address>a<li>b</ul>'))", () => shownTree(P.buildTree(P.tokenize('<ul><li><address>a<li>b</ul>'))), ['<html>', '  <head>', '  <body>', '    <ul>', '      <li>', '        <address>', '          "a"', '      <li>', '        "b"']);
 });
 
 test("Void elements have no children", (t, P) => {
@@ -71,6 +82,7 @@ test("Headings, </p> and </br>", (t, P) => {
   t.expect("buildTree(tokenize('<p>a</p></p>b'))", () => shownTree(P.buildTree(P.tokenize('<p>a</p></p>b'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "a"', '    <p>', '    "b"']);
   t.expect("buildTree(tokenize('</p>x'))", () => shownTree(P.buildTree(P.tokenize('</p>x'))), ['<html>', '  <head>', '  <body>', '    "x"']);
   t.expect("buildTree(tokenize('</br>x'))", () => shownTree(P.buildTree(P.tokenize('</br>x'))), ['<html>', '  <head>', '  <body>', '    <br>', '    "x"']);
+  t.expect("buildTree(tokenize('<p>a<span>b</p>c'))", () => shownTree(P.buildTree(P.tokenize('<p>a<span>b</p>c'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "a"', '      <span>', '        "b"', '    "c"']);
 });
 
 test("Comments and the space around them", (t, P) => {

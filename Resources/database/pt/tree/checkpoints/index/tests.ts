@@ -217,6 +217,8 @@ test('Uma chave mais curta é igual às chaves que ela começa', (t, P) => {
   compares(t, P, ['ana', 3], ['ana', 7], -1);
   compares(t, P, ['ana', 7], ['bia'], -1);
   compares(t, P, [], [null, 1], 0);
+  compares(t, P, ['ana', 7, 1], ['ana', 7, 2], -1);
+  compares(t, P, ['ana', 7, 'b'], ['ana', 7, 'a'], 1);
 });
 
 test('As entradas voltam na ordem das chaves', (t, P) => {

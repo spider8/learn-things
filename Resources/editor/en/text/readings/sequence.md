@@ -3,12 +3,12 @@
 A text file is a sequence of bytes and nothing else. There is no line in it, no cursor and no page: a file with two lines of text is the bytes of the first line, the byte 10, the bytes of the second line, and usually the byte 10 again.
 
 ```figure bytes
-The bytes of `um↵ação↵`. Click one: `ç` and `ã` take two each.
+The bytes of `um↵ação↵`, which is *one* and *action* in Portuguese. Click one: `ç` and `ã` take two each.
 ```
 
 The bottom row shows each byte in hexadecimal, two digits from `0` to `f`, the first worth 16 times more: `0a` is 10, the newline, and `75` is 7 × 16 + 5 = 117, the code of `u`.
 
-An editor that saves a file it did not change must write back the same bytes, so the first piece of this course is the round trip from file to text and back. The sample texts of the course are in Portuguese, in both languages: `um`, `dois` and `tres` are one, two and three, and `ação` is action, a short word with two accents.
+An editor that saves a file it did not change must write back the same bytes, so the first piece of this course is the round trip from file to text and back. The sample texts of the course are in Portuguese, in both languages. The ones you will see most are `um`, `dois` and `tres`: one, two and three.
 
 ## From bytes to characters
 
@@ -61,7 +61,7 @@ The course takes the simple road: one character is one unit of the string. The a
 The three structures of this part look nothing alike inside, but they answer the same questions, and the editor only asks those:
 
 ```figure buffer-contract
-The whole contract, asked of the text `um dois`.
+The whole contract, asked of the text `um dois` (one two). The `e` that goes in is *and*.
 ```
 
 The contract is the smallest one that will do: with reading a stretch, inserting, deleting and knowing the length, everything that comes later can be built. Positions count the text the way `slice` counts a string, with each newline as one character, and not as line and column. That way none of the three structures has to know what a line is, and the conversion lives in one place, the line index of the fourth piece.

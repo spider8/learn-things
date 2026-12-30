@@ -3,7 +3,7 @@
 Strip any editor down and the same loop is left:
 
 ```figure editor-loop
-The loop, one step at a time. The keys are `l`, which moves the cursor, and `x`, which deletes a character.
+The loop, one step at a time, on the text `um dois` (one two). The keys are `l`, which moves the cursor, and `x`, which deletes a character.
 ```
 
 Kilo, the editor in about a thousand lines of C that inspired this course, has exactly this as its `main`: a `while (1)` that calls `editorRefreshScreen()` and then `editorProcessKeypress()`, and it is inside the second call that it waits for the key. Vim's main loop is much longer, but it does the same thing in the same order.
@@ -15,7 +15,7 @@ The loop puts everything that matters in one place: the **state**. Once the stat
 For the editor you are building, the state is:
 
 ```figure editor-state
-The editor's state after each key of `f:wcwazul<Esc>u<C-r>`. Lit, what the key changed.
+The editor's state after each key of `f:wcwazul<Esc>u<C-r>`, which changes `cor: verde` (color: green) to `azul`, blue. The line below, `fim`, is *end*. Lit, what the key changed.
 ```
 
 Go through it key by key and notice two things. Almost every key changes one or two parts of the state, and the others stay as they were. And `u` does not bring everything back: the text and the cursor return, but the register still holds what was deleted and the dot still knows how to repeat the change.

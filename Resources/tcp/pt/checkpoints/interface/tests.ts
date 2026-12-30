@@ -255,6 +255,15 @@ test('Um MAC novo troca o antigo', (t, P) => {
   sent(t, w, [`IPv4 ${ME_IP}→192.168.7.10 ttl=64 → ${OTHER_MAC}`]);
 });
 
+test('O MAC aprendido é o da mensagem ARP', (t, P) => {
+  const w = open(t, P);
+  // Um aparelho no meio repassou a resposta: o quadro traz o MAC dele, e a mensagem, o do gateway.
+  const frame = { ...arpReply(GW_MAC, GW_IP), src: OTHER_MAC };
+  t.do('recvFrame(a resposta de 10.0.0.1, num quadro de 02:00:00:00:00:99)', () => w.nic.recvFrame(frame));
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  sent(t, w, [`IPv4 ${ME_IP}→192.168.7.10 ttl=64 → ${GW_MAC}`]);
+});
+
 test('Aprende com um pedido, mesmo por outro IP', (t, P) => {
   const w = open(t, P);
   send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
@@ -307,4 +316,12 @@ test('Datagrama recebido vai para a fila', (t, P) => {
   recv(t, w, ipv4(ME_MAC, datagram('9.9.9.9', ME_IP, 8)));
   received(t, w, [`1.1.1.1→${ME_IP} ttl=7`, `9.9.9.9→${ME_IP} ttl=8`]);
   sent(t, w, []);
+});
+
+test('Datagramas em broadcast ou para outro IP também vão para a fila', (t, P) => {
+  const w = open(t, P);
+  recv(t, w, ipv4(BROADCAST, datagram('10.0.0.3', '10.0.0.255', 9)));
+  // O quadro é para este MAC e o datagrama não é para este IP: é o que um roteador recebe o dia todo.
+  recv(t, w, ipv4(ME_MAC, datagram('10.0.0.3', '192.168.7.10', 10)));
+  received(t, w, ['10.0.0.3→10.0.0.255 ttl=9', '10.0.0.3→192.168.7.10 ttl=10']);
 });

@@ -21,6 +21,7 @@ test(T('Saving gives back the same bytes', 'Gravar devolve os mesmos bytes'), (t
       return P.saveText(opened.text, opened.finalNewline);
     }, content);
   }
+  t.expect("saveText('um\\ndois', true)", () => P.saveText('um\ndois', true), 'um\ndois\n');
 });
 
 test(T('Lines are what sits between the newlines', 'Linhas são o que fica entre as quebras'), (t, P) => {
@@ -28,6 +29,7 @@ test(T('Lines are what sits between the newlines', 'Linhas são o que fica entre
   t.expect("new LineBuffer('').lines", () => new P.LineBuffer('').lines, ['']);
   t.expect("new LineBuffer('um\\ndois').length", () => new P.LineBuffer('um\ndois').length, 7);
   t.expect("new LineBuffer('\\n').length", () => new P.LineBuffer('\n').length, 1);
+  t.expect(T("new LineBuffer('a😀\\nb').length: the emoji counts 2, as in a string", "new LineBuffer('a😀\\nb').length: o emoji conta 2, como numa string"), () => new P.LineBuffer('a😀\nb').length, 5);
 });
 
 test(T('slice reads across lines', 'slice lê atravessando linhas'), (t, P) => {
@@ -73,6 +75,11 @@ test(T('A newline in the inserted text splits the line', 'Uma quebra no texto in
     b.insert(0, 'zero\n');
     return b.lines;
   }, ['zero', '']);
+  t.expect("insert(1, 'a\\nb\\n\\nc')", () => {
+    const b = new P.LineBuffer('um\ndois');
+    b.insert(1, 'a\nb\n\nc');
+    return b.lines;
+  }, ['ua', 'b', '', 'cm', 'dois']);
 });
 
 test(T('delete across lines joins them', 'delete atravessando linhas as junta'), (t, P) => {

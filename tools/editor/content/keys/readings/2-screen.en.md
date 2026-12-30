@@ -42,7 +42,7 @@ Four thousand characters per key is little for a program that draws in the memor
 Vim keeps a copy of what is on the screen, an array called `ScreenLines`, and works in two layers. First it marks which lines of the text the key changed, and builds only those. Then it compares each line it built with the copy, and sends the terminal only the characters that differ. The comment at the top of `screen.c` says it in one sentence: output is minimized by remembering what is already on the screen.
 
 ```figure repaint-diff
-The screen that is there and the one that should be. Only the lit rows need to be written.
+The screen that is there and the one that should be, over the lines `um` to `dez`, one to ten. Only the lit rows need to be written.
 ```
 
 Scrolling is the bad case. A `j` on the last row of the window moves every line to another row, so all five differ, and the text that is missing belongs to just one. Terminals have a command for this: the program marks a band of rows and asks for it to be pushed one up, without sending its contents again. With it, scrolling one line goes back to costing one row, and so does deleting one with `dd`.

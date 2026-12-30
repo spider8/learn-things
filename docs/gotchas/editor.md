@@ -17,10 +17,14 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   pegou três `/* en: ... pt: ... */`.
 - **Rode `node tools/editor/check.mjs`, `wrong.mjs` e `challenge.mjs` antes do `swift test`.**
   Levam menos de um segundo e cinco segundos; o `check` confere solução, código inicial e a forma
-  de cada falha, e o `wrong` as 145 respostas erradas, nos dois idiomas.
+  de cada falha, e o `wrong` as 201 respostas erradas, nos dois idiomas.
 - **Teste de desempenho por tempo não pega uma busca linear.** No V8, o `rowOf` linear em 20 mil
   linhas cabia em 100 ms. O teste conta as leituras de `starts` com um `Proxy`: no máximo 40 por
   chamada.
+- **Uma tecla com nome e um caractere só se separam pelo comprimento, e não pelo `<`.** Quem recusa tudo o que começa com
+  `<` perde o `<` digitado. O teste do Modo Inserção digita `<`, `>` e `{` sozinhos.
+- **O `count` vale para todo comando que o enunciado cita, inclusive `G`, `f` e o objeto de texto.** `d3iw` e `3fx`
+  perdiam o número sem que nenhum teste notasse.
 - **Um caso do Vim não substitui um teste direto.** Os testes das peças levam uma amostra de 2.247
   casos, 8 por comando, e 12 respostas erradas passavam por ela: gap que cresce sem dobrar, pedaço
   de `added` aumentado fora do fim, tabulação cortada antes de expandir, `N%` arredondado para

@@ -19,6 +19,7 @@ test("Margins belong to the parent, and below everything is html", (t, P) => {
 test("Text is above the blocks, and later text above earlier", (t, P) => {
   t.expect("hitTest: '<div id=a style=\"height: 5px\">tall words</div><div id=c style=\"background-color: #ddd; height: 40px\">c</div>'", () => hitsIn(P, '<div id=a style="height: 5px">tall words</div><div id=c style="background-color: #ddd; height: 40px">c</div>', [[40,20],[12,20],[100,20],[100,10]]), ['40,20 div#a', '12,20 div#c', '100,20 div#c', '100,10 div#a']);
   t.expect("hitTest: '<p id=a style=\"line-height: 2px; font-size: 30px; margin: 30px 0\">Big</p><p id=b>next</p>'", () => hitsIn(P, '<p id=a style="line-height: 2px; font-size: 30px; margin: 30px 0">Big</p><p id=b>next</p>', [[15,20],[15,40],[300,40],[300,31]]), ['15,20 p#a', '15,40 p#a', '300,40 body', '300,31 p#a']);
+  t.expect("hitTest: '<p id=p style=\"font-size: 30px; line-height: 10px; margin: 30px 0\"><i id=a>Big</i><br><b id=b>Big</b></p>'", () => hitsIn(P, '<p id=p style="font-size: 30px; line-height: 10px; margin: 30px 0"><i id=a>Big</i><br><b id=b>Big</b></p>', [[15,24],[15,34],[15,54]]), ['15,24 i#a', '15,34 b#b', '15,54 b#b']);
 });
 
 test("A click is a whole pixel, and a box ends before its far edge", (t, P) => {
@@ -40,6 +41,7 @@ test("A link without an address is not a link", (t, P) => {
   t.expect("linkAt(#p): '<p id=p>x'", () => linkFrom(P, '<p id=p>x', 'p'), null);
   t.expect("linkAt(#s): '<span id=s href=\"x.html\">x'", () => linkFrom(P, '<span id=s href="x.html">x', 's'), null);
   t.expect("linkAt(#s): '<a href=\"\"><span id=s>empty</span></a>'", () => linkFrom(P, '<a href=""><span id=s>empty</span></a>', 's'), '');
+  t.expect("linkAt(#i): '<a href=\"out.html\"><b><a id=i>inner</a></b></a>'", () => linkFrom(P, '<a href="out.html"><b><a id=i>inner</a></b></a>', 'i'), 'out.html');
 });
 
 test("The pages WebKit drew", (t, P) => {

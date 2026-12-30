@@ -132,6 +132,22 @@ test('A segunda cópia entra primeiro', (t, P) => {
   t.expect('onde cada cópia foi posta no bloco 0, em ordem', () => order, [48, 0]);
 });
 
+test('A cópia 1 não muda antes de a cópia 2 estar inteira', (t, P) => {
+  const seen: number[][] = [];
+  class Watched extends Uint8Array {
+    set(source: ArrayLike<number>, at?: number): void {
+      seen.push([at ?? 0, getU32LE(this, 16), getU32LE(this, 64)]);
+      super.set(source, at);
+    }
+  }
+  const block = new Watched(SHM_BLOCK);
+  const shm: Shm = { block: () => block, locks: new ShmFile().attach('A').locks };
+  t.do('shmWriteHeader(shm, cabeçalho) com frames: 12', () => P.shmWriteHeader(shm, SAMPLE));
+  seen.length = 0;
+  t.do('shmWriteHeader(shm, cabeçalho) com frames: 15', () => P.shmWriteHeader(shm, { ...SAMPLE, change: 8, frames: 15 }));
+  t.expect('a cada set: [onde, frames na cópia 1, frames na cópia 2]', () => seen, [[48, 12, 12], [0, 12, 15]]);
+});
+
 test('shmReadHeader lê o que foi gravado, e um que o sqlite3 gravou', (t, P) => {
   const shm = new ShmFile().attach('A');
   shmWriteHeader(shm, SAMPLE);
@@ -173,6 +189,8 @@ test('Com tudo copiado, o leitor pega a marca 0', (t, P) => {
   t.expect('shmBeginRead(a, 6)', () => P.shmBeginRead(a, 6), 0);
   t.expect('quem segura READ 0', () => file.held(WAL_READ_LOCK(0)), ['A']);
   t.expect('nada mais está seguro', () => [1, 2, 3, 4].map(i => file.held(WAL_READ_LOCK(i)).length), [0, 0, 0, 0]);
+  t.expect('shmBeginRead(b, 6) com backfill em 8, além dos quadros dele: o arquivo tem páginas que ele não pode ver',
+    () => P.shmBeginRead(prepared(8, 8, [0, 6, NONE, NONE, NONE]).attach('B'), 6), 1);
 });
 
 test('O leitor sobe uma marca livre até os quadros dele', (t, P) => {
@@ -222,6 +240,17 @@ test('Com todas as marcas seguras, o leitor divide a maior que pode usar', (t, P
   const newer = past.attach('B');
   for (let i = 1; i <= 4; i++) newer.locks.shared(WAL_READ_LOCK(i));
   t.expect('shmBeginRead(d, 9): todas as marcas estão seguras e além do log', () => P.shmBeginRead(past.attach('D'), 9), -1);
+});
+
+test('A marca 4 vale como as outras', (t, P) => {
+  const file = prepared(9, 2, [0, 5, 6, 8, 9]);
+  for (let i = 1; i <= 4; i++) file.attach('B').locks.shared(WAL_READ_LOCK(i));
+  t.expect('shmBeginRead(a, 9): as marcas 1 a 4 estão presas em 5, 6, 8 e 9', () => P.shmBeginRead(file.attach('A'), 9), 4);
+  const last = prepared(9, 2, [0, 5, 6, 8, NONE]);
+  for (let i = 1; i <= 3; i++) last.attach('B').locks.shared(WAL_READ_LOCK(i));
+  const a = last.attach('A');
+  t.expect('shmBeginRead(a, 9): as marcas 1 a 3 estão presas, e só a marca 4 pode andar', () => P.shmBeginRead(a, 9), 4);
+  t.expect('a marca 4', () => markOf(a, 4), 9);
 });
 
 test('Uma marca travada sozinha por outro quer dizer tentar de novo', (t, P) => {

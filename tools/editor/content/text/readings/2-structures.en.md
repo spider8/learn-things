@@ -14,7 +14,7 @@ So the question to ask a structure is not "how long does it take?" but **does th
 Cut the text at the newlines and keep one string per line. Typing a letter now copies one line, some 40 letters, not the file. Kilo does this, and so do most small editors, because the screen is also made of lines and drawing it is a loop over the array.
 
 ```figure line-array
-The lines are elements of an array: an edit in one leaves the others alone, until the number of lines changes.
+The lines `um`, `dois`, `tres` and `quatro` (one to four) are elements of an array: an edit in one leaves the others alone, until the number of lines changes.
 ```
 
 The costs move to the edges. A line of a megabyte, like a minified JavaScript file, is as slow as the single string. Joining or splitting lines moves every later line in the array. And the array knows which line is number 300, but not at which position of the text it starts: to find position 500,000, you walk from the first line adding up the lengths.
@@ -26,7 +26,7 @@ The cost that mattered most in practice was memory. VS Code used an array of lin
 Keep the whole text in one array, with an empty stretch, the **gap**, where the last edit happened. The text is what comes before the gap and what comes after it, and two numbers say where it is: `gapStart`, the first empty cell, and `gapEnd`, the first full cell after it.
 
 ```figure gap-buffer
-Click the text to take the gap there, and see how many characters the trip copies.
+Click the text to take the gap there, and see how many characters the trip copies. The letters you type spell `e meio`, *and a half*.
 ```
 
 Typing writes into the gap and moves `gapStart` one cell forward. Deleting moves `gapStart` one cell back: the letter's cell becomes part of the gap. In both cases no other character moves, however large the file is.
@@ -54,7 +54,7 @@ Emacs uses a gap buffer and does not double it: when the gap fills up, it asks f
 Never change the text at all. Keep the file as it was read, in `original`; append everything typed to a second string, `added`; and describe the current text as a list of pieces of the two. A **piece** holds no text: it says which string it comes from, where it starts and how many characters it has.
 
 ```figure piece-table
-The text and the pieces that make it. Pick a place, type or delete, and watch the pieces split.
+The text and the pieces that make it. Pick a place, type or delete, and watch the pieces split. `e` is *and*, `mais` is *more*, and the letters you type spell `ainda`, *still*.
 ```
 
 Three rules are enough to insert. In the middle of a piece, the piece becomes two and the new one goes between them. On the border between two pieces, the new one just enters the list. And right after the last text typed, the piece already there gets longer: that is why a word typed in one go is a single piece, not one per letter. A delete cuts the ends of pieces or takes them off the list, and erases no character at all.

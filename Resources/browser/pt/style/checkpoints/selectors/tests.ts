@@ -11,6 +11,7 @@ test("Tipo, classe e id, com a especificidade", (t, P) => {
   t.expect("parseSelectors(tokenizeCSS('p.a.b'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('p.a.b'))), ['p.a.b (0,2,1)']);
   t.expect("parseSelectors(tokenizeCSS('#a .b p.c'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('#a .b p.c'))), ['#a .b p.c (1,2,1)']);
   t.expect("parseSelectors(tokenizeCSS('*.a'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('*.a'))), ['*.a (0,1,0)']);
+  t.expect("parseSelectors(tokenizeCSS('.a.a'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('.a.a'))), ['.a.a (0,2,0)']);
 });
 
 test("Combinadores: um espaço e >", (t, P) => {
@@ -19,6 +20,7 @@ test("Combinadores: um espaço e >", (t, P) => {
   t.expect("parseSelectors(tokenizeCSS('div>p'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('div>p'))), ['div > p (0,0,2)']);
   t.expect("parseSelectors(tokenizeCSS('ul li a'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('ul li a'))), ['ul li a (0,0,3)']);
   t.expect("parseSelectors(tokenizeCSS('div  >  p.x'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('div  >  p.x'))), ['div > p.x (0,1,2)']);
+  t.expect("parseSelectors(tokenizeCSS('ul li > a'))[0].compounds.map(c => c.combinator)", () => P.parseSelectors(P.tokenizeCSS('ul li > a'))[0].compounds.map(c => c.combinator), [null, ' ', '>']);
 });
 
 test("Listas com vírgula", (t, P) => {
@@ -70,6 +72,7 @@ test("Uma classe é uma palavra inteira do atributo, e um id é o atributo intei
   t.expect("'#x#xy' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#x#xy'), []);
   t.expect("'#X' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, '#X'), []);
   t.expect("'body > *' em '<!DOCTYPE html><p class=\"ab c\\td\\ne\" id=x>1</p><p class=a id=xy>2</p>'", () => selectIn(P, page, 'body > *'), ['p#x.ab.c.d.e', 'p#xy.a']);
+  t.expect("'.a' in '<!DOCTYPE html><p class=\"a\\fb\">1</p><p class=\"a\\u00a0b\">2</p>'", () => selectIn(P, '<!DOCTYPE html><p class="a\fb">1</p><p class="a\u00a0b">2</p>', '.a'), ['p.a.b']);
 });
 
 test("Descendente e filho", (t, P) => {
@@ -89,6 +92,15 @@ test("Um combinador de descendente tenta todo ancestral", (t, P) => {
   t.expect("'.a div div span' em '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, '.a div div span'), ['span#s']);
   t.expect("'section > span' em '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, 'section > span'), []);
   t.expect("'div > div > span' em '<section class=a><div><div><span id=s>x</span></div></div></section>'", () => selectIn(P, page, 'div > div > span'), ['span#s']);
+});
+
+test('Um elemento não é ancestral de si mesmo, e a página não é um elemento', (t, P) => {
+  const page = '<div class=a><div class="a b" id=x>1</div></div>';
+  t.expect("'div div' in '<div class=a><div class=\"a b\" id=x>1</div></div>'", () => selectIn(P, page, 'div div'), ['div#x.a.b']);
+  t.expect("'.a .b' in '<div class=a><div class=\"a b\" id=x>1</div></div>'", () => selectIn(P, page, '.a .b'), ['div#x.a.b']);
+  t.expect("'.b .a' in '<div class=a><div class=\"a b\" id=x>1</div></div>'", () => selectIn(P, page, '.b .a'), []);
+  t.expect("'* > html' in '<div class=a><div class=\"a b\" id=x>1</div></div>'", () => selectIn(P, page, '* > html'), []);
+  t.expect("'* html' in '<div class=a><div class=\"a b\" id=x>1</div></div>'", () => selectIn(P, page, '* html'), []);
 });
 
 test("Tags ignoram maiúsculas, classes não", (t, P) => {

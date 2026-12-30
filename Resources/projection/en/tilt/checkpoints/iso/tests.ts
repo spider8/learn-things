@@ -43,3 +43,10 @@ test("Fractions and negatives", (t, P) => {
   t.expect("projectIso([0.5, 0.25, 0.1])", () => near(pictured(t, [0.5, 0.25, 0.1], P.projectIso([0.5, 0.25, 0.1])), [0.216506, 0.275]), [0.216506, 0.275]);
   t.expect("the point minus the center is (−2, 4, 0.75): isoToScreen([-1.5, 2.5, 0.5], [0.5, -1.5, -0.25], 0.5, [-10.5, 0.25])", () => near(P.isoToScreen([-1.5, 2.5, 0.5], [0.5, -1.5, -0.25], 0.5, [-10.5, 0.25]), [-13.098076, 0.375]), [-13.098076, 0.375]);
 });
+
+test("The point and the center stay where they were", (t, P) => {
+  t.do("const point = [50, 40, 0], center = [40, 40, 0]", () => {});
+  const point = [50, 40, 0], center = [40, 40, 0];
+  t.expect("isoToScreen(point, center, 4, [320, 110])", () => near(P.isoToScreen(point, center, 4, [320, 110]), [354.641016, 130]), [354.641016, 130]);
+  t.expect("both lists after the call: [point, center]", () => near([point, center], [[50, 40, 0], [40, 40, 0]]), [[50, 40, 0], [40, 40, 0]]);
+});

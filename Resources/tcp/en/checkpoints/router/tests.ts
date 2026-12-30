@@ -110,6 +110,15 @@ test('Route with next hop', (t, P) => {
   sent(t, lab, [`eth1: IPv4 10.0.0.5→10.20.5.5 ttl=63 → ${macOf('172.16.0.9')}`]);
 });
 
+test('A datagram may leave through the interface it came in on', (t, P) => {
+  const lab = open(t, P, 2);
+  addRoute(t, lab, '10.20.0.0', 16, '10.0.0.9', 0);
+  neighbor(t, lab, 0, '10.0.0.9');
+  arrive(t, lab, 0, datagram('10.0.0.5', '10.20.5.5'));
+  route(t, lab);
+  sent(t, lab, [`eth0: IPv4 10.0.0.5→10.20.5.5 ttl=63 → ${macOf('10.0.0.9')}`]);
+});
+
 /* Three nested routes (/8 containing /16 containing /24), each on a different interface. */
 function nested(t: TestContext, P: TestPieces, longestFirst: boolean): void {
   const lab = open(t, P);

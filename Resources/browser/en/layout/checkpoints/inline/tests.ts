@@ -7,6 +7,7 @@ test("A line is as tall as its line-height", (t, P) => {
   t.expect("layoutInline: '<p style=\"font: 20px/1 Helvetica\">x'", () => lineBoxesIn(P, '<p style="font: 20px/1 Helvetica">x'), ['y 20 h 20 baseline 36.9: "x"@8']);
   t.expect("layoutInline: '<p style=\"line-height: 1.5; font-size: 10px\">x'", () => lineBoxesIn(P, '<p style="line-height: 1.5; font-size: 10px">x'), ['y 10 h 15 baseline 21: "x"@8']);
   t.expect("layoutInline: '<p style=\"line-height: 150%; font-size: 13px\">x'", () => lineBoxesIn(P, '<p style="line-height: 150%; font-size: 13px">x'), ['y 13 h 19.5 baseline 27: "x"@8']);
+  t.expect("layoutInline: '<p>a\\u00a0'", () => lineBoxesIn(P, '<p>a\u00a0'), ['y 16 h 18 baseline 30: "a\u00a0"@8']);
 });
 
 test("normal depends on the font", (t, P) => {
@@ -52,6 +53,8 @@ test("Inline boxes cover their text", (t, P) => {
   t.expect("layoutInline: '<div style=\"width: 60px\">a <i>one two three</i> b</div>'", () => lineBoxesIn(P, '<div style="width: 60px">a <i>one two three</i> b</div>'), ['y 8 h 18 baseline 22: "a "@8 "one"@19.102', '  i 19.102,8 23.102×18', 'y 26 h 18 baseline 40: "two "@8 "three"@35.117', '  i 8,26 59.406×18', 'y 44 h 18 baseline 58: "b"@8']);
   t.expect("layoutInline: '<p>a <b><i>x</i> y</b> z'", () => lineBoxesIn(P, '<p>a <b><i>x</i> y</b> z'), ['y 16 h 18 baseline 30: "a "@8 "x"@19.102 " "@27.102 "y"@31.102 " "@39.102 "z"@43.102', '  b 19.102,16 20×18', '  i 19.102,16 8×18']);
   t.expect("layoutInline: '<div style=\"width: 50px\">TA <b>TA </b>TA</div>'", () => lineBoxesIn(P, '<div style="width: 50px">TA <b>TA </b>TA</div>'), ['y 8 h 18 baseline 22: "TA "@8 "TA"@31.18', '  b 31.18,8 20.172×18', 'y 26 h 18 baseline 40: "TA"@8']);
+  t.expect("layoutInline: '<p><i><span style=\"font-size: 24px\">b</span> a</i>'", () => lineBoxesIn(P, '<p><i><span style="font-size: 24px">b</span> a</i>'), ['y 16 h 28 baseline 38: "b"@8 " "@20 "a"@24', '  i 8,24 24×18', '  span 8,16 12×28']);
+  t.expect("layoutInline: '<div style=\"width: 50px\"><span style=\"font-size: 24px\">big words</span></div>'", () => lineBoxesIn(P, '<div style="width: 50px"><span style="font-size: 24px">big words</span></div>'), ['y 8 h 28 baseline 30: "big"@8', '  span 8,8 30.668×28', 'y 36 h 28 baseline 58: "words"@8', '  span 8,36 58.664×28']);
 });
 
 test("Each piece of text keeps its font, its color and its baseline", (t, P) => {

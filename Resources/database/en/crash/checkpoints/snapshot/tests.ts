@@ -89,6 +89,7 @@ test('endWrite lets the next writer in', (t, P) => {
   t.do('endWrite(wal, a)', () => P.endWrite(wal, a));
   t.expect('wal.writer', () => wal.writer, null);
   t.expect('beginWrite(wal, b)', () => failure(() => P.beginWrite(wal, b)), null);
+  t.expect('wal.readers: a stopped writing, and still reads', () => [wal.readers.length, wal.readers.includes(a), wal.readers.includes(b)], [2, true, true]);
 });
 
 test('A writer must start from the newest commit', (t, P) => {
@@ -117,6 +118,20 @@ test('A checkpoint stops at the oldest reader', (t, P) => {
   t.expect('checkpointLimit with a reader at 3', () => P.checkpointLimit(wal), 3);
   t.do('endRead(wal, b)', () => P.endRead(wal, b));
   t.expect('checkpointLimit with no readers', () => P.checkpointLimit(wal), 4);
+});
+
+test('The smallest mark is by number, and it can be 0', (t, P) => {
+  const wal = new Wal();
+  const early = P.beginRead(wal);
+  commit(wal, 2, 20);
+  commit(wal, 2, 21);
+  t.expect('checkpointLimit with a reader that began on the empty log', () => P.checkpointLimit(wal), 0);
+  P.beginRead(wal);
+  t.do('endRead(wal, early)', () => P.endRead(wal, early));
+  t.do('commit until frame 10', () => { for (let f = 3; f <= 10; f++) commit(wal, 3, f); });
+  P.beginRead(wal);
+  commit(wal, 3, 11);
+  t.expect('checkpointLimit with readers at 2 and 10', () => P.checkpointLimit(wal), 2);
 });
 
 test('A checkpoint up to the limit never takes a page from under a reader', (t, P) => {

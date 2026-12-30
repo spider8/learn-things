@@ -6,7 +6,7 @@ Everything an editor does starts with a key. The browser describes each key pres
 
 Write `keyName`. A key that types one character is its own name. `Escape`, `Enter`, `Backspace`, `Tab`, `Delete` and the four arrows become `<Esc>`, `<CR>`, `<BS>`, `<Tab>`, `<Del>`, `<Left>`, `<Right>`, `<Up>` and `<Down>`. With Control held, a character becomes `<C-` plus the lowercase letter and `>`, and Ctrl-`[` is `<Esc>`, as in every terminal. Option (`altKey`) needs nothing from you: on a Mac it makes the key type another character, and `key` already says which one. Everything else gives `null` and the editor ignores it: any key held with Command, arrows included, which belong to the app's menus; the `Dead` key that a Brazilian keyboard sends for an accent, which waits for the letter after it; a key with a name held with Control, like Ctrl-`←`; and modifier and function keys alone.
 
-The tests write keys the other way around, as text: `d2w`, `cwazul<Esc>`. Write `parseKeys`, which turns that notation into the list of key names. A name between `<` and `>` is one key, without regard to case (`<esc>` is `<Esc>`). The names are the ones `keyName` returns, plus `<lt>`, which is the key `<` itself. A `<` that does not start a known name is just the key `<`, the way `f<` searches for one.
+The tests write keys the other way around, as text: `d2w`, `cwazul<Esc>` (`azul` is blue). Write `parseKeys`, which turns that notation into the list of key names. A name between `<` and `>` is one key, without regard to case (`<esc>` is `<Esc>`). The names are the ones `keyName` returns, plus `<lt>`, which is the key `<` itself. A `<` that does not start a known name is just the key `<`, the way `f<` searches for one.
 
 ## Hints
 - A table from the browser's names to Vim's covers the named keys: `{ Escape: '<Esc>', Enter: '<CR>', ... }`, and `e.key in table` checks it.
@@ -19,7 +19,7 @@ Vim has written keys this way since its first versions, and its help, its mappin
 
 On the page, keys arrive through `keydown`. A `<textarea>` would handle typing by itself and hide exactly what this course wants you to write, so the page keeps the focus on an element that does nothing on its own, and every key goes through your `keyName`.
 
-Accents are the hard case. On a Brazilian keyboard, `´` and then `a` send a `Dead` key first and then `á`. Returning `null` for `Dead` is all it takes for `ação` to arrive as four keys.
+Accents are the hard case. On a Brazilian keyboard, `´` and then `a` send a `Dead` key first and then `á`. Returning `null` for `Dead` is all it takes for `ação` (action) to arrive as four keys.
 
 ## Rules
 - A key that types one character is its own name.

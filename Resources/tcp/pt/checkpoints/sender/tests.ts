@@ -332,6 +332,19 @@ test('Ack impossível não muda a janela; ack repetido muda', (t, P) => {
   inFlight(t, c, 4);
 });
 
+test('Um ack mais antigo também atualiza a janela', (t, P) => {
+  const c = open(t, P, 6161);
+  connect(t, c, 4);
+  write(t, c, 'abcdefgh');
+  push(t, c, ["seq 1 'abcd'"]);
+  receive(t, c, 5, 2);
+  push(t, c, ["seq 5 'ef'"]);
+  // O ack 1 é mais antigo que o 5, mas a janela de 4 conta a partir do ack 5: cabem mais dois bytes.
+  receive(t, c, 1, 4);
+  inFlight(t, c, 2);
+  push(t, c, ["seq 7 'gh'"]);
+});
+
 test('Retransmite só o mais antigo, com recuo exponencial', (t, P) => {
   const c = open(t, P, 800);
   connect(t, c, 100);
@@ -363,6 +376,9 @@ test('Depois de retransmitir, o temporizador recomeça do zero', (t, P) => {
   tick(t, c, 199, []);
   tick(t, c, 1, ["seq 1 'ab'"]);
   retransmissions(t, c, 2);
+  // Por mais longo que seja o tick, é um vencimento só: uma retransmissão.
+  tick(t, c, 2000, ["seq 1 'ab'"]);
+  retransmissions(t, c, 3);
 });
 
 test('O SYN também dobra o RTO', (t, P) => {
@@ -474,4 +490,14 @@ test('RST', (t, P) => {
   t.expect('makeEmptyMessage().RST', () => c.s.makeEmptyMessage().RST, true);
   write(t, c, 'cd');
   push(t, c, ["seq 3 'cd' RST"]);
+  // O 'ab' foi guardado antes do erro e sai de novo como estava.
+  tick(t, c, 100, ["seq 1 'ab'"]);
+
+  // O ack que vem com um RST não é lido.
+  const d = open(t, P, 9);
+  connect(t, d, 100);
+  write(t, d, 'ab');
+  push(t, d, ["seq 1 'ab'"]);
+  t.do('receive(ackno=3, windowSize=100, RST)', () => d.s.receive({ ackno: P.wrap(3, 9), windowSize: 100, RST: true }));
+  inFlight(t, d, 2);
 });

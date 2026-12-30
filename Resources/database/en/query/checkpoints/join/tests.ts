@@ -58,6 +58,14 @@ test('Without a condition, every pair', (t, P) => {
   t.expect('rows of a join with an empty side', () => drain(new P.NestedLoopJoin(new Rows(layout('a', ['x']), []), b, null)), []);
 });
 
+test('The condition is judged by truth(), as in a Filter', (t, P) => {
+  const outer = () => new Rows(layout('a', ['n']), [[1], [2]]);
+  const inner = () => new Rows(layout('b', ['ok']), [[5], [0], ['abc'], ['3 apples'], [null], [-1]]);
+  const join = new P.NestedLoopJoin(outer(), inner(), expr('b.ok', [...outer().columns, ...inner().columns]));
+  t.expect('ON b.ok: 5, a text that starts with 3, and -1 are true', () => drain(join),
+    [[1, 5], [1, '3 apples'], [1, -1], [2, 5], [2, '3 apples'], [2, -1]]);
+});
+
 test('HashJoin gives the same rows, in the same order', (t, P) => {
   const join = new P.HashJoin(people(), orders(), expr('p.id', both), expr('person', layout('o', ['id', 'person', 'total'])));
   t.expect('join.columns', () => join.columns, both);
@@ -91,6 +99,13 @@ test('In a hash join, NULL matches nothing and 1 is not \'1\'', (t, P) => {
   t.expect('rows of the join', () => drain(join), [
     [1, 1, 'i'], [1, 1, 'i2'], ['1', '1', 's'], [2, 2, 'two'],
   ]);
+});
+
+test('0, an empty text and a fraction are keys like any other', (t, P) => {
+  const outer = new Rows(layout('a', ['k']), [[0], [''], [2.5], [null]]);
+  const inner = new Rows(layout('b', ['k', 'n']), [[0, 'zero'], ['', 'empty'], [null, 'null'], [2, 'two'], [2.5, 'half'], [3, 'three']]);
+  const key = (table: string) => expr(`${table}.k`, layout(table, ['k']));
+  t.expect('a.k = b.k', () => drain(new P.HashJoin(outer, inner, key('a'), key('b'))), [[0, 0, 'zero'], ['', '', 'empty'], [2.5, 2.5, 'half']]);
 });
 
 test('A join opened again gives the same rows', (t, P) => {
@@ -166,6 +181,18 @@ test('sum and avg of a group with only NULL are NULL', (t, P) => {
   const v = expr('v', layout('t', ['g', 'v']));
   const group = new P.GroupBy(rows, [expr('g', layout('t', ['g', 'v']))], [{ fn: 'sum', arg: v }, { fn: 'avg', arg: v }, { fn: 'count', arg: v }]);
   t.expect('[g, sum(v), avg(v), count(v)]', () => drain(group), [['a', null, null, 0], ['b', 5, 2.5, 2]]);
+});
+
+test('0 and an empty text are values, not NULL', (t, P) => {
+  const columns = layout('t', ['v']);
+  const v = expr('v', columns);
+  const over = (values: Value[]) => drain(new P.GroupBy(new Rows(columns, values.map(x => [x])), [],
+    [{ fn: 'count', arg: v }, { fn: 'sum', arg: v }, { fn: 'avg', arg: v }, { fn: 'min', arg: v }, { fn: 'max', arg: v }]))[0];
+  t.expect('[count, sum, avg, min, max] of 3, 0 and 6', () => over([3, 0, 6]), [3, 9, 3, 0, 6]);
+  t.expect('[count, sum, avg, min, max] of -3, 0 and -6', () => over([-3, 0, -6]), [3, -9, -3, -6, 0]);
+  t.expect('[count, sum, avg, min, max] of 0, 0 and NULL', () => over([0, 0, null]), [2, 0, 0, 0, 0]);
+  t.expect("[count, min, max] of 'b', '' and NULL", () => over(['b', '', null]).filter((_, i) => i === 0 || i > 2), [2, '', 'b']);
+  t.expect("[min, max] of 10 and '9': every number comes before every text", () => over([10, '9']).slice(3), [10, '9']);
 });
 
 test('GroupBy reads its input once, in open()', (t, P) => {

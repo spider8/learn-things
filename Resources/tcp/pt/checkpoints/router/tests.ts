@@ -111,6 +111,15 @@ test('Rota com próximo salto', (t, P) => {
   sent(t, lab, [`eth1: IPv4 10.0.0.5→10.20.5.5 ttl=63 → ${macOf('172.16.0.9')}`]);
 });
 
+test('Um datagrama pode sair pela interface por onde entrou', (t, P) => {
+  const lab = open(t, P, 2);
+  addRoute(t, lab, '10.20.0.0', 16, '10.0.0.9', 0);
+  neighbor(t, lab, 0, '10.0.0.9');
+  arrive(t, lab, 0, datagram('10.0.0.5', '10.20.5.5'));
+  route(t, lab);
+  sent(t, lab, [`eth0: IPv4 10.0.0.5→10.20.5.5 ttl=63 → ${macOf('10.0.0.9')}`]);
+});
+
 /* Três rotas encaixadas, /8 dentro de /16 dentro de /24, cada uma por uma interface. */
 function nested(t: TestContext, P: TestPieces, longestFirst: boolean): void {
   const lab = open(t, P);

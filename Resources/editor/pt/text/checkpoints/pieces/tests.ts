@@ -174,6 +174,7 @@ test('Um pedaço apagado inteiro sai da lista', (t, P) => {
   t.do('delete(0, 12)', () => { try { p.delete(0, 12); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('pieces', () => p.pieces, []);
   t.expect('length', () => p.length, 0);
+  t.expect('added guarda o que foi digitado, mesmo sem pedaço nele', () => p.added, ' e');
 });
 
 test('O editor roda na sua piece table', (t, P) => {

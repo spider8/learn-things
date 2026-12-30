@@ -44,6 +44,7 @@ test('As contagens se multiplicam', (t, P) => {
   reads(t, P, 'd3w', done(3, 'd', 'w'));
   reads(t, P, '2dw', done(2, 'd', 'w'));
   reads(t, P, '10j', done(10, null, 'j'));
+  reads(t, P, '1G', done(1, null, 'G'));
 });
 
 test('0 é um movimento, a não ser que continue uma contagem', (t, P) => {
@@ -64,6 +65,9 @@ test('f, t e g leem mais uma tecla', (t, P) => {
   reads(t, P, 'gg', done(null, null, 'gg'));
   reads(t, P, 'dge', done(null, 'd', 'ge'));
   reads(t, P, 'gx', invalid);
+  reads(t, P, '3fx', done(3, null, 'f', 'x'));
+  reads(t, P, '2d3t)', done(6, 'd', 't', ')'));
+  reads(t, P, 'f3', done(null, null, 'f', '3'));
 });
 
 test('i e a depois de um operador começam um objeto de texto', (t, P) => {
@@ -74,6 +78,12 @@ test('i e a depois de um operador começam um objeto de texto', (t, P) => {
   reads(t, P, 'yib', done(null, 'y', 'i('));
   reads(t, P, 'daB', done(null, 'd', 'a{'));
   reads(t, P, 'diz', invalid);
+});
+
+test('Um objeto de texto também guarda a contagem', (t, P) => {
+  reads(t, P, 'd3iw', done(3, 'd', 'iw'));
+  reads(t, P, '2ci"', done(2, 'c', 'i"'));
+  reads(t, P, '2d3a(', done(6, 'd', 'a('));
 });
 
 test('Toda palavra da gramática é conhecida', (t, P) => {
@@ -101,10 +111,12 @@ test('Atalhos, <Esc> e teclas desconhecidas', (t, P) => {
   reads(t, P, '<Esc>', { status: 'cancel' });
   reads(t, P, 'Q', invalid);
   reads(t, P, 'dQ', invalid);
+  reads(t, P, '3<Esc>', { status: 'cancel' });
 });
 
 test('Depois de um operador, só a tecla dele, um movimento ou um objeto', (t, P) => {
   for (const keys of ['dc', 'cy', 'yd', 'dp', 'cP', 'yo', 'du', 'd.', 'dx', 'cD', 'yY']) reads(t, P, keys, invalid);
+  reads(t, P, 'dw', done(null, 'd', 'w'));
 });
 
 test('O editor lê comandos como o Vim', (t, P) => {

@@ -309,3 +309,7 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
 - **A coluna da leitura é mais estreita que a figura inteira das etapas.** A 1440 pontos de janela, `url-to-pixel` cai
   para as catorze etapas empilhadas, com mais de mil pontos. O modo de seguir um pedaço tem desenho próprio, com cerca de
   300. Meça a altura da foto de 780 e a de 388 antes de pôr passos numa figura alta.
+- **A solução também se confere contra o próprio enunciado.** O `paint` dizia que texto transparente não vira item, e a
+  solução o pintava. Só apareceu ao escrever uma resposta errada para cada frase. `conform.swift` não pega: o pixel é igual.
+- **A soma de pixels do WebKit corta, e o `layoutUnit` arredonda para baixo.** Diferem em -0,3 px, e só para posição
+  negativa. Não crie teste nessa faixa: ele prenderia a divergência.

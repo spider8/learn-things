@@ -43,6 +43,16 @@ test('The first measurement', (t, P) => {
   rto(t, e, 126);
 });
 
+test('A measurement of 0 is a measurement', (t, P) => {
+  // A clock that only counts whole milliseconds measures 0 on a local network. The next one is no longer the first.
+  const e = open(t, P);
+  sample(t, e, 0);
+  averages(t, e, 0, 0);
+  sample(t, e, 8);
+  averages(t, e, 1, 2);
+  rto(t, e, 9);
+});
+
 test('Equal measurements shrink the margin', (t, P) => {
   const e = open(t, P);
   for (const expected of [126, 105, 89.25, 77.438, 68.578]) {
@@ -83,6 +93,11 @@ test('The minimum limits the RTO, not the averages', (t, P) => {
   sample(t, e, 300);
   averages(t, e, 74.25, 80.25);
   rto(t, e, 395.25);
+  // The limit applies after every measurement, not only the first.
+  const again = open(t, P, 200);
+  sample(t, again, 42);
+  sample(t, again, 42);
+  rto(t, again, 200);
 });
 
 test('The maximum limits the RTO', (t, P) => {
@@ -90,6 +105,9 @@ test('The maximum limits the RTO', (t, P) => {
   sample(t, e, 900);
   rto(t, e, 2000);
   averages(t, e, 900, 450);
+  sample(t, e, 900);
+  rto(t, e, 2000);
+  averages(t, e, 900, 337.5);
 });
 
 test('Each timeout doubles the RTO', (t, P) => {

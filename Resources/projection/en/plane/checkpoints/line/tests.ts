@@ -38,6 +38,8 @@ test("The points stay where they were", (t, P) => {
   const a = [3, 3], b = [7, 6];
   t.expect("subtract(b, a)", () => near(P.subtract(b, a), [4, 3]), [4, 3]);
   t.expect("a and b after the call: [a, b]", () => near([a, b], [[3, 3], [7, 6]]), [[3, 3], [7, 6]]);
+  t.expect("the root of 49 + 36: lengthOf(b)", () => near(P.lengthOf(b), 9.219544), 9.219544);
+  t.expect("b after lengthOf(b): b", () => near(b, [7, 6]), [7, 6]);
 });
 
 test("Fractions, negatives and longer lists", (t, P) => {

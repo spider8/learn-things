@@ -24,6 +24,8 @@ test('A new history has nothing to undo or redo', (t, P) => {
   t.expect('the two stacks after undo', () => size(h), { done: 0, undone: 0 });
   t.expect('redo()', () => h.redo(), null);
   t.expect('the two stacks', () => size(h), { done: 0, undone: 0 });
+  h.push(one);
+  t.expect('undo(), after a push', () => h.undo(), one);
 });
 
 test('undo gives back the last change, and redo gives it again', (t, P) => {
@@ -68,6 +70,9 @@ test('A new change after an undo cannot be redone past', (t, P) => {
   t.expect('redo()', () => h.redo(), null);
   t.expect('the two stacks', () => size(h), { done: 2, undone: 0 });
   t.expect('undo()', () => h.undo(), three);
+  h.undo();
+  h.push(edit('um dois', 'um dois'));
+  t.expect('redo(), after pushing a change that left the text as it was', () => h.redo(), null);
 });
 
 test('A long history keeps every change', (t, P) => {

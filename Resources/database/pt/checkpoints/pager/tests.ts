@@ -123,6 +123,15 @@ test('Com todas as páginas sujas, o cache passa da capacidade', (t, P) => {
   t.expect('cachedPages()', () => pager.cachedPages(), [2, 3, 1]);
 });
 
+test('flush não solta página nenhuma, nem acima da capacidade', (t, P) => {
+  const pager = new P.Pager(file(4), 1);
+  t.do('com lugar para 1 página: markDirty(page(2)); markDirty(page(3)); markDirty(page(4))', () => {
+    [2, 3, 4].forEach(n => pager.markDirty(pager.page(n)));
+  }, () => pager.cachedPages());
+  t.do('flush()', () => pager.flush(), () => pager.cachedPages());
+  t.expect('as páginas 2, 3 e 4 continuam na memória', () => [2, 3, 4].every(n => pager.cachedPages().includes(n)), true);
+});
+
 test('flush grava as páginas sujas em ordem, a página 1 inclusive', (t, P) => {
   const disk = file(4);
   const pager = new P.Pager(disk, 8);
@@ -143,6 +152,17 @@ test('flush grava as páginas sujas em ordem, a página 1 inclusive', (t, P) => 
   t.expect('as páginas 2 e 4 continuam na memória', () => [2, 4].every(n => pager.cachedPages().includes(n)), true);
   t.do('flush() de novo, nada sujo', () => pager.flush());
   t.expect('páginas gravadas', () => disk.log, [1, 2, 4]);
+});
+
+test('flush não grava as páginas limpas', (t, P) => {
+  const disk = file(6);
+  const pager = new P.Pager(disk, 8);
+  t.do('lê as páginas 2 a 6, markDirty(page(4))', () => {
+    [2, 3, 4, 5, 6].forEach(n => pager.page(n));
+    pager.markDirty(pager.page(4));
+  }, () => pager.cachedPages());
+  t.do('flush()', () => pager.flush(), () => pager.cachedPages());
+  t.expect('páginas gravadas', () => disk.log, [1, 4]);
 });
 
 test('markDirty não muda a ordem do cache', (t, P) => {
@@ -182,6 +202,18 @@ test('flush atualiza o cabeçalho do arquivo', (t, P) => {
   t.expect('contador de mudanças', () => getU32(disk.bytes(), 24), 2);
   t.expect('version-valid-for', () => getU32(disk.bytes(), 92), 2);
   t.expect('número de páginas (byte 28)', () => getU32(disk.bytes(), 28), 2);
+  const lagging = file(2);
+  t.do('um arquivo com 7 no byte 24 e 3 no byte 92; markDirty(page(2)); flush()', () => {
+    const first = lagging.read(1);
+    putU32(first, 24, 7);
+    putU32(first, 92, 3);
+    lagging.write(1, first);
+    const other = new P.Pager(lagging, 8);
+    other.markDirty(other.page(2));
+    other.flush();
+  });
+  t.expect('contador de mudanças', () => getU32(lagging.bytes(), 24), 8);
+  t.expect('version-valid-for recebe o mesmo valor', () => getU32(lagging.bytes(), 92), 8);
 });
 
 test('allocate aumenta o arquivo no próximo flush', (t, P) => {
@@ -311,6 +343,21 @@ test('Uma página marcada como suja depois de sair do cache volta', (t, P) => {
   t.do('two = page(2); page(3)', () => { two = pager.page(2); pager.page(3); }, () => pager.cachedPages());
   t.do('two.data[5] = 99; markDirty(two)', () => { two.data[5] = 99; pager.markDirty(two); }, () => pager.cachedPages());
   t.expect('cachedPages() tem a 2', () => pager.cachedPages().includes(2), true);
+  t.do('flush()', () => pager.flush());
+  t.expect('página 2 do disco, byte 5', () => disk.read(2)[5], 99);
+});
+
+test('O objeto marcado como sujo é o que vai para o disco', (t, P) => {
+  const disk = file(4);
+  const pager = new P.Pager(disk, 1);
+  let old!: Page;
+  t.do('old = page(2); page(3); page(2) de novo, lida do disco noutro objeto', () => {
+    old = pager.page(2);
+    pager.page(3);
+    pager.page(2);
+  }, () => pager.cachedPages());
+  t.do('old.data[5] = 99; markDirty(old)', () => { old.data[5] = 99; pager.markDirty(old); }, () => pager.cachedPages());
+  t.expect('page(2) === old', () => pager.page(2) === old, true);
   t.do('flush()', () => pager.flush());
   t.expect('página 2 do disco, byte 5', () => disk.read(2)[5], 99);
 });
