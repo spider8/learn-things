@@ -1,29 +1,21 @@
+import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O `PathBar` dos cursos de peças, com a largura que os botões de cada tela deixam para ele.
+/// O `PathBar` dos cursos de peças, que têm os mesmos botões em cada tipo de tela.
 package struct CourseBreadcrumb: View {
-    /// O que divide a barra com o caminho.
     package enum Screen {
         case checkpoint, reading, other
-
-        /// O que os botões da barra ocupam ao lado do caminho, com o Voltar e o Avançar do app.
-        var reserved: CGFloat {
-            switch self {
-            case .checkpoint: 580
-            case .reading: 330
-            case .other: 280
-            }
-        }
     }
 
+    @Environment(\.appLanguage) private var language
     let section: String
     /// Vai antes do título quando a seção não cabe ("Pilha", "HTTP").
     var shortSection: String?
     let title: String
     var counter: String?
     let screen: Screen
-    /// A largura do detalhe, em degraus de 20 pt.
+    /// A de `CoursePart.path`.
     let width: CGFloat
     /// A rota: cada tela mede o caminho de novo.
     let key: String
@@ -41,10 +33,14 @@ package struct CourseBreadcrumb: View {
 
     package var body: some View {
         PathBar(section: section, shortSection: shortSection, title: title, counter: counter,
-                limit: max(120, width - screen.reserved), key: key)
+                width: width, beside: buttons, key: key)
     }
-}
 
-extension View {
-    /// A largura para o `CourseBreadcrumb`, em degraus de 20 pt: a barra mede de novo a cada troca.
+    private var buttons: [ScreenButton] {
+        switch screen {
+        case .checkpoint: [.icons(3), .named(language.t("Run Tests", "Testar"))]
+        case .reading: [.icons(1)]
+        case .other: []
+        }
+    }
 }

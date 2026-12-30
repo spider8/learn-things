@@ -5,7 +5,8 @@ import SwiftUI
 /// Onde a leitura está, e quem a segura quando a página muda de forma. O lugar é uma linha da página e a que altura da
 /// tela ela estava. Quem manda na rolagem, em cada momento:
 ///
-/// 1. Um salto (`isJumping`): a página é do app até chegar, e aí o lugar é onde ela parou.
+/// 1. Um salto (`isJumping`): a página é do app até chegar, e aí o lugar é onde ela parou. Na pilha preguiçosa, a linha em
+///    que ele parou fica presa (`pin`) até ele terminar: os exemplos de cima rodam nessa hora, e o resultado deles cresce.
 /// 2. O leitor: a rolagem mudou e as linhas continuam onde estavam no documento. O lugar passa a ser o que ele vê.
 /// 3. Esta classe: as linhas mudaram de lugar no documento, porque a coluna, a letra, o idioma ou uma figura mudaram. A
 ///    página anda o que a linha andou, na mesma passada de layout, antes de o quadro ser desenhado.
@@ -45,6 +46,8 @@ public final class PagePlace {
     /// Na pilha preguiçosa, onde a linha ficou quando a página se acertou. Perto do fim ela não chega ao lugar pedido:
     /// enquanto ninguém rola, o lugar continua a ser a linha de antes.
     private var settledY: Double?
+    /// A linha que o salto segura, e onde.
+    private var pinned: ReadingAnchor?
     private var visible: [String] = []
     private var holding: Task<Void, Never>?
     private var isScheduled = false
@@ -120,6 +123,7 @@ public final class PagePlace {
     /// uma mudança de forma que venha logo atrás o devolva ao de antes.
     private func scrolled() {
         guard !isMoving else { return }
+        keepPinned()
         if bring == nil, !isJumping(), !isWherePlaced, let known, known == shape {
             readAnchor()
             isFresh = true
@@ -135,7 +139,11 @@ public final class PagePlace {
     }
 
     fileprivate func laidOut() {
-        if bring == nil { keep() }
+        bring == nil ? keep() : keepPinned()
+    }
+
+    private func keepPinned() {
+        if let pinned, isJumping() { move(to: pinned, isSameText: true) }
     }
 
     /// Mede depois que a passada de layout acabar.
@@ -155,6 +163,7 @@ public final class PagePlace {
     /// A tela apareceu, ou um salto acabou: o lugar é onde a página está.
     public func refresh() {
         visible = []
+        pinned = nil
         settledY = nil
         known = nil
         anchor = nil
@@ -331,9 +340,19 @@ public final class PagePlace {
         return false
     }
 
+    /// O salto parou nesta linha: até ele terminar, o que mudar de altura acima dela é descontado antes de o quadro ser
+    /// desenhado. Perto do fim da página a linha não chega ao alto, e aí quem a leva é o salto.
+    public func pin(_ row: String) {
+        pinned = frame(of: row).flatMap { $0.y < viewport / 2 ? $0 : nil }
+    }
+
+    /// A linha presa está na tela, e a página não depende da rolagem do salto.
+    public var isPinned: Bool { pinned.map { frame(of: $0.row) != nil } ?? false }
+
     /// O aluno começou a rolar, ou vai saltar: a página é dele.
     public func release() {
         settledY = nil
+        pinned = nil
         guard bring != nil else { return }
         holding?.cancel()
         holding = nil

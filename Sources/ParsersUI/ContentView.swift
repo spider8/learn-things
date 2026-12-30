@@ -35,19 +35,18 @@ private struct Breadcrumb: View {
     let route: Route
     let width: CGFloat
 
-    /// O que os botões da tela deixam para o caminho.
-    private var limit: CGFloat {
-        let reserved: CGFloat = switch route {
-        case .exercise: 410
-        case .bench: 310
-        case .chapter: 300
-        default: 180
+    private var buttons: [ScreenButton] {
+        switch route {
+        case .exercise: [.icons(2), .named(app.t("Run Tests", "Testar"))]
+        case .bench: [.named(app.t("Parse", "Analisar"))]
+        case .chapter: [.icons(1)]
+        default: []
         }
-        return min(460, max(110, width - reserved))
     }
 
     var body: some View {
-        PathBar(section: app.sectionParts(of: route).last ?? CourseID.parsers.title(app.language), title: app.title(of: route), counter: position, limit: limit, key: route.key)
+        PathBar(section: app.sectionParts(of: route).last ?? CourseID.parsers.title(app.language), title: app.title(of: route), counter: position,
+                width: width, beside: buttons, key: route.key)
     }
 
     /// "7 of 15": where the page sits among the chapters. An exercise says it above its title.

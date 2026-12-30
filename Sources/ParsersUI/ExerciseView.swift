@@ -34,13 +34,12 @@ struct ExerciseView: View {
                 }
             }
             Divider().overlay(Theme.hairline)
-            VSplitView {
+            AdaptiveSplit(.exercise, sideBySideFrom: nil, stacked: .init(0.5, minFirst: 150, minSecond: 150)) {
                 CodeEditor(text: $session.code, language: .typeScript(session.completer), palette: CodePalette.editor, marks: session.marks,
                            focusLine: focusLine, revealLine: revealLine, document: app.language, name: session.exercise.title)
-                    .frame(minHeight: 150, idealHeight: 420)
                     .background(Theme.panel)
+            } second: {
                 bottomPanel
-                    .frame(minHeight: 150, idealHeight: 220)
             }
         }
         .toolbar { actions }

@@ -18,7 +18,7 @@ public enum PathFit: Equatable, Sendable {
         self = path + count <= limit ? .whole : path <= limit ? .withoutCounter : .titleOnly
     }
 
-    private static func width(_ text: String, _ font: NSFont) -> CGFloat {
+    static func width(_ text: String, _ font: NSFont) -> CGFloat {
         (text as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
     }
 }

@@ -7,7 +7,6 @@ struct Sidebar: View {
     @Environment(Navigator.self) private var nav
     @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var openModules: Set<Int> = [0]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -69,20 +68,11 @@ struct Sidebar: View {
                 value: Double(solved), total: Double(max(app.book.exercises.count, 1)),
                 summary: app.language.exercises(solved, of: app.book.exercises.count)
             )
-            .contentShape(Rectangle())
-            .contextMenu {
-                Button(app.t("Reset Progress…", "Zerar o progresso…"), systemImage: "arrow.counterclockwise", role: .destructive) {
-                    app.confirmingReset = true
-                }
-            }
-        }
-        .onChange(of: nav.route, initial: true) { _, route in
-            if case .exercise(let id) = route, let ex = app.book.exercise(id: id) { openModules.insert(ex.module) }
         }
     }
 
     private func moduleBinding(_ m: Int) -> Binding<Bool> {
-        Binding(get: { openModules.contains(m) }, set: { if $0 { openModules.insert(m) } else { openModules.remove(m) } })
+        Binding(get: { app.openModules.contains(m) }, set: { if $0 { app.openModules.insert(m) } else { app.openModules.remove(m) } })
     }
 }
 

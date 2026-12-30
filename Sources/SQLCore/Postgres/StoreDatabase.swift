@@ -176,6 +176,14 @@ public final class StoreDatabase: Sendable {
         return try marker(admin)
     }
 
+    /// O servidor deixa entrar no banco loja e na cópia das correções, e ainda tem as sessões que o app abriu: uma
+    /// conexão só se dá por perdida depois que um comando falha nela.
+    public func answers(keeping sessions: [Int32]) -> Bool {
+        guard let c = try? connect("check"), (try? connectToGrade("check")) != nil,
+              let rows = try? c.execNow("SELECT pid FROM pg_stat_activity").result.rows else { return false }
+        return Set(sessions).isSubset(of: rows.compactMap { $0[0].flatMap(Int32.init) })
+    }
+
     public func connect(_ purpose: String, database: String? = nil) throws -> PGConnection {
         try server.connect(database: database ?? Self.name, applicationName: "Learn Things · \(purpose)")
     }

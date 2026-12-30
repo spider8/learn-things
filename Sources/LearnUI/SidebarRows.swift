@@ -68,28 +68,38 @@ public struct SidebarGroup<Content: View>: View {
     }
 }
 
-/// O rodapé da barra lateral: quanto do curso já foi feito. `summary` é o que cada curso conta
-/// ("3 de 10 peças", "42 %"), à direita do título e lido pelo VoiceOver.
-public struct SidebarProgress: View {
-    let value: Double
-    let total: Double
-    let summary: String
+/// O rodapé da barra lateral: quanto do curso já foi feito. O botão direito nele zera o progresso, em todos os cursos.
+public struct SidebarProgress<Lines: View>: View {
+    @Environment(\.appLanguage) private var language
+    @Environment(\.courseHost) private var host
+    private let lines: Lines
 
-    public init(value: Double, total: Double = 1, summary: String) {
-        self.value = value
-        self.total = total
-        self.summary = summary
+    /// O curso que mostra mais de uma conta as empilha aqui.
+    public init(@ViewBuilder lines: () -> Lines) {
+        self.lines = lines()
     }
 
     public var body: some View {
-        SidebarProgressLine(value: value, total: total, summary: summary)
+        VStack(alignment: .leading, spacing: 12) { lines }
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
+            .contentShape(Rectangle())
+            .contextMenu {
+                Button(language.t("Reset Progress…", "Zerar o progresso…"), systemImage: "arrow.counterclockwise", role: .destructive) {
+                    host?.requestReset()
+                }
+            }
     }
 }
 
-/// Uma barra do rodapé, sem a margem: para o curso que mostra mais de uma conta, empilhadas
-/// dentro da mesma margem do `SidebarProgress`. Sem título, é "Progresso".
+public extension SidebarProgress where Lines == SidebarProgressLine {
+    /// `summary` é o que cada curso conta ("3 de 10 peças", "42 %"), à direita do título e lido pelo VoiceOver.
+    init(value: Double, total: Double = 1, summary: String) {
+        self.init { SidebarProgressLine(value: value, total: total, summary: summary) }
+    }
+}
+
+/// Uma conta do `SidebarProgress`. Sem título, é "Progresso".
 public struct SidebarProgressLine: View {
     @Environment(\.appLanguage) private var language
     let title: String?
@@ -133,7 +143,7 @@ public extension View {
 }
 
 /// Rola a `List` da barra lateral até o item da rota ativa na abertura e em toda mudança de rota,
-/// respeitando "Reduzir Movimento". Na abertura o item fica no centro; depois, a lista só anda o que
+/// respeitando "Reduzir Movimento". Na abertura o item já aparece no centro; depois, a lista só anda o que
 /// falta para ele aparecer: centrar a linha recém-clicada tirava a seguinte de baixo do ponteiro, e o
 /// clique dado durante a rolagem se perdia.
 public struct SidebarAutoScroll<Route: Hashable>: ViewModifier {
@@ -149,29 +159,24 @@ public struct SidebarAutoScroll<Route: Hashable>: ViewModifier {
 
     public func body(content: Content) -> some View {
         content
+            // No primeiro layout, antes do primeiro desenho: num `.task`, trocar de curso mostrava a lista no topo.
+            .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { if $0, !opened { proxy.scrollTo(route, anchor: .center) } }
             .task(id: route) {
                 try? await Task.sleep(for: .milliseconds(80))
                 guard !Task.isCancelled else { return }
-                let anchor: UnitPoint? = opened ? nil : .center
-                scroll(anchor)
+                if opened { scroll() }
                 // A List estima a altura das linhas que ainda não desenhou: numa barra longa, como
                 // a do SQL, o primeiro scrollTo para antes de um item do fim. O segundo, com as
                 // linhas já medidas, acerta.
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
-                scroll(anchor)
+                scroll()
                 opened = true
             }
     }
 
-    private func scroll(_ anchor: UnitPoint?) {
-        if reduceMotion {
-            proxy.scrollTo(route, anchor: anchor)
-        } else {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                proxy.scrollTo(route, anchor: anchor)
-            }
-        }
+    private func scroll() {
+        withAnimation(reduceMotion || !opened ? nil : .easeInOut(duration: 0.2)) { proxy.scrollTo(route) }
     }
 }
 

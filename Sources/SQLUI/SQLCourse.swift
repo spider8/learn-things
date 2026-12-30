@@ -101,15 +101,15 @@ final class SQLHost: CourseHost {
         self.app = app
         self.navigator = navigator
         self.startsServer = startsServer
+        navigator.follow { app.showModule(of: $0) }
     }
 
-    init(language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
-        startsServer = true
-        app = try CourseModel(language: language, launchTest: launch.test, study: study)
+    convenience init(language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
+        let app = try CourseModel(language: language, launchTest: launch.test, study: study)
         let requested = route.flatMap(Route.init(key:))
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
         // Uma rota para um capítulo ou exercício que não existe mais abriria uma tela em branco.
-        navigator = Navigator(start: [requested, saved].compactMap { $0 }.first(where: app.has) ?? .overview, goReplacesAnchor: true)
+        let navigator = Navigator(start: [requested, saved].compactMap { $0 }.first(where: app.has) ?? .overview, goReplacesAnchor: true)
         // `-anchor c01-3` (seção) ou `-anchor c01-e3` (exemplo, exercício, pergunta) rola o capítulo
         // aberto por `-route` até lá.
         navigator.anchor = launch.anchor
@@ -117,6 +117,7 @@ final class SQLHost: CourseHost {
         let lab = app.concurrencyLab
         if launch.scenario == "free" { lab.mode = .free }
         if let scenario = lab.scenarios.first(where: { $0.id == launch.scenario }) { lab.scenario = scenario }
+        self.init(app: app, navigator: navigator, startsServer: true)
     }
 
     func view(of part: CoursePart) -> AnyView {
@@ -125,7 +126,7 @@ final class SQLHost: CourseHost {
         return AnyView(view
             .task { [app, navigator, startsServer] in
                 guard startsServer else { return }
-                await app.db.start()
+                await app.db.ensureRunning()
                 await app.runLaunchTest(on: navigator.route)
             }
             .onChange(of: navigator.route, initial: true) { [app] _, route in app.progress.visit(route) })

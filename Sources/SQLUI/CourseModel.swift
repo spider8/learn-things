@@ -32,9 +32,12 @@ final class CourseModel {
     private(set) var storeReset: StoreReset?
     /// Pedido de confirmação para zerar o progresso, vindo do menu do app.
     var confirmingProgressReset = false
+    /// Os grupos de exercícios abertos na barra lateral. Trocar de curso refaz a barra, e no `@State` dela eles
+    /// voltavam fechados.
+    var openModules: Set<Int> = [0]
     private var sessions: [String: ExerciseSession] = [:]
 
-    /// `db`: um banco já aberto, nos testes que usam as telas com o servidor deles.
+    /// `db`: um banco já aberto, nos testes que usam as telas com o servidor deles. O progresso também é só do teste.
     init(language lang: AppLanguage, launchTest: String?, study: CourseStudy, db ready: DatabaseService? = nil) throws {
         language = lang
         self.launchTest = launchTest
@@ -52,7 +55,7 @@ final class CourseModel {
         self.info = info
         catalog = Catalog(guide: content.guide, language: lang)
         db = ready ?? DatabaseService(info: info, language: lang)
-        progress = launchTest != nil
+        progress = launchTest != nil || ready != nil
             ? ProgressStore(url: LearnResources.testProgressURL(for: .sql))
             : ProgressStore()
         queryEditor = QueryEditorModel(language: lang)
@@ -183,6 +186,11 @@ final class CourseModel {
         progress.resetAll()
         progress.flush()
         study.progressWasReset()
+    }
+
+    /// O exercício aberto está sempre à vista na barra lateral.
+    func showModule(of route: Route) {
+        if case .exercise(let id) = route, let exercise = book.exercise(id: id) { openModules.insert(exercise.module) }
     }
 
     enum StoreReset { case running, done }

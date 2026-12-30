@@ -6,7 +6,6 @@ import SwiftUI
 struct ContentView: View {
     @Environment(Navigator.self) private var nav
     @Environment(CourseModel.self) private var app
-    @AppStorage(SettingsKey.showInspector) private var showInspector = true
     let part: CoursePart
 
     var body: some View {
@@ -44,7 +43,7 @@ struct ContentView: View {
         case .inspector: InspectorView(route: nav.route)
         case .path(let width):
             PathBar(section: app.sectionParts(of: nav.route).last ?? CourseID.sql.title(lang), title: app.title(of: nav.route), counter: position,
-                    limit: breadcrumbLimit(width), key: nav.route.key)
+                    width: width, beside: buttons, key: nav.route.key)
         }
     }
 
@@ -52,16 +51,12 @@ struct ContentView: View {
         app.catalog.position(of: nav.route).map { app.language.t("\($0.index) of \($0.count)", "\($0.index) de \($0.count)") }
     }
 
-    /// Teto de largura do caminho. O que não cabe na barra vai inteiro para o
-    /// menu de sobra (»), então o caminho deixa lugar para os botões à volta dele: voltar, avançar
-    /// e o marcador (140 pt), os do painel fechado e os do exercício, com as setas.
-    private func breadcrumbLimit(_ width: CGFloat) -> CGFloat {
-        let raw: CGFloat = switch nav.route {
-        case .exercise: max(120, width - (showInspector ? 440 : 480))
-        case .chapter: max(160, width - (showInspector ? 280 : 320))
-        default: max(160, width - (showInspector ? 160 : 240))
+    private var buttons: [ScreenButton] {
+        switch nav.route {
+        case .exercise: [.icons(2), .named(app.language.t("Run Tests", "Testar"))]
+        case .chapter: [.icons(1)]
+        default: []
         }
-        return min(raw, 600)
     }
 }
 

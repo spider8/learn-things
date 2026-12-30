@@ -24,6 +24,8 @@ package protocol CoursePlayground: AnyObject {
     var menu: MenuContent { get }
     var screen: AnyView { get }
     var inspector: AnyView { get }
+    /// O que a tela põe na barra, para o caminho.
+    var toolbarButtons: [ScreenButton] { get }
 }
 
 /// Decide de quem é o Rascunho numa troca de idioma. Cada idioma guarda o seu, e o que não foi mexido desde a última

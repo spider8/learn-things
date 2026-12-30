@@ -13,13 +13,6 @@ struct TestPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Capsule()
-                .fill(Theme.tertiary.opacity(0.45))
-                .frame(width: 36, height: 4)
-                .padding(.top, 5)
-                .padding(.bottom, 1)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
             RunSummary(session: session)
             Divider().overlay(Theme.hairline)
             GeometryReader { geo in

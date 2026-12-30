@@ -33,6 +33,9 @@ final class CourseModel {
     var prattOperators = OperatorTable.standard
     /// Confirmation prompt to reset progress, triggered from the app menu or sidebar footer.
     var confirmingReset = false
+    /// Os grupos de exercícios abertos na barra lateral. Trocar de curso refaz a barra, e no `@State` dela eles
+    /// voltavam fechados.
+    var openModules: Set<Int> = [0]
     private var sessions: [String: ExerciseSession] = [:]
 
     init(language: AppLanguage, launch: LaunchOptions, study: CourseStudy) throws {
@@ -122,6 +125,11 @@ final class CourseModel {
         progress.resetAll()
         progress.flush()
         study.progressWasReset()
+    }
+
+    /// O exercício aberto está sempre à vista na barra lateral.
+    func showModule(of route: Route) {
+        if case .exercise(let id) = route, let exercise = book.exercise(id: id) { openModules.insert(exercise.module) }
     }
 
     /// Analysis of the current calc.gram, or its syntax error.

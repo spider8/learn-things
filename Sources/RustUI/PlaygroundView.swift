@@ -127,6 +127,7 @@ final class Playground: CoursePlayground {
 
     var screen: AnyView { AnyView(PlaygroundView().environment(self).figureControls(from: .regular)) }
     var inspector: AnyView { AnyView(PlaygroundInspector().environment(self)) }
+    var toolbarButtons: [ScreenButton] { [.named(app?.t("Test", "Testar") ?? "", keys: "⇧⌘↩"), .named(app?.t("Run", "Executar") ?? "")] }
 
     func runAtLaunch(_ code: String?) {
         if let code { self.code = code }
@@ -349,7 +350,7 @@ struct PlaygroundView: View {
             Divider().overlay(Theme.hairline)
             fileTabBar
             Divider().overlay(Theme.hairline)
-            AdaptiveSplit {
+            AdaptiveSplit(.playground) {
                 CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
                            marks: playground.marks, revealLine: revealLine, document: playground.workspace.activeFile,
                            name: playground.workspace.activeFile) {

@@ -292,7 +292,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   e o intervalo de Eletrônicos não batia com o do exemplo. Ao cortar um nó de uma figura, refaça os
   números ou diga que falta algo.
 - **O teto do caminho na barra sai dos botões que a tela mostra.** O item que não cabe vai inteiro para
-  o », sem reticências. Botão novo na barra pede somar a largura dele em `breadcrumbLimit`.
+  o », sem reticências. Botão novo na barra entra no `buttons` do caminho (`ScreenButton`).
 - **A consulta de verificação não é do aluno.** Mensagem sobre o resultado dela usa
   `source: .verification` no `ResultCompare`, senão cita uma coluna que ele nunca escreveu.
 - **Erro mostrado com `localizedDescription` precisa ser `LocalizedError`.** Sem isso a tela diz só
@@ -334,10 +334,17 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Uma mudança de conteúdo na mesma passada em que a pilha preguiçosa corrige a posição não chega à tela.** A página
   abria no cartão salvo, uma tabela acima dele mudava de altura 0,1 s depois, e o "esperando" do cartão, posto naquele
   instante pela execução automática, ficava velho até a mudança seguinte. O corpo tinha sido avaliado com o valor novo.
-  Regra: o que começa sozinho ao abrir a página espera `SectionJump.hasSettled`. Não espere o salto acabar: é ele quem
-  devolve a página ao lugar quando o resultado de um exemplo de cima a empurra, e sem ele a figura descia até 800 pt. O
-  teste só vê a primeira parte com `Task.sleep` (o `screen.wait` força o layout e separa as duas passadas) e com a barra
-  da janela por cima (`bar: true`).
+  Regra: o que começa sozinho ao abrir a página espera `SectionJump.hasSettled`. Não espere o salto acabar: até lá o
+  `PagePlace.pin` segura a linha quando o resultado de um exemplo de cima a empurra, e sem ele a figura descia até
+  800 pt. O teste só vê a primeira parte com `Task.sleep` (o `screen.wait` força o layout e separa as duas passadas) e
+  com a barra da janela por cima (`bar: true`).
+- **Dois donos descontam o mesmo empurrão, e a página salta o dobro.** O exemplo acima da figura cresceu 803 pt: a pilha
+  descontou, o `ScrollPosition`, que ainda guardava o alvo da abertura, descontou de novo, e a página ficou 803 pt abaixo
+  até a medida seguinte. O alvo é solto assim que a página para nele, e dali em diante só o `PagePlace` a segura. Um teste
+  que olha a posição no fim não vê isso: `theExampleAboveTheSavedRowDoesNotPushIt` olha cada quadro.
+- **Voltar ao curso não é abrir o curso.** O `.task` da tela roda a cada volta. Chamar `start()` ali jogava fora as
+  sessões e apagava o Testar por 1,2 s com o servidor pronto. O `ensureRunning` confere por trás, na fila das correções
+  (entre uma e outra a cópia não existe), e só recomeça se o servidor não atende.
 - **Texto que cita um número do banco precisa do banco naquele estado.** O roteiro de concorrência dizia
   "o estoque termina em 10", e o aluno já tinha gravado outro valor. O roteiro põe os valores de
   `watch.start` antes de começar e devolve os do aluno no fim.

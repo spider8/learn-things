@@ -97,11 +97,16 @@ struct ChapterView: View {
                 nav.anchor = nil
                 resume = nil
                 place.release()
-                jump.start(anchor) { proxy.scrollTo(anchor, anchor: .top) } done: {
-                    place.refresh()
+                jump.start(anchor) {
+                    if !place.isPinned { proxy.scrollTo(anchor, anchor: .top) }
+                } settled: {
                     // Enquanto a posição guarda o alvo com que a tela abriu, qualquer relayout volta a ele se a
-                    // rolagem não veio do trackpad: o cursor do editor rolava, e a página voltava ao título.
+                    // rolagem não veio do trackpad: o cursor do editor rolava, e a página voltava ao título. E o que
+                    // crescia acima do alvo era descontado duas vezes, por ela e pela pilha.
                     position = ScrollPosition(idType: String.self)
+                    place.pin(anchor)
+                } done: {
+                    place.refresh()
                 }
             }
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, top in jump.inset = top }
@@ -170,6 +175,7 @@ final class SectionJump {
     /// O que a barra da janela cobre.
     @ObservationIgnored fileprivate var inset: CGFloat = 0
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var settled: (() -> Void)?
     @ObservationIgnored private var done: (() -> Void)?
 
     /// A linha do alvo anterior ainda pode medir depois de o alvo mudar. Ela costuma estar no topo, e o salto novo,
@@ -180,11 +186,13 @@ final class SectionJump {
 
     private var landed: Bool { y.map { $0 > -2 && $0 < inset + 2 } ?? false }
 
-    func start(_ anchor: String, scroll: @escaping () -> Void, done: @escaping () -> Void) {
+    /// `settled`, na primeira vez que a página para no alvo, ou no fim do salto se ela não parou; `done`, no fim.
+    func start(_ anchor: String, scroll: @escaping () -> Void, settled: @escaping () -> Void = {}, done: @escaping () -> Void) {
         stop()
         y = nil
         hasSettled = false
         target = anchor
+        self.settled = settled
         self.done = done
         task = Task { @MainActor in
             // Um quadro para o painel acender o item clicado antes do trabalho de desenhar o destino.
@@ -200,7 +208,7 @@ final class SectionJump {
                 previous = y
                 // Agora os exemplos de cima podem rodar, e a contagem recomeça para corrigir o que o resultado deles empurrar.
                 if !hasSettled, still == 4 {
-                    hasSettled = true
+                    settle()
                     still = 0
                 }
             }
@@ -209,12 +217,19 @@ final class SectionJump {
         }
     }
 
+    private func settle() {
+        let settled = settled
+        self.settled = nil
+        settled?()
+        hasSettled = true
+    }
+
     /// Termina onde estiver: o aluno começou a rolar, ou a página chegou.
     fileprivate func stop() {
         task?.cancel()
         task = nil
         target = nil
-        hasSettled = true
+        settle()
         let done = done
         self.done = nil
         done?()

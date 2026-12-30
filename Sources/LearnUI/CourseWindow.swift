@@ -1,10 +1,15 @@
 import LearnCore
 import SwiftUI
 
+extension EnvironmentValues {
+    /// O curso aberto na janela, para o que é igual em todos.
+    @Entry var courseHost: (any CourseHost)?
+}
+
 /// O que cada curso, e as Boas-vindas, desenham na janela do app.
 public enum CoursePart {
     case sidebar, screen, inspector
-    /// O caminho da barra de ferramentas, com a largura que a tela tem para ele.
+    /// O caminho da barra de ferramentas, com a largura que os botões da janela deixam para ele e os da tela.
     case path(width: CGFloat)
 }
 
@@ -15,6 +20,9 @@ public struct CourseWindow: View {
     @Environment(\.appLanguage) private var language
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @State private var pathWidth: CGFloat = 900
+    /// A largura do painel quando fechou. Reaberto dentro de uma animação do AppKit, como numa troca pelo menu Curso, ele
+    /// vem na largura ideal, e não na que o aluno lhe deu.
+    @State private var panelWidth = Theme.inspectorIdeal
     @State private var now = Now()
     private let host: (any CourseHost)?
     private let home: (CoursePart) -> AnyView
@@ -46,7 +54,10 @@ public struct CourseWindow: View {
         // sua parte da barra de ferramentas por cima.
         .inspector(isPresented: inspector) {
             view(.inspector)
-                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { [now] in
+                    if now.hasInspector, $0 >= Theme.inspectorMin { now.panelWidth = $0 }
+                }
+                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: panelWidth, max: Theme.inspectorMax)
                 .toolbar {
                     if hasInspector {
                         ToolbarSpacer(.flexible)
@@ -55,6 +66,8 @@ public struct CourseWindow: View {
                 }
         }
         .responsiveInspector(isPresented: $showInspector)
+        // Só ao fechar: mudar a largura ideal no meio do arrasto brigaria com o ponteiro.
+        .onChange(of: showInspector && hasInspector) { if !$1 { panelWidth = now.panelWidth } }
         // Trocar de curso não é abrir nem fechar o painel: sem animação, ele já está no lugar quando a tela nova aparece.
         .transaction(value: host?.course) {
             $0.animation = nil
@@ -65,17 +78,25 @@ public struct CourseWindow: View {
         .toolbar {
             // O Voltar e o Avançar do app são só o histórico; estas andam na ordem da barra lateral.
             StepToolbar(steps, language: language) { host?.open(step: $0) }
-            ToolbarItem(placement: .navigation) { view(.path(width: pathWidth)) }
+            ToolbarItem(placement: .navigation) { view(.path(width: pathWidth - windowButtons)) }
                 .sharedBackgroundVisibility(.hidden)
         }
     }
 
     private func view(_ part: CoursePart) -> some View {
-        (host?.view(of: part) ?? home(part)).id(host?.course)
+        (host?.view(of: part) ?? home(part))
+            .id(host?.course)
+            .environment(\.courseHost, host)
     }
 
     private var steps: CourseSteps? {
         host.flatMap { CourseSteps($0.path, at: $0.location) }
+    }
+
+    /// O que a janela e o app põem na barra: Voltar e Avançar, Anterior e Próximo, o marcador e, com o painel fechado, o
+    /// botão que o abre. Medidas na barra, com os espaços; o Avançar conta mesmo quando não está.
+    private var windowButtons: CGFloat {
+        132 + (steps == nil ? 0 : 76) + (hasInspector && !showInspector ? 52 : 0)
     }
 
     /// Um curso que não abriu também não tem painel.
@@ -89,5 +110,6 @@ public struct CourseWindow: View {
 
     private final class Now {
         var hasInspector = false
+        var panelWidth = Theme.inspectorIdeal
     }
 }

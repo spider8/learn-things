@@ -11,10 +11,10 @@ import Testing
     let app: SQLUI.CourseModel
     let navigator: SQLUI.Navigator
     let window: NSWindow
-    private let suite = "LiveScreenTests-\(UUID().uuidString)"
+    private let suite = NSTemporaryDirectory() + "LiveScreenTests-\(UUID().uuidString)"
 
     /// Com `bar`, a barra da janela cobre o começo da página, como no app: a pilha preguiçosa se acerta de outro jeito.
-    init(_ route: Route, size: NSSize = NSSize(width: 1060, height: 732), db: DatabaseService? = nil, bar: Bool = false) throws {
+    init(_ route: Route, size: NSSize = NSSize(width: 1060, height: 732), db: DatabaseService? = nil, bar: Bool = false, motion: Bool = false) throws {
         // Sem isto o SwiftUI não monta a árvore de acessibilidade, e a tela não tem texto para ler.
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
         app = try CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql), db: db ?? DatabaseService(ready: DatabaseTests.shared, language: .pt))
@@ -24,7 +24,7 @@ import Testing
         let host = NSHostingView(rootView: CourseWindow(SQLHost(app: app, navigator: navigator, startsServer: false)).defaultAppStorage(UserDefaults(suiteName: suite)!)
             .environment(\.appLanguage, .pt).environment(\.accessibilityEnabled, true)
             // Fora da vista a janela não recebe os quadros de uma animação, e a rolagem animada não anda.
-            .environment(\._accessibilityReduceMotion, true))
+            .environment(\._accessibilityReduceMotion, !motion))
         if bar { host.sceneBridgingOptions = [.toolbars, .title] }
         window.contentView = host
         window.setContentSize(size)
@@ -125,23 +125,33 @@ extension DatabaseTests {
         }
     }
 
-    /// O exemplo de cima roda sozinho enquanto a página abre, e o resultado dele não pode empurrar o que o aluno lia.
+    /// O exemplo de cima roda sozinho enquanto a página abre, e o resultado dele não pode empurrar o que o aluno lia, nem
+    /// por um quadro: a pilha e o `ScrollPosition` descontavam o mesmo crescimento, e a página saltava o dobro e voltava.
     @MainActor @Test(arguments: ["alter-table-cost", "percentile-position"]) func theExampleAboveTheSavedRowDoesNotPushIt(_ id: String) async throws {
-        let screen = try LiveScreen(.overview, size: NSSize(width: 1160, height: 760), bar: true)
+        let screen = try LiveScreen(.overview, size: NSSize(width: 1440, height: 900), bar: true, motion: true)
         defer { screen.close() }
         func holds(_ row: ReaderRow) -> Bool { if case .block(.drawing(let drawn, _, _), _) = row.content { drawn == id } else { false } }
         let chapter = try #require(screen.app.guide.chapters.first { ReaderRow.rows(of: $0).contains(where: holds) })
         let row = try #require(ReaderRow.rows(of: chapter).first(where: holds))
-        for turn in 1...2 {
-            screen.navigator.go(.overview)
-            try await Task.sleep(for: .seconds(0.3))
+        for turn in 1...3 {
+            screen.navigator.go(.chapter(chapter.id == "c06" ? "c05" : "c06"))
+            try await Task.sleep(for: .seconds(1.5))
             screen.app.study.readingPlaces[chapter.id].row = row.id
+            var tops: [CGFloat] = []
+            let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 3_000_000) { _, _ in
+                MainActor.assumeIsolated {
+                    guard let view = screen.window.contentView else { return }
+                    let marker = Self.markers(view).last { $0.row == row.id && !$0.isHiddenOrHasHiddenAncestor }
+                    let top = marker.map { (view.bounds.height - $0.convert($0.bounds, to: nil).maxY).rounded() } ?? .infinity
+                    if tops.last != top { tops.append(top) }
+                }
+            }
+            CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
             screen.navigator.go(.chapter(chapter.id))
             try await Task.sleep(for: .seconds(3))
-            let view = try #require(screen.window.contentView)
-            let marker = try #require(Self.markers(view).last { $0.row == row.id && !$0.isHiddenOrHasHiddenAncestor }, "\(id) não está na tela")
-            let top = view.bounds.height - marker.convert(marker.bounds, to: nil).maxY
-            #expect(0..<80 ~= top, "volta \(turn): a figura está em \(top)")
+            CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
+            let landed = tops.drop { !(0..<80 ~= $0) }
+            #expect(!landed.isEmpty && landed.allSatisfy { 0..<80 ~= $0 }, "volta \(turn): a figura passou por \(tops)")
         }
     }
 

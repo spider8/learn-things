@@ -176,18 +176,19 @@ struct ContentView: View {
              app.currentExercise?.title ?? "",
              nil)
         }
-        return PathBar(section: section, title: title, counter: counter, limit: breadcrumbLimit(width), key: app.route.key)
+        return PathBar(section: section, title: title, counter: counter, width: width, beside: buttons, key: app.route.key)
     }
 
-    /// O teto do caminho varia conforme a rota e a largura útil: na leitura
-    /// quase não há botões à direita, então o título corre livre sem cortes. O Voltar e o Avançar
-    /// do app ocupam 80 pt antes dele.
-    private func breadcrumbLimit(_ width: CGFloat) -> CGFloat {
+    private var buttons: [ScreenButton] {
         switch app.route {
-        case .overview: min(460, max(180, width - 240))
-        case .chapter: min(560, max(160, width - 300))
-        case .playground: min(340, max(160, width - 400))
-        case .exercise: width < 820 ? 180 : min(420, max(180, width - 520))
+        case .overview: return []
+        case .chapter: return [.icons(1)]
+        case .playground: return app.playground.toolbarButtons
+        case .exercise:
+            guard let session = app.currentExercise.map(app.session) else { return [] }
+            return session.exercise.kind == .predict
+                ? [.named(app.t("Answer", "Responder"))]
+                : [.icons(session.opensInPlayground ? 3 : 2), .named(app.t("Run Tests", "Testar"))]
         }
     }
 }

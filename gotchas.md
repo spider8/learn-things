@@ -213,8 +213,13 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
 - **Um exemplo no Rascunho pode ser escolha do aluno.** Quem confirma a troca do próprio código por um exemplo não quer o
   código do outro idioma por cima na volta: `playgroundChosen` guarda isso, e comparar com o texto do exemplo não basta.
 - **Nos testes, segure o `CourseModel` até o fim** (`withExtendedLifetime`): as sessões guardam o app
-  em `unowned`, e o compilador o solta no último uso. E passe sempre `launch.test`: sem ele, o
-  `ProgressStore` lê e grava o progresso de verdade.
+  em `unowned`, e o compilador o solta no último uso.
+- **Um teste não chega à pasta do aluno nem quando esquece de pedir a dele.** Um `CourseModel` aberto sem `launch.test`
+  gravou uma tela no progresso de quem rodava os testes. Avisar não bastou: nos programas do `swift test`, o
+  `LearnResources.applicationSupport` é uma pasta temporária, e o `theTestsNeverReachTheStudentsFolder` segura isso.
+- **`UserDefaults(suiteName:)` num teste pede o caminho da pasta temporária no nome.** O `removePersistentDomain` esvazia
+  os ajustes, mas deixa o arquivo, e os testes juntaram mais de dez mil em `~/Library/Preferences`. Com
+  `NSTemporaryDirectory() + "nome-\(UUID())"` ele nasce na pasta que o sistema limpa.
 - **Nos cursos de peças, o laboratório usa `passingCode`, não `code` nem `solved`.** Bastava a
   peça ter passado uma vez (`solved`) para o laboratório rodar o que estivesse no editor, e uma
   edição pela metade quebrava a Rede, o Banco, o Editor e o Navegador de bolso. A regra mora num
@@ -307,22 +312,41 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   dar por pronto, estrague a solução de propósito (tire uma cláusula, troque um operador, `while` por `if`) e rode os
   testes: o que passar e der resultado errado vira um caso, e não uma frase a mais no enunciado.
 
+- **Duas suítes que abrem telas de leitura não podem correr juntas.** O `ReadingPlace.Open.shared` é um só no processo, e
+  uma lia o sumário da tela da outra ("passou por 2 títulos, e são 0"). `.serialized` só vale dentro da própria suíte: a
+  `WindowFrameTests` fica dentro da `PlaceTests` por isso.
+- **Numa janela com painel há dois split views, um dentro do outro.** O primeiro que se acha divide a tela e o painel; o da
+  barra lateral é o que tem o item `.sidebar`. Mover a divisória errada abriu o painel e o alargou, e a barra de
+  ferramentas foi medida com 460 pt de coluna. O teste confere a largura da janela e o painel antes de medir.
+- **Uma janela de teste só mede a barra como o app com `titleVisibility = .hidden`.** O app usa
+  `.unified(showsTitle: false)`. Com o título à vista a barra reserva lugar para ele, e os botões caem no » antes.
+- **O mouse simulado não chega aos gestos do SwiftUI numa janela fora da vista.** Nem `window.sendEvent` nem
+  `NSApp.sendEvent`, e girar a fila com `NSApp.nextEvent` encerra o processo com código 0 no meio do teste. Use as ações
+  de acessibilidade, com `AXEnhancedUserInterface` ligado e `accessibilityEnabled` no ambiente. O arrasto se confere no
+  app aberto.
+
 ## Barra de ferramentas e barra lateral
 
 - **A barra mede cada item pela largura natural e manda para o menu de sobra (») o que não
   cabe.** No tamanho mínimo, o caminho do exercício (220 pt) empurrava o Testar para lá, e
   `.frame(minWidth:maxWidth:)` não adianta: a barra nunca encolhe um item. O caminho agora
-  passa por um `Layout` que devolve a largura natural até um teto (o detalhe menos 380 pt,
-  medido com `onGeometryChange`), e o título ganha reticências. Confira a janela mínima a cada
-  item novo na barra.
+  passa por um `Layout` que devolve a largura natural até um teto, e o título ganha reticências. O teto é o detalhe
+  menos os botões que a tela põe na barra: cada tela os lista em `ScreenButton`, e o `PathBar` soma as larguras. Botão
+  novo entra na lista; quem confere é o `WindowFrameTests`, com o título mais longo de cada curso.
 - **A barra não mede um item de novo quando só o layout dele muda.** Com o teto num `Layout`
   (ou num `.frame(width:)`), o tamanho ficava o da primeira medição, e o caminho aparecia
   deslocado: por baixo do botão da barra lateral em 1440 pt, centralizado à direita no mínimo.
   O `.id(teto)`, com o teto em degraus de 20 pt, faz dele outra view e força a medição.
-- **A lista da barra lateral só rola até a linha aberta depois de montada.** O `.task` da
-  lista espera 300 ms e chama `proxy.scrollTo(app.route)`; a rota é o valor de cada
-  `NavigationLink`, e é por ele que o `ScrollViewReader` acha a linha. Veio do Learn Shell
-  avulso.
+- **Posição inicial de uma `List` vai no primeiro layout, não num `.task`.** Trocar de curso refaz a barra lateral, e no
+  `.task` ela aparecia no topo e rolava 0,3 s depois. O `sidebarAutoScroll` chama `proxy.scrollTo(rota)` num
+  `onGeometryChange`, antes do primeiro desenho; a rota é o valor de cada `NavigationLink`, e é por ele que o
+  `ScrollViewReader` acha a linha.
+- **Escolha do aluno na barra lateral não mora no `@State` dela.** Cada troca de curso o apaga, e os grupos abertos
+  voltavam fechados. Fica no modelo do curso.
+- **O `.inspector` reabre na largura `ideal` quando a troca acontece dentro de uma animação do AppKit,** como a de um item
+  de menu. A `CourseWindow` guarda a última largura e a passa como `ideal`.
+- **O `@AppStorage` não vê mudar uma chave com ponto.** Lê uma vez e fica com o valor antigo. As chaves do
+  `AdaptiveSplit` usam hífen.
 - **Depois da abertura a lista só rola quando a linha está fora da vista.** Com `anchor: .center` a cada troca de
   rota, a lista andava com animação logo depois do clique e tirava a linha seguinte de baixo do ponteiro.
 - **Numa lista longa o primeiro `scrollTo` para antes de um item do fim.** A `List` estima a
@@ -391,7 +415,7 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
 - **Numa tela que não rola, `pane.height` não pode ser altura mínima.** Vira a altura mínima da
   janela, que só cresce.
 - **`HSplitView` ignora a largura ideal e, no macOS 26, pôs o painel da esquerda embaixo da barra
-  lateral.** Use o `AdaptiveSplit` (`CodeUI/Theme.swift`). Num `VSplitView`, `layoutPriority(1)`
+  lateral.** Use o `AdaptiveSplit` (`LearnUI`), que guarda onde o aluno deixou a divisória. Num `VSplitView`, `layoutPriority(1)`
   num painel fecha o outro.
 - **`.sheet(isPresented:)` monta o conteúdo com o tamanho de janela de quando a tela abriu.**
   Passe o tamanho pelo item de `.sheet(item:)`.

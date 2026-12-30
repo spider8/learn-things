@@ -73,14 +73,16 @@ import Testing
         }
     }
 
-    /// A barra do Editor de consultas pedia mais que a coluna, e a tela inteira saía cortada dos dois lados.
+    /// A barra do Editor de consultas pedia mais que a coluna, e saía cortada dos dois lados.
     @Test func theQueryEditorFitsTheSmallestColumn() async throws {
+        // Sem isto o SwiftUI não monta a árvore de acessibilidade, que diz onde está cada botão.
+        _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
         let folder = ProcessInfo.processInfo.environment["FIGURES"].map { URL(fileURLWithPath: $0) }
         for language in AppLanguage.allCases {
             let app = try SQLUI.CourseModel(language: language, launchTest: "nenhum", study: .none(.sql))
             defer { withExtendedLifetime(app) {} }
             for scale in [1, 1.3, 1.5, 2] as [CGFloat] {
-                let view = QueryEditorView().environment(app).environment(\.appLanguage, language).environment(\.textScale, scale)
+                let view = QueryEditorView().environment(app).environment(\.appLanguage, language).environment(\.textScale, scale).environment(\.accessibilityEnabled, true)
                 let host = NSHostingView(rootView: view.frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity))
                 let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 460, height: 680), styleMask: .borderless, backing: .buffered, defer: false)
                 window.isReleasedWhenClosed = false
@@ -92,8 +94,11 @@ import Testing
                     host.layoutSubtreeIfNeeded()
                     try await Task.sleep(for: .milliseconds(40))
                 }
-                let split = try #require(splits(host).first)
-                #expect(split.frame.width <= 460.5, "\(language), \(scale)×: a tela pede \(split.frame.width) pt")
+                let controls = controls(host)
+                #expect(controls.count == 3, "a transação, o Explicar e o Executar")
+                for control in controls {
+                    #expect(control.minX >= -6000.5 && control.maxX <= -5539.5, "\(language), \(scale)×: um botão vai de \(control.minX + 6000) a \(control.maxX + 6000)")
+                }
                 if let folder, let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
                     host.cacheDisplay(in: host.bounds, to: image)
                     try image.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "editor-\(language.rawValue)-\(scale).png"))
@@ -102,7 +107,14 @@ import Testing
         }
     }
 
-    private func splits(_ view: NSView) -> [NSSplitView] { (view as? NSSplitView).map { [$0] } ?? view.subviews.flatMap(splits) }
+    /// Onde está cada botão e cada seletor, na tela do Mac.
+    private func controls(_ node: Any) -> [NSRect] {
+        let node = node as AnyObject
+        let role = node.accessibilityRole?() as NSAccessibility.Role?
+        if role == .scrollArea { return [] }
+        if let role, [.button, .radioButton, .popUpButton, .menuButton].contains(role) { return [node.accessibilityFrame?() as NSRect?].compactMap { $0 } }
+        return (node.accessibilityChildren?() ?? []).flatMap(controls)
+    }
 
     private func scrolls(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls) }
 }

@@ -43,6 +43,7 @@ public final class RouteNavigator<Route: Hashable> {
     /// Para onde rolar na tela aberta (uma seção, um título, um exemplo); quem rola limpa.
     public var anchor: String?
     private let goReplacesAnchor: Bool
+    @ObservationIgnored private var follower: ((Route) -> Void)?
 
     /// Com `goReplacesAnchor`, todo `go` troca a âncora pela que recebe, mesmo nenhuma (SQL).
     /// Sem, `go` sem âncora deixa a pendente como está (Parsers).
@@ -53,6 +54,15 @@ public final class RouteNavigator<Route: Hashable> {
 
     public func go(_ next: Route, anchor: String? = nil) {
         if anchor != nil || goReplacesAnchor { self.anchor = anchor }
-        if next != route { route = next }
+        guard next != route else { return }
+        route = next
+        follower?(next)
+    }
+
+    /// Chama `action` com a rota de agora e com cada uma que abrir, antes de a tela se desenhar. Num `onChange` ela só
+    /// chegaria depois do primeiro desenho.
+    public func follow(_ action: @escaping (Route) -> Void) {
+        follower = action
+        action(route)
     }
 }

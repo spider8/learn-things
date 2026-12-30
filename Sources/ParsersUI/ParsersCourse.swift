@@ -57,6 +57,7 @@ final class ParsersHost: CourseHost {
         // `-anchor demo-lr` (um diagrama) ou `-anchor conflitos` (uma seção) rola o capítulo ou a
         // biblioteca aberta por `-route` até lá.
         navigator.anchor = launch.anchor
+        navigator.follow { [app] in app.showModule(of: $0) }
         if let test = launch.test { app.runAtLaunch(test, on: navigator.route) }
     }
 

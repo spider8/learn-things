@@ -34,14 +34,13 @@ package struct CheckpointView: View {
                 }
             }
             Divider().overlay(Theme.hairline)
-            VSplitView {
+            AdaptiveSplit(.exercise, sideBySideFrom: nil, stacked: .init(0.5, minFirst: Self.editorMinimum, minSecond: Self.testsMinimum)) {
                 CodeEditor(text: $session.code, language: .typeScript(session.completer), palette: CodePalette.editor, marks: session.marks,
                            revealLine: revealLine, document: lang, name: session.checkpoint.fileName) { session.runTests() }
-                    .frame(minHeight: Self.editorMinimum)
                     .background(Theme.panel)
+            } second: {
                 TestPanel(session: session) { revealLine = LineReveal(line: $0) }
                     .explainScope(session.explainScope)
-                    .frame(minHeight: Self.testsMinimum)
             }
         }
         .toolbar { actions }

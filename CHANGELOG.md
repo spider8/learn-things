@@ -56,6 +56,13 @@ features and the last one for fixes.
   figures and the labs as they were.
 - Rust, Go and Shell: the Playground's code follows the app's language while you haven't changed the
   other language's copy, and in Rust the file tabs scroll in a narrow window.
+- The window stays the way you left it. The divider between the editor and the results, the width of the panel
+  and the open groups of the sidebar no longer go back to the default when you change course or exercise. A
+  double-click on the divider takes it back.
+- A long title gets shorter before a button of the toolbar goes into the overflow menu.
+- *Reset Progress…* is on the right-click menu of the progress at the foot of the sidebar in every course,
+  not only in Parsers.
+- SQL: coming back from another course no longer waits for the server to start again.
 - The labs say when your pieces are saved in the other language.
 - Figures shrink to fit a narrow window with large text. For VoiceOver, each one describes itself in a
   sentence, and every control has a name.
@@ -96,6 +103,8 @@ features and the last one for fixes.
   the write-ahead log can see, `abs` of the smallest `i32`, and what Go says about `if x = 2`.
 - Shell: the guide promised that `rm` in the Playground could not reach your files. It can, with a full
   path or `..`, and the guide says so.
+- Short pieces of code in a sentence could break between a symbol and what it belongs to, as in `n=$(ls)`.
+- SQL: a chapter reopened in the middle could jump when an example above it finished running.
 - Numbered lists in the SQL and Parsers chapters were shown with bullets.
 - Figures where you type answer for all the text in the field, and the field says how much it takes. In
   Parsers, the GLR figure read seven tokens of `1+2+3+4+` and called it accepted, and the LL(1) and LR

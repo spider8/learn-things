@@ -6,7 +6,6 @@ import SwiftUI
 struct Sidebar: View {
     @Environment(Navigator.self) private var nav
     @Environment(CourseModel.self) private var app
-    @State private var openModules: Set<Int> = [0]
 
     var body: some View {
         let lang = app.language
@@ -54,9 +53,6 @@ struct Sidebar: View {
             Divider().padding(.horizontal, 12)
             progress
         }
-        .onChange(of: nav.route, initial: true) { _, route in
-            if case .exercise(let id) = route, let ex = app.book.exercise(id: id) { openModules.insert(ex.module) }
-        }
     }
 
     /// Os exercícios dos capítulos e os da prática em contas separadas: o guia tem umas vinte
@@ -65,19 +61,17 @@ struct Sidebar: View {
         let lang = app.language
         let guide = app.guideTally
         let practice = app.practiceTally
-        return VStack(alignment: .leading, spacing: 12) {
+        return SidebarProgress {
             SidebarProgressLine(lang.t("Guide exercises", "Exercícios do guia"), value: Double(guide.done), total: Double(guide.total),
                                 summary: lang.t("\(guide.done) of \(guide.total)", "\(guide.done) de \(guide.total)"))
                 .help(lang.t("Exercises inside the chapters, solved or marked done", "Exercícios dentro dos capítulos, resolvidos ou marcados como feitos"))
             SidebarProgressLine(lang.t("Practice exercises", "Exercícios de prática"), value: Double(practice.done), total: Double(practice.total),
                                 summary: lang.t("\(practice.done) of \(practice.total)", "\(practice.done) de \(practice.total)"))
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
     }
 
     private func moduleBinding(_ m: Int) -> Binding<Bool> {
-        Binding(get: { openModules.contains(m) }, set: { if $0 { openModules.insert(m) } else { openModules.remove(m) } })
+        Binding(get: { app.openModules.contains(m) }, set: { if $0 { app.openModules.insert(m) } else { app.openModules.remove(m) } })
     }
 }
 

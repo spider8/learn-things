@@ -89,6 +89,7 @@ package final class SingleFilePlayground: CoursePlayground {
 
     package var screen: AnyView { AnyView(PlaygroundView().environment(self)) }
     package var inspector: AnyView { AnyView(PlaygroundInspector().environment(self)) }
+    package var toolbarButtons: [ScreenButton] { [.named(app?.t("Run", "Executar") ?? "")] }
 
     package func reload(language: AppLanguage, carriesWork: Bool) {
         self.language = language
@@ -205,7 +206,7 @@ private struct PlaygroundView: View {
         VStack(spacing: 0) {
             header
             Divider().overlay(Theme.hairline)
-            AdaptiveSplit {
+            AdaptiveSplit(.playground) {
                 CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
                            marks: playground.marks, revealLine: revealLine, name: playground.fileName) { playground.run() }
                     .background(Theme.panel)
@@ -213,7 +214,7 @@ private struct PlaygroundView: View {
                 if playground.spec.takesInput {
                     // Não um `HSplitView`: no macOS 26 ele começa na borda da janela, e a entrada
                     // ficava embaixo da barra lateral.
-                    AdaptiveSplit(sideBySideFrom: 0, sideBySide: .init(0.3, ideal: 300 * min(scale, 1.4), minFirst: 180, minSecond: 260)) {
+                    AdaptiveSplit(.playgroundInput, sideBySideFrom: 0, sideBySide: .init(0.3, ideal: 300 * min(scale, 1.4), minFirst: 180, minSecond: 260)) {
                         inputPane
                     } second: {
                         VStack(spacing: 0) { output }

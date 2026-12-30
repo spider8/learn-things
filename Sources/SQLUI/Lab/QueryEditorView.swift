@@ -9,13 +9,10 @@ import SwiftUI
 struct QueryEditorView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
-    @Environment(\.pane) private var pane
     @State private var revealLine: LineReveal?
     @State private var outputHeight: CGFloat = 0
-    /// O `VSplitView` abre sempre ao meio. Até o primeiro layout o editor tem um teto do tamanho do
-    /// texto, e depois o divisor fica livre.
-    @State private var opened = false
-    @State private var laidOut = false
+    /// O texto da abertura: é por ele que o editor ganha altura, e escrever não move o divisor.
+    @State private var openingText: String?
 
     private var model: QueryEditorModel { app.queryEditor }
 
@@ -25,27 +22,20 @@ struct QueryEditorView: View {
     }
 
     var body: some View {
-        VSplitView {
+        AdaptiveSplit(.queryEditor, sideBySideFrom: nil, stacked: .init(0.4, ideal: openingHeight, minFirst: 180, minSecond: 200)) {
             CodeEditor(text: text, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine, onRun: execute)
-                .frame(minHeight: 140, maxHeight: opened ? .infinity : openingHeight)
-                .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { if $0 { laidOut = true } }
+        } second: {
             VStack(spacing: 0) {
                 controls
                 Divider().overlay(Theme.hairline)
                 output
             }
-            .frame(minHeight: 200, maxHeight: .infinity)
         }
-        .task(id: laidOut) {
-            // Conta do primeiro layout, e não da abertura: numa máquina lenta ele pode demorar mais que a espera.
-            guard laidOut, (try? await Task.sleep(for: .milliseconds(400))) != nil else { return }
-            opened = true
-        }
+        .onAppear { openingText = text.wrappedValue }
     }
 
     private var openingHeight: CGFloat {
-        let lines = text.wrappedValue.split(separator: "\n", omittingEmptySubsequences: false).count
-        return min(max(CGFloat(lines) * 17 * scale + 40, 180), max(pane.size.height * 0.4, 180))
+        CGFloat((openingText ?? text.wrappedValue).split(separator: "\n", omittingEmptySubsequences: false).count) * 17 * scale + 40
     }
 
     /// A altura para uma tabela na área de resultado, sem o rótulo, o respiro e a faixa de números.

@@ -36,7 +36,7 @@ struct ExerciseView: View {
             if session.exercise.kind == .predict {
                 // O programa e as respostas ficam lado a lado assim que a maior linha dele couber em
                 // pouco menos da metade; empilhados, o programa tem a altura das linhas.
-                AdaptiveSplit(sideBySideFrom: max(1000, programWidth / 0.46),
+                AdaptiveSplit(.prediction, sideBySideFrom: max(1000, programWidth / 0.46),
                               stacked: .init(0.64, ideal: height(lines: lines(of: session.exercise.starter)), minFirst: 150, minSecond: 210),
                               sideBySide: .init(0.46, minFirst: 360, minSecond: 480)) {
                     CodeEditor(text: .constant(session.exercise.starter), language: EditorLanguage(app.engine), palette: CodePalette.editor,
@@ -50,7 +50,7 @@ struct ExerciseView: View {
                 // Empilhado, o editor tem a altura do exercício, com folga para escrever, e os testes
                 // ficam com o resto.
                 let written = max(lines(of: session.exercise.starter), lines(of: session.exercise.solution))
-                AdaptiveSplit(stacked: .init(0.56, ideal: height(lines: written + 3), minFirst: 160, minSecond: 190)) {
+                AdaptiveSplit(.exercise, stacked: .init(0.56, ideal: height(lines: written + 3), minFirst: 160, minSecond: 190)) {
                     CodeEditor(text: $session.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
                                marks: session.marks, revealLine: revealLine, document: app.language, name: session.exercise.fileName) { session.runTests() }
                         .background(Theme.panel)

@@ -112,6 +112,21 @@ final class DatabaseService {
         }
     }
 
+    /// A abertura e cada volta ao curso. Com o servidor pronto a tela não espera: a conferência corre por trás, na fila
+    /// das correções, porque entre uma e outra o banco delas não existe. O que ela não consegue usar passa pelo início.
+    func ensureRunning() async {
+        guard resetting == nil else { return }
+        guard isReady, let store else { return await start() }
+        let epoch = startEpoch, previous = gradingQueue
+        let check = Task {
+            await previous?.value
+            let open = sandboxes.values.filter(\.isAlive).map(\.backendPID)
+            return await Task.detached { store.answers(keeping: open) }.value
+        }
+        gradingQueue = Task { _ = await check.value }
+        if await !check.value, startEpoch == epoch { await start() }
+    }
+
     func start() async {
         startEpoch += 1
         let epoch = startEpoch

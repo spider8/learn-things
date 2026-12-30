@@ -46,21 +46,12 @@ struct ExerciseView: View {
             }
             // Na janela larga, o editor ao lado dos testes: um embaixo do outro, os dois rolariam
             // com metade da largura vazia.
-            if pane.size.width >= 1240 {
-                HSplitView {
-                    // O HSplitView ignora a largura ideal: quem divide é o mínimo do editor, e os
-                    // resultados, com a prioridade, ficam com o resto.
-                    editor
-                        .frame(minWidth: min(pane.size.width * 0.42, 720 * scale), maxWidth: .infinity, maxHeight: .infinity)
-                    results
-                        .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
-                        .layoutPriority(1)
-                }
-            } else {
-                VSplitView {
-                    editor.frame(minHeight: 150, idealHeight: 420)
-                    results.frame(minHeight: 150, idealHeight: 300)
-                }
+            AdaptiveSplit(.exercise, sideBySideFrom: 1240,
+                          stacked: .init(0.5, minFirst: 150, minSecond: 150),
+                          sideBySide: .init(0.42, ideal: 720 * scale, minFirst: 360, minSecond: 560)) {
+                editor
+            } second: {
+                results.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .toolbar { actions }
