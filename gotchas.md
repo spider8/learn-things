@@ -408,6 +408,13 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
   baixa) e 2200×1300; mais `-textScale 1.5`.
 - **Uma altura fixa vale para o desenho, nunca para o texto junto dele.** A pilha da Bancada e a legenda do Projetor
   cresciam com a letra dentro da altura de antes, e ficavam debaixo do vizinho. O `OverlapTests` procura isso em toda tela.
+- **Nenhuma opção de um `ViewThatFits` traz um `ControlGroup` ou uma chave.** Os dois mudam de largura depois de criados: o
+  `ControlGroup` normal vai de 79 para 80 pontos, e a chave grande, de 146 para 156. Numa largura exata a opção cabe ao
+  nascer, deixa de caber ao assentar e sai; a tentativa seguinte a cria de novo, e as duas se revezam até o AppKit
+  derrubar o app ("more Update Constraints in Window passes than there are views"). Foi a barra Reproduzir das figuras,
+  em 336 pontos, em português e a 130%. Ponha o controle fora, e deixe a escolha só para o que muda (o rótulo do botão). O
+  `FigurePlayerTests` passa por todas as larguras; numa janela sem barra de título os controles não mudam de medida, e o
+  teste não veria nada.
 - **Um `ViewThatFits` monta todas as opções, com tudo o que há dentro.** Na figura que anda pelo programa, cada opção
   levava o desenho de todos os passos, e aumentar a letra parava o app. Se só a disposição muda, use um `Layout` que
   escolhe entre lado a lado e embaixo (`BesideOrBelow`), com as medidas no `cache` e `explicitAlignment` devolvendo

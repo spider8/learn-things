@@ -18,37 +18,15 @@ package struct FigurePlayer: View {
     }
 
     package var body: some View {
-        // No painel de um checkpoint o rótulo não cabe, e o botão fica só com o símbolo.
-        ViewThatFits(in: .horizontal) {
-            transport(titled: true)
-            transport(titled: false)
-        }
-        .figureControls()
-        .task(id: playing) {
-            guard playing else { return }
-            if step >= count - 1 { step = 0 }
-            while playing, !Task.isCancelled {
-                try? await Task.sleep(for: pace)
-                guard playing, !Task.isCancelled else { return }
-                if step < count - 1 { step += 1 }
-                if step >= count - 1 { playing = false }
-            }
-        }
-        .onChange(of: count) { playing = false }
-    }
-
-    private func transport(titled: Bool) -> some View {
         HStack(spacing: 10) {
-            Button { playing.toggle() } label: {
-                // Os dois rótulos ocupam o mesmo lugar: o botão não muda de largura ao tocar.
-                ZStack {
-                    label(lang.t("Pause", "Pausar"), "pause.fill", titled).opacity(playing ? 1 : 0)
-                    label(lang.t("Play", "Reproduzir"), "play.fill", titled).opacity(playing ? 0 : 1)
-                }
-                .fixedSize()
+            // No painel de um checkpoint o rótulo não cabe, e o botão fica só com o símbolo. A escolha é só do botão, que
+            // mede sempre o mesmo. Um `ControlGroup` cresce um ponto depois de criado: com ele dentro das duas opções, numa
+            // largura exata uma cabia ao nascer e deixava de caber ao assentar, e as duas se revezavam até o app cair.
+            ViewThatFits(in: .horizontal) {
+                play(titled: true)
+                play(titled: false)
             }
-            .help(playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
-            .accessibilityLabel(playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
+            .layoutPriority(1)
             ControlGroup {
                 jump(lang.t("Back to start", "Voltar ao início"), "backward.end.fill", to: 0)
                 jump(lang.t("Previous step", "Passo anterior"), "backward.frame.fill", to: step - 1)
@@ -66,6 +44,31 @@ package struct FigurePlayer: View {
                 .foregroundStyle(Theme.secondary)
                 .fixedSize()
         }
+        .figureControls()
+        .task(id: playing) {
+            guard playing else { return }
+            if step >= count - 1 { step = 0 }
+            while playing, !Task.isCancelled {
+                try? await Task.sleep(for: pace)
+                guard playing, !Task.isCancelled else { return }
+                if step < count - 1 { step += 1 }
+                if step >= count - 1 { playing = false }
+            }
+        }
+        .onChange(of: count) { playing = false }
+    }
+
+    private func play(titled: Bool) -> some View {
+        Button { playing.toggle() } label: {
+            // Os dois rótulos ocupam o mesmo lugar: o botão não muda de largura ao tocar.
+            ZStack {
+                label(lang.t("Pause", "Pausar"), "pause.fill", titled).opacity(playing ? 1 : 0)
+                label(lang.t("Play", "Reproduzir"), "play.fill", titled).opacity(playing ? 0 : 1)
+            }
+            .fixedSize()
+        }
+        .help(playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
+        .accessibilityLabel(playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
     }
 
     @ViewBuilder private func label(_ title: String, _ symbol: String, _ titled: Bool) -> some View {
