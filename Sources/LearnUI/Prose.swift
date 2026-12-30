@@ -1,8 +1,8 @@
 import SwiftUI
 
 public extension EnvironmentValues {
-    /// Os códigos curtos do texto não quebram nos espaços (`MarkdownText.joined`). O Shell desliga: lá o
-    /// código do texto é o que se copia para o Terminal, e ele não aceita esse espaço.
+    /// Os códigos curtos do texto não quebram nos espaços (`MarkdownText.joined`). O Shell desliga: lá
+    /// eles são comandos, que se leem bem partidos num espaço.
     @Entry var joinsShortCode = true
 }
 

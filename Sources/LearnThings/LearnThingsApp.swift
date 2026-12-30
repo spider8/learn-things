@@ -244,6 +244,9 @@ private struct MenuItems: View {
 /// depois de 3 s.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var library: Library?
+    private var cleanCopy: CleanCopy?
+
+    func applicationDidFinishLaunching(_ notification: Notification) { cleanCopy = CleanCopy() }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let library else { return .terminateNow }

@@ -421,9 +421,14 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
   `nil`; sem o `cache` ele fica mais lento do que era. O `LetterCostTests` mede (`COST=1 COURSE=… ROUTE=…`).
 - **Não zere uma medida no `onChange` da letra.** O zero pode chegar depois da medida nova, e o rótulo fica com a largura
   que não é a dele. Guarde a medida por rótulo e deixe a nova substituir a velha.
-- **Um `Text` quebra depois do `$`, de um `!` e de um espaço dentro de `[[ ]]`.** O `LineGlue` põe ali um caractere que
-  não aparece e não deixa quebrar. Quem procura, compara ou copia esse texto passa por `LineGlue.loosened`: a busca
-  deixou de achar `${nome}` quando a cola entrou no meio.
+- **Um `Text` quebra depois do `$`, de um `+`, de um `!` e de um espaço dentro de `[[ ]]`.** O `LineGlue` põe ali um
+  caractere que não aparece e não deixa quebrar, em todo pedaço de até 24 caracteres; a linha quebra nos espaços do
+  código, e num caminho ou numa palavra composta também depois da barra e do hífen. Quem procura ou compara esse texto
+  passa por `LineGlue.loosened`: a busca deixou de achar `${nome}` quando a cola entrou no meio.
+- **O SwiftUI copia o texto que desenhou, com a cola junto**, e `$(ls)` com ela é erro de sintaxe no Terminal. Por isso um
+  comando com espaços ficou uma rodada sem a cola, partindo depois do `$`. O `CleanCopy` a tira da área de transferência
+  quando um menu manda `copy:` (o ⌘C, o Editar › Copiar e o clique direito passam todos por ali). Arrastar o texto
+  selecionado para outro app não passa.
 
 ## Altura mínima da janela
 

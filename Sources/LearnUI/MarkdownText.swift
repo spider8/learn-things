@@ -263,8 +263,8 @@ public struct MarkdownText: View {
     }
 
     /// `código` com espaços que não quebram, quando ele é curto e a quebra cairia junto de um operador
-    /// ou de uma vírgula: `a / 24` partido em duas linhas não se lê. Entre palavras a quebra não
-    /// atrapalha, e um comando (`go run main.go`) se copia para o Terminal como está.
+    /// ou de uma vírgula: `a / 24` partido em duas linhas não se lê. Entre palavras (`go run main.go`) a
+    /// quebra não atrapalha.
     nonisolated static func joined(_ code: String) -> String {
         let parts = code.split(separator: " ")
         guard code.count <= 18, parts.count > 1,
@@ -276,7 +276,7 @@ public struct MarkdownText: View {
     public nonisolated static func glueCode(_ text: inout AttributedString, joinsCode: Bool = true) {
         // De trás para a frente: trocar o texto desloca o que vem depois.
         for run in text.runs.reversed() where run.inlinePresentationIntent?.contains(.code) == true {
-            let code = String(text[run.range].characters), glued = LineGlue.code(joinsCode ? joined(code) : code, joinsCode: joinsCode)
+            let code = String(text[run.range].characters), glued = LineGlue.code(joinsCode ? joined(code) : code)
             if glued != code { text.replaceSubrange(run.range, with: AttributedString(glued, attributes: run.attributes)) }
         }
     }
