@@ -36,7 +36,7 @@ package struct CheckpointView: View {
             Divider().overlay(Theme.hairline)
             VSplitView {
                 CodeEditor(text: $session.code, language: .typeScript(session.completer), palette: CodePalette.editor, marks: session.marks,
-                           revealLine: revealLine, name: session.checkpoint.fileName) { session.runTests() }
+                           revealLine: revealLine, document: lang, name: session.checkpoint.fileName) { session.runTests() }
                     .frame(minHeight: Self.editorMinimum)
                     .background(Theme.panel)
                 TestPanel(session: session) { revealLine = LineReveal(line: $0) }
@@ -45,8 +45,8 @@ package struct CheckpointView: View {
             }
         }
         .toolbar { actions }
-        .task { await session.loadNames() }
-        .task { await session.completer.warmUp() }
+        .task(id: lang) { await session.loadNames() }
+        .task(id: lang) { await session.completer.warmUp() }
         .onChange(of: session.resultText) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
         }

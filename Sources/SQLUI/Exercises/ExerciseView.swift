@@ -140,7 +140,7 @@ struct ExerciseView: View {
 
     private var editor: some View {
         CodeEditor(text: $session.code, language: .sql, palette: CodePalette.editor, marks: session.marks,
-                   revealLine: revealLine, name: session.exercise.title) { session.runTests() }
+                   revealLine: revealLine, document: app.language, name: session.exercise.title) { session.runTests() }
     }
 
     private var results: some View {

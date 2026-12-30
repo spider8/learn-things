@@ -12,9 +12,6 @@ struct ChapterView: View {
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
-    @State private var language: AppLanguage
-    @State private var lastSeen = LastSeenSection()
     /// A linha em que o aluno parou, até a tela rolar até ela.
     @State private var resume: String?
     @State private var position: ScrollPosition
@@ -23,9 +20,8 @@ struct ChapterView: View {
     @State private var place = PagePlace()
     let chapter: Chapter
 
-    init(chapter: Chapter, language: AppLanguage, places: ReadingPlaces, anchor: String?) {
+    init(chapter: Chapter, places: ReadingPlaces, anchor: String?) {
         self.chapter = chapter
-        _language = State(initialValue: language)
         let row = places[chapter.id].row
         _resume = State(initialValue: row)
         // Já abre no alvo: num capítulo longo o topo aparecia primeiro, e a página saltava depois.
@@ -72,13 +68,14 @@ struct ChapterView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollPosition($position)
-            .scrollEdgeEffectStyle(.hard, for: .top)
             .onAppear {
                 place.changed = { see($0, in: rows) }
                 place.bring = { proxy.scrollTo($0, anchor: .top) }
                 place.isJumping = { jump.target != nil }
                 place.refresh()
             }
+            .onChange(of: scale) { place.resized() }
+            .onChange(of: app.language) { place.resized() }
             .environment(cards)
             .onChange(of: jump.target) { _, target in ReadingPosition.shared.heading = target }
             .onChange(of: app.db.generation) { cards.forgetExamples() }
@@ -106,16 +103,11 @@ struct ChapterView: View {
             }
         }
         .environment(\.openURL, OpenURLAction { url in follow(url) })
-        .onDisappear {
-            place.stopWatching()
-            // As seções têm o mesmo id nos dois idiomas.
-            if app.language != language, nav.anchor == nil { nav.anchor = lastSeen.id }
-        }
+        .onDisappear { place.stopWatching() }
     }
 
     private func see(_ visible: [String], in rows: [ReaderRow]) {
         let section = ReaderRow.topSection(of: visible, in: rows)
-        lastSeen.id = section
         ReadingPosition.shared.update(chapter: chapter.id, section: section)
         track(visible, in: rows)
     }
@@ -272,8 +264,8 @@ struct ReaderRow: Identifiable {
     let section: String
     let content: Content
 
-    /// Guarda o capítulo junto: na troca de idioma a tela antiga ainda redesenha uma vez com o
-    /// capítulo do idioma anterior, e só o id deixava esse texto no cache da tela nova. Comparar
+    /// Guarda o capítulo junto: na troca de idioma a tela pode redesenhar uma vez com o capítulo do
+    /// idioma anterior, e só o id deixava esse texto no cache da tela. Comparar
     /// o mesmo valor é barato (as strings e os arrays dividem a memória).
     @MainActor private static var cache: [String: (chapter: Chapter, rows: [ReaderRow])] = [:]
 
@@ -322,13 +314,6 @@ struct ReaderRow: Identifiable {
         guard !ids.contains(top) else { return nil }
         return rows.first { ids.contains($0.id) }?.section
     }
-}
-
-/// A seção à vista nesta tela, guardada sem redesenhar o capítulo a cada rolagem. O
-/// `ReadingPosition` não serve: na troca de idioma, a tela nova já escreveu nele.
-@MainActor
-private final class LastSeenSection {
-    var id: String?
 }
 
 /// Seção à vista no capítulo aberto, para o painel destacar no roteiro.

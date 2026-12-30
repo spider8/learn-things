@@ -25,7 +25,10 @@ final class BenchModel {
 
     func setLanguage(_ language: AppLanguage) {
         guard options.language != language else { return }
+        // Trocar a opção roda de novo e vai ao fim: o aluno segue no passo em que estava.
+        let place = step
         options.language = language
+        step = min(place, steps.count - 1)
     }
 
     var steps: [Workbench.Event] { run.steps(byToken: byToken) }

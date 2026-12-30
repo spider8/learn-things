@@ -21,25 +21,62 @@ package struct CodeStage<Side: View>: View {
     }
 
     package var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 28) {
+        BesideOrBelow {
+            ViewThatFits(in: .horizontal) {
                 CodeLines(program, line: line, fails: fails)
-                side
-            }
-            VStack(spacing: 16) {
-                CodeLines(program, line: line, fails: fails)
-                side
-            }
-            VStack(spacing: 16) {
                 CodeLines(program, line: line, fails: fails, size: 11)
-                side
-            }
-            VStack(spacing: 16) {
                 OverflowHorizontalScroll { CodeLines(program, line: line, fails: fails, size: 11).padding(.bottom, 10) }
-                side
             }
+            side
         }
     }
+}
+
+/// Dois blocos lado a lado, ou um embaixo do outro quando a largura não dá. Um `ViewThatFits` montaria o lado do
+/// código uma vez por opção, e ele guarda o desenho de todos os passos: aumentar a letra parava o app.
+private struct BesideOrBelow: Layout {
+    struct Cache {
+        var natural: [CGFloat]?
+        var heights: [CGFloat: [CGSize]] = [:]
+    }
+
+    func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+    func updateCache(_ cache: inout Cache, subviews: Subviews) { cache = Cache() }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        let frames = frames(proposal.width, subviews, &cache)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        // A largura oferecida, e não a que coube nela: um arredondamento mudaria de disposição entre medir e pôr.
+        for (view, frame) in zip(subviews, frames(proposal.width, subviews, &cache)) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: .init(frame.size))
+        }
+    }
+
+    private func frames(_ width: CGFloat?, _ subviews: Subviews, _ cache: inout Cache) -> [CGRect] {
+        let natural = cache.natural ?? subviews.map { $0.sizeThatFits(.unspecified).width }
+        cache.natural = natural
+        guard natural.count == 2 else { return [] }
+        let width = width ?? natural[0] + 28 + natural[1]
+        let beside = natural[0] + 28 + natural[1] <= width
+        let sizes = cache.heights[width] ?? zip(subviews, [beside ? width - 28 - natural[1] : width, beside ? natural[1] : width]).map {
+            $0.sizeThatFits(.init(width: $1, height: nil))
+        }
+        cache.heights[width] = sizes
+        if beside {
+            return [CGRect(origin: .zero, size: sizes[0]), CGRect(origin: CGPoint(x: sizes[0].width + 28, y: 0), size: sizes[1])]
+        }
+        let widest = max(sizes[0].width, sizes[1].width)
+        return [CGRect(origin: CGPoint(x: (widest - sizes[0].width) / 2, y: 0), size: sizes[0]),
+                CGRect(origin: CGPoint(x: (widest - sizes[1].width) / 2, y: sizes[0].height + 16), size: sizes[1])]
+    }
+
+    // Sem isto, o SwiftUI posiciona tudo outra vez para procurar um alinhamento que ninguém usa.
+    func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
 }
 
 /// O código de uma figura, colorido e numerado, com a linha da vez acesa. A faixa anda de uma linha

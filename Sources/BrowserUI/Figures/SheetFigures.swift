@@ -362,12 +362,22 @@ private struct MatchSteps: View {
 struct SpecificityFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    @State private var left = Self.pairs(.en)[0].0
-    @State private var right = Self.pairs(.en)[0].1
+    /// O par pela posição, que é a mesma nos dois idiomas, ou o que o aluno digitou.
+    @State private var chosen = 0
+    @State private var typed: (left: String, right: String)?
 
     nonisolated static func pairs(_ lang: AppLanguage) -> [(String, String)] {
         let note = lang.t("note", "nota")
         return [("#main", ".a.b.c.d.e.f.g.h.i.j.k"), ("div p", "div > p"), ("* p", "p"), (".\(note)", "div div p"), ("#main p", ".a .b .c")]
+    }
+
+    private var left: String { typed?.left ?? Self.pairs(lang)[chosen].0 }
+    private var right: String { typed?.right ?? Self.pairs(lang)[chosen].1 }
+
+    private func type(_ left: String, _ right: String) {
+        let known = Self.pairs(lang).firstIndex { $0 == (left, right) }
+        chosen = known ?? chosen
+        typed = known == nil ? (left, right) : nil
     }
 
     var body: some View {
@@ -375,12 +385,10 @@ struct SpecificityFigure: View {
         let pairs = Self.pairs(lang)
         let sides = [SelectorSketch(left), SelectorSketch(right)]
         VStack(spacing: 16) {
-            FigurePicker(label: lang.t("Pair", "Par"), selection: Binding {
-                pairs.firstIndex { $0.0 == left && $0.1 == right } ?? -1
-            } set: { chosen in
-                guard pairs.indices.contains(chosen) else { return }
-                (left, right) = pairs[chosen]
-            }, options: pairs.indices.map { ($0, Self.short(pairs[$0])) } + (pairs.contains { $0.0 == left && $0.1 == right } ? [] : [(-1, lang.t("yours", "o seu"))]))
+            FigurePicker(label: lang.t("Pair", "Par"), selection: Binding { typed == nil ? chosen : -1 } set: { new in
+                guard pairs.indices.contains(new) else { return }
+                (chosen, typed) = (new, nil)
+            }, options: pairs.indices.map { ($0, Self.short(pairs[$0])) } + (typed == nil ? [] : [(-1, lang.t("yours", "o seu"))]))
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 20) { side(0, sides[0]).frame(width: 300 * s); side(1, sides[1]).frame(width: 300 * s) }
                 VStack(spacing: 12) { side(0, sides[0]); side(1, sides[1]) }
@@ -401,14 +409,14 @@ struct SpecificityFigure: View {
 
     private func side(_ index: Int, _ selector: SelectorSketch?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField(lang.t("a selector", "um seletor"), text: index == 0 ? $left : $right)
+            TextField(lang.t("a selector", "um seletor"), text: Binding { index == 0 ? left : right } set: { text in
+                let text = String(text.prefix(40))
+                if index == 0 { type(text, right) } else { type(left, text) }
+            })
                 .accessibilityLabel(lang.t("a selector", "um seletor"))
                 .textFieldStyle(.roundedBorder)
                 .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, design: .monospaced))
                 .autocorrectionDisabled()
-                .onChange(of: index == 0 ? left : right) { _, text in
-                    if text.count > 40 { if index == 0 { left = String(text.prefix(40)) } else { right = String(text.prefix(40)) } }
-                }
             FlowLayout(spacing: 4) {
                 ForEach(Array((selector?.parts ?? []).enumerated()), id: \.offset) { _, part in
                     CodeChip(part.text == " " ? "␣" : part.text, tint: part.kind.tint, lit: part.kind.counts)

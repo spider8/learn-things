@@ -182,12 +182,12 @@ struct Narration: View {
                 Text(lab.loading ? lang.t("Running simulation…", "Rodando a simulação…") : text?.title ?? "")
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold))
                     .foregroundStyle(Theme.text)
-                    .lineLimit(2)
+                    .lineLimit(scale > 1.2 ? nil : 2)
                 if !detail.isEmpty {
                     Text(detail)
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.secondary)
-                        .lineLimit(2)
+                        .lineLimit(scale > 1.2 ? nil : 2)
                 }
             }
             Spacer(minLength: 8)
@@ -430,7 +430,6 @@ private struct EventRow: View {
             Text(text.route)
                 .font(Theme.scaled(EventColumns.routeSize, scale: scale, maxFactor: 1.3))
                 .foregroundStyle(Theme.secondary)
-                .lineLimit(2)
                 .frame(width: columns.route, alignment: .leading)
             Text(tag.text)
                 .font(Theme.scaled(EventColumns.tagSize, scale: scale, maxFactor: 1.3, weight: .bold, design: .monospaced))
@@ -440,9 +439,7 @@ private struct EventRow: View {
             Text(text.title)
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
                 .foregroundStyle(event.ignored == true ? Theme.secondary : Theme.text)
-                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .help(text.title)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)

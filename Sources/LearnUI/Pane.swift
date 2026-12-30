@@ -32,8 +32,11 @@ public extension EnvironmentValues {
 }
 
 public extension View {
-    /// Mede esta view e entrega o tamanho às de dentro em `\.pane`.
-    func measuresPane() -> some View { modifier(PaneReader()) }
+    /// A coluna do meio de um curso. Mede-se e entrega o tamanho às views de dentro em `\.pane`.
+    ///
+    /// A borda de cima da rolagem é a dura em todas as telas: na suave, que é a do sistema quando ninguém escolhe,
+    /// um painel escuro passa por baixo da barra sem desfoque, e na aparência clara o nome da tela, preto, some nele.
+    func measuresPane() -> some View { scrollEdgeEffectStyle(.hard, for: .top).modifier(PaneReader()) }
 
     /// Um bloco largo de uma página de leitura: fica em `minimum` enquanto cabe ali, cresce até a
     /// largura natural do conteúdo quando não cabe, e nunca passa da largura oferecida.
@@ -61,6 +64,10 @@ private struct WideBlock: Layout {
         guard let content = subviews.first else { return .zero }
         return content.sizeThatFits(.init(width: width(for: content, offered: proposal.width), height: nil))
     }
+
+    // Sem isto, o SwiftUI posiciona tudo outra vez para procurar um alinhamento que ninguém usa.
+    func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         subviews.first?.place(at: bounds.origin, proposal: .init(width: bounds.width, height: bounds.height))

@@ -34,7 +34,7 @@ import Testing
     }
 }
 
-@MainActor private enum ChapterWalk {
+@MainActor enum ChapterWalk {
     static func say(_ line: String) {
         FileHandle.standardError.write(Data((line + "\n").utf8))
         Watchdog.shared.pet()

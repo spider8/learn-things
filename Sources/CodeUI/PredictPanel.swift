@@ -52,7 +52,7 @@ struct PredictPanel: View {
             .frame(maxWidth: 860, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task(id: session.answered) {
+        .task(id: "\(session.answered ?? "")-\(app.language.rawValue)") {
             if session.answered != nil { session.reveal() }
         }
     }

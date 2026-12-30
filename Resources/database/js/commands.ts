@@ -20,12 +20,12 @@ interface Result {
 
 // "1 row inserted." e "3 rows inserted.", "1 linha inserida." e "3 linhas inseridas.".
 function rowsChanged(n: number, en: string, pt: string): string {
-  return tr(`${numbered(n)} ${n === 1 ? 'row' : 'rows'} ${en}.`, `${numbered(n)} ${n === 1 ? `linha ${pt}` : `linhas ${pt}s`}.`);
+  return tr(`${numbered(n, 'en')} ${n === 1 ? 'row' : 'rows'} ${en}.`, `${numbered(n, 'pt')} ${n === 1 ? `linha ${pt}` : `linhas ${pt}s`}.`);
 }
 
 /* Uma contagem com o separador de milhar do idioma: "1,500" e "1.500". */
-function numbered(n: number): string {
-  return String(n).replace(/\B(?=(\d{3})+$)/g, tr(',', '.'));
+function numbered(n: number, lang = __lang): string {
+  return String(n).replace(/\B(?=(\d{3})+$)/g, lang === 'pt' ? '.' : ',');
 }
 
 /* Um erro como a tela o mostra. O do SQL já vem no idioma dela; o de uma peça que quebrou é do
@@ -38,7 +38,7 @@ function errorText(e: any): string {
   }
   const text = `${e?.name ?? 'Error'}: ${e?.message ?? e}`;
   const words = (globalThis as any).__words;
-  return words ? words(text, __lang) : text;
+  return words ? tr(words(text, 'en'), words(text, 'pt')) : text;
 }
 
 /* O arquivo como uma conexão o vê no modo WAL: cada página pelo snapshot dela, e o que o pager

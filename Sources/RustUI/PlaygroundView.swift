@@ -131,11 +131,14 @@ final class Playground: CoursePlayground {
         run()
     }
 
-    /// Depois da troca de idioma: o projeto salvo do outro idioma, ou o inicial dele.
+    /// Depois da troca de idioma: o projeto salvo do outro idioma ou, sem nada lá, o que o aluno escreveu aqui.
     func reload(language: AppLanguage) {
+        let hasSaved = progress.playgroundWorkspace != nil || progress.playground != nil
+        let own = hasSaved || holdsOnlyAnExample ? nil : workspace
         self.language = language
         library = Self.loadLibrary(language)
-        workspace = Self.loadInitial(from: progress, library: library)
+        workspace = own ?? Self.loadInitial(from: progress, library: library)
+        if let own { progress.setPlaygroundWorkspace(Self.encode(own)) }
         forgetRun()
     }
 

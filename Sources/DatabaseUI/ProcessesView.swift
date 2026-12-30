@@ -448,6 +448,7 @@ private struct LockChip: View {
         }
         Text(text)
             .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: lock == .exclusive ? .bold : .medium))
+            .fixedSize()
             .foregroundStyle(lock == nil ? Theme.tertiary : actor.color)
             .padding(.horizontal, lock == nil ? 0 : 6)
             .padding(.vertical, 2)

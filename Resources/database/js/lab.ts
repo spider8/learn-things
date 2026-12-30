@@ -93,6 +93,7 @@ var __lab = (() => {
     if (db.wal) wals.set(db.wal, { reads: db.wal.file.reads, writes: db.wal.file.writes });
     const before = io(wals);
     startTrace();
+    __said = [];
     let out: Record<string, unknown>;
     try {
       const r = db.exec(sql, connection);
@@ -103,6 +104,8 @@ var __lab = (() => {
     } finally {
       __trace.on = false;
     }
+    out.translated = inOtherLanguage(String(out.message ?? out.error ?? ''));
+    __said = null;
     const after = io(wals);
     out.events = __trace.events;
     out.eventsDropped = __trace.total - __trace.events.length;

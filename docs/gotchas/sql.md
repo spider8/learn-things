@@ -22,8 +22,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **`.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)` desliga o efeito de borda da
   rolagem.** Uma versão deste arquivo o recomendava para o painel; com ele, o texto de qualquer
   tela que rola passava nítido por baixo do caminho na barra. Regra: não usar. A barra fica com o
-  fundo que o sistema desenha, e cada tela escolhe só o estilo do efeito
-  (`.scrollEdgeEffectStyle(.hard, for: .top)` na leitura, `.soft` nas telas de trabalho).
+  fundo que o sistema desenha, e o estilo do
+  efeito é `.hard` em toda tela, posto pelo `measuresPane`.
 - **Cor fixa de fundo some mal no painel translúcido.** Regra: dentro do painel e no código no
   meio do texto, `Theme.fill`, `Theme.inlineCode` e `Theme.selection` (branco com opacidade).
 - **Títulos na fonte do sistema, serifa só no texto corrido.** `Theme.pageTitle`,

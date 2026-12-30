@@ -123,7 +123,7 @@ final class CourseModel {
         texts = content.texts
 
         if !isEphemeralProgress {
-            progress.switchFile(to: PieceProgressStore.defaultURL(for: .tcp, language: next))
+            progress.switchFile(to: PieceProgressStore.defaultURL(for: .tcp, language: next), keeping: ["myPieces"])
             progress.lastRoute = route.key
             Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
         }

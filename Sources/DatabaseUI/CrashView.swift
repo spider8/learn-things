@@ -48,7 +48,7 @@ struct CrashView: View {
             .frame(maxWidth: Theme.labMaxWidth, maxHeight: .infinity, alignment: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .task(id: lab.generation) { await crash.sync() }
+        .task(id: "\(lab.generation)-\(lab.language.rawValue)") { await crash.sync() }
     }
 }
 

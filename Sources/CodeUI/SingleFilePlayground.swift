@@ -90,6 +90,10 @@ package final class SingleFilePlayground: CoursePlayground {
 
     package func reload(language: AppLanguage) {
         self.language = language
+        // Sem nada salvo no outro idioma, o que o aluno escreveu vem junto; um exemplo, não.
+        if progress.playground == nil, !holdsOnlyAnExample {
+            (progress.playground, progress.playgroundInput, progress.playgroundArguments) = (code, input, arguments)
+        }
         code = progress.playground ?? spec.samples.starter(language)
         input = progress.playgroundInput ?? ""
         arguments = progress.playgroundArguments ?? ""
@@ -286,7 +290,7 @@ private struct PlaygroundView: View {
                          "Chega ao \(app.spec.program(.pt)) pela entrada padrão. A última linha ganha a quebra mesmo sem Enter."))
                 .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.secondary)
-                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
     }

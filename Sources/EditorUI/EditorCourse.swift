@@ -158,11 +158,11 @@ struct ContentView: View {
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointView(session: app.session(checkpoint))
-                    .id("\(checkpoint.id)-\(app.language.rawValue)")
+                    .id(checkpoint.id)
             }
         case .reading:
             if let reading = app.currentReading {
-                ReadingView(reading: reading, course: app).id("\(reading.id)-\(app.language.rawValue)")
+                ReadingView(reading: reading, course: app).id(reading.id)
             }
         }
     }
@@ -174,11 +174,11 @@ struct ContentView: View {
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointInspector(session: app.session(checkpoint))
-                    .id("\(checkpoint.id)-\(app.language.rawValue)")
+                    .id(checkpoint.id)
             }
         case .reading:
             if let reading = app.currentReading {
-                ReadingInspector(reading: reading, course: app).id("\(reading.id)-\(app.language.rawValue)")
+                ReadingInspector(reading: reading, course: app).id(reading.id)
             }
         }
     }

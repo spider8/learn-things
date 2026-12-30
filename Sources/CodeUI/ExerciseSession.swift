@@ -77,6 +77,17 @@ final class ExerciseSession {
         autoRun?.cancel()
     }
 
+    /// O que o aluno deixou no meio e não está no progresso do outro idioma.
+    var isUnfinished: Bool { reviewing != nil || choice != nil && answered == nil }
+
+    /// O mesmo exercício noutro idioma: o código é o de lá, e o resto segue daqui.
+    func takeOver(from old: ExerciseSession) {
+        if answered == nil { choice = old.choice }
+        guard let run = old.reviewing else { return }
+        beginReview(run)
+        reviewHints = max(reviewHints, old.reviewHints)
+    }
+
     func beginReview(_ run: ReviewRun) {
         let draft = app.progress.progress(exercise.id).review
         reviewing = run

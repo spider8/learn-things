@@ -25,37 +25,38 @@ struct LibraryView: View {
         ScrollView {
             // Como num capítulo, a coluna e a página crescem com o texto (⌘+).
             VStack(spacing: 20 * scale) {
-                header(page).id("top")
+                header(page).pageRow("top").id("top")
 
                 heading(.ebnf)
                 prose(page.ebnf)
                 CardGrid(minimum: cardWidth) {
-                    ForEach(app.book.reference, id: \.name) { ReferenceCard(row: $0) }
+                    ForEach(app.book.reference, id: \.name) { ReferenceCard(row: $0).pageRow($0.name) }
                 }
                 prose(page.ebnfNote, note: true)
 
                 heading(.summary)
                 prose(page.summary)
-                LibraryTable(head: page.summaryTable.head, rows: page.summaryTable.rows)
+                LibraryTable(head: page.summaryTable.head, rows: page.summaryTable.rows).pageRow("summary-table")
 
                 heading(.pick)
                 prose(page.pick)
-                PickTable(rows: lib.pick)
+                PickTable(rows: lib.pick).pageRow("pick-table")
 
                 heading(.lab)
                 prose(page.lab)
                 CursorLabView()
                     .frame(maxWidth: Theme.wideWidth * scale)
+                    .pageRow("cursor-lab")
 
                 heading(.mistakes)
                 CardGrid(minimum: 380 * min(scale, 1.5)) {
-                    ForEach(lib.mistakes, id: \.title) { MistakeCard(mistake: $0) }
+                    ForEach(Array(lib.mistakes.enumerated()), id: \.offset) { MistakeCard(mistake: $1).pageRow("mistake-\($0)") }
                 }
 
                 heading(.scanner)
                 CardGrid(minimum: cardWidth) {
                     ForEach(lib.methods, id: \.key) { method in
-                        MethodCard(method: method) { sourceKey = SourceKey(key: method.key) }
+                        MethodCard(method: method) { sourceKey = SourceKey(key: method.key) }.pageRow(method.key)
                     }
                 }
 
@@ -67,8 +68,10 @@ struct LibraryView: View {
                         ["<code>\(escape(row.scanner))</code>" + (row.scannerReturns.isEmpty ? "" : "<br>" + row.scannerReturns), "<code>\(escape(row.tokenStream))</code>", row.difference]
                     }
                 )
+                .pageRow("stream-table")
                 CodeBlock(code: page.tokenStreamExample, language: .typeScript)
                     .wideBlock(minimum: Theme.wideWidth * scale)
+                    .pageRow("stream-code")
                 Text("ParseError")
                     .font(.system(size: 16 * scale, weight: .semibold))
                     .foregroundStyle(Theme.text)
@@ -84,6 +87,7 @@ struct LibraryView: View {
                 heading(.editor)
                 EditorNotes(notes: page.editorNotes)
                     .frame(maxWidth: Theme.wideWidth * scale)
+                    .pageRow("editor-notes")
             }
             .frame(maxWidth: Theme.wideMaxWidth * scale)
             .padding(.horizontal, Theme.pageMargin(scale, pane))
@@ -91,9 +95,8 @@ struct LibraryView: View {
             .padding(.bottom, 60)
             .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
         // Sem animação: depois de um salto animado, a primeira rolagem fora do trackpad voltava à seção.
-        .tracksReading("library-\(app.language.rawValue)", in: app.study.readingPlaces,
+        .tracksReading("library", in: app.study.readingPlaces,
                        jump: nav.route == .library ? nav.anchor : nil, jumped: { nav.anchor = nil }) {}
         .environment(\.readingPlace, place)
         .sheet(item: $sourceKey) { item in
@@ -126,6 +129,7 @@ struct LibraryView: View {
             .foregroundStyle(Theme.text)
             .frame(maxWidth: Theme.measure * scale, alignment: .leading)
             .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 80 } action: { place.mark(section.rawValue, passed: $0) }
+            .pageRow(section.rawValue)
             .padding(.top, 18 * scale)
             .id(section.rawValue)
     }
@@ -133,6 +137,7 @@ struct LibraryView: View {
     private func prose(_ html: String, note: Bool = false) -> some View {
         GuideText(html: html, size: note ? 13 : Theme.bodySize, color: note ? Theme.secondary : Theme.prose)
             .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+            .pageRow(html)
     }
 }
 

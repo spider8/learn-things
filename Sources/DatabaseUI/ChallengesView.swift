@@ -15,6 +15,7 @@ final class ChallengesLab {
     var selected: ChallengeID = .row
     /// Os resultados valem para uma abertura do motor: outras peças, outros resultados.
     private var generation = -1
+    private var language: AppLanguage?
     private var runAtLaunch: Bool
 
     init(pocket: PocketLab, launch: LaunchOptions) {
@@ -30,7 +31,11 @@ final class ChallengesLab {
         if generation != pocket.generation {
             generation = pocket.generation
             results = [:]
+        } else if language != pocket.language {
+            // Só o texto de um erro muda com o idioma.
+            for id in results.keys where results[id]?.error != nil { await run(id) }
         }
+        language = pocket.language
         if runAtLaunch {
             runAtLaunch = false
             await runAll()
@@ -171,7 +176,7 @@ struct ChallengesView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .task(id: lab.generation) { await challenges.sync() }
+        .task(id: "\(lab.generation)-\(lab.language.rawValue)") { await challenges.sync() }
     }
 
     private func rows(_ columns: Int) -> [[ChallengeID]] {

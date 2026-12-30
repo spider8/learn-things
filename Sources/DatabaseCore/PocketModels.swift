@@ -14,6 +14,8 @@ public struct CommandResult: Decodable, Sendable, Hashable {
     /// As colunas que o SQLite mostra como real: 3 numa coluna REAL sai 3.0.
     public let reals: [Bool]?
     public let error: String?
+    /// O `message` ou o `error` no outro idioma: o histórico fica na tela quando ele muda.
+    public let translated: String?
     /// Um erro do SQL (tabela que não existe, tipo errado), e não uma exceção de uma peça.
     public let sqlError: Bool?
     /// Os primeiros passos do rastro; `eventsDropped` diz quantos ficaram de fora. As contas do

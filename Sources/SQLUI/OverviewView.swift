@@ -153,7 +153,6 @@ private struct ShortcutCard: View {
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
                     .lineSpacing(2)
-                    .lineLimit(6)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 if let progress {
@@ -197,16 +196,19 @@ private struct RecentRow: View {
                     .foregroundStyle(Theme.secondary)
                     .frame(width: 18)
                     .accessibilityHidden(true)
-                Text(title)
-                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .frame(minWidth: 160, alignment: .leading)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                Text(section)
-                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-                    .foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
+                // Ao lado do título, a parte do curso só vale inteira: "Cons…" não diz nada.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        titleText.frame(minWidth: 160, alignment: .leading)
+                        sectionText
+                    }
+                    .fixedSize()
+                    VStack(alignment: .leading, spacing: 2) {
+                        titleText
+                        sectionText
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
                 Spacer(minLength: 8)
                 Text(when.formatted(.relative(presentation: .named).locale(lang.locale)))
                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
@@ -222,6 +224,18 @@ private struct RecentRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
+            .foregroundStyle(Theme.text)
+    }
+
+    private var sectionText: some View {
+        Text(section)
+            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+            .foregroundStyle(Theme.secondary)
     }
 }
 

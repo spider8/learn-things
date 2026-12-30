@@ -214,11 +214,31 @@ private struct TreeReachFigure: View {
     }
 
     private func control(_ name: String, _ value: String, @ViewBuilder slider: (String, String) -> some View) -> some View {
-        HStack(spacing: 10) {
-            FigureNote(name).frame(width: 96 * scale.figureScale, alignment: .leading)
-            slider(name, value)
-            FigureTitle(value, mono: true).frame(width: 118 * scale.figureScale, alignment: .trailing)
+        let number = figure(value, widest: lang.number(10_000_000_000))
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                FigureNote(name).frame(width: 96 * scale.figureScale, alignment: .leading)
+                slider(name, value).frame(minWidth: 110)
+                number
+            }
+            VStack(spacing: 4) {
+                HStack {
+                    FigureNote(name)
+                    Spacer()
+                    number
+                }
+                slider(name, value)
+            }
         }
+    }
+
+    /// O número com o lugar do maior: a letra dele cresce mais que a figura, e numa largura fixa ele quebrava.
+    private func figure(_ value: String, widest: String) -> some View {
+        ZStack(alignment: .trailing) {
+            FigureTitle(widest, mono: true).hidden()
+            FigureTitle(value, mono: true)
+        }
+        .fixedSize()
     }
 
     private func pyramid(_ tree: TreeReach) -> some View {
@@ -252,7 +272,7 @@ private struct TreeReachFigure: View {
                     .frame(width: proxy.size.width * share)
                     .frame(maxWidth: .infinity)
             }
-            FigureTitle(lang.number(pages), mono: true).frame(width: 104 * scale.figureScale, alignment: .trailing)
+            figure(lang.number(pages), widest: lang.number(TreeReach(rows: 10_000_000_000, rowBytes: 1000).levels.max() ?? pages))
         }
         .frame(height: 24 * scale.figureScale)
         .accessibilityElement(children: .combine)

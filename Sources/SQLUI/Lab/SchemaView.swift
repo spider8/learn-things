@@ -179,7 +179,6 @@ struct SchemaView: View {
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
         .task(id: "\(browser.schema)-\(app.db.generation)-\(app.db.isReady)") {
             await browser.load(app.db)
         }

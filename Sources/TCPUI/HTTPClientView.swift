@@ -39,7 +39,6 @@ struct HTTPClientView: View {
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
         .task {
             // Back from editing a piece, the last exchange no longer matches "Who served it".
             let unsent = http.exchange == nil && http.problem == nil && http.scenario != .httpCustom

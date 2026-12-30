@@ -134,7 +134,10 @@ struct ConcurrencyStatePanel: View {
                         ConcurrencyLocksButton(lab: lab)
                     }
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .bottom, spacing: 16) { stats }
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .bottom, spacing: 16) { stats }
+                            FlowLayout(spacing: 16) { stats }
+                        }
                         ConcurrencyLocksButton(lab: lab)
                     }
                 }
@@ -174,6 +177,7 @@ struct ConcurrencyStatePanel: View {
                 .lineLimit(1)
                 .contentTransition(.numericText())
         }
+        .fixedSize()
     }
 }
 
@@ -292,7 +296,8 @@ private struct ConcurrencyVersions: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                LabelText(lang.t("Row versions · ", "Versões da linha · ") + lab.watch.title(language: lang))
+                LabelText(lang.t("Row versions · ", "Versões da linha · ") + lab.watch.title(language: lang), lines: 3)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 if lab.mode == .free {
                     Stepper(value: $lab.freeRowID, in: 1...999) {
@@ -304,6 +309,7 @@ private struct ConcurrencyVersions: View {
                 Text(lab.usesPageInspect ? "pageinspect" : "ctid, xmin, xmax")
                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
+                    .fixedSize()
                     .help(lab.usesPageInspect
                           ? lang.t("Tuples read directly from table pages, including ones no session can see", "Tuplas lidas direto das páginas da tabela, inclusive as que nenhuma sessão enxerga")
                           : lang.t("Without pageinspect: only versions visible to each session and the observer", "Sem pageinspect: só as versões que cada sessão e o observador enxergam"))

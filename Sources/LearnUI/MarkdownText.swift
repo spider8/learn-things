@@ -47,7 +47,7 @@ public struct MarkdownText: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { i, block in
-                view(block).padding(.top, gap(before: i))
+                view(block).modifier(SegmentRow(index: i)).padding(.top, gap(before: i))
             }
         }
         .textSelection(.enabled)

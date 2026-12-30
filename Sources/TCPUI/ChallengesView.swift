@@ -40,7 +40,6 @@ struct ChallengesView: View {
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
         // Back from changing a piece, the results on screen are from the previous version.
         .task(id: board.piecesVersion) { await board.refresh() }
     }

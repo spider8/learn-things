@@ -46,7 +46,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   "fundo" da barra de ferramentas é o próprio efeito de borda. Escondido, o texto de qualquer
   tela que rola passa por baixo do caminho na barra, sem desfoque nenhum. O painel da direita
   continua de altura total e translúcido sem esse modificador: basta o `.inspector` no
-  `NavigationSplitView`. Nas telas de leitura, `.scrollEdgeEffectStyle(.hard, for: .top)`.
+  `NavigationSplitView`. O `measuresPane` põe a borda `.hard`.
 - **`WindowGroup` sem `id` abre o app sem janela depois de uma atualização.** Sem `id`, o
   identificador que o macOS guarda para restaurar a janela vem do tipo da view, com todos os
   modificadores da cena. Um modificador novo muda o tipo; no lançamento seguinte o macOS

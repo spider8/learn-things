@@ -10,28 +10,23 @@ struct ChapterView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
-    /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
-    @State private var language: AppLanguage
     @State private var place = ReadingPlace()
     let chapter: Chapter
-
-    init(chapter: Chapter, language: AppLanguage) {
-        self.chapter = chapter
-        _language = State(initialValue: language)
-    }
 
     var body: some View {
         ScrollView {
             // Coluna de leitura centrada; figuras, código e diagramas saem dela para os dois lados.
             // A coluna e a página crescem com o texto (⌘+), para a linha manter o comprimento.
             VStack(spacing: 20 * scale) {
-                header.id("top")
-                ForEach(Array(chapter.blocks.enumerated()), id: \.offset) { _, block in
+                header.pageRow("top").id("top")
+                ForEach(Array(chapter.blocks.enumerated()), id: \.offset) { i, block in
                     ChapterBlockView(block: block)
+                        .pageRow("\(i)")
                         .id(anchor(of: block))
                 }
                 NextChapterButton(current: chapter.id)
                     .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                    .pageRow("footer")
                     .padding(.top, 24 * scale)
             }
             .frame(maxWidth: Theme.wideMaxWidth * scale)
@@ -40,8 +35,7 @@ struct ChapterView: View {
             .padding(.bottom, 60)
             .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
-        .tracksReading("\(chapter.id)-\(language.rawValue)", in: app.study.readingPlaces,
+        .tracksReading(chapter.id, in: app.study.readingPlaces,
                        jump: nav.route == .chapter(chapter.id) ? nav.anchor : nil, jumped: { nav.anchor = nil }) {
             app.setChapterRead(chapter.id, true)
         }
@@ -59,10 +53,6 @@ struct ChapterView: View {
             return .systemAction
         })
         .environment(\.readingPlace, place)
-        .onDisappear {
-            guard app.language != language, nav.anchor == nil, let translated = app.guide.chapter(id: chapter.id) else { return }
-            nav.anchor = place.heading(of: chapter.headings.map(\.anchor), in: translated.headings.map(\.anchor))
-        }
     }
 
     private var header: some View {

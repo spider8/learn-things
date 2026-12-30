@@ -50,7 +50,6 @@ struct PlanView: View {
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) { actions }
         .motionSafeAnimation(.smooth, value: lab.run)
         .task(id: Trigger(controls: lab.controls, ready: app.db.isReady, generation: app.db.generation, language: app.language)) {

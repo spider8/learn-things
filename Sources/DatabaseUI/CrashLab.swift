@@ -44,8 +44,8 @@ final class CrashLab {
     /// A conta de "Cortar em todo ponto" enquanto ela roda.
     private(set) var partial: CrashSummary?
 
-    /// O que a gravação à mostra usou: o roteiro, o modo e a abertura do motor.
-    private var recorded: (scenario: CrashScenario, mode: JournalMode, generation: Int)?
+    /// O que a gravação à mostra usou: o roteiro, o modo, a abertura do motor e o idioma do veredito.
+    private var recorded: (scenario: CrashScenario, mode: JournalMode, generation: Int, language: AppLanguage)?
     /// Cada corte pede um número; só o último pedido muda a tela.
     private var ticket = 0
     /// O `-step` vale para o roteiro aberto pelo `-scenario` até alguém trocar de roteiro ou de modo:
@@ -77,7 +77,7 @@ final class CrashLab {
     /// o `record` marca o que grava antes de esperar, e a segunda chamada não grava outra vez.
     func sync() async {
         await pocket.loadIfNeeded()
-        if recorded?.scenario != scenario || recorded?.mode != mode || recorded?.generation != pocket.generation {
+        if recorded?.scenario != scenario || recorded?.mode != mode || recorded?.generation != pocket.generation || recorded?.language != pocket.language {
             await record()
         }
         if let view = launchView, !recording.ops.isEmpty {
@@ -91,19 +91,23 @@ final class CrashLab {
     }
 
     func record() async {
-        recorded = (scenario, mode, pocket.generation)
+        // O mesmo roteiro com outras peças ou noutro idioma segue cortado no mesmo ponto.
+        let same = recorded?.scenario == scenario && recorded?.mode == mode && !recording.ops.isEmpty
+        let counted = same && recorded?.language != pocket.language && summary != nil
+        recorded = (scenario, mode, pocket.generation, pocket.language)
         busy = true
         defer { busy = false }
         summary = nil
         check = nil
         recording = await pocket.engine.crashRecord(scenario, mode: mode, language: pocket.language) ?? .empty
         let fallback = recording.commits.first.map { max($0.after - 1, 0) } ?? 0
-        let clamped = min(max(launchPoint ?? fallback, 0), recording.ops.count)
+        let clamped = min(max(launchPoint ?? (same ? point : fallback), 0), recording.ops.count)
         if point != clamped {
             point = clamped
         } else {
             await cut()
         }
+        if counted { await runAll() }
     }
 
     func cut() async {

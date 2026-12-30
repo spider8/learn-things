@@ -52,6 +52,16 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   `@State` e escrevia as mensagens de erro já traduzidas: depois de trocar o idioma no menu, a
   linha do registro ficava metade num idioma, metade no outro. O que já está na tela e depende
   do idioma é guardado como dado (`CursorLab.Failure`) e traduzido ao desenhar.
+- **O `.id` de uma tela não leva o idioma.** A tela era refeita a cada troca, e iam junto o passo de cada figura, o
+  deslizante e o que o aluno tinha digitado. A leitura é a mesma nos dois idiomas, com os mesmos blocos na mesma
+  ordem; o editor de código, que tem um texto por idioma, recebe `document:`. O `LanguageTests` abre cada leitura
+  num idioma, troca, e compara com a tela aberta no outro.
+- **O `id` de um grupo da barra lateral não é o título.** O título muda com o idioma, a lista inteira era refeita, e a
+  `NSOutlineView` lançava uma exceção no meio do layout: trocar de idioma fechava o Parsers. O id é a primeira tela.
+- **O exemplo escolhido numa figura é a posição dele, e o digitado é um `String?`.** O texto do exemplo num `@State` fica
+  no idioma de antes, e um `.id(lang)` para consertar isso apaga o que o aluno digitou.
+- **O que não tem idioma passa de um progresso para o outro na troca** (`switchFile(to:keeping:)`): a cena do Projetor, a
+  página do navegador, as peças em uso. O que o aluno marcou e não respondeu vai pela sessão (`takeOver(from:)`).
 - **`AppLanguage.current` é só para quem não tem a quem perguntar** (o SQLCore, nas mensagens do
   PostgreSQL). É o app que o escreve. Antes ele relia o `UserDefaults`, onde o `-lang` vence a
   escolha gravada: com `-lang en`, trocar para português no menu não o mudava.
@@ -371,6 +381,14 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
   vazia. Repita o `scrollTo` no `onChange` do tamanho (`TestDetail`).
 - **Confira em cinco tamanhos:** 800×700, 1160 com o painel aberto, 1440×900, 1900×760 (larga e
   baixa) e 2200×1300; mais `-textScale 1.5`.
+- **Uma altura fixa vale para o desenho, nunca para o texto junto dele.** A pilha da Bancada e a legenda do Projetor
+  cresciam com a letra dentro da altura de antes, e ficavam debaixo do vizinho. O `OverlapTests` procura isso em toda tela.
+- **Um `ViewThatFits` monta todas as opções, com tudo o que há dentro.** Na figura que anda pelo programa, cada opção
+  levava o desenho de todos os passos, e aumentar a letra parava o app. Se só a disposição muda, use um `Layout` que
+  escolhe entre lado a lado e embaixo (`BesideOrBelow`), com as medidas no `cache` e `explicitAlignment` devolvendo
+  `nil`; sem o `cache` ele fica mais lento do que era. O `LetterCostTests` mede (`COST=1 COURSE=… ROUTE=…`).
+- **Não zere uma medida no `onChange` da letra.** O zero pode chegar depois da medida nova, e o rótulo fica com a largura
+  que não é a dele. Guarde a medida por rótulo e deixe a nova substituir a velha.
 
 ## Altura mínima da janela
 
@@ -648,6 +666,11 @@ está em `docs/explique-meu-erro.md`.
   consumia o pedido: o capítulo novo abria no topo. O `jump` do `tracksReading` só vale para a tela cuja
   rota está aberta. O `ChapterScrollTests` confere isso, a volta ao ponto de leitura e a página solta
   depois do salto, nas telas de verdade; numa tela de imitação o erro não aparecia.
+- **A borda da rolagem é `.hard`, e quem a põe é o `measuresPane`.** Com `.soft`, um painel escuro passava por baixo da
+  barra na aparência clara e o nome da tela ficava ilegível. Uma tela nova não escolhe a borda dela.
+- **A leitura guarda a linha, e não a distância do topo** (`PagePlace`, no `LearnUI`). Mudar a letra, a largura ou o
+  idioma muda a altura de tudo o que está acima. Um bloco novo numa página de leitura precisa de `pageRow` ou
+  `pageSegment`, com o mesmo nome nos dois idiomas.
 - **`cacheDisplay` não desenha o efeito de borda da rolagem.** Uma foto fora da tela mostra o texto por baixo
   da barra mesmo com `.hard`; o fundo do `heroUnderToolbar`, que é uma view comum, aparece.
 - **A barra só relê o rótulo, a dica e o tamanho de um item quando o `.id` dele muda.** Um botão desligado que

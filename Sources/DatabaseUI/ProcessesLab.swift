@@ -62,12 +62,14 @@ final class ProcessesLab {
     /// depois de trocar de roteiro no começo, e nos outros casos no mesmo passo em que estava.
     func sync() async {
         guard opened != wanted || session == nil else { return }
-        let at = launchStep ?? (opened == nil || opened?.scenario == scenarioID ? step : 0)
+        let same = opened == nil || opened?.scenario == scenarioID
+        let at = launchStep ?? (same ? step : 0)
         launchStep = nil
-        await start(at: at)
+        await start(at: at, then: same ? extra.map(\.step) : [])
     }
 
-    /// Fecha os dois processos e apaga a pasta. A próxima visita repete os passos até onde estava.
+    /// Fecha os dois processos e apaga a pasta. A próxima visita repete os passos até onde estava, e os
+    /// comandos do aluno.
     func suspend() async {
         ticket += 1
         let open = session
@@ -103,8 +105,8 @@ final class ProcessesLab {
         busy = false
     }
 
-    /// Uma rodada nova: pasta, banco, os dois processos, e os primeiros `count` passos.
-    private func start(at count: Int) async {
+    /// Uma rodada nova: pasta, banco, os dois processos, os primeiros `count` passos e os comandos do aluno.
+    private func start(at count: Int, then own: [ProcessStep] = []) async {
         ticket += 1
         let mine = ticket
         let want = wanted
@@ -129,6 +131,14 @@ final class ProcessesLab {
             initial = await open.state()
             busy = false
             await forward(to: count)
+            for step in own where mine == ticket {
+                busy = true
+                let record = await open.run(step)
+                guard mine == ticket else { return }
+                extra.append(record)
+                sqlitePID = open.sqlitePID
+                busy = false
+            }
         } catch {
             guard mine == ticket else { return }
             records = []

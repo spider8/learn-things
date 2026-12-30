@@ -279,8 +279,12 @@ struct BenchTree: View {
         // A escala sai da árvore completa, para o desenho não mudar de tamanho a cada passo.
         let complete = run.events.last.map { Self.layout(self.roots(at: $0)).size } ?? .zero
         let natural = CGSize(width: max(layout.size.width, complete.width) + 60, height: max(layout.size.height, complete.height) + 12)
-        Color.clear
-            .frame(maxWidth: .infinity, minHeight: max(200, natural.height), maxHeight: .infinity)
+        ZStack {
+            // A pilha mais funda do passo a passo guarda o lugar: ela cresce com o texto, e com altura fixa subia
+            // sobre a mensagem de erro.
+            if let deepest { callStack(deepest).hidden() }
+            Color.clear.frame(maxWidth: .infinity, minHeight: max(200, natural.height), maxHeight: .infinity)
+        }
             .overlay {
                 if roots.isEmpty {
                     notStarted
@@ -319,8 +323,17 @@ struct BenchTree: View {
                 .font(.system(size: 12 * scale, design: .monospaced))
                 .foregroundStyle(Theme.stageMuted)
         } else {
-            CallStackView(frames: event.stack).frame(width: 260 * scale)
+            callStack(event.stack)
         }
+    }
+
+    private func callStack(_ frames: [String]) -> some View {
+        CallStackView(frames: frames).frame(maxWidth: 260 * scale)
+    }
+
+    /// A maior pilha entre os passos em que ela aparece no lugar da árvore.
+    private var deepest: [String]? {
+        run.events.filter { !$0.stack.isEmpty && run.roots(at: $0).isEmpty }.map(\.stack).max { $0.count < $1.count }
     }
 
     private func drawing(_ layout: TreeLayout, zoom: CGFloat) -> some View {

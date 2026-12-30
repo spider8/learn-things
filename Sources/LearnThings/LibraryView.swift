@@ -11,7 +11,6 @@ struct LibraryView: View {
             LibrarySidebar()
         } detail: {
             detail
-                .scrollEdgeEffectStyle(.hard, for: .top)
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
                 .measuresPane()
         }

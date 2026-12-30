@@ -53,6 +53,7 @@ struct GreedyStarDemo: View {
             HStack(spacing: 8) {
                 LabelText(app.t("text", "texto"), tracking: 1)
                 TextField(app.t("Text", "Texto"), text: $text)
+                    .accessibilityLabel(app.t("Text", "Texto"))
                 .onChange(of: text) { _, typed in
                     let kept = String(typed.lowercased().filter { $0.isASCII && $0.isLetter }.prefix(Self.maxLength))
                     if kept != typed { text = kept }

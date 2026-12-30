@@ -85,9 +85,9 @@ private struct FacingSignFigure: View {
         Grid(horizontalSpacing: 9, verticalSpacing: 7) {
             GridRow {
                 Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                Text("normal").foregroundStyle(tint)
+                Text("normal").foregroundStyle(tint).fixedSize()
                 Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                Text(lang.t("eye", "olho")).foregroundStyle(Theme.link)
+                Text(lang.t("eye", "olho")).foregroundStyle(Theme.link).fixedSize()
             }
             ForEach(0..<3, id: \.self) { i in
                 GridRow {

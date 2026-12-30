@@ -202,11 +202,11 @@ struct DetailView: View {
             OverviewView()
         case .chapter(let id):
             if let chapter = app.guide.chapter(id: id) {
-                ChapterView(chapter: chapter, language: app.language, places: app.study.readingPlaces, anchor: nav.anchor).id("\(app.language.rawValue):\(id)")
+                ChapterView(chapter: chapter, places: app.study.readingPlaces, anchor: nav.anchor).id(id)
             }
         case .exercise(let id):
             if let ex = app.book.exercise(id: id) {
-                ExerciseView(session: app.session(for: ex)).id("\(app.language.rawValue):\(id)")
+                ExerciseView(session: app.session(for: ex)).id(id)
             }
         case .editor:
             QueryEditorView()
@@ -229,9 +229,9 @@ struct InspectorView: View {
         case .overview:
             OverviewInspector()
         case .chapter(let id):
-            if let chapter = app.guide.chapter(id: id) { ChapterInspector(chapter: chapter).id("\(app.language.rawValue):\(id)") }
+            if let chapter = app.guide.chapter(id: id) { ChapterInspector(chapter: chapter).id(id) }
         case .exercise(let id):
-            if let ex = app.book.exercise(id: id) { ExerciseInspector(session: app.session(for: ex)).id("\(app.language.rawValue):\(id)") }
+            if let ex = app.book.exercise(id: id) { ExerciseInspector(session: app.session(for: ex)).id(id) }
         case .editor:
             QueryEditorInspector()
         case .plan:

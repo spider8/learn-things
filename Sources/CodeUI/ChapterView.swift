@@ -9,15 +9,8 @@ struct ChapterView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
-    /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
-    @State private var language: AppLanguage
     @State private var place = ReadingPlace()
     let chapter: Chapter
-
-    init(chapter: Chapter, language: AppLanguage) {
-        self.chapter = chapter
-        _language = State(initialValue: language)
-    }
 
     private var margin: CGFloat { scale >= 1.5 ? 24 : 36 }
 
@@ -36,6 +29,7 @@ struct ChapterView: View {
             VStack(spacing: 0) {
                 header
                     .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                    .pageRow("top")
                 Divider()
                     .padding(.top, 24 * scale)
                     .padding(.bottom, 26 * scale)
@@ -47,21 +41,25 @@ struct ChapterView: View {
                             MarkdownText(text: chunk, size: 17, design: .serif, leading: 0.42)
                                 .environment(\.runsExamples, true)
                                 .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                                .pageSegment("\(i)")
                         case .code(let info, let body):
                             MarkdownExample(info: info, source: body, size: 17 * scale,
                                             minimumWidth: pane.width(upTo: Theme.wideWidth * scale, margins: margin * 2))
                                 .environment(\.runsExamples, true)
                                 // O id que `stagesJump` procura para rolar até o bloco.
                                 .id(app.engine.example(info: info, body: body))
+                                .pageRow("\(i)")
                         case .table(let source):
                             MarkdownText(text: source, size: 17, design: .serif)
                                 .wideBlock(minimum: Theme.measure * scale)
+                                .pageRow("\(i)")
                         }
                     }
                     .padding(.top, segmentGap(before: i, in: segments))
                 }
                 footer
                     .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                    .pageRow("footer")
             }
             .frame(maxWidth: Theme.wideMaxWidth * scale)
             .environment(\.sectionAnchors, CourseSection.anchors(chapter.text))
@@ -70,8 +68,7 @@ struct ChapterView: View {
             .padding(.bottom, 56)
             .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
-        .tracksReading("\(chapter.id)-\(language.rawValue)", in: app.study.readingPlaces,
+        .tracksReading(chapter.id, in: app.study.readingPlaces,
                        jump: jump, glides: app.stagesJump == nil, jumped: {
             app.readingJump = nil
             app.stagesJump = nil
@@ -89,10 +86,6 @@ struct ChapterView: View {
             }
         }
         .environment(\.readingPlace, place)
-        .onDisappear {
-            guard app.language != language, app.readingJump == nil, let translated = app.course.chapter(id: chapter.id) else { return }
-            app.readingJump = place.heading(of: chapter.headings, in: translated.headings)
-        }
     }
 
     private func segmentGap(before index: Int, in segments: [ChapterSegment]) -> CGFloat {

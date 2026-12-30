@@ -63,8 +63,6 @@ final class CourseModel {
 
     func setLanguage(_ newLanguage: AppLanguage) {
         guard newLanguage != language else { return }
-        sessions.values.forEach { $0.cancelPending() }
-        sessions.removeAll()
         let dir = ResourceLocator.directory(for: newLanguage)
         do {
             let newBook = try ExerciseBook.load(from: dir)
@@ -83,6 +81,12 @@ final class CourseModel {
             runner = ExerciseRunner(sources: newSources, language: newLanguage)
             librarySource = LibrarySource(text: newSources.scannerTypeScript, language: newLanguage)
             language = newLanguage
+            let left = sessions
+            sessions.removeAll()
+            for (id, old) in left {
+                old.cancelPending()
+                if old.isUnfinished, let exercise = newBook.exercise(id: id) { session(for: exercise).takeOver(from: old) }
+            }
         } catch {
             return  // Sem o conteúdo do outro idioma, o curso fica no atual, como os outros cursos.
         }

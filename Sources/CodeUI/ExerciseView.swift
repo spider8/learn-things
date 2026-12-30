@@ -40,7 +40,7 @@ struct ExerciseView: View {
                               stacked: .init(0.64, ideal: height(lines: lines(of: session.exercise.starter)), minFirst: 150, minSecond: 210),
                               sideBySide: .init(0.46, minFirst: 360, minSecond: 480)) {
                     CodeEditor(text: .constant(session.exercise.starter), language: EditorLanguage(app.engine), palette: CodePalette.editor,
-                               marks: predictionMarks, revealLine: revealLine, editable: false, name: session.exercise.fileName) { session.runTests() }
+                               marks: predictionMarks, revealLine: revealLine, document: app.language, editable: false, name: session.exercise.fileName) { session.runTests() }
                         .background(Theme.panel)
                 } second: {
                     PredictPanel(session: session) { revealLine = LineReveal(line: $0) }
@@ -52,7 +52,7 @@ struct ExerciseView: View {
                 let written = max(lines(of: session.exercise.starter), lines(of: session.exercise.solution))
                 AdaptiveSplit(stacked: .init(0.56, ideal: height(lines: written + 3), minFirst: 160, minSecond: 190)) {
                     CodeEditor(text: $session.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
-                               marks: session.marks, revealLine: revealLine, name: session.exercise.fileName) { session.runTests() }
+                               marks: session.marks, revealLine: revealLine, document: app.language, name: session.exercise.fileName) { session.runTests() }
                         .background(Theme.panel)
                 } second: {
                     VStack(spacing: 0) {

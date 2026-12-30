@@ -80,10 +80,13 @@ final class ChallengeBoard {
 
     func reload(language: AppLanguage) {
         self.language = language
+        let ran = Set(mine.keys)
         mine.removeAll()
         ranPieces.removeAll()
         ranWithMine.removeAll()
         reference.removeAll()
+        // Os vereditos são texto: os que estavam na tela voltam no outro idioma.
+        Task { for challenge in challenges where ran.contains(challenge.id) { await run(challenge) } }
     }
 
     func run(_ challenge: Challenge) async {

@@ -247,7 +247,8 @@ package final class CourseModel {
     /// A tela aberta continua a mesma, porque os ids são os mesmos nos dois idiomas.
     func setLanguage(_ next: AppLanguage) {
         guard next != language, let nextCourse = try? engine.loadCourse(next, from: resources) else { return }
-        sessions.values.forEach { $0.cancelPending() }
+        let left = sessions
+        left.values.forEach { $0.cancelPending() }
         sessions.removeAll()
         language = next
         course = nextCourse
@@ -258,6 +259,9 @@ package final class CourseModel {
         runner = toolchainState.toolchain?.runner(language: next)
         playground.reload(language: next)
         readingJump = nil
+        for (id, old) in left where old.isUnfinished {
+            if let exercise = course.exercise(id: id) { session(exercise).takeOver(from: old) }
+        }
     }
 
     /// Volta o curso ao estado de primeira abertura. As sessões abertas saem junto, senão o código

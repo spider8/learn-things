@@ -64,7 +64,6 @@ struct GrammarView: View {
             .padding(.bottom, 60)
             .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     private func editor(_ analysis: Result<GrammarAnalysis, any Error>) -> some View {

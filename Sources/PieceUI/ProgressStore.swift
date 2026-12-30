@@ -33,10 +33,13 @@ package final class PieceProgressStore {
         return state
     }
 
-    /// Grava o que estiver pendente e passa a usar outro arquivo de progresso.
-    package func switchFile(to nextURL: URL) {
+    /// Grava o que estiver pendente e passa a usar outro arquivo de progresso. `keeping` são os campos que não
+    /// são de um idioma, como as peças em uso e a página aberta: valem como estão na tela.
+    package func switchFile(to nextURL: URL, keeping keys: [String] = []) {
+        let kept = state.extras.filter { keys.contains($0.key) }
         file.move(to: nextURL)
         state = Self.loaded(from: file, defaults: defaults)
+        kept.forEach(setExtra)
     }
 
     package func flush() { file.flush() }

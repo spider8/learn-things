@@ -11,7 +11,8 @@ package protocol CoursePlayground: AnyObject {
     var holdsOnlyAnExample: Bool { get }
     /// Troca o código do Rascunho (por um exemplo de capítulo) e abre a tela.
     func open(_ source: String)
-    /// Depois da troca de idioma: o que estava salvo no arquivo do outro idioma, ou o inicial dele.
+    /// Depois da troca de idioma: o que estava salvo no arquivo do outro idioma, ou, sem nada lá, o que o
+    /// aluno escreveu aqui. Um exemplo dá lugar ao inicial do outro idioma.
     func reload(language: AppLanguage)
     func reset()
     /// `-test` com a tela do Rascunho aberta: põe o código no editor, se veio um, e executa.

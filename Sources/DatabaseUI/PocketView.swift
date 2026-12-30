@@ -486,13 +486,13 @@ private struct EntryView: View {
             problem(message)
         case .result(let result):
             if let error = result.error {
-                problem(result.sqlError == true ? error : error + lang.t(". Nothing changed in the file.", ". Nada mudou no arquivo."))
+                problem(result.sqlError == true ? entry.words(error, in: lang) : entry.words(error, in: lang) + lang.t(". Nothing changed in the file.", ". Nada mudou no arquivo."))
             } else {
                 if let columns = result.columns, !columns.isEmpty, let rows = result.rows {
                     ResultTable(columns: columns, rows: rows, total: result.total ?? rows.count, reals: result.reals ?? [])
                 }
                 if let message = result.message {
-                    Text(message).foregroundStyle(Theme.secondary)
+                    Text(entry.words(message, in: lang)).foregroundStyle(Theme.secondary)
                 }
                 if let plan = result.plan, !plan.isEmpty {
                     Text(queryPlanText(plan))

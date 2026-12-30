@@ -24,12 +24,28 @@ public struct ReadingCoverage: Equatable, Sendable {
     public var fraction: Double { seen.reduce(0) { $0 + $1.upperBound - $1.lowerBound } }
 }
 
+/// Uma linha da página e a que distância do topo visível ela começa; negativa quando o começo já passou.
+public struct ReadingAnchor: Equatable, Sendable {
+    public let row: String
+    public let y: Double
+    public let height: Double
+
+    public init(row: String, y: Double, height: Double) {
+        self.row = row
+        self.y = y
+        self.height = height
+    }
+}
+
 /// Onde a leitura de um capítulo ficou, e quanto dele já foi visto.
 public struct ReadingSpot: Equatable, Sendable {
     /// A rolagem, em pontos a partir do topo.
     public var offset = 0.0
     /// Numa página que só mede as linhas quando passa por elas, a primeira linha à vista.
     public var row: String?
+    /// Na página que desenha tudo, a linha no alto e onde ela estava: a rolagem em pontos é outra seção depois de
+    /// mudar a janela ou o tamanho do texto.
+    public var anchor: ReadingAnchor?
     private var coverage = ReadingCoverage()
     private var finished = false
     private var height: Double?
@@ -43,6 +59,11 @@ public struct ReadingSpot: Equatable, Sendable {
         if let old = self.height, old != height { coverage.scale(by: old / height) }
         self.height = height
         return see(range.lowerBound / height...range.upperBound / height, atEnd: atEnd)
+    }
+
+    /// A mesma página com outra largura ou outro tamanho de texto: o que já foi visto é a mesma parte dela.
+    public mutating func reflow(height: Double) {
+        self.height = height
     }
 
     /// O que está à vista agora, e se o fim do capítulo está. Devolve `true` na hora em que o

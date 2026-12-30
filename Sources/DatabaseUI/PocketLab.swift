@@ -19,6 +19,14 @@ final class PocketLab {
         /// O comando rodou com as peças do aluno.
         let mine: Bool
         let connection: String
+        /// O idioma em que o comando rodou.
+        let language: AppLanguage
+
+        /// `text`, o que o comando respondeu, no idioma de agora.
+        func words(_ text: String, in lang: AppLanguage) -> String {
+            guard lang != language, case .result(let result) = outcome, let translated = result.translated else { return text }
+            return translated
+        }
 
         var ranInWAL: Bool {
             if case .result(let result) = outcome { return result.mode == .wal }
@@ -202,7 +210,7 @@ final class PocketLab {
         await reopen()
     }
 
-    private func reopen() async {
+    func reopen() async {
         guard opened else { return }
         await open(await engine.file())
     }
@@ -239,7 +247,9 @@ final class PocketLab {
 
     func reload(language next: AppLanguage) {
         language = next
-        Task { await reopen() }
+        if case .failed = check { check = nil }
+        // As peças do aluno são de um idioma, e só elas pedem outra abertura: ela desfaz a transação aberta.
+        Task { if refused == nil, failure == nil { await refreshPieces() } else { await reopen() } }
     }
 
     // MARK: Comandos
@@ -262,7 +272,7 @@ final class PocketLab {
         slowSince = nil
         if case .result(let result) = outcome, result.writes > 0 { await save() }
         running = false
-        history.append(Entry(id: nextID, sql: text, outcome: outcome, mine: myPieces && refused == nil, connection: connection))
+        history.append(Entry(id: nextID, sql: text, outcome: outcome, mine: myPieces && refused == nil, connection: connection, language: language))
         nextID += 1
         if sql == nil { input = "" }
         step = nil

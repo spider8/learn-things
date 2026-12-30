@@ -78,9 +78,23 @@ struct PocketLabTests {
         await lab.run("PRAGMA journal_mode = WAL")
         await lab.run(".fill t 12")
         let opened = lab.generation
-        lab.reload(language: .en)
-        for _ in 0..<400 where lab.generation == opened || lab.running { try await Task.sleep(for: .milliseconds(25)) }
+        await lab.reopen()
         #expect(lab.generation == opened + 1)
+        #expect(await lab.engine.counts() == ["t": 12])
+    }
+
+    /// Trocar de idioma reabria o arquivo e desfazia o BEGIN do aluno.
+    @Test func changingTheLanguageKeepsTheTransactionOpen() async throws {
+        let lab = try course().lab
+        await lab.loadIfNeeded()
+        for sql in ["CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT)", "PRAGMA journal_mode = WAL", "BEGIN", ".fill t 12"] { await lab.run(sql) }
+        #expect(lab.overview.transactionOpen)
+        let opened = lab.generation
+        lab.reload(language: .en)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(lab.generation == opened && lab.overview.transactionOpen)
+        await lab.run("COMMIT")
+        #expect(lab.lastResult?.ok == true)
         #expect(await lab.engine.counts() == ["t": 12])
     }
 

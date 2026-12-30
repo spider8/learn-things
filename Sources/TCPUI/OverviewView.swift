@@ -255,7 +255,7 @@ private struct LayerButton: View {
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Stage.muted)
                 }
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 6)
                 StatusBadge(status: status)
             }

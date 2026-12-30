@@ -11,8 +11,8 @@ struct Controls: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.textScale) private var scale
     let guided: Bool
-    /// O nome mais largo entre os controles à mostra: todos ocupam a mesma coluna.
-    @State private var titleWidth: CGFloat = 86
+    /// A largura do nome de cada controle à mostra: todos ocupam a coluna do mais largo.
+    @State private var titleWidths: [AnyKeyPath: CGFloat] = [:]
 
     private var scene: LabScene { lab.scene(guided: guided) }
     private var step: Int { scene.step }
@@ -39,7 +39,6 @@ struct Controls: View {
         }
         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
         .figureControls()
-        .onChange(of: scale) { titleWidth = 86 }
     }
 
     private func slider(_ title: String, _ path: WritableKeyPath<LabScene, Double>, _ range: ClosedRange<Double>,
@@ -61,8 +60,9 @@ struct Controls: View {
             }
         } label: {
             Text(title).fixedSize()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = max(titleWidth, $0) }
-                .frame(width: titleWidth, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidths[path] = $0 }
+                .onDisappear { titleWidths[path] = nil }
+                .frame(width: max(86, titleWidths.values.max() ?? 0), alignment: .leading)
                 .accessibilityHidden(true)
         }
     }

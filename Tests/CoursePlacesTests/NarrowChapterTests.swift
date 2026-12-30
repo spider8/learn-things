@@ -28,7 +28,7 @@ import Testing
 
         for scale in [1.25, 1.5, 2] as [CGFloat] {
             for chapter in app.course.chapters {
-                let page = ChapterView(chapter: chapter, language: language)
+                let page = ChapterView(chapter: chapter)
                     .measuresPane()
                     .environment(app)
                     .environment(\.codeLanguage, app.engine)

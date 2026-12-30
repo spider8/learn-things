@@ -112,7 +112,7 @@ final class CourseModel {
         language = next
         contents = loaded
         if !isEphemeralProgress {
-            progress.switchFile(to: PieceProgressStore.defaultURL(for: .database, language: next))
+            progress.switchFile(to: PieceProgressStore.defaultURL(for: .database, language: next), keeping: ["myPieces"])
             progress.lastRoute = route.key
             Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
         }

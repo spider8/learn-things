@@ -212,16 +212,29 @@ final class PocketLab {
         await rebuild(text: currentText(), session: session)
     }
 
-    /// Outro idioma tem outro progresso, e abre com o texto dele. O que ainda não foi gravado fica.
+    /// Outro idioma tem outro progresso, e abre com o texto dele. O que ainda não foi gravado fica, e também o
+    /// gravado, se lá não há nenhum. O desafio segue no passo em que estava.
     func reload(language next: AppLanguage) {
+        let sample = Self.sample(language)
         language = next
-        let inChallenge = challengeRun != nil
-        leaveChallenge()
+        let run = challengeRun
+        onLoad = []
         guard page != nil || building else { return }
         Task {
-            let session = inChallenge ? sessionBeforeChallenge : await currentSession()
-            let text = inChallenge ? textBeforeChallenge : await currentText()
-            await rebuild(text: text == lastSaved ? nil : text, session: session)
+            var session = run != nil ? sessionBeforeChallenge : await currentSession()
+            var text = run != nil ? textBeforeChallenge : await currentText()
+            if text == lastSaved {
+                if progress.extra("text")?.string == nil, let own = text, own != sample {
+                    progress.setExtra("text", .string(own))
+                } else {
+                    (text, session) = (nil, nil)
+                }
+            }
+            await rebuild(text: text, session: session)
+            guard let run, challengeRun != nil, let loaded = try? Challenge.load(from: EditorSources.resourceDirectory, language: next) else { return }
+            (textBeforeChallenge, sessionBeforeChallenge) = (text, session)
+            challenge = loaded
+            replay(loaded, through: run.picked == nil ? run.step - 1 : run.step)
         }
     }
 

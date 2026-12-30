@@ -50,7 +50,8 @@ struct NavSection: Identifiable {
     let title: String
     let color: Color
     let items: [NavItem]
-    var id: String { title }
+    /// A primeira tela, que não muda com o idioma: pelo título, trocar de idioma refazia a lista toda, e a `NSOutlineView` caía.
+    var id: Route? { items.first?.route }
 }
 
 typealias Navigator = RouteNavigator<Route>

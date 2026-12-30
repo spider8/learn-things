@@ -122,6 +122,8 @@ struct CodeChip: View {
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: strong ? .bold : .medium, design: .monospaced))
             .foregroundStyle(lit ? Theme.text : Theme.secondary)
             .lineLimit(3)
+            // Uma etiqueta curta não tem onde quebrar: apertada, um `b` cortado parecia outra letra.
+            .fixedSize(horizontal: text.count <= 8, vertical: false)
             .padding(.horizontal, 7)
             .padding(.vertical, 3.5)
             .background(tint.opacity(strong ? 0.32 : lit ? 0.14 : 0.03), in: shape)

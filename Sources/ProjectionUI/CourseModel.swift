@@ -127,12 +127,12 @@ final class CourseModel {
         books = content.books
         readings = content.readings
         guide = content.guide
-        // Cada idioma tem o seu arquivo de progresso, e a cena do laboratório mora nele.
         lab.save(to: progress)
         if !isEphemeralProgress {
             progress.switchFile(to: PieceProgressStore.defaultURL(for: .projection, language: next))
             progress.lastRoute = route.key
-            lab.load(from: progress)
+            // A cena não tem idioma: a de agora vale nos dois arquivos.
+            lab.save(to: progress)
             Task { await confirmSolvedPieces() }
         }
     }

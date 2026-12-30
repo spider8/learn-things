@@ -5,7 +5,19 @@
 
 var __lang: 'en' | 'pt' = 'en';
 
+/* O que um comando disse, nos dois idiomas, enquanto o laboratório o roda: o histórico fica na tela
+   quando o idioma muda. */
+var __said: [string, string][] | null = null;
+
+/* `text`, que saiu no idioma de agora, no outro. */
+function inOtherLanguage(text: string): string {
+  const pt = __lang === 'pt';
+  for (const said of __said ?? []) text = text.replace(said[pt ? 1 : 0], () => said[pt ? 0 : 1]);
+  return text;
+}
+
 function tr(en: string, pt: string): string {
+  __said?.push([en, pt]);
   return __lang === 'pt' ? pt : en;
 }
 
@@ -31,9 +43,8 @@ const LOCALIZED: [RegExp, string][] = [
 ];
 
 function localize(message: string): string {
-  if (__lang !== 'pt') return message;
   for (const [pattern, pt] of LOCALIZED) {
-    if (pattern.test(message)) return message.replace(pattern, pt);
+    if (pattern.test(message)) return tr(message, message.replace(pattern, pt));
   }
   return message;
 }
@@ -280,7 +291,7 @@ class Parser {
   /* A contagem do .fill, que não é SQL: aceita o separador de milhar do idioma, como 50.000. */
   typedCount(): number {
     const first = this.peek().at;
-    const grouped = new RegExp(`^[1-9]\\d{0,2}(${tr(',', '\\.')}\\d{3})+(?=\\s*;?\\s*$)`).exec(this.sql.slice(first));
+    const grouped = new RegExp(`^[1-9]\\d{0,2}(${__lang === 'pt' ? '\\.' : ','}\\d{3})+(?=\\s*;?\\s*$)`).exec(this.sql.slice(first));
     if (!grouped) return this.integer();
     while (this.peek().at < first + grouped[0].length && this.peek().kind !== 'end') this.at++;
     return Number(grouped[0].replace(/\D/g, ''));

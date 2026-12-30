@@ -91,11 +91,11 @@ struct DetailView: View {
         switch route {
         case .exercise(let id):
             if let ex = app.book.exercise(id: id) {
-                ExerciseView(session: app.session(for: ex)).id("\(id)-\(app.language.rawValue)")
+                ExerciseView(session: app.session(for: ex)).id(id)
             }
         case .chapter(let id):
             if let chapter = app.guide.chapter(id: id) {
-                ChapterView(chapter: chapter, language: app.language).id("\(id)-\(app.language.rawValue)")
+                ChapterView(chapter: chapter).id(id)
             }
         case .bench:
             BenchView()
@@ -116,9 +116,9 @@ struct InspectorView: View {
     var body: some View {
         switch route {
         case .exercise(let id):
-            if let ex = app.book.exercise(id: id) { ExerciseInspector(session: app.session(for: ex)).id("\(id)-\(app.language.rawValue)") }
+            if let ex = app.book.exercise(id: id) { ExerciseInspector(session: app.session(for: ex)).id(id) }
         case .chapter(let id):
-            if let chapter = app.guide.chapter(id: id) { ChapterInspector(chapter: chapter).id("\(id)-\(app.language.rawValue)") }
+            if let chapter = app.guide.chapter(id: id) { ChapterInspector(chapter: chapter).id(id) }
         case .bench:
             BenchInspector()
         case .library:

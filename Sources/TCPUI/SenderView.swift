@@ -54,7 +54,6 @@ struct SenderView: View {
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
         .task(id: lab.scenario) { await lab.loadIfStale() }
     }
 

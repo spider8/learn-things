@@ -58,13 +58,15 @@ struct PocketView: View {
                 header
                 if wide {
                     HStack(alignment: .top, spacing: 18) {
-                        surface
+                        surface()
                         side.frame(width: min(380, space.size.width * 0.34))
                     }
                 } else {
                     // O desenho usa a largura toda enquanto sobrar metade da altura para os controles.
                     // Com o texto maior cabem menos controles por ponto, e o desenho cede a diferença.
-                    surface.frame(height: min(step == 1 ? 424 : space.size.width / 1.6 + 44, max(200, space.size.height * 0.52 / max(1, scale))))
+                    // A altura é só a dele: a legenda embaixo cresce com o texto, e com a altura contada junto ela
+                    // acabava debaixo dos controles.
+                    surface(height: min(step == 1 ? 380 : space.size.width / 1.6, max(170, space.size.height * 0.52 / max(1, scale) - 44)))
                     side
                 }
             }
@@ -144,7 +146,7 @@ struct PocketView: View {
 
     // MARK: Desenho
 
-    private var surface: some View {
+    private func surface(height: CGFloat? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             let panelView = GeometryReader { proxy in
                 let size = proxy.size
@@ -188,10 +190,10 @@ struct PocketView: View {
             if step == 1 {
                 // A primeira experiência precisa de um painel que mude de proporção para
                 // revelar as margens ao redor do viewBox.
-                panelView.frame(minHeight: 170, maxHeight: 400)
+                panelView.frame(minHeight: height ?? 170, maxHeight: height ?? 400)
             } else {
                 panelView.aspectRatio(1.6, contentMode: .fit)
-                    .frame(minHeight: 170)
+                    .frame(minHeight: height ?? 170, maxHeight: height)
                     .frame(maxWidth: .infinity)
             }
             if let failure = lab.failure {
