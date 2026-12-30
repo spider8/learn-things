@@ -65,6 +65,8 @@ features and the last one for fixes.
 
 - The app closed when the Pocket Browser opened with the text at 150%, and it could close in Parsers
   when the language changed.
+- The app could close when you changed course again before the window had finished changing to the
+  previous one.
 - In the code editor, one ⌘Z undid everything typed since the file was opened. It now goes back one step at
   a time: a new line, a pause, moving the cursor, deleting, and running each start a new step.
 - SQL: `COPY … TO STDOUT` locked the course database until the app was reopened. Its lines are shown

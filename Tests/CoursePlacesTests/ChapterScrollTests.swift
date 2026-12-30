@@ -116,7 +116,7 @@ import Testing
         let suite = "ChapterScrollTests-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
         settings.set(true, forKey: SettingsKey.showInspector)
-        let page = SQLUI.ContentView().defaultAppStorage(settings).environment(app).environment(navigator).environment(\.appLanguage, .pt)
+        let page = CourseWindow(SQLHost(app: app, navigator: navigator, startsServer: false)).defaultAppStorage(settings).environment(\.appLanguage, .pt)
         let wide = NSSize(width: 1440, height: 900), narrow = NSSize(width: 1060, height: 732)
         let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 0), size: wide), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

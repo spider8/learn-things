@@ -21,8 +21,8 @@ import Testing
         navigator = Navigator(start: route, goReplacesAnchor: true)
         window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 0), size: size), styleMask: bar ? [.titled, .resizable, .fullSizeContentView] : [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let host = NSHostingView(rootView: SQLUI.ContentView().defaultAppStorage(UserDefaults(suiteName: suite)!)
-            .environment(app).environment(navigator).environment(\.appLanguage, .pt).environment(\.accessibilityEnabled, true)
+        let host = NSHostingView(rootView: CourseWindow(SQLHost(app: app, navigator: navigator, startsServer: false)).defaultAppStorage(UserDefaults(suiteName: suite)!)
+            .environment(\.appLanguage, .pt).environment(\.accessibilityEnabled, true)
             // Fora da vista a janela não recebe os quadros de uma animação, e a rolagem animada não anda.
             .environment(\._accessibilityReduceMotion, true))
         if bar { host.sceneBridgingOptions = [.toolbars, .title] }

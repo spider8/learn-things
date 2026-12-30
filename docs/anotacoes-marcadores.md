@@ -95,8 +95,8 @@ As datas são segundos desde 2001, como o `JSONEncoder` grava um `Date`.
 - `LearnCore/PageNotes.swift`: o arquivo, `PageNote` e `PageNotes` (`@Observable`: marcar,
   escrever, apagar, listar), com testes.
 - `CourseHost.location: String?`: a rota da tela aberta agora; `nil` num curso que não abriu.
-- `LearnThings/NoteButton.swift`: o botão e o popover. O app o põe numa `.toolbar` em volta de
-  `host.makeRoot()`, e o SwiftUI o junta à barra do curso: um lugar só, em vez de um botão em
+- `LearnThings/NoteButton.swift`: o botão e o popover. O app o põe numa `.toolbar` em volta da
+  `CourseWindow`, e o SwiftUI o junta à barra do curso: um lugar só, em vez de um botão em
   cada um dos quatro cursos (mudou na fase 2).
 - `LearnThings/NotesView.swift`: a página. Os comandos ficam no menu Curso
   (`LearnThingsApp.swift`); as anotações entram na `GlobalSearch` por `SearchIndex.merge`.

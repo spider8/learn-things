@@ -65,7 +65,7 @@ final class TCPHost: CourseHost {
         app = try CourseModel(language: language, route: route, launch: launch, study: study)
     }
 
-    func makeRoot() -> AnyView { AnyView(TCPRoot(app: app)) }
+    func view(of part: CoursePart) -> AnyView { AnyView(TCPRoot(app: app, part: part)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func saveProgress() { app.progress.flush() }
     func requestReset() { app.confirmingReset = true }
@@ -130,9 +130,10 @@ final class TCPHost: CourseHost {
 /// The course with what its screens read from the environment.
 private struct TCPRoot: View {
     let app: CourseModel
+    let part: CoursePart
 
     var body: some View {
-        ContentView()
+        ContentView(part: part)
             .environment(app)
             .environment(\.courseFigures, TCPFigures.all)
             .environment(app.lab)
@@ -141,40 +142,25 @@ private struct TCPRoot: View {
 
 struct ContentView: View {
     @Environment(CourseModel.self) private var app
-    @AppStorage(SettingsKey.showInspector) private var showInspector = true
-    @State private var detailWidth: CGFloat = 900
+    let part: CoursePart
 
     var body: some View {
-        NavigationSplitView {
-            Sidebar()
-        } detail: {
+        switch part {
+        case .sidebar: Sidebar()
+        case .screen:
             detail
-                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-                .measuresPane()
-                .measuresBreadcrumb($detailWidth)
-        }
-        .inspector(isPresented: $showInspector) {
-            inspector
-                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
-                .toolbar {
-                    ToolbarSpacer(.flexible)
-                    ToolbarItem(placement: .primaryAction) { InspectorToggle(isPresented: $showInspector, language: app.language) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
+                    Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
+                    Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
+                } message: {
+                    Text(app.t(
+                        "Deletes the code you wrote in the checkpoints and the challenges you won in English and, in both languages, passed tests, revealed hints and read chapters. The code you wrote in Portuguese stays. This cannot be undone.",
+                        "Apaga o código que você escreveu nos checkpoints e os desafios vencidos em português e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O código que você escreveu em inglês fica. Não dá para desfazer."
+                    ) + app.language.resetInAppPages)
                 }
-        }
-        .responsiveInspector(isPresented: $showInspector)
-        .toolbar {
-            StepToolbar(CourseSteps(app.path, at: app.route.key), language: app.language) { app.open(step: $0) }
-            ToolbarItem(placement: .navigation) { breadcrumb }
-                .sharedBackgroundVisibility(.hidden)
-        }
-        .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
-            Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
-            Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
-        } message: {
-            Text(app.t(
-                "Deletes the code you wrote in the checkpoints and the challenges you won in English and, in both languages, passed tests, revealed hints and read chapters. The code you wrote in Portuguese stays. This cannot be undone.",
-                "Apaga o código que você escreveu nos checkpoints e os desafios vencidos em português e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O código que você escreveu em inglês fica. Não dá para desfazer."
-            ) + app.language.resetInAppPages)
+        case .inspector: inspector
+        case .path(let width): breadcrumb(width)
         }
     }
 
@@ -223,7 +209,7 @@ struct ContentView: View {
         return app.t("\(idx) of \(chapters.count)", "\(idx) de \(chapters.count)")
     }
 
-    private var breadcrumb: some View {
+    private func breadcrumb(_ width: CGFloat) -> some View {
         let http = app.inHTTPPart
         let (section, title): (String, String) = switch app.route {
         case .overview: ("TCP", app.t("Overview", "Visão geral"))
@@ -249,7 +235,7 @@ struct ContentView: View {
             shortSection: screen == .checkpoint ? (http ? "HTTP" : app.t("Stack", "Pilha")) : nil,
             title: title,
             counter: screen == .reading ? readingCounter : nil,
-            screen: screen, width: detailWidth, key: app.route.key
+            screen: screen, width: width, key: app.route.key
         )
     }
 }
@@ -270,7 +256,6 @@ struct Sidebar: View {
             Divider().padding(.horizontal, 12)
             progress
         }
-        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
     }
 
     /// How many pieces, of the stack and of HTTP, have passed every test.

@@ -94,8 +94,17 @@ final class SQLHost: CourseHost {
     let course = CourseID.sql
     let app: CourseModel
     let navigator: Navigator
+    /// Liga o servidor quando a tela aparece. Os testes de tela dispensam.
+    let startsServer: Bool
+
+    init(app: CourseModel, navigator: Navigator, startsServer: Bool) {
+        self.app = app
+        self.navigator = navigator
+        self.startsServer = startsServer
+    }
 
     init(language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
+        startsServer = true
         app = try CourseModel(language: language, launchTest: launch.test, study: study)
         let requested = route.flatMap(Route.init(key:))
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
@@ -110,7 +119,17 @@ final class SQLHost: CourseHost {
         if let scenario = lab.scenarios.first(where: { $0.id == launch.scenario }) { lab.scenario = scenario }
     }
 
-    func makeRoot() -> AnyView { AnyView(SQLRoot(app: app, navigator: navigator)) }
+    func view(of part: CoursePart) -> AnyView {
+        let view = ContentView(part: part).environment(navigator).environment(app)
+        guard case .screen = part else { return AnyView(view) }
+        return AnyView(view
+            .task { [app, navigator, startsServer] in
+                guard startsServer else { return }
+                await app.db.start()
+                await app.runLaunchTest(on: navigator.route)
+            }
+            .onChange(of: navigator.route, initial: true) { [app] _, route in app.progress.visit(route) })
+    }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func requestReset() { app.confirmingProgressReset = true }
 
@@ -224,19 +243,3 @@ final class SQLHost: CourseHost {
     }
 }
 
-/// O curso com o que as telas dele leem do ambiente e o servidor ligado ao abrir.
-private struct SQLRoot: View {
-    let app: CourseModel
-    let navigator: Navigator
-
-    var body: some View {
-        ContentView()
-            .environment(navigator)
-            .environment(app)
-            .task {
-                await app.db.start()
-                await app.runLaunchTest(on: navigator.route)
-            }
-            .onChange(of: navigator.route, initial: true) { _, route in app.progress.visit(route) }
-    }
-}

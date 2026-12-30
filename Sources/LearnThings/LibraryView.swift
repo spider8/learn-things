@@ -5,24 +5,18 @@ import SwiftUI
 /// As Boas-vindas do app: todos os cursos, com o progresso de cada um e por onde continuar.
 struct LibraryView: View {
     @Environment(Library.self) private var library
+    let part: CoursePart
 
     var body: some View {
-        NavigationSplitView {
-            LibrarySidebar()
-        } detail: {
-            detail
-                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-                .measuresPane()
+        switch part {
+        case .sidebar: LibrarySidebar()
+        case .screen: detail.frame(maxWidth: .infinity, maxHeight: .infinity).onAppear { library.refreshSummaries() }
+        case .inspector: EmptyView()
+        case .path:
+            Text(library.page.title(library.language))
+                .font(.body.weight(.semibold))
+                .padding(.horizontal, 6)
         }
-        .toolbar {
-            ToolbarItem(placement: .navigation) {
-                Text(library.page.title(library.language))
-                    .font(.body.weight(.semibold))
-                    .padding(.horizontal, 6)
-            }
-            .sharedBackgroundVisibility(.hidden)
-        }
-        .onAppear { library.refreshSummaries() }
     }
 
     @ViewBuilder private var detail: some View {
@@ -243,7 +237,6 @@ private struct LibrarySidebar: View {
             }
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
-        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
     }
 }
 

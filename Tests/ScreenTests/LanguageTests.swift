@@ -58,7 +58,7 @@ import Testing
             launch.test = "nenhum"
             host = entry.open(language, nil, launch, .none(entry.id))
             shown.language = language
-            let root = (host as? SQLHost).map { AnyView(SQLUI.ContentView().environment($0.navigator).environment($0.app)) } ?? host.makeRoot()
+            let root = AnyView(CourseWindow(host.withoutServer))
             window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1300, height: 900), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: Root(content: root, shown: shown))

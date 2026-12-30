@@ -52,7 +52,7 @@ import Testing
         window.isReleasedWhenClosed = false
         let suite = "capitulo-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
-        window.contentView = NSHostingView(rootView: SQLUI.ContentView().defaultAppStorage(settings).environment(host.navigator).environment(host.app)
+        window.contentView = NSHostingView(rootView: CourseWindow(host.withoutServer).defaultAppStorage(settings)
             .environment(\.appLanguage, language).environment(\.locale, language.locale).environment(\.accessibilityEnabled, true))
         window.setContentSize(NSSize(width: 1240, height: 860))
         window.orderBack(nil)

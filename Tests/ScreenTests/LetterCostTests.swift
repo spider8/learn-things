@@ -23,7 +23,7 @@ import Testing
         let letter = Letter()
         let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1060, height: 732), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: Root(content: host.makeRoot(), letter: letter))
+        window.contentView = NSHostingView(rootView: Root(content: AnyView(CourseWindow(host.withoutServer)), letter: letter))
         window.orderBack(nil)
         for place in entry.places(.pt) where only?.contains(place.route) ?? place.route.hasPrefix("chapter:") {
             letter.scale = 1

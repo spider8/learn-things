@@ -86,7 +86,7 @@ import Testing
         let start = ContinuousClock.now
         for language in AppLanguage.allCases {
             let host = entry.open(language, nil, launch, .none(entry.id))
-            let root = (host as? SQLHost).map { AnyView(SQLUI.ContentView().environment($0.navigator).environment($0.app)) } ?? host.makeRoot()
+            let root = AnyView(CourseWindow(host.withoutServer))
             let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1060, height: 732), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.orderBack(nil)

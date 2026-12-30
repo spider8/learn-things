@@ -76,7 +76,7 @@ import Testing
         // O português é o mais comprido dos dois; o inglês tem a mesma tela.
         let language = AppLanguage.pt
         let host = entry.open(language, nil, launch, .none(entry.id))
-        let root = (host as? SQLHost).map { AnyView(SQLUI.ContentView().environment($0.navigator).environment($0.app)) } ?? host.makeRoot()
+        let root = AnyView(CourseWindow(host.withoutServer))
         // A Bancada na técnica que estoura a pilha: é onde a pilha e a mensagem de erro dividem o lugar.
         (host as? ParsersHost)?.app.bench.options.technique = .descent
         let letter = Letter()

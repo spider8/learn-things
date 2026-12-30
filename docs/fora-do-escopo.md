@@ -61,7 +61,7 @@ mas por baixo de todos há um `Text(AttributedString)` montado em poucas peças:
 **Como funciona:**
 
 - **Um valor de ambiente, `searchHighlight`, no LearnUI:** as palavras da busca, já dobradas. O
-  app o põe em volta de `host.makeRoot()`, como já faz com o botão de marcador.
+  app o põe em volta da `CourseWindow`, como já faz com o botão de marcador.
 - **Uma função só, no LearnCore, diz onde grifar.** Recebe as palavras e um texto e devolve onde
   elas caem nele. Usa a mesma regra da busca: sem maiúsculas nem acentos, cada palavra casando
   com o começo de uma palavra do texto. Ela sai do `SearchIndex.snippet`, que já faz isso para o

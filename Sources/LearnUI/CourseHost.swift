@@ -6,8 +6,8 @@ import SwiftUI
 @MainActor
 public protocol CourseHost: AnyObject {
     var course: CourseID { get }
-    /// O split view do curso inteiro: barra lateral, tela e painel.
-    func makeRoot() -> AnyView
+    /// Uma parte da janela do app (`CourseWindow`), desenhada por este curso.
+    func view(of part: CoursePart) -> AnyView
     func setLanguage(_ language: AppLanguage)
     /// Abre a confirmação de zerar o progresso deste curso.
     func requestReset()

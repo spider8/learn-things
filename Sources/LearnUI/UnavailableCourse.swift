@@ -30,7 +30,13 @@ public final class UnavailableCourseHost: CourseHost {
         self.error = String(describing: error)
     }
 
-    public func makeRoot() -> AnyView { AnyView(UnavailableCourseView(host: self)) }
+    public func view(of part: CoursePart) -> AnyView {
+        switch part {
+        case .sidebar: AnyView(CourseSwitcher(course).frame(maxHeight: .infinity, alignment: .top))
+        case .screen: AnyView(UnavailableCourseView(host: self))
+        case .inspector, .path: AnyView(EmptyView())
+        }
+    }
     public func setLanguage(_ language: AppLanguage) { self.language = language }
     public func requestReset() {}
     public func helpItems() -> [HelpItem] { [] }

@@ -60,7 +60,7 @@ final class ParsersHost: CourseHost {
         if let test = launch.test { app.runAtLaunch(test, on: navigator.route) }
     }
 
-    func makeRoot() -> AnyView { AnyView(ParsersRoot(app: app, navigator: navigator)) }
+    func view(of part: CoursePart) -> AnyView { AnyView(ParsersRoot(app: app, navigator: navigator, part: part)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func saveProgress() { app.progress.flush() }
     func requestReset() { app.confirmingReset = true }
@@ -128,12 +128,12 @@ final class ParsersHost: CourseHost {
 private struct ParsersRoot: View {
     let app: CourseModel
     let navigator: Navigator
+    let part: CoursePart
 
     var body: some View {
-        ContentView()
+        ContentView(part: part)
             .environment(navigator)
             .environment(app)
-            .onChange(of: navigator.route, initial: true) { _, route in app.progress.visit(route) }
     }
 }
 

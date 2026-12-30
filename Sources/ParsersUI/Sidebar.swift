@@ -76,7 +76,6 @@ struct Sidebar: View {
                 }
             }
         }
-        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
         .onChange(of: nav.route, initial: true) { _, route in
             if case .exercise(let id) = route, let ex = app.book.exercise(id: id) { openModules.insert(ex.module) }
         }

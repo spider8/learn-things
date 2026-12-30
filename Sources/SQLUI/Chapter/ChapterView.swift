@@ -78,6 +78,12 @@ struct ChapterView: View {
             .onChange(of: app.language) { place.resized() }
             // A coluna, sem a barra lateral e o painel: a rolagem tem sempre a largura da janela.
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in place.resized() }
+            .toolbar {
+                ToolbarSpacer(.flexible, placement: .primaryAction)
+                ToolbarItem(placement: .primaryAction) {
+                    ReadToggle(isRead: app.isRead(chapter.id), language: app.language) { app.setChapterRead(chapter.id, $0) }
+                }
+            }
             .environment(cards)
             .environment(jump)
             .onChange(of: jump.target) { _, target in ReadingPosition.shared.heading = target }

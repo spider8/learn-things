@@ -317,7 +317,7 @@ private struct InspectorAndTextCommands: Commands {
     }
 }
 
-/// A janela: as Boas-vindas com todos os cursos, ou o curso aberto inteiro.
+/// O que a janela mostra: as Boas-vindas com todos os cursos, ou o curso aberto inteiro.
 struct RootView: View {
     @Environment(Library.self) private var library
     @AppStorage(SettingsKey.textScale) private var textScale = 1.0
@@ -368,26 +368,22 @@ struct RootView: View {
         }
     }
 
-    @ViewBuilder private var content: some View {
-        if let host = library.host {
-            host.makeRoot()
-                .toolbar {
-                    if let page = library.openPage {
-                        ToolbarItem(placement: .primaryAction) {
-                            NoteButton(course: page.course, route: page.route)
-                        }
+    private var content: some View {
+        let host = library.host
+        // O ⌘+ fica desligado num curso que não escala o texto, mas a escala gravada em outro curso
+        // chegaria ao editor de código dele.
+        let scalesText = host?.scalesText ?? true
+        return CourseWindow(host) { AnyView(LibraryView(part: $0)) }
+            .toolbar {
+                if let page = library.openPage {
+                    ToolbarItem(placement: .primaryAction) {
+                        NoteButton(course: page.course, route: page.route)
                     }
                 }
-                // O ⌘+ fica desligado num curso que não escala o texto, mas a escala gravada em
-                // outro curso chegaria ao editor de código dele.
-                .environment(\.textScale, host.scalesText ? textScale : 1)
-                .environment(\.searchHighlight, library.highlightTerms)
-                .environment(\.sectionMarks, library.sectionMarks)
-                .environment(\.bookmarkedRoutes, library.notes.bookmarkedRoutes(host.course))
-                .id(host.course)
-        } else {
-            LibraryView()
-                .environment(\.textScale, textScale)
-        }
+            }
+            .environment(\.textScale, scalesText ? textScale : 1)
+            .environment(\.searchHighlight, library.highlightTerms)
+            .environment(\.sectionMarks, library.sectionMarks)
+            .environment(\.bookmarkedRoutes, host.map { library.notes.bookmarkedRoutes($0.course) } ?? [])
     }
 }

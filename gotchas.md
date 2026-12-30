@@ -331,6 +331,17 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   Parsers com outro símbolo, o TCP sem a cor de destaque), e na mesma janela isso aparece.
   Peça comum da moldura vai para o LearnUI, nunca para uma cópia por curso. As Visões gerais dos
   cursos de peças saem do `PieceUI/PieceOverview.swift` pelo mesmo motivo.
+- **A janela tem um `NavigationSplitView` só, o da `CourseWindow`.** Cada curso trazia o seu, e
+  trocar de curso trocava o split view inteiro. O AppKit guarda na barra de ferramentas uma divisória
+  por coluna; quando uma troca começava antes de o split view anterior entrar na janela, ele tirava
+  uma divisória que não tinha registrado e o app caía ("Cannot unregister separator item because it
+  was not previously successfully registered"). Era raro: o uso ao acaso levou meia hora para achar, e
+  1.700 trocas seguidas não repetiram. Regra: o curso desenha as partes (`view(of:)`), e nada em volta
+  da moldura leva `.id` nem `if` que a refaça. O `CourseWindowTests` cobra o mesmo split view nos dez
+  cursos e nas Boas-vindas.
+- **Para uma queda dentro do AppKit, repita num app mínimo antes de mudar o app.** Um programa de cem
+  linhas com dois split views que se trocam caiu em 8 de 40 rodadas, e com um só, nenhuma divisória
+  mudou. O app inteiro não dizia nem uma coisa nem outra.
 
 ## Tabelas e atalhos
 
@@ -460,7 +471,7 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
 - **O ⌘K com o app atrás vai para o Finder** ("Connect to Server"). Antes de mandar teclas na VM,
   confira que o Learn Things está na frente.
 - **O grifo e a marca de seção chegam pelo ambiente, não por parâmetro.** O `RootView` põe
-  `searchHighlight`, `sectionMarks` e `bookmarkedRoutes` em volta de `host.makeRoot()`, e cada
+  `searchHighlight`, `sectionMarks` e `bookmarkedRoutes` em volta da `CourseWindow`, e cada
   leitor lê só o que desenha. Texto que não passa por `highlighting(_:)` não grifa: um bloco de
   código novo num curso precisa chamá-lo. O grifo usa o atributo `foregroundColor` do
   `AttributedString` (preto), que vence o `foregroundStyle` da view só nos trechos grifados.
@@ -496,7 +507,7 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
 
 ## Marcadores e anotações
 
-- **Um item de barra posto pelo app em volta de `host.makeRoot()` entra na barra do curso.** O
+- **Um item de barra posto pelo app em volta da `CourseWindow` entra na barra do curso.** O
   botão de marcador é um `.toolbar` no `RootView`, e não um em cada um dos quatro cursos: o
   SwiftUI junta os itens. Na janela mínima ele vai para o `»` do excesso; o popover, aberto pelo
   ⌥⌘N, aparece preso ao `»`.

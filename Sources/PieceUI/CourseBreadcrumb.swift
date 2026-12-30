@@ -47,7 +47,4 @@ package struct CourseBreadcrumb: View {
 
 extension View {
     /// A largura para o `CourseBreadcrumb`, em degraus de 20 pt: a barra mede de novo a cada troca.
-    package func measuresBreadcrumb(_ width: Binding<CGFloat>) -> some View {
-        onGeometryChange(for: CGFloat.self) { ($0.size.width / 20).rounded(.down) * 20 } action: { width.wrappedValue = $0 }
-    }
 }

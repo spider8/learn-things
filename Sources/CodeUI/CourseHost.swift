@@ -46,7 +46,7 @@ final class CodeHost: CourseHost {
         app = try CourseModel(spec: spec, language: language, route: route, launch: launch, study: study)
     }
 
-    func makeRoot() -> AnyView { AnyView(CodeRoot(app: app)) }
+    func view(of part: CoursePart) -> AnyView { AnyView(CodeRoot(app: app, part: part)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func saveProgress() { app.progress.flush() }
     func requestReset() { app.confirmingReset = true }
@@ -101,9 +101,10 @@ final class CodeHost: CourseHost {
 /// O curso com o que as telas dele leem do ambiente.
 private struct CodeRoot: View {
     let app: CourseModel
+    let part: CoursePart
 
     var body: some View {
-        ContentView()
+        ContentView(part: part)
             .environment(app)
             .environment(\.codeLanguage, app.engine)
             .environment(\.courseFigures, app.spec.figures)
@@ -114,42 +115,23 @@ private struct CodeRoot: View {
 struct ContentView: View {
     @Environment(CourseModel.self) private var app
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
-    @State private var detailWidth: CGFloat = 800
+    let part: CoursePart
 
     var body: some View {
-        NavigationSplitView {
-            Sidebar()
-        } detail: {
+        switch part {
+        case .sidebar: Sidebar()
+        case .screen:
             detail
-                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-                .measuresPane()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
-        }
-        // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total em
-        // Liquid Glass nativo, sem material legado por trás.
-        .inspector(isPresented: $showInspector) {
-            inspector
-                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
-                .toolbar {
-                    ToolbarSpacer(.flexible)
-                    ToolbarItem(placement: .primaryAction) { InspectorToggle(isPresented: $showInspector, language: app.language) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
+                    Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
+                } message: {
+                    Text(app.t(
+                        "Deletes \(app.spec.resetWhat(.en)) you wrote in the exercises and the Playground, in English, and, in both languages, the passed tests, the hints you saw and the chapters you read. What you wrote in Portuguese stays. This cannot be undone.",
+                        "Apaga \(app.spec.resetWhat(.pt)) que você escreveu nos exercícios e o Rascunho, em português, e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O que você escreveu em inglês fica. Não dá para desfazer.") + app.language.resetInAppPages)
                 }
-        }
-        .responsiveInspector(isPresented: $showInspector)
-        .toolbar {
-            // ‹ › são só o histórico, e o app os põe; estas andam na ordem da barra lateral.
-            StepToolbar(app.steps, language: app.language) { app.open(step: $0) }
-            ToolbarItem(placement: .navigation) { breadcrumb }
-                .sharedBackgroundVisibility(.hidden)
-        }
-        // Sem `.toolbarBackgroundVisibility(.hidden)`: ele também desliga o efeito de borda da
-        // rolagem, e o texto passava por baixo do caminho na barra.
-        .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
-            Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
-        } message: {
-            Text(app.t(
-                "Deletes \(app.spec.resetWhat(.en)) you wrote in the exercises and the Playground, in English, and, in both languages, the passed tests, the hints you saw and the chapters you read. What you wrote in Portuguese stays. This cannot be undone.",
-                "Apaga \(app.spec.resetWhat(.pt)) que você escreveu nos exercícios e o Rascunho, em português, e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O que você escreveu em inglês fica. Não dá para desfazer.") + app.language.resetInAppPages)
+        case .inspector: inspector
+        case .path(let width): breadcrumb(width)
         }
     }
 
@@ -179,7 +161,7 @@ struct ContentView: View {
         }
     }
 
-    private var breadcrumb: some View {
+    private func breadcrumb(_ width: CGFloat) -> some View {
         let (section, title, counter): (String, String, String?) = switch app.route {
         case .overview:
             (app.spec.name, app.t("Overview", "Visão geral"), nil)
@@ -194,18 +176,18 @@ struct ContentView: View {
              app.currentExercise?.title ?? "",
              nil)
         }
-        return PathBar(section: section, title: title, counter: counter, limit: breadcrumbLimit, key: app.route.key)
+        return PathBar(section: section, title: title, counter: counter, limit: breadcrumbLimit(width), key: app.route.key)
     }
 
     /// O teto do caminho varia conforme a rota e a largura útil: na leitura
     /// quase não há botões à direita, então o título corre livre sem cortes. O Voltar e o Avançar
     /// do app ocupam 80 pt antes dele.
-    private var breadcrumbLimit: CGFloat {
+    private func breadcrumbLimit(_ width: CGFloat) -> CGFloat {
         switch app.route {
-        case .overview: min(460, max(180, detailWidth - 240))
-        case .chapter: min(560, max(160, detailWidth - 300))
-        case .playground: min(340, max(160, detailWidth - 400))
-        case .exercise: detailWidth < 820 ? 180 : min(420, max(180, detailWidth - 520))
+        case .overview: min(460, max(180, width - 240))
+        case .chapter: min(560, max(160, width - 300))
+        case .playground: min(340, max(160, width - 400))
+        case .exercise: width < 820 ? 180 : min(420, max(180, width - 520))
         }
     }
 }
@@ -223,9 +205,6 @@ struct Sidebar: View {
             Divider().padding(.horizontal, 12)
             progress
         }
-        // Na raiz da coluna: aplicada só à lista, de dentro da pilha, a largura era ignorada e
-        // numa primeira abertura a barra lateral saía estreita, com os nomes cortados.
-        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
     }
 
     /// Quantos exercícios já passaram em todos os testes.

@@ -58,7 +58,7 @@ final class ProjectionHost: CourseHost {
         app = try CourseModel(language: language, route: route, launch: launch, study: study)
     }
 
-    func makeRoot() -> AnyView { AnyView(ProjectionRoot(app: app)) }
+    func view(of part: CoursePart) -> AnyView { AnyView(ProjectionRoot(app: app, part: part)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func saveProgress() {
         app.lab.save(to: app.progress)
@@ -106,40 +106,25 @@ final class ProjectionHost: CourseHost {
 
 struct ContentView: View {
     @Environment(CourseModel.self) private var app
-    @AppStorage(SettingsKey.showInspector) private var showInspector = true
-    @State private var detailWidth: CGFloat = 900
+    let part: CoursePart
 
     var body: some View {
-        NavigationSplitView {
-            Sidebar()
-        } detail: {
+        switch part {
+        case .sidebar: Sidebar()
+        case .screen:
             detail
-                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-                .measuresPane()
-                .measuresBreadcrumb($detailWidth)
-        }
-        .inspector(isPresented: $showInspector) {
-            inspector
-                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
-                .toolbar {
-                    ToolbarSpacer(.flexible)
-                    ToolbarItem(placement: .primaryAction) { InspectorToggle(isPresented: $showInspector, language: app.language) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
+                    Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
+                    Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
+                } message: {
+                    Text(app.t(
+                        "Deletes the code you wrote in the checkpoints in English and, in both languages, passed tests, revealed hints and read chapters. The code you wrote in Portuguese stays. This cannot be undone.",
+                        "Apaga o código que você escreveu nos checkpoints em português e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O código que você escreveu em inglês fica. Não dá para desfazer."
+                    ) + app.language.resetInAppPages)
                 }
-        }
-        .responsiveInspector(isPresented: $showInspector)
-        .toolbar {
-            StepToolbar(CourseSteps(app.path, at: app.route.key), language: app.language) { app.open(step: $0) }
-            ToolbarItem(placement: .navigation) { breadcrumb }
-                .sharedBackgroundVisibility(.hidden)
-        }
-        .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
-            Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
-            Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
-        } message: {
-            Text(app.t(
-                "Deletes the code you wrote in the checkpoints in English and, in both languages, passed tests, revealed hints and read chapters. The code you wrote in Portuguese stays. This cannot be undone.",
-                "Apaga o código que você escreveu nos checkpoints em português e, nos dois idiomas, os testes passados, as dicas vistas e os capítulos lidos. O código que você escreveu em inglês fica. Não dá para desfazer."
-            ) + app.language.resetInAppPages)
+        case .inspector: inspector
+        case .path(let width): breadcrumb(width)
         }
     }
 
@@ -188,7 +173,7 @@ struct ContentView: View {
         app.currentPart?.title(app.language) ?? ""
     }
 
-    private var breadcrumb: some View {
+    private func breadcrumb(_ width: CGFloat) -> some View {
         let (section, title, counter): (String, String, String?) = switch app.route {
         case .overview: (CourseID.projection.title(app.language), app.t("Overview", "Visão geral"), nil)
         case .guide: (CourseID.projection.title(app.language), app.t("Guided path", "Percurso guiado"), nil)
@@ -203,7 +188,7 @@ struct ContentView: View {
         case .reading: .reading
         default: .other
         }
-        return CourseBreadcrumb(section: section, title: title, counter: counter, screen: screen, width: detailWidth, key: app.route.key)
+        return CourseBreadcrumb(section: section, title: title, counter: counter, screen: screen, width: width, key: app.route.key)
     }
 }
 
@@ -220,7 +205,6 @@ struct Sidebar: View {
             Divider().padding(.horizontal, 12)
             progress
         }
-        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
     }
 
     private var progress: some View {
@@ -324,9 +308,10 @@ private struct CheckpointRow: View {
 /// O curso com o que as telas leem do ambiente.
 private struct ProjectionRoot: View {
     let app: CourseModel
+    let part: CoursePart
 
     var body: some View {
-        ContentView()
+        ContentView(part: part)
             .environment(app)
             .environment(\.courseFigures, ProjectionFigures.all)
             .environment(app.lab)
