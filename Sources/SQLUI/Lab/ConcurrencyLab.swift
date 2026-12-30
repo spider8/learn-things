@@ -43,6 +43,8 @@ final class ConcurrencyLab {
         var state: State = .pending
         /// No modo livre, o que os comandos antes do que falhou devolveram.
         var beforeError: [PGResult] = []
+        /// Os avisos do servidor, como o de um COMMIT sem transação aberta.
+        var notices: [String] = []
         /// Esperou por um lock antes de terminar ("desbloqueada · UPDATE 1").
         var waited = false
 
@@ -130,11 +132,12 @@ final class ConcurrencyLab {
     private(set) var pids: [Side: Int32] = [:]
     /// Os xids que cada sessão recebeu, do mais antigo ao atual.
     private(set) var xids: [Side: [String]] = [:]
-    /// `pg_stat_activity.state` de cada sessão.
+    /// `pg_stat_activity.state` de cada sessão, ou `closed` quando a conexão dela já não existe.
     private(set) var states: [Side: String] = [:]
+    static let closed = "closed"
     private(set) var waitingLocks = 0
     private(set) var versions: [Version] = []
-    /// Quem está numa transação SERIALIZABLE: o painel não pergunta o que ela vê (`canProbe`), e diz isso.
+    /// Quem está numa transação SERIALIZABLE: o painel não pergunta o que ela vê (`probe`), e diz isso.
     private(set) var unasked: [Side] = []
     private(set) var usesPageInspect = true
     private(set) var problem: String?
@@ -157,6 +160,9 @@ final class ConcurrencyLab {
     @ObservationIgnored private var firstXID: Int64?
     @ObservationIgnored private var tx: [Side: TransactionTrace] = [:]
     @ObservationIgnored private var lastRead: [Side: String] = [:]
+    /// O estado em que o último comando de cada sessão a deixou. As leituras do painel também passam pela conexão, e no
+    /// meio de uma delas o `pg_stat_activity` diz `active`.
+    @ObservationIgnored private var settled: [Side: String] = [:]
     /// Sobe a cada recomeço: respostas de comandos antigos são descartadas.
     @ObservationIgnored private var epoch = 0
 
@@ -286,6 +292,7 @@ final class ConcurrencyLab {
         xids = [:]
         states = [:]
         tx = [:]
+        settled = [:]
         lastRead = [:]
         firstXID = nil
         waitingLocks = 0
@@ -350,6 +357,12 @@ final class ConcurrencyLab {
                 self.problem = Self.pgError(error, language: self.language).message
                 return
             }
+            guard epoch == self.epoch else { return }
+            if self.mode == .free, await self.isGone(side) {
+                guard epoch == self.epoch else { return }
+                await self.reportGone(i, side)
+                return
+            }
             guard epoch == self.epoch, let connection = self.sessions[side] else { return }
             let lastVal = self.lastRead[side] ?? "NULL"
             let sql = self.entries[i].sql
@@ -358,29 +371,75 @@ final class ConcurrencyLab {
             self.startPolling()
             // Um de cada vez, como no psql e no Editor: a libpq só devolve o resultado do último.
             let statements = SQLText.split(sql).map(\.text)
-            let (results, failure) = await Self.run(statements.isEmpty ? [sql] : statements, on: connection)
-            let outcome: Result<[PGResult], PGError> = failure.map { .failure(Self.pgError($0, language: self.language)) } ?? .success(results)
+            let ran = await Self.run(statements.isEmpty ? [sql] : statements, on: connection)
+            let outcome: Result<[PGResult], PGError> = ran.failure.map { .failure(Self.pgError($0, language: self.language)) } ?? .success(ran.results)
             guard epoch == self.epoch else { return }
-            if failure != nil { self.entries[i].beforeError = results }
+            if ran.failure != nil { self.entries[i].beforeError = ran.results }
+            self.entries[i].notices = ran.notices
+            self.settled[side] = ran.state
+            self.tx[side, default: TransactionTrace()].follow(statements.prefix(ran.results.count).joined(separator: ";\n"))
             self.finish(i, side, outcome)
             await self.refresh()
             await self.restoreIfFinished()
         }
     }
 
-    /// Os resultados até o primeiro erro, e o erro.
-    nonisolated private static func run(_ statements: [String], on connection: PGConnection) async -> ([PGResult], Error?) {
+    private struct Ran: Sendable {
+        /// Até o primeiro erro.
+        var results: [PGResult] = []
+        var notices: [String] = []
+        var failure: (any Error)?
+        var state = "idle"
+    }
+
+    nonisolated private static func run(_ statements: [String], on connection: PGConnection) async -> Ran {
         do {
             return try await connection.perform { c in
-                var results: [PGResult] = []
+                var ran = Ran()
                 for statement in statements {
-                    do { results.append(try c.execNow(statement).result) } catch { return (results, error) }
+                    do {
+                        let (result, notices) = try c.execNow(statement)
+                        ran.results.append(result)
+                        ran.notices += notices
+                    } catch {
+                        ran.failure = error
+                        break
+                    }
                 }
-                return (results, nil)
+                ran.state = c.isInFailedTransaction ? "idle in transaction (aborted)" : c.isInTransaction ? "idle in transaction" : "idle"
+                return ran
             }
         } catch {
-            return ([], error)
+            return Ran(failure: error)
         }
+    }
+
+    /// A outra sessão pode ter derrubado esta com pg_terminate_backend, ou um prazo dela venceu. A libpq só percebe
+    /// no comando seguinte, então quem responde é o observador.
+    private func isGone(_ side: Side) async -> Bool {
+        guard let connection = sessions[side], let observer else { return false }
+        guard connection.isAlive else { return true }
+        let rows = try? await observer.perform { try $0.execNow("SELECT 1 FROM pg_stat_activity WHERE pid = \(connection.backendPID)").result.rows }
+        return rows?.isEmpty == true
+    }
+
+    /// Como no psql, o primeiro comando depois da queda não roda: ele conta o que houve, e a sessão volta noutra conexão,
+    /// sem a transação que tinha.
+    private func reportGone(_ i: Int, _ side: Side) async {
+        let wasOpen = tx[side]?.isOpen == true
+        sessions[side] = nil
+        let epoch = epoch
+        try? await prepare()
+        guard epoch == self.epoch else { return }
+        settled[side] = "idle"
+        finish(i, side, .failure(PGError(code: "57P01", message: language.t(
+            "The server had already closed this session's connection"
+                + (wasOpen ? ", and rolled back the transaction that was open in it. " : ". ")
+                + "This statement did not run. The session now has another connection: run it again.",
+            "O servidor já tinha fechado a conexão desta sessão"
+                + (wasOpen ? " e desfeito a transação que estava aberta nela. " : ". ")
+                + "Este comando não rodou. A sessão já tem outra conexão: rode de novo."))))
+        await refresh()
     }
 
     private func finish(_ i: Int, _ side: Side, _ outcome: Result<[PGResult], PGError>) {
@@ -391,10 +450,12 @@ final class ConcurrencyLab {
             if let result = results.last(where: \.hasRows), let first = result.rows.first?.first, let value = first {
                 lastRead[side] = value
             }
-            tx[side, default: TransactionTrace()].follow(entries[i].sql)
-        case .failure(let error):
+        case .failure(var error):
+            if error.code == "08006", tx[side]?.isOpen == true {
+                error.message += language.t(" The transaction that was open was rolled back.", " A transação que estava aberta foi desfeita.")
+            }
             entries[i].state = .failed(error)
-            guard error.code == "08001" || error.code == "08006" else { return }
+            guard ["08001", "08006", "57P01"].contains(error.code) else { return }
             tx[side] = TransactionTrace()
             // No modo livre o próximo comando já abre outra conexão, e o erro do passo diz isso. O roteiro perdeu a
             // transação dele: só recomeçar resolve, e o passo não pode aconselhar outra coisa.
@@ -405,15 +466,17 @@ final class ConcurrencyLab {
         }
     }
 
-    /// Ler a linha de dentro da sessão só é inofensivo fora de transação, em READ COMMITTED ou
-    /// em REPEATABLE READ depois da foto tirada. Em SERIALIZABLE a leitura criaria dependências.
-    private func canProbe(_ side: Side) -> Bool {
+    /// De onde sai o que a sessão vê. Ler de dentro dela só é inofensivo fora de transação, ou depois da primeira
+    /// consulta dela: a leitura do painel tiraria a foto de REPEATABLE READ, e o SET TRANSACTION que o aluno ainda
+    /// pode mandar daria 25001. Em READ COMMITTED sem consulta nenhuma, ela vê o que o observador vê. Em
+    /// SERIALIZABLE a leitura criaria dependências.
+    private func probe(_ side: Side) -> PGConnection? {
         let t = tx[side] ?? TransactionTrace()
-        guard t.isOpen else { return true }
+        guard t.isOpen else { return sessions[side] }
         switch t.isolation {
-        case .readCommitted: return true
-        case .repeatableRead: return t.hasSnapshot
-        case .serializable: return false
+        case .readCommitted: return t.hasSnapshot ? sessions[side] : observer
+        case .repeatableRead: return t.hasSnapshot ? sessions[side] : nil
+        case .serializable: return nil
         }
     }
 
@@ -503,10 +566,11 @@ final class ConcurrencyLab {
             """
         guard let rows = try? await observer.perform({ try $0.execNow(sql).result.rows }), epoch == self.epoch else { return }
         var waiting = 0
+        for (side, pid) in pids where running[side] == nil && !rows.contains(where: { $0[0] == String(pid) }) { states[side] = Self.closed }
         for row in rows {
             guard let pid = row[0].flatMap({ Int32($0) }), let side = side(ofPID: pid) else { continue }
             if let xid = row[1], xids[side]?.last != xid { xids[side, default: []].append(xid) }
-            states[side] = row[2]
+            states[side] = running[side] == nil ? settled[side] ?? row[2] : row[2]
             waiting = row[5].flatMap { Int($0) } ?? 0
             guard let i = running[side] else { continue }
             let blockers = (row[4] ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "{}"))
@@ -528,10 +592,10 @@ final class ConcurrencyLab {
         let sql = pageinspect ? Self.pageSQL(watch) : Self.visibleSQL(watch)
         let physical = try? await observer.perform { try Self.versions($0.execNow(sql).result) }
         var seen: [Side: [Version]] = [:]
-        for side in Side.allCases where running[side] == nil && canProbe(side) {
-            guard let c = sessions[side] else { continue }
-            let probe = Self.visibleSQL(watch)
-            seen[side] = try? await c.perform { try Self.versions($0.execNow(probe).result) }
+        for side in Side.allCases where running[side] == nil && states[side] != Self.closed {
+            guard let c = probe(side) else { continue }
+            let row = Self.visibleSQL(watch)
+            seen[side] = try? await c.perform { try Self.versions($0.execNow(row).result) }
         }
         guard epoch == self.epoch, var rows = physical else { return }
         if !pageinspect {

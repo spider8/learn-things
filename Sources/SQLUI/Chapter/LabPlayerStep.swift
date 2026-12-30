@@ -110,7 +110,8 @@ struct LabStepRow: View {
         if step.observe?.fields.isEmpty == false || !waits.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    LabelText(observedTitle)
+                    LabelText(observedTitle, lines: 2)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     ForEach(waits, id: \.who) { w in
                         Pill(

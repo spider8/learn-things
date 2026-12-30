@@ -98,11 +98,14 @@ public final class PGConnection: @unchecked Sendable {
     private let cancelHandle: OpaquePointer?
     public let backendPID: Int32
 
-    init(_ pq: LibPQ, socketDirectory: String, port: Int, database: String, user: String = "postgres", applicationName: String = "Learn Things") throws {
+    init(_ pq: LibPQ, socketDirectory: String, port: Int, database: String, user: String = "postgres", applicationName: String = "Learn Things", options: [(String, String)] = []) throws {
         self.pq = pq
         notices = NoticeBox(pq: pq)
         let keys = ["host", "port", "dbname", "user", "application_name", "options", "client_encoding"]
-        let values = [socketDirectory, String(port), database, user, applicationName, "-c TimeZone=America/Sao_Paulo", "UTF8"]
+        // Um espaço separa as opções, e a barra o escapa.
+        let settings = [("TimeZone", "America/Sao_Paulo")] + options
+        let line = settings.map { name, value in "-c \(name)=" + value.replacing("\\", with: "\\\\").replacing(" ", with: "\\ ") }.joined(separator: " ")
+        let values = [socketDirectory, String(port), database, user, applicationName, line, "UTF8"]
         let c: OpaquePointer? = withCStrings(keys) { k in withCStrings(values) { v in pq.connectdbParams(k, v, 0) } }
         guard let c else {
             throw PGError(message: AppLanguage.current.t("Out of memory opening connection.", "Sem memória para abrir a conexão."))
@@ -124,8 +127,8 @@ public final class PGConnection: @unchecked Sendable {
     }
 
     /// Um BEGIN sem o COMMIT ou o ROLLBACK dele, inclusive quando um erro já condenou a transação.
-    var isInTransaction: Bool { [LibPQ.inTransaction, LibPQ.inFailedTransaction].contains(pq.transactionStatus(conn)) }
-    var isInFailedTransaction: Bool { pq.transactionStatus(conn) == LibPQ.inFailedTransaction }
+    public var isInTransaction: Bool { [LibPQ.inTransaction, LibPQ.inFailedTransaction].contains(pq.transactionStatus(conn)) }
+    public var isInFailedTransaction: Bool { pq.transactionStatus(conn) == LibPQ.inFailedTransaction }
 
     deinit {
         if let cancelHandle { pq.freeCancel(cancelHandle) }

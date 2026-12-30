@@ -161,6 +161,12 @@ final class SectionJump {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var done: (() -> Void)?
 
+    /// A linha do alvo anterior ainda pode medir depois de o alvo mudar. Ela costuma estar no topo, e o salto novo,
+    /// achando que já tinha chegado, terminava sem rolar.
+    func measure(_ row: String, _ y: CGFloat) {
+        if row == target { self.y = y }
+    }
+
     private var landed: Bool { y.map { $0 > -2 && $0 < inset + 2 } ?? false }
 
     func start(_ anchor: String, scroll: @escaping () -> Void, done: @escaping () -> Void) {
@@ -206,7 +212,7 @@ private struct LandingProbe: ViewModifier {
         content.background {
             if jump.target == id {
                 Color.clear
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { jump.y = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { jump.measure(id, $0) }
             }
         }
     }

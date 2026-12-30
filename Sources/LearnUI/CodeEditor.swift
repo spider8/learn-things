@@ -146,6 +146,7 @@ public struct CodeEditor: NSViewRepresentable {
         editor.completion.language = context.environment.appLanguage
         editor.delegate = context.coordinator
         editor.onRun = { [weak coordinator = context.coordinator] in coordinator?.parent.onRun?() }
+        editor.onWidthChange = { [weak coordinator = context.coordinator] in coordinator?.widthChanged() }
         editor.onAppearanceChange = { [weak coordinator = context.coordinator] in coordinator?.rehighlight() }
         scroll.documentView = editor
 
@@ -248,6 +249,8 @@ public struct CodeEditor: NSViewRepresentable {
         var appliedMarks: [LineMark] = []
         var appliedFocus: Int?
         var revealed: LineReveal?
+        /// A largura, em letras, com que os recuos foram postos.
+        private var wrapped = 0
 
         /// O desfazer deste editor. Sem ele valeria o da janela, um só para todos: numa página com
         /// vários cartões, o ⌘Z de um desfazia o que foi digitado em outro.
@@ -327,11 +330,28 @@ public struct CodeEditor: NSViewRepresentable {
             return before.location != NSNotFound
         }
 
-        /// A continuação de uma linha longa fica dois espaços à direita do recuo dela.
+        /// Quantas letras cabem numa linha da tela. Antes do primeiro layout o editor ainda não tem largura.
+        private func wrapColumns(_ font: NSFont) -> Int {
+            guard let container = textView?.textContainer else { return 0 }
+            let room = container.size.width - 2 * container.lineFragmentPadding
+            return max(Int(room / (" " as NSString).size(withAttributes: [.font: font]).width), 0)
+        }
+
+        /// O teto do recuo depende da largura, e a coluna mudou.
+        func widthChanged() {
+            guard parent.wrapsLines, let storage = textView?.textStorage, wrapColumns(EditorPalette.font(pointSize)) != wrapped else { return }
+            storage.beginEditing()
+            indentContinuations(of: storage, font: EditorPalette.font(pointSize))
+            storage.endEditing()
+        }
+
+        /// A continuação de uma linha longa fica dois espaços à direita do recuo dela, até um terço da largura.
         private func indentContinuations(of storage: NSTextStorage, font: NSFont) {
             let text = storage.string as NSString
             let column = (" " as NSString).size(withAttributes: [.font: font]).width
             let base = EditorPalette.paragraph(font)
+            let width = wrapColumns(font)
+            wrapped = width
             var styles: [Int: NSParagraphStyle] = [:]
             var start = 0
             while start < text.length {
@@ -341,8 +361,7 @@ public struct CodeEditor: NSViewRepresentable {
                     let c = text.character(at: i)
                     if c == 0x20 { columns += 1 } else if c == 0x09 { columns = (columns / 4 + 1) * 4 } else { break }
                 }
-                // Num recuo fundo, a continuação não pode ficar sem largura.
-                columns = min(columns, 24) + 2
+                columns = CodeWrap.continuation(indent: columns, width: width)
                 if styles[columns] == nil, let style = base.mutableCopy() as? NSMutableParagraphStyle {
                     style.headIndent = CGFloat(columns) * column
                     styles[columns] = style

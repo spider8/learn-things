@@ -4,7 +4,7 @@ import LearnUI
 import Observation
 import SQLCore
 
-/// Um pedido ao banco loja. As telas dividem uma conexão, que roda uma coisa de cada vez: o pedido
+/// Um pedido ao banco loja, que roda uma coisa de cada vez: o pedido
 /// diz se já é a vez dele, e o Interromper de um cartão cancela só o dele.
 @MainActor
 @Observable
@@ -42,8 +42,12 @@ final class DatabaseService {
 
     private var info: DatabaseInfo
     private var store: StoreDatabase?
-    private var sandbox: PGConnection?
-    /// Quem usa a conexão da loja (o primeiro) e quem espera por ela.
+    /// O Editor tem a sessão dele, como outra janela do psql: em "Gravar", um SET ou um SET SESSION CHARACTERISTICS
+    /// vale nas execuções seguintes de lá, e não nos cartões do guia.
+    enum Session { case guide, editor }
+
+    private var sandboxes: [Session: PGConnection] = [:]
+    /// Quem usa o banco loja (o primeiro) e quem espera por ele.
     private var line: [QueryTicket] = []
     private var grader: PGConnection?
     /// Correções em fila: cada uma espera a anterior e a troca do banco que veio depois dela.
@@ -56,6 +60,14 @@ final class DatabaseService {
         self.info = info
         self.language = language
         self.status = .starting(step: language.t("Starting PostgreSQL", "Iniciando o PostgreSQL"), fraction: 0)
+    }
+
+    /// Um servidor que já está no ar com os bancos prontos, como o dos testes.
+    init(ready store: StoreDatabase, language: AppLanguage = .en) {
+        info = store.info
+        self.store = store
+        self.language = language
+        status = .ready
     }
 
     var isReady: Bool { status == .ready }
@@ -111,7 +123,7 @@ final class DatabaseService {
             self.store = store
             self.version = version
             setupFailures = failures
-            sandbox = try await connect(StoreDatabase.name, purpose: "editor")
+            sandboxes = [.guide: try await connect(StoreDatabase.name, purpose: "guide")]
             guard startEpoch == epoch else { return }
             status = .ready
             generation += 1
@@ -127,29 +139,29 @@ final class DatabaseService {
     /// O `pg_ctl stop -w` espera o servidor terminar: roda fora da thread principal, para a
     /// janela não congelar enquanto isso, e quem chama espera o fim antes de o app sair.
     func shutdown() async {
-        sandbox = nil
+        sandboxes = [:]
         grader = nil
         guard let server = store?.server else { return }
         await Task.detached { server.stop() }.value
     }
 
-    /// Roda no banco loja, na conexão compartilhada pelas telas de leitura e pelo editor.
+    /// Roda no banco loja, na conexão que as telas de leitura dividem.
     func run<T: Sendable>(_ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
         try await run(QueryTicket(), body)
     }
 
     /// Com um `ticket`, quem pediu acompanha a espera e cancela só o próprio pedido.
-    func run<T: Sendable>(_ ticket: QueryTicket, _ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
+    func run<T: Sendable>(_ ticket: QueryTicket, in session: Session = .guide, _ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
         busy += 1
         defer { busy -= 1 }
         try await waitTurn(ticket)
         defer { endTurn() }
-        return try await sandboxConnection().perform(body)
+        return try await sandbox(session).perform(body)
     }
 
     /// Interrompe o que estiver rodando no banco loja.
     func cancelRunning() {
-        sandbox?.cancel()
+        for connection in sandboxes.values { connection.cancel() }
     }
 
     /// Interrompe este pedido: o que está rodando para no servidor, o que espera sai da fila.
@@ -208,29 +220,32 @@ final class DatabaseService {
         return try await work.value.0.get()
     }
 
-    /// Roda um script na cópia, com as transações dele e não a do app: é o caminho de quem pede um nível de
-    /// isolamento que a transação do app não pode dar.
-    func runAsWritten(_ ticket: QueryTicket, _ sql: String, searchPath: String, continueOnError: Bool = false, timeoutMs: Int? = 20_000) async throws -> ScriptRun {
-        try await grade(ticket) { c in
+    /// Um script desfeito ao final que pede o que só um COMMIT de verdade dá, como outro nível de isolamento ou outro
+    /// número de transação, roda de novo na cópia, com as transações dele e não a do app.
+    func withRealCommit(_ run: ScriptRun, _ ticket: QueryTicket, _ sql: String, searchPath: String, continueOnError: Bool = false, timeoutMs: Int? = 20_000) async throws -> ScriptRun {
+        guard run.needsRealCommit else { return run }
+        let copy = try await grade(ticket) { c in
             var run = try ScriptRunner.run(c, sql, searchPath: searchPath, mode: .rollback, continueOnError: continueOnError, timeoutMs: timeoutMs)
             run.inCopy = true
             return run
         }
+        return copy.missesWhatExists(in: run) ? run : copy
     }
 
     /// Volta o banco loja ao estado original (o modelo continua o mesmo).
     func resetStore() async throws {
         guard let store else { return }
         // O que estiver rodando para agora; quem espera na fila só ganha a conexão com o banco já refeito.
-        sandbox?.cancel()
-        sandbox = nil
+        cancelRunning()
+        sandboxes = [:]
+        grader = nil
         busy += 1
         defer { busy -= 1 }
         let work = Task.detached { try store.reset() }
         resetting = work
         defer { resetting = nil }
         try await work.value
-        sandbox = try await connect(StoreDatabase.name, purpose: "editor")
+        sandboxes[.guide] = try await connect(StoreDatabase.name, purpose: "guide")
         generation += 1
     }
 
@@ -239,17 +254,19 @@ final class DatabaseService {
         try await connect(StoreDatabase.name, purpose: name)
     }
 
-    private func sandboxConnection() async throws -> PGConnection {
+    private func sandbox(_ session: Session) async throws -> PGConnection {
         _ = try? await resetting?.value
-        if let c = sandbox, c.isAlive { return c }
-        let c = try await connect(StoreDatabase.name, purpose: "editor")
-        sandbox = c
+        if let c = sandboxes[session], c.isAlive { return c }
+        let c = try await connect(StoreDatabase.name, purpose: session == .editor ? "editor" : "guide")
+        sandboxes[session] = c
         return c
     }
 
     private func graderConnection() async throws -> PGConnection {
         if let c = grader, c.isAlive { return c }
-        let c = try await connect(StoreDatabase.gradingName, purpose: language.t("grading", "correção"))
+        guard let store else { throw notReady }
+        let purpose = language.t("grading", "correção")
+        let c = try await Task.detached { try store.connectToGrade(purpose) }.value
         // Verificar não tem botão de interromper, e a resposta pode desligar o statement_timeout.
         c.longestStatement = .seconds(60)
         grader = c
@@ -262,10 +279,10 @@ final class DatabaseService {
         try? await Task.detached { try store.renewGradingCopy(restoring: before) }.value
     }
 
+    private var notReady: PGError { PGError(message: language.t("PostgreSQL is not ready yet.", "O PostgreSQL ainda não está pronto.")) }
+
     private func connect(_ database: String, purpose: String) async throws -> PGConnection {
-        guard let store else {
-            throw PGError(message: language.t("PostgreSQL is not ready yet.", "O PostgreSQL ainda não está pronto."))
-        }
+        guard let store else { throw notReady }
         return try await Task.detached { try store.connect(purpose, database: database) }.value
     }
 }

@@ -9,6 +9,7 @@ final class EditorTextView: NSTextView {
     var style = EditingStyle(indent: "    ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
     var onRun: (() -> Void)?
     var onAppearanceChange: (() -> Void)?
+    var onWidthChange: (() -> Void)?
     /// O modo vim, quando está ligado.
     var vim: VimController?
     private(set) lazy var completion = CompletionController(self)
@@ -208,7 +209,9 @@ final class EditorTextView: NSTextView {
     }
 
     override func setFrameSize(_ newSize: NSSize) {
+        let old = frame.width
         super.setFrameSize(newSize)
+        if newSize.width != old { onWidthChange?() }
         vim?.refresh()
     }
 

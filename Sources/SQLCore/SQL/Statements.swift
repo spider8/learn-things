@@ -157,7 +157,9 @@ public enum SQLText {
 
     private static let noTx: [NSRegularExpression] = [
         #"^VACUUM\b"#, #"^CREATE\s+(UNIQUE\s+)?INDEX\s+CONCURRENTLY\b"#, #"^DROP\s+INDEX\s+CONCURRENTLY\b"#,
-        #"^REINDEX\b[\s\S]*\bCONCURRENTLY\b"#, #"^(CREATE|DROP)\s+DATABASE\b"#, #"^ALTER\s+SYSTEM\b"#, #"^CALL\b"#, #"^(COMMIT|ROLLBACK)\s+PREPARED\b"#,
+        #"^REINDEX\b[\s\S]*\bCONCURRENTLY\b"#, #"^(CREATE|DROP)\s+(DATABASE|TABLESPACE|SUBSCRIPTION)\b"#, #"^ALTER\s+SYSTEM\b"#, #"^CALL\b"#, #"^(COMMIT|ROLLBACK)\s+PREPARED\b"#,
+        #"^REINDEX\s*(\([^)]*\)\s*)?(SCHEMA|DATABASE|SYSTEM)\b"#, #"^ALTER\s+DATABASE\b[\s\S]*\bSET\s+TABLESPACE\b"#,
+        #"^ALTER\s+TABLE\b[\s\S]*\bDETACH\s+PARTITION\b[\s\S]*\bCONCURRENTLY\b"#,
         #"^DO\b[\s\S]*\b(COMMIT|ROLLBACK)(\s+AND\s+(NO\s+)?CHAIN)?\s*;"#,
     ].map { try! NSRegularExpression(pattern: $0, options: .caseInsensitive) }
     private static let queryish = try! NSRegularExpression(pattern: #"^(WITH|SELECT|VALUES|TABLE|\()"#, options: .caseInsensitive)

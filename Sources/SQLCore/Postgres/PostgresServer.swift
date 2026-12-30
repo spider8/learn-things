@@ -96,33 +96,51 @@ public final class PostgresServer: Sendable {
             ], what: "initdb")
         }
         if !isRunning {
-            try launch()
+            do { try launch() } catch {
+                // Um ALTER SYSTEM que só vale ao reiniciar pode pedir o que o servidor não consegue dar.
+                guard try dropForeignSettings() else { throw error }
+                try launch()
+            }
         }
         try configure()
+    }
+
+    /// Tira do postgresql.auto.conf o que não é do app. Falso se não havia nada.
+    private func dropForeignSettings() throws -> Bool {
+        let file = dataDirectory.appendingPathComponent("postgresql.auto.conf")
+        let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+        let own = lines.filter { line in
+            let name = line.prefix { $0 != "=" }.trimmingCharacters(in: .whitespaces)
+            return name.isEmpty || name.hasPrefix("#") || Self.settings.contains { $0.name == name }
+        }
+        guard own != lines else { return false }
+        try own.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+        return true
     }
 
     /// Ajustes recarregáveis, aplicados também a um servidor que já estava no ar. O guia foi
     /// escrito no PGlite: sem workers paralelos, sem JIT e sem autovacuum (estatísticas e visibility
     /// map só mudam quando um exemplo pede). Com o mesmo ambiente, os planos saem iguais aos do
     /// texto. wal_keep_size segura a faixa de WAL que o capítulo 22 lê.
+    static let settings: [(name: String, value: String)] = [
+        ("autovacuum", "off"),
+        ("jit", "off"),
+        ("max_parallel_workers", "0"),
+        ("max_parallel_workers_per_gather", "0"),
+        ("wal_keep_size", "256MB"),
+        // O guia diz que lc_time, lc_numeric e lc_monetary são C (capítulos 3, 6 e 13); sem
+        // isto, os três viriam do locale da máquina em que o initdb rodou.
+        ("lc_time", "C"),
+        ("lc_numeric", "C"),
+        ("lc_monetary", "C"),
+    ]
+
     private func configure() throws {
-        let admin = try connect(database: "postgres", applicationName: "Learn Things · admin")
-        let settings = [
-            ("autovacuum", "off"),
-            ("jit", "off"),
-            ("max_parallel_workers", "0"),
-            ("max_parallel_workers_per_gather", "0"),
-            ("wal_keep_size", "256MB"),
-            // O guia diz que lc_time, lc_numeric e lc_monetary são C (capítulos 3, 6 e 13); sem
-            // isto, os três viriam do locale da máquina em que o initdb rodou.
-            ("lc_time", "C"),
-            ("lc_numeric", "C"),
-            ("lc_monetary", "C"),
-        ]
-        let list = settings.map { "current_setting('\($0.0)')" }.joined(separator: ", ")
+        let admin = try administrator()
+        let list = Self.settings.map { "current_setting('\($0.name)')" }.joined(separator: ", ")
         let current = try admin.execNow("SELECT \(list)").result.rows.first ?? []
-        guard current != settings.map({ Optional($0.1) }) else { return }
-        for (name, value) in settings {
+        guard current != Self.settings.map({ Optional($0.value) }) else { return }
+        for (name, value) in Self.settings {
             try admin.execNow("ALTER SYSTEM SET \(name) = '\(value)'")
         }
         try admin.execNow("SELECT pg_reload_conf()")
@@ -155,12 +173,30 @@ public final class PostgresServer: Sendable {
         try? FileManager.default.removeItem(at: dataDirectory)
     }
 
-    public func connect(database: String, applicationName: String = "Learn Things") throws -> PGConnection {
-        try PGConnection(libpq, socketDirectory: socketDirectory.path, port: port, database: database, applicationName: applicationName)
+    /// `options`: parâmetros que valem mais que os do papel, do banco e do servidor.
+    public func connect(database: String, applicationName: String = "Learn Things", options: [(String, String)] = []) throws -> PGConnection {
+        try PGConnection(libpq, socketDirectory: socketDirectory.path, port: port, database: database, applicationName: applicationName, options: options)
+    }
+
+    /// A conexão com que o app arruma o servidor. Ela tem de abrir e poder gravar mesmo depois de um ALTER ROLE do
+    /// aluno no papel do app: SET de uma biblioteca que não existe, de `role` ou de `default_transaction_read_only`,
+    /// e até NOLOGIN.
+    func administrator(database: String = "postgres") throws -> PGConnection {
+        let own = [("role", "none"), ("session_preload_libraries", ""), ("local_preload_libraries", ""), ("default_transaction_read_only", "off"),
+                   ("default_transaction_isolation", "read committed"), ("statement_timeout", "0"), ("lock_timeout", "0"), ("transaction_timeout", "0"),
+                   ("idle_session_timeout", "0"), ("idle_in_transaction_session_timeout", "0"), ("search_path", "\"$user\", public")]
+        func open() throws -> PGConnection { try connect(database: database, applicationName: "Learn Things · admin", options: own) }
+        do { return try open() } catch let e as PGError where e.message.contains("not permitted to log in") {
+            // Sem ninguém que possa entrar, só o modo de usuário único, com o servidor parado.
+            stop()
+            try run("postgres", ["--single", "-D", dataDirectory.path, "postgres"], what: "postgres --single", input: "ALTER ROLE postgres LOGIN\n")
+            try launch()
+            return try open()
+        }
     }
 
     @discardableResult
-    private func run(_ tool: String, _ args: [String], what: String? = nil) throws -> String {
+    private func run(_ tool: String, _ args: [String], what: String? = nil, input: String? = nil) throws -> String {
         let p = Process()
         p.executableURL = binDirectory.appendingPathComponent(tool)
         p.arguments = args
@@ -170,6 +206,12 @@ public final class PostgresServer: Sendable {
         let out = Pipe()
         p.standardOutput = out
         p.standardError = out
+        if let input {
+            let pipe = Pipe()
+            pipe.fileHandleForWriting.write(Data(input.utf8))
+            try pipe.fileHandleForWriting.close()
+            p.standardInput = pipe
+        }
         try p.run()
         let data = out.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()

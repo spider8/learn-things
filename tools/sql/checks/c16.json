@@ -293,6 +293,18 @@
     "verify": "SELECT dia, vendas, receita FROM resumo_diario WHERE vendas > 0 OR receita <> 0 ORDER BY dia;"
    },
    {
+    "pt": "contando os dias gravados fora de dezembro",
+    "en": "counting the days written outside December",
+    "verify": "SELECT count(*) AS fora FROM resumo_diario WHERE dia NOT BETWEEN '2025-12-01' AND '2025-12-31';",
+    "says": [
+     {
+      "column": "fora",
+      "pt": "Os dias de dezembro estão certos, mas {fora} linhas gravadas são de dias de outros meses. O enunciado pede só dezembro de 2025.",
+      "en": "The December days are right, but {fora} of the rows written are for days in other months. The prompt asks for December 2025 only."
+     }
+    ]
+   },
+   {
     "pt": "contando os comandos INSERT do seu script",
     "en": "counting the INSERT statements in your script",
     "setup": "CREATE TEMP TABLE comandos (n int);\nCREATE FUNCTION pg_temp.anota_comando() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO pg_temp.comandos VALUES (1);\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER anota_comando AFTER INSERT ON resumo_diario FOR EACH STATEMENT EXECUTE FUNCTION pg_temp.anota_comando();",
@@ -308,7 +320,8 @@
   ],
   "rejects": [
    "INSERT INTO resumo_diario (dia, vendas, receita) SELECT criado_em::date, count(*), sum(total) FROM vendas WHERE status <> 'cancelada' AND criado_em >= '2025-12-01' AND criado_em < '2025-12-16' GROUP BY 1;INSERT INTO resumo_diario (dia, vendas, receita) SELECT criado_em::date, count(*), sum(total) FROM vendas WHERE status <> 'cancelada' AND criado_em >= '2025-12-16' AND criado_em < '2026-01-01' GROUP BY 1;",
-   "INSERT INTO resumo_diario (dia, vendas, receita) SELECT (criado_em AT TIME ZONE 'UTC' + interval '1 second')::date, count(*), sum(total) FROM vendas WHERE status <> 'cancelada' AND criado_em >= '2025-12-01' AND criado_em < '2026-01-01' AND (criado_em AT TIME ZONE 'UTC')::date < '2026-01-01' GROUP BY 1;"
+   "INSERT INTO resumo_diario (dia, vendas, receita) SELECT (criado_em AT TIME ZONE 'UTC' + interval '1 second')::date, count(*), sum(total) FROM vendas WHERE status <> 'cancelada' AND criado_em >= '2025-12-01' AND criado_em < '2026-01-01' AND (criado_em AT TIME ZONE 'UTC')::date < '2026-01-01' GROUP BY 1;",
+   "INSERT INTO resumo_diario (dia, vendas, receita) SELECT d::date, count(v.id), coalesce(sum(v.total), 0) FROM generate_series(date '2025-11-01', date '2025-12-31', interval '1 day') d LEFT JOIN vendas v ON v.criado_em::date = d::date AND v.status <> 'cancelada' AND v.criado_em >= '2025-12-01' GROUP BY 1;"
   ],
   "set": {
    "verify": "SELECT count(*) AS dias, sum(vendas) AS vendas, sum(receita) AS receita, min(dia), max(dia) FROM resumo_diario WHERE vendas > 0 OR receita <> 0"

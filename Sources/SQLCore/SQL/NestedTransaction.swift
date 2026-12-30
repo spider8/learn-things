@@ -7,12 +7,14 @@ import LearnCore
 /// verdade: o nível de isolamento, o READ ONLY e o que só dura uma transação valem como no servidor. Depois
 /// da primeira gravação a do app não pode mais acabar, e as do aluno viram savepoints dentro dela: o
 /// ROLLBACK desfaz o que veio depois do BEGIN, e o COMMIT confere as constraints adiadas. Só o nível de
-/// isolamento não muda mais; o que ficou sem efeito sai em `unmet`.
+/// isolamento não muda mais; o que ficou sem efeito sai em `unmet`. O que um COMMIT imitado não faz, como soltar um
+/// lock ou dar outro número à transação seguinte, sai em `gaps`, e só quando o script olha para isso depois.
 ///
 /// Fora de um BEGIN, o bloco é a transação do app: um SAVEPOINT ou um SET LOCAL sem BEGIN funciona.
 struct NestedTransaction {
     /// Os modos em que uma parte do script rodaria e que não valeram, na ordem dele.
     private(set) var unmet: [String] = []
+    private(set) var gaps: [CommitGap] = []
 
     private struct Block {
         /// Uma transação do servidor, e não um pedaço da do app.
@@ -29,6 +31,8 @@ struct NestedTransaction {
         /// O que cada SET LOCAL mudou, com o valor de antes, e como ele foi escrito.
         var locals: [(name: String, before: String)] = []
         var localTexts: [String] = []
+        /// O que o COMMIT dela acabaria, e o imitado deixa.
+        var endsWithCommit: Set<CommitGap> = []
     }
 
     private static let begin = "app_begin", readOnly = "app_read_only", commit = "app_commit"
@@ -46,6 +50,15 @@ struct NestedTransaction {
     private var restarted = false
     /// Uma transação do aluno já acabou.
     private var hasClosed = false
+    /// Alguma transação do aluno começou ou acabou só na imitação.
+    private var isImitating = false
+    /// O que os comandos fora de um BEGIN criaram e um COMMIT acabaria.
+    private var loose: Set<CommitGap> = []
+    /// O que já devia ter acabado num COMMIT.
+    private var overdue: Set<CommitGap> = []
+    /// O slot de replicação não faz parte da transação: o ROLLBACK do app não o tira.
+    private let makesSlots: Bool
+    private var slots: [String] = []
 
     /// `hasSetup`: um cenário entra na transação antes do script. `keepsLocals`: o que o corretor roda depois
     /// da resposta ainda vê os SET LOCAL dela e o que ela segurava. `continues`: o script segue depois de um erro.
@@ -54,6 +67,7 @@ struct NestedTransaction {
         controls = statements.contains { SQLText.isTxControl($0.text) }
         undoes = continues || commands.contains { if case .rollback = $0 { true } else { false } }
         canRestart = !hasSetup
+        makesSlots = statements.contains { $0.text.contains(/_replication_slot/.ignoresCase()) }
         self.keepsLocals = keepsLocals
         self.prologue = prologue
         var level: TransactionModes.Level?
@@ -70,7 +84,12 @@ struct NestedTransaction {
         if controls, canRestart {
             session = try c.execNow("SELECT name, pg_catalog.current_setting(name) FROM pg_catalog.pg_settings WHERE source = 'session' AND name NOT LIKE 'transaction%'").result.rows
         }
+        if makesSlots { slots = try Self.slotNames(c) }
         try reopen(on: c)
+    }
+
+    private static func slotNames(_ c: PGConnection) throws -> [String] {
+        try c.execNow("SELECT slot_name FROM pg_catalog.pg_replication_slots").result.rows.compactMap { $0[0] }
     }
 
     private func reopen(on c: PGConnection) throws {
@@ -81,6 +100,9 @@ struct NestedTransaction {
     /// Desfaz tudo e devolve a sessão como estava.
     func close(on c: PGConnection) {
         _ = try? c.execNow("ROLLBACK")
+        if makesSlots {
+            for slot in (try? Self.slotNames(c)) ?? [] where !slots.contains(slot) { _ = try? c.execNow("SELECT pg_catalog.pg_drop_replication_slot(\(Self.literal(slot)))") }
+        }
         guard restarted else { return }
         for text in ["RESET SESSION AUTHORIZATION", "RESET ROLE", "RESET ALL", "CLOSE ALL", "UNLISTEN *"] { _ = try? c.execNow(text) }
         for row in session ?? [] {
@@ -133,12 +155,18 @@ struct NestedTransaction {
         }
         let touches = SQLText.takesSnapshot(text)
         let isBlock = block != nil
+        // A conferência do corretor vem depois da resposta, e o que ela olha não é do aluno.
+        let looked = keepsLocals ? [] : CommitGap.seen(by: text, imitating: isImitating, overdue: overdue)
+        let ending = CommitGap.ended(byCommitAfter: text)
         let out = try send(text, c) {
+            $0.endsWithCommit.formUnion(ending)
             if touches { $0.isTouched = true }
             guard let setting else { return }
             if setting.isLocal { $0.localTexts.append(text) } else { $0.locals.removeAll { $0.name == setting.name } }
             if let before { $0.locals.append((setting.name, before)) }
         }
+        if !isBlock { loose.formUnion(ending) }
+        gaps += looked.filter { !gaps.contains($0) }
         if !isBlock, let setting {
             prologue.removeAll { !setting.isLocal && SQLText.setting($0)?.name == setting.name }
             if setting.isLocal { prologue.append(text) }
@@ -169,6 +197,7 @@ struct NestedTransaction {
 
     private mutating func nest(_ modes: TransactionModes, _ c: PGConnection) throws {
         block = Block(isReal: false, modes: modes)
+        isImitating = true
         if undoes || modes.readOnly == true {
             try c.execNow("SAVEPOINT \(Self.begin)")
             block?.hasSavepoint = true
@@ -233,6 +262,10 @@ struct NestedTransaction {
             guard !chain else {
                 throw PGError(code: "25P01", message: "\(undo ? "ROLLBACK" : "COMMIT") AND CHAIN can only be used in transaction blocks")
             }
+            if !undo {
+                overdue.formUnion(loose)
+                if try hasWritten(c) { isImitating = true }
+            }
             return (PGResult(command: undo ? "ROLLBACK" : "COMMIT"), ["WARNING:  there is no transaction in progress"])
         }
         let undone = undo || current.hasFailed
@@ -267,6 +300,8 @@ struct NestedTransaction {
     /// O COMMIT de uma transação que gravou: ela continua aberta até o app a desfazer, mas o que só durava até
     /// o COMMIT acaba aqui.
     private mutating func keepNested(_ current: Block, _ c: PGConnection) throws {
+        isImitating = true
+        overdue.formUnion(current.endsWithCommit.union(loose))
         do {
             // Desfeito em seguida: o SET CONSTRAINTS valeria também para o que vem depois do COMMIT.
             try c.execNow("SAVEPOINT \(Self.commit); SET CONSTRAINTS ALL IMMEDIATE; ROLLBACK TO SAVEPOINT \(Self.commit); RELEASE SAVEPOINT \(Self.commit)")
@@ -314,7 +349,43 @@ struct NestedTransaction {
         return try c.execNow("SELECT pg_catalog.pg_current_xact_id_if_assigned() IS NOT NULL").result.rows == [["t"]]
     }
 
-    private static func literal(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "''") + "'" }
+    static func literal(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "''") + "'" }
+}
+
+/// O que um COMMIT faz e o imitado não: a transação do app continua aberta até o fim do script.
+public enum CommitGap: Hashable, Sendable {
+    /// As transações seguintes têm o mesmo número e a mesma hora da primeira.
+    case identity
+    /// A tabela ON COMMIT DROP continua lá, e a ON COMMIT DELETE ROWS, com as linhas.
+    case temporaryTable
+    case cursor
+    case locks
+    /// `set_config(…, true)`: o SET LOCAL o app desfaz.
+    case localSetting
+    /// O que lê páginas, contagens ou o estado de uma transação ainda a vê em andamento.
+    case status
+
+    /// O que o comando mostraria diferente depois de um COMMIT de verdade.
+    fileprivate static func seen(by text: String, imitating: Bool, overdue: Set<CommitGap>) -> [CommitGap] {
+        guard imitating || !overdue.isEmpty else { return [] }
+        func has(_ words: Regex<some Any>) -> Bool { text.contains(words.ignoresCase().wordBoundaryKind(.simple)) }
+        var out: [CommitGap] = []
+        if has(/\b(now|transaction_timestamp|pg_current_xact_id(_if_assigned)?|txid_current(_if_assigned)?|pg_current_snapshot|txid_current_snapshot|age)\s*\(|\b(current_(date|time|timestamp)|localtime(stamp)?|xmin|xmax|xact_start|backend_xid)\b/) { out.append(.identity) }
+        if has(/\bpg_locks\b/) { out.append(.locks) }
+        if has(/\b(pg_xact_status|txid_status|heap_page_items|heap_page_item_attrs|pgstattuple|pg_visibility\w*|pg_stat_(all|user|xact)_\w+|pg_stat_get_\w+|pg_current_wal\w*|pg_get_wal\w*)\b/) { out.append(.status) }
+        if overdue.contains(.cursor), has(/^\s*(fetch|move|close)\b|\bpg_cursors\b/) { out.append(.cursor) }
+        return out + [.temporaryTable, .localSetting].filter(overdue.contains)
+    }
+
+    /// O que o comando criou e que só dura até o COMMIT.
+    fileprivate static func ended(byCommitAfter text: String) -> Set<CommitGap> {
+        func has(_ words: Regex<some Any>) -> Bool { text.contains(words.ignoresCase().wordBoundaryKind(.simple)) }
+        var out: Set<CommitGap> = []
+        if has(/\bon\s+commit\s+(drop|delete\s+rows)\b/) { out.insert(.temporaryTable) }
+        if has(/^\s*declare\b/), !has(/\bwith\s+hold\b/) { out.insert(.cursor) }
+        if has(/\bset_config\s*\([\s\S]*,\s*(true|'t(rue)?')\s*\)/) { out.insert(.localSetting) }
+        return out
+    }
 }
 
 private extension [String] {

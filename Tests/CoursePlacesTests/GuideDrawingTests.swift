@@ -60,7 +60,7 @@ import Testing
                 views.append((id, AnyView(GuideDrawingView(id: id, number: 2, title: title, caption: caption))))
             }
             for (name, view) in views where only?.contains(name) ?? true {
-                for (width, dark, scale) in [(780, true, 1), (388, language == .pt, 1), (780, false, 1.5)] as [(CGFloat, Bool, CGFloat)] {
+                for (width, dark, scale) in [(780, true, 1), (388, language == .pt, 1), (780, false, 1.5), (388, false, 1.5)] as [(CGFloat, Bool, CGFloat)] {
                     for step in steps {
                         let file = "\(name)-\(language.rawValue)-\(Int(width))\(scale > 1 ? "-big" : "")\(dark ? "" : "-light")\(step.map { "-s\($0)" } ?? "").png"
                         let shot = view.environment(\.appLanguage, language).environment(\.textScale, scale).environment(\.figureStep, step)

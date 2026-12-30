@@ -388,7 +388,8 @@ function report(problems, limit = 60) {
 
 // Cada par `t("english", "português")` do Swift: o lado inglês não pode parecer português, e o
 // lado português não pode ser cópia do inglês nem parecer inglês.
-const EN_WORDS = /\b(the|and|with|you|your|is|are|was|of|to|from|this|that|which|when|without|should|could)\b/;
+// Com `\b`, o "is" de "papéis" passava por inglês: a letra com acento não conta como palavra.
+const EN_WORDS = /(?<!\p{L})(the|and|with|you|your|is|are|was|of|to|from|this|that|which|when|without|should|could)(?!\p{L})/u;
 
 function swiftPairs() {
   const files = [];

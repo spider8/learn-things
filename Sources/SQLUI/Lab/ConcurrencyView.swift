@@ -317,7 +317,7 @@ private struct FreeSessionCard: View {
     }
 }
 
-/// Em que pé a sessão está, segundo `pg_stat_activity`.
+/// Em que pé a sessão está.
 struct SessionStatePill: View {
     @Environment(\.appLanguage) private var lang
     let lab: ConcurrencyLab
@@ -337,6 +337,7 @@ struct SessionStatePill: View {
         case "idle": return (lang.t("idle", "fora de transação"), Theme.secondary)
         case "idle in transaction": return (lang.t("in transaction", "em transação"), Theme.link)
         case "idle in transaction (aborted)": return (lang.t("aborted transaction", "transação abortada"), Theme.fail)
+        case ConcurrencyLab.closed: return (lang.t("connection closed", "conexão encerrada"), Theme.fail)
         case nil: return lab.pids.isEmpty ? nil : (lang.t("connected", "conectada"), Theme.secondary)
         case let state?: return (state, Theme.secondary)
         }

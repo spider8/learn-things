@@ -116,4 +116,9 @@ LIMIT 1;`,
     find: `e esse xid em andamento segura o horizonte do mesmo jeito.</p>`,
     replace: `e esse xid em andamento segura o horizonte do mesmo jeito. O que mais uma sessão parada segura está em <a href="#c21-11">estados da sessão</a>.</p>`,
   },
+  // c19-e9: a conta parte da estimativa, e contar as linhas dá outro número quando ela está velha
+  {
+    find: `precisa acumular para o autovacuum disparar um <code>VACUUM</code>. Uma coluna, <code>limite</code>.`,
+    replace: `precisa acumular para o autovacuum disparar um <code>VACUUM</code>. O autovacuum não conta as linhas: parte da estimativa em <code>pg_class.reltuples</code>. Uma coluna, <code>limite</code>.`,
+  },
 ];

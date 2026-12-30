@@ -2,12 +2,16 @@
 /// recuada sob o começo dela.
 public enum CodeWrap {
     /// O recuo da continuação, além do da própria linha.
-    static let hanging = 2
+    private static let hanging = 2
+
+    /// Em que coluna a continuação começa. Com o recuo inteiro, um código bem recuado numa coluna estreita ficava
+    /// com uma letra por linha: ela nunca passa de um terço da largura.
+    public static func continuation(indent: Int, width: Int) -> Int { min(indent + hanging, max(width / 3, hanging)) }
 
     public static func rows(of line: Substring, width: Int) -> Int {
         guard width > 0, line.count > width else { return 1 }
         let indent = line.prefix { $0 == " " }.count
-        let continuation = max(width - indent - hanging, 10)
+        let continuation = max(width - continuation(indent: indent, width: width), 1)
         var rows = 1, room = width - indent
         var startsRow = true
         for part in line.dropFirst(indent).split(separator: " ", omittingEmptySubsequences: false) {

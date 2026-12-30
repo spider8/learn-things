@@ -49,6 +49,10 @@ public struct ScriptRun: Hashable, Sendable {
     public var leftOpen = false
     /// Os modos que um BEGIN do script pediu e que não valeram dentro da transação do app ("ISOLATION LEVEL SERIALIZABLE").
     public var unmetModes: [String] = []
+    /// O que o script foi olhar e o COMMIT imitado deixou diferente.
+    public var commitGaps: [CommitGap] = []
+    /// O que ele mudou fora do banco, no servidor, e ficou.
+    public var serverChanges: Set<ServerState.Kind> = []
     /// Plano (EXPLAIN ANALYZE, FORMAT JSON) da última consulta ou escrita, quando pedido.
     public var plan: Plan?
     public var planSQL: String?
@@ -69,6 +73,20 @@ public struct ScriptRun: Hashable, Sendable {
 
     /// O script fez COMMIT, e ele valeu só dentro da transação que o app desfez.
     public var undidCommit: Bool { mode == .rollback && statements.contains { $0.command == "COMMIT" } }
+
+    /// Um COPY gravou um arquivo, que nem o ROLLBACK nem a restauração da loja apagam.
+    public var wroteFile: Bool {
+        statements.contains { $0.command.hasPrefix("COPY") && $0.sql.contains(/\bto\s+(e?'|\$|program\b)/.ignoresCase()) }
+    }
+
+    /// Só rodando como foi escrito, na cópia, o script mostra o que mostraria num servidor.
+    public var needsRealCommit: Bool { !unmetModes.isEmpty || !commitGaps.isEmpty }
+
+    /// A cópia é da loja original, e nela falta o que o aluno gravou na dele. A tabela ON COMMIT DROP falta com razão.
+    public func missesWhatExists(in run: ScriptRun) -> Bool {
+        guard run.error == nil, let code = error?.code, !run.commitGaps.contains(.temporaryTable) else { return false }
+        return ["42P01", "42703", "42704", "42883", "3F000"].contains(code)
+    }
 
     /// O último resultado com colunas: é ele que os exercícios comparam.
     public var last: PGResult? { statements.last { $0.result?.hasRows == true }?.result }
@@ -106,9 +124,11 @@ public enum ScriptRunner {
         let asWritten = nestsTx ? stmts.contains { SQLText.needsNoTx($0.text) } : SQLText.runsAsWritten(stmts)
         let actual: RunMode = alwaysUndo ? .rollback : asWritten ? .raw : mode
         let first = actual == .rollback ? nil : nextTransaction(c)
+        let server = actual == .rollback ? nil : try? ServerState(c)
         var res = try steps(c, stmts, searchPath: searchPath, setup: setup, mode: actual, keepsSession: mode == .commit && !alwaysUndo,
                             keepsLocals: keepsLocals, limit: limit, continueOnError: continueOnError, timeoutMs: timeoutMs)
         if let first { res.kept = hasCommitted(c, since: first) }
+        if let server, let now = try? ServerState(c) { res.serverChanges = now.changes(since: server) }
         return res
     }
 
@@ -174,6 +194,7 @@ public enum ScriptRunner {
             if entry.error != nil, !continueOnError { break }
         }
         res.unmetModes = nested.unmet
+        res.commitGaps = nested.gaps
         res.leftOpen = mode == .raw && leavesWork(c, res.statements)
         res.ms = nowMs() - t0
         return res
@@ -240,6 +261,7 @@ public enum ScriptRunner {
             if entry.error != nil { measured = nil; break }
         }
         res.unmetModes = nested.unmet
+        res.commitGaps = nested.gaps
         if let q = measured {
             do {
                 try c.execNow("ROLLBACK TO SAVEPOINT plano")

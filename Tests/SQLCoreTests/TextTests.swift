@@ -172,6 +172,10 @@ import LearnCore
         #expect(CodeWrap.rows(of: "       pg_column_size(jsonb_build_object('chave_bem_comprida', 1, 'outra', 2)) AS tamanho_em_disco,", width: 48) == 3)
         #expect(CodeWrap.rows(of: "       count(*)   AS clientes_x_pedidos_com_nome_grande -- um comentário longo que não cabe", width: 48) == 3)
         #expect(CodeWrap.rows(of: Substring(String(repeating: "x", count: 100)), width: 40) == 3)
+        // Numa coluna estreita, a continuação de um código bem recuado fica com dois terços da largura.
+        #expect(CodeWrap.continuation(indent: 4, width: 60) == 6)
+        #expect(CodeWrap.continuation(indent: 24, width: 27) == 9)
+        #expect(CodeWrap.rows(of: "                        v_restricao = CONSTRAINT_NAME,", width: 27) == 3)
     }
 
     @Test func databaseErrorsSayWhatHappened() {

@@ -833,8 +833,8 @@
   "en": "The threshold for the leituras table"
  },
  "c19-6/11:task": {
-  "src": "8c6c07527d4c",
-  "en": "<p>With the server's current <strong>global</strong> parameters (ignoring per-table settings), compute how many dead tuples the <code>leituras</code> table has to accumulate for autovacuum to trigger a <code>VACUUM</code>. One column, <code>limite</code>. Also take into account the <code>autovacuum_vacuum_max_threshold</code> ceiling.</p>"
+  "src": "b758ce941656",
+  "en": "<p>With the server's current <strong>global</strong> parameters (ignoring per-table settings), compute how many dead tuples the <code>leituras</code> table has to accumulate for autovacuum to trigger a <code>VACUUM</code>. Autovacuum doesn't count the rows: it starts from the estimate in <code>pg_class.reltuples</code>. One column, <code>limite</code>. Also take into account the <code>autovacuum_vacuum_max_threshold</code> ceiling.</p>"
  },
  "c19-6/11:hints/0": {
   "src": "63b37ef2ab4c",

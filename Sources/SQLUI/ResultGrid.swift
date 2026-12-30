@@ -278,9 +278,24 @@ struct RunOutputView: View {
                             "Uma parte do script devia rodar em \(modes), e aqui não rodou: ele roda inteiro numa transação que o app desfaz, e o nível dela não muda depois da primeira gravação."),
                      symbol: "exclamationmark.triangle")
             }
+            if !run.inCopy, let gap = run.commitGaps.first {
+                note(lang.t("The COMMIT here is simulated, inside one transaction that the app rolls back: \(gap.text(.en))",
+                            "O COMMIT aqui é imitado, dentro de uma transação que o app desfaz: \(gap.text(.pt))"),
+                     symbol: "exclamationmark.triangle")
+            }
+            if !run.inCopy, let changes = ServerState.Kind.list(run.serverChanges, lang) {
+                note(lang.t("This script also changed the server, outside the loja database (\(changes)). The change applies to every new connection, including the guide's examples, until you use Reset the loja Database, in the Database menu.",
+                            "Este script também mudou o servidor, fora do banco loja (\(changes)). A mudança vale para toda conexão nova, inclusive a dos exemplos do guia, até você usar Restaurar o banco loja, no menu do banco."),
+                     symbol: "externaldrive")
+            }
+            if run.wroteFile {
+                note(lang.t("COPY … TO wrote outside the database. PostgreSQL doesn't undo that: the file stays on your Mac.",
+                            "O COPY … TO gravou fora do banco. Isso o PostgreSQL não desfaz: o arquivo fica no seu Mac."),
+                     symbol: "externaldrive")
+            }
             if run.inCopy {
-                Text(lang.t("It ran as you wrote it, on a copy of the loja database that has already been discarded: the original did not change.",
-                            "Rodou como você escreveu, numa cópia do banco loja que já foi descartada: o original não mudou."))
+                Text(lang.t("It ran as you wrote it, on a fresh copy of the loja database that has already been discarded: the original did not change.",
+                            "Rodou como você escreveu, numa cópia nova do banco loja, que já foi descartada: o original não mudou."))
                     .font(Theme.scaled(12, scale: scale))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -316,6 +331,35 @@ struct RunOutputView: View {
     }
 }
 
+private extension CommitGap {
+    func text(_ lang: AppLanguage) -> String {
+        switch self {
+        case .identity: lang.t("the transactions after it keep the same number and the same time.", "as transações seguintes ficam com o mesmo número e a mesma hora.")
+        case .temporaryTable: lang.t("a temporary table with ON COMMIT stays as it was.", "a tabela temporária com ON COMMIT continua como estava.")
+        case .cursor: lang.t("the cursor stays open.", "o cursor continua aberto.")
+        case .locks: lang.t("the locks the transaction took are still held.", "os locks que a transação pegou continuam presos.")
+        case .localSetting: lang.t("what set_config(…, true) changed is still in effect.", "o que o set_config(…, true) mudou continua valendo.")
+        case .status: lang.t("the server still sees the transaction as in progress.", "o servidor ainda vê a transação em andamento.")
+        }
+    }
+}
+
+private extension ServerState.Kind {
+    static func list(_ kinds: Set<Self>, _ lang: AppLanguage) -> String? {
+        guard !kinds.isEmpty else { return nil }
+        return allCases.filter(kinds.contains).map { kind in
+            switch kind {
+            case .role: lang.t("roles", "papéis")
+            case .setting: lang.t("parameters", "parâmetros")
+            case .privilege: lang.t("privileges", "privilégios")
+            case .database: lang.t("databases", "bancos")
+            case .tablespace: "tablespaces"
+            case .slot: lang.t("replication slots", "slots de replicação")
+            }
+        }.joined(separator: ", ")
+    }
+}
+
 /// Ao lado do indicador, enquanto outra consulta usa a conexão da loja.
 struct WaitingTurn: View {
     @Environment(\.appLanguage) private var lang
@@ -325,8 +369,8 @@ struct WaitingTurn: View {
         Text(lang.t("waiting for another query", "aguardando outra consulta"))
             .font(Theme.scaled(12, scale: scale))
             .foregroundStyle(Theme.secondary)
-            .help(lang.t("The screens share one connection to the loja database, and another query is using it.",
-                         "As telas dividem uma conexão com o banco loja, e outra consulta está usando ela."))
+            .help(lang.t("The loja database runs one query at a time, and another one is running.",
+                         "O banco loja roda uma consulta de cada vez, e outra está rodando."))
     }
 }
 
@@ -409,8 +453,8 @@ struct ErrorBox: View {
             }
             Text(message).font(Theme.scaled(12, scale: scale, design: .monospaced)).foregroundStyle(Theme.text)
             if timedOut {
-                Text(lang.t("It ran past the time limit and was stopped. Look for a loop or a recursive query that never ends.",
-                            "Passou do tempo limite e foi interrompido. Procure um laço ou uma consulta recursiva que não termina."))
+                Text(lang.t("It ran past the time limit and was stopped. Look for a join without its condition, which pairs every row with every other, or a recursive query that never ends.",
+                            "Passou do tempo limite e foi interrompido. Procure um join sem a condição, que combina cada linha com todas as outras, ou uma consulta recursiva que não termina."))
                     .font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary)
             }
             if let detail { Text(detail).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary) }

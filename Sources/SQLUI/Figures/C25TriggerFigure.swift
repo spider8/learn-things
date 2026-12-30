@@ -10,6 +10,7 @@ struct TriggerFigure: View {
     @State private var renamed = false
     @State private var fix = TriggerRun.Fix.correct
     @State private var after = TriggerRun.After.rows
+    @State private var width: CGFloat = 720
 
     private var fixer: String { renamed ? "zz_corrige" : "corrige" }
 
@@ -48,6 +49,9 @@ struct TriggerFigure: View {
 
     // MARK: A linha do tempo
 
+    /// A letra cresce só até "statement" e "depois_" caberem inteiros numa das cinco colunas.
+    private var labelFactor: CGFloat { min(max((width - 24) / 5 / 58, 1), 1.4) }
+
     private func timeline(_ run: TriggerRun, _ frame: TriggerRun.Frame, _ step: Int) -> some View {
         let now: TriggerRun.Stage? = frame.slot?.stage ?? (frame.committing ? .commit : nil)
         return HStack(alignment: .top, spacing: 6) {
@@ -59,7 +63,7 @@ struct TriggerFigure: View {
                         ForEach(TriggerRun.Stage.allCases, id: \.self) { Text(name($0)).hidden() }
                         Text(name(stage)).foregroundStyle(now == stage ? TokenPalette.keyword : Theme.secondary)
                     }
-                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold))
+                    .font(Theme.scaled(11, scale: scale, maxFactor: labelFactor, weight: .semibold))
                     .multilineTextAlignment(.center)
                     Capsule().fill(reached(stage, now) ? TokenPalette.keyword : Theme.hairline).frame(height: 3)
                     ForEach(slots) { slot in card(slot, frame) }
@@ -68,6 +72,7 @@ struct TriggerFigure: View {
             }
         }
         .frame(maxWidth: 720, minHeight: 158 * scale.figureScale, alignment: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     private func reached(_ stage: TriggerRun.Stage, _ now: TriggerRun.Stage?) -> Bool { now.map { stage.rawValue <= $0.rawValue } ?? false }
@@ -85,14 +90,17 @@ struct TriggerFigure: View {
     private func card(_ slot: TriggerRun.Slot, _ frame: TriggerRun.Frame) -> some View {
         let effect = frame.effects[slot.id], active = frame.slot == slot, tint = tint(slot, effect), shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
         return VStack(spacing: 1) {
-            Text(verbatim: slot.trigger ?? lang.t("write", "grava"))
-                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold, design: slot.trigger == nil ? .default : .monospaced))
+            // Sem espaço para o nome inteiro, ele quebra no sublinhado: cortados, os três `depois_` ficavam iguais.
+            Text(verbatim: slot.trigger?.replacing("_", with: "_\u{200B}") ?? lang.t("write", "grava"))
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .font(Theme.scaled(11, scale: scale, maxFactor: labelFactor, weight: .semibold, design: slot.trigger == nil ? .default : .monospaced))
                 .foregroundStyle(effect == nil ? Theme.tertiary : Theme.text)
             Text(verbatim: effect.map { words($0, slot) } ?? " ")
-                .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, design: .monospaced))
+                .lineLimit(1)
+                .font(Theme.scaled(10.5, scale: scale, maxFactor: labelFactor, design: .monospaced))
                 .foregroundStyle(effect.map { bad($0) ? Theme.fail : Theme.secondary } ?? Theme.tertiary)
         }
-        .lineLimit(1)
         .minimumScaleFactor(0.92)
         .padding(.horizontal, 1).padding(.vertical, 4)
         .frame(maxWidth: .infinity)

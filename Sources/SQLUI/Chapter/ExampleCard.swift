@@ -234,9 +234,7 @@ struct ExampleCard: View {
                         return run
                     }
                     var run = inCopy ? try await app.db.grade(ticket, script) : try await app.db.run(ticket, script)
-                    if !run.unmetModes.isEmpty {
-                        run = try await app.db.runAsWritten(ticket, sql, searchPath: searchPath, continueOnError: continueOnError, timeoutMs: timeout)
-                    }
+                    run = try await app.db.withRealCommit(run, ticket, sql, searchPath: searchPath, continueOnError: continueOnError, timeoutMs: timeout)
                     last.output = .run(run, source: sql)
                 }
             } catch let error as PGError {

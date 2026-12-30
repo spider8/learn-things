@@ -133,7 +133,7 @@ final class QueryEditorModel {
         do {
             let ticket = QueryTicket()
             self.ticket = ticket
-            let result = try await db.run(ticket, body)
+            let result = try await db.run(ticket, in: .editor, body)
             guard id == runID else { return }
             run = result
             failure = nil

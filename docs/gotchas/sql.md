@@ -126,8 +126,22 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   outros de `needsNoTx` rodam crus: no exercício, na cópia `loja_correcao`, jogada fora depois; no exemplo, na loja, com
   o aviso e o botão de restaurar. Regra: nunca pule um comando de transação sem dizer. O caso extra de um exercício
   cru acha o que a rodada anterior criou: no `verify`, procedure vai dentro de um `DO`, e o `setup` limpa antes.
-- **Role, slot, `ALTER SYSTEM` e outro banco não somem com a cópia.** São do servidor. `ServerState` guarda o que havia
-  antes da correção e desfaz o que sobrou.
+- **Role, slot, `ALTER ROLE … SET`, `ALTER SYSTEM`, tablespace e outro banco não somem com a cópia.** São do servidor.
+  `ServerState` lista cada um com o comando que o tira e o que o põe de volta: a cópia compara antes e depois, e o
+  "Restaurar o banco da loja…" volta ao estado guardado no comentário do modelo. Catálogo partilhado novo
+  (`pg_class.relisshared`) entra em `itemsSQL` e na lista do `ServerStateTests`. Quem mudar o texto desses comandos sobe
+  o `buildVersion`: o estado guardado é comparado por ele, e com o texto antigo tudo parece sobra.
+- **Conexão de administração não herda o que o aluno gravou.** Um `ALTER ROLE postgres SET` pode impedir até o login; as
+  opções de partida da conexão ganham dele, e um `NOLOGIN` só sai com `postgres --single`. O corretor usa
+  `connectToGrade`, que recomeça os parâmetros mudados.
+- **Uma inscrição (`CREATE SUBSCRIPTION`) impede o `DROP DATABASE`, mesmo com `FORCE`.** `StoreDatabase.drop` a tira antes.
+- **O Editor tem a sua conexão.** Na mesma do guia, um `SET SESSION CHARACTERISTICS` gravado no Editor mudava os cartões.
+- **Um COMMIT imitado não troca o xid nem o `now()`, e não acaba com tabela `ON COMMIT`, cursor ou lock.** `CommitGap` só
+  aparece quando o script olha para isso depois; aí o cartão roda de novo na cópia, com o COMMIT de verdade.
+- **No Regex do Swift, `\b` não separa `contas.xmin`.** O padrão é o limite de palavra do Unicode. Use
+  `.wordBoundaryKind(.simple)` para procurar em SQL.
+- **O painel do laboratório não pode consultar por dentro de uma transação sem consulta.** A leitura tira a foto, e o
+  `SET TRANSACTION` do aluno dá 25001. `probe` escolhe de onde ler.
 - **Em exercício de `check: result`, o `verify` de um caso não roda.** Só o resultado é comparado, e um
   passo pulado que não muda o resultado passa. Regra: o `setup` do caso faz o passo aparecer no resultado
   (trigger, papel com RLS, `current_query()`). E `OFFSET … FOR UPDATE` trava também as linhas que pula:
@@ -439,3 +453,6 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `unmetModes`, e o app roda de novo na cópia ou diz. Comando de transação novo entra na tabela do `TransactionTests`, que
   roda cada script na conexão crua e no app e compara resultado, erro e estado.
 - **O corretor também fala com o servidor.** Os `NOTICE` e `WARNING` do preparo e do `verify` não são do aluno.
+- **O recuo da continuação de uma linha quebrada tem teto.** `CodeWrap.continuation` serve ao editor e à conta da altura do
+  cartão; com o recuo inteiro, a 150% sobrava uma letra por linha.
+- **A linha do salto anterior ainda mede depois de o alvo mudar.** `SectionJump.measure` só aceita a do alvo atual.

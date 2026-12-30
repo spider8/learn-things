@@ -311,7 +311,7 @@ struct GuideExerciseCard: View {
                     return run
                 }
                 var run = inCopy ? try await app.db.grade(ticket, script) : try await app.db.run(ticket, script)
-                if !run.unmetModes.isEmpty { run = try await app.db.runAsWritten(ticket, source, searchPath: path) }
+                run = try await app.db.withRealCommit(run, ticket, source, searchPath: path)
                 show(run, source: source)
             } catch {
                 fail(error)

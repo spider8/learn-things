@@ -11,7 +11,7 @@ struct LockConflictsFigure: View {
     @State private var running = LockCommand.update
     @State private var arriving = LockCommand.createIndex
 
-    private static let cell: CGFloat = 22
+    private static let cell: CGFloat = 21
 
     private var waits: Bool { arriving.mode.conflicts(with: running.mode) }
 
@@ -93,6 +93,7 @@ struct LockConflictsFigure: View {
         Text("\(mode.rawValue + 1)")
             .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, weight: .bold, design: .monospaced))
             .foregroundStyle(lit ? Theme.text : Theme.secondary)
+            .fixedSize()
     }
 
     private func cell(_ row: TableLock, _ column: TableLock, _ side: CGFloat) -> some View {

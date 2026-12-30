@@ -59,8 +59,8 @@ struct ContentView: View {
             Button(lang.t("Reset", "Restaurar"), role: .destructive) { Task { await app.resetStore() } }
         } message: {
             Text(lang.t(
-                "Everything committed to the loja database will be discarded and restored to its original state. Your progress in the guide stays intact.",
-                "Tudo o que foi gravado com COMMIT no banco loja é descartado e ele volta ao estado original. Seu progresso no guia continua."
+                "Everything committed to the loja database will be discarded and restored to its original state. So will what your scripts changed in the course's server: roles, parameters, other databases, tablespaces, and replication slots. Your progress in the guide stays intact.",
+                "Tudo o que foi gravado com COMMIT no banco loja é descartado e ele volta ao estado original. O mesmo vale para o que seus scripts mudaram no servidor do curso: papéis, parâmetros, outros bancos, tablespaces e slots de replicação. Seu progresso no guia continua."
             ))
         }
     }

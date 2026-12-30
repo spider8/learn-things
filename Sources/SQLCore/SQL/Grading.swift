@@ -296,6 +296,9 @@ public struct GuideVerdict: Hashable, Sendable {
 }
 
 public enum GuideGrader {
+    /// O prazo de cada comando da resposta, em milissegundos.
+    static let timeLimit = 20_000
+
     /// Corrige um exercício do guia: primeiro com os dados da loja, depois em cada caso extra.
     public static func check(_ c: PGConnection, _ ex: GuideExercise, code: String, searchPath: String, language: AppLanguage = .en) throws -> GuideVerdict {
         let verdict = try checkInStore(c, ex, code: code, searchPath: searchPath, language: language)
@@ -339,7 +342,7 @@ public enum GuideGrader {
         // Um caso que abre ou fecha a transação de verdade precisa dela de verdade.
         let nests = nestsTx(ex) && !SQLText.split(extra.setup + "\n;\n" + tail).contains { SQLText.isTxControl($0.text) }
         func run(_ sql: String) throws -> ScriptRun {
-            try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, nestsTx: nests, keepsLocals: !tail.isEmpty, timeoutMs: 20_000)
+            try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, nestsTx: nests, keepsLocals: !tail.isEmpty, timeoutMs: timeLimit)
         }
         // Quem cria ou altera uma tabela não responde nada sobre os dados da loja.
         let defines = ex.check == .script && ex.solution.range(of: #"^\s*(CREATE|ALTER)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
@@ -392,8 +395,8 @@ public enum GuideGrader {
     private static func timeout(_ e: PGError, _ language: AppLanguage) -> String? {
         guard e.timedOut else { return nil }
         return language.t(
-            "Your code ran past the time limit and was stopped. Look for a loop or a recursive query that never ends.",
-            "Seu código passou do tempo limite e foi interrompido. Procure um laço ou uma consulta recursiva que não termina."
+            "Your code ran past the time limit of \(language.seconds(ms: Self.timeLimit)) and was stopped. Look for a join without its condition, which pairs every row with every other, or a recursive query that never ends.",
+            "Seu código passou do tempo limite de \(language.seconds(ms: Self.timeLimit)) e foi interrompido. Procure um join sem a condição, que combina cada linha com todas as outras, ou uma consulta recursiva que não termina."
         )
     }
 
@@ -444,7 +447,7 @@ public enum GuideGrader {
         }
         let nests = nestsTx(ex)
         func run(_ sql: String) throws -> ScriptRun {
-            try ScriptRunner.run(c, sql, searchPath: searchPath, nestsTx: nests, keepsLocals: ex.check == .script || ex.check == .plan, timeoutMs: 20_000)
+            try ScriptRunner.run(c, sql, searchPath: searchPath, nestsTx: nests, keepsLocals: ex.check == .script || ex.check == .plan, timeoutMs: timeLimit)
         }
 
         switch ex.check {

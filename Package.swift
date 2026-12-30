@@ -52,7 +52,7 @@ let package = Package(
         // As respostas erradas ficam num JSON que o tools/editor/wrong.mjs também lê.
         .testTarget(name: "EditorCoreTests", dependencies: ["EditorCore", "EditorUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"], exclude: ["WrongAnswers.json"]),
         .testTarget(name: "BrowserCoreTests", dependencies: ["BrowserCore", "BrowserUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"], exclude: ["WrongAnswers.json"]),
-        .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "LearnCore"]),
+        .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "SQLUI", "LearnCore", "LearnUI"]),
         .testTarget(name: "ParsersCoreTests", dependencies: ["ParsersCore", "LearnCore"]),
         // As respostas erradas são lidas do disco pelos testes, não compiladas.
         .testTarget(name: "RustCoreTests", dependencies: ["RustCore", "RustUI", "CodeCore", "CodeUI", "LearnCore", "LearnUI"], exclude: ["RightAnswers", "WrongAnswers"]),

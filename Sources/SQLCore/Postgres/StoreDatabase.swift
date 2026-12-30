@@ -9,8 +9,9 @@ public final class StoreDatabase: Sendable {
     public static let name = "loja"
     public static let gradingName = "loja_correcao"
     public static let template = "loja_modelo"
-    /// Sobe quando muda o jeito de montar o modelo, para os bancos antigos serem refeitos.
-    static let buildVersion = 7
+    /// Sobe quando muda o jeito de montar o modelo, ou o texto dos comandos de `ServerState`, que
+    /// fica guardado no comentário dele: os bancos antigos são refeitos.
+    static let buildVersion = 8
 
     public let server: PostgresServer
     public let info: DatabaseInfo
@@ -31,13 +32,10 @@ public final class StoreDatabase: Sendable {
         progress(lang.t("Starting PostgreSQL", "Iniciando o PostgreSQL"), 0)
         try server.start()
         let admin = try administrator()
-        let marker = try admin.execNow("""
-            SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = '\(Self.template)'
-            """).result.rows.first?.first ?? nil
-        let current = marker?.hasPrefix(templateMarker) == true
-        let failures = current ? decodeFailures(marker ?? "") : try buildTemplate(admin, progress: progress)
-        let dbExists = try admin.execNow("SELECT 1 FROM pg_database WHERE datname = '\(Self.name)'").result.rows.count == 1
-        if !current || !dbExists {
+        let built = try readyTemplate(admin)
+        let current = built != nil
+        let failures = try built?.failures ?? buildTemplate(admin, progress: progress)
+        if try !current || !exists(Self.name, admin) {
             progress(lang.t("Copying the \(Self.name) database", "Copiando o banco \(Self.name)"), 0.97)
             try copyTemplate(to: Self.name, admin)
         } else {
@@ -48,9 +46,20 @@ public final class StoreDatabase: Sendable {
         return failures
     }
 
-    /// Volta o banco loja ao estado original.
+    /// Volta o banco loja e o servidor ao estado do curso: some o que os scripts gravados fizeram fora do banco, como
+    /// um papel, um ALTER ROLE … SET ou um ALTER SYSTEM.
     public func reset() throws {
-        try copyTemplate(to: Self.name)
+        let admin = try administrator()
+        try ensureTemplate(admin)
+        let course = try marker(admin)?.course
+        let remade: Set = [Self.name, Self.gradingName]
+        // Antes, porque o modelo pode ter outro nome ou outro lugar; depois, porque um papel com tabelas no banco
+        // loja só sai quando elas saem.
+        try course?.restore(on: admin, ignoring: remade)
+        try copyTemplate(to: Self.name, admin)
+        try course?.restore(on: admin, ignoring: remade)
+        // Montar o modelo de novo apaga também a cópia dos corretores.
+        if try !exists(Self.gradingName, admin) { try copyTemplate(to: Self.gradingName, admin) }
     }
 
     /// Troca o banco dos corretores por uma cópia nova do modelo. Mesmo revertidas, as escritas
@@ -59,12 +68,48 @@ public final class StoreDatabase: Sendable {
     /// Com `before`, desfaz também o que o script mudou no servidor, fora do banco.
     public func renewGradingCopy(restoring before: ServerState? = nil) throws {
         let admin = try administrator()
+        try before?.restore(on: admin)
+        try ensureTemplate(admin)
         try copyTemplate(to: Self.gradingName, admin)
-        if let before { try before.restore(on: admin) }
+        try before?.restore(on: admin, ignoring: [Self.gradingName])
+        if try !exists(Self.name, admin) { try copyTemplate(to: Self.name, admin) }
+    }
+
+    /// O modelo também é um banco do servidor, e um script pode tê-lo apagado.
+    private func ensureTemplate(_ admin: PGConnection) throws {
+        if try readyTemplate(admin) == nil { try buildTemplate(admin) { _, _ in } }
+    }
+
+    /// O modelo pronto, de volta ao nome dele se um script o trocou: montar outro leva mais de meio minuto.
+    private func readyTemplate(_ admin: PGConnection) throws -> (failures: [String: String], course: ServerState)? {
+        if let ready = try marker(admin) { return ready }
+        let renamed = try admin.execNow("SELECT quote_ident(datname) FROM pg_database WHERE starts_with(shobj_description(oid, 'pg_database'), '\(templateMarker)|')").result.rows
+        guard let name = renamed.first?.first ?? nil else { return nil }
+        _ = try? admin.execNow("ALTER DATABASE \(name) RENAME TO \(Self.template)")
+        return try marker(admin)
     }
 
     public func connect(_ purpose: String, database: String? = nil) throws -> PGConnection {
         try server.connect(database: database ?? Self.name, applicationName: "Learn Things · \(purpose)")
+    }
+
+    /// A conexão dos corretores, com os parâmetros do curso: um ALTER ROLE … SET ou um ALTER SYSTEM que o aluno gravou
+    /// mudaria os planos, e uma resposta certa seria recusada.
+    public func connectToGrade(_ purpose: String) throws -> PGConnection {
+        let course = PostgresServer.settings.map { "('\($0.name)', '\($0.value)')" }.joined(separator: ", ")
+        let rows = try server.administrator().execNow("""
+            WITH course (name, value) AS (VALUES \(course)), changed AS (
+              SELECT lower(split_part(entry, '=', 1)) AS name FROM pg_db_role_setting, unnest(setconfig) AS entry
+              UNION SELECT lower(name) FROM pg_file_settings WHERE sourcefile LIKE '%/postgresql.auto.conf'
+              UNION SELECT name FROM course
+            )
+            SELECT s.name, coalesce(c.value, (SELECT f.setting FROM pg_file_settings f WHERE lower(f.name) = lower(s.name)
+                                              AND f.sourcefile NOT LIKE '%/postgresql.auto.conf' ORDER BY f.seqno DESC LIMIT 1), s.boot_val, '')
+            FROM pg_settings s JOIN changed ON changed.name = lower(s.name) LEFT JOIN course c ON c.name = lower(s.name)
+            WHERE s.context IN ('user', 'superuser') AND s.name <> 'TimeZone'
+            """).result.rows
+        return try server.connect(database: Self.gradingName, applicationName: "Learn Things · \(purpose)",
+                                  options: rows.map { ($0[0] ?? "", $0[1] ?? "") } + [("role", "none")])
     }
 
     /// A conexão que cria e apaga os bancos, uma por vez no servidor inteiro. Quem fecha o app no meio
@@ -72,7 +117,7 @@ public final class StoreDatabase: Sendable {
     /// `pg_database`: a abertura seguinte tentava criar o mesmo banco e parava num 23505 cru. A trava
     /// é da sessão, e o servidor a solta quando percebe que o app anterior se foi.
     private func administrator() throws -> PGConnection {
-        let admin = try server.connect(database: "postgres", applicationName: "Learn Things · admin")
+        let admin = try server.administrator()
         try admin.execNow("SELECT pg_advisory_lock(\(Self.administrationLock))")
         return admin
     }
@@ -81,10 +126,31 @@ public final class StoreDatabase: Sendable {
 
     private func copyTemplate(to database: String, _ admin: PGConnection? = nil) throws {
         let admin = try admin ?? administrator()
-        try admin.execNow("DROP DATABASE IF EXISTS \(database) WITH (FORCE)")
+        try drop(database, admin)
         // FILE_COPY copia os arquivos sem passar os ~350 MB pelo WAL.
         try admin.execNow("CREATE DATABASE \(database) TEMPLATE \(Self.template) STRATEGY FILE_COPY")
         try refreshWALRanges(in: database)
+    }
+
+    private func exists(_ database: String, _ admin: PGConnection) throws -> Bool {
+        try !admin.execNow("SELECT 1 FROM pg_database WHERE datname = '\(database)'").result.rows.isEmpty
+    }
+
+    /// Uma inscrição num banco impede o DROP DATABASE dele, mesmo com FORCE, e sem este passo nenhuma cópia nova nasceria.
+    private func drop(_ database: String, _ admin: PGConnection) throws {
+        do { try admin.execNow("DROP DATABASE IF EXISTS \(database) WITH (FORCE)") } catch let e as PGError {
+            guard e.code == "55006" else { throw e }
+            try admin.execNow("ALTER DATABASE \(database) ALLOW_CONNECTIONS true CONNECTION LIMIT -1")
+            // Num bloco, para a conexão fechar antes do segundo DROP.
+            do {
+                let inside = try server.administrator(database: database)
+                let names = try inside.execNow("SELECT quote_ident(subname) FROM pg_subscription WHERE subdbid = (SELECT oid FROM pg_database WHERE datname = current_database())")
+                for name in names.result.rows.compactMap({ $0[0] }) {
+                    for command in ["ALTER SUBSCRIPTION \(name) DISABLE", "ALTER SUBSCRIPTION \(name) SET (slot_name = NONE)", "DROP SUBSCRIPTION \(name)"] { try inside.execNow(command) }
+                }
+            }
+            try admin.execNow("DROP DATABASE IF EXISTS \(database) WITH (FORCE)")
+        }
     }
 
     private var templateMarker: String { "v\(Self.buildVersion):\(info.fingerprint)" }
@@ -95,7 +161,7 @@ public final class StoreDatabase: Sendable {
     private func refreshWALRanges(in database: String) throws {
         let walSetups = info.setups.filter { $0.value.contains("pg_switch_wal()") }
         guard !walSetups.isEmpty else { return }
-        let db = try connect("setup", database: database)
+        let db = try server.administrator(database: database)
         for (schema, setup) in walSetups.sorted(by: { $0.key < $1.key }) {
             let statements = Self.statements(ofSetup: setup, schema: schema)
             guard let first = statements.firstIndex(where: { $0.contains("pg_switch_wal()") }) else { continue }
@@ -178,18 +244,19 @@ public final class StoreDatabase: Sendable {
         return String(words[2].prefix { $0 != "(" })
     }
 
+    @discardableResult
     private func buildTemplate(_ admin: PGConnection, progress: @Sendable (String, Double) -> Void) throws -> [String: String] {
         let lang = language
         progress(lang.t("Creating the \(Self.name) database", "Criando o banco \(Self.name)"), 0.02)
-        if try admin.execNow("SELECT 1 FROM pg_database WHERE datname = '\(Self.template)'").result.rows.count == 1 {
-            try admin.execNow("ALTER DATABASE \(Self.template) IS_TEMPLATE false")
-            try admin.execNow("DROP DATABASE \(Self.template) WITH (FORCE)")
-        }
+        if try exists(Self.template, admin) { try admin.execNow("ALTER DATABASE \(Self.template) IS_TEMPLATE false") }
+        for database in [Self.name, Self.gradingName, Self.template] { try drop(database, admin) }
+        try ServerState(admin).dropRoles(on: admin)
+        let leftover = try ServerState(admin)
         try admin.execNow("CREATE DATABASE \(Self.template)")
         var failures: [String: String] = [:]
         do {
             // Num bloco para a conexão fechar antes do COMMENT: um template não é copiado com gente conectada.
-            let db = try server.connect(database: Self.template, applicationName: "Learn Things · setup")
+            let db = try server.administrator(database: Self.template)
             progress(lang.t("Installing extensions", "Instalando extensões"), 0.05)
             try check(ScriptRunner.run(db, info.bootstrap, mode: .raw), "bootstrap")
             progress(lang.t("Loading \(Self.name) data", "Carregando os dados da \(Self.name)"), 0.1)
@@ -208,9 +275,10 @@ public final class StoreDatabase: Sendable {
                 _ = try? db.execNow("ROLLBACK")
             }
         }
-        let marker = templateMarker + (failures.isEmpty ? "" : "|" + failures.keys.sorted().joined(separator: ","))
-        try admin.execNow("COMMENT ON DATABASE \(Self.template) IS '\(marker)'")
         try admin.execNow("ALTER DATABASE \(Self.template) IS_TEMPLATE true")
+        let course = try ServerState(admin).course(leftover: leftover, settings: PostgresServer.settings.map(\.name))
+        let marker = [templateMarker, failures.keys.sorted().joined(separator: ","), String(decoding: try JSONEncoder().encode(course), as: UTF8.self)]
+        try admin.execNow("COMMENT ON DATABASE \(Self.template) IS \(NestedTransaction.literal(marker.joined(separator: "|")))")
         return failures
     }
 
@@ -226,43 +294,13 @@ public final class StoreDatabase: Sendable {
         }
     }
 
-    private func decodeFailures(_ marker: String) -> [String: String] {
-        guard let bar = marker.firstIndex(of: "|") else { return [:] }
-        let msg = language.t("setup failed while creating the database", "o setup falhou ao criar o banco")
-        return Dictionary(uniqueKeysWithValues: marker[marker.index(after: bar)...].split(separator: ",").map { (String($0), msg) })
-    }
-}
-
-/// O que um script grava no servidor inteiro, e não no banco em que rodou: apagar a cópia não desfaz.
-public struct ServerState: Sendable, Equatable {
-    private var roles: Set<String> = []
-    private var databases: Set<String> = []
-    private var slots: Set<String> = []
-    /// O que o ALTER SYSTEM deixou escrito em postgresql.auto.conf.
-    private var settings: [String: String] = [:]
-
-    public init(_ c: PGConnection) throws {
-        func names(_ sql: String) throws -> Set<String> { Set(try c.execNow(sql).result.rows.compactMap { $0[0] }) }
-        roles = try names("SELECT rolname FROM pg_roles")
-        databases = try names("SELECT datname FROM pg_database")
-        slots = try names("SELECT slot_name FROM pg_replication_slots")
-        for row in try c.execNow("SELECT name, setting FROM pg_file_settings WHERE sourcefile LIKE '%/postgresql.auto.conf'").result.rows {
-            if let name = row[0] { settings[name] = row[1] ?? "" }
-        }
-    }
-
-    /// Volta ao que era. A cópia já foi apagada, então nada mais depende dos papéis que nasceram nela.
-    func restore(on admin: PGConnection) throws {
-        let now = try ServerState(admin)
-        guard now != self else { return }
-        func quoted(_ name: String) -> String { "\"" + name.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
-        func literal(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "''") + "'" }
-        for slot in now.slots.subtracting(slots) { _ = try? admin.execNow("SELECT pg_drop_replication_slot(\(literal(slot)))") }
-        for database in now.databases.subtracting(databases) { _ = try? admin.execNow("DROP DATABASE \(quoted(database)) WITH (FORCE)") }
-        for role in now.roles.subtracting(roles) { _ = try? admin.execNow("DROP ROLE \(quoted(role))") }
-        guard now.settings != settings else { return }
-        for name in now.settings.keys where settings[name] == nil { _ = try? admin.execNow("ALTER SYSTEM RESET \(name)") }
-        for (name, value) in settings where now.settings[name] != value { _ = try? admin.execNow("ALTER SYSTEM SET \(name) = \(literal(value))") }
-        try admin.execNow("SELECT pg_reload_conf()")
+    /// O que o modelo guarda no comentário dele: os capítulos que falharam e o estado do servidor quando ficou pronto.
+    /// `nil` se não há modelo, ou se é de outra versão.
+    private func marker(_ admin: PGConnection) throws -> (failures: [String: String], course: ServerState)? {
+        let text = try admin.execNow("SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = '\(Self.template)'").result.rows.first?.first ?? nil
+        let parts = (text ?? "").split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0] == templateMarker, let course = try? JSONDecoder().decode(ServerState.self, from: Data(parts[2].utf8)) else { return nil }
+        let failed = language.t("setup failed while creating the database", "o setup falhou ao criar o banco")
+        return (Dictionary(uniqueKeysWithValues: parts[1].split(separator: ",").map { (String($0), failed) }), course)
     }
 }

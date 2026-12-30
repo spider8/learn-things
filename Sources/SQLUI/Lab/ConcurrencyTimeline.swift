@@ -211,6 +211,13 @@ private struct StepCell: View {
                     }
                 }
             }
+            ForEach(Array(entry.notices.enumerated()), id: \.offset) { _, notice in
+                Text(notice)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, design: .monospaced))
+                    .foregroundStyle(Theme.warn)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(Array(shown.enumerated()), id: \.offset) { _, result in
                 ResultGrid(result: result, maxRows: 5, maxHeight: 120)
             }
