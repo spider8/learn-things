@@ -254,7 +254,7 @@ import Foundation
         case .esc, .ctrl("["), .ctrl("c"): leaveInsert(t)
         case .ctrl("w"):
             let a = f.lineStart(i)
-            let start = i == a ? max(0, i - 1) : max(a, insertionFloor(i), f.previousWord(i, 1, false))
+            let start = i == a ? max(0, i - 1) : max(a, insertionFloor(i), f.previousWord(i, 1, false).position)
             t.replace(NSRange(location: start, length: i - start), with: "")
         case .ctrl("u"):
             let a = max(f.lineStart(i), insertionFloor(i))
@@ -627,8 +627,9 @@ import Foundation
             switch c {
             case "g": move(Motion(to: f.firstNonBlank(f.line(total ?? 1)), extent: .linewise), t)
             case "e", "E":
-                guard let i = f.previousWordEnd(cursor, total ?? 1, c == "E") else { return clear() }
-                move(Motion(to: i, extent: .inclusive), t)
+                let e = f.previousWordEnd(cursor, total ?? 1, c == "E")
+                guard e.found else { return fall(short: e.position, t) }
+                move(Motion(to: e.position, extent: .inclusive), t)
             case "J" where isVisual: visualCommand("g", t)
             case "J" where pendingOperator == nil: joinLines(withoutSpace: true, t)
             case "u", "U", "~":
@@ -644,6 +645,10 @@ import Foundation
         case "i", "a":
             let i = isVisual ? max(anchor, cursor) : cursor
             guard let o = f.textObject(c, around: p == "a", at: i, count: total ?? 1) else { return clear() }
+            guard o.found else {
+                if isVisual, anchor == cursor { anchor = o.start }
+                return fall(short: o.stop, t)
+            }
             if isVisual {
                 guard o.stop > o.start || o.linewise || o.last != nil else { return clear() }
                 // Com algo já selecionado, o objeto só estende a seleção.
@@ -653,7 +658,7 @@ import Foundation
                 return clear()
             }
             guard let op = pendingOperator else { return clear() }
-            applyRange(op, o.start, o.stop, linewise: o.linewise, t)
+            applyRange(op, o.start, o.stop, linewise: o.linewise || o.stopsAtLineStart && f.inIndent(o.start), t)
         default: notice = p == "q" || p == "@" ? .noMacros : p == "z" ? nil : .noMarks; clear()
         }
     }
@@ -702,14 +707,15 @@ import Foundation
         switch k {
         case .character("h"), .left, .ctrl("h"), .delete:
             let a = f.lineStart(i), crossesLines = k == .delete || k == .ctrl("h")
-            guard crossesLines ? i > 0 : i > a else { motionFailed = true; return nil }
+            // No começo da linha o `h` só falha sozinho: o `ch` ali começa a escrever. O `l` faz o mesmo na linha vazia.
+            guard crossesLines ? i > 0 : i > a || pendingOperator != nil else { motionFailed = true; return nil }
             return Motion(to: repeated { j in
                 if crossesLines, j == f.lineStart(j), j > 0 { return pendingOperator == nil ? f.lastInLine(j - 1) : j - 1 }
                 return crossesLines || j > a ? f.before(j) : j
             }, extent: .exclusive)
         case .character("l"), .right:
             let end = f.lineEnd(i), last = pendingOperator == nil && !isVisual ? f.lastInLine(i) : end
-            guard i < last else { motionFailed = true; return nil }
+            guard i < last || pendingOperator != nil else { motionFailed = true; return nil }
             return Motion(to: repeated { $0 < last ? f.after($0) : $0 }, extent: .exclusive)
         case .character(" "):
             guard i < f.end, pendingOperator != nil || f.after(i) < f.end || f.nextLine(i) != nil else { motionFailed = true; return nil }
@@ -725,8 +731,9 @@ import Foundation
             }
             return Motion(to: f.nextWord(i, n, big, stopsAtLine: pendingOperator != nil), extent: .exclusive)
         case .character("b"), .character("B"):
-            guard i > 0 else { motionFailed = true; return nil }
-            return Motion(to: f.previousWord(i, n, k == .character("B")), extent: .exclusive)
+            let b = f.previousWord(i, n, k == .character("B"))
+            guard b.found else { fall(short: b.position, t); motionFailed = true; return nil }
+            return Motion(to: b.position, extent: .exclusive)
         case .character("e"), .character("E"): return Motion(to: f.wordEnd(i, n, k == .character("E")).position, extent: .inclusive)
         case .character("0"), .home: return Motion(to: f.lineStart(i), extent: .exclusive)
         case .character("|"):
@@ -744,6 +751,11 @@ import Foundation
             guard let j = f.paragraph(from: i, n, forward: k == .character("}")) else { motionFailed = true; return nil }
             return Motion(to: j, extent: .exclusive)
         case .character("%"):
+            // Com contagem, a linha que fica naquela porcentagem do arquivo.
+            if let total {
+                guard total <= 100 else { motionFailed = true; return nil }
+                return Motion(to: f.firstNonBlank(f.line((total * f.lineCount + 99) / 100)), extent: .linewise)
+            }
             guard let j = f.matchingPair(i) else { motionFailed = true; return nil }
             return Motion(to: j, extent: .inclusive)
         case .character(";"), .character(","):
@@ -769,7 +781,7 @@ import Foundation
         // Sem palavra dali até o fim da linha, vale a sequência de sinais.
         let symbols = i == b
         if symbols { i = cursor; while i < b, f.kind(i, true) == .blank { i += 1 } }
-        guard i < b, let o = f.textObject("w", around: false, at: i, count: 1) else { return nil }
+        guard i < b, let o = f.textObject("w", around: false, at: i, count: 1), o.found else { return nil }
         let p = f.s.substring(with: NSRange(location: o.start, length: o.stop - o.start))
         search = (p, forward)
         var hits: [Int] = [], j = 0
@@ -782,6 +794,13 @@ import Foundation
         guard let mine = hits.firstIndex(of: o.start) else { return nil }
         let n = (total ?? 1) % hits.count
         return Motion(to: hits[(mine + (forward ? n : hits.count - n)) % hits.count], extent: .exclusive)
+    }
+
+    /// A contagem não coube: o Vim desiste do comando, mas deixa o cursor onde a procura parou.
+    private func fall(short i: Int, _ t: VimText) {
+        place(i, t)
+        column = nil
+        clear()
     }
 
     private func move(_ m: Motion, _ t: VimText) {

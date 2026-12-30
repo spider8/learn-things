@@ -44,10 +44,8 @@ import Testing
     private static let differences: Set<String> = [
         // Aqui a linha nova herda o recuo, como no resto do editor; aquele Vim roda sem `autoindent`.
         "oX<Esc>", "OX<Esc>", "2oX<Esc>", "oX<Esc>.", "oX<Esc>u<C-r>", "ccX<Esc>", "i<CR><BS><Esc>",
-        // Defeitos conhecidos: a contagem em parágrafos e em alguns objetos e movimentos…
-        "d2ip", "d2ap", "d2aw", "d2i(", "2ge", "chX<Esc>",
-        // …e onde o cursor para depois de `u` e `Ctrl-r`. Um `x` que não apaga nada não conta para o `u`.
-        "cjX<Esc>u", "ddu<C-r>", "xjxu", "xjxuu",
+        // Defeito conhecido: onde o cursor para depois de `u` e `Ctrl-r`. Um `x` que não apaga nada não conta para o `u`.
+        "cjX<Esc>u", "ddu<C-r>", "xjxu", "xjxuu", "xxuu<C-r><C-r>u",
         // Uma mudança que deixa o texto igual não empilha nada, e no Vim o `u` a gasta.
         "xcwX<Esc>.uu", "xiX<BS><Esc>u", "xch<Esc>u",
         // Aqui o objeto que falha mantém a coluna desejada, um `X` que não apagou nada não vira a mudança do `.`,

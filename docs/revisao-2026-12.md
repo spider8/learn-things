@@ -58,7 +58,8 @@ No que é comum aos dez cursos:
   tela não foi usado de ponta a ponta.
 - **Serde e Tokio.** Os exemplos dos dois precisam baixar crates e nunca foram compilados aqui. O capítulo
   diz por que eles não têm o botão Executar e como rodá-los no Rascunho, com internet.
-- **Modo Vim.** 16 comandos da lista de casos do Editor ainda divergem do Vim. Estão em `docs/modo-vim.md`.
+- **Modo Vim.** 11 comandos da lista de casos do Editor ainda divergem do Vim, quase todos em volta do `u`.
+  Estão em `docs/modo-vim.md`.
 - **Capítulo 17 do SQL.** O app parou duas vezes ali. Não se repetiu, e a causa não foi achada. Depois, com
   o capítulo inteiro montado, foram medidas 1.281 interações num idioma e 1.417 no outro: a mais lenta
   levou 0,39 s e 0,53 s.
@@ -74,5 +75,4 @@ No que é comum aos dez cursos:
 1. **Cercar o Rascunho do Shell.** A pasta e o `HOME` são temporários, mas `rm` com um caminho completo, ou
    com `..`, alcança arquivos de verdade. O texto agora diz isso. Fechar de fato pede uma sandbox, que
    também tiraria do aluno parte do que ele pode experimentar.
-2. **As 16 diferenças do Vim.** Corrigir todas ou aceitar as raras, como `d3wG5.gg.`.
-3. **As capturas de tela.** Várias do README e das páginas dos cursos mostram telas de antes da revisão.
+2. **As capturas de tela.** Várias do README e das páginas dos cursos mostram telas de antes da revisão.

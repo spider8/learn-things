@@ -40,6 +40,10 @@ ESCRITOS = [  # texto, cursor (caractere), teclas
     *[("\n", 0, k) for k in ("dd", "ix<Esc>", "ox<Esc>", "yyp", "j", "G", "x", "J", "}")],
     *[(C, c, k) for c in (17, 24, 45) for k in ("|", "3|", "4|", "5|", "7|", "9|", "d6|", "6|j", "v7|d")],
     *[("", 0, k) for k in ("x", "dd", "ia<Esc>", "oa<Esc>", "p", "dw", "w", "b", "J", "G", "ccz<Esc>", "yyp", "D", "u", "vd", "~")],
+    # A contagem que não cabe no texto: o Vim desiste, e às vezes deixa o cursor no caminho.
+    *[(t, c, k) for t, cs in ((LINHAS, (0, 8, 15, 16, 24)), ("x\n  \n\ny\n", (0, 2, 5, 6)), ("(a (b) c) d (e (f))\n", (0, 4, 10, 16)), ("\n\num\n\n", (0, 1, 3, 5))) for c in cs for k in (
+        "2ge", "d2ge", "3gE", "d3gE", "9b", "d9b", "d2iw", "d3iw", "d2aw", "d3aw", "9aw", "d9aw", "d2aW", "c3awx<Esc>", "y2iwP", "v3awd",
+        "d2ip", "d3ip", "d2ap", "d3ap", "c2apx<Esc>", "d2i(", "d2a(", "d3a(", "1%", "34%", "50%", "100%", "101%", "d50%", "c34%x<Esc>", "0chx<Esc>", "0clx<Esc>")],
     *[("a", 0, k) for k in ("x", "dd", "dw", "cwz<Esc>", "yyp", "ylp", "w", "e", "b", "xu", "J", "diw", "daw")],
 ]
 

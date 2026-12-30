@@ -144,7 +144,8 @@ features and the last one for fixes.
   SQLite called malformed.
 - SQL: *Roll back* in the query editor holds even when the script has a COMMIT.
 - Vim mode: `.` and counts no longer paste pieces of the file after you move the caret while
-  inserting, and more commands match Vim.
+  inserting. Counts now work on `ge`, on paragraphs, words and brackets (`d2ap`, `d3aw`, `d2i(`) and as a
+  percentage (`50%`), checked against Vim with thousands of random commands.
 - Browser: picking a difference from WebKit keeps the list of differences in view.
 - Several hundred smaller problems found by going through every screen and exercise of the app.
 
