@@ -7,7 +7,7 @@
 <p align="center">
 Um curso sobre como um parser funciona, num app nativo para macOS. Dezessete capítulos vão do lexer e das gramáticas<br>
 à descida recursiva, ao Pratt, ao LR, ao PEG e ao Earley, com 42 diagramas para mexer, a maioria rodando um parser de verdade sobre a sua entrada.<br>
-Depois você faz 32 exercícios em TypeScript, de um horário ao laço de um parser LR, e 851 testes os corrigem enquanto você digita.
+Depois você faz 32 exercícios em TypeScript, de um horário ao laço de um parser LR, e 1.113 testes os corrigem enquanto você digita.
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 - **17 capítulos** em quatro grupos da barra lateral: Fundamentos (o que um parser faz, o lexer, gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, a construção da tabela LR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 48 termos e 36 fontes).
 - **42 diagramas para mexer** dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.
-- **32 exercícios em 7 módulos**, com 851 testes no total e 3 dicas cada um. Você escreve o parser em TypeScript no editor do app, e no último módulo, o laço que roda sobre um autômato ou uma tabela prontos; ele roda no JavaScriptCore, sem Node e sem servidor.
+- **32 exercícios em 7 módulos**, com 1.113 testes no total e 3 ou 4 dicas cada um. Você escreve o parser em TypeScript no editor do app, e no último módulo, o laço que roda sobre um autômato ou uma tabela prontos; ele roda no JavaScriptCore, sem Node e sem servidor.
 - **Gramática:** o `calc.gram`, a gramática de uma calculadora em EBNF, com seis regras, que você pode editar; o app a analisa enquanto você digita e a desenha em diagramas de sintaxe.
 - **Bancada de parsing:** uma expressão analisada por descida recursiva, Pratt ou shift-reduce, que dá para voltar passo a passo.
 - **Biblioteca do Scanner:** a referência dos objetos `Scanner`, `TokenStream` e `ParseError` que todo exercício usa, com um laboratório que aplica os métodos a um texto.
@@ -67,13 +67,13 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 
 | Módulo | Exercícios | Testes |
 | --- | --- | --- |
-| 1. Primeiros passos | Sequência, Alternativas, Repetição, Opcional | 58 |
-| 2. Recursão e estrutura | Recursão, Listas e erros precisos, Fatoração à esquerda | 54 |
-| 3. Expressões | Recursão à esquerda, Precedência, Associação à direita, Cadeias pós-fixas | 105 |
-| 4. Pratt a fundo | O laço do Pratt, Direita e prefixo, nud e led em tabela, Led que não é binário, Ternário e atribuição, Shunting-yard, Tabela de precedência | 194 |
-| 5. Linguagens de verdade | Lexer e tokens, JSON completo, SELECT de SQL, Parser de regex | 204 |
-| 6. Técnicas de produção | Tentativa e retorno, Mini-linguagem, Recuperação de erros | 105 |
-| 7. Tabelas e autômatos | O maior casamento, Até nada mudar, A pilha no lugar das chamadas, Fecho e desvio, Empilhar e reduzir, Perguntar uma vez só, “Prever, ler, completar” | 131 |
+| 1. Primeiros passos | Sequência, Alternativas, Repetição, Opcional | 62 |
+| 2. Recursão e estrutura | Recursão, Listas e erros precisos, Fatoração à esquerda | 63 |
+| 3. Expressões | Recursão à esquerda, Precedência, Associação à direita, Cadeias pós-fixas | 135 |
+| 4. Pratt a fundo | O laço do Pratt, Direita e prefixo, nud e led em tabela, Led que não é binário, Ternário e atribuição, Shunting-yard, Tabela de precedência | 315 |
+| 5. Linguagens de verdade | Lexer e tokens, JSON completo, SELECT de SQL, Parser de regex | 256 |
+| 6. Técnicas de produção | Tentativa e retorno, Mini-linguagem, Recuperação de erros | 147 |
+| 7. Tabelas e autômatos | O maior casamento, Até nada mudar, A pilha no lugar das chamadas, Fecho e desvio, Empilhar e reduzir, Perguntar uma vez só, “Prever, ler, completar” | 135 |
 
 ![O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 63 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe](../../screenshots/pt-BR/courses/parsers/exercise.png)
 
@@ -109,7 +109,8 @@ A página de referência dos objetos de todo exercício: como cada construção 
 | Atalho | Ação |
 | --- | --- |
 | ⌘1 a ⌘4 | Visão geral, Gramática, Bancada de parsing, Biblioteca do Scanner |
-| ⌘[ e ⌘] | voltar e avançar entre telas; num exercício, o anterior e o próximo |
+| ⌘[ e ⌘] | num capítulo ou exercício, a página anterior e a próxima na ordem da barra lateral; nas outras telas, voltar e avançar |
+| ⌃⌘← | voltar à tela de onde você veio |
 | ⌘↩ | Testar num exercício, Analisar na bancada |
 | ⌥⌘← e ⌥⌘→ | passo anterior e próximo passo no Experimentar |
 
@@ -122,7 +123,7 @@ swift test --filter ParsersCoreTests
 Os testes do curso no repositório learn-things conferem, nos dois idiomas, que:
 
 - a solução de referência de cada exercício passa em todos os testes dele, e o código inicial falha;
-- 102 respostas erradas plausíveis por idioma, cobrindo os 32 exercícios, são recusadas cada uma por pelo menos um teste;
+- 232 respostas erradas plausíveis por idioma, cobrindo os 32 exercícios, são recusadas cada uma por pelo menos um teste;
 - um laço infinito no código do aluno esgota o tempo só do próprio teste, e uma regra com recursão à esquerda é detectada;
 - as três técnicas da bancada montam a mesma árvore, a associatividade do `^` a muda, os erros apontam o token, e a gramática com recursão à esquerda leva a descida recursiva ao laço;
 - o esperado de cada teste do último módulo é o que os motores das figuras dos capítulos calculam;

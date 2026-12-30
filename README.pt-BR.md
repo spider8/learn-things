@@ -27,8 +27,9 @@ gerado por `tools/site/site.mjs` e publicado por `tools/site/publish.sh`.
 
 Na primeira vez, o app abre em **Todos os cursos**, com o progresso de cada um e o próximo item a
 resolver. Depois, reabre onde você parou: no último curso aberto, na tela em que você estava, ou
-em Todos os cursos, se foi ali que você saiu. Cada cartão diz **Começar**, **Continuar** (reabre a
-última tela daquele curso) ou **Revisar**, quando o curso está concluído. Dentro de um curso, o
+em Todos os cursos, se foi ali que você saiu. Cada cartão diz **Começar** (abre a
+Visão geral do curso, em que o primeiro cartão leva à primeira página por ler), **Continuar** (reabre
+a última tela daquele curso) ou **Revisar**, quando o curso está concluído. Dentro de um curso, o
 seletor no topo da barra lateral troca de curso ou volta a Todos os cursos; no menu **Curso**,
 ⌃⌘0 volta a Todos os cursos e ⌃⌘1 a ⌃⌘9 abrem os primeiros nove cursos. **Voltar**, no começo da barra de
 toda tela (⌃⌘←), leva à tela de antes, mesmo em outro curso, e um capítulo reabre onde você parou de
@@ -88,13 +89,13 @@ curso por curso, na ordem do curso.
 ![Buscando "buffer": checkpoints, leituras e seções do Editor de texto, Go, SQL e Banco de dados](docs/screenshots/pt-BR/search.png)
 
 **Buscar…** (⌘K, no menu **Curso**) procura nos dez cursos de uma vez: seções de capítulos e
-leituras, enunciados de exercícios e checkpoints, perguntas de quiz, e o glossário e a biblioteca
-do Parsers. Cada palavra digitada casa com o começo de uma palavra, sem ligar para maiúsculas e
+leituras, enunciados de exercícios e checkpoints, perguntas de quiz, o glossário e a biblioteca
+do Parsers, e os próprios cursos, com os laboratórios, os Rascunhos e as Visões gerais. Cada palavra digitada casa com o começo de uma palavra, sem ligar para maiúsculas e
 acentos, e o título conta mais que o texto. As suas anotações também entram. ↑ e ↓ andam pelos resultados, Return abre um deles na
 seção, Esc fecha. A tela aberta grifa as palavras buscadas, no texto e no código, até você sair
 dela. Começar com o nome de um curso, ou a sigla do selo dele (`3d`, `db`, `vi`), e dois-pontos (`sql: skip locked`,
 `rust: borrow`) busca só naquele curso. O nome que aparece no app também vale, nos dois idiomas
-(`banco de dados: wal`), e símbolos como `2>&1` casam como foram digitados. Com o campo vazio, o painel mostra as cinco últimas buscas.
+(`banco de dados: wal`), ou as três primeiras letras dele quando só um curso começa assim, e símbolos como `2>&1` casam como foram digitados. Com o campo vazio, o painel mostra as cinco últimas buscas.
 Dicas e soluções ficam fora da busca.
 
 ## Explique meu erro
@@ -129,6 +130,7 @@ visual em bloco nem `:s`. **Ajuda ▸ Comandos do modo vim** lista o que há.
 ## Dentro dos cursos
 
 **TCP.** A Rede de bolso reproduz um cenário passo a passo, com as suas peças ou as de referência.
+Três peças opcionais, entre elas o controle de congestionamento, vão além dos treze checkpoints.
 
 ![TCP](docs/screenshots/pt-BR/tcp.png)
 
@@ -151,6 +153,7 @@ script controla a transação*).
 ![Go](docs/screenshots/pt-BR/go.png)
 
 **Shell.** Os blocos de shell executáveis rodam numa pasta temporária com os arquivos de exemplo do curso.
+Nada os cerca ali: um script com um caminho completo ou com `..` alcança os seus arquivos de verdade.
 
 ![Shell](docs/screenshots/pt-BR/shell.png)
 
@@ -173,7 +176,9 @@ página.
 
 ![Navegador](docs/screenshots/pt-BR/browser.png)
 
-**Projeção 3D.** Marque um ponto no percurso guiado e acompanhe as contas em 13 checkpoints. Na câmera, abra **Do mapa ao globo**. No **Projetor de bolso**, arraste para orbitar, selecione um vértice ou uma face e exporte o quadro em SVG.
+**Projeção 3D.** A Visão geral mostra o mapa das 13 peças e leva ao percurso guiado, em que você marca
+um ponto e acompanha as contas, uma etapa por peça. Na câmera, abra **Do mapa ao globo**. No
+**Projetor de bolso**, arraste para orbitar, selecione um vértice ou uma face e exporte o quadro em SVG.
 
 ![Projeção 3D](docs/screenshots/pt-BR/projection.png)
 
@@ -217,6 +222,7 @@ tela sem clicar até ela:
 ```bash
 ./build.sh run -route library
 ./build.sh run -route projection/welcome
+./build.sh run -route projection/guide
 ./build.sh run -route projection/pocket
 ./build.sh run -route history
 ./build.sh run -route notes
@@ -231,7 +237,7 @@ tela sem clicar até ela:
 `parsers`, `rust`, `go`, `shell`, `database`, `editor`, `browser`, `projection`) e, depois de uma barra, a rota daquele curso. `-anchor` rola o
 capítulo aberto por `-route` até uma seção. `-test` roda um exercício com a solução ou o código
 inicial sem mexer no seu progresso. `-view` abre uma tela numa das vistas dela: `tree`, `wal` ou `sqlite`
-no Banco de bolso, uma aba do inspetor no Navegador de bolso, `stages` num capítulo do Shell. `-search` abre com o painel da busca mostrando aqueles
+no Banco de bolso, uma aba do inspetor no Navegador de bolso, uma etapa de 1 a 13 do percurso guiado da Projeção 3D, `stages` num capítulo do Shell, para o pipeline mais longo dele. `-search` abre com o painel da busca mostrando aqueles
 resultados. `-explain` faz as vezes do modelo do Mac: `fake` escreve uma resposta pronta, e `off`,
 `not-ready`, `language`, `ineligible` e `error` mostram cada estado em que ele não responde.
 
@@ -241,7 +247,7 @@ resultados. `-explain` faz as vezes do modelo do Mac: `fake` escreve uma respost
 swift test
 ```
 
-Uns cinco minutos, a maior parte com o curso de SQL subindo o próprio PostgreSQL e os de Rust,
+Vários minutos, a maior parte com o curso de SQL subindo o próprio PostgreSQL e os de Rust,
 Go e Shell compilando cada solução de referência e cada resposta errada.
 
 ## Progresso
@@ -262,7 +268,7 @@ houver. Copia e nunca move: os apps antigos continuam com o que tinham.
 ```
 Sources/
   LearnCore/    idiomas, cursos, recursos, importação do progresso, diário de estudo e agenda da revisão, histórico, anotações, índice da busca
-  LearnUI/      o contrato de curso, o seletor de curso, menus comuns, cores, escala do texto
+  LearnUI/      o contrato de curso, o seletor de curso, menus comuns, cores, escala do texto, o que as figuras dividem
   LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, histórico, marcadores e notas, busca, menus, idioma
   <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore, ProjectionCore)
   <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI, BrowserUI, ProjectionUI)

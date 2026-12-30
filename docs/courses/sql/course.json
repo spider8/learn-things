@@ -6,7 +6,7 @@
     "en": "SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL",
     "pt": "SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade"
   },
-  "description": "Learn SQL on a real PostgreSQL 18: 33 chapters, 1,451 runnable examples, graded exercises, EXPLAIN plans and a concurrency lab, in a native macOS app.",
+  "description": "Learn SQL on a real PostgreSQL 18: 33 chapters, 1,449 runnable examples, graded exercises, EXPLAIN plans and a concurrency lab, in a native macOS app.",
   "topics": [
     "macos", "swiftui", "learning", "sql", "postgresql", "postgres", "database", "learn-sql",
     "sql-tutorial", "sql-exercises", "explain-analyze", "query-planner", "query-optimization",

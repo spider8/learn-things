@@ -7,7 +7,7 @@
 <p align="center">
 Você escreve, peça por peça, a pilha TCP/IP de uns poucos computadores<br>
 e a vê rodando numa rede simulada: ARP, roteador, perdas, janela deslizante e retransmissão, um evento de cada vez.<br>
-Depois escreve por cima dela um servidor HTTP/1.1, da linha de pedido às respostas em chunked.
+Depois escreve por cima dela um servidor HTTP/1.1, da linha de pedido às respostas em chunked e às conexões que ficam abertas.
 </p>
 
 <p align="center">
@@ -23,18 +23,20 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num 
 
 ## O que tem dentro
 
-- **12 checkpoints com 170 testes**, em duas partes. **Construa sua pilha** tem 6 peças e 95 testes: a fila de bytes, o reassembler, o receptor, o emissor, a interface de rede com ARP e o roteador. **Construa o HTTP** tem 6 peças e 75 testes que transformam a pilha num servidor web. Você escreve cada peça em TypeScript no próprio app, e cada uma tem uma leitura, três dicas e a solução de referência.
-- **Rede de bolso:** dois computadores na mesma LAN (`ana` e `bia`), um roteador (`r1`), um servidor (`web`) e um provedor que nunca responde. O motor roda tudo num relógio virtual, quadro a quadro, em 4 cenários de lição.
+- **13 checkpoints com 194 testes**, em duas partes. **Construa sua pilha** tem 6 peças e 100 testes: a fila de bytes, o reassembler, o receptor, o emissor, a interface de rede com ARP e o roteador. **Construa o HTTP** tem 7 peças e 94 testes que transformam a pilha num servidor web. Você escreve cada peça em TypeScript no próprio app, e cada uma tem uma leitura, dicas e a solução de referência.
+- **3 peças opcionais**, com 42 testes, em **Além do CS 144**: o checksum, o RTO medido e o controle de congestionamento. Elas não entram no progresso do curso.
+- **Rede de bolso:** dois computadores na mesma LAN (`ana` e `bia`), um roteador (`r1`), um servidor (`web`) e um provedor que nunca responde. O motor roda tudo num relógio virtual, quadro a quadro, em 5 cenários de lição.
 - **Minhas peças:** um seletor troca as peças de referência pelas suas, cada uma na última versão que passou nos testes. A rede roda o seu código e, quando ele quebra, o app diz a peça e a linha.
 - **Emissor e retransmissão:** a mesma conexão vista por quem manda os dados, com diagrama de sequência, gráfico tempo × sequência no estilo do tcptrace e a janela do emissor.
-- **10 capítulos:** 5 em **Fundamentos**, sobre a pilha, e 5 em **HTTP do zero**, sobre o protocolo. Os exemplos saem dos cenários que você abre na rede.
+- **14 capítulos:** 7 em **Fundamentos**, sobre a pilha, e 7 em **HTTP do zero**, sobre o protocolo. Os exemplos saem dos cenários que você abre na rede.
+- **45 figuras**, 40 nos capítulos e 5 nos checkpoints, a maioria rodada pela própria rede do curso: perca qualquer bloco de uma janela, feche as duas pontas ao mesmo tempo, limite uma fila e veja o serrote, corte um pedido onde quiser, siga um aperto de mãos TLS como quem espiona a linha o vê.
 - **4 desafios:** a pilha inteira sob perdas pesadas, um leitor lento e duas conexões ao mesmo tempo, cada um com prazo no relógio virtual.
 - **Cliente HTTP:** 7 pedidos prontos e um que você mesmo escreve, mandados de `ana` para `web` pela rede de bolso, com cada byte da resposta na tela.
 - **Português e inglês:** capítulos, enunciados, dicas, nomes dos testes e os comentários do código inicial existem nos dois idiomas.
 
 ## Visão geral e o mapa da pilha
 
-O curso abre no mapa da sua pilha. À esquerda ficam as camadas que rodam em `ana` e em `web`, da aplicação até a interface de rede; no meio, o roteador com a tabela de `r1` e os fios com a latência de cada um. Cada peça aparece como sua (passa em todos os testes), começada ou ainda a do curso. Abaixo do mapa, um cartão leva à próxima peça, e atalhos levam aos capítulos e aos laboratórios.
+O curso abre no mapa da sua pilha, embaixo de um cartão que leva ao primeiro capítulo por ler ou à próxima peça. À esquerda ficam as camadas que rodam em `ana` e em `web`, da aplicação até a interface de rede; no meio, o roteador com a tabela de `r1` e os fios com a latência de cada um. Cada peça aparece como sua (passa em todos os testes), começada ou ainda a do curso. Abaixo do mapa, atalhos levam aos capítulos, aos laboratórios e às peças opcionais.
 
 ![Visão geral: o mapa da pilha de ana e web, r1 no meio e a peça selecionada no painel](../../screenshots/pt-BR/courses/tcp/overview.png)
 
@@ -59,9 +61,19 @@ No Reassembler, a fita mostra passo a passo o que a sua peça escreveu e guardou
 
 A numeração segue a do [CS 144 de Stanford](https://cs144.github.io/), de onde vem a ideia. O checkpoint 4 do CS 144 mede a internet de verdade, e isso não cabe numa rede simulada.
 
+Mais três peças, em **Além do CS 144**, são opcionais:
+
+| # | Peça | O que ensina |
+| --- | --- | --- |
+| 1 | `internetChecksum`, `checksumHolds`, `tcpChecksum` | a soma de 16 bits, o vai-um e o pseudocabeçalho |
+| 2 | `RTTEstimator` | um RTO medido pelos acks, com o algoritmo de Karn |
+| 3 | `CongestionControl` | partida lenta, prevenção de congestionamento e a resposta à perda |
+
+A rede só usa a terceira: com o seu `CongestionControl`, o cenário **Gargalo** termina em 5,5 s de tempo virtual, e não em 22,1 s. Os cabeçalhos da rede de bolso não levam checksum, e o RTO dela continua fixo.
+
 ## Rede de bolso
 
-Quatro cenários, cada um com uma lição: **Handshake**, **Perda no meio**, **Janela cheia** e **Roteamento**. O player avança um evento por vez (⌘→ e ⌘←), e uma frase conta o que acabou de acontecer. Os quadros andam pelos fios, e o que se perde para no meio do caminho com um ×.
+Cinco cenários, cada um com uma lição: **Handshake**, **Perda no meio**, **Janela cheia**, **Roteamento** e **Gargalo**. O player avança um evento por vez (⌘→ e ⌘←), e uma frase conta o que acabou de acontecer. Os quadros andam pelos fios, e o que se perde para no meio do caminho com um ×.
 
 ![Rede de bolso no passo em que o enlace derruba o segmento 1001, com os cabeçalhos Ethernet, IPv4 e TCP do quadro perdido no painel](../../screenshots/pt-BR/courses/tcp/network-loss.png)
 
@@ -79,7 +91,7 @@ Embaixo ficam a janela do emissor em números de sequência (confirmados, em voo
 
 ## Fundamentos
 
-Cinco capítulos curtos, em ordem: **Camadas e envelopes**, **MAC, IP e porta**, **Uma conexão inteira**, **Perda, janela e tempo** e **O que um TCP real tem a mais**. Os exemplos saem dos cenários, e cada capítulo termina com um **Para ver** que diz qual cenário abrir e o que procurar. O último lista o que a rede de bolso deixa de fora: controle de congestionamento, checksums, MSS e Nagle, RTO medido, TIME_WAIT e opções do cabeçalho.
+Sete capítulos, em ordem: **Camadas e envelopes**, **MAC, IP e porta**, **Uma conexão inteira**, **Perda, janela e tempo**, **Controle de congestionamento**, **O que um TCP real tem a mais** e **Da rede de bolso à internet**. Os exemplos saem dos cenários, e cada capítulo termina com um **Para ver** que diz qual cenário abrir e o que procurar. *O que um TCP real tem a mais* compara a sua pilha com a do seu computador: controle de congestionamento, checksums, MSS e Nagle, RTO medido, TIME_WAIT e opções do cabeçalho. O último olha o caminho entre as duas pontas: NAT, fragmentação, traceroute, DHCP e DNS.
 
 ## Desafios
 
@@ -98,7 +110,7 @@ Cada execução aparece desenhada contra o prazo, ao lado do tempo da referênci
 
 ## HTTP do zero
 
-A segunda parte põe uma aplicação em cima da pilha. Cinco capítulos tratam do protocolo primeiro: **O que é HTTP**, **Um fluxo, não mensagens**, **A requisição por dentro**, **Respostas e status** e **Bytes, HTTP/2 e HTTP/3**. Depois, seis checkpoints montam o servidor que roda em `web`, com o mesmo editor e o mesmo tipo de teste:
+A segunda parte põe uma aplicação em cima da pilha. Sete capítulos tratam do protocolo primeiro: **O que é HTTP**, **Um fluxo, não mensagens**, **A requisição por dentro**, **Respostas e status**, **Cache e cookies**, **Bytes, HTTP/2 e HTTP/3** e **HTTPS: TLS por baixo do HTTP**. Depois, sete checkpoints montam o servidor, com o mesmo editor e o mesmo tipo de teste:
 
 | # | Peça | O que ensina |
 | --- | --- | --- |
@@ -108,8 +120,9 @@ A segunda parte põe uma aplicação em cima da pilha. Cinco capítulos tratam d
 | 4 | `ResponseWriter` | linha de status, cabeçalhos e corpo, nessa ordem |
 | 5 | `ChunkedBody` | um corpo em pedaços, sem saber o tamanho antes |
 | 6 | `HTTPConnection` | uma conexão TCP, uma requisição, um handler e a resposta |
+| 7 | `PersistentConnection` | vários pedidos na mesma conexão, e a sobra de um é o começo do próximo |
 
-A sequência se inspira no curso [Learn the HTTP Protocol in Go](https://www.boot.dev/courses/learn-http-protocol-golang), da boot.dev, que constrói um servidor HTTP/1.1 do zero em Go; o curso o credita no primeiro capítulo e no menu Ajuda. Não há socket de verdade: os bytes que o servidor lê saem do seu `Reassembler`, e os que ele escreve vão embora pelo seu `TCPSender`. Um pedido malformado recebe 400, e um handler que quebra, 500.
+A sequência se inspira no curso [Learn the HTTP Protocol in Go](https://www.boot.dev/courses/learn-http-protocol-golang), da boot.dev, que constrói um servidor HTTP/1.1 do zero em Go; o curso o credita no primeiro capítulo e no menu Ajuda. Não há socket de verdade: os bytes que o servidor lê saem do seu `Reassembler`, e os que ele escreve vão embora pelo seu `TCPSender`. Um pedido malformado recebe 400, e um handler que quebra, 500. Na rede de bolso, `web` atende um pedido por conexão; o `PersistentConnection` roda nos testes dele.
 
 ![Cliente HTTP depois de GET /stream/5: o pedido, a resposta crua em chunked e os cinco pedaços e o trailer que ana leu](../../screenshots/pt-BR/courses/tcp/http-client.png)
 
@@ -117,12 +130,13 @@ O **Cliente HTTP** manda um pedido de `ana` e o mostra ao lado da resposta crua,
 
 ## Como é conferido
 
-O alvo `TCPCoreTests` do Learn Things tem 76 testes, a maioria rodando uma vez por idioma, que conferem que:
+O alvo `TCPCoreTests` do Learn Things tem 163 testes, muitos rodando uma vez por idioma, que conferem que:
 
-- a solução de referência de cada checkpoint passa em todos os testes dele, e o código inicial falha numa verificação, não numa exceção, nas duas partes;
-- 73 respostas erradas plausíveis, de 4 a 9 por checkpoint, falham em ao menos um teste em cada idioma;
+- a solução de referência de cada checkpoint passa em todos os testes dele, e o código inicial falha numa verificação, não numa exceção, inclusive nas peças opcionais;
+- 124 respostas erradas plausíveis, de 4 a 14 por checkpoint, falham em ao menos um teste em cada idioma;
 - um laço infinito estoura o tempo só do teste em que roda, e um erro de sintaxe ou uma exceção apontam a linha do aluno;
-- os quatro cenários e os quatro desafios rodam com todas as soluções carregadas como arquivos do aluno, a referência vence todos os desafios, e um emissor que nunca volta o RTO ao inicial perde o prazo do Link ruim;
+- os cenários e os quatro desafios rodam com as soluções carregadas como arquivos do aluno, a referência vence todos os desafios, um emissor que nunca volta o RTO ao inicial perde o prazo do Link ruim, e o Gargalo termina nos tempos registrados, com e sem a janela de congestionamento;
+- os números que os capítulos e as figuras citam saem da rede ou do modelo da figura;
 - o servidor de referência responde a cada pedido do Cliente HTTP com o status esperado, as peças do aluno tomam o lugar das de referência dentro do servidor, e o leitor do cliente acusa corpo incompleto e pedaço quebrado;
 - os dois idiomas têm os mesmos checkpoints, testes, dicas, regras e capítulos, o mesmo código inicial e a mesma solução fora os comentários, nada de português no texto em inglês e nada de inglês na prosa em português.
 
@@ -130,7 +144,7 @@ O alvo `TCPCoreTests` do Learn Things tem 76 testes, a maioria rodando uma vez p
 swift test --filter TCPCoreTests
 ```
 
-Dois scripts de Node em `tools/tcp/` rodam a mesma pilha sem o app. O `check.mjs` roda os testes de um checkpoint contra a solução e contra o código inicial (os checkpoints do HTTP levam `http/` na frente), e o `sim.mjs` roda cenários e resume cada execução:
+Dois scripts de Node em `tools/tcp/` rodam a mesma pilha sem o app. O `check.mjs` roda os testes de um checkpoint contra a solução e contra o código inicial (os checkpoints do HTTP levam `http/` na frente, e os opcionais, `beyond/`), e o `sim.mjs` roda cenários e resume cada execução:
 
 ```bash
 node tools/tcp/check.mjs sender -v
@@ -142,6 +156,6 @@ node tools/tcp/sim.mjs perda desafio-rush
 
 ## Como é feito
 
-A pilha e a rede rodam no JavaScriptCore. As peças de referência estão em [`Resources/tcp/js/stack.ts`](../../../Resources/tcp/js/stack.ts) e [`http.ts`](../../../Resources/tcp/js/http.ts), e o motor, com os computadores, os fios, o relógio virtual e os cenários, é o [`net.ts`](../../../Resources/tcp/js/net.ts). O sucrase tira os tipos do seu TypeScript antes de rodar, e um vigia interrompe laços infinitos. Enunciados, testes, leituras e textos das telas ficam em [`Resources/tcp/en`](../../../Resources/tcp/en) e [`Resources/tcp/pt`](../../../Resources/tcp/pt).
+A pilha e a rede rodam no JavaScriptCore. As peças de referência estão em [`Resources/tcp/js/stack.ts`](../../../Resources/tcp/js/stack.ts), [`http.ts`](../../../Resources/tcp/js/http.ts) e [`beyond.ts`](../../../Resources/tcp/js/beyond.ts), e o motor, com os computadores, os fios, o relógio virtual e os cenários, é o [`net.ts`](../../../Resources/tcp/js/net.ts). O sucrase tira os tipos do seu TypeScript antes de rodar, e um vigia interrompe laços infinitos. Enunciados, testes, leituras e textos das telas ficam em [`Resources/tcp/en`](../../../Resources/tcp/en) e [`Resources/tcp/pt`](../../../Resources/tcp/pt).
 
 O [`Sources/TCPCore`](../../../Sources/TCPCore) roda a rede e lê o resultado: a reprodução passo a passo, o rastro do emissor, o veredito dos desafios e o leitor de mensagens HTTP. O [`Sources/TCPUI`](../../../Sources/TCPUI) tem as telas: visão geral, Rede de bolso, Emissor, Desafios e Cliente HTTP. As telas de checkpoint e de leitura são as mesmas dos outros cursos de construir peças, em [`Sources/PieceUI`](../../../Sources/PieceUI).

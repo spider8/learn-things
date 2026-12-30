@@ -46,7 +46,8 @@ PieceCore        a mecânica dos cursos de peças (TCP, Banco de dados, Editor d
 RustCore, GoCore, ShellCore   só a linguagem de cada um: formato, realce, exemplos,
                  glossário, a ferramenta e quem compila, roda e testa (e o Cargo, o pipeline)
 LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus que um curso
-                 publica, o histórico de voltar e avançar (SQL e Parsers), cores adaptáveis,
+                 entrega (MenuContent), a ordem das páginas de um curso (CourseSteps), o que as
+                 figuras dividem, cores adaptáveis,
                  vidro do painel, escala do texto, as chaves dos ajustes comuns (SettingsKey),
                  linhas, rótulo e rodapé de progresso da barra, o tema base (cores, raios e
                  tipos iguais em todos os cursos, as cores do código, cartão, rótulo, barra de
@@ -92,8 +93,10 @@ resumir o progresso dele para as Boas-vindas sem abri-lo. O `CourseHost` desenha
 do curso inteiro, troca o idioma, abre a confirmação de zerar o progresso, dá os itens do menu
 Ajuda, grava na hora o progresso que espera o atraso (`saveProgress`, que o app chama antes de
 contar os resumos e antes de sair) e fecha o que precisa antes de o app sair (`prepareToQuit`:
-o PostgreSQL do SQL; nos outros cursos, nada). As telas publicam o menu do exercício aberto e
-os menus próprios do curso como valores de foco; o app os põe na barra.
+o PostgreSQL do SQL; nos outros cursos, nada). O curso entrega o menu da tela aberta (`screenMenu`) e
+os menus próprios dele (`courseMenus`), e o app os põe na barra, sem depender do foco. `path` dá as
+leituras e os exercícios na ordem da barra lateral: ⌘[ e ⌘] vão à página vizinha em todo curso, e fora
+desse caminho só o SQL e o Parsers voltam e avançam no histórico (`stepsThroughHistory`).
 
 O app lê a linha de comando uma vez, em `LaunchOptions`, e abre cada curso com
 `open(idioma, tela, launch)`: a tela é o que `-route` pediu para aquele curso, sem o prefixo, e
@@ -102,8 +105,8 @@ O app lê a linha de comando uma vez, em `LaunchOptions`, e abre cada curso com
 
 O idioma tem uma fonte só, o `Library` do app. Ele o põe no ambiente (`\.appLanguage` e
 `\.locale`) na raiz da janela e o passa a cada curso aberto (`setLanguage`), que o guarda no seu
-modelo. A escala do texto também entra uma vez, na raiz do curso aberto, e fica 1 nos cursos que
-não a seguem (`scalesText`). `AppLanguage.current` espelha o idioma do app só para o SQLCore,
+modelo. A escala do texto também entra uma vez, na raiz do curso aberto; os dez cursos a seguem, e
+`scalesText` só é falso na tela de um curso que não abriu. `AppLanguage.current` espelha o idioma do app só para o SQLCore,
 que monta mensagens do PostgreSQL onde ninguém lhe passa o idioma. Os ajustes de todos os cursos
 gravados no `UserDefaults` (`textScale`, `showInspector`) têm a chave em `SettingsKey`, com os
 nomes dos apps avulsos; os de um curso só (`checkpointPanel` do TCP, `grammarView` do Parsers)
@@ -265,3 +268,8 @@ SQL sobe: o app compila e abre sem o PostgreSQL, e o que for instalado com ele a
     Changelog, e cada versão sai no GitHub Releases como um zip (0.1.0 a 0.6.0, de 20 a 23
     de dezembro de 2026). Cada curso tem uma página (`docs/courses`, publicada no repositório dele
     por `tools/landing`), e o site no GitHub Pages sai delas e do README (`tools/site`).
+26. Feito: a revisão completa dos dez cursos (o resumo está em `docs/revisao-2026-12.md`). Cada
+    afirmação dos textos e cada exercício foi conferido, os desenhos parados viraram figuras para
+    mexer, a correção passou a recusar os erros mais comuns e a aceitar mais respostas certas, e
+    o app inteiro foi usado como um aluno o usaria. A Projeção 3D ganhou a Visão geral dos outros
+    cursos de peças; o TCP, a conexão persistente e três peças opcionais.

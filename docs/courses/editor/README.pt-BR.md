@@ -25,11 +25,12 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 ## O que tem dentro
 
-- **16 checkpoints em quatro partes**, com 130 testes e 70 dicas. Cada checkpoint é uma peça do editor, 29 funções e classes ao todo, que você escreve em TypeScript dentro do app. As peças que você ainda não escreveu são as de referência: o editor funciona desde o primeiro minuto, e dá para começar por qualquer peça.
-- **8 capítulos**, dois no começo de cada parte, que explicam o porquê e o como antes do código; sete deles terminam com algo para experimentar no Editor de bolso.
+- **16 checkpoints em quatro partes**, com 137 testes e 70 dicas. Cada checkpoint é uma peça do editor, 29 funções e classes ao todo, que você escreve em TypeScript dentro do app. As peças que você ainda não escreveu são as de referência: o editor funciona desde o primeiro minuto, e dá para começar por qualquer peça.
+- **11 capítulos**, dois ou três no começo de cada parte, que explicam o porquê e o como antes do código; dez deles terminam com algo para experimentar no Editor de bolso.
+- **48 figuras**, 45 nos capítulos e 3 nos checkpoints: digite num gap buffer, veja uma lista de pedaços virar árvore, dê a um comando a contagem, o verbo e o objeto, desfaça e perca um ramo.
 - **Editor de bolso:** o editor inteiro rodando numa página da web dentro do app, com as peças de referência ou as suas, e o texto guardado num array de linhas, num gap buffer ou numa piece table. O painel ao lado mostra o que muda por dentro a cada tecla.
-- **Conferido com o Vim:** o editor de referência bate com o Vim 9.1 em 66.223 casos, cada comando do curso em cada posição do cursor em 17 textos curtos. Os testes levam 2.080 desses resultados gravados, e por isso você não precisa ter o Vim instalado.
-- **Desafio final:** seis perguntas de previsão no Editor de bolso, do `2wcwazul<Esc>` ao ponto.
+- **Conferido com o Vim:** o editor de referência bate com o Vim 9.1 em 70.385 casos, cada comando do curso em cada posição do cursor em 17 textos curtos. Os testes levam 2.206 desses resultados gravados, e por isso você não precisa ter o Vim instalado.
+- **Desafio final:** dez perguntas de previsão no Editor de bolso, do `2wcwazul<Esc>` ao ponto com contagem.
 - **Exportar página…** grava o editor, com as peças que ele está usando, num arquivo HTML só, que abre em qualquer navegador.
 - **Inglês e português do Brasil:** capítulos, enunciados, dicas, os comentários do código inicial e as mensagens dos testes.
 
@@ -39,9 +40,9 @@ Fica de fora de propósito, e o último capítulo trata disso: modo Visual, busc
 
 ![Visão geral: as dezesseis peças em quatro camadas, marcadas como suas, começadas ou de referência, com a peça escolhida no painel ao lado](../../screenshots/pt-BR/courses/editor/overview.png)
 
-A **Visão geral** desenha o editor como quatro camadas de peças e marca cada uma como sua (passa em todos os testes), começada, ou ainda a de referência. Um clique numa peça mostra o capítulo dela, os testes e um botão para abri-la.
+A **Visão geral** abre com um cartão que leva ao primeiro capítulo por ler ou à próxima peça. Embaixo dele, desenha o editor como quatro camadas de peças e marca cada uma como sua (passa em todos os testes), começada, ou ainda a de referência. Um clique numa peça mostra o capítulo dela, os testes e um botão para abri-la.
 
-**Parte 1 · O texto.** Capítulos: *Um arquivo é uma sequência* e *Três jeitos de guardar texto*. As três estruturas seguem o mesmo contrato, e o editor roda em qualquer uma delas.
+**Parte 1 · O texto.** Capítulos: *Um arquivo é uma sequência*, *Três jeitos de guardar texto* e *Quando a lista fica longa* (uma árvore de pedaços, e a rope). As três estruturas seguem o mesmo contrato, e o editor roda em qualquer uma delas.
 
 | # | Peça | O que você escreve |
 | --- | --- | --- |
@@ -50,7 +51,7 @@ A **Visão geral** desenha o editor como quatro camadas de peças e marca cada u
 | 3 | `PieceTable` | o texto original intocado, um texto de acréscimos que só cresce, e pedaços que apontam para os dois |
 | 4 | `LineIndex` | onde cada linha começa, atualizado a cada edição em vez de contado de novo, e achado por busca binária |
 
-**Parte 2 · Teclas e tela.** Capítulos: *O laço do editor* (tecla, estado, tela, e como o Kilo faz isso num terminal) e *Por que modos*.
+**Parte 2 · Teclas e tela.** Capítulos: *O laço do editor* (tecla, estado, tela, e como o Kilo faz isso num terminal), *Do estado à tela* e *Por que modos*.
 
 | # | Peça | O que você escreve |
 | --- | --- | --- |
@@ -59,7 +60,7 @@ A **Visão geral** desenha o editor como quatro camadas de peças e marca cada u
 | 7 | `startInsert`, `insertKey`, `leaveInsert` | `i a I A o O`, digitar, `<CR>` divide a linha, `<BS>` junta duas, `<Esc>` volta um passo |
 | 8 | `screenColumn`, `layoutScreen` | a janela sobre o texto: rolar para o cursor caber, cortar as linhas visíveis, `~` depois do fim, tabulação até o próximo múltiplo de 4 |
 
-**Parte 3 · A gramática.** Capítulos: *Verbo e objeto* (N operadores e M movimentos dão N × M comandos) e *Onde um comando termina*.
+**Parte 3 · A gramática.** Capítulos: *Verbo e objeto* (N operadores e M movimentos dão N × M comandos), *Andar pelo texto* e *Onde um comando termina*.
 
 | # | Peça | O que você escreve |
 | --- | --- | --- |
@@ -95,7 +96,7 @@ Em 15 dos 16 checkpoints, um teste roda a sua peça no editor inteiro contra os 
 
 O editor que você está construindo, numa página do WebKit dentro do app. Clique nele e digite: modo Normal com cursor de bloco, modo Inserção com uma barra, a linha de status embaixo. A página não usa `<textarea>` nem `contenteditable`; ela recebe cada `keydown` e só pinta as linhas que a peça `layoutScreen` devolve.
 
-- **Referência / Minhas peças** põe no lugar cada peça sua que passou em todos os testes, na última versão que passou: mexer numa peça nunca quebra o editor no meio do caminho, e o código novo entra quando passar de novo. Se um arquivo seu não carrega, um aviso acima do editor diz qual, e a página roda com a referência; se uma peça lança exceção numa tecla, o aviso mostra o erro.
+- **Referência / Minhas peças** põe no lugar cada peça sua que passou em todos os testes, na última versão que passou: mexer numa peça nunca quebra o editor no meio do caminho, e o código novo entra quando passar de novo. Se um arquivo seu não carrega, um aviso acima do editor diz qual, e a página roda com a referência; se uma peça lança exceção numa tecla, o aviso mostra o erro, e um laço que passa de 3 segundos é interrompido, com o nome da peça.
 - **Buffer** troca entre Linhas, Gap buffer e Piece table no meio da edição, sem perder o desfazer.
 - O botão do teclado lista os comandos que o editor entende. Um comando do Vim que ele não tem, como a busca com `/`, é lido inteiro, não muda o texto e a linha de status diz que ele falta.
 - O painel ao lado mostra o modo, o comando pendente, o cursor e a coluna desejada, o registrador sem nome, o trecho do último operador, o buffer por dentro (o buraco com as células livres, ou cada pedaço com a origem), quantas mudanças dá para desfazer e refazer, o que o ponto repete e as últimas 40 teclas. Um clique numa tecla mostra a tela logo depois dela.
@@ -105,7 +106,7 @@ O editor que você está construindo, numa página do WebKit dentro do app. Cliq
 
 ![O desafio final no passo 5 de 6, perguntando o que diz a linha 4 depois de jjci"nota<Esc>, com três respostas para escolher](../../screenshots/pt-BR/courses/editor/challenge.png)
 
-**Desafio final**, no menu "…", abre um texto curto e faz seis perguntas seguidas: trocar uma palavra com `2wcwazul<Esc>`, desfazer, refazer, duplicar a linha com `yyp`, trocar uma string com `ci"` e repetir isso com `.` noutra linha. Você responde o que uma linha vai dizer antes de as teclas chegarem ao editor, e depois vê o editor fazer.
+**Desafio final**, no menu "…", abre um texto curto e faz dez perguntas seguidas: trocar uma palavra com `2wcwazul<Esc>`, contar os pedaços que isso deixa na piece table, desfazer, refazer, duplicar a linha com `yyp`, trocar uma string com `ci"`, repetir isso com `.` noutra linha, apagar a última palavra com `daw`, colá-la de volta com `p`, e desfazer e repetir com `3.`. Você responde antes de as teclas chegarem ao editor, e depois vê o editor fazer.
 
 ### Exportar página
 
@@ -116,11 +117,12 @@ O editor que você está construindo, numa página do WebKit dentro do app. Cliq
 O `swift test` do learn-things confere, em inglês e em português, que:
 
 - a solução de cada checkpoint passa em todos os testes, e o código inicial carrega e falha num valor esperado, não numa exceção nem por tempo;
-- 114 respostas erradas plausíveis, pelo menos 3 por checkpoint, falham em algum teste;
-- o editor de referência bate com os 2.080 casos gravados do Vim em cada uma das três estruturas;
+- 126 respostas erradas plausíveis, pelo menos 3 por checkpoint, falham em algum teste;
+- o editor de referência bate com os 2.206 casos gravados do Vim em cada uma das três estruturas;
 - um laço infinito numa peça estoura o prazo só nos testes que a chamam, e um arquivo do aluno que lança exceção ou não termina ao carregar deixa a página na referência;
 - toda figura que um teste tira tem uma forma que a tela sabe desenhar;
 - as respostas do desafio final são o que o editor de referência faz;
+- o que as figuras desenham é o que as peças de referência fazem;
 - os dois idiomas têm os mesmos checkpoints, testes e seções de capítulo, sem português no texto em inglês nem inglês na prosa em português.
 
 Os scripts de `tools/editor` rodam o mesmo motor no Node, fora do app:
@@ -129,7 +131,7 @@ Os scripts de `tools/editor` rodam o mesmo motor no Node, fora do app:
 node tools/editor/conform.mjs
 ```
 
-roda cada caso no `/usr/bin/vim` e na referência e lista as diferenças (uns 7 segundos). Com `--write`, grava a amostra que os testes usam.
+roda cada caso no `/usr/bin/vim` e na referência e lista as diferenças (uns 10 segundos). Com `--write`, grava a amostra que os testes usam.
 
 ```bash
 node tools/editor/check.mjs words -v

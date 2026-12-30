@@ -24,12 +24,13 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **13 checkpoints in five parts, with 103 tests.** You write 31 functions in all, from `toPanel` to `signal`, inside the app. The pieces you haven't written yet are the reference ones, so every scene works from the first minute.
+- **13 checkpoints in five parts, with 123 tests.** You write 31 functions in all, from `toPanel` to `signal`, inside the app. The pieces you haven't written yet are the reference ones, so every scene works from the first minute.
 - **A guided path**, one scene per checkpoint: mark a point, tilt the axes, raise a box, turn a light, walk around with a camera. Each step has a guess to make before you touch the controls, and the math with the numbers you chose.
 - **Pocket Projector:** the finished board, with a CPU, a RAM and the signal between them. Orbit it, click a vertex or a face to follow its numbers, swap pieces, and export the frame as SVG.
 - **From map to globe:** four stages, opened from the camera step, that reuse your pieces on a sphere.
-- **14 chapters** that explain the why with worked numbers, from *A point is two numbers* to *A signal that depends only on the clock*.
-- **77 wrong answers:** plausible mistakes, each one caught by at least one test, in both languages.
+- **17 chapters** that explain the why with worked numbers, from *A point is two numbers* to *A signal that depends only on the clock*.
+- **44 figures** in the chapters: turn a point and read its sines and cosines, get closer or narrow the field of view, cut a face at the near plane, fill a depth buffer pixel by pixel.
+- **93 wrong answers:** plausible mistakes, each one caught by at least one test, in both languages.
 - **English and Brazilian Portuguese:** statements, hints, tests, chapters and guess cards exist in both.
 
 You need no linear algebra to start. The matrix gets its name in step 5, after each of its six weights has been an arrow on screen.
@@ -53,6 +54,10 @@ Later pieces use the earlier ones: `isoToScreen` calls `projectIso` and `subtrac
 | 11 | `focalLength`, `projectOrtho`, `projectPerspective` | camera space to the screen, with or without depth | the box twice as far away is half the size |
 | 12 | `clipSegment`, `clipPolygon` | cut edges and faces at the near plane, before dividing | the edge ends on the plane, and the face gains a corner |
 | 13 | `pathLength`, `pointAt`, `signal` | the position of the signal at any second, and the chip it lights | the RAM lights up at 4.28 s from any camera |
+
+## Overview
+
+The course opens on the map of your projector: the thirteen pieces in their five parts, each one marked as yours, started, or still the reference. Above the map, a card leads to the first chapter you haven't read or to the next piece; below it are the guided path, at the step where you stopped, the five parts, and the Pocket Projector. Picking a piece shows, in the inspector, what you write in it, its chapter, how many tests pass, and a button that opens its step in the guided path.
 
 ## The guided path
 
@@ -103,22 +108,23 @@ On a globe seen facing Greenwich, 30° east and 150° east on the equator land o
 | 1. A point on screen | *A point is two numbers*, *From A to B*, *A point between two points* |
 | 2. Tilting the plane | *Three axes on a flat screen*, *Adding three arrows*, *Points and the order that joins them* |
 | 3. Seeing volume | *Eight corners, six faces*, *What faces the eye*, *One tone per face* |
-| 4. Camera and perspective | *A camera is three directions*, *From map to globe*, *Dividing by the depth*, *What stays in front of the camera* |
+| 4. Camera and perspective | *Turning a point*, *A camera is three directions*, *From map to globe*, *Dividing by the depth*, *What stays in front of the camera*, *One number per pixel*, *Four numbers and one division* |
 | 5. The circuit board | *A signal that depends only on the clock* |
 
 ## What it leaves out
 
-The engine paints whole parts from far to near, the painter's algorithm, so boxes that cross each other come out in the wrong order, and the camera stays above the floor. Step 8 shows a case where sorting by the center fails and how splitting the part fixes it. Larger engines keep the depth of every pixel instead; this one has no depth buffer, textures or cast shadows.
+The engine paints whole parts from far to near, the painter's algorithm, so boxes that cross each other come out in the wrong order, and the camera stays above the floor. Step 8 shows a case where sorting by the center fails and how splitting the part fixes it. Larger engines keep the depth of every pixel instead. The chapter *One number per pixel* shows how, with a figure to fill, but this engine has no depth buffer, textures or cast shadows.
 
 ## How it's checked
 
 The expected values in the tests are worked out by hand or are properties that hold for any camera; none comes from the output of the reference. `swift test` checks, in English and in Portuguese, that:
 
 - every checkpoint's solution passes all its tests, and its starter code fails on an expectation, not on an exception or a timeout;
-- each of the 77 wrong answers fails at least one test, among them a flipped Z, degrees used as radians, corners in the wrong order and dividing before clipping;
+- each of the 93 wrong answers fails at least one test, among them a flipped Z, degrees used as radians, corners in the wrong order and dividing before clipping;
 - the camera at 45° and 35.264° reproduces the isometric drawing, looking straight down works, and doubling the depth halves the size only in perspective;
 - on the globe, the dot product matches the formula written out, and neither the antipode nor the center divides by zero;
 - no invalid coordinate reaches the drawing or the SVG, and the signal depends only on the simulation time;
+- the numbers in the figures come out of the reference pieces or of the formula worked out in the test;
 - both languages have the same checkpoints, chapters and guess cards, with no Portuguese in the English text and no English in the Portuguese prose.
 
 ```bash
@@ -144,7 +150,7 @@ node tools/projection/render.mjs build/projection en
 ## How it's built
 
 - [`Resources/projection`](../../../Resources/projection): the statements, starter code, tests, chapters and guess cards in `en/` and `pt/`, and in `js/` the reference pieces and the scenes.
-- [`Sources/ProjectionCore`](../../../Sources/ProjectionCore) runs the pieces and checks every frame before it reaches the screen; [`Sources/ProjectionUI`](../../../Sources/ProjectionUI) has the guided path, the Pocket Projector and its inspector.
+- [`Sources/ProjectionCore`](../../../Sources/ProjectionCore) runs the pieces and checks every frame before it reaches the screen; [`Sources/ProjectionUI`](../../../Sources/ProjectionUI) has the Overview, the guided path, the Pocket Projector and its inspector.
 - [`Sources/PieceCore`](../../../Sources/PieceCore) and [`Sources/PieceUI`](../../../Sources/PieceUI) are shared with the TCP, Database, Editor and Browser courses: TypeScript stripped of its types and run in JavaScriptCore, with a time limit per test, and the checkpoint screen.
 - [`tools/projection`](../../../tools/projection): the Node scripts above. The `tests.ts` files are generated from `cases.mjs`.
 - [`docs/projecao-3d.md`](../../projecao-3d.md): the design notes, in Portuguese, with the math conventions and the contract of each piece.

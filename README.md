@@ -27,7 +27,8 @@ the same text by `tools/site/site.mjs` and published by `tools/site/publish.sh`.
 
 The first time, the app opens on **All Courses**, with each course's progress and the next item
 to solve. After that it reopens where you left off: the last course you had open, on the screen
-you were on, or All Courses if that is where you quit. Each card reads **Start**, **Continue**
+you were on, or All Courses if that is where you quit. Each card reads **Start** (opens
+the course's Overview, where the first card leads to the first page you haven't read), **Continue**
 (reopens the last screen of that course) or **Review** once the course is complete. Inside a
 course, the course picker at the top of the sidebar switches to another course or goes back to
 All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘1 to ⌃⌘9 open the first
@@ -88,13 +89,13 @@ course order.
 ![Searching "buffer": checkpoints, readings and sections from Editor, SQL, Go and Database](docs/screenshots/search.png)
 
 **Search…** (⌘K, in the **Course** menu) searches the ten courses at once: chapter and reading
-sections, exercise and checkpoint statements, quiz questions, and the Parsers glossary and
-library. Each word you type matches the start of a word, ignoring case and accents, and a title
+sections, exercise and checkpoint statements, quiz questions, the Parsers glossary and library,
+and the courses themselves with their labs, playgrounds and Overviews. Each word you type matches the start of a word, ignoring case and accents, and a title
 counts more than the text. Your notes are searched as well. ↑ and ↓ move through the results, Return opens one at its section,
 Esc closes. The page it opens highlights the words you searched for, in the text and in the code,
 until you leave it. Starting with a course name or its badge (`3d`, `db`, `vi`) and a colon (`sql: skip locked`, `rust: borrow`) searches
-that course only. The name shown in the app works too, in either language (`banco de dados: wal`),
-and symbols such as `2>&1` match exactly as typed. With the field empty, the panel shows your last five searches. Hints and
+that course only. The name shown in the app works too, in either language (`banco de dados: wal`), or its first three
+letters when only one course starts with them, and symbols such as `2>&1` match exactly as typed. With the field empty, the panel shows your last five searches. Hints and
 solutions are not searched.
 
 ## Explain my error
@@ -130,6 +131,7 @@ block or `:s`. **Help ▸ Vim Mode Commands** lists what there is.
 ## Inside the courses
 
 **TCP.** The Pocket Network replays a scenario step by step, with your pieces or the reference ones.
+Three optional pieces, among them congestion control, go beyond the thirteen checkpoints.
 
 ![TCP](docs/screenshots/tcp.png)
 
@@ -151,7 +153,8 @@ DB* or *script manages tx*).
 
 ![Go](docs/screenshots/go.png)
 
-**Shell.** Runnable shell blocks run in a temporary folder with the course's sample files.
+**Shell.** Runnable shell blocks run in a temporary folder with the course's sample files. Nothing
+fences them in: a script with a full path or `..` in it reaches your own files.
 
 ![Shell](docs/screenshots/shell.png)
 
@@ -172,7 +175,9 @@ lines of the page.
 
 ![Browser](docs/screenshots/browser.png)
 
-**3D Projection.** Mark a point on the guided path and follow the math through 13 checkpoints. In the camera step, open **From map to globe**. In the **Pocket Projector**, drag to orbit, select a vertex or face and export the frame as SVG.
+**3D Projection.** The Overview maps the 13 pieces and leads to the guided path, where you mark a point and
+follow the math one step per piece. In the camera step, open **From map to globe**. In the **Pocket
+Projector**, drag to orbit, select a vertex or face and export the frame as SVG.
 
 ![3D Projection](docs/screenshots/projection.png)
 
@@ -215,6 +220,7 @@ screen without clicking through:
 ```bash
 ./build.sh run -route library
 ./build.sh run -route projection/welcome
+./build.sh run -route projection/guide
 ./build.sh run -route projection/pocket
 ./build.sh run -route review
 ./build.sh run -route history
@@ -229,7 +235,7 @@ screen without clicking through:
 `rust`, `go`, `shell`, `database`, `editor`, `browser`, `projection`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
 opened by `-route` to a section. `-test` runs an exercise with its solution or starter code without
 touching your progress. `-view` opens a lab on one of its views: `tree`, `wal` or `sqlite` in the Pocket
-Database, an inspector tab in the Pocket Browser, `stages` in a Shell chapter. `-search` opens with the search panel showing those results. `-explain`
+Database, an inspector tab in the Pocket Browser, a step from 1 to 13 of the 3D Projection guided path, `stages` in a Shell chapter, for its longest pipeline. `-search` opens with the search panel showing those results. `-explain`
 stands in for the on-device model: `fake` streams a canned answer, and `off`, `not-ready`,
 `language`, `ineligible` and `error` show each state where it can't answer.
 
@@ -239,7 +245,7 @@ stands in for the on-device model: `fake` streams a canned answer, and `off`, `n
 swift test
 ```
 
-About five minutes, most of it the SQL course starting its own PostgreSQL and the Rust, Go and
+Several minutes, most of it the SQL course starting its own PostgreSQL and the Rust, Go and
 Shell courses compiling every reference solution and wrong answer.
 
 ## Progress
@@ -260,7 +266,7 @@ is any. It copies and never moves: the old apps keep working with what they had.
 ```
 Sources/
   LearnCore/    languages, courses, resources, progress import, the study log and review schedule, the history, notes, the search index
-  LearnUI/      the course contract, the course picker, shared menus, colors, text scale
+  LearnUI/      the course contract, the course picker, shared menus, colors, text scale, what the figures share
   LearnThings/  the app: window, All Courses, review, weak spots, history, bookmarks and notes, search, menus, language
   <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore, ProjectionCore)
   <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI, BrowserUI, ProjectionUI)

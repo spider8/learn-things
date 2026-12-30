@@ -116,6 +116,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 
 ## Conteúdo
 
+- **Um bloco `rust,ignore` não passa pelo compilador em lugar nenhum.** Os de Serde e de Tokio precisam da internet para
+  baixar as crates e nunca foram compilados aqui. Quem mudar um deles compila antes num projeto do `cargo` à parte.
 - **Conte bytes, não letras, antes de escrever um teste com acento.** `"céu".len()` é 4, e o
   teste de "empate" com `"mar"` saiu errado na primeira versão.
 - **Um exercício cujo arquivo inicial não compila é Faça compilar**, mesmo que também peça

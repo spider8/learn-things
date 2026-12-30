@@ -24,9 +24,10 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 ## What's inside
 
 - **A guide of 33 chapters in 8 parts**, 356 sections, from the relational model and DDL to storage, B+trees, the system catalog, replication and OLAP.
-- **1,451 runnable examples** in the text, each with **Run** and, when it has a query to measure, **Explain plan**.
-- **734 exercises inside the chapters**, 694 of them graded automatically, plus **142 questions** with the reasoning behind the right answer, 42 figures and 31 recorded labs of two or three sessions.
-- **34 practice exercises** in 4 modules, with 167 tests that compare your result, the database state or the plan with the reference solution's.
+- **1,449 runnable examples** in the text, each with **Run** and, when it has a query to measure, **Explain plan**.
+- **755 exercises inside the chapters**, 721 of them graded automatically, plus **150 questions** with the reasoning behind the right answer and 31 recorded labs of two or three sessions.
+- **154 figures**, 149 of which you operate: split a leaf of a B+tree, compact an LSM-tree, order the columns of an index, lose the answer of a commit, move a leader from one server to the other.
+- **34 practice exercises** in 4 modules, with 179 tests that compare your result, the database state or the plan with the reference solution's.
 - **Execution plan:** `EXPLAIN (ANALYZE, BUFFERS)` drawn as a tree, with indexes and planner settings you switch off and on.
 - **Concurrency lab:** two real sessions on the same rows, 5 scenarios at three isolation levels, plus a free mode.
 - **Query editor** and **Store schema**, both on `loja`, the course's sample store: 8 tables, 13 extensions.
@@ -39,16 +40,16 @@ Chapters are written to be read. The body sits in a serif reading column; code, 
 
 | Part | Chapters | Examples | Exercises |
 | --- | --- | --- | --- |
-| Fundamentals | The relational model, DDL, DML, the logical order of execution | 196 | 92 |
-| Advanced queries | JOINs, aggregation, subqueries and CTEs, window functions, set operations, JSONB, arrays, full-text search and ranges | 301 | 159 |
-| Modeling | Normalization, modeling patterns, antipatterns | 140 | 83 |
-| Performance | Indexes, the planner and EXPLAIN, practical optimization, partitioning and sharding | 188 | 93 |
-| Concurrency and transactions | ACID and isolation levels, MVCC, locks | 86 | 51 |
-| DBMS internals | The path of a query, storage (pages, heap, TOAST, WAL), B+tree, LSM and columnar, execution models and join algorithms, the system catalog | 258 | 114 |
-| Programmability and operations | Functions, procedures and triggers, views, security, zero-downtime migrations, replication and backup, SQL in the application | 197 | 94 |
-| Ecosystem | Dialects (PostgreSQL, MySQL, SQLite, SQL Server), the analytical world (OLAP) | 85 | 48 |
+| Fundamentals | The relational model, DDL, DML, the logical order of execution | 198 | 94 |
+| Advanced queries | JOINs, aggregation, subqueries and CTEs, window functions, set operations, JSONB, arrays, full-text search and ranges | 295 | 164 |
+| Modeling | Normalization, modeling patterns, antipatterns | 140 | 87 |
+| Performance | Indexes, the planner and EXPLAIN, practical optimization, partitioning and sharding | 189 | 94 |
+| Concurrency and transactions | ACID and isolation levels, MVCC, locks | 86 | 53 |
+| DBMS internals | The path of a query, storage (pages, heap, TOAST, WAL), B+tree, LSM and columnar, execution models and join algorithms, the system catalog | 258 | 117 |
+| Programmability and operations | Functions, procedures and triggers, views, security, zero-downtime migrations, replication and backup, SQL in the application | 198 | 96 |
+| Ecosystem | Dialects (PostgreSQL, MySQL, SQLite, SQL Server), the analytical world (OLAP) | 85 | 50 |
 
-An example's badge says what happens to its changes: *rolled back* (most of them run between `BEGIN` and `ROLLBACK`, so you can edit and rerun freely), *writes to DB* (it ends in `COMMIT`, and **Database ▸ Reset the loja Database…** puts things back) or *script manages tx* (the script has its own `BEGIN`/`COMMIT` or a command that can't run in a transaction). 184 examples end on purpose with an error, and the card says which one. Chapters that need tables of their own run in their own schema, with `loja` right behind it on the `search_path`.
+An example's badge says what happens to its changes: *rolled back* (most of them run between `BEGIN` and `ROLLBACK`, so you can edit and rerun freely), *writes to DB* (it ends in `COMMIT`, and **Database ▸ Reset the loja Database…** puts things back) or *script manages tx* (the script has its own `BEGIN`/`COMMIT` or a command that can't run in a transaction). If you add to a *rolled back* example something a rollback can't undo, such as a `VACUUM`, it runs on a disposable copy of `loja`, and the result says so. 184 examples end on purpose with an error, and the card says which one. Chapters that need tables of their own run in their own schema, with `loja` right behind it on the `search_path`.
 
 The labs in chapters 18 to 20 (isolation levels, MVCC, locks) and in a few later ones are recordings of sessions A, B and sometimes C on the same database. **Play** or **Next step** replays them one statement at a time, with what each session saw and who waited for whom.
 
@@ -56,7 +57,7 @@ The labs in chapters 18 to 20 (isolation levels, MVCC, locks) and in a few later
 
 ![Customers and paid orders, an exercise in chapter 5: the task, the starter code in the editor, Check, the hints and Show solution](../../screenshots/courses/sql/guide-exercise.png)
 
-Each exercise in a chapter has a task, a difficulty from 1 to 3, hints that open one at a time and the solution, which asks before showing itself. **Check** (⌘↩ in the editor) grades it in one of four ways: the rows of your query against the solution's (445 exercises), the database state after your script, checked by a verification query (119), the nodes of the plan `EXPLAIN` gives for a target query (59), or the error you were asked to trigger, by its SQLSTATE (71). The other 40 are open-ended and have **Mark as done**. Questions take an answer and then show why.
+Each exercise in a chapter has a task, a difficulty from 1 to 3, hints that open one at a time and the solution, which asks before showing itself. **Check** (⌘↩ in the editor) grades it in one of four ways: the rows of your query against the solution's (459 exercises), the database state after your script, checked by a verification query (129), the nodes of the plan `EXPLAIN` gives for a target query (62), or the error you were asked to trigger, by its SQLSTATE (71). The other 34 are open-ended and have **Mark as done**. Questions take an answer and then show why.
 
 ## Practice
 
@@ -66,12 +67,12 @@ The practice exercises are in the sidebar, under **Exercises**. The panel on the
 
 | Module | Exercises | Tests | Some of them |
 | --- | --- | --- | --- |
-| Query fundamentals | 9 | 40 | Low stock, Without the welcome coupon, Orders per customer, including zero |
-| Advanced queries | 11 | 40 | The best sellers in each category, Org chart, Consecutive months of purchases |
-| Writing and modeling | 8 | 60 | A sales tally with UPSERT, A coupons table with rules, Bookings that don't overlap |
-| Performance | 6 | 27 | An account statement from the index alone, Leave the column alone, The next page without OFFSET |
+| Query fundamentals | 9 | 42 | Low stock, Without the welcome coupon, Orders per customer, including zero |
+| Advanced queries | 11 | 43 | The best sellers in each category, Org chart, Consecutive months of purchases |
+| Writing and modeling | 8 | 66 | A sales tally with UPSERT, A coupons table with rules, Bookings that don't overlap |
+| Performance | 6 | 28 | An account statement from the index alone, Leave the column alone, The next page without OFFSET |
 
-The tests compare result rows (92), the state left by your code (30), what the database accepts or refuses afterwards (34), the plan (9) and the number of statements (2). The Performance module runs on chapter 16's tables, with 120,000 sales and 20,000 users, so the plan only changes when the index is right.
+The tests compare result rows (97), the state left by your code (32), what the database accepts or refuses afterwards (39), the plan (9) and the number of statements (2). The Performance module runs on chapter 16's tables, with 120,000 sales and 20,000 users, so the plan only changes when the index is right.
 
 ## Execution plan
 
@@ -97,7 +98,7 @@ The scenarios really write to `loja`; when one finishes or restarts, and when yo
 
 ## Query editor and store schema
 
-**Query editor** runs SQL against `loja` with syntax highlighting, either rolled back at the end or committed. **Explain** measures the plan of the last query. The panel lists the tables with their columns and keys (a click puts a name in the editor) and keeps the last 15 scripts you ran.
+**Query editor** runs SQL against `loja` with syntax highlighting, either rolled back at the end or committed. Your own `BEGIN`, `COMMIT`, `ROLLBACK` and savepoints count: when the rollback at the end would hide what they do, as with a change of isolation level, the script runs on a copy, and a `BEGIN` without a `COMMIT` is pointed out. **Explain** measures the plan of the last query. The panel lists the tables with their columns and keys (a click puts a name in the editor) and keeps the last 15 scripts you ran.
 
 ![Store schema diagram: the eight loja tables and the foreign keys between them](../../screenshots/courses/sql/schema.png)
 
@@ -107,15 +108,20 @@ The scenarios really write to `loja`; when one finishes or restarts, and when yo
 
 The first time you open the course it creates its own cluster with the Homebrew `postgres`, in `~/Library/Application Support/LearnThings/sql`, loads `loja` and its extensions, and shows the progress in the sidebar. The server listens only on a Unix socket, with no TCP port, so it doesn't touch any other PostgreSQL you run, and it stops when you quit. It runs without parallel workers, JIT or autovacuum, so plans and statistics match what the text says. Grading never runs in your `loja`: it uses `loja_correcao`, a copy made from a template with `STRATEGY FILE_COPY` and replaced after each grade. **Database ▸ Cancel Running Query** (⌘.) stops a runaway query.
 
+When a new version of the app builds these databases in another way, it builds them again the first time you open the course. What you had written in `loja` goes back to the original; your answers and your progress stay.
+
 ## How it's checked
 
 The `SQLCoreTests` start their own PostgreSQL, in `~/Library/Caches/LearnThings/sql-tests`, apart from the student's. They check that:
 
 - in both languages, every practice solution passes all its tests and no starter code does;
-- 87 plausible wrong answers, at least one per practice exercise, each fail some test;
+- 103 plausible wrong answers, at least two per practice exercise, each fail some test;
 - in both languages, every graded exercise in the text passes with its solution, and none accepts `SELECT 1`, the untouched starter code or the solution's own result minus its first row;
-- all 1,451 examples run without an error, or end on the SQLSTATE they announce;
+- 942 plausible wrong answers to those exercises are refused, and 694 right answers written another way are accepted, at least two for each exercise graded by script, plan or error;
+- all 1,449 examples run without an error, or end on the SQLSTATE they announce;
 - the English guide has the same chapters, blocks, ids and SQL as the Portuguese one, the concurrency scenarios have the same steps, and links between chapters resolve;
+- a script with transaction commands gives the same results, errors and transaction state in the app and on a raw connection;
+- the numbers in the figures come from the server or from its own functions;
 - script splitting, result comparison, cancellation and loading libpq behave.
 
 ```bash

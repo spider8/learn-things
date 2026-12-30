@@ -293,6 +293,13 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   pegue `mkdir ~/Learn/.sql-tests-lock` (com o nome da sessão em `owner`) e apague a pasta no fim,
   como a trava da VM. Se a pasta existe, rode `--skip SQLCoreTests` e deixe o SQL para depois.
 
+- **A correção compara o efeito, e não o texto.** Uma constraint escrita de outro jeito, o código de saída que o
+  enunciado não pede e a última casa de uma conta reprovavam resposta certa. Olhe o que a resposta faz (as linhas que
+  aceita, o valor arredondado) e guarde ao lado do exercício duas respostas certas diferentes da oficial.
+- **Todo exercício tem um caso contra a resposta errada mais comum, e outro contra o que o enunciado proíbe.** Antes de
+  dar por pronto, estrague a solução de propósito (tire uma cláusula, troque um operador, `while` por `if`) e rode os
+  testes: o que passar e der resultado errado vira um caso, e não uma frase a mais no enunciado.
+
 ## Barra de ferramentas e barra lateral
 
 - **A barra mede cada item pela largura natural e manda para o menu de sobra (») o que não
@@ -669,8 +676,9 @@ está em `docs/explique-meu-erro.md`.
 - **A borda da rolagem é `.hard`, e quem a põe é o `measuresPane`.** Com `.soft`, um painel escuro passava por baixo da
   barra na aparência clara e o nome da tela ficava ilegível. Uma tela nova não escolhe a borda dela.
 - **A leitura guarda a linha, e não a distância do topo** (`PagePlace`, no `LearnUI`). Mudar a letra, a largura ou o
-  idioma muda a altura de tudo o que está acima. Um bloco novo numa página de leitura precisa de `pageRow` ou
-  `pageSegment`, com o mesmo nome nos dois idiomas.
+  idioma muda a altura de tudo o que está acima, e o `onScrollTargetVisibilityChange` se cala depois de um salto ou de
+  uma mudança de largura: meça as linhas na hora, não guarde o último aviso. Um bloco novo numa página de leitura
+  precisa de `pageRow` ou `pageSegment`, com o mesmo nome nos dois idiomas.
 - **`cacheDisplay` não desenha o efeito de borda da rolagem.** Uma foto fora da tela mostra o texto por baixo
   da barra mesmo com `.hard`; o fundo do `heroUnderToolbar`, que é uma view comum, aparece.
 - **A barra só relê o rótulo, a dica e o tamanho de um item quando o `.id` dele muda.** Um botão desligado que

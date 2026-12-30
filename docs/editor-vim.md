@@ -299,3 +299,9 @@ resposta errada, mudou isto:
 - Fatos corrigidos nas leituras: como o Kilo pinta, como o Vim rola, o que o CodeMirror e o Monaco
   fazem com as teclas, o custo de achar um pedaço na piece table, as aspas fora de um par.
 
+
+## Depois
+
+Os números acima são os de cada data. Os de hoje estão na página do curso
+(`docs/courses/editor/README.pt-BR.md`), e o que a revisão de dezembro mudou, em
+`docs/revisao-2026-12.md`.

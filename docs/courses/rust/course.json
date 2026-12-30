@@ -6,7 +6,7 @@
     "en": "Rust with the compiler at your side, from ownership to async and unsafe",
     "pt": "Rust com o compilador ao lado, de ownership a async e unsafe"
   },
-  "description": "Learn Rust on macOS with rustc at your side: 25 chapters of runnable examples, 121 exercises graded by tests, compiler-error predictions, a Cargo playground.",
+  "description": "Learn Rust on macOS with rustc at your side: 27 chapters of runnable examples, 141 exercises graded by tests, compiler-error predictions, a Cargo playground.",
   "topics": [
     "macos",
     "swiftui",

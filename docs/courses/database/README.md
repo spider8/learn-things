@@ -24,12 +24,13 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **19 checkpoints** with 270 tests, in five parts. Part 1, the file: varint, record, page and pager. Part 2, the tree: cursor, insert, delete and index. Part 3, the query: catalog, operators, join and planner. Part 4, the crash: WAL, recovery, checkpoint and snapshot. Part 5, closer to SQLite: type affinity, ALTER TABLE and the shared index. You write each piece in TypeScript inside the app.
-- **13 readings**, one to three per part, from what a database promises to what a real one adds beyond this course.
+- **19 checkpoints** with 271 tests, in five parts. Part 1, the file: varint, record, page and pager. Part 2, the tree: cursor, insert, delete and index. Part 3, the query: catalog, operators, join and planner. Part 4, the crash: WAL, recovery, checkpoint and snapshot. Part 5, closer to SQLite: type affinity, ALTER TABLE and the shared index. You write each piece in TypeScript inside the app.
+- **15 readings**, two to four per part, from what a database promises to what a real one adds beyond this course.
+- **67 figures**, 50 in the readings and 17 in the checkpoints: insert rows until a page splits, take a rowid down the tree, watch two connections lose an addition, cut the power between two syncs.
 - **Pocket Database:** a SQL console over a file in SQLite's format. After each command it shows the plan, which pages were read, written, split and freed, step by step, and draws the file's pages, the table's tree and the frames of the `-wal`.
 - **Power Failure:** a script runs while the disk notes every write and sync; you cut the power after any of them and reopen the files, with the log off and on.
 - **Two Processes:** this database and `/usr/bin/sqlite3` open one file at the same time; three scripts run step by step and show the locks, the `-shm` header, the read marks and the log after each step.
-- **Challenges:** the whole database on 100,000 rows against a budget of pages read, and every power cut of three scripts.
+- **Challenges:** seven of them, with the whole database on 100,000 rows against a budget of pages read, and every power cut of three scripts.
 - **My pieces:** a switch runs the labs on the pieces you wrote instead of the reference ones, each in the last version that passed its tests.
 - **Check with SQLite:** opens the same file, and its `-wal`, in the `sqlite3` that ships with macOS, runs `PRAGMA integrity_check`, compares the row count of every table and the rows of the last query.
 - **76 hints**, four per checkpoint, shown one at a time, and the reference piece one click away, after a confirmation.
@@ -110,7 +111,7 @@ On the right, **Pages** is the map of the file: each page with its number, its k
 
 ![The Tree view of the customer table after the sample commands: the root on page 2 over four leaves, each with the rowids it holds](../../screenshots/courses/database/tree.png)
 
-**Reference** and **My pieces** switch who runs the commands. With **My pieces**, every piece of yours that has passed all its tests replaces the reference one, in the last version that passed: editing a piece never breaks the lab halfway, and the new code goes in once it passes again. A note says which of yours are in use. A piece that does not load leaves the reference in place and says which one failed; a command that runs for 20 seconds, usually an infinite loop in a piece, is stopped. A command that fails changes nothing in the file.
+**Reference** and **My pieces** switch who runs the commands. With **My pieces**, every piece of yours that has passed all its tests replaces the reference one, in the last version that passed: editing a piece never breaks the lab halfway, and the new code goes in once it passes again. A note says which of yours are in use. A piece that does not load leaves the reference in place and says which one failed; a command that runs past its time limit, 20 seconds or more for one that touches many rows, is stopped. **Stop** (⌘.) ends one before that. A command that fails or is stopped changes nothing in the file.
 
 In WAL mode, a third view, **Log**, lists the `-wal` frame by frame: the page each one holds, the commit frames with the database size, the checksums, and whether the frame is the newest copy, already copied back, or outside the last commit. The header line shows the salts and the checkpoint count; the marks show how far the last commit goes, how far the checkpoint has copied, and where each reader's snapshot ends. On the page map, a page whose newest version is in the log says so. A picker next to the command line chooses connection **A** or **B**: a `BEGIN` and a `DELETE` on A, then a `SELECT` on B, shows B still reading its snapshot, and a write on B while A writes answers `database is locked`.
 
@@ -142,17 +143,21 @@ On the right, after each step: the nine lock bytes with who holds each one, shar
 
 ## Challenges
 
-Five challenges run the whole database with the pieces in use. Each query is opened on a file of 100,000 customers built once with the reference, with an empty cache, so every page read counts, and its rows are compared with the reference's.
+Seven challenges run the whole database with the pieces in use. Each query is opened on a file with 100,000 customers and 20,000 sales, built once with the reference, with an empty cache, so every page read counts, and its rows are compared with the reference's.
 
 | Challenge | Query | Budget |
 | --- | --- | --- |
 | One row by its key | `SELECT * FROM customer WHERE id = 77777` | 4 pages |
 | One row by its name | `SELECT id, city FROM customer WHERE name = 'client 31337'` | 8 pages |
+| Only what the index has | `SELECT id FROM customer WHERE name = 'client 31337'` | 4 pages |
 | The first ten | `SELECT * FROM customer ORDER BY id LIMIT 10` | 4 pages |
 | Visits and stores | `SELECT v.id, s.id FROM visit v JOIN store s ON s.city = v.city` | both tables once, plus one page |
+| A fifth of the table | `SELECT count(*), sum(points) FROM sale WHERE place < 200` | the table once, plus one page |
 | Survive every cut | the three Power Failure scripts with WAL, at every cut point | no cut may break |
 
-The budgets are pages, not time: the same pieces read the same pages on any Mac. The inspector shows the plan your planner picked.
+The budgets are pages, not time: the same pieces read the same pages on any Mac. The inspector shows the plan your planner picked and, for three of the queries, what the same question costs another way.
+
+**A fifth of the table** goes beyond the course: the fixed rules of checkpoint 12 take the index and go over the budget on purpose, with the reference pieces too. To pass, your planner has to compare costs with the statistics the challenge gives it.
 
 ![Challenges with the reference solutions: five passed, with pages read against each budget, and the plan of the join in the inspector](../../screenshots/courses/database/challenges.png)
 
@@ -163,10 +168,12 @@ The budgets are pages, not time: the same pieces read the same pages on any Mac.
 | 1 | What a database promises | four promises, the file as the contract, and the eight pieces that keep the first two |
 | 1 | Bytes, bits and hexadecimal | hexadecimal, masks and shifts, big-endian, negative numbers, `Uint8Array` and `DataView` |
 | 1 | Pages, not rows | why a database reads in blocks, the file header, the four areas of a page, a row in bytes |
+| 1 | Pages in memory | what the pager keeps and what it lets go, the dirty page, the scan that empties the cache, when to write, the list of free pages |
 | 2 | Why a B+tree | wide interior pages, rows only in the leaves, splits that grow the tree from the top, what deleting does |
-| 2 | An index is another tree | a key made of the value and the rowid, two descents per row, what an index costs on every write |
+| 2 | An index is another tree | a key made of the value and the rowid, two descents per row and when one is enough, what an index costs on every write |
 | 3 | From text to plan | parser, binder, planner and executor, the schema as a table on page 1, and the rules SQLite follows with no statistics |
 | 3 | One row at a time | operators that pull rows, the ones that must see everything first, `NULL` as unknown, three ways to join, counting pages |
+| 4 | What a transaction is | what each letter of ACID promises and who delivers it, the addition that vanishes when two connections read at once, why waiting for the disk is what costs |
 | 4 | What the disk promises | write caches and `fsync`, torn pages, the rollback journal against the log, what Power Failure does at every cut |
 | 4 | Many readers, one writer | a snapshot as one number, why the checkpoint waits for the oldest reader, `database is locked`, and what the `-shm` adds |
 | 4 | What a real database adds | processes that share the `-shm`, overflow pages, `VACUUM` and the rest of SQL |
@@ -178,7 +185,7 @@ Where a subject touches the SQL course, the reading points to its chapter on Pos
 
 ## Overview
 
-The course opens on a map of the nineteen pieces in five layers: on top, the part closer to SQLite (types, `ALTER TABLE` and the shared index), over the query, the query on top of the tree, the tree on top of the file, the log under them, and under all the 4,096-byte pages and the `-wal` that `sqlite3` can read. Each piece is marked as yours (it passes every test), in progress, or still the reference. Picking one shows, in the inspector, what you write in it, its chapter, how many tests pass, and a button to open it.
+The course opens with a card that leads to the first reading you haven't opened or to the next piece, over a map of the nineteen pieces in five layers: on top, the part closer to SQLite (types, `ALTER TABLE` and the shared index), over the query, the query on top of the tree, the tree on top of the file, the log under them, and under all the 4,096-byte pages and the `-wal` that `sqlite3` can read. Each piece is marked as yours (it passes every test), in progress, or still the reference. Picking one shows, in the inspector, what you write in it, its chapter, how many tests pass, and a button to open it.
 
 ![Database overview: the map of the nineteen pieces in five layers, with affinity, ALTER TABLE and the shared index on top, and Varint, the selected piece, in the inspector](../../screenshots/courses/database/overview.png)
 
@@ -203,7 +210,8 @@ The Database tests in `swift test` check that:
 - this database and `/usr/bin/sqlite3` share one file in WAL mode: each Two Processes script prints what it says in both languages with a valid `-shm` header after every step, a read mark holds `sqlite3`'s checkpoint back, the write lock is seen from the other process, the log starts over with salts `sqlite3` reads, and the scripts run the same with the solutions as your pieces;
 - with the log, every cut of the three Power Failure scripts survives, and a cut in the middle of a commit leaves files `sqlite3` reads as ok; with no log, some cut of the inserts breaks;
 - the four forms of `ALTER TABLE` leave a file `sqlite3` reads as ok, with the same rows, old rows read the `DEFAULT`, and a refused `ALTER` leaves the file as it was;
-- the five Challenges pass with the reference pieces;
+- six of the Challenges pass with the reference pieces, and the one beyond the course doesn't, until the planner compares costs;
+- what the figures draw comes out of the pieces, or is compared with `sqlite3`;
 - both languages have the same checkpoints, hints, rules, tests and chapters, the same starter and solution code apart from comments, no Portuguese in the English text and no English in the Portuguese prose.
 
 Three Node scripts run the same pieces outside the app:

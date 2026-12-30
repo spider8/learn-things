@@ -24,12 +24,13 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 ## O que tem dentro
 
-- **13 checkpoints em cinco partes, com 103 testes.** São 31 funções ao todo, de `toPanel` a `signal`, escritas dentro do app. As peças que você ainda não escreveu são as de referência, então toda cena funciona desde o primeiro minuto.
+- **13 checkpoints em cinco partes, com 123 testes.** São 31 funções ao todo, de `toPanel` a `signal`, escritas dentro do app. As peças que você ainda não escreveu são as de referência, então toda cena funciona desde o primeiro minuto.
 - **Um percurso guiado**, com uma cena por checkpoint: marcar um ponto, inclinar os eixos, erguer uma caixa, girar a luz, andar em volta com a câmera. Cada etapa tem uma aposta para fazer antes de mexer nos controles, e a conta com os números que você escolheu.
 - **Projetor de bolso:** a placa pronta, com CPU, RAM e o sinal entre as duas. Orbite, clique num vértice ou numa face para seguir os números, troque peças e exporte o quadro em SVG.
 - **Do mapa ao globo:** quatro estágios, abertos na etapa da câmera, que reaproveitam as suas peças numa esfera.
-- **14 capítulos** que explicam o porquê com contas feitas passo a passo, de *Um ponto são dois números* a *Um sinal que depende só do relógio*.
-- **77 respostas erradas:** erros plausíveis, cada um pego por pelo menos um teste, nos dois idiomas.
+- **17 capítulos** que explicam o porquê com contas feitas passo a passo, de *Um ponto são dois números* a *Um sinal que depende só do relógio*.
+- **44 figuras** nos capítulos: gire um ponto e leia os senos e cossenos, chegue perto ou estreite o campo de visão, corte uma face no plano próximo, preencha um buffer de profundidade pixel a pixel.
+- **93 respostas erradas:** erros plausíveis, cada um pego por pelo menos um teste, nos dois idiomas.
 - **Inglês e português do Brasil:** enunciados, dicas, testes, capítulos e apostas existem nos dois.
 
 Não é preciso saber álgebra linear para começar. A matriz só ganha nome na etapa 5, depois de cada um dos seis pesos dela ter sido uma seta na tela.
@@ -53,6 +54,10 @@ As peças de depois usam as de antes: `isoToScreen` chama `projectIso` e `subtra
 | 11 | `focalLength`, `projectOrtho`, `projectPerspective` | do espaço da câmera à tela, com ou sem profundidade | a caixa duas vezes mais longe fica com a metade do tamanho |
 | 12 | `clipSegment`, `clipPolygon` | cortar arestas e faces no plano próximo, antes de dividir | a aresta termina no plano, e a face ganha um canto |
 | 13 | `pathLength`, `pointAt`, `signal` | a posição do sinal em qualquer segundo, e o chip que ele acende | a RAM acende em 4,28 s com qualquer câmera |
+
+## Visão geral
+
+O curso abre no mapa do seu projetor: as treze peças nas cinco partes, cada uma marcada como sua, começada ou ainda a de referência. Acima do mapa, um cartão leva ao primeiro capítulo por ler ou à próxima peça; abaixo dele ficam o percurso guiado, na etapa em que você parou, as cinco partes e o Projetor de bolso. Escolher uma peça mostra, no painel da direita, o que você escreve nela, o capítulo, quantos testes passam e um botão que abre a etapa dela no percurso guiado.
 
 ## O percurso guiado
 
@@ -103,22 +108,23 @@ Num globo visto de frente para Greenwich, 30° leste e 150° leste sobre o equad
 | 1. Um ponto na tela | *Um ponto são dois números*, *De A até B*, *Um ponto entre dois pontos* |
 | 2. Inclinação do plano | *Três eixos numa tela plana*, *Somar três setas*, *Pontos e a ordem que os liga* |
 | 3. Enxergar volume | *Oito cantos, seis faces*, *O que está de frente para o olho*, *Um tom para cada face* |
-| 4. Câmera e perspectiva | *Uma câmera são três direções*, *Do mapa ao globo*, *Dividir pela profundidade*, *O que fica à frente da câmera* |
+| 4. Câmera e perspectiva | *Girar um ponto*, *Uma câmera são três direções*, *Do mapa ao globo*, *Dividir pela profundidade*, *O que fica à frente da câmera*, *Um número por pixel*, *Quatro números e uma divisão* |
 | 5. A placa | *Um sinal que depende só do relógio* |
 
 ## O que fica de fora
 
-O motor pinta partes inteiras da mais distante à mais próxima, o algoritmo do pintor, então caixas que se atravessam saem na ordem errada, e a câmera fica sempre acima do chão. A etapa 8 mostra um caso em que ordenar pelo centro falha e como dividir a parte resolve. Motores maiores guardam a profundidade de cada pixel; este não tem buffer de profundidade, texturas nem sombras projetadas.
+O motor pinta partes inteiras da mais distante à mais próxima, o algoritmo do pintor, então caixas que se atravessam saem na ordem errada, e a câmera fica sempre acima do chão. A etapa 8 mostra um caso em que ordenar pelo centro falha e como dividir a parte resolve. Motores maiores guardam a profundidade de cada pixel. O capítulo *Um número por pixel* mostra como, com uma figura para preencher, mas este motor não tem buffer de profundidade, texturas nem sombras projetadas.
 
 ## Como é conferido
 
 Os valores esperados nos testes são contas feitas à mão ou propriedades que valem para qualquer câmera; nenhum sai da referência. O `swift test` confere, em inglês e em português, que:
 
 - a solução de cada checkpoint passa em todos os testes, e o código inicial falha numa conferência, não numa exceção nem por tempo;
-- cada uma das 77 respostas erradas falha em pelo menos um teste, entre elas o Z invertido, graus usados como radianos, cantos na ordem errada e a divisão antes do recorte;
+- cada uma das 93 respostas erradas falha em pelo menos um teste, entre elas o Z invertido, graus usados como radianos, cantos na ordem errada e a divisão antes do recorte;
 - a câmera a 45° e 35,264° reproduz o desenho isométrico, olhar direto para baixo funciona, e dobrar a profundidade divide o tamanho por dois só na perspectiva;
 - no globo, o produto escalar bate com a fórmula por extenso, e nem o antípoda nem o centro dividem por zero;
 - nenhuma coordenada inválida chega ao desenho ou ao SVG, e o sinal depende só do tempo da simulação;
+- os números das figuras saem das peças de referência ou da fórmula refeita no teste;
 - os dois idiomas têm os mesmos checkpoints, capítulos e apostas, sem português no texto em inglês e sem inglês na prosa em português.
 
 ```bash
@@ -144,7 +150,7 @@ node tools/projection/render.mjs build/projection pt
 ## Como é construído
 
 - [`Resources/projection`](../../../Resources/projection): os enunciados, os códigos iniciais, os testes, os capítulos e as apostas em `en/` e `pt/`, e em `js/` as peças de referência e as cenas.
-- [`Sources/ProjectionCore`](../../../Sources/ProjectionCore) roda as peças e confere cada quadro antes de ele chegar à tela; [`Sources/ProjectionUI`](../../../Sources/ProjectionUI) tem o percurso guiado, o Projetor de bolso e o painel dele.
+- [`Sources/ProjectionCore`](../../../Sources/ProjectionCore) roda as peças e confere cada quadro antes de ele chegar à tela; [`Sources/ProjectionUI`](../../../Sources/ProjectionUI) tem a Visão geral, o percurso guiado, o Projetor de bolso e o painel dele.
 - [`Sources/PieceCore`](../../../Sources/PieceCore) e [`Sources/PieceUI`](../../../Sources/PieceUI) são divididos com os cursos de TCP, Banco de dados, Editor de texto e Navegador: o TypeScript sem os tipos rodando no JavaScriptCore, com um prazo por teste, e a tela do checkpoint.
 - [`tools/projection`](../../../tools/projection): os scripts em Node acima. Os arquivos `tests.ts` são gerados a partir de `cases.mjs`.
 - [`docs/projecao-3d.md`](../../projecao-3d.md): as notas de projeto, com as convenções de matemática e o contrato de cada peça.

@@ -12,10 +12,14 @@ O índice é montado no idioma do app, a partir do mesmo conteúdo que os cursos
 
 | Curso | Documentos | Quantos (en) |
 |---|---|---|
-| Rust, Go, Shell | uma seção de capítulo (`##`); um exercício ou previsão (título e enunciado) | ~440 seções, 273 exercícios |
+| Rust, Go, Shell | uma seção de capítulo (`##`); um exercício ou previsão (título e enunciado) | 520 seções, 353 exercícios |
 | SQL | uma seção do guia; um exercício ou pergunta do guia; um exercício da prática | 356 seções, 34 da prática, mais os itens do guia |
-| Parsers | uma seção de capítulo (o glossário do curso é um capítulo, então entra junto); um exercício; uma seção da Biblioteca do Scanner | 64 seções, 32 exercícios |
-| TCP | uma leitura, dividida em seções; um checkpoint (título e resumo) | 5 + 5 leituras, 6 + 6 checkpoints (TCP e HTTP) |
+| Parsers | uma seção de capítulo (o glossário do curso é um capítulo, então entra junto); um exercício; uma seção da Biblioteca do Scanner | 106 seções, 32 exercícios |
+| TCP | uma leitura, dividida em seções; um checkpoint (título e resumo) | 7 + 7 leituras, 6 + 7 checkpoints (TCP e HTTP) e 3 opcionais |
+
+Os quatro cursos de peças que vieram depois (Banco de dados, Editor de texto, Navegador e Projeção 3D)
+entram como o TCP. O próprio curso e as telas dele que não são de ler nem de resolver (Visão geral,
+laboratórios, Rascunho) também são documentos.
 
 Ficam de fora:
 - **Soluções, dicas e testes.** A busca não pode virar um atalho para a resposta.

@@ -50,16 +50,20 @@ Isso só vale enquanto o cursor não sai do lugar, então:
 
 ## Como é conferido
 
-`VimEngineTests` compara o motor com o Vim deste Mac em 1.896 casos (`VimCases.json`) e com os 2.080
+`VimEngineTests` compara o motor com o Vim deste Mac em 1.896 casos (`VimCases.json`) e com os 2.206
 do curso Editor de texto (`Resources/editor/js/vimcases.ts`). `tools/vim/cases.py` gera os casos, e
 também sorteia outros: `VIM_CASES=sorteio.json swift test --filter Vim`.
 
-Dez comandos dos casos do curso ainda divergem do Vim, por defeito que veio do Rede Lab. Estão na
+Dezesseis comandos dos casos do curso ainda divergem do Vim, por defeito que veio do Rede Lab. Estão na
 lista `differences` do teste:
 
 - `d2ip`, `d2ap`, `d2aw`, `d2i(`: sem um segundo objeto, o Vim não faz nada, e o motor apaga o primeiro;
 - `2ge` e `chX`;
 - o lugar do cursor depois de `cjX` e `u`, e de `dd`, `u` e `⌃r`;
-- `xjxu` e `xjxuu`: um `x` que não apaga nada não conta para o `u`.
+- `xjxu` e `xjxuu`: um `x` que não apaga nada não conta para o `u`;
+- `xcwX<Esc>.uu`, `xiX<BS><Esc>u` e `xch<Esc>u`: uma mudança que deixa o texto igual não empilha nada, e no
+  Vim o `u` a gasta;
+- `jdi"k`, `ci"X<Esc>jw.` e `d3wG5.gg.`: o objeto que falha mantém a coluna desejada, um `X` que não apagou
+  nada não vira a mudança do `.`, e a contagem dada a um `.` não vale para o seguinte.
 
 As outras sete da lista são o recuo automático do editor, que é de propósito.

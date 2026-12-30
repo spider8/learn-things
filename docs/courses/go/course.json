@@ -6,7 +6,7 @@
     "en": "Go from the first program to goroutines, mutexes and generics, graded by `go test`",
     "pt": "Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo `go test`"
   },
-  "description": "Learn Go (golang) in a native macOS app: 17 chapters with runnable examples and 76 exercises graded by go test, with compiler errors explained.",
+  "description": "Learn Go (golang) in a native macOS app: 21 chapters with runnable examples and 115 exercises graded by go test, with compiler errors explained.",
   "topics": [
     "macos",
     "swiftui",

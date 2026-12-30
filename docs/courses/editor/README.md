@@ -25,11 +25,12 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **16 checkpoints in four parts**, with 130 tests and 70 hints. Each checkpoint is a piece of the editor, 29 functions and classes in all, that you write in TypeScript inside the app. The pieces you haven't written yet are the reference ones, so the editor works from the first minute and you can start with any piece.
-- **8 chapters**, two at the start of each part, that explain the why and the how before the code; seven of them end with something to try in the Pocket Editor.
+- **16 checkpoints in four parts**, with 137 tests and 70 hints. Each checkpoint is a piece of the editor, 29 functions and classes in all, that you write in TypeScript inside the app. The pieces you haven't written yet are the reference ones, so the editor works from the first minute and you can start with any piece.
+- **11 chapters**, two or three at the start of each part, that explain the why and the how before the code; ten of them end with something to try in the Pocket Editor.
+- **48 figures**, 45 in the chapters and 3 in the checkpoints: type into a gap buffer, watch a list of pieces become a tree, give a command its count, its verb and its object, undo and lose a branch.
 - **Pocket Editor:** the whole editor running on a web page inside the app, on the reference pieces or yours, with the text kept in an array of lines, a gap buffer or a piece table. The side panel shows what changes inside at each key.
-- **Checked against Vim:** the reference editor matches Vim 9.1 on 66,223 cases, every command of the course at every cursor position of 17 short texts. The tests carry 2,080 of those results, so you don't need Vim installed.
-- **Final challenge:** six prediction questions in the Pocket Editor, from `2wcwblue<Esc>` to the dot.
+- **Checked against Vim:** the reference editor matches Vim 9.1 on 70,385 cases, every command of the course at every cursor position of 17 short texts. The tests carry 2,206 of those results, so you don't need Vim installed.
+- **Final challenge:** ten prediction questions in the Pocket Editor, from `2wcwblue<Esc>` to a dot with a count.
 - **Export Page…** saves the editor, with the pieces it is running, as one HTML file that opens in any browser.
 - **English and Brazilian Portuguese:** chapters, statements, hints, the comments in the starter code and the test messages.
 
@@ -39,9 +40,9 @@ Left out on purpose, and covered by the last chapter: Visual mode, search, macro
 
 ![Overview: the sixteen pieces in four layers, marked as yours, started or reference, with the selected piece in the side panel](../../screenshots/courses/editor/overview.png)
 
-The **Overview** draws the editor as four layers of pieces and marks each one as yours (it passes every test), started, or still the reference. Clicking a piece shows its chapter, its tests and a button to open it.
+The **Overview** opens with a card that leads to the first chapter you haven't read or to the next piece. Under it, it draws the editor as four layers of pieces and marks each one as yours (it passes every test), started, or still the reference. Clicking a piece shows its chapter, its tests and a button to open it.
 
-**Part 1 · The Text.** Chapters: *A file is a sequence* and *Three ways to keep text*. All three structures keep the same contract, so the editor runs on any of them.
+**Part 1 · The Text.** Chapters: *A file is a sequence*, *Three ways to keep text*, and *When the list gets long* (a tree of pieces, and the rope). All three structures keep the same contract, so the editor runs on any of them.
 
 | # | Piece | What you write |
 | --- | --- | --- |
@@ -50,7 +51,7 @@ The **Overview** draws the editor as four layers of pieces and marks each one as
 | 3 | `PieceTable` | the original text untouched, an added text that only grows, and pieces that point into both |
 | 4 | `LineIndex` | where each line starts, updated at each edit instead of counted again, and found by binary search |
 
-**Part 2 · Keys and Screen.** Chapters: *The editor loop* (key, state, screen, and how Kilo does it in a terminal) and *Why modes*.
+**Part 2 · Keys and Screen.** Chapters: *The editor loop* (key, state, screen, and how Kilo does it in a terminal), *From the state to the screen*, and *Why modes*.
 
 | # | Piece | What you write |
 | --- | --- | --- |
@@ -59,7 +60,7 @@ The **Overview** draws the editor as four layers of pieces and marks each one as
 | 7 | `startInsert`, `insertKey`, `leaveInsert` | `i a I A o O`, typing, `<CR>` splits a line, `<BS>` joins two, `<Esc>` steps back |
 | 8 | `screenColumn`, `layoutScreen` | the window over the text: scroll so the cursor fits, cut the visible lines, `~` after the end, tabs to the next multiple of 4 |
 
-**Part 3 · The Grammar.** Chapters: *Verb and object* (N operators and M motions make N × M commands) and *Where a command ends*.
+**Part 3 · The Grammar.** Chapters: *Verb and object* (N operators and M motions make N × M commands), *Walking the text*, and *Where a command ends*.
 
 | # | Piece | What you write |
 | --- | --- | --- |
@@ -95,7 +96,7 @@ In 15 of the 16 checkpoints, a test runs your piece in the whole editor against 
 
 The editor you are building, on a page of WebKit inside the app. Click it and type: Normal mode with a block cursor, Insert mode with a bar, the status line at the bottom. The page does not use `<textarea>` or `contenteditable`; it gets each `keydown` and only paints the lines that the `layoutScreen` piece returns.
 
-- **Reference / My pieces** swaps in every piece of yours that has passed all its tests, in the last version that passed: editing a piece never breaks the editor halfway, and the new code goes in once it passes again. If one of your files fails to load, a note above the editor names it and the page runs on the reference; if a piece throws on a key, the note shows the error.
+- **Reference / My pieces** swaps in every piece of yours that has passed all its tests, in the last version that passed: editing a piece never breaks the editor halfway, and the new code goes in once it passes again. If one of your files fails to load, a note above the editor names it and the page runs on the reference; if a piece throws on a key, the note shows the error, and a loop that runs for more than 3 seconds is stopped, with the name of the piece.
 - **Buffer** switches between Lines, Gap buffer and Piece table in the middle of an edit, and keeps the undo.
 - The keyboard button lists the commands the editor understands. A Vim command it does not have, like the search with `/`, is read to its end, changes nothing in the text, and the status line says it is missing.
 - The side panel shows the mode, the pending command, the cursor and the wanted column, the unnamed register, the last operator range, the buffer from the inside (the gap with its free cells, or each piece with its source), how many changes can be undone and redone, what the dot repeats, and the last 40 keys. Clicking a key shows the screen right after it.
@@ -105,7 +106,7 @@ The editor you are building, on a page of WebKit inside the app. Click it and ty
 
 ![The final challenge at step 5 of 6, asking what line 4 reads after jjci"note<Esc>, with three answers to choose from](../../screenshots/courses/editor/challenge.png)
 
-**Final Challenge**, in the "…" menu, opens a short text and asks six questions in a row: change a word with `2wcwblue<Esc>`, undo it, redo it, duplicate the line with `yyp`, change a string with `ci"`, and repeat that with `.` on another line. You answer what a line will read before the keys reach the editor, then watch the editor do it.
+**Final Challenge**, in the "…" menu, opens a short text and asks ten questions in a row: change a word with `2wcwblue<Esc>`, count the pieces that leaves in the piece table, undo it, redo it, duplicate the line with `yyp`, change a string with `ci"`, repeat that with `.` on another line, delete the last word with `daw`, put it back with `p`, and undo that and repeat it with `3.`. You answer before the keys reach the editor, then watch the editor do it.
 
 ### Export Page
 
@@ -116,11 +117,12 @@ The editor you are building, on a page of WebKit inside the app. Click it and ty
 `swift test` in learn-things checks, in English and in Portuguese, that:
 
 - each checkpoint's solution passes every test, and its starter code loads and fails on an expected value, not on an exception or a timeout;
-- 114 plausible wrong answers, at least 3 per checkpoint, each fail some test;
-- the reference editor matches the 2,080 recorded Vim cases with each of the three buffers;
+- 126 plausible wrong answers, at least 3 per checkpoint, each fail some test;
+- the reference editor matches the 2,206 recorded Vim cases with each of the three buffers;
 - an infinite loop in a piece times out only the tests that call it, and a student file that throws or never finishes while loading leaves the page on the reference;
 - every picture a test takes has a shape the screen can draw;
 - the final challenge's answers are what the reference editor does;
+- what the figures draw is what the reference pieces do;
 - both languages have the same checkpoints, tests and chapter sections, with no Portuguese in the English text and no English in the Portuguese prose.
 
 The scripts in `tools/editor` run the same engine in Node, outside the app:
@@ -129,7 +131,7 @@ The scripts in `tools/editor` run the same engine in Node, outside the app:
 node tools/editor/conform.mjs
 ```
 
-runs every case in `/usr/bin/vim` and in the reference, and lists any difference (about 7 seconds). `--write` saves the sample the tests use.
+runs every case in `/usr/bin/vim` and in the reference, and lists any difference (about 10 seconds). `--write` saves the sample the tests use.
 
 ```bash
 node tools/editor/check.mjs words -v

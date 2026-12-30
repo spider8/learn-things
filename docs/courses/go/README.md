@@ -23,10 +23,11 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **17 chapters**, from *Hello, Go* to *Enums*, by way of variables, formatting, conditionals, functions, loops, structs, interfaces, errors, slices, maps, pointers, packages, goroutines and channels, mutexes and generics.
-- **192 examples that run on the page**: 148 that compile and run, 30 that fail to compile on purpose, 12 that end in a panic or a deadlock and 2 that `go vet` complains about. Another 9 blocks are drawings of the stack and the heap.
-- **76 exercises** of four kinds: 38 **Implement**, 15 **Make it compile**, 20 **Predict** and 3 **Refactor**. The 56 that you write code for carry 187 tests between them.
-- **35 explained errors**: the messages you meet most often from the compiler, `go vet` and the runtime come with a short explanation next to the original text.
+- **21 chapters**, from *Hello, Go* to *What the runtime does for you*, by way of variables, formatting, conditionals, functions, loops, structs, interfaces, errors, slices, maps, pointers, packages, reading and writing, goroutines and channels, mutexes, concurrency patterns, generics, iterators and enums.
+- **249 examples that run on the page**: 198 that compile and run, 31 that fail to compile on purpose, 16 that end in a panic or a deadlock, 2 that `go vet` complains about and 2 where the race detector finds a race.
+- **56 figures** that you play step by step, drag or type into, at least one in every chapter, and 5 still drawings of the stack and the heap.
+- **115 exercises** of four kinds: 62 **Implement**, 19 **Make it compile**, 31 **Predict** and 3 **Refactor**. The 84 that you write code for carry 300 tests between them.
+- **108 explained errors**: the messages you meet most often from the compiler, `go vet` and the runtime come with a short explanation next to the original text.
 - **Playground**: a `main.go` of your own, with 5 sample programs to start from.
 - **English and Brazilian Portuguese**, with the same ids in both. The English side translates the code as well: function names, test names, comments and what the programs print.
 
@@ -38,11 +39,11 @@ Each chapter is a reading with code blocks. A Go block has **Run**: `go` compile
 
 ![The Pointers chapter: an example with & and *, and a drawing where p points to x in main's frame](../../screenshots/courses/go/memory-diagram.png)
 
-The chapters on functions, structs, slices and pointers have drawings of memory: each function's frame on the stack, pointers as arrows and slices as windows over the same array. The slices chapter uses four of them to show why two `append` calls on the same base can write to the same place.
+The figures show what the text explains while it happens: press `append` until the array moves, assign to an interface and watch its two halves, follow a panic down the stack, send into a full channel and see who waits, order two increments until one is lost, close the circle of a deadlock, cancel a context. The chapters on functions, slices and pointers also have still drawings of memory: each function's frame on the stack, pointers as arrows and slices as windows over the same array.
 
 ## Exercises
 
-Each exercise is a `.go` file with a prompt, hints that open one at a time and the chapter it belongs to. **Run Tests** (⌘↩) compiles your file together with its tests (`go test -c`, which runs `go vet` first) and then runs each test in its own process, with a 3-second limit: an endless loop or an `os.Exit` only fails the test it happened in. ⌘[ and ⌘] move to the previous and next exercise.
+Each exercise is a `.go` file with a prompt, hints that open one at a time and the chapter it belongs to. **Run Tests** (⌘↩) compiles your file together with its tests (`go test -c`, which runs `go vet` first) and then runs each test in its own process, with a 3-second limit: an endless loop or an `os.Exit` only fails the test it happened in. ⌘[ and ⌘] move to the previous and next page, chapters included.
 
 ![Make it compile: the exercise Almost a Shape, with the compiler's have and want lines and the explanation of a type that doesn't satisfy an interface](../../screenshots/courses/go/make-it-compile.png)
 
@@ -50,7 +51,7 @@ In a **Make it compile**, the file starts out broken. The tests don't run until 
 
 ![Implement: the exercise Reading a port with the starter code, five tests failing, and the want and got of the first one](../../screenshots/courses/go/failing-tests.png)
 
-In an **Implement**, you write the functions until every test passes. A failed test shows what it checked, the value it wanted and the one it got; a panic shows the line in your file; what your code printed is kept with the test. **Explain** next to an error or a failed test asks the Mac's on-device model for a plain explanation. The three exercises in the Mutexes chapter build with the race detector (`-race`), which points at the line where two goroutines touch the same data without a lock.
+In an **Implement**, you write the functions until every test passes. A failed test shows what it checked, the value it wanted and the one it got; a panic shows the line in your file; what your code printed is kept with the test. **Explain** next to an error or a failed test asks the Mac's on-device model for a plain explanation. Ten exercises, in the chapters on goroutines, mutexes and concurrency patterns, build with the race detector (`-race`), which points at the line where two goroutines touch the same data without a lock.
 
 ![Predict: the exercise Two appends, one array, answered wrong, with the right answer, the explanation and what Go printed](../../screenshots/courses/go/predict.png)
 
@@ -62,23 +63,27 @@ In a **Refactor**, the code already passes its tests and has to keep passing wit
 
 | # | Chapter | Exercises |
 | --- | --- | --- |
-| 1 | Hello, Go | Hello, name · A forgotten calculation · One import too many |
-| 2 | Variables, types and constants | Variables without a value · Declaring twice · Average of three grades · A stadium too small |
+| 1 | Hello, Go | Hello, name · A forgotten calculation · One import too many · The brace that fell to the next line |
+| 2 | Variables, types and constants | Variables without a value · Declaring twice · Average of three grades · A stadium too small · Past the limit |
 | 3 | Formatting and text | Price tag · Swapped verbs · How many characters are in café? · Counting letters, not bytes |
-| 4 | Conditionals | A number as a condition · From score to letter grade · A variable that ends too soon · Falling into the case below · Shipping without else |
-| 5 | Functions | Quotient, remainder and ok · Two values, one variable · Three meals · One function after the other · A total that remembers |
+| 4 | Conditionals | A number as a condition · From score to letter grade · A variable that ends too soon · The deposit that vanished · Falling into the case below · Shipping without else |
+| 5 | Functions | Quotient, remainder and ok · Digit sum · Two values, one variable · Three meals · After the return · One function after the other · A total that remembers |
 | 6 | Loops | Positions that skip · The position nobody uses · Back to front · The condition in the right place · Deferred inside the loop |
 | 7 | Structs | Meetings that overlap · Has a Person, is not a Person · The copied score · Same fields, different order · The envelope |
-| 8 | Interfaces | Almost a Shape · Dollars on the screen · Anything becomes text · A price that looked like a decimal · Each shape takes care of its own area |
-| 9 | Errors | A division that can fail · The error thrown away · One value short in the return · Reading a port · A wrapped error isn't equal |
-| 10 | Arrays and slices | The largest in the list · Two appends, one array · Only the even ones · The append that got lost · Reverse in place |
-| 11 | Maps | Counting words · A key that doesn't compare · Zero or missing · The map that was never created · Grouping by initial |
-| 12 | Pointers | Swapping two values · The birthday that didn't stick · Who has the method · A counter that counts · A user who may be missing |
-| 13 | Packages and modules | Lowercase doesn't leave the package · Who runs first · A title becomes an address · Leap year |
-| 14 | Goroutines and channels | Adding up in two halves · Nobody on the other end · The range that never ends · With a deadline |
-| 15 | Mutexes | A counter for many goroutines · Attendance list · The lock nobody released · Withdrawals without a negative balance |
-| 16 | Generics | Filter any list · Comparing what can't be compared · A queue of anything · Dollars is not float64 |
-| 17 | Enums | Days with names · What each constant is worth · A size from outside · Permissions in bits |
+| 8 | Interfaces | Almost a Shape · The rectangle that grew later · Dollars on the screen · Anything becomes text · A price that looked like a decimal · Each shape takes care of its own area |
+| 9 | Errors | A division that can fail · The error thrown away · One value short in the return · Reading a port · Which field was missing? · A wrapped error isn't equal · From panic to error · The right password that fails |
+| 10 | Arrays and slices | The largest in the list · Two appends, one array · Only the even ones · The append that got lost · The podium and fourth place · Reverse in place · Out of the middle |
+| 11 | Maps | Counting words · A key that doesn't compare · Zero or missing · The map that was never created · The ones that show up again · Grouping by initial · The inner map |
+| 12 | Pointers | Swapping two values · The birthday that didn't stick · Who has the method · A counter that counts · A user who may be missing · The pointer stayed behind |
+| 13 | Packages and modules | Lowercase doesn't leave the package · Who runs first · The early variable · A title becomes an address · Leap year · Cases that catch |
+| 14 | Reading and writing | The whole bucket · How many bytes? · Lines with something in them · Almost a Writer · The book's card |
+| 15 | Goroutines and channels | Adding up in two halves · Nobody on the other end · One more than the capacity · The range that never ends · Two channels into one · With a deadline · The sum that comes out too early |
+| 16 | Mutexes | A counter for many goroutines · Attendance list · The lock nobody released · Withdrawals without a negative balance · Transfers in both directions |
+| 17 | Concurrency patterns | At most three at a time · The timer nobody turns off · A query you can walk away from · Who stops together · The first error stops them all |
+| 18 | Generics | Filter any list · Comparing what can't be compared · Grouping by a key · Dollars is not float64 · A constraint of your own · A queue of anything |
+| 19 | Iterators | Where yield comes from · Who prints first · Only the first ones |
+| 20 | Enums | Days with names · What each constant is worth · A size from outside · Permissions in bits |
+| 21 | What the runtime does for you | A circle with nobody outside · How many collections until the end · Just the header · Just one allocation |
 
 ## Playground
 
@@ -96,12 +101,13 @@ The Learn Things test suite compiles every Go file in the course with the `go` i
 
 - each exercise's reference solution passes every test, and the starter code doesn't: an **Implement** compiles and fails, a **Make it compile** doesn't compile and its first error has an explanation, a **Refactor** uses the forbidden word;
 - a hint that quotes the compiler or `go vet` quotes the message the starter code really gets;
-- 83 plausible wrong answers per language, across 56 exercises, compile and then fail at least one test or are rejected for a forbidden word, with the same files in both languages;
+- 172 plausible wrong answers per language, across 84 exercises, compile and then fail at least one test or are rejected for a forbidden word, with the same files in both languages;
 - the right answer of each **Predict** is what Go does with the program (the same output, the same error or the same panic), and the right answer is not always in the same position;
-- every chapter example does what its block says: runs, fails to compile with the quoted error, panics, or gets a `go vet` warning;
+- every chapter example does what its block says: runs, fails to compile with the quoted error, panics, gets a `go vet` warning or is caught by the race detector;
+- what a figure shows is what the real `go` prints for the same program;
 - errors in an example point at the line shown in the block, even after the app moved declarations out of `main`;
 - compiler errors with continuation lines, `go vet` warnings, panics, deadlocks, `os.Exit`, endless programs and endless tests are all read correctly from `go`'s output;
-- the error glossary picks the specific entry before the generic one and has the same entries in both languages;
+- the error glossary picks the specific entry before the generic one, has the same entries in both languages, and each explanation added is provoked in the installed `go`;
 - English and Portuguese have the same chapters, sections, examples, exercises, tests, hints and options, with no prose left over from the other language, and English file names that Go won't drop as platform-specific (`_test`, `_linux`, `_arm64`).
 
 ```bash
@@ -119,6 +125,6 @@ The second one covers the checks Go shares with the Rust and Shell courses. Ther
 Go, Rust and Shell share their screens and their model: chapters, exercises, the test panel and the Playground live in [`CodeUI`](../../../Sources/CodeUI) and [`CodeCore`](../../../Sources/CodeCore). What is Go's own:
 
 - [`GoCore`](../../../Sources/GoCore): finding `go` and its version (`GoToolchain`), compiling and running exercises, examples and the Playground (`GoRunner`), reading the compiler's and vet's messages (`Diagnostic`), the error glossary (`ErrorGlossary`), turning chapter blocks into programs (`GoLanguage`) and syntax highlighting.
-- [`GoUI`](../../../Sources/GoUI): the course's texts, install instructions and Playground settings, in `GoCourse.swift`.
+- [`GoUI`](../../../Sources/GoUI): the course's texts, install instructions and Playground settings, in `GoCourse.swift`, and the figures.
 - [`Resources/go`](../../../Resources/go): `en/` and `pt/`, each with the chapters in Markdown, one folder per exercise (statement, starter code, solution and `main_test.go`), `glossary.json` and the Playground samples.
 - [`Tests/GoCoreTests`](../../../Tests/GoCoreTests): the course's tests and the wrong answers, in `WrongAnswers/en` and `WrongAnswers/pt`.

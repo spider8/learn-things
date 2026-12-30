@@ -7,7 +7,7 @@
 <p align="center">
 You build, piece by piece, the TCP/IP stack of a few computers<br>
 and watch it run on a simulated network: ARP, a router, packet loss, the sliding window, and retransmission, one event at a time.<br>
-Then you write an HTTP/1.1 server on top of it, from the request line to chunked responses.
+Then you write an HTTP/1.1 server on top of it, from the request line to chunked responses and connections that stay open.
 </p>
 
 <p align="center">
@@ -23,18 +23,20 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **12 checkpoints with 170 tests**, in two parts. **Build Your Stack** has 6 pieces and 95 tests: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. **Build HTTP** has 6 pieces and 75 tests that turn the stack into a web server. You write every piece in TypeScript inside the app, and each one has a reading, three hints, and the reference solution.
-- **Pocket Network:** two computers on one LAN (`ana` and `bia`), a router (`r1`), a server (`web`), and an ISP that never answers. The engine runs everything on a virtual clock, frame by frame, in 4 lesson scenarios.
+- **13 checkpoints with 194 tests**, in two parts. **Build Your Stack** has 6 pieces and 100 tests: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. **Build HTTP** has 7 pieces and 94 tests that turn the stack into a web server. You write every piece in TypeScript inside the app, and each one has a reading, hints, and the reference solution.
+- **3 optional pieces**, with 42 tests, in **Beyond CS 144**: the checksum, the measured RTO, and congestion control. They don't count toward the course's progress.
+- **Pocket Network:** two computers on one LAN (`ana` and `bia`), a router (`r1`), a server (`web`), and an ISP that never answers. The engine runs everything on a virtual clock, frame by frame, in 5 lesson scenarios.
 - **My pieces:** a switch swaps the reference pieces for yours, each in the last version that passed its tests. The network runs your code, and when it breaks, the app names the piece and the line.
 - **Sender & Retransmission:** the same connection from the sending side, with a sequence diagram, a tcptrace-style time × sequence chart, and the sender window.
-- **10 chapters:** 5 in **Fundamentals**, for the stack, and 5 in **HTTP from Scratch**, for the protocol. Their examples come from the scenarios you can open in the network.
+- **14 chapters:** 7 in **Fundamentals**, for the stack, and 7 in **HTTP from Scratch**, for the protocol. Their examples come from the scenarios you can open in the network.
+- **45 figures**, 40 in the chapters and 5 in the checkpoints, most of them run by the course's own network: lose any block of a window, close both ends at once, cap a queue and watch the sawtooth, cut a request anywhere, follow a TLS handshake as an eavesdropper sees it.
 - **4 challenges:** the whole stack under heavy loss, a slow reader, and two connections at once, each with a deadline on the virtual clock.
 - **HTTP Client:** 7 ready-made requests and one you type yourself, sent from `ana` to `web` through the pocket network, with every byte of the answer on screen.
 - **English and Brazilian Portuguese:** chapters, statements, hints, test names, and the comments in the starter code exist in both.
 
 ## Overview and the stack map
 
-The course opens on the map of your stack. On the left are the layers that run on `ana` and `web`, from the application down to the network interface; in the middle, the router with `r1`'s routing table, and the links with their latency. Each piece is marked as yours (it passes every test), started, or still the built-in one. Below the map, a card continues with the next piece, and shortcuts lead to the chapters and the labs.
+The course opens on the map of your stack, under a card that leads to the first chapter you haven't read or to the next piece. On the left are the layers that run on `ana` and `web`, from the application down to the network interface; in the middle, the router with `r1`'s routing table, and the links with their latency. Each piece is marked as yours (it passes every test), started, or still the built-in one. Below the map, shortcuts lead to the chapters, the labs, and the optional pieces.
 
 ![Overview: the stack map of ana and web, r1 in the middle, and the selected piece in the inspector](../../screenshots/courses/tcp/overview.png)
 
@@ -59,9 +61,19 @@ In the Reassembler, the byte tape shows, step by step, what your piece wrote and
 
 The numbering follows [Stanford's CS 144](https://cs144.github.io/), where the idea comes from. Checkpoint 4 of CS 144 measures the real Internet, which a simulated network has no room for.
 
+Three more pieces, in **Beyond CS 144**, are optional:
+
+| # | Piece | What it teaches |
+| --- | --- | --- |
+| 1 | `internetChecksum`, `checksumHolds`, `tcpChecksum` | the 16-bit sum, its carries, and the pseudo-header |
+| 2 | `RTTEstimator` | an RTO measured from the acks, with Karn's algorithm |
+| 3 | `CongestionControl` | slow start, congestion avoidance, and the response to loss |
+
+The network uses only the third one: with your `CongestionControl`, the **Bottleneck** scenario ends in 5.5 s of virtual time instead of 22.1 s. The headers of the pocket network carry no checksum, and its RTO stays fixed.
+
 ## Pocket Network
 
-Four scenarios, each with a lesson: **Handshake**, **Mid-stream loss**, **Full window**, and **Routing**. The player moves one event at a time (⌘→ and ⌘←), and a sentence says what just happened. Frames travel along the links, and a lost one stops halfway with an ×.
+Five scenarios, each with a lesson: **Handshake**, **Mid-stream loss**, **Full window**, **Routing**, and **Bottleneck**. The player moves one event at a time (⌘→ and ⌘←), and a sentence says what just happened. Frames travel along the links, and a lost one stops halfway with an ×.
 
 ![Pocket Network at the step where the link drops segment 1001, with the lost frame's Ethernet, IPv4, and TCP headers in the inspector](../../screenshots/courses/tcp/network-loss.png)
 
@@ -79,7 +91,7 @@ Below sit the sender window in sequence numbers (acked, in flight, room left, lo
 
 ## Fundamentals
 
-Five short chapters, in order: **Layers and envelopes**, **MAC, IP, and port**, **A full connection**, **Loss, window, and time**, and **What a real TCP adds**. Their examples come from the scenarios, and each chapter ends with a **Try it** that says which scenario to open and what to look for. The last chapter lists what the pocket network leaves out: congestion control, checksums, MSS and Nagle, a measured RTO, TIME_WAIT, and header options.
+Seven chapters, in order: **Layers and envelopes**, **MAC, IP, and port**, **A full connection**, **Loss, window, and time**, **Congestion control**, **What a real TCP adds**, and **From the pocket network to the internet**. Their examples come from the scenarios, and each chapter ends with a **Try it** that says which scenario to open and what to look for. *What a real TCP adds* compares your stack with the one in your computer: congestion control, checksums, MSS and Nagle, a measured RTO, TIME_WAIT, and header options. The last chapter looks at the path between the two ends: NAT, fragmentation, traceroute, DHCP, and DNS.
 
 ## Challenges
 
@@ -98,7 +110,7 @@ Each run is drawn against the deadline next to the reference's time, and **View 
 
 ## HTTP from Scratch
 
-The second part puts an application on top of the stack. Five chapters cover the protocol first: **What HTTP is**, **A stream, not messages**, **Inside the request**, **Responses and status**, and **Bytes, HTTP/2, and HTTP/3**. Then six checkpoints build the server `web` runs, with the same editor and the same kind of tests:
+The second part puts an application on top of the stack. Seven chapters cover the protocol first: **What HTTP is**, **A stream, not messages**, **Inside the request**, **Responses and status**, **Caching and cookies**, **Bytes, HTTP/2, and HTTP/3**, and **HTTPS: TLS under HTTP**. Then seven checkpoints build the server, with the same editor and the same kind of tests:
 
 | # | Piece | What it teaches |
 | --- | --- | --- |
@@ -108,8 +120,9 @@ The second part puts an application on top of the stack. Five chapters cover the
 | 4 | `ResponseWriter` | status line, headers, and body, in that order |
 | 5 | `ChunkedBody` | a body in chunks, without knowing its size up front |
 | 6 | `HTTPConnection` | one TCP connection, one request, a handler, and the response |
+| 7 | `PersistentConnection` | several requests on one connection, where the leftovers of one start the next |
 
-The sequence is inspired by boot.dev's [Learn the HTTP Protocol in Go](https://www.boot.dev/courses/learn-http-protocol-golang), which builds an HTTP/1.1 server from scratch in Go; the course credits it in its first chapter and in the Help menu. There is no real socket here: the bytes the server reads come out of your `Reassembler`, and the bytes it writes leave through your `TCPSender`. A malformed request gets a 400, and a handler that breaks gets a 500.
+The sequence is inspired by boot.dev's [Learn the HTTP Protocol in Go](https://www.boot.dev/courses/learn-http-protocol-golang), which builds an HTTP/1.1 server from scratch in Go; the course credits it in its first chapter and in the Help menu. There is no real socket here: the bytes the server reads come out of your `Reassembler`, and the bytes it writes leave through your `TCPSender`. A malformed request gets a 400, and a handler that breaks gets a 500. On the pocket network, `web` serves one request per connection; `PersistentConnection` runs in its own tests.
 
 ![HTTP Client after GET /stream/5: the request, the raw chunked response, and the five chunks and the trailer that ana read](../../screenshots/courses/tcp/http-client.png)
 
@@ -117,12 +130,13 @@ The **HTTP Client** sends a request from `ana` and shows it next to the raw resp
 
 ## How it's checked
 
-The `TCPCoreTests` target of Learn Things has 76 tests, most of them run once per language, that check:
+The `TCPCoreTests` target of Learn Things has 163 tests, many of them run once per language, that check:
 
-- every checkpoint's reference solution passes all its tests, and its starter code fails on an expectation rather than an exception, in both parts;
-- 73 plausible wrong answers, 4 to 9 per checkpoint, each fail at least one test in each language;
+- every checkpoint's reference solution passes all its tests, and its starter code fails on an expectation rather than an exception, the optional pieces included;
+- 124 plausible wrong answers, 4 to 14 per checkpoint, each fail at least one test in each language;
 - an infinite loop times out only the test it runs in, and a syntax error or an exception points at the student's line;
-- the four scenarios and the four challenges run with every solution loaded as student files, the reference wins every challenge, and a sender that never resets its RTO misses the Lossy link deadline;
+- the scenarios and the four challenges run with the solutions loaded as student files, the reference wins every challenge, a sender that never resets its RTO misses the Lossy link deadline, and Bottleneck ends at the recorded times, with and without a congestion window;
+- the numbers that the chapters and the figures quote come out of the network or of the figure's model;
 - the reference server answers every HTTP Client request with the expected status, the student's pieces replace the reference ones inside the server, and the client's parser reports truncated bodies and broken chunks;
 - both languages have the same checkpoints, tests, hints, rules, and chapters, the same starter and solution code apart from comments, no Portuguese in the English text, and no English in the Portuguese prose.
 
@@ -130,7 +144,7 @@ The `TCPCoreTests` target of Learn Things has 76 tests, most of them run once pe
 swift test --filter TCPCoreTests
 ```
 
-Two Node scripts in `tools/tcp/` run the same stack without the app. `check.mjs` runs a checkpoint's tests against the solution and the starter code (prefix HTTP checkpoints with `http/`), and `sim.mjs` runs scenarios and summarizes each run:
+Two Node scripts in `tools/tcp/` run the same stack without the app. `check.mjs` runs a checkpoint's tests against the solution and the starter code (prefix HTTP checkpoints with `http/` and the optional ones with `beyond/`), and `sim.mjs` runs scenarios and summarizes each run:
 
 ```bash
 node tools/tcp/check.mjs sender -v
@@ -142,6 +156,6 @@ node tools/tcp/sim.mjs perda desafio-rush
 
 ## How it's built
 
-The stack and the network run in JavaScriptCore. The reference pieces are in [`Resources/tcp/js/stack.ts`](../../../Resources/tcp/js/stack.ts) and [`http.ts`](../../../Resources/tcp/js/http.ts), and the engine with its hosts, links, virtual clock, and scenarios is [`net.ts`](../../../Resources/tcp/js/net.ts). Your TypeScript has its types stripped by Sucrase before it runs, and a watchdog stops infinite loops. Statements, tests, readings, and screen texts live in [`Resources/tcp/en`](../../../Resources/tcp/en) and [`Resources/tcp/pt`](../../../Resources/tcp/pt).
+The stack and the network run in JavaScriptCore. The reference pieces are in [`Resources/tcp/js/stack.ts`](../../../Resources/tcp/js/stack.ts), [`http.ts`](../../../Resources/tcp/js/http.ts), and [`beyond.ts`](../../../Resources/tcp/js/beyond.ts), and the engine with its hosts, links, virtual clock, and scenarios is [`net.ts`](../../../Resources/tcp/js/net.ts). Your TypeScript has its types stripped by Sucrase before it runs, and a watchdog stops infinite loops. Statements, tests, readings, and screen texts live in [`Resources/tcp/en`](../../../Resources/tcp/en) and [`Resources/tcp/pt`](../../../Resources/tcp/pt).
 
 [`Sources/TCPCore`](../../../Sources/TCPCore) runs the network and reads its results: playback, the sender trace, challenge verdicts, and the HTTP message parser. [`Sources/TCPUI`](../../../Sources/TCPUI) has the screens: overview, Pocket Network, Sender, Challenges, and HTTP Client. The checkpoint and reading screens are shared with the other build-it courses, in [`Sources/PieceUI`](../../../Sources/PieceUI).

@@ -7,6 +7,79 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Added
+
+- All ten courses: about 450 figures you step through or change by hand, inside the chapters, where
+  there were still drawings or only text. Move a value and see its owner change in Rust, send into a
+  full channel in Go, follow `2>&1` through the descriptor table, split a leaf of a B+tree, order the
+  columns of an index, make margins collapse, lose any block of a TCP window.
+- 25 new chapters. TCP: congestion control, the way to the internet, caching and cookies, and TLS.
+  Parsers: the lexer and how an LR table is built. Rust: traits in practice and `unsafe`. Go: reading
+  and writing, concurrency, iterators and the runtime. Shell: processes. Database: pages in memory and
+  what a transaction is. Editor: trees of pieces, the screen, and walking the text. Browser: the
+  tokenizer, the style sheet, what a change costs, and addresses. 3D Projection: rotation, the depth
+  buffer, and the fourth coordinate.
+- 108 new exercises: 39 in Go, 21 in SQL, 21 in Shell, 20 in Rust, and 7 in Parsers, on tables and
+  automata.
+- TCP: a seventh HTTP piece, for several requests on one connection, and three optional pieces outside
+  the progress: the checksum, the measured RTO, and congestion control. The Bottleneck scenario of the
+  Pocket Network shows what the last one changes.
+- Database: two challenges, an answer that comes from the index alone and a range where the index loses.
+  The Pocket Database shows how long a command has been running and has a *Stop* button (⌘.).
+- Editor: the final challenge went from six to ten steps.
+- 3D Projection: an Overview like the other courses', with the map of your pieces. The guided path is
+  one click away.
+- Rust and Go: more compiler errors explained in plain words, 75 in Rust (there were 31) and 108 in Go
+  (there were 51).
+- Search finds the courses themselves, their labs, playgrounds and Overviews, and three letters of a
+  course's name are enough to search only that course.
+
+### Changed
+
+- All ten courses: the theory was rewritten where it gave a rule without the reason, and its facts were
+  checked against the real tools: the compilers, PostgreSQL, SQLite, Vim, WebKit, and the shell.
+- The first card of an Overview, *Start*, now opens the first chapter you haven't read, and not the
+  first exercise. In the courses where you build pieces, *Go straight to the piece* is the second card.
+- ⌘[ and ⌘] go to the previous and the next page in sidebar order, chapters included, in every course.
+  In SQL and Parsers they still go back and forward on the other screens, but the Back and Forward items
+  of the Navigate menu no longer have a shortcut; ⌃⌘← goes back from anywhere.
+- All ten courses: stricter tests again, with cases for the most common wrong answers, and many right
+  answers that were refused are now accepted. An exercise you had already solved may fail if you run its
+  tests again; it stays solved in your progress.
+- SQL: the store database goes back to its original state the first time you open the course in this
+  version. What you had written in it is lost; your answers and your progress stay.
+- SQL: `BEGIN`, `COMMIT`, `ROLLBACK`, savepoints and isolation levels in your script count, where they
+  used to be ignored. A script that can't be undone, such as one with `VACUUM`, runs on a copy of the
+  store.
+- Changing the text size, the width of the window or the language keeps the line you were reading, and
+  changing the language also keeps the option you marked, the figures and the labs as they were.
+- The labs say when your pieces are saved in the other language.
+- Figures shrink to fit a narrow window with large text. For VoiceOver, each one describes itself in a
+  sentence, and every control has a name.
+- Numbers use the separators of the app's language: 16,383 in English and 16.383 in Portuguese.
+
+### Fixed
+
+- The app closed when the Pocket Browser opened with the text at 150%, and it could close in Parsers
+  when the language changed.
+- SQL: `COPY … TO STDOUT` locked the course database until the app was reopened. Its lines are shown
+  now, and *Cancel Running Query* always works.
+- SQL: two exercises refused the official solution on some Macs, and constraints were compared as text,
+  so an equivalent `CHECK` failed.
+- Parsers: some exercises said *Solved* to parsers with mistakes, such as one that computed `8/4/2` wrong.
+- TCP: the challenges counted a retransmission once per link it crossed.
+- Editor: a `.` that failed in the Pocket Editor typed the rest of the change as commands.
+- Browser and Editor: a loop without an end in one of your pieces no longer freezes the lab.
+- 3D Projection: a correct piece was called wrong because of the last decimal of a tie in depth.
+- Wrong statements in the chapters, among them when a `LEFT JOIN` becomes an anti-join, what a reader of
+  the write-ahead log can see, `abs` of the smallest `i32`, and what Go says about `if x = 2`.
+- Shell: the guide promised that `rm` in the Playground could not reach your files. It can, with a full
+  path or `..`, and the guide says so.
+- Numbered lists in the SQL and Parsers chapters were shown with bullets.
+- The Exercise menu and the page shortcuts followed the window in front and went gray or opened the
+  neighbor of another page.
+- Several hundred smaller problems found by going through the app screen by screen, as a student would.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

@@ -23,10 +23,11 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 ## O que tem dentro
 
-- **17 capítulos**, de *Olá, Go* até *Enums*, passando por variáveis, formatação, condicionais, funções, laços, structs, interfaces, erros, slices, mapas, ponteiros, pacotes, goroutines e canais, mutexes e genéricos.
-- **192 exemplos que rodam na página**: 148 que compilam e rodam, 30 que não compilam de propósito, 12 que terminam em pânico ou em deadlock e 2 de que o `go vet` reclama. Outros 9 blocos são desenhos da pilha e do heap.
-- **76 exercícios** de quatro tipos: 38 **Implemente**, 15 **Faça compilar**, 20 **Preveja** e 3 **Refatore**. Os 56 em que você escreve código somam 187 testes.
-- **35 erros explicados**: as mensagens mais comuns do compilador, do `go vet` e do runtime trazem uma explicação curta ao lado do texto original.
+- **21 capítulos**, de *Olá, Go* até *O que o runtime faz por você*, passando por variáveis, formatação, condicionais, funções, laços, structs, interfaces, erros, slices, mapas, ponteiros, pacotes, leitura e escrita, goroutines e canais, mutexes, padrões de concorrência, genéricos, iteradores e enums.
+- **249 exemplos que rodam na página**: 198 que compilam e rodam, 31 que não compilam de propósito, 16 que terminam em pânico ou em deadlock, 2 de que o `go vet` reclama e 2 em que o detector de corridas acha uma corrida.
+- **56 figuras** que você percorre passo a passo, arrasta ou preenche, ao menos uma em cada capítulo, e 5 desenhos parados da pilha e do heap.
+- **115 exercícios** de quatro tipos: 62 **Implemente**, 19 **Faça compilar**, 31 **Preveja** e 3 **Refatore**. Os 84 em que você escreve código somam 300 testes.
+- **108 erros explicados**: as mensagens mais comuns do compilador, do `go vet` e do runtime trazem uma explicação curta ao lado do texto original.
 - **Rascunho**: um `main.go` só seu, com 5 programas de exemplo para começar.
 - **Português do Brasil e inglês**, com os mesmos ids nos dois. O lado em inglês traduz também o código: nomes de funções, nomes dos testes, comentários e o que os programas imprimem.
 
@@ -38,11 +39,11 @@ Cada capítulo é uma leitura com blocos de código. Um bloco de Go tem **Execut
 
 ![O capítulo Ponteiros: um exemplo com & e *, e um desenho em que p aponta para x no quadro de main](../../screenshots/pt-BR/courses/go/memory-diagram.png)
 
-Os capítulos de funções, structs, slices e ponteiros têm desenhos da memória: o quadro de cada função na pilha, ponteiros como setas e slices como janelas sobre o mesmo array. O capítulo de slices usa quatro deles para mostrar por que dois `append` sobre a mesma base podem escrever no mesmo lugar.
+As figuras mostram o que o texto explica enquanto acontece: aperte `append` até o array mudar de lugar, atribua a uma interface e veja as duas metades dela, siga um pânico pela pilha, envie para um canal cheio e veja quem espera, ordene dois incrementos até um se perder, feche o círculo de um deadlock, cancele um contexto. Os capítulos de funções, slices e ponteiros têm também desenhos parados da memória: o quadro de cada função na pilha, ponteiros como setas e slices como janelas sobre o mesmo array.
 
 ## Exercícios
 
-Cada exercício é um arquivo `.go` com enunciado, dicas que abrem uma de cada vez e o capítulo de onde ele vem. **Testar** (⌘↩) compila o seu arquivo junto com os testes (`go test -c`, que passa antes pelo `go vet`) e depois roda cada teste num processo próprio, com prazo de 3 segundos: um laço sem fim ou um `os.Exit` só derruba o teste em que aconteceu. ⌘[ e ⌘] levam ao exercício anterior e ao próximo.
+Cada exercício é um arquivo `.go` com enunciado, dicas que abrem uma de cada vez e o capítulo de onde ele vem. **Testar** (⌘↩) compila o seu arquivo junto com os testes (`go test -c`, que passa antes pelo `go vet`) e depois roda cada teste num processo próprio, com prazo de 3 segundos: um laço sem fim ou um `os.Exit` só derruba o teste em que aconteceu. ⌘[ e ⌘] levam à página anterior e à próxima, capítulos incluídos.
 
 ![Faça compilar: o exercício Quase uma Forma, com as linhas have e want do compilador e a explicação de um tipo que não satisfaz a interface](../../screenshots/pt-BR/courses/go/make-it-compile.png)
 
@@ -50,7 +51,7 @@ Num **Faça compilar**, o arquivo já começa quebrado. Os testes só rodam depo
 
 ![Implemente: o exercício Ler uma porta com o código inicial, cinco testes falhando e o esperado e o obtido do primeiro](../../screenshots/pt-BR/courses/go/failing-tests.png)
 
-Num **Implemente**, você escreve as funções até todos os testes passarem. Um teste que falha mostra o que ele conferiu, o valor esperado e o obtido; um pânico mostra a linha do seu arquivo; o que o seu código imprimiu fica junto do teste. **Explicar**, ao lado de um erro ou de um teste que falhou, pede ao modelo do próprio Mac uma explicação em palavras simples. Os três exercícios do capítulo Mutexes compilam com o detector de corridas (`-race`), que aponta a linha em que duas goroutines tocam no mesmo dado sem trava.
+Num **Implemente**, você escreve as funções até todos os testes passarem. Um teste que falha mostra o que ele conferiu, o valor esperado e o obtido; um pânico mostra a linha do seu arquivo; o que o seu código imprimiu fica junto do teste. **Explicar**, ao lado de um erro ou de um teste que falhou, pede ao modelo do próprio Mac uma explicação em palavras simples. Dez exercícios, nos capítulos de goroutines, mutexes e padrões de concorrência, compilam com o detector de corridas (`-race`), que aponta a linha em que duas goroutines tocam no mesmo dado sem trava.
 
 ![Preveja: o exercício Dois append, um array, respondido errado, com a resposta certa, a explicação e o que o Go imprimiu](../../screenshots/pt-BR/courses/go/predict.png)
 
@@ -62,23 +63,27 @@ Num **Refatore**, o código já passa nos testes e precisa continuar passando se
 
 | # | Capítulo | Exercícios |
 | --- | --- | --- |
-| 1 | Olá, Go | Olá, nome · Uma conta esquecida · Um import a mais |
-| 2 | Variáveis, tipos e constantes | Variáveis sem valor · Declarar duas vezes · Média de três notas · Estádio pequeno demais |
+| 1 | Olá, Go | Olá, nome · Uma conta esquecida · Um import a mais · A chave que caiu de linha |
+| 2 | Variáveis, tipos e constantes | Variáveis sem valor · Declarar duas vezes · Média de três notas · Estádio pequeno demais · Passou do limite |
 | 3 | Formatação e texto | Etiqueta de preço · Verbos trocados · Quantos caracteres tem café? · Contar letras, e não bytes |
-| 4 | Condicionais | Número como condição · De nota a conceito · Uma variável que acaba cedo · Cair no caso de baixo · Frete sem else |
-| 5 | Funções | Quociente, resto e ok · Dois valores, uma variável · Três refeições · Uma função depois da outra · Um total que se lembra |
+| 4 | Condicionais | Número como condição · De nota a conceito · Uma variável que acaba cedo · O depósito que sumiu · Cair no caso de baixo · Frete sem else |
+| 5 | Funções | Quociente, resto e ok · Soma dos dígitos · Dois valores, uma variável · Três refeições · Depois do return · Uma função depois da outra · Um total que se lembra |
 | 6 | Laços | Posições que pulam · A posição que ninguém usa · De trás para a frente · A condição no lugar certo · Adiado dentro do laço |
 | 7 | Structs | Reuniões que se cruzam · Tem uma Pessoa, não é uma Pessoa · O placar copiado · Os mesmos campos, outra ordem · O envelope |
-| 8 | Interfaces | Quase uma Forma · Reais na tela · Qualquer coisa vira texto · Um preço que parecia decimal · Cada forma cuida da sua área |
-| 9 | Erros | Divisão que pode falhar · O erro jogado fora · Um valor a menos no return · Ler uma porta · Erro embrulhado não é igual |
-| 10 | Arrays e slices | O maior da lista · Dois append, um array · Só os pares · O append que se perdeu · Inverter no lugar |
-| 11 | Mapas | Contar palavras · Chave que não compara · Zero ou ausente · O mapa que não foi criado · Agrupar pela inicial |
-| 12 | Ponteiros | Trocar dois valores · O aniversário que não pegou · Quem tem o método · Um contador que conta · Usuário que pode faltar |
-| 13 | Pacotes e módulos | Minúscula não sai do pacote · Quem roda primeiro · Título vira endereço · Ano bissexto |
-| 14 | Goroutines e canais | Somar em duas metades · Ninguém do outro lado · O range que não termina · Com prazo |
-| 15 | Mutexes | Um contador para muitas goroutines · Lista de presença · A trava que ninguém soltou · Saque sem saldo negativo |
-| 16 | Genéricos | Filtrar qualquer lista · Comparar o que não se compara · Uma fila de qualquer coisa · Reais não é float64 |
-| 17 | Enums | Dias com nome · O que vale cada constante · Tamanho que vem de fora · Permissões em bits |
+| 8 | Interfaces | Quase uma Forma · O retângulo que cresceu depois · Reais na tela · Qualquer coisa vira texto · Um preço que parecia decimal · Cada forma cuida da sua área |
+| 9 | Erros | Divisão que pode falhar · O erro jogado fora · Um valor a menos no return · Ler uma porta · Qual campo faltou? · Erro embrulhado não é igual · Do pânico ao erro · A senha certa que dá erro |
+| 10 | Arrays e slices | O maior da lista · Dois append, um array · Só os pares · O append que se perdeu · O pódio e o quarto lugar · Inverter no lugar · Tirar do meio |
+| 11 | Mapas | Contar palavras · Chave que não compara · Zero ou ausente · O mapa que não foi criado · Os que aparecem de novo · Agrupar pela inicial · O mapa de dentro |
+| 12 | Ponteiros | Trocar dois valores · O aniversário que não pegou · Quem tem o método · Um contador que conta · Usuário que pode faltar · O ponteiro ficou para trás |
+| 13 | Pacotes e módulos | Minúscula não sai do pacote · Quem roda primeiro · A variável adiantada · Título vira endereço · Ano bissexto · Casos que pegam |
+| 14 | Ler e escrever | O balde inteiro · Quantos bytes? · Linhas com alguma coisa · Quase um Writer · A ficha do livro |
+| 15 | Goroutines e canais | Somar em duas metades · Ninguém do outro lado · Um a mais que a capacidade · O range que não termina · Dois canais num só · Com prazo · A soma que sai antes da hora |
+| 16 | Mutexes | Um contador para muitas goroutines · Lista de presença · A trava que ninguém soltou · Saque sem saldo negativo · Transferências nos dois sentidos |
+| 17 | Padrões de concorrência | No máximo três por vez · O relógio que ninguém desliga · Uma consulta que se pode abandonar · Quem para junto · O primeiro erro para todas |
+| 18 | Genéricos | Filtrar qualquer lista · Comparar o que não se compara · Juntar por uma chave · Reais não é float64 · A sua própria restrição · Uma fila de qualquer coisa |
+| 19 | Iteradores | De onde vem o yield · Quem imprime antes · Só os primeiros |
+| 20 | Enums | Dias com nome · O que vale cada constante · Tamanho que vem de fora · Permissões em bits |
+| 21 | O que o runtime faz por você | Um círculo sem ninguém de fora · Quantas coletas até o fim · Só o cabeçalho · Uma alocação só |
 
 ## Rascunho
 
@@ -96,12 +101,13 @@ A suíte de testes do Learn Things compila todos os arquivos Go do curso com o `
 
 - a solução de referência de cada exercício passa em todos os testes, e o código inicial não: um **Implemente** compila e falha, um **Faça compilar** não compila e o primeiro erro tem explicação, um **Refatore** usa a palavra proibida;
 - uma dica que cita o compilador ou o `go vet` cita a mensagem que o código inicial recebe de fato;
-- 83 respostas erradas plausíveis por idioma, em 56 exercícios, compilam e depois falham em pelo menos um teste ou são recusadas por uma palavra proibida, com os mesmos arquivos nos dois idiomas;
+- 172 respostas erradas plausíveis por idioma, em 84 exercícios, compilam e depois falham em pelo menos um teste ou são recusadas por uma palavra proibida, com os mesmos arquivos nos dois idiomas;
 - a resposta certa de cada **Preveja** é o que o Go faz com o programa (a mesma saída, o mesmo erro ou o mesmo pânico), e a resposta certa não fica sempre na mesma posição;
-- todo exemplo dos capítulos faz o que o bloco diz: roda, não compila com o erro citado, entra em pânico ou recebe um aviso do `go vet`;
+- todo exemplo dos capítulos faz o que o bloco diz: roda, não compila com o erro citado, entra em pânico, recebe um aviso do `go vet` ou cai no detector de corridas;
+- o que uma figura mostra é o que o `go` de verdade imprime para o mesmo programa;
 - os erros de um exemplo apontam a linha que aparece no bloco, mesmo depois de o app tirar declarações de dentro do `main`;
 - erros do compilador com linhas de continuação, avisos do `go vet`, pânicos, deadlocks, `os.Exit`, programas sem fim e testes sem fim são lidos certo da saída do `go`;
-- o glossário de erros escolhe a entrada específica antes da genérica e tem as mesmas entradas nos dois idiomas;
+- o glossário de erros escolhe a entrada específica antes da genérica, tem as mesmas entradas nos dois idiomas, e cada explicação acrescentada é provocada no `go` instalado;
 - o português e o inglês têm os mesmos capítulos, seções, exemplos, exercícios, testes, dicas e opções, sem texto esquecido do outro idioma, e nomes de arquivo em inglês que o Go não descarta como específicos de plataforma (`_test`, `_linux`, `_arm64`).
 
 ```bash
@@ -119,6 +125,6 @@ O segundo cobre as conferências que o Go divide com os cursos de Rust e de Shel
 Go, Rust e Shell dividem as telas e o modelo: capítulos, exercícios, o painel de testes e o Rascunho moram em [`CodeUI`](../../../Sources/CodeUI) e [`CodeCore`](../../../Sources/CodeCore). O que é só do Go:
 
 - [`GoCore`](../../../Sources/GoCore): achar o `go` e a versão dele (`GoToolchain`), compilar e rodar exercícios, exemplos e o Rascunho (`GoRunner`), ler as mensagens do compilador e do vet (`Diagnostic`), o glossário de erros (`ErrorGlossary`), transformar os blocos dos capítulos em programas (`GoLanguage`) e as cores do código.
-- [`GoUI`](../../../Sources/GoUI): os textos do curso, as instruções de instalação e os ajustes do Rascunho, em `GoCourse.swift`.
+- [`GoUI`](../../../Sources/GoUI): os textos do curso, as instruções de instalação e os ajustes do Rascunho, em `GoCourse.swift`, e as figuras.
 - [`Resources/go`](../../../Resources/go): `en/` e `pt/`, cada um com os capítulos em Markdown, uma pasta por exercício (enunciado, código inicial, solução e `main_test.go`), o `glossary.json` e os exemplos do Rascunho.
 - [`Tests/GoCoreTests`](../../../Tests/GoCoreTests): os testes do curso e as respostas erradas, em `WrongAnswers/en` e `WrongAnswers/pt`.
