@@ -45,3 +45,11 @@ fn caso_6() {
     // Versão errada: remove o último item e devolve o primeiro.
     verificar_retirada(|v| { let x = v.first().copied(); v.pop(); x });
 }
+
+/// Detecta o vetor vazio que ganha um item
+#[test]
+#[should_panic]
+fn caso_7() {
+    // Versão errada: devolve None no vetor vazio, mas deixa um 0 nele.
+    verificar_retirada(|v| { let x = v.pop(); if x.is_none() { v.push(0); } x });
+}

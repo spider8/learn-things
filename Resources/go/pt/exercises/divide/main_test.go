@@ -33,3 +33,11 @@ func TestPorZero(t *testing.T) {
 	confira(t, "resto de Divide(7, 0)", r, 0)
 	confira(t, "ok de Divide(7, 0)", ok, false)
 }
+
+// Um divisor negativo também divide
+func TestDivisorNegativo(t *testing.T) {
+	q, r, ok := Divide(12, -4)
+	confira(t, "quociente de Divide(12, -4)", q, -3)
+	confira(t, "resto de Divide(12, -4)", r, 0)
+	confira(t, "ok de Divide(12, -4)", ok, true)
+}

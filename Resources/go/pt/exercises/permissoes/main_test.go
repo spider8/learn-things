@@ -25,3 +25,9 @@ func TestTemTodas(t *testing.T) {
 	confira(t, "(Ler|Escrever).Tem(Ler|Escrever)", p.Tem(Ler|Escrever), true)
 	confira(t, "(Ler|Escrever).Tem(Ler|Executar)", p.Tem(Ler|Executar), false)
 }
+
+// Várias de uma vez, com uma parte já ligada
+func TestVariasDeUmaVez(t *testing.T) {
+	confira(t, "Ler.Com(Ler|Escrever)", Ler.Com(Ler|Escrever), Ler|Escrever)
+	confira(t, "Ler.Sem(Ler|Escrever)", Ler.Sem(Ler|Escrever), 0)
+}

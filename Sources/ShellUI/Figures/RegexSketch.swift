@@ -9,7 +9,7 @@ nonisolated struct RegexSketch: Sendable, Equatable {
     enum Atom: Sendable, Equatable {
         case text([Character])
         case any
-        case list([ClosedRange<Character>], classes: [String], negated: Bool)
+        case list([Interval], classes: [String], negated: Bool)
         case lineStart, lineEnd
     }
 
@@ -100,24 +100,25 @@ nonisolated struct RegexSketch: Sendable, Equatable {
         }
 
         private mutating func list() -> Atom? {
-            var ranges: [ClosedRange<Character>] = [], classes: [String] = [], negated = false, first = true
+            var intervals: [Interval] = [], classes: [String] = [], negated = false, first = true
             if at < chars.count, chars[at] == "^" { negated = true; at += 1 }
             while at < chars.count {
                 let char = chars[at]
-                if char == "]", !first { at += 1; return .list(ranges, classes: classes, negated: negated) }
+                if char == "]", !first { at += 1; return .list(intervals, classes: classes, negated: negated) }
                 first = false
                 if char == "[", at + 1 < chars.count, chars[at + 1] == ":" {
                     guard let close = (at + 2..<chars.count).first(where: { chars[$0] == ":" && $0 + 1 < chars.count && chars[$0 + 1] == "]" }) else { return fail(.openBracket) }
                     let name = String(chars[at + 2..<close])
-                    guard Self.classes[name] != nil else { return fail(.openBracket) }
+                    guard RegexSketch.classes[name] != nil else { return fail(.openBracket) }
                     classes.append(name)
                     at = close + 2
                 } else if at + 2 < chars.count, chars[at + 1] == "-", chars[at + 2] != "]" {
-                    guard char <= chars[at + 2] else { return fail(.openBracket) }
-                    ranges.append(char...chars[at + 2])
+                    let interval = Interval(low: char, high: chars[at + 2])
+                    guard interval.isValid else { return fail(.openBracket) }
+                    intervals.append(interval)
                     at += 3
                 } else {
-                    ranges.append(char...char)
+                    intervals.append(Interval(low: char, high: char))
                     at += 1
                 }
             }
@@ -150,13 +151,15 @@ nonisolated struct RegexSketch: Sendable, Equatable {
             return true
         }
 
-        static let classes: [String: @Sendable (Character) -> Bool] = [
-            "alpha": { $0.isLetter }, "digit": { $0.isASCII && $0.isNumber }, "alnum": { $0.isLetter || ($0.isASCII && $0.isNumber) },
-            "upper": { $0.isUppercase }, "lower": { $0.isLowercase }, "space": { $0.isWhitespace },
-            "blank": { $0 == " " || $0 == "\t" }, "xdigit": { $0.isASCII && $0.isHexDigit },
-            "punct": { $0.isASCII && ($0.isPunctuation || $0.isSymbol) },
-        ]
     }
+
+    /// As classes de `[[:alpha:]]`.
+    static let classes: [String: @Sendable (Character) -> Bool] = [
+        "alpha": { $0.isLetter }, "digit": { $0.isASCII && $0.isNumber }, "alnum": { $0.isLetter || ($0.isASCII && $0.isNumber) },
+        "upper": { $0.isUppercase }, "lower": { $0.isLowercase }, "space": { $0.isWhitespace },
+        "blank": { $0 == " " || $0 == "\t" }, "xdigit": { $0.isASCII && $0.isHexDigit },
+        "punct": { $0.isASCII && ($0.isPunctuation || $0.isSymbol) },
+    ]
 
     // MARK: O casamento
 
@@ -186,10 +189,10 @@ nonisolated struct RegexSketch: Sendable, Equatable {
         case .lineStart: return at == 0 ? 0 : nil
         case .lineEnd: return at == line.count ? 0 : nil
         case .any: return at < line.count ? 1 : nil
-        case .list(let ranges, let classes, let negated):
+        case .list(let intervals, let classes, let negated):
             guard at < line.count else { return nil }
             let faces = foldsCase ? [line[at]] + Array(line[at].lowercased()) + Array(line[at].uppercased()) : [line[at]]
-            let inside = faces.contains { char in ranges.contains { $0.contains(char) } || classes.contains { Reader.classes[$0]?(char) ?? false } }
+            let inside = faces.contains { char in intervals.contains { $0.contains(char, byCode: true) } || classes.contains { Self.classes[$0]?(char) ?? false } }
             return inside != negated ? 1 : nil
         }
     }
@@ -283,8 +286,10 @@ nonisolated struct RegexSketch: Sendable, Equatable {
 /// Um padrão de nomes de arquivo, lido como a expressão regular que diz o mesmo: presa nas duas pontas.
 nonisolated struct GlobTranslation: Sendable, Equatable {
     let regex: String
+    private let source: String
 
     init(_ glob: String) {
+        source = glob
         var out = "^", chars = Array(glob)[...]
         while let char = chars.popFirst() {
             switch char {
@@ -308,4 +313,6 @@ nonisolated struct GlobTranslation: Sendable, Equatable {
     }
 
     func matches(_ name: String) -> Bool { RegexSketch(regex).matches(name).contains { $0.count == name.count } }
+    /// O intervalo do glob segue a ordem do idioma, e o da expressão regular, o código: aí as duas não dizem o mesmo.
+    func isFaithful(_ names: [String]) -> Bool { !names.contains(where: GlobPattern(source).dependsOnOrder) }
 }

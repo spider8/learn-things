@@ -21,6 +21,7 @@ fn caso_2() {
     let a = q.adicionar("A").unwrap();
     let b = q.adicionar("B").unwrap();
     assert!(q.concluir(a));
+    assert!(q.concluir(a), "o ID continua existindo");
     assert!(!q.concluir(42));
     let p = q.pendentes();
     assert_eq!(p.len(), 1);

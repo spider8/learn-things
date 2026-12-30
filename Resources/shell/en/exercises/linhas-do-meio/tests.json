@@ -55,5 +55,17 @@
       "my list.txt": "one\ntwo\nthree\nfour\n"
     },
     "stdout": "two\nthree\n"
+  },
+  {
+    "name": "The end is past the last line",
+    "args": [
+      "3",
+      "10",
+      "short.txt"
+    ],
+    "files": {
+      "short.txt": "one\ntwo\nthree\nfour\nfive\n"
+    },
+    "stdout": "three\nfour\nfive\n"
   }
 ]

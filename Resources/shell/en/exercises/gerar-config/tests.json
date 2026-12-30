@@ -77,5 +77,16 @@
     "filesAfter": {
       "my shop.conf": ""
     }
+  },
+  {
+    "name": "A name with a space",
+    "args": [
+      "my shop",
+      "8080"
+    ],
+    "stdout": "created: my shop.conf\n",
+    "filesAfter": {
+      "my shop.conf": "[my shop]\nport = 8080\nlog = /var/log/my shop.log\npassword = $PASSWORD\n"
+    }
   }
 ]

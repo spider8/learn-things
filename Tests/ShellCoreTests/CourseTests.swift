@@ -150,6 +150,14 @@ extension Exercise: CustomTestStringConvertible {
         ("logins-numa-linha", #"n=0; while IFS=: read -r u a; do [[ $a == */"$1" ]] && { [ $n -gt 0 ] && printf ,; printf %s "$u"; n=1; }; done < <(cat us*.txt); [ $n = 1 ] && echo"#),
         ("ao-contrario", #"a=("$@"); i=$#; while [ $i -gt 0 ] && i=$((i-1)); do printf '%s\n' "${a[$i]}"; done; [ $# -gt 9 ] && echo muitos"#),
         ("linhas-do-meio", #"head -n "$2" "$3" | tail -n +"$1""#),
+        ("acoes-por-usuario", #"grep -o 'user=[^ ]*' "$1" | cut -d= -f2 | sort | uniq -c | awk '{ print $2, $1 }'"#),
+        ("acessos-do-ip", #"awk -v ip="$1" '$1 == ip { n++ } END { print n + 0; exit !n }' access.log"#),
+        ("emails-no-texto", "grep -oE '[A-Za-z0-9_.-]+@([A-Za-z0-9-]+\\.)+[A-Za-z]+'"),
+        ("conte-sem-laco", #"awk -v n="$1" '$3 == n { t++ } END { print t + 0 }' app.log"#),
+        ("apagar-temporarios", #"find "$1" -type f -name '*.tmp' -print0 | xargs -0 rm -f"#),
+        ("apagar-temporarios", #"find "$1" -type f -name '*.tmp' | while IFS= read -r f; do rm "$f"; done"#),
+        ("logins-por-shell", #"cut -d: -f6 "$1" | sort -u | while read -r s; do echo "$s: $(grep ":$s\$" "$1" | cut -d: -f1 | sort | paste -s -d, -)"; done"#),
+        ("grava-sem-estragar", "t=$(mktemp \"$1.XXXXXX\") || exit\nif sort \"$1\" > \"$t\"; then mv -f \"$t\" \"$1\"; else rm \"$t\"; exit 1; fi"),
     ])
     func otherRightAnswersPass(_ language: AppLanguage, _ answer: (id: String, code: String)) async throws {
         let course = try #require(courses[language])
@@ -159,6 +167,27 @@ extension Exercise: CustomTestStringConvertible {
             return
         }
         for result in results { #expect(result.passed, "\(exercise.tag) · \(result.test.name): \(result.mismatches)") }
+    }
+
+    /// Na trava, quem decide é o código do `mkdir`, escrito como for; conferir a pasta antes não conta.
+    @Test(arguments: AppLanguage.allCases)
+    func theLockIsDecidedByMkdir(_ language: AppLanguage) async throws {
+        let exercise = try #require(courses[language]?.exercise(id: "trava"))
+        let (lock, busy) = language == .pt ? ("trava", "já está rodando") : ("lock", "already running")
+        func passes(_ take: String) async -> Bool {
+            let code = take.replacingOccurrences(of: "LOCK", with: lock).replacingOccurrences(of: "BUSY", with: "{ echo '\(busy)' >&2; exit 1; }")
+                + "\n\"$@\"\ncode=$?\nrmdir \(lock)\nexit $code"
+            guard case .ran(let results, _) = await ShellRunner(language: language).test(exercise, code: code, data: [:]) else { return false }
+            return results.allSatisfy(\.passed)
+        }
+        for take in ["mkdir LOCK 2> /dev/null || BUSY", "if ! mkdir LOCK 2> /dev/null; then BUSY; fi", "mkdir LOCK 2> /dev/null\nif [ $? -ne 0 ]; then BUSY; fi",
+                     "mkdir \"LOCK\" 2> /dev/null; code=$?\n[ $code = 0 ] || BUSY", "take() { mkdir LOCK 2> /dev/null; }\ntake || BUSY",
+                     "take() {\n  mkdir LOCK 2> /dev/null\n}\nif ! take; then BUSY; fi", "[ -d LOCK ] && BUSY\nmkdir LOCK || BUSY"] {
+            #expect(await passes(take), "\(exercise.tag) recusou \(take)")
+        }
+        for take in ["[ -d LOCK ] && BUSY\nmkdir LOCK", "if test -e LOCK; then BUSY; fi\nmkdir -p LOCK 2> /dev/null", "if [ ! -d LOCK ]; then mkdir LOCK; else BUSY; fi"] {
+            #expect(await !passes(take), "\(exercise.tag) aceitou \(take)")
+        }
     }
 
     /// O `set -euo pipefail` que o enunciado manda manter vale escrito de qualquer jeito, desde que

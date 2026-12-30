@@ -67,8 +67,8 @@ private struct Dice: RandomNumberGenerator {
     @Test func typedPatternsMatchGrep() async throws {
         let lines = Array(LogSample.lines.prefix(9)), file = ["app.log": lines.map { $0 + "\n" }.joined()]
         var random = Dice(seed: 8)
-        let atoms = ["o", "n", "E", "R", "a", "0", "1", " ", "=", ".", ".", "*", "*", "[0-9]", "[a-e]", "[^ ]", "[[:upper:]]", "[]a]", "[", "]", "^", "$", "\\", "\\.", "\\*", "\\+", "+", "?", "{", "|", "(", "/", "\"", "-"]
-        var patterns = ["o*", "x*", ".*", "^2026", "ms$", "[0-9]*ms", "[a", "[z-a]", "[[:foo:]]", "a\\", "*", "a|x", "o+n", "a^b", "$o", "[\\w]", "[^]]", "^", "$"]
+        let atoms = ["o", "n", "E", "R", "a", "0", "1", " ", "=", ".", ".", "*", "*", "[0-9]", "[a-e]", "[A-z]", "[a-C]", "[Z-a]", "[^ ]", "[[:upper:]]", "[]a]", "[", "]", "^", "$", "\\", "\\.", "\\*", "\\+", "+", "?", "{", "|", "(", "/", "\"", "-"]
+        var patterns = ["o*", "x*", ".*", "^2026", "ms$", "[0-9]*ms", "[a", "[z-a]", "[C-a]", "[a-Z]", "[[:foo:]]", "a\\", "*", "a|x", "o+n", "a^b", "$o", "[\\w]", "[^]]", "^", "$"]
         patterns += (0..<500).map { _ in (0..<Int.random(in: 1...5, using: &random)).map { _ in atoms.randomElement(using: &random)! }.joined() }
         let sketches = patterns.enumerated().map { GrepSketch($1, .init(rawValue: $0 < 19 ? 0 : Int.random(in: 0..<64, using: &random)), lines: lines) }.filter { $0.status != nil }
         #expect(sketches.count > 250)
@@ -108,7 +108,7 @@ private struct Dice: RandomNumberGenerator {
     @Test(arguments: [true, false])
     func anyPatternMatchesLikeSed(_ extended: Bool) async throws {
         var random = Dice(seed: extended ? 11 : 12)
-        let atoms = ["a", "b", "ab", ".", "[ab]", "[^a]", "[a-c]", "[[:alpha:]]", "[[:digit:]]", "1", " ", "\\."]
+        let atoms = ["a", "b", "ab", ".", "[ab]", "[^a]", "[a-c]", "[A-b]", "[b-C]", "[[:alpha:]]", "[[:digit:]]", "1", " ", "\\."]
         let repeats = extended ? ["", "", "*", "+", "?", "{2}", "{1,2}", "{0,2}", "{2,}"] : ["", "", "*"]
         var cases: [(String, String)] = []
         while cases.count < 500 {
@@ -145,7 +145,7 @@ private struct Dice: RandomNumberGenerator {
 
     @Test func patternReadingsMatchTheTools() async throws {
         let names = PatternReading.names, setup = "cd \"$(mktemp -d)\"; touch \(names.joined(separator: " "))\n"
-        for pattern in PatternReading.patterns + ["[ab]*", "a.*", "?.txt", "[!a]*", "a+", "??", ".*", "[!]", "a^b", "[!ab]*", "*", "?", "a**", "a?+", "[b-a]*", "x*", "^a", "a]", "[a"] {
+        for pattern in PatternReading.patterns + ["[ab]*", "a.*", "?.txt", "[!a]*", "a+", "??", ".*", "[!]", "a^b", "[!ab]*", "*", "?", "a**", "a?+", "[b-a]*", "[A-Z]*", "[a-C]*", "[!A-B]*", "[a-z]*", "x*", "^a", "a]", "[a"] {
             let reading = PatternReading(pattern)
             let glob = try await Self.shell(setup + "printf '%s\\n' \(pattern)").split(separator: "\n").map(String.init)
             #expect(glob == reading.glob, "\(pattern)")
@@ -154,10 +154,16 @@ private struct Dice: RandomNumberGenerator {
                 let chosen = reading.regex.problem == nil ? names.filter { reading.hit(way, $0) != nil } : []
                 #expect(out == Self.answer(chosen, reading.regex.problem != nil ? 2 : chosen.isEmpty ? 1 : 0), "grep \(flags) \(pattern)")
             }
-            // A tradução acha os mesmos nomes que o glob.
-            let translated = try await Self.shell("printf '%s\\n' \(names.joined(separator: " ")) | grep -E -e \(Self.quoted(reading.translation))").split(separator: "\n").map(String.init)
-            #expect(Set(translated) == Set(glob).intersection(names), "\(reading.translation)")
+            // A tradução acha os mesmos nomes que o glob. Ela só falta onde o intervalo depende da ordem do idioma.
+            guard let translation = reading.translation else {
+                #expect(pattern.contains("-"), "\(pattern)")
+                continue
+            }
+            let translated = try await Self.shell("printf '%s\\n' \(names.joined(separator: " ")) | grep -E -e \(Self.quoted(translation))").split(separator: "\n").map(String.init)
+            #expect(Set(translated) == Set(glob).intersection(names), "\(translation)")
         }
+        #expect(["[A-Z]*", "[a-C]*", "[a-B].txt"].allSatisfy { PatternReading($0).translation == nil })
+        #expect(PatternReading("[A-Z]*").glob == ["b.txt"])
         for (pattern, char) in [("a|b", "|"), ("-a", "-"), ("{a,b}", "{"), ("a b", " "), ("'a'", "'"), ("a$x", "$")] as [(String, Character)] { #expect(PatternReading(pattern).unknown == char) }
     }
 

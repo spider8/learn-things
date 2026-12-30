@@ -40,6 +40,7 @@ func TestBreak(t *testing.T) {
 		}
 	}
 	confira(t, "o último valor visto", vistos, 2)
+	confira(t, "valores produzidos até o break", produzidos, 2)
 }
 
 // Nada além do necessário é produzido

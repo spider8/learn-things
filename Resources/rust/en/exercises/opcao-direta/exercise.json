@@ -19,6 +19,7 @@
     },
     {
       "word": "if",
+      "pattern": "\\bif\\b(?![^{}]*=>)",
       "reason": "Handle the variants directly with patterns."
     }
   ],

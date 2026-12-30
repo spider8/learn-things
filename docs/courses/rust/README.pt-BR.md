@@ -26,7 +26,7 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos de progr
 - **27 capítulos**, de *Olá, compilador* a *Unsafe Rust*: variáveis, tipos e expressões, ownership, empréstimos, slices, structs, enums e `match`, `Vec`, `String` e `HashMap`, erros com `Result`, módulos, genéricos e traits, as traits da biblioteca padrão na prática, lifetimes, closures e iteradores, `Box`, `Rc` e `Weak`, mutabilidade interior, threads, escrita de testes, uma revisão cumulativa, projetos práticos, arquivos e JSON, trait objects, `async`/`await` e Tokio, macros e `unsafe`.
 - **229 blocos de Rust** nos capítulos. 167 têm **Executar**, 52 não compilam de propósito e têm **Compilar**, e 10 são só para ler.
 - **50 figuras** que você percorre passo a passo, arrasta ou preenche, ao menos uma em cada capítulo, e 12 desenhos parados da pilha e do heap.
-- **141 exercícios** de quatro tipos: 32 **Faça compilar**, 60 **Implemente**, 36 **Preveja** e 13 **Refatore**. Os 105 corrigidos por testes somam 437 testes.
+- **141 exercícios** de quatro tipos: 32 **Faça compilar**, 60 **Implemente**, 36 **Preveja** e 13 **Refatore**. Os 105 corrigidos por testes somam 450 testes.
 - **Rascunho:** um projeto de um ou mais arquivos, rodado com o rustc ou com o Cargo, em Depuração ou Release, com entrada padrão, rustfmt e Clippy. Ele abre qualquer exemplo dos capítulos e vem com 24 experimentos, 7 deles projetos Cargo.
 - **75 erros do compilador explicados** em português, ao lado da mensagem do próprio rustc: 46 pelo código, do E0004 ao E0765, com o texto do `rustc --explain` a um clique, e 29 que o rustc dá sem código, como um ponto e vírgula que falta ou uma aspa curva.
 
@@ -125,8 +125,8 @@ swift test --filter RustCoreTests
 ```
 
 - a solução de cada exercício passa em todos os testes, e o código inicial não: um **Implemente** compila e falha, um **Faça compilar** não compila e o primeiro erro é o código que o exercício cita (e toda dica que diz "O E0xxx diz…" cita um erro que o rustc dá mesmo), um **Refatore** começa com uma palavra proibida;
-- 240 respostas erradas mas plausíveis por idioma, de 105 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
-- 35 respostas certas escritas de outro jeito que a solução, de 23 exercícios, são aceitas;
+- 267 respostas erradas mas plausíveis por idioma, de 105 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
+- 36 respostas certas escritas de outro jeito que a solução, de 23 exercícios, são aceitas;
 - a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo código de erro, a mesma saída ou um pânico;
 - cada exemplo dos capítulos faz o que a marca dele diz (roda limpo, falha com o código de erro que cita, entra em pânico ou dá aviso), e um erro na linha N de um bloco aparece na linha N;
 - as figuras dizem o que o rustc faz: os testes montam os mesmos programas e comparam os tamanhos, as contagens, os erros e a saída;

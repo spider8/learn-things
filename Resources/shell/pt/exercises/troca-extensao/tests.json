@@ -162,5 +162,78 @@
     "absent": [
       "50% de desconto.txt"
     ]
+  },
+  {
+    "name": "Só uma pasta tem a extensão",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "fotos.txt/praia.jpg": "x\n"
+    },
+    "stdout": "",
+    "stderr": "nenhum arquivo .txt",
+    "status": 1,
+    "filesAfter": {
+      "fotos.txt/praia.jpg": "x\n"
+    },
+    "absent": [
+      "fotos.md"
+    ]
+  },
+  {
+    "name": "A extensão duas vezes no nome",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "notas.txt.txt": "a\n"
+    },
+    "stdout": "notas.txt.txt -> notas.txt.md\n",
+    "filesAfter": {
+      "notas.txt.md": "a\n"
+    },
+    "absent": [
+      "notas.txt.txt"
+    ]
+  },
+  {
+    "name": "Um nome que começa com hífen",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "-rascunho.txt": "a\n"
+    },
+    "stdout": "-rascunho.txt -> -rascunho.md\n",
+    "filesAfter": {
+      "-rascunho.md": "a\n"
+    },
+    "absent": [
+      "-rascunho.txt"
+    ]
+  },
+  {
+    "name": "Terminar em txt sem o ponto não é ter a extensão",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "lista-txt": "a\n",
+      "notas.txt": "b\n"
+    },
+    "stdout": "notas.txt -> notas.md\n",
+    "filesAfter": {
+      "lista-txt": "a\n",
+      "notas.md": "b\n"
+    },
+    "absent": [
+      "notas.txt",
+      "lista-txt.md"
+    ]
   }
 ]

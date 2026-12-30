@@ -38,3 +38,13 @@ func TestDepois(t *testing.T) {
 	})
 	confira(t, "ctx.Err() depois que ComLimite voltou", guardado.Err(), context.Canceled)
 }
+
+// Uma tarefa que falha também deixa o contexto cancelado
+func TestDepoisDaFalha(t *testing.T) {
+	var guardado context.Context
+	ComLimite(context.Background(), time.Hour, func(ctx context.Context) error {
+		guardado = ctx
+		return errors.New("disco cheio")
+	})
+	confira(t, "ctx.Err() depois da falha", guardado.Err(), context.Canceled)
+}

@@ -8,6 +8,13 @@
     "`if shell=$(shell_de \"$login\"); then` faz as duas coisas de uma vez: guarda o que a função imprimiu e olha o código dela.",
     "Guarde a falha numa variável (`status=1`) em vez de sair na hora, e termine com `exit \"$status\"` depois do laço."
   ],
+  "required": [
+    {
+      "word": "shell_de()",
+      "pattern": "\\bshell_de\\s*\\(\\s*\\)|\\bfunction\\s+shell_de\\b",
+      "reason": "O enunciado pede a função `shell_de`: ela imprime o shell, e o código dela diz se o login existe."
+    }
+  ],
   "data": [
     "usuarios.txt"
   ]

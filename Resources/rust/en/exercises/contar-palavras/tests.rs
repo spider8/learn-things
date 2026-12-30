@@ -37,3 +37,11 @@ fn times_uppercase() {
     let c = count_words("Rome rome ROME");
     assert_eq!(times(&c, "Rome"), 3);
 }
+
+/// An accented capital counts as the same letter
+#[test]
+fn accented_capitals() {
+    let c = count_words("Éclair éclair");
+    assert_eq!(c.get("éclair"), Some(&2));
+    assert_eq!(times(&c, "ÉCLAIR"), 2);
+}

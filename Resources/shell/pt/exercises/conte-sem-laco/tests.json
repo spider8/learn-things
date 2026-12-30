@@ -39,5 +39,15 @@
       "app.log": "2026-12-13 09:00:00 INFO server started\n2026-12-13 09:01:00 WARN disk info unavailable\n"
     },
     "stdout": "1\n"
+  },
+  {
+    "name": "O nível dentro da mensagem",
+    "args": [
+      "INFO"
+    ],
+    "files": {
+      "app.log": "2026-12-13 09:00:00 INFO server started\n2026-12-13 09:01:00 WARN user=bia level=INFO ignored\n"
+    },
+    "stdout": "1\n"
   }
 ]

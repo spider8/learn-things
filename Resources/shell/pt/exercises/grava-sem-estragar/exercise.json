@@ -8,5 +8,11 @@
     "`temporario=$(mktemp \"$1.XXXXXX\")` cria um arquivo vazio ao lado do original. O `sort` escreve nele, e o `mv` lhe dá o nome certo.",
     "Se o `sort` falha, o `mv` não pode acontecer. `set -e` resolve, ou `sort … > … && mv …`.",
     "Para o temporário não sobrar quando algo falha, arme o `trap 'rm -f \"$temporario\"' EXIT` logo depois de criá-lo."
+  ],
+  "required": [
+    {
+      "word": "mv",
+      "reason": "O enunciado pede um arquivo temporário e um `mv`: assim, quem abre o arquivo encontra sempre a versão velha inteira ou a nova inteira."
+    }
   ]
 }

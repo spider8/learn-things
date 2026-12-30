@@ -25,5 +25,15 @@
       "one.txt": "ana:501:20:Ann Smith:/Users/ana:/bin/zsh\n"
     },
     "stdout": "/bin/zsh: ana\n"
+  },
+  {
+    "name": "Logins that start alike, and shells that end alike",
+    "args": [
+      "other.txt"
+    ],
+    "files": {
+      "other.txt": "rui:510:20:Rui Lima:/Users/rui:/usr/local/bin/zsh\nana-p:511:20:Ann Page:/Users/ana-p:/bin/zsh\nana:512:20:Ann Smith:/Users/ana:/bin/zsh\n"
+    },
+    "stdout": "/bin/zsh: ana,ana-p\n/usr/local/bin/zsh: rui\n"
   }
 ]

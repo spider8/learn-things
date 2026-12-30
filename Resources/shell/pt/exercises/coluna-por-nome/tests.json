@@ -72,5 +72,15 @@
     "stdout": "",
     "stderr": "coluna não encontrada: preco*",
     "status": 1
+  },
+  {
+    "name": "Um espaço no nome de outra coluna",
+    "args": [
+      "preco"
+    ],
+    "files": {
+      "vendas.csv": "produto,preco antigo,preco\ncaneta,2.00,2.50\nlapis,1.00,1.20\n"
+    },
+    "stdout": "2.50\n1.20\n"
   }
 ]

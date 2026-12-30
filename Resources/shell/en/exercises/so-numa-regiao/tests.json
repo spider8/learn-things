@@ -58,5 +58,17 @@
     },
     "stdout": "ruler\n",
     "status": "any"
+  },
+  {
+    "name": "A product that is part of another one",
+    "args": [
+      "South",
+      "North"
+    ],
+    "files": {
+      "sales.csv": "date,region,product,quantity,price\n2026-12-01,South,pencil case,3,12.50\n2026-12-02,South,pen,2,2.50\n2026-12-03,North,pencil,5,1.20\n2026-12-04,North,pen,1,2.50\n"
+    },
+    "stdout": "pencil case\n",
+    "status": "any"
   }
 ]

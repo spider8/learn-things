@@ -52,6 +52,9 @@ struct SavedState: Codable {
     /// O Rascunho que o outro idioma tinha na última troca que o trouxe para cá, resumido: se ele continua assim lá,
     /// ninguém mexeu, e na volta o de lá acompanha o daqui.
     var playgroundCarried: String?
+    /// O aluno confirmou que o que tinha escrito no Rascunho dava lugar a um exemplo: ele vale como escolha dele, e o
+    /// código do outro idioma não o cobre.
+    var playgroundChosen: Bool?
 
     init() {}
 
@@ -67,6 +70,7 @@ struct SavedState: Codable {
         playgroundArguments = try c.decodeIfPresent(String.self, forKey: .playgroundArguments)
         playgroundWorkspace = try c.decodeIfPresent(JSONValue.self, forKey: .playgroundWorkspace)
         playgroundCarried = try c.decodeIfPresent(String.self, forKey: .playgroundCarried)
+        playgroundChosen = try c.decodeIfPresent(Bool.self, forKey: .playgroundChosen)
     }
 }
 
@@ -185,6 +189,15 @@ package final class ProgressStore {
         set {
             guard newValue != state.playgroundCarried else { return }
             state.playgroundCarried = newValue
+            scheduleSave()
+        }
+    }
+
+    package var playgroundChosen: Bool {
+        get { state.playgroundChosen ?? false }
+        set {
+            guard newValue != playgroundChosen else { return }
+            state.playgroundChosen = newValue
             scheduleSave()
         }
     }

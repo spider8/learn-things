@@ -22,5 +22,13 @@
       "names.txt": "ana Ann Smith\nbruno Bruno Lee\n"
     },
     "stdout": "ana 8.2 Ann Smith\nbruno 6.3 Bruno Lee\n"
+  },
+  {
+    "name": "Logins that look alike",
+    "files": {
+      "averages.txt": "mariana 9.0\nana 8.2\nanabel 7.5\n",
+      "names.txt": "anabel Anabel Reed\nmariana Mariana Lee\nana Ann Smith\n"
+    },
+    "stdout": "ana 8.2 Ann Smith\nanabel 7.5 Anabel Reed\nmariana 9.0 Mariana Lee\n"
   }
 ]

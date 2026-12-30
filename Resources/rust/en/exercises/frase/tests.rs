@@ -29,6 +29,7 @@ fn longest() {
 fn empty() {
     let s = Sentence::new("   ");
     assert_eq!(s.first_word(), "");
+    assert_eq!(s.last_word(), "");
     assert_eq!(s.longest_word(), "");
 }
 

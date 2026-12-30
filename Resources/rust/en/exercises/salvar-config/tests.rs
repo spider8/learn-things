@@ -52,3 +52,16 @@ fn case_5() {
     let _ = fs::remove_file(&p);
     assert_eq!(loaded, data);
 }
+
+/// Saving again replaces the whole file
+#[test]
+fn case_6() {
+    let p = std::env::temp_dir().join(format!("learnrust-cfg-6-{}.ini", std::process::id()));
+    let before = BTreeMap::from([("host".to_string(), "127.0.0.1".to_string()), ("port".to_string(), "8080".to_string())]);
+    let after = BTreeMap::from([("port".to_string(), "80".to_string())]);
+    save_config(&p, &before).unwrap();
+    save_config(&p, &after).unwrap();
+    let loaded = load_config(&p).unwrap();
+    let _ = fs::remove_file(&p);
+    assert_eq!(loaded, after);
+}

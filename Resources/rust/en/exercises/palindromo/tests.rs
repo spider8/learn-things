@@ -32,3 +32,9 @@ fn sentence() {
     assert!(is_palindrome("Step on no pets"));
     assert!(!is_palindrome("Never even or odd"));
 }
+
+/// Accented letters stay whole and ignore case too
+#[test]
+fn accented_palindrome() {
+    assert!(is_palindrome("Été"));
+}

@@ -45,3 +45,11 @@ fn case_6() {
     // Wrong version: removes the last item and returns the first.
     check_pop(|v| { let x = v.first().copied(); v.pop(); x });
 }
+
+/// Catches an empty vector that gains an item
+#[test]
+#[should_panic]
+fn case_7() {
+    // Wrong version: returns None for an empty vector, but leaves a 0 in it.
+    check_pop(|v| { let x = v.pop(); if x.is_none() { v.push(0); } x });
+}

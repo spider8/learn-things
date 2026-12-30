@@ -26,7 +26,7 @@ Part of [Learn Things](../../../README.md), ten hands-on programming courses in 
 - **27 chapters**, from *Hello, compiler* to *Unsafe Rust*: variables, types and expressions, ownership, borrowing, slices, structs, enums and `match`, `Vec`, `String` and `HashMap`, errors with `Result`, modules, generics and traits, the traits of the standard library in practice, lifetimes, closures and iterators, `Box`, `Rc` and `Weak`, interior mutability, threads, writing tests, a cumulative review, practical projects, files and JSON, trait objects, `async`/`await` and Tokio, macros and `unsafe`.
 - **229 Rust blocks** in the chapters. 167 have **Run**, 52 fail to compile on purpose and have **Compile**, and 10 are only for reading.
 - **50 figures** that you play step by step, drag or type into, at least one in every chapter, and 12 still drawings of the stack and the heap.
-- **141 exercises** of four kinds: 32 **Make it compile**, 60 **Implement**, 36 **Predict** and 13 **Refactor**. The 105 that are graded by tests have 437 tests between them.
+- **141 exercises** of four kinds: 32 **Make it compile**, 60 **Implement**, 36 **Predict** and 13 **Refactor**. The 105 that are graded by tests have 450 tests between them.
 - **Playground:** a project of one or more files, run with rustc or Cargo, in Debug or Release, with standard input, rustfmt and Clippy. It opens any chapter example and comes with 24 experiments, 7 of them Cargo projects.
 - **75 compiler errors explained** in plain words, next to rustc's own message: 46 by their code, from E0004 to E0765, with the `rustc --explain` text a click away, and 29 that rustc gives without a code, such as a missing semicolon or a curly quote.
 
@@ -125,8 +125,8 @@ swift test --filter RustCoreTests
 ```
 
 - every exercise's solution passes all its tests, and its starter code doesn't: an **Implement** compiles and fails, a **Make it compile** doesn't compile and its first error is the code the exercise names (and any hint that says "E0xxx says…" names an error rustc really gives), a **Refactor** starts with a forbidden word;
-- 240 wrong but plausible answers per language, for 105 exercises, each fail at least one test or are rejected, with the same file names in both languages;
-- 35 right answers written differently from the solution, for 23 exercises, are accepted;
+- 267 wrong but plausible answers per language, for 105 exercises, each fail at least one test or are rejected, with the same file names in both languages;
+- 36 right answers written differently from the solution, for 23 exercises, are accepted;
 - the right answer to every **Predict** is what rustc does with the program: the same error code, the same output or a panic;
 - every chapter example does what its tag says (runs cleanly, fails with the error code it names, panics, or warns), and an error on line N of a block is reported on line N;
 - the figures say what rustc does: the tests build the same programs and compare the sizes, the counts, the errors and the output;

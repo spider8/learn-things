@@ -18,5 +18,10 @@
     "name": "Capital letters, and an @ with nothing before it",
     "stdin": "Follow @shop.com or write to Ana@Mail.Example.COM.\n",
     "stdout": "Ana@Mail.Example.COM\n"
+  },
+  {
+    "name": "Without a dot after the @, it is not an address",
+    "stdin": "Log in as root@localhost or write to eva@x.io.\n",
+    "stdout": "eva@x.io\n"
   }
 ]

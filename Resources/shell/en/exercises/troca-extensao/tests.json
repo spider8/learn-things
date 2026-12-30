@@ -162,5 +162,78 @@
     "absent": [
       "50% off.txt"
     ]
+  },
+  {
+    "name": "Only a folder has the extension",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "photos.txt/beach.jpg": "x\n"
+    },
+    "stdout": "",
+    "stderr": "no .txt files",
+    "status": 1,
+    "filesAfter": {
+      "photos.txt/beach.jpg": "x\n"
+    },
+    "absent": [
+      "photos.md"
+    ]
+  },
+  {
+    "name": "The extension twice in the name",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "notes.txt.txt": "a\n"
+    },
+    "stdout": "notes.txt.txt -> notes.txt.md\n",
+    "filesAfter": {
+      "notes.txt.md": "a\n"
+    },
+    "absent": [
+      "notes.txt.txt"
+    ]
+  },
+  {
+    "name": "A name that starts with a hyphen",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "-draft.txt": "a\n"
+    },
+    "stdout": "-draft.txt -> -draft.md\n",
+    "filesAfter": {
+      "-draft.md": "a\n"
+    },
+    "absent": [
+      "-draft.txt"
+    ]
+  },
+  {
+    "name": "Ending in txt without the dot is not an extension",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "list-txt": "a\n",
+      "notes.txt": "b\n"
+    },
+    "stdout": "notes.txt -> notes.md\n",
+    "filesAfter": {
+      "list-txt": "a\n",
+      "notes.md": "b\n"
+    },
+    "absent": [
+      "notes.txt",
+      "list-txt.md"
+    ]
   }
 ]

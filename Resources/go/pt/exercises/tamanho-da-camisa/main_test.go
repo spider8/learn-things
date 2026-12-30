@@ -41,4 +41,14 @@ func TestMensagemOriginal(t *testing.T) {
 func TestVazio(t *testing.T) {
 	_, err := LerTamanho("")
 	confira(t, `o erro de LerTamanho("") existe`, err != nil, true)
+	if err != nil {
+		confira(t, "a mensagem", err.Error(), `tamanho desconhecido: ""`)
+	}
+}
+
+// Um espaço no meio não é um espaço na ponta
+func TestEspacoNoMeio(t *testing.T) {
+	obtido, err := LerTamanho("G G")
+	confira(t, `LerTamanho("G G")`, obtido, Indefinido)
+	confira(t, `o erro de LerTamanho("G G") existe`, err != nil, true)
 }

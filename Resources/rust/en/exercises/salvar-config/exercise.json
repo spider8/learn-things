@@ -2,7 +2,7 @@
   "title": "Save and load config",
   "concept": "std::fs, Path and BTreeMap",
   "kind": "write",
-  "summary": "Implement the two functions that keep a configuration in a file:\n\n- `save_config(path: &Path, data: &BTreeMap<String, String>) -> io::Result<()>`: writes one `key=value` pair per line.\n- `load_config(path: &Path) -> io::Result<BTreeMap<String, String>>`: reads it back, trimming both key and value. It skips blank lines, `#` comments and lines without `=`.",
+  "summary": "Implement the two functions that keep a configuration in a file:\n\n- `save_config(path: &Path, data: &BTreeMap<String, String>) -> io::Result<()>`: writes one `key=value` pair per line, replacing whatever the file had.\n- `load_config(path: &Path) -> io::Result<BTreeMap<String, String>>`: reads it back, trimming both key and value. It skips blank lines, `#` comments and lines without `=`.",
   "hints": [
     "Use `fs::write` and `fs::read_to_string` with `?` to propagate `io::Error`.",
     "Use `split_once('=')` so any `=` inside the value stays intact."

@@ -7,5 +7,12 @@
     "E0038 says the trait is not dyn-compatible because a method returns `Self`.",
     "Add `where Self: Sized` to `clone_it` in the trait definition."
   ],
-  "file": "dyn_compat"
+  "file": "dyn_compat",
+  "required": [
+    {
+      "word": "where Self: Sized",
+      "pattern": "\\bwhere\\s+Self\\s*:\\s*(?:std::marker::)?Sized\\b",
+      "reason": "Keep `clone_it` in the trait and gate it with `where Self: Sized`."
+    }
+  ]
 }

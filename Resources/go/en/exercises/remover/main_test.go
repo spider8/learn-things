@@ -41,3 +41,8 @@ func TestIndependent(t *testing.T) {
 		check(t, fmt.Sprintf("the original after removing position %d and changing the returned one", i), names, []string{"Ana", "Bill", "Cora"})
 	}
 }
+
+// Only the one at that position goes, even with another equal name
+func TestRepeatedName(t *testing.T) {
+	check(t, "without position 0", RemoveAt([]string{"Ana", "Bill", "Ana"}, 0), []string{"Bill", "Ana"})
+}

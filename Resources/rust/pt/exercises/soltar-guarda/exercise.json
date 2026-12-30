@@ -12,5 +12,12 @@
       "word": "drop",
       "reason": "Faça a guarda sair de escopo antes da leitura."
     }
+  ],
+  "required": [
+    {
+      "word": "borrow()",
+      "pattern": "\\bborrow\\s*\\(",
+      "reason": "Consulte o novo tamanho com `borrow()`, depois que a guarda de escrita acabou."
+    }
   ]
 }

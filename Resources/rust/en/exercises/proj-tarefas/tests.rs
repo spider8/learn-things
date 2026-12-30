@@ -21,6 +21,7 @@ fn case_2() {
     let a = q.add("A").unwrap();
     let b = q.add("B").unwrap();
     assert!(q.complete(a));
+    assert!(q.complete(a), "the ID still exists");
     assert!(!q.complete(42));
     let p = q.pending();
     assert_eq!(p.len(), 1);

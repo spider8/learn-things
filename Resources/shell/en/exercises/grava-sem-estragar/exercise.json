@@ -9,5 +9,11 @@
     "`tmp=$(mktemp \"$1.XXXXXX\")` creates an empty file next to the original. `sort` writes to it, and `mv` gives it the right name.",
     "If `sort` fails, the `mv` must not happen. `set -e` takes care of it, or `sort … > … && mv …`.",
     "So that the temporary file is not left behind when something fails, set `trap 'rm -f \"$tmp\"' EXIT` right after creating it."
+  ],
+  "required": [
+    {
+      "word": "mv",
+      "reason": "The statement asks for a temporary file and an `mv`: that way, whoever opens the file always finds the whole old version or the whole new one."
+    }
   ]
 }

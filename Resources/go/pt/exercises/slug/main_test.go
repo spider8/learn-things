@@ -15,6 +15,7 @@ func TestEspacos(t *testing.T) {
 // Acentos ficam
 func TestAcentos(t *testing.T) {
 	confira(t, `Slug("Ação e Reação")`, Slug("Ação e Reação"), "ação-e-reação")
+	confira(t, `Slug("Água é Vida")`, Slug("Água é Vida"), "água-é-vida")
 }
 
 // Uma palavra só, e nenhuma

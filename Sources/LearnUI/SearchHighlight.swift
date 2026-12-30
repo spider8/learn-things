@@ -13,13 +13,16 @@ public extension AttributedString {
     /// amarelo e letra preta, que se lê no claro e no escuro.
     func highlighting(_ terms: [String]) -> AttributedString {
         guard !terms.isEmpty else { return self }
-        let text = String(characters)
+        // A cola que segura uma expressão na linha não está no que se busca.
+        let (text, places) = LineGlue.loosened(String(characters))
         let marks = SearchIndex.marks(terms, in: text)
         guard !marks.isEmpty else { return self }
         var out = self
         for mark in marks {
-            let lower = out.characters.index(out.startIndex, offsetBy: text.distance(from: text.startIndex, to: mark.lowerBound))
-            let upper = out.characters.index(lower, offsetBy: text.distance(from: mark.lowerBound, to: mark.upperBound))
+            let first = text.distance(from: text.startIndex, to: mark.lowerBound), last = first + text.distance(from: mark.lowerBound, to: mark.upperBound) - 1
+            guard last >= first else { continue }
+            let lower = out.characters.index(out.startIndex, offsetBy: places[first])
+            let upper = out.characters.index(out.startIndex, offsetBy: places[last] + 1)
             out[lower..<upper].backgroundColor = Theme.searchMark
             out[lower..<upper].foregroundColor = .black
         }
@@ -37,9 +40,7 @@ public struct HighlightedText: View {
     }
 
     public var body: some View {
-        // O `${` de uma expansão do shell não se parte no fim da linha. Com uma busca aberta o texto fica
-        // como está, ou o termo buscado não seria achado nele.
-        Text(AttributedString(highlight.isEmpty ? text.replacingOccurrences(of: "${", with: "$\u{2060}{") : text).highlighting(highlight))
+        Text(AttributedString(text.keepingExpressionsWhole).highlighting(highlight))
     }
 }
 

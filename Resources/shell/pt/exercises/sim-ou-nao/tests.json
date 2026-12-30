@@ -63,5 +63,12 @@
     "stdin": "Não\n",
     "stdout": "cancelado\n",
     "status": 1
+  },
+  {
+    "name": "SIM em maiúsculas não está na lista",
+    "stdin": "SIM\n",
+    "stdout": "",
+    "stderr": "responda s ou n",
+    "status": 2
   }
 ]

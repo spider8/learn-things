@@ -63,5 +63,12 @@
     "stdin": "No\n",
     "stdout": "cancelled\n",
     "status": 1
+  },
+  {
+    "name": "YES in capitals is not on the list",
+    "stdin": "YES\n",
+    "stdout": "",
+    "stderr": "please answer y or n",
+    "status": 2
   }
 ]

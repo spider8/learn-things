@@ -20,6 +20,7 @@ fn caso_2() {
     let mut b = Banco::new();
     b.abrir("Ana");
     assert_eq!(b.depositar("Ana", 0), Err(ErroBanco::ValorInvalido));
+    assert_eq!(b.depositar("Ana", -50), Err(ErroBanco::ValorInvalido));
     assert_eq!(b.sacar("Ana", -50), Err(ErroBanco::ValorInvalido));
     assert_eq!(b.saldo("Ana"), Some(0));
 }
@@ -107,4 +108,23 @@ fn caso_8() {
     b.depositar("Ana", 100).unwrap();
     assert_eq!(b.sacar("Ana", 0), Err(ErroBanco::ValorInvalido));
     assert_eq!(b.sacar("Ana", 100), Ok(0));
+}
+
+/// Tentar abrir de novo uma conta não mexe no saldo dela
+#[test]
+fn caso_9() {
+    let mut b = Banco::new();
+    b.abrir("Ana");
+    b.depositar("Ana", 100).unwrap();
+    assert!(!b.abrir("Ana"));
+    assert_eq!(b.saldo("Ana"), Some(100));
+}
+
+/// Uma transferência de uma conta que não foi aberta é recusada
+#[test]
+fn caso_10() {
+    let mut b = Banco::new();
+    b.abrir("Ana");
+    assert_eq!(b.transferir("Fantasma", "Ana", 1), Err(ErroBanco::ContaInexistente));
+    assert_eq!((b.saldo("Fantasma"), b.saldo("Ana")), (None, Some(0)));
 }

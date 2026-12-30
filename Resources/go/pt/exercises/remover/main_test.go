@@ -41,3 +41,8 @@ func TestIndependente(t *testing.T) {
 		confira(t, fmt.Sprintf("a original depois de tirar a posição %d e mudar a devolvida", i), nomes, []string{"Ana", "Bia", "Caio"})
 	}
 }
+
+// Só sai o da posição, mesmo com outro nome igual
+func TestNomeRepetido(t *testing.T) {
+	confira(t, "sem a posição 0", Remover([]string{"Ana", "Bia", "Ana"}, 0), []string{"Bia", "Ana"})
+}

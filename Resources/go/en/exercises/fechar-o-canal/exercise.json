@@ -19,5 +19,12 @@
       "reason": "The sender closes the channel, and that is what ends the `for range`.",
       "pattern": "\\bclose\\s*\\("
     }
+  ],
+  "forbidden": [
+    {
+      "word": "<-c",
+      "reason": "The `for range` is what receives from the channel, and it stays. The fix is on the side that sends.",
+      "pattern": "[=(,]\\s*<-\\s*(?!chan\\b)\\w"
+    }
   ]
 }

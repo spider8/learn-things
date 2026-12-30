@@ -28,6 +28,11 @@
     {
       "word": "spawn",
       "reason": "Cada metade é somada na sua thread, criada com `s.spawn`."
+    },
+    {
+      "word": "as duas metades",
+      "pattern": "\\bsplit_at\\w*\\b|\\bchunks\\w*\\b|/\\s*2\\b|>>\\s*1\\b|\\bdiv_ceil\\b",
+      "reason": "Divida a fatia ao meio: cada thread soma a sua metade."
     }
   ]
 }

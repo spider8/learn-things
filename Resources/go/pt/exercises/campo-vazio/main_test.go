@@ -44,3 +44,12 @@ func TestOutro(t *testing.T) {
 	confira(t, "o campo de um erro qualquer", CampoComErro(errors.New("sem rede")), "")
 	confira(t, "o campo de nil", CampoComErro(nil), "")
 }
+
+// O erro do email leva o mesmo prefixo
+func TestMensagemDoEmail(t *testing.T) {
+	err := Cadastrar("Ana", "")
+	confira(t, `o erro de Cadastrar("Ana", "") existe`, err != nil, true)
+	if err != nil {
+		confira(t, "a mensagem", err.Error(), "cadastro: campo vazio: email")
+	}
+}

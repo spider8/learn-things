@@ -28,4 +28,5 @@ func TestNil(t *testing.T) {
 func TestOthers(t *testing.T) {
 	check(t, "ToText(int64(7))", ToText(int64(7)), "?")
 	check(t, "ToText('a')", ToText('a'), "?")
+	check(t, "ToText(float32(2.5))", ToText(float32(2.5)), "?")
 }

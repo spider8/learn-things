@@ -6,5 +6,12 @@
   "hints": [
     "O E0038 diz que a trait não é compatível com `dyn` por causa de um método que devolve `Self`.",
     "Adicione `where Self: Sized` na assinatura de `clonar` dentro da trait."
+  ],
+  "required": [
+    {
+      "word": "where Self: Sized",
+      "pattern": "\\bwhere\\s+Self\\s*:\\s*(?:std::marker::)?Sized\\b",
+      "reason": "Mantenha `clonar` na trait e restrinja o método com `where Self: Sized`."
+    }
   ]
 }

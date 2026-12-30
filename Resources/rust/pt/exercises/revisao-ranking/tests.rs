@@ -18,3 +18,9 @@ fn caso_3() {
     assert_eq!(lider(&[], 1), None);
     assert_eq!(lider(&[("A", 5)], 6), None);
 }
+
+/// Com o mínimo em zero, quem fez zero também entra
+#[test]
+fn caso_4() {
+    assert_eq!(lider(&[("A", 0), ("B", 0)], 0), Some("A"));
+}

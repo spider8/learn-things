@@ -77,5 +77,16 @@
     "filesAfter": {
       "minha loja.conf": ""
     }
+  },
+  {
+    "name": "Um nome com espaço",
+    "args": [
+      "minha loja",
+      "8080"
+    ],
+    "stdout": "criado: minha loja.conf\n",
+    "filesAfter": {
+      "minha loja.conf": "[minha loja]\nporta = 8080\nlog = /var/log/minha loja.log\nsenha = $SENHA\n"
+    }
   }
 ]

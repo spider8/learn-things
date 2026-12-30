@@ -17,3 +17,10 @@ fn caso_2() {
 fn caso_3() {
     assert!(somar("1", "x").is_err());
 }
+
+/// Um número que não cabe num i32 é erro
+#[test]
+fn caso_4() {
+    assert!(somar("2147483648", "0").is_err());
+    assert!(somar("0", "-3000000000").is_err());
+}

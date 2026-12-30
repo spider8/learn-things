@@ -138,7 +138,7 @@ final class Playground: CoursePlayground {
         self.language = language
         library = Self.loadLibrary(language)
         workspace = Self.loadInitial(from: progress, library: library)
-        if carriesWork, carrier.replaces(hasSaved ? draft : nil, isExample: holdsOnlyAnExample) {
+        if carriesWork, carrier.replaces(hasSaved ? draft : nil, isExample: holdsOnlyAnExample, in: progress) {
             workspace = mine
             carrier.matched(draft, in: progress)
         } else {
@@ -243,6 +243,7 @@ final class Playground: CoursePlayground {
 
     /// Abre um projeto completo (experimento com vários arquivos, stdin, Cargo ou perfil) no Rascunho.
     func open(_ next: PlaygroundWorkspace) {
+        if !holdsOnlyAnExample { carrier.gaveUp(in: progress) }
         workspace = next
         forgetRun()
         app?.route = .playground

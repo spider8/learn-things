@@ -2,7 +2,7 @@
   "title": "Salvar e ler configuração",
   "concept": "std::fs, Path e BTreeMap",
   "kind": "write",
-  "summary": "Implemente as duas funções que guardam uma configuração num arquivo:\n\n- `salvar_config(caminho: &Path, dados: &BTreeMap<String, String>) -> io::Result<()>`: grava um par `chave=valor` por linha.\n- `ler_config(caminho: &Path) -> io::Result<BTreeMap<String, String>>`: lê de volta, sem os espaços das pontas da chave e do valor. Ignora linhas vazias, comentários começando com `#` e linhas sem `=`.",
+  "summary": "Implemente as duas funções que guardam uma configuração num arquivo:\n\n- `salvar_config(caminho: &Path, dados: &BTreeMap<String, String>) -> io::Result<()>`: grava um par `chave=valor` por linha, no lugar do que o arquivo tinha.\n- `ler_config(caminho: &Path) -> io::Result<BTreeMap<String, String>>`: lê de volta, sem os espaços das pontas da chave e do valor. Ignora linhas vazias, comentários começando com `#` e linhas sem `=`.",
   "hints": [
     "Use `fs::write` e `fs::read_to_string` com o operador `?` para propagar `io::Error`.",
     "Use `split_once('=')` para preservar sinais de `=` que apareçam dentro do valor."

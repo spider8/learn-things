@@ -169,7 +169,8 @@ nonisolated struct PatternReading: Sendable {
 
     let pattern: String
     let regex: RegexSketch
-    let translation: String
+    /// Nula quando nenhuma expressão regular de mesma cara diz o que o glob diz.
+    let translation: String?
     /// O que o `echo` recebe do padrão sem aspas, com `.` e `..` se for o caso.
     let glob: [String]
     /// Um caractere que não é nem de glob nem de expressão regular neste desenho.
@@ -180,7 +181,8 @@ nonisolated struct PatternReading: Sendable {
         unknown = pattern.first == "-" ? "-" : pattern.first { !($0.isLetter || $0.isNumber || ".*?[]!^+-_".contains($0)) }
         glob = unknown == nil ? Array(ExpansionSketch("echo " + pattern, variables: [:], files: Self.names).argv.dropFirst()) : []
         regex = RegexSketch(pattern)
-        translation = GlobTranslation(pattern).regex
+        let translated = GlobTranslation(pattern)
+        translation = unknown == nil && translated.isFaithful(Self.names) ? translated.regex : nil
     }
 
     /// O trecho do nome que casou; nulo, se o nome fica de fora.
@@ -225,11 +227,11 @@ private struct GlobOrRegexFigure: View {
                 ToolLabel(lang.t("the glob as a regex", "o glob como regex")).fixedSize()
                 ToolText(reading.pattern, ToolInk.hit, size: 13, weight: .semibold)
                 FigureArrow()
-                ToolText(reading.translation, ToolInk.hit, size: 13, weight: .semibold)
+                ToolText(reading.translation ?? "", ToolInk.hit, size: 13, weight: .semibold)
             }
-            .opacity(reading.unknown == nil ? 1 : 0)
+            .opacity(reading.translation == nil ? 0 : 1)
             .accessibilityElement(children: .combine)
-            .accessibilityHidden(reading.unknown != nil)
+            .accessibilityHidden(reading.translation == nil)
             FigureNote(note(reading), reserving: [String(repeating: "a", count: 170)], lines: .center)
                 .frame(maxWidth: 560)
         }
@@ -275,6 +277,7 @@ private struct GlobOrRegexFigure: View {
         if reading.glob == [".", ".."] { return lang.t("In the regular expression, `.*` is any text. In the glob, the dot is just a dot: in bash 3.2 only `.` and `..` start with one here, the current folder and the one above. `zsh` leaves those two out.", "Na expressão regular, `.*` é um texto qualquer. No glob, o ponto é só um ponto: no bash 3.2, aqui só `.` e `..` começam com um, a pasta atual e a de cima. O `zsh` deixa os dois de fora.") }
         if reading.regex.problem == .nothingToRepeat { return lang.t("As a glob, the `*` is any text on its own. As a regular expression it repeats what comes before it, and here nothing does: `repetition-operator operand invalid`.", "Como glob, o `*` sozinho é um texto qualquer. Como expressão regular, ele repete o que vem antes, e aqui não vem nada: `repetition-operator operand invalid`.") }
         if let problem = reading.regex.problem { return problem.words(lang) }
+        if reading.translation == nil { return lang.t("The two read the range differently. In the bash of macOS it follows the language, `aAbBcC…`, and uppercase mixes with lowercase. `grep` goes by the code of each character.", "Cada um lê o intervalo de um jeito. No bash do macOS ele segue a ordem do idioma, `aAbBcC…`, e maiúsculas e minúsculas se misturam. O `grep` vai pelo código de cada caractere.") }
         switch reading.pattern {
         case "a*": return lang.t("To `grep`, `a*` is \"zero or more a's\". Zero is allowed, so it matches nothing at the start of `b.txt`, and every line comes out.", "Para o `grep`, `a*` é \"zero ou mais letras a\". Zero vale, então ele casa com nada no começo de `b.txt`, e toda linha sai.")
         case "a?": return lang.t("In the glob, `?` is exactly one character. In the regular expression, it makes the `a` optional.", "No glob, `?` é exatamente um caractere. Na expressão regular, ele torna o `a` opcional.")

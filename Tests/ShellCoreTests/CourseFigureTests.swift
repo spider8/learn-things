@@ -84,7 +84,7 @@ import Testing
     @Test(arguments: AppLanguage.allCases)
     func quotingMatchesBash(_ language: AppLanguage) async throws {
         let name = QuotingSketch.variable(language)
-        for value in QuotingSketch.values(language) + [" x  y ", "?.txt", "[z]", "$HOME", "\"a b\"", "it's"] {
+        for value in QuotingSketch.values(language) + [" x  y ", "?.txt", "[z]", "[A-Z]*", "[[:upper:]]*", "$HOME", "\"a b\"", "it's"] {
             let sketch = QuotingSketch(value: value, language)
             let calls = QuotingSketch.Way.allCases.map { QuotingSketch.line($0, language).replacingOccurrences(of: "cat", with: "argv") }
             let output = try await Self.bash("mkdir d; cd d; touch \(QuotingSketch.files(language).map(Self.quoted).joined(separator: " "))\n" + Self.argv + "\(name)=\(Self.quoted(value))\n" + calls.joined(separator: "\n"))
@@ -117,8 +117,8 @@ import Testing
     @Test(arguments: AppLanguage.allCases)
     func globsMatchBashAndZsh(_ language: AppLanguage) async throws {
         var random = SeededGenerator(seed: 21)
-        let atoms = ["a", "b", "1", "2", "j", "x", ".", ".jpg", "*", "*", "?", "[ab]", "[!a]", "[^b]", "[a-c]", "[", "]", "{a,b}", "{1,2}", "{*,.*}", "{", "}", ",", "'*'", "\"?\"", "\\*", "-", " ", "!"]
-        var texts = GlobExample.patterns + ["*", "?", "b*", "*1*", "[a-b]?*", "[!b-c]*", "z*", ".*g", ".*", ".?", ".??*", ".[!.]*", "{a,b}1.jpg", "{x,a}1*", "{*,.*}.jpg", "[!]", "[]a]*", "''", "a1.jpg", "*.jpg z*", "*/"]
+        let atoms = ["a", "b", "1", "2", "j", "x", ".", ".jpg", "*", "*", "?", "[ab]", "[!a]", "[^b]", "[a-c]", "[A-Z]", "[a-Z]", "[!B-c]", "[[:lower:]]", "[[:upper:]a]", "[", "]", "{a,b}", "{1,2}", "{*,.*}", "{", "}", ",", "'*'", "\"?\"", "\\*", "-", " ", "!"]
+        var texts = GlobExample.patterns + ["*", "?", "b*", "*1*", "[a-b]?*", "[!b-c]*", "z*", ".*g", ".*", ".?", ".??*", ".[!.]*", "{a,b}1.jpg", "{x,a}1*", "{*,.*}.jpg", "[!]", "[]a]*", "''", "a1.jpg", "*.jpg z*", "*/", "[A-Z]*", "[A-B]1.jpg", "[z-a]*", "[[:upper:]]*", "[![:lower:]]*"]
         texts += (0..<400).map { _ in (0..<Int.random(in: 1...5, using: &random)).map { _ in atoms.randomElement(using: &random)! }.joined() }
         let cases = texts.map { (text: $0, sketch: GlobSketch($0, language)) }.filter { $0.sketch.unknown == nil }
         #expect(cases.count > 300)
@@ -139,6 +139,25 @@ import Testing
         }
     }
 
+    /// O intervalo segue a ordem do idioma: `[A-Z]` pega o `b`, e não o `a`. A regra sai do bash, caractere a caractere.
+    @Test func rangesFollowTheOrderOfBash() async throws {
+        var random = SeededGenerator(seed: 33)
+        let ascii = (33..<127).map { Character(UnicodeScalar($0)) }, letters = ascii.filter(\.isLetter)
+        // O que tem função dentro dos colchetes fica de fora das pontas.
+        let edges = ascii.filter { !"[]\\-!^:.='".contains($0) } + ["é", "Ç"]
+        var lists = ["A-Z", "a-z", "a-Z", "z-A", "Z-a", "b-B", "B-b", "0-9", "9-a", "!A-Z", "^a-c", "a-cX-Z", "z-ab", "a-", "-a", "[:upper:]", "[:lower:]0-9", "![:punct:]"]
+        lists += (0..<120).map { _ in "\(edges.randomElement(using: &random)!)-\(edges.randomElement(using: &random)!)" }
+        lists += (0..<120).map { _ in "\(letters.randomElement(using: &random)!)-\(letters.randomElement(using: &random)!)" }
+        let subjects = ascii.map(String.init) + ["á", "É", "ç", "Ñ"]
+        let code = "all=(\(subjects.map(Self.quoted).joined(separator: " ")))\nwhile IFS= read -r p; do\n  o=\n  for c in \"${all[@]}\"; do case $c in $p) o=$o$c ;; esac; done\n  printf '%s\\n' \"$o\"\ndone <<'FIM'\n" + lists.map { "[\($0)]\n" }.joined() + "FIM"
+        let answers = try await Self.bash(code).components(separatedBy: "\n").dropLast()
+        #expect(answers.count == lists.count)
+        for (list, answer) in zip(lists, answers) {
+            let glob = GlobPattern("[\(list)]")
+            #expect(subjects.filter { glob.matches($0) }.joined() == answer, "[\(list)]")
+        }
+    }
+
     @Test func globFigureOwnsUpToWhatItCannotRead() {
         for (text, char) in [("$x", "$"), ("*\\", "\\"), ("a;b", ";"), ("'*", "'"), ("`ls`", "`"), ("~", "~")] as [(String, Character)] {
             let sketch = GlobSketch(text, .pt)
@@ -148,6 +167,9 @@ import Testing
         #expect(GlobSketch("{a,b}1.jpg", .pt).argv == ["a1.jpg", "b1.jpg"])
         #expect(GlobSketch("{a,b}1.jpg", .pt).hasBraces)
         #expect(GlobSketch(".*", .pt).hasDots)
+        #expect(GlobSketch("[A-Z]*", .pt).argv == ["b1.jpg", "b10.jpg", "c1.png"])
+        #expect(GlobSketch("[A-Z]*", .pt).byDictionary == ["b1.jpg", "b10.jpg", "c1.png"])
+        #expect(GlobSketch("[ab]*", .pt).byDictionary.isEmpty)
     }
 
     @Test(arguments: AppLanguage.allCases)
@@ -163,11 +185,11 @@ import Testing
     @Test func anyCutFallsLikeBash() async throws {
         var random = SeededGenerator(seed: 5)
         let values = ["backup.2026.tar.gz", "relatorios/2026/vendas.final.csv", "semponto", ".oculto", "a.b", ""]
-        let patterns = ["*.", ".*", "*/", "/*", "*", "?", "r*s", "*[0-9]", "[a-m]*", "**", "b*k", "*.*", "."]
+        let patterns = ["*.", ".*", "*/", "/*", "*", "?", "r*s", "*[0-9]", "[a-m]*", "[A-S]*", "*[Q-Z]", "[[:alpha:]]*.", "**", "b*k", "*.*", "."]
         var cases: [(String, TrimSketch.Operator, String)] = []
         for value in values { for op in TrimSketch.Operator.allCases { for pattern in patterns { cases.append((value, op, pattern)) } } }
         cases.shuffle(using: &random)
-        let output = try await Self.bash("export LC_ALL=C\n" + cases.map { "v=\(Self.quoted($0.0)); echo \"[${v\($0.1.rawValue)\($0.2)}]\"" }.joined(separator: "\n"))
+        let output = try await Self.bash(cases.map { "v=\(Self.quoted($0.0)); echo \"[${v\($0.1.rawValue)\($0.2)}]\"" }.joined(separator: "\n"))
         for (answer, (value, op, pattern)) in zip(output.components(separatedBy: "\n"), cases) {
             #expect(answer == "[\(TrimSketch(value, op, pattern).result)]", "\(value) \(op.rawValue)\(pattern)")
         }

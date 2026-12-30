@@ -40,6 +40,7 @@ func TestBreak(t *testing.T) {
 		}
 	}
 	check(t, "the last value seen", seen, 2)
+	check(t, "values produced up to the break", produced, 2)
 }
 
 // Nothing beyond what is needed is produced

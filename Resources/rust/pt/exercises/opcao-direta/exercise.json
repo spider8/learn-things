@@ -18,6 +18,7 @@
     },
     {
       "word": "if",
+      "pattern": "\\bif\\b(?![^{}]*=>)",
       "reason": "Trate as variantes diretamente com padrões."
     }
   ],

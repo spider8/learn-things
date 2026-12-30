@@ -59,5 +59,17 @@
       "users.txt": "ana:501:20:Ann Smith:/Users/ana:/bin/zsh\nmariana:510:20:Mariana Reed:/Users/mariana:/bin/bash\n"
     },
     "stdout": "mariana: /bin/bash\n"
+  },
+  {
+    "name": "A dot in the login is just a dot",
+    "args": [
+      "rui.lima"
+    ],
+    "files": {
+      "users.txt": "rui-lima:510:20:Rui Lima:/Users/rui:/bin/bash\n"
+    },
+    "stdout": "",
+    "stderr": "user not found: rui.lima",
+    "status": 1
   }
 ]

@@ -27,4 +27,5 @@ func TestLeftover(t *testing.T) {
 // Turned off
 func TestOff(t *testing.T) {
 	check(t, "Collections(100, 8, 2, -1)", Collections(100, 8, 2, -1), 0)
+	check(t, "Collections(100, 8, 2, -100)", Collections(100, 8, 2, -100), 0)
 }

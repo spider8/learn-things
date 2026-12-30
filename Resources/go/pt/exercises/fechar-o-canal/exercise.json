@@ -18,5 +18,12 @@
       "reason": "Quem envia fecha o canal, e é isso que termina o `for range`.",
       "pattern": "\\bclose\\s*\\("
     }
+  ],
+  "forbidden": [
+    {
+      "word": "<-c",
+      "reason": "Quem recebe do canal é o `for range`, e ele fica. O conserto é do lado de quem envia.",
+      "pattern": "[=(,]\\s*<-\\s*(?!chan\\b)\\w"
+    }
   ]
 }

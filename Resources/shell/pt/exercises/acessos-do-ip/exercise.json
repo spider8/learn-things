@@ -6,7 +6,7 @@
   "hints": [
     "O `-c` do `grep` conta as linhas, e o código de saída dele já é o que o script precisa devolver.",
     "Num padrão, o ponto casa com qualquer caractere: `-F` faz dele um ponto de verdade. E o IP procurado pode estar em outro lugar da linha, então fique antes só com a primeira coluna.",
-    "`cut -d' ' -f1 access.log` deixa um IP por linha, e o `-x` do `grep` exige a linha inteira. Um `grep -cwF` no arquivo todo também passa nos testes, mas contaria um IP que aparecesse no endereço pedido."
+    "`cut -d' ' -f1 access.log` deixa um IP por linha, e o `-x` do `grep` exige a linha inteira. Um `grep -cwF` no arquivo todo contaria também um IP que aparecesse no endereço pedido."
   ],
   "data": [
     "access.log"

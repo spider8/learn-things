@@ -65,9 +65,22 @@
     ],
     "files": {
       "my folder/a.txt": "",
-      "my folder/.b": "",
-      "my folder/.c": ""
+      "my folder/b.txt": "",
+      "my folder/c.txt": "",
+      "my folder/.b": ""
     },
-    "stdout": "visible: 1\nhidden: 2\n"
+    "stdout": "visible: 3\nhidden: 1\n"
+  },
+  {
+    "name": "Folders inside it count too",
+    "args": [
+      "folder"
+    ],
+    "files": {
+      "folder/a.txt": "",
+      "folder/photos/beach.jpg": "",
+      "folder/.git/config": ""
+    },
+    "stdout": "visible: 2\nhidden: 1\n"
   }
 ]

@@ -46,3 +46,11 @@ func TestVazio(t *testing.T) {
 	confira(t, "manha.Sobrepoe(vazio)", manha.Sobrepoe(vazio), false)
 	confira(t, "vazio.Sobrepoe(manha)", vazio.Sobrepoe(manha), false)
 }
+
+// O mesmo horário, ou o mesmo começo
+func TestMesmoComeco(t *testing.T) {
+	confira(t, "manha.Sobrepoe(manha)", manha.Sobrepoe(manha), true)
+	longa := Intervalo{Inicio: 540, Fim: 660} // 9h às 11h
+	confira(t, "manha.Sobrepoe(longa)", manha.Sobrepoe(longa), true)
+	confira(t, "longa.Sobrepoe(manha)", longa.Sobrepoe(manha), true)
+}

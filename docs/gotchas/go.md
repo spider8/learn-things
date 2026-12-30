@@ -265,3 +265,11 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   100.000 voltas: com 20.000, um teste em dez passava.
 - **Travar na ordem errada nem sempre prende.** A ordem se confere sem sorte: o teste segura a conta 1, chama
   `Transferir(b, a, 1)` e vê com `TryLock` se a conta 2 ficou livre.
+- **"Sem guardar" e "com um balde de 8 bytes" só se cobram vendo a leitura.** `io.ReadAll` devolvia a conta certa. O
+  teste entrega um `Reader` que anota o maior `len(p)`, e outro mede o `TotalAlloc` com um megabyte.
+- **Uma restrição que lista só os tipos dos testes compila.** `int | float64 | string` passava no lugar de `cmp.Ordered`.
+  O teste usa um tipo que o enunciado promete e não nomeia, e um feito a partir de `string`.
+- **O primeiro erro no tempo e o primeiro da lista são o mesmo quando só uma tarefa falha.** O teste põe na frente uma
+  tarefa que falha com outro erro quando é avisada.
+- **Uma operação em bits passa com `+` e `-` se cada teste mexe num bit só.** Ligue e desligue dois de uma vez, com um
+  deles já ligado.

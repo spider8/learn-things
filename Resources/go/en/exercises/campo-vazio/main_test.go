@@ -44,3 +44,12 @@ func TestOther(t *testing.T) {
 	check(t, "the field of some other error", FailedField(errors.New("no network")), "")
 	check(t, "the field of nil", FailedField(nil), "")
 }
+
+// The email's error carries the same prefix
+func TestEmailMessage(t *testing.T) {
+	err := SignUp("Ana", "")
+	check(t, `the error of SignUp("Ana", "") exists`, err != nil, true)
+	if err != nil {
+		check(t, "the message", err.Error(), "sign-up: empty field: email")
+	}
+}

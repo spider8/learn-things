@@ -29,3 +29,9 @@ fn case_4() {
 fn case_5() {
     assert_eq!(summary(&[("A", 0), ("B", 10)], 0, 10), (vec!["A: 0".into(), "B: 10".into()], Some("B")));
 }
+
+/// A single station exactly at the minimum is the highest
+#[test]
+fn case_6() {
+    assert_eq!(summary(&[("A", 0), ("B", 50)], 0, 10), (vec!["A: 0".into()], Some("A")));
+}

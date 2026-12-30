@@ -30,3 +30,9 @@ fn error() {
 fn large() {
     assert_eq!(sum_lines("3000000000\n3000000000"), Ok(6_000_000_000));
 }
+
+/// A line with only spaces, between two numbers, is skipped
+#[test]
+fn only_spaces() {
+    assert_eq!(sum_lines("3\n   \n\t\n4"), Ok(7));
+}

@@ -1,3 +1,4 @@
+import Foundation
 import LearnCore
 
 // O que o bash faz com uma linha, em miniatura: cortar em palavras e passar pelas cinco expansões. As
@@ -149,7 +150,7 @@ nonisolated struct ExpansionSketch: Sendable {
 
     var argv: [String] { phases.last?.map(\.text) ?? [] }
     /// Os padrões que o shell procurou na pasta, um por palavra que tem `*`, `?` ou `[` fora das aspas.
-    var patterns: [GlobPattern] { phases[Phase.splitting.rawValue].compactMap { Self.pattern($0.marks).map(GlobPattern.init) } }
+    var patterns: [GlobPattern] { phases[Phase.splitting.rawValue].compactMap { Self.pattern($0.marks).map { GlobPattern($0) } } }
 
     init(_ line: String, variables: [String: String], files: [String], folders: [String] = []) {
         let cut = LineSketch(line, expanding: true)
@@ -327,12 +328,39 @@ private nonisolated extension ExpansionSketch.Mark {
     func renamed(_ id: String) -> Self { Self(id: id, char: char, origin: origin, isQuote: isQuote, double: double, protected: protected) }
 }
 
+/// Um intervalo como `a-z`. No bash 3.2 ele segue a ordem do idioma, `aAbBcC…`, e o app roda tudo em `en_US.UTF-8`. O `grep` e o
+/// `sed` só olham essa ordem para recusar um intervalo ao contrário; o que casa sai do código dos caracteres.
+nonisolated struct Interval: Sendable, Equatable {
+    let low: Character
+    let high: Character
+
+    var isValid: Bool { Self.inOrder(low, high) }
+    func contains(_ char: Character, byCode: Bool) -> Bool {
+        byCode ? low <= char && char <= high : Self.inOrder(low, char) && Self.inOrder(char, high)
+    }
+
+    private static let order = Dictionary(uniqueKeysWithValues: #"_-,;:!?.'"()[]{}@*/\&#%`^+<=>|~$0123456789aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ"#.enumerated().map { ($1, Double($0)) })
+    /// As letras com acento vêm logo depois da mesma letra sem ele, a minúscula primeiro.
+    private static func place(_ char: Character) -> Double {
+        order[char] ?? String(char).folding(options: .diacriticInsensitive, locale: nil).uppercased().first.flatMap { order[$0] }.map { $0 + (char.isLowercase ? 0.3 : 0.6) } ?? .infinity
+    }
+    private static func inOrder(_ first: Character, _ second: Character) -> Bool {
+        let places = (place(first), place(second))
+        return places.0 == places.1 ? first <= second : places.0 < places.1
+    }
+}
+
 /// Um padrão de nomes de arquivo: `*`, `?` e colchetes.
 nonisolated struct GlobPattern: Sendable {
-    private enum Piece: Sendable { case any, one, literal(Character), list([ClosedRange<Character>], negated: Bool) }
+    private enum Piece: Sendable { case any, one, literal(Character), list([Interval], classes: [String], negated: Bool) }
     private var pieces: [Piece] = []
+    private let source: String
+    private let byCode: Bool
 
-    init(_ pattern: String) {
+    /// - byCode: os intervalos seguem o código dos caracteres, como no `grep` e no `zsh`, e não a ordem do idioma.
+    init(_ pattern: String, byCode: Bool = false) {
+        source = pattern
+        self.byCode = byCode
         let chars = Array(pattern)
         var i = 0
         while i < chars.count {
@@ -355,26 +383,34 @@ nonisolated struct GlobPattern: Sendable {
         }
     }
 
+    /// O nome entra ou sai conforme a ordem dos intervalos: `[A-Z]*` pega o `b1` no bash, e no `zsh` não.
+    func dependsOnOrder(_ name: String) -> Bool { !byCode && matchesFile(name) != GlobPattern(source, byCode: true).matchesFile(name) }
+
     private static func list(_ chars: [Character], from open: Int) -> (Piece, Int)? {
-        var i = open + 1, ranges: [ClosedRange<Character>] = []
+        var i = open + 1, intervals: [Interval] = [], classes: [String] = []
         let negated = i < chars.count && (chars[i] == "!" || chars[i] == "^")
         if negated { i += 1 }
         let first = i
+        func char() -> Character {
+            if chars[i] == "\\", i + 1 < chars.count { i += 1 }
+            defer { i += 1 }
+            return chars[i]
+        }
         while i < chars.count, chars[i] != "]" || i == first {
-            var low = chars[i]
-            if low == "\\", i + 1 < chars.count {
-                i += 1
-                low = chars[i]
+            if chars[i...].starts(with: "[:"), let end = (i + 2..<chars.count).first(where: { chars[$0...].starts(with: ":]") }) {
+                classes.append(String(chars[i + 2..<end]))
+                i = end + 2
+                continue
             }
-            if i + 2 < chars.count, chars[i + 1] == "-", chars[i + 2] != "]" {
-                if low <= chars[i + 2] { ranges.append(low...chars[i + 2]) }
-                i += 3
-            } else {
-                ranges.append(low...low)
+            let low = char()
+            if i + 1 < chars.count, chars[i] == "-", chars[i + 1] != "]" {
                 i += 1
+                intervals.append(Interval(low: low, high: char()))
+            } else {
+                intervals.append(Interval(low: low, high: low))
             }
         }
-        return i < chars.count ? (.list(ranges, negated: negated), i) : nil
+        return i < chars.count ? (.list(intervals, classes: classes, negated: negated), i) : nil
     }
 
     /// Numa lista de arquivos: o ponto do começo só casa com um ponto escrito, e nada atravessa a `/`.
@@ -404,8 +440,8 @@ nonisolated struct GlobPattern: Sendable {
                 }
             case .one: if at < chars.count, crossingSlash || chars[at] != "/" { found = walk(piece + 1, at + 1).map { [true] + $0 } }
             case .literal(let char): if at < chars.count, chars[at] == char { found = walk(piece + 1, at + 1).map { [false] + $0 } }
-            case .list(let ranges, let negated):
-                if at < chars.count, crossingSlash || chars[at] != "/", ranges.contains(where: { $0.contains(chars[at]) }) != negated { found = walk(piece + 1, at + 1).map { [true] + $0 } }
+            case .list(let intervals, let classes, let negated):
+                if at < chars.count, crossingSlash || chars[at] != "/", (intervals.contains { $0.contains(chars[at], byCode: byCode) } || classes.contains { RegexSketch.classes[$0]?(chars[at]) ?? false }) != negated { found = walk(piece + 1, at + 1).map { [true] + $0 } }
             }
             if found == nil { dead.insert([piece, at]) }
             return found

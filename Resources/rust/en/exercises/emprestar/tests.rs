@@ -47,3 +47,9 @@ fn period_in_the_middle() {
     add_period(&mut text);
     assert_eq!(text, "a.m. or p.m.");
 }
+
+/// An accented vowel is not in the list
+#[test]
+fn accented_vowels() {
+    assert_eq!(vowels(&String::from("naïve café")), 3);
+}

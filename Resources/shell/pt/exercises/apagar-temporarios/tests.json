@@ -110,5 +110,21 @@
     "absent": [
       "cache/g.tmp"
     ]
+  },
+  {
+    "name": "Um nome com barra invertida",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/a\\b.tmp": "x\n",
+      "cache/manter.txt": "não apague\n"
+    },
+    "filesAfter": {
+      "cache/manter.txt": "não apague\n"
+    },
+    "absent": [
+      "cache/a\\b.tmp"
+    ]
   }
 ]

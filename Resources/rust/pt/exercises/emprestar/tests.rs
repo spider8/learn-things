@@ -47,3 +47,9 @@ fn ponto_no_meio() {
     completar(&mut texto);
     assert_eq!(texto, "Oi. Tudo bem.");
 }
+
+/// Uma vogal com acento não conta
+#[test]
+fn vogais_acentuadas() {
+    assert_eq!(vogais(&String::from("ação")), 2);
+}

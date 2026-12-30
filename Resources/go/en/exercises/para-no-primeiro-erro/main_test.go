@@ -66,3 +66,18 @@ func TestSuccessDoesNotCancel(t *testing.T) {
 	}
 	check(t, "the returned error", All(context.Background(), []func(context.Context) error{good, failsLater}), errFailed)
 }
+
+// Two real failures: the one that happened first counts, and not the first in the list
+func TestTwoFailures(t *testing.T) {
+	failsWhenTold := func(ctx context.Context) error {
+		select {
+		case <-ctx.Done():
+			return errors.New("stopped halfway")
+		case <-time.After(time.Second):
+			return nil
+		}
+	}
+	fails := func(context.Context) error { return errFailed }
+	err := All(context.Background(), []func(context.Context) error{failsWhenTold, fails})
+	check(t, "the returned error", err, errFailed)
+}

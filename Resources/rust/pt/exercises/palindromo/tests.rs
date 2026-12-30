@@ -32,3 +32,9 @@ fn frase() {
     assert!(eh_palindromo("Ame a ema"));
     assert!(!eh_palindromo("A casa da sacada"));
 }
+
+/// Letras acentuadas também ficam inteiras e ignoram maiúsculas
+#[test]
+fn palindromo_acentuado() {
+    assert!(eh_palindromo("Ó dó"));
+}

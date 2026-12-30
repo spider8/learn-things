@@ -403,6 +403,7 @@ extension String {
         guard var out = try? AttributedString(markdown: self, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) else {
             return AttributedString(self)
         }
+        MarkdownText.glueCode(&out, joinsCode: false)
         for run in out.runs where run.inlinePresentationIntent?.contains(.code) == true { out[run.range].backgroundColor = Theme.inlineCode }
         return out
     }

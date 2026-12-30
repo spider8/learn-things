@@ -299,7 +299,7 @@ private struct ExerciseLink: View {
                     Text(exercise.title)
                         .font(Theme.scaled(13.5, scale: scale, maxFactor: 1.45, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                    Text(app.engine.kindLabel(exercise.kind, in: app.language) + (saved.showsConcept ? " · " + exercise.concept : ""))
+                    Text(app.engine.kindLabel(exercise.kind, in: app.language) + (saved.showsConcept ? " · " + exercise.concept.keepingExpressionsWhole : ""))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
                         .multilineTextAlignment(.leading)

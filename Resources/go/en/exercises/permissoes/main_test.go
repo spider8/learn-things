@@ -25,3 +25,9 @@ func TestHasAll(t *testing.T) {
 	check(t, "(Read|Write).Has(Read|Write)", p.Has(Read|Write), true)
 	check(t, "(Read|Write).Has(Read|Execute)", p.Has(Read|Execute), false)
 }
+
+// Several at once, with some of them already on
+func TestSeveralAtOnce(t *testing.T) {
+	check(t, "Read.With(Read|Write)", Read.With(Read|Write), Read|Write)
+	check(t, "Read.Without(Read|Write)", Read.Without(Read|Write), 0)
+}

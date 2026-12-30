@@ -18,5 +18,12 @@
       "pattern": "\\.\\s*(?:flush|into_inner)\\s*\\(",
       "reason": "O `drop` grava o que falta, mas ignora o erro. Chame `flush()?` antes."
     }
+  ],
+  "forbidden": [
+    {
+      "word": "flush();",
+      "pattern": "\\blet\\s+_\\w*\\s*=\\s*\\w+\\s*\\.\\s*(?:flush|into_inner)\\b|\\.\\s*(?:flush|into_inner)\\s*\\(\\s*\\)\\s*(?:;|\\.\\s*(?:unwrap\\w*|expect|ok)\\b)",
+      "reason": "O erro do `flush` tem de sair no `Result`: use `flush()?`."
+    }
   ]
 }

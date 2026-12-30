@@ -27,4 +27,5 @@ func TestSobra(t *testing.T) {
 // Desligado
 func TestDesligado(t *testing.T) {
 	confira(t, "Coletas(100, 8, 2, -1)", Coletas(100, 8, 2, -1), 0)
+	confira(t, "Coletas(100, 8, 2, -100)", Coletas(100, 8, 2, -100), 0)
 }

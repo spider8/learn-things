@@ -101,6 +101,9 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **O `Highlighter` roda a cada tecla, com o texto pela metade.** Um `\` no fim de uma palavra passava
   do fim do texto e derrubava o app. Todo avanço de dois caracteres usa `min(u.count, …)`;
   `halfTypedTextStaysInsideTheText` pinta cada começo de um script.
+- **O nome que o aluno procura também tem de aparecer onde não vale.** `grep "$1"` num arquivo passa se nenhum valor
+  parecido estiver em outro campo, em outra linha ou no meio de outra palavra. Ponha no teste um que começa igual, um
+  que está no campo errado e um com ponto, que como regex casa com o vizinho.
 
 ## As ferramentas do macOS por trás das figuras
 
@@ -121,6 +124,10 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   que entregam a resposta, e a falha aparece em `SearchTests`, longe da figura.
 - **Só é fotografada a figura que um capítulo cita.** Zero fotos com o id certo quer dizer que a cerca
   ainda não está no texto.
+- **`[A-Z]` não quer dizer a mesma coisa no bash e no grep.** Nos globs, o bash 3.2 em `en_US.UTF-8` segue a ordem
+  do idioma, `aAbB…zZ`: `[A-Z]` pega `b` e deixa `a` de fora, e `é` vem logo depois de `e`. O `grep`, o `sed` e o `=~`
+  casam pelo código do caractere, mas aceitam ou recusam o intervalo pela ordem do idioma: `[a-C]` vale e não casa com
+  nada, `[C-a]` é erro. A ordem está em `GlobPattern`, e o `rangesFollowTheOrderOfBash` a confere no `/bin/bash`.
 
 ## Dois idiomas
 

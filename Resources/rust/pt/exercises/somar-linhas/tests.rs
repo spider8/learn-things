@@ -30,3 +30,9 @@ fn erro() {
 fn grandes() {
     assert_eq!(somar_linhas("3000000000\n3000000000"), Ok(6_000_000_000));
 }
+
+/// Uma linha só com espaços, entre dois números, é ignorada
+#[test]
+fn so_espacos() {
+    assert_eq!(somar_linhas("3\n   \n\t\n4"), Ok(7));
+}

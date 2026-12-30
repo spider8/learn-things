@@ -25,3 +25,10 @@ func TestZeroEmCima(t *testing.T) {
 	confira(t, "o resultado de Dividir(0, 4)", n, 0)
 	confira(t, "o erro de Dividir(0, 4) é nil", err == nil, true)
 }
+
+// Um divisor negativo não é zero
+func TestDivisorNegativo(t *testing.T) {
+	n, err := Dividir(12, -4)
+	confira(t, "o resultado de Dividir(12, -4)", n, -3)
+	confira(t, "o erro de Dividir(12, -4) é nil", err == nil, true)
+}

@@ -82,5 +82,15 @@
       "server.conf": "# test\ndir = C:\\new  shop\n"
     },
     "stdout": "C:\\new  shop\n"
+  },
+  {
+    "name": "A dot in the key is just a dot",
+    "args": [
+      "log.level"
+    ],
+    "files": {
+      "server.conf": "logXlevel = high\nlog.level = 3\n"
+    },
+    "stdout": "3\n"
   }
 ]

@@ -72,6 +72,39 @@ import Testing
         #expect(text(app) == "version 3")
     }
 
+    /// Um exemplo que o aluno confirmou no lugar do próprio código é escolha dele: não some na volta, e o código que ele
+    /// deixou continua no outro idioma.
+    @Test(arguments: 0..<3) func aChosenExampleStays(_ index: Int) throws {
+        let app = try CodeUI.CourseModel(spec: Self.playgrounds[index], language: .en, route: nil, launch: launch, study: .none(Self.playgrounds[index].id))
+        defer { withExtendedLifetime(app) {} }
+        func choose(_ number: Int) {
+            if let rust = app.playground as? Playground { return rust.open(rust.experiments[number].workspace) }
+            let single = app.playground as! SingleFilePlayground, sample = single.spec.samples.all(in: app.language)[number]
+            single.open(sample.code, input: sample.input, arguments: sample.arguments)
+        }
+        write("mine", in: app)
+        app.setLanguage(.pt)
+        #expect(text(app) == "mine")
+        choose(1)
+        choose(2) // Do primeiro para o segundo o app já não pergunta.
+        let chosen = text(app)
+        #expect(app.playground.holdsOnlyAnExample && chosen != "mine")
+        app.setLanguage(.en)
+        #expect(text(app) == "mine")
+        app.setLanguage(.pt)
+        #expect(text(app) == chosen)
+
+        // Mexer no exemplo não apaga o programa que ficou no outro idioma, nem o contrário.
+        write(chosen + "// meu", in: app)
+        app.setLanguage(.en)
+        #expect(text(app) == "mine")
+        write("mine 2", in: app)
+        app.setLanguage(.pt)
+        #expect(text(app) == chosen + "// meu")
+        app.setLanguage(.en)
+        #expect(text(app) == "mine 2")
+    }
+
     /// Com código próprio nos dois idiomas, cada um fica com o seu, como num progresso de antes desta versão.
     @Test(arguments: 0..<3) func thePlaygroundNeverErasesTheOtherLanguages(_ index: Int) throws {
         let spec = Self.playgrounds[index]

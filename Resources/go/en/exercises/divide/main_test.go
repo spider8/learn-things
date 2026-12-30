@@ -33,3 +33,11 @@ func TestByZero(t *testing.T) {
 	check(t, "remainder of Divide(7, 0)", r, 0)
 	check(t, "ok of Divide(7, 0)", ok, false)
 }
+
+// A negative divisor divides too
+func TestNegativeDivisor(t *testing.T) {
+	q, r, ok := Divide(12, -4)
+	check(t, "quotient of Divide(12, -4)", q, -3)
+	check(t, "remainder of Divide(12, -4)", r, 0)
+	check(t, "ok of Divide(12, -4)", ok, true)
+}

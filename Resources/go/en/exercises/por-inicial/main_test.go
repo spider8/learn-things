@@ -20,3 +20,8 @@ func TestAccent(t *testing.T) {
 func TestEmpty(t *testing.T) {
 	check(t, `ByInitial(["" Davi ""])`, ByInitial([]string{"", "Davi", ""}), map[string][]string{"D": {"Davi"}})
 }
+
+// Inside a group, the order is the one of arrival, and not the alphabetical one
+func TestOrderOfArrival(t *testing.T) {
+	check(t, `ByInitial([bruno Bia Beth])`, ByInitial([]string{"bruno", "Bia", "Beth"}), map[string][]string{"B": {"bruno", "Bia", "Beth"}})
+}

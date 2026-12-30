@@ -17,3 +17,10 @@ fn case_2() {
 fn case_3() {
     assert!(add("1", "x").is_err());
 }
+
+/// A number that does not fit in an i32 is an error
+#[test]
+fn case_4() {
+    assert!(add("2147483648", "0").is_err());
+    assert!(add("0", "-3000000000").is_err());
+}

@@ -46,3 +46,11 @@ func TestEmpty(t *testing.T) {
 	check(t, "morning.Overlaps(empty)", morning.Overlaps(empty), false)
 	check(t, "empty.Overlaps(morning)", empty.Overlaps(morning), false)
 }
+
+// The same time, or the same start
+func TestSameStart(t *testing.T) {
+	check(t, "morning.Overlaps(morning)", morning.Overlaps(morning), true)
+	long := Interval{Start: 540, End: 660} // 9:00 to 11:00
+	check(t, "morning.Overlaps(long)", morning.Overlaps(long), true)
+	check(t, "long.Overlaps(morning)", long.Overlaps(morning), true)
+}

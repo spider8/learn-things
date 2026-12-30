@@ -22,5 +22,13 @@
       "nomes.txt": "ana Ana Souza\nbruno Bruno Lima\n"
     },
     "stdout": "ana 8.2 Ana Souza\nbruno 6.3 Bruno Lima\n"
+  },
+  {
+    "name": "Logins parecidos",
+    "files": {
+      "medias.txt": "mariana 9.0\nana 8.2\nanabela 7.5\n",
+      "nomes.txt": "anabela Anabela Reis\nmariana Mariana Luz\nana Ana Souza\n"
+    },
+    "stdout": "ana 8.2 Ana Souza\nanabela 7.5 Anabela Reis\nmariana 9.0 Mariana Luz\n"
   }
 ]

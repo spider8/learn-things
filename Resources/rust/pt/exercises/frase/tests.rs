@@ -29,6 +29,7 @@ fn mais_longa() {
 fn vazia() {
     let f = Frase::nova("   ");
     assert_eq!(f.primeira_palavra(), "");
+    assert_eq!(f.ultima_palavra(), "");
     assert_eq!(f.palavra_mais_longa(), "");
 }
 

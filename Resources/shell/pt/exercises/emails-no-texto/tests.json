@@ -18,5 +18,10 @@
     "name": "Maiúsculas, e um @ sem nada antes",
     "stdin": "Siga @loja.com ou escreva para Ana@Mail.Exemplo.COM.\n",
     "stdout": "Ana@Mail.Exemplo.COM\n"
+  },
+  {
+    "name": "Sem um ponto depois do @, não é endereço",
+    "stdin": "Entre como root@localhost ou escreva para eva@x.io.\n",
+    "stdout": "eva@x.io\n"
   }
 ]

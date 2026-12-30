@@ -25,3 +25,10 @@ func TestZeroOnTop(t *testing.T) {
 	check(t, "the result of Divide(0, 4)", n, 0)
 	check(t, "the error of Divide(0, 4) is nil", err == nil, true)
 }
+
+// A negative divisor is not zero
+func TestNegativeDivisor(t *testing.T) {
+	n, err := Divide(12, -4)
+	check(t, "the result of Divide(12, -4)", n, -3)
+	check(t, "the error of Divide(12, -4) is nil", err == nil, true)
+}

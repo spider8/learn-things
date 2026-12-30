@@ -24,3 +24,9 @@ fn coluna_alinha_a_direita() {
 fn coluna_cheia() {
     assert_eq!(coluna("compilar"), "[compilar]");
 }
+
+/// Uma letra com acento ocupa uma coluna só
+#[test]
+fn coluna_com_acentos() {
+    assert_eq!(coluna("maçã"), "[    maçã]");
+}

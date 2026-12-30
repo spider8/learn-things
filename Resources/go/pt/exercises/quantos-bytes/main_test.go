@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"io"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -61,4 +62,33 @@ func TestFalha(t *testing.T) {
 	n, err := Tamanho(&aosPoucos{[]string{"abc", "de"}, errors.New("a rede caiu")})
 	confira(t, "o tamanho até a falha", n, 5)
 	confira(t, "o erro", texto(err), "a rede caiu")
+}
+
+// anotaOBalde passa a leitura adiante e guarda o tamanho do maior balde que recebeu.
+type anotaOBalde struct {
+	fonte io.Reader
+	maior int
+}
+
+func (a *anotaOBalde) Read(p []byte) (int, error) {
+	a.maior = max(a.maior, len(p))
+	return a.fonte.Read(p)
+}
+
+// Cada leitura usa um balde de 8 bytes
+func TestBalde(t *testing.T) {
+	fonte := &anotaOBalde{fonte: strings.NewReader(strings.Repeat("a", 1000))}
+	n, _ := Tamanho(fonte)
+	confira(t, "o tamanho", n, 1000)
+	confira(t, "o maior balde, em bytes", fonte.maior, 8)
+}
+
+// Um megabyte passa sem ser guardado
+func TestSemGuardar(t *testing.T) {
+	fonte := strings.NewReader(strings.Repeat("a", 1<<20))
+	var antes, depois runtime.MemStats
+	runtime.ReadMemStats(&antes)
+	Tamanho(fonte)
+	runtime.ReadMemStats(&depois)
+	confira(t, "a memória pedida ficou abaixo de meio megabyte", depois.TotalAlloc-antes.TotalAlloc < 1<<19, true)
 }

@@ -8,5 +8,12 @@
     "Use `parts.max(1)` as the divisor. The size passed to `chunks` must also be at least 1. Copy each chunk with `to_vec()` before moving it into a thread.",
     "Store each handle from `thread::spawn(move || …)` in a vector. For counting, use `Arc::clone` once per thread and call `lock()` inside the increment loop."
   ],
-  "file": "split_the_work"
+  "file": "split_the_work",
+  "forbidden": [
+    {
+      "word": "+= n",
+      "pattern": "\\+=?\\s*times\\b|\\btimes\\s*\\+(?!\\+)",
+      "reason": "Each thread adds 1 at a time, `times` times: that is what makes them compete for the lock."
+    }
+  ]
 }

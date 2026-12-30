@@ -3,10 +3,17 @@
   "file": "one-at-a-time.sh",
   "concept": "mkdir as a lock, and the trap after it",
   "kind": "write",
-  "summary": "Write a script that receives a command and runs it, but only if no other copy of the script is running in the same folder:\n\n```text\n$ bash one-at-a-time.sh sort grades.txt\nana 8.5\nbruno 7.0\n```\n\nThe lock is a folder called `lock`. `mkdir` is good for this because it checks and creates in a single move: if two scripts try at the same instant, only one succeeds. If the folder already exists, write `already running` to standard error, end with status 1 and **do not touch the lock**, which belongs to the other one.\n\nWhoever got the lock runs the command, with its arguments untouched, and deletes the lock at the end, even if the command fails. The script ends with the command's status.",
+  "summary": "Write a script that receives a command and runs it, but only if no other copy of the script is running in the same folder:\n\n```text\n$ bash one-at-a-time.sh sort grades.txt\nana 8.5\nbruno 7.0\n```\n\nThe lock is a folder called `lock`. `mkdir` is good for this because it checks and creates in a single move: if two scripts try at the same instant, only one succeeds. So its result is what decides, and not a test done before it. If the folder already exists, write `already running` to standard error, end with status 1 and **do not touch the lock**, which belongs to the other one.\n\nWhoever got the lock runs the command, with its arguments untouched, and deletes the lock at the end, even if the command fails. The script ends with the command's status.",
   "hints": [
     "`if ! mkdir lock 2> /dev/null; then` covers the case where the folder already exists. The command to run is `\"$@\"`.",
     "`trap 'rmdir lock' EXIT` deletes the lock on any way out. Its position matters: before the `mkdir`, it would delete the other one's lock.",
     "The script's status is that of its last command. With the `trap` doing the cleaning, `\"$@\"` can be the last line."
+  ],
+  "required": [
+    {
+      "word": "if mkdir",
+      "pattern": "\\b(?:if|elif|while|until)\\s+(?:!\\s*)?(?:\\(\\s*)?mkdir\\b|\\bmkdir\\b[^;\\n]*(?:\\\\\\n[^;\\n]*)*(?:\\|\\||&&)|\\bmkdir\\b[^\\n;]*[;\\n]\\s*(?:if\\b|case\\b|test\\b|\\[|\\(\\(|\\w+=)|\\bmkdir\\b[^\\n;]*[;\\s]*\\}",
+      "reason": "What decides is the result of `mkdir`, which checks and creates in a single move. With a separate test, another script can create the lock between the test and the `mkdir`."
+    }
   ]
 }

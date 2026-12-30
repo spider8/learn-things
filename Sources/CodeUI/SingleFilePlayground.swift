@@ -96,7 +96,7 @@ package final class SingleFilePlayground: CoursePlayground {
         code = saved ?? spec.samples.starter(language)
         input = progress.playgroundInput ?? ""
         arguments = progress.playgroundArguments ?? ""
-        if carriesWork, carrier.replaces(saved.map { _ in draft }, isExample: holdsOnlyAnExample) {
+        if carriesWork, carrier.replaces(saved.map { _ in draft }, isExample: holdsOnlyAnExample, in: progress) {
             (code, input, arguments) = mine
             carrier.matched(draft, in: progress)
         } else {
@@ -153,6 +153,7 @@ package final class SingleFilePlayground: CoursePlayground {
 
     /// Troca o código do Rascunho (por um exemplo de capítulo, por exemplo) e abre a tela.
     func open(_ source: String, input: String, arguments: String) {
+        if !holdsOnlyAnExample { carrier.gaveUp(in: progress) }
         code = source
         self.input = input
         self.arguments = arguments

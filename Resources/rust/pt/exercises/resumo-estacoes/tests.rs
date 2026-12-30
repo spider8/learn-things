@@ -29,3 +29,9 @@ fn caso_4() {
 fn caso_5() {
     assert_eq!(resumo(&[("A", 0), ("B", 10)], 0, 10), (vec!["A: 0".into(), "B: 10".into()], Some("B")));
 }
+
+/// Uma estação sozinha, exatamente no mínimo, é a maior
+#[test]
+fn caso_6() {
+    assert_eq!(resumo(&[("A", 0), ("B", 50)], 0, 10), (vec!["A: 0".into()], Some("A")));
+}

@@ -28,4 +28,5 @@ func TestNil(t *testing.T) {
 func TestOutros(t *testing.T) {
 	confira(t, "ParaTexto(int64(7))", ParaTexto(int64(7)), "?")
 	confira(t, "ParaTexto('a')", ParaTexto('a'), "?")
+	confira(t, "ParaTexto(float32(2.5))", ParaTexto(float32(2.5)), "?")
 }

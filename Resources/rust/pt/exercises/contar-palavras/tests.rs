@@ -37,3 +37,11 @@ fn vezes_maiuscula() {
     let c = contar("Roma roma ROMA");
     assert_eq!(vezes(&c, "Roma"), 3);
 }
+
+/// Uma maiúscula com acento conta como a mesma letra
+#[test]
+fn maiusculas_acentuadas() {
+    let c = contar("Água água");
+    assert_eq!(c.get("água"), Some(&2));
+    assert_eq!(vezes(&c, "ÁGUA"), 2);
+}

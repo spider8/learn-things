@@ -20,6 +20,7 @@ fn case_2() {
     let mut b = Bank::new();
     b.open("Ana");
     assert_eq!(b.deposit("Ana", 0), Err(BankError::InvalidAmount));
+    assert_eq!(b.deposit("Ana", -50), Err(BankError::InvalidAmount));
     assert_eq!(b.withdraw("Ana", -50), Err(BankError::InvalidAmount));
     assert_eq!(b.balance("Ana"), Some(0));
 }
@@ -107,4 +108,23 @@ fn case_8() {
     b.deposit("Ana", 100).unwrap();
     assert_eq!(b.withdraw("Ana", 0), Err(BankError::InvalidAmount));
     assert_eq!(b.withdraw("Ana", 100), Ok(0));
+}
+
+/// Trying to open an account again keeps its balance
+#[test]
+fn case_9() {
+    let mut b = Bank::new();
+    b.open("Ana");
+    b.deposit("Ana", 100).unwrap();
+    assert!(!b.open("Ana"));
+    assert_eq!(b.balance("Ana"), Some(100));
+}
+
+/// A transfer from an account that was never opened is refused
+#[test]
+fn case_10() {
+    let mut b = Bank::new();
+    b.open("Ana");
+    assert_eq!(b.transfer("Ghost", "Ana", 1), Err(BankError::AccountNotFound));
+    assert_eq!((b.balance("Ghost"), b.balance("Ana")), (None, Some(0)));
 }

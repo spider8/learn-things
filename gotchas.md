@@ -210,6 +210,8 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   "Resolvido" com o código inicial restaurado. A tela pergunta ao `codeState` da sessão; o progresso
   e as contagens seguem com `solved`. Nas peças, `PieceStatus.isMine` diz se o laboratório usa a do
   aluno, e `.mineEarlier`, que o código do editor já é outro.
+- **Um exemplo no Rascunho pode ser escolha do aluno.** Quem confirma a troca do próprio código por um exemplo não quer o
+  código do outro idioma por cima na volta: `playgroundChosen` guarda isso, e comparar com o texto do exemplo não basta.
 - **Nos testes, segure o `CourseModel` até o fim** (`withExtendedLifetime`): as sessões guardam o app
   em `unowned`, e o compilador o solta no último uso. E passe sempre `launch.test`: sem ele, o
   `ProgressStore` lê e grava o progresso de verdade.
@@ -412,6 +414,9 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
   `nil`; sem o `cache` ele fica mais lento do que era. O `LetterCostTests` mede (`COST=1 COURSE=… ROUTE=…`).
 - **Não zere uma medida no `onChange` da letra.** O zero pode chegar depois da medida nova, e o rótulo fica com a largura
   que não é a dele. Guarde a medida por rótulo e deixe a nova substituir a velha.
+- **Um `Text` quebra depois do `$`, de um `!` e de um espaço dentro de `[[ ]]`.** O `LineGlue` põe ali um caractere que
+  não aparece e não deixa quebrar. Quem procura, compara ou copia esse texto passa por `LineGlue.loosened`: a busca
+  deixou de achar `${nome}` quando a cola entrou no meio.
 
 ## Altura mínima da janela
 

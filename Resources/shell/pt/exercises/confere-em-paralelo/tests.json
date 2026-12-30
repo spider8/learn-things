@@ -65,5 +65,14 @@
     "args": [],
     "stdout": "falharam: 0\n",
     "status": 0
+  },
+  {
+    "name": "um comando com pipe",
+    "args": [
+      "echo erro | grep -q ok",
+      "true"
+    ],
+    "stdout": "falharam: 1\n",
+    "status": 1
   }
 ]

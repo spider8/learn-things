@@ -21,3 +21,8 @@ func TestEspacos(t *testing.T) {
 func TestVazio(t *testing.T) {
 	confira(t, `len(ContarPalavras(""))`, len(ContarPalavras("")), 0)
 }
+
+// As maiúsculas acentuadas também viram minúsculas
+func TestAcentos(t *testing.T) {
+	confira(t, `ContarPalavras("Água água ÁGUA")`, ContarPalavras("Água água ÁGUA"), map[string]int{"água": 3})
+}

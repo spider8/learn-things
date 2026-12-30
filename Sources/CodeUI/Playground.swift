@@ -35,16 +35,26 @@ package struct DraftCarrier {
 
     package init(_ progress: ProgressStore) { carried = progress.playgroundCarried }
 
-    /// `saved` é o que o outro idioma guarda, ou `nil`; `isExample`, se aquilo é só um exemplo.
-    package func replaces(_ saved: String?, isExample: Bool) -> Bool {
+    /// `saved` é o que o outro idioma guarda, ou `nil`; `isExample`, se aquilo é só um exemplo. Um exemplo que o aluno
+    /// pôs lá no lugar do próprio código fica.
+    package func replaces(_ saved: String?, isExample: Bool, in progress: ProgressStore) -> Bool {
         guard let saved else { return true }
-        return isExample || Self.digest(saved) == carried
+        return isExample && !progress.playgroundChosen || Self.digest(saved) == carried
+    }
+
+    /// O aluno confirmou que o código dele, neste idioma, dá lugar a outro. A cópia que ficou no outro idioma passa a
+    /// ser a única, e nada do que vier daqui a cobre.
+    package mutating func gaveUp(in progress: ProgressStore) {
+        carried = nil
+        progress.playgroundCarried = nil
+        progress.playgroundChosen = true
     }
 
     /// Os dois idiomas ficaram com o mesmo Rascunho.
     package mutating func matched(_ draft: String, in progress: ProgressStore) {
         carried = Self.digest(draft)
         progress.playgroundCarried = carried
+        progress.playgroundChosen = false
     }
 
     /// Cada idioma ficou com o seu: vale o que o de agora já tinha gravado.

@@ -24,3 +24,9 @@ fn column_aligns_right() {
 fn full_column() {
     assert_eq!(column("compiler"), "[compiler]");
 }
+
+/// An accented letter takes one column
+#[test]
+fn column_with_accents() {
+    assert_eq!(column("café"), "[    café]");
+}

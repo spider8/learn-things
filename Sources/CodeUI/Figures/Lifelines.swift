@@ -47,56 +47,38 @@ package struct Lifelines: View {
         self.clash = clash
     }
 
+    /// Sem largura para a letra do texto, o desenho encolhe até a normal; sem largura nem para ela, as barras vêm antes
+    /// do código, e só ele rola: são elas que a figura quer mostrar.
     package var body: some View {
         ViewThatFits(in: .horizontal) {
-            grid(12.5, bar: 58)
-            grid(11.5, bar: 46)
-            OverflowHorizontalScroll { grid(11, bar: 40).padding(.bottom, 10) }
+            grid(12.5, bar: 58, scale)
+            grid(11.5, bar: 46, scale)
+            grid(11.5, bar: 40, min(scale, 1.2))
+            grid(11, bar: 36, min(scale, 1))
+            barsFirst(11, bar: 36, min(scale, 1.2))
         }
     }
 
-    private func grid(_ size: CGFloat, bar: CGFloat) -> some View {
+    private func grid(_ size: CGFloat, bar: CGFloat, _ scale: CGFloat) -> some View {
         let lines = CodeLines.lines(of: program, size: size * scale.figureScale, language: language)
         return Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow(alignment: .bottom) {
                 Color.clear.frame(width: 1, height: 1)
-                ForEach(lives) { life in
-                    VStack(spacing: 1) {
-                        Text(verbatim: life.name)
-                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(life.tint)
-                        Text(role(life.kind))
-                            .font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
-                            .foregroundStyle(Theme.secondary)
-                    }
-                    .fixedSize()
-                    .frame(minWidth: bar * scale.figureScale)
-                    .padding(.bottom, 5)
-                    .gridColumnAlignment(.center)
-                }
+                ForEach(lives) { head($0, bar: bar, scale).gridColumnAlignment(.center) }
             }
             ForEach(Array(lines.enumerated()), id: \.offset) { index, text in
                 let number = index + 1
-                let clashes = number == clash?.line
                 GridRow {
                     HStack(spacing: 10) {
-                        Text(verbatim: "\(number)")
-                            .font(Theme.scaled(size - 1.5, scale: scale, maxFactor: 1.4, design: .monospaced))
-                            .foregroundStyle(clashes ? Theme.fail : Theme.secondary)
-                            .frame(minWidth: 18 * scale.figureScale, alignment: .trailing)
+                        lineNumber(number, size, scale)
                         Text(text).fixedSize()
-                        if clashes, let clash {
-                            Text(verbatim: clash.code)
-                                .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(Theme.fail)
-                                .fixedSize()
-                        }
+                        errorCode(at: number, scale)
                     }
                     .padding(.vertical, 3)
                     .padding(.horizontal, 6)
                     .padding(.trailing, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(clashes ? Theme.fail.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .background(number == clash?.line ? Theme.fail.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                     ForEach(lives) { segment($0, at: number) }
                 }
             }
@@ -104,6 +86,82 @@ package struct Lifelines: View {
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
+    }
+
+    private func barsFirst(_ size: CGFloat, bar: CGFloat, _ scale: CGFloat) -> some View {
+        let lines = CodeLines.lines(of: program, size: size * scale.figureScale, language: language)
+        let tall = size * scale.figureScale * 1.3 + 6
+        // O cabeçalho repetido, escondido, põe o código e a faixa do erro na altura das barras.
+        let space = lives.first.map { head($0, bar: bar, scale).hidden() }
+        return HStack(alignment: .top, spacing: 0) {
+            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+                GridRow(alignment: .bottom) {
+                    Color.clear.frame(width: 1, height: 1)
+                    ForEach(lives) { head($0, bar: bar, scale).gridColumnAlignment(.center) }
+                }
+                ForEach(lines.indices, id: \.self) { index in
+                    GridRow {
+                        lineNumber(index + 1, size, scale).frame(height: tall)
+                        ForEach(lives) { segment($0, at: index + 1) }
+                    }
+                }
+            }
+            .fixedSize()
+            OverflowHorizontalScroll {
+                VStack(alignment: .leading, spacing: 0) {
+                    space
+                    ForEach(Array(lines.enumerated()), id: \.offset) { index, text in
+                        HStack(spacing: 10) {
+                            errorCode(at: index + 1, scale)
+                            Text(text).fixedSize()
+                        }
+                        .padding(.horizontal, 10)
+                        .frame(height: tall)
+                    }
+                }
+            }
+        }
+        .background(alignment: .top) {
+            VStack(spacing: 0) {
+                space
+                ForEach(lines.indices, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 5, style: .continuous).fill(index + 1 == clash?.line ? Theme.fail.opacity(0.16) : .clear).frame(height: tall)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    private func head(_ life: Lifeline, bar: CGFloat, _ scale: CGFloat) -> some View {
+        VStack(spacing: 1) {
+            Text(verbatim: life.name)
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
+                .foregroundStyle(life.tint)
+            Text(role(life.kind))
+                .font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
+                .foregroundStyle(Theme.secondary)
+        }
+        .fixedSize()
+        .padding(.horizontal, 3)
+        .frame(minWidth: bar * scale.figureScale)
+        .padding(.bottom, 5)
+    }
+
+    private func lineNumber(_ number: Int, _ size: CGFloat, _ scale: CGFloat) -> some View {
+        Text(verbatim: "\(number)")
+            .font(Theme.scaled(size - 1.5, scale: scale, maxFactor: 1.4, design: .monospaced))
+            .foregroundStyle(number == clash?.line ? Theme.fail : Theme.secondary)
+            .frame(minWidth: 18 * scale.figureScale, alignment: .trailing)
+    }
+
+    @ViewBuilder private func errorCode(at line: Int, _ scale: CGFloat) -> some View {
+        if let clash, clash.line == line {
+            Text(verbatim: clash.code)
+                .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Theme.fail)
+                .fixedSize()
+        }
     }
 
     private func segment(_ life: Lifeline, at line: Int) -> some View {

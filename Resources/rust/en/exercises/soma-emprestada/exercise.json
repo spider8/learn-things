@@ -29,6 +29,11 @@
     {
       "word": "spawn",
       "reason": "Each half is summed on its own thread, created with `s.spawn`."
+    },
+    {
+      "word": "the two halves",
+      "pattern": "\\bsplit_at\\w*\\b|\\bchunks\\w*\\b|/\\s*2\\b|>>\\s*1\\b|\\bdiv_ceil\\b",
+      "reason": "Split the slice in half: each thread sums its own half."
     }
   ]
 }

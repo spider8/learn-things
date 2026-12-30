@@ -46,3 +46,9 @@ fn median_limits() {
     assert_eq!(median(&[i32::MIN, i32::MIN]), Some(i32::MIN as f64));
     assert_eq!(median(&[i32::MIN, i32::MAX]), Some(-0.5));
 }
+
+/// A repeated value counts every time it appears
+#[test]
+fn repeated_values() {
+    assert_eq!(median(&[9, 1, 1]), Some(1.0));
+}

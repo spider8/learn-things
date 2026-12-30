@@ -21,3 +21,8 @@ func TestSpaces(t *testing.T) {
 func TestEmpty(t *testing.T) {
 	check(t, `len(CountWords(""))`, len(CountWords("")), 0)
 }
+
+// Accented uppercase letters become lowercase too
+func TestAccents(t *testing.T) {
+	check(t, `CountWords("Éclair éclair ÉCLAIR")`, CountWords("Éclair éclair ÉCLAIR"), map[string]int{"éclair": 3})
+}

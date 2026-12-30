@@ -55,5 +55,17 @@
       "minha lista.txt": "um\ndois\ntres\nquatro\n"
     },
     "stdout": "dois\ntres\n"
+  },
+  {
+    "name": "O fim passa da última linha",
+    "args": [
+      "3",
+      "10",
+      "curto.txt"
+    ],
+    "files": {
+      "curto.txt": "um\ndois\ntres\nquatro\ncinco\n"
+    },
+    "stdout": "tres\nquatro\ncinco\n"
   }
 ]

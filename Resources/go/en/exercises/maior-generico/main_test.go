@@ -14,3 +14,10 @@ func TestNumbers(t *testing.T) {
 func TestStrings(t *testing.T) {
 	check(t, "Max([banana apple cherry])", Max([]string{"banana", "apple", "cherry"}), "cherry")
 }
+
+// Other numbers, and a type made from string
+func TestOtherTypes(t *testing.T) {
+	type City string
+	check(t, "Max of three uint8", Max([]uint8{7, 200, 31}), 200)
+	check(t, "Max of two City", Max([]City{"Olinda", "Recife"}), "Recife")
+}

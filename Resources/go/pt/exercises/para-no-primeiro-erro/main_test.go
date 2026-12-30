@@ -66,3 +66,18 @@ func TestSucessoNaoCancela(t *testing.T) {
 	}
 	confira(t, "o erro devolvido", Todas(context.Background(), []func(context.Context) error{boa, falhaDepois}), errFalhou)
 }
+
+// Duas falhas de verdade: vale a que aconteceu primeiro, e não a primeira da lista
+func TestDuasFalhas(t *testing.T) {
+	falhaAoSerAvisada := func(ctx context.Context) error {
+		select {
+		case <-ctx.Done():
+			return errors.New("parou no meio")
+		case <-time.After(time.Second):
+			return nil
+		}
+	}
+	falha := func(context.Context) error { return errFalhou }
+	err := Todas(context.Background(), []func(context.Context) error{falhaAoSerAvisada, falha})
+	confira(t, "o erro devolvido", err, errFalhou)
+}

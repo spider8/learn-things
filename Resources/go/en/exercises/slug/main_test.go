@@ -15,6 +15,7 @@ func TestSpaces(t *testing.T) {
 // Accents stay
 func TestAccents(t *testing.T) {
 	check(t, `Slug("Café Crème Recipes")`, Slug("Café Crème Recipes"), "café-crème-recipes")
+	check(t, `Slug("Éclair Recipes")`, Slug("Éclair Recipes"), "éclair-recipes")
 }
 
 // A single word, and none

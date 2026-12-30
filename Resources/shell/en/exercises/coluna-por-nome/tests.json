@@ -72,5 +72,15 @@
     "stdout": "",
     "stderr": "column not found: price*",
     "status": 1
+  },
+  {
+    "name": "A space in the name of another column",
+    "args": [
+      "price"
+    ],
+    "files": {
+      "sales.csv": "product,price last year,price\npen,2.00,2.50\npencil,1.00,1.20\n"
+    },
+    "stdout": "2.50\n1.20\n"
   }
 ]

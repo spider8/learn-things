@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"io"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -61,4 +62,33 @@ func TestFailure(t *testing.T) {
 	n, err := Size(&bitByBit{[]string{"abc", "de"}, errors.New("the network is down")})
 	check(t, "the size up to the failure", n, 5)
 	check(t, "the error", text(err), "the network is down")
+}
+
+// notesTheBucket passes the read along and keeps the size of the largest bucket it was given.
+type notesTheBucket struct {
+	source  io.Reader
+	largest int
+}
+
+func (b *notesTheBucket) Read(p []byte) (int, error) {
+	b.largest = max(b.largest, len(p))
+	return b.source.Read(p)
+}
+
+// Each read uses an 8-byte bucket
+func TestBucket(t *testing.T) {
+	source := &notesTheBucket{source: strings.NewReader(strings.Repeat("a", 1000))}
+	n, _ := Size(source)
+	check(t, "the size", n, 1000)
+	check(t, "the largest bucket, in bytes", source.largest, 8)
+}
+
+// One megabyte goes by without being kept
+func TestKeepsNothing(t *testing.T) {
+	source := strings.NewReader(strings.Repeat("a", 1<<20))
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	Size(source)
+	runtime.ReadMemStats(&after)
+	check(t, "the memory requested stayed under half a megabyte", after.TotalAlloc-before.TotalAlloc < 1<<19, true)
 }

@@ -110,5 +110,21 @@
     "absent": [
       "cache/g.tmp"
     ]
+  },
+  {
+    "name": "A name with a backslash",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/a\\b.tmp": "x\n",
+      "cache/keep.txt": "do not delete\n"
+    },
+    "filesAfter": {
+      "cache/keep.txt": "do not delete\n"
+    },
+    "absent": [
+      "cache/a\\b.tmp"
+    ]
   }
 ]

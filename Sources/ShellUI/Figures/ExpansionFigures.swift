@@ -148,9 +148,11 @@ nonisolated struct GlobSketch: Sendable {
     /// Um padrão que não achou nada fica como foi escrito.
     let hasLeftover: Bool
     let unknown: Character?
+    private let files: [String]
 
     init(_ text: String, _ lang: AppLanguage) {
-        let sketch = ExpansionSketch("echo " + text, variables: [:], files: GlobExample.files(lang))
+        files = GlobExample.files(lang)
+        let sketch = ExpansionSketch("echo " + text, variables: [:], files: files)
         let slashes = text.reversed().prefix { $0 == "\\" }.count
         // Não há variável nenhuma nesta figura, e uma `\` no fim da linha emendaria a de baixo.
         unknown = if text.contains("$") { "$" } else if slashes % 2 == 1 { "\\" } else {
@@ -173,7 +175,9 @@ nonisolated struct GlobSketch: Sendable {
     /// A pasta atual e a de cima, que no bash 3.2 casam com `.*`.
     var hasDots: Bool { words.contains { $0.origin == .file && ($0.text == "." || $0.text == "..") } }
     /// O zsh reclama de um padrão que não acha nada, e nunca devolve `.` nem `..`.
-    var zshDiffers: Bool { hasLeftover || hasDots }
+    var zshDiffers: Bool { hasLeftover || hasDots || !byDictionary.isEmpty }
+    /// Os nomes que só entram, ou só ficam de fora, porque o intervalo do bash segue a ordem do idioma.
+    var byDictionary: [String] { files.filter { file in patterns.contains { $0.dependsOnOrder(file) } } }
 
     /// Para cada letra do nome, se um curinga a cobriu; nulo, se nenhum padrão achou o arquivo.
     func owners(of file: String) -> [Bool]? { patterns.first { $0.matchesFile(file) }?.owners(of: file) }
@@ -205,7 +209,7 @@ private struct GlobMatchFigure: View {
                     .opacity(sketch.unknown == nil ? 1 : 0.4)
             }
             FigureNote(note(pattern, sketch), color: sketch.unknown == nil ? Theme.secondary : Theme.warn,
-                       reserving: (GlobExample.patterns + ["{a,b}1.jpg", "{a,b}*", ".*", "z*"]).map { note($0, GlobSketch($0, lang)) }, lines: .center)
+                       reserving: (GlobExample.patterns + ["{a,b}1.jpg", "{a,b}*", ".*", "z*", "[A-Z]*"]).map { note($0, GlobSketch($0, lang)) }, lines: .center)
         }
         .moves(pattern)
     }
@@ -236,6 +240,7 @@ private struct GlobMatchFigure: View {
                 : lang.t("With no `*`, `?` or `[` outside quotes, this is not a pattern, and the shell does not look at the folder.", "Sem `*`, `?` nem `[` fora de aspas, isto não é um padrão, e o shell nem olha a pasta.")
         }
         if sketch.hasDots { return lang.t("In bash 3.2, `.*` also matches `.` and `..`, the current folder and the one above. `zsh` leaves those two out. For the hidden files alone, write `.[!.]*`.", "No bash 3.2, o `.*` pega também `.` e `..`, a pasta atual e a de cima. O `zsh` deixa os dois de fora. Para pegar só os ocultos, escreva `.[!.]*`.") }
+        if !sketch.byDictionary.isEmpty { return lang.t("In the bash of macOS, a range follows the language, `aAbBcC…`: `[A-Z]` starts after the `a` and takes the `b`. For uppercase only, write `[[:upper:]]`. `zsh` goes by the code of each letter.", "No bash do macOS, o intervalo segue a ordem do idioma, `aAbBcC…`: o `[A-Z]` começa depois do `a` e pega o `b`. Para só maiúsculas, escreva `[[:upper:]]`. O `zsh` vai pelo código de cada letra.") }
         if sketch.hasLeftover { return lang.t("A pattern that matches nothing stays as it was written, and that is what the command receives. `zsh` stops instead, with `no matches found`.", "Um padrão que não casa com nada fica como foi escrito, e é isso que o comando recebe. O `zsh`, em vez disso, para com `no matches found`.") }
         if sketch.hasBraces { return lang.t("The braces go first and copy the text. Each copy is then a pattern of its own, and looks at the folder by itself.", "As chaves vêm primeiro e copiam o texto. Depois, cada cópia é um padrão à parte, e procura na pasta sozinha.") }
         return switch pattern {

@@ -204,6 +204,12 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   esquecido. Separe os dois em parágrafos.
 - **Um `while n >= 0` com `n: u32` compila**, com o aviso `unused_comparisons`, e por isso não serve de arquivo
   inicial de um Faça compilar. `contagem-ate-zero` parte de `while i`, que é E0308, e o `n >= 0` ficou nas dicas.
+- **Um teste de "o maior" precisa de um caso em que o maior é o ponto de partida.** Começar o máximo em `0` ou no
+  mínimo da faixa, com `>`, passa enquanto alguém fica acima dele. Teste a pontuação igual ao mínimo.
+- **`to_ascii_lowercase` passa por qualquer teste cujas maiúsculas são todas sem acento.** `"ação"` já vem em minúsculas:
+  quem pega o atalho é `"Água"`. Vale para o Go, com `c + 32`.
+- **Regravar um arquivo só se vê gravando duas vezes, a segunda com menos coisas.** Com um `salvar` só, acrescentar no
+  fim ou escrever por cima sem cortar o resto dá o mesmo arquivo.
 
 ## Dois idiomas
 

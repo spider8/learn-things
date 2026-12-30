@@ -59,5 +59,17 @@
       "usuarios.txt": "ana:501:20:Ana Souza:/Users/ana:/bin/zsh\nmariana:510:20:Mariana Reis:/Users/mariana:/bin/bash\n"
     },
     "stdout": "mariana: /bin/bash\n"
+  },
+  {
+    "name": "Um ponto no login é só um ponto",
+    "args": [
+      "rui.lima"
+    ],
+    "files": {
+      "usuarios.txt": "rui-lima:510:20:Rui Lima:/Users/rui:/bin/bash\n"
+    },
+    "stdout": "",
+    "stderr": "usuário não encontrado: rui.lima",
+    "status": 1
   }
 ]

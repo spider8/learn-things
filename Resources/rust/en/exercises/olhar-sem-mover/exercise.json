@@ -11,6 +11,7 @@
   "forbidden": [
     {
       "word": "clone",
+      "pattern": "\\bcloned?\\b|\\b(?:name|n)\\s*\\.\\s*to_(?:owned|string)\\b",
       "reason": "Looking does not need a copy: lend the `Option` to the pattern."
     }
   ],

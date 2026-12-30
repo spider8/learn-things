@@ -7,7 +7,7 @@
   "hints": [
     "`grep -c` counts lines, and its exit status is already what the script has to return.",
     "In a pattern a dot matches any character: `-F` makes it a real dot. And the IP can be somewhere else in the line, so keep only the first column before searching.",
-    "`cut -d' ' -f1 access.log` leaves one IP per line, and `grep -x` demands the whole line. A `grep -cwF` on the whole file also passes the tests, but it would count an IP that showed up in the requested address."
+    "`cut -d' ' -f1 access.log` leaves one IP per line, and `grep -x` demands the whole line. A `grep -cwF` on the whole file would also count an IP that showed up in the requested address."
   ],
   "data": [
     "access.log"

@@ -20,3 +20,8 @@ func TestAcento(t *testing.T) {
 func TestVazios(t *testing.T) {
 	confira(t, `PorInicial(["" Davi ""])`, PorInicial([]string{"", "Davi", ""}), map[string][]string{"D": {"Davi"}})
 }
+
+// Dentro do grupo vale a ordem de chegada, e não a alfabética
+func TestOrdemDeChegada(t *testing.T) {
+	confira(t, `PorInicial([bruno Bia Beto])`, PorInicial([]string{"bruno", "Bia", "Beto"}), map[string][]string{"B": {"bruno", "Bia", "Beto"}})
+}

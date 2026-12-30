@@ -38,3 +38,13 @@ func TestAfter(t *testing.T) {
 	})
 	check(t, "ctx.Err() after WithLimit returned", kept.Err(), context.Canceled)
 }
+
+// A task that fails leaves the context canceled too
+func TestAfterFailure(t *testing.T) {
+	var kept context.Context
+	WithLimit(context.Background(), time.Hour, func(ctx context.Context) error {
+		kept = ctx
+		return errors.New("disk full")
+	})
+	check(t, "ctx.Err() after the failure", kept.Err(), context.Canceled)
+}

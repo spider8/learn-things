@@ -9,6 +9,13 @@
     "`if shell=$(shell_of \"$login\"); then` does both at once: it keeps what the function printed and checks its status.",
     "Keep the failure in a variable (`status=1`) instead of exiting right away, and finish with `exit \"$status\"` after the loop."
   ],
+  "required": [
+    {
+      "word": "shell_of()",
+      "pattern": "\\bshell_of\\s*\\(\\s*\\)|\\bfunction\\s+shell_of\\b",
+      "reason": "The statement asks for the `shell_of` function: it prints the shell, and its status says whether the login exists."
+    }
+  ],
   "data": [
     "users.txt"
   ]

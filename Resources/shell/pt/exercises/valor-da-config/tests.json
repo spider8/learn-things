@@ -82,5 +82,15 @@
       "servidor.conf": "# teste\npasta = C:\\nova  loja\n"
     },
     "stdout": "C:\\nova  loja\n"
+  },
+  {
+    "name": "Um ponto na chave é só um ponto",
+    "args": [
+      "log.nivel"
+    ],
+    "files": {
+      "servidor.conf": "logXnivel = alto\nlog.nivel = 3\n"
+    },
+    "stdout": "3\n"
   }
 ]

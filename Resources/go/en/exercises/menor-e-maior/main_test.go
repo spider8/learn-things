@@ -32,3 +32,11 @@ func TestFew(t *testing.T) {
 	check(t, "the smallest of none", low, 0)
 	check(t, "the largest of none", high, 0)
 }
+
+// A type made from int
+func TestAnotherType(t *testing.T) {
+	type Floor int
+	low, high := Bounds([]Floor{3, -1, 12})
+	check(t, "the smallest", low, -1)
+	check(t, "the largest", high, 12)
+}

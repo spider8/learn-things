@@ -41,4 +41,14 @@ func TestOriginalMessage(t *testing.T) {
 func TestEmpty(t *testing.T) {
 	_, err := ParseSize("")
 	check(t, `the error of ParseSize("") exists`, err != nil, true)
+	if err != nil {
+		check(t, "the message", err.Error(), `unknown size: ""`)
+	}
+}
+
+// A space in the middle is not a space at the ends
+func TestSpaceInTheMiddle(t *testing.T) {
+	got, err := ParseSize("X L")
+	check(t, `ParseSize("X L")`, got, Undefined)
+	check(t, `the error of ParseSize("X L") exists`, err != nil, true)
 }

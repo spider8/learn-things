@@ -26,6 +26,7 @@ fn case_3() {
 #[test]
 fn case_4() {
     assert_eq!(evaluate("10 / (5 - 5)"), Err(CalcError::DivisionByZero));
+    assert_eq!(evaluate("0 / 0"), Err(CalcError::DivisionByZero));
 }
 
 /// Syntax errors

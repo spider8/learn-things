@@ -32,3 +32,11 @@ func TestPoucos(t *testing.T) {
 	confira(t, "o menor de nenhum", menor, 0)
 	confira(t, "o maior de nenhum", maior, 0)
 }
+
+// Um tipo feito a partir de int
+func TestOutroTipo(t *testing.T) {
+	type Andar int
+	menor, maior := MenorEMaior([]Andar{3, -1, 12})
+	confira(t, "o menor", menor, -1)
+	confira(t, "o maior", maior, 12)
+}

@@ -7,5 +7,12 @@
     "Qual valor cada thread precisa possuir? Para somar, cada uma recebe seu próprio bloco. Para contar, todas precisam chegar ao mesmo contador.",
     "Use `partes.max(1)` como divisor. O tamanho passado a `chunks` também precisa ser pelo menos 1. Faça uma cópia de cada bloco com `to_vec()` antes de movê-lo para a thread.",
     "Guarde o retorno de cada `thread::spawn(move || …)` em um vetor. Para contar, faça um `Arc::clone` por thread e use `lock()` dentro do laço de incrementos."
+  ],
+  "forbidden": [
+    {
+      "word": "+= n",
+      "pattern": "\\+=?\\s*vezes\\b|\\bvezes\\s*\\+(?!\\+)",
+      "reason": "Cada thread soma 1 de cada vez, `vezes` vezes: é isso que faz as threads disputarem a trava."
+    }
   ]
 }

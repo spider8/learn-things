@@ -65,9 +65,22 @@
     ],
     "files": {
       "minha pasta/a.txt": "",
-      "minha pasta/.b": "",
-      "minha pasta/.c": ""
+      "minha pasta/b.txt": "",
+      "minha pasta/c.txt": "",
+      "minha pasta/.b": ""
     },
-    "stdout": "visíveis: 1\nocultos: 2\n"
+    "stdout": "visíveis: 3\nocultos: 1\n"
+  },
+  {
+    "name": "As pastas de dentro também contam",
+    "args": [
+      "pasta"
+    ],
+    "files": {
+      "pasta/a.txt": "",
+      "pasta/fotos/praia.jpg": "",
+      "pasta/.git/config": ""
+    },
+    "stdout": "visíveis: 2\nocultos: 1\n"
   }
 ]
