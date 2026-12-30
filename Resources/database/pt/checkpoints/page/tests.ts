@@ -72,6 +72,7 @@ test('init escreve o cabeçalho de uma folha vazia', (t, P) => {
   t.expect('data[0], o tipo', () => f.data[0], 13);
   t.expect('data.slice(1, 8)', () => hex(f.data.slice(1, 8)), '00 00 00 00 10 00 00');
   t.expect('kind', () => f.page.kind, 13);
+  t.expect('number', () => f.page.number, 2);
   t.expect('isLeaf', () => f.page.isLeaf, true);
   t.expect('isTable', () => f.page.isTable, true);
   t.expect('headerSize', () => f.page.headerSize, 8);
@@ -220,6 +221,10 @@ test('removeCell fecha o buraco', (t, P) => {
   t.expect('rowids', () => [0, 1].map(i => rowidOf(P, f.page.cell(i))), [2, 4]);
   t.expect('freeSpace()', () => f.page.freeSpace(), compact(0, 8, [cells[1], cells[3]]));
   t.expect('o espaço livre voltou a ser só zeros', () => f.data.subarray(8 + 2 * 2, getU16(f.data, 5)).every(b => b === 0), true);
+  const alone = open(t, P, 3, 13);
+  insert(t, alone, 0, cells[0]);
+  t.do('removeCell(0)', () => alone.page.removeCell(0), alone.snap);
+  t.expect('depois do cabeçalho, uma folha sem células é só zeros', () => alone.data.subarray(8).every(b => b === 0), true);
 });
 
 test('cells() e rewrite() mantêm o tipo e o filho da direita', (t, P) => {
@@ -245,6 +250,9 @@ test('Posições fora do intervalo lançam erro', (t, P) => {
   t.expect('insertCell(-1, célula) lança erro', () => throws(() => f.page.insertCell(-1, rowCell(P, 2, 4))), true);
   t.expect('removeCell(1) lança erro', () => throws(() => f.page.removeCell(1)), true);
   t.expect('removeCell(-1) lança erro', () => throws(() => f.page.removeCell(-1)), true);
+  const low = open(t, P, 3, 13);
+  insert(t, low, 0, rowCell(P, 1, 242));
+  t.expect('cell(-1) lança erro, com as células começando no byte 3848', () => throws(() => low.page.cell(-1)), true);
   t.expect('cellCount', () => f.page.cellCount, 1);
 });
 

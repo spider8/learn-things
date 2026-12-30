@@ -39,5 +39,16 @@
     },
     "stdout": "# Banco de dados\nbanco = loja\n\n",
     "status": "any"
+  },
+  {
+    "name": "O título no fim de outra linha, e um espaço no nome do arquivo",
+    "args": [
+      "minha loja.conf"
+    ],
+    "files": {
+      "minha loja.conf": "nome = loja # Banco de dados\n\n# Banco de dados\nbanco = loja\n\nporta = 80\n"
+    },
+    "stdout": "# Banco de dados\nbanco = loja\n\n",
+    "status": "any"
   }
 ]

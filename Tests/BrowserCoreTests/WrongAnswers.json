@@ -1426,5 +1426,179 @@
     "mistake": "o caminho não codifica o ^",
     "find": "/[\"#<>?^`{}]/",
     "replace": "/[\"#<>?`{}]/"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "a referência numérica pode começar no meio do que vem depois do &",
+    "find": "/^#([xX]([0-9a-fA-F]+)|([0-9]+));?/",
+    "replace": "/#([xX]([0-9a-fA-F]+)|([0-9]+));?/"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "a referência numérica come todos os ; seguidos",
+    "find": "([0-9]+));?/",
+    "replace": "([0-9]+));*/"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "um doctype depois do head não é ignorado",
+    "find": "} else if (token.type === 'doctype' || (token.type === 'start' && token.name === 'head')) {\n          return;\n        } else if (token.type === 'start' && token.name === 'body') {",
+    "replace": "} else if (token.type === 'start' && token.name === 'head') {\n          return;\n        } else if (token.type === 'start' && token.name === 'body') {"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "depois do </html>, um </html> repetido também é tratado como começo",
+    "find": "if (token.type === 'doctype') return;\n        if (token.type === 'start' && token.name === 'html') { addMissing(open[0], token.attrs); return; }\n        if (token.type === 'text' && !token.data.slice",
+    "replace": "if (token.type === 'doctype') return;\n        if (token.name === 'html') { addMissing(open[0], token.attrs); return; }\n        if (token.type === 'text' && !token.data.slice"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "um sinal seguido de ponto já começa um número",
+    "find": "(n === '.' && /[0-9]/.test(input[k + 2] ?? ''))",
+    "replace": "n === '.'"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "o fim do comentário pode usar o * que o abriu",
+    "find": "input.indexOf('*/', i + 2)",
+    "replace": "input.indexOf('*/', i + 1)"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "a declaração sem dois-pontos vale se tiver outra palavra",
+    "find": "if (list[0]?.type !== 'colon') continue;",
+    "replace": "if (!list.length) continue;"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "o importante vale com qualquer sinal antes da palavra",
+    "find": "bang?.type === 'delim' && bang.value === '!'",
+    "replace": "bang?.type === 'delim'"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "fica um espaço no fim do valor depois de tirar o !important",
+    "find": "          list.length = k;\n          while (list[list.length - 1]?.type === 'whitespace') list.pop();",
+    "replace": "          list.length = k;"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "o espaço entre as regras entra no prelúdio",
+    "find": "    if (t.type === 'whitespace') { i++; continue; }\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "uma regra com @ sem ; no fim da folha passa do fim",
+    "find": "while (i < tokens.length && tokens[i].type !== 'semicolon' &&",
+    "replace": "while (tokens[i].type !== 'semicolon' &&"
+  },
+  {
+    "checkpoint": "selectors",
+    "mistake": "tira só um espaço antes de cada seletor",
+    "find": "while (list[0]?.type === 'whitespace') list.shift();",
+    "replace": "if (list[0]?.type === 'whitespace') list.shift();"
+  },
+  {
+    "checkpoint": "selectors",
+    "mistake": "qualquer símbolo antes de um nome vale como classe",
+    "find": "t.type === 'delim' && t.value === '.' && list[k + 1]",
+    "replace": "t.type === 'delim' && list[k + 1]"
+  },
+  {
+    "checkpoint": "selectors",
+    "mistake": "duas tags no mesmo pedaço: a segunda ganha",
+    "find": "t.type === 'ident' && compound.tag === null && !compound",
+    "replace": "t.type === 'ident' && !compound"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "sem espaço de sobra, a margem auto da direita fica negativa",
+    "find": "      right = right === 'auto' ? 0 : right;",
+    "replace": "      right = right === 'auto' ? free - left : right;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a margem da direita sempre toma a sobra",
+    "find": "else if (right === 'auto') right = free - left;",
+    "replace": "else right = free - left;"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "todo espaço sozinho some, não só o do começo da linha",
+    "find": "!current.length && u.length === 1 && u[0].text === ' '",
+    "replace": "u.length === 1 && u[0].text === ' '"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "uma linha que só tem a quebra derruba o cálculo",
+    "find": "if (last && last.text.endsWith(' ')) {",
+    "replace": "if (last.text.endsWith(' ')) {"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "a caixa pega o pixel que termina onde ela começa",
+    "find": "r.x < x + 1 && x < r.x + r.width && r.y < y + 1",
+    "replace": "r.x <= x + 1 && x < r.x + r.width && r.y <= y + 1"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "qualquer elemento com href vale como link",
+    "find": "el.tag === 'a' && el.attrs.href !== undefined",
+    "replace": "el.attrs.href !== undefined"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "o ~ sai codificado",
+    "find": "c.charCodeAt(0) > 0x7e",
+    "replace": "c.charCodeAt(0) >= 0x7e"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "duas barras no meio do endereço relativo viram um host",
+    "find": "if (/^[\\/\\\\]{2}/.test(rest))",
+    "replace": "if (/[\\/\\\\]{2}/.test(rest))"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "avançar vai direto para o fim do histórico",
+    "find": "if (this.index < this.entries.length - 1) this.index++;",
+    "replace": "this.index = this.entries.length - 1;"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "uma regra de seletor desconhecido encerra a folha",
+    "find": "    if (!selectors) continue;",
+    "replace": "    if (!selectors) break;"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "numa lista de seletores, compara só a coluna dos ids",
+    "find": "b[0] - a[0] || b[1] - a[1] || b[2] - a[2]",
+    "replace": "b[0] - a[0]"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "numa lista de seletores, esquece a coluna das tags",
+    "find": "b[0] - a[0] || b[1] - a[1] || b[2] - a[2]",
+    "replace": "b[0] - a[0] || b[1] - a[1]"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "font-family: inherit vira Times",
+    "find": "family && keywordOf(family) !== 'inherit' &&",
+    "replace": "family &&"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "THICK em maiúsculas não tem largura",
+    "find": "named[width.value.toLowerCase()",
+    "replace": "named[width.value"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "font-weight só em minúsculas",
+    "find": "weight.value.toLowerCase()",
+    "replace": "weight.value"
   }
 ]

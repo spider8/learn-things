@@ -62,5 +62,17 @@
       "freezer.txt": "08:00 temperature -4\n09:00 temperature -6\n10:00 temperature -9\n11:00 temperature -9\n"
     },
     "stdout": "09:00 temperature -6\n10:00 temperature -9\n"
+  },
+  {
+    "name": "The text as typed, in a file with a space in its name",
+    "args": [
+      "1",
+      "time",
+      "my list.txt"
+    ],
+    "files": {
+      "my list.txt": "Time: 09:00\nall good\npayment timeout\nend\n"
+    },
+    "stdout": "all good\npayment timeout\n"
   }
 ]

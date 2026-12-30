@@ -83,18 +83,22 @@ class GapBuffer {
     return this.chars.length - (this.gapEnd - this.gapStart);
   }
 
-  // en: Moving the gap copies the characters that are in the way to its other side.
-  // pt: Mover o buraco copia os caracteres que estão no caminho para o outro lado dele.
+  // en: Moving the gap copies the characters that are in the way to its other side. In a full gap the two
+  // en: cells are the same one, so the old cell is emptied before the new one is written.
+  // pt: Mover o buraco copia os caracteres que estão no caminho para o outro lado dele. Num buraco cheio as duas
+  // pt: células são a mesma, e por isso a antiga é esvaziada antes de a nova ser escrita.
   moveGap(at: number): void {
     while (this.gapStart > at) {
       this.gapStart--;
       this.gapEnd--;
-      this.chars[this.gapEnd] = this.chars[this.gapStart];
+      const ch = this.chars[this.gapStart];
       this.chars[this.gapStart] = '';
+      this.chars[this.gapEnd] = ch;
     }
     while (this.gapStart < at) {
-      this.chars[this.gapStart] = this.chars[this.gapEnd];
+      const ch = this.chars[this.gapEnd];
       this.chars[this.gapEnd] = '';
+      this.chars[this.gapStart] = ch;
       this.gapStart++;
       this.gapEnd++;
     }

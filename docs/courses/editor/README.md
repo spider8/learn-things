@@ -25,11 +25,11 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **16 checkpoints in four parts**, with 137 tests and 70 hints. Each checkpoint is a piece of the editor, 29 functions and classes in all, that you write in TypeScript inside the app. The pieces you haven't written yet are the reference ones, so the editor works from the first minute and you can start with any piece.
+- **16 checkpoints in four parts**, with 141 tests and 71 hints. Each checkpoint is a piece of the editor, 29 functions and classes in all, that you write in TypeScript inside the app. The pieces you haven't written yet are the reference ones, so the editor works from the first minute and you can start with any piece.
 - **11 chapters**, two or three at the start of each part, that explain the why and the how before the code; ten of them end with something to try in the Pocket Editor.
 - **48 figures**, 45 in the chapters and 3 in the checkpoints: type into a gap buffer, watch a list of pieces become a tree, give a command its count, its verb and its object, undo and lose a branch.
 - **Pocket Editor:** the whole editor running on a web page inside the app, on the reference pieces or yours, with the text kept in an array of lines, a gap buffer or a piece table. The side panel shows what changes inside at each key.
-- **Checked against Vim:** the reference editor matches Vim 9.1 on 70,385 cases, every command of the course at every cursor position of 17 short texts. The tests carry 2,206 of those results, so you don't need Vim installed.
+- **Checked against Vim:** the reference editor matches Vim 9.1 on 70,426 cases: every command of the course at every cursor position of 17 short texts, and 41 picked by hand. The tests carry 2,247 of those results, so you don't need Vim installed.
 - **Final challenge:** ten prediction questions in the Pocket Editor, from `2wcwblue<Esc>` to a dot with a count.
 - **Export Page…** saves the editor, with the pieces it is running, as one HTML file that opens in any browser.
 - **English and Brazilian Portuguese:** chapters, statements, hints, the comments in the starter code and the test messages.
@@ -117,8 +117,8 @@ The editor you are building, on a page of WebKit inside the app. Click it and ty
 `swift test` in learn-things checks, in English and in Portuguese, that:
 
 - each checkpoint's solution passes every test, and its starter code loads and fails on an expected value, not on an exception or a timeout;
-- 126 plausible wrong answers, at least 3 per checkpoint, each fail some test;
-- the reference editor matches the 2,206 recorded Vim cases with each of the three buffers;
+- 145 plausible wrong answers, at least 3 per checkpoint, each fail some test;
+- the reference editor matches the 2,247 recorded Vim cases with each of the three buffers;
 - an infinite loop in a piece times out only the tests that call it, and a student file that throws or never finishes while loading leaves the page on the reference;
 - every picture a test takes has a shape the screen can draw;
 - the final challenge's answers are what the reference editor does;

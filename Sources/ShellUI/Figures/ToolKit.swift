@@ -151,26 +151,40 @@ struct ToolField: View {
     }
 }
 
-/// Exemplos prontos e um campo para o aluno pôr o dele.
+/// O texto de uma figura: um dos exemplos, que muda com o idioma, ou o que o aluno digitou.
+enum SampleText: Equatable {
+    case sample(Int)
+    case typed(String)
+
+    func text(_ samples: [String]) -> String {
+        switch self {
+        case .sample(let index): samples[index]
+        case .typed(let text): text
+        }
+    }
+}
+
+/// Um texto para a figura: um dos exemplos, ou o que for digitado.
 struct ToolSample: View {
     @Environment(\.appLanguage) private var lang
     let label: String
     let samples: [String]
-    @Binding var text: String
+    @Binding var choice: SampleText
     var limit: Int
 
-    init(_ label: String, _ samples: [String], _ text: Binding<String>, limit: Int) {
+    init(_ label: String, _ samples: [String], _ choice: Binding<SampleText>, limit: Int) {
         self.label = label
         self.samples = samples
-        _text = text
+        _choice = choice
         self.limit = limit
     }
 
     var body: some View {
-        let isSample = samples.contains(text)
+        let text = choice.text(samples), known = samples.firstIndex(of: text)
         FlowLayout(spacing: 10) {
-            FigurePicker(label: label, selection: Binding { isSample ? text : "" } set: { text = $0 }, options: samples.map { ($0, $0.replacingOccurrences(of: " ", with: "·")) } + (isSample ? [] : [("", lang.t("yours", "o seu"))]))
-            ToolField(label, $text, limit: limit, width: 170, isLabelled: false)
+            FigurePicker(label: label, selection: Binding { known ?? -1 } set: { choice = .sample(max($0, 0)) },
+                         options: samples.enumerated().map { ($0, $1.replacingOccurrences(of: " ", with: "·")) } + (known == nil ? [(-1, lang.t("yours", "o seu"))] : []))
+            ToolField(label, Binding { text } set: { new in choice = samples.firstIndex(of: new).map(SampleText.sample) ?? .typed(new) }, limit: limit, width: 170, isLabelled: false)
         }
     }
 }
@@ -375,19 +389,30 @@ struct TextRail: View {
     }
 
     private var font: CGFloat { max(size * scale.figureScale, Theme.minimumSize) }
+
+    /// De que caractere parte uma linha cortada em `per` letras: do começo, ou de onde o trecho ainda aparece, com um pouco
+    /// do que vem depois. O caractere da partida vira reticências.
+    nonisolated static func start(of mark: Range<Int>?, in count: Int, per: Int) -> Int {
+        guard count > per, let mark, mark.upperBound >= per else { return 0 }
+        return max(0, min(mark.upperBound + 4 - per, mark.lowerBound - 1, count - per))
+    }
+
     static func advance(_ font: CGFloat) -> CGFloat { NSFont.monospacedSystemFont(ofSize: font, weight: .regular).maximumAdvancement.width }
 
     var body: some View {
         let cell = Self.advance(font), per = max(Int(width / cell), 4)
         let cut = clips && text.count > per
-        let shown = cut ? Array(text.prefix(per - 1)) + ["…"] : text
+        let start = cut ? Self.start(of: marks.first?.range, in: text.count, per: per) : 0
+        let more = start + per < text.count
+        let shown = cut ? (start > 0 ? ["…"] : [text[0]]) + text[(start + 1)..<(start + per - (more ? 1 : 0))] + (more ? ["…"] : []) : text
         let rows = max((shown.count + per - 1) / per, 1)
         let above: CGFloat = hasCursor ? font * 0.75 : 0, below: CGFloat = hasLabels ? 14 * scale.figureScale : 0
         let tall = font * 1.5, step = above + tall + below + (rows > 1 ? 4 : 0)
         SpotBoard(CGFloat(min(shown.count, per)) * cell + 2, step * CGFloat(rows) - (rows > 1 ? 4 : 0)) {
             ForEach(marks) { mark in
+                let first = mark.range.lowerBound - start
                 ForEach(0..<rows, id: \.self) { row in
-                    let from = max(mark.range.lowerBound, row * per), to = min(mark.range.upperBound, (row + 1) * per, shown.count)
+                    let from = max(first, row * per), to = min(mark.range.upperBound - start, (row + 1) * per, shown.count)
                     let hidden = from > to || (from == to && !(mark.range.isEmpty && from / per == row && from <= shown.count))
                     let x = CGFloat(max(from - row * per, 0)) * cell, y = step * CGFloat(row) + above
                     let wide = mark.range.isEmpty ? 3 : max(CGFloat(to - from) * cell, 0)
@@ -395,7 +420,7 @@ struct TextRail: View {
                         .toolBox(mark.tint, lit: mark.strong, radius: 4)
                         .opacity(hidden ? 0 : 1)
                         .spot(CGRect(x: x, y: y, width: hidden ? 0 : wide, height: tall))
-                    if !mark.label.isEmpty, !hidden, from == mark.range.lowerBound {
+                    if !mark.label.isEmpty, !hidden, from == first {
                         ToolLabel(mark.label, mark.tint, strong: true).fixedSize().spot(x + wide / 2, y + tall + 1, .top)
                     }
                 }

@@ -39,5 +39,16 @@
     "name": "Sem argumentos",
     "stdout": "",
     "status": "any"
+  },
+  {
+    "name": "Hífen, % e barra invertida saem como vieram",
+    "args": [
+      "-n",
+      "100%",
+      "C:\\novo",
+      "-e"
+    ],
+    "stdout": "-e\nC:\\novo\n100%\n-n\n",
+    "status": "any"
   }
 ]

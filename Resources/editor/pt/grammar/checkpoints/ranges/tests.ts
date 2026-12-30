@@ -17,6 +17,7 @@ function range(t: TestContext, P: TestPieces, lines: string[], from: Pos, to: Po
 test('Um trecho exclusivo deixa o fim de fora', (t, P) => {
   range(t, P, ['um dois'], at(0, 0), at(0, 3), 'exclusive', 'd', { kind: 'chars', start: at(0, 0), end: at(0, 3) });
   range(t, P, ['um dois'], at(0, 5), at(0, 3), 'exclusive', 'd', { kind: 'chars', start: at(0, 3), end: at(0, 5) });
+  range(t, P, ['um dois', 'tres'], at(1, 2), at(0, 3), 'exclusive', 'd', { kind: 'chars', start: at(0, 3), end: at(1, 2) });
 });
 
 test('Um trecho inclusivo pega o último caractere', (t, P) => {

@@ -88,6 +88,7 @@ test('shmFind gives the newest frame from min to max', (t, P) => {
   t.expect('shmFind(shm, 9, 1, 5): not in the log', () => P.shmFind(shm, 9, 1, 5), 0);
   t.expect('shmFind(shm, 2, 2, 2): frame 2 holds page 3', () => P.shmFind(shm, 2, 2, 2), 0);
   t.expect('shmFind(shm, 2, 5, 5)', () => P.shmFind(shm, 2, 5, 5), 0);
+  t.expect('shmFind(shm, 2, 4, 4)', () => P.shmFind(shm, 2, 4, 4), 4);
   t.expect('shmFind(shm, 3, 3, 5): frame 2 was already copied', () => P.shmFind(shm, 3, 3, 5), 0);
 });
 
@@ -113,6 +114,8 @@ test('shmWriteHeader writes the same 48 bytes twice', (t, P) => {
   const sum = walChecksum(b, 0, 40, [0, 0], false);
   t.expect('bytes 40 to 47: the checksum of bytes 0 to 39', () => [getU32LE(b, 40), getU32LE(b, 44)], sum);
   t.expect('copy 2 (bytes 48 to 95) equals copy 1', () => b.slice(48, 96).join() === b.slice(0, 48).join(), true);
+  t.do('shmWriteHeader again, with bigEndian: false', () => P.shmWriteHeader(shm, { ...SAMPLE, bigEndian: false }));
+  t.expect('byte 13', () => b[13], 0);
 });
 
 test('The second copy goes in first', (t, P) => {
@@ -150,6 +153,18 @@ test('A header being written, or never written, reads as null', (t, P) => {
   t.do('both copies say 13 frames, with the old checksum', () => putU32LE(shm.block(0), 16, 13));
   t.expect('shmReadHeader(shm)', () => P.shmReadHeader(shm), null);
   t.expect('shmReadHeader of a -shm nobody wrote', () => P.shmReadHeader(new ShmFile().attach('A')), null);
+  for (const at of [40, 44]) {
+    const sum = new ShmFile().attach('A');
+    shmWriteHeader(sum, SAMPLE);
+    for (const copy of [0, 48]) sum.block(0)[copy + at] ^= 1;
+    t.expect(`shmReadHeader with byte ${at} changed in both copies`, () => P.shmReadHeader(sum), null);
+  }
+  for (const at of [48, 95]) {
+    const half = new ShmFile().attach('A');
+    shmWriteHeader(half, SAMPLE);
+    half.block(0)[at] ^= 1;
+    t.expect(`shmReadHeader with byte ${at} changed, in copy 2`, () => P.shmReadHeader(half), null);
+  }
 });
 
 test('With everything copied, a reader takes mark 0', (t, P) => {
@@ -199,6 +214,14 @@ test('With every mark held, a reader shares the largest one it may use', (t, P) 
   t.expect('shmBeginRead(a, 9): mark 4 is 12, past the log', () => P.shmBeginRead(a, 9), 3);
   t.expect('marks 1 to 4 did not change', () => [1, 2, 3, 4].map(i => markOf(a, i)), [5, 6, 8, 12]);
   t.expect('who holds READ 3', () => file.held(WAL_READ_LOCK(3)), ['A', 'E']);
+  const uneven = prepared(9, 2, [0, 8, 5, NONE, NONE]);
+  const busy = uneven.attach('B');
+  for (let i = 1; i <= 4; i++) busy.locks.shared(WAL_READ_LOCK(i));
+  t.expect('shmBeginRead(c, 9): marks 1 to 4 are 8, 5, not used and not used', () => P.shmBeginRead(uneven.attach('C'), 9), 1);
+  const past = prepared(9, 2, [0, 12, 13, 14, NONE]);
+  const newer = past.attach('B');
+  for (let i = 1; i <= 4; i++) newer.locks.shared(WAL_READ_LOCK(i));
+  t.expect('shmBeginRead(d, 9): every mark is held and past the log', () => P.shmBeginRead(past.attach('D'), 9), -1);
 });
 
 test('A mark locked alone by someone else means try again', (t, P) => {

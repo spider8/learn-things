@@ -73,6 +73,7 @@ package final class CourseModel {
     let study: CourseStudy
     package let playground: any CoursePlayground
     @ObservationIgnored private let resources: URL?
+    @ObservationIgnored private let progressURL: (AppLanguage) -> URL
 
     package private(set) var toolchainState = ToolchainState.searching
     private(set) var lookingAgain = false
@@ -132,9 +133,13 @@ package final class CourseModel {
         self.resources = resources
         self.launch = launch
         self.study = study
-        progress = launch.test == nil
-            ? ProgressStore(url: ProgressStore.defaultURL(for: spec.id, language: language))
-            : ProgressStore(url: LearnResources.testProgressURL(for: spec.id))
+        // Com `-test`, os mesmos dois arquivos noutra pasta: um só esconderia o que se perde na troca de idioma.
+        let folder = launch.test.map { _ in LearnResources.testProgressURL(for: spec.id).deletingPathExtension() }
+        progressURL = { language in
+            let url = ProgressStore.defaultURL(for: spec.id, language: language)
+            return folder.map { $0.appendingPathComponent(url.lastPathComponent) } ?? url
+        }
+        progress = ProgressStore(url: progressURL(language))
         playground = spec.makePlayground(progress, language)
         // `-route rust/playground` na linha de comando abre direto numa tela; senão, a última aberta.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
@@ -250,14 +255,14 @@ package final class CourseModel {
         let left = sessions
         left.values.forEach { $0.cancelPending() }
         sessions.removeAll()
+        // Se é um exemplo de capítulo só se sabe com o curso do idioma dele.
+        let carriesWork = !playground.holdsOnlyAnExample
         language = next
         course = nextCourse
-        if launch.test == nil {
-            progress.switchFile(to: ProgressStore.defaultURL(for: spec.id, language: next))
-            progress.lastRoute = route.key
-        }
+        progress.switchFile(to: progressURL(next))
+        progress.lastRoute = route.key
         runner = toolchainState.toolchain?.runner(language: next)
-        playground.reload(language: next)
+        playground.reload(language: next, carriesWork: carriesWork)
         readingJump = nil
         for (id, old) in left where old.isUnfinished {
             if let exercise = course.exercise(id: id) { session(exercise).takeOver(from: old) }

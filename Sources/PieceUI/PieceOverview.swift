@@ -116,7 +116,7 @@ package struct PieceHero: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(course.title(app.language))
-                    .font(Theme.display(min(scale, 1.45)))
+                    .font(Theme.display(scale))
                     .tracking(-0.4)
                     .foregroundStyle(Theme.text)
                 Text(tagline)

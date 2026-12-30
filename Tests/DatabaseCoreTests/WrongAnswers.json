@@ -1396,5 +1396,203 @@
     "mistake": "desiste da marca que mudou sem soltar a trava",
     "find": "    shm.locks.unlock(WAL_READ_LOCK(best));\n    return -1;",
     "replace": "    return -1;"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "cell aceita índice negativo",
+    "find": "    if (i < 0 || i >= this.cellCount) throw new RangeError(`cell(",
+    "replace": "    if (i >= this.cellCount) throw new RangeError(`cell("
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "init não guarda o número da página",
+    "find": "this.number = number;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "a conta da metade esquece o ponteiro de cada célula",
+    "find": "left += cells[i].length + 2;",
+    "replace": "left += cells[i].length;"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "a soma de todas as células esquece os ponteiros",
+    "find": "const total = cells.reduce((sum, c) => sum + c.length + 2, 0);",
+    "replace": "const total = cells.reduce((sum, c) => sum + c.length, 0);"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "juntar o último filho tira do pai a primeira chave, e não a última",
+    "find": "        parentCells.pop();\n",
+    "replace": "        parentCells.shift();\n"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "<= igual a <",
+    "find": "case '<=': return compareValues(a, b) <= 0",
+    "replace": "case '<=': return compareValues(a, b) < 0"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": ">= igual a >",
+    "find": "case '>=': return compareValues(a, b) >= 0",
+    "replace": "case '>=': return compareValues(a, b) > 0"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "<> igual a <",
+    "find": "compareValues(a, b) !== 0 ? 1 : 0",
+    "replace": "compareValues(a, b) < 0 ? 1 : 0"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "a divisão só olha se o primeiro número é inteiro",
+    "find": "Number.isInteger(x) && Number.isInteger(y) ?",
+    "replace": "Number.isInteger(x) ?"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "a subtração com os lados trocados",
+    "find": "return x - y;",
+    "replace": "return y - x;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "close() do laço esquece o lado de dentro",
+    "find": "    this.outer.close();\n    this.inner.close();",
+    "replace": "    this.outer.close();"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "qualquer operação com coluna e literal vira intervalo",
+    "find": "if (term.kind !== 'binary' || !(term.op in flip)) return null;",
+    "replace": "if (term.kind !== 'binary') return null;"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "fica com o último limite, e não com o mais apertado",
+    "find": "if (c > 0 || (c === 0 && !b.inclusive)) low = b;",
+    "replace": "low = b;"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "no empate, fica o primeiro limite de cima",
+    "find": "if (c < 0 || (c === 0 && !b.inclusive)) high = b;",
+    "replace": "if (c < 0) high = b;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "a soma da página de cada quadro sempre em little-endian",
+    "find": "walChecksum(frame, FRAME_HEADER, PAGE_SIZE, sum, wal.bigEndian)",
+    "replace": "walChecksum(frame, FRAME_HEADER, PAGE_SIZE, sum, false)"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "confere só a primeira palavra da soma do cabeçalho",
+    "find": "start[0] !== getU32(header, 24) || start[1] !== getU32(header, 28)",
+    "replace": "start[0] !== getU32(header, 24)"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "um log só com o cabeçalho conta como vazio",
+    "find": "file.size < WAL_HEADER",
+    "replace": "file.size <= WAL_HEADER"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "INT só vale no começo do tipo",
+    "find": "t.includes('INT')",
+    "replace": "t.startsWith('INT')"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "aceita só um espaço em volta do número",
+    "find": "/^[ \\t\\n\\r\\f\\v]*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?[ \\t\\n\\r\\f\\v]*$/",
+    "replace": "/^[ \\t\\n\\r\\f\\v]?[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?[ \\t\\n\\r\\f\\v]?$/"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "aceita mais de um sinal antes do número",
+    "find": "/^[ \\t\\n\\r\\f\\v]*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?[ \\t\\n\\r\\f\\v]*$/",
+    "replace": "/^[ \\t\\n\\r\\f\\v]*[-+]*(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?[ \\t\\n\\r\\f\\v]*$/"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "aceita só um algarismo depois do ponto inicial",
+    "find": "/^[ \\t\\n\\r\\f\\v]*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?[ \\t\\n\\r\\f\\v]*$/",
+    "replace": "/^[ \\t\\n\\r\\f\\v]*[-+]?(\\d+\\.?\\d*|\\.\\d)([eE][-+]?\\d+)?[ \\t\\n\\r\\f\\v]*$/"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "um nome de uma letra ganha aspas",
+    "find": "[A-Za-z0-9_]*$/",
+    "replace": "[A-Za-z0-9_]+$/"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN não confere um DEFAULT ''",
+    "find": "column.default ?? null",
+    "replace": "column.default || null"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME TO só acha o ON em maiúsculas",
+    "find": "t.text.toUpperCase() === after",
+    "replace": "t.text === after"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "o nome da coluna muda também nos índices das outras tabelas",
+    "find": "if (!sameName(owner, info.name) || typeof sql !== 'string') continue;",
+    "replace": "if (typeof sql !== 'string') continue;"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "DROP COLUMN olha os índices de toda tabela",
+    "find": "sameName(i.table, info.name) && sameName(i.column, name)",
+    "replace": "sameName(i.column, name)"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "shmFind com min igual a max não acha nada",
+    "find": "if (max < min) return 0;",
+    "replace": "if (max <= min) return 0;"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "escolhe a maior marca livre sem conferir se serve",
+    "find": "m >= mark && m <= frames",
+    "replace": "m <= frames"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "sem marca que sirva, usa a marca 0",
+    "find": "if (best === 0) return -1;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "grava 1 em bigEndian sempre",
+    "find": "header.bigEndian ? 1 : 0",
+    "replace": "1"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "confere só a primeira palavra da soma do cabeçalho",
+    "find": "sum[0] !== getU32LE(h, 40) || sum[1] !== getU32LE(h, 44)",
+    "replace": "sum[0] !== getU32LE(h, 40)"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "compara só o começo das duas cópias",
+    "find": "  for (let i = 0; i < 48; i++) {\n    if (bytes[48 + i] !== h[i])",
+    "replace": "  for (let i = 0; i < 40; i++) {\n    if (bytes[48 + i] !== h[i])"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "a coluna do índice novo diferencia maiúsculas",
+    "find": "c.name.toLowerCase() === column.toLowerCase()",
+    "replace": "c.name === column.toLowerCase()"
   }
 ]

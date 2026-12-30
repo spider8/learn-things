@@ -62,6 +62,11 @@ test('With nothing to narrow it, the whole table', (t, P) => {
   t.expect('no WHERE', () => plan(P, null), scan);
   t.expect("WHERE city = 'Natal'", () => plan(P, "city = 'Natal'"), scan);
   t.expect('WHERE age + 1 = 30', () => plan(P, 'age + 1 = 30'), scan);
+  t.expect("WHERE id <> 5 AND name <> 'ana'", () => plan(P, "id <> 5 AND name <> 'ana'"), scan);
+  t.expect('WHERE 5 <> id', () => plan(P, '5 <> id'), scan);
+  t.expect('WHERE id = age', () => plan(P, 'id = age'), scan);
+  t.expect('WHERE age = id + 1', () => plan(P, 'age = id + 1'), scan);
+  t.expect('WHERE id + 1 = age', () => plan(P, 'id + 1 = age'), scan);
   t.expect("WHERE name = 'ana' OR age = 3", () => plan(P, "name = 'ana' OR age = 3"), scan);
 });
 
@@ -74,6 +79,15 @@ test('A rowid equality or range searches the table itself', (t, P) => {
   t.expect('WHERE 100 < id', () => plan(P, '100 < id'), rowid({ value: 100, inclusive: false }, null, '(rowid>?)'));
   t.expect('WHERE id < 10 AND id < 7', () => plan(P, 'id < 10 AND id < 7'), rowid(null, { value: 7, inclusive: false }, '(rowid<?)'));
   t.expect('WHERE id >= 5 AND id > 5', () => plan(P, 'id >= 5 AND id > 5'), rowid({ value: 5, inclusive: false }, null, '(rowid>?)'));
+  t.expect('WHERE id < 7 AND id < 10', () => plan(P, 'id < 7 AND id < 10'), rowid(null, { value: 7, inclusive: false }, '(rowid<?)'));
+  t.expect('WHERE id >= 8 AND id > 5', () => plan(P, 'id >= 8 AND id > 5'), rowid({ value: 8, inclusive: true }, null, '(rowid>?)'));
+  t.expect('WHERE id <= 5 AND id < 9', () => plan(P, 'id <= 5 AND id < 9'), rowid(null, { value: 5, inclusive: true }, '(rowid<?)'));
+  t.expect('WHERE id < 5 AND id <= 5', () => plan(P, 'id < 5 AND id <= 5'), rowid(null, { value: 5, inclusive: false }, '(rowid<?)'));
+  t.expect('WHERE id <= 5 AND id < 5', () => plan(P, 'id <= 5 AND id < 5'), rowid(null, { value: 5, inclusive: false }, '(rowid<?)'));
+  t.expect('WHERE 5 <= id', () => plan(P, '5 <= id'), rowid({ value: 5, inclusive: true }, null, '(rowid>?)'));
+  t.expect('WHERE 5 > id', () => plan(P, '5 > id'), rowid(null, { value: 5, inclusive: false }, '(rowid<?)'));
+  t.expect('WHERE 5 >= id', () => plan(P, '5 >= id'), rowid(null, { value: 5, inclusive: true }, '(rowid<?)'));
+  t.expect('WHERE id = 5 AND id > 3', () => plan(P, 'id = 5 AND id > 3'), rowid({ value: 5, inclusive: true }, { value: 5, inclusive: true }, '(rowid=?)'));
 });
 
 test('The rowid wins over any index', (t, P) => {
@@ -104,6 +118,8 @@ test('An equality beats a range, and on a tie the index created last wins', (t, 
   t.expect("WHERE age > 30 AND name = 'ana'", () => plan(P, "age > 30 AND name = 'ana'").explain, 'SEARCH c USING INDEX customer_name (name=?)');
   t.expect("WHERE name = 'ana' AND age = 30", () => plan(P, "name = 'ana' AND age = 30").explain, 'SEARCH c USING INDEX customer_age (age=?)');
   t.expect("WHERE name > 'b' AND age < 9", () => plan(P, "name > 'b' AND age < 9").explain, 'SEARCH c USING INDEX customer_age (age<?)');
+  const twice: Source = { ...customer, indexes: [...customer.indexes, { name: 'customer_name_2', table: 'customer', column: 'name', root: 7 }] };
+  t.expect('ORDER BY name, with a second index on name', () => P.planAccess(twice, [], every, orderBy('name')).explain, 'SCAN c USING INDEX customer_name_2');
 });
 
 test('IS NULL can use an index, = NULL narrows nothing', (t, P) => {
@@ -112,6 +128,7 @@ test('IS NULL can use an index, = NULL narrows nothing', (t, P) => {
     covering: false, ordered: true, explain: 'SEARCH c USING INDEX customer_name (name=?)',
   });
   t.expect('WHERE name = NULL', () => plan(P, 'name = NULL'), scan);
+  t.expect('WHERE NULL = name', () => plan(P, 'NULL = name'), scan);
   t.expect('WHERE name IS NOT NULL', () => plan(P, 'name IS NOT NULL'), scan);
 });
 
@@ -139,6 +156,8 @@ test('A covering index is smaller to read than the table', (t, P) => {
 
 test('Entries with the same value are already in rowid order', (t, P) => {
   t.expect("WHERE name = 'ana' ORDER BY id", () => plan(P, "name = 'ana'", every, 'id').ordered, true);
+  t.expect("WHERE name = 'ana' AND name > 'a' ORDER BY id", () => plan(P, "name = 'ana' AND name > 'a'", every, 'id').ordered, true);
+  t.expect("WHERE name = 'ana' ORDER BY city", () => plan(P, "name = 'ana'", every, 'city').ordered, false);
   t.expect("WHERE name > 'ana' ORDER BY id", () => plan(P, "name > 'ana'", every, 'id').ordered, false);
   t.expect("WHERE name > 'ana' ORDER BY name", () => plan(P, "name > 'ana'", every, 'name').ordered, true);
   t.expect('WHERE id > 5 ORDER BY id', () => plan(P, 'id > 5', every, 'id').ordered, true);
@@ -179,6 +198,11 @@ test('A join uses the best equality in its ON', (t, P) => {
   t.expect('ON c.city = o.total AND c.id = o.person', () => join(P, customer, orders, 'c.city = o.total AND c.id = o.person').kind, 'rowid');
   t.expect('ON o.person = 5', () => join(P, orders, customer, 'o.person = 5').kind, 'loop');
   t.expect('ON o.person = o.id', () => join(P, orders, customer, 'o.person = o.id').kind, 'loop');
+  t.expect('ON o.id = o.person', () => join(P, orders, customer, 'o.id = o.person').kind, 'loop');
+  t.expect('ON c.id = c.age', () => join(P, orders, customer, 'c.id = c.age').kind, 'loop');
+  t.expect('ON o.person = c.id, with c inside', () => join(P, customer, orders, 'o.person = c.id').kind, 'rowid');
+  t.expect('ON o.total > 5 AND o.person = c.id', () => join(P, orders, customer, 'o.total > 5 AND o.person = c.id').kind, 'index');
+  t.expect('ON c.age = o.total AND o.person = c.id, with no index on o', () => join(P, { ...orders, indexes: [] }, customer, 'c.age = o.total AND o.person = c.id').explain, 'SEARCH o USING HASH TABLE (total=?)');
 });
 
 // sqlite3 searches the table by rowid here too, and finds nothing; the course's rule asks for a number.

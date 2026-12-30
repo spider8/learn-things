@@ -22,6 +22,7 @@ function size(h: any): unknown {
 test(T('A new history has nothing to undo or redo', 'Um histórico novo não tem o que desfazer nem refazer'), (t, P) => {
   const h = new P.History();
   t.expect('undo()', () => h.undo(), null);
+  t.expect(T('the two stacks after undo', 'as duas pilhas depois do undo'), () => size(h), { done: 0, undone: 0 });
   t.expect('redo()', () => h.redo(), null);
   t.expect(T('the two stacks', 'as duas pilhas'), () => size(h), { done: 0, undone: 0 });
 });
@@ -56,6 +57,7 @@ test(T('redo goes forward in the same order', 'redo anda para a frente na mesma 
   t.expect('redo()', () => h.redo(), one);
   t.expect('redo()', () => h.redo(), two);
   t.expect('redo()', () => h.redo(), null);
+  t.expect(T('undo(), after the redos', 'undo(), depois dos redos'), () => h.undo(), two);
 });
 
 test(T('A new change after an undo cannot be redone past', 'Uma mudança nova depois de desfazer apaga o que dava para refazer'), (t, P) => {

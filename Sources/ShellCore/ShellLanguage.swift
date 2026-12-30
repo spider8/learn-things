@@ -13,7 +13,7 @@ public struct ShellLanguage: CodeLanguage {
 
     public var editing: EditingStyle {
         EditingStyle(indent: "  ", lineComment: "#", openers: ["then", "do", "else", "in", "{", "(", "|"],
-                     closers: ["fi", "done", "esac", "else", "elif"], splitsPairs: false)
+                     closers: ["fi", "done", "esac", "else", "elif"], splitsPairs: false, indentsByLevel: true)
     }
 
     public var codeTags: Set<String> { ["bash", "sh"] }

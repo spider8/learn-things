@@ -22,5 +22,15 @@
       "app.log": "2026-12-13 09:00:01 INFO server started on port 8080\n2026-12-13 09:00:02 INFO user=ana action=login took=98ms\n"
     },
     "stdout": "app.log não tem WARN\n"
+  },
+  {
+    "name": "Uma palavra em minúsculas não é o nível",
+    "args": [
+      "DEBUG"
+    ],
+    "files": {
+      "app.log": "2026-12-13 09:00:02 INFO user=ana action=debug took=98ms\n"
+    },
+    "stdout": "app.log não tem DEBUG\n"
   }
 ]

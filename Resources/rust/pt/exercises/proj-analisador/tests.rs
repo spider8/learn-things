@@ -43,3 +43,11 @@ fn caso_5() {
     assert_eq!(r.palavras, 2);
     assert_eq!(r.principais, vec![("bem-vindo".into(), 2)]);
 }
+
+/// Algarismos fazem parte da palavra
+#[test]
+fn caso_6() {
+    let r = analisar("Rust 2024: (2024) rust 3D", 2);
+    assert_eq!(r.palavras, 5);
+    assert_eq!(r.principais, vec![("2024".into(), 2), ("rust".into(), 2)]);
+}

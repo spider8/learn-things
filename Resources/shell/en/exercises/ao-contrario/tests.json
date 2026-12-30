@@ -39,5 +39,16 @@
     "name": "No arguments",
     "stdout": "",
     "status": "any"
+  },
+  {
+    "name": "Hyphens, % and backslashes come out as they are",
+    "args": [
+      "-n",
+      "100%",
+      "C:\\new",
+      "-e"
+    ],
+    "stdout": "-e\nC:\\new\n100%\n-n\n",
+    "status": "any"
   }
 ]

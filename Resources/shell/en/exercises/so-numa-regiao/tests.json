@@ -46,5 +46,17 @@
     },
     "stdout": "whistle\n",
     "status": "any"
+  },
+  {
+    "name": "Names with a space",
+    "args": [
+      "North Coast",
+      "South Coast"
+    ],
+    "files": {
+      "sales.csv": "date,region,product,quantity,price\n2026-12-01,North Coast,pen,3,2.50\n2026-12-01,North Coast,ruler,1,3.50\n2026-12-02,South Coast,pen,2,2.50\n2026-12-03,North,glue,5,10.00\n2026-12-04,South,ruler,1,3.50\n"
+    },
+    "stdout": "ruler\n",
+    "status": "any"
   }
 ]

@@ -63,5 +63,24 @@
     "stdout": "",
     "stderr": "key not found: data",
     "status": 1
+  },
+  {
+    "name": "A key that contains another one",
+    "args": [
+      "hostname"
+    ],
+    "stdout": "",
+    "stderr": "key not found: hostname",
+    "status": 1
+  },
+  {
+    "name": "A value comes out as it is in the file",
+    "args": [
+      "dir"
+    ],
+    "files": {
+      "server.conf": "# test\ndir = C:\\new  shop\n"
+    },
+    "stdout": "C:\\new  shop\n"
   }
 ]

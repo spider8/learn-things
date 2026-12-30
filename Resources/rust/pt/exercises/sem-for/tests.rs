@@ -28,3 +28,10 @@ fn positivos() {
 fn positivos_vazia() {
     assert!(todos_positivos(&[]));
 }
+
+/// Conta letras, e não bytes, e a quebra de linha também separa palavras
+#[test]
+fn compridas_em_letras() {
+    assert_eq!(palavras_compridas("maçã verde", 5), vec!["verde"]);
+    assert_eq!(palavras_compridas("devagar\nse vai", 3), vec!["devagar", "vai"]);
+}

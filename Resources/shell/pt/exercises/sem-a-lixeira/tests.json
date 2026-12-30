@@ -49,5 +49,17 @@
       "docs/lixo/b.txt": ""
     },
     "stdout": "0\n"
+  },
+  {
+    "name": "Uma pasta com espaço no nome",
+    "args": [
+      "meus docs"
+    ],
+    "files": {
+      "meus docs/a.txt": "",
+      "meus docs/x/b.txt": "",
+      "meus docs/lixo/c.txt": ""
+    },
+    "stdout": "2\n"
   }
 ]

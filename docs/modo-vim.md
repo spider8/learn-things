@@ -50,7 +50,7 @@ Isso só vale enquanto o cursor não sai do lugar, então:
 
 ## Como é conferido
 
-`VimEngineTests` compara o motor com o Vim deste Mac em 1.896 casos (`VimCases.json`) e com os 2.206
+`VimEngineTests` compara o motor com o Vim deste Mac em 1.896 casos (`VimCases.json`) e com os 2.247
 do curso Editor de texto (`Resources/editor/js/vimcases.ts`). `tools/vim/cases.py` gera os casos, e
 também sorteia outros: `VIM_CASES=sorteio.json swift test --filter Vim`.
 

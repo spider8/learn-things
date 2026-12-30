@@ -59,3 +59,11 @@ fn shared_counter() {
     assert_eq!(*counter.lock().unwrap(), 37);
     assert!(start_counting(counter, 0, 10).is_empty());
 }
+
+/// With as many parts as numbers, each thread gets one
+#[test]
+fn one_number_per_thread() {
+    let handles = start_sums(vec![3, 4], 2);
+    let sums: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
+    assert_eq!(sums, vec![3, 4]);
+}

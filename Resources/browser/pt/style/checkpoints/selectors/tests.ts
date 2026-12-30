@@ -24,12 +24,14 @@ test("Combinadores: um espaço e >", (t, P) => {
 test("Listas com vírgula", (t, P) => {
   t.expect("parseSelectors(tokenizeCSS('h1, h2'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('h1, h2'))), ['h1 (0,0,1)', 'h2 (0,0,1)']);
   t.expect("parseSelectors(tokenizeCSS('h1,h2 , .x'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('h1,h2 , .x'))), ['h1 (0,0,1)', 'h2 (0,0,1)', '.x (0,1,0)']);
+  t.expect("parseSelectors(tokenizeCSS('b /* x */ , /* y */ p'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('b /* x */ , /* y */ p'))), ['b (0,0,1)', 'p (0,0,1)']);
 });
 
 test("Qualquer outra coisa derruba a lista inteira", (t, P) => {
   t.expect("parseSelectors(tokenizeCSS('a:hover'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('a:hover'))), null);
   t.expect("parseSelectors(tokenizeCSS('[href]'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('[href]'))), null);
   t.expect("parseSelectors(tokenizeCSS('a + b'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('a + b'))), null);
+  t.expect("parseSelectors(tokenizeCSS('a+b'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('a+b'))), null);
   t.expect("parseSelectors(tokenizeCSS('a ~ b'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('a ~ b'))), null);
   t.expect("parseSelectors(tokenizeCSS('p >'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('p >'))), null);
   t.expect("parseSelectors(tokenizeCSS('> p'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('> p'))), null);
@@ -40,6 +42,7 @@ test("Qualquer outra coisa derruba a lista inteira", (t, P) => {
   t.expect("parseSelectors(tokenizeCSS('.a*'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('.a*'))), null);
   t.expect("parseSelectors(tokenizeCSS('p*'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('p*'))), null);
   t.expect("parseSelectors(tokenizeCSS('.a/**/b'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('.a/**/b'))), null);
+  t.expect("parseSelectors(tokenizeCSS('p/**/b'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('p/**/b'))), null);
   t.expect("parseSelectors(tokenizeCSS('p.'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('p.'))), null);
   t.expect("parseSelectors(tokenizeCSS('. a'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('. a'))), null);
   t.expect("parseSelectors(tokenizeCSS(''))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS(''))), null);

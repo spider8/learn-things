@@ -71,7 +71,20 @@ test('Um buraco cheio faz o array no mínimo dobrar', (t, P) => {
   const least = 'pelo menos 8';
   t.expect('chars.length, pelo menos 2 × 4', () => (b.chars.length >= 8 ? least : String(b.chars.length)), least);
   t.expect('gapStart', () => b.gapStart, 7);
+  t.expect('células do buraco que não estão vazias', () => b.chars.slice(b.gapStart, b.gapEnd).filter((c: string) => c !== ''), []);
   t.expect('chars.length - (gapEnd - gapStart)', () => b.chars.length - (b.gapEnd - b.gapStart), 7);
+});
+
+test('Mover um buraco sem células vazias não perde nada', (t, P) => {
+  let b: any = null;
+  t.do("new GapBuffer('abc', 2)", () => { b = new P.GapBuffer('abc', 2); }, () => inside(b));
+  t.do("insert(3, 'de'): o buraco fica cheio", () => { try { b.insert(3, 'de'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
+  t.do('moveGap(1)', () => { try { b.moveGap(1); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
+  t.expect('slice(0, 5)', () => b.slice(0, 5), 'abcde');
+  t.do('moveGap(4)', () => { try { b.moveGap(4); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
+  t.expect('slice(0, 5)', () => b.slice(0, 5), 'abcde');
+  t.do("insert(0, 'X')", () => { try { b.insert(0, 'X'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
+  t.expect('slice(0, 6)', () => b.slice(0, 6), 'Xabcde');
 });
 
 test('Um texto maior que o array inteiro ainda cabe', (t, P) => {

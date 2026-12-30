@@ -25,6 +25,7 @@ test("Um clique é um pixel inteiro, e a caixa acaba antes da borda do fim", (t,
   t.expect("hitTest: '<p id=a style=\"margin: 0; height: 10.5px\"></p><p id=b style=\"margin: 0; height: 20px\"></p>'", () => hitsIn(P, '<p id=a style="margin: 0; height: 10.5px"></p><p id=b style="margin: 0; height: 20px"></p>', [[100,17],[100,18],[100,38],[100,39]]), ['100,17 p#a', '100,18 p#b', '100,38 p#b', '100,39 html']);
   t.expect("hitTest: '<div id=d style=\"margin-left: 10.5px; width: 20.25px; height: 20px\"></div>'", () => hitsIn(P, '<div id=d style="margin-left: 10.5px; width: 20.25px; height: 20px"></div>', [[17,10],[18,10],[38,10],[39,10]]), ['17,10 body', '18,10 div#d', '38,10 div#d', '39,10 body']);
   t.expect("hitTest: '<p id=a style=\"margin: 0\">a</p>'", () => hitsIn(P, '<p id=a style="margin: 0">a</p>', [[791,10],[792,10],[100,25],[100,26]]), ['791,10 p#a', '792,10 html', '100,25 p#a', '100,26 html']);
+  t.expect("hitTest: '<p id=a style=\"margin: 0\">a</p>'", () => hitsIn(P, '<p id=a style="margin: 0">a</p>', [[7,10],[8,10],[100,7],[100,8]]), ['7,10 html', '8,10 p#a', '100,7 html', '100,8 p#a']);
   t.expect("hitTest: '<p id=a style=\"margin: 0; height: 10.5px\"></p><div id=e></div>'", () => hitsIn(P, '<p id=a style="margin: 0; height: 10.5px"></p><div id=e></div>', [[100,17],[100,18],[100,19]]), ['100,17 p#a', '100,18 p#a', '100,19 html']);
 });
 
@@ -37,6 +38,7 @@ test("Um link sem endereço não é um link", (t, P) => {
   t.expect("linkAt(#i): '<a href=\"out.html\"><b><i id=i>deep</i></b></a>'", () => linkFrom(P, '<a href="out.html"><b><i id=i>deep</i></b></a>', 'i'), 'out.html');
   t.expect("linkAt(#a): '<a id=a>no href</a>'", () => linkFrom(P, '<a id=a>no href</a>', 'a'), null);
   t.expect("linkAt(#p): '<p id=p>x'", () => linkFrom(P, '<p id=p>x', 'p'), null);
+  t.expect("linkAt(#s): '<span id=s href=\"x.html\">x'", () => linkFrom(P, '<span id=s href="x.html">x', 's'), null);
   t.expect("linkAt(#s): '<a href=\"\"><span id=s>empty</span></a>'", () => linkFrom(P, '<a href=""><span id=s>empty</span></a>', 's'), '');
 });
 

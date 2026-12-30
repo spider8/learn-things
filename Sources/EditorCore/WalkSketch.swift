@@ -199,17 +199,23 @@ public struct ObjectSketch: Equatable, Sendable {
     public let cursor: Int
     /// Nulo quando não há objeto. O fim fica de fora.
     public let range: Range<Int>?
+    /// O cursor ainda não chegou à aspa ou ao parêntese que abre. O trecho do `a"` não diz: ele pode começar nos brancos
+    /// de antes, onde o cursor está.
+    public let isAhead: Bool
 
     public init(_ key: String, in line: String, cursor: Int) {
         let chars = Array(line)
         let around = key.first == "a"
         self.line = chars
         self.cursor = cursor
-        range = switch key.last {
+        let range = switch key.last {
         case "w": Self.word(chars, cursor, around: around)
         case "\"": Self.quotes(chars, cursor, around: around)
         default: Self.brackets(chars, cursor, around: around)
         }
+        self.range = range
+        let mark: Character? = key.last == "w" ? nil : key.last
+        isAhead = range.flatMap { found in chars.indices.first { $0 >= found.lowerBound - (around ? 0 : 1) && chars[$0] == mark } }.map { cursor < $0 } ?? false
     }
 
     private static func run(_ line: [Character], at col: Int) -> Range<Int> {

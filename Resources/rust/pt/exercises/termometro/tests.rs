@@ -45,3 +45,9 @@ fn nao_e_numero() {
     assert!(Temperatura::de_celsius(f64::NAN).is_none());
     assert!(Temperatura::de_fahrenheit(f64::NAN).is_none());
 }
+
+/// Logo abaixo do zero absoluto já não existe
+#[test]
+fn logo_abaixo_do_zero() {
+    assert!(Temperatura::de_celsius(-273.16).is_none());
+}

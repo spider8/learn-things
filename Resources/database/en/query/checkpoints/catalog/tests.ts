@@ -174,6 +174,12 @@ test('Tables and indexes share their names', (t, P) => {
   t.expect('rows in sqlite_schema, unchanged', () => schemaRows(pager).length, 2);
   t.expect('schema cookie, unchanged', () => cookie(pager), 2);
   t.expect('pages in the file: nothing was allocated', () => pager.pageCount, 3);
+  t.do("catalog.createTable('Person', [City TEXT], true)", () => { catalog.createTable('Person', columns('City TEXT'), true); });
+  t.expect("error of createTable('person', …)", () => error(() => catalog.createTable('person', columns('b TEXT'), true)), 'table person already exists');
+  t.expect("createIndex('person_city', 'person', 'city'), with the names as declared", () => {
+    const made = catalog.createIndex('person_city', 'person', 'city');
+    return [made.table, made.column];
+  }, ['Person', 'City']);
 });
 
 test('createIndex puts in every row the table already has', (t, P) => {

@@ -50,6 +50,12 @@ test('Uma regra de antes ganha de uma de depois', (t, P) => {
   t.expect("typeAffinity('TEXTBLOB', false)", () => P.typeAffinity('TEXTBLOB', false), 'TEXT');
   t.expect("typeAffinity('BLOBDOUBLE', false)", () => P.typeAffinity('BLOBDOUBLE', false), 'BLOB');
   t.expect("typeAffinity('STRING', false)", () => P.typeAffinity('STRING', false), 'NUMERIC');
+  t.expect("typeAffinity('LONGTEXT', false)", () => P.typeAffinity('LONGTEXT', false), 'TEXT');
+  t.expect("typeAffinity('NCLOB', false)", () => P.typeAffinity('NCLOB', false), 'TEXT');
+  t.expect("typeAffinity('LONGBLOB', false)", () => P.typeAffinity('LONGBLOB', false), 'BLOB');
+  t.expect("typeAffinity('UNSIGNED REAL', false)", () => P.typeAffinity('UNSIGNED REAL', false), 'REAL');
+  t.expect("typeAffinity('BINARY_FLOAT', false)", () => P.typeAffinity('BINARY_FLOAT', false), 'REAL');
+  t.expect("typeAffinity('BINARY_DOUBLE', false)", () => P.typeAffinity('BINARY_DOUBLE', false), 'REAL');
 });
 
 test('Maiúsculas não importam', (t, P) => {
@@ -84,7 +90,7 @@ test('A afinidade TEXT escreve números como texto', (t, P) => {
 test('As afinidades numéricas leem números de um texto', (t, P) => {
   const cases: [string, number][] = [
     ['42', 42], ['-7', -7], [' 12 ', 12], ['\t3\n', 3], ['+7', 7], ['2.5', 2.5], ['.5', 0.5], ['5.', 5], ['-.5', -0.5],
-    ['1e3', 1000], ['1E-2', 0.01], ['0012', 12],
+    ['1e3', 1000], ['1E-2', 0.01], ['0012', 12], ['1e+3', 1000], ['1e10', 1e10], ['  12  ', 12], ['-.55', -0.55],
   ];
   for (const affinity of ['INTEGER', 'REAL', 'NUMERIC'] as Affinity[]) {
     for (const [text, expected] of cases) {
@@ -95,7 +101,7 @@ test('As afinidades numéricas leem números de um texto', (t, P) => {
 
 test('Texto que não é um número decimal continua texto', (t, P) => {
   t.expect("applyAffinity('12', 'NUMERIC'), para comparar", () => P.applyAffinity('12', 'NUMERIC'), 12);
-  const texts = ['12abc', 'abc', '0x10', '1e', 'e5', '.', '', '  ', 'Infinity', 'NaN', '1_000', '1 2', '- 5', '12\u00a0'];
+  const texts = ['12abc', 'abc', '0x10', '1e', 'e5', '.', '', '  ', 'Infinity', 'NaN', '1_000', '1 2', '- 5', '--7', '1..2', '1e--7', '1e3e2', '12\u00a0'];
   for (const text of texts) {
     t.expect(`applyAffinity(${JSON.stringify(text)}, 'NUMERIC')`, () => P.applyAffinity(text, 'NUMERIC'), text);
   }

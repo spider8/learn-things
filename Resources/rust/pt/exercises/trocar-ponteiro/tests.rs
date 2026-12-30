@@ -25,3 +25,13 @@ fn caso_3() {
     assert!(!trocar(&mut v, 5, 5));
     assert_eq!(v, [1, 2]);
 }
+
+/// O último índice válido é o tamanho menos um, para `i` e para `j`
+#[test]
+fn caso_4() {
+    let mut v = [1, 2, 3];
+    assert!(trocar(&mut v, 2, 0));
+    assert_eq!(v, [3, 2, 1]);
+    assert!(!trocar(&mut v, 3, 0));
+    assert_eq!(v, [3, 2, 1]);
+}

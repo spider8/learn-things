@@ -43,3 +43,9 @@ fn sobrevive_a_frase() {
     }
     assert_eq!(palavra, "pedra");
 }
+
+/// Uma letra a mais já basta, mesmo contra uma palavra acentuada
+#[test]
+fn uma_letra_a_mais() {
+    assert_eq!(Frase::nova("ação verde").palavra_mais_longa(), "verde");
+}

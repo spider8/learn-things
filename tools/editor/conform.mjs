@@ -48,6 +48,52 @@ export const GROUPS = {
     'ci"X<Esc>jw.', 'ci"azul<Esc>jw..', 'ct)X<Esc>j.', 'ca"dd<Esc>j.u', 'ci(X<Esc>j.', '2ddG.k.', 'cfo.dd<Esc>j.', 'd3wG5.gg.', 'dkgg.', '10x.', 'da"j.k.'],
 };
 
+/* Casos que entram sempre na amostra: cada um recusa uma resposta errada que os outros deixavam passar.
+   [grupo, linhas, linha, coluna, teclas]. */
+export const PINNED = [
+  ['cursor', ['um', ''], 0, 0, '1G'],
+  ['words', ['', '', 'um', ''], 2, 0, 'b'],
+  ['words', ['0 Zz`a_9', 'é@['], 0, 1, '5w'],
+  ['words', ['  foo(bar, baz);', '  qux'], 0, 1, 'b'],
+  ['find', ['um', ''], 0, 0, '1%'],
+  ['find', ['f(a'], 0, 1, 'Fa,'],
+  ['find', ['x = foo(bar)'], 0, 0, 'y%'],
+  ['find', ['f(a'], 0, 0, '%'],
+  ['find', ['a'], 0, 0, 'd50%'],
+  ['find', ['f(a'], 0, 0, 'Ta,'],
+  ['find', ['', 'x y', ''], 0, 0, '34%'],
+  ['ops', ['a'], 0, 0, 'yl'],
+  ['ops', ['', '', 'um', ''], 0, 0, 'd^'],
+  ['ops', ['', '', 'um', ''], 1, 0, 'd2ge'],
+  ['ops', ['  '], 0, 1, 'dB'],
+  ['ops', ['  '], 0, 1, 'dge'],
+  ['ops', ['', '', 'um', ''], 2, 1, 'd2b'],
+  ['ops', [''], 0, 0, 'Y'],
+  ['ops', ['a'], 0, 0, 'Y'],
+  ['objects', ['it\'s \'ab\' x', '`c` d'], 1, 0, 'da`'],
+  ['objects', ['a "b" "c"', 'say "x\\"y" ok'], 0, 6, 'da"'],
+  ['objects', ['para um', 'dois', '', 'tres', 'quatro', '', '', 'cinco'], 5, 0, 'd3iw'],
+  ['objects', ['it\'s \'ab\' x', '`c` d'], 0, 6, 'yi\''],
+  ['objects', ['', '', 'um', ''], 1, 0, 'yip'],
+  ['objects', ['', '', 'um', ''], 0, 0, 'yaw'],
+  ['objects', ['x', '  ', '', 'y'], 0, 0, 'd3aw'],
+  ['objects', ['a "b c'], 0, 2, 'di"'],
+  ['objects', ['a "b" "c"', 'say "x\\"y" ok'], 1, 4, 'yi"'],
+  ['objects', [''], 0, 0, 'yap'],
+  ['objects', ['a'], 0, 0, '2diw'],
+  ['objects', ['f(a'], 0, 0, 'ya('],
+  ['objects', ['', '', 'um', ''], 0, 0, 'd3ap'],
+  ['objects', ['x', '  ', '', 'y'], 3, 0, 'dap'],
+  ['objects', ['{', '  a', '', '}'], 3, 0, 'diB'],
+  ['objects', ['it\'s \'ab\' x', '`c` d'], 1, 1, 'di`'],
+  ['objects', ['f() "" {}', 'um dois.'], 0, 4, 'di"'],
+  ['objects', ['it\'s a "quoted" word', 'end.'], 0, 0, 'da"'],
+  ['undo', ['a'], 0, 0, 'xuu<C-r>'],
+  ['undo', ['a'], 0, 0, 'xxuu<C-r><C-r>u'],
+  ['mixed', ['a'], 0, 0, 'dTa'],
+  ['dot', ['x', '  ', '', 'y'], 0, 0, 'dw.'],
+];
+
 export function positions(lines) {
   const out = [];
   lines.forEach((line, row) => {
@@ -64,6 +110,9 @@ export function cases(groups) {
         for (const { row, col } of positions(lines)) all.push({ group, lines, row, col, keys });
       }
     }
+  }
+  for (const [group, lines, row, col, keys] of PINNED) {
+    if (groups.includes(group)) all.push({ group, lines, row, col, keys, pinned: true });
   }
   return all;
 }
@@ -122,7 +171,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 }
 
 /* Os testes das peças não precisam dos 60 mil casos: de cada comando em cada texto fica uma posição,
-   e só de metade dos textos, escolhidas por um hash fixo para o arquivo não mudar à toa. */
+   e só de metade dos textos, escolhidas por um hash fixo para o arquivo não mudar à toa. Os de PINNED vão todos. */
 function hash(text) {
   let h = 2166136261;
   for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
@@ -133,6 +182,10 @@ function writeCases(list, vim) {
   const picked = new Map();
   list.forEach((c, i) => {
     if (c.buffer) return;
+    if (c.pinned) {
+      picked.set(`${c.group}|${c.keys}|${JSON.stringify(c.lines)}@${c.row},${c.col}`, i);
+      return;
+    }
     const text = TEXTS.indexOf(c.lines);
     const key = `${c.group}|${c.keys}|${text}`;
     if (hash(key) % 2 === 1) return;

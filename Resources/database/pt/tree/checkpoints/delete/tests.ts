@@ -341,6 +341,12 @@ test('Uma página interna sem células se junta à irmã da esquerda', (t, P) =>
   t.expect('problemas', () => shape(pager, root).problems, []);
   t.expect('rowids', () => rowids(P, pager, root), [10, 20, 40, 50, 60, 70]);
   t.expect('toda página está na árvore ou livre', () => accounted(pager, root), true);
+  const last = grove(t, P, [[10, 20], [30, 40], [50, 60]], 'outra árvore: internas 3, 4 e 5; folhas 6 e 7 (10, 20), 8 e 9 (30, 40), 10 e 11 (50, 60)');
+  t.expect('deleteRow(60): a página 5, filha da direita da raiz, fica só com a folha 10', () => P.deleteRow(last.pager, last.root, 60), true);
+  t.expect('filhos da página 4, a irmã da esquerda', () => kids(last.pager, 4), [8, 9, 10]);
+  t.expect('filhos da raiz', () => kids(last.pager, last.root), [3, 4]);
+  t.expect('problemas', () => shape(last.pager, last.root).problems, []);
+  t.expect('rowids', () => rowids(P, last.pager, last.root), [10, 20, 30, 40, 50]);
 });
 
 test('Juntar as duas últimas páginas internas tira um nível da árvore', (t, P) => {

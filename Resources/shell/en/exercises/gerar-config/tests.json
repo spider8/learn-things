@@ -61,5 +61,21 @@
     "absent": [
       "no-folder/shop.conf"
     ]
+  },
+  {
+    "name": "An existing file that is empty, with a space in its name",
+    "args": [
+      "my shop",
+      "9090"
+    ],
+    "files": {
+      "my shop.conf": ""
+    },
+    "stdout": "",
+    "stderr": "already exists: my shop.conf",
+    "status": 1,
+    "filesAfter": {
+      "my shop.conf": ""
+    }
   }
 ]

@@ -23,5 +23,14 @@
     "name": "Sem argumentos, não imprime nada",
     "stdout": "",
     "status": "any"
+  },
+  {
+    "name": "Dois espaços seguidos, e um %",
+    "args": [
+      "fotos/minhas  férias.jpg",
+      "50% de desconto.txt"
+    ],
+    "stdout": "minhas  férias\n50% de desconto\n",
+    "status": "any"
   }
 ]

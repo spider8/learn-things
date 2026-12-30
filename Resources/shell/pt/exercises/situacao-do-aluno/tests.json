@@ -98,5 +98,12 @@
     "stderr": "erro:",
     "status": 2,
     "name": "Nota negativa é erro"
+  },
+  {
+    "name": "49 é reprovado",
+    "args": [
+      "49"
+    ],
+    "stdout": "reprovado\n"
   }
 ]

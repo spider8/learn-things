@@ -57,5 +57,17 @@
       "pasta/.b": ""
     },
     "stdout": "visíveis: 1\nocultos: 2\n"
+  },
+  {
+    "name": "Uma pasta com espaço no nome",
+    "args": [
+      "minha pasta"
+    ],
+    "files": {
+      "minha pasta/a.txt": "",
+      "minha pasta/.b": "",
+      "minha pasta/.c": ""
+    },
+    "stdout": "visíveis: 1\nocultos: 2\n"
   }
 ]

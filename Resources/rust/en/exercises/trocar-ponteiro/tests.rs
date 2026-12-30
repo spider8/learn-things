@@ -25,3 +25,13 @@ fn case_3() {
     assert!(!safe_swap(&mut v, 5, 5));
     assert_eq!(v, [1, 2]);
 }
+
+/// The last valid index is the length minus one, for `i` as well as for `j`
+#[test]
+fn case_4() {
+    let mut v = [1, 2, 3];
+    assert!(safe_swap(&mut v, 2, 0));
+    assert_eq!(v, [3, 2, 1]);
+    assert!(!safe_swap(&mut v, 3, 0));
+    assert_eq!(v, [3, 2, 1]);
+}

@@ -118,5 +118,26 @@
       "photos/album.jpg",
       "photos/album.jpeg/dinner.jpeg"
     ]
+  },
+  {
+    "name": "An existing .jpg that is empty, in a folder with a space in its name",
+    "args": [
+      "my photos"
+    ],
+    "files": {
+      "my photos/beach.jpeg": "new\n",
+      "my photos/beach.jpg": "",
+      "my photos/party.jpeg": "B\n"
+    },
+    "stderr": "my photos/beach.jpg already exists",
+    "status": 1,
+    "filesAfter": {
+      "my photos/beach.jpeg": "new\n",
+      "my photos/beach.jpg": "",
+      "my photos/party.jpg": "B\n"
+    },
+    "absent": [
+      "my photos/party.jpeg"
+    ]
   }
 ]

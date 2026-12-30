@@ -35,5 +35,15 @@
       "vazio.csv": "produto,quantidade\n"
     },
     "stdout": "registros: 0\n"
+  },
+  {
+    "name": "Um arquivo com espaço no nome",
+    "args": [
+      "estoque novo.csv"
+    ],
+    "files": {
+      "estoque novo.csv": "produto,quantidade\ncaneta,40\nlapis,60\n"
+    },
+    "stdout": "registros: 2\n"
   }
 ]

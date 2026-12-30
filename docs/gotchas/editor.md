@@ -17,16 +17,21 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   pegou três `/* en: ... pt: ... */`.
 - **Rode `node tools/editor/check.mjs`, `wrong.mjs` e `challenge.mjs` antes do `swift test`.**
   Levam menos de um segundo e cinco segundos; o `check` confere solução, código inicial e a forma
-  de cada falha, e o `wrong` as 126 respostas erradas, nos dois idiomas.
+  de cada falha, e o `wrong` as 145 respostas erradas, nos dois idiomas.
 - **Teste de desempenho por tempo não pega uma busca linear.** No V8, o `rowOf` linear em 20 mil
   linhas cabia em 100 ms. O teste conta as leituras de `starts` com um `Proxy`: no máximo 40 por
   chamada.
-- **Um caso do Vim não substitui um teste direto.** Os testes das peças levam uma amostra de 2.206
+- **Um caso do Vim não substitui um teste direto.** Os testes das peças levam uma amostra de 2.247
   casos, 8 por comando, e 12 respostas erradas passavam por ela: gap que cresce sem dobrar, pedaço
   de `added` aumentado fora do fim, tabulação cortada antes de expandir, `N%` arredondado para
   baixo, `dotKeys` mudando a mudança guardada. Cada regra do enunciado tem um teste direto e uma
   entrada no `WrongAnswers.json`; para achar as que faltam, escreva a resposta errada e veja se
   passa.
+- **Um caso do Vim que recusa uma resposta errada vai para o `PINNED` do `conform.mjs`**, que o grava sempre. A
+  amostra é sorteada por um hash, e não toca em texto de uma letra, texto vazio, aspas simples nem crase.
+- **Um gap buffer com o buraco cheio tem `gapStart === gapEnd`**, e as duas células do `moveGap` são a mesma. A solução
+  oficial copiava a letra e depois limpava a célula de origem: digitar 16 letras e depois uma no meio apagava
+  metade do texto, também no Editor de bolso. Nenhum teste movia um buraco cheio; o editor só chegava lá por acaso.
 - **Regra que vale para um operador só se testa com os outros dois.** A regra do Vi é só do `d`, e o
   teste a negava no `y`: quem a aplicava ao `c` passava. Do mesmo jeito, um "devolve `null`" se testa
   com contagem e sem: `3j` na última linha andava, e só o `j` sozinho era conferido.

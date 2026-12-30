@@ -29,5 +29,15 @@
       "app.log": "2026-12-13 09:00:00 INFO server started\n2026-12-13 09:01:00 WARN user=bia action=search INFORMATION missing\n2026-12-13 09:02:00 ERROR user=zeca action=upload\n2026-12-13 09:03:00 INFO user=zeca action=login\n"
     },
     "stdout": "2\n"
+  },
+  {
+    "name": "Uma palavra em minúsculas não é o nível",
+    "args": [
+      "INFO"
+    ],
+    "files": {
+      "app.log": "2026-12-13 09:00:00 INFO server started\n2026-12-13 09:01:00 WARN disk info unavailable\n"
+    },
+    "stdout": "1\n"
   }
 ]

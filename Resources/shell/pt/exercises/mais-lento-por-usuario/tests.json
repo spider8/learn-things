@@ -28,5 +28,16 @@
     },
     "stdout": "",
     "status": "any"
+  },
+  {
+    "name": "Um arquivo com espaço no nome",
+    "args": [
+      "meu app.log"
+    ],
+    "files": {
+      "meu app.log": "2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 INFO user=zeca action=search took=190ms\n2026-12-13 09:03:30 INFO user=bia action=login took=80ms\n"
+    },
+    "stdout": "bia 80\nzeca 190\n",
+    "status": "any"
   }
 ]

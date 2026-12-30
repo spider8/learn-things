@@ -273,3 +273,6 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   de fora espera o comando acabar.
 - **UPDATE e DELETE não têm índice que cubra.** Eles mudam a linha inteira, e o plano do SQLite diz `SCAN t` ou
   `SEARCH t USING INDEX`. O `SELECT` do mesmo WHERE pode dizer `COVERING`.
+- **Uma página de bytes iguais esconde a ordem dos bytes da soma.** Com `fill(7)`, a soma do `-wal` dá o mesmo em
+  big-endian e little-endian, e um `walChecksum` com a ordem errada passava. Página de teste para soma tem bytes
+  diferentes dentro de uma palavra de 4.

@@ -21,6 +21,7 @@ function size(h: any): unknown {
 test('Um histórico novo não tem o que desfazer nem refazer', (t, P) => {
   const h = new P.History();
   t.expect('undo()', () => h.undo(), null);
+  t.expect('as duas pilhas depois do undo', () => size(h), { done: 0, undone: 0 });
   t.expect('redo()', () => h.redo(), null);
   t.expect('as duas pilhas', () => size(h), { done: 0, undone: 0 });
 });
@@ -55,6 +56,7 @@ test('redo anda para a frente na mesma ordem', (t, P) => {
   t.expect('redo()', () => h.redo(), one);
   t.expect('redo()', () => h.redo(), two);
   t.expect('redo()', () => h.redo(), null);
+  t.expect('undo(), depois dos redos', () => h.undo(), two);
 });
 
 test('Uma mudança nova depois de desfazer apaga o que dava para refazer', (t, P) => {

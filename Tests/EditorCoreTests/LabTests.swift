@@ -117,6 +117,64 @@ private func pageState(_ text: String, keys: String, buffer: String) async throw
     return try JSONDecoder().decode(PageState.self, from: #require(data, "o painel recusa o estado"))
 }
 
+/// As linhas que a página desenha depois de `script`, numa tela de 80 por 24 que ele pode redimensionar com `size(colunas, linhas)`.
+private func drawnRows(_ text: String, _ script: String) async throws -> [String] {
+    let rows = await engine.pieces.perform { () -> [String]? in
+        guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
+        ctx.evaluateScript("""
+            class Box {
+              kids = []; own = ''; style = { setProperty() {} }; classList = { add() {}, remove() {}, toggle() {} };
+              get textContent() { return this.kids.length ? this.kids.map(k => k.textContent).join('') : this.own; }
+              set textContent(text) { this.kids = []; this.own = text; }
+              appendChild(kid) { kid.parent = this; this.kids.push(kid); return kid; }
+              remove() { this.parent.kids = this.parent.kids.filter(k => k !== this); }
+              getBoundingClientRect() { return { width: 80 }; }
+              addEventListener() {} setAttribute() {} setSelectionRange() {} focus() {}
+            }
+            const boxes = {}, observed = [];
+            var document = {
+              documentElement: new Box(), activeElement: null, getElementById: id => boxes[id] ??= new Box(), createElement: () => new Box(),
+              createTextNode: text => Object.assign(new Box(), { own: text }),
+            };
+            var ResizeObserver = class { constructor(f) { observed.push(f); } observe() {} };
+            var window = { setTimeout() {} }, clearTimeout = () => {};
+            var getComputedStyle = () => ({ lineHeight: '20', paddingLeft: '0', paddingRight: '0', paddingTop: '0', paddingBottom: '0' });
+            var size = (columns, rows) => {
+              Object.assign(document.getElementById('screen'), { clientWidth: columns * 8, clientHeight: rows * 20 });
+              observed.forEach(f => f());
+            };
+            size(80, 24);
+            """)
+        for (name, source) in [("kernel", sources.kernel), ("pieces", sources.pieces), ("reference", sources.reference), ("page", sources.page)] {
+            guard let js = try? engine.pieces.compiled(PieceScript(name: name, source: source)) else { return nil }
+            ctx.evaluateScript(name == "page" ? "var __pieces = __reference;\n" + js : js)
+        }
+        ctx.evaluateScript("__page.start(\(PieceRunner.jsString(text)), 'pt', 'pieces'); \(script)")
+        guard ctx.exception == nil else { return nil }
+        return ctx.evaluateScript("document.getElementById('screen').kids.map(k => k.textContent.trimEnd())")?.toArray() as? [String]
+    }
+    return try #require(rows, "a página parou")
+}
+
+/// Fora da janela a página fica sem tamanho, e ela rolava até o cursor caber em dez colunas e três linhas: na volta, o
+/// texto parecia ter sumido.
+@Test func comingBackToThePageShowsTheTextAsItWas() async throws {
+    let lines = (1...20).map { "linha \($0) do arquivo, com trinta e poucas" }
+    let whole = lines + Array(repeating: "~", count: 4)
+    #expect(try await drawnRows(lines.joined(separator: "\n") + "\n", "__page.send('G$')") == whole)
+    #expect(try await drawnRows(lines.joined(separator: "\n") + "\n", "__page.send('G$'); size(0, 0); size(80, 24)") == whole)
+}
+
+/// Com a letra menor de novo, cabe o que a letra grande escondia.
+@Test func aScreenThatGrowsShowsWhatItCan() async throws {
+    let lines = (1...20).map { "linha \($0) do arquivo, com trinta e poucas" }
+    let text = lines.joined(separator: "\n") + "\n"
+    #expect(try await drawnRows(text, "__page.send('G$'); size(12, 5); size(80, 24)") == lines + Array(repeating: "~", count: 4))
+    // Numa tela ainda menor que o texto, só o necessário: a última linha embaixo e o fim dela à direita.
+    let part = try await drawnRows(text, "__page.send('G$'); size(12, 5); size(20, 10)")
+    #expect(part.count == 10 && part.last == String(lines[19].suffix(20)))
+}
+
 /// Os cortes do painel contam unidades UTF-16, como o array do buffer: um que caísse no meio de um
 /// emoji mandava meio par, e o painel recusava o estado inteiro.
 @Test(arguments: [0, 1])

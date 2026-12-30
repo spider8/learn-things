@@ -40,7 +40,7 @@ enum CodePalette {
 }
 
 extension EditorLanguage {
-    private static let style = EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
+    private static let style = EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true, indentsByLevel: true)
 
     static let typeScript = EditorLanguage(editing: style, highlight: { TypeScriptHighlighter.highlight($0) })
     static func typeScript(_ completer: TypeScriptCompleter) -> EditorLanguage {

@@ -102,5 +102,16 @@
     "stdout": "",
     "status": 2,
     "stderr": "usage:"
+  },
+  {
+    "name": "a % in the name",
+    "args": [
+      "-v",
+      "50% off.txt"
+    ],
+    "files": {
+      "50% off.txt": "hi\n"
+    },
+    "stdout": "== 50% off.txt\nhi\n"
   }
 ]

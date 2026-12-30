@@ -40,5 +40,19 @@
     "filesAfter": {
       "check.log": "missing: missing.txt\n"
     }
+  },
+  {
+    "name": "An empty file, names with a space and with %",
+    "args": [
+      "my 50% off.txt",
+      "no 50% off.txt"
+    ],
+    "files": {
+      "my 50% off.txt": ""
+    },
+    "stdout": "checked: 2\n",
+    "filesAfter": {
+      "check.log": "ok: my 50% off.txt\nmissing: no 50% off.txt\n"
+    }
   }
 ]

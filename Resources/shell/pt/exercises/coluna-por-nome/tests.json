@@ -44,5 +44,33 @@
     "stdout": "",
     "stderr": "uso:",
     "status": 2
+  },
+  {
+    "name": "O começo do nome aparece numa coluna antes",
+    "args": [
+      "preco"
+    ],
+    "files": {
+      "vendas.csv": "produto,preco_antigo,preco\ncaneta,2.00,2.50\nlapis,1.00,1.20\n"
+    },
+    "stdout": "2.50\n1.20\n"
+  },
+  {
+    "name": "Um pedaço do nome não conta",
+    "args": [
+      "pre"
+    ],
+    "stdout": "",
+    "stderr": "coluna não encontrada: pre",
+    "status": 1
+  },
+  {
+    "name": "Um asterisco é só um asterisco",
+    "args": [
+      "preco*"
+    ],
+    "stdout": "",
+    "stderr": "coluna não encontrada: preco*",
+    "status": 1
   }
 ]

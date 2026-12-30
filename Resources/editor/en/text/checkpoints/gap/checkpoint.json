@@ -12,6 +12,7 @@
   "hints": [
     "`length` is `chars.length` minus the size of the gap, `gapEnd - gapStart`.",
     "To move the gap left by one: `gapStart--`, `gapEnd--`, and the character at the new `gapStart` goes to the new `gapEnd`. To the right, the other way around. Repeat until `gapStart` is `at`.",
+    "When the gap is full, `gapStart` and `gapEnd` are the same cell. Empty the cell the character leaves before you write it to its new place, or you erase it.",
     "To grow, rebuild `chars` as the part before `gapEnd`, then the new empty cells, then the part from `gapEnd` on, and add the new cells to `gapEnd`.",
     "`text.split('')` cuts a string unit by unit; `for (const ch of text)` and `Array.from` cut by code point and would give an emoji a single cell.",
     "In `slice`, the gap size is the same for every position: compute it once."

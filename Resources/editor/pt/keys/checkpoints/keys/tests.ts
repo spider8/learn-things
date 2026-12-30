@@ -40,6 +40,7 @@ test('Control faz <C-x>, e Ctrl-[ é Escape', (t, P) => {
 
 test('O que o editor ignora', (t, P) => {
   t.expect("keyName({ key: 'c', metaKey: true }), o Command é do app", () => P.keyName(press('c', { metaKey: true })), null);
+  t.expect("keyName({ key: 'f', ctrlKey: true, metaKey: true })", () => P.keyName(press('f', { ctrlKey: true, metaKey: true })), null);
   t.expect("keyName({ key: 'ArrowLeft', metaKey: true })", () => P.keyName(press('ArrowLeft', { metaKey: true })), null);
   t.expect("keyName({ key: 'ArrowLeft', ctrlKey: true })", () => P.keyName(press('ArrowLeft', { ctrlKey: true })), null);
   t.expect("keyName({ key: 'Dead' }), a tecla morta espera a próxima", () => P.keyName(press('Dead')), null);

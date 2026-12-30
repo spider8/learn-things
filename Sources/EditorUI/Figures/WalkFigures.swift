@@ -485,8 +485,6 @@ struct TextObjectLabFigure: View {
 
     private func reason(_ sketch: ObjectSketch, _ range: Range<Int>) -> String {
         let blank = { (col: Int) in CharClass(sketch.line[col], big: false) == .blank }
-        // O cursor em cima da própria aspa ou do próprio parêntese não está fora.
-        let outside = cursor < range.lowerBound && sketch.line[cursor] != object.last
         switch object {
         case "iw": return blank(cursor)
             ? lang.t("The blanks around the cursor are an object too.", "Os brancos em volta do cursor também são um objeto.")
@@ -498,14 +496,14 @@ struct TextObjectLabFigure: View {
                 ? lang.t("There is no blank after the word, so it takes the ones before it.", "Não há branco depois da palavra, então leva os de antes dela.")
                 : lang.t("There is no blank on either side: only the word.", "Não há branco de nenhum lado: só a palavra.")
         case "i\"", "a\"":
-            let place = outside
+            let place = sketch.isAhead
                 ? lang.t("The cursor is before the quotes, and the first pair ahead counts.", "O cursor está antes das aspas, e vale o primeiro par adiante.")
                 : lang.t("The quote before the cursor and the next one.", "A aspa de antes do cursor e a seguinte.")
             guard object == "a\"" else { return place }
             if blank(range.upperBound - 1) { return place + " " + lang.t("With the blanks after.", "Com os brancos de depois.") }
             return blank(range.lowerBound) ? place + " " + lang.t("With the blanks before, as there are none after.", "Com os brancos de antes, já que não há depois.") : place
         default:
-            return outside
+            return sketch.isAhead
                 ? lang.t("No bracket is open at the cursor: the next one that opens counts.", "Nenhum parêntese está aberto no cursor: vale o próximo que abre.")
                 : lang.t("The brackets that are open at the cursor.", "Os parênteses que estão abertos no cursor.")
         }

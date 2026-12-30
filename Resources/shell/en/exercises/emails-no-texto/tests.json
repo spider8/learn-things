@@ -13,5 +13,10 @@
     "name": "One per line",
     "stdin": "fabio99@test.com\nno email here\nroot@localhost.local\n",
     "stdout": "fabio99@test.com\nroot@localhost.local\n"
+  },
+  {
+    "name": "Capital letters, and an @ with nothing before it",
+    "stdin": "Follow @shop.com or write to Ana@Mail.Example.COM.\n",
+    "stdout": "Ana@Mail.Example.COM\n"
   }
 ]

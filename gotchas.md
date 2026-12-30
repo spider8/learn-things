@@ -95,6 +95,11 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   o `UndoManager` da janela, e o ⌘Z num cartão do SQL desfazia o que foi digitado em outro. Cada
   `CodeEditor` tem o seu, no `Coordinator` (teste: `undoStaysInItsOwnEditor`). Um editor novo em
   AppKit precisa do mesmo.
+- **O `NSTextView` junta num passo só do ⌘Z toda digitação contígua**, com linha nova, pausa e Executar no meio:
+  um ⌘Z levava tudo o que o aluno escreveu desde que abriu o arquivo. Quem fecha o passo é o `EditorTextView`
+  (`closeUndoStep`), e um comando novo que mude o texto o chama antes. O teste precisa apertar tecla por tecla com
+  uma volta do laço de eventos entre elas (`UndoStepTests`): `insertText` seguido de `breakUndoCoalescing` no
+  próprio teste, como os antigos faziam, não vê o defeito.
 - **O modo vim está em `docs/modo-vim.md`.** Toda mudança do texto feita por ele passa por
   `shouldChangeText` e `didChangeText`, como uma digitação: escrever direto no `textStorage` perde o
   ⌘Z e o realce.
@@ -679,6 +684,16 @@ está em `docs/explique-meu-erro.md`.
   idioma muda a altura de tudo o que está acima, e o `onScrollTargetVisibilityChange` se cala depois de um salto ou de
   uma mudança de largura: meça as linhas na hora, não guarde o último aviso. Um bloco novo numa página de leitura
   precisa de `pageRow` ou `pageSegment`, com o mesmo nome nos dois idiomas.
+- **O id de um bloco da leitura é a posição dele e o capítulo, nunca o texto.** Com o exemplo traduzido no id, a
+  troca de idioma desmontava a figura e ela voltava ao começo, só em Rust, Go e Shell. Só a posição também não serve:
+  o mesmo id em dois capítulos levava a leitura para a linha errada.
+- **Uma amostra traduzida se guarda pelo número, e não pelo texto** (`SampleText`, no `ShellUI`). O texto guardado
+  ficava no idioma antigo, e o seletor sem nada marcado.
+- **O modo de teste grava o progresso em dois arquivos por curso, um por idioma**, como o app: sem isso, um teste de
+  troca de idioma passa sem ter lido nada do outro.
+- **Quem decide onde a linha quebra é o `NSTextStorage`** (`lineBreak(before:within:)`), e não o delegate do layout,
+  que só veta uma quebra por vez. Uma subclasse em Swift troca cada letra por uma ponte e deixa a digitação 10 a 20
+  vezes mais lenta; o `CodeStorage` cria a subclasse em tempo de execução, sobre a classe do sistema.
 - **`cacheDisplay` não desenha o efeito de borda da rolagem.** Uma foto fora da tela mostra o texto por baixo
   da barra mesmo com `.hard`; o fundo do `heroUnderToolbar`, que é uma view comum, aparece.
 - **A barra só relê o rótulo, a dica e o tamanho de um item quando o `.id` dele muda.** Um botão desligado que

@@ -8,7 +8,7 @@ The bytes of `um↵ação↵`. Click one: `ç` and `ã` take two each.
 
 The bottom row shows each byte in hexadecimal, two digits from `0` to `f`, the first worth 16 times more: `0a` is 10, the newline, and `75` is 7 × 16 + 5 = 117, the code of `u`.
 
-An editor that saves a file it did not change must write back the same bytes, so the first piece of this course is the round trip from file to text and back. The sample texts of the course are in Portuguese, in both languages: `um` and `dois` are one and two, and `ação` is action, a short word with two accents.
+An editor that saves a file it did not change must write back the same bytes, so the first piece of this course is the round trip from file to text and back. The sample texts of the course are in Portuguese, in both languages: `um`, `dois` and `tres` are one, two and three, and `ação` is action, a short word with two accents.
 
 ## From bytes to characters
 

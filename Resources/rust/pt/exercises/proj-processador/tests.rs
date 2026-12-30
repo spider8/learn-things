@@ -57,3 +57,12 @@ fn caso_4() {
         assert_eq!(tamanhos.iter().sum::<usize>(), quantos);
     }
 }
+
+/// Um worker, ou zero, faz um lote só, e a quebra de linha final não soma uma linha
+#[test]
+fn caso_5() {
+    let arquivos = || vec![("a".into(), "um\ndois\n".into()), ("b".into(), "x".into())];
+    assert_eq!(iniciar_lotes(arquivos(), 1).len(), 1);
+    assert_eq!(iniciar_lotes(arquivos(), 0).len(), 1);
+    assert_eq!(processar_em_paralelo(arquivos(), 1)[0].linhas, 2);
+}

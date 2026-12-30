@@ -39,3 +39,9 @@ fn accented_initial() {
         assert_eq!(names_starting_with(&["Álvaro", "", "Ana", "ágata"], letter), vec!["ÁLVARO", "ÁGATA"]);
     }
 }
+
+/// A grade of exactly 6.0 counts in the average
+#[test]
+fn average_at_the_limit() {
+    assert_eq!(passing_average(&[6.0, 9.0, 5.9]), Some(7.5));
+}

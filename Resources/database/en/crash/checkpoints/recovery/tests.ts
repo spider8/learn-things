@@ -43,6 +43,11 @@ test('walOpen finds every committed frame', (t, P) => {
   t.expect('wal.checksum', () => wal!.checksum, written.checksum);
   t.expect('wal.bigEndian', () => wal!.bigEndian, true);
   t.expect('the file is the one given', () => wal!.file.size, written.file.size);
+  // In a page that is all the same, both byte orders give the same checksum.
+  const data = pageOf(7);
+  data.set([1, 2, 3, 4]);
+  t.do('commit page 5, with different bytes in one word', () => walAppend(written, [{ page: 5, data }], 5));
+  t.expect('frames, opened again', () => P.walOpen(copy(written)).frames, 7);
 });
 
 test('A transaction with no commit frame is left out', (t, P) => {
@@ -137,6 +142,16 @@ test('A header that is not a WAL header means an empty log', (t, P) => {
   t.expect('walOpen with version 3007001', () => rejected(P.walOpen(broken(4, 3007001))), { frames: 0, checkpointSeq: 0 });
   t.expect('walOpen with page size 1024', () => rejected(P.walOpen(broken(8, 1024))), { frames: 0, checkpointSeq: 0 });
   t.expect('walOpen with a wrong header checksum', () => rejected(P.walOpen(broken(24, 12345))), { frames: 0, checkpointSeq: 0 });
+  // Salt 2 is the last word: changing it alone changes only the second half of the checksum.
+  const salted = () => {
+    const file = copy(written);
+    file.write(20, new Uint8Array([file.read(20, 1)[0] ^ 1]));
+    return file;
+  };
+  t.expect('walOpen with one bit of salt 2 changed', () => rejected(P.walOpen(salted())), { frames: 0, checkpointSeq: 0 });
+  const alone = P.walOpen(WalFile.fromBytes(written.file.read(0, WAL_HEADER)));
+  t.expect('walOpen of the header alone: frames, salts and wal.checksum', () => [alone.frames, alone.salt1, alone.salt2, alone.checksum],
+    [0, written.salt1, written.salt2, [getU32(written.file.read(24, 4), 0), getU32(written.file.read(28, 4), 0)]]);
 });
 
 // A log in little-endian, as sqlite3 writes it on a Mac: magic 0x377f0682 and checksums that read

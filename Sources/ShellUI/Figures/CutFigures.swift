@@ -58,13 +58,13 @@ private struct FieldsFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var way = FieldSplit.Way.cut
     @State private var field = 2
-    @State private var typed: String?
+    @State private var line = SampleText.sample(0)
 
     var body: some View {
-        let samples = [lang.t("   3 Midwest", "   3 Centro-Oeste"), "ana  admin zsh"], text = typed ?? samples[0]
+        let samples = [lang.t("   3 Midwest", "   3 Centro-Oeste"), "ana  admin zsh"], text = line.text(samples)
         let sketch = FieldSplit(text, way: way)
         VStack(spacing: 14) {
-            ToolSample(lang.t("Line", "Linha"), samples, Binding { text } set: { typed = $0 }, limit: 24)
+            ToolSample(lang.t("Line", "Linha"), samples, $line, limit: 24)
             FlowLayout(spacing: 10) {
                 FigurePicker(label: lang.t("How to split", "Como separar"), selection: $way, options: [(.cut, "cut"), (.squeeze, "tr -s | cut"), (.awk, "awk")])
                 FigurePicker(label: lang.t("Field", "Campo"), selection: $field, options: (1...5).map { ($0, "\($0)") })

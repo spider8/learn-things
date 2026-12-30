@@ -33,3 +33,9 @@ fn com_vec() {
     assert_eq!(soma(sem_as_pontas(&lista)), 5);
     assert_eq!(soma(&lista[2..]), 7);
 }
+
+/// Com três itens, sobra o do meio
+#[test]
+fn tres_itens() {
+    assert_eq!(sem_as_pontas(&[1, 2, 3]), &[2]);
+}

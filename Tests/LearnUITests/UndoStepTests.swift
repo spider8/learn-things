@@ -1,0 +1,144 @@
+import AppKit
+import LearnCore
+@testable import LearnUI
+import SwiftUI
+import Testing
+
+/// O ⌘Z desfaz por passos, como num editor de código. O AppKit junta toda digitação contígua: sem os cortes do
+/// `EditorTextView`, um ⌘Z só levava tudo o que o aluno escreveu desde que abriu o arquivo.
+@MainActor @Suite(.serialized) struct UndoStepTests {
+    private struct Card: View {
+        @State var text: String
+        let vim: UserDefaults
+        var body: some View {
+            VStack {
+                CodeEditor(text: $text, language: EditorBench.language, palette: EditorBench.palette) {}
+                Button("Executar") {}
+            }
+            .defaultAppStorage(vim)
+        }
+    }
+
+    @MainActor private struct Bench {
+        let base: EditorBench, editor: EditorTextView
+
+        init(_ text: String = "", vim: Bool = false) throws {
+            let defaults = try #require(UserDefaults(suiteName: "learn-things-undo-tests-\(vim ? "vim" : "plain")"))
+            defaults.set(vim, forKey: SettingsKey.vimMode)
+            base = EditorBench(Card(text: text, vim: defaults))
+            editor = try #require(base.editors.first)
+            base.window.makeFirstResponder(editor)
+            editor.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
+            if vim {
+                let bar = try #require(base.all(VimStatusBar.self).first)
+                editor.vim?.detach()
+                editor.vim = VimController(editor, statusBar: bar, gutter: nil, palette: EditorBench.palette, pasteboard: NSPasteboard(name: .init("learn-things-vim-tests")))
+            }
+        }
+
+        /// Uma tecla por volta do laço de eventos: é nela que o desfazer fecha o grupo.
+        func type(_ keys: String) throws {
+            for c in keys {
+                let (text, code): (String, UInt16) = switch c {
+                case "⎋": ("\u{1b}", 53)
+                case "⏎": ("\r", 36)
+                case "⌫": ("\u{7f}", 51)
+                case "←": ("\u{F702}", 123)
+                case "→": ("\u{F703}", 124)
+                default: (String(c), 0)
+                }
+                try send(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: "←→".contains(c) ? [.function, .numericPad] : [], timestamp: 0,
+                                          windowNumber: base.window.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: text,
+                                          isARepeat: false, keyCode: code))
+            }
+        }
+
+        func send(_ event: NSEvent?) throws {
+            let event = try #require(event)
+            if event.type == .keyDown { editor.keyDown(with: event) } else { NSApplication.shared.sendEvent(event) }
+            settle()
+        }
+
+        func settle() { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.002)) }
+
+        /// O texto depois de cada ⌘Z, até não haver o que desfazer.
+        func undone() -> [String] {
+            var states: [String] = []
+            while let undo = editor.undoManager, undo.canUndo, states.count < 20 {
+                undo.undo()
+                states.append(editor.string)
+            }
+            return states
+        }
+    }
+
+    private func pause() async throws { try await Task.sleep(for: .milliseconds(1100)) }
+
+    @Test func aLineAPauseAndAMoveEndTheStep() async throws {
+        let b = try Bench("fim ")
+        try b.type("// one")
+        try await pause()
+        try b.type("⏎// two")
+        try await pause()
+        try b.type("←→ three")
+        #expect(b.editor.string == "fim // one\n// two three")
+        #expect(b.undone() == ["fim // one\n// two", "fim // one", "fim "])
+        while b.editor.undoManager?.canRedo == true { b.editor.undoManager?.redo() }
+        #expect(b.editor.string == "fim // one\n// two three")
+    }
+
+    @Test func aNewLineAloneEndsTheStep() throws {
+        let b = try Bench()
+        try b.type("a b⏎c d⏎e")
+        #expect(b.undone() == ["a b\nc d", "a b", ""])
+    }
+
+    @Test func typingWithoutStoppingIsOneStep() throws {
+        let b = try Bench()
+        try b.type("let total = 0;")
+        #expect(b.undone() == [""])
+    }
+
+    @Test func deletingIsAStepOfItsOwn() throws {
+        let b = try Bench()
+        try b.type("abc⌫⌫de")
+        #expect(b.undone() == ["a", "abc", ""])
+    }
+
+    /// Executar com o mouse não tira o foco do editor, e ⌘↩ não passa pelo `insertText`.
+    @Test func aClickOrACommandEndsTheStep() throws {
+        let b = try Bench()
+        try b.type("um")
+        try b.send(NSEvent.mouseEvent(with: .rightMouseDown, location: NSPoint(x: 300, y: 5), modifierFlags: [], timestamp: 0, windowNumber: b.base.window.windowNumber,
+                                      context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        try b.type(" dois")
+        #expect(b.undone() == ["um", ""])
+    }
+
+    /// Num teclado brasileiro, o ~ espera a letra: a palavra continua um passo só.
+    @Test func anAccentIsNotAMove() throws {
+        let b = try Bench()
+        try b.type("// n")
+        b.editor.setMarkedText("~", selectedRange: NSRange(location: 1, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+        b.settle()
+        b.editor.insertText("ã", replacementRange: NSRange(location: NSNotFound, length: 0))
+        b.settle()
+        try b.type("o")
+        #expect(b.editor.string == "// não")
+        #expect(b.undone() == [""])
+    }
+
+    /// No modo vim, um `u` leva a inserção inteira, com linhas novas e pausas no meio, e o ponto a repete.
+    @Test func oneUForOneVimCommand() async throws {
+        let b = try Bench("x", vim: true)
+        try b.type("A one⏎two")
+        try await pause()
+        try b.type(" three⎋")
+        #expect(b.editor.string == "x one\ntwo three")
+        try b.type("u")
+        #expect(b.editor.string == "x")
+        try b.type("\u{12}")
+        try b.type("A!⎋u")
+        #expect(b.editor.string.hasPrefix("x"))
+    }
+}

@@ -47,6 +47,7 @@ test("Comentários e o doctype", (t, P) => {
   t.expect("tokenize('<!--a--!>b')", () => shownTokens(P.tokenize('<!--a--!>b')), ['<!--a-->', '"b"']);
   t.expect("tokenize('<?xml version=\"1.0\"?>')", () => shownTokens(P.tokenize('<?xml version="1.0"?>')), ['<!--?xml version="1.0"?-->']);
   t.expect("tokenize('</ 3>')", () => shownTokens(P.tokenize('</ 3>')), ['<!-- 3-->']);
+  t.expect("tokenize('</]>x')", () => shownTokens(P.tokenize('</]>x')), ['<!--]-->', '"x"']);
   t.expect("tokenize('<!-- one dash -')", () => shownTokens(P.tokenize('<!-- one dash -')), ['<!-- one dash -->']);
   t.expect("tokenize('<!-- a bang --!')", () => shownTokens(P.tokenize('<!-- a bang --!')), ['<!-- a bang -->']);
   t.expect("tokenize('<!DOCTYPE\\thtml\\fx>')", () => shownTokens(P.tokenize('<!DOCTYPE\thtml\fx>')), ['<!DOCTYPE html>']);
@@ -71,12 +72,14 @@ test("Referências de caractere", (t, P) => {
   t.expect("tokenize('&lt;p&gt;')", () => shownTokens(P.tokenize('&lt;p&gt;')), ['"<p>"']);
   t.expect("tokenize('&quot;hi&quot; &apos;hi&apos;')", () => shownTokens(P.tokenize('&quot;hi&quot; &apos;hi&apos;')), ['"\\"hi\\" \'hi\'"']);
   t.expect("tokenize('&#65;&#x42;&#X43;')", () => shownTokens(P.tokenize('&#65;&#x42;&#X43;')), ['"ABC"']);
+  t.expect("tokenize('&#65;;')", () => shownTokens(P.tokenize('&#65;;')), ['"A;"']);
   t.expect("tokenize('a&nbsp;b')", () => shownTokens(P.tokenize('a&nbsp;b')), ['"a b"']);
   t.expect("tokenize('&hellip; &mdash; &ndash;')", () => shownTokens(P.tokenize('&hellip; &mdash; &ndash;')), ['"… — –"']);
 });
 
 test("Referências que não são referências", (t, P) => {
   t.expect("tokenize('AT&T')", () => shownTokens(P.tokenize('AT&T')), ['"AT&T"']);
+  t.expect("tokenize('AT&T #65;')", () => shownTokens(P.tokenize('AT&T #65;')), ['"AT&T #65;"']);
   t.expect("tokenize('&bogus; &')", () => shownTokens(P.tokenize('&bogus; &')), ['"&bogus; &"']);
   t.expect("tokenize('&#0; &#xD800; &#x110000;')", () => shownTokens(P.tokenize('&#0; &#xD800; &#x110000;')), ['"� � �"']);
   t.expect("tokenize('&#65 then')", () => shownTokens(P.tokenize('&#65 then')), ['"A then"']);

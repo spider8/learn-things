@@ -80,8 +80,8 @@
   {
     "checkpoint": "gap",
     "mistake": "mover para a direita deixa lixo no buraco",
-    "find": "this.chars[this.gapEnd] = '';\n      this.gapStart++;",
-    "replace": "this.gapStart++;"
+    "find": "      this.chars[this.gapEnd] = '';\n      this.chars[this.gapStart] = ch;",
+    "replace": "      this.chars[this.gapStart] = ch;"
   },
   {
     "checkpoint": "pieces",
@@ -754,5 +754,119 @@
     "mistake": "os zeros da contagem se perdem",
     "find": "const keys = n === null ? [] : String(n).split('');",
     "replace": "const keys = n === null ? [] : String(n).split('').filter(d => d !== '0');"
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "mover para a direita com o buraco cheio apaga a letra",
+    "find": "      this.chars[this.gapEnd] = '';\n      this.chars[this.gapStart] = ch;",
+    "replace": "      this.chars[this.gapStart] = ch;\n      this.chars[this.gapEnd] = '';"
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "mover para a esquerda com o buraco cheio apaga a letra",
+    "find": "      this.chars[this.gapStart] = '';\n      this.chars[this.gapEnd] = ch;",
+    "replace": "      this.chars[this.gapEnd] = ch;\n      this.chars[this.gapStart] = '';"
+  },
+  {
+    "checkpoint": "pieces",
+    "mistake": "um texto de uma letra fica sem pedaço",
+    "find": "text.length > 0 ?",
+    "replace": "text.length > 1 ?"
+  },
+  {
+    "checkpoint": "pieces",
+    "mistake": "delete corta também os pedaços de antes do trecho",
+    "find": "if (b <= from || a >= to) {",
+    "replace": "if (a >= to) {"
+  },
+  {
+    "checkpoint": "keys",
+    "mistake": "Control ganha do Command",
+    "find": "if (e.metaKey ||",
+    "replace": "if (e.metaKey && !e.ctrlKey ||"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "9 e Z ficam fora das faixas",
+    "find": "(c >= 48 && c <= 57) || (c >= 65 && c <= 90)",
+    "replace": "(c >= 48 && c < 57) || (c >= 65 && c < 90)"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "b passa direto pela linha vazia",
+    "find": "        emptyLine = true;\n        break;\n      }\n      if (w.dec() === -1) return true;",
+    "replace": "      }\n      if (w.dec() === -1) return true;"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "ge passa direto pela linha vazia",
+    "find": "      if (w.col === 0 && w.doc.isEmptyLine(w.row)) break;\n      if (w.dec() === -1) return true;",
+    "replace": "      if (w.dec() === -1) return true;"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "b que sai dos brancos no começo do texto falha",
+    "find": "if (w.dec() === -1) return true;\n    }\n    if (emptyLine) continue;",
+    "replace": "if (w.dec() === -1) return false;\n    }\n    if (emptyLine) continue;"
+  },
+  {
+    "checkpoint": "find",
+    "mistake": "% só olha a letra do cursor e a seguinte",
+    "find": "while (col < line.length && !PAIRS",
+    "replace": "if (col < line.length && !PAIRS"
+  },
+  {
+    "checkpoint": "find",
+    "mistake": "; de um f também aceita a letra ao lado do cursor",
+    "find": "(key === 't' || key === 'T') && n === 1",
+    "replace": "n === 1"
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "T não espera a letra dele",
+    "find": "['f', 't', 'F', 'T']",
+    "replace": "['f', 't', 'F']"
+  },
+  {
+    "checkpoint": "ranges",
+    "mistake": "todo trecho exclusivo perde o fim da linha",
+    "find": "if (!inclusive && end.col === 0 && end.row > start.row)",
+    "replace": "if (!inclusive && end.row > start.row)"
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "só a aspa dupla é aspa",
+    "find": "what === '\"' || what === \"'\" || what === '`'",
+    "replace": "what === '\"'"
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "parêntese sem par lança em vez de null",
+    "find": "if (!end) return null;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "a segunda aspa do par não conta como dentro dele",
+    "find": "if (start <= cursor && cursor <= end) break;",
+    "replace": "if (start <= cursor && cursor < end) break;"
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "ap no fim do texto leva só uma linha em branco de antes",
+    "find": "while (start > 0 && white(start - 1)) start--;",
+    "replace": "if (start > 0 && white(start - 1)) start--;"
+  },
+  {
+    "checkpoint": "undo",
+    "mistake": "undo sem nada guarda um null para refazer",
+    "find": "if (!edit) return null;\n    this.undone.push(edit);",
+    "replace": "this.undone.push(edit!);\n    if (!edit) return null;"
+  },
+  {
+    "checkpoint": "undo",
+    "mistake": "redo guarda a mudança no começo da pilha",
+    "find": "if (!edit) return null;\n    this.done.push(edit);",
+    "replace": "if (!edit) return null;\n    this.done.unshift(edit);"
   }
 ]

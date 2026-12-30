@@ -98,3 +98,13 @@ fn caso_7() {
     assert_eq!((b.saldo("Ana"), b.saldo("Bia")), (Some(100), Some(100)));
     assert_eq!(b.historico().len() - antes, 2);
 }
+
+/// Dá para sacar o saldo inteiro, e zero não é saque
+#[test]
+fn caso_8() {
+    let mut b = Banco::new();
+    b.abrir("Ana");
+    b.depositar("Ana", 100).unwrap();
+    assert_eq!(b.sacar("Ana", 0), Err(ErroBanco::ValorInvalido));
+    assert_eq!(b.sacar("Ana", 100), Ok(0));
+}

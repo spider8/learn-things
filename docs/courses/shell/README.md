@@ -27,7 +27,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 - **9 deep guides**, one per family of text tools: `grep`, regular expressions, `cut`/`paste`/`join`, `sort`/`uniq`, `tr`/`wc`/`head`/`tail`, `sed`, `awk`, `find`/`xargs`, and *Recipes*, twelve real tasks on the course files, each one a pipeline. Every guide ends with a cheat sheet.
 - **311 examples that run on the page**, 35 of them written to fail or to print an error, because that is what the paragraph is about. When a block ends in a pipeline, **Stages** shows what comes out after each command.
 - **47 figures** that you play step by step or type into, in every chapter and in every guide but *Recipes*: how a line is cut into arguments, what `fork` copies, a pipe that fills up, `sed` and `awk` going through a file line by line.
-- **97 exercises**, four to seven per chapter and guide, of four kinds: 37 **Write**, 23 **Fix it**, 28 **Predict** and 9 **Refactor**. The 69 you write have 306 tests between them, each running your script with its own arguments, standard input and files.
+- **97 exercises**, four to seven per chapter and guide, of four kinds: 37 **Write**, 23 **Fix it**, 28 **Predict** and 9 **Refactor**. The 69 you write have 354 tests between them, each running your script with its own arguments, standard input and files.
 - **7 sample files** per language (a web server log, an app log, grades, a poem, a sales CSV, a config file and a `passwd`-style user list), the same data in chapters, exercises and the Playground.
 - **26 error explanations** for the messages bash and the BSD tools print most: `command not found`, `unbound variable`, `bad substitution`, a bash 4 feature on bash 3.2, Windows line endings, `sed` and `awk` syntax errors and the rest. Each one shows up under the original message.
 - **Playground:** a script of your own, with arguments, standard input and the sample files, and ShellCheck's warnings when it is installed.
@@ -97,7 +97,7 @@ The Learn Things test suite checks, in English and in Portuguese, that:
 
 - the reference solution of each of the 69 exercises with tests passes them all, and prints nothing on standard error where the test expects nothing there;
 - each starter script fails: a **Fix it** may not even parse, and then its first error has an explanation; a **Refactor** is rejected for its forbidden word and passes the tests when that check is off;
-- 225 plausible wrong answers per language, spread over all 69 exercises, fail at least one test or are rejected, with the same file names in both languages;
+- 287 plausible wrong answers per language, spread over all 69 exercises, fail at least one test or are rejected, with the same file names in both languages;
 - the right answer to each of the 28 predictions is what bash prints for that script, and the right answer's position varies;
 - each of the 311 chapter examples does what its opening line says (exit status 0 and nothing on standard error, a failure, or the quoted error), and the last stage of every pipeline prints the same as the whole block;
 - the figures agree with the tools on the Mac: the same lines and patterns go through the figure and through the system's bash, `grep`, `sort`, `sed`, `awk`, `find` and `xargs`;

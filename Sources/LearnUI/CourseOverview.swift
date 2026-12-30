@@ -31,7 +31,7 @@ public struct CourseHero: View {
             .backgroundExtensionEffect()
             VStack(alignment: .leading, spacing: 10) {
                 Text(course.title(lang))
-                    .font(Theme.display(min(scale, 1.45)))
+                    .font(Theme.display(scale))
                     .tracking(-0.4)
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)

@@ -32,6 +32,7 @@ test(T('h and l stay on the line', 'h e l ficam na linha'), (t, P) => {
 test(T('With an operator, l reaches past the last character', 'Com um operador, l passa do último caractere'), (t, P) => {
   motion(t, P, ['abc'], at(0, 2), 'l', null, { to: at(0, 2), kind: 'inclusive' }, { op: 'd' });
   motion(t, P, ['abc'], at(0, 1), 'l', 3, { to: at(0, 2), kind: 'inclusive' }, { op: 'd' });
+  motion(t, P, ['a'], at(0, 0), 'l', null, { to: at(0, 0), kind: 'inclusive' }, { op: 'd' });
   motion(t, P, ['abc'], at(0, 0), 'h', null, { to: at(0, 0), kind: 'exclusive' }, { op: 'd' });
 });
 
@@ -68,6 +69,7 @@ test(T('0, ^ and $ go along the line', '0, ^ e $ andam pela linha'), (t, P) => {
   motion(t, P, ['  um dois'], at(0, 5), '^', null, { to: at(0, 2), kind: 'exclusive' });
   motion(t, P, ['  um dois'], at(0, 0), '$', null, { to: at(0, 8), kind: 'inclusive' });
   motion(t, P, ['   '], at(0, 0), '^', null, { to: at(0, 2), kind: 'exclusive' });
+  motion(t, P, [''], at(0, 0), '^', null, { to: at(0, 0), kind: 'exclusive' });
   motion(t, P, [''], at(0, 0), '$', null, { to: at(0, 0), kind: 'inclusive' });
   motion(t, P, ['um', 'dois'], at(0, 0), '$', 2, { to: at(1, 3), kind: 'inclusive' });
   motion(t, P, ['um', 'dois'], at(1, 0), '$', 2, null);
@@ -77,9 +79,11 @@ test(T('gg and G go to a line, at its first non-blank', 'gg e G vão para uma li
   const lines = ['a', '  b', 'c'];
   motion(t, P, lines, at(0, 0), 'G', null, { to: at(2, 0), kind: 'linewise' });
   motion(t, P, lines, at(0, 0), 'G', 2, { to: at(1, 2), kind: 'linewise' });
+  motion(t, P, lines, at(2, 0), 'G', 1, { to: at(0, 0), kind: 'linewise' });
   motion(t, P, lines, at(2, 0), 'gg', null, { to: at(0, 0), kind: 'linewise' });
   motion(t, P, lines, at(0, 0), 'gg', 9, { to: at(2, 0), kind: 'linewise' });
   motion(t, P, ['a', '   '], at(0, 0), 'G', null, { to: at(1, 2), kind: 'linewise' });
+  motion(t, P, ['a', ''], at(0, 0), 'G', null, { to: at(1, 0), kind: 'linewise' });
 });
 
 test(T('The cursor moves like the one in Vim', 'O cursor anda como o do Vim'), (t, P) => {

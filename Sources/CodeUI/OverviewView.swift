@@ -60,7 +60,7 @@ struct OverviewView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(app.spec.id.title(app.language))
-                    .font(Theme.display(min(scale, 1.45)))
+                    .font(Theme.display(scale))
                     .tracking(-0.4)
                     .foregroundStyle(Theme.text)
                 Text(app.spec.tagline(app.language))

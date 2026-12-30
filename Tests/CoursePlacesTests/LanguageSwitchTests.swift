@@ -9,6 +9,7 @@ import Testing
 @testable import ParsersUI
 @testable import ProjectionUI
 @testable import RustUI
+@testable import ShellUI
 
 /// Trocar o idioma não apaga o que o aluno marcou, digitou ou posicionou e ainda não está no progresso.
 @MainActor @Suite(.serialized) struct LanguageSwitchTests {
@@ -31,15 +32,86 @@ import Testing
         #expect(app.session(translated).answered == nil, "marcar não é responder")
     }
 
-    @Test func thePlaygroundKeepsTheStudentsCode() throws {
-        let app = try CodeUI.CourseModel(spec: .go, language: .pt, route: nil, launch: launch, study: .none(.go))
+    private static let playgrounds: [CourseSpec] = [.go, .shell, .rust]
+
+    /// O texto do Rascunho, venha ele num arquivo só ou no projeto do Rust.
+    private func text(_ app: CodeUI.CourseModel) -> String {
+        (app.playground as? SingleFilePlayground)?.code ?? (app.playground as? Playground)?.code ?? ""
+    }
+
+    private func write(_ text: String, in app: CodeUI.CourseModel) {
+        (app.playground as? SingleFilePlayground)?.code = text
+        (app.playground as? Playground)?.code = text
+    }
+
+    /// Enquanto o aluno não escreve no Rascunho do outro idioma, o de lá é o de cá, a cada troca, e não só na primeira.
+    @Test(arguments: 0..<3) func thePlaygroundFollowsTheStudent(_ index: Int) throws {
+        let app = try CodeUI.CourseModel(spec: Self.playgrounds[index], language: .pt, route: nil, launch: launch, study: .none(Self.playgrounds[index].id))
         defer { withExtendedLifetime(app) {} }
-        let playground = try #require(app.playground as? SingleFilePlayground)
+        // Uma troca antes de escrever: o exemplo que fica guardado lá não é código do aluno.
+        let example = text(app)
         app.setLanguage(.en)
-        #expect(playground.code == playground.spec.samples.starter(.en), "um exemplo é o do idioma")
-        playground.code = "package main\n\nfunc main() { println(42) }\n"
+        #expect(app.playground.holdsOnlyAnExample)
         app.setLanguage(.pt)
-        #expect(playground.code.contains("println(42)"))
+        #expect(text(app) == example)
+
+        write("versão 1", in: app)
+        app.setLanguage(.en)
+        #expect(text(app) == "versão 1")
+        app.setLanguage(.pt)
+        write("versão 2", in: app)
+        app.setLanguage(.en)
+        #expect(text(app) == "versão 2", "o inglês só tinha a cópia da versão 1")
+        // Escrever deste lado também vale do outro.
+        write("version 3", in: app)
+        app.setLanguage(.pt)
+        #expect(text(app) == "version 3")
+        // Um exemplo não vai, e não apaga o que está lá.
+        app.playground.reset()
+        app.setLanguage(.en)
+        #expect(text(app) == "version 3")
+    }
+
+    /// Com código próprio nos dois idiomas, cada um fica com o seu, como num progresso de antes desta versão.
+    @Test(arguments: 0..<3) func thePlaygroundNeverErasesTheOtherLanguages(_ index: Int) throws {
+        let spec = Self.playgrounds[index]
+        let folder = FileManager.default.temporaryDirectory.appending(path: "rascunho-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pt = folder.appending(path: "progresso.json"), en = folder.appending(path: "progress-en.json")
+        func open(_ url: URL, _ language: AppLanguage) -> (CodeUI.ProgressStore, any CoursePlayground) {
+            let progress = CodeUI.ProgressStore(url: url)
+            return (progress, spec.makePlayground(progress, language))
+        }
+        func text(_ playground: any CoursePlayground) -> String {
+            (playground as? SingleFilePlayground)?.code ?? (playground as? Playground)?.code ?? ""
+        }
+        for (url, language, code) in [(pt, AppLanguage.pt, "o meu"), (en, .en, "mine")] {
+            let (progress, playground) = open(url, language)
+            playground.open(code)
+            progress.flush()
+        }
+        let (progress, playground) = open(pt, .pt)
+        func change(to language: AppLanguage) {
+            progress.switchFile(to: language == .pt ? pt : en)
+            playground.reload(language: language, carriesWork: true)
+        }
+        change(to: .en)
+        #expect(text(playground) == "mine")
+        change(to: .pt)
+        #expect(text(playground) == "o meu")
+
+        // Iguais nos dois, e depois mexidos em separado, com o app fechado no meio.
+        playground.open("igual")
+        progress.flush()
+        for (url, language) in [(pt, AppLanguage.pt), (en, .en)] {
+            let (progress, playground) = open(url, language)
+            playground.open(language == .pt ? "só aqui" : "only here")
+            progress.flush()
+        }
+        let (again, reopened) = open(en, .en)
+        again.switchFile(to: pt)
+        reopened.reload(language: .pt, carriesWork: true)
+        #expect(text(reopened) == "só aqui")
     }
 
     @Test func theBenchStaysOnTheStep() throws {

@@ -10,6 +10,7 @@ test("Without html, head and body, the tree makes them", (t, P) => {
   t.expect("buildTree(tokenize('<html><p>x'))", () => shownTree(P.buildTree(P.tokenize('<html><p>x'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "x"']);
   t.expect("buildTree(tokenize('<head lang=en><title>t</title></head><body id=b>x'))", () => shownTree(P.buildTree(P.tokenize('<head lang=en><title>t</title></head><body id=b>x'))), ['<html>', '  <head>', '    lang="en"', '    <title>', '      "t"', '  <body>', '    id="b"', '    "x"']);
   t.expect("buildTree(tokenize('<html>\\n  <p>x'))", () => shownTree(P.buildTree(P.tokenize('<html>\n  <p>x'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "x"']);
+  t.expect("buildTree(tokenize('<html>\\n x'))", () => shownTree(P.buildTree(P.tokenize('<html>\n x'))), ['<html>', '  <head>', '  <body>', '    "x"']);
 });
 
 test("Head elements go into the head until something else comes", (t, P) => {
@@ -21,6 +22,9 @@ test("Head elements go into the head until something else comes", (t, P) => {
   t.expect("buildTree(tokenize('<head></head>\\n<p>x'))", () => shownTree(P.buildTree(P.tokenize('<head></head>\n<p>x'))), ['<html>', '  <head>', '  "\\n"', '  <body>', '    <p>', '      "x"']);
   t.expect("buildTree(tokenize('<head><head>\\n<title>t</title>'))", () => shownTree(P.buildTree(P.tokenize('<head><head>\n<title>t</title>'))), ['<html>', '  <head>', '    "\\n"', '    <title>', '      "t"', '  <body>']);
   t.expect("buildTree(tokenize('<head></p>\\n<title>t</title>'))", () => shownTree(P.buildTree(P.tokenize('<head></p>\n<title>t</title>'))), ['<html>', '  <head>', '    "\\n"', '    <title>', '      "t"', '  <body>']);
+  t.expect("buildTree(tokenize('<title>t</title><!DOCTYPE html>\\n<p>x'))", () => shownTree(P.buildTree(P.tokenize('<title>t</title><!DOCTYPE html>\n<p>x'))), ['<html>', '  <head>', '    <title>', '      "t"', '    "\\n"', '  <body>', '    <p>', '      "x"']);
+  t.expect("buildTree(tokenize('<head></head><head>\\n<p>x'))", () => shownTree(P.buildTree(P.tokenize('<head></head><head>\n<p>x'))), ['<html>', '  <head>', '  "\\n"', '  <body>', '    <p>', '      "x"']);
+  t.expect("buildTree(tokenize('<head></head><!DOCTYPE html>\\n<p>x'))", () => shownTree(P.buildTree(P.tokenize('<head></head><!DOCTYPE html>\n<p>x'))), ['<html>', '  <head>', '  "\\n"', '  <body>', '    <p>', '      "x"']);
 });
 
 test("A block closes an open p", (t, P) => {
@@ -75,6 +79,7 @@ test("Comments and the space around them", (t, P) => {
   t.expect("buildTree(tokenize('  \\n<p>x'))", () => shownTree(P.buildTree(P.tokenize('  \n<p>x'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "x"']);
   t.expect("buildTree(tokenize('<p>x</body><!-- c -->'))", () => shownTree(P.buildTree(P.tokenize('<p>x</body><!-- c -->'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "x"', '  <!--  c  -->']);
   t.expect("buildTree(tokenize('<p>x</html><!-- d -->'))", () => shownTree(P.buildTree(P.tokenize('<p>x</html><!-- d -->'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "x"', '<!--  d  -->']);
+  t.expect("buildTree(tokenize('<p>x</html></html><!-- d -->'))", () => shownTree(P.buildTree(P.tokenize('<p>x</html></html><!-- d -->'))), ['<html>', '  <head>', '  <body>', '    <p>', '      "x"', '<!--  d  -->']);
   t.expect("buildTree(tokenize('<html><!-- e --><head>'))", () => shownTree(P.buildTree(P.tokenize('<html><!-- e --><head>'))), ['<html>', '  <!--  e  -->', '  <head>', '  <body>']);
   t.expect("buildTree(tokenize('</div><!-- c -->x'))", () => shownTree(P.buildTree(P.tokenize('</div><!-- c -->x'))), ['<!--  c  -->', '<html>', '  <head>', '  <body>', '    "x"']);
   t.expect("buildTree(tokenize('<html></div><!-- f --><p>x'))", () => shownTree(P.buildTree(P.tokenize('<html></div><!-- f --><p>x'))), ['<html>', '  <!--  f  -->', '  <head>', '  <body>', '    <p>', '      "x"']);

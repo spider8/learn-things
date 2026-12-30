@@ -61,5 +61,21 @@
     "absent": [
       "sem-pasta/loja.conf"
     ]
+  },
+  {
+    "name": "Um arquivo que já existe, vazio e com espaço no nome",
+    "args": [
+      "minha loja",
+      "9090"
+    ],
+    "files": {
+      "minha loja.conf": ""
+    },
+    "stdout": "",
+    "stderr": "já existe: minha loja.conf",
+    "status": 1,
+    "filesAfter": {
+      "minha loja.conf": ""
+    }
   }
 ]

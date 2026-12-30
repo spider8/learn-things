@@ -55,7 +55,9 @@ test('% pula para o par do parêntese', (t, P) => {
   find(t, P, ['f(a, (b))'], at(0, 0), '%', { to: at(0, 8), kind: 'inclusive' });
   find(t, P, ['if {', '  x', '}'], at(0, 3), '%', { to: at(2, 0), kind: 'inclusive' });
   find(t, P, ['v[a[0]]'], at(0, 1), '%', { to: at(0, 6), kind: 'inclusive' });
+  find(t, P, ['um (a)'], at(0, 0), '%', { to: at(0, 5), kind: 'inclusive' });
   find(t, P, ['abc'], at(0, 0), '%', null);
+  find(t, P, ['abc', '(d)'], at(0, 0), '%', null);
 });
 
 test('Uma contagem antes do % é uma porcentagem do arquivo', (t, P) => {
@@ -63,7 +65,16 @@ test('Uma contagem antes do % é uma porcentagem do arquivo', (t, P) => {
   find(t, P, lines, at(0, 0), '%', { to: at(4, 2), kind: 'linewise' }, { count: 50 });
   find(t, P, lines, at(0, 0), '%', { to: at(2, 0), kind: 'linewise' }, { count: 25 });
   find(t, P, lines, at(0, 0), '%', { to: at(9, 0), kind: 'linewise' }, { count: 100 });
+  find(t, P, ['a', ''], at(0, 0), '%', { to: at(1, 0), kind: 'linewise' }, { count: 100 });
   find(t, P, lines, at(0, 0), '%', null, { count: 101 });
+});
+
+test('Uma busca que acha o alvo responde ok: true', (t, P) => {
+  const ok = (key: string, count: number | null, arg: string | null): boolean | undefined =>
+    P.findMotion(openEditor(P, ['f(a)']).doc, at(0, 0), { key, count, want: 0, op: null, arg, last: null })?.ok;
+  t.expect('fa', () => ok('f', null, 'a'), true);
+  t.expect('%', () => ok('%', null, null), true);
+  t.expect('100%', () => ok('%', 100, null), true);
 });
 
 test('f, t e % andam como os do Vim', (t, P) => {

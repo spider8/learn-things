@@ -75,11 +75,13 @@ package final class SingleFilePlayground: CoursePlayground {
     private var ranCode: String?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var runs = 0
+    @ObservationIgnored private var carrier: DraftCarrier
 
     package init(_ spec: PlaygroundSpec, progress: ProgressStore, language: AppLanguage) {
         self.spec = spec
         self.progress = progress
         self.language = language
+        carrier = DraftCarrier(progress)
         code = progress.playground ?? spec.samples.starter(language)
         input = progress.playgroundInput ?? ""
         arguments = progress.playgroundArguments ?? ""
@@ -88,17 +90,22 @@ package final class SingleFilePlayground: CoursePlayground {
     package var screen: AnyView { AnyView(PlaygroundView().environment(self)) }
     package var inspector: AnyView { AnyView(PlaygroundInspector().environment(self)) }
 
-    package func reload(language: AppLanguage) {
+    package func reload(language: AppLanguage, carriesWork: Bool) {
         self.language = language
-        // Sem nada salvo no outro idioma, o que o aluno escreveu vem junto; um exemplo, não.
-        if progress.playground == nil, !holdsOnlyAnExample {
-            (progress.playground, progress.playgroundInput, progress.playgroundArguments) = (code, input, arguments)
-        }
-        code = progress.playground ?? spec.samples.starter(language)
+        let mine = (code, input, arguments), saved = progress.playground
+        code = saved ?? spec.samples.starter(language)
         input = progress.playgroundInput ?? ""
         arguments = progress.playgroundArguments ?? ""
+        if carriesWork, carrier.replaces(saved.map { _ in draft }, isExample: holdsOnlyAnExample) {
+            (code, input, arguments) = mine
+            carrier.matched(draft, in: progress)
+        } else {
+            carrier.kept(in: progress)
+        }
         forgetRun()
     }
+
+    private var draft: String { [code, input, arguments].joined(separator: "\u{0}") }
 
     /// Esquece a última execução; uma em andamento é cancelada, e o que ela devolver não aparece.
     private func forgetRun() {

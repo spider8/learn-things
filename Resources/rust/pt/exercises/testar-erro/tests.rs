@@ -94,3 +94,54 @@ fn caso_6() {
         }
     });
 }
+
+/// Detecta 65535, a última porta válida, recusada
+#[test]
+#[should_panic]
+fn caso_7() {
+    // Versão errada: responde Err("faixa") para 65535.
+    verificar_porta(|s| {
+        let s = s.trim();
+        if s.is_empty() { return Err("vazio"); }
+        match s.parse::<u16>() {
+            Ok(0 | 65535) => Err("faixa"),
+            Ok(n) => Ok(n),
+            Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Err("faixa"),
+            Err(_) => Err("formato"),
+        }
+    });
+}
+
+/// Detecta 1, a primeira porta válida, recusada
+#[test]
+#[should_panic]
+fn caso_8() {
+    // Versão errada: responde Err("faixa") para 1.
+    verificar_porta(|s| {
+        let s = s.trim();
+        if s.is_empty() { return Err("vazio"); }
+        match s.parse::<u16>() {
+            Ok(0 | 1) => Err("faixa"),
+            Ok(n) => Ok(n),
+            Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Err("faixa"),
+            Err(_) => Err("formato"),
+        }
+    });
+}
+
+/// Detecta erro errado para texto só com espaços
+#[test]
+#[should_panic]
+fn caso_9() {
+    // Versão errada: só o texto sem nenhum caractere conta como vazio.
+    verificar_porta(|s| {
+        if s.is_empty() { return Err("vazio"); }
+        let s = s.trim();
+        match s.parse::<u16>() {
+            Ok(0) => Err("faixa"),
+            Ok(n) => Ok(n),
+            Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Err("faixa"),
+            Err(_) => Err("formato"),
+        }
+    });
+}

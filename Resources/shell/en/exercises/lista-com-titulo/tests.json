@@ -29,5 +29,14 @@
     "stdout": "",
     "stderr": "usage:",
     "status": 2
+  },
+  {
+    "name": "% and backslashes in the title and in an item",
+    "args": [
+      "100% C:\\new",
+      "50% off",
+      "a\\b"
+    ],
+    "stdout": "100% C:\\new (2)\n  - 50% off\n  - a\\b\n"
   }
 ]

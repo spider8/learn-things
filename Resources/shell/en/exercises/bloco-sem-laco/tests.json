@@ -39,5 +39,16 @@
     },
     "stdout": "# Database\ndatabase = shop\n\n",
     "status": "any"
+  },
+  {
+    "name": "The title at the end of another line, and a space in the file name",
+    "args": [
+      "my shop.conf"
+    ],
+    "files": {
+      "my shop.conf": "name = shop # Database\n\n# Database\ndatabase = shop\n\nport = 80\n"
+    },
+    "stdout": "# Database\ndatabase = shop\n\n",
+    "status": "any"
   }
 ]

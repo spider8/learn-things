@@ -35,5 +35,15 @@
       "empty.csv": "product,quantity\n"
     },
     "stdout": "records: 0\n"
+  },
+  {
+    "name": "A file with a space in its name",
+    "args": [
+      "new stock.csv"
+    ],
+    "files": {
+      "new stock.csv": "product,quantity\npen,40\npencil,60\n"
+    },
+    "stdout": "records: 2\n"
   }
 ]

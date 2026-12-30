@@ -39,3 +39,11 @@ fn ja_completo() {
     completar(&mut texto);
     assert_eq!(texto, "pronto.");
 }
+
+/// Um ponto no meio não é o ponto final
+#[test]
+fn ponto_no_meio() {
+    let mut texto = String::from("Oi. Tudo bem");
+    completar(&mut texto);
+    assert_eq!(texto, "Oi. Tudo bem.");
+}

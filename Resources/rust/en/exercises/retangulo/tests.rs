@@ -45,3 +45,17 @@ fn same_size() {
     let a = Rectangle::square(7);
     assert!(a.fits_inside(&Rectangle::square(7)));
 }
+
+/// The same size fits on a rectangle that is not a square, upright and sideways
+#[test]
+fn same_size_upright_and_sideways() {
+    let a = Rectangle::new(3, 4);
+    assert!(a.fits_inside(&Rectangle::new(3, 4)));
+    assert!(a.fits_inside(&Rectangle::new(4, 3)));
+}
+
+/// One side that fits is not enough
+#[test]
+fn one_side_is_not_enough() {
+    assert!(!Rectangle::new(20, 5).fits_inside(&Rectangle::new(10, 10)));
+}

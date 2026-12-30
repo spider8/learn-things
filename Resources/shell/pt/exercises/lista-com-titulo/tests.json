@@ -29,5 +29,14 @@
     "stdout": "",
     "stderr": "uso:",
     "status": 2
+  },
+  {
+    "name": "% e barra invertida no título e num item",
+    "args": [
+      "100% C:\\novo",
+      "50% de desconto",
+      "a\\b"
+    ],
+    "stdout": "100% C:\\novo (2)\n  - 50% de desconto\n  - a\\b\n"
   }
 ]

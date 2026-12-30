@@ -26,5 +26,16 @@
     },
     "stdout": "",
     "status": "any"
+  },
+  {
+    "name": "Uma região só na primeira venda, e um espaço no nome do arquivo",
+    "args": [
+      "vendas novas.csv"
+    ],
+    "files": {
+      "vendas novas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Oeste,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Norte,caneta,1,2.50\n"
+    },
+    "stdout": "Norte\nOeste\n",
+    "status": "any"
   }
 ]

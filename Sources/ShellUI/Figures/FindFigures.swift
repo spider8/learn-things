@@ -350,15 +350,15 @@ private struct XargsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @State private var mode = XargsSketch.Mode.plain
-    @State private var typed: String?
+    @State private var name = SampleText.sample(0)
 
     var body: some View {
-        let samples = XargsSketch.names(lang), second = typed ?? samples[0]
+        let samples = XargsSketch.names(lang), second = name.text(samples)
         let names = [lang.t("beach.jpg", "praia.jpg"), second, lang.t("dinner.jpeg", "ceia.jpeg")].filter { !$0.isEmpty }
         let sketch = XargsSketch(names, mode: mode)
         VStack(spacing: 14) {
             FigurePicker(label: "xargs", selection: $mode, options: [(.plain, "xargs"), (.null, "-print0 | xargs -0"), (.pairs, "xargs -n 2"), (.each, "xargs -I {}")])
-            ToolSample(lang.t("Second name", "Segundo nome"), samples, Binding { second } set: { typed = $0 }, limit: 22)
+            ToolSample(lang.t("Second name", "Segundo nome"), samples, $name, limit: 22)
             ToolCommand(sketch.command)
             VStack(spacing: 5) {
                 ToolLabel(mode == .null ? lang.t("what comes in, with a null byte after each name", "o que entra, com um byte nulo depois de cada nome") : lang.t("what comes in, with a line break after each name", "o que entra, com uma quebra de linha depois de cada nome"))

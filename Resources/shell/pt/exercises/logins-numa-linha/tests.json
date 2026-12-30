@@ -38,5 +38,13 @@
     ],
     "stdout": "",
     "status": "any"
+  },
+  {
+    "name": "Só o começo do nome",
+    "args": [
+      "ba"
+    ],
+    "stdout": "",
+    "status": "any"
   }
 ]

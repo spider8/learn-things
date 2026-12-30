@@ -1,3 +1,5 @@
+import CryptoKit
+import Foundation
 import LearnCore
 import LearnUI
 import SwiftUI
@@ -11,9 +13,10 @@ package protocol CoursePlayground: AnyObject {
     var holdsOnlyAnExample: Bool { get }
     /// Troca o código do Rascunho (por um exemplo de capítulo) e abre a tela.
     func open(_ source: String)
-    /// Depois da troca de idioma: o que estava salvo no arquivo do outro idioma, ou, sem nada lá, o que o
-    /// aluno escreveu aqui. Um exemplo dá lugar ao inicial do outro idioma.
-    func reload(language: AppLanguage)
+    /// Depois da troca de idioma, com o progresso já no arquivo do outro. O que o aluno escreveu vai junto
+    /// (`carriesWork`) enquanto ele não tiver mexido no Rascunho de lá (`DraftCarrier`); senão, vale o de lá. Um
+    /// exemplo não vai: o outro idioma tem os seus.
+    func reload(language: AppLanguage, carriesWork: Bool)
     func reset()
     /// `-test` com a tela do Rascunho aberta: põe o código no editor, se veio um, e executa.
     func runAtLaunch(_ code: String?)
@@ -21,4 +24,33 @@ package protocol CoursePlayground: AnyObject {
     var menu: MenuContent { get }
     var screen: AnyView { get }
     var inspector: AnyView { get }
+}
+
+/// Decide de quem é o Rascunho numa troca de idioma. Cada idioma guarda o seu, e o que não foi mexido desde a última
+/// troca é uma cópia velha do outro: um idioma só fica com código próprio quando o aluno escreveu nos dois.
+@MainActor
+package struct DraftCarrier {
+    /// O resumo do que os dois idiomas tinham na última troca em que o código foi junto.
+    private(set) var carried: String?
+
+    package init(_ progress: ProgressStore) { carried = progress.playgroundCarried }
+
+    /// `saved` é o que o outro idioma guarda, ou `nil`; `isExample`, se aquilo é só um exemplo.
+    package func replaces(_ saved: String?, isExample: Bool) -> Bool {
+        guard let saved else { return true }
+        return isExample || Self.digest(saved) == carried
+    }
+
+    /// Os dois idiomas ficaram com o mesmo Rascunho.
+    package mutating func matched(_ draft: String, in progress: ProgressStore) {
+        carried = Self.digest(draft)
+        progress.playgroundCarried = carried
+    }
+
+    /// Cada idioma ficou com o seu: vale o que o de agora já tinha gravado.
+    package mutating func kept(in progress: ProgressStore) { carried = progress.playgroundCarried }
+
+    private static func digest(_ text: String) -> String {
+        SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
 }

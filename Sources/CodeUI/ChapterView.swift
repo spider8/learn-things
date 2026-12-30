@@ -14,11 +14,20 @@ struct ChapterView: View {
 
     private var margin: CGFloat { scale >= 1.5 ? 24 : 36 }
 
+    /// Um bloco da página para a rolagem achar. Vale a posição no capítulo, e não o conteúdo: a legenda de uma figura
+    /// muda com o idioma, e um id que muda refaz a figura, com o passo e o que o aluno pôs nela.
+    private struct BlockID: Hashable {
+        let chapter: String
+        let index: Int
+    }
+
     /// O bloco dos estágios fica dentro da seção que talvez ainda espere para rolar: ele vence.
     private var jump: (any Hashable & Sendable)? {
         guard app.route == .chapter(chapter.id) else { return nil }
-        if let example = app.stagesJump { return example }
-        return app.readingJump
+        let staged = app.stagesJump.flatMap { example in
+            segments.firstIndex { if case .code(let info, let body) = $0 { app.engine.example(info: info, body: body) == example } else { false } }
+        }
+        return staged.map { BlockID(chapter: chapter.id, index: $0) } ?? app.readingJump
     }
 
     private var segments: [ChapterSegment] { ChapterSegment.parse(chapter.text) }
@@ -46,8 +55,7 @@ struct ChapterView: View {
                             MarkdownExample(info: info, source: body, size: 17 * scale,
                                             minimumWidth: pane.width(upTo: Theme.wideWidth * scale, margins: margin * 2))
                                 .environment(\.runsExamples, true)
-                                // O id que `stagesJump` procura para rolar até o bloco.
-                                .id(app.engine.example(info: info, body: body))
+                                .id(BlockID(chapter: chapter.id, index: i))
                                 .pageRow("\(i)")
                         case .table(let source):
                             MarkdownText(text: source, size: 17, design: .serif)
@@ -242,7 +250,8 @@ private struct ChapterNavCard: View {
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: forward ? .trailing : .leading, spacing: 4) {
-                    LabelText(label)
+                    LabelText(label, lines: 2)
+                        .multilineTextAlignment(forward ? .trailing : .leading)
                     Text(title)
                         .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .semibold))
                         .foregroundStyle(Theme.text)

@@ -231,7 +231,8 @@ private struct ChapterNavCard: View {
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: trailing ? .trailing : .leading, spacing: 3) {
-                    LabelText(eyebrow, color: Theme.secondary)
+                    LabelText(eyebrow, color: Theme.secondary, lines: 2)
+                        .multilineTextAlignment(trailing ? .trailing : .leading)
                     Text(title)
                         .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .semibold))
                         .foregroundStyle(Theme.text)

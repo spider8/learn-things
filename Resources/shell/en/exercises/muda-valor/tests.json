@@ -131,5 +131,52 @@
     "filesAfter": {
       "app.conf": "logXlevel = info\nlog.level = debug\n"
     }
+  },
+  {
+    "name": "A value with two spaces and a \\n that is not a line break",
+    "args": [
+      "app.conf",
+      "dir",
+      "C:\\new  shop"
+    ],
+    "files": {
+      "app.conf": "name = shop\ndir = /tmp\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "name = shop\ndir = C:\\new  shop\n"
+    }
+  },
+  {
+    "name": "A value that looks like an option",
+    "args": [
+      "app.conf",
+      "flags",
+      "-n"
+    ],
+    "files": {
+      "app.conf": "name = shop\nflags = -v\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "name = shop\nflags = -n\n"
+    }
+  },
+  {
+    "name": "Similar keys are not the key",
+    "args": [
+      "app.conf",
+      "port",
+      "80"
+    ],
+    "files": {
+      "app.conf": "http_port = 8080\nPort = 8443\n"
+    },
+    "stdout": "",
+    "stderr": "key not found: port",
+    "status": 1,
+    "filesAfter": {
+      "app.conf": "http_port = 8080\nPort = 8443\n"
+    }
   }
 ]

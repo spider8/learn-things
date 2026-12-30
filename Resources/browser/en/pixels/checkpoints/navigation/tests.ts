@@ -17,16 +17,20 @@ test("Written back", (t, P) => {
   t.expect("serializeURL(parseURL('http://pocket.test:/x'))", () => resolved(P, 'http://pocket.test:/x'), 'http://pocket.test/x');
   t.expect("serializeURL(parseURL('ht\\ttp://pocket.test/a\\nb'))", () => resolved(P, 'ht\ttp://pocket.test/a\nb'), 'http://pocket.test/ab');
   t.expect("serializeURL(parseURL('http:///pocket.test//a'))", () => resolved(P, 'http:///pocket.test//a'), 'http://pocket.test//a');
+  t.expect("serializeURL(parseURL('http://pocket.test//a?x=1'))", () => resolved(P, 'http://pocket.test//a?x=1'), 'http://pocket.test//a?x=1');
   t.expect("serializeURL(parseURL('http:\\\\\\\\pocket.test\\\\a\\\\b'))", () => resolved(P, 'http:\\\\pocket.test\\a\\b'), 'http://pocket.test/a/b');
   t.expect("serializeURL(parseURL('http://pocket.test/a`{b}?c`{d}\\'e#f`{g}\\'h'))", () => resolved(P, 'http://pocket.test/a`{b}?c`{d}\'e#f`{g}\'h'), 'http://pocket.test/a%60%7Bb%7D?c`{d}%27e#f%60{g}\'h');
   t.expect("serializeURL(parseURL('http://pocket.test/€/😀'))", () => resolved(P, 'http://pocket.test/€/😀'), 'http://pocket.test/%E2%82%AC/%F0%9F%98%80');
   t.expect("serializeURL(parseURL('http://pocket.test/x^y?x^y#x^y'))", () => resolved(P, 'http://pocket.test/x^y?x^y#x^y'), 'http://pocket.test/x%5Ey?x^y#x^y');
+  t.expect("serializeURL(parseURL('http://pocket.test/~ana/a+b*c'))", () => resolved(P, 'http://pocket.test/~ana/a+b*c'), 'http://pocket.test/~ana/a+b*c');
 });
 
 test("Relative to the page", (t, P) => {
   t.expect("serializeURL(parseURL('tim.html', base))", () => resolved(P, 'tim.html', 'http://pocket.test/stories/mosaic.html'), 'http://pocket.test/stories/tim.html');
+  t.expect("serializeURL(parseURL('a//b.html', base))", () => resolved(P, 'a//b.html', 'http://pocket.test/stories/mosaic.html'), 'http://pocket.test/stories/a//b.html');
   t.expect("serializeURL(parseURL('/index.html', base))", () => resolved(P, '/index.html', 'http://pocket.test/stories/mosaic.html'), 'http://pocket.test/index.html');
   t.expect("serializeURL(parseURL('?page=2', base))", () => resolved(P, '?page=2', 'http://pocket.test/stories/mosaic.html'), 'http://pocket.test/stories/mosaic.html?page=2');
+  t.expect("serializeURL(parseURL('tim.html?page=2', base))", () => resolved(P, 'tim.html?page=2', 'http://pocket.test/stories/mosaic.html'), 'http://pocket.test/stories/tim.html?page=2');
   t.expect("serializeURL(parseURL('#more', base))", () => resolved(P, '#more', 'http://pocket.test/stories/mosaic.html'), 'http://pocket.test/stories/mosaic.html#more');
   t.expect("serializeURL(parseURL('', base))", () => resolved(P, '', 'http://pocket.test/stories/mosaic.html'), 'http://pocket.test/stories/mosaic.html');
   t.expect("serializeURL(parseURL('//other.test/x', base))", () => resolved(P, '//other.test/x', 'http://pocket.test/stories/mosaic.html'), 'http://other.test/x');
@@ -76,6 +80,7 @@ test("A new visit drops the future", (t, P) => {
   t.expect("History: visit a, visit b, back, visit c, forward, back", () => historyAfter(P, ["visit a","visit b","back","visit c","forward","back"]), ['visit a: a', 'visit b: b ←', 'back: a →', 'visit c: c ←', 'forward: c ←', 'back: a →']);
   t.expect("History: back, forward, visit a", () => historyAfter(P, ["back","forward","visit a"]), ['back: null', 'forward: null', 'visit a: a']);
   t.expect("History: visit a, back, visit b, forward, forward", () => historyAfter(P, ["visit a","back","visit b","forward","forward"]), ['visit a: a', 'back: a', 'visit b: b ←', 'forward: b ←', 'forward: b ←']);
+  t.expect("History: visit a, visit b, back, forward", () => historyAfter(P, ["visit a","visit b","back","forward"]), ['visit a: a', 'visit b: b ←', 'back: a →', 'forward: b ←']);
 });
 
 test("The WPT address cases", (t, P) => {

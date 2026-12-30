@@ -44,5 +44,33 @@
     "stdout": "",
     "stderr": "usage:",
     "status": 2
+  },
+  {
+    "name": "The start of the name comes in an earlier column",
+    "args": [
+      "price"
+    ],
+    "files": {
+      "sales.csv": "product,price_old,price\npen,2.00,2.50\npencil,1.00,1.20\n"
+    },
+    "stdout": "2.50\n1.20\n"
+  },
+  {
+    "name": "Part of a name does not count",
+    "args": [
+      "pri"
+    ],
+    "stdout": "",
+    "stderr": "column not found: pri",
+    "status": 1
+  },
+  {
+    "name": "An asterisk is just an asterisk",
+    "args": [
+      "price*"
+    ],
+    "stdout": "",
+    "stderr": "column not found: price*",
+    "status": 1
   }
 ]

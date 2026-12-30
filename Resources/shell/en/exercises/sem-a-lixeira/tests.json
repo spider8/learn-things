@@ -49,5 +49,17 @@
       "docs/trash/b.txt": ""
     },
     "stdout": "0\n"
+  },
+  {
+    "name": "A folder with a space in its name",
+    "args": [
+      "my docs"
+    ],
+    "files": {
+      "my docs/a.txt": "",
+      "my docs/x/b.txt": "",
+      "my docs/trash/c.txt": ""
+    },
+    "stdout": "2\n"
   }
 ]

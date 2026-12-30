@@ -33,3 +33,9 @@ fn with_vec() {
     assert_eq!(sum(without_ends(&list)), 5);
     assert_eq!(sum(&list[2..]), 7);
 }
+
+/// With three items, the middle one is left
+#[test]
+fn three_items() {
+    assert_eq!(without_ends(&[1, 2, 3]), &[2]);
+}

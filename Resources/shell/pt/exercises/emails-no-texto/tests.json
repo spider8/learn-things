@@ -13,5 +13,10 @@
     "name": "Um por linha",
     "stdin": "fabio99@teste.com\nsem e-mail aqui\nroot@localhost.local\n",
     "stdout": "fabio99@teste.com\nroot@localhost.local\n"
+  },
+  {
+    "name": "Maiúsculas, e um @ sem nada antes",
+    "stdin": "Siga @loja.com ou escreva para Ana@Mail.Exemplo.COM.\n",
+    "stdout": "Ana@Mail.Exemplo.COM\n"
   }
 ]

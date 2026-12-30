@@ -248,6 +248,7 @@ test('A primeira divisão mantém a raiz na página dela', (t, P) => {
   t.expect('a raiz é interna (tipo 5)', () => pager.page(root).data[0], 5);
   t.expect('os filhos da raiz: a metade da esquerda na página 3, a da direita na 4', () => readNode(pager, root).children, [3, 4]);
   t.expect('pageCount', () => pager.pageCount, 4);
+  t.expect('freeSpace() da raiz: 4.084 menos uma célula de 5 bytes e o ponteiro dela', () => pager.page(root).freeSpace(), 4077);
   t.expect('problemas', () => shape(pager, root).problems, []);
   t.expect('rowids', () => rows(P, pager, root).map(r => r[0]), [1, 2, 3, 4, 5]);
 });
@@ -292,6 +293,15 @@ test('A metade é dos bytes, não das células', (t, P) => {
   t.expect('página 3: a primeira célula já passa da metade', () => readNode(pager, 3).keys, [1]);
   t.expect('página 4: as outras 11', () => span(readNode(pager, 4).keys), span(range(2, 12)));
   t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [1]]);
+});
+
+test('O ponteiro de cada célula entra na soma', (t, P) => {
+  const { pager, root } = empty(t, P);
+  const tiny = (id: number): [number, Value[]] => [id, [null]];
+  insertAll(t, P, pager, root, [[1, ['B'.repeat(1500)]]], 'insertRow(1, um texto de 1.500 bytes)');
+  insertAll(t, P, pager, root, range(2, 127).map(tiny), 'insere os rowids de 2 a 127, de 6 bytes cada um com o ponteiro');
+  insertAll(t, P, pager, root, range(128, 400).map(tiny), 'insere os rowids de 128 a 400, de 7 bytes cada um com o ponteiro: a página enche e se divide');
+  t.expect('página 3: 1.508 + 90 × 6 = 2.048 é a primeira soma que passa da metade de 4.091', () => span(readNode(pager, 3).keys), span(range(1, 91)));
 });
 
 test('As chaves internas separam os filhos', (t, P) => {

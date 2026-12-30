@@ -39,3 +39,11 @@ fn already_has_period() {
     add_period(&mut text);
     assert_eq!(text, "done.");
 }
+
+/// A period in the middle is not the final one
+#[test]
+fn period_in_the_middle() {
+    let mut text = String::from("a.m. or p.m");
+    add_period(&mut text);
+    assert_eq!(text, "a.m. or p.m.");
+}

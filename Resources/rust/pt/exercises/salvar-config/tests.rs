@@ -41,3 +41,14 @@ fn caso_4() {
     let _ = fs::remove_file(&p);
     assert_eq!(raw.lines().collect::<Vec<_>>(), ["a=1", "b=2"]);
 }
+
+/// Um `#` dentro do valor não é comentário
+#[test]
+fn caso_5() {
+    let p = std::env::temp_dir().join(format!("learnrust-cfg-5-{}.ini", std::process::id()));
+    let data = BTreeMap::from([("cor".to_string(), "#fff".to_string())]);
+    salvar_config(&p, &data).unwrap();
+    let loaded = ler_config(&p).unwrap();
+    let _ = fs::remove_file(&p);
+    assert_eq!(loaded, data);
+}

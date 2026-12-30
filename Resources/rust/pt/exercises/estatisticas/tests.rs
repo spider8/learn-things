@@ -39,3 +39,9 @@ fn inicial_acentuada() {
         assert_eq!(nomes_com_inicial(&["Álvaro", "", "Ana", "ágata"], letra), vec!["ÁLVARO", "ÁGATA"]);
     }
 }
+
+/// A nota 6.0 exata entra na média
+#[test]
+fn media_no_limite() {
+    assert_eq!(media_dos_aprovados(&[6.0, 9.0, 5.9]), Some(7.5));
+}

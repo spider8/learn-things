@@ -49,6 +49,9 @@ struct SavedState: Codable {
     /// O projeto inteiro do Rascunho do Rust (vários arquivos, stdin, Cargo), guardado como veio:
     /// só o Rascunho do Rust sabe ler.
     var playgroundWorkspace: JSONValue?
+    /// O Rascunho que o outro idioma tinha na última troca que o trouxe para cá, resumido: se ele continua assim lá,
+    /// ninguém mexeu, e na volta o de lá acompanha o daqui.
+    var playgroundCarried: String?
 
     init() {}
 
@@ -63,6 +66,7 @@ struct SavedState: Codable {
         playgroundInput = try c.decodeIfPresent(String.self, forKey: .playgroundInput)
         playgroundArguments = try c.decodeIfPresent(String.self, forKey: .playgroundArguments)
         playgroundWorkspace = try c.decodeIfPresent(JSONValue.self, forKey: .playgroundWorkspace)
+        playgroundCarried = try c.decodeIfPresent(String.self, forKey: .playgroundCarried)
     }
 }
 
@@ -175,6 +179,15 @@ package final class ProgressStore {
     }
 
     package var playgroundWorkspace: JSONValue? { state.playgroundWorkspace }
+
+    package var playgroundCarried: String? {
+        get { state.playgroundCarried }
+        set {
+            guard newValue != state.playgroundCarried else { return }
+            state.playgroundCarried = newValue
+            scheduleSave()
+        }
+    }
 
     func isRead(_ chapter: String) -> Bool { state.chapters.contains(chapter) }
 

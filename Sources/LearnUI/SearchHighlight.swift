@@ -37,7 +37,9 @@ public struct HighlightedText: View {
     }
 
     public var body: some View {
-        Text(AttributedString(text).highlighting(highlight))
+        // O `${` de uma expansão do shell não se parte no fim da linha. Com uma busca aberta o texto fica
+        // como está, ou o termo buscado não seria achado nele.
+        Text(AttributedString(highlight.isEmpty ? text.replacingOccurrences(of: "${", with: "$\u{2060}{") : text).highlighting(highlight))
     }
 }
 

@@ -43,3 +43,9 @@ fn outlives_the_sentence() {
     }
     assert_eq!(word, "waters");
 }
+
+/// One letter more is enough, even against an accented word
+#[test]
+fn one_letter_more() {
+    assert_eq!(Sentence::new("naïve robots").longest_word(), "robots");
+}

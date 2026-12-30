@@ -43,3 +43,11 @@ fn case_5() {
     assert_eq!(r.words, 2);
     assert_eq!(r.top_words, vec![("well-known".into(), 2)]);
 }
+
+/// Digits are part of a word
+#[test]
+fn case_6() {
+    let r = analyze("Rust 2024: (2024) rust 7up", 2);
+    assert_eq!(r.words, 5);
+    assert_eq!(r.top_words, vec![("2024".into(), 2), ("rust".into(), 2)]);
+}

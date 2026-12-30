@@ -178,6 +178,16 @@ test('GroupBy reads its input once, in open()', (t, P) => {
   t.expect('rows of the same GroupBy opened again', () => drain(group), [[null, 1], ['Natal', 2], ['Recife', 3]]);
 });
 
+test('close() reaches both sides of a join', (t, P) => {
+  const [a, b, c, input] = [people(), orders(), people(), sales()];
+  t.do('drain NestedLoopJoin(a, b) and close it', () => drain(new P.NestedLoopJoin(a, b, null)));
+  t.expect('a and b were closed', () => [a.closes >= 1, b.closes >= 1], [true, true]);
+  t.do('drain HashJoin(c, orders) and close it', () => drain(new P.HashJoin(c, orders(), expr('p.id', both), expr('person', layout('o', ['id', 'person', 'total'])))));
+  t.expect('c was closed', () => c.closes >= 1, true);
+  t.do('drain GroupBy(input) and close it', () => drain(new P.GroupBy(input, [], [{ fn: 'count', arg: null }])));
+  t.expect('input was closed', () => input.closes >= 1, true);
+});
+
 // A join above opens this one again for each outside row, with no close() in between.
 test('open() starts a join again even without a close()', (t, P) => {
   const hash = new P.HashJoin(people(), orders(), expr('p.id', both), expr('person', layout('o', ['id', 'person', 'total'])));

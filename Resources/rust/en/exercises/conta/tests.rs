@@ -77,3 +77,13 @@ fn withdraw_invalid() {
         assert_eq!(account.balance, 500);
     }
 }
+
+/// A single cent goes in and comes out
+#[test]
+fn one_cent() {
+    let mut account = Account::new("Ana");
+    account.deposit(1);
+    assert_eq!(account.balance, 1);
+    assert!(account.withdraw(1));
+    assert_eq!(account.balance, 0);
+}

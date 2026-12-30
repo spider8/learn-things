@@ -248,6 +248,7 @@ test('The first split keeps the root on its page', (t, P) => {
   t.expect('the root is interior (kind 5)', () => pager.page(root).data[0], 5);
   t.expect('the children of the root: the left half on page 3, the right half on page 4', () => readNode(pager, root).children, [3, 4]);
   t.expect('pageCount', () => pager.pageCount, 4);
+  t.expect('freeSpace() of the root: 4,084 less one cell of 5 bytes and its pointer', () => pager.page(root).freeSpace(), 4077);
   t.expect('problems', () => shape(pager, root).problems, []);
   t.expect('rowids', () => rows(P, pager, root).map(r => r[0]), [1, 2, 3, 4, 5]);
 });
@@ -292,6 +293,15 @@ test('Half is of the bytes, not of the cells', (t, P) => {
   t.expect('page 3: the first cell alone is past half', () => readNode(pager, 3).keys, [1]);
   t.expect('page 4: the other 11', () => span(readNode(pager, 4).keys), span(range(2, 12)));
   t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [1]]);
+});
+
+test('The pointer of each cell counts in the sum', (t, P) => {
+  const { pager, root } = empty(t, P);
+  const tiny = (id: number): [number, Value[]] => [id, [null]];
+  insertAll(t, P, pager, root, [[1, ['B'.repeat(1500)]]], 'insertRow(1, a text of 1,500 bytes)');
+  insertAll(t, P, pager, root, range(2, 127).map(tiny), 'insert rowids 2 to 127, of 6 bytes each with the pointer');
+  insertAll(t, P, pager, root, range(128, 400).map(tiny), 'insert rowids 128 to 400, of 7 bytes each with the pointer: the page fills up and splits');
+  t.expect('page 3: 1,508 + 90 × 6 = 2,048 is the first sum past half of 4,091', () => span(readNode(pager, 3).keys), span(range(1, 91)));
 });
 
 test('Interior keys separate their children', (t, P) => {

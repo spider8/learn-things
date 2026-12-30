@@ -28,3 +28,10 @@ fn positive() {
 fn positive_empty() {
     assert!(all_positive(&[]));
 }
+
+/// Letters are counted, not bytes, and a line break separates words too
+#[test]
+fn long_in_letters() {
+    assert_eq!(long_words("café latte", 5), vec!["latte"]);
+    assert_eq!(long_words("slow\nand steady", 4), vec!["slow", "steady"]);
+}

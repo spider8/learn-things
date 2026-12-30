@@ -31,6 +31,8 @@ test("The margins a block ends up with", (t, P) => {
   t.expect("layoutBlock, margins: '<div style=\"width: 200px; margin-left: auto; margin-right: 50px\">x</div>'", () => marginsIn(P, '<div style="width: 200px; margin-left: auto; margin-right: 50px">x</div>'), ['html margin 0 0 0 0', 'body margin 8 8 8 8', 'div margin 0 50 0 534']);
   t.expect("layoutBlock, margins: '<div style=\"width: 200px; margin-right: auto; margin-left: 50px\">x</div>'", () => marginsIn(P, '<div style="width: 200px; margin-right: auto; margin-left: 50px">x</div>'), ['html margin 0 0 0 0', 'body margin 8 8 8 8', 'div margin 0 534 0 50']);
   t.expect("layoutBlock, margins: '<div style=\"width: 900px; margin-left: auto; margin-right: 30px; height: 10px\"></div>'", () => marginsIn(P, '<div style="width: 900px; margin-left: auto; margin-right: 30px; height: 10px"></div>'), ['html margin 0 0 0 0', 'body margin 8 8 8 8', 'div margin 0 30 0 0']);
+  t.expect("layoutBlock, margins: '<div style=\"width: 900px; margin-right: auto; margin-left: 30px; height: 10px\"></div>'", () => marginsIn(P, '<div style="width: 900px; margin-right: auto; margin-left: 30px; height: 10px"></div>'), ['html margin 0 0 0 0', 'body margin 8 8 8 8', 'div margin 0 0 0 30']);
+  t.expect("layoutBlock, margins: '<div style=\"width: 200px; margin-left: 10px; margin-right: 20px\">x</div>'", () => marginsIn(P, '<div style="width: 200px; margin-left: 10px; margin-right: 20px">x</div>'), ['html margin 0 0 0 0', 'body margin 8 8 8 8', 'div margin 0 20 0 10']);
 });
 
 test("Height", (t, P) => {

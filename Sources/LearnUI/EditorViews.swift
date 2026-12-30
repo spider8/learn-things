@@ -16,6 +16,12 @@ final class EditorTextView: NSTextView {
     /// No meio de uma digitação ou de um apagar. Qualquer outra mudança do texto fecha a lista.
     private(set) var isTyping = false
 
+    /// Digitar e apagar são passos separados do desfazer.
+    private enum Keystroke { case typing, deleting }
+    private var lastKeystroke: (kind: Keystroke, at: ContinuousClock.Instant)?
+    private var clicks: Any?
+    private var isComposing = false
+
     private static let pairs: [String: String] = ["(": ")", "{": "}", "[": "]"]
     private var indent: String { style.indent }
     /// Quantos espaços de quem colou código recuado com espaços valem um nível.
@@ -33,6 +39,7 @@ final class EditorTextView: NSTextView {
     override func insertBacktab(_ sender: Any?) { shiftLines(by: -1) }
 
     override func insertNewline(_ sender: Any?) {
+        closeUndoStep()
         dedentIfClosing()
         let ns = string as NSString
         let caret = selectedRange().location
@@ -70,13 +77,51 @@ final class EditorTextView: NSTextView {
             if style.openers.contains(where: { Self.pairs[$0] == s }) { dedentIfClosing(blankOnly: true) }
             if s == " " || s == ";" { dedentIfClosing() }
         }
+        keystroke(.typing)
         typing { super.insertText(insertString, replacementRange: replacementRange) }
         completion.typed(dot: insertString as? String == ".")
+    }
+
+    /// O acento de um teclado brasileiro passa por aqui antes de virar letra, e a seleção que ele muda não é o cursor
+    /// andando.
+    override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        isComposing = true
+        super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+        isComposing = false
+    }
+
+    // MARK: os passos do desfazer
+
+    /// O AppKit junta num passo só tudo o que se digita sem buraco no texto, e um ⌘Z levaria o que foi escrito desde
+    /// que o arquivo abriu. Aqui o passo acaba numa linha nova, numa pausa, quando o cursor anda, entre digitar e
+    /// apagar, e num clique ou atalho com ⌘ em qualquer lugar da janela, como o Executar.
+    private func closeUndoStep() {
+        lastKeystroke = nil
+        breakUndoCoalescing()
+    }
+
+    private func keystroke(_ kind: Keystroke) {
+        let now = ContinuousClock.now
+        if let last = lastKeystroke, last.kind != kind || now - last.at > .seconds(1) { closeUndoStep() }
+        lastKeystroke = (kind, now)
+    }
+
+    /// Um botão da janela não tira o foco do editor, que não saberia do clique.
+    private func watchClicks(_ on: Bool) {
+        clicks.map(NSEvent.removeMonitor)
+        clicks = !on ? nil : NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
+            MainActor.assumeIsolated {
+                if event.type != .keyDown || event.modifierFlags.contains(.command) { self?.closeUndoStep() }
+            }
+            return event
+        }
     }
 
     /// Os códigos curtos do texto do curso levam espaços que não quebram e o caractere que segura o `$`
     /// (`MarkdownText.joined`), e nenhum compilador os aceita: colados aqui, uns voltam a ser espaços e o outro some.
     override func paste(_ sender: Any?) {
+        closeUndoStep()
+        defer { closeUndoStep() }
         guard isEditable, let text = NSPasteboard.general.string(forType: .string), text.contains(#/[\u{00A0}\u{2060}]/#) else {
             return super.paste(sender)
         }
@@ -89,6 +134,7 @@ final class EditorTextView: NSTextView {
 
     override func doCommand(by selector: Selector) {
         guard NSStringFromSelector(selector).hasPrefix("delete") else { return super.doCommand(by: selector) }
+        keystroke(.deleting)
         typing { super.doCommand(by: selector) }
         completion.typed(dot: false)
     }
@@ -187,25 +233,31 @@ final class EditorTextView: NSTextView {
 
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
         super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
-        if !isTyping { completion.caretMoved() }
+        if !isTyping {
+            completion.caretMoved()
+            if !isComposing { closeUndoStep() }
+        }
         if !stillSelecting { vim?.selectionChanged() }
     }
 
     // A janela só troca o primeiro respondedor depois destas duas: o cursor espera a volta seguinte.
     override func becomeFirstResponder() -> Bool {
         defer { DispatchQueue.main.async { [weak self] in self?.vim?.refresh() } }
+        watchClicks(true)
         return super.becomeFirstResponder()
     }
 
     override func resignFirstResponder() -> Bool {
         defer { DispatchQueue.main.async { [weak self] in self?.vim?.refresh() } }
         completion.close()
+        watchClicks(false)
         return super.resignFirstResponder()
     }
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
         completion.close()
+        if newWindow == nil { watchClicks(false) }
     }
 
     override func setFrameSize(_ newSize: NSSize) {

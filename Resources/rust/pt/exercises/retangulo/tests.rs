@@ -45,3 +45,17 @@ fn mesmo_tamanho() {
     let a = Retangulo::quadrado(7);
     assert!(a.cabe_dentro_de(&Retangulo::quadrado(7)));
 }
+
+/// Do mesmo tamanho cabe também fora do quadrado, em pé e de lado
+#[test]
+fn mesmo_tamanho_em_pe_e_de_lado() {
+    let a = Retangulo::new(3, 4);
+    assert!(a.cabe_dentro_de(&Retangulo::new(3, 4)));
+    assert!(a.cabe_dentro_de(&Retangulo::new(4, 3)));
+}
+
+/// Um lado só que cabe não basta
+#[test]
+fn um_lado_so_nao_basta() {
+    assert!(!Retangulo::new(20, 5).cabe_dentro_de(&Retangulo::new(10, 10)));
+}

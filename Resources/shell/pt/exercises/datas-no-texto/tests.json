@@ -13,5 +13,10 @@
     "name": "Uma data por linha",
     "stdin": "2026-11-02,Sul,caderno\n2026-11-03,Norte,caneta\n",
     "stdout": "2026-11-02\n2026-11-03\n"
+  },
+  {
+    "name": "Mês ou dia com um dígito não é data",
+    "stdin": "Rascunhos 2026-1-02 e 2026-11-0, versão final em 2026-11-05.\n",
+    "stdout": "2026-11-05\n"
   }
 ]

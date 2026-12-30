@@ -339,6 +339,12 @@ test('An interior page with no cells joins its left sibling', (t, P) => {
   t.expect('problems', () => shape(pager, root).problems, []);
   t.expect('rowids', () => rowids(P, pager, root), [10, 20, 40, 50, 60, 70]);
   t.expect('every page is in the tree or free', () => accounted(pager, root), true);
+  const last = grove(t, P, [[10, 20], [30, 40], [50, 60]], 'another tree: interior pages 3, 4 and 5; leaves 6 and 7 (10, 20), 8 and 9 (30, 40), 10 and 11 (50, 60)');
+  t.expect('deleteRow(60): page 5, the right child of the root, is left with leaf 10 alone', () => P.deleteRow(last.pager, last.root, 60), true);
+  t.expect('children of page 4, the left sibling', () => kids(last.pager, 4), [8, 9, 10]);
+  t.expect('children of the root', () => kids(last.pager, last.root), [3, 4]);
+  t.expect('problems', () => shape(last.pager, last.root).problems, []);
+  t.expect('rowids', () => rowids(P, last.pager, last.root), [10, 20, 30, 40, 50]);
 });
 
 test('Joining the last two interior pages takes a level off the tree', (t, P) => {

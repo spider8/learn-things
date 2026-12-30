@@ -12,4 +12,6 @@ fn bicicleta() {
 fn outras() {
     assert_eq!(prazo_em_minutos(&Entrega::Moto), 30);
     assert_eq!(taxa_em_centavos(&Entrega::Carro), 1_200);
+    assert_eq!(prazo_em_minutos(&Entrega::Carro), 45);
+    assert_eq!(taxa_em_centavos(&Entrega::Moto), 800);
 }

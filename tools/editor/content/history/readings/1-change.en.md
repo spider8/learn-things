@@ -3,7 +3,7 @@ summary: Why one u takes back a whole cwazul<Esc>, how the editor turns commands
 
 ## What one u takes back
 
-With the cursor on the `v` of `cor = verde`, type `cwazul<Esc>`. The editor went through six states: the word deleted, then `a`, `az`, `azu`, `azul`, and the cursor stepping back. Press `u` once, and `verde` is back. Not `azu`, not an empty word: the whole command is gone, because to the person who typed it, it was one thing.
+With the cursor on the `v` of `cor = verde` (color = green), type `cwazul<Esc>`, to make it blue. The editor went through six states: the word deleted, then `a`, `az`, `azu`, `azul`, and the cursor stepping back. Press `u` once, and `verde` is back. Not `azu`, not an empty word: the whole command is gone, because to the person who typed it, it was one thing.
 
 That is the idea of this part. The unit of undo, and of repeat, is the **change**: one command, from its first key to the end of what it typed.
 
@@ -35,7 +35,7 @@ Vim keeps a tree. Each text the file went through is a node, and each change tie
 The same keys on a stack and on a tree. After the second change, only the tree still reaches `azul`. The numbers are the order in which the texts were born.
 ```
 
-A tree needs two orders to walk in. `u` and `<C-r>` follow the branch, which is why `u` goes from `rosa` straight to `verde`. `g-` and `g+` follow time, whatever the branch, and they are the ones that reach `azul`. `:undolist` shows the tip of each branch, and `:earlier 5m` goes back to the text of five minutes ago.
+A tree needs two orders to walk in. `u` and `<C-r>` follow the branch, which is why `u` goes from `rosa`, the pink, straight to `verde`. `g-` and `g+` follow time, whatever the branch, and they are the ones that reach `azul`. `:undolist` shows the tip of each branch, and `:earlier 5m` goes back to the text of five minutes ago.
 
 Emacs gets to the same place without a tree. There, undoing is a change like any other and goes at the end of the list. To redo, you do anything else and then undo the undo. Nothing is lost, and the price is a list that can confuse whoever walks it. This editor keeps the two stacks, like most programs, because they fit in one piece and are enough for the common case, undoing and redoing right after.
 

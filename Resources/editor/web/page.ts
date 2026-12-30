@@ -174,8 +174,10 @@ var __page = (() => {
     return `${e?.name ?? 'Error'}: ${e?.message ?? e}${place}`;
   }
 
-  /* Quantas linhas e colunas cabem: mede uma letra e divide a área da tela. */
-  function measure(): { width: number; height: number } {
+  /* Quantas linhas e colunas cabem: mede uma letra e divide a área da tela. Fora da janela a página não tem
+     tamanho: rolar para caber em nada deixaria o texto escondido quando ela voltasse. */
+  function measure(): { width: number; height: number } | null {
+    if (screen.clientWidth === 0 || screen.clientHeight === 0) return null;
     const probe = document.createElement('span');
     probe.textContent = 'MMMMMMMMMM';
     probe.style.visibility = 'hidden';
@@ -189,13 +191,25 @@ var __page = (() => {
     return { width: Math.max(10, Math.floor(width / Math.max(cell, 1))), height: Math.max(3, Math.floor(height / line)) };
   }
 
+  /* Numa tela que cresceu, a vista volta o que der sem deixar espaço vazio no fim. */
+  function pullBack(size: { width: number; height: number }): void {
+    const top = Math.min(view.top, Math.max(0, ed.doc.lineCount() - size.height));
+    let widest = 0;
+    for (let row = top; row < Math.min(top + size.height, ed.doc.lineCount()); row++) {
+      const line = ed.doc.line(row);
+      widest = Math.max(widest, __reference.screenColumn(line, line.length));
+    }
+    view = { top, left: Math.min(view.left, Math.max(0, widest - size.width)), ...size };
+  }
+
   function render(): void {
     const size = measure();
     screen.textContent = '';
-    if (!ed) {
+    if (!ed || !size) {
       status();
       return;
     }
+    if (size.width > view.width || size.height > view.height) pullBack(size);
     const snap = peek === null ? null : snaps[peek];
     let doc = ed.doc;
     let cursor = ed.cursor;

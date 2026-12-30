@@ -21,6 +21,8 @@ defeitos, no `gotchas.md` e em `docs/gotchas/`.
    estragadas de umas 30 mil maneiras. Cada versão que dava resultado errado e passava virou um caso de
    teste. No SQL, o mesmo foi feito trocando pedaços das soluções: foram 1.072 respostas só nos capítulos 1
    a 11.
+   Em Shell, Rust, Banco de dados, Editor e Navegador foram mais 22 mil versões, e 548 das que passavam
+   agora são recusadas.
 
 ## O que mudou por curso
 
@@ -35,7 +37,7 @@ Os números são os de hoje; entre parênteses, os da 0.6.0.
 | Parsers | 17 (15) | 32 (25), com 1.113 testes (720) | 42 (19) | o lexer e o autômato LR; exercícios de tabelas e autômatos |
 | TCP e HTTP | 14 (10) | 13 peças (12) e 3 opcionais | 45 (16) | congestionamento, cache, TLS e o caminho até a internet; a peça da conexão persistente |
 | Banco de dados | 15 (13) | 19 peças e 7 desafios (5) | 67 (42) | cache de páginas e transações; três afirmações falsas sobre consultas e quedas |
-| Editor de texto | 11 (8) | 16 peças, com 137 testes (132) | 48 (23) | piece tree, pintura da tela e como se anda no texto; desafio final de 10 etapas (6) |
+| Editor de texto | 11 (8) | 16 peças, com 141 testes (132) | 48 (23) | piece tree, pintura da tela e como se anda no texto; desafio final de 10 etapas (6) |
 | Navegador | 12 (8) | 12 peças | 31 (5) | tokenizador, folha de estilo, o custo de uma mudança e o endereço |
 | Projeção 3D | 17 (14) | 13 peças, com 123 testes (103) | 44 (21) | rotação, z-buffer e a quarta coordenada; a Visão geral que os outros cursos já tinham |
 

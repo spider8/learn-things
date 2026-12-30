@@ -15,5 +15,15 @@
       "text.txt": "Server 10.0.0.1 went down and 10.0.0.12 took over.\nVersion 2.0.1, order 2026-11-30-1.\nOnce more: 10.0.0.1\n"
     },
     "stdout": "10.0.0.1\n10.0.0.12\n"
+  },
+  {
+    "name": "Three numbers and a dot are not an IP",
+    "args": [
+      "my text.txt"
+    ],
+    "files": {
+      "my text.txt": "Everything in 10.0.0. goes through 10.0.0.254\n"
+    },
+    "stdout": "10.0.0.254\n"
   }
 ]

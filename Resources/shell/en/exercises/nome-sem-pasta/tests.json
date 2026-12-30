@@ -23,5 +23,14 @@
     "name": "No arguments: prints nothing",
     "stdout": "",
     "status": "any"
+  },
+  {
+    "name": "Two spaces in a row, and a %",
+    "args": [
+      "photos/summer  trip.jpg",
+      "50% off.txt"
+    ],
+    "stdout": "summer  trip\n50% off\n",
+    "status": "any"
   }
 ]

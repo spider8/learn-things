@@ -22,5 +22,13 @@
     ],
     "stdout": "East: 0 items\n",
     "stderr": "adding up the sales for East..."
+  },
+  {
+    "name": "Only the end of the name",
+    "args": [
+      "east"
+    ],
+    "stdout": "east: 0 items\n",
+    "stderr": "adding up the sales for east..."
   }
 ]

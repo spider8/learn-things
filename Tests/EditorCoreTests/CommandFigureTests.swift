@@ -99,6 +99,17 @@ func objectFigureTakesWhatThePieceTakes(line: String) async throws {
     }
 }
 
+/// O branco antes das aspas faz parte do `a"`, mas de lá as aspas ainda estão adiante, como para o `i"`.
+@Test(arguments: ObjectSketch.samples)
+func bothSizesOfAnObjectSayWhereItIs(line: String) {
+    for cursor in 0..<line.count {
+        for mark in ["\"", "("] {
+            let inner = ObjectSketch("i" + mark, in: line, cursor: cursor), around = ObjectSketch("a" + mark, in: line, cursor: cursor)
+            #expect(inner.isAhead == around.isAhead, "\(mark) em \(cursor) de \(line)")
+        }
+    }
+}
+
 /// O trecho que o movimento daria sem as exceções: do cursor até onde ele vai, com o último
 /// caractere dentro quando é inclusivo. No `d3w` o `w` já vem com a regra do operador, que é a do `dw`.
 @Test func exceptionsStartFromThePlainRange() async throws {

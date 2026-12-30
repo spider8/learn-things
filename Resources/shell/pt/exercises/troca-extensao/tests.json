@@ -139,5 +139,28 @@
     "absent": [
       "curto.txt"
     ]
+  },
+  {
+    "name": "Um destino que já existe e está vazio, e um % num nome",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "50% de desconto.txt": "a\n",
+      "leia-me.txt": "novo\n",
+      "leia-me.md": ""
+    },
+    "stdout": "50% de desconto.txt -> 50% de desconto.md\n",
+    "stderr": "leia-me.md já existe",
+    "status": 1,
+    "filesAfter": {
+      "50% de desconto.md": "a\n",
+      "leia-me.txt": "novo\n",
+      "leia-me.md": ""
+    },
+    "absent": [
+      "50% de desconto.txt"
+    ]
   }
 ]

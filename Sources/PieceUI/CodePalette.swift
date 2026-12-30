@@ -56,7 +56,7 @@ enum CodePalette {
 extension EditorLanguage {
     static func typeScript(_ completer: TypeScriptCompleter) -> EditorLanguage {
         EditorLanguage(
-            editing: EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true),
+            editing: EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true, indentsByLevel: true),
             complete: { completer.complete($0, at: $1, requested: $2) },
             highlight: { TypeScriptHighlighter.highlight($0) }
         )

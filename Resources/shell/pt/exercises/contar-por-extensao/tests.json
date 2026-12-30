@@ -56,5 +56,18 @@
     },
     "stdout": "   2 txt\n   1 png\n",
     "status": "any"
+  },
+  {
+    "name": "Uma pasta com espaço no nome",
+    "args": [
+      "minhas fotos"
+    ],
+    "files": {
+      "minhas fotos/praia.jpg": "",
+      "minhas fotos/2026/arvore.png": "",
+      "minhas fotos/2026/festa.jpg": ""
+    },
+    "stdout": "   2 jpg\n   1 png\n",
+    "status": "any"
   }
 ]

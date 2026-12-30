@@ -25,11 +25,11 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 ## O que tem dentro
 
-- **16 checkpoints em quatro partes**, com 137 testes e 70 dicas. Cada checkpoint é uma peça do editor, 29 funções e classes ao todo, que você escreve em TypeScript dentro do app. As peças que você ainda não escreveu são as de referência: o editor funciona desde o primeiro minuto, e dá para começar por qualquer peça.
+- **16 checkpoints em quatro partes**, com 141 testes e 71 dicas. Cada checkpoint é uma peça do editor, 29 funções e classes ao todo, que você escreve em TypeScript dentro do app. As peças que você ainda não escreveu são as de referência: o editor funciona desde o primeiro minuto, e dá para começar por qualquer peça.
 - **11 capítulos**, dois ou três no começo de cada parte, que explicam o porquê e o como antes do código; dez deles terminam com algo para experimentar no Editor de bolso.
 - **48 figuras**, 45 nos capítulos e 3 nos checkpoints: digite num gap buffer, veja uma lista de pedaços virar árvore, dê a um comando a contagem, o verbo e o objeto, desfaça e perca um ramo.
 - **Editor de bolso:** o editor inteiro rodando numa página da web dentro do app, com as peças de referência ou as suas, e o texto guardado num array de linhas, num gap buffer ou numa piece table. O painel ao lado mostra o que muda por dentro a cada tecla.
-- **Conferido com o Vim:** o editor de referência bate com o Vim 9.1 em 70.385 casos, cada comando do curso em cada posição do cursor em 17 textos curtos. Os testes levam 2.206 desses resultados gravados, e por isso você não precisa ter o Vim instalado.
+- **Conferido com o Vim:** o editor de referência bate com o Vim 9.1 em 70.426 casos: cada comando do curso em cada posição do cursor em 17 textos curtos, e 41 escolhidos à mão. Os testes levam 2.247 desses resultados gravados, e por isso você não precisa ter o Vim instalado.
 - **Desafio final:** dez perguntas de previsão no Editor de bolso, do `2wcwazul<Esc>` ao ponto com contagem.
 - **Exportar página…** grava o editor, com as peças que ele está usando, num arquivo HTML só, que abre em qualquer navegador.
 - **Inglês e português do Brasil:** capítulos, enunciados, dicas, os comentários do código inicial e as mensagens dos testes.
@@ -117,8 +117,8 @@ O editor que você está construindo, numa página do WebKit dentro do app. Cliq
 O `swift test` do learn-things confere, em inglês e em português, que:
 
 - a solução de cada checkpoint passa em todos os testes, e o código inicial carrega e falha num valor esperado, não numa exceção nem por tempo;
-- 126 respostas erradas plausíveis, pelo menos 3 por checkpoint, falham em algum teste;
-- o editor de referência bate com os 2.206 casos gravados do Vim em cada uma das três estruturas;
+- 145 respostas erradas plausíveis, pelo menos 3 por checkpoint, falham em algum teste;
+- o editor de referência bate com os 2.247 casos gravados do Vim em cada uma das três estruturas;
 - um laço infinito numa peça estoura o prazo só nos testes que a chamam, e um arquivo do aluno que lança exceção ou não termina ao carregar deixa a página na referência;
 - toda figura que um teste tira tem uma forma que a tela sabe desenhar;
 - as respostas do desafio final são o que o editor de referência faz;

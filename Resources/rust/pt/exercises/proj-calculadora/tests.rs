@@ -50,3 +50,11 @@ fn caso_7() {
         assert_eq!(avaliar(ruim), Err(ErroCalc::SintaxeInvalida), "ruim = {ruim}");
     }
 }
+
+/// Os espaços são opcionais, e qualquer algarismo começa um número
+#[test]
+fn caso_8() {
+    assert_eq!(avaliar("2+3*4"), Ok(14.0));
+    assert_eq!(avaliar("(9-1)/4"), Ok(2.0));
+    assert_eq!(avaliar("0.5*8"), Ok(4.0));
+}

@@ -74,5 +74,26 @@
     "stdout": "",
     "stderr": "column-sum.sh: invalid column: 4x",
     "status": 2
+  },
+  {
+    "name": "A decimal is not a column",
+    "args": [
+      "sales.csv",
+      "4.5"
+    ],
+    "stdout": "",
+    "stderr": "column-sum.sh: invalid column: 4.5",
+    "status": 2
+  },
+  {
+    "name": "A file with a space in its name",
+    "args": [
+      "my list.csv",
+      "2"
+    ],
+    "files": {
+      "my list.csv": "item,amount\na,1.5\nb,2\n"
+    },
+    "stdout": "3.50\n"
   }
 ]

@@ -27,6 +27,12 @@ fn caso_1() {
     let b = Step { id: "B", left: 2, done: false, log: Rc::clone(&log) };
     assert_eq!(juntar(a, b), ("A", "B"));
     assert_eq!(*log.borrow(), vec!["A", "B", "A", "B", "B"]);
+
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let a = Step { id: "A", left: 2, done: false, log: Rc::clone(&log) };
+    let b = Step { id: "B", left: 1, done: false, log: Rc::clone(&log) };
+    assert_eq!(juntar(a, b), ("A", "B"));
+    assert_eq!(*log.borrow(), vec!["A", "B", "A", "B", "A"]);
 }
 
 /// Funciona com futuros prontos de tipos diferentes

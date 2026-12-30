@@ -113,7 +113,7 @@ private struct CoursesPage: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .center, spacing: 12) {
                     Text("Learn Things")
-                        .font(Theme.display(min(scale, 1.45)))
+                        .font(Theme.display(scale))
                         .tracking(-0.5)
                         .foregroundStyle(Theme.text)
                     Spacer(minLength: 12)

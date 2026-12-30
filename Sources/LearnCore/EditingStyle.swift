@@ -12,12 +12,15 @@ public struct EditingStyle: Sendable {
     public let closers: Set<String>
     /// Entre um `{` e o `}` que já está logo depois, o Enter abre uma linha vazia no meio.
     public let splitsPairs: Bool
+    /// O recuo só diz o nível, e pode encolher numa coluna estreita. No SQL ele também alinha uma linha com a de cima.
+    public let indentsByLevel: Bool
 
-    public init(indent: String, lineComment: String, openers: [String], closers: Set<String> = [], splitsPairs: Bool) {
+    public init(indent: String, lineComment: String, openers: [String], closers: Set<String> = [], splitsPairs: Bool, indentsByLevel: Bool = false) {
         self.indent = indent
         self.lineComment = lineComment
         self.openers = openers
         self.closers = closers
         self.splitsPairs = splitsPairs
+        self.indentsByLevel = indentsByLevel
     }
 }

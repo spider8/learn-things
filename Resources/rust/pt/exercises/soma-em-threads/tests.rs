@@ -59,3 +59,11 @@ fn contador_compartilhado() {
     assert_eq!(*contador.lock().unwrap(), 37);
     assert!(iniciar_contagem(contador, 0, 10).is_empty());
 }
+
+/// Com tantas partes quanto números, cada thread fica com um
+#[test]
+fn um_numero_por_thread() {
+    let handles = iniciar_somas(vec![3, 4], 2);
+    let somas: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
+    assert_eq!(somas, vec![3, 4]);
+}

@@ -57,6 +57,10 @@ test(T('f, t and g read one more key', 'f, t e g leem mais uma tecla'), (t, P) =
   reads(t, P, 'f', pending);
   reads(t, P, 'fx', done(null, null, 'f', 'x'));
   reads(t, P, 'dt)', done(null, 'd', 't', ')'));
+  reads(t, P, 'F', pending);
+  reads(t, P, 'Fx', done(null, null, 'F', 'x'));
+  reads(t, P, 'T', pending);
+  reads(t, P, 'cTx', done(null, 'c', 'T', 'x'));
   reads(t, P, 'g', pending);
   reads(t, P, 'gg', done(null, null, 'gg'));
   reads(t, P, 'dge', done(null, 'd', 'ge'));

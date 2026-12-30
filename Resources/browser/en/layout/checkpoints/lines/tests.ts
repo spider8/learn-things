@@ -15,6 +15,7 @@ test("The space at the end of a line hangs", (t, P) => {
   t.expect("breakLines: '<div style=\"width: 43px\">TA TA TA</div>'", () => linesIn(P, '<div style="width: 43px">TA TA TA</div>'), ['"TA TA" 42.359', '"TA" 20.055']);
   t.expect("breakLines: '<div style=\"width: 42.3px\">TA TA TA</div>'", () => linesIn(P, '<div style="width: 42.3px">TA TA TA</div>'), ['"TA" 19.18', '"TA" 19.18', '"TA" 20.055']);
   t.expect("breakLines: '<div style=\"width: 20px\">xxx-<b> </b>yyy</div>'", () => linesIn(P, '<div style="width: 20px">xxx-<b> </b>yyy</div>'), ['"xxx-" 29.328', '"yyy" 24']);
+  t.expect("breakLines: '<p><b>well-</b> known'", () => linesIn(P, '<p><b>well-</b> known'), ['"well- known" 80.43']);
 });
 
 test("A break after a hyphen", (t, P) => {

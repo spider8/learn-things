@@ -77,3 +77,13 @@ fn sacar_invalido() {
         assert_eq!(conta.saldo, 500);
     }
 }
+
+/// Um centavo só entra e sai
+#[test]
+fn um_centavo() {
+    let mut conta = Conta::new("Ana");
+    conta.depositar(1);
+    assert_eq!(conta.saldo, 1);
+    assert!(conta.sacar(1));
+    assert_eq!(conta.saldo, 0);
+}

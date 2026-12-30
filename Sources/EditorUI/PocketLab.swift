@@ -113,6 +113,11 @@ final class PocketLab {
 
     private(set) var challenge: Challenge?
     private(set) var challengeRun: ChallengeRun?
+    /// O desafio ainda vai perguntar em quantos pedaços o texto está, e o painel ao lado mostraria a resposta.
+    var isAskingForPieces: Bool {
+        guard let run = challengeRun, let asked = challenge?.steps.firstIndex(where: { $0.asks == .pieces }) else { return false }
+        return run.step < asked || run.step == asked && run.picked == nil
+    }
     /// O que mandar à página assim que ela terminar de carregar.
     @ObservationIgnored private var onLoad: [String] = []
     @ObservationIgnored private var pageReady = false

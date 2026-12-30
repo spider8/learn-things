@@ -139,5 +139,28 @@
     "absent": [
       "short.txt"
     ]
+  },
+  {
+    "name": "An existing destination that is empty, and a % in a name",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "50% off.txt": "a\n",
+      "read-me.txt": "new\n",
+      "read-me.md": ""
+    },
+    "stdout": "50% off.txt -> 50% off.md\n",
+    "stderr": "read-me.md already exists",
+    "status": 1,
+    "filesAfter": {
+      "50% off.md": "a\n",
+      "read-me.txt": "new\n",
+      "read-me.md": ""
+    },
+    "absent": [
+      "50% off.txt"
+    ]
   }
 ]

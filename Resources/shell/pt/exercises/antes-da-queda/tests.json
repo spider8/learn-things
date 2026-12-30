@@ -62,5 +62,17 @@
       "camara.txt": "08:00 temperatura -4\n09:00 temperatura -6\n10:00 temperatura -9\n11:00 temperatura -9\n"
     },
     "stdout": "09:00 temperatura -6\n10:00 temperatura -9\n"
+  },
+  {
+    "name": "O texto como foi digitado, num arquivo com espaço no nome",
+    "args": [
+      "1",
+      "caiu",
+      "minha lista.txt"
+    ],
+    "files": {
+      "minha lista.txt": "Caiu? Ainda não.\ntudo certo\no servidor recaiu\nfim\n"
+    },
+    "stdout": "tudo certo\no servidor recaiu\n"
   }
 ]

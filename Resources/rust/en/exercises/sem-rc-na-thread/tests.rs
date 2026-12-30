@@ -12,3 +12,9 @@ fn every_phrase() {
 fn empty_list() {
     assert_eq!(total_letters(Vec::new()), 0);
 }
+
+/// An accented letter counts as one
+#[test]
+fn accented_letters() {
+    assert_eq!(total_letters(vec![String::from("café"), String::from("naïve")]), 9);
+}

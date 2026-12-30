@@ -35,5 +35,15 @@
       "order.txt": "order 10-20-30 delivered on 2026-04-09\n"
     },
     "stdout": "order 10-20-30 delivered on 04/09/2026\n"
+  },
+  {
+    "name": "A month or a day with one digit, and a space in the file name",
+    "args": [
+      "my notes.txt"
+    ],
+    "files": {
+      "my notes.txt": "drafts 2026-1-15 and 2026-03-5, final 2026-03-15\n"
+    },
+    "stdout": "drafts 2026-1-15 and 2026-03-5, final 03/15/2026\n"
   }
 ]

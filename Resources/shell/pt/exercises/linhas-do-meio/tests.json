@@ -43,5 +43,17 @@
       "poema.txt"
     ],
     "stdout": "Sem qu'inda aviste as palmeiras,\nOnde canta o Sabiá.\n"
+  },
+  {
+    "name": "Um arquivo com espaço no nome",
+    "args": [
+      "2",
+      "3",
+      "minha lista.txt"
+    ],
+    "files": {
+      "minha lista.txt": "um\ndois\ntres\nquatro\n"
+    },
+    "stdout": "dois\ntres\n"
   }
 ]

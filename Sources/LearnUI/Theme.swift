@@ -58,8 +58,9 @@ public enum Theme {
     public static let sectionTracking: CGFloat = 1.2
     public static let columnTracking: CGFloat = 0.8
 
-    /// O título de um capítulo e o das Boas-vindas, nos cursos que o escalam com o texto.
-    public static func display(_ scale: CGFloat = 1) -> Font { .system(size: max(32 * scale, minimumSize), weight: .bold) }
+    /// O título de um capítulo e o das Boas-vindas, nos cursos que o escalam com o texto. O teto é o
+    /// maior tamanho em que "communication" cabe inteira na coluna da menor janela.
+    public static func display(_ scale: CGFloat = 1) -> Font { .system(size: max(32 * min(scale, 1.45), minimumSize), weight: .bold) }
     /// O título no alto do painel da direita.
     public static let panelTitle = Font.system(size: 20, weight: .bold)
     public static func panelTitle(_ scale: CGFloat) -> Font { .system(size: max(20 * min(scale, 1.5), minimumSize), weight: .bold) }

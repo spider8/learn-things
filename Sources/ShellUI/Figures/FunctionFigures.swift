@@ -169,7 +169,9 @@ private struct OutputsFigure: View {
     }
 
     private func board(_ sketch: OutputsSketch, _ wide: CGFloat) -> some View {
-        let unit = scale.figureScale, row = 52 * unit, left = min(140 * unit, wide * 0.36), right = min(230 * unit, wide * 0.52)
+        let unit = scale.figureScale, row = 52 * unit, left = min(140 * unit, wide * 0.3), right = min(230 * unit, wide * 0.58)
+        // A mensagem e o 8.2 cabem lado a lado na caixa da variável, também com a letra grande na coluna estreita.
+        let small = min(unit, right / (CGFloat(sketch.message.count) * 6.95 + 72))
         let middle = { (index: Int) in row * (CGFloat(index) + 0.5) }
         return PinBoard(wide, row * 3) {
             ForEach(0..<3, id: \.self) { index in
@@ -195,19 +197,20 @@ private struct OutputsFigure: View {
                 .inkBox(tint, lit: index == 0, radius: Theme.innerRadius)
                 .pin(CGRect(x: wide - right, y: row * CGFloat(index) + 3 * unit, width: right, height: row - 6 * unit))
             }
-            piece("8.2", good: true).pin(wide - 8 * unit, middle(0) + 7 * unit, .trailing)
+            piece("8.2", good: true, small).pin(wide - 8 * unit, middle(0) + 7 * unit, .trailing)
             // A mensagem é a mesma: muda o descritor por onde ela sai.
-            piece(sketch.message, good: toErrors).pin(wide - (toErrors ? 8 : 48) * unit, middle(toErrors ? 1 : 0) + 7 * unit, .trailing)
-            piece("0", good: true).pin(wide - 8 * unit, middle(2) + 7 * unit, .trailing)
+            piece(sketch.message, good: toErrors, small).pin(wide - (toErrors ? 8 * unit : 8 * unit + 40 * small), middle(toErrors ? 1 : 0) + 7 * unit, .trailing)
+            piece("0", good: true, small).pin(wide - 8 * unit, middle(2) + 7 * unit, .trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(sketch.variable): \(sketch.captured.joined(separator: ", ")). " + lang.t("Screen: ", "Tela: ") + (sketch.screen.first ?? lang.t("nothing", "nada")))
     }
 
-    private func piece(_ text: String, good: Bool) -> some View {
+    private func piece(_ text: String, good: Bool, _ unit: CGFloat) -> some View {
         Mono(text, size: 11.5, weight: .semibold)
+            .environment(\.textScale, unit)
             .padding(.horizontal, 6)
-            .frame(height: 21 * scale.figureScale)
+            .frame(height: 21 * unit)
             .background(Theme.panel, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
             .inkBox(good ? Theme.secondary : Theme.fail, lit: !good, radius: Theme.chipRadius)
     }

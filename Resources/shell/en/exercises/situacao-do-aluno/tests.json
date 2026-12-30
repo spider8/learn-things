@@ -98,5 +98,12 @@
     "stderr": "error:",
     "status": 2,
     "name": "A negative grade is an error"
+  },
+  {
+    "name": "49 fails",
+    "args": [
+      "49"
+    ],
+    "stdout": "failed\n"
   }
 ]

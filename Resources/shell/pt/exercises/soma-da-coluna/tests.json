@@ -74,5 +74,26 @@
     "stdout": "",
     "stderr": "soma-da-coluna.sh: coluna inválida: 4x",
     "status": 2
+  },
+  {
+    "name": "Um decimal não é coluna",
+    "args": [
+      "vendas.csv",
+      "4.5"
+    ],
+    "stdout": "",
+    "stderr": "soma-da-coluna.sh: coluna inválida: 4.5",
+    "status": 2
+  },
+  {
+    "name": "Um arquivo com espaço no nome",
+    "args": [
+      "minha lista.csv",
+      "2"
+    ],
+    "files": {
+      "minha lista.csv": "item,valor\na,1.5\nb,2\n"
+    },
+    "stdout": "3.50\n"
   }
 ]

@@ -157,17 +157,25 @@ private struct BufferSection: View {
         let buffer = state.buffer
         VStack(alignment: .leading, spacing: 8) {
             LabelText(lab.buffer.title(lang))
-            switch buffer.kind {
-            case "lines":
-                text(lang.t("An array of \(buffer.lines ?? 0) strings, one per line. Typing a letter rebuilds the string of its line.",
-                            "Um array de \(buffer.lines ?? 0) strings, uma por linha. Digitar uma letra refaz a string da linha dela."))
-            case "gap":
-                gap(buffer)
-            case "pieces":
-                pieces(buffer)
-            default:
-                text(lang.t("This buffer does not have the fields the panel reads.", "Este buffer não tem os campos que o painel lê."))
+            if lab.isAskingForPieces {
+                text(lang.t("The challenge asks about this. The pieces show up here after you answer.", "O desafio pergunta sobre isto. Os pedaços aparecem aqui depois da sua resposta."))
+            } else {
+                drawing(buffer)
             }
+        }
+    }
+
+    @ViewBuilder private func drawing(_ buffer: PageState.Buffer) -> some View {
+        switch buffer.kind {
+        case "lines":
+            text(lang.t("An array of \(buffer.lines ?? 0) strings, one per line. Typing a letter rebuilds the string of its line.",
+                        "Um array de \(buffer.lines ?? 0) strings, uma por linha. Digitar uma letra refaz a string da linha dela."))
+        case "gap":
+            gap(buffer)
+        case "pieces":
+            pieces(buffer)
+        default:
+            text(lang.t("This buffer does not have the fields the panel reads.", "Este buffer não tem os campos que o painel lê."))
         }
     }
 

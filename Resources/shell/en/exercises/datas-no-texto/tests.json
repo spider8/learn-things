@@ -13,5 +13,10 @@
     "name": "One date per line",
     "stdin": "2026-11-02,South,notebook\n2026-11-03,North,pen\n",
     "stdout": "2026-11-02\n2026-11-03\n"
+  },
+  {
+    "name": "A month or a day with one digit is not a date",
+    "stdin": "Drafts 2026-1-02 and 2026-11-0, final on 2026-11-05.\n",
+    "stdout": "2026-11-05\n"
   }
 ]

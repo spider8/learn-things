@@ -57,5 +57,17 @@
       "folder/.b": ""
     },
     "stdout": "visible: 1\nhidden: 2\n"
+  },
+  {
+    "name": "A folder with a space in its name",
+    "args": [
+      "my folder"
+    ],
+    "files": {
+      "my folder/a.txt": "",
+      "my folder/.b": "",
+      "my folder/.c": ""
+    },
+    "stdout": "visible: 1\nhidden: 2\n"
   }
 ]

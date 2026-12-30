@@ -98,3 +98,13 @@ fn case_7() {
     assert_eq!((b.balance("Ana"), b.balance("Bia")), (Some(100), Some(100)));
     assert_eq!(b.history().len() - before, 2);
 }
+
+/// The whole balance can come out, and zero is not a withdrawal
+#[test]
+fn case_8() {
+    let mut b = Bank::new();
+    b.open("Ana");
+    b.deposit("Ana", 100).unwrap();
+    assert_eq!(b.withdraw("Ana", 0), Err(BankError::InvalidAmount));
+    assert_eq!(b.withdraw("Ana", 100), Ok(0));
+}

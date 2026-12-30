@@ -158,6 +158,8 @@ test('RENAME COLUMN mantém as aspas e põe quando o nome precisa', (t, P) => {
   t.do("renameColumn(pager, 'person', 'age', 'Age_2')", () => P.renameColumn(pager, 'person', 'age', 'Age_2'));
   t.expect('o CREATE TABLE: um nome simples vai sem aspas', () => sqlOf(pager, 'Person'), 'CREATE TABLE "Person" ("first" TEXT, "last name" TEXT, Age_2 INTEGER) STRICT');
   t.expect('versão do esquema: três ALTER', () => cookie(pager), 3);
+  t.do("renameColumn(pager, 'person', 'Age_2', 'n')", () => P.renameColumn(pager, 'person', 'Age_2', 'n'));
+  t.expect('o CREATE TABLE: uma letra só também é um nome simples', () => sqlOf(pager, 'Person'), 'CREATE TABLE "Person" ("first" TEXT, "last name" TEXT, n INTEGER) STRICT');
 });
 
 test('RENAME COLUMN recusa uma coluna desconhecida e um nome que outra coluna tem', (t, P) => {
@@ -215,6 +217,7 @@ test('ADD COLUMN recusa uma chave, um nome repetido e um DEFAULT de outro tipo',
   t.expect("erro de addColumn(pager, 'item', 'id INTEGER PRIMARY KEY')", () => error(() => P.addColumn(pager, 'item', 'id INTEGER PRIMARY KEY')), 'Cannot add a PRIMARY KEY column');
   t.expect("erro de addColumn(pager, 'item', 'STARS REAL')", () => error(() => P.addColumn(pager, 'item', 'STARS REAL')), 'duplicate column name: STARS');
   t.expect("erro de addColumn(pager, 'item', \"size INTEGER DEFAULT 'big'\")", () => error(() => P.addColumn(pager, 'item', "size INTEGER DEFAULT 'big'")), 'type mismatch on DEFAULT');
+  t.expect("erro de addColumn(pager, 'item', \"size INTEGER DEFAULT ''\")", () => error(() => P.addColumn(pager, 'item', "size INTEGER DEFAULT ''")), 'type mismatch on DEFAULT');
   t.expect("erro de addColumn(pager, 'item', 'size INTEGER DEFAULT 1.5')", () => error(() => P.addColumn(pager, 'item', 'size INTEGER DEFAULT 1.5')), 'type mismatch on DEFAULT');
   t.expect("erro de addColumn(pager, 'item', \"rate REAL DEFAULT 'n/a'\")", () => error(() => P.addColumn(pager, 'item', "rate REAL DEFAULT 'n/a'")), 'type mismatch on DEFAULT');
   t.expect("erro de addColumn(pager, 'items', 'x TEXT')", () => error(() => P.addColumn(pager, 'items', 'x TEXT')), 'no such table: items');
@@ -336,4 +339,35 @@ test('Um índice que escreve a coluna com outra caixa também conta', (t, P) => 
   t.expect("erro de dropColumn(pager, 'person', 'city')", () => error(() => P.dropColumn(pager, 'person', 'city')), 'error in index person_city after drop column: no such column: city');
   t.do("renameColumn(pager, 'person', 'city', 'town')", () => P.renameColumn(pager, 'person', 'city', 'town'));
   t.expect('o CREATE INDEX de person_city', () => sqlOf(pager, 'person_city'), 'CREATE INDEX person_city ON PERSON(town)');
+});
+
+test('Um índice de outra tabela numa coluna de mesmo nome fica de fora', (t, P) => {
+  const pager = emptyFile();
+  t.do('person(name TEXT, nickname TEXT, kind TEXT) e pet(name TEXT, kind TEXT), com os índices person_nickname, pet_name, pet_kind e person_name', () => {
+    table(pager, 'person', 'name TEXT, nickname TEXT, kind TEXT', [['ana', 'aninha', 'a']]);
+    table(pager, 'pet', 'name TEXT, kind TEXT', [['rex', 'dog']]);
+    const catalog = new Catalog(pager);
+    catalog.createIndex('person_nickname', 'person', 'nickname');
+    catalog.createIndex('pet_name', 'pet', 'name');
+    catalog.createIndex('pet_kind', 'pet', 'kind');
+    catalog.createIndex('person_name', 'person', 'name');
+  });
+  t.do("renameColumn(pager, 'person', 'name', 'full_name')", () => P.renameColumn(pager, 'person', 'name', 'full_name'));
+  t.expect('o CREATE INDEX de person_name', () => sqlOf(pager, 'person_name'), 'CREATE INDEX person_name ON person(full_name)');
+  t.expect('o CREATE INDEX de pet_name, intocado', () => sqlOf(pager, 'pet_name'), 'CREATE INDEX pet_name ON pet(name)');
+  t.expect("dropColumn(pager, 'person', 'kind'): linhas regravadas", () => P.dropColumn(pager, 'person', 'kind'), 1);
+});
+
+test('RENAME TO acha o ON de um índice em qualquer caixa', (t, P) => {
+  const pager = emptyFile();
+  t.do('person(name TEXT) e o índice CREATE INDEX person_name on person(name), como o SQLite guarda', () => {
+    table(pager, 'person', 'name TEXT', [['ana']]);
+    const root = pager.allocate();
+    root.init(PageKind.INDEX_LEAF);
+    pager.markDirty(root);
+    indexInsert(pager, root.number, ['ana', 1]);
+    insertRow(pager, 1, 2, ['index', 'person_name', 'person', root.number, 'CREATE INDEX person_name on person(name)']);
+  });
+  t.do("renameTable(pager, 'person', 'client')", () => P.renameTable(pager, 'person', 'client'));
+  t.expect('o CREATE INDEX de person_name', () => sqlOf(pager, 'person_name'), 'CREATE INDEX person_name on "client"(name)');
 });

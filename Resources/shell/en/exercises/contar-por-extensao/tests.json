@@ -56,5 +56,18 @@
     },
     "stdout": "   2 txt\n   1 png\n",
     "status": "any"
+  },
+  {
+    "name": "A folder with a space in its name",
+    "args": [
+      "my photos"
+    ],
+    "files": {
+      "my photos/beach.jpg": "",
+      "my photos/2026/tree.png": "",
+      "my photos/2026/party.jpg": ""
+    },
+    "stdout": "   2 jpg\n   1 png\n",
+    "status": "any"
   }
 ]

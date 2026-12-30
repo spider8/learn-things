@@ -33,5 +33,12 @@
       "ksh"
     ],
     "stdout": "total: 0\n"
+  },
+  {
+    "name": "Só o começo do nome",
+    "args": [
+      "ba"
+    ],
+    "stdout": "total: 0\n"
   }
 ]

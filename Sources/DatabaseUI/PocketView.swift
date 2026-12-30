@@ -892,10 +892,6 @@ private struct StepBar: View {
                          : lang.t("Step \(index + 1) of \(events.count)", "Passo \(index + 1) de \(events.count)"))
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Theme.secondary)
-                    Text(describe(events[index]))
-                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
                     Spacer(minLength: 0)
                     if lab.step != nil {
                         Button { lab.step = nil } label: { Text(lang.t("Whole command", "Comando inteiro")).clickTarget() }
@@ -906,6 +902,11 @@ private struct StepBar: View {
                     }
                 }
                 .buttonStyle(.borderless)
+                // Numa linha dela: ao lado dos botões, na janela mínima, só cabia o começo.
+                Text(describe(events[index]))
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

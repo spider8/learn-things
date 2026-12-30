@@ -88,6 +88,11 @@ test('Cada quadro continua a soma do anterior', (t, P) => {
   t.expect('soma do quadro 1', () => frameHeader(wal.file, 1).slice(4), expected(1, header));
   t.expect('soma do quadro 2', () => frameHeader(wal.file, 2).slice(4), expected(2, expected(1, header)));
   t.expect('wal.checksum', () => wal.checksum, frameHeader(wal.file, 2).slice(4));
+  // Numa página toda igual, as duas ordens dos bytes dão a mesma soma.
+  const data = pageOf(4);
+  data.set([1, 2, 3, 4]);
+  t.do('walAppend(wal, [página 4], 4), com bytes diferentes numa palavra', () => P.walAppend(wal, [{ page: 4, data }], 4));
+  t.expect('soma do quadro 3, em big-endian', () => frameHeader(wal.file, 3).slice(4), expected(3, expected(2, expected(1, header))));
 });
 
 test('Um sync, depois de todas as gravações, e o Wal só muda depois dele', (t, P) => {
@@ -207,6 +212,9 @@ test('Nada para gravar não grava nada', (t, P) => {
   t.expect('tamanho do arquivo', () => wal.file.size, WAL_HEADER + FRAME_SIZE);
   t.expect('gravações e syncs', () => [wal.file.writes, wal.file.syncs], before);
   t.expect('wal.frames', () => wal.frames, 1);
+  const fresh = new Wal();
+  t.do('walAppend(fresh, [], 1), num log ainda sem cabeçalho', () => P.walAppend(fresh, [], 1));
+  t.expect('tamanho do arquivo, gravações e syncs', () => [fresh.file.size, fresh.file.writes, fresh.file.syncs], [0, 0, 0]);
 });
 
 test('O que o walAppend grava, o walOpen de referência lê de volta', (t, P) => {

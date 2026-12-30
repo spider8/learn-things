@@ -27,6 +27,12 @@ fn case_1() {
     let b = Step { id: "B", left: 2, done: false, log: Rc::clone(&log) };
     assert_eq!(join_pair(a, b), ("A", "B"));
     assert_eq!(*log.borrow(), vec!["A", "B", "A", "B", "B"]);
+
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let a = Step { id: "A", left: 2, done: false, log: Rc::clone(&log) };
+    let b = Step { id: "B", left: 1, done: false, log: Rc::clone(&log) };
+    assert_eq!(join_pair(a, b), ("A", "B"));
+    assert_eq!(*log.borrow(), vec!["A", "B", "A", "B", "A"]);
 }
 
 /// Works with ready futures of different output types

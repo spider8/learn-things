@@ -12,4 +12,6 @@ fn bicycle() {
 fn others() {
     assert_eq!(minutes_to_deliver(&Delivery::Motorbike), 30);
     assert_eq!(fee_in_cents(&Delivery::Car), 1_200);
+    assert_eq!(minutes_to_deliver(&Delivery::Car), 45);
+    assert_eq!(fee_in_cents(&Delivery::Motorbike), 800);
 }

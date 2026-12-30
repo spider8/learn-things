@@ -178,6 +178,16 @@ test('GroupBy lê a entrada uma vez, no open()', (t, P) => {
   t.expect('linhas do mesmo GroupBy aberto de novo', () => drain(group), [[null, 1], ['Natal', 2], ['Recife', 3]]);
 });
 
+test('close() chega aos dois lados de uma junção', (t, P) => {
+  const [a, b, c, input] = [people(), orders(), people(), sales()];
+  t.do('esgotar NestedLoopJoin(a, b) e fechar', () => drain(new P.NestedLoopJoin(a, b, null)));
+  t.expect('a e b foram fechados', () => [a.closes >= 1, b.closes >= 1], [true, true]);
+  t.do('esgotar HashJoin(c, orders) e fechar', () => drain(new P.HashJoin(c, orders(), expr('p.id', both), expr('person', layout('o', ['id', 'person', 'total'])))));
+  t.expect('c foi fechado', () => c.closes >= 1, true);
+  t.do('esgotar GroupBy(input) e fechar', () => drain(new P.GroupBy(input, [], [{ fn: 'count', arg: null }])));
+  t.expect('input foi fechado', () => input.closes >= 1, true);
+});
+
 // Uma junção acima abre esta de novo para cada linha de fora, sem close() no meio.
 test('open() recomeça uma junção mesmo sem um close()', (t, P) => {
   const hash = new P.HashJoin(people(), orders(), expr('p.id', both), expr('person', layout('o', ['id', 'person', 'total'])));

@@ -361,7 +361,10 @@ private struct OwnCommand: View {
             .labelsHidden()
             .fixedSize()
             .help(lang.t("The process that runs your command", "O processo que roda o seu comando"))
-            TextField(lang.t("Your command", "Um comando seu"), text: $lab.input)
+            // Em pé, um comando comprido quebra em vez de rolar: esvaziado depois de rolar de lado, o campo mostrava só o
+            // fim do texto de exemplo.
+            TextField(lang.t("Your command", "Um comando seu"), text: $lab.input, axis: .vertical)
+                .lineLimit(1...4)
                 .textFieldStyle(.roundedBorder)
                 .font(.body.monospaced())
                 .onSubmit { Task { await lab.runInput() } }

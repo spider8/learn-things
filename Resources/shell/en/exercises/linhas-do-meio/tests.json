@@ -43,5 +43,17 @@
       "poem.txt"
     ],
     "stdout": "Yet, never, in extremity,\nIt asked a crumb of me.\n"
+  },
+  {
+    "name": "A file with a space in its name",
+    "args": [
+      "2",
+      "3",
+      "my list.txt"
+    ],
+    "files": {
+      "my list.txt": "one\ntwo\nthree\nfour\n"
+    },
+    "stdout": "two\nthree\n"
   }
 ]

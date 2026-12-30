@@ -83,12 +83,14 @@ final class Playground: CoursePlayground {
     private var ranFiles: [PlaygroundFile]?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var runs = 0
+    @ObservationIgnored private var carrier: DraftCarrier
 
     init(progress: ProgressStore, language: AppLanguage) {
         self.progress = progress
         self.language = language
         let library = Self.loadLibrary(language)
         self.library = library
+        carrier = DraftCarrier(progress)
         workspace = Self.loadInitial(from: progress, library: library)
     }
 
@@ -131,15 +133,24 @@ final class Playground: CoursePlayground {
         run()
     }
 
-    /// Depois da troca de idioma: o projeto salvo do outro idioma ou, sem nada lá, o que o aluno escreveu aqui.
-    func reload(language: AppLanguage) {
-        let hasSaved = progress.playgroundWorkspace != nil || progress.playground != nil
-        let own = hasSaved || holdsOnlyAnExample ? nil : workspace
+    func reload(language: AppLanguage, carriesWork: Bool) {
+        let mine = workspace, hasSaved = progress.playgroundWorkspace != nil || progress.playground != nil
         self.language = language
         library = Self.loadLibrary(language)
-        workspace = own ?? Self.loadInitial(from: progress, library: library)
-        if let own { progress.setPlaygroundWorkspace(Self.encode(own)) }
+        workspace = Self.loadInitial(from: progress, library: library)
+        if carriesWork, carrier.replaces(hasSaved ? draft : nil, isExample: holdsOnlyAnExample) {
+            workspace = mine
+            carrier.matched(draft, in: progress)
+        } else {
+            carrier.kept(in: progress)
+        }
         forgetRun()
+    }
+
+    /// O projeto, sem a aba aberta: trocar de aba não é mexer no código.
+    private var draft: String {
+        let files = workspace.files.flatMap { [$0.name, $0.content] }
+        return (files + [workspace.stdin, workspace.engine.rawValue, workspace.profile.rawValue]).joined(separator: "\u{0}")
     }
 
     func run() {
@@ -514,12 +525,19 @@ struct PlaygroundView: View {
     }
 
     /// Sem lugar para tudo os botões perdem o nome, que segue na dica, e só depois as abas rolam: antes disso, com
-    /// letra grande na janela mínima, a aba do arquivo aberto ficava com três letras.
+    /// letra grande na janela mínima, a aba do arquivo aberto ficava com três letras. O + e a lista de arquivos ficam
+    /// fora do que rola.
     private var fileTabBar: some View {
         ViewThatFits(in: .horizontal) {
             fileTabRow { fileTabs.fixedSize() } tools: { fileTools.labelStyle(.titleAndIcon) }
             fileTabRow { fileTabs.fixedSize() } tools: { fileTools.labelStyle(.iconOnly) }
-            fileTabRow { ScrollView(.horizontal, showsIndicators: false) { fileTabs } } tools: { fileTools.labelStyle(.iconOnly) }
+            HStack(spacing: 10) {
+                ScrollingTabs(active: playground.workspace.activeFile) { fileTabs }
+                allFiles
+                addFileButton
+                if status != nil { statusText.frame(maxWidth: 160) }
+                fileTools.labelStyle(.iconOnly)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 6)
@@ -528,41 +546,72 @@ struct PlaygroundView: View {
 
     private func fileTabRow(@ViewBuilder tabs: () -> some View, @ViewBuilder tools: () -> some View) -> some View {
         HStack(spacing: 10) {
-            tabs()
+            HStack(spacing: 4) {
+                tabs()
+                addFileButton
+            }
             // O recado ocupa o que sobra: aparecer não troca o arranjo da barra.
-            Text(status?.text ?? "")
-                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3))
-                .foregroundStyle(status?.failed == true ? Theme.fail : Theme.pass)
-                .lineLimit(1)
-                .help(status?.text ?? "")
-                .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .trailing)
+            statusText.frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .trailing)
             tools()
         }
+    }
+
+    private var statusText: some View {
+        Text(status?.text ?? "")
+            .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3))
+            .foregroundStyle(status?.failed == true ? Theme.fail : Theme.pass)
+            .lineLimit(1)
+            .help(status?.text ?? "")
     }
 
     private var fileTabs: some View {
         HStack(spacing: 4) {
             ForEach(playground.workspace.files) { file in
-                fileTab(file)
-            }
-            Button {
-                newFileName = ""
-                newFileError = nil
-                addingFile = true
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.secondary)
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(app.t("Add a Rust module file", "Adicionar um módulo Rust"))
-            .help(app.t("Add a Rust module file (e.g. stats.rs)", "Adicionar um módulo Rust (ex.: estatisticas.rs)"))
-            .popover(isPresented: $addingFile, arrowEdge: .bottom) {
-                addFilePopover
+                fileTab(file).id(file.name)
             }
         }
+    }
+
+    private var addFileButton: some View {
+        Button {
+            newFileName = ""
+            newFileError = nil
+            addingFile = true
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(app.t("Add a Rust module file", "Adicionar um módulo Rust"))
+        .help(app.t("Add a Rust module file (e.g. stats.rs)", "Adicionar um módulo Rust (ex.: estatisticas.rs)"))
+        .popover(isPresented: $addingFile, arrowEdge: .bottom) {
+            addFilePopover
+        }
+    }
+
+    /// Todos os arquivos num menu, para os que a barra não mostra.
+    private var allFiles: some View {
+        Menu {
+            Picker(app.t("Files", "Arquivos"), selection: Binding(get: { playground.workspace.activeFile }, set: { playground.selectFile($0) })) {
+                ForEach(playground.workspace.files) { Text($0.name).tag($0.name) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: "chevron.down")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(app.t("All files", "Todos os arquivos"))
+        .help(app.t("All files in this Playground", "Todos os arquivos deste Rascunho"))
     }
 
     private var fileTools: some View {
@@ -1113,6 +1162,38 @@ private struct ChipFlowLayout: Layout {
             view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
             x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
+        }
+    }
+}
+
+/// As abas que não cabem: rolam de lado, somem aos poucos na borda em que há mais, e a do arquivo aberto vem para a vista.
+private struct ScrollingTabs<Tabs: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hidden = Hidden()
+    let active: String
+    @ViewBuilder let tabs: Tabs
+
+    private struct Hidden: Equatable {
+        var left = false
+        var right = false
+    }
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal, showsIndicators: false) { tabs }
+                .onScrollGeometryChange(for: Hidden.self) {
+                    Hidden(left: $0.visibleRect.minX > 1, right: $0.visibleRect.maxX < $0.contentSize.width - 1)
+                } action: { _, now in hidden = now }
+                .mask {
+                    HStack(spacing: 0) {
+                        LinearGradient(colors: [hidden.left ? .clear : .black, .black], startPoint: .leading, endPoint: .trailing).frame(width: 28)
+                        Color.black
+                        LinearGradient(colors: [.black, hidden.right ? .clear : .black], startPoint: .leading, endPoint: .trailing).frame(width: 28)
+                    }
+                }
+                .onChange(of: active, initial: true) {
+                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { scroll.scrollTo(active) }
+                }
         }
     }
 }

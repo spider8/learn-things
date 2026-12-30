@@ -40,5 +40,19 @@
     "filesAfter": {
       "conferencia.log": "falta: nada.txt\n"
     }
+  },
+  {
+    "name": "Um arquivo vazio, nomes com espaço e com %",
+    "args": [
+      "tem 50% de desconto.txt",
+      "sem 50% de desconto.txt"
+    ],
+    "files": {
+      "tem 50% de desconto.txt": ""
+    },
+    "stdout": "conferidos: 2\n",
+    "filesAfter": {
+      "conferencia.log": "ok: tem 50% de desconto.txt\nfalta: sem 50% de desconto.txt\n"
+    }
   }
 ]

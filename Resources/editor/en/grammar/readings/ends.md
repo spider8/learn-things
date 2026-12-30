@@ -3,7 +3,7 @@
 A motion says where the cursor goes. An operator needs more: which characters to take. The answer depends on the **kind** of the motion, and every motion in Vim has one of three. Linewise motions (`j`, `k`, `G`) move between lines and take whole lines, which is why `dj` behaves the same from any column. Exclusive and inclusive motions take characters, and only disagree about one of the ends:
 
 ```figure range-kinds
-What `d` takes with each motion, from the `i` of `dois`. The hollow dot is the end, which stays out. Compare the ones that go backward.
+What `d` takes with each motion, from the `i` of `dois`, the two in *one two three*. The hollow dot is the end, which stays out. Compare the ones that go backward.
 ```
 
 `:help exclusive` says which end that is: the last character towards the end of the text. An exclusive motion leaves it out, and an inclusive one takes it. When the motion goes forward, that character is the one it stops on: `dw` does not touch the next word, and `df,` takes the comma. When it goes backward, it is the character under the cursor. So `db` on the `i` of `dois` leaves the `i`, `dF,` deletes back to the comma and leaves the character of the cursor, and `dge`, which is inclusive, takes the one under the cursor too.

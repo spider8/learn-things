@@ -22,5 +22,13 @@
     ],
     "stdout": "Leste: 0 itens\n",
     "stderr": "somando as vendas de Leste..."
+  },
+  {
+    "name": "Só o fim do nome",
+    "args": [
+      "este"
+    ],
+    "stdout": "este: 0 itens\n",
+    "stderr": "somando as vendas de este..."
   }
 ]

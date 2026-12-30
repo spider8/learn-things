@@ -57,3 +57,12 @@ fn case_4() {
         assert_eq!(sizes.iter().sum::<usize>(), count);
     }
 }
+
+/// One worker, or zero, makes a single batch, and a final line break does not add a line
+#[test]
+fn case_5() {
+    let files = || vec![("a".into(), "one\ntwo\n".into()), ("b".into(), "x".into())];
+    assert_eq!(spawn_batches(files(), 1).len(), 1);
+    assert_eq!(spawn_batches(files(), 0).len(), 1);
+    assert_eq!(process_parallel(files(), 1)[0].lines, 2);
+}

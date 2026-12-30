@@ -46,5 +46,17 @@
     },
     "stdout": "apito\n",
     "status": "any"
+  },
+  {
+    "name": "Nomes com espaço",
+    "args": [
+      "Norte Novo",
+      "Sul Novo"
+    ],
+    "files": {
+      "vendas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Norte Novo,caneta,3,2.50\n2026-12-01,Norte Novo,regua,1,3.50\n2026-12-02,Sul Novo,caneta,2,2.50\n2026-12-03,Norte,cola,5,10.00\n2026-12-04,Sul,regua,1,3.50\n"
+    },
+    "stdout": "regua\n",
+    "status": "any"
   }
 ]

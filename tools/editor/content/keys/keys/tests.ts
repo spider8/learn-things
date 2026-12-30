@@ -41,6 +41,7 @@ test(T('Control makes <C-x>, and Ctrl-[ is Escape', 'Control faz <C-x>, e Ctrl-[
 
 test(T('What the editor ignores', 'O que o editor ignora'), (t, P) => {
   t.expect(T("keyName({ key: 'c', metaKey: true }), Command belongs to the app", "keyName({ key: 'c', metaKey: true }), o Command é do app"), () => P.keyName(press('c', { metaKey: true })), null);
+  t.expect("keyName({ key: 'f', ctrlKey: true, metaKey: true })", () => P.keyName(press('f', { ctrlKey: true, metaKey: true })), null);
   t.expect("keyName({ key: 'ArrowLeft', metaKey: true })", () => P.keyName(press('ArrowLeft', { metaKey: true })), null);
   t.expect("keyName({ key: 'ArrowLeft', ctrlKey: true })", () => P.keyName(press('ArrowLeft', { ctrlKey: true })), null);
   t.expect(T("keyName({ key: 'Dead' }), a dead key waits for the next one", "keyName({ key: 'Dead' }), a tecla morta espera a próxima"), () => P.keyName(press('Dead')), null);

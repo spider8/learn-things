@@ -94,3 +94,54 @@ fn case_6() {
         }
     });
 }
+
+/// Catches refusing 65535, the last valid port
+#[test]
+#[should_panic]
+fn case_7() {
+    // Wrong version: answers Err("range") for 65535.
+    check_port(|s| {
+        let s = s.trim();
+        if s.is_empty() { return Err("empty"); }
+        match s.parse::<u16>() {
+            Ok(0 | 65535) => Err("range"),
+            Ok(n) => Ok(n),
+            Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Err("range"),
+            Err(_) => Err("format"),
+        }
+    });
+}
+
+/// Catches refusing 1, the first valid port
+#[test]
+#[should_panic]
+fn case_8() {
+    // Wrong version: answers Err("range") for 1.
+    check_port(|s| {
+        let s = s.trim();
+        if s.is_empty() { return Err("empty"); }
+        match s.parse::<u16>() {
+            Ok(0 | 1) => Err("range"),
+            Ok(n) => Ok(n),
+            Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Err("range"),
+            Err(_) => Err("format"),
+        }
+    });
+}
+
+/// Catches the wrong error for whitespace-only text
+#[test]
+#[should_panic]
+fn case_9() {
+    // Wrong version: only a text with no characters at all counts as empty.
+    check_port(|s| {
+        if s.is_empty() { return Err("empty"); }
+        let s = s.trim();
+        match s.parse::<u16>() {
+            Ok(0) => Err("range"),
+            Ok(n) => Ok(n),
+            Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Err("range"),
+            Err(_) => Err("format"),
+        }
+    });
+}

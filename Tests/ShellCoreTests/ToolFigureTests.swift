@@ -408,3 +408,21 @@ private struct Dice: RandomNumberGenerator {
         }
     }
 }
+
+/// Numa coluna estreita a linha do `grep` é cortada, e o corte não pode levar o que ela achou.
+@Test func aClippedLineStillShowsWhatWasFound() {
+    for pattern in ["on", "timeout", "action=[a-z]*", "2026"] {
+        let sketch = GrepSketch(pattern, [], lines: LogSample.lines)
+        for (line, hits) in zip(sketch.lines, sketch.hits) {
+            guard let hit = hits.first else { continue }
+            for per in [24, 34, 60] {
+                // Quando há corte de um lado, a letra da ponta vira reticências.
+                let start = TextRail.start(of: hit, in: line.count, per: per), end = min(start + per, line.count)
+                let first = start == 0 ? 0 : start + 1, last = end < line.count ? end - 1 : end
+                #expect(start >= 0 && first <= hit.lowerBound && hit.upperBound <= last, "\(pattern), \(per): \(line)")
+            }
+        }
+    }
+    #expect(TextRail.start(of: nil, in: 80, per: 34) == 0)
+    #expect(TextRail.start(of: 4..<6, in: 80, per: 34) == 0)
+}

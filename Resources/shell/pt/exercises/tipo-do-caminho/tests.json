@@ -57,5 +57,15 @@
     "stdout": "",
     "stderr": "não existe",
     "status": 1
+  },
+  {
+    "name": "Um arquivo vazio com espaço no nome",
+    "args": [
+      "minha lista.txt"
+    ],
+    "files": {
+      "minha lista.txt": ""
+    },
+    "stdout": "arquivo vazio\n"
   }
 ]

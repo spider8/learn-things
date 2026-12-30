@@ -12,7 +12,7 @@ public struct GoLanguage: CodeLanguage {
     }
 
     public var editing: EditingStyle {
-        EditingStyle(indent: "\t", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
+        EditingStyle(indent: "\t", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true, indentsByLevel: true)
     }
 
     public var codeTags: Set<String> { ["go"] }

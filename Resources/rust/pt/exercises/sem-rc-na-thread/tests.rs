@@ -12,3 +12,9 @@ fn todas_as_frases() {
 fn lista_vazia() {
     assert_eq!(total_de_letras(Vec::new()), 0);
 }
+
+/// Uma letra acentuada conta como uma
+#[test]
+fn letras_acentuadas() {
+    assert_eq!(total_de_letras(vec![String::from("café"), String::from("maçã")]), 8);
+}

@@ -63,5 +63,24 @@
     "stdout": "",
     "stderr": "chave não encontrada: banc",
     "status": 1
+  },
+  {
+    "name": "Uma chave que contém outra",
+    "args": [
+      "porta_tls"
+    ],
+    "stdout": "",
+    "stderr": "chave não encontrada: porta_tls",
+    "status": 1
+  },
+  {
+    "name": "O valor sai como está no arquivo",
+    "args": [
+      "pasta"
+    ],
+    "files": {
+      "servidor.conf": "# teste\npasta = C:\\nova  loja\n"
+    },
+    "stdout": "C:\\nova  loja\n"
   }
 ]

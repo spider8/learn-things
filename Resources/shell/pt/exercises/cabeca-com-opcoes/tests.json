@@ -102,5 +102,16 @@
     "stdout": "",
     "status": 2,
     "stderr": "uso:"
+  },
+  {
+    "name": "um % no nome",
+    "args": [
+      "-v",
+      "50% de desconto.txt"
+    ],
+    "files": {
+      "50% de desconto.txt": "oi\n"
+    },
+    "stdout": "== 50% de desconto.txt\noi\n"
   }
 ]

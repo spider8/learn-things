@@ -26,10 +26,15 @@ struct MemoryDiagramView: View {
             sized(stacked(zoom: 1.1))
             sized(stacked(zoom: 1))
             sized(stacked(zoom: 0.88))
-            stacked(zoom: 0.88, scrolls: true)
+            ForEach(smaller, id: \.self) { sized(stacked(zoom: $0)) }
+            stacked(zoom: smaller.last ?? 0.88, scrolls: true)
         }
         .card(radius: Theme.innerRadius)
     }
+
+    /// Com a letra do app aumentada ainda há o que encolher antes de rolar: até o tamanho que o desenho
+    /// tem com a letra normal. Rolando, a coluna estreita mostrava a pilha e escondia o heap.
+    private var smaller: [CGFloat] { [0.76, 0.66, 0.59, 0.5, 0.45].filter { size * $0 >= 15 } }
 
     /// O `wideBlock` fica em cada opção, e não em volta do `ViewThatFits`, que responde com a largura
     /// da primeira.

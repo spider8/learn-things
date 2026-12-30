@@ -262,7 +262,7 @@ private struct BucketsFigure: View {
                     .accessibilityAddTraits(fruit == key ? .isSelected : [])
                 }
             }
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8) {
                 TextField(lang.t("another key", "outra chave"), text: Binding(get: { key }, set: { choose($0.precomposedStringWithCanonicalMapping) }))
                     .accessibilityLabel(lang.t("another key", "outra chave"))
                     .textFieldStyle(.roundedBorder)

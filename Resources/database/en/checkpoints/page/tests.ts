@@ -72,6 +72,7 @@ test('init writes the header of an empty leaf', (t, P) => {
   t.expect('data[0], the kind', () => f.data[0], 13);
   t.expect('data.slice(1, 8)', () => hex(f.data.slice(1, 8)), '00 00 00 00 10 00 00');
   t.expect('kind', () => f.page.kind, 13);
+  t.expect('number', () => f.page.number, 2);
   t.expect('isLeaf', () => f.page.isLeaf, true);
   t.expect('isTable', () => f.page.isTable, true);
   t.expect('headerSize', () => f.page.headerSize, 8);
@@ -220,6 +221,10 @@ test('removeCell closes the gap', (t, P) => {
   t.expect('rowids', () => [0, 1].map(i => rowidOf(P, f.page.cell(i))), [2, 4]);
   t.expect('freeSpace()', () => f.page.freeSpace(), compact(0, 8, [cells[1], cells[3]]));
   t.expect('the free space is all zeros again', () => f.data.subarray(8 + 2 * 2, getU16(f.data, 5)).every(b => b === 0), true);
+  const alone = open(t, P, 3, 13);
+  insert(t, alone, 0, cells[0]);
+  t.do('removeCell(0)', () => alone.page.removeCell(0), alone.snap);
+  t.expect('after the header, a leaf with no cells left is all zeros', () => alone.data.subarray(8).every(b => b === 0), true);
 });
 
 test('cells() and rewrite() keep the kind and the right child', (t, P) => {
@@ -245,6 +250,9 @@ test('Indices out of range throw', (t, P) => {
   t.expect('insertCell(-1, cell) throws', () => throws(() => f.page.insertCell(-1, rowCell(P, 2, 4))), true);
   t.expect('removeCell(1) throws', () => throws(() => f.page.removeCell(1)), true);
   t.expect('removeCell(-1) throws', () => throws(() => f.page.removeCell(-1)), true);
+  const low = open(t, P, 3, 13);
+  insert(t, low, 0, rowCell(P, 1, 242));
+  t.expect('cell(-1) throws, with the cells starting at byte 3848', () => throws(() => low.page.cell(-1)), true);
   t.expect('cellCount', () => f.page.cellCount, 1);
 });
 

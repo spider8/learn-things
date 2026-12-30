@@ -50,3 +50,11 @@ fn case_7() {
         assert_eq!(evaluate(bad), Err(CalcError::InvalidSyntax), "bad = {bad}");
     }
 }
+
+/// The spaces are optional, and any digit can start a number
+#[test]
+fn case_8() {
+    assert_eq!(evaluate("2+3*4"), Ok(14.0));
+    assert_eq!(evaluate("(9-1)/4"), Ok(2.0));
+    assert_eq!(evaluate("0.5*8"), Ok(4.0));
+}

@@ -49,5 +49,15 @@
     "stdout": "",
     "stderr": "uso:",
     "status": 2
+  },
+  {
+    "name": "mariana não é ana",
+    "args": [
+      "mariana"
+    ],
+    "files": {
+      "usuarios.txt": "ana:501:20:Ana Souza:/Users/ana:/bin/zsh\nmariana:510:20:Mariana Reis:/Users/mariana:/bin/bash\n"
+    },
+    "stdout": "mariana: /bin/bash\n"
   }
 ]

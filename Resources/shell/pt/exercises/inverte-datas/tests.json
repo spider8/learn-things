@@ -35,5 +35,15 @@
       "pedido.txt": "pedido 10-20-30 entregue em 2026-04-09\n"
     },
     "stdout": "pedido 10-20-30 entregue em 09/04/2026\n"
+  },
+  {
+    "name": "Mês ou dia com um dígito, e um espaço no nome do arquivo",
+    "args": [
+      "minhas notas.txt"
+    ],
+    "files": {
+      "minhas notas.txt": "rascunhos 2026-1-15 e 2026-03-5, final 2026-03-15\n"
+    },
+    "stdout": "rascunhos 2026-1-15 e 2026-03-5, final 15/03/2026\n"
   }
 ]

@@ -43,6 +43,11 @@ test('walOpen acha todo quadro confirmado', (t, P) => {
   t.expect('wal.checksum', () => wal!.checksum, written.checksum);
   t.expect('wal.bigEndian', () => wal!.bigEndian, true);
   t.expect('o arquivo é o que foi passado', () => wal!.file.size, written.file.size);
+  // Numa página toda igual, as duas ordens dos bytes dão a mesma soma.
+  const data = pageOf(7);
+  data.set([1, 2, 3, 4]);
+  t.do('grava a página 5, com bytes diferentes numa palavra', () => walAppend(written, [{ page: 5, data }], 5));
+  t.expect('frames, aberto de novo', () => P.walOpen(copy(written)).frames, 7);
 });
 
 test('Uma transação sem quadro de commit fica de fora', (t, P) => {
@@ -137,6 +142,16 @@ test('Um cabeçalho que não é de WAL quer dizer log vazio', (t, P) => {
   t.expect('walOpen com versão 3007001', () => rejected(P.walOpen(broken(4, 3007001))), { frames: 0, checkpointSeq: 0 });
   t.expect('walOpen com tamanho de página 1024', () => rejected(P.walOpen(broken(8, 1024))), { frames: 0, checkpointSeq: 0 });
   t.expect('walOpen com a soma do cabeçalho errada', () => rejected(P.walOpen(broken(24, 12345))), { frames: 0, checkpointSeq: 0 });
+  // O salt 2 é a última palavra: mudar só ele muda só a segunda metade da soma.
+  const salted = () => {
+    const file = copy(written);
+    file.write(20, new Uint8Array([file.read(20, 1)[0] ^ 1]));
+    return file;
+  };
+  t.expect('walOpen com um bit do salt 2 mudado', () => rejected(P.walOpen(salted())), { frames: 0, checkpointSeq: 0 });
+  const alone = P.walOpen(WalFile.fromBytes(written.file.read(0, WAL_HEADER)));
+  t.expect('walOpen só do cabeçalho: frames, salts e wal.checksum', () => [alone.frames, alone.salt1, alone.salt2, alone.checksum],
+    [0, written.salt1, written.salt2, [getU32(written.file.read(24, 4), 0), getU32(written.file.read(28, 4), 0)]]);
 });
 
 // Um log em little-endian, como o sqlite3 grava num Mac: magic 0x377f0682 e somas que leem

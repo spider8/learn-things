@@ -53,6 +53,8 @@ features and the last one for fixes.
   store.
 - Changing the text size, the width of the window or the language keeps the line you were reading, and
   changing the language also keeps the option you marked, the figures and the labs as they were.
+- Rust, Go and Shell: the Playground's code follows the app's language while you haven't changed the
+  other language's copy, and in Rust the file tabs scroll in a narrow window.
 - The labs say when your pieces are saved in the other language.
 - Figures shrink to fit a narrow window with large text. For VoiceOver, each one describes itself in a
   sentence, and every control has a name.
@@ -62,6 +64,8 @@ features and the last one for fixes.
 
 - The app closed when the Pocket Browser opened with the text at 150%, and it could close in Parsers
   when the language changed.
+- In the code editor, one ⌘Z undid everything typed since the file was opened. It now goes back one step at
+  a time: a new line, a pause, moving the cursor, deleting, and running each start a new step.
 - SQL: `COPY … TO STDOUT` locked the course database until the app was reopened. Its lines are shown
   now, and *Cancel Running Query* always works.
 - SQL: a command such as `DROP DATABASE postgres`, or a setting PostgreSQL can't start with, locked the
@@ -74,7 +78,16 @@ features and the last one for fixes.
 - Parsers: some exercises said *Solved* to parsers with mistakes, such as one that computed `8/4/2` wrong.
 - TCP: the challenges counted a retransmission once per link it crossed.
 - Editor: a `.` that failed in the Pocket Editor typed the rest of the change as commands.
+- Editor: the official gap buffer erased text when the gap was full and you typed somewhere else, also in the
+  Pocket Editor.
+- Editor: the Pocket Editor could open with its text scrolled out of sight, and its panel showed the answer to
+  the second step of the final challenge.
+- With the text at its largest in the smallest window, the previous-chapter card cut its label, a long
+  title and the notes of a folder tree broke in the middle of a word, and the stack and heap drawings of
+  Rust and Go showed only the stack.
 - Browser and Editor: a loop without an end in one of your pieces no longer freezes the lab.
+- In the code editor, a long line of nested code broke in the middle of a word at 150%. It now breaks at a
+  space or a symbol, and deep indentation shrinks so the code keeps its room.
 - 3D Projection: a correct piece was called wrong because of the last decimal of a tie in depth.
 - Wrong statements in the chapters, among them when a `LEFT JOIN` becomes an anti-join, what a reader of
   the write-ahead log can see, `abs` of the smallest `i32`, and what Go says about `if x = 2`.

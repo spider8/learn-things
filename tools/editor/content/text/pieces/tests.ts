@@ -22,6 +22,7 @@ test(T('A new table is one piece of the original', 'Uma tabela nova é um pedaç
   t.expect('length', () => p.length, 7);
   t.expect('slice(3, 7)', () => p.slice(3, 7), 'dois');
   t.expect(T("new PieceTable('').pieces: an empty file has no pieces", "new PieceTable('').pieces: um arquivo vazio não tem pedaços"), () => new P.PieceTable('').pieces, []);
+  t.expect("new PieceTable('a').pieces", () => new P.PieceTable('a').pieces, [{ source: 'original', start: 0, length: 1 }]);
 });
 
 test(T('Inserting in the middle splits a piece in three', 'Inserir no meio divide um pedaço em três'), (t, P) => {
@@ -143,6 +144,21 @@ test(T('delete inside one piece leaves two', 'delete dentro de um pedaço deixa 
   ]);
   t.expect('length', () => p.length, 4);
   t.expect('slice(1, 3)', () => p.slice(1, 3), 'be');
+});
+
+test(T('delete leaves the pieces before the range as they are', 'delete deixa como estão os pedaços antes do trecho'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('um dois tres'); insert(2, ' e')", () => {
+    p = new P.PieceTable('um dois tres');
+    try { p.insert(2, ' e'); } catch (e) { if (__tests.isMistake(e)) throw e; }
+  }, () => inside(p));
+  t.do('delete(9, 14)', () => { try { p.delete(9, 14); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'original', start: 0, length: 2 },
+    { source: 'added', start: 0, length: 2 },
+    { source: 'original', start: 2, length: 5 },
+  ]);
+  t.expect(T('the text', 'o texto'), () => whole(p), 'um e dois');
 });
 
 test(T('A piece that is deleted whole leaves the list', 'Um pedaço apagado inteiro sai da lista'), (t, P) => {

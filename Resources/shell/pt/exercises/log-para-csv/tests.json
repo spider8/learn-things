@@ -25,5 +25,15 @@
       "vazio.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:30:00 INFO server stopping\n"
     },
     "stdout": "hora,usuario,acao,ms\n"
+  },
+  {
+    "name": "Um arquivo com espaço no nome",
+    "args": [
+      "meu app.log"
+    ],
+    "files": {
+      "meu app.log": "2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 INFO user=bia action=login took=80ms\n"
+    },
+    "stdout": "hora,usuario,acao,ms\n09:01:10,zeca,login,99\n09:02:20,bia,login,80\n"
   }
 ]

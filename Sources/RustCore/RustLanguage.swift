@@ -14,7 +14,7 @@ public struct RustLanguage: CodeLanguage {
     }
 
     public var editing: EditingStyle {
-        EditingStyle(indent: "    ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
+        EditingStyle(indent: "    ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true, indentsByLevel: true)
     }
 
     public var codeTags: Set<String> { ["rust"] }

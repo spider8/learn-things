@@ -88,6 +88,11 @@ test('Each frame continues the checksum of the one before', (t, P) => {
   t.expect('checksum of frame 1', () => frameHeader(wal.file, 1).slice(4), expected(1, header));
   t.expect('checksum of frame 2', () => frameHeader(wal.file, 2).slice(4), expected(2, expected(1, header)));
   t.expect('wal.checksum', () => wal.checksum, frameHeader(wal.file, 2).slice(4));
+  // In a page that is all the same, both byte orders give the same checksum.
+  const data = pageOf(4);
+  data.set([1, 2, 3, 4]);
+  t.do('walAppend(wal, [page 4], 4), with different bytes in one word', () => P.walAppend(wal, [{ page: 4, data }], 4));
+  t.expect('checksum of frame 3, big-endian', () => frameHeader(wal.file, 3).slice(4), expected(3, expected(2, expected(1, header))));
 });
 
 test('One sync, after every write, and the Wal changes only after it', (t, P) => {
@@ -207,6 +212,9 @@ test('Nothing to write writes nothing', (t, P) => {
   t.expect('file size', () => wal.file.size, WAL_HEADER + FRAME_SIZE);
   t.expect('writes and syncs', () => [wal.file.writes, wal.file.syncs], before);
   t.expect('wal.frames', () => wal.frames, 1);
+  const fresh = new Wal();
+  t.do('walAppend(fresh, [], 1), on a log with no header yet', () => P.walAppend(fresh, [], 1));
+  t.expect('file size, writes and syncs', () => [fresh.file.size, fresh.file.writes, fresh.file.syncs], [0, 0, 0]);
 });
 
 test('What walAppend writes, the reference walOpen reads back', (t, P) => {

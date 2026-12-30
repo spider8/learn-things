@@ -110,14 +110,13 @@ public struct CodeEditor: NSViewRepresentable {
 
         // TextKit 1 montado à mão: a margem e as marcas de linha usam o NSLayoutManager, e pedir
         // o layoutManager a um editor TextKit 2 o rebaixaria no meio do caminho.
-        let storage = NSTextStorage()
+        let storage = CodeStorage.make()
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
         let unlimited = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         let container = NSTextContainer(size: wrapsLines ? NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude) : unlimited)
         container.widthTracksTextView = wrapsLines
         layout.addTextContainer(container)
-        layout.delegate = context.coordinator
 
         let editor = EditorTextView(frame: .zero, textContainer: container)
         editor.autoresizingMask = [.width, .height]
@@ -239,7 +238,7 @@ public struct CodeEditor: NSViewRepresentable {
     }
 
     @MainActor
-    public final class Coordinator: NSObject, NSTextViewDelegate, NSLayoutManagerDelegate {
+    public final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: CodeEditor
         weak var textView: EditorTextView?
         weak var gutter: LineNumberGutter?
@@ -322,14 +321,6 @@ public struct CodeEditor: NSViewRepresentable {
             tv.vim?.refresh()
         }
 
-        /// Uma palavra que não cabe quebra no meio, e não depois do recuo: a linha numerada ficaria em branco.
-        public nonisolated func layoutManager(_ layoutManager: NSLayoutManager, shouldBreakLineByWordBeforeCharacterAt index: Int) -> Bool {
-            guard let text = layoutManager.textStorage?.string as NSString? else { return true }
-            let start = text.lineRange(for: NSRange(location: index, length: 0)).location
-            let before = text.rangeOfCharacter(from: CharacterSet.whitespaces.inverted, range: NSRange(location: start, length: index - start))
-            return before.location != NSNotFound
-        }
-
         /// Quantas letras cabem numa linha da tela. Antes do primeiro layout o editor ainda não tem largura.
         private func wrapColumns(_ font: NSFont) -> Int {
             guard let container = textView?.textContainer else { return 0 }
@@ -337,7 +328,7 @@ public struct CodeEditor: NSViewRepresentable {
             return max(Int(room / (" " as NSString).size(withAttributes: [.font: font]).width), 0)
         }
 
-        /// O teto do recuo depende da largura, e a coluna mudou.
+        /// O recuo depende da largura, e a coluna mudou.
         func widthChanged() {
             guard parent.wrapsLines, let storage = textView?.textStorage, wrapColumns(EditorPalette.font(pointSize)) != wrapped else { return }
             storage.beginEditing()
@@ -345,29 +336,40 @@ public struct CodeEditor: NSViewRepresentable {
             storage.endEditing()
         }
 
-        /// A continuação de uma linha longa fica dois espaços à direita do recuo dela, até um terço da largura.
+        /// A continuação de uma linha longa fica dois espaços à direita do recuo dela. Numa coluna estreita o recuo de
+        /// todas as linhas encolhe, ou, onde ele também alinha, a continuação para num terço da largura.
         private func indentContinuations(of storage: NSTextStorage, font: NSFont) {
-            let text = storage.string as NSString
+            let text = storage.string as NSString, all = NSRange(location: 0, length: text.length)
             let column = (" " as NSString).size(withAttributes: [.font: font]).width
-            let base = EditorPalette.paragraph(font)
             let width = wrapColumns(font)
             wrapped = width
-            var styles: [Int: NSParagraphStyle] = [:]
+            var lines: [(range: NSRange, blanks: Int, columns: Int)] = []
             var start = 0
             while start < text.length {
-                let line = text.lineRange(for: NSRange(location: start, length: 0))
-                var columns = 0
-                for i in line.location..<NSMaxRange(line) {
-                    let c = text.character(at: i)
+                let range = text.lineRange(for: NSRange(location: start, length: 0))
+                var columns = 0, end = range.location
+                while end < NSMaxRange(range) {
+                    let c = text.character(at: end)
                     if c == 0x20 { columns += 1 } else if c == 0x09 { columns = (columns / 4 + 1) * 4 } else { break }
+                    end += 1
                 }
-                columns = CodeWrap.continuation(indent: columns, width: width)
-                if styles[columns] == nil, let style = base.mutableCopy() as? NSMutableParagraphStyle {
-                    style.headIndent = CGFloat(columns) * column
-                    styles[columns] = style
+                lines.append((range, end - range.location, columns))
+                start = NSMaxRange(range)
+            }
+            let editing = parent.language.editing
+            let shown = editing.indentsByLevel
+                ? CodeWrap.indentScale(deepest: lines.map(\.columns).max() ?? 0, level: editing.indent == "\t" ? 4 : editing.indent.count, width: width) : 1
+            storage.removeAttribute(.kern, range: all)
+            var styles: [Int: NSParagraphStyle] = [:]
+            for line in lines {
+                if styles[line.columns] == nil, let style = EditorPalette.paragraph(font).mutableCopy() as? NSMutableParagraphStyle {
+                    style.defaultTabInterval *= shown
+                    style.headIndent = column * (editing.indentsByLevel ? CGFloat(line.columns) * shown + CGFloat(CodeWrap.hanging)
+                        : CGFloat(CodeWrap.continuation(indent: line.columns, width: width)))
+                    styles[line.columns] = style
                 }
-                if let style = styles[columns] { storage.addAttribute(.paragraphStyle, value: style, range: line) }
-                start = NSMaxRange(line)
+                if let style = styles[line.columns] { storage.addAttribute(.paragraphStyle, value: style, range: line.range) }
+                if shown < 1, line.blanks > 0 { storage.addAttribute(.kern, value: column * (shown - 1), range: NSRange(location: line.range.location, length: line.blanks)) }
             }
         }
 

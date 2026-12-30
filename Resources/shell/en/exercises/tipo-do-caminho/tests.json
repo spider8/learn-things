@@ -57,5 +57,15 @@
     "stdout": "",
     "stderr": "does not exist",
     "status": 1
+  },
+  {
+    "name": "An empty file with a space in its name",
+    "args": [
+      "my list.txt"
+    ],
+    "files": {
+      "my list.txt": ""
+    },
+    "stdout": "empty file\n"
   }
 ]

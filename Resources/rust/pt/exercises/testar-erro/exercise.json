@@ -5,6 +5,6 @@
   "summary": "Escreva asserções para verificar uma função que lê uma porta de rede em `u16`, ignorando espaços nas pontas. O contrato dela:\n\n- `Ok(n)` de 1 a 65535.\n- `Err(\"vazio\")` para texto vazio ou só de espaços.\n- `Err(\"faixa\")` para 0 ou valores acima de 65535.\n- `Err(\"formato\")` para texto que não é número.\n\nSua verificação deve passar na implementação correta e falhar em cada versão que quebra uma dessas regras.",
   "hints": [
     "Compare o `Err(...)` exato em vez de usar apenas `is_err()`.",
-    "Cubra espaços nas pontas, entrada vazia, porta 0, porta 65536 e texto com letras."
+    "Cubra espaços nas pontas, entrada vazia e só de espaços, a primeira e a última porta válidas (1 e 65535), as vizinhas delas (0 e 65536) e texto com letras."
   ]
 }

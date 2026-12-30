@@ -26,5 +26,12 @@
       "zoe"
     ],
     "stdout": "zoe: 0\n"
+  },
+  {
+    "name": "\"Ana\" is not \"ana\"",
+    "args": [
+      "Ana"
+    ],
+    "stdout": "Ana: 0\n"
   }
 ]

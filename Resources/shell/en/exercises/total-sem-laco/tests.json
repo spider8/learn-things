@@ -25,5 +25,15 @@
       "empty.csv": "date,region,product,quantity,price\n"
     },
     "stdout": "total: 0.00\n"
+  },
+  {
+    "name": "A file with a space in its name",
+    "args": [
+      "new sales.csv"
+    ],
+    "files": {
+      "new sales.csv": "date,region,product,quantity,price\n2026-12-01,West,pen,10,2.50\n2026-12-02,North,pencil,5,1.20\n2026-12-02,North,pen,1,2.50\n"
+    },
+    "stdout": "total: 33.50\n"
   }
 ]

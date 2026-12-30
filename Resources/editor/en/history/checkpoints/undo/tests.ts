@@ -21,6 +21,7 @@ function size(h: any): unknown {
 test('A new history has nothing to undo or redo', (t, P) => {
   const h = new P.History();
   t.expect('undo()', () => h.undo(), null);
+  t.expect('the two stacks after undo', () => size(h), { done: 0, undone: 0 });
   t.expect('redo()', () => h.redo(), null);
   t.expect('the two stacks', () => size(h), { done: 0, undone: 0 });
 });
@@ -55,6 +56,7 @@ test('redo goes forward in the same order', (t, P) => {
   t.expect('redo()', () => h.redo(), one);
   t.expect('redo()', () => h.redo(), two);
   t.expect('redo()', () => h.redo(), null);
+  t.expect('undo(), after the redos', () => h.undo(), two);
 });
 
 test('A new change after an undo cannot be redone past', (t, P) => {

@@ -39,3 +39,12 @@ impl std::ops::Deref for game::Scoreboard {
         &Decoy { home: (), away: () }
     }
 }
+
+/// A second away goal adds to the first
+#[test]
+fn two_away_goals() {
+    let mut s = game::Scoreboard::new();
+    s.away_goal();
+    s.away_goal();
+    assert_eq!(s.text(), "0-2");
+}

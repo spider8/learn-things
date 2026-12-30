@@ -118,5 +118,26 @@
       "fotos/album.jpg",
       "fotos/album.jpeg/ceia.jpeg"
     ]
+  },
+  {
+    "name": "Um .jpg que já existe e está vazio, numa pasta com espaço no nome",
+    "args": [
+      "minhas fotos"
+    ],
+    "files": {
+      "minhas fotos/praia.jpeg": "novo\n",
+      "minhas fotos/praia.jpg": "",
+      "minhas fotos/festa.jpeg": "B\n"
+    },
+    "stderr": "minhas fotos/praia.jpg já existe",
+    "status": 1,
+    "filesAfter": {
+      "minhas fotos/praia.jpeg": "novo\n",
+      "minhas fotos/praia.jpg": "",
+      "minhas fotos/festa.jpg": "B\n"
+    },
+    "absent": [
+      "minhas fotos/festa.jpeg"
+    ]
   }
 ]

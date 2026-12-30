@@ -39,3 +39,12 @@ impl std::ops::Deref for jogo::Placar {
         &Alvo { casa: (), visitante: () }
     }
 }
+
+/// O segundo gol do visitante soma com o primeiro
+#[test]
+fn dois_gols_do_visitante() {
+    let mut p = jogo::Placar::novo();
+    p.gol_do_visitante();
+    p.gol_do_visitante();
+    assert_eq!(p.texto(), "0 x 2");
+}

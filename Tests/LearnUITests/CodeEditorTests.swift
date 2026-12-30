@@ -22,7 +22,7 @@ import Testing
     }
 
     static let palette = EditorPalette(text: .labelColor, accent: .systemBlue, lineNumber: .secondaryLabelColor, error: .systemRed, warning: .systemOrange) { _ in .labelColor }
-    static let language = EditorLanguage(editing: EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "("], splitsPairs: true)) { _ in [] }
+    static let language = EditorLanguage(editing: EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "("], splitsPairs: true, indentsByLevel: true)) { _ in [] }
 }
 
 @MainActor @Suite struct CodeEditorTests {

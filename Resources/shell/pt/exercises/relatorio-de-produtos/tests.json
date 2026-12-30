@@ -28,5 +28,16 @@
     },
     "stdout": "",
     "status": "any"
+  },
+  {
+    "name": "Um arquivo com espaço no nome",
+    "args": [
+      "vendas novas.csv"
+    ],
+    "files": {
+      "vendas novas.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Oeste,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Norte,caneta,1,2.50\n"
+    },
+    "stdout": "caneta 11 27.50\nlapis 5 6.00\n",
+    "status": "any"
   }
 ]

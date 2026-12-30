@@ -174,6 +174,12 @@ test('Tabelas e índices dividem os nomes', (t, P) => {
   t.expect('linhas na sqlite_schema, sem mudança', () => schemaRows(pager).length, 2);
   t.expect('versão do esquema, sem mudança', () => cookie(pager), 2);
   t.expect('páginas no arquivo: nada foi alocado', () => pager.pageCount, 3);
+  t.do("catalog.createTable('Person', [City TEXT], true)", () => { catalog.createTable('Person', columns('City TEXT'), true); });
+  t.expect("erro de createTable('person', …)", () => error(() => catalog.createTable('person', columns('b TEXT'), true)), 'table person already exists');
+  t.expect("createIndex('person_city', 'person', 'city'), com os nomes como foram declarados", () => {
+    const made = catalog.createIndex('person_city', 'person', 'city');
+    return [made.table, made.column];
+  }, ['Person', 'City']);
 });
 
 test('createIndex põe no índice toda linha que a tabela já tem', (t, P) => {

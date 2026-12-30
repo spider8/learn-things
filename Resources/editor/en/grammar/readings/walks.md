@@ -1,6 +1,6 @@
 ## A word is a run of one class
 
-`w` takes the cursor to the next word, so the first question is what a word is. Splitting at spaces alone will not do for code: in `foo.bar = "olá"`, the name `bar` would be stuck to the dot, and no key would stop on it. Vim gives each character a **class**: 0 for blanks (space and tab), 2 for letters, digits and `_`, 1 for everything else, which is punctuation. A word is a run of neighbors of the same class, as long as it is not class 0. `foo.bar` has three: `foo`, `.` and `bar`.
+`w` takes the cursor to the next word, so the first question is what a word is. Splitting at spaces alone will not do for code: in `foo.bar = "olá"` (`olá` is hello), the name `bar` would be stuck to the dot, and no key would stop on it. Vim gives each character a **class**: 0 for blanks (space and tab), 2 for letters, digits and `_`, 1 for everything else, which is punctuation. A word is a run of neighbors of the same class, as long as it is not class 0. `foo.bar` has three: `foo`, `.` and `bar`.
 
 `W` knows only two classes, blank and not blank, and to it `foo.bar` is a single **WORD**. Nothing else changes. The walk of `W` is the walk of `w` with another answer to "are these two characters of the same class?", which is why piece 9 writes each walk once, with a `big` parameter.
 
@@ -29,7 +29,7 @@ The classes of the characters and the stops of each motion, marked below. Press 
 
 The first step of `e` looks unnecessary, and it is what makes `e` move at all. On the last `o` of `foo` the cursor is already at the end of a word; a search that began there would find that same place, and `e` would never leave it. `b` has the same problem at the start of a word, and the same way out.
 
-A motion fails when it has nowhere to go, and the edge is thin. On the `f` of `fim`, the last word of the text, `w` goes to the `m` and succeeds. On the `m`, another `w` fails, because its first `inc()` already returns 2 on the last line. As for the cost, a walk reads each character it passes once: what counts is the distance, not the size of the file.
+A motion fails when it has nowhere to go, and the edge is thin. On the `f` of `fim` (end), the last word of the text, `w` goes to the `m` and succeeds. On the `m`, another `w` fails, because its first `inc()` already returns 2 on the last line. As for the cost, a walk reads each character it passes once: what counts is the distance, not the size of the file.
 
 ## Counting to find the pair
 
@@ -51,7 +51,7 @@ A motion only has to find one end, because the other is the cursor. A **text obj
 What each object finds around the cursor. Click another letter and see what changes, and what does not.
 ```
 
-Each object comes in two sizes: `i` takes the thing, and `a` also takes what surrounds it, be it brackets, quotes or spaces. The space in `aw` is there to keep the sentence right. In `um dois tres`, `diw` on `dois` leaves two spaces in a row, and `daw` leaves `um tres`. It prefers the space after the word. When there is none, as at the end of a line or before a comma, it takes the one before, and `daw` on the `dois` of `um dois` leaves `um`, with no stray space at the end.
+Each object comes in two sizes: `i` takes the thing, and `a` also takes what surrounds it, be it brackets, quotes or spaces. The space in `aw` is there to keep the sentence right. In `um dois tres` (one two three), `diw` on `dois` leaves two spaces in a row, and `daw` leaves `um tres`. It prefers the space after the word. When there is none, as at the end of a line or before a comma, it takes the one before, and `daw` on the `dois` of `um dois` leaves `um`, with no stray space at the end.
 
 Because an object does not depend on which letter the cursor is on, the same command works anywhere in the word. Part 4 builds on that: a `ciw` repeated with the dot works where a repeated `cw` ruins the word.
 
