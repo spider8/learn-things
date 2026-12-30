@@ -125,7 +125,7 @@ private struct RescueNotice: View {
             Divider().overlay(Theme.hairline)
             HStack(spacing: 10) {
                 Image(systemName: "wrench.and.screwdriver.fill").foregroundStyle(Theme.warn).accessibilityHidden(true)
-                Text(text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Text(text).textSelection(.enabled).lineLimit(8)
                 Spacer(minLength: 0)
                 Button(app.language.t("Close", "Fechar")) { app.db.rescue = nil }
                     .buttonStyle(.bordered)

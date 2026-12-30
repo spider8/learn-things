@@ -404,8 +404,8 @@ tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
   largura quase nula, e ele vira uma coluna alta; com o conteúdo mais alto que a janela, tudo
   fica centralizado e corta em cima e embaixo. Foi o aviso "O PostgreSQL não subiu" do SQL:
   sem o banco, o título ia para baixo da barra, o seletor de curso sumia e o próprio aviso,
-  com o "Tentar de novo", ficava fora da janela. Numa faixa assim use `.lineLimit(n)`. Só
-  aparece sem o PostgreSQL, então confira na VM (que não tem o Homebrew).
+  com o "Tentar de novo", ficava fora da janela. Numa faixa assim use `.lineLimit(n)`. O erro voltou
+  na faixa que conta o conserto do servidor: faixa nova entra em `theFooterNoticesFitTheWindow`.
 
 ## Diário de estudo e revisão
 

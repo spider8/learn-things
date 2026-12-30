@@ -141,6 +141,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **No macOS o PostgreSQL aceita `shared_buffers = '7000GB'`, e o Mac inteiro para.** A memória só é tomada quando
   lida, e um `TRUNCATE` ou um checkpoint lê tudo. Quem diz antes o que ele vai pedir é `postgres -C shared_memory_size`,
   sem subir nada. Teste de memória usa `PostgresServer.memoryLimit` e um pouco, nunca um número grande.
+- **No modo de blocos da libpq, a etiqueta do comando vem no último bloco de linhas.** O resultado final chega sem linhas e
+  com a etiqueta vazia, e apagava o `SELECT 6`: o Histórico do Editor dizia "sem comandos" em toda consulta.
 - **`pg_file_settings` para no primeiro erro de sintaxe do `postgresql.conf`.** O que está no `postgresql.auto.conf` nem é
   lido: tirar o ajuste do aluno não basta quando o arquivo principal também não se lê.
 - **Uma inscrição (`CREATE SUBSCRIPTION`) impede o `DROP DATABASE`, mesmo com `FORCE`.** `StoreDatabase.drop` a tira antes.

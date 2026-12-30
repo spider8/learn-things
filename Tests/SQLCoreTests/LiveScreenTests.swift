@@ -13,10 +13,10 @@ import Testing
     let window: NSWindow
     private let suite = "LiveScreenTests-\(UUID().uuidString)"
 
-    init(_ route: Route, size: NSSize = NSSize(width: 1060, height: 732)) throws {
+    init(_ route: Route, size: NSSize = NSSize(width: 1060, height: 732), db: DatabaseService? = nil) throws {
         // Sem isto o SwiftUI não monta a árvore de acessibilidade, e a tela não tem texto para ler.
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
-        app = try CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql), db: DatabaseService(ready: DatabaseTests.shared, language: .pt))
+        app = try CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql), db: db ?? DatabaseService(ready: DatabaseTests.shared, language: .pt))
         navigator = Navigator(start: route, goReplacesAnchor: true)
         window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 0), size: size), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -115,6 +115,37 @@ extension DatabaseTests {
         #expect(lab.cursor > 5)
         await lab.finish()
         try Self.shared.reset()
+    }
+
+    /// Uma faixa do rodapé que não sabe a própria altura empurra a tela inteira para fora da janela.
+    @MainActor @Test(arguments: [NSSize(width: 800, height: 700), NSSize(width: 1440, height: 900)]) func theFooterNoticesFitTheWindow(_ size: NSSize) async throws {
+        func check(_ name: String, _ button: String, db: DatabaseService) async throws {
+            let screen = try LiveScreen(.editor, size: size, db: db)
+            defer { screen.close() }
+            try await screen.wait(1.5)
+            try screen.photo("faixa-\(name)-\(Int(size.width))")
+            #expect(screen.words.contains(button))
+            // Aqui a janela cresce até a altura mínima da tela; no app ela não cresce, e a tela sai pelos dois lados.
+            let height = screen.window.contentLayoutRect.height
+            #expect(height == size.height, "\(name): a tela pede \(height) pt numa janela de \(size.height)")
+        }
+        for rescue in [StoreDatabase.Rescue.settings, .loginTrigger, .store] {
+            let db = DatabaseService(ready: Self.shared, language: .pt)
+            db.rescue = rescue
+            try await check("\(rescue)", "Fechar", db: db)
+        }
+        let reason = String(repeating: "FATAL: o arquivo de configuração contém erros. ", count: 20)
+        let broken = DatabaseService(info: Self.shared.info, language: .pt) { throw PostgresServer.Failure.command("pg_ctl start", reason) }
+        await broken.start()
+        try await check("falha", "Tentar de novo", db: broken)
+    }
+
+    /// Com as linhas chegando em blocos, a etiqueta vem no último deles, e o Histórico dizia "sem comandos".
+    @Test(arguments: [(6, "SELECT 6"), (1000, "SELECT 1000"), (2500, "SELECT 2500"), (0, "SELECT 0")])
+    func aSelectKeepsItsTag(_ rows: Int, _ tag: String) async throws {
+        let c = try Self.shared.connect("teste")
+        let result = try await c.exec("SELECT * FROM generate_series(1, \(rows))")
+        #expect(result.command == tag && result.affected == rows && result.rows.count == rows)
     }
 
     /// Um ALTER ROLE no modo livre vale para o servidor inteiro, como no Editor, e só o Editor dizia.

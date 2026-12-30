@@ -185,8 +185,11 @@ public final class PGConnection: @unchecked Sendable {
                 let status = pq.resultStatus(res)
                 if partial == nil { partial = piece } else {
                     partial!.rows += piece.rows
-                    partial!.command = piece.command
-                    partial!.affected = piece.affected
+                    // A libpq põe o "SELECT 6" no último bloco de linhas, e o fim, sem linhas, vem sem etiqueta.
+                    if !piece.command.isEmpty {
+                        partial!.command = piece.command
+                        partial!.affected = piece.affected
+                    }
                 }
                 if partial!.rows.count > Self.maxRows || bytes > Self.maxBytes {
                     failure = Self.tooLarge
