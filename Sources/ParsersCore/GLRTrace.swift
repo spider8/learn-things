@@ -168,7 +168,8 @@ public struct GLRTrace: Sendable {
                 return
             }
             guard !ready.isEmpty else {
-                record(.reject, t("No branch is left: the input is rejected at \(shown).", "Não sobrou nenhum ramo: a entrada é recusada em \(shown)."))
+                let place = position < tokens.count ? t("at \(shown)", "em \(shown)") : t("at its end", "no fim")
+                record(.reject, t("No branch is left: the input is rejected \(place).", "Não sobrou nenhum ramo: a entrada é recusada \(place)."))
                 return
             }
             shift(term, shown, note: shiftNote)

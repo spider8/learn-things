@@ -31,7 +31,8 @@ const Engine = (() => {
       else if ('+-*/^'.includes(c)) type = 'op';
       else if (c === '(') type = 'lparen';
       else if (c === ')') type = 'rparen';
-      else type = 'bad';
+      /* o caractere inteiro: metade de um emoji não é texto */
+      else { type = 'bad'; j = i + new Intl.Segmenter().segment(src).containing(i).segment.length; }
       toks.push({ type, text: src.slice(i, j), start: i, end: j });
       i = j;
     }
@@ -40,8 +41,11 @@ const Engine = (() => {
   }
 
   /* nome do terminal que um token representa nas gramáticas dos diagramas */
-  const term = (t) => (t.type === 'num' ? 'num' : t.type === 'eof' ? '$' : t.text);
-  const show = (t) => (t.type === 'eof' ? (isPt() ? 'o fim da entrada' : 'end of input') : `"${t.text}"`);
+  /* "$" e "num" digitados não são o fim da entrada nem um número, que as tabelas escrevem com esses nomes */
+  const isNamesake = (t) => (t.type === 'bad' && t.text === '$') || (t.type === 'id' && t.text === 'num');
+  const term = (t) => (t.type === 'num' ? 'num' : t.type === 'eof' ? '$' : isNamesake(t) ? `“${t.text}”` : t.text);
+  const show = (t) => (t.type === 'eof' ? (isPt() ? 'o fim da entrada' : 'end of input')
+    : isNamesake(t) ? (isPt() ? `o texto "${t.text}"` : `the text "${t.text}"`) : `"${t.text}"`);
   const leafKind = (t) => ({ num: 'num', id: 'id', op: 'op', lparen: 'punct', rparen: 'punct', bad: 'err', eof: 'eof' }[t.type]);
 
   /* ---------- Pratt ---------- */

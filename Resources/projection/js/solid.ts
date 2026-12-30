@@ -378,7 +378,8 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
     }
   }
 
-  if (step === 9 && style === 3) {
+  // Também nos três tons fixos: gira-se a luz ali para ver que os tons não a seguem.
+  if (step === 9 && style >= 2) {
     const middle = centerOf(parts[0]);
     const ends = lens.segment(V.add(middle, V.scale(toLight, 190)), V.add(middle, V.scale(toLight, 130)));
     if (ends) {

@@ -380,3 +380,8 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   invertida do regex: pôr a posição ali reprovaria uma solução certa.
 - **O teste que manda aninhar fundo roda no fio principal.** Os fios dos testes têm 512 KB de pilha, e `CombinatorTrace` com
   um texto cheio de parênteses encerra o processo com o sinal 10. Marque o teste com `@MainActor`.
+- **O que se digita pode ter o nome de um terminal.** As tabelas chamam o fim da entrada de `$` e um número de `num`, e
+  `1 $ 2` e `num` eram aceitos. `term`, no lexer do guia, põe aspas nos dois antes de consultar a tabela. O teste
+  `theTablesGiveTheVerdictOfTheGrammar` compara as tabelas com um parser escrito à mão, com texto sorteado.
+- **No JavaScript, `src[i]` é meia letra.** Um emoji virava dois tokens com metade do caractere cada um, e a figura mostrava um
+  erro de JSON. O token inválido leva o caractere inteiro, pelo `Intl.Segmenter`.

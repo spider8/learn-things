@@ -96,7 +96,8 @@ features and the last one for fixes.
   path or `..`, and the guide says so.
 - Numbered lists in the SQL and Parsers chapters were shown with bullets.
 - Figures where you type answer for all the text in the field, and the field says how much it takes. In
-  Parsers, the GLR figure read seven tokens of `1+2+3+4+` and called it accepted.
+  Parsers, the GLR figure read seven tokens of `1+2+3+4+` and called it accepted, and the LL(1) and LR
+  tables took a typed `$` for the end of the input.
 - The note under a figure could be false at the end of a slider or after a few clicks. In TCP, one damaged
   bit of the checksum hid the next mistakes; in Parsers, *Build it* called a state new when it was already
   in the drawing; in 3D Projection, two cameras half a turn away were said to see the same.

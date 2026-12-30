@@ -293,6 +293,10 @@ private let calls = "f(1, 2); g(3); h(4 + 5);"
 @Test func anOpenCommentLeavesNothingToReuse() throws {
     let run = try reparse(calls, "/*" + calls)
     #expect(run.reusedCount == 0 && run.newTokens.isEmpty && run.after.children.isEmpty)
+    #expect(run.steps.last?.message.contains("never closes") == true)
+    for blank in ["", "  ", "/* " + calls + " */"] {
+        #expect(try reparse(calls, blank).steps.last?.message.contains("no token at all") == true)
+    }
 }
 
 /// O que torna a reanálise correta: a árvore que ela monta é a mesma de uma análise do zero.

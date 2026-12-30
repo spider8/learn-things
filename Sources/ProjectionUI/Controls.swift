@@ -151,10 +151,9 @@ struct Controls: View {
             Text(t("Light", "Luz")).tag(3)
         }
         .pickerStyle(.segmented).labelsHidden()
-        if scene.volume.style == 3 {
-            slider(t("Light direction", "Direção da luz"), \.volume.lightAngle, -180...180, step: 1, unit: "°")
-            slider(t("Ambient light", "Luz ambiente"), \.volume.ambient, 0...1)
-        }
+        // Nos três tons a luz também gira, para o aluno ver que ali ela não muda nada.
+        if scene.volume.style >= 2 { slider(t("Light direction", "Direção da luz"), \.volume.lightAngle, -180...180, step: 1, unit: "°") }
+        if scene.volume.style == 3 { slider(t("Ambient light", "Luz ambiente"), \.volume.ambient, 0...1) }
     }
 
     @ViewBuilder private var camera: some View {

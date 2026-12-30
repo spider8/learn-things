@@ -12,16 +12,31 @@
    class ParseError extends Error {
      constructor(message, tok) { super(message); this.tok = tok; }
    }
-@@ -36,7 +41,7 @@
+@@ -26,7 +31,8 @@
+       else if ('+-*/^'.includes(c)) type = 'op';
+       else if (c === '(') type = 'lparen';
+       else if (c === ')') type = 'rparen';
+-      else type = 'bad';
++      /* o caractere inteiro: metade de um emoji não é texto */
++      else { type = 'bad'; j = i + new Intl.Segmenter().segment(src).containing(i).segment.length; }
+       toks.push({ type, text: src.slice(i, j), start: i, end: j });
+       i = j;
+     }
+@@ -35,8 +41,11 @@
+   }
  
    /* nome do terminal que um token representa nas gramáticas dos diagramas */
-   const term = (t) => (t.type === 'num' ? 'num' : t.type === 'eof' ? '$' : t.text);
+-  const term = (t) => (t.type === 'num' ? 'num' : t.type === 'eof' ? '$' : t.text);
 -  const show = (t) => (t.type === 'eof' ? 'o fim da entrada' : `"${t.text}"`);
-+  const show = (t) => (t.type === 'eof' ? (isPt() ? 'o fim da entrada' : 'end of input') : `"${t.text}"`);
++  /* "$" e "num" digitados não são o fim da entrada nem um número, que as tabelas escrevem com esses nomes */
++  const isNamesake = (t) => (t.type === 'bad' && t.text === '$') || (t.type === 'id' && t.text === 'num');
++  const term = (t) => (t.type === 'num' ? 'num' : t.type === 'eof' ? '$' : isNamesake(t) ? `“${t.text}”` : t.text);
++  const show = (t) => (t.type === 'eof' ? (isPt() ? 'o fim da entrada' : 'end of input')
++    : isNamesake(t) ? (isPt() ? `o texto "${t.text}"` : `the text "${t.text}"`) : `"${t.text}"`);
    const leafKind = (t) => ({ num: 'num', id: 'id', op: 'op', lparen: 'punct', rparen: 'punct', bad: 'err', eof: 'eof' }[t.type]);
  
    /* ---------- Pratt ---------- */
-@@ -65,30 +70,30 @@
+@@ -65,30 +74,30 @@
        if (t.type === 'num') lhs = { type: 'num', value: parseFloat(t.text), text: t.text };
        else if (t.type === 'id') lhs = { type: 'id', name: t.text };
        else if (t.type === 'lparen') {
@@ -60,7 +75,7 @@
          const rhs = parseExpr(r, depth + 1);
          lhs = { type: 'bin', op: op.text, left: lhs, right: rhs };
        }
-@@ -96,7 +101,7 @@
+@@ -96,7 +105,7 @@
      }
  
      const ast = parseExpr(0, 0);
@@ -69,7 +84,7 @@
      return ast;
    }
  
-@@ -125,7 +130,7 @@
+@@ -125,7 +134,7 @@
    function astToTree(a) {
      if (a.type === 'num') return { label: a.text, kind: 'num' };
      if (a.type === 'id') return { label: a.name, kind: 'id' };
@@ -78,7 +93,7 @@
      return { label: a.op, kind: 'op', children: [astToTree(a.left), astToTree(a.right)] };
    }
  
-@@ -141,21 +146,25 @@
+@@ -141,21 +150,25 @@
        steps.push({ type, msg, pos, stack: stack.slice(), roots: roots.slice(), fresh });
      const peek = () => tokens[pos];
      const isOp = (ops) => peek().type === 'op' && ops.includes(peek().text);
@@ -109,7 +124,7 @@
          const right = sub(`<code>${name}()</code>`);
          left = build(op, left, right);
        }
-@@ -171,33 +180,49 @@
+@@ -171,33 +184,49 @@
          pos++;
          const node = { label: t.text, kind: 'num' };
          roots.push(node);
@@ -169,7 +184,7 @@
      }
      return { steps, ok };
    }
-@@ -220,14 +245,14 @@
+@@ -220,14 +249,14 @@
        if (t.type === 'num') return { label: 'factor', kind: 'nt', children: [leaf()] };
        if (t.type === 'lparen') {
          const kids = [leaf(), expr()];
@@ -187,7 +202,7 @@
      return tree;
    }
  
-@@ -309,15 +334,21 @@
+@@ -309,15 +338,21 @@
        const a = term(tokens[pos]);
        const base = { stack: stack.slice(), pos, out: out.slice() };
        if (top === '$' && a === '$') {
@@ -212,7 +227,7 @@
            return { steps, ok: false };
          }
          continue;
-@@ -326,17 +357,24 @@
+@@ -326,17 +361,24 @@
        if (r === undefined) {
          const exp = Object.keys(ll.table[top]).map((t) => `<code>${t}</code>`).join(', ');
          if (!LL_TERMS.includes(a)) {
@@ -241,7 +256,7 @@
        });
        stack.pop();
        for (let i = rhs.length - 1; i >= 0; i--) stack.push(rhs[i]);
-@@ -428,11 +466,15 @@
+@@ -428,11 +470,15 @@
        };
        if (!act) {
          const exp = Object.keys(lr.action[s]).map((t) => `<code>${t}</code>`).join(', ');
@@ -259,7 +274,7 @@
          fresh = { label: tok.text, kind: leafKind(tok) };
          stack.push({ state: act.to, sym: a, node: fresh });
          pos++;
-@@ -442,14 +484,19 @@
+@@ -442,14 +488,19 @@
          const to = lr.goto[under][A];
          steps.push({
            ...base, type: 'reduce', act, gotoCell: [under, A],
@@ -282,7 +297,7 @@
          return { steps, ok: true, tree: stack[stack.length - 1].node };
        }
      }
-@@ -586,6 +633,7 @@
+@@ -586,6 +637,7 @@
    }
  
    return {

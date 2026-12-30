@@ -112,12 +112,12 @@ struct PanelLabel: View {
                     noteText(note).lineLimit(1)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    LabelText(title)
+                    LabelText(title, lines: 2)
                     noteText(note).fixedSize(horizontal: false, vertical: true)
                 }
             }
         } else {
-            LabelText(title)
+            LabelText(title, lines: 2)
         }
     }
 

@@ -49,6 +49,35 @@ private func isDigits(_ text: String) -> Bool { !text.isEmpty && text.allSatisfy
     }
 }
 
+/// `E → E + T | T`, `T → T * F | F`, `F → ( E ) | num`, sem tabela nenhuma.
+private func isArithmetic(_ tokens: [GuideToken]) -> Bool {
+    var rest = tokens[...]
+    func factor() -> Bool {
+        guard let token = rest.popFirst() else { return false }
+        return token.type == .num || token.text == "(" && sum() && rest.popFirst()?.text == ")"
+    }
+    func list(of part: () -> Bool, _ op: String) -> Bool {
+        guard part() else { return false }
+        while rest.first?.text == op { rest.removeFirst(); guard part() else { return false } }
+        return true
+    }
+    func sum() -> Bool { list(of: { list(of: factor, "*") }, "+") }
+    return sum() && rest.isEmpty
+}
+
+/// Um `$` digitado não é o fim da entrada, nem as letras `num` um número: as duas tabelas aceitavam `1 $ 2` e `num`.
+@MainActor @Test(arguments: AppLanguage.allCases) func theTablesGiveTheVerdictOfTheGrammar(_ language: AppLanguage) throws {
+    let engine = try GuideEngine(language: language)
+    for source in typed("123+*() $", 200) {
+        let ll = try engine.ll1Trace(source), lr = try engine.lrTrace(source)
+        let expected = isArithmetic(ll.tokens.filter { $0.type != .eof })
+        #expect(ll.ok == expected && lr.ok == expected, "\(source)")
+    }
+    for (source, text) in [("1 $ 2", "$"), ("1 + num", "num")] {
+        #expect(try engine.lrTrace(source).steps.last?.msg.contains(language.t("no action for the text \"\(text)\"", "não há ação para o texto \"\(text)\"")) == true)
+    }
+}
+
 @Test func earleyAndCYKGiveTheSameVerdict() {
     for source in typed("nn++ ") {
         let kept = EarleyTrace.limit.kept(source), words = EarleyTrace.words(in: kept)

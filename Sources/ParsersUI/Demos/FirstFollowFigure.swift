@@ -186,7 +186,13 @@ struct FirstFollowFigure: View {
         }
         let token = switch fact { case .nullable: "ε"; case .first(_, let token), .follow(_, let token): token }
         let from = path.dropFirst().map { name($0.fact) }.joined(separator: app.t(", which got it from ", ", que recebeu de "))
-        let origin = path.last?.reason.rule.map { "<code>\(sets.grammar.rules[$0].text)</code>" } ?? app.t("the start symbol", "ser o símbolo inicial")
+        guard let origin = path.last?.reason.rule.map({ "<code>\(sets.grammar.rules[$0].text)</code>" }) else {
+            // Só o fim da entrada nasce sem regra: ele vem depois do símbolo inicial.
+            let start = sets.grammar.start
+            return from.isEmpty
+                ? app.t("<code>\(token)</code> was born right here: \(start) is the start symbol, and the end of the input comes after it.", "<code>\(token)</code> nasceu aqui mesmo: \(start) é o símbolo inicial, e o fim da entrada vem depois dele.")
+                : app.t("<code>\(token)</code> reached \(name(fact)) from \(from). It was born there because \(start) is the start symbol.", "<code>\(token)</code> chegou a \(name(fact)) vindo de \(from). Ele nasceu ali porque \(start) é o símbolo inicial.")
+        }
         return from.isEmpty
             ? app.t("<code>\(token)</code> was born right here: \(name(fact)) got it from \(origin).", "<code>\(token)</code> nasceu aqui mesmo: \(name(fact)) recebeu de \(origin).")
             : app.t("<code>\(token)</code> reached \(name(fact)) from \(from), and was born in \(origin).", "<code>\(token)</code> chegou a \(name(fact)) vindo de \(from), e nasceu em \(origin).")

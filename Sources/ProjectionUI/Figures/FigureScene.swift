@@ -150,9 +150,9 @@ extension AppLanguage {
         return self == .pt ? text.replacingOccurrences(of: ".", with: ",") : text
     }
 
-    /// O mesmo número de casas em todas as linhas de uma coluna; o zero exato sai como "0".
+    /// O mesmo número de casas em todas as linhas de uma coluna; o zero, a menos do erro da conta, sai como "0".
     func fixed(_ value: Double, _ digits: Int) -> String {
-        guard value != 0 else { return "0" }
+        guard abs(value) > 1e-9 else { return "0" }
         let text = value.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(digits)))
         return text.replacingOccurrences(of: "-", with: "−")
     }

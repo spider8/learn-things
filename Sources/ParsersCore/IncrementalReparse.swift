@@ -74,8 +74,9 @@ public struct IncrementalReparse: Sendable {
     public struct Failure: Error { public let message: String }
 
     public init(old: String, new: String, table: ParserTables, language: AppLanguage) throws {
-        oldTokens = try Self.lex(old, language)
-        newTokens = try Self.lex(new, language)
+        oldTokens = try Self.lex(old, language).tokens
+        let read = try Self.lex(new, language)
+        newTokens = read.tokens
         var first = Driver(table: table, language: language)
         let oldRoot = try first.parse(tokens: oldTokens)
         // O que não mudou no começo e no fim; o resto é a edição.
@@ -85,7 +86,7 @@ public struct IncrementalReparse: Sendable {
         edited = prefix..<(newTokens.count - suffix)
         var second = Driver(table: table, language: language, nextID: first.nextID)
         let newRoot = try second.reparse(
-            oldRoot, tokens: newTokens,
+            oldRoot, tokens: newTokens, closed: read.closed,
             edit: Edit(old: prefix..<(oldTokens.count - suffix), new: edited, shift: newTokens.count - oldTokens.count, oldEnd: oldTokens.count)
         )
         before = oldRoot.node(language)
@@ -93,9 +94,9 @@ public struct IncrementalReparse: Sendable {
         steps = second.steps
     }
 
-    /// `/*` sem `*/` leva o resto do texto: não sobra token nenhum.
-    private static func lex(_ source: String, _ language: AppLanguage) throws -> [Token] {
-        var tokens: [Token] = []
+    /// `/*` sem `*/` leva o resto do texto, e `closed` conta isso.
+    private static func lex(_ source: String, _ language: AppLanguage) throws -> (tokens: [Token], closed: Bool) {
+        var tokens: [Token] = [], closed = true
         let chars = Array(source)
         var i = 0
         while i < chars.count {
@@ -104,6 +105,7 @@ public struct IncrementalReparse: Sendable {
             if c == "/", i + 1 < chars.count, chars[i + 1] == "*" {
                 i += 2
                 while i < chars.count, !(chars[i] == "*" && i + 1 < chars.count && chars[i + 1] == "/") { i += 1 }
+                closed = i < chars.count
                 i += 2
                 continue
             }
@@ -121,7 +123,7 @@ public struct IncrementalReparse: Sendable {
             }
             i = j
         }
-        return tokens
+        return (tokens, closed)
     }
 }
 
@@ -236,7 +238,7 @@ private struct Driver {
 
     // MARK: - Com a árvore antiga
 
-    mutating func reparse(_ old: Concrete, tokens: [IncrementalReparse.Token], edit: Edit) throws -> Concrete {
+    mutating func reparse(_ old: Concrete, tokens: [IncrementalReparse.Token], closed: Bool, edit: Edit) throws -> Concrete {
         recording = true
         note(.start, t(
             "The input of the new parse is the old tree. Each subtree is asked three questions, from the root down.",
@@ -244,10 +246,11 @@ private struct Driver {
         ))
         guard !tokens.isEmpty else {
             let node = empty()
-            note(.done, built: node.id, t(
-                "The comment never closes, so the lexer hands over no token at all. Nothing of the old tree can be reused.",
-                "O comentário não fecha, então o lexer não entrega token nenhum. Nada da árvore antiga pode ser reaproveitado."
-            ))
+            note(.done, built: node.id, closed
+                ? t("The new text has no token at all, so nothing of the old tree can be reused.",
+                    "O texto novo não tem token nenhum, então nada da árvore antiga pode ser reaproveitado.")
+                : t("The comment never closes, so the lexer hands over no token at all. Nothing of the old tree can be reused.",
+                    "O comentário não fecha, então o lexer não entrega token nenhum. Nada da árvore antiga pode ser reaproveitado."))
             return node
         }
         var queue = [old]

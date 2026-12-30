@@ -217,7 +217,7 @@ private struct BuildAutomaton: View {
                     ItemList(automaton: automaton, state: state, picked: draft.picked, wrong: draft.wrong, pick: symbol == nil ? nil : { draft.pick($0) })
                 }
                 DemoPanel {
-                    PanelLabel(app.t("Symbols this state waits for", "Símbolos que este estado espera"))
+                    PanelLabel(app.t("What it waits for", "O que ele espera"))
                     FlowLayout(spacing: 8) {
                         ForEach(automaton.edges.filter { $0.from == state }, id: \.self) { edge in
                             let done = known.contains(edge)
