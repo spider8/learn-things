@@ -36,6 +36,7 @@ fn caso_3() {
     q.adicionar("C").unwrap();
     q.concluir(a);
     let dumped = q.exportar();
+    assert_eq!(dumped.lines().collect::<Vec<_>>(), ["1|x|A B", "2| |C"]);
     let mut loaded = QuadroTarefas::importar(&dumped).unwrap();
     assert_eq!(loaded, q);
     assert_eq!(loaded.adicionar("D"), Some(3));
@@ -46,6 +47,9 @@ fn caso_3() {
 fn caso_4() {
     assert_eq!(QuadroTarefas::importar("1| |ok\n\n2|?|ruim"), Err(3));
     assert_eq!(QuadroTarefas::importar("1| |a\n1|x|b"), Err(2));
+    assert_eq!(QuadroTarefas::importar("1| |a\n2| |b\n1|x|c"), Err(3), "o ID 1 já está na linha 1");
+    assert_eq!(QuadroTarefas::importar("1| |a\n1| |b\noi"), Err(2), "a primeira inválida é a linha 2");
+    assert_eq!(QuadroTarefas::importar("oi\n1| |a\n1| |b"), Err(1), "a primeira inválida é a linha 1");
 }
 
 /// Quebras de linha no título viram espaço, e a tarefa volta igual da exportação
@@ -82,10 +86,17 @@ fn caso_6() {
     assert_eq!(QuadroTarefas::importar(&q.exportar()), Ok(q));
 }
 
+/// Um quadro vazio volta vazio, e o primeiro ID continua sendo 1
+#[test]
+fn caso_8() {
+    let mut q = QuadroTarefas::importar(&QuadroTarefas::new().exportar()).unwrap();
+    assert_eq!(q.adicionar("a"), Some(1));
+}
+
 /// Linhas malformadas são recusadas, e o próximo ID segue o maior
 #[test]
 fn caso_7() {
-    for ruim in ["oi", "1|x", "a| |t", "0| |t"] {
+    for ruim in ["oi", "1|x", "a| |t", "0| |t", "1| |  "] {
         assert_eq!(QuadroTarefas::importar(ruim), Err(1), "ruim = {ruim}");
     }
     let mut q = QuadroTarefas::importar("5| |a\n2|x|b").unwrap();

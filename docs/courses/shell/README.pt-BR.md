@@ -27,7 +27,7 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num 
 - **9 guias a fundo**, um por família de ferramentas de texto: `grep`, expressões regulares, `cut`/`paste`/`join`, `sort`/`uniq`, `tr`/`wc`/`head`/`tail`, `sed`, `awk`, `find`/`xargs` e *Receitas*, doze tarefas reais com os arquivos do curso, cada uma um pipeline. Todo guia termina com uma cola.
 - **311 exemplos que rodam na página**, 35 deles feitos para falhar ou para imprimir um erro, porque é disso que o parágrafo trata. Quando um bloco termina num pipeline, **Etapas** mostra o que sai depois de cada comando.
 - **47 figuras** que você percorre passo a passo ou preenche, em todo capítulo e em todo guia, menos em *Receitas*: como uma linha é cortada em argumentos, o que o `fork` copia, um pipe que enche, o `sed` e o `awk` passando por um arquivo linha a linha.
-- **97 exercícios**, de quatro a sete por capítulo e por guia, de quatro tipos: 37 **Escreva**, 23 **Conserte**, 28 **Preveja** e 9 **Refatore**. Os 69 em que você escreve somam 377 testes, e cada um roda o seu script com argumentos, entrada padrão e arquivos próprios.
+- **97 exercícios**, de quatro a sete por capítulo e por guia, de quatro tipos: 37 **Escreva**, 23 **Conserte**, 28 **Preveja** e 9 **Refatore**. Os 69 em que você escreve somam 379 testes, e cada um roda o seu script com argumentos, entrada padrão e arquivos próprios.
 - **7 arquivos de exemplo** por idioma (o log de um servidor web, o log de um app, notas, um poema, um CSV de vendas, um arquivo de configuração e uma lista de usuários no formato do `passwd`), os mesmos dados nos capítulos, nos exercícios e no Rascunho.
 - **26 explicações de erro** para as mensagens que o bash e as ferramentas BSD mais imprimem: `command not found`, `unbound variable`, `bad substitution`, um recurso do bash 4 no bash 3.2, fim de linha do Windows, erros de sintaxe do `sed` e do `awk` e as outras. Cada uma aparece embaixo da mensagem original.
 - **Rascunho:** um script só seu, com argumentos, entrada padrão e os arquivos de exemplo, e os avisos do ShellCheck quando ele está instalado.
@@ -97,7 +97,7 @@ Os testes do Learn Things conferem, em inglês e em português, que:
 
 - a solução de referência de cada um dos 69 exercícios com testes passa em todos, e não escreve nada na saída de erro onde o teste não espera nada ali;
 - cada script inicial falha: um **Conserte** pode nem passar pela sintaxe, e então o primeiro erro dele tem explicação; um **Refatore** é recusado pela palavra proibida e passa nos testes quando essa checagem está desligada;
-- 318 respostas erradas plausíveis por idioma, espalhadas pelos 69 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
+- 325 respostas erradas plausíveis por idioma, espalhadas pelos 69 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
 - a resposta certa de cada uma das 28 previsões é o que o bash imprime para aquele script, e a posição da resposta certa varia;
 - cada um dos 311 exemplos dos capítulos faz o que a linha de abertura diz (código 0 e nada na saída de erro, uma falha, ou o erro citado), e a última etapa de todo pipeline imprime o mesmo que o bloco inteiro;
 - as figuras concordam com as ferramentas do Mac: as mesmas linhas e os mesmos padrões passam pela figura e pelo bash, `grep`, `sort`, `sed`, `awk`, `find` e `xargs` do sistema;

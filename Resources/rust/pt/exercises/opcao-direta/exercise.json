@@ -2,7 +2,7 @@
   "title": "Pontos opcionais",
   "concept": "padrões de Option",
   "kind": "refactor",
-  "summary": "Reescreva com `match`. Some dois pontos a uma nota existente, até 10. Preserve `None`.",
+  "summary": "Reescreva com `match`. Uma nota existente ganha dois pontos, sem passar de 10: 9 vira 10. O argumento é um `u8` qualquer, até 255, e a soma não pode estourar: de 8 em diante, o resultado é 10. Preserve `None`.",
   "hints": [
     "Trate as variantes diretamente com padrões.",
     "Use `saturating_add` antes de limitar com `min`."

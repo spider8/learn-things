@@ -1212,6 +1212,36 @@
     "replace": "  root.children.forEach(collect);"
   },
   {
+    "checkpoint": "paint",
+    "mistake": "o texto transparente também pinta",
+    "find": "        if (visible(f.color)) out.push({ type: 'text',",
+    "replace": "        out.push({ type: 'text',"
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "o texto some pela cor do bloco, e não pela do pedaço",
+    "find": "        if (visible(f.color)) out.push({",
+    "replace": "        if (visible(box.style.color)) out.push({"
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "o texto transparente leva junto o fundo em linha",
+    "find": "        if (visible(bg)) out.push(",
+    "replace": "        if (visible(bg) && visible(r.box.style.color)) out.push("
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "um bloco de cor transparente fica sem as linhas",
+    "find": "    for (const line of box.lines) {",
+    "replace": "    if (!visible(box.style.color)) continue;\n    for (const line of box.lines) {"
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "os quatro lados aparecem ou somem pela cor do de cima",
+    "find": "      if (w > 0 && visible(color)) out.push",
+    "replace": "      if (w > 0 && visible(s['border-top-color'])) out.push"
+  },
+  {
     "checkpoint": "hitTest",
     "mistake": "texto pertence ao bloco",
     "find": "          return holder?.kind === 'element' ? holder : element;",

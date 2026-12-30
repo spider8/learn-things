@@ -2,7 +2,7 @@
   "title": "Optional points",
   "concept": "Option patterns",
   "kind": "refactor",
-  "summary": "Rewrite using `match`. Add two points to an existing grade, capped at 10. Preserve `None`.",
+  "summary": "Rewrite using `match`. An existing grade gains two points, never going past 10: 9 becomes 10. The argument is any `u8`, up to 255, and the addition must not overflow: from 8 up, the result is 10. Preserve `None`.",
   "hints": [
     "Handle the variants directly with patterns.",
     "Use `saturating_add` before applying `min`."

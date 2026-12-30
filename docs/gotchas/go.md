@@ -273,3 +273,7 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   tarefa que falha com outro erro quando é avisada.
 - **Uma operação em bits passa com `+` e `-` se cada teste mexe num bit só.** Ligue e desligue dois de uma vez, com um
   deles já ligado.
+- **Uma falha de leitura se testa duas vezes: com bytes e sem nenhum.** Com o erro só junto dos últimos bytes, parar em
+  `n == 0` e devolver `nil` passava. Um `io.MultiReader` com um leitor que só falha no fim separa os dois.
+- **O texto de um erro que acaba no `%w` se corta com `strings.Cut`.** Quem pede `errors.As` precisa de um erro com texto
+  depois do `%w` e de um `errors.New` com o mesmo texto.

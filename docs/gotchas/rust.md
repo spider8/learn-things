@@ -295,3 +295,5 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   Rust, uma mensagem que mudou de palavras falha ali.
 - **O enunciado diz tudo o que o teste cobra.** Uma mensagem de erro comparada com `assert_eq!` recusa quem a
   embrulhou com contexto; `contains` cobra o que o enunciado pede.
+- **Um limite se testa nos vizinhos dele, e não só longe.** O bônus até 10 tinha testes com 0, 3 e 255, e 9 virava 11 sem
+  ninguém ver.

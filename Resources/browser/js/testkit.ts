@@ -546,7 +546,7 @@ function checkWebKit(t: TestContext, P: TestPieces, all: (pages: number, checks:
     try {
       out = webkitDifferences(c.html, c.truth, P);
     } catch (e) {
-      t.expect(`render(${JSON.stringify(c.html.slice(0, 60))}…)`, () => { throw e; }, 'no exception');
+      t.expect(`render(${JSON.stringify(c.html.slice(0, 60))}…)`, () => { throw e; }, __tests.t('no exception', 'nenhuma exceção'));
       return;
     }
     const err = out.errs.find(e => !kinds || e.startsWith('tree ') || kinds.some(k => e.startsWith(k + ' ')));
@@ -555,7 +555,7 @@ function checkWebKit(t: TestContext, P: TestPieces, all: (pages: number, checks:
       const m = /^style (\S+) (\S+): mine (.*) webkit (.*)$/.exec(err) ?? /^(.*?): mine ([\s\S]*) webkit ([\s\S]*)$/.exec(err);
       if (m && m.length === 5) t.expect(`getComputedStyle(${m[1]}).${m[2]}, ${page}`, () => m[3], m[4]);
       else if (m) t.expect(`${m[1]}, ${page}`, () => m[2], m[3]);
-      else t.expect(`${err}, ${page}`, () => 'differs', 'the same as WebKit');
+      else t.expect(`${err}, ${page}`, () => __tests.t('differs', 'diferente'), __tests.t('the same as WebKit', 'igual ao WebKit'));
       return;
     }
     for (const [k, n] of Object.entries(out.counts)) if (!counted || counted.includes(k)) checks += n;
@@ -700,14 +700,14 @@ function checkPaint(t: TestContext, P: TestPieces, all: (pages: number, items: n
     try {
       got = paintedIn(P, c.html);
     } catch (e) {
-      t.expect(`paint(${JSON.stringify(c.html.slice(0, 60))}…)`, () => { throw e; }, 'no exception');
+      t.expect(`paint(${JSON.stringify(c.html.slice(0, 60))}…)`, () => { throw e; }, __tests.t('no exception', 'nenhuma exceção'));
       return;
     }
     const wanted = expected.filter(line => !drawsNothing(line) || got.includes(line));
     const k = wanted.findIndex((line, i) => got[i] !== line);
     if (k >= 0 || got.length !== wanted.length) {
       const at = k >= 0 ? k : wanted.length;
-      t.expect(`paint, item ${at + 1}, ${JSON.stringify(c.html.slice(0, 80))}…`, () => got[at] ?? '(nothing)', wanted[at] ?? '(nothing)');
+      t.expect(`paint, item ${at + 1}, ${JSON.stringify(c.html.slice(0, 80))}…`, () => got[at] ?? __tests.t('(nothing)', '(nada)'), wanted[at] ?? __tests.t('(nothing)', '(nada)'));
       return;
     }
     items += expected.length;

@@ -39,6 +39,14 @@ func TestCamadas(t *testing.T) {
 	confira(t, "o campo de um erro embrulhado duas vezes", CampoComErro(err), "cep")
 }
 
+// O campo vem do ErroDeCampo, e não do texto da mensagem
+func TestTextoDaMensagem(t *testing.T) {
+	embrulhado := fmt.Errorf("salvando: %w (linha 3 da planilha)", ErroDeCampo{Campo: "cep"})
+	confira(t, "o campo de um erro com texto depois do %w", CampoComErro(embrulhado), "cep")
+	igual := errors.New("cadastro: campo vazio: nome")
+	confira(t, "o campo de um errors.New com o mesmo texto, que não é um ErroDeCampo", CampoComErro(igual), "")
+}
+
 // Outro erro, e nenhum
 func TestOutro(t *testing.T) {
 	confira(t, "o campo de um erro qualquer", CampoComErro(errors.New("sem rede")), "")

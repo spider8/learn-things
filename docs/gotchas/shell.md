@@ -199,3 +199,5 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   última linha lida, e o acerto saía reprovado.
 - **Um `TextField` com `Binding` calculado chama o `set` ao ganhar o foco, com o texto que já estava lá.** Quem
   marca "o seu" no `set` precisa comparar antes com o texto de agora.
+- **Um texto de exemplo só cobra as letras que ele tem.** Nenhum domínio tinha hífen nem dígito, e a expressão que os
+  esquecia passava. Para cada classe do enunciado, um endereço que precisa dela e um que não pode tê-la.

@@ -313,3 +313,5 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
   solução o pintava. Só apareceu ao escrever uma resposta errada para cada frase. `conform.swift` não pega: o pixel é igual.
 - **A soma de pixels do WebKit corta, e o `layoutUnit` arredonda para baixo.** Diferem em -0,3 px, e só para posição
   negativa. Não crie teste nessa faixa: ele prenderia a divergência.
+- **"Transparente não pinta nada" vale para o fundo, para cada lado da borda e para o texto.** O teste só tinha os dois
+  primeiros, e nenhuma página gravada tem `color: transparent`.

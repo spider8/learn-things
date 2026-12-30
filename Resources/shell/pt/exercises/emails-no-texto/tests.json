@@ -23,5 +23,15 @@
     "name": "Sem um ponto depois do @, não é endereço",
     "stdin": "Entre como root@localhost ou escreva para eva@x.io.\n",
     "stdout": "eva@x.io\n"
+  },
+  {
+    "name": "Hífen e dígitos no domínio, na ordem do texto",
+    "stdin": "Contatos: zeca@meu-site.com.br, bia@loja24.net e ana@mail.sub-rede.org.\n",
+    "stdout": "zeca@meu-site.com.br\nbia@loja24.net\nana@mail.sub-rede.org\n"
+  },
+  {
+    "name": "Domínio com _, ou que acaba em números, não vale",
+    "stdin": "Nem bruno@minha_loja.com nem root@192.168.0.1 são endereços aqui; eva_dias@x.io é.\n",
+    "stdout": "eva_dias@x.io\n"
   }
 ]

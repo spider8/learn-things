@@ -64,6 +64,13 @@ func TestFailure(t *testing.T) {
 	check(t, "the error", text(err), "the network is down")
 }
 
+// The network goes down in a read that brings no bytes
+func TestFailureWithoutBytes(t *testing.T) {
+	n, err := Size(io.MultiReader(strings.NewReader("abc"), &bitByBit{end: errors.New("the network is down")}))
+	check(t, "the size up to the failure", n, 3)
+	check(t, "the error that came with 0 bytes", text(err), "the network is down")
+}
+
 // notesTheBucket passes the read along and keeps the size of the largest bucket it was given.
 type notesTheBucket struct {
 	source  io.Reader

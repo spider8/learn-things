@@ -23,5 +23,15 @@
     "name": "Without a dot after the @, it is not an address",
     "stdin": "Log in as root@localhost or write to eva@x.io.\n",
     "stdout": "eva@x.io\n"
+  },
+  {
+    "name": "Hyphens and digits in the domain, in the order of the text",
+    "stdin": "Contacts: zack@my-site.co.uk, bia@shop24.net and ana@mail.sub-net.org.\n",
+    "stdout": "zack@my-site.co.uk\nbia@shop24.net\nana@mail.sub-net.org\n"
+  },
+  {
+    "name": "A domain with _, or one that ends in digits, does not count",
+    "stdin": "Neither bruno@my_shop.com nor root@192.168.0.1 is an address here; eva_diaz@x.io is.\n",
+    "stdout": "eva_diaz@x.io\n"
   }
 ]

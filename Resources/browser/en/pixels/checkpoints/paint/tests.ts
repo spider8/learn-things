@@ -19,6 +19,9 @@ test("A background fills the border box", (t, P) => {
 test("Transparent paints nothing", (t, P) => {
   t.expect("paint: '<div style=\"background-color: transparent; border: 3px solid transparent\">x</div>'", () => paintedIn(P, '<div style="background-color: transparent; border: 3px solid transparent">x</div>'), ['text "x" 11,25 16px Times rgb(0, 0, 0)']);
   t.expect("paint: '<div style=\"padding: 20px\">x</div>'", () => paintedIn(P, '<div style="padding: 20px">x</div>'), ['text "x" 28,42 16px Times rgb(0, 0, 0)']);
+  t.expect("paint: '<div style=\"border: 2px solid red; border-top-color: transparent\">x</div>'", () => paintedIn(P, '<div style="border: 2px solid red; border-top-color: transparent">x</div>'), ['rect 8,28 784×2 rgb(255, 0, 0)', 'rect 8,10 2×18 rgb(255, 0, 0)', 'rect 790,10 2×18 rgb(255, 0, 0)', 'text "x" 10,24 16px Times rgb(0, 0, 0)']);
+  t.expect("paint: '<p style=\"color: transparent\">a <span style=\"color: red\">b</span>'", () => paintedIn(P, '<p style="color: transparent">a <span style="color: red">b</span>'), ['text "b" 19.102,30 16px Times rgb(255, 0, 0)']);
+  t.expect("paint: '<p>a <span style=\"color: transparent; background-color: yellow\">b</span>'", () => paintedIn(P, '<p>a <span style="color: transparent; background-color: yellow">b</span>'), ['rect 19.102,16 8×18 rgb(255, 255, 0)', 'text "a " 8,30 16px Times rgb(0, 0, 0)']);
 });
 
 test("Each side of a border is a rectangle of its own", (t, P) => {

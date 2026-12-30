@@ -153,6 +153,7 @@ extension Exercise: CustomTestStringConvertible {
         ("acoes-por-usuario", #"grep -o 'user=[^ ]*' "$1" | cut -d= -f2 | sort | uniq -c | awk '{ print $2, $1 }'"#),
         ("acessos-do-ip", #"awk -v ip="$1" '$1 == ip { n++ } END { print n + 0; exit !n }' access.log"#),
         ("emails-no-texto", "grep -oE '[A-Za-z0-9_.-]+@([A-Za-z0-9-]+\\.)+[A-Za-z]+'"),
+        ("emails-no-texto", #"awk '{ while (match($0, /[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]+/)) { print substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH) } }'"#),
         ("conte-sem-laco", #"awk -v n="$1" '$3 == n { t++ } END { print t + 0 }' app.log"#),
         ("apagar-temporarios", #"find "$1" -type f -name '*.tmp' -print0 | xargs -0 rm -f"#),
         ("apagar-temporarios", #"find "$1" -type f -name '*.tmp' | while IFS= read -r f; do rm "$f"; done"#),

@@ -318,7 +318,7 @@ var __tests = (() => {
     return withReference(runMine(index, exports, own, language));
   }
 
-  return { test, run, runMine, withReference, checkMissing, isMistake, setLang, same, show, lines, plain, console, count: () => tests.length, names: () => JSON.stringify(tests.map(t => t.name)) };
+  return { test, run, runMine, withReference, checkMissing, isMistake, setLang, t, same, show, lines, plain, console, count: () => tests.length, names: () => JSON.stringify(tests.map(t => t.name)) };
 })();
 
 var test = __tests.test;

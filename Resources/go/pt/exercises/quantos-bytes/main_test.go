@@ -64,6 +64,13 @@ func TestFalha(t *testing.T) {
 	confira(t, "o erro", texto(err), "a rede caiu")
 }
 
+// A rede cai numa leitura que não traz nenhum byte
+func TestFalhaSemBytes(t *testing.T) {
+	n, err := Tamanho(io.MultiReader(strings.NewReader("abc"), &aosPoucos{fim: errors.New("a rede caiu")}))
+	confira(t, "o tamanho até a falha", n, 3)
+	confira(t, "o erro que veio com 0 bytes", texto(err), "a rede caiu")
+}
+
 // anotaOBalde passa a leitura adiante e guarda o tamanho do maior balde que recebeu.
 type anotaOBalde struct {
 	fonte io.Reader

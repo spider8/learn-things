@@ -31,7 +31,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 - **The pocket site:** 11 pages in each language, all inside the course's subset, with seven short stories about browser history and a torture page of the cases that are hardest to get right. Nothing is fetched from the internet.
 - **WebKit as the judge:** the tests carry 6 pages recorded from WebKit (the tree, every computed style, the boxes, the words, the text runs and the element under 40 points of each page), plus 1,843 html5lib tokenizer cases, 316 tree cases and 198 WPT address cases, filtered to the subset.
 - **Pocket fonts:** Helvetica, Georgia, Times, Verdana and Menlo, four styles each, as a table taken from CoreText: the advance of every character, the kerning pairs, the ligatures and the vertical metrics. Your layout measures text in plain JavaScript and gets the widths WebKit gets.
-- **337 wrong answers:** plausible mistakes, each one caught by at least one test, in both languages.
+- **342 wrong answers:** plausible mistakes, each one caught by at least one test, in both languages.
 - **English and Brazilian Portuguese:** statements, hints, tests, chapters and the pocket site exist in both.
 
 ## The pieces

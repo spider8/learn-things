@@ -39,6 +39,14 @@ func TestLayers(t *testing.T) {
 	check(t, "the field of an error wrapped twice", FailedField(err), "zip")
 }
 
+// The field comes from the FieldError, not from the text of the message
+func TestMessageText(t *testing.T) {
+	wrapped := fmt.Errorf("saving: %w (row 3 of the sheet)", FieldError{Field: "zip"})
+	check(t, "the field of an error with text after the %w", FailedField(wrapped), "zip")
+	same := errors.New("sign-up: empty field: name")
+	check(t, "the field of an errors.New with the same text, which is not a FieldError", FailedField(same), "")
+}
+
 // Another error, and none
 func TestOther(t *testing.T) {
 	check(t, "the field of some other error", FailedField(errors.New("no network")), "")
